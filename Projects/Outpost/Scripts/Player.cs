@@ -46,6 +46,11 @@ namespace Outpost
     ///
     /// F2 (DebugFly) hands the view to the debug fly camera (the Camera entity's FlyCamera) and back: the player stands
     /// still meanwhile.
+    ///
+    /// Phase 4.2, ladders: Use on a Ladder climbs it (PlayerClimb: W and S up and down, Jump lets go; it steps off at the
+    /// top and at the foot by itself). The weapon is put away and both hands are on the rungs: the body plays the climb's
+    /// clips (Player.manim's Climb and ClimbTop, their time pinned to the height), and in first person the arms (the view
+    /// model) play them too, placed where the body is and drawn with the world's field of view, the eyes at the head.
     /// </summary>
     public class Player : Entity, IDamageable
     {
@@ -189,6 +194,17 @@ namespace Outpost
         float messageLeft;            // seconds the HUD's pickup message still shows
         readonly List<HitDirection> hitDirections = new(); // Phase 3.2: where the recent hits came from (the HUD's arcs)
 
+        // Phase 4.2: on a ladder
+        readonly PlayerClimb climb = new();
+        Vector3 climbEndVelocity;     // the climb ended in this fixed step: the velocity the walk goes on with
+        bool climbEnded;
+        int climbStepIndex;           // the climb's move last sounded (Ladder.StepIndex)
+
+        /// <summary>Heard as a hand and a boot come onto the rungs ({0}: 1 to LadderStepVariants), and its volume.</summary>
+        public string LadderStepSound = "Assets/Audio/Ladder_Step_{0}.wav";
+        public int LadderStepVariants = 4;
+        public float LadderStepVolume = 0.5f;
+
         bool Flying => Camera is FlyCamera fly && fly.IsActive;
 
         /// <summary>The weapon out (null: none could be read).</summary>
@@ -238,6 +254,12 @@ namespace Outpost
         /// with the step's length. Null: the local input.
         /// </summary>
         public Func<float, PlayerCommand>? CommandSource { get; set; }
+
+        /// <summary>Phase 4.2: on a ladder (the climb's state: its ladder, where on it, how it got on).</summary>
+        public bool IsClimbing => climb.IsClimbing;
+        public PlayerClimb ClimbState => climb;
+        /// <summary>Where on the ladder (PlayerClimb.Position) the climb's pose was last set for (each frame; the fixed steps since may have climbed on).</summary>
+        public float ClimbPosePosition { get; private set; }
 
         /// <summary>The motor's state, for what shows it (the HUD, a test).</summary>
         public bool IsCrouched => motor.IsCrouched;
@@ -295,6 +317,7 @@ namespace Outpost
             motor.Jumped += () => PlaySound(JumpSound, 0.5f);
             motor.Jumped += () => body?.OnJumped();
             motor.Landed += OnLanded;
+            climb.Ended += OnClimbEnded;
 
             if (Body != null)
                 body = new PlayerBody(Body, new PlayerBodySettings(), BodyGun);
@@ -437,8 +460,19 @@ namespace Outpost
                     Respawn();
                 return;
             }
+            // On a ladder (Phase 4.2): only the climb (no weapon, no Use)
+            if (climb.IsClimbing)
+            {
+                climbEnded = false;
+                motor.StepClimb(climb.Step(command, WorldPosition, dt));
+                if (climbEnded)
+                    motor.EndClimb(climbEndVelocity);
+                lastCommand = command;
+                sinceStep = 0.0f;
+                return;
+            }
             // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1)
-            if (command.Use && Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch)) is IUsable usable)
+            if (command.Use && Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition) is IUsable usable)
                 usable.Use(this);
             arsenal.Step(command, dt);
             PlayerWeapon? weapon = arsenal.Current;
@@ -589,6 +623,11 @@ namespace Outpost
                 View = View == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
             if (!blocked && Input.WasPressed("SwapShoulder"))
                 LeftShoulder = !LeftShoulder;
+            if (climb.IsClimbing)
+            {
+                UpdateClimbView(dt);
+                return;
+            }
 
             PlayerWeapon? weapon = Weapon;
             sinceStep += dt;
@@ -643,7 +682,7 @@ namespace Outpost
             Vector3 cameraPosition = view.Update(dt, eyes, yaw, pitch, this);
             lastEyes = eyes;
             lastCamera = cameraPosition;
-            UseTarget = IsDead || Flying ? null : Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch));
+            UseTarget = IsDead || Flying ? null : Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
             if (body != null)
                 body.HiddenInMainView = view.HidesBody;
             UpdateHand(weapon);
@@ -832,6 +871,177 @@ namespace Outpost
                 model.HiddenInMainView = !shown;
         }
 
+        /// <summary>
+        /// Phase 4.2: onto a ladder (its Use): the weapon put away (a reload or the scope stopped, its models hidden), the
+        /// glide to the ladder's foot or, near its top, to the landing to back onto it; the body and the arms play the
+        /// climb from where it gets on.
+        /// </summary>
+        public void Climb(Ladder ladder)
+        {
+            if (IsDead || climb.IsClimbing)
+                return;
+            arsenal.Current?.Holster();
+            foreach (var pair in held.Values)
+                SetVisible(pair, false);
+            foreach (var pair in heldLeft.Values)
+                SetVisible(pair, false);
+            inLeftHand = false;
+            climb.Start(ladder, WorldPosition, body?.Heading ?? 0.0f);
+            // Getting on from the landing: the view turns with the body, round to the wall and down to the hands
+            lookTurning = climb.FromTop && CommandSource == null;
+            lookFromYaw = input.Yaw;
+            lookFromPitch = input.Pitch;
+            var (state, time) = climb.Clip;
+            body?.StartClimb(state, time, climb.Heading, climb.MountSeconds);
+            if (viewModelAnimator != null)
+            {
+                viewModelAnimator.SetFloat("ClimbTime", time);
+                viewModelAnimator.Play(state, climb.MountSeconds);
+            }
+            climbStepIndex = Ladder.StepIndex(time);
+            Log.Info($"{Name}: on {ladder.Name} at its {(climb.FromTop ? "top" : "foot")}");
+        }
+
+        // Off the ladder (from the fixed step): at the top on the landing, at the foot, or let go; the weapon out again
+        void OnClimbEnded(ClimbEnd end, Vector3 velocity)
+        {
+            climbEnded = true;
+            climbEndVelocity = velocity;
+            // (Climb_Top ends in Idle's first frame: a short fade)
+            body?.EndClimb(end == ClimbEnd.Top ? 0.1f : 0.25f);
+            if (arsenal.Current != null)
+                ShowWeapon(arsenal.Current);
+            Log.Info($"{Name}: off the ladder ({end})");
+        }
+
+        // On a ladder, each frame: the look turns freely, the body and the arms show the climb at its time, the eyes at the
+        // head (eased there over the glide onto it); in first person the arms are where the body is, drawn with the
+        // world's field of view, so their hands are on the rungs the world shows
+        void UpdateClimbView(float dt)
+        {
+            sinceStep += dt;
+            hitMarker = MathF.Max(0.0f, hitMarker - dt);
+            if (CommandSource == null)
+                input.UpdateLook(dt);
+            if (lookTurning && climb.Ladder != null)
+            {
+                // (the camera's yaw is the body's heading turned round: 0 looks along -Z, the body's 0 faces +Z)
+                float t = climb.TurnBlend;
+                t = t * t * (3.0f - 2.0f * t);
+                float toYaw = climb.Ladder.ClimbHeading + 180.0f;
+                input.SetLook(lookFromYaw + PlayerBody.DeltaAngle(lookFromYaw, toYaw) * t, lookFromPitch + (ClimbDownPitch - lookFromPitch) * t);
+                if (climb.TurnBlend >= 1.0f)
+                    lookTurning = false;
+            }
+            float yaw = CommandSource != null ? lastCommand.Yaw : input.Yaw;
+            float pitch = CommandSource != null ? lastCommand.Pitch : input.Pitch;
+            var (state, time) = climb.Clip;
+            ClimbPosePosition = climb.Position;
+            float heading = climb.Heading;
+            body?.UpdateClimb(state, time, heading);
+            if (viewModelAnimator != null)
+            {
+                viewModelAnimator.SetFloat("ClimbTime", time);
+                if (viewModelAnimator.CurrentState != state)
+                    viewModelAnimator.Play(state, 0.0f);
+            }
+
+            eyeOffset += (0.0f - eyeOffset) * MathF.Min(1.0f, 14.0f * dt);
+            Vector3 standing = WorldPosition + new Vector3(0.0f, EyeHeight - eyeOffset, 0.0f);
+            Vector3 eyes = standing;
+            if (bodyAnimator != null)
+            {
+                Vector3 head = bodyAnimator.GetBoneTransform("Head").Translation;
+                if (head != Vector3.Zero)
+                {
+                    float radians = heading * MathF.PI / 180.0f;
+                    Vector3 facing = new Vector3(MathF.Sin(radians), 0.0f, MathF.Cos(radians));
+                    Vector3 atHead = head + facing * ClimbEyeForward + Vector3.UnitY * ClimbEyeUp;
+                    // The eyes over the shoulders, never ahead of them (the user, 2026-11-29: at the head's place, leaning
+                    // in and in the hop's crouch, the eyes went out in front of the first-person arms, their cut ends in
+                    // view): the head's height, the shoulders' middle across and in and out
+                    Vector3 shoulderL = bodyAnimator.GetBoneTransform("upperarm_l").Translation;
+                    Vector3 shoulderR = bodyAnimator.GetBoneTransform("upperarm_r").Translation;
+                    if (shoulderL != Vector3.Zero && shoulderR != Vector3.Zero)
+                    {
+                        Vector3 shoulders = (shoulderL + shoulderR) * 0.5f;
+                        atHead = new Vector3(shoulders.X, MathF.Max(atHead.Y, shoulders.Y + ClimbEyeOverShoulders), shoulders.Z);
+                    }
+                    if (view.Mode != ViewMode.FirstPerson)
+                    {
+                        // Third person: the camera's pivot goes up and down with the head, sideways only a little of the
+                        // body's sway (the user, 2026-11-29: ClimbCameraSway): from the climb's straight line
+                        Vector3 right = new Vector3(facing.Z, 0.0f, -facing.X);
+                        Vector3 line = WorldPosition + Vector3.Dot(atHead - WorldPosition, facing) * facing;
+                        line.Y = atHead.Y;
+                        atHead = line + right * (Vector3.Dot(atHead - WorldPosition, right) * ClimbCameraSway);
+                    }
+                    eyes = Vector3.Lerp(standing, atHead, climb.MountBlend);
+                }
+            }
+            Vector3 cameraPosition = view.Update(dt, eyes, yaw, pitch, this);
+            lastEyes = eyes;
+            lastCamera = cameraPosition;
+            UseTarget = null;
+            ScopeShown = false;
+            ScopeDarkness = 0.0f;
+            aimBlend = 0.0f;
+            if (body != null)
+                body.HiddenInMainView = view.HidesBody;
+            bool atEyes = Vector3.DistanceSquared(cameraPosition, eyes) < 0.0001f;
+            bool firstPerson = (view.Mode == ViewMode.FirstPerson || view.AtEyes) && atEyes;
+            if (Camera != null)
+            {
+                Camera.Translation = cameraPosition;
+                Camera.EulerAngles = new Vector3(pitch, yaw, 0.0f);
+            }
+            if (camera != null && (MathF.Abs(camera.FieldOfView - baseFieldOfView) > 0.01f || MathF.Abs(camera.ViewModelFieldOfView - baseFieldOfView) > 0.01f))
+            {
+                camera.FieldOfView = baseFieldOfView;
+                camera.ViewModelFieldOfView = baseFieldOfView;
+            }
+            // (the arms only while the hands hold the ladder: in the step out, once they let go, they would hang under the eyes)
+            bool handsOn = state == "ClimbTop" ? time < ClimbTopHandsOff : state != "ClimbOn" || time > ClimbOnHandsOn;
+            ShowViewModel(firstPerson && handsOn);
+            if (firstPerson && handsOn && ViewModel != null && Body != null &&
+                Matrix4x4.Decompose(Body.WorldTransform, out _, out Quaternion rotation, out Vector3 at))
+            {
+                ViewModel.Rotation = rotation;
+                ViewModel.Translation = at;
+            }
+            ShowShots(false);
+
+            // A foot stepping up (and the hands with it): the swoosh as each move starts, up or down
+            int index = state == "Climb" ? Ladder.StepIndex(time) : climbStepIndex;
+            if (index != climbStepIndex && climb.Phase == ClimbPhase.Climbing && !climb.Hopping)
+            {
+                climbStepIndex = index;
+                Audio.PlayOneShot(string.Format(LadderStepSound, 1 + random.Next(Math.Max(1, LadderStepVariants))), WorldPosition, LadderStepVolume, AudioBus.Effects,
+                    0.95f + 0.1f * (float)random.NextDouble());
+            }
+        }
+
+        /// <summary>On a ladder, the eyes this far ahead of the head's bone and over it (meters): where the face's eyes are.</summary>
+        public float ClimbEyeForward = 0.10f, ClimbEyeUp = 0.07f;
+
+        /// <summary>Getting on a ladder from its landing: the view's pitch the turn ends at (degrees down: the hands on the ladder).</summary>
+        public float ClimbDownPitch = 35.0f;
+
+        bool lookTurning;              // getting on from the landing: the view turning round with the body (Climb)
+        float lookFromYaw, lookFromPitch;
+
+        /// <summary>On a ladder, the eyes at least this far over the shoulders' joints (meters), right over their middle.</summary>
+        public float ClimbEyeOverShoulders = 0.24f;
+
+        /// <summary>Climb_Top's time (0 to 1) from which the hands let go of the rails (the step out): the first-person arms hidden.</summary>
+        public float ClimbTopHandsOff = 0.72f;
+
+        /// <summary>Climb_On's time (0 to 1) from which a hand holds a rung (getting on at the foot): the first-person arms shown.</summary>
+        public float ClimbOnHandsOn = 0.3f;
+
+        /// <summary>On a ladder in third person: how much of the head's sideways sway the camera follows (0 none, 1 all).</summary>
+        public float ClimbCameraSway = 0.2f;
+
         void OnLanded(float speed, float damage)
         {
             PlaySound(LandSound, Math.Clamp(speed / 12.0f, 0.15f, 1.0f));
@@ -865,6 +1075,12 @@ namespace Outpost
             Deaths++;
             deadSeconds = 0.0f;
             deathYaw = CommandSource != null ? lastCommand.Yaw : input.Yaw;
+            if (climb.IsClimbing)
+            {
+                // (off the ladder: the body falls from it)
+                climb.Cancel();
+                motor.EndClimb(Vector3.Zero);
+            }
             arsenal.Current?.Holster();
             foreach (var pair in held.Values)
                 SetVisible(pair, false);
@@ -968,6 +1184,12 @@ namespace Outpost
         /// </summary>
         public void Teleport(Vector3 feet, float yaw, float pitch)
         {
+            if (climb.IsClimbing)
+            {
+                climb.Cancel();
+                motor.EndClimb(Vector3.Zero);
+                body?.EndClimb(0.0f);
+            }
             Translation = feet;
             input.SetLook(yaw, pitch);
             lastCommand = new PlayerCommand { Yaw = yaw, Pitch = pitch };

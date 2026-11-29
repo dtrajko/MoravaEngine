@@ -13,6 +13,7 @@
 #include "Scripting/ScriptHost.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -44,6 +45,11 @@ namespace
 	constexpr float GraphHeight = 40.0f;
 	constexpr float GraphMinWidth = 240.0f;
 	constexpr float GraphTopMs = 50.0f; // a bar this long fills the graph
+	// The panel is this wide at least, and never narrower than it was while shown: a value that grows (a flash among the
+	// point lights) doesn't move every row sideways
+	constexpr float PanelMinWidth = 400.0f;
+	// The numbers are taken this often (seconds; the frame graph each frame): read, not a blur of every frame's
+	constexpr double RefreshSeconds = 0.25;
 
 	const glm::vec4 TextColor(0.92f, 0.92f, 0.92f, 1.0f);
 	const glm::vec4 DimColor(0.62f, 0.62f, 0.62f, 1.0f);
@@ -68,6 +74,31 @@ namespace
 		std::vsnprintf(buffer, sizeof(buffer), format, args);
 		va_end(args);
 		return buffer;
+	}
+
+	// A number in a field of width characters, padded on the left with figure spaces (U+2007: as wide as a digit in the
+	// overlay's tabular digits), so the units after it stay put
+	std::string Number(double value, int width, int decimals)
+	{
+		const std::string text = Format("%*.*f", width, decimals, value);
+		std::string padded;
+		size_t i = 0;
+		for (; i < text.size() && text[i] == ' '; i++)
+		{
+			padded += "\xE2\x80\x87";
+		}
+		return padded + text.substr(i);
+	}
+
+	std::string Milliseconds(double ms)
+	{
+		return Number(ms, 5, 2) + " ms";
+	}
+
+	// A share of a frame: " 4.25 ms   12 %"
+	std::string Share(double ms, double total)
+	{
+		return total > 0.0 ? Milliseconds(ms) + "  " + Number(100.0 * ms / total, 3, 0) + " %" : Milliseconds(ms);
 	}
 
 	std::string FormatCount(uint64_t count)
@@ -117,10 +148,12 @@ namespace
 		return glm::vec4(0.95f, 0.3f, 0.25f, 0.9f);
 	}
 
-	std::vector<Row> MakeRows(const DebugOverlayFrame& frame, const DebugOverlayGame* game)
+	std::vector<Row> MakeRows(const DebugOverlayFrame& frame, const DebugOverlayGame* game, const std::string& sceneName)
 	{
 		std::vector<Row> rows;
-		AddRow(rows, "FPS", Format("%.0f   %.2f ms", frame.Fps, frame.CpuMs));
+		const std::string& scene = game && !game->SceneName.empty() ? game->SceneName : sceneName;
+		AddRow(rows, "Scene", scene.empty() ? "(unsaved)" : scene, scene.empty() ? DimColor : HeaderColor);
+		AddRow(rows, "FPS", Number(frame.Fps, 4, 0) + "   " + Milliseconds(frame.CpuMs));
 		if (!frame.VSync.empty())
 		{
 			AddRow(rows, "VSync", frame.VSync);
@@ -137,7 +170,7 @@ namespace
 		{
 			AddRow(rows, "Antialiasing", frame.Antialiasing);
 		}
-		AddRow(rows, "GPU", frame.GpuValid ? Format("%.2f ms", frame.GpuMs) : "not measured");
+		AddRow(rows, "GPU", frame.GpuValid ? Milliseconds(frame.GpuMs) : "not measured");
 		rows.push_back({ Row::Kind::Graph });
 		AddRow(rows, "Draw calls", FormatCount(frame.Draws) + ", " + FormatCount(frame.Triangles) + " triangles");
 		AddRow(rows, "Meshes", Format("%u, %u culled", frame.Meshes, frame.Culled));
@@ -207,7 +240,7 @@ namespace
 			AddHeader(rows, "GPU passes");
 			for (size_t i = 0; i < passes.size() && i < 5; i++)
 			{
-				AddRow(rows, passes[i].Name, frame.GpuMs > 0.0 ? Format("%.2f ms  %3.0f %%", passes[i].GpuMs, 100.0 * passes[i].GpuMs / frame.GpuMs) : Format("%.2f ms", passes[i].GpuMs));
+				AddRow(rows, passes[i].Name, Share(passes[i].GpuMs, frame.GpuMs));
 			}
 		}
 
@@ -221,7 +254,7 @@ namespace
 				{
 					continue;
 				}
-				AddRow(rows, stage.Inner ? "  " + stage.Name : stage.Name, Format("%.2f ms  %3.0f %%", stage.Ms, 100.0 * stage.Ms / frame.CpuMs));
+				AddRow(rows, stage.Inner ? "  " + stage.Name : stage.Name, Share(stage.Ms, frame.CpuMs));
 			}
 		}
 
@@ -231,13 +264,13 @@ namespace
 			AddHeader(rows, "Cameras");
 			for (const DebugOverlayFrame::Camera& camera : frame.Cameras)
 			{
-				AddRow(rows, camera.Name, Format("%.2f ms  %3.0f %%", camera.GpuMs, 100.0 * camera.GpuMs / frame.GpuMs));
+				AddRow(rows, camera.Name, Share(camera.GpuMs, frame.GpuMs));
 			}
 		}
 
 		if (game)
 		{
-			AddHeader(rows, "Game", game->SceneName);
+			AddHeader(rows, "Game");
 			AddRow(rows, "Entities", Format("%u", game->Entities));
 			// Both change once a second, so they can be read
 			AddRow(rows, "Game time", Format("%.0f s, %.0f steps/s", std::floor(game->GameTime), game->StepsPerSecond));
@@ -246,7 +279,7 @@ namespace
 			const ScenePhysics::Stats& physics = game->Physics;
 			const uint32_t bodies = physics.Static + physics.Kinematic + physics.Dynamic + physics.Triggers;
 			AddRow(rows, "Bodies", Format("%u, %u awake, %u dynamic", bodies, physics.Awake, physics.Dynamic));
-			AddRow(rows, "Physics step", Format("%.2f ms, %u contact%s", physics.AverageStepMs, physics.TouchingPairs, physics.TouchingPairs == 1 ? "" : "s"));
+			AddRow(rows, "Physics step", Format("%s, %u contact%s", Milliseconds(physics.AverageStepMs).c_str(), physics.TouchingPairs, physics.TouchingPairs == 1 ? "" : "s"));
 			AddRow(rows, "Scripts", Format("%u, %llu exception%s", game->ScriptInstances, (unsigned long long)game->ScriptExceptions, game->ScriptExceptions == 1 ? "" : "s"),
 				game->ScriptExceptions > 0 ? WarningColor : TextColor);
 			if (game->Managed)
@@ -264,7 +297,8 @@ namespace
 	}
 }
 
-void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game)
+void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
+	const std::string& sceneName)
 {
 	const std::shared_ptr<UIFont> font = UIFont::Get("");
 	if (!font || viewSize.x <= 0.0f || viewSize.y <= 0.0f)
@@ -276,20 +310,44 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 	const float lineHeight = std::round(font->GetLineHeight() * fontPixels);
 	const float padding = std::round(Padding * scale);
 	const float graphHeight = std::round(GraphHeight * scale);
-	const std::vector<Row> rows = MakeRows(frame, game);
 
-	// The panel's size: the widest name and the widest value side by side, at least the graph's width
-	float nameWidth = 0.0f, valueWidth = 0.0f, height = 0.0f;
+	// The rows, taken again every RefreshSeconds (and at once when a game starts or stops, or the overlay was hidden a
+	// while); the panel as wide as it has been since it was shown, at least PanelMinWidth
+	using Clock = std::chrono::steady_clock;
+	static std::vector<Row> rows;
+	static Clock::time_point taken, built;
+	static bool hadGame = false;
+	static float widest = 0.0f, widestScale = 0.0f;
+	const Clock::time_point now = Clock::now();
+	const bool shownAgain = std::chrono::duration<double>(now - built).count() > 1.0;
+	built = now;
+	if (rows.empty() || shownAgain || hadGame != (game != nullptr) || std::chrono::duration<double>(now - taken).count() >= RefreshSeconds)
+	{
+		rows = MakeRows(frame, game, sceneName);
+		taken = now;
+		hadGame = game != nullptr;
+	}
+	if (shownAgain || widestScale != scale)
+	{
+		widest = 0.0f;
+		widestScale = scale;
+	}
+
+	// The panel's size: each row's name and value side by side, at least the graph's width
+	float height = 0.0f;
 	for (const Row& row : rows)
 	{
 		if (row.Type == Row::Kind::Text)
 		{
-			nameWidth = std::max(nameWidth, UILayout::MeasureText(*font, row.Name) * fontPixels);
-			valueWidth = std::max(valueWidth, UILayout::MeasureText(*font, row.Value) * fontPixels);
+			const float nameWidth = UILayout::MeasureText(*font, row.Name) * fontPixels;
+			const float valueWidth = UILayout::MeasureText(*font, row.Value, true) * fontPixels;
+			widest = std::max(widest, nameWidth + (row.Value.empty() ? 0.0f : ColumnGap * scale + valueWidth));
 		}
 		height += row.Type == Row::Kind::Text ? lineHeight : row.Type == Row::Kind::Graph ? graphHeight + padding : std::round(lineHeight * 0.4f);
 	}
-	const float width = std::ceil(std::max(nameWidth + ColumnGap * scale + valueWidth, GraphMinWidth * scale));
+	// (PanelMinWidth only as far as the view has room: a small viewport gets the rows' own width)
+	const float room = viewSize.x - 2.0f * (std::round(Margin * scale) + padding);
+	const float width = std::ceil(std::max({ widest, GraphMinWidth * scale, std::min(PanelMinWidth * scale, room) }));
 	// Top-right: a HUD's score or health is usually top-left
 	const float margin = std::round(Margin * scale);
 	const glm::vec2 origin(std::max(viewSize.x - margin - width - padding * 2.0f, 0.0f), margin);
@@ -349,7 +407,7 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 			text.Text = row.Value;
 			text.Color = row.ValueColor;
 			text.Align = UITextAlign::Right;
-			UILayout::AddText(list, text, min, max);
+			UILayout::AddText(list, text, min, max, 1.0f, true);
 		}
 		y += lineHeight;
 	}

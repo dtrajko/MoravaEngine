@@ -186,7 +186,7 @@ namespace AnimationSelfTest
 			"      Entry: Aim\n"
 			"      States:\n"
 			"        - {Name: Aim, BlendParameter: Speed, Blend: [{File: '', Name: Up, Threshold: 1}, {File: '', Name: Down, Threshold: -1}],\n"
-			"           Speed: 1, Loop: true, InPlace: false}\n"
+			"           Speed: 1, TimeParameter: Speed, Loop: true, InPlace: false}\n"
 			"      Transitions: []\n";
 		AnimatorController controller;
 		std::string error;
@@ -205,10 +205,11 @@ namespace AnimationSelfTest
 		if (controller.Layers.size() != 1 || controller.FindLayer("UpperBody") != 0 || controller.Layers[0].Mask.size() != 1 ||
 			controller.Layers[0].Weight != 0.5f || controller.Layers[0].WeightParameter != "Speed" || controller.Layers[0].GetEntryState() != 0 ||
 			controller.Layers[0].States[0].Blend.size() != 2 || controller.Layers[0].States[0].Blend[0].ClipName != "Down" ||
-			controller.Layers[0].States[0].BlendParameter != "Speed" || controller.GetMachine(0) != &controller.Layers[0] ||
+			controller.Layers[0].States[0].BlendParameter != "Speed" || controller.Layers[0].States[0].TimeParameter != "Speed" ||
+			controller.States[1].TimeParameter != "" || controller.GetMachine(0) != &controller.Layers[0] ||
 			controller.GetMachine(-1) != &controller || controller.GetMachine(1) != nullptr)
 		{
-			return fail("a controller's layer and blend state as read (the blend sorted by threshold)");
+			return fail("a controller's layer and blend state as read (the blend sorted by threshold, its time parameter)");
 		}
 		const std::string written = controller.ToText();
 		AnimatorController again;

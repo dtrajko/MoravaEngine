@@ -473,6 +473,17 @@ void SceneAnimation::UpdateMachine(Animator& animator, Machine& machine, const A
 	// The events passed: the state that weighs more's (the one faded to, from halfway through the crossfade)
 	auto advance = [&](int state, float& time)
 	{
+		if (const std::string& name = states.States[state].TimeParameter; !name.empty())
+		{
+			// Where the game puts it (a looped state: its fraction), not played by the frame
+			const int parameter = animator.Controller->FindParameter(name);
+			if (parameter >= 0 && parameter < (int)animator.Values.size() && animator.Controller->Parameters[parameter].Type == AnimatorParameterType::Float)
+			{
+				const float value = animator.Values[parameter];
+				time = states.States[state].Loop ? value - std::floor(value) : std::clamp(value, 0.0f, 1.0f);
+				return;
+			}
+		}
 		const float length = GetStateLength(animator, machine, states, state);
 		if (length <= 0.0f)
 		{

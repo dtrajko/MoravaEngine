@@ -20,6 +20,7 @@ namespace Outpost
     /// message above them (a pickup's "+25 HEALTH", "CHECKPOINT") fading out, the screen's edges red after a hit (the
     /// DamageVignette texture, Tools/Textures/GenerateHudTextures.py), and dead: the screen darkened, the title, and once
     /// Fire starts again the hint, slowly pulsing; the crosshair, the ammo and the hit marker go while dead.
+    /// Phase 4.2: and while on a ladder (the weapon put away).
     ///
     /// Phase 3.2: the HUD's own font (Barlow Condensed, SIL OFL: Licenses.md), set on the texts in the scene; red arcs round
     /// the crosshair toward where hits came from (Player.HitDirections; the DamageArc texture), turning as the player
@@ -207,7 +208,7 @@ namespace Outpost
             UpdateDamageArcs();
             UpdateSlots(dt);
             UpdateObjectives(dt);
-            bool shown = weapon != null && player != null && !player.IsFlying && !player.IsDead;
+            bool shown = weapon != null && player != null && !player.IsFlying && !player.IsDead && !player.IsClimbing; // (Phase 4.2: on a ladder the weapon is put away)
             SetVisible(shown);
             UpdateScope(shown && player != null && player.ScopeShown);
             if (!shown || weapon == null || player == null)

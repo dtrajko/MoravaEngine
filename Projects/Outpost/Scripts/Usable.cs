@@ -28,6 +28,16 @@ namespace Outpost
         void Use(Player player);
     }
 
+    /// <summary>
+    /// A usable thing the player uses by standing on it (a lift's platform), wherever it looks: it wins over what is looked
+    /// at (the user, 2026-11-29: on the lift, "E  LIFT UP" all the time, not only when looking at its panel).
+    /// </summary>
+    public interface IStandOnUsable
+    {
+        /// <summary>Feet (the character's origin) standing on it.</summary>
+        bool IsStoodOn(Vector3 feet);
+    }
+
     /// <summary>The usable things in the scene (they add themselves in OnCreate), and the one a player looks at.</summary>
     public static class Usables
     {
@@ -56,13 +66,20 @@ namespace Outpost
         /// The usable thing looked at from the eyes (look: the direction, length 1): within its reach and MaxAngle of the
         /// look, the nearest to the look's line (by angle); null none.
         /// </summary>
-        public static IUsable? Find(Vector3 eyes, Vector3 look)
+        public static IUsable? Find(Vector3 eyes, Vector3 look, Vector3? feet = null)
         {
             list.RemoveAll(u => !u.Entity.Exists);
+            // Stood on (a lift's platform): that one, wherever the look is
+            if (feet is Vector3 at)
+                foreach (var (_, usable) in list)
+                    if (usable is IStandOnUsable stood && stood.IsStoodOn(at) && usable.UseText.Length > 0)
+                        return usable;
             IUsable? best = null;
             float bestCos = MathF.Cos(MaxAngle * MathF.PI / 180.0f);
             foreach (var (_, usable) in list)
             {
+                if (usable.UseText.Length == 0)
+                    continue;  // (nothing to say now: a call panel with its lift already there)
                 Vector3 to = usable.UsePoint(eyes) - eyes;
                 float distance = to.Length();
                 if (distance > usable.UseReach)

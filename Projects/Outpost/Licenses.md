@@ -42,3 +42,8 @@ Phase 3.2: the weapons' silhouettes on the HUD's slots (`Assets/Textures/UI/Weap
 weapons' models above by `Tools/Textures/RenderWeaponIcons.py`; the arc toward a hit (`DamageArc.png`) is made by
 `Tools/Textures/GenerateHudTextures.py`, and the objective's tones (`Objective_Complete.wav`) are synthesized by
 `Tools/Audio/GenerateGameSounds.py`.
+
+Phase 4.2: the ladder's climb (`Soldier_Climb.glb`: `Climb_Loop` and `Climb_Top`) is our own on the animation library's
+rig, carrying its mannequin, made by `Tools/CharacterPoses/make_climb.py`, CC0; the ladder's model is the level builder's
+(`Tools/LevelBuilder/build_level.py`). The lift's motor and brake (`Lift_Motor.wav`, `Lift_Start.wav`, `Lift_Stop.wav`) and the climb's swoosh (`Ladder_Step_*.wav`) are synthesized by
+`Tools/Audio/GenerateGameSounds.py`.

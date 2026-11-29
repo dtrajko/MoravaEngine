@@ -10,7 +10,8 @@
 # pistol's the same (its own states: PistolAim, PistolReady, PistolReload) and the knife's (KnifeIdle, KnifeSlash): the
 # weapon in the hands picks them (Player.cs plays them when it comes out). Phase 2.5: the sniper rifle's (SniperAim,
 # SniperReady, SniperReload, and SniperBolt: the bolt worked after a shot). Phase 3.1: Death on both, the dummies' fall
-# (Death_Back): PlayerBody.Die plays it on the base and the UpperBody together, Revive stands it up again.
+# (Death_Back): PlayerBody.Die plays it on the base and the UpperBody together, Revive stands it up again. Phase 4.2: the
+# ladder's Climb and ClimbTop on both (the weapon put away, the whole body climbs), their time ClimbTime.
 Animator:
   Version: 1
   Entry: Idle
@@ -19,6 +20,7 @@ Animator:
     - {Name: MoveAngle, Type: Float, Default: 0}
     - {Name: AimPitch, Type: Float, Default: 0}
     - {Name: Sprinting, Type: Bool, Default: false}
+    - {Name: ClimbTime, Type: Float, Default: 0}
   States:
     - Name: Idle
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Idle_Loop}
@@ -74,6 +76,27 @@ Animator:
     - Name: Death
       Clip: {File: Assets/Models/SoldierAnimations/Soldier_GetUp.glb, Name: Death_Back}
       Speed: 1
+      Loop: false
+      InPlace: false
+    # Phase 4.2: on a ladder (Tools/CharacterPoses/make_climb.py): getting on at the foot, the climb's cycle and the step out at the top.
+    # Their time is ClimbTime (TimeParameter: Player.cs pins it to the height climbed, Ladder.ClipAt), not played by the
+    # frame: the hands and the feet stay on the rungs at any speed, up or down
+    - Name: Climb
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Loop}
+      Speed: 1
+      TimeParameter: ClimbTime
+      Loop: true
+      InPlace: false
+    - Name: ClimbTop
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Top}
+      Speed: 1
+      TimeParameter: ClimbTime
+      Loop: false
+      InPlace: false
+    - Name: ClimbOn
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_On}
+      Speed: 1
+      TimeParameter: ClimbTime
       Loop: false
       InPlace: false
   Transitions: []
@@ -162,6 +185,27 @@ Animator:
         - Name: Death
           Clip: {File: Assets/Models/SoldierAnimations/Soldier_GetUp.glb, Name: Death_Back}
           Speed: 1
+          Loop: false
+          InPlace: false
+        # Phase 4.2: on a ladder (Tools/CharacterPoses/make_climb.py): getting on at the foot, the climb's cycle and the step out at the top.
+        # Their time is ClimbTime (TimeParameter: Player.cs pins it to the height climbed, Ladder.ClipAt), not played by the
+        # frame: the hands and the feet stay on the rungs at any speed, up or down
+        - Name: Climb
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Loop}
+          Speed: 1
+          TimeParameter: ClimbTime
+          Loop: true
+          InPlace: false
+        - Name: ClimbTop
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Top}
+          Speed: 1
+          TimeParameter: ClimbTime
+          Loop: false
+          InPlace: false
+        - Name: ClimbOn
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_On}
+          Speed: 1
+          TimeParameter: ClimbTime
           Loop: false
           InPlace: false
       Transitions:

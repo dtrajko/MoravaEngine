@@ -190,6 +190,10 @@ static void WriteMachine(YAML::Emitter& out, const AnimatorStateMachine& machine
 		{
 			out << YAML::Key << "SpeedParameter" << YAML::Value << state.SpeedParameter;
 		}
+		if (!state.TimeParameter.empty())
+		{
+			out << YAML::Key << "TimeParameter" << YAML::Value << state.TimeParameter;
+		}
 		out << YAML::Key << "Loop" << YAML::Value << state.Loop;
 		out << YAML::Key << "InPlace" << YAML::Value << state.InPlace;
 		if (!state.Events.empty())
@@ -371,6 +375,7 @@ static void ReadMachine(const YAML::Node& node, const AnimatorController& contro
 			}
 			state.Speed = stateNode["Speed"].as<float>(state.Speed);
 			state.SpeedParameter = stateNode["SpeedParameter"].as<std::string>("");
+			state.TimeParameter = stateNode["TimeParameter"].as<std::string>("");
 			state.Loop = stateNode["Loop"].as<bool>(state.Loop);
 			state.InPlace = stateNode["InPlace"].as<bool>(state.InPlace);
 			if (const YAML::Node events = stateNode["Events"]; events && events.IsSequence())

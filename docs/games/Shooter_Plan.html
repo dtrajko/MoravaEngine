@@ -1394,10 +1394,24 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         calves, upper arms, forearms; the limbs 0.75, the pelvis 0.9). <code>Dummy.cs</code>: 100 health, a flinch at a hit
         (the library's Hit_Head or Hit_Chest), Death01 when it is gone, up again after 4 s (a crossfade back to the idle:
         the library has no getting-up clip).</li>
-      <li><b>The clips</b>: the body's UpperBody layer plays the reload (Rifle_Reload), then aims again; the first person's
-        arms (ViewModel.manim) play the shot's kick (Rifle_Shoot) and the reload, their rifle now on the right hand's bone
-        (E3), so it moves with the hands. The third person's body doesn't play the kick (its clip is the level aim's: it
-        would snap the aim; a kick for every pitch comes with the effects or later).</li>
+      <li><b>The clips</b> (<code>Tools/CharacterPoses/make_climb.py</code> &rarr; <code>Soldier_Climb.glb</code>):
+        <i>Climb_Loop</i>, a cycle of 1.2 m (four rungs): the right hand and the left foot up four rungs together in its
+        first half, the left hand and the right foot in its second; each move takes half the cycle while the body rises, so
+        a foot climbs 1.2 m but only 0.6 m against the body (from the straight leg to the high knee) and a hand from the
+        shoulder to straight up. The hips a thigh's length from the rungs (the user: a knee raised level just reaches them),
+        the knees bending straight forward over their feet, the body upright, a little
+        sway and hip hitch, the chest turned toward the reaching arm, the head up; the hips back a little while a knee comes
+        up (the knees may go between two rungs, never into one). The hands grip the rungs (measured on the skinned
+        mannequin, each grip within about 30&deg; of its measured turn), the balls of the feet stand on them.
+        <i>Climb_On</i> (1.6 s): from standing at the foot, the left hand onto a rung, the right foot onto the first
+        rung (the user), the right hand up, the left foot onto the third; the loop goes on from there, its feet on the odd
+        rungs (its time shifted a rung: Ladder.cs PhaseShift); backward it steps off at the foot.
+        <i>Climb_Top</i> (3.9 s) from 2.7 m under the top: the climb goes on, the hands onto the rails half a meter over the
+        top, the left foot onto the top rung, the right foot up onto the wall's top pushing down on the rails at the hips,
+        the left foot onto the roof, the hands let go as the body passes between the rails, a step each to standing in
+        Idle_Loop's first frame. Every frame of the three is checked against the ladder (its bent rails too), the wall and the roof
+        (nothing in them more than 4 mm: 2 mm at the most) and the limbs' reach: the bake fails otherwise. The rails 0.75 m
+        clear.</li>
       <li><b>The sounds</b> (<code>Tools/Audio/GenerateWeaponSounds.py</code>, synthesized): three shots (a crack, the
         muzzle's blast, a low thump, the action's click, an outdoor tail with two slap echoes, tape-like saturation), the
         empty click, the magazine out and in (at 0.35 and 1.55 s into the reload: the clip's moments), the selector.</li>
@@ -1909,6 +1923,95 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         timing-dependent and sometimes doesn't run).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-4-2"><b>As built: 4.2 the lift (2026-11-29; the ladder before it, kept unused)</b>
+    <p><b>The lift</b> (the user, 2026-11-29, after the ladder's climb: "totally wrong ... we can't continue with this": no
+    climbing animations; the user's choices: an open platform lift, a button to work it, the ladder's code kept unused). On
+    the warehouse's east wall where the ladder was: an open steel platform (1.4 by 1.3 m) in a frame of two guide posts
+    against the wall, from the ground to the 6 m roof; railings on its sides and outside (a gap in the outside one to step
+    on), open toward the wall, stepping off onto the roof through a 1.6 m gap in the parapet. <b>Use</b> standing on it,
+    wherever the player looks (the user: no hunting for the panel; <code>IStandOnUsable</code>), sends it
+    ("E&nbsp;&nbsp;LIFT UP" / "E&nbsp;&nbsp;LIFT DOWN"; its panel on the right railing works from beside it); a <b>call panel</b> beside it
+    at the foot and on the parapet's inside at the top brings it ("E&nbsp;&nbsp;CALL LIFT"; with the lift already there, no prompt). It speeds up,
+    runs at 1.2 m/s, slows to a stop; its motor hums while it moves, a clunk as it starts and stops
+    (<code>Lift_Motor/Start/Stop.wav</code>, <code>GenerateGameSounds.py</code>). The platform is a Kinematic body, so it
+    carries whoever stands on it; its railings are child bodies and go with it; no player code of its own: the weapon
+    stays in hand, the views as on the ground. <code>Lift.cs</code> (<code>Lift</code>, <code>LiftCall</code>); the level
+    builder's <code>Lifts</code> (models, the parapet's gap, the entities, a Ladder-type Nav Link both ways for the guards:
+    Phase 5 can make them ride it); the navmesh baked again (182 polygons, one island). Checked: the test copy's Lift
+    section (<code>OUTPOST_TEST_START=Lift</code>), 15 checks: the lift and its link, the yard to the roof by it (10.0 m),
+    the prompt on the platform, up with the player carried (within 2 cm of the platform), unhurt, off onto the roof past
+    the wall, the call panel at the foot brings it down (no prompt then), the Test Walker up its link onto the roof
+    (<code>Screenshots/2026-11-29_22-45-53.jpg</code>).</p>
+    <p><b>The ladder, kept unused</b> (below, as built before the lift): its code, its clips and their generator stay in the
+    repository; no building has <code>Ladders</code> now (the level builder makes them again for one that does).</p>
+    <p>The user's choices: on the warehouse's <b>east wall</b> outside, from the ground to its 6 m roof (a gap in the
+    parapet); <b>Use</b> gets on ("E  CLIMB"), W and S climb, it steps off at the top and at the foot by itself, Jump lets
+    go; the weapon <b>put away</b>, both hands on the rungs, a clip of our own; in first person <b>the arms on the
+    rungs</b>. Then, the same day (the user, after trying it, with frames from GTA V and Red Dead Redemption 2): the body
+    upright and close to the ladder, the hands and the feet <b>four rungs at a time</b> in diagonal pairs (hands two rungs
+    apart, the upper arm straight up, the lower hand at the shoulder; feet two rungs apart, the low leg nearly straight, the
+    raised foot a rung under the belt), slower (0.8 m/s); <b>at the top, W held, it steps out as in GTA V</b>: the hands
+    onto the rails, a foot on the wall's top, onto the roof (no prompt; a Prince of Persia hop was tried before it); getting
+    on from the roof it turns to face the ladder first; the rails <b>bent over the wall</b> as a pool's ladder; the climb's
+    sound a simple swoosh. Tried and dropped on the way: each limb two rungs at a time (looked like a step on every rung),
+    the feet side by side on every second rung, a crouched pose far from the ladder ("like a robot dog"); none of it from
+    the videos themselves, which can't be watched here: the frames the user sent set the pose.</p>
+    <ul>
+      <li><b>The clips</b> (<code>Tools/CharacterPoses/make_climb.py</code> &rarr; <code>Soldier_Climb.glb</code>):
+        <i>Climb_Loop</i>, a cycle of 0.6 m (two rungs): the right hand and the left foot up two rungs together, then the
+        left hand and the right foot, quick moves with a pause between (each grip's turn within about 30&deg; of the
+        measured one: further, the square bar's corners went into the palm); the hands grip the rungs (the palm as close as it comes without going in, each
+        finger curled until it touches, measured on the skinned mannequin), the balls of the feet stand on them, the knees
+        12 cm behind the rungs at the least; <b>the body moves with them</b> (<code>body_motion</code>): the hips 4.5 cm over
+        the foot that holds the weight, the lifted leg's hip hitched up, the chest rolled and turned so the reaching arm's
+        shoulder goes up and in, the head turning up to the reaching hand, the body rising in a surge as each foot pushes and
+        slower while the hand and the foot reach (2.5 cm ahead of and behind the even rise). <i>Climb_Top</i> is <b>the hop</b>
+        (2.0 s) from where the climb stops (the left hand on the top rung, 0.3 m under the roof): the right hand up beside it,
+        a crouch on the rungs looking up at the edge, the push of the legs and the pull of the arms, the hands let go, the
+        knees drawn up toward the chest with the feet under the body, over the wall's top, both feet flat on the roof's edge
+        in a crouch, up, a step each to standing in Idle_Loop's first frame (never kneeling on the edge: the user, the first hop's landing "very, very bad"; the body's keys through a smooth curve, not stopping at each). Every frame of both is checked
+        against the ladder (its bent rails too), the wall and the roof (nothing in them more than 4 mm: 2 mm at the most), the
+        limbs' reach and the knees: the bake fails otherwise. Found on the way: at 0.61 m between the rails the arms touched
+        the bent rails' legs landing between them: <b>0.75 m clear</b> (0.51 had the shoulders brush them).</li>
+      <li><b>The engine</b>: an animator state's time from a parameter (<code>TimeParameter</code>, the Animator panel's
+        <i>Time From</i>; the engine guide's layers section): the climb's time is pinned to the height climbed
+        (<code>ClimbTime</code>), so the hands and the feet stay on the rungs at any speed, up or down, stopped or moving;
+        the hop's time runs by itself, backward getting on from the top.</li>
+      <li><b>The level builder</b>: a building's <code>Ladders</code> (<code>Tools/LevelBuilder</code>, its README): the
+        model (rails 0.88 m straight over the roof, then bent over the wall in a half circle of 0.22 m and down onto the roof
+        0.26 m past the wall's face, as a pool's ladder; 19 rungs, brackets), the parapet's gap, the entity (Box collider Not Walkable,
+        <code>LadderScript</code>) and its <b>Nav Link</b> (Ladder, both ways) from the foot onto the roof; the navmesh baked
+        again (185 polygons, one island).</li>
+      <li><b>The game</b>: <code>Ladder</code> (<code>Ladder.cs</code>: IUsable, the clips' numbers, the hop's way
+        <code>ExitOrigin</code>, the same as the script's), <code>PlayerClimb</code> (on, climbing, off: one number, the
+        meters along the climb, gives the feet's place and the clip's time; 0.8 m/s; at the top, W still held, it plays the
+        step out by itself (let go of W there, it waits on the rungs); got on from the roof, it turns on the spot to face the
+        ladder, then steps back onto it by itself; the character moved by the climb's own step and a gentle pull back to where it
+        should be, not "where it should be minus where it is": at 18 fps, several fixed steps a frame, that overshot and
+        threw the climber off the ladder), <code>PlayerMotor.StepClimb</code>
+        (no gravity, no falls), <code>PlayerBody.StartClimb/UpdateClimb/EndClimb</code> (Player.manim's <i>Climb</i> and
+        <i>ClimbTop</i> on the base and the UpperBody), the arms (ViewModel.manim the same) placed where the body is and drawn
+        with the world's field of view, the eyes at the head (in third person the camera follows the head up and down,
+        sideways only a fifth of its sway: <code>ClimbCameraSway</code>); the weapon put away (its models hidden, a reload or the scope
+        stopped) and out again with its sound; the HUD's crosshair and ammo hidden on the ladder; a swoosh as each
+        hand and foot move starts (<code>Ladder_Step_1..4.wav</code>, <code>GenerateGameSounds.py</code>: the sleeves' and
+        the trousers' noise brightening with the move's speed, a faint muffled tap at its end, nothing tuned; remade twice
+        the same day, the user: "very bad", then no note "inside a tube"). The doors' opening and closing remade too (the user's reference: a game's solid door): a crisp latch clack with the leaf's wood answering it, a clean swing, no creak; shut, a punchy thud and the bolt snapping into the strike.</li>
+      <li><b>Checked</b>: the test copy's Ladder section (<code>OUTPOST_TEST_START=Ladder</code>), 22 checks: the ladder and
+        its link, the yard to the roof by it (10.2 m); the prompt "E  CLIMB", on at its foot, the weapon away, the arms
+        climbing, facing the wall; halfway through a cycle the hands 7 cm from their rungs (the knuckles) and the balls of the
+        feet 3 cm over theirs; up the whole way, W held at the top: the step out, no prompt, on the roof past the
+        wall, the weapon out; on again from the top (turning, then back onto the ladder), down, off at the foot unhurt; up 1.7 m and
+        Jump: let go, landed; the Test Walker up its Nav Link onto the roof. Photos in both views, in the step out and on the roof
+        (no screenshots kept: the lift's replaced them). The full run, before the hop: 223 passed, 0 failed, no validation messages
+        (<code>-Seconds 262</code>; the sniper's wheel-zoom check had read the eased view before it settled: it allows a
+        tenth of the change now).</li>
+      <li><b>Riding along</b> (the user's requests the same day): the F3 overlay's first row is the <b>Scene</b> (in Edit
+        too), its numbers are taken 4 times a second in tabular digits and the panel never gets narrower while shown
+        (the engine guide's 7.4); the locked door has no way to unlock it yet: that is Phase 7's (a key card or a switch,
+        an objective).</li>
+    </ul>
+  </div>
   <h3 id="phase-5">Phase 5: the guards</h3>
   <ul>
     <li>The guard prefab: model (the player's mesh, <code>Soldier_Player</code>'s, in the guards' textures: one mesh for
@@ -1953,7 +2056,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <ul>
     <li>More weapons: a shotgun, a sniper rifle with a scope, grenades (projectiles, explosions with physics)</li>
     <li>Ragdolls (Jolt has them) for deaths; bullets that knock props about</li>
-    <li>Ladders, vents to crawl through, leaning around corners</li>
+    <li>Vents to crawl through, leaning around corners (ladders: Phase 4.2)</li>
     <li>A silenced pistol and fuller stealth (bodies found, lights shot out)</li>
     <li>Co-op and versus multiplayer: networking in the engine, and the work in <a href="#multiplayer">keeping it
       possible</a></li>

@@ -682,6 +682,7 @@ static bool s_DebugOverlayShown = false;
 static bool s_DebugOverlayHasGame = false;
 static DebugOverlayGame s_DebugOverlayGame;
 static float s_DebugOverlayScale = 1.0f;
+static std::string s_DebugOverlaySceneName;
 // The G-buffer (see EnvMapVulkanGBuffer): normals, roughness, motion and the scene's depth, written by a prepass before the
 // scene pass (Phase A of docs/rendering/SSAO_GI_RayTracing_Guide.html). The scene pass loads that depth and draws the
 // opaque meshes with depth EQUAL (s_MeshPipelineDepthEqual), so their PBR shader runs once per pixel.
@@ -4905,7 +4906,7 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 		if (s_DebugOverlayShown)
 		{
 			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, GatherDebugOverlayFrame(),
-				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr);
+				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName);
 		}
 		s_UI.Record(commandBuffer, s_UIDrawList, width, height, uniforms.Exposure, s_TonemapHuePreservation);
 	}
@@ -5734,8 +5735,9 @@ void EnvMapVulkanRenderer::SetUserInterface(const std::function<void(VkCommandBu
 	s_RecordUserInterface = recordUserInterface;
 }
 
-void EnvMapVulkanRenderer::SetDebugOverlay(bool shown, const DebugOverlayGame* game, float scale)
+void EnvMapVulkanRenderer::SetDebugOverlay(bool shown, const DebugOverlayGame* game, float scale, const std::string& sceneName)
 {
+	s_DebugOverlaySceneName = sceneName;
 	s_DebugOverlayShown = shown;
 	s_DebugOverlayHasGame = shown && game;
 	if (s_DebugOverlayHasGame)

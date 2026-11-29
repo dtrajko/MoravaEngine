@@ -347,7 +347,12 @@ namespace AnimationClipLibrary
 		else
 		{
 			*clips = std::move(data.Clips);
-			Log::GetLogger()->info("Animation: {0} clip(s) from '{1}'", clips->size(), path);
+			std::string lengths;
+			for (const AnimationClip& clip : *clips)
+			{
+				lengths += (lengths.empty() ? "" : ", ") + clip.GetName() + " " + std::to_string(clip.GetDuration()).substr(0, 5) + " s";
+			}
+			Log::GetLogger()->info("Animation: {0} clip(s) from '{1}': {2}", clips->size(), path, lengths);
 		}
 		s_Files[key] = clips;
 		return clips;

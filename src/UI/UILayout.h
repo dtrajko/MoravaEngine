@@ -144,10 +144,12 @@ namespace UILayout
 	void AddInteractionOverlay(UIDrawList& list, EnvMapVulkanEntityID hovered, EnvMapVulkanEntityID selected);
 
 	// Text in a rectangle of view pixels, as a UI Text draws it (its Size times scale pixels per em): for text that isn't a
-	// UI entity (the debug overlay, 7.4)
-	void AddText(UIDrawList& list, const UITextComponent& text, const glm::vec2& min, const glm::vec2& max, float scale = 1.0f);
-	// The width of a line of text in ems, kerning included
-	float MeasureText(const UIFont& font, const std::string& line);
+	// UI entity (the debug overlay, 7.4). Tabular digits: every digit (and the figure space U+2007) as wide as the widest
+	// one, so numbers that change keep their place
+	void AddText(UIDrawList& list, const UITextComponent& text, const glm::vec2& min, const glm::vec2& max, float scale = 1.0f,
+		bool tabularDigits = false);
+	// The width of a line of text in ems, kerning included (tabular digits: as AddText draws them)
+	float MeasureText(const UIFont& font, const std::string& line, bool tabularDigits = false);
 
 	// A slider's parts in its element's rectangle (view pixels; scale: its canvas's view pixels per reference pixel)
 	UISliderGeometry GetSliderGeometry(const UISliderComponent& slider, const glm::vec2& min, const glm::vec2& max, float scale);

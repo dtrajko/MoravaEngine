@@ -65,6 +65,9 @@ struct AnimatorState
 	std::string BlendParameter;
 	float Speed = 1.0f;          // 2: twice as fast; negative plays backwards
 	std::string SpeedParameter;  // a Float parameter the speed is multiplied by (empty: none)
+	// A Float parameter that is the state's normalized time (empty: none: it plays by its speed): the game sets where the
+	// clip is, as a ladder's climb pinned to the height climbed (its hands and feet on the rungs). Looped: its fraction
+	std::string TimeParameter;
 	bool Loop = true;            // else held on its last frame
 	bool InPlace = false;        // the clip's root (the hips) doesn't move across the ground: a walk without root motion
 	std::vector<AnimatorEvent> Events; // sorted by time
