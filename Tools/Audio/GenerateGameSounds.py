@@ -1,5 +1,5 @@
 """Generates the shooter's game sounds besides the weapons' (docs/games/Shooter_Plan.html, Phase 3.1: health, pickups and
-the hazards; Phase 3.2: the objectives; Phase 4.1: the doors), synthesized here, no recordings, with GenerateWeaponSounds.py's tools:
+the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the ladder), synthesized here, no recordings, with GenerateWeaponSounds.py's tools:
 
     Pickup_Health.wav           a health pack taken: the case's two plastic latches snapping open, a short rustle
     Pickup_Armor.wav            a vest taken: a velcro strap torn open and pressed shut, the buckle's click
@@ -11,11 +11,18 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors), synthesized here,
     Player_Death.wav            the player dying: a longer grunt falling away, the body and its gear hitting the ground
     Objective_Complete.wav      Phase 3.2, an objective done: a radio's squelch, then two soft rising tones through the
                                 radio's narrow band (a field radio's confirmation, not a fanfare)
-    Door_Open.wav               Phase 4.1, a door opened: the handle's latch drawn back, a short creak of its hinges,
-                                the leaf's air
-    Door_Close.wav              a door shut: the leaf's air, a hollow wooden thud in the frame, the latch snapping in
+    Door_Open.wav               Phase 4.1, a door opened (remade 2026-11-29, the user: better, a game's solid door as
+                                the reference: a crisp mechanical latch, a clean swing, no squeaking hinge): the lever
+                                down, the latch bolt drawn back with a firm double clack in its mortise (the steel's ring
+                                and the leaf's wood answering it), the leaf off its stop, its air, the lever back up
+    Door_Close.wav              a door shut (remade the same day): the leaf's air, a solid punchy thud against the stop
+                                (the leaf's low modes), the latch bolt snapping into the strike right after (bright
+                                steel, a short ring), the frame and the bolt settling
     Door_Locked.wav             a locked door tried: the handle pressed down twice, its latch knocking on the bolt, the
                                 leaf rattling a little in the frame (nothing gives)
+    Ladder_Step_1.wav .. _4     Phase 4.2, a hand and a foot moving up to their rungs (remade 2026-11-29 twice, the
+                                user: "very bad", then no note "inside a tube", a simpler swoosh): the sleeves' and the
+                                trousers' swoosh, a faint muffled tap where they land; nothing tuned
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -240,23 +247,122 @@ def door_thud(rng, seconds=0.3):
     return mix(seconds, (0.0, ring, 1.0), (0.0, slap, 0.7))
 
 
+def modes(rng, seconds, partials, strike):
+    """A struck solid's ringing: partials (frequency, gain, decay seconds), each its own phase; strike: the excitation's
+    samples (convolved: a soft strike rings the low partials, a hard one the high)"""
+    t = t_of(seconds)
+    ring = np.zeros(len(t))
+    for freq, gain, tau in partials:
+        ring += gain * np.sin(2 * np.pi * freq * t + rng.random() * 6.28) * np.exp(-t / tau)
+    return np.convolve(ring, strike)[:len(t)]
+
+
+def soft_strike(rng, contact):
+    """A soft body meeting a hard one (a rubber sole, a fingertip): a half-sine pulse of the contact's length (its spectrum
+    falls off above about 1 / contact), a little noise on it"""
+    n = max(2, samples(contact))
+    pulse = np.sin(np.linspace(0.0, math.pi, n)) * (1.0 + 0.15 * rng.standard_normal(n))
+    return pulse / n
+
+
+def lever(rng, up):
+    """A door's lever handle turned (or springing back: up): the lever's rattle in its rose, its spring's short ring, the
+    spindle's tick at the end of its turn"""
+    seconds = 0.09
+    rattle = biquad(biquad(noise(rng, seconds), "band", 1800.0 if up else 1400.0, 1.2), "high", 600.0)
+    rattle *= np.sin(np.linspace(0.0, math.pi, samples(seconds))) ** 2 * (0.5 + 0.5 * np.abs(biquad(noise(rng, seconds), "low", 120.0)) * 6.0)
+    spring = modes(rng, 0.12, ((2350.0, 1.0, 0.025), (3900.0, 0.5, 0.015)), soft_strike(rng, 0.0008))
+    tick = click(rng, 2600.0 if up else 3000.0, 0.008, 3.0)
+    return mix(0.16, (0.0, rattle, 0.25), (seconds - 0.01, tick, 0.7), (seconds - 0.01, spring, 0.35))
+
+
+def leaf_unseat(rng):
+    """The leaf leaving its frame's stop: a small, soft wooden knock and the faint rub of the stop's edge"""
+    knock = modes(rng, 0.12, ((140.0, 1.0, 0.03), (260.0, 0.6, 0.022), (430.0, 0.3, 0.015)), soft_strike(rng, 0.004))
+    rub = biquad(biquad(noise(rng, 0.06), "band", 900.0, 0.8), "low", 2500.0) * np.sin(np.linspace(0.0, math.pi, samples(0.06)))
+    return mix(0.14, (0.0, knock, 1.0), (0.01, rub, 0.08))
+
+
+def hinge_creak(rng, seconds, rate_from, rate_to):
+    """A hinge's creak: stick-slip, a train of grabs at uneven intervals (each interval jittered, the rate sliding and
+    wavering as the leaf swings), every grab ringing the hinge's pin and the leaf's panel (a few narrow resonances), loud
+    and soft by the friction's roughness; it starts and ends softly"""
+    n = samples(seconds)
+    out = np.zeros(n)
+    impulse_ring = modes(rng, 0.02, ((1150.0, 1.0, 0.004), (2300.0, 0.55, 0.003), (3400.0, 0.3, 0.002)), np.array([1.0]))
+    panel = modes(rng, 0.03, ((480.0, 1.0, 0.008), (760.0, 0.6, 0.006)), np.array([1.0]))
+    t = 0.0
+    wobble = rng.random() * 6.28
+    while t < seconds:
+        u = t / seconds
+        rate = rate_from + (rate_to - rate_from) * u + 35.0 * math.sin(2 * math.pi * 3.1 * t + wobble)
+        i = int(t * RATE)
+        envelope = math.sin(math.pi * min(1.0, u)) ** 0.6
+        grab = envelope * (0.55 + 0.45 * rng.random())
+        for ring, gain in ((impulse_ring, 1.0), (panel, 0.5)):
+            m = min(len(ring), n - i)
+            out[i:i + m] += ring[:m] * grab * gain
+        t += (1.0 / max(rate, 60.0)) * (0.75 + 0.5 * rng.random())
+    return biquad(out, "high", 300.0)
+
+
+def latch_clack(rng, bright):
+    """A latch bolt reaching the end of its travel in the mortise: two hard ticks a few milliseconds apart (the bolt, then
+    its spring's follower), each ringing the steel's partials and the leaf's wood around the lock (lower, damped);
+    bright: the bolt snapping into the strike plate (higher, harder) rather than drawn back"""
+    hit = soft_strike(rng, 0.0004 if bright else 0.0007)
+    steel = ((2100.0, 1.0, 0.018), (3450.0, 0.7, 0.012), (5200.0, 0.4, 0.008)) if bright else \
+            ((1650.0, 1.0, 0.016), (2750.0, 0.6, 0.011), (4300.0, 0.3, 0.007))
+    wood = ((230.0, 1.0, 0.03), (410.0, 0.7, 0.022), (690.0, 0.4, 0.015))
+    parts = []
+    for k, (at, gain) in enumerate(((0.0, 1.0), (0.007 + 0.003 * rng.random(), 0.55))):
+        ring = normalize(modes(rng, 0.08, steel, hit), 1.0)
+        body = normalize(modes(rng, 0.1, wood, soft_strike(rng, 0.002)), 1.0)
+        snap = biquad(noise(rng, 0.004), "high", 2500.0) * decay(samples(0.004), 0.0008)
+        parts += [(at, ring, 0.8 * gain), (at, body, 0.5 * gain), (at, normalize(snap, 1.0), 0.35 * gain)]
+    return mix(0.12, *parts)
+
+
 def door_open():
-    rng = np.random.default_rng(1000)
-    out = mix(0.8,
-              (0.0, latch(rng), 0.9),
-              (0.1, creak(rng, 0.38, 260.0, 170.0), 0.45),
-              (0.12, swish(rng, 0.55), 0.5))
-    return fade_out(normalize(out, 0.6), 0.05)
+    rng = np.random.default_rng(1002)
+    unit = lambda x: normalize(x, 1.0)
+    out = mix(0.9,
+              (0.0, unit(lever(rng, up=False)), 0.35),        # the lever down
+              (0.05, unit(latch_clack(rng, bright=False)), 1.0),  # the bolt drawn back: the firm clack
+              (0.11, unit(leaf_unseat(rng)), 0.4),            # the leaf off its stop
+              (0.12, unit(swish(rng, 0.6)), 0.3),             # the leaf's air
+              (0.42, unit(lever(rng, up=True)), 0.25))        # the lever let go
+    return fade_out(biquad(normalize(out, 0.6), "high", 60.0), 0.06)
 
 
 def door_close():
-    rng = np.random.default_rng(1010)
-    out = mix(0.7,
-              (0.0, swish(rng, 0.3), 0.5),
-              (0.24, door_thud(rng), 1.0),
-              (0.25, click(rng, 3100.0, 0.012, 6.0), 0.7),      # the latch snapping into the strike
-              (0.27, rustle(rng, 0.12, 300.0, 2500.0), 0.15))   # the frame settling
-    return fade_out(normalize(saturate(out, 1.3), 0.65), 0.05)
+    rng = np.random.default_rng(1011)
+    unit = lambda x: normalize(x, 1.0)
+    # The leaf against its stop: its low modes struck hard (a solid core leaf), a short slap of the edge
+    thud = modes(rng, 0.25, ((88.0, 1.0, 0.06), (150.0, 0.8, 0.045), (240.0, 0.55, 0.03), (390.0, 0.3, 0.02)),
+                 soft_strike(rng, 0.003))
+    slap = biquad(biquad(noise(rng, 0.02), "low", 2500.0), "high", 200.0) * decay(samples(0.02), 0.004)
+    rattle = biquad(biquad(noise(rng, 0.08), "band", 1400.0, 1.0), "high", 500.0) * decay(samples(0.08), 0.02)
+    out = mix(0.75,
+              (0.0, unit(swish(rng, 0.3)), 0.3),
+              (0.24, unit(thud), 1.0),
+              (0.24, unit(slap), 0.35),
+              (0.247, unit(latch_clack(rng, bright=True)), 0.75),  # the bolt snapping into the strike
+              (0.27, unit(rattle), 0.06))                         # the frame and the bolt settling
+    return fade_out(biquad(normalize(saturate(out, 1.2), 0.65), "high", 45.0), 0.05)
+
+
+def door_open_creaky():
+    """(The first remake's door: the lever, the latch, a hinge's uneven creak. Kept for a door that should creak)"""
+    rng = np.random.default_rng(1001)
+    out = mix(0.95,
+              (0.0, lever(rng, up=False), 0.8),               # the lever down
+              (0.06, latch(rng, 0.04), 0.55),                # the latch drawn back
+              (0.13, leaf_unseat(rng), 0.7),                 # the leaf off its stop
+              (0.18, hinge_creak(rng, 0.32, 210.0, 150.0), 0.09),  # (faint: louder, the creak was all of it)
+              (0.16, swish(rng, 0.6), 0.55),                 # the leaf's air
+              (0.5, lever(rng, up=True), 0.45))              # the lever let go: its spring brings it up
+    return fade_out(normalize(out, 0.55), 0.06)
 
 
 def door_locked():
@@ -269,6 +375,53 @@ def door_locked():
         parts.append((at + 0.16, click(rng, 2600.0, 0.01, 6.0), 0.35))          # the handle back up
     out = mix(0.6, *parts)
     return fade_out(normalize(saturate(out, 1.2), 0.6), 0.04)
+
+
+def ladder_step(variant):
+    """A hand and a foot moving up to their rungs (the user, 2026-11-29: no note "inside a tube", a simpler swoosh): the
+    sleeve's and the trouser leg's swoosh through the air as the limbs move (noise, its brightness swelling with the
+    move's speed and falling again), a faint muffled tap where they land; nothing tuned"""
+    rng = np.random.default_rng(4400 + variant)
+    seconds = 0.22 + 0.02 * variant
+    n = samples(seconds)
+    u = np.linspace(0.0, 1.0, n)
+    # The swoosh: two bands of noise (the cloth's rustle, the air), crossfaded from dark to brighter and back with the
+    # move's speed (a minimum-jerk move: fastest in its middle)
+    speed = (u * (1.0 - u)) ** 2 * 16.0
+    dark = biquad(biquad(noise(rng, seconds), "low", 900.0), "high", 150.0)
+    bright = biquad(biquad(noise(rng, seconds), "band", 1300.0 + 150.0 * variant, 0.7), "low", 4000.0)
+    swoosh = (dark * (1.0 - 0.5 * speed) + bright * 0.35 * speed) * speed
+    # The landing: a soft unpitched tap (low-passed noise, a few milliseconds) at the move's end
+    tap = biquad(biquad(noise(rng, 0.03), "low", 500.0), "high", 90.0) * decay(samples(0.03), 0.006, attack=0.002)
+    unit = lambda x: normalize(x, 1.0)
+    out = mix(seconds + 0.05, (0.0, unit(swoosh), 1.0), (seconds * 0.9, unit(tap), 0.25))
+    return fade_out(normalize(out, 0.45), 0.04)
+
+
+def lift_motor():
+    """A lift's motor while it moves (loops: whole cycles in its 2 s): the electric motor's low drone, the gears' mesh
+    above it, a little rumble of the platform in its guides"""
+    rng = np.random.default_rng(910)
+    length = 2.0
+    t = t_of(length)
+    drone = 0.8 * np.sin(2 * np.pi * 47.0 * t) + 0.5 * np.sin(2 * np.pi * 94.0 * t) + 0.2 * np.sin(2 * np.pi * 141.0 * t)
+    mesh = 0.25 * np.sin(2 * np.pi * 282.0 * t) * (1.0 + 0.3 * np.sin(2 * np.pi * 7.0 * t))
+    rumble = biquad(biquad(noise(rng, length), "low", 220.0), "high", 40.0)
+    rumble = rumble / (np.max(np.abs(rumble)) + 1e-9)
+    out = drone * 0.5 + mesh * 0.4 + rumble * 0.35
+    return normalize(out, 0.5)
+
+
+def lift_clunk(rng, seconds, bright):
+    """The lift's brake: released (bright: a relay's click before it) or set at a stop, a heavy steel clunk"""
+    thud = modes(rng, seconds, ((70.0, 1.0, 0.08), (130.0, 0.7, 0.05), (210.0, 0.4, 0.03)), soft_strike(rng, 0.004))
+    clank = modes(rng, seconds, ((620.0, 1.0, 0.04), (1180.0, 0.5, 0.025), (1900.0, 0.25, 0.015)), soft_strike(rng, 0.0015))
+    unit = lambda x: normalize(x, 1.0)
+    parts = [(0.03, unit(thud), 1.0), (0.03, unit(clank), 0.45)]
+    if bright:
+        click = biquad(noise(rng, 0.01), "high", 3000.0) * decay(samples(0.01), 0.002)
+        parts.insert(0, (0.0, unit(click), 0.3))
+    return fade_out(biquad(normalize(mix(seconds, *parts), 0.6), "high", 35.0), 0.05)
 
 
 def main():
@@ -287,6 +440,11 @@ def main():
     save(folder, "Door_Open.wav", door_open())
     save(folder, "Door_Close.wav", door_close())
     save(folder, "Door_Locked.wav", door_locked())
+    for variant in (1, 2, 3, 4):
+        save(folder, f"Ladder_Step_{variant}.wav", ladder_step(variant))
+    save(folder, "Lift_Motor.wav", lift_motor())
+    save(folder, "Lift_Start.wav", lift_clunk(np.random.default_rng(911), 0.4, True))
+    save(folder, "Lift_Stop.wav", lift_clunk(np.random.default_rng(912), 0.5, False))
 
 
 if __name__ == "__main__":

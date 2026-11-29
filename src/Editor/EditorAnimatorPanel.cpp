@@ -172,6 +172,7 @@ static void RenameParameter(AnimatorController& controller, size_t index, const 
 		for (AnimatorState& state : machine->States)
 		{
 			if (state.SpeedParameter == old) state.SpeedParameter = name;
+			if (state.TimeParameter == old) state.TimeParameter = name;
 			if (state.BlendParameter == old) state.BlendParameter = name;
 		}
 	}
@@ -195,6 +196,7 @@ static void DeleteParameter(AnimatorController& controller, size_t index)
 		for (AnimatorState& state : machine->States)
 		{
 			if (state.SpeedParameter == name) state.SpeedParameter.clear();
+			if (state.TimeParameter == name) state.TimeParameter.clear();
 			if (state.BlendParameter == name) state.BlendParameter.clear();
 		}
 	}
@@ -686,6 +688,13 @@ static bool StateControls(AnimatorController& parameters, AnimatorStateMachine& 
 			{
 				ImGui::SetTooltip("The speed is multiplied by this Float parameter: a walk set to the character's speed keeps its feet\n"
 					"from sliding (Speed 1 / the clip's own meters per second, times Speed in meters per second)");
+			}
+			ImGui::SetNextItemWidth(110.0f);
+			changed |= FloatParameterCombo("Time From", parameters, state.TimeParameter, "(played)");
+			if (ImGui::IsItemHovered())
+			{
+				ImGui::SetTooltip("The clip's normalized time is this Float parameter (0 its start, 1 its end; looped: its fraction):\n"
+					"the game says where the clip is (a ladder's climb by the height climbed), the speed isn't used");
 			}
 			changed |= ImGui::Checkbox("Loop", &state.Loop);
 			if (ImGui::IsItemHovered())

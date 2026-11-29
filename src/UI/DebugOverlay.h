@@ -111,6 +111,9 @@ struct DebugOverlayFrame
  */
 namespace DebugOverlay
 {
-	// game: nullptr when no game runs (the editor in Edit): only the frame's numbers
-	void Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game);
+	// game: nullptr when no game runs (the editor in Edit): only the frame's numbers; sceneName: the open scene's (a game's
+	// own SceneName wins). The numbers are taken 4 times a second (the frame graph every frame), in tabular digits, and the
+	// panel never gets narrower while shown, so they can be read
+	void Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
+		const std::string& sceneName = "");
 }

@@ -185,19 +185,40 @@ namespace
 		float Width = 0.0f; // ems
 	};
 
-	// The width of text[begin, end) in ems, kerning included
-	float MeasureRun(const UIFont& font, const std::string& text, size_t begin, size_t end)
+	// Tabular digits (the debug overlay's numbers): every digit, and the figure space U+2007, as wide as the widest digit
+	// (ems), without kerning next to them, so a number that changes keeps its place and its width
+	constexpr uint32_t FigureSpace = 0x2007;
+
+	bool IsFigure(uint32_t c)
 	{
+		return (c >= '0' && c <= '9') || c == FigureSpace;
+	}
+
+	float DigitAdvance(const UIFont& font)
+	{
+		float advance = 0.0f;
+		for (uint32_t c = '0'; c <= '9'; c++)
+		{
+			advance = std::max(advance, font.GetGlyph(c).Advance);
+		}
+		return advance;
+	}
+
+	// The width of text[begin, end) in ems, kerning included
+	float MeasureRun(const UIFont& font, const std::string& text, size_t begin, size_t end, bool tabular = false)
+	{
+		const float digit = tabular ? DigitAdvance(font) : 0.0f;
 		float width = 0.0f;
 		uint32_t previous = 0;
 		for (size_t i = begin; i < end;)
 		{
 			const uint32_t c = UIFont::NextCodepoint(text, i);
-			if (previous)
+			const bool figure = tabular && IsFigure(c);
+			if (previous && !figure && !(tabular && IsFigure(previous)))
 			{
 				width += font.GetKerning(previous, c);
 			}
-			width += font.GetGlyph(c).Advance;
+			width += figure ? digit : font.GetGlyph(c).Advance;
 			previous = c;
 		}
 		return width;
@@ -265,7 +286,8 @@ namespace
 		return lines;
 	}
 
-	void AddText(UIDrawList& out, const UITextComponent& text, const glm::vec2& rectMin, const glm::vec2& rectMax, float scale)
+	void AddText(UIDrawList& out, const UITextComponent& text, const glm::vec2& rectMin, const glm::vec2& rectMax, float scale,
+		bool tabular = false)
 	{
 		const std::shared_ptr<UIFont> font = UIFont::Get(text.Font);
 		if (!font || text.Text.empty() || text.Size <= 0.0f)
@@ -285,9 +307,10 @@ namespace
 
 		// The atlas's distance range in screen pixels at this size: how many pixels the edge's antialiasing spreads over
 		const float distancePixels = font->GetDistanceRange() * pixelsPerEm / font->GetEmSize();
+		const float digit = tabular ? DigitAdvance(*font) : 0.0f;
 		for (const TextLine& line : lines)
 		{
-			const float width = line.Width * pixelsPerEm;
+			const float width = (tabular ? MeasureRun(*font, text.Text, line.Begin, line.End, true) : line.Width) * pixelsPerEm;
 			float x = rectMin.x;
 			if (text.Align == UITextAlign::Center) x += (rectSize.x - width) * 0.5f;
 			if (text.Align == UITextAlign::Right) x += rectSize.x - width;
@@ -297,18 +320,21 @@ namespace
 			for (size_t i = line.Begin; i < line.End;)
 			{
 				const uint32_t c = UIFont::NextCodepoint(text.Text, i);
-				if (previous)
+				const bool figure = tabular && IsFigure(c);
+				if (previous && !figure && !(tabular && IsFigure(previous)))
 				{
 					pen.x += font->GetKerning(previous, c) * pixelsPerEm;
 				}
 				const UIFont::Glyph& glyph = font->GetGlyph(c);
-				if (glyph.Visible)
+				// A tabular digit in the middle of its cell, on a whole pixel (the cell's start may not be)
+				const glm::vec2 at = figure ? glm::vec2(std::round(pen.x + (digit - glyph.Advance) * 0.5f * pixelsPerEm), pen.y) : pen;
+				if (glyph.Visible && c != FigureSpace)
 				{
-					out.AddQuad(pen + glyph.PlaneMin * pixelsPerEm, pen + glyph.PlaneMax * pixelsPerEm, glyph.AtlasMin, glyph.AtlasMax,
+					out.AddQuad(at + glyph.PlaneMin * pixelsPerEm, at + glyph.PlaneMax * pixelsPerEm, glyph.AtlasMin, glyph.AtlasMax,
 						text.Color, font->GetAtlas(), 1.0f, distancePixels);
 					out.TextQuads++;
 				}
-				pen.x += glyph.Advance * pixelsPerEm;
+				pen.x += (figure ? digit : glyph.Advance) * pixelsPerEm;
 				previous = c;
 			}
 			baseline += lineAdvance;
@@ -581,14 +607,14 @@ void UILayout::Build(const EnvMapVulkanScene& scene, const glm::vec2& viewSize, 
 	}
 }
 
-void UILayout::AddText(UIDrawList& list, const UITextComponent& text, const glm::vec2& min, const glm::vec2& max, float scale)
+void UILayout::AddText(UIDrawList& list, const UITextComponent& text, const glm::vec2& min, const glm::vec2& max, float scale, bool tabularDigits)
 {
-	::AddText(list, text, min, max, scale);
+	::AddText(list, text, min, max, scale, tabularDigits);
 }
 
-float UILayout::MeasureText(const UIFont& font, const std::string& line)
+float UILayout::MeasureText(const UIFont& font, const std::string& line, bool tabularDigits)
 {
-	return MeasureRun(font, line, 0, line.size());
+	return MeasureRun(font, line, 0, line.size(), tabularDigits);
 }
 
 void UILayout::AddSelectionOverlay(UIDrawList& out, EnvMapVulkanEntityID selected)

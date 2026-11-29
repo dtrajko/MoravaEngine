@@ -149,6 +149,34 @@ namespace Outpost
             character.Move(velocity);
         }
 
+        /// <summary>On a ladder (Phase 4.2: PlayerClimb): the character moved by the climb, no gravity, no falls.</summary>
+        public bool IsClimbing { get; private set; }
+
+        /// <summary>
+        /// A fixed step on a ladder: the character moves with the climb's velocity (to where the climb put it), standing
+        /// up first if it was crouched; nothing of the walk's (no gravity, no fall counted, no landing).
+        /// </summary>
+        public void StepClimb(Vector3 climbVelocity)
+        {
+            IsClimbing = true;
+            if (IsCrouched)
+                IsCrouched = !character.SetHeight(character.StandingHeight);
+            IsWalking = IsSprinting = false;
+            velocity = Vector3.Zero;
+            wasGrounded = true;
+            fallSpeed = 0.0f;
+            character.Move(climbVelocity);
+        }
+
+        /// <summary>Off the ladder: walking (or falling) again from this velocity.</summary>
+        public void EndClimb(Vector3 from)
+        {
+            IsClimbing = false;
+            velocity = from;
+            wasGrounded = true; // (stepped off onto the ground or the landing: no landing; let go, the fall counts from here)
+            fallSpeed = 0.0f;
+        }
+
         static Vector2 MoveTowards(Vector2 from, Vector2 to, float maxDelta)
         {
             Vector2 delta = to - from;

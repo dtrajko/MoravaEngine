@@ -19,6 +19,7 @@ It writes, for a level named `<Level>`:
 | `Assets/Models/Levels/<Level>/Level_<Level>_Ground.gltf` | the ground around the buildings |
 | `Assets/Models/Levels/<Level>/Level_<Level>_<Catwalk>.gltf` | a catwalk: its deck, its steps, its railings |
 | `Assets/Models/Levels/<Level>/Level_<Level>_DoorLeaf_<w>x<h>.gltf` | a door's leaf, <w> by <h> cm, from its hinge (one model per size) |
+| `Assets/Models/Levels/<Level>/Level_<Level>_Ladder_<h>.gltf` | a ladder <h> cm high, from its foot on the wall's face (one model per height) |
 | `Assets/Models/Levels/Textures/Greybox_<Material>.png` | the greybox materials: a color with a line every meter, shared by all levels |
 
 The models are `.gltf` files with their `.bin` and the textures in a folder of their own (not `.glb`): the engine reads a
@@ -39,6 +40,17 @@ bake leaves it out, it pushes what it swings into) and the `DoorScript` setting'
 `Width`, `Partner` (a double door's other leaf) and `Locked`. After its leaves, the doorway's Nav Area (Type Door, open
 unless the door is locked: a closed door is on the paths, whoever walks one opens it). Bake the navmesh again after
 adding or moving doors.
+
+**Ladders** (Phase 4.2 of the shooter's plan): a building's `Ladders` get a ladder on an outer wall's outside, from the
+ground floor to the roof, and a gap of 1 m in the parapet over it (one of the roof's openings, added by itself). Each is
+an entity from 60800 up at its foot on the wall's face (its +Z out from the wall): its model (two rails 0.75 m apart going
+on 0.88 m over the roof, then bent over the wall and down onto the roof as a pool's ladder; a rung every 0.3 m between the
+ground and the roof, brackets to the wall), a Box collider between the
+wall and the rungs' front up to the roof (Not Walkable: the navmesh's bake makes nothing of its top) and the
+`LadderScript` setting's script with its fields `Height` and `Link`; then its Nav Link (Ladder, both ways) from where a
+climber stands at its foot to the roof past the wall. The climb's clips (`Tools/CharacterPoses/make_climb.py`) are made
+for its numbers (`LADDER_*` at the script's top, the same in both): a building's height must be a whole number of 1.2 m
+(four rungs: a hand's and a foot's move). Bake the navmesh again after adding or moving ladders.
 
 The script prints each model's triangles and, per building, its size, floors and stairs (the steps, their height, the
 stairs' length).
@@ -91,6 +103,14 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   above gets a hole over the whole stairs. Leave room to walk onto the first step (more than a character's width
   between it and a wall).
 - **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates.
+- **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders): an open platform lift from the ground to the roof
+  (`LiftScript`, `LiftCallScript`: Outpost.Lift and Outpost.LiftCall), its models `Level_<Level>_LiftFrame_<h>`,
+  `LiftPlatform`, `LiftCall`; entities from 60900: the frame, the platform (a Box floor, a Kinematic body, the script,
+  its motor's AudioSource), four railings (its children: Box and Kinematic), a call panel at the foot and on the
+  parapet's inside at the top, a Ladder-type Nav Link both ways; a 1.6 m gap in the parapet. Bake the navmesh again.
+- **Ladders**: `{ "Wall", "Offset" }` on an outer wall (North, South, East or West), `Offset` from the building's west
+  edge (North and South walls) or north edge (East and West) to the ladder's middle. Leave the roof clear behind it (no
+  stairwell's hole next to the parapet's gap: the navmesh needs the strip, and the climber steps onto it).
 - **Parapet** (a setting, 0 by default): a low wall this high around the roof, in the outer walls' place. Its gaps are
   the roof's `Openings` (`Floor` = the number of floors, `Kind` Door): where a catwalk joins it.
 - **Catwalks** (the level's, beside `Buildings`): `{ "Name", "From": [x, y, z], "To": [x, y, z], "Width" }`, along X or
@@ -102,11 +122,12 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   `WallThickness` (0.2), `DoorWidth` (1.0), `DoorHeight` (2.2), `WindowWidth` (1.6), `WindowSill` (1.0), `WindowHeight`
   (1.2), `StairWidth` (1.2), `StairRiser` (0.18), `StairTread` (0.28), `GroundThickness` (0.5), `Parapet` (0), `CatwalkWidth`
   (1.2), `CatwalkThickness` (0.15), `RailingHeight` (1.0), `RailingThickness` (0.05), `DoorLeafThickness` (0.05),
-  `DoorScript` (the doors' script class, e.g. `Outpost.Door`; "" none: the leaves only collide).
+  `DoorScript` (the doors' script class, e.g. `Outpost.Door`; "" none: the leaves only collide), `LadderScript` (the
+  ladders' script class, e.g. `Outpost.Ladder`; "" none: they only collide).
 
 ## Not yet (Phase 6: the level builder in full)
 
-Ramps, ladders (Phase 4.2), lifts, doors in the rooms' walls (outer walls only now), stairs with a landing or a turn, railings on stairs and at holes; catwalks that turn or slope
+Ramps, ladders inside or not to the roof, lifts, doors in the rooms' walls (outer walls only now), stairs with a landing or a turn, railings on stairs and at holes; catwalks that turn or slope
 without steps; props, lights, probe volumes; the spots file
 (spawns, patrol routes, cover, pickups, objectives); materials beyond the greybox; collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).

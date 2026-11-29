@@ -69,6 +69,7 @@ namespace Outpost
         bool jumped;        // since the jump (or a fall) until the landing
         bool sprinting;     // the UpperBody layer's: the rifle lowered
         bool dead;          // lying dead (Die): Update leaves the clip alone
+        bool climbing;      // on a ladder (StartClimb): the climb's clip, Update leaves it alone
 
         /// <summary>gun: the rifle in the body's hand (a child on its bone), hidden with the body.</summary>
         public PlayerBody(Entity body, PlayerBodySettings settings, Entity? gun = null)
@@ -175,6 +176,7 @@ namespace Outpost
         public void Revive(float heading)
         {
             dead = false;
+            climbing = false;
             jumped = false;
             airTime = landing = 0.0f;
             speed = 0.0f;
@@ -186,6 +188,66 @@ namespace Outpost
             animator?.Play(aimState, 0.0f, "UpperBody");
             state = "Idle";
         }
+
+        /// <summary>
+        /// On a ladder (Phase 4.2): the climb's state (Player.manim's Climb or ClimbTop, the whole body: the UpperBody layer
+        /// plays it too, the weapon put away) at its time (ClimbTime: the animator's, pinned to the height climbed), faded
+        /// in from what it shows; facing heading degrees.
+        /// </summary>
+        public void StartClimb(string climbState, float time, float heading, float fade)
+        {
+            climbing = true;
+            jumped = false;
+            airTime = landing = 0.0f;
+            speed = 0.0f;
+            sprinting = false;
+            body.EulerAngles = new Vector3(0.0f, heading, 0.0f);
+            if (animator == null)
+            {
+                state = climbState;
+                return;
+            }
+            animator.SetBool("Sprinting", false);
+            animator.SetFloat("ClimbTime", time);
+            animator.Play(climbState, fade);
+            animator.Play(climbState, fade, "UpperBody");
+            state = climbState;
+        }
+
+        /// <summary>Each frame on the ladder: the clip (from the hands on the rungs to the step at the top: a cut, the same pose there) and its time.</summary>
+        public void UpdateClimb(string climbState, float time, float heading)
+        {
+            body.EulerAngles = new Vector3(0.0f, heading, 0.0f);
+            if (animator == null)
+            {
+                state = climbState;
+                return;
+            }
+            animator.SetFloat("ClimbTime", time);
+            if (climbState != state)
+            {
+                animator.Play(climbState, 0.0f);
+                animator.Play(climbState, 0.0f, "UpperBody");
+                state = climbState;
+            }
+        }
+
+        /// <summary>Off the ladder: standing (fading for fade seconds: Climb_Top ends in Idle's pose), the weapon's aim again.</summary>
+        public void EndClimb(float fade)
+        {
+            climbing = false;
+            if (animator == null)
+            {
+                state = "Idle";
+                return;
+            }
+            animator.Play("Idle", fade);
+            animator.Play(aimState, 0.3f, "UpperBody");
+            state = "Idle";
+        }
+
+        /// <summary>On a ladder (StartClimb, until EndClimb).</summary>
+        public bool IsClimbing => climbing;
 
         /// <summary>The body lies dead (Die, until Revive).</summary>
         public bool IsDead => dead;
@@ -206,7 +268,7 @@ namespace Outpost
         /// <summary>Each frame: velocity (meters per second, the world's), the look (the command's yaw and pitch, degrees).</summary>
         public void Update(float dt, Vector3 velocity, bool grounded, bool crouched, bool walking, bool sprinting, float lookYaw, float lookPitch)
         {
-            if (dead)
+            if (dead || climbing)
                 return;
             float horizontal = new Vector2(velocity.X, velocity.Z).Length();
             speed += (horizontal - speed) * MathF.Min(1.0f, 12.0f * dt);

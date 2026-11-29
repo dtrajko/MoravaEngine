@@ -90,7 +90,7 @@ public:
 	static void SetUserInterface(const std::function<void(VkCommandBuffer)>& recordUserInterface);
 	// The debug overlay (7.4, UI/DebugOverlay) over the view, after the game UI, from the next frame on: shown or not, the
 	// running game's numbers (nullptr: no game runs, only the frame's) and the display's content scale. Copied
-	static void SetDebugOverlay(bool shown, const DebugOverlayGame* game = nullptr, float scale = 1.0f);
+	static void SetDebugOverlay(bool shown, const DebugOverlayGame* game = nullptr, float scale = 1.0f, const std::string& sceneName = "");
 	// The quality tier the scene's settings are drawn with (EnvMapVulkanQuality), from the next frame on. High (the start):
 	// the scene as it was made, as the editor shows it
 	static void SetQualityTier(QualityTier tier);

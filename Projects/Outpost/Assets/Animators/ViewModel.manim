@@ -5,10 +5,13 @@
 # picks them; its model on hand_r is shown, the others' hidden). Phase 2.5: the sniper rifle's (aiming, the shot, the
 # bolt worked after it, the reload: the same clips as the body's). The pistol's are the first person's own _View clips
 # (2026-11-22, the aim and the shot): the right shoulder dropped, so down the sights the arm rises to the pistol from
-# lower in the view.
+# lower in the view. Phase 4.2: on a ladder the arms climb (the body's ClimbOn, Climb and ClimbTop, their time ClimbTime), placed
+# where the body is.
 Animator:
   Version: 1
   Entry: Aim
+  Parameters:
+    - {Name: ClimbTime, Type: Float, Default: 0}
   States:
     - Name: Aim
       Clip: {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Aim_Neutral}
@@ -70,4 +73,25 @@ Animator:
       Speed: 1
       Loop: false
       InPlace: true
+    # Phase 4.2: on a ladder (Tools/CharacterPoses/make_climb.py): getting on at the foot, the climb's cycle and the step out at the top.
+    # Their time is ClimbTime (TimeParameter: Player.cs pins it to the height climbed, Ladder.ClipAt), not played by the
+    # frame: the hands and the feet stay on the rungs at any speed, up or down
+    - Name: Climb
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Loop}
+      Speed: 1
+      TimeParameter: ClimbTime
+      Loop: true
+      InPlace: false
+    - Name: ClimbTop
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_Top}
+      Speed: 1
+      TimeParameter: ClimbTime
+      Loop: false
+      InPlace: false
+    - Name: ClimbOn
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Climb.glb, Name: Climb_On}
+      Speed: 1
+      TimeParameter: ClimbTime
+      Loop: false
+      InPlace: false
   Transitions: []

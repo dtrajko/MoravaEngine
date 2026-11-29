@@ -725,7 +725,7 @@ void UpdateDebugOverlay()
 	glfwGetWindowContentScale(s_GameWindow ? s_GameWindow : Application::Get()->GetWindow()->GetHandle(), &scaleX, &scaleY);
 	if (!IsPlaying())
 	{
-		EnvMapVulkanRenderer::SetDebugOverlay(true, nullptr, scaleY);
+		EnvMapVulkanRenderer::SetDebugOverlay(true, nullptr, scaleY, s_SceneName);
 		return;
 	}
 	const DebugOverlayGame game = DebugOverlayGame::Gather(s_GameLoop, s_GameSystems, s_Scene, GetPlayedSceneName());

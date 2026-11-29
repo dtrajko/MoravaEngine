@@ -3756,6 +3756,198 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: false
+  - ID: 60900
+    Name: Lift_Warehouse_East
+    Parent: 60000
+    Transform:
+      Translation: [22, 0, -13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftFrame_600.gltf
+  - ID: 60901
+    Name: Lift_Warehouse_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [22, 0.135, -13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 5.88}
+        Link: {Entity: 60908}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60902
+    Name: Lift_Warehouse_East Railing Right
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60903
+    Name: Lift_Warehouse_East Railing Left
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60904
+    Name: Lift_Warehouse_East Railing Outside Right
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60905
+    Name: Lift_Warehouse_East Railing Outside Left
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60906
+    Name: Lift_Warehouse_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [22, 1.2, -11.85]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCall.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60901}
+        Level: {Int: 0}
+  - ID: 60907
+    Name: Lift_Warehouse_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [21.75, 6.75, -11.85]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCall.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60901}
+        Level: {Int: 1}
+  - ID: 60908
+    Name: Lift_Warehouse_East Link
+    Parent: 60000
+    Transform:
+      Translation: [22.9, 0, -13]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [-1.65, 6, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
   - ID: 14707637124502384147
     Name: Level_Greybox_Warehouse_Roof-0
     Parent: 60007
@@ -5601,7 +5793,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -5627,7 +5819,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -5653,7 +5845,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -5679,7 +5871,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6095,7 +6287,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6142,7 +6334,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6189,7 +6381,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6236,7 +6428,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6283,7 +6475,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6330,7 +6522,7 @@ Entities:
       Interactable: true
       ListColor: [0.05, 0.055, 0.05, 0.97]
       ItemHighlight: [0.8, 0.6, 0.2, 1]
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6356,7 +6548,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6382,7 +6574,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6408,7 +6600,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6562,7 +6754,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6588,7 +6780,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6631,7 +6823,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6657,7 +6849,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6700,7 +6892,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6726,7 +6918,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6769,7 +6961,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6795,7 +6987,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6838,7 +7030,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6864,7 +7056,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6907,7 +7099,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6933,7 +7125,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -6976,7 +7168,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7002,7 +7194,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7045,7 +7237,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7071,7 +7263,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7114,7 +7306,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7140,7 +7332,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7183,7 +7375,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7209,7 +7401,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7252,7 +7444,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7278,7 +7470,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7321,7 +7513,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7347,7 +7539,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7390,7 +7582,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7416,7 +7608,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7459,7 +7651,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7485,7 +7677,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7528,7 +7720,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7554,7 +7746,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7597,7 +7789,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7623,7 +7815,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7666,7 +7858,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7692,7 +7884,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7735,7 +7927,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7761,7 +7953,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7804,7 +7996,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7830,7 +8022,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7873,7 +8065,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7899,7 +8091,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7942,7 +8134,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -7968,7 +8160,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8011,7 +8203,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8037,7 +8229,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8080,7 +8272,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8106,7 +8298,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8149,7 +8341,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8175,7 +8367,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8218,7 +8410,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8244,7 +8436,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8287,7 +8479,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
@@ -8313,7 +8505,7 @@ Entities:
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIButton:
       Interactable: true
-      Normal: [0.42, 0.42, 0.42, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
       Highlighted: [1, 1, 1, 1]
       Pressed: [0.3, 0.3, 0.3, 1]
       Disabled: [0.25, 0.25, 0.25, 0.45]
