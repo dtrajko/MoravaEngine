@@ -796,6 +796,19 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "Enabled" << YAML::Value << link->Enabled;
 			out << YAML::EndMap;
 		}
+		if (const RouteComponent* route = scene.TryGet<RouteComponent>(entity))
+		{
+			// Each point [x, y, z, wait]: in the entity's space, the seconds to stand there
+			out << YAML::Key << "Route" << YAML::Value << YAML::BeginMap;
+			out << YAML::Key << "Loop" << YAML::Value << route->Loop;
+			out << YAML::Key << "Points" << YAML::Value << YAML::BeginSeq;
+			for (const RoutePoint& point : route->Points)
+			{
+				out << YAML::Flow << YAML::BeginSeq << point.Position.x << point.Position.y << point.Position.z << point.Wait << YAML::EndSeq;
+			}
+			out << YAML::EndSeq;
+			out << YAML::EndMap;
+		}
 		if (const ProbeVolumeComponent* probes = scene.TryGet<ProbeVolumeComponent>(entity))
 		{
 			// Its placement (center and size) is the entity's transform
@@ -1090,6 +1103,24 @@ namespace EnvMapVulkanSceneSerializer
 			Read(linkNode, "Bidirectional", link.Bidirectional);
 			Read(linkNode, "Radius", link.Radius);
 			Read(linkNode, "Enabled", link.Enabled);
+		}
+		if (YAML::Node routeNode = node["Route"]; routeNode && routeNode.IsMap())
+		{
+			RouteComponent& route = scene.Add<RouteComponent>(entity);
+			Read(routeNode, "Loop", route.Loop);
+			if (YAML::Node points = routeNode["Points"]; points && points.IsSequence())
+			{
+				for (const YAML::Node& value : points)
+				{
+					if (value.IsSequence() && value.size() >= 3)
+					{
+						RoutePoint point;
+						point.Position = glm::vec3(value[0].as<float>(0.0f), value[1].as<float>(0.0f), value[2].as<float>(0.0f));
+						point.Wait = value.size() >= 4 ? std::max(value[3].as<float>(0.0f), 0.0f) : 0.0f;
+						route.Points.push_back(point);
+					}
+				}
+			}
 		}
 		if (YAML::Node emitterNode = node["ParticleEmitter"]; emitterNode && emitterNode.IsMap())
 		{

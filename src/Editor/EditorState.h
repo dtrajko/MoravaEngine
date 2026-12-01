@@ -40,7 +40,7 @@ bool Contains(const std::vector<T>& values, const T& value)
 }
 
 // What an entity is, by its components (see GetEntityKind)
-enum class EntityKind { Empty, Environment, Sun, Camera, PointLight, SpotLight, Water, ProbeVolume, Terrain, NavMesh, NavArea, NavLink, Model, Part, Sound, UICanvas, UIElement };
+enum class EntityKind { Empty, Environment, Sun, Camera, PointLight, SpotLight, Water, ProbeVolume, Terrain, NavMesh, NavArea, NavLink, Route, Model, Part, Sound, UICanvas, UIElement };
 
 // A map assigned or removed in the Material Editor (button or drag & drop), applied at the start of the next frame (see EditorPreFrame)
 struct PendingMaterialTexture
@@ -533,6 +533,17 @@ void SubmitNavMeshDrawings();
 bool HandleNavMeshClick(const glm::vec3& rayOrigin, const glm::vec3& rayDirection);
 // The two-click path between two points as if clicked (--nav-path), its result logged; false without a baked navmesh
 bool SetNavMeshTestPath(const glm::vec3& start, const glm::vec3& end);
+
+// ---- Routes and point handles (EditorRoutes.cpp; docs/games/Shooter_Plan.html, Phase 5.1)
+
+// A Route (a guard's patrol) where the camera looks, selected, its points then clicked on the level (Add Points)
+void AddRoute();
+// The Inspector's Route section: Add Points, Loop, the points (position, wait), Reverse, Clear
+void RouteControls(EnvMapVulkanEntityID entity);
+// Each frame in Edit: the scene's Routes drawn (the selected one with handles) and the selected Nav Link's two ends; a
+// handle dragged moves its point over the level under the cursor, Add Points appends one where a click meets the level.
+// hovered: the mouse is over the scene's image. True: the mouse is the handles' this frame (the click selects nothing)
+bool UpdatePointHandles(const glm::mat4& viewProjection, const glm::vec2& imageMin, const glm::vec2& imageSize, bool hovered);
 
 // ---- The scene's file (EditorDocument.cpp)
 

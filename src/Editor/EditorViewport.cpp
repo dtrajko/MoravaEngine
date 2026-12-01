@@ -982,6 +982,10 @@ void OnImGuiRenderViewport()
 	{
 		UpdateImGuizmo(mainWindow);
 	}
+	// The Routes' points and the Nav Links' ends (Shooter Phase 5.1): handles dragged over the level, points clicked on it
+	const bool handlesTookMouse = !gameRunning && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing() && UpdatePointHandles((*s_Camera).GetViewProjection(),
+		glm::vec2(s_ViewportImageMin.x, s_ViewportImageMin.y), glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y),
+		viewportImageHovered && !Input::IsKeyPressed(KeyH2M::LeftAlt));
 
 	// Mouse picking: left click on the scene (not on the gizmo, not with Alt) selects the light icon, or else the
 	// mesh under the cursor (or the water in front of it). Ctrl or Shift + click adds it to the selection or removes
@@ -989,7 +993,7 @@ void OnImGuiRenderViewport()
 	// all the model's meshes (parts) to the selection.
 	// A UI element under the cursor comes first: it is drawn over the scene (see HandleViewportUIMouse; it also drags it)
 	SetUIViewSize(glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y));
-	const bool clickedScene = !gameRunning && viewportImageHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() &&
+	const bool clickedScene = !gameRunning && !handlesTookMouse && viewportImageHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() &&
 		!ImGuizmo::IsUsing() && !Input::IsKeyPressed(KeyH2M::LeftAlt) && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f;
 	const bool toggle = Input::IsKeyPressed(KeyH2M::LeftControl) || Input::IsKeyPressed(KeyH2M::RightControl) ||
 		Input::IsKeyPressed(KeyH2M::LeftShift) || Input::IsKeyPressed(KeyH2M::RightShift);

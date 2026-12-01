@@ -225,6 +225,7 @@ namespace Morava
             if (!s_Instances.Remove(instance)) return;
             GCHandle handle = GCHandle.FromIntPtr(instance);
             var entity = (Entity)handle.Target!;
+            entity.scriptDestroyed = true; // (Entity.IsAlive: static lists of scripts let it go)
             if (s_ByEntity.TryGetValue(entity.Id, out Entity? registered) && ReferenceEquals(registered, entity))
                 s_ByEntity.Remove(entity.Id);
             handle.Free();

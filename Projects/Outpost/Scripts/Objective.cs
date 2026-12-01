@@ -83,7 +83,7 @@ namespace Outpost
         {
             get
             {
-                list.RemoveAll(o => !o.Exists); // (the last Play's)
+                list.RemoveAll(o => !o.IsAlive); // (the last Play's)
                 return list;
             }
         }
@@ -112,7 +112,7 @@ namespace Outpost
 
         internal static void Add(Objective objective)
         {
-            list.RemoveAll(o => !o.Exists); // (the last Play's, if the scripts outlived it)
+            list.RemoveAll(o => !o.IsAlive); // (the last Play's, if the scripts outlived it)
             if (list.Contains(objective))
                 return;
             list.Add(objective);

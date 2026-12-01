@@ -58,6 +58,14 @@ SCHEMES = {
         "loops": (120, 120, 116), "boots": (58, 56, 52), "soles": (36, 34, 32), "laces": (48, 46, 44),
         "gloves": (58, 56, 52), "balaclava": (52, 52, 50),
     },
+    # The guards (Phase 5.1): a dark woodland camouflage (olive, deep green blobs, black streaks) and a black shirt: they
+    # read as the other side against the player's desert colors, in the yard's light and in the shade
+    "Guard": {
+        "camo": {"base": (96, 98, 70), "blob": (52, 66, 44), "streak": (28, 28, 24)},
+        "panel": (70, 74, 54), "shirt": (34, 34, 34), "belt": (30, 30, 28), "buckle": (72, 72, 68),
+        "loops": (70, 74, 54), "boots": (34, 32, 30), "soles": (22, 21, 20), "laces": (30, 29, 27),
+        "gloves": (38, 38, 36), "balaclava": (26, 26, 26),
+    },
 }
 
 # The parts, in the rest pose's meters (x to the left, -y forward, z up, the ground at z 0)

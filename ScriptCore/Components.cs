@@ -12,7 +12,7 @@ namespace Morava
         // The engine's numbers for the kinds (ScriptComponent in src/Scripting/ScriptApi.h)
         internal enum Kind { Rigidbody = 0, CharacterController = 1, Collider = 2, AudioSource = 3, AudioListener = 4, Camera = 5, Animator = 6,
             UIRect = 7, UIText = 8, UIImage = 9, UIButton = 10, UISlider = 11, UIDropdown = 12, Vehicle = 13, ParticleEmitter = 14, Trail = 15,
-            NavAgent = 16, NavArea = 17, NavLink = 18, Model = 19, PointLight = 20, SpotLight = 21, Decal = 22 }
+            NavAgent = 16, NavArea = 17, NavLink = 18, Model = 19, PointLight = 20, SpotLight = 21, Decal = 22, Route = 23 }
 
         internal static Kind KindOf(Type type)
         {
@@ -39,6 +39,7 @@ namespace Morava
             if (type == typeof(PointLight)) return Kind.PointLight;
             if (type == typeof(SpotLight)) return Kind.SpotLight;
             if (type == typeof(Decal)) return Kind.Decal;
+            if (type == typeof(Route)) return Kind.Route;
             throw new ArgumentException($"{type.Name} is not a component of the engine");
         }
 
@@ -165,6 +166,17 @@ namespace Morava
             int result = Interop.Game->Character_SetHeight(Entity.Id, height);
             if (result == 0) throw Missing("character controller");
             return result > 0;
+        }
+
+        /// <summary>
+        /// In the world (true), or out of it: it collides with nothing and isn't moved, its Nav Agent goes with it (a dead
+        /// guard: its capsule mustn't stand where it fell). The entity stays, its children too. Back on, it is where the
+        /// entity is. While off, the rest of this component (Move, Velocity...) has nothing to work on.
+        /// </summary>
+        public bool Enabled
+        {
+            get { int enabled; if (Interop.Game->Character_IsEnabled(Entity.Id, &enabled) == 0) throw Missing("character controller"); return enabled != 0; }
+            set { if (Interop.Game->Character_SetEnabled(Entity.Id, value ? 1 : 0) == 0) throw Missing("character controller"); }
         }
     }
 

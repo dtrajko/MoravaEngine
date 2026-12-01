@@ -1202,6 +1202,8 @@ void ScenePhysics::Start(EnvMapVulkanScene& scene, const PhysicsCollisionMatrix&
 		}
 	});
 
+	FindOwnBodies();
+
 	// The bodies added one by one: the broad phase's trees are rebuilt once, for a first step as fast as the next ones
 	m_World->GetSystem().OptimizeBroadPhase();
 	Log::GetLogger()->info("Physics: {0} bodies ({1} dynamic, {2} kinematic, {3} static, {4} trigger{5}), {6} character{7}, {8} vehicle{9}{10}",
@@ -1238,6 +1240,43 @@ void ScenePhysics::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities
 	for (EnvMapVulkanEntityID entity : entities)
 	{
 		AddEntity(entity, counts);
+	}
+	FindOwnBodies();
+}
+
+namespace
+{
+	// What a character collides with: not its own bodies (Character::Own)
+	class OwnBodiesFilter final : public JPH::BodyFilter
+	{
+	public:
+		explicit OwnBodiesFilter(const std::vector<JPH::BodyID>& own) : m_Own(own) {}
+		bool ShouldCollide(const JPH::BodyID& id) const override
+		{
+			return m_Own.empty() || std::find(m_Own.begin(), m_Own.end(), id) == m_Own.end();
+		}
+		bool ShouldCollideLocked(const JPH::Body& body) const override
+		{
+			return ShouldCollide(body.GetID());
+		}
+
+	private:
+		const std::vector<JPH::BodyID>& m_Own;
+	};
+}
+
+void ScenePhysics::FindOwnBodies()
+{
+	for (Character& character : m_Characters)
+	{
+		character.Own.clear();
+		for (const Body& body : m_Bodies)
+		{
+			if (body.Entity != character.Entity && m_Scene->Exists(body.Entity) && m_Scene->IsDescendantOf(body.Entity, character.Entity))
+			{
+				character.Own.push_back(body.ID);
+			}
+		}
 	}
 }
 
@@ -1418,7 +1457,7 @@ void ScenePhysics::Step(float fixedStep)
 			controller.SetPosition(ToJolt(character.CarryTo));
 			controller.SetLinearVelocity(ToJolt((character.CarryTo - character.Position) / fixedStep));
 			controller.RefreshContacts(system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character), system.GetDefaultLayerFilter(ObjectLayers::Character),
-				JPH::BodyFilter(), JPH::ShapeFilter(), m_World->GetTempAllocator());
+				OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator());
 			character.PreviousPosition = character.Position;
 			character.Position = character.CarryTo;
 			character.Moved = (character.Position - character.PreviousPosition) / fixedStep;
@@ -1438,7 +1477,7 @@ void ScenePhysics::Step(float fixedStep)
 		JPH::CharacterVirtual::ExtendedUpdateSettings update;
 		update.mWalkStairsStepUp = JPH::Vec3(0.0f, character.StepHeight, 0.0f);
 		controller.ExtendedUpdate(fixedStep, system.GetGravity(), update, system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character),
-			system.GetDefaultLayerFilter(ObjectLayers::Character), JPH::BodyFilter(), JPH::ShapeFilter(), m_World->GetTempAllocator());
+			system.GetDefaultLayerFilter(ObjectLayers::Character), OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator());
 		character.PreviousPosition = character.Position;
 		character.Position = ToGlm(controller.GetPosition());
 		// Not the controller's velocity: against a wall, on the ground, it keeps the one asked for
@@ -1730,6 +1769,39 @@ bool ScenePhysics::GetCharacterState(EnvMapVulkanEntityID entity, CharacterState
 	return false;
 }
 
+bool ScenePhysics::SetCharacterEnabled(EnvMapVulkanEntityID entity, bool enabled)
+{
+	if (!m_World || !m_Scene || !m_Scene->Exists(entity) || !m_Scene->Has<CharacterControllerComponent>(entity))
+	{
+		return false;
+	}
+	auto character = std::find_if(m_Characters.begin(), m_Characters.end(), [entity](const Character& c) { return c.Entity == entity; });
+	if (enabled)
+	{
+		if (character == m_Characters.end())
+		{
+			AddCounts counts;
+			AddEntity(entity, counts);
+			FindOwnBodies();
+		}
+		return true;
+	}
+	if (character == m_Characters.end())
+	{
+		return true;
+	}
+	// As a destroyed entity's character goes: its inner body with its controller, the pairs it touched without events
+	const uint32_t id = character->Controller->GetInnerBodyID().GetIndexAndSequenceNumber();
+	m_BodyInfo.erase(id);
+	for (auto pair = m_Touching.begin(); pair != m_Touching.end();)
+	{
+		const uint32_t a = (uint32_t)(pair->first >> 32), b = (uint32_t)pair->first;
+		pair = a == id || b == id ? m_Touching.erase(pair) : std::next(pair);
+	}
+	m_Characters.erase(character);
+	return true;
+}
+
 bool ScenePhysics::SetCharacterHeight(EnvMapVulkanEntityID entity, float height)
 {
 	for (Character& character : m_Characters)
@@ -1756,7 +1828,7 @@ bool ScenePhysics::SetCharacterHeight(EnvMapVulkanEntityID entity, float height)
 		const JPH::PhysicsSystem& system = m_World->GetSystem();
 		const float maxPenetration = height < character.Height ? FLT_MAX : 1.5f * system.GetPhysicsSettings().mPenetrationSlop;
 		if (!controller.SetShape(shape, maxPenetration, system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character),
-			system.GetDefaultLayerFilter(ObjectLayers::Character), JPH::BodyFilter(), JPH::ShapeFilter(), m_World->GetTempAllocator()))
+			system.GetDefaultLayerFilter(ObjectLayers::Character), OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator()))
 		{
 			controller.SetShapeOffset(previousOffset);
 			return false;

@@ -1,0 +1,100 @@
+# A guard's body (Shooter plan, Phase 5.1): the player's clips on the same mesh (Soldier_Guard: the player's in the guards'
+# colors). The base's state is picked by the guard (Guard.cs calls Animator.Play when its gait changes), so there are no
+# transitions in the base. Rate is the play speed the guard sets for the moving clips: its speed over the clip's own.
+# Walk: the library's walk (its feet at 0.86 m/s) for the patrol; Move: our own fast walk (3 m/s) for hurrying; Run, Sprint.
+# UpperBody: from the spine up, the gun at the ready while it patrols (Ready, PistolReady); aimed where it looks (Aim,
+# PistolAim, blended by AimPitch: down positive) and the reloads for the fight (Phase 5.2); Death on both, as the player's.
+Animator:
+  Version: 1
+  Entry: Idle
+  Parameters:
+    - {Name: Rate, Type: Float, Default: 1}
+    - {Name: AimPitch, Type: Float, Default: 0}
+  States:
+    - Name: Idle
+      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Idle_Loop}
+      Speed: 1
+      Loop: true
+      InPlace: true
+    - Name: Walk
+      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Walk_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    - Name: Move
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_Locomotion.glb, Name: Walk_Fast_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    - Name: Run
+      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Jog_Fwd_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    - Name: Sprint
+      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Sprint_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    # Dead: the body falls back (Death_Back, as the player's and the dummies'), not in place: it lies where the clip takes it
+    - Name: Death
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_GetUp.glb, Name: Death_Back}
+      Speed: 1
+      Loop: false
+      InPlace: false
+  Transitions: []
+  Layers:
+    - Name: UpperBody
+      Mask: [spine_01]
+      Weight: 1
+      Entry: Ready
+      States:
+        - Name: Ready
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Idle_Loop}
+          Speed: 1
+          Loop: true
+          InPlace: true
+        - Name: Aim
+          BlendParameter: AimPitch
+          Blend:
+            - {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Aim_Up, Threshold: -45}
+            - {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Aim_Neutral, Threshold: 0}
+            - {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Aim_Down, Threshold: 45}
+          Speed: 1
+          Loop: true
+          InPlace: true
+        - Name: Reload
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Rifles.glb, Name: Rifle_Reload}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        - Name: PistolReady
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Sidearms.glb, Name: Pistol_Idle_Loop}
+          Speed: 1
+          Loop: true
+          InPlace: true
+        - Name: PistolAim
+          BlendParameter: AimPitch
+          Blend:
+            - {File: Assets/Models/SoldierAnimations/Soldier_Sidearms.glb, Name: Pistol_Aim_Up, Threshold: -45}
+            - {File: Assets/Models/SoldierAnimations/Soldier_Sidearms.glb, Name: Pistol_Aim_Neutral, Threshold: 0}
+            - {File: Assets/Models/SoldierAnimations/Soldier_Sidearms.glb, Name: Pistol_Aim_Down, Threshold: 45}
+          Speed: 1
+          Loop: true
+          InPlace: true
+        - Name: PistolReload
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Sidearms.glb, Name: Pistol_Reload}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        # Dead: the same fall as the base's (played with it: nothing of the aim stays)
+        - Name: Death
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_GetUp.glb, Name: Death_Back}
+          Speed: 1
+          Loop: false
+          InPlace: false
+      Transitions: []
