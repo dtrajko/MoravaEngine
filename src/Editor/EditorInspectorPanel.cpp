@@ -1886,8 +1886,9 @@ void OnImGuiRenderInspector()
 			break;
 		case EntityKind::NavArea:
 		case EntityKind::NavLink:
+		case EntityKind::Route:
 		{
-			if (ImGui::Button(kind == EntityKind::NavArea ? "Delete Nav Area" : "Delete Nav Link"))
+			if (ImGui::Button(kind == EntityKind::NavArea ? "Delete Nav Area" : kind == EntityKind::NavLink ? "Delete Nav Link" : "Delete Route"))
 			{
 				DeleteEntity(entity);
 				ImGui::End();
@@ -1901,9 +1902,13 @@ void OnImGuiRenderInspector()
 			{
 				NavAreaControls(entity);
 			}
-			else
+			else if (kind == EntityKind::NavLink)
 			{
 				NavLinkControls(entity);
+			}
+			else
+			{
+				RouteControls(entity);
 			}
 			break;
 		}

@@ -9,9 +9,9 @@
 # Then build its scripts and run it in the editor with Play:
 #
 #   dotnet build <copy>\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
-#   .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Project <copy>\Outpost.mproject -Seconds 272 -DebugOverlay
+#   .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Project <copy>\Outpost.mproject -Seconds 300 -DebugOverlay
 #
-# One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift" or "Menus" before the run
+# One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift", "Guards" or "Menus" before the run
 param(
     [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest"
 )
@@ -98,6 +98,28 @@ New-Item -ItemType Directory -Force -Path (Join-Path $Copy "Scenes") | Out-Null
 foreach ($file in "MainMenu.mscene", "MainMenu.mscene.meta", "Greybox.mnav")
 {
     if (Test-Path (Join-Path $source "Scenes\$file")) { Copy-Item (Join-Path $source "Scenes\$file") (Join-Path $Copy "Scenes\$file") -Force }
+}
+# The main menu gets the test's MenuTest (the copy's Scripts\MenuTest.cs): after the menus the test goes to the main menu,
+# and MenuTest chooses Play there, so the greybox loads a second time in the run (its doors and lift checked again)
+$menuPath = Join-Path $Copy "Scenes\MainMenu.mscene"
+if ((Test-Path $menuPath) -and (Test-Path (Join-Path $Copy "Scripts\MenuTest.cs")))
+{
+    $menuTest = @"
+  - ID: 2599
+    Name: MenuTest
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.MenuTest
+      Fields:
+        Menu: {Entity: 2500}
+"@
+    $menu = [System.IO.File]::ReadAllText($menuPath)
+    $menu = $menu.TrimEnd() + "`r`n" + ($menuTest -replace "`r?`n", "`r`n") + "`r`n"
+    [System.IO.File]::WriteAllText($menuPath, $menu)
 }
 Write-Host "OutpostPlayerTest synced from $source (Greybox with TestSlab and PlayerTest)"
 exit 0

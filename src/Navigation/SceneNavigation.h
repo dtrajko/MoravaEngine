@@ -64,6 +64,11 @@ public:
 	bool SetDestination(EnvMapVulkanEntityID entity, const glm::vec3& destination, bool* found = nullptr);
 	// Stands where it is, without a destination
 	bool StopAgent(EnvMapVulkanEntityID entity);
+	// The agent hands its character to the game's script (Shooter Phase 5.1: onto a lift's platform, off the navmesh): it
+	// stops and no longer steers it; the script moves the character (Character_SetVelocity), the others still walk around
+	// it. Off again (or SetDestination): the agent steers from where the character is. False: no such agent, or it is on
+	// a link (carried: wait until it is off)
+	bool SetControlled(EnvMapVulkanEntityID entity, bool controlled);
 	// Speed, Acceleration and StoppingDistance as the component has them (the component is changed too)
 	bool SetSettings(EnvMapVulkanEntityID entity, float speed, float acceleration, float stoppingDistance);
 
@@ -76,6 +81,7 @@ public:
 		bool Arrived = false;        // within StoppingDistance of its destination (or the partial path's end); stands there
 		bool Stuck = false;          // it should walk, but hasn't moved on for a second (a closed door, the others in the way)
 		bool Yielding = false;       // it stands, and steps aside for a character that comes at it
+		bool Controlled = false;     // the script moves its character (SetControlled), not the agent
 		bool OnLink = false;         // the engine carries it along a Nav Link (E1.5): up a ladder, in a jump
 		int LinkType = -1;           // NavLinkComponent::LinkType while OnLink (-1: none)
 		EnvMapVulkanEntityID LinkEntity = NoEntity; // the Nav Link's entity while OnLink
@@ -126,6 +132,7 @@ private:
 		uint64_t DestinationPolygon = 0;
 		float StuckTime = 0.0f;
 		bool Yielding = false;        // making way (the crowd moves it by a velocity: MakeWay)
+		bool Controlled = false;      // SetControlled: the script moves its character; in the crowd as a passive one
 
 		// A Nav Link (E1.5): the engine carries it along the link's way (points and each segment's speed), the crowd
 		// leaves it alone (Detour's off-mesh state) until it is at the far end

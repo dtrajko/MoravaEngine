@@ -46,6 +46,7 @@ struct ScriptNavAgentState
 	float Speed = 0.0f, Acceleration = 0.0f, StoppingDistance = 0.0f;
 	int32_t OnLink = 0, LinkType = -1;    // E1.5: carried along a Nav Link (NavLinkComponent::LinkType; -1 none)
 	uint64_t LinkEntity = 0;
+	int32_t Controlled = 0, Reserved = 0; // Shooter 5.1: the script moves its character (NavAgent_SetControlled)
 };
 
 // A vehicle's driver input (Vehicle.SetInput) and what it does now (ScenePhysics::VehicleInput, VehicleState)
@@ -250,7 +251,7 @@ struct ScriptFieldReport
 // The components a script can ask an entity for (Entity.HasComponent<T>, GetComponent<T>)
 enum class ScriptComponentKind : int32_t { Rigidbody = 0, CharacterController = 1, Collider = 2, AudioSource = 3, AudioListener = 4, Camera = 5,
 	Animator = 6, UIRect = 7, UIText = 8, UIImage = 9, UIButton = 10, UISlider = 11, UIDropdown = 12, Vehicle = 13, ParticleEmitter = 14, Trail = 15,
-	NavAgent = 16, NavArea = 17, NavLink = 18, Model = 19, PointLight = 20, SpotLight = 21, Decal = 22 };
+	NavAgent = 16, NavArea = 17, NavLink = 18, Model = 19, PointLight = 20, SpotLight = 21, Decal = 22, Route = 23 };
 
 // What C# may call in C++: grows with each phase. The functions about an entity return 0 when it doesn't exist (any more):
 // C# turns that into an exception that names it. Only Log works outside a running game; the rest come with the game's
@@ -550,6 +551,17 @@ struct ScriptNativeApi
 	int32_t (*Decal_SetColor)(uint64_t entity, const glm::vec4* value);
 	int32_t (*Decals_Spawn)(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime);
 	void (*Decals_Clear)();
+	// Route (Shooter Phase 5.1): RouteComponent, 0 when the entity has none. GetPoint: a point in the world (as the entity is
+	// now) and its wait in seconds; -1 when index is out of range
+	int32_t (*Route_Get)(uint64_t entity, int32_t* count, int32_t* loop);
+	int32_t (*Route_GetPoint)(uint64_t entity, int32_t index, glm::vec3* world, float* wait);
+	// Shooter 5.1: SceneNavigation::SetControlled (0: not a running agent, or on a link); a Nav Link's two ends in the world
+	// (0: no Nav Link)
+	int32_t (*NavAgent_SetControlled)(uint64_t entity, int32_t controlled);
+	int32_t (*NavLink_GetEnds)(uint64_t entity, glm::vec3* start, glm::vec3* end);
+	// ScenePhysics::SetCharacterEnabled (0: no Character Controller, or no game runs); enabled: 1 running, 0 off
+	int32_t (*Character_SetEnabled)(uint64_t entity, int32_t enabled);
+	int32_t (*Character_IsEnabled)(uint64_t entity, int32_t* enabled);
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke

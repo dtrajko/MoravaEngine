@@ -1,0 +1,103 @@
+Prefab:
+  Version: 1
+  Name: Dropped Pistol
+Entities:
+  - ID: 1
+    Name: Dropped Pistol
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [0.45, 0.4, 0.45]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Ammo}
+        Amount: {Float: 1}
+        Visual: {Entity: 2}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+        Label: {String: Pistol ammo}
+  - ID: 2
+    Name: Pistol Model
+    Parent: 1
+    Transform:
+      Translation: [0, 0.04, 0]
+      Rotation: [90, 0, 0]
+      Scale: [0.00125, 0.00125, 0.00125]
+    Model:
+      File: Assets/Models/QuaterniusGuns/Pistol_1.fbx
+      FileID: 8230996212156842346
+  - ID: 3
+    Name: Cube.204
+    Parent: 2
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 11689916893947280075
+        File: Assets/Materials/DarkWood.mmat
+        Name: DarkWood
+  - ID: 4
+    Name: Cube.204
+    Parent: 2
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17299583633054787624
+        File: Assets/Materials/Metal.mmat
+        Name: Metal
+  - ID: 5
+    Name: Cube.204
+    Parent: 2
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9099860434176282026
+        File: Assets/Materials/Black_2.mmat
+        Name: Black (2)
+  - ID: 6
+    Name: Cube.204
+    Parent: 2
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 710765576622741776
+        File: Assets/Materials/DarkMetal_2.mmat
+        Name: DarkMetal (2)
+  - ID: 7
+    Name: Cube.204
+    Parent: 2
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 10946406823959204534
+        File: Assets/Materials/Black2.mmat
+        Name: Black2

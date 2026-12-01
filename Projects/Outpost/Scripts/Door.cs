@@ -54,7 +54,7 @@ namespace Outpost
         {
             get
             {
-                all.RemoveAll(d => !d.Exists);
+                all.RemoveAll(d => !d.IsAlive);
                 return all;
             }
         }
@@ -81,7 +81,7 @@ namespace Outpost
             partner = Partner as Door;
             if (Partner != null && partner == null)
                 Log.Warn($"{Name}: its Partner has no Door script");
-            all.RemoveAll(d => !d.Exists);
+            all.RemoveAll(d => !d.IsAlive);
             all.Add(this);
             Usables.Add(this);
             UpdateArea();

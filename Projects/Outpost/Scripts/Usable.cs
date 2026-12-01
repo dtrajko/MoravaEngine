@@ -50,15 +50,15 @@ namespace Outpost
         {
             get
             {
-                list.RemoveAll(u => !u.Entity.Exists);
+                list.RemoveAll(u => !u.Entity.IsAlive);
                 return list.Count;
             }
         }
 
         internal static void Add<T>(T usable) where T : Entity, IUsable
         {
-            list.RemoveAll(u => !u.Entity.Exists);
-            if (!list.Exists(u => u.Entity == usable))
+            list.RemoveAll(u => !u.Entity.IsAlive);
+            if (!list.Exists(u => ReferenceEquals(u.Entity, usable)))
                 list.Add((usable, usable));
         }
 
@@ -68,7 +68,7 @@ namespace Outpost
         /// </summary>
         public static IUsable? Find(Vector3 eyes, Vector3 look, Vector3? feet = null)
         {
-            list.RemoveAll(u => !u.Entity.Exists);
+            list.RemoveAll(u => !u.Entity.IsAlive);
             // Stood on (a lift's platform): that one, wherever the look is
             if (feet is Vector3 at)
                 foreach (var (_, usable) in list)

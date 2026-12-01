@@ -55,14 +55,14 @@ namespace Outpost
         {
             get
             {
-                all.RemoveAll(l => !l.Exists);
+                all.RemoveAll(l => !l.IsAlive);
                 return all;
             }
         }
 
         protected override void OnCreate()
         {
-            all.RemoveAll(l => !l.Exists);
+            all.RemoveAll(l => !l.IsAlive);
             if (!all.Contains(this))
                 all.Add(this);
             Usables.Add(this);

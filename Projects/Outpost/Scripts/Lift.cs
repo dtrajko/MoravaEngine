@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Morava;
 
@@ -37,6 +38,18 @@ namespace Outpost
         bool moving;
         AudioSource? motor;
 
+        static readonly List<Lift> all = new();
+
+        /// <summary>The scene's lifts (the guards find theirs on their paths, Phase 5.1).</summary>
+        public static IReadOnlyList<Lift> All
+        {
+            get
+            {
+                all.RemoveAll(l => !l.IsAlive);
+                return all;
+            }
+        }
+
         /// <summary>It is on its way to the other end.</summary>
         public bool Moving => moving;
 
@@ -51,6 +64,7 @@ namespace Outpost
             baseY = Translation.Y;
             motor = GetComponent<AudioSource>();
             Usables.Add(this);
+            all.Add(this);
         }
 
         /// <summary>Sends it to an end (0 the ground, 1 the roof); nothing while it moves or when it is there.</summary>
@@ -100,6 +114,23 @@ namespace Outpost
                 return false;
             Vector3 local = Vector3.Transform(feet, toLocal);
             return MathF.Abs(local.X) <= HalfWidth && local.Z >= Near && local.Z <= Far && local.Y > -0.1f && local.Y < 0.4f;
+        }
+
+        /// <summary>The middle of its floor, in its own space (a rider stands there: Phase 5.1's guards).</summary>
+        public static readonly Vector3 Middle = new(0.0f, 0.0f, (Near + Far) * 0.5f);
+
+        /// <summary>Meters out from the wall where one waits for it at the foot: in front of the entry, clear of the platform.</summary>
+        public const float EntryOut = 2.0f;
+
+        /// <summary>A point of its floor (in its own space) in the world, where it is now.</summary>
+        public Vector3 OnPlatform(Vector3 local) => Vector3.Transform(local, WorldTransform);
+
+        /// <summary>The ground at its foot, outFromWall meters out from the wall (where its floor rests at the foot, a little under).</summary>
+        public Vector3 Ground(float outFromWall)
+        {
+            Vector3 at = Vector3.Transform(new Vector3(0.0f, 0.0f, outFromWall), WorldTransform);
+            at.Y -= height + 0.1f;
+            return at;
         }
 
         // Use: standing on it (IStandOnUsable), or looking at its control panel from beside it

@@ -429,6 +429,15 @@ void OnImGuiRenderSceneHierarchy()
 			ImGui::SetTooltip("A way the ground doesn't give, between two places on the navmesh: a ladder, a jump, a step over\n"
 				"a gap. Characters take it as part of their paths");
 		}
+		if (ImGui::MenuItem("Route"))
+		{
+			AddRoute();
+		}
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Points on the level, in order: a guard's patrol (its script's Route). Its points are clicked on the\n"
+				"level in the viewport and dragged there");
+		}
 		if (ImGui::MenuItem("Prefab..."))
 		{
 			const std::string folder = GetPrefabsFolder();

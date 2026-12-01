@@ -228,6 +228,8 @@ namespace Outpost
                         pickup.Kind switch { PickupKind.Health => HealthColor, PickupKind.Armor => ArmorColor, _ => AmmoColor }, false, 1.0f));
                 else if (entity is Dummy dummy)
                     marks.Add((dummy.WorldPosition, "Dot", dummy.IsDown ? DownColor : GuardColor, false, 1.0f));
+                else if (entity is Guard guard)
+                    marks.Add((guard.WorldPosition, "Dot", guard.IsDead ? DownColor : GuardColor, false, 1.0f));
             }
         }
 
@@ -323,15 +325,15 @@ namespace Outpost
         {
             get
             {
-                list.RemoveAll(e => !e.Exists);
+                list.RemoveAll(e => !e.IsAlive);
                 return list;
             }
         }
 
         internal static void Add(Entity entity)
         {
-            list.RemoveAll(e => !e.Exists);
-            if (!list.Contains(entity))
+            list.RemoveAll(e => !e.IsAlive);
+            if (!list.Exists(e => ReferenceEquals(e, entity)))
                 list.Add(entity);
         }
     }

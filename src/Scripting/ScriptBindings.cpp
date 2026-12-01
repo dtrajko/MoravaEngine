@@ -307,6 +307,7 @@ static int32_t EntityHasComponent(uint64_t entity, int32_t component)
 		case ScriptComponentKind::PointLight:        return scene->Has<PointLightComponent>(entity) ? 1 : 0;
 		case ScriptComponentKind::SpotLight:         return scene->Has<SpotLightComponent>(entity) ? 1 : 0;
 		case ScriptComponentKind::Decal:             return scene->Has<DecalComponent>(entity) ? 1 : 0;
+		case ScriptComponentKind::Route:             return scene->Has<RouteComponent>(entity) ? 1 : 0;
 	}
 	return 0;
 }
@@ -611,6 +612,25 @@ static int32_t CharacterSetHeight(uint64_t entity, float height)
 		return 0;
 	}
 	return physics->SetCharacterHeight(entity, height) ? 1 : -1;
+}
+
+static int32_t CharacterSetEnabled(uint64_t entity, int32_t enabled)
+{
+	ScenePhysics* physics = GetPhysics();
+	return physics && physics->SetCharacterEnabled(entity, enabled != 0) ? 1 : 0;
+}
+
+static int32_t CharacterIsEnabled(uint64_t entity, int32_t* enabled)
+{
+	ScenePhysics* physics = GetPhysics();
+	EnvMapVulkanScene* scene = GetScene();
+	if (!physics || !scene || !scene->Exists(entity) || !scene->Has<CharacterControllerComponent>(entity))
+	{
+		return 0;
+	}
+	ScenePhysics::CharacterState state;
+	*enabled = physics->GetCharacterState(entity, state) ? 1 : 0;
+	return 1;
 }
 
 // ---- Model
@@ -937,7 +957,14 @@ static int32_t NavAgentGetState(uint64_t entity, ScriptNavAgentState* out)
 	out->OnLink = state.OnLink ? 1 : 0;
 	out->LinkType = state.LinkType;
 	out->LinkEntity = state.LinkEntity;
+	out->Controlled = state.Controlled ? 1 : 0;
 	return 1;
+}
+
+static int32_t NavAgentSetControlled(uint64_t entity, int32_t controlled)
+{
+	SceneNavigation* navigation = GetNavigation();
+	return navigation && navigation->SetControlled(entity, controlled != 0) ? 1 : 0;
 }
 
 static int32_t NavAgentSetSettings(uint64_t entity, float speed, float acceleration, float stoppingDistance)
@@ -1004,6 +1031,20 @@ static int32_t NavLinkGet(uint64_t entity, int32_t* type, int32_t* enabled)
 	return 1;
 }
 
+static int32_t NavLinkGetEnds(uint64_t entity, glm::vec3* start, glm::vec3* end)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	const NavLinkComponent* link = scene && scene->Exists(entity) ? scene->TryGet<NavLinkComponent>(entity) : nullptr;
+	if (!link)
+	{
+		return 0;
+	}
+	const glm::mat4 world = scene->GetWorldTransform(entity);
+	*start = glm::vec3(world[3]);
+	*end = glm::vec3(world * glm::vec4(link->End, 1.0f));
+	return 1;
+}
+
 static int32_t NavLinkSetEnabled(uint64_t entity, int32_t enabled)
 {
 	EnvMapVulkanScene* scene = GetScene();
@@ -1014,6 +1055,38 @@ static int32_t NavLinkSetEnabled(uint64_t entity, int32_t enabled)
 	}
 	link->Enabled = enabled != 0;
 	SceneNavigation::SyncStates(*scene);
+	return 1;
+}
+
+// ---- Route (Shooter Phase 5.1): a patrol's points, in the world
+
+static int32_t RouteGet(uint64_t entity, int32_t* count, int32_t* loop)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	const RouteComponent* route = scene && scene->Exists(entity) ? scene->TryGet<RouteComponent>(entity) : nullptr;
+	if (!route)
+	{
+		return 0;
+	}
+	*count = (int32_t)route->Points.size();
+	*loop = route->Loop ? 1 : 0;
+	return 1;
+}
+
+static int32_t RouteGetPoint(uint64_t entity, int32_t index, glm::vec3* world, float* wait)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	const RouteComponent* route = scene && scene->Exists(entity) ? scene->TryGet<RouteComponent>(entity) : nullptr;
+	if (!route)
+	{
+		return 0;
+	}
+	if (index < 0 || index >= (int32_t)route->Points.size())
+	{
+		return -1;
+	}
+	*world = glm::vec3(scene->GetWorldTransform(entity) * glm::vec4(route->Points[index].Position, 1.0f));
+	*wait = route->Points[index].Wait;
 	return 1;
 }
 
@@ -2488,6 +2561,12 @@ namespace ScriptBindings
 		api.Decal_SetColor = DecalSetColor;
 		api.Decals_Spawn = DecalsSpawn;
 		api.Decals_Clear = DecalsClear;
+		api.Route_Get = RouteGet;
+		api.Route_GetPoint = RouteGetPoint;
+		api.NavAgent_SetControlled = NavAgentSetControlled;
+		api.NavLink_GetEnds = NavLinkGetEnds;
+		api.Character_SetEnabled = CharacterSetEnabled;
+		api.Character_IsEnabled = CharacterIsEnabled;
 	}
 
 	void SetContext(ScriptContext* context)

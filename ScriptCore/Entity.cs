@@ -28,6 +28,15 @@ namespace Morava
         /// <summary>The entity still exists: not destroyed.</summary>
         public bool Exists => Interop.Game->Entity_Exists(Id) != 0;
 
+        /// <summary>
+        /// This script is the entity's running one: its entity exists and the script hasn't been destroyed. A scene loaded
+        /// again (Scene.Load, a restart) makes new scripts for entities with the same IDs, so a script kept in a static list
+        /// from before still Exists by its ID: lists of scripts keep only the alive ones.
+        /// </summary>
+        public bool IsAlive => !scriptDestroyed && Exists;
+
+        internal bool scriptDestroyed; // (Interop.DestroyInstance)
+
         /// <summary>The entity's name, as the Scene Hierarchy shows it.</summary>
         public string Name
         {

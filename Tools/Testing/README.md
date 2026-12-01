@@ -176,13 +176,15 @@ scripts and run it in the editor's Play:
 ```powershell
 .\Tools\Testing\Sync-OutpostTest.ps1
 dotnet build D:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
-.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 272 -DebugOverlay
+.\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 300 -DebugOverlay
 ```
 
 Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore copied into the project, and the editor
 runs an old one. The driver stops the game's time for its photos (`Time.TimeScale` 0 for a second or three): `-Seconds`
-counts them. The whole test takes about 270 seconds (`-Seconds 272`; Phase 4.1's Navigation section added 2026-11-27,
-Phase 4.2's Ladder section 2026-11-29). Don't run anything heavy beside it (a GCC check in WSL, a Blender script): the
+counts them. The whole test takes about 300 seconds (`-Seconds 300`; Phase 4.1's Navigation section added 2026-11-27,
+Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01). The guards are off duty through the other
+sections (`Guard.OnDuty`: they stand where they start), on duty in their own.
+The run pauses ("C#: Paused" in the log) when the window loses focus: leave the PC alone while it runs. Don't run anything heavy beside it (a GCC check in WSL, a Blender script): the
 frames slow down, the game's time falls behind the run's and the last sections don't run.
 
 **One section** (added 2026-11-22: checking the sniper waited through 75 s of earlier stages): set `OUTPOST_TEST_START`
@@ -192,7 +194,11 @@ the rest), `Navigation` (about 40 s: the doors and the Use prompt, the locked do
 floor, the Test Walker opening a door on its way, then the rest), `Lift` (about 30 s: the lift up with the player, off onto the roof, called down from the foot, the Test Walker up its Nav Link; formerly `Ladder`, about 43 s: the ladder's prompt, up it in
 both views with the hands and the feet on the rungs, on at the top, W held, the step out onto the roof by itself, on again from the top
 and down, letting go,
-the Test Walker up its Nav Link, then the menus) or `Menus` (about 25 s: the pause menu, Settings, the Controls screen,
+the Test Walker up its Nav Link, then the menus), `Guards` (about 35 s: the three guards off duty, their routes on the
+navmesh; on duty, the barracks' guard walking from the alley through the shut east door, which it opens, the roof's
+calling the lift up, riding it down and walking off to its yard point; the yard's shot dead by the player: its hitboxes
+hit, its capsule out of the world, its rifle dropped as an ammo pickup; `-Seconds 50`) or `Menus` (then the main menu,
+whose `MenuTest`, put there by the sync, chooses Play: the greybox again, its doors and lift checked in the second load) (about 25 s: the pause menu, Settings, the Controls screen,
 Last checkpoint; on real time while paused) and the driver starts there: its clock just before the section's first stage, and
 what the earlier stages leave behind for it (the dummies, the weapon effects) found; the rest of the game is fresh (the
 dummies standing, every weapon full, the rifle out). The sections then run to the end. Unset, the whole test runs.

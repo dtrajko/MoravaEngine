@@ -155,6 +155,24 @@ namespace Morava
             if (Interop.Game->NavAgent_Stop(Entity.Id) == 0) throw Missing("nav agent on a baked navmesh");
         }
 
+        /// <summary>
+        /// The script moves the character (CharacterController.Move), not the agent: where the navmesh doesn't go (onto a
+        /// lift's platform, off at its top). Set, it stops and steers no more; the others still walk around it. Unset (or
+        /// SetDestination), it steers again from where the character is. Not while on a link (IsOnLink): nothing changes
+        /// then.
+        /// </summary>
+        public bool IsControlled
+        {
+            get => State.Controlled != 0;
+            set
+            {
+                if (value == IsControlled)
+                    return;
+                if (Interop.Game->NavAgent_SetControlled(Entity.Id, value ? 1 : 0) == 0 && !IsOnLink)
+                    throw Missing("nav agent on a baked navmesh");
+            }
+        }
+
         /// <summary>Where it walks to (on the navmesh), or where it last walked to.</summary>
         public Vector3 Destination => State.Destination;
 
@@ -331,11 +349,53 @@ namespace Morava
             get { int type, enabled; if (Interop.Game->NavLink_Get(Entity.Id, &type, &enabled) == 0) throw Missing("nav link"); return (NavLinkType)type; }
         }
 
+        /// <summary>Its start in the world (the entity's position).</summary>
+        public Vector3 Start { get { Vector3 start, end; if (Interop.Game->NavLink_GetEnds(Entity.Id, &start, &end) == 0) throw Missing("nav link"); return start; } }
+
+        /// <summary>Its end in the world.</summary>
+        public Vector3 End { get { Vector3 start, end; if (Interop.Game->NavLink_GetEnds(Entity.Id, &start, &end) == 0) throw Missing("nav link"); return end; } }
+
         /// <summary>Paths may take it.</summary>
         public bool Enabled
         {
             get { int type, enabled; if (Interop.Game->NavLink_Get(Entity.Id, &type, &enabled) == 0) throw Missing("nav link"); return enabled != 0; }
             set { if (Interop.Game->NavLink_SetEnabled(Entity.Id, value ? 1 : 0) == 0) throw Missing("nav link"); }
+        }
+    }
+
+    /// <summary>
+    /// Points on the level, in order (Inspector: Route; Scene Hierarchy: Add > Route): a guard's patrol, a walker's round.
+    /// Placed in the editor's viewport (clicked on the level, dragged); each with the seconds to stand there. Loop: from
+    /// the last back to the first, else back and forth.
+    /// </summary>
+    public sealed unsafe class Route : Component
+    {
+        /// <summary>How many points it has.</summary>
+        public int Count { get { int count, loop; if (Interop.Game->Route_Get(Entity.Id, &count, &loop) == 0) throw Missing("route"); return count; } }
+
+        /// <summary>From the last point back to the first (false: back and forth).</summary>
+        public bool Loop { get { int count, loop; if (Interop.Game->Route_Get(Entity.Id, &count, &loop) == 0) throw Missing("route"); return loop != 0; } }
+
+        /// <summary>Point index in the world (where the route's entity is now).</summary>
+        public Vector3 GetPoint(int index)
+        {
+            Vector3 world;
+            float wait;
+            int result = Interop.Game->Route_GetPoint(Entity.Id, index, &world, &wait);
+            if (result == 0) throw Missing("route");
+            if (result < 0) throw new ArgumentOutOfRangeException(nameof(index), $"{Entity.Name}'s route has {Count} points");
+            return world;
+        }
+
+        /// <summary>Seconds to stand at point index.</summary>
+        public float GetWait(int index)
+        {
+            Vector3 world;
+            float wait;
+            int result = Interop.Game->Route_GetPoint(Entity.Id, index, &world, &wait);
+            if (result == 0) throw Missing("route");
+            if (result < 0) throw new ArgumentOutOfRangeException(nameof(index), $"{Entity.Name}'s route has {Count} points");
+            return wait;
         }
     }
 }

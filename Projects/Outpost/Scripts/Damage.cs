@@ -40,6 +40,12 @@ namespace Outpost
             scale = 1.0f;
             return hit;
         }
+
+        /// <summary>
+        /// What shots and blows hit: bodies, not the characters' capsules (Phase 5.1): a guard's capsule, which it walks
+        /// with, is wider than its body; its hitboxes take the hits, where they are on its bones.
+        /// </summary>
+        public const PhysicsLayers ShotLayers = PhysicsLayers.Static | PhysicsLayers.Dynamic;
     }
 
     /// <summary>What can be hurt: the player, later the guards, the dummies (Phase 2), breakable things.</summary>

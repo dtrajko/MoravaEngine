@@ -402,7 +402,7 @@ void SceneNavigation::Update(float fixedStep)
 			continue; // carried: where the link's way has it
 		}
 		PlaceAgent(agent, state.Position + glm::vec3(0.0f, agent.FeetOffset, 0.0f));
-		if (agent.Passive)
+		if (agent.Passive || agent.Controlled)
 		{
 			const glm::vec3 velocity(state.Velocity.x, 0.0f, state.Velocity.z);
 			m_Crowd->requestMoveVelocity(agent.Index, &velocity.x);
@@ -429,7 +429,7 @@ void SceneNavigation::Update(float fixedStep)
 	const float gravity = m_Physics->GetWorld() ? m_Physics->GetWorld()->GetGravity().y : -9.81f;
 	for (Agent& agent : m_Agents)
 	{
-		if (agent.Passive || agent.OnLink)
+		if (agent.Passive || agent.Controlled || agent.OnLink)
 		{
 			continue;
 		}
@@ -499,7 +499,7 @@ void SceneNavigation::StartLinks(float fixedStep)
 	for (Agent& agent : m_Agents)
 	{
 		agent.PendingLink = 0;
-		if (agent.Passive || agent.OnLink || !agent.HasDestination || agent.Arrived)
+		if (agent.Passive || agent.Controlled || agent.OnLink || !agent.HasDestination || agent.Arrived)
 		{
 			continue;
 		}
@@ -591,7 +591,7 @@ void SceneNavigation::UpdateLinks(float fixedStep)
 {
 	for (Agent& agent : m_Agents)
 	{
-		if (agent.Passive)
+		if (agent.Passive || agent.Controlled)
 		{
 			continue;
 		}
@@ -665,16 +665,17 @@ void SceneNavigation::MakeWay()
 	for (const Agent& agent : m_Agents)
 	{
 		const dtCrowdAgent* crowdAgent = m_Crowd->getAgent(agent.Index);
-		const bool walking = agent.Passive || (agent.HasDestination && !agent.Arrived);
+		const bool moved = agent.Passive || agent.Controlled; // by physics: its velocity is the one requested
+		const bool walking = moved || (agent.HasDestination && !agent.Arrived);
 		movers.push_back({ glm::vec2(crowdAgent->npos[0], crowdAgent->npos[2]),
-			walking ? glm::vec2(agent.Passive ? crowdAgent->targetPos[0] : crowdAgent->vel[0], agent.Passive ? crowdAgent->targetPos[2] : crowdAgent->vel[2])
+			walking ? glm::vec2(moved ? crowdAgent->targetPos[0] : crowdAgent->vel[0], moved ? crowdAgent->targetPos[2] : crowdAgent->vel[2])
 			: glm::vec2(0.0f), agent.Radius });
 	}
 
 	for (size_t i = 0; i < m_Agents.size(); i++)
 	{
 		Agent& agent = m_Agents[i];
-		if (agent.Passive || (agent.HasDestination && !agent.Arrived))
+		if (agent.Passive || agent.Controlled || (agent.HasDestination && !agent.Arrived))
 		{
 			continue;
 		}
@@ -738,6 +739,7 @@ bool SceneNavigation::SetDestination(EnvMapVulkanEntityID entity, const glm::vec
 	{
 		return true;
 	}
+	agent->Controlled = false; // the agent steers again
 	agent->Destination = nearest;
 	agent->DestinationPolygon = polygon;
 	agent->HasDestination = true;
@@ -766,6 +768,21 @@ bool SceneNavigation::StopAgent(EnvMapVulkanEntityID entity)
 	agent->Yielding = false;
 	agent->StuckTime = 0.0f;
 	m_Crowd->resetMoveTarget(agent->Index);
+	return true;
+}
+
+bool SceneNavigation::SetControlled(EnvMapVulkanEntityID entity, bool controlled)
+{
+	Agent* agent = Find(entity);
+	if (!agent || agent->Passive || agent->OnLink)
+	{
+		return false;
+	}
+	if (controlled && !agent->Controlled)
+	{
+		StopAgent(entity);
+	}
+	agent->Controlled = controlled;
 	return true;
 }
 
@@ -825,13 +842,14 @@ void SceneNavigation::FillState(const Agent& agent, AgentState& state) const
 	state.Arrived = agent.HasDestination && agent.Arrived;
 	state.Stuck = agent.StuckTime >= StuckSeconds;
 	state.Yielding = agent.Yielding;
+	state.Controlled = agent.Controlled;
 	state.OnLink = agent.OnLink;
 	state.LinkType = !agent.OnLink ? -1 : agent.LinkArea == NavAreaIds::LadderLink ? (int)NavLinkComponent::LinkType::Ladder :
 		agent.LinkArea == NavAreaIds::JumpLink ? (int)NavLinkComponent::LinkType::Jump : (int)NavLinkComponent::LinkType::Walk;
 	state.LinkEntity = agent.OnLink && m_Data && agent.LinkIndex < m_Data->LinkEntities.size() ? m_Data->LinkEntities[agent.LinkIndex] : NoEntity;
 	state.Destination = agent.Destination;
 	state.Position = glm::vec3(crowdAgent->npos[0], crowdAgent->npos[1], crowdAgent->npos[2]);
-	state.Velocity = agent.OnLink ? agent.LinkVelocity : agent.Passive || state.HasDestination || agent.Yielding ?
+	state.Velocity = agent.OnLink ? agent.LinkVelocity : agent.Passive || agent.Controlled || state.HasDestination || agent.Yielding ?
 		glm::vec3(crowdAgent->vel[0], 0.0f, crowdAgent->vel[2]) : glm::vec3(0.0f);
 	state.DesiredVelocity = state.HasDestination ? glm::vec3(crowdAgent->dvel[0], 0.0f, crowdAgent->dvel[2]) : glm::vec3(0.0f);
 	state.Radius = agent.Radius;

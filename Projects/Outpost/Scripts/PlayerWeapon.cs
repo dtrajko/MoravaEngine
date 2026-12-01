@@ -369,7 +369,7 @@ namespace Outpost
         {
             Vector3 look = LookDirection(command.Yaw, command.Pitch);
             ShotResult strike = new ShotResult { From = aim.Eyes, Direction = look, Zone = "", Index = shots++ };
-            if (!Physics.SphereCast(aim.Eyes, data.MeleeRadius, look, data.MeleeRange, out RaycastHit hit, PhysicsLayers.Solid, owner))
+            if (!Physics.SphereCast(aim.Eyes, data.MeleeRadius, look, data.MeleeRange, out RaycastHit hit, Hitbox.ShotLayers, owner))
             {
                 strike.Point = aim.Eyes + look * data.MeleeRange;
                 return strike;
@@ -447,13 +447,13 @@ namespace Outpost
             float along = MathF.Max(0.0f, Vector3.Dot(aim.Eyes - aim.Camera, direction));
             Vector3 start = aim.Camera + direction * along;
             Vector3 aimPoint = start + direction * data.Range;
-            if (Physics.Raycast(start, direction, data.Range, out RaycastHit viewHit, PhysicsLayers.Solid, owner))
+            if (Physics.Raycast(start, direction, data.Range, out RaycastHit viewHit, Hitbox.ShotLayers, owner))
                 aimPoint = viewHit.Point;
 
             // 2. The gun isn't through a wall: the eyes to the muzzle; then 3. the muzzle to the aim point: what is hit
             Vector3 from = aim.Muzzle;
             Vector3 toMuzzle = aim.Muzzle - aim.Eyes;
-            if (toMuzzle.Length() > 0.01f && Physics.Raycast(aim.Eyes, Vector3.Normalize(toMuzzle), toMuzzle.Length(), out RaycastHit blocked, PhysicsLayers.Solid, owner))
+            if (toMuzzle.Length() > 0.01f && Physics.Raycast(aim.Eyes, Vector3.Normalize(toMuzzle), toMuzzle.Length(), out RaycastHit blocked, Hitbox.ShotLayers, owner))
             {
                 shot.From = aim.Eyes;
                 return Hit(shot, blocked, Vector3.Normalize(toMuzzle));
@@ -468,7 +468,7 @@ namespace Outpost
             }
             Vector3 way = toAim / distance;
             shot.Direction = way;
-            if (Physics.Raycast(from, way, distance + 0.05f, out RaycastHit hit, PhysicsLayers.Solid, owner))
+            if (Physics.Raycast(from, way, distance + 0.05f, out RaycastHit hit, Hitbox.ShotLayers, owner))
                 return Hit(shot, hit, way);
             shot.Point = aimPoint;
             return shot;

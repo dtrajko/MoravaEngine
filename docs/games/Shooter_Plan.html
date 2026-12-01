@@ -2022,6 +2022,78 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       numeric End field and the scripts' entity fields: when the guards need routes, not earlier (the user,
       2026-11-16).</li>
   </ul>
+  <div class="box"><b>The split and the user's choices (2026-12-01)</b>
+    <p>Three PRs. <b>5.1</b> the guard: the prefab (the player's mesh in the guards' colors, an animator of its own with
+    the upper body's layer, the gun in hand, the hitboxes, the death, the gun dropped), patrols along routes over the
+    navmesh, opening the doors on its way and <b>riding the lift</b> (onto the platform, calling it first if it's away,
+    off at the other end, as the player does: not carried up the wall by its link), and in the editor a <b>Route</b> (points
+    clicked on the level, handles dragged) and the Nav Link's end dragged in the viewport. <b>5.2</b> the senses and the
+    fight: sight, hearing, suspicion, the aim, shooting the player, the search, the debug views. <b>5.3</b> cover spots,
+    groups, the alarm, the difficulty, the budget with 25 guards. The user's choices: the <b>training dummies stay</b> (the
+    guards patrol elsewhere); the guards carry <b>the rifle, some the pistol</b> (the rooftop sniper waits for Phase 6's
+    sight lines).</p>
+  </div>
+  <div class="box ok" id="phase-5-1"><b>As built: 5.1 the guard, its patrol, the doors and the lift (2026-12-01)</b>
+    <ul>
+      <li><b>The prefab</b> (<code>Assets/Prefabs/Guard.mprefab</code>): a Character (the player's capsule) with a Nav Agent
+        (1.1 m/s) and the <code>Guard</code> script; its <i>Body</i> the player's mesh in the guards' colors
+        (<code>Tools/CharacterPoses/make_uniform.py --scheme Guard</code>: a dark woodland camouflage, olive with deep green
+        blobs and black streaks, a black shirt, black boots and balaclava; <code>Soldier_Guard.gltf</code> shares
+        <code>Soldier_Player.bin</code> and the player's normal and roughness maps, its own color map; its materials
+        <code>MI_Soldier_Guard_*</code>) with <code>Guard.manim</code> (the base: Idle, Walk, the fast walk, Run, Sprint,
+        Death; the UpperBody layer from the spine: the gun at the ready while it patrols, the aims and reloads for 5.2,
+        Death); the player's rifle and pistol on the right hand (Bone Attachment; <code>Weapon</code> picks, the other
+        hidden); the dummies' eleven hitboxes on its bones. Dropped guns: <code>Dropped_Rifle</code> and
+        <code>Dropped_Pistol.mprefab</code>, an ammo pickup (a magazine for each gun) with the gun lying on its side.</li>
+      <li><b><code>Guard</code></b> (<code>Guard.cs</code>): walks its <code>Route</code>'s points in turn (back and forth
+        unless it loops), the walk clip at the speed over 0.86 m/s (Walk_Loop's feet, measured), facing where it goes; at a
+        point it stands for the point's wait looking 55 degrees each way; opens the doors its path's next 2.5 m go through
+        (<code>Door.OpenAlong</code>, 4 times a second). <b>The lift</b> (the user's choice: as the player rides it, not
+        carried up the wall by its Nav Link): when the path to its next point takes a lift's link (two corners at its
+        ends), it walks to the lift (in front of the entry at the foot, on the landing at the top), calls it when it's
+        away, walks onto the platform's middle and sends it, rides it (the platform carries it), walks off at the other
+        end, then on to its point; the agent hands it the character for that (<code>NavAgent.IsControlled</code>); sent
+        away by someone else on the way, it waits again; after 40 s on a step it gives up. Shot to death: Death on the base
+        and the upper body, its capsule out of the world (<code>CharacterController.Enabled</code> off: the body lies where
+        it fell, the hitboxes stay to be hit), its gun out of its hand and dropped beside it. <code>OnDuty</code> off: it
+        stands where it is looking around (the mission's quiet guards, Phase 7; the test's other sections). The HUD's map
+        shows the guards as the dummies (red, grey once dead); a dead guard gives the kill marker.</li>
+      <li><b>The greybox</b>: three guards (made from the prefab), each with a Route: the yard's (the rifle) round the
+        warehouse's east and north sides; the roof's (the rifle) from the warehouse's roof down by the lift to the yard
+        and back; the barracks' (the pistol) from the alley through the barracks' east door and back.</li>
+      <li><b>The engine</b>: the <b>Route</b> component (Add &gt; Route; the engine guide's navigation section): points on
+        the level with their waits and Loop, clicked on the level in the viewport (<i>Add Points</i>), their handles
+        dragged over it, inserted by dragging the square halfway along a stretch, removed with a right click; the selected
+        route numbered with its waits and arrows, the others faint; C# <code>Route</code>. The <b>Nav Link's two ends</b>
+        are handles in the viewport too (C# <code>NavLink.Start</code>, <code>End</code>): the user's 2026-11-16 request
+        (no numeric End field, no scripts' entity fields for points). <code>NavAgent.IsControlled</code>;
+        <code>CharacterController.Enabled</code>; a character doesn't collide with its own bodies (its hitboxes: before,
+        a guard's capsule would have stood on its own bones). Shots and blows hit bodies, not the characters' capsules
+        (<code>Hitbox.ShotLayers</code>: a guard's capsule is wider than its body). Found on the way: Play's copy of the
+        scene went without a component missing from the scene's component list (a Route came back empty at Stop): Stop's
+        check now names the first line that differs, its entity and its component.</li>
+      <li><b>Fixed</b> (the user, trying 5.1: "E OPEN" turned to "E CLOSE" with the door shut, the roof's call panel said
+        "LIFT MOVING" with the lift standing at the foot): the greybox loaded a second time in a game (the main menu's Play
+        again, the pause menu's Main Menu and back) kept the first load's scripts in the game's static lists (Use's
+        usables, the doors, the lifts, the guards, the map's marks, the objectives): their entities have the same IDs, so
+        they still <i>existed</i>, and the new scene's door wasn't added (the same ID). Use worked the old door (no longer
+        running: its prompt turned, nothing swung), the call panel asked the old lift (stopped "moving"). Since 4.1; the
+        guards and the lift showed it. The engine: <code>Entity.IsAlive</code> (the script hasn't been destroyed, and its
+        entity exists); the lists keep only the alive scripts and tell them apart by object, not by ID. Checked: the test
+        now goes from the menus to the main menu, chooses Play there (the copy's <code>MenuTest</code>) and checks the
+        greybox again: five doors, one lift, three guards, the new scene's; the barracks' door's prompt its own, Use swings
+        it open, the lift goes up from its platform (5 checks; with the old lists: 5 failed, as the user saw).</li>
+      <li><b>Checked</b>: the test copy's Guards section (<code>OUTPOST_TEST_START=Guards</code>), 17 checks: three guards
+        off duty at their first points, their routes' points on the navmesh, the rifle or the pistol in hand at the ready;
+        on duty, the barracks' guard at its first point, standing (Idle), then walking (Walk at 1.1 m/s, the clip at 1.28,
+        facing its way), through the barracks' shut east door, which it opened, to its second point inside; the roof's
+        guard calling the lift up (the Lift section left it at the foot), riding it down standing on it (6.0 m to 0.2 m),
+        off at the foot and at its yard point; the yard's shot dead by the player's rifle from 6 m (5 hits, the last on
+        its Torso hitbox), its capsule out of the world, the fall, its rifle dropped beside it as an ammo pickup. Photos:
+        the guard on the lift (<code>Screenshots/2026-12-01_01-08-25.jpg</code>), the dead guard and its rifle. The full run: 231
+        passed, 0 failed, no validation messages, the scene back unchanged at Stop (<code>-Seconds 300</code>).</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and

@@ -99,6 +99,10 @@ public:
 	// has room (standing up under a table is refused, and it stays as it is). At least as tall as it is wide. False: refused,
 	// or the entity isn't a running character
 	bool SetCharacterHeight(EnvMapVulkanEntityID entity, float height);
+	// Off: the character leaves the world (Shooter Phase 5.1: a dead guard, whose capsule mustn't stand where it fell): it
+	// collides with nothing and isn't moved, its Nav Agent goes with it; the entity stays (its children: the body lying,
+	// its hitboxes). On again: back where the entity is. False: the entity has no Character Controller, or no game runs
+	bool SetCharacterEnabled(EnvMapVulkanEntityID entity, bool enabled);
 	static const char* GetGroundName(CharacterGround ground);
 
 	// ---- Rigid bodies (Phase 4: the scripts' Rigidbody): a dynamic body's forces and velocities, between the steps. False:
@@ -309,7 +313,11 @@ private:
 		glm::vec3 Written = glm::vec3(0.0f); // the entity's translation as physics last left it
 		bool Carried = false;               // CarryCharacter: put at CarryTo in the next step
 		glm::vec3 CarryTo = glm::vec3(0.0f);
+		// The bodies under its entity (a guard's hitboxes on its bones: Shooter Phase 5.1): not in its way
+		std::vector<JPH::BodyID> Own;
 	};
+	// Each character's Own bodies, after bodies were added
+	void FindOwnBodies();
 
 	// The body or the character of an entity, as its components ask (counted by kind, for the log)
 	struct AddCounts

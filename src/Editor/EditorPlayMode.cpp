@@ -49,7 +49,9 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
 #include <chrono>
+#include <string>
 #include <utility>
 
 
@@ -406,8 +408,8 @@ static void StopPlay()
 
 	s_PlayState = PlayState::Edit;
 	s_Paused = false;
-	const bool unchanged = SerializeScene() == s_EditedSceneText;
-	s_EditedSceneText.clear();
+	const std::string cameBack = SerializeScene();
+	const bool unchanged = cameBack == s_EditedSceneText;
 	if (unchanged)
 	{
 		Log::GetLogger()->info("Stop: {0} frames, {1} fixed steps, {2:.2f} s of game time; the edited scene is back, unchanged",
@@ -415,8 +417,31 @@ static void StopPlay()
 	}
 	else
 	{
-		Log::GetLogger()->error("Stop: the scene that came back differs from the scene at Play (something the game changed wasn't restored)");
+		// Where: the first line that differs, and the lines before it up to its entity's (the entity and the component)
+		size_t line = 1, at = 0;
+		const size_t length = std::min(cameBack.size(), s_EditedSceneText.size());
+		size_t lineStart = 0;
+		while (at < length && cameBack[at] == s_EditedSceneText[at])
+		{
+			if (cameBack[at] == '\n')
+			{
+				line++;
+				lineStart = at + 1;
+			}
+			at++;
+		}
+		auto lineAt = [](const std::string& text, size_t start)
+		{
+			const size_t end = text.find('\n', start);
+			return text.substr(start, end == std::string::npos ? std::string::npos : end - start);
+		};
+		const size_t entity = s_EditedSceneText.rfind("\n  - ID: ", lineStart);
+		Log::GetLogger()->error("Stop: the scene that came back differs from the scene at Play (something the game changed wasn't restored): "
+			"line {0}{1}: at Play '{2}', back '{3}'", line,
+			entity == std::string::npos ? std::string() : " (" + lineAt(s_EditedSceneText, entity + 1) + ", " + lineAt(s_EditedSceneText, s_EditedSceneText.find('\n', entity + 1) + 1) + ")",
+			lineAt(s_EditedSceneText, lineStart), lineAt(cameBack, lineStart));
 	}
+	s_EditedSceneText.clear();
 
 	const uint32_t released = ResourceManager::PurgeUnusedTextures2D(); // the textures of models the game loaded
 	if (released > 0)

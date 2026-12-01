@@ -549,7 +549,7 @@ namespace Outpost
 
         void ShowHitMarker(Entity? target)
         {
-            bool kill = target is Dummy dummy && dummy.IsDown;
+            bool kill = (target is Dummy dummy && dummy.IsDown) || (target is Guard guard && guard.IsDead);
             KillMarker = kill || (KillMarker && hitMarker > 0.0f);
             hitMarker = KillMarker ? KillMarkerSeconds : HitMarkerSeconds;
             PlaySound(HitMarkerSound, HitMarkerVolume * (kill ? 1.3f : 1.0f));
