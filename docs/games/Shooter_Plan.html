@@ -2040,6 +2040,16 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     a screenshot: a guard shot on the barracks' stairs lay level in the air over the lower steps): the lying body laid on
     the floor under it (its head and feet ends found by rays, the body tilted and lowered to them), not held at the height
     of where it stood.</p>
+    <p><b>Known bugs</b> (the user reports them in the conversation, a screenshot each; listed here until fixed, then
+    struck in the "As built" box of the PR that fixes them). For 5.3, from the user's screenshot of 2026-12-02 (the
+    barracks' stairs after a fight):</p>
+    <ul>
+      <li>Dead guards float level over the stairs and lie into walls and into each other (above).</li>
+      <li>A dropped gun hangs over the lower steps: placed at the floor under its middle (lay it along the step, or on the
+        floor under both its ends).</li>
+      <li>The player took fall damage (22) on the stairs: a dead guard's hitboxes still block characters, so its body is
+        stood on and fallen from; a dead body's hitboxes should stop shots only.</li>
+    </ul>
   </div>
   <div class="box ok" id="phase-5-1"><b>As built: 5.1 the guard, its patrol, the doors and the lift (2026-12-01)</b>
     <ul>
@@ -2145,6 +2155,13 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         up its stairs to the upper floor and onto its roof, and back (<code>Route_Upstairs</code>). A dead guard's gun
         lies clear of walls (the user's screenshot: half in one): of a few places and turns beside it, the first where the
         way to it and the gun's whole length touch no wall.</li>
+      <li><b>Fixed before the commit</b> (the user's screenshot, both from this PR): "Map: more marks than the map's 16"
+        (the fourth guard, the dropped guns' pickup marks): the minimap and the big map have 40 marks each now
+        (<code>Minimap Mark 17..40</code>, <code>Big Map Mark 25..40</code>, IDs 2800+). The player's hitboxes, and a dead
+        guard's, set off triggers ("Player Hitbox_Head entered the trigger 'Dropped Pistol'", many times a second): the
+        engine leaves a body under an entity with a Character Controller (its hitboxes) out of trigger events; the
+        capsule still sets them off (<code>ScenePhysics</code>, the contacts' dispatch). The full run: 251 passed, 0
+        failed, no trigger lines from hitboxes, no map warnings.</li>
       <li><b>Checked</b>: the test copy's Fight section (<code>OUTPOST_TEST_START=Fight</code>), 11 checks: the lift's arrows
         as it goes; a level look half a meter from a door: its prompt; crouched and still 16 m behind the roof's guard, not
         noticed; sprinting, heard, the guard turned; seen, fighting, aiming; shooting, hits on the player's hitboxes; the

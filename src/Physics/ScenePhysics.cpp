@@ -1955,6 +1955,22 @@ void ScenePhysics::DispatchContacts()
 		m_Touching[key] += change.Delta;
 	}
 
+	// A character's own bodies (its hitboxes on its bones: under an entity with a Character Controller, its capsule
+	// out of the world or not, a dead guard's) don't set off triggers: its capsule does (Shooter Phase 5.2: the player's
+	// hitboxes entered and left a pickup's trigger many times a second as the bones moved)
+	auto isOwnBody = [this](EnvMapVulkanEntityID entity)
+	{
+		for (EnvMapVulkanEntityID up = m_Scene->Exists(entity) ? m_Scene->GetParent(entity) : NoEntity; up != NoEntity && m_Scene->Exists(up);
+			up = m_Scene->GetParent(up))
+		{
+			if (m_Scene->Has<CharacterControllerComponent>(up))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+
 	// In the same order whatever the threads did
 	std::sort(pairs.begin(), pairs.end(), [](const PairChange& x, const PairChange& y) { return x.Key < y.Key; });
 	for (const PairChange& pair : pairs)
@@ -1978,6 +1994,10 @@ void ScenePhysics::DispatchContacts()
 		event.Normal = enter ? pair.Normal : glm::vec3(0.0f);
 		if (first->second.Trigger || second->second.Trigger)
 		{
+			if (isOwnBody(first->second.Trigger ? second->second.Entity : first->second.Entity))
+			{
+				continue;
+			}
 			event.Type = enter ? EventType::TriggerEnter : EventType::TriggerExit;
 			if (!first->second.Trigger)
 			{
