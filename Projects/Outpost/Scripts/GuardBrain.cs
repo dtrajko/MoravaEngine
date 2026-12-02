@@ -263,12 +263,10 @@ namespace Outpost
                 NoisesHeard++;
                 if (noise.Source is Guard other)
                 {
-                    // A guard firing: the others come to where it saw the player
-                    if (noise.Kind == NoiseKind.Shot && other.State == GuardState.Combat && State != GuardState.Combat)
-                    {
-                        Clue(other.LastKnown);
-                        alarmed = true;
-                    }
+                    // A guard firing: the others stop and look that way, then go on their own ways (the user: each
+                    // guard its own path; coming to help is 5.3's groups and alarm)
+                    if (noise.Kind == NoiseKind.Shot && other.State == GuardState.Combat && !InAlert)
+                        LookToward(other.LastKnown);
                     continue;
                 }
                 switch (noise.Kind)
@@ -277,14 +275,23 @@ namespace Outpost
                         Suspicion = MathF.Max(Suspicion, MathF.Min(0.9f, Suspicion + 0.3f));
                         if (State != GuardState.Combat)
                             Clue(noise.Position);
+                        lookOnly = false;
                         break;
                     case NoiseKind.Shot:
                         playerShotAt = noise.Time;
-                        Suspicion = MathF.Max(Suspicion, 0.9f);
-                        if (State != GuardState.Combat)
+                        if (State == GuardState.Combat)
+                            break;
+                        // Near, it goes to see (searching already: the place moves, its time doesn't start again);
+                        // farther, it looks that way and goes on
+                        if (Vector3.Distance(noise.Position, ears) <= RespondDistance || State == GuardState.Search)
                         {
+                            Suspicion = MathF.Max(Suspicion, 0.9f);
                             Clue(noise.Position);
                             alarmed = true;
+                        }
+                        else if (!InAlert)
+                        {
+                            LookToward(noise.Position);
                         }
                         break;
                     case NoiseKind.Impact:
@@ -306,6 +313,19 @@ namespace Outpost
             sinceClue = 0.0f;
         }
 
+        /// <summary>A far noise: it stops and looks that way for a few seconds, then back to its way (unless it sees more).</summary>
+        void LookToward(Vector3 at)
+        {
+            Clue(at);
+            lookOnly = true;
+            Suspicion = MathF.Max(Suspicion, SuspiciousAt + 0.05f);
+        }
+
+        bool lookOnly;
+
+        /// <summary>Meters: a shot nearer than this sends it to search the place; farther, it only looks that way.</summary>
+        public float RespondDistance = 25.0f;
+
         // ------------------------------------------------------------------------------------------------- the reactions
 
         // The lift's steps once on it can't be left halfway: what it noticed waits until it is off
@@ -323,7 +343,9 @@ namespace Outpost
             if (alarmed)
             {
                 alarmed = false;
-                if (State != GuardState.Combat)
+                lookOnly = false;
+                // (searching already: Search follows the moved place, its time goes on)
+                if (State != GuardState.Combat && State != GuardState.Search)
                     EnterSearch();
                 return;
             }
@@ -362,7 +384,14 @@ namespace Outpost
         {
             EnterState(GuardState.Search);
             searchStep = SearchStep.ToSpot;
-            GoBy(LastKnown, RunSpeed);
+            // Another searching there already: this one takes its own spot round the place
+            if (NearOtherSearcher(LastKnown, 5.0f) && SearchSpot(out Vector3 own))
+            {
+                GoBy(own, RunSpeed);
+                chasing = LastKnown;
+            }
+            else
+                GoBy(LastKnown, RunSpeed);
             Log.Info($"{Name}: searching ({LastKnown.X:0.0}, {LastKnown.Y:0.0}, {LastKnown.Z:0.0})");
         }
 
@@ -414,6 +443,7 @@ namespace Outpost
         void ResumePatrol()
         {
             Log.Info($"{Name}: back to its patrol");
+            lookOnly = false;
             State = GuardState.Patrol;
             Suspicion = MathF.Min(Suspicion, SuspiciousAt * 0.5f);
             agent.Speed = WalkSpeed;
@@ -454,7 +484,8 @@ namespace Outpost
             {
                 case GuardState.Suspicious:
                     // Stops and looks; more, it goes to see; nothing more, back to its way
-                    if (Suspicion >= InvestigateAt && stateTime > 0.8f || stateTime > 3.0f && Suspicion >= SuspiciousAt)
+                    // (a far noise only looked at: back to its way after the look)
+                    if (Suspicion >= InvestigateAt && stateTime > 0.8f || !lookOnly && stateTime > 3.0f && Suspicion >= SuspiciousAt)
                         EnterInvestigate();
                     else if (Suspicion <= 0.0f || stateTime > 3.0f)
                         ResumePatrol();
@@ -513,10 +544,12 @@ namespace Outpost
                     break;
                 case SearchStep.Looking:
                     waited += dt;
+                    if (SearchPlaceMoved())
+                        break;
                     if (waited >= waitTotal)
                     {
-                        // On to another spot round the place
-                        if (Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot))
+                        // On to another spot round the place (away from the others searching it)
+                        if (SearchSpot(out Vector3 spot))
                         {
                             GoBy(spot, WalkSpeed * 1.3f);
                             chasing = LastKnown; // (the place stays the same)
@@ -525,6 +558,8 @@ namespace Outpost
                     }
                     break;
                 case SearchStep.Roaming:
+                    if (SearchPlaceMoved())
+                        break;
                     if (Arrived)
                     {
                         searchStep = SearchStep.Looking;
@@ -532,6 +567,53 @@ namespace Outpost
                     }
                     break;
             }
+        }
+
+        // A newer clue (another shot) moved the place: there first
+        bool SearchPlaceMoved()
+        {
+            if ((LastKnown - chasing).Length() <= 2.0f)
+                return false;
+            searchStep = SearchStep.ToSpot;
+            GoBy(LastKnown, RunSpeed);
+            return true;
+        }
+
+        /// <summary>The other guards searching (alive, not this one): where they are and where they go.</summary>
+        bool NearOtherSearcher(Vector3 point, float within)
+        {
+            foreach (Guard g in All)
+                if (!ReferenceEquals(g, this) && !g.IsDead && g.State == GuardState.Search &&
+                    (Vector3.Distance(g.Goal, point) < within || Vector3.Distance(g.WorldPosition, point) < within))
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// A spot round the place to search: of a few on the navmesh, the one farthest from the other searchers (the user:
+        /// each guard its own path, not walking about together).
+        /// </summary>
+        bool SearchSpot(out Vector3 best)
+        {
+            best = LastKnown;
+            float bestScore = -1.0f;
+            bool found = false;
+            for (int i = 0; i < 6; i++)
+            {
+                if (!Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot))
+                    continue;
+                float score = 1000.0f;
+                foreach (Guard g in All)
+                    if (!ReferenceEquals(g, this) && !g.IsDead && g.State == GuardState.Search)
+                        score = MathF.Min(score, MathF.Min(Vector3.Distance(g.Goal, spot), Vector3.Distance(g.WorldPosition, spot)));
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = spot;
+                    found = true;
+                }
+            }
+            return found;
         }
 
         // ------------------------------------------------------------------------------------------------- the fight
