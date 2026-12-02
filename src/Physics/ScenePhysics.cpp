@@ -2049,7 +2049,9 @@ std::vector<JPH::BodyID> ScenePhysics::GetEntityBodies(EnvMapVulkanEntityID enti
 	{
 		if (character.Entity == entity)
 		{
+			// Its capsule and its own bodies (its hitboxes on its bones: a shot from its gun or its eyes doesn't hit them)
 			bodies.push_back(character.Controller->GetInnerBodyID());
+			bodies.insert(bodies.end(), character.Own.begin(), character.Own.end());
 		}
 	}
 	return bodies;

@@ -11,6 +11,7 @@
   "Damage": 20,
   "HeadMultiplier": 4.0,
   "Range": 120,
+  "NoiseRadius": 45,
   "Magazine": 12,
   "Reserve": 48,
   "ReloadSeconds": 1.8,

@@ -183,8 +183,15 @@ void RequestSimulate();
 void UpdatePlayMode(H2M::CameraH2M* camera, float frameTime);
 
 // Ctrl+P: Play, Ctrl+Shift+P: Simulate, and either Stops while the game runs (as in Unity). Not while typing in a field,
-// and not while a question is open
+// and not while a question is open. Ctrl+Shift+F1 or the Pause key (Shooter Phase 5.2): Pause and go on while playing,
+// also while the game has the mouse (the game doesn't see the key, as it would Escape: no pause menu of its own opens)
 void HandlePlayModeShortcutKeys();
+
+// The Scripts menu's Script Drawings (Shooter Phase 5.2): what the game's scripts draw with Debug.DrawLine, DrawDot and
+// DrawTriangle, shown in the viewport while playing (a paused game's last frame's too). Each frame: the menu's switch to
+// the game (Debug.Enabled) and back, and the drawings to the viewport's debug drawings
+extern bool s_ShowScriptDrawings;
+void SubmitScriptDrawings(bool navMeshShown);
 
 // The Viewport panel, each frame: it has the focus (the game gets input in the next frame); Escape while the game has the
 // mouse captured (also when the game binds it), or Shift+F1, takes the focus away, giving the mouse back to the editor

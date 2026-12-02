@@ -386,7 +386,8 @@ private:
 	void DispatchContacts();
 	// The entity of a body (a character's for its inner body; NoEntity: none of the scene's)
 	EnvMapVulkanEntityID GetBodyEntity(JPH::BodyID body) const;
-	// The bodies of an entity (a character's inner body), for a query to go through them
+	// The bodies of an entity (a character's inner body and its own bodies: its descendants', its hitboxes), for a query to
+	// go through them
 	std::vector<JPH::BodyID> GetEntityBodies(EnvMapVulkanEntityID entity) const;
 	// The entities whose bodies a shape overlaps (at transform: its center of mass), each once
 	std::vector<EnvMapVulkanEntityID> Overlap(const JPH::Shape& shape, const JPH::RMat44& transform, uint32_t layers) const;

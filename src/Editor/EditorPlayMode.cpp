@@ -25,6 +25,7 @@
 
 #include "Audio/AudioEngine.h"
 
+#include "EnvMapVulkan/EnvMapVulkanDebugDraw.h"
 #include "EnvMapVulkan/EnvMapVulkanQuality.h"
 #include "EnvMapVulkan/EnvMapVulkanRenderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
@@ -690,9 +691,72 @@ void FocusViewportNextFrame()
 	s_FocusViewport = true;
 }
 
+bool s_ShowScriptDrawings = false;
+
+void SubmitScriptDrawings(bool navMeshShown)
+{
+	ScriptDrawings& drawings = s_GameSystems.GetScriptDrawings();
+	if (!IsPlaying())
+	{
+		drawings.Shown = s_ShowScriptDrawings;
+		return;
+	}
+	// The view's switch and a script's Debug.Enabled are the same: the menu's change goes to the game, the game's comes back
+	static bool shownBefore = false;
+	if (s_ShowScriptDrawings != shownBefore)
+	{
+		drawings.Shown = s_ShowScriptDrawings;
+	}
+	s_ShowScriptDrawings = shownBefore = drawings.Shown;
+	if (!drawings.Shown)
+	{
+		drawings.Clear();
+		return;
+	}
+	if (!navMeshShown)
+	{
+		// (else the navmesh's view chose them)
+		EnvMapVulkanDebugDraw::FrameSettings& settings = EnvMapVulkanDebugDraw::Settings();
+		settings.HiddenAlpha = 0.25f;
+		settings.DrawDistance = 0.0f;
+	}
+	EnvMapVulkanDebugDrawList& list = EnvMapVulkanDebugDraw::Frame();
+	for (const ScriptDrawings::Triangle& t : drawings.Triangles)
+	{
+		list.AddTriangle(t.A, t.B, t.C, t.Color);
+	}
+	for (const ScriptDrawings::Line& l : drawings.Lines)
+	{
+		list.AddLine(l.A, l.B, l.Color, l.Width);
+	}
+	for (const ScriptDrawings::Dot& d : drawings.Dots)
+	{
+		list.AddDot(d.Center, d.Color, d.Radius);
+	}
+}
+
 void HandlePlayModeShortcutKeys()
 {
 	const ImGuiIO& io = ImGui::GetIO();
+	// Ctrl+Shift+F1 or the Pause key: the editor's Pause without the game seeing a key of its own (Escape would open the
+	// game's pause menu too). Paused, the mouse is the editor's (Shift+F1 above already gave it back); again, the game goes
+	// on and the viewport gets the focus back (the mouse captured again if the game asks for it)
+	const bool pauseKey = (io.KeyCtrl && io.KeyShift && !io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_F1, false)) ||
+		(!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Pause, false));
+	if (pauseKey && s_PlayState == PlayState::Play)
+	{
+		s_Paused = !s_Paused;
+		if (s_Paused)
+		{
+			ImGui::SetWindowFocus(nullptr);
+			s_GameViewportFocused = false;
+		}
+		else
+		{
+			s_FocusViewport = true;
+		}
+		return;
+	}
 	if (!io.KeyCtrl || io.KeyAlt || io.WantTextInput || s_RenamingEntity != NoEntity ||
 		ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
 	{
@@ -869,7 +933,8 @@ void OnImGuiRenderPlayToolbar()
 	}
 	nextButton();
 	if (ToolbarButton("##Pause", ToolbarIcon::Pause, s_Paused, IsPlaying(),
-		s_Paused ? "Go on (the game is paused: look around, select, inspect)" : "Pause: the game stops where it is"))
+		s_Paused ? "Go on (Ctrl+Shift+F1 or Pause: the game is paused: look around, select, inspect)" :
+			"Pause (Ctrl+Shift+F1 or Pause, also while the game has the mouse: the game doesn't see the key): the game stops where it is"))
 	{
 		s_Paused = !s_Paused;
 	}

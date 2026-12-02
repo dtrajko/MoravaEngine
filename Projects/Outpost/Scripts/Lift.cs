@@ -22,6 +22,12 @@ namespace Outpost
         /// <summary>Its Nav Link: the guards' way up and down.</summary>
         public Entity? Link;
 
+        /// <summary>
+        /// Its control panel's lit arrows (Phase 5.2, the user's reference: a lift's panel with the arrow of its way lit):
+        /// models over the pale arrows, shown while it goes up, down.
+        /// </summary>
+        public Entity? LitUp, LitDown;
+
         /// <summary>Meters per second at full speed, and seconds to reach it (and to stop from it).</summary>
         public float Speed = 1.2f, RampSeconds = 0.8f;
 
@@ -53,6 +59,9 @@ namespace Outpost
         /// <summary>It is on its way to the other end.</summary>
         public bool Moving => moving;
 
+        /// <summary>The end it is going to while Moving (0 the ground, 1 the roof).</summary>
+        public int Target => target;
+
         /// <summary>The end it is at (or last left): 0 the ground, 1 the roof.</summary>
         public int Level => height > Height * 0.5f ? 1 : 0;
 
@@ -65,7 +74,34 @@ namespace Outpost
             motor = GetComponent<AudioSource>();
             Usables.Add(this);
             all.Add(this);
+            ShowLit();
         }
+
+        bool litUp = true, litDown = true; // (shown as the scene has them: the first ShowLit hides them)
+
+        // The panel's arrow of the way it goes, lit while it goes
+        void ShowLit()
+        {
+            bool up = moving && target == 1, down = moving && target == 0;
+            if (up != litUp)
+                SetShown(LitUp, litUp = up);
+            if (down != litDown)
+                SetShown(LitDown, litDown = down);
+        }
+
+        /// <summary>A model shown or hidden (an entity without one: nothing).</summary>
+        internal static void SetShown(Entity? entity, bool shown)
+        {
+            Model? model = entity?.GetComponent<Model>();
+            if (model != null)
+                model.Visible = shown;
+        }
+
+        protected override void OnUpdate(float dt) => ShowLit();
+
+        /// <summary>The panel's arrows lit now (a test reads them).</summary>
+        public bool LitUpShown => litUp;
+        public bool LitDownShown => litDown;
 
         /// <summary>Sends it to an end (0 the ground, 1 the roof); nothing while it moves or when it is there.</summary>
         public void Send(int level)
@@ -143,15 +179,21 @@ namespace Outpost
 
     /// <summary>
     /// A lift's call panel at one of its ends (Level: 0 the ground, 1 the roof): Use brings the lift there ("E  CALL
-    /// LIFT"); the lift there already, no prompt (nothing to do); on its way, "LIFT MOVING".
+    /// LIFT"); the lift there already, no prompt (nothing to do); on its way, "LIFT MOVING". Phase 5.2: its button's arrow
+    /// (up at the foot, down at the top) lit while the lift comes to this end (Lit: the lit arrow's model).
     /// </summary>
     public class LiftCall : Entity, IUsable
     {
         public Entity? Lift;
         public int Level;
         public float Reach = 1.6f;
+        public Entity? Lit;
 
         Lift? lift;
+        bool lit = true; // (as the scene has it: the first update hides it)
+
+        /// <summary>Its arrow lit now (a test reads it).</summary>
+        public bool LitShown => lit;
 
         protected override void OnCreate()
         {
@@ -159,6 +201,16 @@ namespace Outpost
             if (Lift != null && lift == null)
                 Log.Warn($"{Name}: its Lift has no Lift script");
             Usables.Add(this);
+            ShowLit();
+        }
+
+        protected override void OnUpdate(float dt) => ShowLit();
+
+        void ShowLit()
+        {
+            bool coming = lift != null && lift.Moving && lift.Target == Level;
+            if (coming != lit)
+                Outpost.Lift.SetShown(Lit, lit = coming);
         }
 
         public Vector3 UsePoint(Vector3 eyes) => WorldPosition;

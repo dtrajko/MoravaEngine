@@ -87,6 +87,13 @@ MATERIALS = {
     "Handle": ((0.12, 0.12, 0.13), 0.4),
     "Ladder": ((0.80, 0.62, 0.12), 0.55),
     "Panel": ((0.14, 0.15, 0.16), 0.45),
+    # The lifts' panels (Shooter Phase 5.2, the user's reference: a lift's steel plate with square dark buttons and
+    # arrows, the arrow of the way it goes lit): one color each, no grid (a few centimeters across); ArrowLit glows
+    "PanelPlate": ((0.78, 0.80, 0.82), 0.38, {"Grid": False, "Metallic": 0.3}),  # (a brushed steel's look: mostly metal would show the greybox's dark sky)
+    "ButtonRim": ((0.86, 0.87, 0.88), 0.35, {"Grid": False, "Metallic": 0.3}),
+    "Button": ((0.10, 0.10, 0.11), 0.5, {"Grid": False}),
+    "Arrow": ((0.78, 0.78, 0.76), 0.5, {"Grid": False}),
+    "ArrowLit": ((0.72, 1.0, 0.22), 0.5, {"Grid": False, "Emission": 1.0}),
 }
 
 DIRECTIONS = {  # the engine's: Y up, North is -Z
@@ -154,8 +161,31 @@ class MeshBuilder:
                     uvs.append((p[u], p[v]))
                 faces.append((start, start + 1, start + 2, start + 3))
 
+    def prism(self, material, corners):
+        """A closed solid of two faces of three corners each (corners: the six points, the first face's three, then the
+        second's in the same order): its faces turned to face out from its middle; UVs projected along each face's axis"""
+        vertices, faces, uvs = self.parts.setdefault(material, ([], [], []))
+        middle = [sum(p[i] for p in corners) / 6.0 for i in range(3)]
+        a, b = corners[:3], corners[3:]
+        polygons = [list(a), list(b)] + [[a[k], a[(k + 1) % 3], b[(k + 1) % 3], b[k]] for k in range(3)]
+        for poly in polygons:
+            e1 = [poly[1][i] - poly[0][i] for i in range(3)]
+            e2 = [poly[2][i] - poly[0][i] for i in range(3)]
+            n = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+            center = [sum(p[i] for p in poly) / len(poly) for i in range(3)]
+            if sum(n[i] * (center[i] - middle[i]) for i in range(3)) < 0.0:
+                poly.reverse()
+                n = tuple(-c for c in n)
+            axis = max(range(3), key=lambda i: abs(n[i]))
+            u, v = [i for i in range(3) if i != axis]
+            start = len(vertices)
+            for p in poly:
+                vertices.append(tuple(p))
+                uvs.append((p[u], p[v]))
+            faces.append(tuple(range(start, start + len(poly))))
+
     def triangles(self):
-        return sum(2 * len(faces) for _, faces, _ in self.parts.values())
+        return sum(len(face) - 2 for _, faces, _ in self.parts.values() for face in faces)
 
     def empty(self):
         return not self.parts
@@ -499,15 +529,78 @@ def lift_platform_model():
     for x0, x1 in ((-w, -half_gap), (half_gap, w)):  # the outside railing, either side of the entry
         builder.box("Ladder", (x0 + (r if x0 > -w else 0), 0.0, z1 - 2 * r), (x1, LIFT_RAIL, z1))  # (a solid low panel: a kick plate
         # and the bars in one: simple, and nothing to step through)
-    # The control panel on the right railing (the platform's -x: its right facing the wall), near the entry
-    builder.box("Panel", (-w + 2 * r, LIFT_RAIL - 0.12, z1 - 0.40), (-w + 2 * r + 0.06, LIFT_RAIL + 0.12, z1 - 0.18))
+    # The control panel on the right railing (the platform's -x: its right facing the wall), near the entry: both buttons
+    lift_panel(builder, PANEL_ON_PLATFORM, ("Up", "Down"))
     return builder
 
 
-def lift_call_model():
-    """A call panel: a small box"""
+# The lifts' panels (Shooter Phase 5.2, the user's reference picture: a lift's panel): a steel plate on a dark back, a
+# square dark button with a light rim for each way, a pale arrow on it; the arrow of the way the lift goes lit (a model of
+# its own, the lit arrows, over the pale one: the Lift and LiftCall scripts show it). Meters, in the panel's space: x to
+# the right, y up, z out of its face (its back at 0)
+PANEL_HALF_WIDTH = 0.065
+PANEL_BUTTON = 0.088      # a button's rim, square (the user: twice the first one's)
+PANEL_BUTTON_FACE = 0.068
+PANEL_BUTTON_STEP = 0.112  # one button's middle to the next's
+PANEL_ARROW = 0.024       # an arrow's half width (its height: 1.6 times)
+
+
+def panel_buttons(ways):
+    """The buttons' middles (y) for the ways ("Up", "Down"), the up one on top"""
+    n = len(ways)
+    return [((n - 1) / 2.0 - i) * PANEL_BUTTON_STEP for i in range(n)]
+
+
+def lift_panel(builder, place, ways):
+    """A panel's plate and buttons (place: the panel's space to the model's, a point at a time)"""
+    half_height = PANEL_HALF_WIDTH + (len(ways) - 1) * PANEL_BUTTON_STEP / 2 + 0.02
+    panel_box(builder, place, "Panel", (-PANEL_HALF_WIDTH - 0.006, -half_height - 0.006, 0.0), (PANEL_HALF_WIDTH + 0.006, half_height + 0.006, 0.006))
+    panel_box(builder, place, "PanelPlate", (-PANEL_HALF_WIDTH, -half_height, 0.006), (PANEL_HALF_WIDTH, half_height, 0.012))
+    for way, y in zip(ways, panel_buttons(ways)):
+        b, f = PANEL_BUTTON / 2, PANEL_BUTTON_FACE / 2
+        panel_box(builder, place, "ButtonRim", (-b, y - b, 0.012), (b, y + b, 0.017))
+        panel_box(builder, place, "Button", (-f, y - f, 0.017), (f, y + f, 0.021))
+        panel_arrow(builder, place, "Arrow", way, y, 0.021, 0.0235, 0.0)
+
+
+def panel_arrow(builder, place, material, way, y, z0, z1, grow):
+    """A triangle pointing up or down on a button (grow: meters larger all round: the lit one over the pale one)"""
+    a, h = PANEL_ARROW + grow, PANEL_ARROW * 0.8 + grow
+    tip = h if way == "Up" else -h
+    triangle = [(0.0, y + tip), (-a, y - tip), (a, y - tip)]
+    builder.prism(material, [place((x, yy, z0)) for x, yy in triangle] + [place((x, yy, z1)) for x, yy in triangle])
+
+
+def panel_box(builder, place, material, lo, hi):
+    corners = [place((x, y, z)) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    builder.box(material, tuple(min(c[i] for c in corners) for i in range(3)), tuple(max(c[i] for c in corners) for i in range(3)))
+
+
+def lift_lit_model(place, ways, lit):
+    """The lit arrow of one way (lit) of a panel with these ways, over its pale one"""
     builder = MeshBuilder()
-    builder.box("Panel", (-0.08, -0.12, 0.0), (0.08, 0.12, 0.05))
+    y = panel_buttons(ways)[ways.index(lit)]
+    panel_arrow(builder, place, "ArrowLit", lit, y, 0.0205, 0.0245, 0.0012)
+    return builder
+
+
+# The platform's panel: on the right railing's inside (x = -w + 2r, facing +x: the panel's right is the platform's -z),
+# its middle at the railing's top, LIFT_PANEL_Z from the wall (the Lift script's PanelLocal)
+LIFT_PANEL_Z = 1.05
+
+
+def PANEL_ON_PLATFORM(p):
+    return (-LIFT_WIDTH / 2 + 2 * LIFT_RAIL_HALF + p[2], LIFT_RAIL + p[1], LIFT_PANEL_Z - p[0])
+
+
+def PANEL_ON_WALL(p):
+    return p
+
+
+def lift_call_model(way):
+    """A call panel on a wall (its face +z): one button, the way the caller goes (at the foot up, at the top down)"""
+    builder = MeshBuilder()
+    lift_panel(builder, PANEL_ON_WALL, (way,))
     return builder
 
 
@@ -570,7 +663,13 @@ def build_level(data):
             if frame not in ladder_models:
                 ladder_models[frame] = lift_frame_model(height)
             ladder_models.setdefault("LiftPlatform", lift_platform_model())
-            ladder_models.setdefault("LiftCall", lift_call_model())
+            ladder_models.setdefault("LiftCallUp", lift_call_model("Up"))
+            ladder_models.setdefault("LiftCallDown", lift_call_model("Down"))
+            # The lit arrows (shown by the scripts): the platform's two, each call panel's one
+            ladder_models.setdefault("LiftLitUp", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Up"))
+            ladder_models.setdefault("LiftLitDown", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Down"))
+            ladder_models.setdefault("LiftCallLitUp", lift_lit_model(PANEL_ON_WALL, ("Up",), "Up"))
+            ladder_models.setdefault("LiftCallLitDown", lift_lit_model(PANEL_ON_WALL, ("Down",), "Down"))
             lifts.append((lift_name, foot, yaw, height, outward, frame))
             report.append(f"{lift_name}: {height:g} m, a {LIFT_GAP:g} m gap in the parapet")
         for ladder_name, foot, yaw, height, outward in outer_ladders(building, s):
@@ -672,15 +771,19 @@ def to_blender(p):
     return (p[0], -p[2], p[1])
 
 
-def grid_texture(path, color, size=256):
-    """The material's base color with a line along two edges: tiled once per meter, a grid of 1 m"""
+def grid_texture(path, color, size=256, grid=True):
+    """The material's base color with a line along two edges: tiled once per meter, a grid of 1 m (grid False: the color
+    alone, a small texture)"""
+    if not grid:
+        size = 4
     image = np.empty((size, size, 4), dtype=np.float32)
     image[:, :, :3] = color
     image[:, :, 3] = 1.0
-    line = max(2, size // 64)
-    shade = np.array(color) * 0.72
-    image[:line, :, :3] = shade
-    image[:, :line, :3] = shade
+    if grid:
+        line = max(2, size // 64)
+        shade = np.array(color) * 0.72
+        image[:line, :, :3] = shade
+        image[:, :line, :3] = shade
     img = bpy.data.images.new(os.path.basename(path), size, size, alpha=True)
     img.colorspace_settings.name = "Non-Color"  # the values as they are (sRGB in the file)
     img.pixels.foreach_set(image.ravel())
@@ -691,18 +794,24 @@ def grid_texture(path, color, size=256):
 
 
 def make_material(name, texture_dir):
-    color, roughness = MATERIALS[name]
+    """A greybox material: its color in a texture (with the 1 m grid, unless its options say Grid False), its roughness,
+    its options' Metallic, and Emission (the texture glows that strong too: the engine's emission is a texture's)"""
+    color, roughness = MATERIALS[name][:2]
+    options = MATERIALS[name][2] if len(MATERIALS[name]) > 2 else {}
     mat = bpy.data.materials.new(f"Greybox_{name}")
     if mat.node_tree is None:  # Blender 5 gives a new material its nodes
         mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Roughness"].default_value = roughness
-    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Metallic"].default_value = options.get("Metallic", 0.0)
     mat.use_backface_culling = True  # one-sided in the glTF: the boxes are closed
-    image = grid_texture(os.path.join(texture_dir, f"Greybox_{name}.png"), color)
+    image = grid_texture(os.path.join(texture_dir, f"Greybox_{name}.png"), color, grid=options.get("Grid", True))
     node = mat.node_tree.nodes.new("ShaderNodeTexImage")
     node.image = image
     mat.node_tree.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    if options.get("Emission", 0.0) > 0.0:
+        mat.node_tree.links.new(node.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = options["Emission"]
     return mat
 
 
@@ -913,10 +1022,13 @@ def lift_entities(project_dir, lifts, model_files, settings):
         frame_id, platform_id = next_id, next_id + 1
         rails = [next_id + 2 + i for i in range(4)]
         bottom_id, top_id, link_id = next_id + 6, next_id + 7, next_id + 8
+        # The lit arrows (Shooter Phase 5.2): the platform panel's up and down, the call panels' (children: they go with them)
+        lit_up_id, lit_down_id, bottom_lit_id, top_lit_id = next_id + 9, next_id + 10, next_id + 11, next_id + 12
         entities.append(entity(frame_id, name, LEVEL_IDS, foot, yaw, f"    Model:\n      File: {rel(frame)}\n"))
         # (its travel: from the slab over the ground to its top a little over the roof)
         behavior = (f"    Script:\n      Class: {script}\n      Fields:\n        Height: {{Float: {round(height - LIFT_FLOOR, 4):g}}}\n"
-                    f"        Link: {{Entity: {link_id}}}\n") if script else ""
+                    f"        Link: {{Entity: {link_id}}}\n        LitUp: {{Entity: {lit_up_id}}}\n"
+                    f"        LitDown: {{Entity: {lit_down_id}}}\n") if script else ""
         rest = (foot[0], foot[1] + LIFT_FLOOR + LIFT_CLEAR, foot[2])  # (the slab resting on the ground, a little over it)
         entities.append(entity(platform_id, f"{name} Platform", LEVEL_IDS, rest, yaw,
                                f"    Model:\n      File: {rel('LiftPlatform')}\n" +
@@ -930,16 +1042,25 @@ def lift_entities(project_dir, lifts, model_files, settings):
         for rail_id, (offset, half, label) in zip(rails, pieces):
             entities.append(entity(rail_id, f"{name} Railing {label}", platform_id, (0.0, 0.0, 0.0), 0.0,
                                    box(offset, half, walkable=False) + body))
+        for lit_id, way in ((lit_up_id, "Up"), (lit_down_id, "Down")):
+            entities.append(entity(lit_id, f"{name} Lit {way}", platform_id, (0.0, 0.0, 0.0), 0.0,
+                                   f"    Model:\n      File: {rel('LiftLit' + way)}\n"))
         # The call panels: on the wall beside the lift at the foot, on the parapet's inside at the top (the level's space)
         def place(local):
             c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
             return (foot[0] + local[0] * c + local[2] * sn, foot[1] + local[1], foot[2] - local[0] * sn + local[2] * c)
-        for call_id, level_index, local, turn in ((bottom_id, 0, (-(LIFT_POST_X + 0.35), 1.2, 0.0), yaw),
-                                                  (top_id, 1, (-(LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"] - 0.05), yaw + 180.0)):
+        # (at the foot the caller goes up: its button's arrow up; at the top down)
+        for call_id, lit_id, level_index, local, turn in (
+                (bottom_id, bottom_lit_id, 0, (-(LIFT_POST_X + 0.35), 1.2, 0.0), yaw),
+                (top_id, top_lit_id, 1, (-(LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"] - 0.05), yaw + 180.0)):
+            way = "Up" if level_index == 0 else "Down"
             call = (f"    Script:\n      Class: {call_script}\n      Fields:\n        Lift: {{Entity: {platform_id}}}\n"
-                    f"        Level: {{Int: {level_index}}}\n") if call_script else ""
-            entities.append(entity(call_id, f"{name} Call {'Bottom' if level_index == 0 else 'Top'}", LEVEL_IDS, place(local), turn,
-                                   f"    Model:\n      File: {rel('LiftCall')}\n" + call))
+                    f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n") if call_script else ""
+            label = "Bottom" if level_index == 0 else "Top"
+            entities.append(entity(call_id, f"{name} Call {label}", LEVEL_IDS, place(local), turn,
+                                   f"    Model:\n      File: {rel('LiftCall' + way)}\n" + call))
+            entities.append(entity(lit_id, f"{name} Call {label} Lit", call_id, (0.0, 0.0, 0.0), 0.0,
+                                   f"    Model:\n      File: {rel('LiftCallLit' + way)}\n"))
         start = (foot[0] + ox * LIFT_LINK_OUT, foot[1], foot[2] + oz * LIFT_LINK_OUT)
         end = (-ox * (LIFT_LINK_OUT + LIFT_LINK_IN), height, -oz * (LIFT_LINK_OUT + LIFT_LINK_IN))
         entities.append(f"""  - ID: {link_id}
@@ -956,7 +1077,7 @@ def lift_entities(project_dir, lifts, model_files, settings):
       Radius: 0.5
       Enabled: true
 """)
-        next_id += 9
+        next_id += 13
     if next_id > LEVEL_IDS_END:
         raise SystemExit("build_level: too many lifts for the level's IDs")
     return entities

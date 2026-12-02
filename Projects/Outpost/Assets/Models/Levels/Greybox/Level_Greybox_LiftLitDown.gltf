@@ -15,24 +15,32 @@
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"Level_Greybox_LiftCall"
+			"name":"Level_Greybox_LiftLitDown"
 		}
 	],
 	"materials":[
 		{
-			"name":"Greybox_Panel",
+			"emissiveFactor":[
+				1,
+				1,
+				1
+			],
+			"emissiveTexture":{
+				"index":0
+			},
+			"name":"Greybox_ArrowLit",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
 				"metallicFactor":0,
-				"roughnessFactor":0.44999998807907104
+				"roughnessFactor":0.5
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"Level_Greybox_LiftCall",
+			"name":"Level_Greybox_LiftLitDown",
 			"primitives":[
 				{
 					"attributes":{
@@ -50,74 +58,78 @@
 		{
 			"sampler":0,
 			"source":0
+		},
+		{
+			"sampler":0,
+			"source":0
 		}
 	],
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"Greybox_Panel",
-			"uri":"../Textures/Greybox_Panel.png"
+			"name":"Greybox_ArrowLit",
+			"uri":"../Textures/Greybox_ArrowLit.png"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":24,
+			"count":18,
 			"max":[
-				0.07999999821186066,
-				0.11999999731779099,
-				0.05000000074505806
+				-0.6255000233650208,
+				0.9643999934196472,
+				1.0751999616622925
 			],
 			"min":[
-				-0.07999999821186066,
-				-0.11999999731779099,
-				0
+				-0.6294999718666077,
+				0.9236000180244446,
+				1.0247999429702759
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":24,
+			"count":18,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":24,
+			"count":18,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":36,
+			"count":24,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":288,
+			"byteLength":216,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":288,
+			"byteLength":216,
+			"byteOffset":216,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":192,
+			"byteLength":144,
+			"byteOffset":432,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
 			"byteOffset":576,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":72,
-			"byteOffset":768,
 			"target":34963
 		}
 	],
@@ -129,8 +141,8 @@
 	],
 	"buffers":[
 		{
-			"byteLength":840,
-			"uri":"Level_Greybox_LiftCall.bin"
+			"byteLength":624,
+			"uri":"Level_Greybox_LiftLitDown.bin"
 		}
 	]
 }

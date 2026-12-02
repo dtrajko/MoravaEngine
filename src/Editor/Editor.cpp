@@ -305,6 +305,12 @@ void Editor::OnImGuiRender()
 						OpenScriptProjectInCodeEditor();
 					}
 					ImGui::Separator();
+					ImGui::MenuItem("Script Drawings", nullptr, &s_ShowScriptDrawings);
+					if (ImGui::IsItemHovered())
+					{
+						ImGui::SetTooltip("While playing: what the game's scripts draw in the world with Debug.DrawLine, DrawDot and\n"
+							"DrawTriangle (the shooter's guards: their sight, hearing and paths); a paused game keeps its last frame's");
+					}
 					ImGui::MenuItem("Scripts Panel", nullptr, &s_ShowScriptsPanel);
 					ImGui::MenuItem("Console", nullptr, &s_ShowConsolePanel);
 					ImGui::EndMenu();

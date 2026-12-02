@@ -2094,6 +2094,51 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         passed, 0 failed, no validation messages, the scene back unchanged at Stop (<code>-Seconds 300</code>).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-5-2"><b>As built: 5.2 the senses and the fight (2026-12-02)</b>
+    <ul>
+      <li><b>Sight</b> (<code>GuardBrain.cs</code>, a part of <code>Guard</code>): five times a second rays from its eyes
+        to the player's head, chest and hips within 40 m and 100 degrees of where it faces (60 seen well, beyond the corner
+        of the eye), stopped by the level and by others' bodies. What gets through, the distance, the side of the view, the
+        player's stance (crouched 0.6) and speed (still 0.7, sprinting 1.5), its own alert (searching or fighting: twice),
+        a muzzle flash (three times) make <code>Suspicion</code> grow (0 to 1); right in front within 3 m, at once. Nothing
+        seen nor heard for 3 s, it falls again.</li>
+      <li><b>Hearing</b> (<code>Noise.cs</code>): the player's steps (a step's volume times 20 m: sprinting 18, moving 9,
+        walking quietly 2.4, crouched none), landings, shots (each gun's <code>NoiseRadius</code>: the rifle 60 m, the
+        pistol 45, the sniper 90) and where they strike (6 m), the guards' shots; half as far through a wall. A step makes
+        it suspicious; a shot heard or striking near sends it to search; a guard firing sends those who hear it to where
+        that one saw the player.</li>
+      <li><b>The states</b>: <i>Suspicious</i> (stops, looks at the place), <i>Investigate</i> (walks there, looks round),
+        <i>Combat</i> (sure, or shot by the player: after 0.6 s it aims, the upper body's Aim pitched at the player, and
+        fires: the rifle bursts of 3 to 5, the pistol single shots; its spread 2.5 degrees once it has had the player in its
+        sights 2.5 s, 2.5 times that at first, wider at a moving target; a hit 0.3 of the gun's damage, the head 1.5 times;
+        it reloads with the clip and its sounds; farther than 28 m or the player out of sight it runs to where it last saw
+        it), <i>Search</i> (lost for 4 s, or shots heard: runs to the place, looks round, walks about it within 9 m for
+        25 s), then back to its patrol. Its shots show and sound as the player's (<code>WeaponEffects.Main</code>). In a
+        lift's ride it reacts once off. <code>Senses</code> off: blind and deaf; <code>Calm()</code>, <code>Teleport()</code>.</li>
+      <li><b>The player's hitboxes</b>: the guards' eleven on the player's body's bones (Owner the player): the guards'
+        bullets hit the body as it stands or crouches. The engine: a query's <code>ignore</code> given a character goes
+        through its own bodies (its shots and camera don't hit its own hitboxes).</li>
+      <li><b>The debug views</b>: C# <code>Debug.DrawLine/DrawDot/DrawTriangle/DrawCircle</code> (the engine guide's
+        navigation section), shown with the editor's <i>Scripts &gt; Script Drawings</i>: each guard's cone in its state's
+        color (green calm, yellow suspicious, orange searching, red fighting), its suspicion's bar over its head, its last
+        look's rays (green seen, red blocked), a line to the place it knows, its path, its last shot; the noises as rings as
+        far as they carry. <code>Screenshots/2026-12-02_02-47-49.jpg</code>.</li>
+      <li><b>Riding along</b> (the user's): the editor's <b>Pause</b> while the game has the mouse, <i>Ctrl+Shift+F1</i>
+        or the <i>Pause</i> key (Escape opened the game's pause menu too). The door's prompt close to it: <code>Door.UsePoint</code>
+        at the eyes' height (the hand's height was 50 degrees below a level look half a meter off). The lifts' panels as
+        the user's reference picture: a steel plate, square dark buttons with a light rim (twice the first size: the user),
+        an arrow each, the arrow of the way the lift goes lit yellow-green (the platform's up or down while it moves, a call
+        panel's while the lift comes to it: <code>Lift.LitUp/LitDown</code>, <code>LiftCall.Lit</code>, models of their
+        own shown and hidden); the level builder's materials can be one color, metallic, glowing.</li>
+      <li><b>Checked</b>: the test copy's Fight section (<code>OUTPOST_TEST_START=Fight</code>), 11 checks: the lift's arrows
+        as it goes; a level look half a meter from a door: its prompt; crouched and still 16 m behind the roof's guard, not
+        noticed; sprinting, heard, the guard turned; seen, fighting, aiming; shooting, hits on the player's hitboxes; the
+        player gone, it ran to the place and searched there; a shot behind the barracks' guard: it heard it and came;
+        and in the greybox's second load the panel's up arrow and the top call's lit as the lift goes up (a photo). The full
+        run: 247 passed, 1 failed (the lift-arrow check assumed the lift at rest; the roof's guard was riding it: the check
+        now follows the lift), no validation messages, the scene back unchanged at Stop (<code>-Seconds 330</code>).</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and

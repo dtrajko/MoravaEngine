@@ -493,7 +493,7 @@ namespace Outpost
         }
 
         /// <summary>A shot's seed from its owner and number, the same everywhere (HashCode is randomized per process)</summary>
-        static int Seed(ulong id, int index)
+        public static int Seed(ulong id, int index)
         {
             unchecked
             {
@@ -504,7 +504,7 @@ namespace Outpost
         }
 
         /// <summary>A direction within a cone of this half angle (degrees) round axis, spread evenly over its area.</summary>
-        static Vector3 InCone(Vector3 axis, float degrees, Random random)
+        public static Vector3 InCone(Vector3 axis, float degrees, Random random)
         {
             if (degrees <= 0.0f)
                 return axis;

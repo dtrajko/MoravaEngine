@@ -123,6 +123,12 @@ namespace Outpost
         /// <summary>Straight to the side the strides are this times as long (a step-together's: 0.36 m), in between blended as Move's clips are.</summary>
         public float StrideSideScale = 0.364f;
         public float MoveVolume = 0.45f, SprintVolume = 0.9f, WalkVolume = 0.12f;
+
+        /// <summary>
+        /// Phase 5.2, what the guards hear: a step or a landing carries its volume times this many meters (a sprint's 18 m,
+        /// a quiet walk's 2.4); a bullet striking, this far round where it struck.
+        /// </summary>
+        public float StepNoisePerVolume = 20.0f, ImpactNoiseRadius = 6.0f;
         public string JumpSound = "Assets/Audio/JumpTakeoff.wav";
         public string LandSound = "Assets/Audio/Land.wav";
 
@@ -266,6 +272,15 @@ namespace Outpost
         public bool IsGrounded => motor.IsGrounded;
         public bool IsSprinting => motor.IsSprinting;
         public float CurrentHeight => character.Height;
+        /// <summary>Its speed over the ground (meters per second: what the guards' aim allows for, Phase 5.2).</summary>
+        public float GroundSpeed
+        {
+            get
+            {
+                Vector3 v = character.Velocity - character.GroundVelocity;
+                return new Vector2(v.X, v.Z).Length();
+            }
+        }
 
         /// <summary>The view (V switches it) and the shoulder (X): kept in the settings.</summary>
         public ViewMode View
@@ -511,6 +526,10 @@ namespace Outpost
             if (data.ShotVariants > 0 && !string.IsNullOrEmpty(data.ShotSound))
                 Audio.PlayOneShot(string.Format(data.ShotSound, random.Next(1, data.ShotVariants + 1)), shot.From, ShotVolume,
                     AudioBus.Effects, 0.97f + 0.06f * (float)random.NextDouble());
+            // Heard (Phase 5.2: the guards): the shot far, where it struck near it
+            Noise.Make(shot.From, data.NoiseRadius, this, NoiseKind.Shot);
+            if (shot.Hit)
+                Noise.Make(shot.Point, ImpactNoiseRadius, this, NoiseKind.Impact);
             if (CommandSource == null)
                 input.Kick(shot.KickUp, shot.KickLeft); // the local player's look (a bot's or a test's commands bring their own)
             PlayView(data.ViewFire, 0.02f);
@@ -1045,6 +1064,7 @@ namespace Outpost
         void OnLanded(float speed, float damage)
         {
             PlaySound(LandSound, Math.Clamp(speed / 12.0f, 0.15f, 1.0f));
+            Noise.Make(WorldPosition, Math.Clamp(speed / 12.0f, 0.15f, 1.0f) * StepNoisePerVolume, this, NoiseKind.Step);
             body?.OnLanded(speed);
             stepDistance = 0.0f;
             if (damage > 0.0f)
@@ -1311,6 +1331,7 @@ namespace Outpost
                 variant = variant % FootstepVariants + 1; // not the same twice in a row
             lastVariant = variant;
             Audio.PlayOneShot(string.Format(FootstepSound, variant), WorldPosition, volume, AudioBus.Effects, 0.95f + 0.1f * (float)random.NextDouble());
+            Noise.Make(WorldPosition, volume * StepNoisePerVolume, this, NoiseKind.Step);
         }
 
         // The reload's sounds at their moments in the clip (its cues: the magazine out, then a new one in; the sniper's

@@ -101,6 +101,8 @@ public:
 	SceneAnimation& GetAnimation() { return m_Animation; }
 	SceneUI& GetUI() { return m_UI; }
 	const ScriptContext& GetScriptContext() const { return m_ScriptContext; }
+	// Debug.Draw*'s drawings and whether they are shown (the editor's Script Drawings: Shooter Phase 5.2)
+	ScriptDrawings& GetScriptDrawings() { return m_ScriptContext.Drawings; }
 
 	// The game's actions: the open project's input file, else (no project, a project without one, or a file that can't be
 	// read: logged) InputMap::Default
