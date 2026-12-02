@@ -2032,6 +2032,14 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     groups, the alarm, the difficulty, the budget with 25 guards. The user's choices: the <b>training dummies stay</b> (the
     guards patrol elsewhere); the guards carry <b>the rifle, some the pistol</b> (the rooftop sniper waits for Phase 6's
     sight lines).</p>
+    <p><b>For 5.3</b> (the user, 2026-12-02, a screenshot): a guard shot dead beside a wall falls into it. Not a missing
+    collider: the death is an animation (Death_Back falls about a meter backward, not in place) played with the capsule
+    out of the world, and nothing stops the bones at a wall. To do: before the fall, a cast along its way (the clip's end
+    pose's reach); when blocked, turn the body to fall clear, or another death (forward, sideways, slumping in place), or
+    the root moved out so the end pose is clear; checked in the test beside a wall. The same for stairs and slopes (the user,
+    a screenshot: a guard shot on the barracks' stairs lay level in the air over the lower steps): the lying body laid on
+    the floor under it (its head and feet ends found by rays, the body tilted and lowered to them), not held at the height
+    of where it stood.</p>
   </div>
   <div class="box ok" id="phase-5-1"><b>As built: 5.1 the guard, its patrol, the doors and the lift (2026-12-01)</b>
     <ul>
@@ -2105,8 +2113,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Hearing</b> (<code>Noise.cs</code>): the player's steps (a step's volume times 20 m: sprinting 18, moving 9,
         walking quietly 2.4, crouched none), landings, shots (each gun's <code>NoiseRadius</code>: the rifle 60 m, the
         pistol 45, the sniper 90) and where they strike (6 m), the guards' shots; half as far through a wall. A step makes
-        it suspicious; a shot heard or striking near sends it to search; a guard firing sends those who hear it to where
-        that one saw the player.</li>
+        it suspicious; a shot within 25 m (<code>RespondDistance</code>) or striking near sends it to search; farther, and another
+        guard firing, it stops and looks that way a few seconds, then goes on its own way (the user: guards gathered and
+        walked on together: every shot in the small greybox sent all three to search the same place, and each new shot
+        started their searches again; now a shot while searching only moves the place, and searchers of one place take
+        spots away from each other; coming to help is 5.3's groups and alarm).</li>
       <li><b>The states</b>: <i>Suspicious</i> (stops, looks at the place), <i>Investigate</i> (walks there, looks round),
         <i>Combat</i> (sure, or shot by the player: after 0.6 s it aims, the upper body's Aim pitched at the player, and
         fires: the rifle bursts of 3 to 5, the pistol single shots; its spread 2.5 degrees once it has had the player in its
