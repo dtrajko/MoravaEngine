@@ -23,6 +23,11 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the lad
     Ladder_Step_1.wav .. _4     Phase 4.2, a hand and a foot moving up to their rungs (remade 2026-11-29 twice, the
                                 user: "very bad", then no note "inside a tube", a simpler swoosh): the sleeves' and the
                                 trousers' swoosh, a faint muffled tap where they land; nothing tuned
+    Alarm_Siren.wav             Phase 5.3, the outpost's alarm (looped by its AudioSource): a motor siren's wail, up
+                                and down in 3 s, its horn's harmonics, a little of the yard's echo; whole cycles, no seam
+    Radio_Call.wav              a guard calling the others on its radio: the key's click, the squelch, a short burst of
+                                garbled speech through the radio's narrow band, the key let go
+    Radio_Alarm.wav             a guard raising the alarm on its radio: the call, longer and hurried, three sharp beeps
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -424,6 +429,53 @@ def lift_clunk(rng, seconds, bright):
     return fade_out(biquad(normalize(mix(seconds, *parts), 0.6), "high", 35.0), 0.05)
 
 
+def alarm_siren():
+    """A motor siren's wail (loops: one cycle in its 3 s, whole periods of every harmonic): the pitch up and down between
+    420 and 880 Hz, a sawtooth-like horn (its harmonics falling), a band-pass for the horn's mouth, an echo off the yard"""
+    rng = np.random.default_rng(920)
+    length = 3.0
+    t = t_of(length)
+    sweep = 0.5 - 0.5 * np.cos(2.0 * math.pi * t / length)   # 0 -> 1 -> 0, smooth at the ends
+    freq = 420.0 + 460.0 * sweep ** 1.3
+    phase = 2.0 * math.pi * np.cumsum(freq) / RATE
+    phase *= round(phase[-1] / (2.0 * math.pi)) * 2.0 * math.pi / phase[-1]  # (whole periods: the loop has no seam)
+    horn = sum(np.sin(k * phase) / k ** 1.2 for k in range(1, 8))
+    n = len(horn)
+    looped = lambda x: x[n:]                                    # (filtered over two cycles, the second kept: no seam)
+    horn = looped(biquad(biquad(np.tile(horn, 2), "high", 300.0), "low", 4200.0))
+    out = saturate(normalize(horn, 1.0), 1.6)
+    echo = np.roll(out, samples(0.21))                          # (the echo wraps round: the loop's start hears its end)
+    echo = looped(biquad(np.tile(echo, 2), "low", 2000.0))
+    hiss = looped(biquad(np.tile(noise(rng, length), 2), "band", 1500.0, 0.7))
+    return normalize(out + 0.28 * echo + 0.01 * hiss, 0.7)
+
+
+def garble(rng, seconds, hurried):
+    """Speech through a radio, words not made out: noise in a voice's formant bands, its loudness in syllables"""
+    t = t_of(seconds)
+    rate = 7.5 if hurried else 5.5
+    syllables = np.clip(np.sin(2.0 * math.pi * rate * t + 1.3 * np.sin(2.0 * math.pi * 1.7 * t)), 0.0, 1.0) ** 0.7
+    voice = sum(biquad(noise(rng, seconds), "band", f, 4.0) * g for f, g in ((650.0, 1.0), (1150.0, 0.7), (2400.0, 0.35)))
+    buzz = np.sign(np.sin(2.0 * math.pi * 135.0 * t)) * 0.25    # (a voice's pitch, under the noise)
+    return (voice + biquad(buzz, "band", 900.0, 1.5)) * syllables
+
+
+def radio_call(alarm):
+    rng = np.random.default_rng(930 if alarm else 931)
+    seconds = 1.4 if alarm else 0.75
+    squelch = biquad(biquad(noise(rng, 0.07), "high", 500.0), "low", 3200.0) * decay(samples(0.07), 0.02)
+    voice = garble(rng, seconds - 0.25, alarm)
+    parts = [(0.0, click(rng, 1800.0, 0.01, 3.0), 0.5), (0.005, squelch, 0.35), (0.09, normalize(voice, 1.0), 0.7)]
+    if alarm:
+        parts += [(seconds - 0.05 + 0.12 * i, radio_tone(1250.0, 0.08), 0.8) for i in range(3)]
+        seconds += 0.4
+    parts.append((seconds - 0.03, click(rng, 1500.0, 0.01, 3.0), 0.3))
+    out = mix(seconds + 0.05, *parts)
+    out = biquad(biquad(out, "high", 350.0), "low", 3600.0)
+    out += biquad(noise(rng, seconds + 0.05), "band", 2500.0, 0.8) * 0.015
+    return fade_out(normalize(saturate(out, 1.6), 0.6), 0.02)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -445,6 +497,9 @@ def main():
     save(folder, "Lift_Motor.wav", lift_motor())
     save(folder, "Lift_Start.wav", lift_clunk(np.random.default_rng(911), 0.4, True))
     save(folder, "Lift_Stop.wav", lift_clunk(np.random.default_rng(912), 0.5, False))
+    save(folder, "Alarm_Siren.wav", alarm_siren())
+    save(folder, "Radio_Call.wav", radio_call(False))
+    save(folder, "Radio_Alarm.wav", radio_call(True))
 
 
 if __name__ == "__main__":

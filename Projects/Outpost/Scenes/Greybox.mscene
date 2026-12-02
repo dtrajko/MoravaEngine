@@ -3212,6 +3212,7 @@ Entities:
       Fields:
         Body: {Entity: 3601}
         Route: {Entity: 3903}
+        Group: {String: Barracks}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 3617}
         BodyPistol: {Entity: 3623}
@@ -3930,6 +3931,29 @@ Entities:
         - [0, 0, 0, 4]
         - [10, 3.5, -7, 4]
         - [10, 7, -6, 5]
+  - ID: 3950
+    Name: Alarm
+    Parent: 0
+    Transform:
+      Translation: [-4, 7.6, -9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Alarm
+      Fields:
+        SirenSeconds: {Float: 30}
+        AlarmSeconds: {Float: 120}
+    AudioSource:
+      Clip: Assets/Audio/Alarm_Siren.wav
+      Bus: Effects
+      Volume: 0.6
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 12
+      MaxDistance: 160
   - ID: 3000
     Name: Guard_Yard
     Parent: 0
@@ -3956,6 +3980,7 @@ Entities:
       Fields:
         Body: {Entity: 3001}
         Route: {Entity: 3900}
+        Group: {String: Warehouse}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 3017}
         BodyPistol: {Entity: 3023}
@@ -4687,6 +4712,7 @@ Entities:
       Fields:
         Body: {Entity: 3201}
         Route: {Entity: 3901}
+        Group: {String: Warehouse}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 3217}
         BodyPistol: {Entity: 3223}
@@ -5418,6 +5444,7 @@ Entities:
       Fields:
         Body: {Entity: 3401}
         Route: {Entity: 3902}
+        Group: {String: Barracks}
         Weapon: {Enum: Pistol}
         BodyRifle: {Entity: 3417}
         BodyPistol: {Entity: 3423}
@@ -6463,6 +6490,23 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 1446
+    Name: Alarm Text
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 1], Position: [0, -36], Size: [600, 64], Visible: false}
+    UIText:
+      Text: ALARM
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 52
+      Color: [0.95, 0.16, 0.1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 1420
     Name: Scope Canvas
     Parent: 0
@@ -7303,6 +7347,20 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCallLitDown.gltf
+  - ID: 60008
+    Name: Level_Greybox_Yard_Cover
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_Yard_Cover.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
   - ID: 14707637124502384147
     Name: Level_Greybox_Warehouse_Roof-0
     Parent: 60007

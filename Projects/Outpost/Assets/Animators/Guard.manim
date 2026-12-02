@@ -16,6 +16,12 @@ Animator:
       Speed: 1
       Loop: true
       InPlace: true
+    # Phase 5.3: ducked in low cover (the upper body's aim or reload over it)
+    - Name: Crouch
+      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Crouch_Idle_Loop}
+      Speed: 1
+      Loop: true
+      InPlace: true
     - Name: Walk
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Walk_Loop}
       Speed: 1

@@ -316,8 +316,10 @@ private:
 		// The bodies under its entity (a guard's hitboxes on its bones: Shooter Phase 5.1): not in its way
 		std::vector<JPH::BodyID> Own;
 	};
-	// Each character's Own bodies, after bodies were added
+	// Each character's Own bodies and every character's (m_BodyParts), after bodies were added
 	void FindOwnBodies();
+	// Under an entity with a Character Controller (a hitbox on a guard's bone)
+	bool IsUnderCharacter(EnvMapVulkanEntityID entity) const;
 
 	// The body or the character of an entity, as its components ask (counted by kind, for the log)
 	struct AddCounts
@@ -396,6 +398,7 @@ private:
 	std::unique_ptr<PhysicsWorld> m_World;
 	std::vector<Body> m_Bodies;
 	std::vector<Character> m_Characters;
+	std::vector<JPH::BodyID> m_BodyParts; // every character's own bodies, sorted (FindOwnBodies)
 	std::vector<Vehicle> m_Vehicles;
 
 	// What each body is: its entity, a trigger or not (by the body ID's index and sequence number)

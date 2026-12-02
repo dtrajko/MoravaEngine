@@ -134,7 +134,8 @@ namespace Outpost
         int liftFrom, liftTo;
         LiftStep liftStep;
         Vector3 afterLift;
-        float liftTimer;
+        float liftTimer, liftSpeed;
+        GuardState liftResume = GuardState.Patrol; // (the state it goes on in once off the lift)
 
         protected override void OnCreate()
         {
@@ -164,7 +165,11 @@ namespace Outpost
             animator?.Play(upper, 0.0f, "UpperBody");
         }
 
-        protected override void OnUpdate(float dt) => DrawDebug(dt);
+        protected override void OnUpdate(float dt)
+        {
+            UpdateFall(dt);
+            DrawDebug(dt);
+        }
 
         static void SetVisible(Entity? entity, bool visible)
         {
@@ -267,26 +272,52 @@ namespace Outpost
         void GoTo(Vector3 point)
         {
             retry = 0.0f;
-            Lift? onWay = LiftOnWay(FeetPosition, point, out int from);
-            if (onWay != null)
-            {
-                lift = onWay;
-                liftFrom = from;
-                liftTo = 1 - from;
-                afterLift = point;
-                liftStep = LiftStep.ToLift;
-                liftTimer = 0.0f;
-                State = GuardState.Lift;
-                Goal = WaitingSpot(onWay, from);
-                agent.Speed = WalkSpeed;
-                agent.SetDestination(Goal);
-                Log.Info($"{Name}: to {onWay.Name} ({(from == 0 ? "up" : "down")})");
+            if (StartLift(point, WalkSpeed, GuardState.Patrol))
                 return;
-            }
             State = GuardState.Patrol;
             Goal = point;
             agent.Speed = WalkSpeed;
             agent.SetDestination(point);
+        }
+
+        /// <summary>
+        /// When the way from here to point takes a lift: off to it (State Lift) at speed, afterwards on to point in the state
+        /// it was in (the patrol, or the brain's: Phase 5.3, the user: a searching guard went up the wall by the lift's
+        /// link). False: the way takes none.
+        /// </summary>
+        bool StartLift(Vector3 point, float speed, GuardState resume)
+        {
+            Lift? onWay = LiftOnWay(FeetPosition, point, out int from);
+            if (onWay == null)
+                return false;
+            lift = onWay;
+            liftFrom = from;
+            liftTo = 1 - from;
+            afterLift = point;
+            liftSpeed = speed;
+            liftResume = resume;
+            liftStep = LiftStep.ToLift;
+            liftTimer = 0.0f;
+            agent.IsControlled = false;
+            State = GuardState.Lift;
+            Goal = WaitingSpot(onWay, from);
+            agent.Speed = speed;
+            agent.SetDestination(Goal);
+            Log.Info($"{Name}: to {onWay.Name} ({(from == 0 ? "up" : "down")}{(resume == GuardState.Patrol ? "" : $", {resume}")})");
+            return true;
+        }
+
+        /// <summary>Off the lift (or given up on it): on to where it was going, as it was (its patrol, its search...).</summary>
+        void AfterLift()
+        {
+            lift = null;
+            if (liftResume == GuardState.Patrol)
+            {
+                GoTo(afterLift);
+                return;
+            }
+            State = liftResume;
+            GoBy(afterLift, liftSpeed);
         }
 
         Vector3 FeetPosition => WorldPosition;
@@ -397,7 +428,7 @@ namespace Outpost
         {
             if (lift == null)
             {
-                GoTo(afterLift);
+                AfterLift();
                 return;
             }
             liftTimer += dt;
@@ -471,8 +502,7 @@ namespace Outpost
                         agent.IsControlled = false;
                         LiftRides++;
                         Log.Info($"{Name}: off {lift.Name} at the {(liftTo == 1 ? "top" : "foot")}");
-                        lift = null;
-                        GoTo(afterLift);
+                        AfterLift();
                     }
                     break;
             }
@@ -509,7 +539,12 @@ namespace Outpost
             float target = heading;
             Vector3? facePoint = FacePoint();
             Vector2 toPoint = facePoint.HasValue ? Flat(facePoint.Value - WorldPosition) : Vector2.Zero;
-            if (toPoint.LengthSquared() > 0.01f)
+            faceHold -= dt;
+            if (faceHold > 0.0f)
+            {
+                // (just put somewhere: Teleport's heading)
+            }
+            else if (toPoint.LengthSquared() > 0.01f)
             {
                 target = MathF.Atan2(-toPoint.X, -toPoint.Y) * 180.0f / MathF.PI; // (the player, a clue: Phase 5.2)
                 lookBase = target;
@@ -536,7 +571,7 @@ namespace Outpost
             if (animator == null)
                 return;
             float speed = Flat(character.Velocity - character.GroundVelocity).Length();
-            string wanted = speed < 0.15f ? "Idle" : speed < 2.0f ? "Walk" : "Run";
+            string wanted = speed < 0.15f ? (Crouched ? "Crouch" : "Idle") : speed < 2.0f ? "Walk" : "Run";
             if (wanted != gait)
             {
                 animator.Play(wanted, 0.2f);
@@ -571,14 +606,169 @@ namespace Outpost
             State = GuardState.Dead;
             agent.Stop();
             agent.IsControlled = false;
+            LeaveCover();
             animator?.Play("Death", 0.1f);
             animator?.Play("Death", 0.1f, "UpperBody");
+            // Where it falls (Phase 5.3), found while its capsule and hitboxes still are its own to the rays
+            if (!riding)
+                ChooseFall();
             // Its capsule out of the world: nothing walks into where it stood (on a lift's platform it stays on it)
             if (!riding)
                 character.Enabled = false;
             else
                 Halt();
             DropGun();
+        }
+
+        // ------------------------------------------------------------------------------------------------- the fall
+
+        /// <summary>
+        /// Death_Back's lying body from the feet (they stay where it stood) backward: the hips 0.55 m, the head about 1.4,
+        /// the hands over the head 1.6 (the clip's end pose, measured in Blender), the hands up to 0.5 m to each side.
+        /// </summary>
+        const float FallLength = 1.75f, FallHalfWidth = 0.45f;
+
+        /// <summary>The fall's turn (degrees), its move (meters), its tilt along the body (degrees, the head end up negative).</summary>
+        public float FallTurn { get; private set; }
+        public Vector3 FallShift { get; private set; }
+        public float FallTilt { get; private set; }
+
+        float fallTime = -1.0f, fallHeading;
+        Vector3 fallFrom;
+
+        /// <summary>
+        /// Where the body lies (the user, 2026-12-02: dead guards fell into walls, lay level in the air over the stairs, into
+        /// each other): of a few turns, the nearest to its heading where the lying body's place behind it is clear of walls
+        /// and of other bodies (their hitboxes), with a floor under it all along (under the feet, the hips, the head, the
+        /// hands: the body tilted onto it, up or down the stairs, at most a stair's slope, nowhere over a drop). None clear:
+        /// it is moved forward out of the wall behind it, as far as needed, when the way ahead is free.
+        /// </summary>
+        void ChooseFall()
+        {
+            FallTurn = 0.0f;
+            FallShift = Vector3.Zero;
+            FallTilt = 0.0f;
+            fallFrom = FeetPosition;
+            fallHeading = heading;
+            fallTime = 0.0f;
+            float[] turns = { 0.0f, 25.0f, -25.0f, 50.0f, -50.0f, 80.0f, -80.0f, 120.0f, -120.0f, 180.0f };
+            foreach (float turn in turns)
+            {
+                if (FallFits(fallFrom, heading + turn, out float slope, out _))
+                {
+                    FallTurn = turn;
+                    FallTilt = -MathF.Atan(slope) * 180.0f / MathF.PI;
+                    if (turn != 0.0f)
+                        Log.Info($"{Name}: falls turned {turn:0} degrees (clear of what is behind it)");
+                    return;
+                }
+            }
+            // Out of the wall behind: forward as far as the body needs, the way there clear and the place then clear
+            FallFits(fallFrom, heading, out _, out float free);
+            Vector3 ahead = Facing;
+            float need = FallLength + 0.1f - free;
+            Vector3 up = new(0.0f, 0.5f, 0.0f);
+            if (need > 0.0f && need < 1.5f &&
+                !Physics.Raycast(fallFrom + up, ahead, need + 0.35f, out _, Hitbox.ShotLayers, this) &&
+                FallFits(fallFrom + ahead * need, heading, out float shiftedSlope, out _))
+            {
+                FallShift = ahead * need;
+                FallTilt = -MathF.Atan(shiftedSlope) * 180.0f / MathF.PI;
+                Log.Info($"{Name}: falls {need:0.00} m forward (a wall behind it)");
+                return;
+            }
+            Log.Warn($"{Name}: no clear place to fall: it falls where it stands");
+        }
+
+        /// <summary>
+        /// The lying body's place behind feet, the body turned to yawDegrees: clear (rays along it a little over the floor's
+        /// line, its middle and both sides), a floor under it everywhere. slope: the floor's rise a meter along the body;
+        /// free: the meters clear behind (the shortest ray).
+        /// </summary>
+        bool FallFits(Vector3 feet, float yawDegrees, out float slope, out float free)
+        {
+            float h = yawDegrees * MathF.PI / 180.0f;
+            Vector3 back = new(MathF.Sin(h), 0.0f, MathF.Cos(h)); // (behind it: it faces -Z at 0)
+            Vector3 side = new(back.Z, 0.0f, -back.X);
+            slope = 0.0f;
+            free = 0.0f;
+
+            // The floor under the body: the feet, the hips, the head, the hands
+            float[] along = { 0.0f, 0.55f, 1.1f, 1.6f };
+            float[] floor = new float[along.Length];
+            for (int i = 0; i < along.Length; i++)
+                if (!FloorUnder(feet + back * along[i], feet.Y, out floor[i]))
+                    return false;
+            // The body's line from the floor at the feet: over every floor point (not through a step)
+            slope = float.MinValue;
+            for (int i = 1; i < along.Length; i++)
+                slope = MathF.Max(slope, (floor[i] - floor[0]) / along[i]);
+            if (MathF.Abs(slope) > 0.75f)
+                return false; // (steeper than stairs)
+            for (int i = 1; i < along.Length; i++)
+                if (floor[0] + slope * along[i] - floor[i] > 0.3f)
+                    return false; // (over a drop: off an edge, past a flight's foot)
+
+            // Clear along the line: the middle at the hips' and the chest's height, the hands' sides low (over a stair's
+            // edge: the line lies on the steps' nosings, up to a riser under it between them)
+            Vector3 way = Vector3.Normalize(back + new Vector3(0.0f, slope, 0.0f));
+            float length = FallLength * MathF.Sqrt(1.0f + slope * slope);
+            Vector3 start = new(feet.X, floor[0], feet.Z);
+            free = length;
+            bool clear = true;
+            (Vector3 Side, float Height, float Length)[] rays =
+            {
+                (Vector3.Zero, 0.3f, length), (Vector3.Zero, 0.6f, length * 0.8f),
+                (side * FallHalfWidth, 0.25f, length * 0.95f), (-side * FallHalfWidth, 0.25f, length * 0.95f),
+            };
+            foreach (var (sideways, height, rayLength) in rays)
+            {
+                Vector3 middle = start + new Vector3(0.0f, height, 0.0f);
+                float sideLength = sideways.Length();
+                // (a side ray: out from the middle to the side first)
+                if (sideLength > 0.0f && Physics.Raycast(middle, sideways / sideLength, sideLength, out _, Hitbox.ShotLayers, this))
+                {
+                    free = 0.0f;
+                    return false;
+                }
+                if (Physics.Raycast(middle + sideways, way, rayLength, out RaycastHit hit, Hitbox.ShotLayers, this))
+                {
+                    free = MathF.Min(free, hit.Distance);
+                    clear = false;
+                }
+            }
+            return clear;
+        }
+
+        /// <summary>The floor's height under a point: not another body's hitbox, not deeper than 1.5 m under fromY.</summary>
+        bool FloorUnder(Vector3 at, float fromY, out float height)
+        {
+            height = fromY;
+            if (!Physics.Raycast(new Vector3(at.X, fromY + 1.2f, at.Z), -Vector3.UnitY, 2.7f, out RaycastHit hit, Hitbox.ShotLayers, this))
+                return false;
+            if (hit.Entity is Hitbox)
+                return false; // (another body lies there)
+            height = hit.Point.Y;
+            return true;
+        }
+
+        // The fall played: turned in its first moments (as the hit spins it), moved out of the wall as it goes down, laid
+        // onto the floor's slope as it lands
+        void UpdateFall(float dt)
+        {
+            if (fallTime < 0.0f || fallTime > 3.0f)
+                return;
+            fallTime += dt;
+            float turn = Smooth(fallTime / 0.4f), shift = Smooth(fallTime / 0.9f), lay = Smooth((fallTime - 0.5f) / 0.7f);
+            heading = fallHeading + FallTurn * turn;
+            Translation = fallFrom + FallShift * shift;
+            Rotation = Quaternion.CreateFromYawPitchRoll(heading * MathF.PI / 180.0f, FallTilt * lay * MathF.PI / 180.0f, 0.0f);
+        }
+
+        static float Smooth(float t)
+        {
+            t = Math.Clamp(t, 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
         }
 
         void DropGun()
@@ -590,47 +780,107 @@ namespace Outpost
             if (dropped == null)
                 return;
             // On the floor beside it, on the gun's side, turned across its way; the first of a few places and turns where all
-            // of the gun lies clear of the walls (Phase 5.2, the user: a dropped rifle lay half in a wall)
+            // of the gun lies clear of the walls (Phase 5.2, the user: a dropped rifle lay half in a wall). Phase 5.3: beside
+            // the lying body, not on it (as its fall was chosen); on one floor's height if a place is near, else along the
+            // steps (the user: a gun hung over the lower steps), resting on them, never with an end over a drop
             float back = rifle ? 0.40f : 0.08f, ahead = rifle ? 0.70f : 0.22f; // (the model's length behind and before its origin)
             (Vector3 Offset, float Turn)[] tries =
             {
                 (new(0.45f, 0.0f, -0.3f), 70.0f), (new(0.45f, 0.0f, -0.3f), -20.0f), (new(-0.45f, 0.0f, -0.3f), 70.0f),
-                (new(0.0f, 0.0f, -0.6f), 90.0f), (new(0.0f, 0.0f, 0.5f), 90.0f), (new(0.45f, 0.0f, 0.3f), 160.0f),
-                (new(-0.45f, 0.0f, 0.3f), -20.0f), (new(0.0f, 0.0f, 0.0f), 0.0f),
+                (new(0.0f, 0.0f, -0.6f), 90.0f), (new(0.75f, 0.0f, 0.6f), 160.0f), (new(-0.75f, 0.0f, 0.6f), -20.0f),
+                (new(0.45f, 0.0f, 0.0f), 0.0f), (new(0.0f, 0.0f, -0.5f), -90.0f), (new(0.4f, 0.0f, 0.7f), 90.0f),
+                (new(-0.4f, 0.0f, 0.7f), 90.0f),
             };
-            Quaternion facing = Quaternion.CreateFromYawPitchRoll(heading * MathF.PI / 180.0f, 0.0f, 0.0f);
-            Vector3 feet = FeetPosition;
+            float lying = heading + FallTurn;
+            Quaternion facing = Quaternion.CreateFromYawPitchRoll(lying * MathF.PI / 180.0f, 0.0f, 0.0f);
+            Vector3 feet = FeetPosition + FallShift;
             Vector3 at = feet;
-            float yaw = heading + 70.0f;
-            foreach (var (offset, turn) in tries)
+            float yaw = lying + 70.0f, roll = 0.0f;
+            bool found = false;
+            for (int pass = 0; pass < 2 && !found; pass++)
             {
-                Vector3 spot = feet + Vector3.Transform(offset, facing);
-                float spotYaw = heading + turn;
-                if (GunFits(feet, spot, spotYaw, back, ahead))
+                foreach (var (offset, turn) in tries)
                 {
-                    at = spot;
-                    yaw = spotYaw;
-                    break;
+                    Vector3 spot = feet + Vector3.Transform(offset, facing);
+                    if (GunPlace(feet, spot, lying + turn, back, ahead, pass == 0 ? 0.03f : 0.45f, out Vector3 placed, out float tilt))
+                    {
+                        at = placed;
+                        yaw = lying + turn;
+                        roll = tilt;
+                        found = true;
+                        break;
+                    }
                 }
             }
-            if (Physics.Raycast(at + new Vector3(0.0f, 0.8f, 0.0f), -Vector3.UnitY, 3.0f, out RaycastHit floor, PhysicsLayers.Static | PhysicsLayers.Dynamic))
-                at = floor.Point;
-            DroppedGun = Scene.Instantiate(dropped, at, Quaternion.CreateFromYawPitchRoll(yaw * MathF.PI / 180.0f, 0.0f, 0.0f));
+            if (!found && GunFloor(at, out float floorY))
+                at.Y = floorY;
+            GunTilt = roll * 180.0f / MathF.PI;
+            DroppedGun = Scene.Instantiate(dropped, at, Quaternion.CreateFromYawPitchRoll(yaw * MathF.PI / 180.0f, 0.0f, roll));
         }
 
-        // The way from its feet to the spot is clear, and the gun's length there (its model's X turned by yaw, from back
-        // behind its origin to ahead before it), a little over the floor, touches no wall
-        bool GunFits(Vector3 feet, Vector3 spot, float yawDegrees, float back, float ahead)
+        /// <summary>Degrees the dropped gun lies tilted along its length (0: on one floor's height).</summary>
+        public float GunTilt { get; private set; }
+
+        /// <summary>
+        /// The gun at spot (its model's X turned by yawDegrees, back behind its origin to ahead before it): a floor under its
+        /// ends and its middle, none more than within off the others' height; tilted (roll, about its Z) along the floor
+        /// under its ends, raised onto the highest of what is under it (a step's edge between them); the way from the feet
+        /// and its length there clear of walls. placed: its origin.
+        /// </summary>
+        bool GunPlace(Vector3 feet, Vector3 spot, float yawDegrees, float back, float ahead, float within, out Vector3 placed, out float roll)
         {
-            Vector3 up = new(0.0f, 0.15f, 0.0f);
-            Vector3 toSpot = spot - feet;
-            float reach = toSpot.Length();
-            if (reach > 0.01f && Physics.Raycast(feet + up, toSpot / reach, reach, out _, PhysicsLayers.Static, this))
-                return false;
+            placed = spot;
+            roll = 0.0f;
             Vector3 along = Vector3.Transform(Vector3.UnitX, Quaternion.CreateFromYawPitchRoll(yawDegrees * MathF.PI / 180.0f, 0.0f, 0.0f));
+            if (!GunFloor(spot - along * back, out float a) || !GunFloor(spot, out float m) || !GunFloor(spot + along * ahead, out float b) ||
+                MathF.Abs(a - m) > within || MathF.Abs(b - m) > within)
+                return false;
+            // Its ends' floor where the tilted ends are (nearer across: the length times the tilt's cosine), twice
+            for (int i = 0; i < 2 && MathF.Abs(b - a) > 0.01f; i++)
+            {
+                float cosine = MathF.Cos(MathF.Atan2(b - a, back + ahead));
+                if (!GunFloor(spot - along * back * cosine, out a) || !GunFloor(spot + along * ahead * cosine, out b))
+                    return false;
+            }
+            roll = MathF.Atan2(b - a, back + ahead);
+            float c = MathF.Cos(roll), slope = MathF.Tan(roll);
+            float y = a + (b - a) * back / (back + ahead); // (its origin on the line between its ends' floor)
+            // Onto what sticks up between its ends (the steps' edges): raised by the most
+            float raise = 0.0f;
+            for (int i = 1; i < 6; i++)
+            {
+                float u = -back + (back + ahead) * i / 6.0f;
+                if (GunFloor(spot + along * u * c, out float under))
+                    raise = MathF.Max(raise, under - (y + slope * u * c));
+            }
+            if (raise > 0.2f)
+                return false; // (its ends would hang over the steps)
+            y += raise;
+            placed = new Vector3(spot.X, y, spot.Z);
+            // Clear: the way from its feet (over the steps), its length along the tilt a little over the floor
+            Vector3 high = new(0.0f, 0.5f, 0.0f), up = new(0.0f, 0.12f, 0.0f);
+            Vector3 toSpot = placed + high - (feet + high);
+            float reach = toSpot.Length();
+            if (reach > 0.01f && Physics.Raycast(feet + high, toSpot / reach, reach, out _, PhysicsLayers.Static, this))
+                return false;
+            Vector3 tilted = Vector3.Normalize(along * c + new Vector3(0.0f, MathF.Sin(roll), 0.0f));
             const float Margin = 0.05f;
-            return !Physics.Raycast(spot + up, along, ahead + Margin, out _, PhysicsLayers.Static, this) &&
-                   !Physics.Raycast(spot + up, -along, back + Margin, out _, PhysicsLayers.Static, this);
+            return !Physics.Raycast(placed + up, tilted, ahead + Margin, out _, PhysicsLayers.Static, this) &&
+                   !Physics.Raycast(placed + up, -tilted, back + Margin, out _, PhysicsLayers.Static, this);
+        }
+
+        // The floor under a point of the gun (from over the steps up the stairs beside it; a lift's platform too, not a body:
+        // its own hitboxes, its capsule out of the world now, aren't left out of the ray by this)
+        bool GunFloor(Vector3 point, out float height)
+        {
+            height = point.Y;
+            Vector3 from = point + new Vector3(0.0f, 1.2f, 0.0f);
+            if (!Physics.Raycast(from, -Vector3.UnitY, 2.7f, out RaycastHit floor, PhysicsLayers.Static | PhysicsLayers.Dynamic, this))
+                return false;
+            if (floor.Entity is Hitbox && !Physics.Raycast(from, -Vector3.UnitY, 2.7f, out floor, PhysicsLayers.Static, this))
+                return false;
+            height = floor.Point.Y;
+            return true;
         }
     }
 }

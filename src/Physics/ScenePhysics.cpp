@@ -1246,14 +1246,15 @@ void ScenePhysics::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities
 
 namespace
 {
-	// What a character collides with: not its own bodies (Character::Own)
-	class OwnBodiesFilter final : public JPH::BodyFilter
+	// What a character collides with: no character's body parts (ScenePhysics::m_BodyParts, sorted): not its own, nor
+	// another's (Shooter Phase 5.3: a dead guard's hitboxes, lying on the stairs, were stood on and fallen from)
+	class BodyPartsFilter final : public JPH::BodyFilter
 	{
 	public:
-		explicit OwnBodiesFilter(const std::vector<JPH::BodyID>& own) : m_Own(own) {}
+		explicit BodyPartsFilter(const std::vector<JPH::BodyID>& parts) : m_Parts(parts) {}
 		bool ShouldCollide(const JPH::BodyID& id) const override
 		{
-			return m_Own.empty() || std::find(m_Own.begin(), m_Own.end(), id) == m_Own.end();
+			return m_Parts.empty() || !std::binary_search(m_Parts.begin(), m_Parts.end(), id);
 		}
 		bool ShouldCollideLocked(const JPH::Body& body) const override
 		{
@@ -1261,8 +1262,21 @@ namespace
 		}
 
 	private:
-		const std::vector<JPH::BodyID>& m_Own;
+		const std::vector<JPH::BodyID>& m_Parts;
 	};
+}
+
+bool ScenePhysics::IsUnderCharacter(EnvMapVulkanEntityID entity) const
+{
+	for (EnvMapVulkanEntityID up = m_Scene->Exists(entity) ? m_Scene->GetParent(entity) : NoEntity; up != NoEntity && m_Scene->Exists(up);
+		up = m_Scene->GetParent(up))
+	{
+		if (m_Scene->Has<CharacterControllerComponent>(up))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void ScenePhysics::FindOwnBodies()
@@ -1278,6 +1292,16 @@ void ScenePhysics::FindOwnBodies()
 			}
 		}
 	}
+	// Every character's parts, its capsule out of the world (a dead guard) or not
+	m_BodyParts.clear();
+	for (const Body& body : m_Bodies)
+	{
+		if (!body.ID.IsInvalid() && IsUnderCharacter(body.Entity))
+		{
+			m_BodyParts.push_back(body.ID);
+		}
+	}
+	std::sort(m_BodyParts.begin(), m_BodyParts.end());
 }
 
 void ScenePhysics::AddEntity(EnvMapVulkanEntityID entity, AddCounts& counts)
@@ -1457,7 +1481,7 @@ void ScenePhysics::Step(float fixedStep)
 			controller.SetPosition(ToJolt(character.CarryTo));
 			controller.SetLinearVelocity(ToJolt((character.CarryTo - character.Position) / fixedStep));
 			controller.RefreshContacts(system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character), system.GetDefaultLayerFilter(ObjectLayers::Character),
-				OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator());
+				BodyPartsFilter(m_BodyParts), JPH::ShapeFilter(), m_World->GetTempAllocator());
 			character.PreviousPosition = character.Position;
 			character.Position = character.CarryTo;
 			character.Moved = (character.Position - character.PreviousPosition) / fixedStep;
@@ -1477,7 +1501,7 @@ void ScenePhysics::Step(float fixedStep)
 		JPH::CharacterVirtual::ExtendedUpdateSettings update;
 		update.mWalkStairsStepUp = JPH::Vec3(0.0f, character.StepHeight, 0.0f);
 		controller.ExtendedUpdate(fixedStep, system.GetGravity(), update, system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character),
-			system.GetDefaultLayerFilter(ObjectLayers::Character), OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator());
+			system.GetDefaultLayerFilter(ObjectLayers::Character), BodyPartsFilter(m_BodyParts), JPH::ShapeFilter(), m_World->GetTempAllocator());
 		character.PreviousPosition = character.Position;
 		character.Position = ToGlm(controller.GetPosition());
 		// Not the controller's velocity: against a wall, on the ground, it keeps the one asked for
@@ -1597,6 +1621,10 @@ void ScenePhysics::RemoveDestroyedEntities()
 		}
 		wakeAround(character->Controller->GetInnerBodyID());
 		character = m_Characters.erase(character); // its controller removes its inner body
+	}
+	if (!removed.empty())
+	{
+		FindOwnBodies(); // (no body part of what is gone left in m_BodyParts: Jolt gives its IDs out again)
 	}
 
 	// Their contacts are gone too, without events: the entity isn't there to get them (nor is it for the other side)
@@ -1828,7 +1856,7 @@ bool ScenePhysics::SetCharacterHeight(EnvMapVulkanEntityID entity, float height)
 		const JPH::PhysicsSystem& system = m_World->GetSystem();
 		const float maxPenetration = height < character.Height ? FLT_MAX : 1.5f * system.GetPhysicsSettings().mPenetrationSlop;
 		if (!controller.SetShape(shape, maxPenetration, system.GetDefaultBroadPhaseLayerFilter(ObjectLayers::Character),
-			system.GetDefaultLayerFilter(ObjectLayers::Character), OwnBodiesFilter(character.Own), JPH::ShapeFilter(), m_World->GetTempAllocator()))
+			system.GetDefaultLayerFilter(ObjectLayers::Character), BodyPartsFilter(m_BodyParts), JPH::ShapeFilter(), m_World->GetTempAllocator()))
 		{
 			controller.SetShapeOffset(previousOffset);
 			return false;
@@ -1958,18 +1986,7 @@ void ScenePhysics::DispatchContacts()
 	// A character's own bodies (its hitboxes on its bones: under an entity with a Character Controller, its capsule
 	// out of the world or not, a dead guard's) don't set off triggers: its capsule does (Shooter Phase 5.2: the player's
 	// hitboxes entered and left a pickup's trigger many times a second as the bones moved)
-	auto isOwnBody = [this](EnvMapVulkanEntityID entity)
-	{
-		for (EnvMapVulkanEntityID up = m_Scene->Exists(entity) ? m_Scene->GetParent(entity) : NoEntity; up != NoEntity && m_Scene->Exists(up);
-			up = m_Scene->GetParent(up))
-		{
-			if (m_Scene->Has<CharacterControllerComponent>(up))
-			{
-				return true;
-			}
-		}
-		return false;
-	};
+	auto isOwnBody = [this](EnvMapVulkanEntityID entity) { return IsUnderCharacter(entity); };
 
 	// In the same order whatever the threads did
 	std::sort(pairs.begin(), pairs.end(), [](const PairChange& x, const PairChange& y) { return x.Key < y.Key; });

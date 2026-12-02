@@ -118,6 +118,7 @@ namespace Outpost
         readonly List<UIText?> objectiveLines = new();
         readonly List<(UIText? Line, UIText? Status)> panelLines = new();
         UIText? bannerTitle, bannerText;
+        Entity? alarmText;
         PlayerWeapon? lastChosen;
         float slotsLeft, bannerLeft;
         int completionsSeen, respawnsSeen;
@@ -318,6 +319,19 @@ namespace Outpost
                 SetText(message, player.Message);
                 Vector4 c = message.Color;
                 message.Color = new Vector4(c.X, c.Y, c.Z, 0.95f * messageShown);
+            }
+
+            // Phase 5.3: the outpost's alarm, at the top: pulsing while the siren sounds, steady after (not while dead)
+            alarmText ??= Scene.FindEntityByName("Alarm Text");
+            bool alarm = Alarm.IsRaised && !player.IsDead;
+            Show(alarmText, alarm);
+            UIText? alarmLine = alarmText?.GetComponent<UIText>();
+            if (alarm && alarmLine != null)
+            {
+                float pulse = Alarm.SirenOn ? 0.55f + 0.45f * MathF.Abs(MathF.Sin((float)Time.UnscaledTime * 3.0f)) : 0.8f;
+                Vector4 c = alarmLine.Color;
+                if (MathF.Abs(c.W - pulse) > 0.01f)
+                    alarmLine.Color = new Vector4(c.X, c.Y, c.Z, pulse);
             }
 
             // What Use does to what is looked at (not while dead or scoped)

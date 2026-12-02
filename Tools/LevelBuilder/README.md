@@ -18,6 +18,7 @@ It writes, for a level named `<Level>`:
 | `Assets/Models/Levels/<Level>/Level_<Level>_<Building>_Roof.gltf` | the roof: a model of its own, to hide it and look inside |
 | `Assets/Models/Levels/<Level>/Level_<Level>_Ground.gltf` | the ground around the buildings |
 | `Assets/Models/Levels/<Level>/Level_<Level>_<Catwalk>.gltf` | a catwalk: its deck, its steps, its railings |
+| `Assets/Models/Levels/<Level>/Level_<Level>_Yard_Cover.gltf` | the cover boxes: crates and low walls on the ground |
 | `Assets/Models/Levels/<Level>/Level_<Level>_DoorLeaf_<w>x<h>.gltf` | a door's leaf, <w> by <h> cm, from its hinge (one model per size) |
 | `Assets/Models/Levels/<Level>/Level_<Level>_Ladder_<h>.gltf` | a ladder <h> cm high, from its foot on the wall's face (one model per height) |
 | `Assets/Models/Levels/Textures/Greybox_<Material>.png` | the greybox materials: a color with a line every meter, shared by all levels (the small parts' ones, the lifts' panels: the color alone; a material's options in `MATERIALS`: `Grid`, `Metallic`, `Emission`: the texture glows) |
@@ -121,6 +122,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   Z, `From` and `To` the deck's top at each end on its middle line. Ends at different heights: flat at the higher one
   and steps down at the lower end (each at most `StairRiser`). Railings along both sides (`RailingHeight`, 0: none).
   Leave the joins clear: a stairwell's hole next to a parapet's gap leaves too narrow a strip for the navmesh.
+- **Cover** (the level's, Shooter Phase 5.3): `{ "Kind", "At": [x, z], "Size": [w, d], "Height" }`, boxes standing on
+  the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall).
+  All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
+  1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
 - **Settings** (the level's, and a building's own to override them): `StoryHeight` (3.5), `FloorThickness` (0.3),
   `WallThickness` (0.2), `DoorWidth` (1.0), `DoorHeight` (2.2), `WindowWidth` (1.6), `WindowSill` (1.0), `WindowHeight`
