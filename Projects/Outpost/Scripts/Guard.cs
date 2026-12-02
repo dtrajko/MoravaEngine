@@ -102,6 +102,9 @@ namespace Outpost
         public int Hits { get; private set; }
         public string LastZone { get; private set; } = "";
 
+        /// <summary>The gun it dropped dying (an ammo pickup), null before.</summary>
+        public Entity? DroppedGun { get; private set; }
+
         /// <summary>The lift's step while State is Lift (ToLift, Calling, Boarding, Riding, Leaving), else "".</summary>
         public string LiftStepName => State == GuardState.Lift ? liftStep.ToString() : "";
 
@@ -586,12 +589,48 @@ namespace Outpost
             SetVisible(held, false);
             if (dropped == null)
                 return;
-            // On the floor beside it, on the gun's side, turned as it was walking
-            Vector3 side = Vector3.Transform(new Vector3(0.45f, 0.0f, -0.3f), Quaternion.CreateFromYawPitchRoll(heading * MathF.PI / 180.0f, 0.0f, 0.0f));
-            Vector3 at = FeetPosition + side;
+            // On the floor beside it, on the gun's side, turned across its way; the first of a few places and turns where all
+            // of the gun lies clear of the walls (Phase 5.2, the user: a dropped rifle lay half in a wall)
+            float back = rifle ? 0.40f : 0.08f, ahead = rifle ? 0.70f : 0.22f; // (the model's length behind and before its origin)
+            (Vector3 Offset, float Turn)[] tries =
+            {
+                (new(0.45f, 0.0f, -0.3f), 70.0f), (new(0.45f, 0.0f, -0.3f), -20.0f), (new(-0.45f, 0.0f, -0.3f), 70.0f),
+                (new(0.0f, 0.0f, -0.6f), 90.0f), (new(0.0f, 0.0f, 0.5f), 90.0f), (new(0.45f, 0.0f, 0.3f), 160.0f),
+                (new(-0.45f, 0.0f, 0.3f), -20.0f), (new(0.0f, 0.0f, 0.0f), 0.0f),
+            };
+            Quaternion facing = Quaternion.CreateFromYawPitchRoll(heading * MathF.PI / 180.0f, 0.0f, 0.0f);
+            Vector3 feet = FeetPosition;
+            Vector3 at = feet;
+            float yaw = heading + 70.0f;
+            foreach (var (offset, turn) in tries)
+            {
+                Vector3 spot = feet + Vector3.Transform(offset, facing);
+                float spotYaw = heading + turn;
+                if (GunFits(feet, spot, spotYaw, back, ahead))
+                {
+                    at = spot;
+                    yaw = spotYaw;
+                    break;
+                }
+            }
             if (Physics.Raycast(at + new Vector3(0.0f, 0.8f, 0.0f), -Vector3.UnitY, 3.0f, out RaycastHit floor, PhysicsLayers.Static | PhysicsLayers.Dynamic))
                 at = floor.Point;
-            Scene.Instantiate(dropped, at, Quaternion.CreateFromYawPitchRoll((heading + 70.0f) * MathF.PI / 180.0f, 0.0f, 0.0f));
+            DroppedGun = Scene.Instantiate(dropped, at, Quaternion.CreateFromYawPitchRoll(yaw * MathF.PI / 180.0f, 0.0f, 0.0f));
+        }
+
+        // The way from its feet to the spot is clear, and the gun's length there (its model's X turned by yaw, from back
+        // behind its origin to ahead before it), a little over the floor, touches no wall
+        bool GunFits(Vector3 feet, Vector3 spot, float yawDegrees, float back, float ahead)
+        {
+            Vector3 up = new(0.0f, 0.15f, 0.0f);
+            Vector3 toSpot = spot - feet;
+            float reach = toSpot.Length();
+            if (reach > 0.01f && Physics.Raycast(feet + up, toSpot / reach, reach, out _, PhysicsLayers.Static, this))
+                return false;
+            Vector3 along = Vector3.Transform(Vector3.UnitX, Quaternion.CreateFromYawPitchRoll(yawDegrees * MathF.PI / 180.0f, 0.0f, 0.0f));
+            const float Margin = 0.05f;
+            return !Physics.Raycast(spot + up, along, ahead + Margin, out _, PhysicsLayers.Static, this) &&
+                   !Physics.Raycast(spot + up, -along, back + Margin, out _, PhysicsLayers.Static, this);
         }
     }
 }
