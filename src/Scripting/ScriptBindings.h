@@ -21,6 +21,38 @@ class ScriptRuntime;
 class SceneUI;
 
 /**
+ * What the scripts drew in the world with Debug.DrawLine, DrawDot and DrawTriangle (Shooter Phase 5.2: the guards' debug
+ * views): the editor hands them to the viewport's debug drawings (EnvMapVulkanDebugDraw) while its Script Drawings view is
+ * on. Colors are 0xAABBGGRR (alpha at least 1). Cleared when the game's next frame starts (its first fixed step or its
+ * update), so what a frame's fixed steps and its update drew shows together, and a paused game keeps its last frame's.
+ */
+struct ScriptDrawings
+{
+	struct Line { glm::vec3 A, B; uint32_t Color; float Width; };
+	struct Dot { glm::vec3 Center; uint32_t Color; float Radius; };
+	struct Triangle { glm::vec3 A, B, C; uint32_t Color; };
+
+	std::vector<Line> Lines;
+	std::vector<Dot> Dots;
+	std::vector<Triangle> Triangles;
+	bool Shown = false;       // the editor's Script Drawings (Debug.Enabled reads it; a script may set it)
+	bool ClearNext = false;   // the frame ended: the next one starts over
+
+	void Clear() { Lines.clear(); Dots.clear(); Triangles.clear(); }
+	// The next frame starts: what the last one drew goes
+	void StartFrame()
+	{
+		if (ClearNext)
+		{
+			Clear();
+			ClearNext = false;
+		}
+	}
+	// Most of each kind a game draws in a frame (a script drawing in a loop by mistake doesn't eat the memory)
+	static constexpr size_t MaxPerKind = 200000;
+};
+
+/**
  * What the scripts' C# API works on while a game runs (docs/engine/Game_Engine_Runtime_Guide.html, 4.4): the running
  * game's scene, its physics, its sounds, its animators, its scripts, its input and its UI, and where the game loop is. GameSystems
  * owns it and keeps it current.
@@ -72,6 +104,7 @@ struct ScriptContext
 
 	std::vector<EnvMapVulkanEntityID> DestroyQueue; // Entity.Destroy: at the end of the update it was called in
 	std::set<std::string> InstantiatedPrefabs;     // Scene.Instantiate: the files placed (the first of each is logged)
+	ScriptDrawings Drawings;                        // Debug.Draw*: for the editor's viewport (Shooter Phase 5.2)
 };
 
 /**

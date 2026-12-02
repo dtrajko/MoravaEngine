@@ -101,10 +101,14 @@ namespace Outpost
 
         public bool CanUse => !Locked;
 
-        /// <summary>The nearest point of the doorway (the leaf's line closed) at the height of a hand.</summary>
+        /// <summary>
+        /// The nearest point of the doorway (the leaf's line closed) at the eyes' height (within the doorway's: 0.3 to 1.9 m).
+        /// Phase 5.2, the user: close to the door "E  OPEN" went away, as the point was at the height of a hand: from half a
+        /// meter a level look was 50 degrees above it (Usables.MaxAngle: 35).
+        /// </summary>
         public Vector3 UsePoint(Vector3 eyes)
         {
-            Vector3 start = Hinge + new Vector3(0.0f, 1.0f, 0.0f);
+            Vector3 start = Hinge + new Vector3(0.0f, Math.Clamp(eyes.Y - Hinge.Y, 0.3f, 1.9f), 0.0f);
             float along = Math.Clamp(Vector3.Dot(eyes - start, Along), 0.0f, Width);
             return start + Along * along;
         }

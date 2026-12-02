@@ -182,8 +182,9 @@ dotnet build D:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj -p:Morav
 Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore copied into the project, and the editor
 runs an old one. The driver stops the game's time for its photos (`Time.TimeScale` 0 for a second or three): `-Seconds`
 counts them. The whole test takes about 300 seconds (`-Seconds 300`; Phase 4.1's Navigation section added 2026-11-27,
-Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01). The guards are off duty through the other
-sections (`Guard.OnDuty`: they stand where they start), on duty in their own.
+Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01, Phase 5.2's Fight section 2026-12-02:
+`-Seconds 330`). The guards are off duty, blind and deaf through the other sections (`Guard.OnDuty`, `Guard.Senses`:
+they stand where they start), on duty in their own, with their senses only in the Fight section.
 The run pauses ("C#: Paused" in the log) when the window loses focus: leave the PC alone while it runs. Don't run anything heavy beside it (a GCC check in WSL, a Blender script): the
 frames slow down, the game's time falls behind the run's and the last sections don't run.
 
@@ -197,7 +198,10 @@ and down, letting go,
 the Test Walker up its Nav Link, then the menus), `Guards` (about 35 s: the three guards off duty, their routes on the
 navmesh; on duty, the barracks' guard walking from the alley through the shut east door, which it opens, the roof's
 calling the lift up, riding it down and walking off to its yard point; the yard's shot dead by the player: its hitboxes
-hit, its capsule out of the world, its rifle dropped as an ammo pickup; `-Seconds 50`) or `Menus` (then the main menu,
+hit, its capsule out of the world, its rifle dropped as an ammo pickup; `-Seconds 50`), `Fight` (about 20 s: the
+lift's arrows, a door's prompt from half a meter, the roof's guard not noticing the crouched player, hearing it sprint,
+fighting, hitting it, chasing and searching; the barracks' guard coming after a shot behind it; with the guards' debug
+views on in its photos) or `Menus` (then the main menu,
 whose `MenuTest`, put there by the sync, chooses Play: the greybox again, its doors and lift checked in the second load) (about 25 s: the pause menu, Settings, the Controls screen,
 Last checkpoint; on real time while paused) and the driver starts there: its clock just before the section's first stage, and
 what the earlier stages leave behind for it (the dummies, the weapon effects) found; the rest of the game is fresh (the

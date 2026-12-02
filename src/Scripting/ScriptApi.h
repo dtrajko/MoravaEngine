@@ -562,6 +562,14 @@ struct ScriptNativeApi
 	// ScenePhysics::SetCharacterEnabled (0: no Character Controller, or no game runs); enabled: 1 running, 0 off
 	int32_t (*Character_SetEnabled)(uint64_t entity, int32_t enabled);
 	int32_t (*Character_IsEnabled)(uint64_t entity, int32_t* enabled);
+	// Debug drawings (Shooter Phase 5.2: ScriptDrawings, ScriptBindings.h): the editor's Script Drawings view on (1) or off,
+	// set by a script too; lines, dots and triangles in the world for the frame (colors 0xAABBGGRR; width and radius in
+	// pixels), kept only while the view is on
+	int32_t (*Debug_IsEnabled)();
+	void (*Debug_SetEnabled)(int32_t enabled);
+	void (*Debug_DrawLine)(const glm::vec3* a, const glm::vec3* b, uint32_t color, float width);
+	void (*Debug_DrawDot)(const glm::vec3* center, uint32_t color, float radius);
+	void (*Debug_DrawTriangle)(const glm::vec3* a, const glm::vec3* b, const glm::vec3* c, uint32_t color);
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke

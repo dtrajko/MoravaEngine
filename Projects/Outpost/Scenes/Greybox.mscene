@@ -677,6 +677,347 @@ Entities:
         ID: 16814973895445489389
         File: Assets/Materials/MI_Soldier_Player_2.mmat
         Name: MI_Soldier_Player (2)
+  - ID: 1180
+    Name: Player Hitbox_Head
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 1181
+    Name: Player Hitbox_Torso
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 1182
+    Name: Player Hitbox_Pelvis
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 1183
+    Name: Player Hitbox_ThighL
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 1184
+    Name: Player Hitbox_ThighR
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 1185
+    Name: Player Hitbox_CalfL
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 1186
+    Name: Player Hitbox_CalfR
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 1187
+    Name: Player Hitbox_UpperArmL
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 1188
+    Name: Player Hitbox_UpperArmR
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 1189
+    Name: Player Hitbox_LowerArmL
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 1190
+    Name: Player Hitbox_LowerArmR
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1100}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
   - ID: 1102
     Name: ViewModel
     Parent: 0
@@ -6026,6 +6367,8 @@ Entities:
       Fields:
         Height: {Float: 5.88}
         Link: {Entity: 60908}
+        LitUp: {Entity: 60909}
+        LitDown: {Entity: 60910}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -6145,12 +6488,13 @@ Entities:
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCall.gltf
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCallUp.gltf
     Script:
       Class: Outpost.LiftCall
       Fields:
         Lift: {Entity: 60901}
         Level: {Int: 0}
+        Lit: {Entity: 60911}
   - ID: 60907
     Name: Lift_Warehouse_East Call Top
     Parent: 60000
@@ -6159,12 +6503,13 @@ Entities:
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCall.gltf
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCallDown.gltf
     Script:
       Class: Outpost.LiftCall
       Fields:
         Lift: {Entity: 60901}
         Level: {Int: 1}
+        Lit: {Entity: 60912}
   - ID: 60908
     Name: Lift_Warehouse_East Link
     Parent: 60000
@@ -6178,6 +6523,42 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
+  - ID: 60909
+    Name: Lift_Warehouse_East Lit Up
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftLitUp.gltf
+  - ID: 60910
+    Name: Lift_Warehouse_East Lit Down
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftLitDown.gltf
+  - ID: 60911
+    Name: Lift_Warehouse_East Call Bottom Lit
+    Parent: 60906
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCallLitUp.gltf
+  - ID: 60912
+    Name: Lift_Warehouse_East Call Top Lit
+    Parent: 60907
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Greybox/Level_Greybox_LiftCallLitDown.gltf
   - ID: 14707637124502384147
     Name: Level_Greybox_Warehouse_Roof-0
     Parent: 60007

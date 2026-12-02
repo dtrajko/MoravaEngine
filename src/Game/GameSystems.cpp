@@ -168,6 +168,7 @@ void GameSystems::Start(bool keepClock)
 	m_ScriptContext.VSync = previous.VSync;
 	m_ScriptContext.Quality = previous.Quality;
 	m_ScriptContext.RayTracingSupported = previous.RayTracingSupported;
+	m_ScriptContext.Drawings.Shown = previous.Drawings.Shown; // (the editor's view, not the scene's)
 	if (keepClock)
 	{
 		m_ScriptContext.Time = previous.Time;
@@ -423,6 +424,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 	}
 
 	CpuStats::Timer stages(CpuStats::ParentUpdate); // the game's share of a frame (the Stats panel, F3, --frame-stats)
+	m_ScriptContext.Drawings.StartFrame(); // (the frame's first step: the last frame's drawings go)
 	m_Scripts.FixedUpdate(fixedStep);
 	stages.Next("Scripts' OnFixedUpdate");
 
@@ -508,7 +510,9 @@ void GameSystems::Update(float frameTime, float unscaledFrameTime, float alpha)
 	ScriptBindings::DestroyQueued(m_ScriptContext);
 	m_Scripts.RemoveDestroyed();
 
+	m_ScriptContext.Drawings.StartFrame(); // (a frame without a fixed step)
 	m_Scripts.Update(frameTime);
+	m_ScriptContext.Drawings.ClearNext = true; // what this frame drew shows until the next one starts
 	stages.Next("Scripts' OnUpdate");
 
 	// What the game destroyed in this frame

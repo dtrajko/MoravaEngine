@@ -12,7 +12,7 @@ namespace Outpost
         Pistol,
     }
 
-    /// <summary>What a guard is doing (Phase 5.1: its patrol; the fight's states come in 5.2).</summary>
+    /// <summary>What a guard is doing (Phase 5.1: its patrol; 5.2: what it noticed and the fight, GuardBrain.cs).</summary>
     public enum GuardState
     {
         /// <summary>Walking to its route's next point.</summary>
@@ -21,6 +21,14 @@ namespace Outpost
         Waiting,
         /// <summary>Taking a lift to another floor: to it, calling it, on, up or down, off.</summary>
         Lift,
+        /// <summary>Noticed something (a glimpse, a step): stops and looks there.</summary>
+        Suspicious,
+        /// <summary>Walks over to see what it noticed, looks round there.</summary>
+        Investigate,
+        /// <summary>Lost the player, or heard shots: runs to the place, looks round, walks about it.</summary>
+        Search,
+        /// <summary>Sure of the player: aims, shoots, closes in, chases.</summary>
+        Combat,
         Dead,
     }
 
@@ -33,9 +41,9 @@ namespace Outpost
     /// is away, onto the platform and off at the other end as the player does (the agent hands its character over:
     /// NavAgent.IsControlled; the Nav Link's straight carry up the wall is never used). Out of health it falls (Death), its
     /// capsule leaves the world (the body lies where it fell; the hitboxes stay), and its gun drops (DroppedRifle,
-    /// DroppedPistol: an ammo pickup with the gun). The senses and the fight come in Phase 5.2.
+    /// DroppedPistol: an ammo pickup with the gun). Phase 5.2: its senses and the fight (GuardBrain.cs).
     /// </summary>
-    public class Guard : Entity, IDamageable
+    public partial class Guard : Entity, IDamageable
     {
         public Entity? Body;
         public Entity? Route;
@@ -141,6 +149,7 @@ namespace Outpost
             all.Add(this);
             MapMarks.Add(this); // (the HUD's map: a guard's mark)
             ShowWeapon();
+            StartBrain();
         }
 
         void ShowWeapon()
@@ -148,8 +157,11 @@ namespace Outpost
             bool rifle = Weapon == GuardWeapon.Rifle;
             SetVisible(BodyRifle, rifle);
             SetVisible(BodyPistol, !rifle);
-            animator?.Play(rifle ? "Ready" : "PistolReady", 0.0f, "UpperBody");
+            upper = rifle ? "Ready" : "PistolReady";
+            animator?.Play(upper, 0.0f, "UpperBody");
         }
+
+        protected override void OnUpdate(float dt) => DrawDebug(dt);
 
         static void SetVisible(Entity? entity, bool visible)
         {
@@ -162,6 +174,20 @@ namespace Outpost
         {
             if (IsDead || !Navigation.IsReady)
                 return;
+            // Phase 5.2: what it sees and hears, what it makes of it; noticing something it leaves its patrol (on or off duty)
+            Sense(dt);
+            React();
+            if (InAlert)
+            {
+                Think(dt);
+                if (InAlert)
+                {
+                    OpenDoorsOnWay(dt);
+                    Face(dt);
+                    Animate();
+                    return;
+                }
+            }
             // Off duty: it stops where it is (a lift's ride is finished first); back on, its route from the point it was going to
             if (!OnDuty && State != GuardState.Lift && !offDuty)
             {
@@ -205,7 +231,14 @@ namespace Outpost
                     break;
             }
 
-            // The doors its next meters go through open as it comes (a locked one: its path goes round already)
+            OpenDoorsOnWay(dt);
+            Face(dt);
+            Animate();
+        }
+
+        // The doors its next meters go through open as it comes (a locked one: its path goes round already)
+        void OpenDoorsOnWay(float dt)
+        {
             doorCheck -= dt;
             if (doorCheck <= 0.0f && agent.HasPath && !agent.IsControlled)
             {
@@ -214,9 +247,6 @@ namespace Outpost
                 Door.OpenAlong(WorldPosition, agent.Path);
                 DoorsOpened += Math.Max(0, CountOpenDoors() - before);
             }
-
-            Face(dt);
-            Animate();
         }
 
         static int CountOpenDoors()
@@ -474,12 +504,19 @@ namespace Outpost
             Vector3 moving = character.Velocity - character.GroundVelocity;
             Vector2 across = Flat(moving);
             float target = heading;
-            if (across.LengthSquared() > 0.04f)
+            Vector3? facePoint = FacePoint();
+            Vector2 toPoint = facePoint.HasValue ? Flat(facePoint.Value - WorldPosition) : Vector2.Zero;
+            if (toPoint.LengthSquared() > 0.01f)
+            {
+                target = MathF.Atan2(-toPoint.X, -toPoint.Y) * 180.0f / MathF.PI; // (the player, a clue: Phase 5.2)
+                lookBase = target;
+            }
+            else if (across.LengthSquared() > 0.04f)
             {
                 target = MathF.Atan2(-across.X, -across.Y) * 180.0f / MathF.PI; // (the entity faces -Z at 0)
                 lookBase = target;
             }
-            else if (State == GuardState.Waiting && waitTotal > 0.0f)
+            else if (LookingRound)
             {
                 float t = waited / MathF.Max(1.0f, LookSeconds);
                 float ease = MathF.Min(1.0f, waited / 1.5f); // from where it looked as it arrived
@@ -496,7 +533,7 @@ namespace Outpost
             if (animator == null)
                 return;
             float speed = Flat(character.Velocity - character.GroundVelocity).Length();
-            string wanted = speed < 0.15f ? "Idle" : "Walk";
+            string wanted = speed < 0.15f ? "Idle" : speed < 2.0f ? "Walk" : "Run";
             if (wanted != gait)
             {
                 animator.Play(wanted, 0.2f);
@@ -504,6 +541,9 @@ namespace Outpost
             }
             if (wanted == "Walk")
                 animator.SetFloat("Rate", Math.Clamp(speed / WalkClipSpeed, 0.5f, 2.0f));
+            else if (wanted == "Run")
+                animator.SetFloat("Rate", Math.Clamp(speed / RunClipSpeed, 0.6f, 1.6f));
+            AnimateUpper();
         }
 
         // ------------------------------------------------------------------------------------------------- damage
@@ -517,6 +557,8 @@ namespace Outpost
             Health = MathF.Max(0.0f, Health - damage.Amount);
             if (Health <= 0.0f)
                 Die(damage);
+            else
+                Provoked(damage);
         }
 
         void Die(in DamageInfo damage)

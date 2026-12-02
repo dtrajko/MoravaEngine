@@ -1727,7 +1727,18 @@ Build:
       hitboxes, Kinematic bodies on its bones) are not in its way; others collide with them as before.
       <code>CharacterController.Enabled</code> off takes the character out of the world (a dead guard: nothing walks into
       where it stood; its Nav Agent goes with it, the entity and its children stay); on again, it is back where the entity
-      is.</li>
+      is. A query's <code>ignore</code> (<code>Physics.Raycast</code>, <code>SphereCast</code>) given a Character's entity
+      goes through its own bodies too (the shooter's Phase 5.2: the player's hitboxes don't stop its own shots, its third
+      person camera or its use ray; a guard's eyes and gun are inside its own).</li>
+    <li><b>Script drawings</b> (the shooter's Phase 5.2: the guards' debug views): C# <code>Debug.DrawLine</code>,
+      <code>DrawDot</code>, <code>DrawTriangle</code> and <code>DrawCircle</code> draw in the world over the game in the
+      editor's viewport while <i>Scripts &gt; Script Drawings</i> is on (<code>Debug.Enabled</code>: the same switch, a
+      script may set it). The viewport's debug drawings (the navmesh view's): hidden by the scene in front, faint through
+      it; colors 0 to 1, widths and radii in pixels. What a frame draws (its fixed steps and its update) shows until the
+      next frame starts; a paused game keeps its last frame's. Outside the editor or with the view off nothing is kept:
+      check <code>Enabled</code> before working out much to draw. <b>Pause</b> while the game has the mouse:
+      <i>Ctrl+Shift+F1</i> or the <i>Pause</i> key (Escape would open the game's own pause menu too); again, it goes on and
+      the viewport gets the mouse back.</li>
     <li><b>Debug view</b> (the Nav Mesh's Show in Viewport, in Edit; while the game runs only with <i>While Playing</i>, off by default since 2026-11-18, the user's choice: Play shows the game as it is): the polygons by island (the largest
       blue-green), a Door's green while open and red closed, a Costly area's amber; the Nav Areas' boxes and the Nav Links'
       arcs (green on, red off, an arrow when one way); the agents' paths, widths and velocities; <i>Test Path</i>: two clicks

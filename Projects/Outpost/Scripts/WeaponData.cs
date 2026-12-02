@@ -39,6 +39,9 @@ namespace Outpost
         public float Damage = 25.0f;
         public float HeadMultiplier = 4.0f;
         public float Range = 300.0f;
+
+        /// <summary>Meters a shot is heard in the open (Phase 5.2: the guards; half through a wall). A knife: none.</summary>
+        public float NoiseRadius = 60.0f;
         public int Magazine = 30;
         public int Reserve = 120;
 
@@ -224,6 +227,7 @@ namespace Outpost
             d.Damage = Number(root, "Damage", d.Damage);
             d.HeadMultiplier = Number(root, "HeadMultiplier", d.HeadMultiplier);
             d.Range = Number(root, "Range", d.Range);
+            d.NoiseRadius = Number(root, "NoiseRadius", d.Kind == WeaponKind.Melee ? 0.0f : d.NoiseRadius);
             d.Magazine = (int)Number(root, "Magazine", d.Magazine);
             d.Reserve = (int)Number(root, "Reserve", d.Reserve);
             d.MaxReserve = (int)Number(root, "MaxReserve", 0);

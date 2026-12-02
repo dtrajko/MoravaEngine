@@ -960,10 +960,12 @@ void OnImGuiRenderViewport()
 
 	SyncLightSelection();
 	DrawPhysicsOverlay();
-	if (s_ShowNavMesh && (!gameRunning || s_ShowNavMeshInPlay))
+	const bool navMeshShown = s_ShowNavMesh && (!gameRunning || s_ShowNavMeshInPlay);
+	if (navMeshShown)
 	{
 		SubmitNavMeshDrawings();
 	}
+	SubmitScriptDrawings(navMeshShown);
 	if (!gameRunning)
 	{
 		DrawLightGizmos();

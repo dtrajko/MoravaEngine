@@ -54,8 +54,15 @@ namespace Outpost
         public int Impacts { get; private set; }
         public Surface LastSurface { get; private set; }
 
+        static WeaponEffects? main;
+
+        /// <summary>The scene's effects (the first made): the guards' shots show with them (Phase 5.2). Null: none.</summary>
+        public static WeaponEffects? Main => main != null && main.IsAlive ? main : null;
+
         protected override void OnCreate()
         {
+            if (Main == null)
+                main = this;
             muzzleFlash = MuzzleFlash?.GetComponent<ParticleEmitter>();
             muzzleFlashView = MuzzleFlashView?.GetComponent<ParticleEmitter>();
             muzzleSmoke = MuzzleSmoke?.GetComponent<ParticleEmitter>();

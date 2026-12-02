@@ -201,6 +201,11 @@ namespace Morava
         public delegate* unmanaged<ulong, Vector3*, Vector3*, int> NavLink_GetEnds;
         public delegate* unmanaged<ulong, int, int> Character_SetEnabled;
         public delegate* unmanaged<ulong, int*, int> Character_IsEnabled;
+        public delegate* unmanaged<int> Debug_IsEnabled;
+        public delegate* unmanaged<int, void> Debug_SetEnabled;
+        public delegate* unmanaged<Vector3*, Vector3*, uint, float, void> Debug_DrawLine;
+        public delegate* unmanaged<Vector3*, uint, float, void> Debug_DrawDot;
+        public delegate* unmanaged<Vector3*, Vector3*, Vector3*, uint, void> Debug_DrawTriangle;
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -20,7 +20,7 @@ It writes, for a level named `<Level>`:
 | `Assets/Models/Levels/<Level>/Level_<Level>_<Catwalk>.gltf` | a catwalk: its deck, its steps, its railings |
 | `Assets/Models/Levels/<Level>/Level_<Level>_DoorLeaf_<w>x<h>.gltf` | a door's leaf, <w> by <h> cm, from its hinge (one model per size) |
 | `Assets/Models/Levels/<Level>/Level_<Level>_Ladder_<h>.gltf` | a ladder <h> cm high, from its foot on the wall's face (one model per height) |
-| `Assets/Models/Levels/Textures/Greybox_<Material>.png` | the greybox materials: a color with a line every meter, shared by all levels |
+| `Assets/Models/Levels/Textures/Greybox_<Material>.png` | the greybox materials: a color with a line every meter, shared by all levels (the small parts' ones, the lifts' panels: the color alone; a material's options in `MATERIALS`: `Grid`, `Metallic`, `Emission`: the texture glows) |
 
 The models are `.gltf` files with their `.bin` and the textures in a folder of their own (not `.glb`): the engine reads a
 model's textures from files, not from inside a `.glb`. A run first deletes the level's models of the last run, so a
@@ -105,9 +105,13 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
 - **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates.
 - **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders): an open platform lift from the ground to the roof
   (`LiftScript`, `LiftCallScript`: Outpost.Lift and Outpost.LiftCall), its models `Level_<Level>_LiftFrame_<h>`,
-  `LiftPlatform`, `LiftCall`; entities from 60900: the frame, the platform (a Box floor, a Kinematic body, the script,
-  its motor's AudioSource), four railings (its children: Box and Kinematic), a call panel at the foot and on the
-  parapet's inside at the top, a Ladder-type Nav Link both ways; a 1.6 m gap in the parapet. Bake the navmesh again.
+  `LiftPlatform`, `LiftCallUp`, `LiftCallDown` and the lit arrows `LiftLitUp`, `LiftLitDown`, `LiftCallLitUp`,
+  `LiftCallLitDown` (Shooter Phase 5.2: a steel plate, square dark buttons, an arrow each; the lit arrow over the pale
+  one, shown by the scripts while the lift goes that way); entities from 60900, 13 a lift: the frame, the platform (a Box
+  floor, a Kinematic body, the script with its `LitUp`/`LitDown`, its motor's AudioSource), four railings (its children:
+  Box and Kinematic), the platform's two lit arrows (its children), a call panel at the foot (up) and on the parapet's
+  inside at the top (down), each with its lit arrow (a child: `Lit`), a Ladder-type Nav Link both ways; a 1.6 m gap in
+  the parapet. Bake the navmesh again.
 - **Ladders**: `{ "Wall", "Offset" }` on an outer wall (North, South, East or West), `Offset` from the building's west
   edge (North and South walls) or north edge (East and West) to the ladder's middle. Leave the roof clear behind it (no
   stairwell's hole next to the parapet's gap: the navmesh needs the strip, and the climber steps onto it).

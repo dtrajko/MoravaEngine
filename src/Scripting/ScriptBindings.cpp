@@ -633,6 +633,63 @@ static int32_t CharacterIsEnabled(uint64_t entity, int32_t* enabled)
 	return 1;
 }
 
+// ---- Debug drawings (Shooter Phase 5.2): what the scripts draw in the world, for the editor's Script Drawings view
+
+// The drawings to add to (nullptr: no running game, or the view is off: nothing is kept)
+static ScriptDrawings* GetDrawings()
+{
+	return s_Context && s_Context->Drawings.Shown ? &s_Context->Drawings : nullptr;
+}
+
+// Alpha 0 would be a palette entry for the renderer: a drawn color has at least 1
+static uint32_t DrawnColor(uint32_t color)
+{
+	return (color & 0xFF000000u) ? color : (color | 0x01000000u);
+}
+
+static int32_t DebugIsEnabled()
+{
+	return s_Context && s_Context->Drawings.Shown ? 1 : 0;
+}
+
+static void DebugSetEnabled(int32_t enabled)
+{
+	if (s_Context)
+	{
+		s_Context->Drawings.Shown = enabled != 0;
+	}
+}
+
+static void DebugDrawLine(const glm::vec3* a, const glm::vec3* b, uint32_t color, float width)
+{
+	ScriptDrawings* drawings = GetDrawings();
+	if (drawings && drawings->Lines.size() < ScriptDrawings::MaxPerKind)
+	{
+		drawings->StartFrame();
+		drawings->Lines.push_back({ *a, *b, DrawnColor(color), glm::clamp(width, 0.5f, 32.0f) });
+	}
+}
+
+static void DebugDrawDot(const glm::vec3* center, uint32_t color, float radius)
+{
+	ScriptDrawings* drawings = GetDrawings();
+	if (drawings && drawings->Dots.size() < ScriptDrawings::MaxPerKind)
+	{
+		drawings->StartFrame();
+		drawings->Dots.push_back({ *center, DrawnColor(color), glm::clamp(radius, 0.5f, 64.0f) });
+	}
+}
+
+static void DebugDrawTriangle(const glm::vec3* a, const glm::vec3* b, const glm::vec3* c, uint32_t color)
+{
+	ScriptDrawings* drawings = GetDrawings();
+	if (drawings && drawings->Triangles.size() < ScriptDrawings::MaxPerKind)
+	{
+		drawings->StartFrame();
+		drawings->Triangles.push_back({ *a, *b, *c, DrawnColor(color) });
+	}
+}
+
 // ---- Model
 
 static int32_t ModelGetHiddenInMainView(uint64_t entity, int32_t* hidden)
@@ -2567,6 +2624,11 @@ namespace ScriptBindings
 		api.NavLink_GetEnds = NavLinkGetEnds;
 		api.Character_SetEnabled = CharacterSetEnabled;
 		api.Character_IsEnabled = CharacterIsEnabled;
+		api.Debug_IsEnabled = DebugIsEnabled;
+		api.Debug_SetEnabled = DebugSetEnabled;
+		api.Debug_DrawLine = DebugDrawLine;
+		api.Debug_DrawDot = DebugDrawDot;
+		api.Debug_DrawTriangle = DebugDrawTriangle;
 	}
 
 	void SetContext(ScriptContext* context)
