@@ -14,6 +14,8 @@ namespace Outpost
         Shot,
         /// <summary>A bullet striking near (a shot the hearer didn't see: someone shoots at or near it).</summary>
         Impact,
+        /// <summary>A guard calling the others on its radio (Phase 5.3: its group comes; its Source is the guard).</summary>
+        Call,
     }
 
     /// <summary>A noise: where, how far it carries (meters, in the open), who made it, when (the game's time).</summary>

@@ -122,7 +122,13 @@ namespace Outpost
         /// <summary>A brain's state: the patrol waits, the brain moves it.</summary>
         bool InAlert => State is GuardState.Suspicious or GuardState.Investigate or GuardState.Search or GuardState.Combat;
 
-        Vector3 Eyes => WorldPosition + new Vector3(0.0f, EyeHeight, 0.0f);
+        /// <summary>The brain's state, on a lift's ride too (taking the lift to search, to chase: Phase 5.3).</summary>
+        GuardState BrainState => State == GuardState.Lift ? liftResume : State;
+
+        /// <summary>In a brain's state, or on the way to one by the lift.</summary>
+        bool InBrain => BrainState is GuardState.Suspicious or GuardState.Investigate or GuardState.Search or GuardState.Combat;
+
+        Vector3 Eyes => WorldPosition + new Vector3(0.0f, Crouched ? CrouchEyeHeight : EyeHeight, 0.0f);
 
         Vector3 Facing
         {
@@ -174,6 +180,7 @@ namespace Outpost
                 Suspicion = MathF.Max(0.0f, Suspicion - SuspicionDecay * dt);
             }
             Hear();
+            TickAlarm(dt); // (Phase 5.3: its radio call)
         }
 
         // Rays from the eyes to the player's head, chest and hips: what gets through (the player's own hitboxes count as seen)
@@ -182,6 +189,7 @@ namespace Outpost
             if (target == null || target.IsDead)
             {
                 SightFraction = 0.0f;
+                LookForBodies(Eyes);
                 return;
             }
             Vector3 eyes = Eyes, feet = target.WorldPosition;
@@ -202,6 +210,7 @@ namespace Outpost
             SightFraction = seen / 3.0f;
             if (seen > 0)
                 seenAt = feet;
+            LookForBodies(eyes);
         }
 
         Vector3 seenAt;
@@ -243,7 +252,8 @@ namespace Outpost
             float motion = speed < 0.3f ? 0.7f : speed > 4.5f ? 1.5f : 1.0f;
             float alert = State is GuardState.Investigate or GuardState.Search or GuardState.Combat ? 2.0f : 1.0f;
             float firing = Time.GameTime - playerShotAt < 0.6 ? 3.0f : 1.0f; // (a muzzle flash draws the eye)
-            return SuspicionRate * SightFraction * distance * side * stance * motion * alert * firing;
+            float alarm = Alarm.IsRaised ? AlarmSightScale : 1.0f; // (Phase 5.3: everyone looking for the player)
+            return SuspicionRate * SightFraction * distance * side * stance * motion * alert * firing * alarm;
         }
 
         // The noises since the last step: the player's steps make it suspicious, its shots (heard, or striking near) and
@@ -263,9 +273,13 @@ namespace Outpost
                 NoisesHeard++;
                 if (noise.Source is Guard other)
                 {
-                    // A guard firing: the others stop and look that way, then go on their own ways (the user: each
-                    // guard its own path; coming to help is 5.3's groups and alarm)
-                    if (noise.Kind == NoiseKind.Shot && other.State == GuardState.Combat && !InAlert)
+                    // A guard firing or calling: its group comes to where it saw the player (each to its own spot round
+                    // the place, Phase 5.3); the others stop and look that way, then go on their own ways (the user: each
+                    // guard its own path)
+                    bool calling = noise.Kind == NoiseKind.Call || (noise.Kind == NoiseKind.Shot && other.State == GuardState.Combat);
+                    if (calling && SameGroup(other))
+                        Come(other.LastKnown);
+                    else if (calling && !InBrain)
                         LookToward(other.LastKnown);
                     continue;
                 }
@@ -283,13 +297,13 @@ namespace Outpost
                             break;
                         // Near, it goes to see (searching already: the place moves, its time doesn't start again);
                         // farther, it looks that way and goes on
-                        if (Vector3.Distance(noise.Position, ears) <= RespondDistance || State == GuardState.Search)
+                        if (Vector3.Distance(noise.Position, ears) <= RespondDistance || BrainState == GuardState.Search)
                         {
                             Suspicion = MathF.Max(Suspicion, 0.9f);
                             Clue(noise.Position);
                             alarmed = true;
                         }
-                        else if (!InAlert)
+                        else if (!InBrain)
                         {
                             LookToward(noise.Position);
                         }
@@ -344,12 +358,12 @@ namespace Outpost
             {
                 alarmed = false;
                 lookOnly = false;
-                // (searching already: Search follows the moved place, its time goes on)
-                if (State != GuardState.Combat && State != GuardState.Search)
+                // (searching already: Search follows the moved place, its time goes on; by the lift: there after the ride)
+                if (BrainState != GuardState.Combat && BrainState != GuardState.Search)
                     EnterSearch();
                 return;
             }
-            if (!InAlert && Suspicion >= SuspiciousAt && (SeesPlayer || sinceClue < 0.5f))
+            if (!InBrain && Suspicion >= SuspiciousAt && (SeesPlayer || sinceClue < 0.5f))
                 EnterState(GuardState.Suspicious);
         }
 
@@ -358,9 +372,11 @@ namespace Outpost
             if (State == GuardState.Lift)
                 agent.IsControlled = false; // (on its way to the lift: it stays on the navmesh)
             lift = null;
+            liftResume = GuardState.Patrol;
             State = state;
             stateTime = 0.0f;
             waited = 0.0f;
+            LeaveCover();
             if (state == GuardState.Suspicious)
             {
                 agent.Stop();
@@ -378,6 +394,7 @@ namespace Outpost
             burstLeft = 0;
             agent.Stop();
             Log.Info($"{Name}: {(first ? "spotted" : "fighting")} the player ({targetDistance:0.0} m)");
+            StartTactics();
         }
 
         void EnterSearch()
@@ -417,10 +434,12 @@ namespace Outpost
             sinceSeen = sinceClue = 1000.0f;
             heardSerial = Noise.LastSerial;
             reloadLeft = 0.0f;
+            CalmTactics();
             Rounds = gun?.Magazine ?? 0;
             if (State == GuardState.Lift)
                 agent.IsControlled = false;
             lift = null;
+            liftResume = GuardState.Patrol;
             agent.Stop();
             StandAndLook();
             waiting = waitTotal = 2.0f;
@@ -437,13 +456,17 @@ namespace Outpost
             Translation = feet;
             heading = lookBase = headingDegrees;
             EulerAngles = new Vector3(0.0f, heading, 0.0f);
+            faceHold = 0.1f; // (the character's step there isn't a walk to face along)
         }
+
+        float faceHold;
 
         /// <summary>Back to its route (or its post) as it was, what it noticed forgotten slowly.</summary>
         void ResumePatrol()
         {
             Log.Info($"{Name}: back to its patrol");
             lookOnly = false;
+            LeaveCover();
             State = GuardState.Patrol;
             Suspicion = MathF.Min(Suspicion, SuspiciousAt * 0.5f);
             agent.Speed = WalkSpeed;
@@ -461,11 +484,17 @@ namespace Outpost
                 StandAndLook();
         }
 
-        /// <summary>Along the navmesh to a place near there (the nearest point on it), at a speed.</summary>
+        /// <summary>
+        /// Along the navmesh to a place near there (the nearest point on it), at a speed; by the lift when the way takes one
+        /// (as the patrol does: not carried up the wall by its link), in the state it is in.
+        /// </summary>
         void GoBy(Vector3 place, float speed)
         {
             if (Navigation.NearestPoint(place, 3.0f, out Vector3 onMesh))
                 place = onMesh;
+            chasing = place;
+            if (State != GuardState.Lift && StartLift(place, speed, State))
+                return;
             agent.IsControlled = false;
             agent.Speed = speed;
             agent.SetDestination(place);
@@ -590,8 +619,9 @@ namespace Outpost
         }
 
         /// <summary>
-        /// A spot round the place to search: of a few on the navmesh, the one farthest from the other searchers (the user:
-        /// each guard its own path, not walking about together).
+        /// A spot round the place to search: of a few on the navmesh on the place's floor (not the ground under a roof: down
+        /// by the lift again), the one farthest from the other searchers (the user: each guard its own path, not walking
+        /// about together).
         /// </summary>
         bool SearchSpot(out Vector3 best)
         {
@@ -600,7 +630,7 @@ namespace Outpost
             bool found = false;
             for (int i = 0; i < 6; i++)
             {
-                if (!Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot))
+                if (!Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot) || MathF.Abs(spot.Y - LastKnown.Y) > 1.5f)
                     continue;
                 float score = 1000.0f;
                 foreach (Guard g in All)
@@ -630,16 +660,22 @@ namespace Outpost
             }
             settleTime = SeesPlayer ? settleTime + dt : MathF.Max(0.0f, settleTime - 2.0f * dt);
             reactionLeft -= dt;
+            FightTactics(dt); // (Phase 5.3: the alarm by radio, cover)
 
-            // Lost: after a while it searches where it last saw the player
-            if (!SeesPlayer && sinceSeen > LoseSeconds)
+            // Lost: after a while it searches where it last saw the player (ducked in cover it knows where)
+            if (!SeesPlayer && sinceSeen > LoseSeconds && !InCover)
             {
                 EnterSearch();
                 return;
             }
-            // Where it moves: stands and shoots when it sees the player near enough, else goes to where it last saw it
+            // Where it moves: to its cover (FightTactics), else stands and shoots when it sees the player near enough,
+            // else goes to where it last saw it
             bool chase = (!SeesPlayer && sinceSeen > 0.8f) || targetDistance > CombatRange;
-            if (chase)
+            if (HasCover)
+            {
+                // (FightTactics moves it)
+            }
+            else if (chase)
             {
                 repath -= dt;
                 if (!agent.HasPath && !agent.IsPathPending || repath <= 0.0f && (LastKnown - chasing).Length() > 1.0f)
@@ -651,7 +687,7 @@ namespace Outpost
             }
 
             UpdateReload(dt);
-            if (SeesPlayer && reactionLeft <= 0.0f && !IsReloading)
+            if (SeesPlayer && reactionLeft <= 0.0f && !IsReloading && !Crouched && !MovingToCover)
                 FireAt(dt);
         }
 
@@ -753,6 +789,8 @@ namespace Outpost
             reloadLeft = gun.ReloadSeconds;
             reloadCue = 0;
             burstLeft = 0;
+            if (State == GuardState.Combat && SeesPlayer && !HasCover)
+                TakeCover(true); // (Phase 5.3: out of sight to reload)
         }
 
         void UpdateReload(float dt)
@@ -785,6 +823,8 @@ namespace Outpost
             sinceSeen = MathF.Min(sinceSeen, LoseSeconds * 0.5f); // (it chases the place, then searches)
             if (CanReact && State != GuardState.Combat)
                 EnterCombat();
+            else if (State == GuardState.Combat && !HasCover && Health < MaxHealth * HurtCoverAt)
+                TakeCover(false); // (Phase 5.3: hurt in the open, to cover)
         }
 
         // ------------------------------------------------------------------------------------------------- its body
@@ -799,7 +839,7 @@ namespace Outpost
                 case GuardState.Combat:
                     if (SeesPlayer && target != null)
                         return target.WorldPosition;
-                    return agent.HasPath ? null : LastKnown;
+                    return agent.HasPath && !InCover ? null : LastKnown;
                 default:
                     return null;
             }
@@ -921,6 +961,7 @@ namespace Outpost
             // Its last shot (a moment)
             if (lastShotShown > 0.0f)
                 Debug.DrawLine(lastShot.From, lastShot.Point, new Vector4(1.0f, 0.95f, 0.6f, 0.9f), 1.5f);
+            DrawTactics();
 
             // The noises (by one guard a frame): a ring as far as each carries, fading
             if (noiseDrawnFrame != Time.FrameCount)

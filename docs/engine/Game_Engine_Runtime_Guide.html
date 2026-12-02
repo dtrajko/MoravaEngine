@@ -1724,12 +1724,15 @@ Build:
       (<code>CharacterController.Move</code>, its gravity too) while the others still walk around it; unset, or
       <code>SetDestination</code>, it steers again from where the character is (not while on a link).</li>
     <li><b>A character's own bodies</b> (the shooter's Phase 5.1): the bodies under a Character's entity (a guard's
-      hitboxes, Kinematic bodies on its bones) are not in its way; others collide with them as before.
+      hitboxes, Kinematic bodies on its bones) are not in its way, nor in any other character's (Phase 5.3: a dead
+      guard's, lying on the stairs, were stood on and fallen from): characters walk through every character's body parts,
+      its capsule out of the world or not; shots, rays and the other bodies still hit them.
       <code>CharacterController.Enabled</code> off takes the character out of the world (a dead guard: nothing walks into
       where it stood; its Nav Agent goes with it, the entity and its children stay); on again, it is back where the entity
       is. A query's <code>ignore</code> (<code>Physics.Raycast</code>, <code>SphereCast</code>) given a Character's entity
       goes through its own bodies too (the shooter's Phase 5.2: the player's hitboxes don't stop its own shots, its third
-      person camera or its use ray; a guard's eyes and gun are inside its own).</li>
+      person camera or its use ray; a guard's eyes and gun are inside its own), while it is in the world: out of it, its
+      body parts are hit (a dying guard's rays for its fall are cast before its capsule goes).</li>
     <li><b>Script drawings</b> (the shooter's Phase 5.2: the guards' debug views): C# <code>Debug.DrawLine</code>,
       <code>DrawDot</code>, <code>DrawTriangle</code> and <code>DrawCircle</code> draw in the world over the game in the
       editor's viewport while <i>Scripts &gt; Script Drawings</i> is on (<code>Debug.Enabled</code>: the same switch, a

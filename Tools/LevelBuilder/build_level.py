@@ -94,6 +94,9 @@ MATERIALS = {
     "Button": ((0.10, 0.10, 0.11), 0.5, {"Grid": False}),
     "Arrow": ((0.78, 0.78, 0.76), 0.5, {"Grid": False}),
     "ArrowLit": ((0.72, 1.0, 0.22), 0.5, {"Grid": False, "Emission": 1.0}),
+    # Cover (Shooter Phase 5.3): crates and low concrete walls in the yards, to crouch behind
+    "Crate": ((0.55, 0.42, 0.26), 0.8),
+    "Barrier": ((0.66, 0.66, 0.64), 0.95),  # (1.1 m high: a crouched guard's head, about 1.05, under it)
 }
 
 DIRECTIONS = {  # the engine's: Y up, North is -Z
@@ -751,6 +754,18 @@ def build_level(data):
         s = dict(settings)
         s.update(c.get("Settings", {}))
         report.append(catwalk(models.setdefault(name, MeshBuilder()), name, c, s))
+
+    # Cover (Shooter Phase 5.3): boxes on the ground, one model for all; Kind Crate (wood) or Barrier (a low concrete wall)
+    for i, c in enumerate(data.get("Cover", [])):
+        kind = c.get("Kind", "Crate")
+        if kind not in ("Crate", "Barrier"):
+            raise SystemExit(f"build_level: cover {i + 1}: Kind {kind} (Crate or Barrier)")
+        (x, z), (w, d) = c["At"], c["Size"]
+        height = c.get("Height", 1.0)
+        # (the model named to sort after the others: their entities keep their IDs)
+        models.setdefault("Yard_Cover", MeshBuilder()).box(kind, (x - w / 2, 0.0, z - d / 2), (x + w / 2, height, z + d / 2))
+    if data.get("Cover"):
+        report.append(f"Cover: {len(data['Cover'])} boxes")
 
     ground = data.get("Ground")
     if ground:

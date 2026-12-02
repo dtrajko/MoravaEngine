@@ -2040,15 +2040,23 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     a screenshot: a guard shot on the barracks' stairs lay level in the air over the lower steps): the lying body laid on
     the floor under it (its head and feet ends found by rays, the body tilted and lowered to them), not held at the height
     of where it stood.</p>
+    <p><b>5.3 split again</b> (2026-12-02, at its start: the known bugs below and the tactics made it a PR of its own):
+    <b>5.3</b> the known bugs, the groups, the alarm, cover; <b>5.4</b> the difficulty, the budget with 25 guards, and the
+    training dummies only in the test copy (the user, 2026-12-02: they are needed only in the tests; the sync would put
+    them in the copy's greybox).</p>
     <p><b>Known bugs</b> (the user reports them in the conversation, a screenshot each; listed here until fixed, then
     struck in the "As built" box of the PR that fixes them). For 5.3, from the user's screenshot of 2026-12-02 (the
-    barracks' stairs after a fight):</p>
+    barracks' stairs after a fight), all fixed in 5.3 (<a href="#phase-5-3">its box</a>):</p>
     <ul>
-      <li>Dead guards float level over the stairs and lie into walls and into each other (above).</li>
-      <li>A dropped gun hangs over the lower steps: placed at the floor under its middle (lay it along the step, or on the
-        floor under both its ends).</li>
-      <li>The player took fall damage (22) on the stairs: a dead guard's hitboxes still block characters, so its body is
-        stood on and fallen from; a dead body's hitboxes should stop shots only.</li>
+      <li><s>Dead guards float level over the stairs and lie into walls and into each other (above).</s></li>
+      <li><s>A dropped gun hangs over the lower steps: placed at the floor under its middle (lay it along the step, or on the
+        floor under both its ends).</s></li>
+      <li><s>A guard got onto the warehouse's roof without the lift (the user's screenshot, 2026-12-02), and shot dead there
+        lay into the parapet: the brain's moves (investigate, search, the chase: <code>GuardBrain.GoBy</code>) are a plain
+        <code>SetDestination</code>, so the lift's Nav Link carries it up the wall; route them through the patrol's lift ride
+        (<code>GoTo</code>). The parapet: the death into walls (above).</s></li>
+      <li><s>The player took fall damage (22) on the stairs: a dead guard's hitboxes still block characters, so its body is
+        stood on and fallen from; a dead body's hitboxes should stop shots only.</s></li>
     </ul>
   </div>
   <div class="box ok" id="phase-5-1"><b>As built: 5.1 the guard, its patrol, the doors and the lift (2026-12-01)</b>
@@ -2169,6 +2177,59 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         and in the greybox's second load the panel's up arrow and the top call's lit as the lift goes up (a photo). The full
         run: 247 passed, 1 failed (the lift-arrow check assumed the lift at rest; the roof's guard was riding it: the check
         now follows the lift), no validation messages, the scene back unchanged at Stop (<code>-Seconds 330</code>).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="phase-5-3"><b>As built: 5.3 the bodies, the groups, the alarm, cover (2026-12-02)</b>
+    <ul>
+      <li><b>The known bugs</b> (the user's screenshots, struck above). <b>The fall</b> (<code>Guard.ChooseFall</code>):
+        Death_Back lays the body from the feet backward (the hips 0.55 m, the hands over the head 1.6: its end pose
+        measured in Blender). Before the capsule leaves the world, of a few turns (0, then 25, 50, 80, 120 degrees either
+        way, 180) the nearest where that place is clear: the floor under the feet, the hips, the head and the hands found by
+        rays (none, or over a drop: not there; steeper than stairs: not there), the body's line on it, rays along that line
+        (the middle at the hips' and the chest's height, both hands' sides) touching no wall and no body. As it falls the
+        body turns that way in its first 0.4 s and, from 0.5 to 1.2 s, tilts onto the floor's slope (down or up the
+        stairs: <code>FallTilt</code>). None clear: it moves forward out of the wall behind it. <b>The gun</b>: beside the
+        body, not on it; on one floor's height when a place is near, else along the steps, its ends on the floor under them
+        and raised onto the edges between (never an end over a drop), its floor rays from over the steps and past its own
+        hitboxes. <b>Dead bodies</b> don't block characters: they walk through every character's body parts (the engine's
+        <code>BodyPartsFilter</code>, every body under an entity with a Character Controller), shots still hit them.
+        <b>The brain by the lift</b>: <code>GoBy</code> (investigating, searching, chasing) takes a lift on its way as the
+        patrol does (<code>StartLift</code>), the brain's state going on after the ride (<code>BrainState</code>); a
+        search's spots stay on the place's floor (it went down by the lift again). <code>Guard.Teleport</code>'s heading
+        holds a moment (the character's step there turned it).</li>
+      <li><b>Groups</b> (<code>GuardTactics.cs</code>): <code>Guard.Group</code> (the greybox: Barracks, the barracks'
+        two; Warehouse, the roof's and the yard's). Spotting the player or finding a body, a guard calls on its radio
+        (<code>Radio_Call.wav</code>): its group comes to where it saw the player, each to its own spot round the place (a
+        search); a group's fire calls it too. The others near enough to hear its voice (15 m: <code>NoiseKind.Call</code>)
+        only look (the user: each guard its own path).</li>
+      <li><b>Bodies</b>: a dead guard in the middle of a guard's view within 24 m, its rays reaching the body: found. It
+        searches there, calls its group and raises the alarm 3 s later.</li>
+      <li><b>The alarm</b> (<code>Alarm.cs</code>, the entity <code>Alarm</code> on the barracks' roof with the siren,
+        <code>Alarm_Siren.wav</code> looped): raised on a guard's radio (<code>Radio_Alarm.wav</code>, 1.8 s: killed before
+        it ends, no alarm) after fighting the player 6 s or finding a body. Every guard with its senses goes on duty and
+        searches the place; they see the player half as quick again until it is over (120 s; the siren 30 s). The HUD's
+        <i>ALARM</i> at the top, pulsing while the siren sounds.</li>
+      <li><b>Cover</b>: the greybox's north yard has crates and low concrete walls (the level builder's <code>Cover</code>:
+        <code>Level_Greybox_Yard_Cover</code>, 1.1 to 1.2 m high; the navmesh baked again). A guard looks for cover round
+        it: points on rings of 2 to 9 m on its floor, each moved up close behind what stands between it and the player,
+        the ones the player's eyes can't see crouched; low cover seen standing, full cover not; not another guard's spot.
+        It takes cover at a fight's start when low cover is within 6 m, to reload in the player's sight (full cover
+        first), and when hurt in the open (under 75%). In low cover it ducks (<code>Crouch</code>: Crouch_Idle_Loop, its
+        eyes at 0.95 m), rises to fire a burst, ducks again; in full cover it reloads, then goes back out. Seen round its
+        cover (flanked) it leaves for another; after 14 s it goes on. The debug views: its cover spot (green low, blue
+        full), a red ring while it calls the alarm in. <code>Screenshots/2026-12-02_10-58-30.jpg</code> (a guard ducked behind
+        the low wall, its group's other come round on the right).</li>
+      <li><b>Sounds</b>: <code>Tools/Audio/GenerateGameSounds.py</code>: the siren (a motor siren's wail up and down in
+        3 s, its horn's harmonics, an echo; whole periods, filtered over two cycles: no seam), the radio's call and alarm
+        (the key, the squelch, garbled speech in a radio's band; the alarm's hurried with three beeps).</li>
+      <li><b>Checked</b>: the test copy's Bodies section (<code>OUTPOST_TEST_START=Bodies</code>), 5 checks: a guard at the
+        lift's foot, a shot heard on the roof: it searches there by the lift (on the platform, up 6 m); shot dead with its
+        back to the barracks' south wall: it fell clear (turned), its hitboxes off the wall; shot dead on the barracks'
+        stairs facing up them: laid down their slope (tilted 32 degrees), its hitboxes 0.14 to 0.34 m over the steps; its
+        rifle resting on the steps; the player up the stairs over the body, unhurt. The Tactics section (two guards of one
+        group made from the prefab), 5 checks: fighting from behind the low wall, ducking and rising to fire; the group's
+        other came; the alarm by radio after a while, the siren, the HUD's ALARM; the other finding the body raised it
+        again. The Fight section's roof guard raises the alarm too (a check). RESULT</li>
     </ul>
   </div>
   <h3 id="phase-6">Phase 6: the base</h3>
