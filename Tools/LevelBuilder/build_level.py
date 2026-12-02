@@ -1067,7 +1067,7 @@ def lift_entities(project_dir, lifts, model_files, settings):
         # (at the foot the caller goes up: its button's arrow up; at the top down)
         for call_id, lit_id, level_index, local, turn in (
                 (bottom_id, bottom_lit_id, 0, (-(LIFT_POST_X + 0.35), 1.2, 0.0), yaw),
-                (top_id, top_lit_id, 1, (-(LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"] - 0.05), yaw + 180.0)):
+                (top_id, top_lit_id, 1, (-(LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"]), yaw + 180.0)):
             way = "Up" if level_index == 0 else "Down"
             call = (f"    Script:\n      Class: {call_script}\n      Fields:\n        Lift: {{Entity: {platform_id}}}\n"
                     f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n") if call_script else ""

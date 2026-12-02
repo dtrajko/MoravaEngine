@@ -183,7 +183,9 @@ Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore c
 runs an old one. The driver stops the game's time for its photos (`Time.TimeScale` 0 for a second or three): `-Seconds`
 counts them. The whole test takes about 300 seconds (`-Seconds 300`; Phase 4.1's Navigation section added 2026-11-27,
 Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01, Phase 5.2's Fight section 2026-12-02:
-`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`). The guards are off duty, blind and deaf
+`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`; Phase 5.4's Budget section: `-Seconds 440`).
+The training dummies are the test's only (Phase 5.4): the sync adds them to the copy's greybox from
+`Outpost_Dummies.mscene-part`; the game's greybox has none. The guards are off duty, blind and deaf
 through the other sections (`Guard.OnDuty`, `Guard.Senses`: they stand where they start), on duty in their own, with
 their senses only in the Fight, Bodies and Tactics sections (the alarm reaches only guards with their senses).
 The run pauses ("C#: Paused" in the log) when the window loses focus: leave the PC alone while it runs. Don't run anything heavy beside it (a GCC check in WSL, a Blender script): the
@@ -208,8 +210,11 @@ back to a wall, it falls clear; shot dead on the barracks' stairs, laid down the
 the player up the stairs over the body, unhurt), `Tactics` (about 22 s, `-Seconds 45`: two guards of one group made
 from the prefab in the north yard: the first fights from behind the low wall, ducking and rising to fire, the second
 comes, the alarm by radio after a while and the HUD's ALARM; the first shot dead, the second finds its body and raises
-the alarm again) or `Menus` (then the main menu,
-whose `MenuTest`, put there by the sync, chooses Play: the greybox again, its doors and lift checked in the second load) (about 25 s: the pause menu, Settings, the Controls screen,
+the alarm again), `Budget` (about 18 s, `-Seconds 40`: the difficulty Normal, its guards and the scales; then 25 guards,
+made from the prefab up to 25 alive, the alarm raised so all search or fight: the guards' scripts' time a fixed step,
+by part, logged and checked) or `Menus` (then the main menu,
+whose `MenuTest`, put there by the sync, chooses Play, then Hard in the difficulty's choice: the greybox again on Hard,
+the Hard-only guard there, its doors and lift checked in the second load; Normal set back after) (about 25 s: the pause menu, Settings, the Controls screen,
 Last checkpoint; on real time while paused) and the driver starts there: its clock just before the section's first stage, and
 what the earlier stages leave behind for it (the dummies, the weapon effects) found; the rest of the game is fresh (the
 dummies standing, every weapon full, the rifle out). The sections then run to the end. Unset, the whole test runs.

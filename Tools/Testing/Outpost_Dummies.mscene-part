@@ -1,0 +1,1676 @@
+# The Outpost test copy's training dummies (Phase 2.2's Dummy_1 to 3 in the greybox's yard; Phase 5.4: only in the
+# tests). Sync-OutpostTest.ps1 adds these entities to the copy's Greybox.mscene; the game's greybox has none.
+  - ID: 1300
+    Name: Dummy_1
+    Parent: 0
+    Transform:
+      Translation: [10, 0, 7]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Dummy
+      Fields:
+        Body: {Entity: 1301}
+  - ID: 1301
+    Name: Dummy_1 Body
+    Parent: 1300
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/QuaterniusCharacters/Soldier_Training.gltf
+      FileID: 12773209306080062867
+    Animator: {Controller: Assets/Animators/Dummy.manim, ControllerID: 14540130899583666572}
+  - ID: 1302
+    Name: Hitbox_Head
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 1303
+    Name: Hitbox_Torso
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 1304
+    Name: Hitbox_Pelvis
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 1305
+    Name: Hitbox_ThighL
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 1306
+    Name: Hitbox_ThighR
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 1307
+    Name: Hitbox_CalfL
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 1308
+    Name: Hitbox_CalfR
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 1309
+    Name: Hitbox_UpperArmL
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 1310
+    Name: Hitbox_UpperArmR
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 1311
+    Name: Hitbox_LowerArmL
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 1312
+    Name: Hitbox_LowerArmR
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1300}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
+  - ID: 15186794501806756523
+    Name: Belt
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 14041324805156173203
+        File: Assets/Materials/MI_Soldier_Training_Belt.mmat
+        Name: MI_Soldier_Training_Belt
+  - ID: 8721526814183120515
+    Name: Boot_L_Hull.001-0
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 8126778615645096279
+    Name: Boot_L_Hull.001-1
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 1969405130529013170
+    Name: Boot_L_Hull.001-2
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 14665643505143083846
+    Name: Boot_R_Hull.001-0
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 3607311306917780169
+    Name: Boot_R_Hull.001-1
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 5
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 11082228301569331779
+    Name: Boot_R_Hull.001-2
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 6
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 14162533368168556328
+    Name: Buckle
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 7
+      Material:
+        ID: 5844288642649454043
+        File: Assets/Materials/MI_Soldier_Training_Buckle.mmat
+        Name: MI_Soldier_Training_Buckle
+  - ID: 17927936770868242957
+    Name: Collar
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 8
+      Material:
+        ID: 13133980160129780185
+        File: Assets/Materials/MI_Soldier_Training_Collar.mmat
+        Name: MI_Soldier_Training_Collar
+  - ID: 13737482556600624184
+    Name: Face
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 9
+      Material:
+        ID: 14970042546177262195
+        File: Assets/Materials/MI_Hair_1.mmat
+        Name: MI_Hair_1
+  - ID: 12638369642422061683
+    Name: Face.001
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 10
+      Material:
+        ID: 12202292851963823273
+        File: Assets/Materials/MI_Eyes.mmat
+        Name: MI_Eyes
+  - ID: 1378352745116425186
+    Name: Hems
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+      Material:
+        ID: 7005944808048587705
+        File: Assets/Materials/MI_Soldier_Training_Hems.mmat
+        Name: MI_Soldier_Training_Hems
+  - ID: 5457306460342278865
+    Name: Loops
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+      Material:
+        ID: 17064421680054604203
+        File: Assets/Materials/MI_Soldier_Training_Loops.mmat
+        Name: MI_Soldier_Training_Loops
+  - ID: 11305758467189554517
+    Name: Pockets
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training
+  - ID: 16234275585720259057
+    Name: Sphere.005_Retopology.004
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 14
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training
+  - ID: 1320
+    Name: Dummy_2
+    Parent: 0
+    Transform:
+      Translation: [13, 0, 10.509389]
+      Rotation: [0, -14.999986, 0]
+      Scale: [0.99999964, 1, 0.99999964]
+    Script:
+      Class: Outpost.Dummy
+      Fields:
+        Body: {Entity: 1321}
+  - ID: 1321
+    Name: Dummy_2 Body
+    Parent: 1320
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/QuaterniusCharacters/Soldier_Training.gltf
+      FileID: 12773209306080062867
+    Animator: {Controller: Assets/Animators/Dummy.manim, ControllerID: 14540130899583666572}
+  - ID: 1322
+    Name: Hitbox_Head
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 1323
+    Name: Hitbox_Torso
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 1324
+    Name: Hitbox_Pelvis
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 1325
+    Name: Hitbox_ThighL
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 1326
+    Name: Hitbox_ThighR
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 1327
+    Name: Hitbox_CalfL
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 1328
+    Name: Hitbox_CalfR
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 1329
+    Name: Hitbox_UpperArmL
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 1330
+    Name: Hitbox_UpperArmR
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 1331
+    Name: Hitbox_LowerArmL
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 1332
+    Name: Hitbox_LowerArmR
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1320}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
+  - ID: 2611823835961991987
+    Name: Belt
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 14041324805156173203
+        File: Assets/Materials/MI_Soldier_Training_Belt.mmat
+        Name: MI_Soldier_Training_Belt
+  - ID: 12969429559398225097
+    Name: Boot_L_Hull.001-0
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 10024331256802260831
+    Name: Boot_L_Hull.001-1
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 15697189863415633578
+    Name: Boot_L_Hull.001-2
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 4843081323171901561
+    Name: Boot_R_Hull.001-0
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 7339062912368154455
+    Name: Boot_R_Hull.001-1
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 5
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 2552189661520809739
+    Name: Boot_R_Hull.001-2
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 6
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 308785771661163764
+    Name: Buckle
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 7
+      Material:
+        ID: 5844288642649454043
+        File: Assets/Materials/MI_Soldier_Training_Buckle.mmat
+        Name: MI_Soldier_Training_Buckle
+  - ID: 17829446438041342983
+    Name: Collar
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 8
+      Material:
+        ID: 13133980160129780185
+        File: Assets/Materials/MI_Soldier_Training_Collar.mmat
+        Name: MI_Soldier_Training_Collar
+  - ID: 17587628786349154072
+    Name: Face
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 9
+      Material:
+        ID: 14970042546177262195
+        File: Assets/Materials/MI_Hair_1.mmat
+        Name: MI_Hair_1
+  - ID: 11053241201465066896
+    Name: Face.001
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 10
+      Material:
+        ID: 12202292851963823273
+        File: Assets/Materials/MI_Eyes.mmat
+        Name: MI_Eyes
+  - ID: 925847025099816334
+    Name: Hems
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+      Material:
+        ID: 7005944808048587705
+        File: Assets/Materials/MI_Soldier_Training_Hems.mmat
+        Name: MI_Soldier_Training_Hems
+  - ID: 10949121218862964221
+    Name: Loops
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+      Material:
+        ID: 17064421680054604203
+        File: Assets/Materials/MI_Soldier_Training_Loops.mmat
+        Name: MI_Soldier_Training_Loops
+  - ID: 4498689090994140122
+    Name: Pockets
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training
+  - ID: 14130172780525797709
+    Name: Sphere.005_Retopology.004
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 14
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training
+  - ID: 1340
+    Name: Dummy_3
+    Parent: 0
+    Transform:
+      Translation: [16, 0, 9.37645]
+      Rotation: [0, -25, 0]
+      Scale: [0.99999994, 1, 0.99999994]
+    Script:
+      Class: Outpost.Dummy
+      Fields:
+        Body: {Entity: 1341}
+  - ID: 1341
+    Name: Dummy_3 Body
+    Parent: 1340
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/QuaterniusCharacters/Soldier_Training.gltf
+      FileID: 12773209306080062867
+    Animator: {Controller: Assets/Animators/Dummy.manim, ControllerID: 14540130899583666572}
+  - ID: 1342
+    Name: Hitbox_Head
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 1343
+    Name: Hitbox_Torso
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 1344
+    Name: Hitbox_Pelvis
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 1345
+    Name: Hitbox_ThighL
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 1346
+    Name: Hitbox_ThighR
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 1347
+    Name: Hitbox_CalfL
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 1348
+    Name: Hitbox_CalfR
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 1349
+    Name: Hitbox_UpperArmL
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 1350
+    Name: Hitbox_UpperArmR
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 1351
+    Name: Hitbox_LowerArmL
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 1352
+    Name: Hitbox_LowerArmR
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 1340}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
+  - ID: 16711675724351457366
+    Name: Belt
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 14041324805156173203
+        File: Assets/Materials/MI_Soldier_Training_Belt.mmat
+        Name: MI_Soldier_Training_Belt
+  - ID: 10364450809657065257
+    Name: Boot_L_Hull.001-0
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 16344728246574771298
+    Name: Boot_L_Hull.001-1
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 6036811431844859174
+    Name: Boot_L_Hull.001-2
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 10875232576290748732
+    Name: Boot_R_Hull.001-0
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 17216574631323230394
+        File: Assets/Materials/MI_Soldier_Training_Boots.mmat
+        Name: MI_Soldier_Training_Boots
+  - ID: 16402058151246709117
+    Name: Boot_R_Hull.001-1
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 5
+      Material:
+        ID: 7943670245642543470
+        File: Assets/Materials/MI_Soldier_Training_Soles.mmat
+        Name: MI_Soldier_Training_Soles
+  - ID: 4219826300172036624
+    Name: Boot_R_Hull.001-2
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 6
+      Material:
+        ID: 12338078763828077231
+        File: Assets/Materials/MI_Soldier_Training_Laces.mmat
+        Name: MI_Soldier_Training_Laces
+  - ID: 14035961401492989794
+    Name: Buckle
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 7
+      Material:
+        ID: 5844288642649454043
+        File: Assets/Materials/MI_Soldier_Training_Buckle.mmat
+        Name: MI_Soldier_Training_Buckle
+  - ID: 18391447587007635681
+    Name: Collar
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 8
+      Material:
+        ID: 13133980160129780185
+        File: Assets/Materials/MI_Soldier_Training_Collar.mmat
+        Name: MI_Soldier_Training_Collar
+  - ID: 10627457313795890413
+    Name: Face
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 9
+      Material:
+        ID: 14970042546177262195
+        File: Assets/Materials/MI_Hair_1.mmat
+        Name: MI_Hair_1
+  - ID: 2686438314399106197
+    Name: Face.001
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 10
+      Material:
+        ID: 12202292851963823273
+        File: Assets/Materials/MI_Eyes.mmat
+        Name: MI_Eyes
+  - ID: 4805193231851189220
+    Name: Hems
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+      Material:
+        ID: 7005944808048587705
+        File: Assets/Materials/MI_Soldier_Training_Hems.mmat
+        Name: MI_Soldier_Training_Hems
+  - ID: 171680875692820847
+    Name: Loops
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+      Material:
+        ID: 17064421680054604203
+        File: Assets/Materials/MI_Soldier_Training_Loops.mmat
+        Name: MI_Soldier_Training_Loops
+  - ID: 3245220111531859947
+    Name: Pockets
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training
+  - ID: 6299307718445969911
+    Name: Sphere.005_Retopology.004
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 14
+      Material:
+        ID: 10570120885988486220
+        File: Assets/Materials/MI_Soldier_Training.mmat
+        Name: MI_Soldier_Training

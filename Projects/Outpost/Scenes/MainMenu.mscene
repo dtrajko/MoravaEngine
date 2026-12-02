@@ -485,6 +485,12 @@ Entities:
         SettingsButton: {Entity: 2511}
         QuitButton: {Entity: 2512}
         SettingsScreen: {Entity: 2100}
+        DifficultyPanel: {Entity: 2530}
+        EasyButton: {Entity: 2533}
+        NormalButton: {Entity: 2534}
+        HardButton: {Entity: 2535}
+        BackButton: {Entity: 2536}
+        DifficultyText: {Entity: 2537}
         MenuCamera: {Entity: 1001}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 10}
   - ID: 2501
@@ -632,6 +638,161 @@ Entities:
       Align: Left
       VerticalAlign: Middle
       Wrap: false
+      LineSpacing: 1
+  - ID: 2530
+    Name: Difficulty Panel
+    Parent: 2500
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: false}
+  - ID: 2531
+    Name: Difficulty Shade
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 1], Pivot: [0, 0.5], Position: [0, 0], Size: [760, 0], Visible: true}
+    UIImage: {Texture: "", Color: [0, 0, 0, 0.45]}
+  - ID: 2532
+    Name: Difficulty Title
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0, 0.5], Position: [120, -230], Size: [640, 110], Visible: true}
+    UIText:
+      Text: "DIFFICULTY"
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 96
+      Color: [0.95, 0.78, 0.35, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2533
+    Name: Easy Button
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0.5, 0.5], Position: [320, -110], Size: [400, 80], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: "Easy"
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2534
+    Name: Normal Button
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0.5, 0.5], Position: [320, -10], Size: [400, 80], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: "Normal"
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2535
+    Name: Hard Button
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0.5, 0.5], Position: [320, 90], Size: [400, 80], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: "Hard"
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2536
+    Name: Back Button
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0.5, 0.5], Position: [320, 210], Size: [400, 80], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: "Back"
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 44
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2537
+    Name: Difficulty Description
+    Parent: 2530
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0.5], AnchorMax: [0, 0.5], Pivot: [0, 0.5], Position: [126, 330], Size: [580, 120], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 30
+      Color: [0.8, 0.82, 0.78, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: true
       LineSpacing: 1
   - ID: 2100
     Name: Settings Menu

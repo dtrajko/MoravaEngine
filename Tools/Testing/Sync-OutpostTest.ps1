@@ -1,6 +1,7 @@
 # Brings the Outpost test copy up to date with Projects/Outpost: assets, settings, levels, scripts and the Greybox scene.
 # The copy keeps its own project file (name OutpostPlayerTest: its own settings, a window) and its own test scripts
-# (PlayerTest.cs beside the game's), and its Greybox gets the test's entities: the low slab the crouch test walks under
+# (PlayerTest.cs beside the game's), and its Greybox gets the test's entities: the training dummies (Phase 5.4: only in
+# the tests, from Outpost_Dummies.mscene-part beside this script), the low slab the crouch test walks under
 # (TestSlab), the test driver (PlayerTest), which drives the player through a timed list of commands and logs PASS/FAIL
 # (Run-Engine.ps1 counts them), and a walker on the navmesh (Test Walker, Phase 4.1: a character with a Nav Agent).
 #
@@ -11,7 +12,7 @@
 #   dotnet build <copy>\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
 #   .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Project <copy>\Outpost.mproject -Seconds 300 -DebugOverlay
 #
-# One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift", "Guards", "Fight", "Bodies", "Tactics" or "Menus" before the run
+# One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift", "Guards", "Fight", "Bodies", "Tactics", "Budget" or "Menus" before the run
 param(
     [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest"
 )
@@ -90,7 +91,10 @@ $test = @"
 "@
 $scene = [System.IO.File]::ReadAllText((Join-Path $source "Scenes\Greybox.mscene"))
 if ($scene.Contains("Name: PlayerTest")) { throw "The game's Greybox already has a PlayerTest" }
-$scene = $scene.TrimEnd() + "`r`n" + ($test -replace "`r?`n", "`r`n") + "`r`n"
+# The training dummies (Phase 5.4: only in the tests): Outpost_Dummies.mscene-part's entities, its comment lines left out
+$dummies = (Get-Content (Join-Path $PSScriptRoot "Outpost_Dummies.mscene-part") | Where-Object { $_ -notmatch "^#" }) -join "`r`n"
+if ($scene.Contains("Name: Dummy_1")) { throw "The game's Greybox has the dummies again (they are the test's: Outpost_Dummies.mscene-part)" }
+$scene = $scene.TrimEnd() + "`r`n" + $dummies.TrimEnd() + "`r`n" + ($test -replace "`r?`n", "`r`n") + "`r`n"
 New-Item -ItemType Directory -Force -Path (Join-Path $Copy "Scenes") | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $Copy "Scenes\Greybox.mscene"), $scene)
 # The main menu (Phase 3.3) as it is: the pause menu's Main Menu loads it; the greybox's navmesh (Phase 4.1: the test's

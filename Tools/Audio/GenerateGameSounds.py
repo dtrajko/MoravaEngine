@@ -23,8 +23,9 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the lad
     Ladder_Step_1.wav .. _4     Phase 4.2, a hand and a foot moving up to their rungs (remade 2026-11-29 twice, the
                                 user: "very bad", then no note "inside a tube", a simpler swoosh): the sleeves' and the
                                 trousers' swoosh, a faint muffled tap where they land; nothing tuned
-    Alarm_Siren.wav             Phase 5.3, the outpost's alarm (looped by its AudioSource): a motor siren's wail, up
-                                and down in 3 s, its horn's harmonics, a little of the yard's echo; whole cycles, no seam
+    Alarm_Siren.wav             Phase 5.3, the outpost's alarm (looped by its AudioSource); 5.4, the user's reference: a
+                                facility's whoop, an octave up each second, a horn's harmonics softened, a hall's echoes;
+                                whole cycles, no seam
     Radio_Call.wav              a guard calling the others on its radio: the key's click, the squelch, a short burst of
                                 garbled speech through the radio's narrow band, the key let go
     Radio_Alarm.wav             a guard raising the alarm on its radio: the call, longer and hurried, three sharp beeps
@@ -430,24 +431,30 @@ def lift_clunk(rng, seconds, bright):
 
 
 def alarm_siren():
-    """A motor siren's wail (loops: one cycle in its 3 s, whole periods of every harmonic): the pitch up and down between
-    420 and 880 Hz, a sawtooth-like horn (its harmonics falling), a band-pass for the horn's mouth, an echo off the yard"""
+    """A facility's alarm (the user's reference, 2026-12-02: mixkit's "facility alarm"), its whoop: each second the pitch
+    rises an octave, 390 to 780 Hz, and drops back; a horn's harmonics (the second as strong as the first), a low-pass
+    softening the top (not too loud: it sounds a long time), a hall's echoes. Loops: 4 whoops in its 4 s, each one whole
+    periods; the echoes filtered over two passes, the second kept (the loop's start hears its end)"""
     rng = np.random.default_rng(920)
-    length = 3.0
+    whoop, count = 1.0, 4
+    length = whoop * count
     t = t_of(length)
-    sweep = 0.5 - 0.5 * np.cos(2.0 * math.pi * t / length)   # 0 -> 1 -> 0, smooth at the ends
-    freq = 420.0 + 460.0 * sweep ** 1.3
+    u = np.mod(t, whoop) / whoop                                # (0 -> 1 in each whoop)
+    freq = 390.0 * 2.0 ** u
     phase = 2.0 * math.pi * np.cumsum(freq) / RATE
     phase *= round(phase[-1] / (2.0 * math.pi)) * 2.0 * math.pi / phase[-1]  # (whole periods: the loop has no seam)
-    horn = sum(np.sin(k * phase) / k ** 1.2 for k in range(1, 8))
+    horn = sum(np.sin(k * phase) * g for k, g in ((1, 1.0), (2, 0.8), (3, 0.5), (4, 0.35), (5, 0.18), (6, 0.1)))
+    # Each whoop's start and end eased (8 ms): the drop back down without a click
+    edge = np.clip(np.minimum(u, 1.0 - u) * whoop / 0.008, 0.0, 1.0)
+    horn *= 0.35 + 0.65 * edge
     n = len(horn)
-    looped = lambda x: x[n:]                                    # (filtered over two cycles, the second kept: no seam)
-    horn = looped(biquad(biquad(np.tile(horn, 2), "high", 300.0), "low", 4200.0))
-    out = saturate(normalize(horn, 1.0), 1.6)
-    echo = np.roll(out, samples(0.21))                          # (the echo wraps round: the loop's start hears its end)
-    echo = looped(biquad(np.tile(echo, 2), "low", 2000.0))
+    looped = lambda x: x[n:]
+    horn = looped(biquad(biquad(np.tile(horn, 2), "high", 250.0), "low", 3200.0))
+    out = saturate(normalize(horn, 1.0), 1.3)
+    hall = sum(np.roll(out, samples(d)) * g for d, g in ((0.083, 0.35), (0.161, 0.25), (0.277, 0.16), (0.43, 0.09)))
+    hall = looped(biquad(np.tile(hall, 2), "low", 1800.0))
     hiss = looped(biquad(np.tile(noise(rng, length), 2), "band", 1500.0, 0.7))
-    return normalize(out + 0.28 * echo + 0.01 * hiss, 0.7)
+    return normalize(out + hall + 0.008 * hiss, 0.45)
 
 
 def garble(rng, seconds, hurried):

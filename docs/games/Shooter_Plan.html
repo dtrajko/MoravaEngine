@@ -2232,6 +2232,40 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         again. The Fight section's roof guard raises the alarm too (a check). RESULT</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-5-4"><b>As built: 5.4 the difficulty, the budget with 25 guards, the dummies in the tests (2026-12-02)</b>
+    <ul>
+      <li><b>The difficulty</b> (<code>Difficulty.cs</code>): Easy, Normal, Hard, chosen in the main menu after Play (its
+        own screen: the three, Back, the selected one's description under them; the saved one selected; Escape back), kept
+        in the game's settings (<code>Difficulty</code>, Normal at first). The guards read it as they act: the aim's spread
+        times 1.6 / 1 / 0.7, the reaction 1.5 / 1 / 0.65, the damage of their hits 0.6 / 1 / 1.5, how fast they grow sure of
+        what they see 0.75 / 1 / 1.3. Their numbers: <code>Guard.MinDifficulty</code>, a guard on an easier one leaves the
+        level at its start. The greybox: <i>Guard_Upstairs</i> from Normal, a fifth guard <i>Guard_North</i> (its route
+        across the north yard, by the cover) on Hard only. The objectives that change with it come with the mission
+        (Phase 7).</li>
+      <li><b>The budget with 25 guards</b> (the plan's <a href="#risks">AI's cost</a>): the test's Budget section makes
+        guards from the prefab up to 25 alive and raises the alarm (all of them searching or fighting). The guards' scripts
+        are timed (<code>Guard.ScriptSeconds</code>, by part: <code>Guard.PartSeconds</code>, senses, brain, doors, facing and
+        the animator) per fixed step, not per frame (a slow frame runs more steps). The Release engine: <b>0.29 ms a 60 Hz
+        step for 25</b> (12 microseconds a guard: senses 0.10, brain 0.14, facing and animator 0.04, doors 0.01 ms), under 2%
+        of the step: met. The Debug engine about 7 times that. The frame went from 9.6 ms (4 guards) to 20.8 ms (25, 21 of
+        them fighting): drawing and animating 25 skinned soldiers (24 000 triangles each), not their thinking: Phase 6's
+        lights and drawing budget.</li>
+      <li><b>The training dummies only in the tests</b> (the user's question, 2026-12-02: when to take them out; now,
+        as the 5.4 split had it): <i>Dummy_1</i> to <i>3</i> left the game's greybox for
+        <code>Tools/Testing/Outpost_Dummies.mscene-part</code>, which <code>Sync-OutpostTest.ps1</code> adds to the test
+        copy's (it stops if the game's greybox has them again). <code>Dummy.cs</code> and their assets stay (the map's marks
+        and the kill marker know them; a later shooting range may use them).</li>
+      <li><b>The user's fixes</b>: the lift's call panel on the roof stood 5 cm off the parapet (the level builder put it
+        the wall's thickness and 5 cm in): now on the parapet's inside face. The alarm's siren (the user's reference, a
+        facility's alarm): a whoop, an octave up each second (390 to 780 Hz) and back down, a horn's harmonics with the top
+        softened, a hall's echoes, 4 s looped; quieter (its AudioSource 0.24, was 0.6: the user, "not too loud", then 60% of the first 0.4).</li>
+      <li><b>Checked</b>: the test copy's Budget section (<code>OUTPOST_TEST_START=Budget</code>): the difficulty Normal
+        (the Hard guard not there, the Upstairs one there), the scales of Easy and Hard; 25 guards searching or fighting; the
+        guards' scripts under 4 ms a step (a regression caught in either engine). The main menu's test chooses Play: the
+        difficulty's choice shown, Normal selected; then Hard: the greybox again with the Hard guard (Normal set back
+        after). The full run: 268 passed, 0 failed (in two parts: the window lost focus at 261 s of the first, which had passed its 232; then from the Tactics section), no validation messages, the scene unchanged at Stop. The Budget section in the Debug engine: 2.2 ms a step for 25.</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and
