@@ -253,7 +253,7 @@ namespace Outpost
             float alert = State is GuardState.Investigate or GuardState.Search or GuardState.Combat ? 2.0f : 1.0f;
             float firing = Time.GameTime - playerShotAt < 0.6 ? 3.0f : 1.0f; // (a muzzle flash draws the eye)
             float alarm = Alarm.IsRaised ? AlarmSightScale : 1.0f; // (Phase 5.3: everyone looking for the player)
-            return SuspicionRate * SightFraction * distance * side * stance * motion * alert * firing * alarm;
+            return SuspicionRate * Difficulty.SightScale * SightFraction * distance * side * stance * motion * alert * firing * alarm;
         }
 
         // The noises since the last step: the player's steps make it suspicious, its shots (heard, or striking near) and
@@ -389,7 +389,7 @@ namespace Outpost
             bool first = !HasFought;
             EnterState(GuardState.Combat);
             HasFought = true;
-            reactionLeft = ReactionSeconds;
+            reactionLeft = ReactionSeconds * Difficulty.ReactionScale;
             settleTime = 0.0f;
             burstLeft = 0;
             agent.Stop();
@@ -741,7 +741,7 @@ namespace Outpost
             if (toAim.LengthSquared() < 1e-4f)
                 return;
             float settle = Math.Clamp(settleTime / MathF.Max(0.1f, AimSettleSeconds), 0.0f, 1.0f);
-            float spread = AimSpread * (AimFirstScale + (1.0f - AimFirstScale) * settle) + target.GroundSpeed * AimMovingSpread;
+            float spread = AimSpread * Difficulty.AimSpreadScale * (AimFirstScale + (1.0f - AimFirstScale) * settle) + target.GroundSpeed * AimMovingSpread;
             Random random = new Random(PlayerWeapon.Seed(Id, shotIndex + 1));
             Vector3 way = PlayerWeapon.InCone(Vector3.Normalize(toAim), spread, random);
 
@@ -755,7 +755,7 @@ namespace Outpost
                 Entity struck = Hitbox.Resolve(hit.Entity, out string zone, out float scale);
                 shot.Target = struck;
                 shot.Zone = zone;
-                shot.Damage = gun.Damage * DamageScale * (zone == "Head" ? HeadDamageScale : scale);
+                shot.Damage = gun.Damage * DamageScale * Difficulty.DamageScale * (zone == "Head" ? HeadDamageScale : scale);
                 shot.Dealt = Damage.Apply(struck, new DamageInfo
                 {
                     Amount = shot.Damage, Source = this, Point = hit.Point, Direction = way, Kind = "Bullet", Zone = zone,

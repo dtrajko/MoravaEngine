@@ -74,6 +74,12 @@ namespace Outpost
         /// <summary>Seconds a lift's step may take before it gives up on the lift (someone keeps sending it away).</summary>
         public float LiftPatience = 40.0f;
 
+        /// <summary>
+        /// The easiest difficulty it is there on (Phase 5.4: the difficulty changes the guards' numbers): on an easier one it
+        /// leaves the level at its start.
+        /// </summary>
+        public GameDifficulty MinDifficulty = GameDifficulty.Easy;
+
         static readonly List<Guard> all = new();
 
         /// <summary>The scene's guards (alive or not).</summary>
@@ -124,7 +130,7 @@ namespace Outpost
         Animator? animator;
         Route? route;
         int next, step = 1;
-        bool started, offDuty;
+        bool started, offDuty, absent;
         float waiting, waited, waitTotal, lookBase, retry;
         float heading;
         float doorCheck;
@@ -139,6 +145,13 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            if (Difficulty.Current < MinDifficulty)
+            {
+                Log.Info($"{Name}: only on {MinDifficulty} and harder, not on {Difficulty.Current}");
+                absent = true;
+                Destroy();
+                return;
+            }
             agent = GetComponent<NavAgent>() ?? throw new InvalidOperationException($"{Name} needs a Nav Agent for Guard");
             character = GetComponent<CharacterController>() ?? throw new InvalidOperationException($"{Name} needs a Character for Guard");
             animator = Body?.GetComponent<Animator>();
@@ -165,10 +178,38 @@ namespace Outpost
             animator?.Play(upper, 0.0f, "UpperBody");
         }
 
+        /// <summary>
+        /// Seconds the guards' scripts took (OnUpdate and OnFixedUpdate, all guards) since the start of the run (Phase 5.4:
+        /// the budget with 25 guards; the test reads it over a while and divides by the frames).
+        /// </summary>
+        public static double ScriptSeconds => scriptTicks / (double)System.Diagnostics.Stopwatch.Frequency;
+
+        static long scriptTicks;
+
+        /// <summary>
+        /// The guards' scripts' seconds by part since the start of the run (Phase 5.4's budget): their senses (the looks'
+        /// rays, hearing), the brain (thinking, the fight, cover), the doors on their way, facing and the animator.
+        /// </summary>
+        public static readonly string[] ScriptParts = { "senses", "brain", "doors", "face and animate" };
+        public static double PartSeconds(int part) => partTicks[part] / (double)System.Diagnostics.Stopwatch.Frequency;
+
+        static readonly long[] partTicks = new long[4];
+
+        static long Lap(int part, long since)
+        {
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            partTicks[part] += now - since;
+            return now;
+        }
+
         protected override void OnUpdate(float dt)
         {
+            if (absent)
+                return;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
             UpdateFall(dt);
             DrawDebug(dt);
+            scriptTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
         }
 
         static void SetVisible(Entity? entity, bool visible)
@@ -180,19 +221,31 @@ namespace Outpost
 
         protected override void OnFixedUpdate(float dt)
         {
-            if (IsDead || !Navigation.IsReady)
+            if (absent || IsDead || !Navigation.IsReady)
                 return;
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
+            Step(dt);
+            scriptTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
+        }
+
+        void Step(float dt)
+        {
             // Phase 5.2: what it sees and hears, what it makes of it; noticing something it leaves its patrol (on or off duty)
+            long mark = System.Diagnostics.Stopwatch.GetTimestamp();
             Sense(dt);
+            mark = Lap(0, mark);
             React();
             if (InAlert)
             {
                 Think(dt);
+                mark = Lap(1, mark);
                 if (InAlert)
                 {
                     OpenDoorsOnWay(dt);
+                    mark = Lap(2, mark);
                     Face(dt);
                     Animate();
+                    Lap(3, mark);
                     return;
                 }
             }

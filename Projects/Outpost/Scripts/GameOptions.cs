@@ -42,8 +42,9 @@ namespace Outpost
             MouseSensitivity = Math.Clamp(Settings.GetFloat(MouseKey, 1.0f), MinSensitivity, MaxSensitivity);
             ScopeSensitivity = Math.Clamp(Settings.GetFloat(ScopeKey, 1.0f), MinScopeSensitivity, MaxScopeSensitivity);
             FieldOfView = Math.Clamp(Settings.GetFloat(FieldOfViewKey, DefaultFieldOfView), MinFieldOfView, MaxFieldOfView);
+            Difficulty.Load();
             Log.Info($"Options: music {Audio.GetBusVolume(AudioBus.Music):0.00}, effects {Audio.GetBusVolume(AudioBus.Effects):0.00}, " +
-                $"mouse x{MouseSensitivity:0.00}, scope x{ScopeSensitivity:0.00}, field of view {FieldOfView:0} degrees, " +
+                $"difficulty {Difficulty.Current}, mouse x{MouseSensitivity:0.00}, scope x{ScopeSensitivity:0.00}, field of view {FieldOfView:0} degrees, " +
                 $"quality {Quality.Level}{(Quality.IsAutomatic ? " (automatic)" : "")}, " +
                 $"{(Application.Fullscreen ? "fullscreen" : "a window")}, VSync {(Application.VSync ? "on" : "off")}, " +
                 $"frame rate limit {(Application.FrameRateLimit > 0 ? Application.FrameRateLimit.ToString() : "off")}, " +
