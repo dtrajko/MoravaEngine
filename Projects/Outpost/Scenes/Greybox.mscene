@@ -8724,6 +8724,222 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
     UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2800
+    Name: Minimap Mark 17
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2801
+    Name: Minimap Mark 18
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2802
+    Name: Minimap Mark 19
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2803
+    Name: Minimap Mark 20
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2804
+    Name: Minimap Mark 21
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2805
+    Name: Minimap Mark 22
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2806
+    Name: Minimap Mark 23
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2807
+    Name: Minimap Mark 24
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2808
+    Name: Minimap Mark 25
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2809
+    Name: Minimap Mark 26
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2810
+    Name: Minimap Mark 27
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2811
+    Name: Minimap Mark 28
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2812
+    Name: Minimap Mark 29
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2813
+    Name: Minimap Mark 30
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2814
+    Name: Minimap Mark 31
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2815
+    Name: Minimap Mark 32
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2816
+    Name: Minimap Mark 33
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2817
+    Name: Minimap Mark 34
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2818
+    Name: Minimap Mark 35
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2819
+    Name: Minimap Mark 36
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2820
+    Name: Minimap Mark 37
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2821
+    Name: Minimap Mark 38
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2822
+    Name: Minimap Mark 39
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2823
+    Name: Minimap Mark 40
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [22, 22], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
   - ID: 2603
     Name: Minimap Player
     Parent: 2602
@@ -8977,6 +9193,150 @@ Entities:
     UIImage: {Texture: "", Color: [1, 1, 1, 1]}
   - ID: 2663
     Name: Big Map Mark 24
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2824
+    Name: Big Map Mark 25
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2825
+    Name: Big Map Mark 26
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2826
+    Name: Big Map Mark 27
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2827
+    Name: Big Map Mark 28
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2828
+    Name: Big Map Mark 29
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2829
+    Name: Big Map Mark 30
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2830
+    Name: Big Map Mark 31
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2831
+    Name: Big Map Mark 32
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2832
+    Name: Big Map Mark 33
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2833
+    Name: Big Map Mark 34
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2834
+    Name: Big Map Mark 35
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2835
+    Name: Big Map Mark 36
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2836
+    Name: Big Map Mark 37
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2837
+    Name: Big Map Mark 38
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2838
+    Name: Big Map Mark 39
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [26, 26], Visible: false}
+    UIImage: {Texture: "", Color: [1, 1, 1, 1]}
+  - ID: 2839
+    Name: Big Map Mark 40
     Parent: 2631
     Transform:
       Translation: [0, 0, 0]
