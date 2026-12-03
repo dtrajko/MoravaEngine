@@ -46,7 +46,7 @@ namespace Outpost
         public string MainMenuScene = "Scenes/MainMenu.mscene";
 
         /// <summary>Seconds from the end to the screen: complete (the banner heard), dead (the fall seen), the alarm (heard).</summary>
-        public float CompleteDelay = 1.5f, DeadDelay = 1.5f, AlarmDelay = 2.0f;
+        public float CompleteDelay = 1.5f, DeadDelay = 1.5f, AlarmDelay = 3.0f;
 
         /// <summary>
         /// It ends the mission (off: the objectives go on, nothing ends it; the test player's sections die and raise the
@@ -130,9 +130,9 @@ namespace Outpost
             IReadOnlyList<Objective> all = Objectives.All;
             foreach (Objective o in all)
             {
-                if (o.IsFailed)
+                if (o.IsFailed && !o.Optional) // (7.1.1: an optional one failed only says so: the greybox's alarm on Hard)
                 {
-                    End(MissionState.Failed, "THE ALARM WAS RAISED", AlarmDelay);
+                    End(MissionState.Failed, Alarm.Why.Length > 0 ? $"THE ALARM WAS RAISED: {Alarm.Why.ToUpperInvariant()}" : "THE ALARM WAS RAISED", AlarmDelay);
                     return;
                 }
             }
