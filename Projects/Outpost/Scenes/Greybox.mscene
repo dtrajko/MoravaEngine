@@ -55,8 +55,8 @@ Entities:
     Name: Camera
     Parent: 0
     Transform:
-      Translation: [0, 1.7, 16]
-      Rotation: [5, 0, 0]
+      Translation: [-18, 1.7, 34]
+      Rotation: [5, -30, 0]
       Scale: [1, 1, 1]
     Camera:
       Primary: true
@@ -72,7 +72,7 @@ Entities:
     Name: Player
     Parent: 0
     Transform:
-      Translation: [0, 0, 16]
+      Translation: [-18, 0, 34]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -1504,19 +1504,19 @@ Entities:
     Name: Route_Barracks
     Parent: 0
     Transform:
-      Translation: [6, 0, 0]
+      Translation: [7, 0, -1]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Route:
       Loop: false
       Points:
         - [0, 0, 0, 3]
-        - [-6, 0, -7, 5]
+        - [-7, 0, -6, 5]
   - ID: 3600
     Name: Guard_Upstairs
     Parent: 0
     Transform:
-      Translation: [-16, 0, -2]
+      Translation: [-7, 0, -12.5]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -2982,15 +2982,15 @@ Entities:
     Name: Route_Upstairs
     Parent: 0
     Transform:
-      Translation: [-16, 0, -2]
+      Translation: [-7, 0, -12.5]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Route:
       Loop: false
       Points:
         - [0, 0, 0, 4]
-        - [10, 3.5, -7, 4]
-        - [10, 7, -6, 5]
+        - [1, 3.5, 3.5, 4]
+        - [1, 7, 4.5, 5]
   - ID: 3904
     Name: Route_North
     Parent: 0
@@ -4494,7 +4494,7 @@ Entities:
     Name: Guard_Barracks
     Parent: 0
     Transform:
-      Translation: [6, 0, 0]
+      Translation: [7, 0, -1]
       Rotation: [0, 40.6, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -8759,6 +8759,9 @@ Entities:
       Class: Outpost.SettingsMenu
       Fields:
         Panel: {Entity: 2101}
+        DifficultyDropdown: {Entity: 2106}
+        DifficultyNote: {Entity: 2107}
+        InLevel: {Bool: true}
         MusicSlider: {Entity: 2111}
         MusicValue: {Entity: 2112}
         EffectsSlider: {Entity: 2115}
@@ -8805,6 +8808,70 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 2105
+    Name: Difficulty Label
+    Parent: 2101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -372], Size: [420, 64], Visible: true}
+    UIText:
+      Text: Difficulty
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 40
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2106
+    Name: Difficulty Dropdown
+    Parent: 2101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -372], Size: [560, 54], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIDropdown:
+      Options: [Easy, Normal, Hard]
+      Value: 1
+      Interactable: true
+      ListColor: [0.05, 0.055, 0.05, 0.97]
+      ItemHighlight: [0.8, 0.6, 0.2, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnValueChanged: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 36
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2107
+    Name: Difficulty Note
+    Parent: 2101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 306], Size: [1400, 56], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 32
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2110
     Name: Music Label
     Parent: 2101
@@ -8812,7 +8879,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -350], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -316], Size: [420, 64], Visible: true}
     UIText:
       Text: Music
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8829,7 +8896,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -350], Size: [560, 12], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -316], Size: [560, 12], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.17, 0.15, 0.95]}
     UISlider:
       Value: 0.5
@@ -8854,7 +8921,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -350], Size: [180, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -316], Size: [180, 64], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8871,7 +8938,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -288], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -260], Size: [420, 64], Visible: true}
     UIText:
       Text: Effects
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8888,7 +8955,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -288], Size: [560, 12], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -260], Size: [560, 12], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.17, 0.15, 0.95]}
     UISlider:
       Value: 1
@@ -8913,7 +8980,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -288], Size: [180, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -260], Size: [180, 64], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8930,7 +8997,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -226], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -204], Size: [420, 64], Visible: true}
     UIText:
       Text: Mouse sensitivity
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8947,7 +9014,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -226], Size: [560, 12], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -204], Size: [560, 12], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.17, 0.15, 0.95]}
     UISlider:
       Value: 1
@@ -8972,7 +9039,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -226], Size: [180, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -204], Size: [180, 64], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -8989,7 +9056,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -164], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -148], Size: [420, 64], Visible: true}
     UIText:
       Text: Scope sensitivity
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9006,7 +9073,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -164], Size: [560, 12], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -148], Size: [560, 12], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.17, 0.15, 0.95]}
     UISlider:
       Value: 1
@@ -9031,7 +9098,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -164], Size: [180, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -148], Size: [180, 64], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9048,7 +9115,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -102], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -92], Size: [420, 64], Visible: true}
     UIText:
       Text: Field of view
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9065,7 +9132,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -102], Size: [560, 12], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -92], Size: [560, 12], Visible: true}
     UIImage: {Texture: "", Color: [0.16, 0.17, 0.15, 0.95]}
     UISlider:
       Value: 70
@@ -9090,7 +9157,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -102], Size: [180, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [470, -92], Size: [180, 64], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9107,7 +9174,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -40], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, -36], Size: [420, 64], Visible: true}
     UIText:
       Text: Quality
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9124,7 +9191,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -40], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, -36], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: [Automatic, Low, Medium, High, Ultra]
@@ -9154,7 +9221,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 22], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 20], Size: [420, 64], Visible: true}
     UIText:
       Text: Display
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9171,7 +9238,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 22], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 20], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: [Fullscreen, Window]
@@ -9201,7 +9268,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 84], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 76], Size: [420, 64], Visible: true}
     UIText:
       Text: Resolution
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9218,7 +9285,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 84], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 76], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: ["The editor's Viewport"]
@@ -9248,7 +9315,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 146], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 132], Size: [420, 64], Visible: true}
     UIText:
       Text: VSync
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9265,7 +9332,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 146], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 132], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: [Off, On]
@@ -9295,7 +9362,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 208], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 188], Size: [420, 64], Visible: true}
     UIText:
       Text: Frame rate limit
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9312,7 +9379,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 208], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 188], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: [Off, 60, 120, 144, 240]
@@ -9342,7 +9409,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 270], Size: [420, 64], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 244], Size: [420, 64], Visible: true}
     UIText:
       Text: On battery
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -9359,7 +9426,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 270], Size: [560, 54], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 244], Size: [560, 54], Visible: true}
     UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
     UIDropdown:
       Options: [60 fps, As plugged in]

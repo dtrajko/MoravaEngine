@@ -154,6 +154,10 @@ namespace
 		const std::string& scene = game && !game->SceneName.empty() ? game->SceneName : sceneName;
 		AddRow(rows, "Scene", scene.empty() ? "(unsaved)" : scene, scene.empty() ? DimColor : HeaderColor);
 		AddRow(rows, "FPS", Number(frame.Fps, 4, 0) + "   " + Milliseconds(frame.CpuMs));
+		if (!frame.Resolution.empty())
+		{
+			AddRow(rows, "Resolution", frame.Resolution);
+		}
 		if (!frame.VSync.empty())
 		{
 			AddRow(rows, "VSync", frame.VSync);

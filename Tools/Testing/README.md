@@ -183,7 +183,7 @@ Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore c
 runs an old one. The driver stops the game's time for its photos (`Time.TimeScale` 0 for a second or three): `-Seconds`
 counts them. The whole test takes about 300 seconds (`-Seconds 300`; Phase 4.1's Navigation section added 2026-11-27,
 Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01, Phase 5.2's Fight section 2026-12-02:
-`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`; Phase 5.4's Budget section: `-Seconds 440`).
+`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`; Phase 5.4's Budget section: `-Seconds 440`; Phase 5.5's quiet start in the second load: `-Seconds 470`).
 The training dummies are the test's only (Phase 5.4): the sync adds them to the copy's greybox from
 `Outpost_Dummies.mscene-part`; the game's greybox has none. The guards are off duty, blind and deaf
 through the other sections (`Guard.OnDuty`, `Guard.Senses`: they stand where they start), on duty in their own, with
@@ -213,8 +213,10 @@ comes, the alarm by radio after a while and the HUD's ALARM; the first shot dead
 the alarm again), `Budget` (about 18 s, `-Seconds 40`: the difficulty Normal, its guards and the scales; then 25 guards,
 made from the prefab up to 25 alive, the alarm raised so all search or fight: the guards' scripts' time a fixed step,
 by part, logged and checked) or `Menus` (then the main menu,
-whose `MenuTest`, put there by the sync, chooses Play, then Hard in the difficulty's choice: the greybox again on Hard,
-the Hard-only guard there, its doors and lift checked in the second load; Normal set back after) (about 25 s: the pause menu, Settings, the Controls screen,
+whose `MenuTest`, put there by the sync, opens Settings and chooses Hard in its difficulty list, then Play: the greybox
+again on Hard, the Hard-only guard there, its doors and lift checked in the second load, then the quiet start: 15 s at the
+start with every guard on duty, none noticing; Normal set back after. The first load starts at the old start, (0, 0, 16),
+where the test's walks were laid out) (about 25 s: the pause menu, Settings, the Controls screen,
 Last checkpoint; on real time while paused) and the driver starts there: its clock just before the section's first stage, and
 what the earlier stages leave behind for it (the dummies, the weapon effects) found; the rest of the game is fresh (the
 dummies standing, every weapon full, the rifle out). The sections then run to the end. Unset, the whole test runs.

@@ -2266,6 +2266,54 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         after). The full run: 268 passed, 0 failed (in two parts: the window lost focus at 261 s of the first, which had passed its 232; then from the Tactics section), no validation messages, the scene unchanged at Stop. The Budget section in the Debug engine: 2.2 ms a step for 25.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-5-5"><b>As built: 5.5 the difficulty in Settings, a quiet start, the strafe (2026-12-03)</b>
+    <p>The user's three wishes after 5.4, in their own PR; the order after it (the user left it to me): <b>7.1</b> the
+      mission's core in the greybox (the user, 2026-12-03: "I'm not sure what needs to be done to finish the level": a goal
+      stated at the start, the current objective always on the HUD and the map, the documents in the warehouse's office
+      then the exit, Mission Complete with its numbers, Mission Failed), then Phase 6 (the base), then 7.2 (the whole
+      mission in the base: more objectives, checkpoints that keep its progress, the rating, choosing it from the main menu).</p>
+    <ul>
+      <li><b>The difficulty in Settings</b> (the user: a setting, not a step after Play): Play starts the level again; the
+        Settings screen's first row is a list Easy / Normal / Hard (<code>SettingsMenu.DifficultyDropdown</code>), counting
+        at once and saved (not waiting for Apply), a line under the rows describing the chosen one. The pause menu's Settings
+        (<code>InLevel</code>): the aim, reaction, damage and sight change at once; the line adds that the number of guards
+        changes when the level starts again. The rows are 56 px apart now (12 of them); the main menu's difficulty screen
+        (5.4) is gone.</li>
+      <li><b>A quiet start</b> (the user: 2 or 3 guards shot at once): the start moved from the yard's middle (0, 0, 16)
+        to the southwest corner (-18, 0, 34), behind a barrier and a crate (the level's Cover), looking toward the base;
+        <i>Guard_Upstairs</i> starts inside the barracks (its west room, then up the stairs as before), <i>Guard_Barracks</i>
+        in the gap between the buildings (7, 0, -1), then through the east door as before. Every guard is now beyond its
+        sight (40 m) from the start or behind a building: the nearest 44 m. Navmesh baked again.</li>
+      <li><b>The side walk: motion capture</b> (the user: the step-together, then two generated tries, weren't good; "Can't
+        you find some instructions for creating proper strafe animation?"). The guides found were general walk cycles
+        (the hips over the standing foot, the passing timed, the side clips in step with the others where they blend);
+        UAL1's free part has no strafes (its paid Source has "8 directions", unlisted). The user downloaded Mixamo's
+        <i>Strafe Left</i> and <i>Strafe Right</i> (FBX with their character; not in the repository: Mixamo's clips go
+        into the game, not passed on as files). <code>Tools/CharacterPoses/retarget_strafe.py</code> (Blender without its
+        window) puts the left one onto the library's rig: each bone turning in the world as the clip's turns from its
+        rest, the hips' place scaled by the legs' lengths (x1.07), the travel taken out (in place). The actor's hips and
+        chest face 56 degrees away from the move with only the arms aiming ahead; our aim (the UpperBody layer from
+        spine_01) turns with the pelvis, so the hips and the spine lose that average turn (their sway kept) while the legs
+        keep theirs in the world: the steps along the move, the legs crossing as captured. The right one is its mirror
+        image (the user's right clip is another, slower take: 0.80 m/s, 43 frames; both sides now match). 31 frames, 1.47
+        m/s (<code>PlayerMotor.SideSpeedScale</code>, <code>PlayerBody.MoveSideClipSpeed</code>, was 1.15):
+        <code>Soldier_Strafe.glb</code>, in <code>Player.manim</code>'s Move at -90 and 90; <code>make_fast_walk.py</code>
+        makes forward and back only now. Only the player has side clips (the guards walk where they look). The user
+        liked the capture's character too: the soldiers' look waits for a later phase (Phase 8's list).</li>
+      <li><b>Checked</b>: the test copy starts its first load at the old start (its walks were laid out from it); the
+        second load (<code>MenuTest</code>: Settings, the difficulty first and selected, Hard chosen and saved, Back,
+        Play) checks the start's place, then stands there 15 s with all 5 guards (Hard) on duty with their senses: none
+        noticed (suspicion 0, the nearest 44 m). The pause menu's Settings: the list selected, Easy in the level at once
+        with the restart note, Normal back. The side walk's speed 1.47 both ways. The electric floor's red now latched over its
+        window (a tick's red lasts 0.29 s, the ticks 0.25 s apart: a slow frame read 0 once). The full run (with the strafe): 268 passed, 4 failed, all in the HUD
+        and Map sections right after the window lost focus (the run paused); those two sections again: 21 and 13 passed, 0
+        failed. The damage arcs' check moved 0.15 s later (on slow Debug frames the hits and the check fell in one frame,
+        before the HUD's update). The electric floor's red latched (it had read 0 once on a slow frame). No validation
+        messages, the scene unchanged at Stop.</li>
+      <li><b>Rode along: the debug overlay's Resolution row</b> (the user's request): under FPS, the view's pixels, and
+        the window's when they differ (the editor's viewport: <i>366 x 264 (window 1280 x 720)</i>).</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and
@@ -2283,6 +2331,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <ul>
     <li>Sounds by our scripts and CC0; music; sound occlusion and reverb (E9) if there's time; camera shake, hit feedback,
       death effects; tuning with the test player and by playing.</li>
+    <li>The soldiers' look (the user, 2026-12-03, of the Mixamo strafe's character: "I also wish that our characters look
+      more like this guy", for one of the final phases): a detailed soldier (helmet with goggles and headset, a vest with
+      pouches, knee pads, boots, a holster) instead of the mannequin in a uniform; on our rig, so the clips stay.</li>
   </ul>
   <h3 id="phase-9">Phase 9: the budget and the game build</h3>
   <ul>

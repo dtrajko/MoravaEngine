@@ -122,6 +122,8 @@
     { "Kind": "Crate", "At": [-6, -19], "Size": [1.2, 1.2], "Height": 1.2 },
     { "Kind": "Crate", "At": [-4.8, -19.2], "Size": [1.0, 1.0], "Height": 1.1 },
     { "Kind": "Barrier", "At": [-8, -26], "Size": [0.4, 3.5], "Height": 1.1 },
-    { "Kind": "Crate", "At": [4.5, -27], "Size": [1.2, 1.2], "Height": 1.2 }
+    { "Kind": "Crate", "At": [4.5, -27], "Size": [1.2, 1.2], "Height": 1.2 },
+    { "Kind": "Barrier", "At": [-18, 31], "Size": [4, 0.4], "Height": 1.1 },
+    { "Kind": "Crate", "At": [-15.4, 31.3], "Size": [1.2, 1.2], "Height": 1.2 }
   ]
 }

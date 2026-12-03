@@ -13,10 +13,10 @@ namespace Outpost
         /// <summary>
         /// The speeds above are forward and back; straight to the side (the fast walk and walking quietly; crouched as
         /// before, its clip has no side walks) this times as fast, in between scaled by how far
-        /// the move is to the side (the angle's, linearly). People step sideways leading with one leg and closing with the
-        /// other, never crossing them, which covers about a third of the walk (the fast walk's side clips: 1.15 m/s).
+        /// the move is to the side (the angle's, linearly): the side walks' 1.47 m/s (Phase 5.5, motion capture of a strafe;
+        /// it was a step-together's 1.15).
         /// </summary>
-        public float SideSpeedScale = 1.15f / 3.0f;
+        public float SideSpeedScale = 1.47f / 3.0f;
 
         /// <summary>Meters per second squared to the wanted speed: on the ground, and the little control in the air.</summary>
         public float GroundAcceleration = 45.0f, AirAcceleration = 10.0f;

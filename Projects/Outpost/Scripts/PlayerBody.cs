@@ -13,17 +13,17 @@ namespace Outpost
         /// <summary>
         /// Meters per second each clip covers at its own pace (measured from the UAL1 clips' feet; the runs have a flight
         /// phase the measure misses, so they are set a little higher; the walks every way are our own, made for 3 m/s
-        /// forward and back and 1.15 m/s to the side by Tools/CharacterPoses/make_fast_walk.py). The play rate is the
+        /// forward and back by Tools/CharacterPoses/make_fast_walk.py, 1.47 m/s to the side: motion capture, Tools/CharacterPoses/retarget_strafe.py). The play rate is the
         /// speed over this.
         /// </summary>
         public float MoveClipSpeed = 3.0f, RunClipSpeed = 3.0f, SprintClipSpeed = 4.2f;
         public float CrouchClipSpeed = 0.7f;
 
         /// <summary>
-        /// Move's side walks (a step-together: 1.15 m/s) and the seconds of a cycle, forward and to the side: Move blends
+        /// Move's side walks (Phase 5.5: a strafe's motion capture, 1.47 m/s) and the seconds of a cycle, forward and to the side: Move blends
         /// them by MoveAngle, its length between theirs, so its speed between is the meters over the seconds, both blended.
         /// </summary>
-        public float MoveSideClipSpeed = 1.15f, MoveClipSeconds = 20.0f / 30.0f, MoveSideClipSeconds = 19.0f / 30.0f;
+        public float MoveSideClipSpeed = 1.47f, MoveClipSeconds = 20.0f / 30.0f, MoveSideClipSeconds = 31.0f / 30.0f;
 
         /// <summary>
         /// Meters per second between the states: faster than RunFrom the jog (only between the fast walk and the sprint,
