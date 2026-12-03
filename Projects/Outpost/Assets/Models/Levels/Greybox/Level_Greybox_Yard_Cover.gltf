@@ -91,14 +91,14 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":48,
+			"count":72,
 			"max":[
 				2,
 				1.100000023841858,
-				-21.799999237060547
+				31.200000762939453
 			],
 			"min":[
-				-8.199999809265137,
+				-20,
 				0,
 				-27.75
 			],
@@ -107,32 +107,32 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":48,
+			"count":72,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":48,
+			"count":72,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":72,
+			"count":108,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":72,
+			"count":96,
 			"max":[
 				5.099999904632568,
 				1.2000000476837158,
-				-18.399999618530273
+				31.899999618530273
 			],
 			"min":[
-				-6.599999904632568,
+				-16,
 				0,
 				-27.600000381469727
 			],
@@ -141,69 +141,69 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":72,
+			"count":96,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":72,
+			"count":96,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":108,
+			"count":144,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":576,
+			"byteLength":864,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":576,
-			"byteOffset":576,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":384,
-			"byteOffset":1152,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":144,
-			"byteOffset":1536,
-			"target":34963
-		},
-		{
-			"buffer":0,
 			"byteLength":864,
-			"byteOffset":1680,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":864,
-			"byteOffset":2544,
+			"byteOffset":864,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":3408,
+			"byteOffset":1728,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":216,
-			"byteOffset":3984,
+			"byteOffset":2304,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":1152,
+			"byteOffset":2520,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1152,
+			"byteOffset":3672,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":768,
+			"byteOffset":4824,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":288,
+			"byteOffset":5592,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":4200,
+			"byteLength":5880,
 			"uri":"Level_Greybox_Yard_Cover.bin"
 		}
 	]

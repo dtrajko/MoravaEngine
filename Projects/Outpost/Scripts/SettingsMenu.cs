@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Morava;
 
 namespace Outpost
 {
     /// <summary>
-    /// The Settings screen (Phase 3.3, Racing's remade), on its canvas, its Panel hidden until Open: sliders for the music's
+    /// The Settings screen (Phase 3.3, Racing's remade), on its canvas, its Panel hidden until Open: the difficulty (Phase
+    /// 5.5: a list that counts at once, a line under the rows describing it), sliders for the music's
     /// and the effects' volumes, the mouse's and the scope's sensitivity and the field of view; drop-down lists of the
     /// quality, fullscreen or a window, fullscreen's resolution, VSync, the frame rate limit and the limit on a laptop's
     /// battery; and a Controls screen where every action the player uses is bound anew, the keyboard's (and the mouse's
@@ -23,6 +25,13 @@ namespace Outpost
     {
         /// <summary>The screen (a UI Rect, hidden while closed).</summary>
         public Entity? Panel;
+
+        /// <summary>The difficulty (Easy, Normal, Hard: a UIDropdown that counts at once, saved) and the line describing it.</summary>
+        public Entity? DifficultyDropdown;
+        public Entity? DifficultyNote;
+
+        /// <summary>The screen is a level's (the pause menu's): the guards' number only changes when the level starts again.</summary>
+        public bool InLevel;
 
         public Entity? MusicSlider;
         public Entity? EffectsSlider;
@@ -59,6 +68,7 @@ namespace Outpost
         public bool IsOpen { get; private set; }
         bool controlsOpen;
         Action? closed;
+        GameDifficulty levelDifficulty; // the difficulty the level started on (InLevel)
 
         // The frame rate limit's choices (0: none), and the battery's limit when it has one
         static readonly int[] FrameRateOptions = { 0, 60, 120, 144, 240 };
@@ -125,6 +135,9 @@ namespace Outpost
 
         protected override void OnCreate()
         {
+            levelDifficulty = Difficulty.Current;
+            if (Dropdown(DifficultyDropdown) is UIDropdown difficulty)
+                difficulty.ValueChanged += v => ChooseDifficulty((GameDifficulty)Math.Clamp(v, 0, 2));
             if (Slider(MusicSlider) is UISlider music) music.ValueChanged += v => { Audio.SetBusVolume(AudioBus.Music, v); ShowValues(); };
             if (Slider(EffectsSlider) is UISlider effects) effects.ValueChanged += v => { Audio.SetBusVolume(AudioBus.Effects, v); ShowValues(); };
             if (Slider(MouseSlider) is UISlider mouse) mouse.ValueChanged += v => { GameOptions.SetMouseSensitivity(v); ShowValues(); };
@@ -168,12 +181,15 @@ namespace Outpost
             if (Slider(MouseSlider) is UISlider mouse) mouse.Value = GameOptions.MouseSensitivity;
             if (Slider(ScopeSlider) is UISlider scope) scope.Value = GameOptions.ScopeSensitivity;
             if (Slider(FieldOfViewSlider) is UISlider fov) fov.Value = GameOptions.FieldOfView;
+            if (Dropdown(DifficultyDropdown) is UIDropdown difficulty) difficulty.Value = (int)Difficulty.Current;
             ShowValues();
+            ShowDifficulty();
             pending = false;
             FillLists();
             IsOpen = true;
             Show(Panel, true);
-            Slider(MusicSlider)?.Select();
+            if (Dropdown(DifficultyDropdown)?.Select() != true)
+                Slider(MusicSlider)?.Select();
             Log.Info("Settings opened");
         }
 
@@ -182,7 +198,7 @@ namespace Outpost
         {
             if (!IsOpen || rebinding >= 0)
                 return; // a binding waiting for a press: Escape gives it up first
-            foreach (Entity? list in Lists)
+            foreach (Entity? list in Lists.Append(DifficultyDropdown))
             {
                 if (Dropdown(list) is UIDropdown open && open.IsOpen)
                 {
@@ -419,6 +435,32 @@ namespace Outpost
             }
             SetText(ControlsHint, "Click a binding, then press the key or button for it");
         }
+
+        /// <summary>What the difficulty does (and, in a level changed from the one it started on, when its guards change).</summary>
+        public static string Describe(GameDifficulty difficulty, bool inLevel, GameDifficulty levelDifficulty)
+        {
+            string text = difficulty switch
+            {
+                GameDifficulty.Easy => "Easy: fewer guards; they react slower, miss more and hit softer",
+                GameDifficulty.Hard => "Hard: more guards; they spot you sooner, react faster, aim better and hit harder",
+                _ => "Normal: the guards as the base has them",
+            };
+            return inLevel && difficulty != levelDifficulty ? text + ". The number of guards changes when the level starts again" : text;
+        }
+
+        /// <summary>The difficulty list's choice: in place at once and saved (a test calls it as the list would).</summary>
+        public void ChooseDifficulty(GameDifficulty difficulty)
+        {
+            Difficulty.Set(difficulty);
+            if (Dropdown(DifficultyDropdown) is UIDropdown list && list.Value != (int)difficulty)
+                list.Value = (int)difficulty;
+            ShowDifficulty();
+        }
+
+        /// <summary>The line under the rows (the difficulty's description).</summary>
+        public string DifficultyNoteText => DifficultyNote?.GetComponent<UIText>()?.Text ?? "";
+
+        void ShowDifficulty() => SetText(DifficultyNote, Describe(Difficulty.Current, InLevel, levelDifficulty));
 
         void ShowValues()
         {

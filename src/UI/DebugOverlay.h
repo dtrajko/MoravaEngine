@@ -54,6 +54,7 @@ struct DebugOverlayFrame
 
 	double Fps = 0.0;
 	double CpuMs = 0.0;              // the time between frames, smoothed
+	std::string Resolution;          // the view's pixels: "1920 x 1080", the window's after it when they differ (empty: not shown)
 	std::string VSync;               // the window's present mode in words: "on", "off (mailbox)"... (empty: not shown)
 	std::string FrameRateLimit;      // "off", "144", "60 (on battery)", "off (VSync holds it)" (empty: not shown)
 	std::string Particles;           // "about 1200 alive, 4 emitters (2 emitting)" (empty: none in the scene)

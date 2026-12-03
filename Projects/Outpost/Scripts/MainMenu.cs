@@ -7,8 +7,8 @@ namespace Outpost
     /// <summary>
     /// The main menu (Phase 3.3, on its canvas): Play, Settings (SettingsMenu) and Quit at the left, the camera circling the
     /// base slowly behind them. The saved options are put in place here (GameOptions); the mouse is free and Play is
-    /// selected, so the gamepad works at once. Play opens the difficulty's choice (Phase 5.4: Easy, Normal, Hard, its
-    /// description under them; the saved one selected), and the one chosen starts the level; Back (or Escape) returns.
+    /// selected, so the gamepad works at once. Play starts the level; the difficulty is a setting (Phase 5.5: Settings'
+    /// first row, SettingsMenu).
     /// </summary>
     public class MainMenu : Entity
     {
@@ -18,11 +18,6 @@ namespace Outpost
         public Entity? SettingsButton;
         public Entity? QuitButton;
         public Entity? SettingsScreen;
-
-        /// <summary>The difficulty's choice (a UI Rect, hidden until Play), its buttons and the selected one's description.</summary>
-        public Entity? DifficultyPanel;
-        public Entity? EasyButton, NormalButton, HardButton, BackButton;
-        public Entity? DifficultyText;
 
         /// <summary>The level Play loads.</summary>
         public string PlayScene = "Scenes/Greybox.mscene";
@@ -47,11 +42,6 @@ namespace Outpost
             Input.CursorLocked = false;
             Time.TimeScale = 1;
             if (Button(PlayButton) is UIButton play) play.Clicked += Play;
-            if (Button(EasyButton) is UIButton easy) easy.Clicked += () => Start(GameDifficulty.Easy);
-            if (Button(NormalButton) is UIButton normal) normal.Clicked += () => Start(GameDifficulty.Normal);
-            if (Button(HardButton) is UIButton hard) hard.Clicked += () => Start(GameDifficulty.Hard);
-            if (Button(BackButton) is UIButton back) back.Clicked += CloseDifficulty;
-            ShowDifficulty(false);
             if (Button(SettingsButton) is UIButton settings) settings.Clicked += OpenSettings;
             if (Button(QuitButton) is UIButton quit) quit.Clicked += Quit;
             angle = StartAngle;
@@ -63,10 +53,6 @@ namespace Outpost
         {
             if (SettingsScreen is SettingsMenu settings && settings.IsOpen && Input.WasPressed("Pause"))
                 settings.Back();
-            else if (DifficultyOpen && Input.WasPressed("Pause"))
-                CloseDifficulty();
-            if (DifficultyOpen && DifficultyText?.GetComponent<UIText>() is UIText description)
-                description.Text = Describe(UI.Selected);
             angle += DegreesPerSecond * Time.UnscaledDeltaTime;
             PlaceCamera();
         }
@@ -87,53 +73,10 @@ namespace Outpost
             MenuCamera.EulerAngles = new Vector3(pitch, yaw, 0.0f);
         }
 
-        // Play: the difficulty's choice, the saved one selected
         void Play()
         {
-            Show(false);
-            ShowDifficulty(true);
-            Button(Difficulty.Current switch
-            {
-                GameDifficulty.Easy => EasyButton,
-                GameDifficulty.Hard => HardButton,
-                _ => NormalButton,
-            })?.Select();
-        }
-
-        /// <summary>The difficulty's choice is shown.</summary>
-        public bool DifficultyOpen => DifficultyPanel?.GetComponent<UIRect>()?.Visible == true;
-
-        void Start(GameDifficulty difficulty)
-        {
-            Difficulty.Set(difficulty);
-            Log.Info($"Main menu: play ({difficulty})");
+            Log.Info($"Main menu: play ({Difficulty.Current})");
             Scene.Load(PlayScene);
-        }
-
-        void CloseDifficulty()
-        {
-            ShowDifficulty(false);
-            Show(true, select: false);
-            Button(PlayButton)?.Select();
-        }
-
-        void ShowDifficulty(bool shown)
-        {
-            if (DifficultyPanel?.GetComponent<UIRect>() is UIRect rect)
-                rect.Visible = shown;
-        }
-
-        string Describe(Entity? selected)
-        {
-            if (selected == null)
-                return "";
-            if (selected == EasyButton)
-                return "Fewer guards. They react slower, miss more and hit softer.";
-            if (selected == NormalButton)
-                return "The guards as the base has them.";
-            if (selected == HardButton)
-                return "More guards. They spot you sooner, react faster, aim better and hit harder.";
-            return "";
         }
 
         void OpenSettings()

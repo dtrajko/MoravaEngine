@@ -1,10 +1,8 @@
 # Makes the player's fast walk (the shooter's plan, Phase 1: the default pace of WASD, 3 m/s) on the animation library's
-# rig, in Blender without its window, in four directions (Phase 2.1: holding a gun the body faces the look, so it walks
-# forward, back and to each side; PlayerBody blends them by the move's direction). Forward is described below; back is
-# forward played backwards (a step back is a step forward reversed in time); to the sides a step-together at SIDE_SPEED
-# (the user, 2026-11-19: people don't cross their legs to walk sideways): the leading foot steps out, the trailing one
-# closes in until the feet nearly touch, flat (no heel strike), the legs never crossing (the bake fails if they come
-# closer across than SIDE_CLOSED). The library's walks are slow (0.9 m/s) and its jog leaves the ground, so this is
+# rig, in Blender without its window, forward and back (Phase 2.1: holding a gun the body faces the look, so it walks
+# every way; PlayerBody blends the walks by the move's direction). Forward is described below; back is forward played
+# backwards (a step back is a step forward reversed in time). The side walks were made here too until Phase 5.5 (a
+# step-together); they are motion capture now (Tools/CharacterPoses/retarget_strafe.py, Soldier_Strafe.glb). The library's walks are slow (0.9 m/s) and its jog leaves the ground, so this is
 # our own: the legs are placed by two-bone IK on feet that roll heel to toe on a ground moving at the walk's speed (no
 # sliding at the speed it is made for), the hips a little lower (longer steps, a soldier's bent knees), one foot always
 # down; the upper body is the library's Walk_Loop on the same timing, upright (the head over the hips), the arms relaxed
@@ -15,8 +13,7 @@
 #
 # Reads  Projects/Outpost/Assets/Models/QuaterniusAnimations/UAL1_Standard.glb (the rig, Walk_Loop)
 # Writes Projects/Outpost/Assets/Models/SoldierAnimations/Soldier_Locomotion.glb (the mannequin and Walk_Fast_Loop,
-#        Walk_Fast_Back_Loop, Walk_Fast_Left_Loop, Walk_Fast_Right_Loop: the left foot landing at the start of each, so
-#        they blend in step; the side walks' cycle is shorter, the engine blends the lengths)
+#        Walk_Fast_Back_Loop: the left foot landing at the start of each)
 #
 # Everything is generated: edits by hand in Blender are lost on the next run. --preview renders the clip's frames from
 # the side and one from the front (Workbench), to check the gait.
@@ -60,29 +57,13 @@ HIP_SWING = 2.2        # the library's pelvis turn and sway, scaled (the hips tu
 CHEST_STEADY = 0.4     # the chest's turn and tilt in the world round the cycle, scaled (the library's walk: 20 and 5 degrees)
 CLAVICLE_SWING = 0.3   # the library's collarbone motion (the shoulders' rise and fall, forward and back), scaled
 
-# To the side the legs never cross (the user, 2026-11-19): the leading leg steps out, the trailing one closes in until
-# the feet nearly touch, and steps out again from there: a step-together. Its cycle covers one step's opening (the
-# closing step gives nothing back), so it is slower than the walk: SIDE_SPEED, not 3 m/s (faster, people hop)
-SIDE_SPEED = 1.15      # meters per second to the side (the motor's SideSpeed; PlayerBody's MoveSideClipSpeed)
-SIDE_OPEN = 0.728      # meters a cycle covers (the user: 0.46 was too short and quick, 0.92 too long; 60 % more: 19 frames): the ankles from SIDE_CLOSED apart to SIDE_CLOSED + SIDE_OPEN
-SIDE_CLOSED = 0.16     # meters between the ankles when the trailing foot has closed in (the feet' sides nearly touching)
-SIDE_TOE_OFF = 8.0     # degrees the heel comes up as a foot leaves the ground (a side step lifts it nearly flat)
-
 # The directions: each one's move in the rig's armature space (x the character's left, -y forward), its speed and the
 # meters a cycle covers (the engine's blend keeps clips of other lengths in step), the stance's middle behind the hips
 # along the move, the heel strike's and the toe-off's angles, and where each foot's stance is centered across (None: the
-# library's walk's width; to the side the two centers SIDE_CLOSED + SIDE_OPEN / 2 apart, so the ankles open to
-# SIDE_CLOSED + SIDE_OPEN as the leading foot lands and close to SIDE_CLOSED as the trailing one does)
-SIDE_X = (SIDE_CLOSED + SIDE_OPEN * 0.5) * 0.5
+# library's walk's width)
 DIRECTIONS = {
     "Walk_Fast_Loop": {"move": (0.0, -1.0), "speed": SPEED, "cycle": 2.0 * STEP, "center": CENTER,
                        "heel_strike": HEEL_STRIKE, "toe_off": TOE_OFF, "x": None, "hip_swing": HIP_SWING},
-    "Walk_Fast_Left_Loop": {"move": (1.0, 0.0), "speed": SIDE_SPEED, "cycle": SIDE_OPEN, "center": 0.0,
-                            "heel_strike": 0.0, "toe_off": SIDE_TOE_OFF, "x": {"l": SIDE_X, "r": -SIDE_X},
-                            "hip_swing": 0.5},
-    "Walk_Fast_Right_Loop": {"move": (-1.0, 0.0), "speed": SIDE_SPEED, "cycle": SIDE_OPEN, "center": 0.0,
-                             "heel_strike": 0.0, "toe_off": SIDE_TOE_OFF, "x": {"l": SIDE_X, "r": -SIDE_X},
-                             "hip_swing": 0.5},
 }
 BACK = "Walk_Fast_Back_Loop"  # Walk_Fast_Loop played backwards
 
@@ -391,9 +372,6 @@ def build_direction(armature, clip, direction, bodies, sources, feet, offsets, f
         closest = min(closest, (ankles["l"] - ankles["r"]).length)
         across = min(across, ankles["l"].x - ankles["r"].x)
         poses.append(local_pose(armature))
-    if direction["x"] is not None and across < SIDE_CLOSED - 0.02:
-        raise SystemExit(f"{clip}: the ankles came within {across * 100:.0f} cm across (wanted {SIDE_CLOSED * 100:.0f}): "
-                         f"the legs mustn't cross")
 
     # The feet on the ground move against the move at the walk's speed: the point each stands on (the heel's ground point
     # rolling down and flat, the ball's joint on the toes), frame to frame

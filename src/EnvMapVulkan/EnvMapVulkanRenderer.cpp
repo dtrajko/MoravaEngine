@@ -4905,7 +4905,16 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 		}
 		if (s_DebugOverlayShown)
 		{
-			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, GatherDebugOverlayFrame(),
+			DebugOverlayFrame frame = GatherDebugOverlayFrame();
+			// The view's pixels (the editor's viewport, the player's window), the window's after them when they differ
+			int windowWidth = 0, windowHeight = 0;
+			glfwGetFramebufferSize(Application::Get()->GetWindow()->GetHandle(), &windowWidth, &windowHeight);
+			frame.Resolution = std::to_string(width) + " x " + std::to_string(height);
+			if ((windowWidth != (int)width || windowHeight != (int)height) && windowWidth > 0 && windowHeight > 0)
+			{
+				frame.Resolution += "  (window " + std::to_string(windowWidth) + " x " + std::to_string(windowHeight) + ")";
+			}
+			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, frame,
 				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName);
 		}
 		s_UI.Record(commandBuffer, s_UIDrawList, width, height, uniforms.Exposure, s_TonemapHuePreservation);
