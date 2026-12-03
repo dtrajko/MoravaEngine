@@ -1,6 +1,6 @@
 # Makes the player's side walks (the shooter's plan, Phase 5.5) from motion capture: a Mixamo walk strafing left with a
 # pistol aimed (the user's, 2026-12-03, downloaded as FBX with its character), retargeted onto the animation library's
-# rig, in Blender without its window; the right one is its mirror image (the same speed and rhythm both ways). Our
+# rig, in Blender without its window; the right one is it played backwards (RIGHT_FROM; or its mirror image). Our
 # generated side walks (a step-together, then a walk in place carried sideways) never looked right: a strafe's weight
 # shift and its legs passing each other come from real movement.
 #
@@ -44,8 +44,12 @@ BONES = [
 LEGS = {"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"}
 # How much of the actor's turn away from the move the hips and the legs keep (the user, 2026-12-03: the legs turned
 # almost 90 degrees from the aim, the glutes still: the hips turn with the legs now, both less than the actor's 56
-# degrees). Less turn and the steps go a little off the move: the feet slide that much (printed)
-LOWER_TURN_KEPT = 0.6
+# degrees). Less turn and the steps go a little off the move: the feet slide that much (printed). Each side its own
+# (the user, 2026-12-03: the left one almost perfect, the right turned a little too much; the rifle is on the right)
+LOWER_TURN_KEPT = {"Strafe_Left_Loop": 0.6, "Strafe_Right_Loop": 0.45}
+# The right one: the left played backwards ("reversed": the user's idea, 2026-12-03: the legs as the left's, stepping the
+# other way, as the back walk is the forward one reversed) or the left's mirror image ("mirrored", its own turn above)
+RIGHT_FROM = "reversed"
 CLIPS = ["Strafe_Left_Loop", "Strafe_Right_Loop"]
 
 
@@ -146,7 +150,8 @@ def retarget(target, source, clip, mirror):
     middle /= frames
     turned = math.atan2(facing.x, -facing.y)  # (about z from facing -y; positive toward +x)
     straighten = Quaternion(Vector((0.0, 0.0, 1.0)), -turned)  # (turned back: the chest faces the aim)
-    lower = Quaternion(Vector((0.0, 0.0, 1.0)), -turned * (1.0 - LOWER_TURN_KEPT))  # (the hips and the legs, part way)
+    kept = LOWER_TURN_KEPT[clip]
+    lower = Quaternion(Vector((0.0, 0.0, 1.0)), -turned * (1.0 - kept))  # (the hips and the legs, part way)
 
     poses = []
     for i in range(frames):
@@ -171,7 +176,7 @@ def retarget(target, source, clip, mirror):
         poses.append({pb.name: pb.matrix_basis.copy() for pb in tb})
     print(f"{clip}: {frames} frames ({seconds:.3f} s a cycle), the clip's travel {travel.length:.3f} m, legs x{scale:.3f}: "
           f"{speed:.3f} m/s; the actor's hips turned {math.degrees(turned):+.0f} degrees on average, ours "
-          f"{math.degrees(turned) * LOWER_TURN_KEPT:+.0f} (the chest 0); "
+          f"{math.degrees(turned) * kept:+.0f} (the chest 0); "
           f"{'mirrored' if mirror else 'as captured'}")
     return poses, speed
 
@@ -252,7 +257,14 @@ def main():
     actions = []
     source = import_clip(path)
     clip_action = source.animation_data.action
-    results = [(clip, retarget(target, source, clip, mirror=clip != CLIPS[0])) for clip in CLIPS]
+    left = retarget(target, source, CLIPS[0], mirror=False)
+    if RIGHT_FROM == "reversed":
+        poses, speed = left
+        right = ([poses[(len(poses) - f) % len(poses)] for f in range(len(poses))], speed)
+        print(f"{CLIPS[1]}: {CLIPS[0]} played backwards, {len(poses)} frames")
+    else:
+        right = retarget(target, source, CLIPS[1], mirror=True)
+    results = [(CLIPS[0], left), (CLIPS[1], right)]
     bpy.data.objects.remove(source)
     bpy.data.actions.remove(clip_action)
     for clip, (poses, speed) in results:
