@@ -1051,6 +1051,12 @@ static bool LayerControls(AnimatorController& controller, const H2M::RefH2M<H2M:
 	{
 		ImGui::SetTooltip("The weight is multiplied by this Float parameter (0 to 1): a layer the scripts fade in and out");
 	}
+	changed |= ImGui::Checkbox("Mesh Space", &layer.MeshSpace);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The mask's top nodes keep the direction the layer gives them in the model, not their turn from\n"
+			"the parent: an upper body's aim stays put while the base's hips turn (a strafe's)");
+	}
 	if (live && s_Layer < (int)live->Layers.size())
 	{
 		ImGui::TextColored(s_PlayingColor, "Weight now %.2f", live->Layers[s_Layer].Weight);

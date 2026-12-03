@@ -1024,6 +1024,14 @@ struct AudioListenerComponent { bool Active = true; };      <span class="c">// u
       in order, its pose taking over the nodes of its mask that its clip keys, by its weight (<code>BlendPosesMasked</code>).
       The parameters are every layer's. Events fire from the layers too. <code>Play(state, fade, layer)</code> plays a
       layer's state.</li>
+    <li><b>Mesh Space</b> (a layer's <code>MeshSpace: true</code>, the Animator panel's <i>Mesh Space</i> checkbox; added
+      2026-12-03, the shooter's Phase 5.5): the mask's top nodes (a masked node whose parent isn't) keep the turn they have
+      in the model in the layer's own pose, not their turn from the parent: the parent's turn under the layer is undone
+      (<code>BlendPosesMasked</code>'s <code>meshSpace</code>: each node's turn in the model, under the layer and in the
+      layer's pose, parents first). The player's UpperBody uses it, so a strafe's hips can turn with the legs while the
+      aim stays where the camera looks; the walks' hip sway no longer rocks the rifle either. Off by default: a layer
+      without it is as before. The self-test checks it (the base turns the root a quarter round; the layer's bone keeps
+      its turn in the model).</li>
     <li><b>Blend states</b> (a state's <code>Blend</code>: clips with a <i>Threshold</i> each, sorted, and its
       <i>BlendParameter</i>, a Float): the two clips whose thresholds the parameter lies between, blended by where it is
       between them (below the first or above the last: that one alone). The clips play in step: a state's time is

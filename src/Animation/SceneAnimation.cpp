@@ -619,7 +619,8 @@ void SceneAnimation::Update(float frameTime)
 			}
 			else if (machine.Current >= 0 && machine.Weight > 0.0f)
 			{
-				AnimationSampling::BlendPosesMasked(animator.Pose, machine.Pose, machine.Weight, machine.Mask, *animator.Model->GetSkeleton());
+				AnimationSampling::BlendPosesMasked(animator.Pose, machine.Pose, machine.Weight, machine.Mask, *animator.Model->GetSkeleton(),
+					controller.Layers[m - 1].MeshSpace);
 			}
 		}
 		animator.Model->SetPose(animator.Pose);

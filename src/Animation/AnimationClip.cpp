@@ -290,13 +290,33 @@ namespace AnimationSampling
 		}
 	}
 
-	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton)
+	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton,
+		bool meshSpace)
 	{
 		const std::vector<AnimationSkeleton::Node>& nodes = skeleton.GetNodes();
 		const size_t count = nodes.size();
 		pose.Nodes.resize(count, AnimationTransform());
 		pose.Animated.resize(count, 0);
 		weight = glm::clamp(weight, 0.0f, 1.0f);
+
+		// Mesh space: each node's turn in the model, under the layer (pose, before the blend) and in the layer's own pose
+		// (to; a node it doesn't key: as under it), parents first
+		std::vector<glm::quat> under, layer;
+		if (meshSpace)
+		{
+			under.resize(count);
+			layer.resize(count);
+			for (size_t i = 0; i < count; i++)
+			{
+				const glm::quat below = pose.Animated[i] != 0 ? pose.Nodes[i].Rotation : nodes[i].Bind.Rotation;
+				const bool keyed = i < to.Nodes.size() && i < to.Animated.size() && to.Animated[i] != 0;
+				const glm::quat own = keyed ? to.Nodes[i].Rotation : below;
+				const int parent = nodes[i].Parent;
+				under[i] = parent >= 0 ? under[parent] * below : below;
+				layer[i] = parent >= 0 ? layer[parent] * own : own;
+			}
+		}
+
 		for (size_t i = 0; i < count && i < mask.size(); i++)
 		{
 			const bool toAnimated = i < to.Nodes.size() && i < to.Animated.size() && to.Animated[i] != 0;
@@ -305,7 +325,13 @@ namespace AnimationSampling
 				continue; // a node the layer's clip doesn't key keeps the pose under it
 			}
 			const AnimationTransform& a = pose.Animated[i] != 0 ? pose.Nodes[i] : nodes[i].Bind;
-			const AnimationTransform& b = toAnimated ? to.Nodes[i] : nodes[i].Bind;
+			AnimationTransform b = to.Nodes[i];
+			const int parent = nodes[i].Parent;
+			if (meshSpace && parent >= 0 && ((size_t)parent >= mask.size() || !mask[parent]))
+			{
+				// A top node of the mask: its turn from the parent under the layer that gives it the layer's turn in the model
+				b.Rotation = glm::normalize(glm::inverse(under[parent]) * layer[i]);
+			}
 			AnimationTransform blended;
 			blended.Translation = glm::mix(a.Translation, b.Translation, weight);
 			blended.Scale = glm::mix(a.Scale, b.Scale, weight);

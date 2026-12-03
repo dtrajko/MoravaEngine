@@ -2296,7 +2296,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         spine_01) turns with the pelvis, so the hips and the spine lose that average turn (their sway kept) while the legs
         keep theirs in the world: the steps along the move, the legs crossing as captured. The right one is its mirror
         image (the user's right clip is another, slower take: 0.80 m/s, 43 frames; both sides now match). 31 frames, 1.47
-        m/s (<code>PlayerMotor.SideSpeedScale</code>, <code>PlayerBody.MoveSideClipSpeed</code>, was 1.15):
+        m/s (<code>PlayerMotor.SideSpeedScale</code>, <code>PlayerBody.MoveSideClipSpeed</code>, was 1.15). Then (the
+        user: the legs turned almost 90 degrees from the aim, the glutes still): the hips and the legs together keep 60% of
+        the actor's turn (34 degrees: the glutes move with the legs; the steps a little off the move, the feet sliding up
+        to about 1 m/s), the chest none; for that the engine's animator layers got <b>Mesh Space</b> (the runtime guide's
+        animator layers: the mask's top node keeps the layer's turn in the model), on the player's UpperBody, so the
+        aim stays where the camera looks while the hips turn:
         <code>Soldier_Strafe.glb</code>, in <code>Player.manim</code>'s Move at -90 and 90; <code>make_fast_walk.py</code>
         makes forward and back only now. Only the player has side clips (the guards walk where they look). The user
         liked the capture's character too: the soldiers' look waits for a later phase (Phase 8's list).</li>
