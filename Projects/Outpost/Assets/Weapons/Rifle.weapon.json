@@ -42,7 +42,7 @@
     "Distance": 1.3
   },
   "States": {
-    "BodyAim": "Aim", "BodyReady": "Ready", "BodyReload": "Reload",
+    "BodyAim": "Aim", "BodyReady": "Ready", "BodyReload": "Reload", "BodySprint": "RifleSprint",
     "ViewAim": "Aim", "ViewFire": "Shoot", "ViewReload": "Reload"
   },
   "ViewModel": {

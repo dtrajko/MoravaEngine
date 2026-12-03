@@ -144,9 +144,10 @@ namespace Outpost
 
         /// <summary>
         /// The animator states it is held with (Player.manim's UpperBody layer: aiming, lowered while sprinting, reloading,
-        /// a strike, the bolt worked; ViewModel.manim's: aiming, a shot, reloading, a strike, the bolt worked).
+        /// a strike, the bolt worked; ViewModel.manim's: aiming, a shot, reloading, a strike, the bolt worked). BodySprint: the
+        /// whole body's run holding it (Player.manim's base: RifleSprint; Phase 7.1.2), empty: the ready over the sprint.
         /// </summary>
-        public string BodyAim = "Aim", BodyReady = "Ready", BodyReload = "Reload", BodyAttack = "", BodyBolt = "";
+        public string BodyAim = "Aim", BodyReady = "Ready", BodyReload = "Reload", BodyAttack = "", BodyBolt = "", BodySprint = "";
         public string ViewAim = "Aim", ViewFire = "Shoot", ViewReload = "Reload", ViewAttack = "", ViewBolt = "";
 
         /// <summary>
@@ -338,6 +339,7 @@ namespace Outpost
                 d.ViewReload = Text(states, "ViewReload", d.ViewReload);
                 d.ViewAttack = Text(states, "ViewAttack", d.ViewAttack);
                 d.BodyBolt = Text(states, "BodyBolt", d.BodyBolt);
+                d.BodySprint = Text(states, "BodySprint", d.BodySprint);
                 d.ViewBolt = Text(states, "ViewBolt", d.ViewBolt);
             }
             if (root.TryGetProperty("ViewModel", out JsonElement view))
