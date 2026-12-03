@@ -2411,6 +2411,28 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         twice, not again alone nor in the next full run). No validation messages.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-1-2"><b>As built: 7.1.2 the run with a rifle, Mixamo's (2026-12-03)</b>
+    <p>The user: the player's run with the rifle was "extremely awkward", "a little girl running with a flower": the
+      library's unarmed sprint (its arms pumping) on the legs, the standing low ready stiff over it (the UpperBody layer).</p>
+    <ul>
+      <li><b>Mixamo's Rifle Run</b> (the user's download, not in the repository) retargeted onto the library's rig by
+        <code>Tools/CharacterPoses/retarget_rifle_run.py</code>: every bone, the arms and the fingers too, turned in the world
+        as the clip's from its rest; in place (its 4.6 m/s taken out). The gun where the clip's hands hold theirs (the grip
+        at the right palm), turned 40 degrees toward the front (the hands' line ran straight across the chest) and 10 down;
+        both arms put on our gun by two-bone IK, the elbows toward the clip's: the right hand as the game holds the gun
+        (its bone, the scene's offset), the left palm under the handguard. <code>Soldier_RifleRun.glb</code>:
+        <code>Rifle_Run_Loop</code>, <code>Sniper_Run_Loop</code> (0.67 s).</li>
+      <li><b>In the game</b>: Player.manim's <code>RifleSprint</code>, <code>SniperSprint</code> on the whole body for Run and
+        Sprint with a rifle (the weapon's <code>BodySprint</code>), the UpperBody layer faded out (<code>UpperWeight</code>,
+        0.2 s), back over the legs to reload; the rate the speed over <code>RifleRunClipSpeed</code> (4.6). The pistol and
+        the knife keep the sprint with the ready over it.</li>
+      <li><b>Tried first and dropped</b>: our own clip baked by make_rifle_poses.py on the library's sprint (straightened to
+        14 degrees, its chest's turn cut to a quarter, the low ready on the chest): better, but the user chose Mixamo's.</li>
+      <li><b>Checked</b>: by the user in Play ("Not bad. Mixamo for the win!"); the test player's sprint section: sprinting
+        forward the body plays RifleSprint, the UpperBody layer's weight 0; walking back and to the sides Move, its
+        weight 1 (62 passed, 0 failed through the sprint and 64 through the photos); the strict build clean.</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and

@@ -310,6 +310,8 @@ namespace Outpost
         /// <summary>The body's state (Player.manim's), its heading, and where the camera is: for what shows them (a test).</summary>
         public string BodyState => body?.State ?? "";
         public string BodyUpperState => body?.UpperState ?? "";
+        public string BodyClip => body?.Clip ?? "";              // (the animator's base state: RifleSprint running with the rifle)
+        public float BodyUpperWeight => body?.UpperWeight ?? 1.0f; // (the UpperBody layer's weight: 0 then)
         public float BodyHeading => body?.Heading ?? 0.0f;
         public float BodyMoveAngle => body?.MoveAngle ?? 0.0f;
         public bool BodyHidden => body?.HiddenInMainView ?? false;
@@ -445,7 +447,7 @@ namespace Outpost
             inLeftHand = false;
             Entity? bodyModel = held.TryGetValue(weapon, out var models) ? models.Body : null;
             WeaponData data = weapon.Data;
-            body?.SetWeapon(bodyModel, data.BodyAim, data.BodyReady, data.BodyReload);
+            body?.SetWeapon(bodyModel, data.BodyAim, data.BodyReady, data.BodyReload, data.BodySprint);
             PlayView(data.ViewAim, 0.0f);
             if (!quiet)
                 PlaySound(data.DrawSound, 0.5f);

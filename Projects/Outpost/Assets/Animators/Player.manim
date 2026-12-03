@@ -4,7 +4,9 @@
 # Move: the body faces the look while it holds the rifle, so it walks every way: our own fast walks (3 m/s forward and
 # back: Tools/CharacterPoses/make_fast_walk.py; left and right motion capture, 1.47 m/s: retarget_strafe.py) blended by MoveAngle, the move's direction from the look
 # (degrees, right positive), the walking quietly too (slower). Run, the library's jog, only shows between the fast walk
-# and the sprint.
+# and the sprint. Phase 7.1.2: with a rifle the whole body runs holding it (RifleSprint, SniperSprint: Mixamo's Rifle Run
+# retargeted, Tools/CharacterPoses/retarget_rifle_run.py), the UpperBody layer faded out (UpperWeight 0: PlayerBody), in
+# place of Run and Sprint.
 # UpperBody: from the spine up (in mesh space, Phase 5.5: its direction kept however the hips turn, a strafe's), the rifle aimed where the camera looks (Tools/CharacterPoses/make_rifle_poses.py's poses
 # blended by AimPitch, the look's pitch in degrees, down positive), lowered to the ready while sprinting. Phase 2.4: the
 # pistol's the same (its own states: PistolAim, PistolReady, PistolReload) and the knife's (KnifeIdle, KnifeSlash): the
@@ -21,6 +23,7 @@ Animator:
     - {Name: AimPitch, Type: Float, Default: 0}
     - {Name: Sprinting, Type: Bool, Default: false}
     - {Name: ClimbTime, Type: Float, Default: 0}
+    - {Name: UpperWeight, Type: Float, Default: 1}
   States:
     - Name: Idle
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Idle_Loop}
@@ -47,6 +50,18 @@ Animator:
       InPlace: true
     - Name: Sprint
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Sprint_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    - Name: RifleSprint
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_RifleRun.glb, Name: Rifle_Run_Loop}
+      Speed: 1
+      SpeedParameter: Rate
+      Loop: true
+      InPlace: true
+    - Name: SniperSprint
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_RifleRun.glb, Name: Sniper_Run_Loop}
       Speed: 1
       SpeedParameter: Rate
       Loop: true
@@ -104,6 +119,7 @@ Animator:
     - Name: UpperBody
       Mask: [spine_01]
       Weight: 1
+      WeightParameter: UpperWeight
       MeshSpace: true
       Entry: Aim
       States:

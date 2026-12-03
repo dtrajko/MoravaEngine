@@ -17,6 +17,9 @@ namespace Outpost
         /// speed over this.
         /// </summary>
         public float MoveClipSpeed = 3.0f, RunClipSpeed = 3.0f, SprintClipSpeed = 4.2f;
+
+        /// <summary>Meters per second the run with a rifle covers at its own pace (Phase 7.1.2: retarget_rifle_run.py prints it).</summary>
+        public float RifleRunClipSpeed = 4.6f;
         public float CrouchClipSpeed = 0.7f;
 
         /// <summary>
@@ -33,6 +36,9 @@ namespace Outpost
 
         /// <summary>The play rate's limits: faster than MaxRate the clip looks hurried, so the feet slide a little instead.</summary>
         public float MinRate = 0.6f, MaxRate = 2.0f;
+
+        /// <summary>Seconds the UpperBody layer fades out into the whole body's run with a rifle, and back (Phase 7.1.2).</summary>
+        public float UpperFadeSeconds = 0.2f;
 
         /// <summary>Seconds in the air before the body falls (shorter hops down a step keep it walking).</summary>
         public float FallAfter = 0.2f;
@@ -61,8 +67,12 @@ namespace Outpost
         readonly Model? model;
         Model? gun;
         string aimState = "Aim", readyState = "Ready", reloadState = "Reload"; // the weapon's (SetWeapon)
+        string sprintState = "";  // the whole body's run with the weapon (SetWeapon; empty: Sprint, the upper body over it)
+        bool upperBusy;           // the upper body reloads or strikes (or works the bolt): it stays over the run
+        float upperWeight = 1.0f; // the UpperBody layer's weight (UpperWeight): 0 while the whole body runs with the weapon
         readonly PlayerBodySettings settings;
         string state = "";
+        string playing = "";  // the animator's base state (state's, or the weapon's run)
         float speed;        // horizontal, smoothed
         float airTime;      // seconds off the ground
         float landing;      // seconds of the landing left
@@ -128,10 +138,12 @@ namespace Outpost
         /// <summary>
         /// The weapon in the hands (Phase 2.4): its model on the hand (hidden from the main view with the body), its upper
         /// body states (Player.manim's UpperBody: aiming, lowered while sprinting, reloading). The upper body takes its aim
-        /// (or the ready while sprinting) at once.
+        /// (or the ready while sprinting) at once. sprint: the whole body's run with it (Phase 7.1.2, the rifles'), empty:
+        /// the body's Sprint with the upper body's ready over it.
         /// </summary>
-        public void SetWeapon(Entity? weapon, string aim, string ready, string reload)
+        public void SetWeapon(Entity? weapon, string aim, string ready, string reload, string sprint = "")
         {
+            sprintState = sprint;
             Model? held = weapon?.GetComponent<Model>();
             if (held != null && model != null && held.HiddenInMainView != model.HiddenInMainView)
                 held.HiddenInMainView = model.HiddenInMainView;
@@ -147,6 +159,7 @@ namespace Outpost
         {
             if (animator == null)
                 return;
+            upperBusy = on;
             // (into the reload in 0.1 s, as the first person's arms: the sniper's gun switches hands by the arms' clip time)
             animator.Play(on ? reloadState : sprinting ? readyState : aimState, on ? 0.1f : 0.2f, "UpperBody");
         }
@@ -156,6 +169,7 @@ namespace Outpost
         {
             if (animator == null)
                 return;
+            upperBusy = state != null;
             animator.Play(state ?? (sprinting ? readyState : aimState), state != null ? 0.05f : 0.15f, "UpperBody");
         }
 
@@ -167,6 +181,7 @@ namespace Outpost
         public void Die()
         {
             dead = true;
+            SetUpperWeight(1.0f);
             animator?.Play("Death", 0.12f);
             animator?.Play("Death", 0.12f, "UpperBody");
             state = "Death";
@@ -181,7 +196,9 @@ namespace Outpost
             airTime = landing = 0.0f;
             speed = 0.0f;
             sprinting = false;
+            upperBusy = false;
             animator?.SetBool("Sprinting", false);
+            SetUpperWeight(1.0f);
             body.Translation = Vector3.Zero; // (the death's clip moves only the bones; kept at the feet anyway)
             body.EulerAngles = new Vector3(0.0f, (heading % 360.0f + 540.0f) % 360.0f - 180.0f, 0.0f);
             animator?.Play("Idle", 0.0f);
@@ -208,6 +225,7 @@ namespace Outpost
                 return;
             }
             animator.SetBool("Sprinting", false);
+            SetUpperWeight(1.0f);
             animator.SetFloat("ClimbTime", time);
             animator.Play(climbState, fade);
             animator.Play(climbState, fade, "UpperBody");
@@ -332,12 +350,35 @@ namespace Outpost
                 this.sprinting = lowered;
                 animator.SetBool("Sprinting", lowered);
             }
-            if (wanted != state)
+            // Phase 7.1.2 (the user: the run with the rifle was "extremely awkward", "a little girl running with a flower":
+            // the unarmed sprint on the legs, the standing low ready stiff over it): with a rifle the whole body runs
+            // holding it (Player.manim's RifleSprint, SniperSprint: Mixamo's Rifle Run, Tools/CharacterPoses/retarget_rifle_run.py),
+            // the UpperBody layer faded out; reloading it stays over the run
+            bool armedRun = lowered && sprintState.Length > 0 && !upperBusy;
+            string clip = armedRun ? sprintState : wanted;
+            if (armedRun)
+                animator.SetFloat("Rate", Math.Clamp(speed / settings.RifleRunClipSpeed, settings.MinRate, settings.MaxRate));
+            upperWeight += ((armedRun ? 0.0f : 1.0f) - upperWeight) * MathF.Min(1.0f, dt / settings.UpperFadeSeconds * 3.0f);
+            SetUpperWeight(MathF.Abs(upperWeight - (armedRun ? 0.0f : 1.0f)) < 0.01f ? (armedRun ? 0.0f : 1.0f) : upperWeight);
+            if (wanted != state || clip != playing)
             {
                 float fade = wanted == "Fall" ? 0.15f : state == "Fall" || wanted == "Land" ? 0.1f : 0.2f;
-                animator.Play(wanted, state.Length == 0 ? 0.0f : fade);
+                animator.Play(clip, state.Length == 0 ? 0.0f : fade);
                 state = wanted;
+                playing = clip;
             }
+        }
+
+        /// <summary>The animator's state on the whole body (State's, or the weapon's run: RifleSprint).</summary>
+        public string Clip => playing;
+
+        /// <summary>The UpperBody layer's weight (1: the weapon's aim and ready over the legs; 0: the whole body's run with it).</summary>
+        public float UpperWeight => upperWeight;
+
+        void SetUpperWeight(float weight)
+        {
+            upperWeight = weight;
+            animator?.SetFloat("UpperWeight", weight);
         }
 
         // Towards the look, at TurnSpeed (holding the rifle it faces where it aims, moving any way)
