@@ -120,8 +120,12 @@ namespace Outpost
         public string FootstepSound = "Assets/Audio/Footstep_{0}.wav";
         public int FootstepVariants = 4;
         public float StrideMove = 1.0f, StrideSprint = 2.1f, StrideWalk = 1.0f;
-        /// <summary>Straight to the side the strides are this times as long (a step-together's: 0.36 m), in between blended as Move's clips are.</summary>
-        public float StrideSideScale = 0.364f;
+        /// <summary>
+        /// Straight to the side the strides are this times as long (the strafe's steps: 0.76 m, half its 1.52 m cycle; it was
+        /// a step-together's 0.36 m until Phase 5.5, which then played the steps twice as often as the legs took them), in
+        /// between blended as Move's clips are.
+        /// </summary>
+        public float StrideSideScale = 0.76f;
         public float MoveVolume = 0.45f, SprintVolume = 0.9f, WalkVolume = 0.12f;
 
         /// <summary>

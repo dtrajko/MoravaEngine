@@ -2299,7 +2299,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         m/s (<code>PlayerMotor.SideSpeedScale</code>, <code>PlayerBody.MoveSideClipSpeed</code>, was 1.15). Then (the
         user: the legs turned almost 90 degrees from the aim, the glutes still): the hips and the legs together keep 60% of
         the actor's turn (34 degrees: the glutes move with the legs; the steps a little off the move, the feet sliding up
-        to about 1 m/s), the chest none; for that the engine's animator layers got <b>Mesh Space</b> (the runtime guide's
+        to about 1 m/s), the chest none; then (the user: the left almost perfect, the right turned a little too
+        much: the rifle is on the right) the right 45% (25 degrees); then (the user's idea) the right one is the
+        left played backwards, its legs as the left's stepping the other way (<code>RIGHT_FROM</code>; the mirror image kept as
+        the other choice); the footsteps' side stride 0.76 m, the strafe's step (<code>Player.StrideSideScale</code>: it was the
+        step-together's 0.36 m, so the steps sounded twice as often as the legs took them; the user: "step frequency too
+        high", as on 2026-11-19); for that the engine's animator layers got <b>Mesh Space</b> (the runtime guide's
         animator layers: the mask's top node keeps the layer's turn in the model), on the player's UpperBody, so the
         aim stays where the camera looks while the hips turn:
         <code>Soldier_Strafe.glb</code>, in <code>Player.manim</code>'s Move at -90 and 90; <code>make_fast_walk.py</code>
