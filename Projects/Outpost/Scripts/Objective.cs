@@ -14,7 +14,7 @@ namespace Outpost
         Manual,
         /// <summary>
         /// Kept to the end (Phase 7.1): failed once the alarm is raised (Alarm.Count), done when the mission is (the
-        /// Mission completes it); a failed one fails the mission.
+        /// Mission completes it); a failed one fails the mission (an optional one: the HUD says so, 7.1.1).
         /// </summary>
         NoAlarm,
     }

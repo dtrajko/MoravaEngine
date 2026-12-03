@@ -74,6 +74,14 @@ namespace Outpost
         public Vector4 IconChosenColor = new Vector4(1.0f, 1.0f, 1.0f, 1.0f), IconColor = new Vector4(1.0f, 1.0f, 1.0f, 0.45f);
         public Vector4 IconEmptyColor = new Vector4(1.0f, 0.3f, 0.25f, 0.55f);
 
+        /// <summary>
+        /// Phase 7.1.1: the warning before the alarm (where ALARM shows): its color, and the sound heard when a guard starts
+        /// calling on its radio (here, not at the guard: wherever it is).
+        /// </summary>
+        public Vector4 WarningColor = new Vector4(1.0f, 0.6f, 0.1f, 1.0f);
+        public string CallSound = "Assets/Audio/Radio_Alarm.wav";
+        public float CallVolume = 0.45f;
+
         /// <summary>Seconds the banner shows when an objective is done, its sound and how loud.</summary>
         public float BannerSeconds = 3.5f;
         public string ObjectiveSound = "Assets/Audio/Objective_Complete.wav";
@@ -84,7 +92,7 @@ namespace Outpost
 
         /// <summary>The objectives' colors: to do, optional, done.</summary>
         public Vector4 ObjectiveColor = new Vector4(1.0f, 1.0f, 1.0f, 0.9f), OptionalColor = new Vector4(0.8f, 0.85f, 0.9f, 0.6f);
-        public Vector4 DoneColor = new Vector4(0.55f, 0.9f, 0.5f, 0.85f);
+        public Vector4 DoneColor = new Vector4(0.55f, 0.9f, 0.5f, 0.85f), FailedColor = new Vector4(0.95f, 0.3f, 0.22f, 0.85f);
 
         /// <summary>Health at or below this shows red, pulsing; the colors of the health, the low health and the armor.</summary>
         public float LowHealth = 25.0f;
@@ -123,6 +131,9 @@ namespace Outpost
         readonly List<(UIText? Line, UIText? Status)> panelLines = new();
         UIText? bannerTitle, bannerText;
         Entity? alarmText;
+        Vector4? alarmColor; // (ALARM's, the scene's)
+        readonly HashSet<ulong> failedSeen = new(); // (objectives whose failure the banner told)
+        bool callHeard;
         PlayerWeapon? lastChosen;
         float slotsLeft, bannerLeft, bannerSeconds;
         int completionsSeen, respawnsSeen;
@@ -325,17 +336,32 @@ namespace Outpost
                 message.Color = new Vector4(c.X, c.Y, c.Z, 0.95f * messageShown);
             }
 
-            // Phase 5.3: the outpost's alarm, at the top: pulsing while the siren sounds, steady after (not while dead)
+            // Phase 5.3: the outpost's alarm: pulsing while the siren sounds, steady after (not while dead). Phase 7.1.1 (the
+            // user: it came "all of a sudden"): before it, the warning: a guard found a body (its call coming), a guard on
+            // its radio (fast, orange; its sound heard here too as it starts)
             alarmText ??= Scene.FindEntityByName("Alarm Text");
-            bool alarm = Alarm.IsRaised && !player.IsDead;
-            Show(alarmText, alarm);
             UIText? alarmLine = alarmText?.GetComponent<UIText>();
+            alarmColor ??= alarmLine?.Color;
+            bool calling = false, coming = false;
+            if (!Alarm.IsRaised)
+                foreach (Guard g in Guard.All)
+                {
+                    calling |= !g.IsDead && g.RadioCalling;
+                    coming |= !g.IsDead && g.CallComing;
+                }
+            if (calling && !callHeard && !string.IsNullOrEmpty(CallSound))
+                Audio.PlayOneShot(CallSound, CallVolume);
+            callHeard = calling;
+            bool alarm = (Alarm.IsRaised || calling || coming) && !player.IsDead;
+            Show(alarmText, alarm);
             if (alarm && alarmLine != null)
             {
-                float pulse = Alarm.SirenOn ? 0.55f + 0.45f * MathF.Abs(MathF.Sin((float)Time.UnscaledTime * 3.0f)) : 0.8f;
-                Vector4 c = alarmLine.Color;
-                if (MathF.Abs(c.W - pulse) > 0.01f)
-                    alarmLine.Color = new Vector4(c.X, c.Y, c.Z, pulse);
+                SetText(alarmLine, Alarm.IsRaised ? "ALARM" : calling ? "GUARD CALLING FOR BACKUP" : "A GUARD FOUND A BODY");
+                float time = (float)Time.UnscaledTime;
+                float pulse = Alarm.IsRaised ? (Alarm.SirenOn ? 0.55f + 0.45f * MathF.Abs(MathF.Sin(time * 3.0f)) : 0.8f)
+                    : 0.5f + 0.5f * MathF.Abs(MathF.Sin(time * (calling ? 7.0f : 4.0f)));
+                Vector4 c = Alarm.IsRaised ? alarmColor ?? WarningColor : WarningColor;
+                alarmLine.Color = new Vector4(c.X, c.Y, c.Z, pulse);
             }
 
             // What Use does to what is looked at (not while dead or scoped)
@@ -453,6 +479,10 @@ namespace Outpost
                 Objective? done = Objectives.LastCompleted;
                 ShowBanner(Objectives.AllRequiredComplete ? "ALL OBJECTIVES COMPLETE" : "OBJECTIVE COMPLETE", done?.Title ?? "", BannerSeconds);
             }
+            // (7.1.1: one failed, an optional one: the mission goes on)
+            foreach (Objective o in all)
+                if (o.IsFailed && failedSeen.Add(o.Id))
+                    ShowBanner("OBJECTIVE FAILED", o.Title, BannerSeconds);
             bannerLeft = MathF.Max(0.0f, bannerLeft - dt);
             bool banner = alive && bannerLeft > 0.0f && !Mission.ScreenShown;
             Show(ObjectiveBanner, banner);
@@ -475,8 +505,8 @@ namespace Outpost
                     (UIText? line, UIText? status) = panelLines[i];
                     Objective? o = i < all.Count ? all[i] : null;
                     SetText(line, o != null ? $"{i + 1}   {o.Title}" : "");
-                    SetText(status, o == null ? "" : o.IsComplete ? "COMPLETE" : o.Optional ? "OPTIONAL" : "");
-                    Vector4 color = o == null ? ObjectiveColor : o.IsComplete ? DoneColor : o.Optional ? OptionalColor : ObjectiveColor;
+                    SetText(status, o == null ? "" : o.IsComplete ? "COMPLETE" : o.IsFailed ? "FAILED" : o.Optional ? "OPTIONAL" : "");
+                    Vector4 color = o == null ? ObjectiveColor : o.IsComplete ? DoneColor : o.IsFailed ? FailedColor : o.Optional ? OptionalColor : ObjectiveColor;
                     if (line != null && line.Color != color)
                         line.Color = color;
                     if (status != null && status.Color != color)
@@ -491,7 +521,7 @@ namespace Outpost
                 foreach (bool optional in new[] { false, true })
                     foreach (Objective o in all)
                     {
-                        if (o.IsComplete || o.Optional != optional || shownLines >= objectiveLines.Count)
+                        if (o.IsComplete || o.IsFailed || o.Optional != optional || shownLines >= objectiveLines.Count)
                             continue;
                         UIText? line = objectiveLines[shownLines++];
                         SetText(line, optional ? $"{o.Title}  (optional)" : o.Title);

@@ -56,6 +56,9 @@ namespace Outpost
         public float OtherFloor = 2.2f;
         public float OtherFloorAlpha = 0.35f;
         public Vector4 GuardColor = new Vector4(0.95f, 0.22f, 0.15f, 1.0f), DownColor = new Vector4(0.6f, 0.6f, 0.6f, 0.8f);
+
+        /// <summary>Phase 7.1.1: a guard about to raise the alarm (a body found, on its radio): the HUD's warning's orange.</summary>
+        public Vector4 CallingColor = new Vector4(1.0f, 0.6f, 0.1f, 1.0f);
         public Vector4 HealthColor = new Vector4(0.35f, 0.9f, 0.4f, 1.0f), ArmorColor = new Vector4(0.45f, 0.7f, 1.0f, 1.0f);
         public Vector4 AmmoColor = new Vector4(0.95f, 0.85f, 0.35f, 1.0f), ObjectiveColor = new Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
@@ -230,7 +233,11 @@ namespace Outpost
                 else if (entity is Dummy dummy)
                     marks.Add((dummy.WorldPosition, "Dot", dummy.IsDown ? DownColor : GuardColor, false, 1.0f));
                 else if (entity is Guard guard)
-                    marks.Add((guard.WorldPosition, "Dot", guard.IsDead ? DownColor : GuardColor, false, 1.0f));
+                {
+                    // (Phase 7.1.1: one about to raise the alarm larger, orange, kept on the minimap's rim: kill it now)
+                    bool warning = !guard.IsDead && !Alarm.IsRaised && (guard.RadioCalling || guard.CallComing);
+                    marks.Add((guard.WorldPosition, "Dot", guard.IsDead ? DownColor : warning ? CallingColor : GuardColor, warning, warning ? 1.8f : 1.0f));
+                }
             }
         }
 

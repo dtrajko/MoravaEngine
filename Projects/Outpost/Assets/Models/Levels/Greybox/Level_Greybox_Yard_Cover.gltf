@@ -91,14 +91,14 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":192,
+			"count":312,
 			"max":[
-				12.600000381469727,
-				3.200000047683716,
-				31.200000762939453
+				40,
+				3.5999999046325684,
+				40
 			],
 			"min":[
-				-20,
+				-40,
 				0,
 				-37.79999923706055
 			],
@@ -107,19 +107,19 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":192,
+			"count":312,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":192,
+			"count":312,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":288,
+			"count":468,
 			"type":"SCALAR"
 		},
 		{
@@ -128,7 +128,7 @@
 			"count":120,
 			"max":[
 				10.800000190734863,
-				1.2000000476837158,
+				1.2999999523162842,
 				31.899999618530273
 			],
 			"min":[
@@ -160,50 +160,50 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":2304,
+			"byteLength":3744,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2304,
-			"byteOffset":2304,
+			"byteLength":3744,
+			"byteOffset":3744,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1536,
-			"byteOffset":4608,
+			"byteLength":2496,
+			"byteOffset":7488,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":576,
-			"byteOffset":6144,
+			"byteLength":936,
+			"byteOffset":9984,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1440,
-			"byteOffset":6720,
+			"byteOffset":10920,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1440,
-			"byteOffset":8160,
+			"byteOffset":12360,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":960,
-			"byteOffset":9600,
+			"byteOffset":13800,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":360,
-			"byteOffset":10560,
+			"byteOffset":14760,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":10920,
+			"byteLength":15120,
 			"uri":"Level_Greybox_Yard_Cover.bin"
 		}
 	]

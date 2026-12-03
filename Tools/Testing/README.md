@@ -183,7 +183,7 @@ Without `-p:MoravaScriptCoreDir` the scripts build against the last ScriptCore c
 runs an old one. The driver stops the game's time for its photos (`Time.TimeScale` 0 for a second or three): `-Seconds`
 counts them. The whole test takes about 300 seconds (`-Seconds 300`; Phase 4.1's Navigation section added 2026-11-27,
 Phase 4.2's Lift section 2026-11-29, Phase 5.1's Guards section 2026-12-01, Phase 5.2's Fight section 2026-12-02:
-`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`; Phase 5.4's Budget section: `-Seconds 440`; Phase 5.5's quiet start in the second load: `-Seconds 470`; Phase 7.1's mission after it: `-Seconds 500`).
+`-Seconds 330`; Phase 5.3's Bodies and Tactics sections: `-Seconds 420`; Phase 5.4's Budget section: `-Seconds 440`; Phase 5.5's quiet start in the second load: `-Seconds 470`; Phase 7.1's mission after it: `-Seconds 500`; 7.1.1's: `-Seconds 510`).
 The training dummies are the test's only (Phase 5.4): the sync adds them to the copy's greybox from
 `Outpost_Dummies.mscene-part`; the game's greybox has none. The guards are off duty, blind and deaf
 through the other sections (`Guard.OnDuty`, `Guard.Senses`: they stand where they start), on duty in their own, with
@@ -217,7 +217,9 @@ whose `MenuTest`, put there by the sync, opens Settings and chooses Hard in its 
 again on Hard, the Hard-only guard there, its doors and lift checked in the second load, then the quiet start: 15 s at the
 start with every guard on duty, none noticing; Normal set back after; then the mission (Phase 7.1, on Hard: its three
 objectives, the documents taken, through the north gate: Mission Complete and its numbers, on again, killed: Mission
-Failed, Last checkpoint). In the sections the mission doesn't end (its `Watching` off: they die and raise the alarm on
+Failed, Last checkpoint; 7.1.1: first the start's cover, crouched hidden from 12 to 40 m and shots over it standing, the
+walls all round with the gate open, then the alarm on the way failing its optional objective only). In the sections the
+mission doesn't end (its `Watching` off: they die and raise the alarm on
 purpose); the HUD section checks its objectives, the briefing's banner and the exit refused before the documents. The
 first load starts at the old start, (0, 0, 16),
 where the test's walks were laid out) (about 25 s: the pause menu, Settings, the Controls screen,

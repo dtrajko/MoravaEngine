@@ -2376,6 +2376,41 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         seen in the game player at 1600 x 900. No validation messages.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-1-1"><b>As built: 7.1.1 walls round the outpost, the alarm's warning, the start's cover (2026-12-03)</b>
+    <p>The user's wishes after playing 7.1, in one PR.</p>
+    <ul>
+      <li><b>Walls round the outpost</b> (the user: the player might hesitate at the north gate, afraid of falling into
+        the void): a wall 3 m high (over a jump) along all four sides of the old ground (80 x 80 m), the north gate its
+        only opening (its posts and beam 3.6 m now); the ground goes on 20 m and more beyond the walls (120 x 140 m), so
+        through the gate there's ground, not an edge. The level's Cover; navmesh baked again (one island, the outside
+        through the gate).</li>
+      <li><b>The alarm's warning</b> (the user, twice: "The alarm was raised: I don't know why"). A guard raises it after
+        fighting the player 6 s (the clock runs on while it hunts after losing sight), or 3 s after finding a body,
+        wherever the player is; only a radio's sound at the guard told. Now before it, where ALARM shows, flashing orange:
+        A GUARD FOUND A BODY (its 3 s), then GUARD CALLING FOR BACKUP (its 1.8 s on the radio: kill it and there's no
+        alarm), the radio's sound heard by the player wherever the guard is (<code>Hud.CallSound</code>) and louder at the
+        guard; the guard's mark on the map larger and orange, kept on the minimap's rim (<code>HudMap.CallingColor</code>;
+        <code>Guard.RadioCalling</code>, <code>CallComing</code>). Why it was raised (<code>Alarm.Why</code>: "Guard Barracks
+        found Guard Yard dead", "Guard Roof called for backup in a fight") on the Mission Failed screen.</li>
+      <li><b>The alarm on Hard</b> (the user: failing the mission is too restrictive): <i>Don't let the alarm go off</i> is
+        optional now: raised, the banner says OBJECTIVE FAILED, the panel FAILED (red), the list drops it, and the mission
+        goes on; the debriefing still shows the alarm. A required one (<code>Optional</code> off) still fails the mission,
+        3 s after (was 2).</li>
+      <li><b>The start's cover</b> (the user: higher, to hide a crouched player fully; then: lower, to snipe over it): both
+        at once at 1.3 m (a crouched player 1.2 m high; standing, the eyes 1.62 m and the gun's muzzle 1.36 m clear it).
+        A U open to the south (the wall behind): the barrier and the crate in front, a side each 4.4 m deep; the start 1.2 m
+        behind the barrier (-18, 0, 32.4), where the barrier hides most. Crouched there the player is hidden from anywhere a
+        guard can stand 12 to 40 m away (its sight); a guard coming nearer sees over it, as one would.</li>
+      <li><b>Checked</b>: the fight's guard warned first (GUARD CALLING FOR BACKUP shown while it was on the radio), why:
+        "Guard Roof called for backup in a fight"; the tactics' body found warned first (A GUARD FOUND A BODY), why: "...
+        found ... dead". At the end (Hard): standing at the start the eyes (1.62 m) and the muzzle (1.36 m) clear the
+        blocks; crouched, hidden from every place 12 to 40 m away on the ground and the upstairs guard's floors (3012
+        rays, none clear; nearer, 8 m, 43 were: a guard beside it sees over); the walls all round at 1 and 2.8 m, the gate
+        open; the alarm raised on the way: its objective failed, OBJECTIVE FAILED on the banner, the mission went on and
+        was complete at the gate. The full run: 269 + 9 + 26 passed, 0 failed (one run before it: the HUD's slots failed
+        twice, not again alone nor in the next full run). No validation messages.</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and

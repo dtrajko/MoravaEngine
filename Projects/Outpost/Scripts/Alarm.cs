@@ -31,6 +31,9 @@ namespace Outpost
         public static Vector3 Place { get; private set; }
         public static Entity? RaisedBy { get; private set; }
 
+        /// <summary>Why it was raised ("Guard Yard found Guard Roof dead"; Phase 7.1.1: the Mission Failed screen).</summary>
+        public static string Why { get; private set; } = "";
+
         /// <summary>Times raised in this scene (a test reads it).</summary>
         public static int Count { get; private set; }
 
@@ -39,6 +42,7 @@ namespace Outpost
             main = this;
             raisedAt = -1.0;
             RaisedBy = null;
+            Why = "";
             Count = 0;
             siren = GetComponent<AudioSource>();
         }
@@ -53,15 +57,16 @@ namespace Outpost
         /// Raises it (again: the place moves, its time starts again): the guards search the place. False: the scene has no
         /// alarm.
         /// </summary>
-        public static bool Raise(Vector3 place, Entity? by)
+        public static bool Raise(Vector3 place, Entity? by, string why = "")
         {
             if (main == null || !main.IsAlive)
                 return false;
             raisedAt = Time.GameTime;
             Place = place;
             RaisedBy = by;
+            Why = why;
             Count++;
-            Log.Info($"Alarm: raised by {by?.Name ?? "-"} at ({place.X:0.0}, {place.Y:0.0}, {place.Z:0.0})");
+            Log.Info($"Alarm: raised by {by?.Name ?? "-"} at ({place.X:0.0}, {place.Y:0.0}, {place.Z:0.0}){(why.Length > 0 ? ": " + why : "")}");
             if (main.siren != null && !main.siren.IsPlaying)
                 main.siren.Play();
             foreach (Guard g in Guard.All)

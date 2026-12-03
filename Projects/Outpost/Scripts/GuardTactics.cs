@@ -50,6 +50,13 @@ namespace Outpost
         /// <summary>Calling the alarm in on its radio now (killed before it ends: no alarm).</summary>
         public bool CallingAlarm => alarmCountdown >= 0.0f;
 
+        /// <summary>
+        /// Phase 7.1.1 (the user: the alarm came "all of a sudden"): on its radio now, its last AlarmCallSeconds (the HUD's
+        /// GUARD CALLING FOR BACKUP, its mark on the map); before that, a body found, the call coming (A GUARD FOUND A BODY).
+        /// </summary>
+        public bool RadioCalling => alarmCountdown >= 0.0f && alarmCountdown <= AlarmCallSeconds;
+        public bool CallComing => alarmCountdown > AlarmCallSeconds;
+
         /// <summary>Has a cover spot (going to it or in it), in it, going to it, crouched there; the spot, and if it is low cover.</summary>
         public bool HasCover { get; private set; }
         public bool InCover => HasCover && !MovingToCover;
@@ -59,6 +66,7 @@ namespace Outpost
         public bool CoverIsLow { get; private set; }
 
         readonly HashSet<ulong> knownBodies = new();
+        string alarmWhy = ""; // (why its call raises the alarm: the Mission Failed screen says)
         float alarmCountdown = -1.0f, combatTime, coverTime, coverCheck, coverRetry, duckLeft, peekLeft;
         bool openingCoverTried;
         Vector3 coverFrom;
@@ -136,7 +144,10 @@ namespace Outpost
             lookOnly = false;
             Call();
             if (!Alarm.IsRaised && alarmCountdown < 0.0f)
+            {
                 alarmCountdown = AlarmAfterBody + AlarmCallSeconds;
+                alarmWhy = $"{Spoken(Name)} found {Spoken(body.Name)} dead";
+            }
         }
 
         // ------------------------------------------------------------------------------------------------- the alarm
@@ -149,14 +160,14 @@ namespace Outpost
             float before = alarmCountdown;
             alarmCountdown -= dt;
             if (before > AlarmCallSeconds && alarmCountdown <= AlarmCallSeconds)
-                Audio.PlayOneShot("Assets/Audio/Radio_Alarm.wav", Eyes, 0.75f, AudioBus.Effects);
+                Audio.PlayOneShot("Assets/Audio/Radio_Alarm.wav", Eyes, 1.0f, AudioBus.Effects); // (7.1.1: louder, was 0.75)
             if (alarmCountdown > 0.0f)
                 return;
             alarmCountdown = -1.0f;
             if (Alarm.IsRaised)
                 return;
             AlarmsRaised++;
-            Alarm.Raise(LastKnown, this);
+            Alarm.Raise(LastKnown, this, alarmWhy);
         }
 
         /// <summary>The alarm raised (Alarm.Raise): on duty, to search the place (not while fighting; not without its senses).</summary>
@@ -172,6 +183,9 @@ namespace Outpost
             alarmed = true;
             lookOnly = false;
         }
+
+        /// <summary>An entity's name as the screens say it ("Guard_Yard": "Guard Yard").</summary>
+        static string Spoken(string name) => name.Replace('_', ' ');
 
         // ------------------------------------------------------------------------------------------------- the fight's
 
@@ -196,7 +210,10 @@ namespace Outpost
         {
             combatTime += dt;
             if (combatTime >= AlarmAfterFighting && alarmCountdown < 0.0f && !Alarm.IsRaised && AlarmsRaised == 0)
+            {
                 alarmCountdown = AlarmCallSeconds; // (on the radio now)
+                alarmWhy = $"{Spoken(Name)} called for backup in a fight";
+            }
             coverRetry -= dt;
 
             if (!HasCover)

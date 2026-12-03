@@ -55,7 +55,7 @@ Entities:
     Name: Camera
     Parent: 0
     Transform:
-      Translation: [-18, 1.7, 34]
+      Translation: [-18, 1.7, 32.4]
       Rotation: [5, -30, 0]
       Scale: [1, 1, 1]
     Camera:
@@ -72,7 +72,7 @@ Entities:
     Name: Player
     Parent: 0
     Transform:
-      Translation: [-18, 0, 34]
+      Translation: [-18, 0, 32.4]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -5569,7 +5569,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 1], Position: [0, -36], Size: [600, 64], Visible: false}
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 1], Position: [0, -36], Size: [1000, 64], Visible: false}
     UIText:
       Text: ALARM
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -7699,6 +7699,7 @@ Entities:
       Fields:
         Title: {String: Don't let the alarm go off}
         Kind: {Enum: NoAlarm}
+        Optional: {Bool: true}
         Order: {Int: 3}
         MinDifficulty: {Enum: Hard}
   - ID: 2600
@@ -8855,11 +8856,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -160], Size: [900, 50], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -160], Size: [940, 50], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 34
+      Size: 30
       Color: [1, 1, 1, 0.8]
       Align: Center
       VerticalAlign: Middle
