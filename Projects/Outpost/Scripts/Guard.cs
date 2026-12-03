@@ -62,6 +62,12 @@ namespace Outpost
         /// <summary>Meters per second on its patrol, and the walk clip's own (Walk_Loop's feet).</summary>
         public float WalkSpeed = 1.1f, WalkClipSpeed = 0.86f;
 
+        /// <summary>
+        /// The fast walk's speed (Soldier_Locomotion's Walk_Fast_Loop, make_fast_walk.py), and the most a guard walks fast
+        /// before it jogs (Phase 7.1: above the run's 3.4 m/s, so the floaty jog is rare).
+        /// </summary>
+        public float FastWalkClipSpeed = 3.0f, FastWalkMost = 3.6f;
+
         /// <summary>Degrees per second it turns.</summary>
         public float TurnSpeed = 300.0f;
 
@@ -624,7 +630,11 @@ namespace Outpost
             if (animator == null)
                 return;
             float speed = Flat(character.Velocity - character.GroundVelocity).Length();
-            string wanted = speed < 0.15f ? (Crouched ? "Crouch" : "Idle") : speed < 2.0f ? "Walk" : "Run";
+            // Phase 7.1 (the user: the guards ran "like on the Moon"): the jog's hips rise and fall 23 cm a step, and slowed
+            // down to a guard's speed each step hung in the air. Up to its run (RunSpeed 3.4 m/s) a guard walks fast (Move:
+            // the fast walk, 3 m/s, no flight), quickened as needed; the jog only above that, never slowed down
+            bool jog = speed > (gait == "Run" ? FastWalkMost - 0.2f : FastWalkMost);
+            string wanted = speed < 0.15f ? (Crouched ? "Crouch" : "Idle") : speed < 2.0f ? "Walk" : jog ? "Run" : "Move";
             if (wanted != gait)
             {
                 animator.Play(wanted, 0.2f);
@@ -632,8 +642,10 @@ namespace Outpost
             }
             if (wanted == "Walk")
                 animator.SetFloat("Rate", Math.Clamp(speed / WalkClipSpeed, 0.5f, 2.0f));
+            else if (wanted == "Move")
+                animator.SetFloat("Rate", Math.Clamp(speed / FastWalkClipSpeed, 0.7f, 1.3f));
             else if (wanted == "Run")
-                animator.SetFloat("Rate", Math.Clamp(speed / RunClipSpeed, 0.6f, 1.6f));
+                animator.SetFloat("Rate", Math.Clamp(speed / RunClipSpeed, 1.0f, 1.6f));
             AnimateUpper();
         }
 

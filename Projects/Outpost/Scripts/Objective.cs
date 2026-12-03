@@ -12,6 +12,11 @@ namespace Outpost
         PickUp,
         /// <summary>A script calls Complete (Phase 7: switches, items, a named guard).</summary>
         Manual,
+        /// <summary>
+        /// Kept to the end (Phase 7.1): failed once the alarm is raised (Alarm.Count), done when the mission is (the
+        /// Mission completes it); a failed one fails the mission.
+        /// </summary>
+        NoAlarm,
     }
 
     /// <summary>
@@ -19,6 +24,10 @@ namespace Outpost
     /// state in saves and the other kinds): its Title on the HUD, how it is done (Kind), whether it is Optional, and its
     /// place in the list (Order). The HUD lists the ones not done at the top right and all of them while Objectives (Tab)
     /// is held; done, it says so. Done stays done when the player dies and starts again.
+    ///
+    /// Phase 7.1: Final (the exit: done only after every other required one, the mission complete with it), NoAlarm (kept
+    /// to the end, failed by the alarm), MinDifficulty (only on that difficulty and harder: on an easier one it isn't
+    /// there). Waiting (a Final one before the rest) shows dimmed, without its mark on the map.
     /// </summary>
     public class Objective : Entity
     {
@@ -33,12 +42,33 @@ namespace Outpost
         /// <summary>Its place in the list (lower first; the same: by name).</summary>
         public int Order;
 
+        /// <summary>The last one (the exit): done only after every other required one; with it the mission is complete.</summary>
+        public bool Final;
+
+        /// <summary>The easiest difficulty it is there on (a harder one's objective isn't there on an easier one).</summary>
+        public GameDifficulty MinDifficulty = GameDifficulty.Easy;
+
         public bool IsComplete { get; private set; }
 
+        /// <summary>Can't be done any more (NoAlarm: the alarm was raised).</summary>
+        public bool IsFailed => !IsComplete && Kind == ObjectiveKind.NoAlarm && Alarm.Count > 0;
+
+        /// <summary>A Final one before the rest is done: dimmed, no mark on the map, its trigger waits.</summary>
+        public bool IsWaiting => Final && !IsComplete && !Objectives.OthersComplete(this);
+
+        /// <summary>Has a place to go to (the map's mark): not one kept to the end.</summary>
+        public bool HasPlace => Kind != ObjectiveKind.NoAlarm;
+
         Pickup? pickup;
+        Player? inside; // (Reach: in its trigger, a Final one waiting for the rest)
 
         protected override void OnCreate()
         {
+            if (Difficulty.Current < MinDifficulty)
+            {
+                Log.Info($"{Name}: not on {Difficulty.Current} (from {MinDifficulty})");
+                return;
+            }
             pickup = Target as Pickup;
             if (Kind == ObjectiveKind.PickUp && pickup == null)
                 Log.Warn($"{Name}: Kind PickUp without a Pickup as Target: it can't be done");
@@ -49,20 +79,34 @@ namespace Outpost
 
         protected override void OnTriggerEnter(Entity other)
         {
-            if (Kind == ObjectiveKind.Reach && other is Player player && !player.IsDead)
-                Complete();
+            if (Kind == ObjectiveKind.Reach && other is Player player && Objectives.Contains(this))
+            {
+                inside = player;
+                if (IsWaiting && !IsComplete && !player.IsDead)
+                    player.ShowMessage(Objectives.Current is Objective first ? first.Title.ToUpperInvariant() + " FIRST" : "NOT YET");
+            }
+        }
+
+        protected override void OnTriggerExit(Entity other)
+        {
+            if (other == inside)
+                inside = null;
         }
 
         protected override void OnFixedUpdate(float dt)
         {
-            if (!IsComplete && Kind == ObjectiveKind.PickUp && pickup != null && pickup.Taken > 0)
+            if (IsComplete || !Objectives.Contains(this))
+                return;
+            if (Kind == ObjectiveKind.PickUp && pickup != null && pickup.Taken > 0)
+                Complete();
+            else if (Kind == ObjectiveKind.Reach && inside != null && inside.Exists && !inside.IsDead && !IsWaiting)
                 Complete();
         }
 
-        /// <summary>Done (once: later calls do nothing).</summary>
+        /// <summary>Done (once: later calls do nothing; nor while a Final one waits, nor a failed one).</summary>
         public void Complete()
         {
-            if (IsComplete)
+            if (IsComplete || IsWaiting || IsFailed || !Objectives.Contains(this))
                 return;
             IsComplete = true;
             Log.Info($"{Name}: objective complete: {Title}");
@@ -109,6 +153,33 @@ namespace Outpost
                 return any;
             }
         }
+
+        /// <summary>
+        /// Every required one but this one (and those kept to the end, NoAlarm, done with the mission) is done: a Final
+        /// one can be done.
+        /// </summary>
+        public static bool OthersComplete(Objective final)
+        {
+            foreach (Objective o in All)
+                if (o != final && !o.Optional && !o.IsComplete && o.Kind != ObjectiveKind.NoAlarm)
+                    return false;
+            return true;
+        }
+
+        /// <summary>The first required one to do now (not done, not waiting, with a place to go): the HUD's and the map's.</summary>
+        public static Objective? Current
+        {
+            get
+            {
+                foreach (Objective o in All)
+                    if (!o.Optional && !o.IsComplete && !o.IsWaiting && o.HasPlace)
+                        return o;
+                return null;
+            }
+        }
+
+        /// <summary>One of this Play's objectives (one not there on this difficulty isn't).</summary>
+        public static bool Contains(Objective objective) => list.Contains(objective);
 
         internal static void Add(Objective objective)
         {

@@ -762,8 +762,11 @@ def build_level(data):
             raise SystemExit(f"build_level: cover {i + 1}: Kind {kind} (Crate or Barrier)")
         (x, z), (w, d) = c["At"], c["Size"]
         height = c.get("Height", 1.0)
+        bottom = c.get("Bottom", 0.0)  # (Shooter Phase 7.1: above the ground, a gate's beam)
+        if bottom >= height:
+            raise SystemExit(f"build_level: cover {i + 1}: Bottom {bottom} not under Height {height}")
         # (the model named to sort after the others: their entities keep their IDs)
-        models.setdefault("Yard_Cover", MeshBuilder()).box(kind, (x - w / 2, 0.0, z - d / 2), (x + w / 2, height, z + d / 2))
+        models.setdefault("Yard_Cover", MeshBuilder()).box(kind, (x - w / 2, bottom, z - d / 2), (x + w / 2, height, z + d / 2))
     if data.get("Cover"):
         report.append(f"Cover: {len(data['Cover'])} boxes")
 

@@ -29,6 +29,10 @@ namespace Outpost
     /// objectives: the ones not done at the top right, all of them in a panel while Objectives (Tab) is held, and a banner
     /// with a radio's tones when one is done. Their parts are found by name: "Damage Arc 1".., "Slot 1 Frame", "Slot 1
     /// Icon", "Slot 1 Number".., "Objective Line 1".., "Objectives Panel Line 1".. and "Objectives Panel Status 1"..
+    ///
+    /// Phase 7.1: the banner also brings the mission's briefing (ShowBanner); an objective waiting for the others (the
+    /// exit) is dimmed in the list; while the mission's screen shows (Mission.ScreenShown) the death's title and the list
+    /// make way for it.
     /// </summary>
     public class Hud : Entity
     {
@@ -120,7 +124,7 @@ namespace Outpost
         UIText? bannerTitle, bannerText;
         Entity? alarmText;
         PlayerWeapon? lastChosen;
-        float slotsLeft, bannerLeft;
+        float slotsLeft, bannerLeft, bannerSeconds;
         int completionsSeen, respawnsSeen;
 
         protected override void OnCreate()
@@ -349,7 +353,7 @@ namespace Outpost
             // Dead: darkening over the first second, the title, then the hint once Fire starts again
             float dark = player.IsDead ? Math.Clamp(player.DeadSeconds / 1.0f, 0.0f, 1.0f) : 0.0f;
             Show(DeathDark, dark > 0.0f);
-            Show(DeathTitle, dark > 0.0f);
+            Show(DeathTitle, dark > 0.0f && !Mission.ScreenShown);
             if (deathDarkImage != null && dark > 0.0f)
                 deathDarkImage.Color = new Vector4(0.0f, 0.0f, 0.0f, 0.45f * dark);
             if (deathTitle != null && dark > 0.0f)
@@ -357,7 +361,7 @@ namespace Outpost
                 Vector4 c = deathTitle.Color;
                 deathTitle.Color = new Vector4(c.X, c.Y, c.Z, dark);
             }
-            bool hint = player.CanRespawn;
+            bool hint = player.CanRespawn && !Mission.ScreenShown;
             Show(DeathHint, hint);
             if (deathHint != null && hint)
             {
@@ -447,19 +451,15 @@ namespace Outpost
             {
                 completionsSeen = Objectives.Completions;
                 Objective? done = Objectives.LastCompleted;
-                SetText(bannerTitle, Objectives.AllRequiredComplete ? "ALL OBJECTIVES COMPLETE" : "OBJECTIVE COMPLETE");
-                SetText(bannerText, done?.Title ?? "");
-                bannerLeft = BannerSeconds;
-                if (!string.IsNullOrEmpty(ObjectiveSound))
-                    Audio.PlayOneShot(ObjectiveSound, ObjectiveVolume);
+                ShowBanner(Objectives.AllRequiredComplete ? "ALL OBJECTIVES COMPLETE" : "OBJECTIVE COMPLETE", done?.Title ?? "", BannerSeconds);
             }
             bannerLeft = MathF.Max(0.0f, bannerLeft - dt);
-            bool banner = alive && bannerLeft > 0.0f;
+            bool banner = alive && bannerLeft > 0.0f && !Mission.ScreenShown;
             Show(ObjectiveBanner, banner);
             if (banner)
             {
                 // In quickly, out over the last 0.8 s
-                float fade = MathF.Min(1.0f, bannerLeft / 0.8f) * MathF.Min(1.0f, (BannerSeconds - bannerLeft) / 0.15f);
+                float fade = MathF.Min(1.0f, bannerLeft / 0.8f) * MathF.Min(1.0f, (bannerSeconds - bannerLeft) / 0.15f);
                 if (bannerTitle != null)
                     bannerTitle.Color = Faded(bannerTitle.Color with { W = 1.0f }, fade);
                 if (bannerText != null)
@@ -485,7 +485,7 @@ namespace Outpost
             }
 
             // The list: those not done, the ones that must be done first (each group in its order)
-            bool list = alive && !panel && player != null && !player.IsDead;
+            bool list = alive && !panel && player != null && !player.IsDead && !Mission.ScreenShown;
             int shownLines = 0;
             if (list)
                 foreach (bool optional in new[] { false, true })
@@ -495,13 +495,26 @@ namespace Outpost
                             continue;
                         UIText? line = objectiveLines[shownLines++];
                         SetText(line, optional ? $"{o.Title}  (optional)" : o.Title);
-                        Vector4 color = optional ? OptionalColor : ObjectiveColor;
+                        Vector4 color = optional || o.IsWaiting ? OptionalColor : ObjectiveColor; // (7.1: the exit dimmed until it can be done)
                         if (line != null && line.Color != color)
                             line.Color = color;
                     }
             Show(ObjectiveList, list && shownLines > 0);
             for (int i = shownLines; i < objectiveLines.Count; i++)
                 SetText(objectiveLines[i], "");
+        }
+
+        /// <summary>
+        /// The banner at the top: a title and a line under it for this many seconds, with the radio's tones (an objective
+        /// done; Phase 7.1: the mission's briefing).
+        /// </summary>
+        public void ShowBanner(string title, string text, float seconds)
+        {
+            SetText(bannerTitle, title);
+            SetText(bannerText, text);
+            bannerLeft = bannerSeconds = MathF.Max(0.5f, seconds);
+            if (!string.IsNullOrEmpty(ObjectiveSound))
+                Audio.PlayOneShot(ObjectiveSound, ObjectiveVolume);
         }
 
         static Vector4 Faded(Vector4 color, float fade) => new Vector4(color.X, color.Y, color.Z, color.W * fade);

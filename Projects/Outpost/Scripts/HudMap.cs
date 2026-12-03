@@ -218,14 +218,15 @@ namespace Outpost
         {
             marks.Clear();
             // The objectives first (under the rest): one that is a pickup round the pickup's mark
+            // (Phase 7.1: not a waiting one, the exit before the documents, nor one without a place, NoAlarm)
             foreach (Objective objective in Objectives.All)
-                if (!objective.IsComplete)
+                if (!objective.IsComplete && !objective.IsWaiting && objective.HasPlace)
                     marks.Add(((objective.Target ?? objective).WorldPosition, "Objective", ObjectiveColor, true, objective.Target is Pickup ? 2.0f : 1.0f));
             foreach (Entity entity in MapMarks.All)
             {
                 if (entity is Pickup pickup && pickup.IsAvailable)
                     marks.Add((pickup.WorldPosition, pickup.Kind switch { PickupKind.Health => "Cross", PickupKind.Armor => "Shield", _ => "Box" },
-                        pickup.Kind switch { PickupKind.Health => HealthColor, PickupKind.Armor => ArmorColor, _ => AmmoColor }, false, 1.0f));
+                        pickup.Kind switch { PickupKind.Health => HealthColor, PickupKind.Armor => ArmorColor, PickupKind.Item => ObjectiveColor, _ => AmmoColor }, false, 1.0f));
                 else if (entity is Dummy dummy)
                     marks.Add((dummy.WorldPosition, "Dot", dummy.IsDown ? DownColor : GuardColor, false, 1.0f));
                 else if (entity is Guard guard)

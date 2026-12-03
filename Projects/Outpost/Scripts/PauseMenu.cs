@@ -37,7 +37,7 @@ namespace Outpost
         public static bool IsPaused { get; private set; }
 
         /// <summary>The game's keys wait: paused, or just resumed (the Player reads it).</summary>
-        public static bool BlocksGame => IsPaused || Time.UnscaledTime < resumedAt + resumeBlock;
+        public static bool BlocksGame => IsPaused || Mission.BlocksGame || Time.UnscaledTime < resumedAt + resumeBlock;
 
         static double resumedAt = double.MinValue;
         static float resumeBlock;
@@ -61,7 +61,7 @@ namespace Outpost
             {
                 if (SettingsScreen is SettingsMenu screen && screen.IsOpen) screen.Back(); // back to this menu
                 else if (IsPaused) Resume();
-                else if (Player is not Outpost.Player { IsFlying: true }) Pause();
+                else if (Player is not Outpost.Player { IsFlying: true } && !Mission.ScreenShown) Pause(); // (7.1: its screen has its own buttons)
             }
             if (IsPaused && Title?.GetComponent<UIText>() is UIText title)
             {
