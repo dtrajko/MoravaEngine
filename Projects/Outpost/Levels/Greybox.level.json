@@ -124,6 +124,12 @@
     { "Kind": "Barrier", "At": [-8, -26], "Size": [0.4, 3.5], "Height": 1.1 },
     { "Kind": "Crate", "At": [4.5, -27], "Size": [1.2, 1.2], "Height": 1.2 },
     { "Kind": "Barrier", "At": [-18, 31], "Size": [4, 0.4], "Height": 1.1 },
-    { "Kind": "Crate", "At": [-15.4, 31.3], "Size": [1.2, 1.2], "Height": 1.2 }
+    { "Kind": "Crate", "At": [-15.4, 31.3], "Size": [1.2, 1.2], "Height": 1.2 },
+    { "Kind": "Crate", "At": [10, -15.2], "Size": [1.6, 0.8], "Height": 0.76 },
+    { "Kind": "Barrier", "At": [-3.3, -37.5], "Size": [0.6, 0.6], "Height": 3.2 },
+    { "Kind": "Barrier", "At": [3.3, -37.5], "Size": [0.6, 0.6], "Height": 3.2 },
+    { "Kind": "Barrier", "At": [0, -37.5], "Size": [7.2, 0.5], "Bottom": 2.8, "Height": 3.2 },
+    { "Kind": "Barrier", "At": [-8.1, -37.5], "Size": [9, 0.3], "Height": 2.4 },
+    { "Kind": "Barrier", "At": [8.1, -37.5], "Size": [9, 0.3], "Height": 2.4 }
   ]
 }

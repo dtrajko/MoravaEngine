@@ -124,6 +124,7 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   Leave the joins clear: a stairwell's hole next to a parapet's gap leaves too narrow a strip for the navmesh.
 - **Cover** (the level's, Shooter Phase 5.3): `{ "Kind", "At": [x, z], "Size": [w, d], "Height" }`, boxes standing on
   the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall).
+  `"Bottom"` (Shooter Phase 7.1; 0 at first) lifts a box's underside off the ground: a gate's beam over its posts.
   All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
   1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.

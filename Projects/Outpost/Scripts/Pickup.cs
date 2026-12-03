@@ -13,6 +13,8 @@ namespace Outpost
         Armor,
         /// <summary>Spare ammo: Amount magazines for each gun carried, up to what each starts with.</summary>
         Ammo,
+        /// <summary>A mission's item (Phase 7.1: the documents): always taken, gives nothing; an objective's Target.</summary>
+        Item,
     }
 
     /// <summary>
@@ -118,6 +120,7 @@ namespace Outpost
         {
             PickupKind.Health => "HEALTH",
             PickupKind.Armor => "ARMOR",
+            PickupKind.Item => "ITEM",
             _ => "AMMO",
         };
     }

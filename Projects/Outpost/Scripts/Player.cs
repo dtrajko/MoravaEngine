@@ -526,6 +526,9 @@ namespace Outpost
         void OnFired(ShotResult shot)
         {
             LastShot = shot;
+            ShotsFired++;
+            if (shot.Dealt && shot.Target is Guard)
+                ShotsHit++;
             WeaponData data = Weapon!.Data;
             if (data.ShotVariants > 0 && !string.IsNullOrEmpty(data.ShotSound))
                 Audio.PlayOneShot(string.Format(data.ShotSound, random.Next(1, data.ShotVariants + 1)), shot.From, ShotVolume,
@@ -860,6 +863,10 @@ namespace Outpost
         public int Deaths { get; private set; }
         public int Respawns { get; private set; }
         public Checkpoint? LastCheckpoint { get; private set; }
+
+        /// <summary>The guns' shots fired, and those that hit a guard (Phase 7.1: the mission's accuracy; not the knife).</summary>
+        public int ShotsFired { get; private set; }
+        public int ShotsHit { get; private set; }
 
         /// <summary>The HUD's red at the screen's edges after a hit: 1 at the hit, 0 gone (stronger the more it took).</summary>
         public float HurtFlash => hurtFlash;
@@ -1262,6 +1269,9 @@ namespace Outpost
                     text = $"+{added:0} {pickup.DisplayName}";
                     break;
                 }
+                case PickupKind.Item:
+                    text = pickup.DisplayName; // (always taken: a mission's item)
+                    break;
                 default:
                 {
                     int total = 0;
@@ -1318,7 +1328,8 @@ namespace Outpost
             }
         }
 
-        void ShowMessage(string text)
+        /// <summary>The HUD's message above health (a pickup's, a checkpoint's, an objective's) for 2 s.</summary>
+        public void ShowMessage(string text)
         {
             Message = text;
             messageLeft = 2.0f;

@@ -2324,6 +2324,58 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the window's when they differ (the editor's viewport: <i>366 x 264 (window 1280 x 720)</i>).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-1"><b>As built: 7.1 the mission's core in the greybox (2026-12-03)</b>
+    <p>Ahead of Phase 6 (the order in 5.5's box), for the user's "I'm not sure what needs to be done to finish the level":
+      a goal stated at the start, always on the screen, and an end. 7.2 brings the whole mission into the base (more
+      objectives, checkpoints that keep its progress, the rating, choosing it from the main menu).</p>
+    <ul>
+      <li><b>The mission</b> (<code>Mission</code>, on a canvas of its own over the HUD): the briefing a second after the
+        start, the HUD's banner for 8 s with the radio's tones ("MISSION: THE DOCUMENTS" / "Take the documents from the
+        warehouse office, then leave by the north gate"). Complete when the Final objective is done; failed when the player
+        dies ("KILLED IN ACTION") or an objective kept to the end fails ("THE ALARM WAS RAISED"). A moment later (1.5 s, the
+        alarm 2 s) its screen: MISSION COMPLETE (green) or MISSION FAILED (red), why, and the numbers: the time (the
+        clock stops at the end, and while the screen shows), the accuracy (the guns' shots that hit a guard,
+        <code>Player.ShotsFired</code>/<code>ShotsHit</code>; not the knife), the guards killed of all, the alarm (not raised,
+        raised, raised n times), the difficulty. The game stands still under it (TimeScale 0), the mouse free, the first
+        button selected (the gamepad, the arrow keys); the pause menu waits, the game's keys too
+        (<code>PauseMenu.BlocksGame</code>). Complete: Play again, Main menu. Dead: Last checkpoint (on from there, its clock
+        going on, what was done stays done), Restart mission, Main menu; the death's title and its Fire hint make way. The
+        alarm: Restart mission, Main menu (a failed objective can't be done again). <code>Watching</code> off: nothing ends
+        it (the test player's sections die and raise the alarm on purpose).</li>
+      <li><b>The objectives</b> (<code>Objective</code>): <code>Final</code> (the exit: done only after every other required
+        one; entered before, the HUD's message says what comes first: "TAKE THE DOCUMENTS FROM THE WAREHOUSE OFFICE FIRST",
+        and standing in it counts as soon as they are taken), the kind <code>NoAlarm</code> (kept to the end: failed once
+        the alarm is raised, done with the mission), <code>MinDifficulty</code> (on an easier difficulty it isn't there).
+        <code>Objectives.Current</code>: the first required one to do now. On the HUD the list at the top right shows the
+        exit dimmed until it can be done; the map marks only the ones to do now (not the waiting exit, not the alarm's,
+        which has no place). The greybox's three test objectives (Phase 3.2: the vest, the ammo, the warehouse) are gone;
+        the mission's: <i>Take the documents from the warehouse office</i> (a Pickup of the new kind <code>Item</code>:
+        always taken, gives nothing, its message "DOCUMENTS TAKEN"), <i>Leave by the north gate</i> (Final), and on Hard
+        <i>Don't let the alarm go off</i>.</li>
+      <li><b>The level</b>: a desk in the warehouse's office (its northwest room: a crate 1.6 x 0.8 m, 0.76 m high) with
+        the documents on it (<code>Documents.glb</code>, <code>make_pickups.py</code>: two manila folders, a red TOP SECRET
+        band, a binder clip; <code>--only</code> makes one model, the others' files stay); the north gate at the ground's
+        edge (z -37.5): two posts 3.2 m high, a beam over the 6 m gap and a wall 9 m long on each side, 2.4 m high (the
+        level's Cover; the builder's cover boxes take <code>Bottom</code> now, for the beam). The exit's trigger is just
+        beyond it. <i>Guard_North</i> (Hard) patrols in front of it. Navmesh baked again.</li>
+      <li><b>Rode along: the guards' run</b> (the user: "like they are running on the moon"). The library's jog
+        (<i>Jog_Fwd_Loop</i>) lifts the hips 23 cm each step (a real jog: about 8), and played slower than its speed (0.6
+        at the least) each step hung in the air. Now up to the run (3.4 m/s) a guard walks fast (the player's fast walk,
+        3 m/s, no flight, quickened up to 1.3x), the jog only above 3.6 m/s and never slowed down
+        (<code>Guard.FastWalkClipSpeed</code>, <code>FastWalkMost</code>). A Mixamo run, retargeted as the strafe was, can
+        replace the jog later if the user downloads one.</li>
+      <li><b>Checked</b>: the HUD section on Normal: two objectives in their order, the exit's line dimmed, the briefing
+        was the banner, the gate refused before the documents (its message), the documents taken from the desk (gone, the
+        banner, the exit now current and not dimmed), through the gate (all complete; the mission not watched in the
+        sections). At the end, the second load on Hard: three objectives, the documents, the gate: Mission Complete
+        (the game stopped, the mouse free, Play again selected, Restart hidden, the numbers: 0:20, no shots, 0 of 5, not
+        raised, Hard), on again, killed: Mission Failed (KILLED IN ACTION, three buttons, the death's title gone), Last
+        checkpoint: alive, the game going. The full run: 266 + 9 + 20 passed, 2 failed: the fight's guard ran by the jog's
+        name (now its fast walk: the check follows) and the screen showed the difficulty as set at its end, not the
+        mission's (it keeps its start's now); those sections again: 13 and 20 + 9 + 21 passed, 0 failed. The screens
+        seen in the game player at 1600 x 900. No validation messages.</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and
@@ -2335,7 +2387,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
-      menu.</li>
+      menu. <b>7.1</b> (built ahead of Phase 6, <a href="#phase-7-1">its box</a>): the briefing, the objectives' Final,
+      NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (after
+      Phase 6): the mission in the base, more objectives, checkpoints that keep its progress, the rating, choosing it from
+      the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
   <ul>

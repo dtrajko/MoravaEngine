@@ -3,7 +3,9 @@
 # its window.
 #
 #   & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
-#       --python Tools/Models/make_pickups.py -- [--preview <folder>]
+#       --python Tools/Models/make_pickups.py -- [--only <Name>] [--preview <folder>]
+#
+# --only makes that one model (the others' files stay as they are).
 #
 # Writes Projects/Outpost/Assets/Models/OutpostPickups/:
 #   Medkit_Small.glb    a small olive drab case (26 x 18 x 9 cm), a white cross on its lid, two latches (+25 health)
@@ -11,6 +13,8 @@
 #   Vest.glb            a plate carrier lying flat (coyote tan): front plate, shoulder straps, three magazine pouches
 #   AmmoBox.glb         a steel ammo can (olive, 28 x 15 x 18 cm): the lid's lip, the folding handle, the latch, a
 #                       yellow band
+#   Documents.glb       the mission's documents (Phase 7.1): two manila folders (32 x 24 cm) on a desk, the top one
+#                       a little turned, its red TOP SECRET band and a black binder clip, papers showing at the edge
 #   ElectricFloor.glb   a 3 x 3 m steel floor plate with hazard stripes round its edge, a broken junction box at a
 #                       corner and its cables across the plate (the HazardZone's look)
 #
@@ -43,6 +47,8 @@ COLORS = {
     "Copper": ((0.75, 0.35, 0.18, 1.0), 1.0, 0.3),
     "Cable": ((0.03, 0.03, 0.035, 1.0), 0.0, 0.5),
     "Grey": ((0.35, 0.36, 0.36, 1.0), 0.2, 0.6),
+    "Manila": ((0.62, 0.48, 0.25, 1.0), 0.0, 0.85),
+    "Paper": ((0.78, 0.77, 0.72, 1.0), 0.0, 0.9),
 }
 MATERIALS = {}
 
@@ -219,6 +225,25 @@ def ammo_box():
     return b.finish()
 
 
+def documents():
+    b = Builder("Documents")
+    w, d, t = 0.32, 0.24, 0.012
+    # The lower folder, its papers showing at the open edge (+x)
+    plain(b, (0, 0, t * 0.5), (w, d, t), "Manila")
+    plain(b, (0.006, 0, t * 0.5), (w - 0.004, d - 0.02, t * 0.7), "Paper")
+    # The upper folder, turned 12 degrees, on the lower one
+    turn = Matrix.Rotation(math.radians(12), 3, "Z")
+    z = t
+    plain(b, (0.01, 0.01, z + t * 0.5), (w, d, t), "Manila", rotate=turn)
+    plain(b, (0.016, 0.01, z + t * 0.5), (w - 0.004, d - 0.02, t * 0.7), "Paper", rotate=turn)
+    # The TOP SECRET band across its cover, a label above it, and a binder clip at its top edge (+y)
+    top = Vector((0.01, 0.01, z + t + 0.001))
+    plain(b, turn @ Vector((0.0, -0.03, 0)) + top, (w * 0.98, 0.045, 0.002), "Red", rotate=turn)
+    plain(b, turn @ Vector((-0.06, 0.06, 0)) + top, (0.12, 0.035, 0.002), "White", rotate=turn)
+    plain(b, turn @ Vector((0.0, d * 0.5 - 0.01, 0)) + Vector((0.01, 0.01, z + t * 0.5)), (0.05, 0.03, t + 0.01), "Black", rotate=turn)
+    return b.finish()
+
+
 def electric_floor():
     b = Builder("ElectricFloor")
     size, t = 3.0, 0.03
@@ -303,11 +328,14 @@ def preview(objects, folder):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     folder = os.path.abspath(argv[argv.index("--preview") + 1]) if "--preview" in argv else None
+    only = argv[argv.index("--only") + 1] if "--only" in argv else None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(OUTPUT, exist_ok=True)
     objects = []
     for name, maker in (("Medkit_Small", medkit_small), ("Medkit_Large", medkit_large), ("Vest", vest),
-                        ("AmmoBox", ammo_box), ("ElectricFloor", electric_floor)):
+                        ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor)):
+        if only and name != only:
+            continue
         obj = maker()
         export(obj, name)
         objects.append(obj)
