@@ -154,6 +154,28 @@ namespace AnimationSelfTest
 		{
 			return fail("a node the layer's clip doesn't key keeps the pose under it");
 		}
+		{
+			// Mesh space: the base turns the root a quarter round; the layer's bone keeps the turn it has in the model in the
+			// layer's own pose (its parent not turned there), not its turn from the turned root
+			const glm::quat quarter = glm::angleAxis(glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+			const glm::quat aim = glm::angleAxis(glm::radians(30.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+			AnimationPose base, upper;
+			skeleton.GetBindPose(base);
+			skeleton.GetBindPose(upper);
+			base.Animated.assign(base.Nodes.size(), 1); // (both keyed, as clips' poses are)
+			upper.Animated.assign(upper.Nodes.size(), 1);
+			base.Nodes[0].Rotation = quarter * base.Nodes[0].Rotation;
+			upper.Nodes[1].Rotation = aim;
+			AnimationPose local = base, model = base;
+			AnimationSampling::BlendPosesMasked(local, upper, 1.0f, mask, skeleton, false);
+			AnimationSampling::BlendPosesMasked(model, upper, 1.0f, mask, skeleton, true);
+			const glm::quat inModel = model.Nodes[0].Rotation * model.Nodes[1].Rotation;
+			const glm::quat wanted = upper.Nodes[0].Rotation * aim;
+			if (!Near(local.Nodes[1].Rotation, aim) || std::abs(glm::dot(inModel, wanted)) < 0.9999f)
+			{
+				return fail("a mesh space layer keeps its top node's turn in the model");
+			}
+		}
 
 		// A node's place in the model (an attachment's bone): its parents' and its own
 		if (!Near(glm::vec3(skeleton.GetNodeTransform(AnimationPose(), 1)[3]), glm::vec3(0.0f, 1.0f, 0.0f)) ||

@@ -106,6 +106,9 @@ struct AnimatorLayer : AnimatorStateMachine
 	std::vector<std::string> Mask;
 	float Weight = 1.0f;          // 0 to 1
 	std::string WeightParameter;  // a Float parameter the weight is multiplied by (empty: none): a layer faded in and out
+	// The mask's top nodes keep their turn in the model (the layer's), not their turn from the parent: an upper body's aim
+	// stays where the layer points it while the base's hips turn (a strafe's). AnimationSampling::BlendPosesMasked
+	bool MeshSpace = false;
 };
 
 // The controller is its base layer (all nodes, weight 1), the parameters every layer reads, and the layers over it in order

@@ -137,8 +137,12 @@ namespace AnimationSampling
 	// from towards to by weight (0: from, 1: to), into out (may be from or to)
 	void BlendPoses(const AnimationPose& from, const AnimationPose& to, float weight, const AnimationSkeleton& skeleton, AnimationPose& out);
 	// The same over the nodes the mask marks (AnimationSkeleton::GetMask) that to animates; the others stay as pose has
-	// them. pose is from and out: an animator layer over the layers under it
-	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton);
+	// them. pose is from and out: an animator layer over the layers under it. meshSpace: the mask's top nodes (a marked
+	// node whose parent isn't) keep the turn they have in the model in to, not their turn from the parent: the layer's
+	// part of the body keeps its direction however the nodes under the mask turn (an upper body's aim over hips that turn
+	// with a strafe's legs)
+	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton,
+		bool meshSpace = false);
 
 	// The time a clip shows: wrapped into it when looped, else held at its ends
 	float GetClipTime(float time, float duration, bool loop);

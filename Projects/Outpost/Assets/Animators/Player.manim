@@ -5,7 +5,7 @@
 # back: Tools/CharacterPoses/make_fast_walk.py; left and right motion capture, 1.47 m/s: retarget_strafe.py) blended by MoveAngle, the move's direction from the look
 # (degrees, right positive), the walking quietly too (slower). Run, the library's jog, only shows between the fast walk
 # and the sprint.
-# UpperBody: from the spine up, the rifle aimed where the camera looks (Tools/CharacterPoses/make_rifle_poses.py's poses
+# UpperBody: from the spine up (in mesh space, Phase 5.5: its direction kept however the hips turn, a strafe's), the rifle aimed where the camera looks (Tools/CharacterPoses/make_rifle_poses.py's poses
 # blended by AimPitch, the look's pitch in degrees, down positive), lowered to the ready while sprinting. Phase 2.4: the
 # pistol's the same (its own states: PistolAim, PistolReady, PistolReload) and the knife's (KnifeIdle, KnifeSlash): the
 # weapon in the hands picks them (Player.cs plays them when it comes out). Phase 2.5: the sniper rifle's (SniperAim,
@@ -104,6 +104,7 @@ Animator:
     - Name: UpperBody
       Mask: [spine_01]
       Weight: 1
+      MeshSpace: true
       Entry: Aim
       States:
         - Name: Aim

@@ -5,10 +5,10 @@
 # shift and its legs passing each other come from real movement.
 #
 # Each mapped bone of our rig turns, in the world, as the clip's bone turns from its own rest pose (both rigs face -y,
-# their legs hang straight down at rest). The actor's hips and chest face about 50 degrees away from the move, the arms
-# alone aiming ahead; our aim is the animator's UpperBody layer (spine_01 and up), which turns with the pelvis, so the
-# hips and the spine lose that average turn (their sway kept) while the legs keep their own in the world: the steps go
-# along the move and pass each other as captured. The hips' place is the clip's, scaled by the two rigs' leg lengths,
+# their legs hang straight down at rest). The actor's hips and chest face about 56 degrees away from the move, the arms
+# alone aiming ahead. Ours: the chest loses that average turn (it faces the aim; in the game the animator's UpperBody
+# layer poses it, in mesh space, so the hips may turn under it), the hips and the legs keep LOWER_TURN_KEPT of it
+# together (the glutes move with the legs), their sway kept; the steps pass each other as captured. The hips' place is the clip's, scaled by the two rigs' leg lengths,
 # with the clip's travel taken out (in place, as the engine plays our walks: the motor moves the body); the clip's loop
 # (its last frame its first, moved by the travel) is kept frame for frame. The arms and the fingers stay at rest: the
 # UpperBody layer poses them.
@@ -42,6 +42,10 @@ BONES = [
     ("RightUpLeg", "thigh_r"), ("RightLeg", "calf_r"), ("RightFoot", "foot_r"), ("RightToeBase", "ball_r"),
 ]
 LEGS = {"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"}
+# How much of the actor's turn away from the move the hips and the legs keep (the user, 2026-12-03: the legs turned
+# almost 90 degrees from the aim, the glutes still: the hips turn with the legs now, both less than the actor's 56
+# degrees). Less turn and the steps go a little off the move: the feet slide that much (printed)
+LOWER_TURN_KEPT = 0.6
 CLIPS = ["Strafe_Left_Loop", "Strafe_Right_Loop"]
 
 
@@ -131,9 +135,8 @@ def retarget(target, source, clip, mirror):
     source_hips_rest = source.matrix_world @ source.data.bones[prefix + "Hips"].head_local
 
     # The hips' middle over the cycle (the travel taken out: our hips sway round their rest place), and their turn about
-    # the vertical on average: the actor's hips and chest face away from the move, the arms alone aiming ahead; our aim
-    # is the UpperBody layer on spine_01 and up, turning with the pelvis, so the hips and the spine lose that average turn
-    # (their sway kept) while the legs keep theirs in the world: the steps along the move, the legs passing as captured
+    # the vertical on average: the actor's hips and chest face away from the move, the arms alone aiming ahead; the chest
+    # loses that average turn, the hips and the legs keep part of it (their sway kept)
     middle = Vector()
     facing = Vector()
     for i in range(frames):
@@ -142,7 +145,8 @@ def retarget(target, source, clip, mirror):
         facing += q @ Vector((0.0, -1.0, 0.0))
     middle /= frames
     turned = math.atan2(facing.x, -facing.y)  # (about z from facing -y; positive toward +x)
-    straighten = Quaternion(Vector((0.0, 0.0, 1.0)), -turned)  # (turned back)
+    straighten = Quaternion(Vector((0.0, 0.0, 1.0)), -turned)  # (turned back: the chest faces the aim)
+    lower = Quaternion(Vector((0.0, 0.0, 1.0)), -turned * (1.0 - LOWER_TURN_KEPT))  # (the hips and the legs, part way)
 
     poses = []
     for i in range(frames):
@@ -152,8 +156,7 @@ def retarget(target, source, clip, mirror):
         update()
         for s, t in BONES:
             delta = world_turn(s) @ source_rest[s].inverted()
-            if t not in LEGS:
-                delta = straighten @ delta
+            delta = (lower if t in LEGS or t == "pelvis" else straighten) @ delta
             wanted = delta @ target_rest[t]
             pb = tb[t]
             m = (target.matrix_world.to_3x3().normalized().to_quaternion().inverted() @ wanted).to_matrix().to_4x4()
@@ -167,7 +170,8 @@ def retarget(target, source, clip, mirror):
             update()
         poses.append({pb.name: pb.matrix_basis.copy() for pb in tb})
     print(f"{clip}: {frames} frames ({seconds:.3f} s a cycle), the clip's travel {travel.length:.3f} m, legs x{scale:.3f}: "
-          f"{speed:.3f} m/s; the actor's hips turned {math.degrees(turned):+.0f} degrees on average (taken out); "
+          f"{speed:.3f} m/s; the actor's hips turned {math.degrees(turned):+.0f} degrees on average, ours "
+          f"{math.degrees(turned) * LOWER_TURN_KEPT:+.0f} (the chest 0); "
           f"{'mirrored' if mirror else 'as captured'}")
     return poses, speed
 
