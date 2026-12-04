@@ -2663,6 +2663,12 @@ void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::
 		}
 		entities++;
 	});
+	// The terrains' triangles are walkable (Shooter Phase 6.3: the first collider's flag was theirs too, below, and a Not
+	// Walkable one first left the whole terrain out of the navmesh)
+	if (notWalkable)
+	{
+		notWalkable->resize(indices.size() / 3, 0);
+	}
 
 	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, const ColliderComponent& collider)
 	{

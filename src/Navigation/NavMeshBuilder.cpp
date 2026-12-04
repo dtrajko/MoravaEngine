@@ -344,6 +344,22 @@ namespace NavMeshBuilder
 		}
 		float boundsMin[3], boundsMax[3];
 		rcCalcBounds(vertices.data(), (int)input.Vertices.size(), boundsMin, boundsMax);
+		// Only within the settings' limit (Shooter Phase 6.3): the tiles cover it, the triangles beyond are left out
+		if (settings.LimitSizeX > 0.0f)
+		{
+			boundsMin[0] = std::max(boundsMin[0], settings.LimitCenterX - settings.LimitSizeX * 0.5f);
+			boundsMax[0] = std::min(boundsMax[0], settings.LimitCenterX + settings.LimitSizeX * 0.5f);
+		}
+		if (settings.LimitSizeZ > 0.0f)
+		{
+			boundsMin[2] = std::max(boundsMin[2], settings.LimitCenterZ - settings.LimitSizeZ * 0.5f);
+			boundsMax[2] = std::min(boundsMax[2], settings.LimitCenterZ + settings.LimitSizeZ * 0.5f);
+		}
+		if (boundsMin[0] >= boundsMax[0] || boundsMin[2] >= boundsMax[2])
+		{
+			result.Error = "nothing to bake within the limit (Limit Center, Limit Size)";
+			return result;
+		}
 
 		rcConfig config = {};
 		config.cs = settings.CellSize;

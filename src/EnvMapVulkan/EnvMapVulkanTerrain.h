@@ -44,6 +44,9 @@ namespace EnvMapVulkanTerrain
 	// The heights its settings and guides give, made again when either changed (the renderer, physics: a game can start
 	// before the first frame is drawn). True: made now
 	bool UpdateHeights(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, TerrainComponent& terrain);
+	// A terrain's height map file (TerrainSettings::HeightMap), read once and again when the file on the disk changes (a
+	// second after it was last looked at). Null: none, or it can't be read (logged once)
+	std::shared_ptr<const TerrainHeightMap> GetHeightMap(const std::string& file, const std::string& terrainName);
 
 	// The fragment push constants of the terrain shaders: must match the block in Include/TerrainMaterial.glslh (64 bytes,
 	// at offset 64, where a material's values are)

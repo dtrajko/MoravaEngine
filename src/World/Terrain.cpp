@@ -181,6 +181,7 @@ uint64_t TerrainSettings::GetShapeHash() const
 	hash = HashOf(hash, FlatCenter);
 	hash = HashOf(hash, FlatRadius);
 	hash = HashOf(hash, FlatBlend);
+	hash = HashOf(hash, HeightMapHeight);
 	hash = HashOf(hash, Spacing);
 	hash = HashOf(hash, MaxVertices);
 	hash = HashOf(hash, GuideClearance);
@@ -209,6 +210,7 @@ void TerrainSettings::Clamp()
 	RimWidth = std::clamp(RimWidth, 1.0f, Size * 0.5f);
 	FlatRadius = std::clamp(FlatRadius, 0.0f, Size * 0.5f);
 	FlatBlend = std::clamp(FlatBlend, 0.0f, Size * 0.5f);
+	HeightMapHeight = std::clamp(HeightMapHeight, 0.0f, 4000.0f);
 	Spacing = Spacing >= 3.0f ? 4.0f : Spacing >= 1.5f ? 2.0f : 1.0f; // a chunk (64 m) a whole number of cells at every level
 	RockSlope = std::clamp(RockSlope, 0.0f, 90.0f);
 	Friction = std::clamp(Friction, 0.0f, 2.0f);
@@ -223,6 +225,24 @@ void TerrainSettings::Clamp()
 	GuideRaise = std::clamp(GuideRaise, -1000.0f, 1000.0f);
 	GuideDetail = std::clamp(GuideDetail, 0.0f, 100.0f);
 	GuideRoom = std::clamp(GuideRoom, 0.0f, Size);
+}
+
+// ---- TerrainHeightMap
+
+float TerrainHeightMap::Sample(float u, float v) const
+{
+	if (Side < 2)
+	{
+		return 0.0f;
+	}
+	const float last = (float)(Side - 1);
+	const float x = std::clamp(u, 0.0f, 1.0f) * last, z = std::clamp(v, 0.0f, 1.0f) * last;
+	const uint32_t x0 = std::min((uint32_t)x, Side - 2), z0 = std::min((uint32_t)z, Side - 2);
+	const float fx = x - (float)x0, fz = z - (float)z0;
+	auto at = [&](uint32_t px, uint32_t pz) { return (float)Values[(size_t)pz * Side + px]; };
+	const float top = at(x0, z0) + (at(x0 + 1, z0) - at(x0, z0)) * fx;
+	const float bottom = at(x0, z0 + 1) + (at(x0 + 1, z0 + 1) - at(x0, z0 + 1)) * fx;
+	return (top + (bottom - top) * fz) / 65535.0f;
 }
 
 // ---- TerrainHeights
@@ -620,13 +640,35 @@ namespace
 
 namespace Terrain
 {
-	uint64_t GetShapeHash(const TerrainSettings& settings, uint64_t guidesHash)
+	uint64_t GetShapeHash(const TerrainSettings& settings, uint64_t guidesHash, uint64_t mapHash)
 	{
-		const uint64_t hash = settings.GetShapeHash();
-		return guidesHash == 0 ? hash : HashOf(hash, guidesHash);
+		uint64_t hash = settings.GetShapeHash();
+		hash = guidesHash == 0 ? hash : HashOf(hash, guidesHash);
+		return mapHash == 0 ? hash : HashOf(hash ^ 0x6D61705Full, mapHash);
 	}
 
-	std::shared_ptr<const TerrainHeights> GenerateHeights(const TerrainSettings& input, const TerrainGuides* guides)
+	std::shared_ptr<const TerrainHeightMap> ReadHeightMap(const std::vector<uint8_t>& bytes, std::string& error)
+	{
+		const size_t values = bytes.size() / 2;
+		const uint32_t side = (uint32_t)std::lround(std::sqrt((double)values));
+		if (bytes.size() % 2 != 0 || side < 2 || (size_t)side * side != values)
+		{
+			error = std::to_string(bytes.size()) + " bytes: not a square of 16-bit heights";
+			return nullptr;
+		}
+		auto map = std::make_shared<TerrainHeightMap>();
+		map->Side = side;
+		map->Values.resize(values);
+		for (size_t i = 0; i < values; i++)
+		{
+			map->Values[i] = (uint16_t)(bytes[i * 2] | (bytes[i * 2 + 1] << 8));
+		}
+		map->Hash = HashValue(14695981039346656037ull, bytes.data(), bytes.size());
+		map->Hash = map->Hash == 0 ? 1 : map->Hash;
+		return map;
+	}
+
+	std::shared_ptr<const TerrainHeights> GenerateHeights(const TerrainSettings& input, const TerrainGuides* guides, const TerrainHeightMap* map)
 	{
 		const auto start = std::chrono::steady_clock::now();
 		TerrainSettings settings = input;
@@ -637,75 +679,93 @@ namespace Terrain
 		heights->Size = settings.Size;
 		heights->SampleCount = (uint32_t)std::lround(settings.Size / settings.Spacing) + 1;
 		const bool guided = guides && !guides->Triangles.empty();
-		heights->ShapeHash = GetShapeHash(input, guides ? guides->Hash : 0);
+		heights->ShapeHash = GetShapeHash(input, guides ? guides->Hash : 0, map ? map->Hash : 0);
 		const uint32_t count = heights->SampleCount;
 		heights->Heights.resize((size_t)count * count);
-
-		GradientNoise noise(((uint64_t)settings.Seed << 1) ^ 0x5DEECE66Dull);
-		LayeredNoise layers;
-		layers.Noise = &noise;
-		layers.Octaves = settings.Octaves;
-		layers.Frequency = 1.0f / settings.FeatureSize;
-		layers.Roughness = settings.Roughness;
-		layers.Ridges = settings.Ridges;
-		uint64_t state = settings.Seed;
-		for (uint32_t o = 0; o < settings.Octaves; o++)
-		{
-			const float ox = (float)(NextRandom(state) % 100000) * 0.01f;
-			const float oz = (float)(NextRandom(state) % 100000) * 0.01f;
-			layers.Offsets.push_back(glm::vec2(ox, oz));
-		}
-
-		const float half = settings.Size * 0.5f;
-		const float spacing = settings.Spacing;
 		std::vector<float>& h = heights->Heights;
-		ParallelRows(count, [&](uint32_t first, uint32_t last)
+		if (map)
 		{
-			for (uint32_t z = first; z < last; z++)
+			// The file's heights (Shooter Phase 6.3), stretched over the grid
+			const float last = (float)(count - 1);
+			ParallelRows(count, [&](uint32_t first, uint32_t end)
 			{
-				for (uint32_t x = 0; x < count; x++)
+				for (uint32_t z = first; z < end; z++)
 				{
-					h[(size_t)z * count + x] = layers.Sample(-half + x * spacing, -half + z * spacing);
+					for (uint32_t x = 0; x < count; x++)
+					{
+						h[(size_t)z * count + x] = map->Sample((float)x / last, (float)z / last) * settings.HeightMapHeight;
+					}
 				}
+			});
+		}
+		else
+		{
+			GradientNoise noise(((uint64_t)settings.Seed << 1) ^ 0x5DEECE66Dull);
+			LayeredNoise layers;
+			layers.Noise = &noise;
+			layers.Octaves = settings.Octaves;
+			layers.Frequency = 1.0f / settings.FeatureSize;
+			layers.Roughness = settings.Roughness;
+			layers.Ridges = settings.Ridges;
+			uint64_t state = settings.Seed;
+			for (uint32_t o = 0; o < settings.Octaves; o++)
+			{
+				const float ox = (float)(NextRandom(state) % 100000) * 0.01f;
+				const float oz = (float)(NextRandom(state) % 100000) * 0.01f;
+				layers.Offsets.push_back(glm::vec2(ox, oz));
 			}
-		});
 
-		// The noise's own range to 0..1: Height is then the terrain's, whatever the layers add up to. Valleys bends it: wide
-		// lowlands, steep peaks
-		const auto [lowest, highest] = std::minmax_element(h.begin(), h.end());
-		const float low = *lowest, range = std::max(*highest - *lowest, 1e-6f);
-		const float flatHeight = std::pow(std::clamp((layers.Sample(settings.FlatCenter.x, settings.FlatCenter.y) - low) / range, 0.0f, 1.0f),
-			settings.Valleys) * settings.Height;
-		ParallelRows(count, [&](uint32_t first, uint32_t last)
-		{
-			for (uint32_t z = first; z < last; z++)
+			const float half = settings.Size * 0.5f;
+			const float spacing = settings.Spacing;
+			ParallelRows(count, [&](uint32_t first, uint32_t last)
 			{
-				for (uint32_t x = 0; x < count; x++)
+				for (uint32_t z = first; z < last; z++)
 				{
-					float& value = h[(size_t)z * count + x];
-					const float noise = (value - low) / range;
-					value = std::pow(noise, settings.Valleys) * settings.Height;
-					// The rim: towards the edges (a rounded square: no sharp corners) the ground rises to a crest above the
-					// highest hills inside (Height), by RimHeight more where the noise is high, so it is a line of hills
-					// rather than a wall, and no gap in it is low enough to show what is beyond
-					if (settings.RimHeight > 0.0f)
+					for (uint32_t x = 0; x < count; x++)
 					{
-						const float px = std::fabs(-half + x * spacing) / half, pz = std::fabs(-half + z * spacing) / half;
-						const float edge = std::pow(std::pow(px, 6.0f) + std::pow(pz, 6.0f), 1.0f / 6.0f) * half; // meters from the center
-						const float rise = SmoothStep(half - settings.RimWidth, half, edge);
-						const float crest = settings.Height * 0.9f + settings.RimHeight * (0.4f + 1.2f * noise);
-						value += (std::max(value, crest) - value) * rise * rise;
-					}
-					// The flat area: level at the height the hills have at its center, rising back into them around it
-					if (settings.FlatRadius > 0.0f || settings.FlatBlend > 0.0f)
-					{
-						const float distance = glm::length(glm::vec2(-half + x * spacing, -half + z * spacing) - settings.FlatCenter);
-						const float hills = SmoothStep(settings.FlatRadius, settings.FlatRadius + settings.FlatBlend, distance);
-						value = flatHeight + (value - flatHeight) * hills;
+						h[(size_t)z * count + x] = layers.Sample(-half + x * spacing, -half + z * spacing);
 					}
 				}
-			}
-		});
+			});
+
+			// The noise's own range to 0..1: Height is then the terrain's, whatever the layers add up to. Valleys bends it: wide
+			// lowlands, steep peaks
+			const auto [lowest, highest] = std::minmax_element(h.begin(), h.end());
+			const float low = *lowest, range = std::max(*highest - *lowest, 1e-6f);
+			const float flatHeight = std::pow(std::clamp((layers.Sample(settings.FlatCenter.x, settings.FlatCenter.y) - low) / range, 0.0f, 1.0f),
+				settings.Valleys) * settings.Height;
+			ParallelRows(count, [&](uint32_t first, uint32_t last)
+			{
+				for (uint32_t z = first; z < last; z++)
+				{
+					for (uint32_t x = 0; x < count; x++)
+					{
+						float& value = h[(size_t)z * count + x];
+						const float noise = (value - low) / range;
+						value = std::pow(noise, settings.Valleys) * settings.Height;
+						// The rim: towards the edges (a rounded square: no sharp corners) the ground rises to a crest above the
+						// highest hills inside (Height), by RimHeight more where the noise is high, so it is a line of hills
+						// rather than a wall, and no gap in it is low enough to show what is beyond
+						if (settings.RimHeight > 0.0f)
+						{
+							const float px = std::fabs(-half + x * spacing) / half, pz = std::fabs(-half + z * spacing) / half;
+							const float edge = std::pow(std::pow(px, 6.0f) + std::pow(pz, 6.0f), 1.0f / 6.0f) * half; // meters from the center
+							const float rise = SmoothStep(half - settings.RimWidth, half, edge);
+							const float crest = settings.Height * 0.9f + settings.RimHeight * (0.4f + 1.2f * noise);
+							value += (std::max(value, crest) - value) * rise * rise;
+						}
+						// The flat area: level at the height the hills have at its center, rising back into them around it
+						if (settings.FlatRadius > 0.0f || settings.FlatBlend > 0.0f)
+						{
+							const float distance = glm::length(glm::vec2(-half + x * spacing, -half + z * spacing) - settings.FlatCenter);
+							const float hills = SmoothStep(settings.FlatRadius, settings.FlatRadius + settings.FlatBlend, distance);
+							value = flatHeight + (value - flatHeight) * hills;
+						}
+					}
+				}
+			});
+
+		}
 
 		// The lowest point at 0: the look's heights (sand, rock) count from it
 		const auto [newLowest, newHighest] = std::minmax_element(h.begin(), h.end());

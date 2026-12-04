@@ -55,8 +55,8 @@ Entities:
     Name: Camera
     Parent: 0
     Transform:
-      Translation: [-98, 1.7, 70]
-      Rotation: [5, -37, 0]
+      Translation: [-128.5, 1.7, 91.5]
+      Rotation: [5, -40, 0]
       Scale: [1, 1, 1]
     Camera:
       Primary: true
@@ -72,7 +72,7 @@ Entities:
     Name: Player
     Parent: 0
     Transform:
-      Translation: [-98, 0, 70]
+      Translation: [-128.5, 0, 91.5]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -1441,7 +1441,7 @@ Entities:
       HuePreservation: 0.5
       ExtractSun: true
       SkyboxLod: 0
-      Haze: {Enabled: false, Density: 0.0015, StartDistance: 150, HeightFalloff: 0.015, BaseHeight: 0}
+      Haze: {Enabled: true, Density: 0.0016, StartDistance: 120, HeightFalloff: 0.012, BaseHeight: 0}
   - ID: 1003
     Name: Sun
     Parent: 0
@@ -1475,6 +1475,8 @@ Entities:
       EdgeMaxError: 1.3
       DetailSampleDistance: 6
       DetailSampleMaxError: 1
+      LimitCenter: [11.5, 22.8]
+      LimitSize: [324, 182]
   - ID: 3950
     Name: Alarm
     Parent: 0
@@ -6941,56 +6943,56 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60026
-    Name: Level_Base_Warehouse_RackStairs
+    Name: Level_Base_Warehouse_RackBridge_1
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairs.gltf
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_1.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 60027
-    Name: Level_Base_Warehouse_Roof
+    Name: Level_Base_Warehouse_RackBridge_2
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Roof.gltf
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_2.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 60028
-    Name: Level_Base_Warehouse_Stairs
+    Name: Level_Base_Warehouse_RackBridge_3
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Stairs.gltf
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_3.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 60029
-    Name: Level_Base_Warehouse_UpperOffice
+    Name: Level_Base_Warehouse_RackBridge_4
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Warehouse_UpperOffice.gltf
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_4.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
@@ -8639,14 +8641,14 @@ Entities:
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
   - ID: 60030
-    Name: Level_Base_Yard_Cover
+    Name: Level_Base_Warehouse_RackStairs
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Yard_Cover.gltf
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairs.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
@@ -10222,8 +10224,8 @@ Entities:
     Name: Lift_Warehouse_South_Inside_3 Call Top
     Parent: 60000
     Transform:
-      Translation: [57.95, 6, -26.2]
-      Rotation: [0, 180, 0]
+      Translation: [59.8, 6, -28.4]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
@@ -10233,7 +10235,6 @@ Entities:
         Lift: {Entity: 60946}
         Level: {Int: 1}
         Lit: {Entity: 60957}
-        Reach: {Float: 2.6}
   - ID: 60953
     Name: Lift_Warehouse_South_Inside_3 Link
     Parent: 60000
@@ -11017,3 +11018,2693 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60031
+    Name: Level_Base_Warehouse_RackStairsNorth
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairsNorth.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60032
+    Name: Level_Base_Warehouse_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Roof.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60033
+    Name: Level_Base_Warehouse_Stairs
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Stairs.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60034
+    Name: Level_Base_Warehouse_UpperOffice
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_UpperOffice.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60035
+    Name: Level_Base_Yard_Cover
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_Cover.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 70000
+    Name: Valley
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+  - ID: 70001
+    Name: Valley Terrain
+    Parent: 0
+    Tags: [Terrain]
+    Transform:
+      Translation: [0, -18.06, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Terrain:
+      Seed: 1
+      Size: 1024
+      HeightMap: Assets/Terrain/Base_Valley.r16
+      HeightMapHeight: 167.068
+      Spacing: 2
+      MaxVertices: 0
+      SandHeight: 14.56
+      RockSlope: 55
+      RockHeight: 1000
+      Friction: 0.8
+      LodTolerance: 1
+      Layers:
+        Sand: {ID: 5100000000000000002, File: Assets/Materials/Terrain_Sand.mmat}
+        Grass: {ID: 5100000000000000001, File: Assets/Materials/Terrain_Grass.mmat}
+        Rock: {ID: 5100000000000000003, File: Assets/Materials/Terrain_Rock.mmat}
+    Foliage:
+      Enabled: true
+      Seed: 3
+      CellSize: 64
+      DrawDistance: 600
+      ShadowDistance: 150
+      ClearHeight: 30
+      ImpostorFade: 15
+      Species:
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_oak.glb
+          Density: 14
+          Scale: [6, 8.5]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 1.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb
+          Density: 14
+          Scale: [6, 8.5]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 1.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_fat.glb
+          Density: 16
+          Scale: [6, 8.5]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 1.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb
+          Density: 22
+          Scale: [6, 9]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 1.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb
+          Density: 40
+          Scale: [3, 4.5]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 2
+          MaxDistance: 0
+          AlignToSlope: 0.5
+          Sink: 0.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb
+          ImpostorDistance: 40
+        - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb
+          Density: 40
+          Scale: [3, 4.5]
+          MaxSlope: 56
+          Height: [19.26, 100000]
+          KeepOut: 2
+          MaxDistance: 0
+          AlignToSlope: 0.5
+          Sink: 0.6
+          Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb
+          ImpostorDistance: 40
+  - ID: 70010
+    Name: Exit Path
+    Parent: 70000
+    Transform:
+      Translation: [-132, -0.45, 95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [12, 1.5, 12]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+  - ID: 70011
+    Name: Exit Road
+    Parent: 70000
+    Transform:
+      Translation: [150, -4.2078, -3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [4, 1.5, 7]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+  - ID: 70100
+    Name: Valley Wall 1
+    Parent: 70000
+    Transform:
+      Translation: [-103.74, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70101
+    Name: Valley Wall 2
+    Parent: 70000
+    Transform:
+      Translation: [-93.86, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70102
+    Name: Valley Wall 3
+    Parent: 70000
+    Transform:
+      Translation: [-83.98, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70103
+    Name: Valley Wall 4
+    Parent: 70000
+    Transform:
+      Translation: [-74.1, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70104
+    Name: Valley Wall 5
+    Parent: 70000
+    Transform:
+      Translation: [-64.22, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70105
+    Name: Valley Wall 6
+    Parent: 70000
+    Transform:
+      Translation: [-54.34, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70106
+    Name: Valley Wall 7
+    Parent: 70000
+    Transform:
+      Translation: [-44.46, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70107
+    Name: Valley Wall 8
+    Parent: 70000
+    Transform:
+      Translation: [-34.58, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70108
+    Name: Valley Wall 9
+    Parent: 70000
+    Transform:
+      Translation: [-24.7, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70109
+    Name: Valley Wall 10
+    Parent: 70000
+    Transform:
+      Translation: [-14.82, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70110
+    Name: Valley Wall 11
+    Parent: 70000
+    Transform:
+      Translation: [-4.94, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70111
+    Name: Valley Wall 12
+    Parent: 70000
+    Transform:
+      Translation: [4.94, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70112
+    Name: Valley Wall 13
+    Parent: 70000
+    Transform:
+      Translation: [14.82, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70113
+    Name: Valley Wall 14
+    Parent: 70000
+    Transform:
+      Translation: [24.7, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70114
+    Name: Valley Wall 15
+    Parent: 70000
+    Transform:
+      Translation: [34.58, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70115
+    Name: Valley Wall 16
+    Parent: 70000
+    Transform:
+      Translation: [44.46, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70116
+    Name: Valley Wall 17
+    Parent: 70000
+    Transform:
+      Translation: [54.34, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70117
+    Name: Valley Wall 18
+    Parent: 70000
+    Transform:
+      Translation: [64.22, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70118
+    Name: Valley Wall 19
+    Parent: 70000
+    Transform:
+      Translation: [74.1, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70119
+    Name: Valley Wall 20
+    Parent: 70000
+    Transform:
+      Translation: [83.98, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70120
+    Name: Valley Wall 21
+    Parent: 70000
+    Transform:
+      Translation: [93.86, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70121
+    Name: Valley Wall 22
+    Parent: 70000
+    Transform:
+      Translation: [103.74, -0.978, -63.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.14, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70122
+    Name: Valley Wall 23
+    Parent: 70000
+    Transform:
+      Translation: [109.427, -1, -59.6674]
+      Rotation: [0, -71.5651, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4928, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70123
+    Name: Valley Wall 24
+    Parent: 70000
+    Transform:
+      Translation: [112.142, -1, -51.5223]
+      Rotation: [0, -71.5651, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4928, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70124
+    Name: Valley Wall 25
+    Parent: 70000
+    Transform:
+      Translation: [112.164, -1, -43.868]
+      Rotation: [0, -105.524, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0851, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70125
+    Name: Valley Wall 26
+    Parent: 70000
+    Transform:
+      Translation: [109.549, -1, -34.4542]
+      Rotation: [0, -105.524, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0851, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70126
+    Name: Valley Wall 27
+    Parent: 70000
+    Transform:
+      Translation: [109.301, -1, -26.0315]
+      Rotation: [0, -75.9638, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.5356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70127
+    Name: Valley Wall 28
+    Parent: 70000
+    Transform:
+      Translation: [111.404, -1, -17.6192]
+      Rotation: [0, -75.9638, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.5356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70128
+    Name: Valley Wall 29
+    Parent: 70000
+    Transform:
+      Translation: [112.234, -1, -12.1379]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.7326, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70129
+    Name: Valley Wall 30
+    Parent: 70000
+    Transform:
+      Translation: [112.053, -1.0046, -7.076]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.7326, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70130
+    Name: Valley Wall 31
+    Parent: 70000
+    Transform:
+      Translation: [111.547, -1.0144, 7.0974]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.7326, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70131
+    Name: Valley Wall 32
+    Parent: 70000
+    Transform:
+      Translation: [111.366, -0.7756, 12.1593]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.7326, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70132
+    Name: Valley Wall 33
+    Parent: 70000
+    Transform:
+      Translation: [111.888, -1, 17.5035]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70133
+    Name: Valley Wall 34
+    Parent: 70000
+    Transform:
+      Translation: [113.296, -1, 25.9507]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70134
+    Name: Valley Wall 35
+    Parent: 70000
+    Transform:
+      Translation: [114.704, -1, 34.3978]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70135
+    Name: Valley Wall 36
+    Parent: 70000
+    Transform:
+      Translation: [114.401, -1, 41.633]
+      Rotation: [0, -104.036, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.5498, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70136
+    Name: Valley Wall 37
+    Parent: 70000
+    Transform:
+      Translation: [112.291, -1, 50.0728]
+      Rotation: [0, -104.036, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.5498, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70137
+    Name: Valley Wall 38
+    Parent: 70000
+    Transform:
+      Translation: [110.181, -1, 58.5126]
+      Rotation: [0, -104.036, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.5498, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70138
+    Name: Valley Wall 39
+    Parent: 70000
+    Transform:
+      Translation: [107.322, -0.7187, 65.429]
+      Rotation: [0, -120.579, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6856, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70139
+    Name: Valley Wall 40
+    Parent: 70000
+    Transform:
+      Translation: [102.758, -0.9978, 73.1526]
+      Rotation: [0, -120.579, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6856, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70140
+    Name: Valley Wall 41
+    Parent: 70000
+    Transform:
+      Translation: [98.1943, -1, 80.8762]
+      Rotation: [0, -120.579, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6856, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70141
+    Name: Valley Wall 42
+    Parent: 70000
+    Transform:
+      Translation: [92.0675, -1, 85.2923]
+      Rotation: [0, -165.964, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0085, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70142
+    Name: Valley Wall 43
+    Parent: 70000
+    Transform:
+      Translation: [82.7377, -1, 87.6248]
+      Rotation: [0, -165.964, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0085, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70143
+    Name: Valley Wall 44
+    Parent: 70000
+    Transform:
+      Translation: [73.4078, -1, 89.9573]
+      Rotation: [0, -165.964, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0085, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70144
+    Name: Valley Wall 45
+    Parent: 70000
+    Transform:
+      Translation: [64.078, -1, 92.2897]
+      Rotation: [0, -165.964, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0085, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70145
+    Name: Valley Wall 46
+    Parent: 70000
+    Transform:
+      Translation: [55.7258, -1, 92.8517]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70146
+    Name: Valley Wall 47
+    Parent: 70000
+    Transform:
+      Translation: [45.8877, -0.999, 91.8161]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70147
+    Name: Valley Wall 48
+    Parent: 70000
+    Transform:
+      Translation: [36.0495, -1, 90.7806]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70148
+    Name: Valley Wall 49
+    Parent: 70000
+    Transform:
+      Translation: [26.2114, -1, 89.745]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70149
+    Name: Valley Wall 50
+    Parent: 70000
+    Transform:
+      Translation: [18.5825, -1, 89.816]
+      Rotation: [0, -171.469, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.3807, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70150
+    Name: Valley Wall 51
+    Parent: 70000
+    Transform:
+      Translation: [10.3135, -1, 91.0563]
+      Rotation: [0, -171.469, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.3807, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70151
+    Name: Valley Wall 52
+    Parent: 70000
+    Transform:
+      Translation: [2.0445, -1, 92.2967]
+      Rotation: [0, -171.469, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.3807, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70152
+    Name: Valley Wall 53
+    Parent: 70000
+    Transform:
+      Translation: [-6.2245, -1, 93.537]
+      Rotation: [0, -171.469, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.3807, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70153
+    Name: Valley Wall 54
+    Parent: 70000
+    Transform:
+      Translation: [-14.4935, -1, 94.7774]
+      Rotation: [0, -171.469, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.3807, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70154
+    Name: Valley Wall 55
+    Parent: 70000
+    Transform:
+      Translation: [-21.4886, -1, 94.9526]
+      Rotation: [0, 174.289, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70155
+    Name: Valley Wall 56
+    Parent: 70000
+    Transform:
+      Translation: [-29.7592, -1, 94.1256]
+      Rotation: [0, 174.289, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70156
+    Name: Valley Wall 57
+    Parent: 70000
+    Transform:
+      Translation: [-38.0299, -1, 93.2985]
+      Rotation: [0, 174.289, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70157
+    Name: Valley Wall 58
+    Parent: 70000
+    Transform:
+      Translation: [-46.3005, -1, 92.4714]
+      Rotation: [0, 174.289, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70158
+    Name: Valley Wall 59
+    Parent: 70000
+    Transform:
+      Translation: [-54.5712, -0.9861, 91.6444]
+      Rotation: [0, 174.289, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.356, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70159
+    Name: Valley Wall 60
+    Parent: 70000
+    Transform:
+      Translation: [-62.2742, -1, 90.8517]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70160
+    Name: Valley Wall 61
+    Parent: 70000
+    Transform:
+      Translation: [-72.1123, -0.999, 89.8161]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70161
+    Name: Valley Wall 62
+    Parent: 70000
+    Transform:
+      Translation: [-81.9505, -1, 88.7806]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70162
+    Name: Valley Wall 63
+    Parent: 70000
+    Transform:
+      Translation: [-91.7886, -1, 87.745]
+      Rotation: [0, 173.991, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.1462, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70163
+    Name: Valley Wall 64
+    Parent: 70000
+    Transform:
+      Translation: [-99.3489, -0.947, 84.4452]
+      Rotation: [0, 138.576, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0814, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70164
+    Name: Valley Wall 65
+    Parent: 70000
+    Transform:
+      Translation: [-106.669, -1, 77.9859]
+      Rotation: [0, 138.576, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5.0814, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70165
+    Name: Valley Wall 66
+    Parent: 70000
+    Transform:
+      Translation: [-114.387, -1.0166, 64.7747]
+      Rotation: [0, 98.5308, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.7175, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70166
+    Name: Valley Wall 67
+    Parent: 70000
+    Transform:
+      Translation: [-115.727, -1, 55.8396]
+      Rotation: [0, 98.5308, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.7175, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70167
+    Name: Valley Wall 68
+    Parent: 70000
+    Transform:
+      Translation: [-115.431, -1, 48.7727]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.1434, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70168
+    Name: Valley Wall 69
+    Parent: 70000
+    Transform:
+      Translation: [-113.356, -1, 41.1639]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.1434, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70169
+    Name: Valley Wall 70
+    Parent: 70000
+    Transform:
+      Translation: [-111.281, -1, 33.5551]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.1434, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70170
+    Name: Valley Wall 71
+    Parent: 70000
+    Transform:
+      Translation: [-111.121, -1, 26.0911]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.428, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70171
+    Name: Valley Wall 72
+    Parent: 70000
+    Transform:
+      Translation: [-112.845, -1, 17.8128]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.428, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70172
+    Name: Valley Wall 73
+    Parent: 70000
+    Transform:
+      Translation: [-114.57, -1, 9.5346]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.428, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70173
+    Name: Valley Wall 74
+    Parent: 70000
+    Transform:
+      Translation: [-114.547, -1, 2.0552]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.8394, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70174
+    Name: Valley Wall 75
+    Parent: 70000
+    Transform:
+      Translation: [-112.795, -1, -7.0567]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.8394, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70175
+    Name: Valley Wall 76
+    Parent: 70000
+    Transform:
+      Translation: [-111.042, -1, -16.1685]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.8394, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70176
+    Name: Valley Wall 77
+    Parent: 70000
+    Transform:
+      Translation: [-110.888, -1, -23.5035]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70177
+    Name: Valley Wall 78
+    Parent: 70000
+    Transform:
+      Translation: [-112.296, -1, -31.9507]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70178
+    Name: Valley Wall 79
+    Parent: 70000
+    Transform:
+      Translation: [-113.704, -1, -40.3978]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4818, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70179
+    Name: Valley Wall 80
+    Parent: 70000
+    Transform:
+      Translation: [-113.423, -1, -46.8247]
+      Rotation: [0, 72.4744, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7475, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70180
+    Name: Valley Wall 81
+    Parent: 70000
+    Transform:
+      Translation: [-111.286, -1, -53.5903]
+      Rotation: [0, 72.4744, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7475, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70181
+    Name: Valley Wall 82
+    Parent: 70000
+    Transform:
+      Translation: [-109.15, -1, -60.356]
+      Rotation: [0, 72.4744, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7475, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70182
+    Name: Valley Wall 83
+    Parent: 70000
+    Transform:
+      Translation: [-115.172, -1.2158, 70.6823]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.8435, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70183
+    Name: Valley Wall 84
+    Parent: 70000
+    Transform:
+      Translation: [-118.475, -1.3734, 74.8108]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.8435, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70184
+    Name: Valley Wall 85
+    Parent: 70000
+    Transform:
+      Translation: [-118.911, -1.45, 75.2961]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.3773, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70185
+    Name: Valley Wall 86
+    Parent: 70000
+    Transform:
+      Translation: [-123.185, -1.4154, 79.9981]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.3773, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70186
+    Name: Valley Wall 87
+    Parent: 70000
+    Transform:
+      Translation: [-112.456, -1.3684, 77.8525]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.2282, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70187
+    Name: Valley Wall 88
+    Parent: 70000
+    Transform:
+      Translation: [-114.027, -1.4053, 79.7357]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.3773, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70188
+    Name: Valley Wall 89
+    Parent: 70000
+    Transform:
+      Translation: [-118.302, -1.4468, 84.4377]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.3773, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70189
+    Name: Valley Wall 90
+    Parent: 70000
+    Transform:
+      Translation: [113.368, -1.7814, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [2.212, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70190
+    Name: Valley Wall 91
+    Parent: 70000
+    Transform:
+      Translation: [116.102, -2.2305, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6556, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70191
+    Name: Valley Wall 92
+    Parent: 70000
+    Transform:
+      Translation: [125.013, -3.2061, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6556, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70192
+    Name: Valley Wall 93
+    Parent: 70000
+    Transform:
+      Translation: [133.924, -3.8871, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6556, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70193
+    Name: Valley Wall 94
+    Parent: 70000
+    Transform:
+      Translation: [136.739, -3.9846, 4.5218]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.2374, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70194
+    Name: Valley Wall 95
+    Parent: 70000
+    Transform:
+      Translation: [144.599, -4.8236, 2.6724]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.2374, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70195
+    Name: Valley Wall 96
+    Parent: 70000
+    Transform:
+      Translation: [152.459, -5.3084, 0.823]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.2374, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70196
+    Name: Valley Wall 97
+    Parent: 70000
+    Transform:
+      Translation: [154.928, -5.7076, -0.1925]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7493, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70197
+    Name: Valley Wall 98
+    Parent: 70000
+    Transform:
+      Translation: [160.704, -6.4671, -4.3184]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7493, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70198
+    Name: Valley Wall 99
+    Parent: 70000
+    Transform:
+      Translation: [166.48, -7.0488, -8.4444]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.7493, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70199
+    Name: Valley Wall 100
+    Parent: 70000
+    Transform:
+      Translation: [113.62, -1.7573, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.9605, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70200
+    Name: Valley Wall 101
+    Parent: 70000
+    Transform:
+      Translation: [116.018, -2.2305, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.0671, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70201
+    Name: Valley Wall 102
+    Parent: 70000
+    Transform:
+      Translation: [123.752, -3.011, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.0671, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70202
+    Name: Valley Wall 103
+    Parent: 70000
+    Transform:
+      Translation: [131.486, -3.8783, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.0671, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70203
+    Name: Valley Wall 104
+    Parent: 70000
+    Transform:
+      Translation: [137.734, -4.4927, -5.5743]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4897, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70204
+    Name: Valley Wall 105
+    Parent: 70000
+    Transform:
+      Translation: [146.085, -5.2972, -7.5393]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.4897, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70205
+    Name: Valley Wall 106
+    Parent: 70000
+    Transform:
+      Translation: [152.958, -5.9842, -10.583]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6366, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70206
+    Name: Valley Wall 107
+    Parent: 70000
+    Transform:
+      Translation: [160.179, -7.6321, -15.7405]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6366, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70207
+    Name: Valley Wall 108
+    Parent: 70000
+    Transform:
+      Translation: [164.072, -7.1853, -12.6231]
+      Rotation: [0, -54.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [5, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70208
+    Name: Valley Wall 109
+    Parent: 70000
+    Transform:
+      Translation: [-117.788, -1.4495, 96.1185]
+      Rotation: [0, -94.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70209
+    Name: Valley Wall 110
+    Parent: 70000
+    Transform:
+      Translation: [-118.138, -1.4495, 98.328]
+      Rotation: [0, -103.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70210
+    Name: Valley Wall 111
+    Parent: 70000
+    Transform:
+      Translation: [-118.829, -1.45, 100.456]
+      Rotation: [0, -112.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70211
+    Name: Valley Wall 112
+    Parent: 70000
+    Transform:
+      Translation: [-119.845, -1.45, 102.449]
+      Rotation: [0, -121.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70212
+    Name: Valley Wall 113
+    Parent: 70000
+    Transform:
+      Translation: [-121.16, -1.45, 104.258]
+      Rotation: [0, -130.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70213
+    Name: Valley Wall 114
+    Parent: 70000
+    Transform:
+      Translation: [-122.742, -1.45, 105.84]
+      Rotation: [0, -139.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70214
+    Name: Valley Wall 115
+    Parent: 70000
+    Transform:
+      Translation: [-124.551, -1.45, 107.155]
+      Rotation: [0, -148.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70215
+    Name: Valley Wall 116
+    Parent: 70000
+    Transform:
+      Translation: [-126.544, -1.45, 108.171]
+      Rotation: [0, -157.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70216
+    Name: Valley Wall 117
+    Parent: 70000
+    Transform:
+      Translation: [-128.672, -1.45, 108.862]
+      Rotation: [0, -166.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70217
+    Name: Valley Wall 118
+    Parent: 70000
+    Transform:
+      Translation: [-130.881, -1.1529, 109.212]
+      Rotation: [0, -175.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70218
+    Name: Valley Wall 119
+    Parent: 70000
+    Transform:
+      Translation: [-133.119, -1.1529, 109.212]
+      Rotation: [0, 175.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70219
+    Name: Valley Wall 120
+    Parent: 70000
+    Transform:
+      Translation: [-135.328, -1.45, 108.862]
+      Rotation: [0, 166.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70220
+    Name: Valley Wall 121
+    Parent: 70000
+    Transform:
+      Translation: [-137.456, -1.45, 108.171]
+      Rotation: [0, 157.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70221
+    Name: Valley Wall 122
+    Parent: 70000
+    Transform:
+      Translation: [-139.449, -1.45, 107.155]
+      Rotation: [0, 148.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70222
+    Name: Valley Wall 123
+    Parent: 70000
+    Transform:
+      Translation: [-141.258, -1.45, 105.84]
+      Rotation: [0, 139.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70223
+    Name: Valley Wall 124
+    Parent: 70000
+    Transform:
+      Translation: [-142.84, -1.45, 104.258]
+      Rotation: [0, 130.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70224
+    Name: Valley Wall 125
+    Parent: 70000
+    Transform:
+      Translation: [-144.155, -1.45, 102.449]
+      Rotation: [0, 121.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70225
+    Name: Valley Wall 126
+    Parent: 70000
+    Transform:
+      Translation: [-145.171, -1.45, 100.456]
+      Rotation: [0, 112.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70226
+    Name: Valley Wall 127
+    Parent: 70000
+    Transform:
+      Translation: [-145.862, -1.4495, 98.328]
+      Rotation: [0, 103.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70227
+    Name: Valley Wall 128
+    Parent: 70000
+    Transform:
+      Translation: [-146.212, -1.4495, 96.1185]
+      Rotation: [0, 94.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70228
+    Name: Valley Wall 129
+    Parent: 70000
+    Transform:
+      Translation: [-146.212, -1.4495, 93.8815]
+      Rotation: [0, 85.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70229
+    Name: Valley Wall 130
+    Parent: 70000
+    Transform:
+      Translation: [-145.862, -1.4495, 91.672]
+      Rotation: [0, 76.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70230
+    Name: Valley Wall 131
+    Parent: 70000
+    Transform:
+      Translation: [-145.171, -1.45, 89.5445]
+      Rotation: [0, 67.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70231
+    Name: Valley Wall 132
+    Parent: 70000
+    Transform:
+      Translation: [-144.155, -1.45, 87.5513]
+      Rotation: [0, 58.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70232
+    Name: Valley Wall 133
+    Parent: 70000
+    Transform:
+      Translation: [-142.84, -1.45, 85.7415]
+      Rotation: [0, 49.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70233
+    Name: Valley Wall 134
+    Parent: 70000
+    Transform:
+      Translation: [-141.258, -1.45, 84.1597]
+      Rotation: [0, 40.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70234
+    Name: Valley Wall 135
+    Parent: 70000
+    Transform:
+      Translation: [-139.449, -1.45, 82.8448]
+      Rotation: [0, 31.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70235
+    Name: Valley Wall 136
+    Parent: 70000
+    Transform:
+      Translation: [-137.456, -1.45, 81.8292]
+      Rotation: [0, 22.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70236
+    Name: Valley Wall 137
+    Parent: 70000
+    Transform:
+      Translation: [-135.328, -1.45, 81.138]
+      Rotation: [0, 13.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70237
+    Name: Valley Wall 138
+    Parent: 70000
+    Transform:
+      Translation: [-133.119, -1.1529, 80.788]
+      Rotation: [0, 4.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70238
+    Name: Valley Wall 139
+    Parent: 70000
+    Transform:
+      Translation: [-130.881, -1.1529, 80.788]
+      Rotation: [0, -4.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70239
+    Name: Valley Wall 140
+    Parent: 70000
+    Transform:
+      Translation: [-128.672, -1.45, 81.138]
+      Rotation: [0, -13.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70240
+    Name: Valley Wall 141
+    Parent: 70000
+    Transform:
+      Translation: [-126.544, -1.45, 81.8292]
+      Rotation: [0, -22.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70241
+    Name: Valley Wall 142
+    Parent: 70000
+    Transform:
+      Translation: [-125.521, -1.4154, 82.2505]
+      Rotation: [0, -31.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [0.4844, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70242
+    Name: Valley Wall 143
+    Parent: 70000
+    Transform:
+      Translation: [-119.696, -1.45, 87.7938]
+      Rotation: [0, -58.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.3376, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70243
+    Name: Valley Wall 144
+    Parent: 70000
+    Transform:
+      Translation: [-118.829, -1.45, 89.5445]
+      Rotation: [0, -67.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70244
+    Name: Valley Wall 145
+    Parent: 70000
+    Transform:
+      Translation: [-118.138, -1.4495, 91.672]
+      Rotation: [0, -76.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70245
+    Name: Valley Wall 146
+    Parent: 70000
+    Transform:
+      Translation: [-117.788, -1.4495, 93.8815]
+      Rotation: [0, -85.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true

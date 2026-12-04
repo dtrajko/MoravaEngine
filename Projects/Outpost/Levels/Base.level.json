@@ -12,8 +12,8 @@
     "LiftCallScript": "Outpost.LiftCall"
   },
   "Ground": {
-    "Min": [-112, -78],
-    "Size": [224, 160]
+    "Min": [-77, -62],
+    "Size": [154, 124]
   },
   "Buildings": [
     {
@@ -311,7 +311,16 @@
       "Lifts": [
         { "Wall": "East", "Offset": 10 },
         { "Wall": "West", "Offset": 6 },
-        { "Wall": "South", "Offset": 39.1, "Inside": true, "Stops": [0, 4.8], "PanelSide": "Left" }
+        {
+          "Wall": "South",
+          "Offset": 39.1,
+          "Inside": true,
+          "Stops": [0, 4.8],
+          "PanelSide": "Left",
+          "Calls": [
+            { "Stop": 1, "Wall": "East", "Offset": 23.6 }
+          ]
+        }
       ]
     },
     {
@@ -481,6 +490,36 @@
       "From": [47.5, 4.0, -32.8],
       "To": [54.5, 0, -32.8],
       "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_RackStairsNorth",
+      "From": [41.5, 4.0, -45.6],
+      "To": [34.5, 0, -45.6],
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_RackBridge_1",
+      "From": [37.0, 4.0, -43.4],
+      "To": [37.0, 4.0, -40.0],
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_RackBridge_2",
+      "From": [37.0, 4.0, -38.4],
+      "To": [37.0, 4.0, -35.0],
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_RackBridge_3",
+      "From": [52.0, 4.0, -43.4],
+      "To": [52.0, 4.0, -40.0],
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_RackBridge_4",
+      "From": [52.0, 4.0, -38.4],
+      "To": [52.0, 4.0, -35.0],
+      "Settings": { "RailingHeight": 0 }
     }
   ],
   "Cover": [
@@ -596,39 +635,38 @@
     { "Kind": "Barrier", "At": [75, 33], "Size": [0.4, 54], "Height": 3 },
     { "Kind": "Barrier", "At": [75, -6.4], "Size": [0.8, 0.8], "Height": 4 },
     { "Kind": "Barrier", "At": [75, 6.4], "Size": [0.8, 0.8], "Height": 4 },
-    { "Kind": "Barrier", "At": [0, -70], "Size": [224, 16], "Height": 25 },
-    { "Kind": "Barrier", "At": [-111.8, 2], "Size": [0.4, 160], "Height": 8 },
-    { "Kind": "Barrier", "At": [111.8, 2], "Size": [0.4, 160], "Height": 8 },
-    { "Kind": "Barrier", "At": [0, 81.8], "Size": [224, 0.4], "Height": 8 },
     { "Kind": "Barrier", "At": [-90, 64], "Size": [10, 6], "Height": 2.6 },
-    { "Kind": "Barrier", "At": [-90, 67.2], "Size": [2, 0.4], "Height": 2.311 },
-    { "Kind": "Barrier", "At": [-90, 67.6], "Size": [2, 0.4], "Height": 2.022 },
-    { "Kind": "Barrier", "At": [-90, 68.0], "Size": [2, 0.4], "Height": 1.733 },
-    { "Kind": "Barrier", "At": [-90, 68.4], "Size": [2, 0.4], "Height": 1.444 },
-    { "Kind": "Barrier", "At": [-90, 68.8], "Size": [2, 0.4], "Height": 1.156 },
-    { "Kind": "Barrier", "At": [-90, 69.2], "Size": [2, 0.4], "Height": 0.867 },
-    { "Kind": "Barrier", "At": [-90, 69.6], "Size": [2, 0.4], "Height": 0.578 },
-    { "Kind": "Barrier", "At": [-90, 70.0], "Size": [2, 0.4], "Height": 0.289 },
+    { "Kind": "Barrier", "At": [-85.2, 67.7], "Size": [0.4, 1.4], "Height": 2.6 },
+    { "Kind": "Barrier", "At": [-85.6, 67.7], "Size": [0.4, 1.4], "Height": 2.311 },
+    { "Kind": "Barrier", "At": [-86.0, 67.7], "Size": [0.4, 1.4], "Height": 2.022 },
+    { "Kind": "Barrier", "At": [-86.4, 67.7], "Size": [0.4, 1.4], "Height": 1.733 },
+    { "Kind": "Barrier", "At": [-86.8, 67.7], "Size": [0.4, 1.4], "Height": 1.444 },
+    { "Kind": "Barrier", "At": [-87.2, 67.7], "Size": [0.4, 1.4], "Height": 1.156 },
+    { "Kind": "Barrier", "At": [-87.6, 67.7], "Size": [0.4, 1.4], "Height": 0.867 },
+    { "Kind": "Barrier", "At": [-88.0, 67.7], "Size": [0.4, 1.4], "Height": 0.578 },
+    { "Kind": "Barrier", "At": [-88.4, 67.7], "Size": [0.4, 1.4], "Height": 0.289 },
     { "Kind": "Barrier", "At": [-106, 54], "Size": [12, 8], "Height": 3.2 },
-    { "Kind": "Barrier", "At": [-99.8, 54], "Size": [0.4, 2], "Height": 2.933 },
-    { "Kind": "Barrier", "At": [-99.4, 54], "Size": [0.4, 2], "Height": 2.667 },
-    { "Kind": "Barrier", "At": [-99.0, 54], "Size": [0.4, 2], "Height": 2.4 },
-    { "Kind": "Barrier", "At": [-98.6, 54], "Size": [0.4, 2], "Height": 2.133 },
-    { "Kind": "Barrier", "At": [-98.2, 54], "Size": [0.4, 2], "Height": 1.867 },
-    { "Kind": "Barrier", "At": [-97.8, 54], "Size": [0.4, 2], "Height": 1.6 },
-    { "Kind": "Barrier", "At": [-97.4, 54], "Size": [0.4, 2], "Height": 1.333 },
-    { "Kind": "Barrier", "At": [-97.0, 54], "Size": [0.4, 2], "Height": 1.067 },
-    { "Kind": "Barrier", "At": [-96.6, 54], "Size": [0.4, 2], "Height": 0.8 },
-    { "Kind": "Barrier", "At": [-96.2, 54], "Size": [0.4, 2], "Height": 0.533 },
-    { "Kind": "Barrier", "At": [-95.8, 54], "Size": [0.4, 2], "Height": 0.267 },
+    { "Kind": "Barrier", "At": [-100.2, 58.7], "Size": [0.4, 1.4], "Height": 3.2 },
+    { "Kind": "Barrier", "At": [-100.6, 58.7], "Size": [0.4, 1.4], "Height": 2.933 },
+    { "Kind": "Barrier", "At": [-101.0, 58.7], "Size": [0.4, 1.4], "Height": 2.667 },
+    { "Kind": "Barrier", "At": [-101.4, 58.7], "Size": [0.4, 1.4], "Height": 2.4 },
+    { "Kind": "Barrier", "At": [-101.8, 58.7], "Size": [0.4, 1.4], "Height": 2.133 },
+    { "Kind": "Barrier", "At": [-102.2, 58.7], "Size": [0.4, 1.4], "Height": 1.867 },
+    { "Kind": "Barrier", "At": [-102.6, 58.7], "Size": [0.4, 1.4], "Height": 1.6 },
+    { "Kind": "Barrier", "At": [-103.0, 58.7], "Size": [0.4, 1.4], "Height": 1.333 },
+    { "Kind": "Barrier", "At": [-103.4, 58.7], "Size": [0.4, 1.4], "Height": 1.067 },
+    { "Kind": "Barrier", "At": [-103.8, 58.7], "Size": [0.4, 1.4], "Height": 0.8 },
+    { "Kind": "Barrier", "At": [-104.2, 58.7], "Size": [0.4, 1.4], "Height": 0.533 },
+    { "Kind": "Barrier", "At": [-104.6, 58.7], "Size": [0.4, 1.4], "Height": 0.267 },
     { "Kind": "Barrier", "At": [-84, 30], "Size": [6, 5], "Height": 2.2 },
-    { "Kind": "Barrier", "At": [-84, 32.7], "Size": [2, 0.4], "Height": 1.925 },
-    { "Kind": "Barrier", "At": [-84, 33.1], "Size": [2, 0.4], "Height": 1.65 },
-    { "Kind": "Barrier", "At": [-84, 33.5], "Size": [2, 0.4], "Height": 1.375 },
-    { "Kind": "Barrier", "At": [-84, 33.9], "Size": [2, 0.4], "Height": 1.1 },
-    { "Kind": "Barrier", "At": [-84, 34.3], "Size": [2, 0.4], "Height": 0.825 },
-    { "Kind": "Barrier", "At": [-84, 34.7], "Size": [2, 0.4], "Height": 0.55 },
-    { "Kind": "Barrier", "At": [-84, 35.1], "Size": [2, 0.4], "Height": 0.275 },
+    { "Kind": "Barrier", "At": [-81.2, 33.2], "Size": [0.4, 1.4], "Height": 2.2 },
+    { "Kind": "Barrier", "At": [-81.6, 33.2], "Size": [0.4, 1.4], "Height": 1.925 },
+    { "Kind": "Barrier", "At": [-82.0, 33.2], "Size": [0.4, 1.4], "Height": 1.65 },
+    { "Kind": "Barrier", "At": [-82.4, 33.2], "Size": [0.4, 1.4], "Height": 1.375 },
+    { "Kind": "Barrier", "At": [-82.8, 33.2], "Size": [0.4, 1.4], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [-83.2, 33.2], "Size": [0.4, 1.4], "Height": 0.825 },
+    { "Kind": "Barrier", "At": [-83.6, 33.2], "Size": [0.4, 1.4], "Height": 0.55 },
+    { "Kind": "Barrier", "At": [-84.0, 33.2], "Size": [0.4, 1.4], "Height": 0.275 },
     { "Kind": "Container", "At": [-19, -12.75], "Size": [6, 2.5], "Height": 2.6 },
     { "Kind": "Container", "At": [-19, -12.75], "Size": [6, 2.5], "Height": 5.2, "Bottom": 2.6 },
     { "Kind": "Container", "At": [-11, -12.75], "Size": [6, 2.5], "Height": 2.6 },
@@ -654,29 +692,132 @@
     { "Kind": "Barrier", "At": [38, -24.3], "Size": [8, 3.4], "Height": 0.9 },
     { "Kind": "Barrier", "At": [38, -22.3], "Size": [8, 0.6], "Height": 0.6 },
     { "Kind": "Barrier", "At": [38, -21.7], "Size": [8, 0.6], "Height": 0.3 },
+    { "Kind": "Vehicle", "At": [-138.5, 100.5], "Size": [3, 7.5], "Height": 2.55, "Bottom": -0.45 },
     { "Kind": "Vehicle", "At": [54.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [60.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [31.5, 3.5], "Size": [3, 7], "Height": 3 },
     { "Kind": "Crate", "At": [44.5, -44.2], "Size": [19, 1.6], "Height": 4 },
-    { "Kind": "Crate", "At": [34.4, -44.2], "Size": [1.2, 1.6], "Height": 3.6 },
-    { "Kind": "Crate", "At": [33.2, -44.2], "Size": [1.2, 1.6], "Height": 2.7 },
-    { "Kind": "Crate", "At": [32.0, -44.2], "Size": [1.2, 1.6], "Height": 1.8 },
-    { "Kind": "Crate", "At": [30.8, -44.2], "Size": [1.2, 1.6], "Height": 0.9 },
     { "Kind": "Crate", "At": [44.5, -39.2], "Size": [19, 1.6], "Height": 4 },
-    { "Kind": "Crate", "At": [34.4, -39.2], "Size": [1.2, 1.6], "Height": 3.6 },
-    { "Kind": "Crate", "At": [33.2, -39.2], "Size": [1.2, 1.6], "Height": 2.7 },
-    { "Kind": "Crate", "At": [32.0, -39.2], "Size": [1.2, 1.6], "Height": 1.8 },
-    { "Kind": "Crate", "At": [30.8, -39.2], "Size": [1.2, 1.6], "Height": 0.9 },
     { "Kind": "Crate", "At": [44.5, -34.2], "Size": [19, 1.6], "Height": 4 },
-    { "Kind": "Crate", "At": [34.4, -34.2], "Size": [1.2, 1.6], "Height": 3.6 },
-    { "Kind": "Crate", "At": [33.2, -34.2], "Size": [1.2, 1.6], "Height": 2.7 },
-    { "Kind": "Crate", "At": [32.0, -34.2], "Size": [1.2, 1.6], "Height": 1.8 },
-    { "Kind": "Crate", "At": [30.8, -34.2], "Size": [1.2, 1.6], "Height": 0.9 },
     { "Kind": "Barrier", "At": [30.85, -39.35], "Size": [0.1, 22.3], "Height": 5.8, "Bottom": 4.8 },
     { "Kind": "Barrier", "At": [44.7, -50.55], "Size": [27.8, 0.1], "Height": 5.8, "Bottom": 4.8 },
     { "Kind": "Barrier", "At": [58.55, -39.05], "Size": [0.1, 23.1], "Height": 5.8, "Bottom": 4.8 },
     { "Kind": "Barrier", "At": [25, -28.95], "Size": [5.8, 0.1], "Height": 1.0 },
     { "Kind": "Barrier", "At": [25, -27.55], "Size": [5.8, 0.1], "Height": 1.0 },
     { "Kind": "Barrier", "At": [22.05, -28.25], "Size": [0.1, 1.5], "Height": 1.0 }
-  ]
+  ],
+  "Valley": {
+    "HeightMap": "../Assets/Terrain/Base_Valley.r16",
+    "Size": 1024,
+    "Side": 513,
+    "Seed": 7,
+    "Slab": [
+      [-77, -62],
+      [77, 62]
+    ],
+    "Dips": [
+      [
+        [-56, -36],
+        [-30, -20]
+      ],
+      [
+        [-30, -30.25],
+        [28, -26.25]
+      ]
+    ],
+    "DipMargin": 4,
+    "Band": [
+      [-108, -63],
+      [108, -63],
+      [113, -48],
+      [108, -30],
+      [112, -14],
+      [111, 14],
+      [115, 38],
+      [109, 62],
+      [96, 84],
+      [60, 93],
+      [22, 89],
+      [-18, 95],
+      [-58, 91],
+      [-96, 87],
+      [-113, 72],
+      [-116, 52],
+      [-110, 30],
+      [-115, 6],
+      [-110, -20],
+      [-114, -44]
+    ],
+    "Path": {
+      "Points": [
+        [-75, 39],
+        [-90, 48],
+        [-104, 62],
+        [-116, 77],
+        [-126, 88],
+        [-132, 95],
+        [-148, 112],
+        [-170, 130],
+        [-200, 150],
+        [-240, 168]
+      ],
+      "Width": 6,
+      "WalkTo": 78
+    },
+    "Clearing": { "At": [-132, 95], "Radius": 14 },
+    "Road": {
+      "Points": [
+        [75, 0],
+        [112, 0],
+        [135, 0],
+        [152, -4],
+        [166, -14],
+        [182, -32],
+        [205, -58],
+        [235, -80],
+        [280, -96]
+      ],
+      "Width": 9,
+      "WalkTo": 92,
+      "Levels": [
+        [0, 0],
+        [37, 0],
+        [78, -4],
+        [120, -9],
+        [220, -12]
+      ]
+    },
+    "Cliff": { "X": [-125, 125], "Fade": 40, "Height": 26 },
+    "Exits": [
+      { "Name": "Exit Path", "At": [-132, 95], "Size": [24, 24] },
+      { "Name": "Exit Road", "At": [150, -3], "Size": [8, 14] }
+    ],
+    "Terrain": {
+      "Spacing": 2,
+      "RockSlope": 55,
+      "RockHeight": 1000,
+      "LodTolerance": 1,
+      "Layers": {
+        "Sand": { "ID": 5100000000000000002, "File": "Assets/Materials/Terrain_Sand.mmat" },
+        "Grass": { "ID": 5100000000000000001, "File": "Assets/Materials/Terrain_Grass.mmat" },
+        "Rock": { "ID": 5100000000000000003, "File": "Assets/Materials/Terrain_Rock.mmat" }
+      }
+    },
+    "Foliage": {
+      "Seed": 3,
+      "CellSize": 64,
+      "DrawDistance": 600,
+      "ShadowDistance": 150,
+      "ClearHeight": 30,
+      "ImpostorFade": 15,
+      "Species": [
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_oak.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_fat.glb", "Density": 16, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb", "Density": 22, "Scale": [6, 9], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 56, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb", "ImpostorDistance": 40 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 56, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb", "ImpostorDistance": 40 }
+      ]
+    }
+  }
 }
