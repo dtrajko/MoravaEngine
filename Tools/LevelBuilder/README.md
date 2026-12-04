@@ -185,7 +185,14 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   short steep bank (3.5 m) and then gentle rolling ground (under 20 degrees, the trees' Max Slope 25: none sunk in a
   slope) rising to hills about 25 m up, a low rim along the terrain's edges, and over the band's north edge a cliff
   (`Cliff`: `X` its extent, `Fade`, `Height`: its foot at the band's edge, three faces with two narrow ledges, the
-  ground behind it higher than the hills; rock: the terrain's Rock Slope 55, its maps read triplanar).
+  ground behind it higher than the hills; rock: the terrain's Rock Slope 55, its maps read triplanar). Shooter
+  Phase 6.6: `Height` may be a range, [low, high], varying along the cliff (`HeightCell` meters), and `Ledge` [0, 3.5]
+  the ledges' widths varying too (`LedgeCell`); far from a path or the road (40 m) their slopes don't cut the cliff.
+  `South` (optional): the band's south edge (`X`, `Z`) with the hill's foot in bays behind it (`Bay` meters,
+  `BayCell`: the terrain's flat ground only, the walkable ground and the walls stay) and `Cuts` ([x from, x to]) where
+  the hill comes to the edge, cut off in a bank of `CutHeight` meters (about 65 degrees). `Hills`: single round hills
+  (`At`, `Radius`, `Height`), none on the flat ground. A species' `MaxDistance`: only that close to a collider (the
+  stones by the walls and fences).
 - **The scene's entities** 70000 to 70999 (the others stay): `Valley` (the root), `Valley Terrain` (Terrain with the
   height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
   ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible

@@ -334,7 +334,7 @@ namespace Outpost
             SetBar(armorBar, armorBarImage, armorBarWidth, armor / MathF.Max(1.0f, player.Vitals.MaxArmor), ArmorColor);
             if (armorValue != null)
             {
-                Vector4 color = armor > 0.0f ? ArmorColor : new Vector4(ArmorColor.X, ArmorColor.Y, ArmorColor.Z, ArmorColor.W * 0.45f);
+                Vector4 color = armor > 0.0f ? ArmorColor : new Vector4(ArmorColor.X, ArmorColor.Y, ArmorColor.Z, ArmorColor.W * 0.75f);  // (none: dimmer, still readable over grass)
                 if (armorValue.Color != color)
                     armorValue.Color = color;
             }

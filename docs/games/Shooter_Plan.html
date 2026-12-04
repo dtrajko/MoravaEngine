@@ -2627,6 +2627,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         railed bridges), at the road's end (its trigger entered, from the log) (maximized runs, under a minute each).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-6-6"><b>As built: 6.6 the landscape's details (2026-12-04)</b>
+    <p>The user's notes on the landscape after 6.4 (<code>Tools/LevelBuilder/build_valley.py</code>, the level data's
+      <code>Valley</code>).</p>
+    <ul>
+      <li><b>The cliff's height varied</b> along it (<code>"Height": [18, 34]</code>, a smooth noise over about 45 m): about
+        21 to 32 m over the base, its top and the plateau behind following; its faces as steep wherever it is. Before, the
+        path's and the road's slopes cut it down to the hills' height (about 20 m) far from them: now they carve it only
+        within about 40 m.</li>
+      <li><b>Its ledges uneven</b> (the user: the green strips' width): each ledge's width varies along the cliff by its own
+        noise (<code>"Ledge": [0, 3.5]</code>), from none (the faces join) to 3.5 m; the lower the cliff, the fewer: the
+        first from 18 m up, the second from 24 m.</li>
+      <li><b>The south hill's foot curvy</b> (<code>"South"</code>): bays of meadow 1 to 8 m deep behind the south fence
+        (the terrain's flat ground only: the walkable ground and its walls stay at the fence, so nobody reaches them), and
+        three <b>cut stretches</b> (20 to 25 m) where the hill comes to the fence, cut off in a 2 to 4 m bank of about 65
+        degrees (the terrain's rock: earth and stone), easing into the bays.</li>
+      <li><b>Stones</b>: <code>Tools/Models/make_stones.py</code> (two loose stones and a boulder, low poly in the trees'
+        look, <code>Assets/Models/Nature</code>), scattered by the valley's foliage only near the walls and fences (the
+        species' Max Distance: 3 to 4 m) and off the walkable ground: along the forest's edge, at the cliff's foot, on the
+        cut banks.</li>
+      <li><b>The east side shorter</b> (the user: half the run from the east gate): the band about 18 to 20 m past the
+        fence (31 to 38 before); the road walkable for 45 m (92), its dip from 20 m, its bend from about 30 m past the gate,
+        a hill behind the bend and another to the south-east (<code>"Hills"</code>); the road's exit trigger 37 m out.</li>
+      <li><b>The HUD's bars</b> (the user: the armor bar hard to see over the grass): the bars' tracks near black (0.72,
+        were black at 0.4), the armor's 0 brighter.</li>
+      <li><b>Checked</b>: the flood fill of heights and walls (25,241 m2 reached, nothing outside the walkable ground); the
+        navmesh baked (54 tiles, 21.5 s); the game player at the east gate, in a south bay and facing the cliff (maximized
+        runs, under a minute each).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main

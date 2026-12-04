@@ -802,13 +802,13 @@
     "DipMargin": 4,
     "Band": [
       [-114, -61],
-      [113, -61],
-      [113, -48],
-      [108, -30],
-      [112, -14],
-      [111, 14],
-      [115, 38],
-      [110, 60.5],
+      [96, -61],
+      [96, -48],
+      [94, -30],
+      [97, -14],
+      [95, 14],
+      [98, 38],
+      [96, 60.5],
       [-75.5, 60.5],
       [-80, 74],
       [-96, 80],
@@ -839,29 +839,45 @@
     "Road": {
       "Points": [
         [75, 0],
-        [112, 0],
-        [135, 0],
-        [152, -4],
-        [166, -14],
-        [182, -32],
-        [205, -58],
-        [235, -80],
-        [280, -96]
+        [100, 0],
+        [112, -2],
+        [123, -8],
+        [134, -19],
+        [150, -40],
+        [172, -60],
+        [205, -76],
+        [250, -90]
       ],
       "Width": 9,
-      "WalkTo": 92,
+      "WalkTo": 45,
       "Levels": [
         [0, 0],
-        [37, 0],
-        [78, -4],
-        [120, -9],
-        [220, -12]
+        [20, 0],
+        [45, -3.5],
+        [80, -8],
+        [180, -11]
       ]
     },
-    "Cliff": { "X": [-125, 125], "Fade": 70, "Height": 26 },
+    "Hills": [
+      { "At": [160, 8], "Radius": 34, "Height": 14 },
+      { "At": [128, 40], "Radius": 26, "Height": 8 }
+    ],
+    "Cliff": { "X": [-125, 125], "Fade": 70, "Height": [18, 34], "HeightCell": 45, "Ledge": [0, 3.5], "LedgeCell": 18 },
+    "South": {
+      "X": [-75.5, 96],
+      "Z": 60.5,
+      "Bay": [1, 8],
+      "BayCell": 22,
+      "Cuts": [
+        [-48, -26],
+        [12, 36],
+        [62, 84]
+      ],
+      "CutHeight": [2, 4]
+    },
     "Exits": [
       { "Name": "Exit Path", "At": [-132, 95], "Size": [24, 24] },
-      { "Name": "Exit Road", "At": [150, -3], "Size": [8, 14] }
+      { "Name": "Exit Road", "At": [113, -3], "Size": [8, 14] }
     ],
     "Terrain": {
       "Spacing": 1,
@@ -888,7 +904,10 @@
         { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_fat.glb", "Density": 16, "Scale": [6, 8.5], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb", "ImpostorDistance": 80 },
         { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb", "Density": 22, "Scale": [6, 9], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb", "ImpostorDistance": 80 },
         { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 25, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.15, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb", "ImpostorDistance": 40 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 25, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.15, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb", "ImpostorDistance": 40 }
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 25, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.15, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb", "ImpostorDistance": 40 },
+        { "Model": "Assets/Models/Nature/Stone_A.glb", "Density": 1000, "Scale": [0.35, 0.8], "MaxSlope": 60, "KeepOut": 0.1, "MaxDistance": 3, "AlignToSlope": 0.8, "Sink": 0.05, "AboveGround": 0.15, "ImpostorDistance": 0 },
+        { "Model": "Assets/Models/Nature/Stone_B.glb", "Density": 800, "Scale": [0.35, 0.8], "MaxSlope": 60, "KeepOut": 0.1, "MaxDistance": 3, "AlignToSlope": 0.8, "Sink": 0.05, "AboveGround": 0.15, "ImpostorDistance": 0 },
+        { "Model": "Assets/Models/Nature/Boulder_A.glb", "Density": 250, "Scale": [0.9, 1.8], "MaxSlope": 55, "KeepOut": 0.1, "MaxDistance": 4, "AlignToSlope": 0.5, "Sink": 0.05, "AboveGround": 0.15, "ImpostorDistance": 0 }
       ]
     }
   }

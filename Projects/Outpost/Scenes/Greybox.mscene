@@ -5432,7 +5432,7 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [176, -62], Size: [204, 14], Visible: true}
-    UIImage: {Texture: "", Color: [0, 0, 0, 0.4]}
+    UIImage: {Texture: "", Color: [0.02, 0.03, 0.04, 0.72]}
   - ID: 1435
     Name: Health Bar
     Parent: 1400
@@ -5484,7 +5484,7 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [558, -62], Size: [204, 14], Visible: true}
-    UIImage: {Texture: "", Color: [0, 0, 0, 0.4]}
+    UIImage: {Texture: "", Color: [0.02, 0.03, 0.04, 0.72]}
   - ID: 1439
     Name: Armor Bar
     Parent: 1400
