@@ -5511,6 +5511,38 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 2720
+    Name: Waypoint
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [34, 34], Visible: false}
+    UIImage: {Texture: Assets/Textures/UI/MapObjective.png, Color: [1, 0.82, 0.3, 1]}
+    Script:
+      Class: Outpost.Waypoint
+      Fields:
+        Player: {Entity: 1100}
+        Camera: {Entity: 1001}
+        Label: {Entity: 2721}
+  - ID: 2721
+    Name: Waypoint Label
+    Parent: 2720
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [320, 26], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 22
+      Color: [1, 1, 1, 0.95]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2700
     Name: Use Prompt
     Parent: 1400
@@ -7725,6 +7757,8 @@ Entities:
         BigMapPlayer: {Entity: 2632}
         BigMapTitle: {Entity: 2633}
         BigMapHint: {Entity: 2634}
+        GoalLabel: {Entity: 2722}
+        BigGoalLabel: {Entity: 2723}
   - ID: 2601
     Name: Minimap
     Parent: 2600
@@ -7743,6 +7777,23 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [288, 288], Visible: true}
     UIImage: {Texture: Assets/RenderTextures/Minimap.mrtex, Color: [1, 1, 1, 0.92]}
+  - ID: 2722
+    Name: Minimap Goal Label
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [220, 22], Visible: false}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 19
+      Color: [1, 0.86, 0.45, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2610
     Name: Minimap Mark 1
     Parent: 2602
@@ -8147,6 +8198,23 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 35], Size: [900, 900], Visible: true}
     UIImage: {Texture: Assets/RenderTextures/BigMap.mrtex, Color: [1, 1, 1, 1]}
+  - ID: 2723
+    Name: Big Map Goal Label
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [300, 26], Visible: false}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 22
+      Color: [1, 0.86, 0.45, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2640
     Name: Big Map Mark 1
     Parent: 2631

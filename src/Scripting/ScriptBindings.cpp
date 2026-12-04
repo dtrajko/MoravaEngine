@@ -2172,6 +2172,12 @@ static int32_t ApplicationGetResolutions(uint32_t* out, int capacity)
 	return (int32_t)resolutions.size();
 }
 
+static void ScreenGetSize(uint32_t* out)
+{
+	out[0] = EnvMapVulkanRenderer::GetViewportWidth();
+	out[1] = EnvMapVulkanRenderer::GetViewportHeight();
+}
+
 static void ApplicationGetResolution(uint32_t* out)
 {
 	const PlayerResolution resolution = s_Context ? s_Context->Resolution : PlayerResolution();
@@ -2629,6 +2635,7 @@ namespace ScriptBindings
 		api.Debug_DrawLine = DebugDrawLine;
 		api.Debug_DrawDot = DebugDrawDot;
 		api.Debug_DrawTriangle = DebugDrawTriangle;
+		api.Screen_GetSize = ScreenGetSize;
 	}
 
 	void SetContext(ScriptContext* context)

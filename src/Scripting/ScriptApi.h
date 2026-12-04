@@ -570,6 +570,9 @@ struct ScriptNativeApi
 	void (*Debug_DrawLine)(const glm::vec3* a, const glm::vec3* b, uint32_t color, float width);
 	void (*Debug_DrawDot)(const glm::vec3* center, uint32_t color, float radius);
 	void (*Debug_DrawTriangle)(const glm::vec3* a, const glm::vec3* b, const glm::vec3* c, uint32_t color);
+	// The game's view (Shooter Phase 7.2.1: a HUD mark over a place in the world): its size in pixels (out: width, height),
+	// the player's window or the editor's Viewport panel
+	void (*Screen_GetSize)(uint32_t* out);
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke

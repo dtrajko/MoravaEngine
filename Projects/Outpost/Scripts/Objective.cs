@@ -33,6 +33,10 @@ namespace Outpost
     public class Objective : Entity
     {
         public string Title = "Objective";
+
+        /// <summary>Its name on the maps' next-goal label (Phase 7.2.1: "DOCUMENTS"); empty: its title, capitals.</summary>
+        public string Label = "";
+        public string ShortName => Label.Length > 0 ? Label : Title.ToUpperInvariant();
         public ObjectiveKind Kind = ObjectiveKind.Reach;
 
         /// <summary>The pickup to take (PickUp).</summary>

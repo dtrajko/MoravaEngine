@@ -206,6 +206,7 @@ namespace Morava
         public delegate* unmanaged<Vector3*, Vector3*, uint, float, void> Debug_DrawLine;
         public delegate* unmanaged<Vector3*, uint, float, void> Debug_DrawDot;
         public delegate* unmanaged<Vector3*, Vector3*, Vector3*, uint, void> Debug_DrawTriangle;
+        public delegate* unmanaged<uint*, void> Screen_GetSize;
     }
 
     [StructLayout(LayoutKind.Sequential)]

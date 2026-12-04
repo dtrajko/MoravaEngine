@@ -277,7 +277,13 @@
       "Lifts": [
         { "Wall": "East", "Offset": 7.75, "Stops": [3.5, 7, 10.5, 14] }
       ],
-      "Label": { "Title": "Headquarters", "Line": "Offices, the briefing room, the commander's office" }
+      "Label": { "Title": "Headquarters", "Line": "Top floor: the commander's office. Basement: the server room" },
+      "Rooms": [
+        { "Floor": 3, "Min": [17.2, 9.0], "Size": [8.6, 6.8], "Title": "Commander's Office", "Line": "The documents: on the desk" },
+        { "Floor": 2, "Min": [0.2, 9.0], "Size": [8.4, 6.8], "Title": "Briefing Room", "Line": "" },
+        { "Floor": 0, "Min": [0.2, 0.2], "Size": [9.8, 6.3], "Title": "Server Room", "Line": "The data: the terminal on the racks" },
+        { "Floor": 0, "Min": [20.0, 0.2], "Size": [5.8, 6.3], "Title": "Generator Room", "Line": "The base's power" }
+      ]
     },
     {
       "Name": "Tunnel",
@@ -291,7 +297,8 @@
       ],
       "Stairs": [
         { "From": 0, "At": [52.2, 2], "Direction": "East" }
-      ]
+      ],
+      "Label": { "Title": "Tunnel", "Line": "The headquarters' basement to the west, the warehouse to the east" }
     },
     {
       "Name": "Warehouse",
@@ -302,6 +309,7 @@
       "Openings": [
         { "Wall": "South", "Offset": 25, "Kind": "Door", "Width": 6, "Height": 5 },
         { "Wall": "West", "Offset": 20, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "East", "Offset": 15, "Kind": "Door", "Leaf": "Hinged" },
         { "Wall": "North", "Offset": 6, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
         { "Wall": "North", "Offset": 14, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
         { "Wall": "North", "Offset": 22, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
@@ -311,7 +319,7 @@
       ],
       "Holes": [
         { "Floor": 0, "Min": [2.2, 23.15], "Size": [5.6, 1.2] },
-        { "Floor": 1, "Min": [0.2, 12.0], "Size": [1.2, 5.8] }
+        { "Floor": 1, "Min": [0.2, 12.0], "Size": [1.2, 7.3] }
       ],
       "Lifts": [
         { "Wall": "East", "Offset": 10 },
@@ -389,7 +397,8 @@
         { "Wall": "East", "Offset": 6, "Kind": "Door", "Leaf": "Hinged" },
         { "Wall": "South", "Offset": 13, "Kind": "Door", "Leaf": "Hinged" },
         { "Wall": "South", "Offset": 4, "Kind": "Window" },
-        { "Wall": "West", "Offset": 6, "Kind": "Window" }
+        { "Wall": "West", "Offset": 6, "Kind": "Window" },
+        { "Wall": "West", "Offset": 3.85, "Kind": "Door", "Leaf": "Hinged" }
       ],
       "Walls": [
         {
@@ -718,6 +727,7 @@
     { "Kind": "Barrier", "At": [38, -24.3], "Size": [8, 3.4], "Height": 0.9 },
     { "Kind": "Barrier", "At": [38, -22.3], "Size": [8, 0.6], "Height": 0.6 },
     { "Kind": "Barrier", "At": [38, -21.7], "Size": [8, 0.6], "Height": 0.3 },
+    { "Kind": "Vehicle", "At": [120.5, -4.9], "Size": [3, 7.5], "Height": -1.35, "Bottom": -4.35 },
     { "Kind": "Vehicle", "At": [-138.5, 100.5], "Size": [3, 7.5], "Height": 2.55, "Bottom": -0.45 },
     { "Kind": "Vehicle", "At": [54.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [60.5, 28.75], "Size": [3, 7.5], "Height": 3 },
@@ -854,9 +864,12 @@
         "At": [-136, 99],
         "Size": [12, 14],
         "Script": {
-          "Class": "Outpost.ObjectiveArea",
+          "Class": "Outpost.AreaNotice",
           "Fields": {
-            "Objective": { "Entity": 70011 }
+            "Title": { "String": "Not this way" },
+            "Line": { "String": "Your ride is waiting down the east road, past the gate" },
+            "Kind": { "Enum": "Exit" },
+            "Again": { "Float": 20 }
           }
         }
       },
@@ -867,7 +880,8 @@
         "Script": {
           "Class": "Outpost.Objective",
           "Fields": {
-            "Title": { "String": "Get away: back to the truck, or down the east road" },
+            "Title": { "String": "Escape through the east gate to the truck" },
+            "Label": { "String": "ESCAPE" },
             "Kind": { "Enum": "Reach" },
             "Order": { "Int": 3 },
             "Final": { "Bool": true }

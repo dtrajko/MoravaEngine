@@ -187,7 +187,7 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":384,
+			"count":432,
 			"max":[
 				-16,
 				3.200000047683716,
@@ -203,19 +203,19 @@
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":384,
+			"count":432,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":384,
+			"count":432,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":576,
+			"count":648,
 			"type":"SCALAR"
 		}
 	],
@@ -270,26 +270,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":4608,
+			"byteLength":5184,
 			"byteOffset":8400,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4608,
-			"byteOffset":13008,
+			"byteLength":5184,
+			"byteOffset":13584,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3072,
-			"byteOffset":17616,
+			"byteLength":3456,
+			"byteOffset":18768,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":20688,
+			"byteLength":1296,
+			"byteOffset":22224,
 			"target":34963
 		}
 	],
@@ -301,7 +301,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":21840,
+			"byteLength":23520,
 			"uri":"Level_Base_Mess_F0.bin"
 		}
 	]
