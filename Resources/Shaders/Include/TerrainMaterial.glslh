@@ -12,7 +12,8 @@
 // rock's in the last two. A layer without a material is a plain color.
 //
 // The texture coordinates are the terrain's x and z in meters, so a material's tiling is its repeats per meter (0.25: a
-// tile of 4 m).
+// tile of 4 m). The rock's maps are read triplanar (Shooter Phase 6.4): from the side as well as from above, each by how
+// much the ground faces that way, so a cliff's face isn't the top-down texture stretched into streaks.
 #ifndef TERRAIN_MATERIAL_GLSLH
 #define TERRAIN_MATERIAL_GLSLH
 
@@ -49,6 +50,9 @@ layout (push_constant) uniform TerrainUniforms
 
 // This pixel's layers (MaterialSetup): their weights (sand, grass, rock: they add up to 1)
 vec3 t_Weights = vec3(0.0, 1.0, 0.0);
+// Where it is and the ground's normal there (the world's): the rock's triplanar maps
+vec3 t_Position = vec3(0.0);
+vec3 t_Normal = vec3(0.0, 1.0, 0.0);
 
 uint MaterialBufferIndex()
 {
@@ -107,12 +111,52 @@ float TerrainNoise(vec2 p)
 void MaterialSetup(vec3 worldPosition, vec3 vertexNormal)
 {
 	vec3 normal = normalize(vertexNormal);
+	t_Position = worldPosition;
+	t_Normal = normal;
 	float jitter = TerrainNoise(worldPosition.xz * 0.12) * 0.7 + TerrainNoise(worldPosition.xz * 0.5) * 0.3 - 0.5;
 	float slope = 1.0 - normal.y;
 	float rock = smoothstep(u_Terrain.RockSlopeStart, u_Terrain.RockSlopeEnd, slope + jitter * 0.04);
 	rock = max(rock, smoothstep(u_Terrain.RockHeight - 4.0, u_Terrain.RockHeight + 4.0, worldPosition.y + jitter * 8.0));
 	float sand = 1.0 - smoothstep(u_Terrain.SandHeight - 1.0, u_Terrain.SandHeight + 1.0, worldPosition.y + jitter * 2.0);
 	t_Weights = vec3((1.0 - rock) * sand, (1.0 - rock) * (1.0 - sand), rock);
+}
+
+// The triplanar blend: how much each projection (along x, y, z) counts, sharpened so the sides don't smear together
+vec3 TerrainTriplanarWeights()
+{
+	vec3 w = pow(abs(t_Normal), vec3(4.0));
+	return w / max(w.x + w.y + w.z, 1e-5);
+}
+
+// The rock's tiling, per meter
+float TerrainRockTiling()
+{
+	float tiling = TerrainHasMaterial(2u) ? TerrainLayer(2u).Tiling : 0.25;
+	return tiling > 0.0 ? tiling : 1.0;
+}
+
+vec3 TerrainRockAlbedo()
+{
+	vec3 w = TerrainTriplanarWeights();
+	vec3 p = t_Position * TerrainRockTiling();
+	return texture(u_RockAlbedo, p.zy).rgb * w.x + texture(u_RockAlbedo, p.xz).rgb * w.y + texture(u_RockAlbedo, p.xy).rgb * w.z;
+}
+
+// The rock's normal map read triplanar, in the world (whiteout-style: each projection's bumps added to the ground's normal
+// in that projection's plane, mirrored on the faces that look the other way)
+vec3 TerrainRockNormal()
+{
+	vec3 w = TerrainTriplanarWeights();
+	vec3 p = t_Position * TerrainRockTiling();
+	vec3 n = t_Normal;
+	vec3 s = sign(n + vec3(1e-5));
+	vec3 tx = DecodeNormalMap(texture(u_RockNormal, p.zy).rg);
+	vec3 ty = DecodeNormalMap(texture(u_RockNormal, p.xz).rg);
+	vec3 tz = DecodeNormalMap(texture(u_RockNormal, p.xy).rg);
+	vec3 alongX = vec3(n.x, tx.y + n.y, tx.x * s.x + n.z);
+	vec3 alongY = vec3(ty.x * s.y + n.x, n.y, ty.y + n.z);
+	vec3 alongZ = vec3(tz.x * s.z + n.x, tz.y + n.y, n.z);
+	return normalize(alongX * w.x + alongY * w.y + alongZ * w.z);
 }
 
 vec3 TerrainFallbackAlbedo(uint layer)
@@ -128,6 +172,10 @@ vec3 TerrainAlbedo(uint layer, vec2 texCoord)
 	}
 	if (TerrainHasMap(layer, 0u))
 	{
+		if (layer == 2u)
+		{
+			return TerrainRockAlbedo();
+		}
 		vec2 uv = TerrainLayerCoord(layer, texCoord);
 		return layer == 0u ? texture(u_SandAlbedo, uv).rgb : layer == 1u ? texture(u_GrassAlbedo, uv).rgb : texture(u_RockAlbedo, uv).rgb;
 	}
@@ -175,11 +223,13 @@ float MaterialRoughness(vec2 texCoord)
 	return max(roughness, 0.05);
 }
 
-// The layers' normal maps mixed in tangent space (a layer without one is flat), then into the world by the tangent frame
+// The layers' normal maps mixed in tangent space (a layer without one is flat), then into the world by the tangent frame;
+// the rock's, triplanar, in the world, mixed in by its weight
 vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 {
 	vec3 tangentNormal = vec3(0.0);
 	bool anyMap = false;
+	bool rockMap = t_Weights[2] > 0.001 && TerrainHasMap(2u, 1u);
 	for (uint layer = 0u; layer < 3u; layer++)
 	{
 		if (t_Weights[layer] <= 0.001)
@@ -187,6 +237,10 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 			continue;
 		}
 		vec3 n = vec3(0.0, 0.0, 1.0);
+		if (layer == 2u && rockMap)
+		{
+			continue; // (below, in the world)
+		}
 		if (TerrainHasMap(layer, 1u))
 		{
 			vec2 uv = TerrainLayerCoord(layer, texCoord);
@@ -195,7 +249,12 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 		}
 		tangentNormal += n * t_Weights[layer];
 	}
-	return anyMap ? normalize(worldNormals * normalize(tangentNormal)) : normalize(vertexNormal);
+	vec3 normal = anyMap ? normalize(worldNormals * normalize(tangentNormal + vec3(0.0, 0.0, 1e-4))) : normalize(vertexNormal);
+	if (rockMap)
+	{
+		normal = normalize(mix(normal, TerrainRockNormal(), t_Weights[2]));
+	}
+	return normal;
 }
 
 float MaterialAmbientOcclusion(vec2 texCoord)

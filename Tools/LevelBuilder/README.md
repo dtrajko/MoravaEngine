@@ -170,9 +170,11 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   instead of the noise). Just below the `Ground` slab (`Slab`: its rectangle) and well below the underground rooms
   (`Dips`: their footprints, `DipMargin` round them: steep pits, nothing walkable under the base); round it the walkable
   ground at 0: the `Band` (a polygon), the `Path` (a polyline, `Width`) to a `Clearing`, the `Road` (dipping into a cut:
-  `Levels`, [meters along it, height]); each walkable as far as `WalkTo` meters, on for the eye beyond. Out of it slopes
-  of about 48 degrees into forested hills, a rim of hills along the terrain's edges, and over the band's north edge a
-  cliff (`Cliff`: `X` its extent, `Fade`, `Height`: rock, the terrain's Rock Slope 55).
+  `Levels`, [meters along it, height]); each walkable as far as `WalkTo` meters, on for the eye beyond. Out of it a
+  short steep bank (3.5 m) and then gentle rolling ground (under 20 degrees, the trees' Max Slope 25: none sunk in a
+  slope) rising to hills about 25 m up, a low rim along the terrain's edges, and over the band's north edge a cliff
+  (`Cliff`: `X` its extent, `Fade`, `Height`: its foot at the band's edge, three faces with two narrow ledges, the
+  ground behind it higher than the hills; rock: the terrain's Rock Slope 55, its maps read triplanar).
 - **The scene's entities** 70000 to 70999 (the others stay): `Valley` (the root), `Valley Terrain` (Terrain with the
   height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
   ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible
