@@ -486,6 +486,7 @@ Entities:
         QuitButton: {Entity: 2512}
         SettingsScreen: {Entity: 2100}
         MenuCamera: {Entity: 1001}
+        PlayScene: {String: Scenes/Base.mscene}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 10}
   - ID: 2501
     Name: Menu Panel

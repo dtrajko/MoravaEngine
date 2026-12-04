@@ -15,7 +15,7 @@
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"Level_Base_Yard_ContainerStairs_G"
+			"name":"Level_Base_Warehouse_RoofStairs"
 		}
 	],
 	"materials":[
@@ -32,7 +32,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Level_Base_Yard_ContainerStairs_G",
+			"name":"Level_Base_Warehouse_RoofStairs",
 			"primitives":[
 				{
 					"attributes":{
@@ -63,61 +63,61 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":720,
+			"count":672,
 			"max":[
-				3.140000104904175,
-				5.199999809265137,
-				3
+				21.399999618530273,
+				9.600000381469727,
+				-30.399999618530273
 			],
 			"min":[
-				-6,
-				0,
-				1.7999999523162842
+				20.200000762939453,
+				4.800000190734863,
+				-40
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":720,
+			"count":672,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":720,
+			"count":672,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":1080,
+			"count":1008,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":8640,
+			"byteLength":8064,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8640,
-			"byteOffset":8640,
+			"byteLength":8064,
+			"byteOffset":8064,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5760,
-			"byteOffset":17280,
+			"byteLength":5376,
+			"byteOffset":16128,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2160,
-			"byteOffset":23040,
+			"byteLength":2016,
+			"byteOffset":21504,
 			"target":34963
 		}
 	],
@@ -129,8 +129,8 @@
 	],
 	"buffers":[
 		{
-			"byteLength":25200,
-			"uri":"Level_Base_Yard_ContainerStairs_G.bin"
+			"byteLength":23520,
+			"uri":"Level_Base_Warehouse_RoofStairs.bin"
 		}
 	]
 }

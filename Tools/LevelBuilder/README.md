@@ -108,7 +108,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   evenly, each at most `StairRiser` high, `StairTread` deep (a 3.5 m story: 20 steps of 17.5 cm, 5.6 m long). The floor
   above gets a hole over the whole stairs. Leave room to walk onto the first step (more than a character's width
   between it and a wall).
-- **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates.
+- **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates (`Floor` the number of
+  floors: the roof's, Shooter Phase 7.2: stairs down from the roof, a catwalk with steps under it).
 - **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders): an open platform lift from the ground to the roof
   (`LiftScript`, `LiftCallScript`: Outpost.Lift and Outpost.LiftCall), its models `Level_<Level>_LiftFrame_<h>`,
   `LiftPlatform`, `LiftCallUp`, `LiftCallDown` and the lit arrows `LiftLitUp`, `LiftLitDown`, `LiftCallLitUp`,
@@ -136,6 +137,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   Z, `From` and `To` the deck's top at each end on its middle line. Ends at different heights: flat at the higher one
   and steps down at the lower end (each at most `StairRiser`). Railings along both sides (`RailingHeight`, 0: none).
   Leave the joins clear: a stairwell's hole next to a parapet's gap leaves too narrow a strip for the navmesh.
+- **Lifts** (the level's own, beside `Buildings`; Shooter Phase 7.2: on the stacked containers): `{ "Name", "At": [x, z],
+  "Wall", "Stops": [0, top] }`: a building's outer lift on the face of something that isn't a building (`At` the frame's
+  middle on that face, `Wall` the side it faces), its top call panel on the frame's post (no parapet to put it on);
+  entities after the buildings' lifts (`Lift_<Name>`).
 - **Cover** (the level's, Shooter Phase 5.3): `{ "Kind", "At": [x, z], "Size": [w, d], "Height" }`, boxes standing on
   the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall);
   Shooter Phase 6.1: `Container` (a shipping container's rust, 2.6 m; two stacked with `Bottom`) and `Vehicle` (a truck
@@ -193,6 +198,8 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   the hill comes to the edge, cut off in a bank of `CutHeight` meters (about 65 degrees). `Hills`: single round hills
   (`At`, `Radius`, `Height`), none on the flat ground. A species' `MaxDistance`: only that close to a collider (the
   stones by the walls and fences).
+- **Exits** may carry a script (Shooter Phase 7.2): `"Script": {"Class", "Fields": {name: {type: value}}}`, written on
+  the trigger (the base's: the road's an Outpost.Objective, the truck's an Outpost.ObjectiveArea of it).
 - **The scene's entities** 70000 to 70999 (the others stay): `Valley` (the root), `Valley Terrain` (Terrain with the
   height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
   ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible

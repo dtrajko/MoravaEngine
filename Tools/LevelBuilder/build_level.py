@@ -817,6 +817,26 @@ def outer_lifts(building, s):
     return lifts
 
 
+def free_lift(l, s):
+    """A lift of the level's own Lifts (Shooter Phase 7.2): on the face of something not a building (a stack of
+    containers), {Name, At: [x, z] (the frame's middle on that face), Wall (the face's side: North, South, East, West),
+    Base (the ground, 0), Stops ([0, its top]), PanelSide}. As a building's outer lift (outer_lifts' tuple, without
+    inside), but its top call panel on the frame's post (nothing to put it on: no parapet), facing in"""
+    side = l["Wall"]
+    (ox, oz), yaw = OUTWARD[side]
+    base = l.get("Base", 0.0)
+    stops = sorted(float(v) for v in l.get("Stops", []))
+    if len(stops) != 2:
+        raise SystemExit(f"build_level: the lift {l['Name']}: two stops (its foot and its top)")
+    foot = (l["At"][0], base + stops[0], l["At"][1])
+    panels = -1.0 if l.get("PanelSide", "Right") == "Left" else 1.0
+    height = stops[1] - stops[0]
+    c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    lx, lz = -panels * LIFT_POST_X, 0.0
+    at = (foot[0] + lx * c + lz * sn, foot[1] + height + 1.2, foot[2] - lx * sn + lz * c)
+    return f"Lift_{l['Name']}", foot, yaw, [0.0, height], (ox, oz), panels, {1: (at, yaw + 180.0)}
+
+
 def lift_gaps(building, s):
     """The openings a building's outer lifts need: the parapet's gap over one that goes to the roof, a doorway on each
     floor it stops at above its lowest stop (Shooter Phase 6.2): where the rider steps off"""
@@ -861,6 +881,25 @@ def build_level(data):
     lifts = []          # (name, foot, yaw, height, outward, frame model name)
     report = []
 
+    def add_lift(lift_name, foot, yaw, stops, outward, inside, panels, calls, note):
+        height = stops[-1]
+        frame = f"LiftFrame_{round(height * 100)}"
+        if frame not in ladder_models:
+            ladder_models[frame] = lift_frame_model(height)
+        ladder_models.setdefault("LiftPlatform", lift_platform_model())
+        ladder_models.setdefault("LiftCallUp", lift_call_model("Up"))
+        ladder_models.setdefault("LiftCallDown", lift_call_model("Down"))
+        # The lit arrows (shown by the scripts): the platform's two, each call panel's one
+        ladder_models.setdefault("LiftLitUp", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Up"))
+        ladder_models.setdefault("LiftLitDown", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Down"))
+        ladder_models.setdefault("LiftCallLitUp", lift_lit_model(PANEL_ON_WALL, ("Up",), "Up"))
+        ladder_models.setdefault("LiftCallLitDown", lift_lit_model(PANEL_ON_WALL, ("Down",), "Down"))
+        if len(stops) > 2:
+            ladder_models.setdefault("LiftCallBoth", lift_call_model(("Up", "Down")))
+            ladder_models.setdefault("LiftCallLitBoth", lift_lit_model(PANEL_ON_WALL, ("Up", "Down"), "Up"))
+        lifts.append((lift_name, foot, yaw, stops, outward, frame, inside, panels, calls))
+        report.append(f"{lift_name}: {height:g} m, stops at " + ", ".join(f"{v:g}" for v in stops) + " m" + note)
+
     footprints = []
     for building in data.get("Buildings", []):
         name = building["Name"]
@@ -873,24 +912,8 @@ def build_level(data):
         if building.get("Lifts"):
             building = dict(building, Openings=building.get("Openings", []) + lift_gaps(building, s_of(building)))
         for lift_name, foot, yaw, stops, outward, inside, panels, calls in outer_lifts(building, s):
-            height = stops[-1]
-            frame = f"LiftFrame_{round(height * 100)}"
-            if frame not in ladder_models:
-                ladder_models[frame] = lift_frame_model(height)
-            ladder_models.setdefault("LiftPlatform", lift_platform_model())
-            ladder_models.setdefault("LiftCallUp", lift_call_model("Up"))
-            ladder_models.setdefault("LiftCallDown", lift_call_model("Down"))
-            # The lit arrows (shown by the scripts): the platform's two, each call panel's one
-            ladder_models.setdefault("LiftLitUp", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Up"))
-            ladder_models.setdefault("LiftLitDown", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Down"))
-            ladder_models.setdefault("LiftCallLitUp", lift_lit_model(PANEL_ON_WALL, ("Up",), "Up"))
-            ladder_models.setdefault("LiftCallLitDown", lift_lit_model(PANEL_ON_WALL, ("Down",), "Down"))
-            if len(stops) > 2:
-                ladder_models.setdefault("LiftCallBoth", lift_call_model(("Up", "Down")))
-                ladder_models.setdefault("LiftCallLitBoth", lift_lit_model(PANEL_ON_WALL, ("Up", "Down"), "Up"))
-            lifts.append((lift_name, foot, yaw, stops, outward, frame, inside, panels, calls))
-            report.append(f"{lift_name}: {height:g} m, stops at " + ", ".join(f"{v:g}" for v in stops) + " m" +
-                          (", inside" if inside else f", a {LIFT_GAP:g} m gap in the parapet" if not inside else ""))
+            add_lift(lift_name, foot, yaw, stops, outward, inside, panels, calls,
+                     ", inside" if inside else f", a {LIFT_GAP:g} m gap in the parapet")
         for ladder_name, foot, yaw, height, outward in outer_ladders(building, s):
             model_name = f"Ladder_{round(height * 100)}"
             if model_name not in ladder_models:
@@ -980,6 +1003,12 @@ def build_level(data):
         report.append(f"{name}: {width} x {depth} m, {floors} floor(s) of {story} m" +
                       ("; stairs " + "; ".join(stair_parts) if stair_parts else "") +
                       (f"; a parapet of {s['Parapet']} m" if s["Parapet"] > 0.0 else ""))
+
+    # Shooter Phase 7.2 (the user: "the highest red blocks could have lifts instead" of stairs): a lift of its own on a
+    # face of something that isn't a building (a stack of containers): its top call panel on the frame's post
+    for l in data.get("Lifts", []):
+        lift_name, foot, yaw, stops, outward, panels, calls = free_lift(l, settings)
+        add_lift(lift_name, foot, yaw, stops, outward, False, panels, calls, ", on its own")
 
     for i, c in enumerate(data.get("Catwalks", [])):
         name = c.get("Name", f"Catwalk{i + 1}")
@@ -1414,8 +1443,8 @@ def lift_entities(project_dir, lifts, model_files, settings):
       Enabled: true
 """)
         next_id += 13 + 3 * middle
-    if next_id > LEVEL_IDS_END:
-        raise SystemExit("build_level: too many lifts for the level's IDs")
+    if next_id > PLACE_IDS:
+        raise SystemExit(f"build_level: too many lifts for the level's IDs (to {next_id}, the places' from {PLACE_IDS})")
     return entities
 
 

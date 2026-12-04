@@ -15,24 +15,24 @@
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"Level_Base_Yard_ContainerStairs_I"
+			"name":"Level_Base_LiftFrame_520"
 		}
 	],
 	"materials":[
 		{
-			"name":"Greybox_Catwalk",
+			"name":"Greybox_Ladder",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":0
 				},
 				"metallicFactor":0,
-				"roughnessFactor":0.6000000238418579
+				"roughnessFactor":0.550000011920929
 			}
 		}
 	],
 	"meshes":[
 		{
-			"name":"Level_Base_Yard_ContainerStairs_I",
+			"name":"Level_Base_LiftFrame_520",
 			"primitives":[
 				{
 					"attributes":{
@@ -55,69 +55,69 @@
 	"images":[
 		{
 			"mimeType":"image/png",
-			"name":"Greybox_Catwalk",
-			"uri":"../Textures/Greybox_Catwalk.png"
+			"name":"Greybox_Ladder",
+			"uri":"../Textures/Greybox_Ladder.png"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":720,
+			"count":72,
 			"max":[
-				-28,
-				5.199999809265137,
-				11.140000343322754
+				0.8500000238418579,
+				7.5,
+				0.11999999731779099
 			],
 			"min":[
-				-29.200000762939453,
+				-0.8500000238418579,
 				0,
-				2
+				0
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":720,
+			"count":72,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":720,
+			"count":72,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":1080,
+			"count":108,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":8640,
+			"byteLength":864,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8640,
-			"byteOffset":8640,
+			"byteLength":864,
+			"byteOffset":864,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5760,
-			"byteOffset":17280,
+			"byteLength":576,
+			"byteOffset":1728,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2160,
-			"byteOffset":23040,
+			"byteLength":216,
+			"byteOffset":2304,
 			"target":34963
 		}
 	],
@@ -129,8 +129,8 @@
 	],
 	"buffers":[
 		{
-			"byteLength":25200,
-			"uri":"Level_Base_Yard_ContainerStairs_I.bin"
+			"byteLength":2520,
+			"uri":"Level_Base_LiftFrame_520.bin"
 		}
 	]
 }

@@ -43,6 +43,9 @@ namespace Outpost
 
         /// <summary>The scene started again (Restart, Play again), and the main menu's.</summary>
         public string MissionScene = "Scenes/Greybox.mscene";
+
+        /// <summary>The complete screen's line under its title (Phase 7.2: the base's: the documents and the data).</summary>
+        public string CompleteLine = "The documents are out of the outpost.";
         public string MainMenuScene = "Scenes/MainMenu.mscene";
 
         /// <summary>Seconds from the end to the screen: complete (the banner heard), dead (the fall seen), the alarm (heard).</summary>
@@ -176,7 +179,7 @@ namespace Outpost
             SetText(Title, complete ? "MISSION COMPLETE" : "MISSION FAILED");
             if (Title?.GetComponent<UIText>() is UIText title)
                 title.Color = complete ? CompleteColor : FailedColor;
-            SetText(Reason, complete ? "The documents are out of the outpost." : FailReason);
+            SetText(Reason, complete ? CompleteLine : FailReason);
             SetStats();
 
             // The buttons: complete, dead, the alarm

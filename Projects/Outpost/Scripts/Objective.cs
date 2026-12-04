@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using Morava;
 
 namespace Outpost
@@ -61,6 +62,30 @@ namespace Outpost
 
         Pickup? pickup;
         Player? inside; // (Reach: in its trigger, a Final one waiting for the rest)
+        int insideCount; // (Phase 7.2: in how many of its triggers, its own and its areas')
+        readonly List<ObjectiveArea> areas = new();
+
+        /// <summary>
+        /// Where to go (the map's marks): its areas' places (Phase 7.2: an exit by either of two ways), else its pickup's or
+        /// its own.
+        /// </summary>
+        public IEnumerable<Vector3> Places
+        {
+            get
+            {
+                areas.RemoveAll(a => !a.IsAlive);
+                if (areas.Count == 0)
+                    yield return (Target ?? this).WorldPosition;
+                foreach (ObjectiveArea a in areas)
+                    yield return a.WorldPosition;
+            }
+        }
+
+        internal void AddArea(ObjectiveArea area)
+        {
+            if (!areas.Contains(area))
+                areas.Add(area);
+        }
 
         protected override void OnCreate()
         {
@@ -77,20 +102,28 @@ namespace Outpost
             Objectives.Add(this);
         }
 
-        protected override void OnTriggerEnter(Entity other)
+        protected override void OnTriggerEnter(Entity other) => Entered(other);
+        protected override void OnTriggerExit(Entity other) => Left(other);
+
+        /// <summary>The player in one of its triggers (its own, or an ObjectiveArea's).</summary>
+        internal void Entered(Entity other)
         {
             if (Kind == ObjectiveKind.Reach && other is Player player && Objectives.Contains(this))
             {
                 inside = player;
+                insideCount++;
                 if (IsWaiting && !IsComplete && !player.IsDead)
                     player.ShowMessage(Objectives.Current is Objective first ? first.Title.ToUpperInvariant() + " FIRST" : "NOT YET");
             }
         }
 
-        protected override void OnTriggerExit(Entity other)
+        internal void Left(Entity other)
         {
-            if (other == inside)
+            if (other == inside && --insideCount <= 0)
+            {
+                insideCount = 0;
                 inside = null;
+            }
         }
 
         protected override void OnFixedUpdate(float dt)
@@ -195,5 +228,29 @@ namespace Outpost
             Completions++;
             LastCompleted = objective;
         }
+    }
+    /// <summary>
+    /// One more place an objective (Objective) is done at (Phase 7.2: the exit, by the fence's cut
+    /// or the east gate): a Collider with Is Trigger on; the player in it counts as in the objective's.
+    /// </summary>
+    public class ObjectiveArea : Entity
+    {
+        public Entity? Objective;
+
+        Objective? objective;
+
+        protected override void OnCreate()
+        {
+            objective = Objective as Objective;
+            if (objective == null)
+                Log.Warn($"{Name}: ObjectiveArea without an Objective");
+            else
+                objective.AddArea(this);
+            if (!HasComponent<Collider>())
+                Log.Warn($"{Name}: no Collider (Is Trigger) for ObjectiveArea");
+        }
+
+        protected override void OnTriggerEnter(Entity other) => objective?.Entered(other);
+        protected override void OnTriggerExit(Entity other) => objective?.Left(other);
     }
 }

@@ -310,7 +310,8 @@
         { "Wall": "East", "Offset": 18, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 }
       ],
       "Holes": [
-        { "Floor": 0, "Min": [2.2, 23.15], "Size": [5.6, 1.2] }
+        { "Floor": 0, "Min": [2.2, 23.15], "Size": [5.6, 1.2] },
+        { "Floor": 1, "Min": [0.2, 12.0], "Size": [1.2, 5.8] }
       ],
       "Lifts": [
         { "Wall": "East", "Offset": 10 },
@@ -487,6 +488,13 @@
       "Settings": { "RailingHeight": 0 }
     },
     {
+      "Name": "Warehouse_RoofStairs",
+      "From": [20.8, 9.6, -40.0],
+      "To": [20.8, 4.8, -30.4],
+      "Width": 1.2,
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
       "Name": "Warehouse_CatwalkNorth",
       "From": [30.8, 4.8, -51.2],
       "To": [59.8, 4.8, -51.2],
@@ -535,65 +543,29 @@
       "Settings": { "RailingHeight": 1.0, "RailingStyle": "Open" }
     },
     {
-      "Name": "Yard_ContainerStairs_A",
-      "From": [-22.0, 5.2, -14.6],
-      "To": [-12.86, 0, -14.6],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
       "Name": "Yard_ContainerStairs_B",
       "From": [-8.0, 2.6, -10.9],
-      "To": [-13.22, 0, -10.9],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_C",
-      "From": [-22.6, 2.6, -2.0],
-      "To": [-22.6, 0, -7.22],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_E",
-      "From": [4.0, 5.2, -16.6],
-      "To": [-5.14, 0, -16.6],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_F",
-      "From": [9.1, 2.6, -6.0],
-      "To": [9.1, 0, -0.78],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_G",
-      "From": [-6.0, 5.2, 2.4],
-      "To": [3.14, 0, 2.4],
+      "To": [-14.24, 0, -10.9],
       "Settings": { "RailingHeight": 0 }
     },
     {
       "Name": "Yard_ContainerStairs_H",
       "From": [10.0, 2.6, 8.1],
-      "To": [15.22, 0, 8.1],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_I",
-      "From": [-28.6, 5.2, 2.0],
-      "To": [-28.6, 0, 11.14],
+      "To": [16.24, 0, 8.1],
       "Settings": { "RailingHeight": 0 }
     },
     {
       "Name": "Yard_ContainerStairs_J",
       "From": [64.0, 2.6, -20.9],
-      "To": [58.78, 0, -20.9],
-      "Settings": { "RailingHeight": 0 }
-    },
-    {
-      "Name": "Yard_ContainerStairs_K",
-      "From": [-42.9, 2.6, -6.0],
-      "To": [-42.9, 0, -0.78],
+      "To": [57.76, 0, -20.9],
       "Settings": { "RailingHeight": 0 }
     }
+  ],
+  "Lifts": [
+    { "Name": "Container_A", "At": [-19, -14], "Wall": "North", "Stops": [0, 5.2] },
+    { "Name": "Container_E", "At": [1, -16], "Wall": "North", "Stops": [0, 5.2] },
+    { "Name": "Container_G", "At": [-3, 3], "Wall": "North", "Stops": [0, 5.2] },
+    { "Name": "Container_I", "At": [-28, 5], "Wall": "West", "Stops": [0, 5.2] }
   ],
   "Cover": [
     { "Kind": "Furniture", "At": [-51.3, -35.5], "Size": [6.6, 0.6], "Height": -1.5, "Bottom": -3.5 },
@@ -869,15 +841,39 @@
       "Bay": [1, 8],
       "BayCell": 22,
       "Cuts": [
+        [-72, -62],
         [-48, -26],
         [12, 36],
-        [62, 84]
+        [62, 96]
       ],
       "CutHeight": [2, 4]
     },
     "Exits": [
-      { "Name": "Exit Path", "At": [-132, 95], "Size": [24, 24] },
-      { "Name": "Exit Road", "At": [113, -3], "Size": [8, 14] }
+      {
+        "Name": "Exit Path",
+        "At": [-136, 99],
+        "Size": [12, 14],
+        "Script": {
+          "Class": "Outpost.ObjectiveArea",
+          "Fields": {
+            "Objective": { "Entity": 70011 }
+          }
+        }
+      },
+      {
+        "Name": "Exit Road",
+        "At": [113, -3],
+        "Size": [8, 14],
+        "Script": {
+          "Class": "Outpost.Objective",
+          "Fields": {
+            "Title": { "String": "Get away: back to the truck, or down the east road" },
+            "Kind": { "Enum": "Reach" },
+            "Order": { "Int": 3 },
+            "Final": { "Bool": true }
+          }
+        }
+      }
     ],
     "Terrain": {
       "Spacing": 1,

@@ -122,6 +122,8 @@ if ((Test-Path $menuPath) -and (Test-Path (Join-Path $Copy "Scripts\MenuTest.cs"
         Menu: {Entity: 2500}
 "@
     $menu = [System.IO.File]::ReadAllText($menuPath)
+    # (Phase 7.2: the game's Play loads the base; the test's plays the greybox, where its sections are)
+    $menu = $menu.Replace("PlayScene: {String: Scenes/Base.mscene}", "PlayScene: {String: Scenes/Greybox.mscene}")
     $menu = $menu.TrimEnd() + "`r`n" + ($menuTest -replace "`r?`n", "`r`n") + "`r`n"
     [System.IO.File]::WriteAllText($menuPath, $menu)
 }

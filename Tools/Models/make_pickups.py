@@ -15,10 +15,15 @@
 #                       yellow band
 #   Documents.glb       the mission's documents (Phase 7.1): two manila folders (32 x 24 cm) on a desk, the top one
 #                       a little turned, its red TOP SECRET band and a black binder clip, papers showing at the edge
+#   Terminal.glb        the server room's terminal (Phase 7.2: "download the data"): a steel console on a rack's face,
+#                       its green screen, a keyboard tray under it, a cable down (the Station's look)
+#   BreakerBox.glb      the generator's breaker box (Phase 7.2, optional: "sabotage the generator"): a grey steel box on
+#                       the generator's side, a big red lever, a yellow warning label, its conduit up
 #   ElectricFloor.glb   a 3 x 3 m steel floor plate with hazard stripes round its edge, a broken junction box at a
 #                       corner and its cables across the plate (the HazardZone's look)
 #
-# Each stands on its origin (the floor), x to its right, y back, z up in Blender (the export turns it Y up). Everything
+# Each stands on its origin (the floor), x to its right, y back, z up in Blender (the export turns it Y up); the
+# Terminal and the BreakerBox hang on a wall: their origin at the middle of their back's bottom, their face to -y. Everything
 # is generated: edits by hand in Blender are lost on the next run.
 
 import bpy
@@ -49,6 +54,8 @@ COLORS = {
     "Grey": ((0.35, 0.36, 0.36, 1.0), 0.2, 0.6),
     "Manila": ((0.62, 0.48, 0.25, 1.0), 0.0, 0.85),
     "Paper": ((0.78, 0.77, 0.72, 1.0), 0.0, 0.9),
+    "Screen": ((0.12, 0.6, 0.28, 1.0), 0.0, 0.15),
+    "ScreenFrame": ((0.02, 0.03, 0.025, 1.0), 0.0, 0.3),
 }
 MATERIALS = {}
 
@@ -244,6 +251,38 @@ def documents():
     return b.finish()
 
 
+def terminal():
+    b = Builder("Terminal")
+    w, d, h = 0.5, 0.09, 0.36
+    bevelled(b, (0, -d * 0.5, h * 0.5), (w, d, h), "Steel", 0.008)
+    plain(b, (0, -d - 0.002, h * 0.55), (w * 0.82, 0.004, h * 0.68), "ScreenFrame")
+    plain(b, (0, -d - 0.005, h * 0.56), (w * 0.74, 0.004, h * 0.58), "Screen")
+    # The keyboard tray under it, the keys a dark block, two status lights
+    plain(b, (0, -0.17, -0.02), (w * 0.9, 0.26, 0.015), "Steel")
+    plain(b, (0, -0.18, -0.008), (w * 0.75, 0.16, 0.012), "Black")
+    for x, mat in ((-0.2, "Red"), (-0.17, "Screen")):
+        plain(b, (x, -d - 0.004, 0.035), (0.014, 0.006, 0.014), mat)
+    # The cable down out of its bottom
+    b.cylinder((0.18, -0.04, 0.0), (0.18, -0.04, -0.6), 0.01, "Cable", sides=6)
+    return b.finish()
+
+
+def breaker_box():
+    b = Builder("BreakerBox")
+    w, d, h = 0.45, 0.2, 0.6
+    bevelled(b, (0, -d * 0.5, h * 0.5), (w, d, h), "Grey", 0.01)
+    plain(b, (0, -d - 0.003, h * 0.5), (w * 0.88, 0.006, h * 0.9), "Steel")   # the door
+    plain(b, (-0.08, -d - 0.008, h * 0.78), (0.18, 0.004, 0.07), "Yellow")     # the warning label
+    plain(b, (-0.08, -d - 0.0105, h * 0.78), (0.03, 0.002, 0.04), "Black")
+    # The big red lever: its pivot on the right, the handle up
+    b.cylinder((0.13, -d - 0.01, h * 0.45), (0.13, -d - 0.05, h * 0.45), 0.03, "Black", sides=8)
+    plain(b, (0.13, -d - 0.04, h * 0.6), (0.03, 0.03, 0.28), "Red")
+    plain(b, (0.13, -d - 0.04, h * 0.76), (0.1, 0.04, 0.04), "Red")
+    # The conduit up out of its top
+    b.cylinder((-0.12, -0.06, h), (-0.12, -0.06, h + 0.8), 0.022, "Grey", sides=8)
+    return b.finish()
+
+
 def electric_floor():
     b = Builder("ElectricFloor")
     size, t = 3.0, 0.03
@@ -333,7 +372,8 @@ def main():
     os.makedirs(OUTPUT, exist_ok=True)
     objects = []
     for name, maker in (("Medkit_Small", medkit_small), ("Medkit_Large", medkit_large), ("Vest", vest),
-                        ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor)):
+                        ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor),
+                        ("Terminal", terminal), ("BreakerBox", breaker_box)):
         if only and name != only:
             continue
         obj = maker()
