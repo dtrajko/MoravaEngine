@@ -136,8 +136,9 @@ namespace Outpost
         protected override void OnCreate()
         {
             levelDifficulty = Difficulty.Current;
+            // (Phase 7.2.1, the user: the difficulty waits for Apply as the other lists do; its line tells about the choice)
             if (Dropdown(DifficultyDropdown) is UIDropdown difficulty)
-                difficulty.ValueChanged += v => ChooseDifficulty((GameDifficulty)Math.Clamp(v, 0, 2));
+                difficulty.ValueChanged += _ => { lastChosen = difficulty; pending = Differs(); ShowDifficulty(); };
             if (Slider(MusicSlider) is UISlider music) music.ValueChanged += v => { Audio.SetBusVolume(AudioBus.Music, v); ShowValues(); };
             if (Slider(EffectsSlider) is UISlider effects) effects.ValueChanged += v => { Audio.SetBusVolume(AudioBus.Effects, v); ShowValues(); };
             if (Slider(MouseSlider) is UISlider mouse) mouse.ValueChanged += v => { GameOptions.SetMouseSensitivity(v); ShowValues(); };
@@ -248,6 +249,8 @@ namespace Outpost
         // A list's choice differs from what is in place (a list set back to it: nothing to apply)
         bool Differs()
         {
+            if (Dropdown(DifficultyDropdown) is UIDropdown difficulty && difficulty.Value != (int)Difficulty.Current)
+                return true;
             if (Dropdown(QualityDropdown) is UIDropdown quality &&
                 quality.Value != (Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level))))
                 return true;
@@ -269,6 +272,8 @@ namespace Outpost
         {
             if (!pending)
                 return;
+            if (Dropdown(DifficultyDropdown) is UIDropdown difficulty && difficulty.Value != (int)Difficulty.Current)
+                Difficulty.Set((GameDifficulty)Math.Clamp(difficulty.Value, 0, 2));
             if (Dropdown(QualityDropdown) is UIDropdown quality)
             {
                 QualityLevel? chosen = QualityOptions[Math.Clamp(quality.Value, 0, QualityOptions.Length - 1)];
@@ -292,8 +297,15 @@ namespace Outpost
             if (Button(ApplyButton) is UIButton button)
                 button.Interactable = false;
             lastChosen?.Select();
+            ShowDifficulty();
             Log.Info("Settings: applied");
         }
+
+        /// <summary>Apply, as its button does (a test calls it).</summary>
+        public void ApplyChoices() => Apply();
+
+        /// <summary>A list's choice is waiting for Apply (its button enabled).</summary>
+        public bool HasPendingChoices => pending;
 
         // The options that depend on the machine: the automatic quality's level, the monitor's resolutions (largest first)
         void FillLists()
@@ -319,6 +331,9 @@ namespace Outpost
         // The lists show what the engine has now (also after F11, or a choice that didn't take)
         void ShowLists()
         {
+            if (Dropdown(DifficultyDropdown) is UIDropdown difficulty && !difficulty.IsOpen)
+                difficulty.Value = (int)Difficulty.Current;
+            ShowDifficulty();
             if (Dropdown(QualityDropdown) is UIDropdown quality && !quality.IsOpen)
                 quality.Value = Quality.IsAutomatic ? 0 : Math.Max(0, Array.IndexOf(QualityOptions, Quality.Level));
             if (Dropdown(DisplayDropdown) is UIDropdown display && !display.IsOpen)
@@ -448,19 +463,28 @@ namespace Outpost
             return inLevel && difficulty != levelDifficulty ? text + ". The number of guards changes when the level starts again" : text;
         }
 
-        /// <summary>The difficulty list's choice: in place at once and saved (a test calls it as the list would).</summary>
+        /// <summary>
+        /// The difficulty list's choice, as the list would make it (a test calls it): waiting for Apply (Phase 7.2.1), its line
+        /// describing it.
+        /// </summary>
         public void ChooseDifficulty(GameDifficulty difficulty)
         {
-            Difficulty.Set(difficulty);
             if (Dropdown(DifficultyDropdown) is UIDropdown list && list.Value != (int)difficulty)
-                list.Value = (int)difficulty;
+                list.Value = (int)difficulty; // (set from code: no ValueChanged)
+            lastChosen = Dropdown(DifficultyDropdown);
+            pending = Differs();
             ShowDifficulty();
         }
 
         /// <summary>The line under the rows (the difficulty's description).</summary>
         public string DifficultyNoteText => DifficultyNote?.GetComponent<UIText>()?.Text ?? "";
 
-        void ShowDifficulty() => SetText(DifficultyNote, Describe(Difficulty.Current, InLevel, levelDifficulty));
+        // (the list's choice: the one in place, or one waiting for Apply)
+        void ShowDifficulty()
+        {
+            GameDifficulty shown = Dropdown(DifficultyDropdown) is UIDropdown list ? (GameDifficulty)Math.Clamp(list.Value, 0, 2) : Difficulty.Current;
+            SetText(DifficultyNote, Describe(shown, InLevel, levelDifficulty) + (shown != Difficulty.Current ? ". Apply to choose it" : ""));
+        }
 
         void ShowValues()
         {

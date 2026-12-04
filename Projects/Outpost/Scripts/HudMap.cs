@@ -62,6 +62,17 @@ namespace Outpost
         public Vector4 HealthColor = new Vector4(0.35f, 0.9f, 0.4f, 1.0f), ArmorColor = new Vector4(0.45f, 0.7f, 1.0f, 1.0f);
         public Vector4 AmmoColor = new Vector4(0.95f, 0.85f, 0.35f, 1.0f), ObjectiveColor = new Vector4(1.0f, 1.0f, 1.0f, 1.0f);
 
+        // ---- Phase 7.2.1 (the user: "I need next goal very clearly displayed on the minimap or large map")
+        /// <summary>
+        /// The current objective's (Objectives.Current) mark: GoalScale times a mark's size, pulsing, in GoalColor (the
+        /// waypoint's), with its label beside it (a text under each map's picture: its short name, its distance, its floors);
+        /// the other objectives' marks smaller and dimmer.
+        /// </summary>
+        public Entity? GoalLabel, BigGoalLabel;
+        public float GoalScale = 1.8f;
+        public Vector4 GoalColor = new Vector4(1.0f, 0.82f, 0.3f, 1.0f);
+        public float OtherObjectiveScale = 0.9f, OtherObjectiveAlpha = 0.55f;
+
         /// <summary>The big map shows (Map pressed, and nothing in its way).</summary>
         public bool BigMapShown { get; private set; }
         /// <summary>Map was pressed to open it (it may be hidden meanwhile: paused, dead, the objectives' panel).</summary>
@@ -77,7 +88,9 @@ namespace Outpost
         Hud? hud;
         Morava.Camera? minimapCamera, bigMapCamera;
         UIRect? minimapRect, bigMapRect, minimapViewRect, bigMapViewRect, northRect, bigPlayerRect;
-        UIText? bigTitle, bigHint;
+        UIText? bigTitle, bigHint, goalLabel, bigGoalLabel;
+        UIRect? goalLabelRect, bigGoalLabelRect;
+        float goalPulse;
         readonly List<(UIRect? Rect, UIImage? Image)> minimapMarks = new(), bigMapMarks = new();
         readonly List<(Vector3 Position, string Shape, Vector4 Color, bool Pinned, float Scale)> marks = new();
         float floorY;
@@ -99,6 +112,10 @@ namespace Outpost
             bigPlayerRect = BigMapPlayer?.GetComponent<UIRect>();
             bigTitle = BigMapTitle?.GetComponent<UIText>();
             bigHint = BigMapHint?.GetComponent<UIText>();
+            goalLabel = GoalLabel?.GetComponent<UIText>();
+            goalLabelRect = GoalLabel?.GetComponent<UIRect>();
+            bigGoalLabel = BigGoalLabel?.GetComponent<UIText>();
+            bigGoalLabelRect = BigGoalLabel?.GetComponent<UIRect>();
             for (int i = 1; Scene.FindEntityByName($"Minimap Mark {i}") is Entity mark; i++)
                 minimapMarks.Add((mark.GetComponent<UIRect>(), mark.GetComponent<UIImage>()));
             for (int i = 1; Scene.FindEntityByName($"Big Map Mark {i}") is Entity mark; i++)
@@ -127,10 +144,13 @@ namespace Outpost
         public float AxisDistance => CameraHeight / MathF.Sin(PitchRadians);
 
         /// <summary>Where a map's camera is for its picture's middle to be at (x, z) on the cut, facing the yaw up.</summary>
-        public Vector3 CameraPosition(float x, float z, float yaw)
+        public Vector3 CameraPosition(float x, float z, float yaw) => CameraPosition(x, z, yaw, CutHeight);
+
+        /// <summary>As CameraPosition, the cut at a given height (Phase 7.2.1: the big map on the next goal's floor).</summary>
+        public Vector3 CameraPosition(float x, float z, float yaw, float cut)
         {
             float back = CameraHeight / MathF.Tan(PitchRadians); // (it looks this far ahead of under itself)
-            return new Vector3(x, CutHeight + CameraHeight, z) - LevelForward(yaw) * back;
+            return new Vector3(x, cut + CameraHeight, z) - LevelForward(yaw) * back;
         }
 
         static Vector3 LevelForward(float yaw)
@@ -159,19 +179,30 @@ namespace Outpost
 
             Vector3 at = player.WorldPosition;
             float yaw = player.Yaw;
+            goalPulse += dt;
             GatherMarks();
+            Objective? goal = Objectives.Current;
+            Vector3 goalAt = goal != null ? Nearest(goal, at) : at;
             if (big)
             {
-                Vector3 camera = CameraPosition(BigMapCenter.X, BigMapCenter.Y, 0.0f);
+                // (Phase 7.2.1: the next goal's floor when it is inside on another floor: the way there, its stairs)
+                float cut = CutHeight;
+                bool goalFloor = goal != null && MathF.Abs(goalAt.Y - floorY) > OtherFloor && Indoors(goalAt);
+                if (goalFloor)
+                    cut = StoryHeight * MathF.Floor((goalAt.Y + 0.5f) / StoryHeight) + CutAbove;
+                shownFloorY = cut - CutAbove;
+                Vector3 camera = CameraPosition(BigMapCenter.X, BigMapCenter.Y, 0.0f, cut);
                 Place(BigMapCamera, camera, 0.0f);
                 BigMapMarks = DrawMarks(bigMapMarks, bigMapViewRect, camera, 0.0f, BigMapRange, BigMarkSize, false);
+                PlaceGoalLabel(bigGoalLabel, bigGoalLabelRect, bigMapViewRect, goal, goalAt, at, camera, 0.0f, BigMapRange, BigMarkSize, false);
                 if (bigPlayerRect != null)
                 {
                     bigPlayerRect.Position = ToView(Project(at, camera, 0.0f, BigMapRange), bigMapViewRect);
                     bigPlayerRect.Rotation = -yaw; // (clockwise on the screen; the yaw is positive to the left)
                 }
                 if (bigTitle != null)
-                    bigTitle.Text = $"MAP  ·  FLOOR {FloorNumber}";
+                    bigTitle.Text = $"MAP  ·  FLOOR {FloorName(shownFloorY)}" + (goalFloor ? "  (THE NEXT GOAL'S)" : "") +
+                        (goal != null ? $"  ·  NEXT: {goal.Title.ToUpperInvariant()}" : "");
                 if (bigHint != null)
                     bigHint.Text = $"{Binding("Map")}  CLOSE";
             }
@@ -180,6 +211,7 @@ namespace Outpost
                 Vector3 camera = CameraPosition(at.X, at.Z, yaw);
                 Place(MinimapCamera, camera, yaw);
                 MinimapMarks = DrawMarks(minimapMarks, minimapViewRect, camera, yaw, MinimapRange, MarkSize, true);
+                PlaceGoalLabel(goalLabel, goalLabelRect, minimapViewRect, goal, goalAt, at, camera, yaw, MinimapRange, MarkSize, true);
                 if (northRect != null)
                 {
                     // North (-Z) in the turned picture: (sin yaw, cos yaw), on the square's rim
@@ -200,6 +232,78 @@ namespace Outpost
 
         /// <summary>1 on the ground floor, 2 a story up..</summary>
         public int FloorNumber => (int)MathF.Floor((floorY + 0.5f) / StoryHeight) + 1;
+
+        /// <summary>A floor's name on the map's title: 1 on the ground, B under it.</summary>
+        public string FloorName(float y)
+        {
+            int n = (int)MathF.Floor((y + 0.5f) / StoryHeight) + 1;
+            return n >= 1 ? n.ToString() : n == 0 ? "B" : $"B{1 - n}";
+        }
+
+        /// <summary>The floor the big map shows (the player's, or the next goal's: Phase 7.2.1).</summary>
+        public float ShownFloorHeight => shownFloorY;
+        float shownFloorY;
+
+        /// <summary>Of an objective's places, the nearest to a point.</summary>
+        static Vector3 Nearest(Objective objective, Vector3 to)
+        {
+            Vector3 best = to;
+            float bestD = float.MaxValue;
+            foreach (Vector3 p in objective.Places)
+            {
+                float d = Vector3.DistanceSquared(p, to);
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = p;
+                }
+            }
+            return best;
+        }
+
+        // Under a roof (a ray up from a little over it meets the level)
+        static bool Indoors(Vector3 at) =>
+            Physics.Raycast(at + new Vector3(0.0f, 1.0f, 0.0f), Vector3.UnitY, 30.0f, out _, PhysicsLayers.Static);
+
+        /// <summary>The label of the next goal on a map: beside its mark (on the minimap's rim when off it).</summary>
+        void PlaceGoalLabel(UIText? text, UIRect? rect, UIRect? view, Objective? goal, Vector3 goalAt, Vector3 at, Vector3 camera,
+            float yaw, float range, float size, bool pin)
+        {
+            if (text == null || rect == null)
+                return;
+            bool shown = goal != null;
+            if (shown)
+            {
+                float markSize = size * GoalScale, edge = Edge(view, markSize);
+                Vector2 p = Project(goalAt, camera, yaw, range);
+                float far = MathF.Max(MathF.Abs(p.X), MathF.Abs(p.Y));
+                if (far > edge)
+                {
+                    if (pin)
+                        p *= edge / far;
+                    else
+                        shown = false;
+                }
+                if (shown)
+                {
+                    // Under the mark, or over it in the picture's lower half (inside the picture)
+                    Vector2 v = ToView(p, view);
+                    float half = view != null ? 0.5f * view.Size.Y : 150.0f;
+                    float below = 0.5f * markSize + 0.5f * rect.Size.Y + 2.0f;
+                    v.Y += v.Y > half - 2.0f * below ? -below : below;
+                    float halfWidth = view != null ? 0.5f * view.Size.X - 0.5f * rect.Size.X : 0.0f;
+                    v.X = Math.Clamp(v.X, -MathF.Max(0.0f, halfWidth), MathF.Max(0.0f, halfWidth));
+                    rect.Position = v;
+                    int floors = (int)MathF.Round((goalAt.Y - at.Y) / StoryHeight);
+                    float distance = Vector3.Distance(goalAt, at); // (as the waypoint's)
+                    string t = $"{goal!.ShortName} {distance:0} m" + (floors > 0 ? $"  +{floors} FL" : floors < 0 ? $"  {floors} FL" : "");
+                    if (text.Text != t)
+                        text.Text = t;
+                }
+            }
+            if (rect.Visible != shown)
+                rect.Visible = shown;
+        }
 
         void Show(bool minimap, bool big)
         {
@@ -222,10 +326,19 @@ namespace Outpost
             marks.Clear();
             // The objectives first (under the rest): one that is a pickup round the pickup's mark
             // (Phase 7.1: not a waiting one, the exit before the documents, nor one without a place, NoAlarm)
+            // (Phase 7.2.1: the next goal's larger, pulsing, gold; the others smaller and dimmer, not kept on the rim)
+            Objective? goal = Objectives.Current;
+            float pulse = 1.0f + 0.12f * MathF.Sin(goalPulse * 4.0f);
             foreach (Objective objective in Objectives.All)
                 if (!objective.IsComplete && !objective.IsWaiting && objective.HasPlace)
                     foreach (System.Numerics.Vector3 place in objective.Places) // (7.2: an exit's two ways)
-                        marks.Add((place, "Objective", ObjectiveColor, true, objective.Target is Pickup ? 2.0f : 1.0f));
+                    {
+                        float scale = objective.Target is Pickup ? 2.0f : 1.0f;
+                        if (objective == goal)
+                            marks.Add((place, "Objective", GoalColor, true, GoalScale * pulse * MathF.Max(1.0f, 0.8f * scale)));
+                        else
+                            marks.Add((place, "Objective", ObjectiveColor with { W = OtherObjectiveAlpha }, false, OtherObjectiveScale * scale));
+                    }
             foreach (Entity entity in MapMarks.All)
             {
                 if (entity is Pickup pickup && pickup.IsAvailable)

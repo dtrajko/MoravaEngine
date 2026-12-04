@@ -1490,9 +1490,9 @@ Entities:
         Player: {Entity: 1100}
         Hud: {Entity: 1400}
         BriefingTitle: {String: "MISSION: THE OUTPOST"}
-        Briefing: {String: "In through the cut in the west fence: the commander's documents, the server room's data, then get away"}
+        Briefing: {String: "Get in through the west fence, steal the documents and the data, escape through the east gate"}
         MissionScene: {String: Scenes/Base.mscene}
-        CompleteLine: {String: "The documents and the data are out of the outpost."}
+        CompleteLine: {String: "The documents and the data are out of the outpost, down the east road."}
         Screen: {Entity: 2901}
         Title: {Entity: 2904}
         Reason: {Entity: 2905}
@@ -12860,7 +12860,8 @@ Entities:
     Script:
       Class: Outpost.Objective
       Fields:
-        Title: {String: "Take the documents from the commander's office"}
+        Title: {String: "Take the commander's documents (headquarters, top floor)"}
+        Label: {String: DOCUMENTS}
         Kind: {Enum: PickUp}
         Target: {Entity: 1640}
         Order: {Int: 1}
@@ -12874,7 +12875,8 @@ Entities:
     Script:
       Class: Outpost.Objective
       Fields:
-        Title: {String: "Download the data in the server room"}
+        Title: {String: "Download the server room's data (headquarters, basement)"}
+        Label: {String: DATA}
         Kind: {Enum: Manual}
         Target: {Entity: 1650}
         Order: {Int: 2}
@@ -12888,7 +12890,8 @@ Entities:
     Script:
       Class: Outpost.Objective
       Fields:
-        Title: {String: "Sabotage the generator"}
+        Title: {String: "Sabotage the generator (headquarters, basement)"}
+        Label: {String: GENERATOR}
         Kind: {Enum: Manual}
         Target: {Entity: 1651}
         Optional: {Bool: true}
@@ -12944,6 +12947,553 @@ Entities:
       IsTrigger: true
     Script:
       Class: Outpost.Checkpoint
+  - ID: 1700
+    Name: Sign_Commander
+    Parent: 0
+    Transform:
+      Translation: [-35.75, 8.7, -27.105]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Commander.glb
+  - ID: 1701
+    Name: Sign_Briefing
+    Parent: 0
+    Transform:
+      Translation: [-52.85, 5.2, -27.105]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Briefing.glb
+  - ID: 1702
+    Name: Sign_ServerRoom
+    Parent: 0
+    Transform:
+      Translation: [-50.15, -1.8, -29.395]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_ServerRoom.glb
+  - ID: 1703
+    Name: Sign_Generator
+    Parent: 0
+    Transform:
+      Translation: [-32.2, -1.8, -29.395]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Generator.glb
+  - ID: 1704
+    Name: Sign_Floor_B
+    Parent: 0
+    Transform:
+      Translation: [-38.6, -1.9, -29.605]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Floor_B.glb
+  - ID: 1705
+    Name: Sign_Floor_1
+    Parent: 0
+    Transform:
+      Translation: [-38.6, 1.6, -29.605]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Floor_1.glb
+  - ID: 1706
+    Name: Sign_Floor_2
+    Parent: 0
+    Transform:
+      Translation: [-38.6, 5.1, -29.605]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Floor_2.glb
+  - ID: 1707
+    Name: Sign_Floor_3
+    Parent: 0
+    Transform:
+      Translation: [-38.6, 8.6, -29.605]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Floor_3.glb
+  - ID: 1708
+    Name: Sign_Basement
+    Parent: 0
+    Transform:
+      Translation: [-32, -0.76, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Basement.glb
+  - ID: 1709
+    Name: Sign_Tunnel_West
+    Parent: 0
+    Transform:
+      Translation: [20, -0.875, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Tunnel_West.glb
+  - ID: 1710
+    Name: Sign_Tunnel_East
+    Parent: 0
+    Transform:
+      Translation: [-27, -0.815, -28.25]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Signs/Sign_Tunnel_East.glb
+  - ID: 1660
+    Name: Medkit Large Security
+    Parent: 0
+    Transform:
+      Translation: [-55.45, 0.8, -24]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 50}
+        Visual: {Entity: 1661}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1661
+    Name: Medkit Large Security Model
+    Parent: 1660
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Large.glb
+  - ID: 1662
+    Name: Medkit Large Warehouse
+    Parent: 0
+    Transform:
+      Translation: [24, 4.8, -48]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 50}
+        Visual: {Entity: 1663}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1663
+    Name: Medkit Large Warehouse Model
+    Parent: 1662
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Large.glb
+  - ID: 1664
+    Name: Medkit Large Barracks
+    Parent: 0
+    Transform:
+      Translation: [44, 0, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 50}
+        Visual: {Entity: 1665}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1665
+    Name: Medkit Large Barracks Model
+    Parent: 1664
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Large.glb
+  - ID: 1666
+    Name: Medkit Small Kitchen
+    Parent: 0
+    Transform:
+      Translation: [-19, 0.9, 18.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1667}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1667
+    Name: Medkit Small Kitchen Model
+    Parent: 1666
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1668
+    Name: Medkit Small Gatehouse
+    Parent: 0
+    Transform:
+      Translation: [70.5, 0.8, -13.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1669}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1669
+    Name: Medkit Small Gatehouse Model
+    Parent: 1668
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1670
+    Name: Medkit Small Radio Room
+    Parent: 0
+    Transform:
+      Translation: [-60, 0.8, 28.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1671}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1671
+    Name: Medkit Small Radio Room Model
+    Parent: 1670
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1672
+    Name: Medkit Small Server Room
+    Parent: 0
+    Transform:
+      Translation: [-48.5, -3.5, -30.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1673}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1673
+    Name: Medkit Small Server Room Model
+    Parent: 1672
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1674
+    Name: Medkit Small Motor Pool
+    Parent: 0
+    Transform:
+      Translation: [66, 0, 34]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1675}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1675
+    Name: Medkit Small Motor Pool Model
+    Parent: 1674
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1676
+    Name: Medkit Small Tower NW
+    Parent: 0
+    Transform:
+      Translation: [-69.2, 7.2, -54.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1677}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1677
+    Name: Medkit Small Tower NW Model
+    Parent: 1676
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1678
+    Name: Medkit Small Tower SE
+    Parent: 0
+    Transform:
+      Translation: [69.2, 7.2, 48.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Health}
+        Amount: {Float: 25}
+        Visual: {Entity: 1679}
+        Sound: {String: Assets/Audio/Pickup_Health.wav}
+  - ID: 1679
+    Name: Medkit Small Tower SE Model
+    Parent: 1678
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Medkit_Small.glb
+  - ID: 1680
+    Name: Ammo Box Warehouse
+    Parent: 0
+    Transform:
+      Translation: [42, 0, -28]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Ammo}
+        Amount: {Float: 2}
+        Visual: {Entity: 1681}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+  - ID: 1681
+    Name: Ammo Box Warehouse Model
+    Parent: 1680
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/AmmoBox.glb
+  - ID: 1682
+    Name: Ammo Box Barracks
+    Parent: 0
+    Transform:
+      Translation: [30, 3.5, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Ammo}
+        Amount: {Float: 2}
+        Visual: {Entity: 1683}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+  - ID: 1683
+    Name: Ammo Box Barracks Model
+    Parent: 1682
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/AmmoBox.glb
+  - ID: 1684
+    Name: Ammo Box Mess Store
+    Parent: 0
+    Transform:
+      Translation: [-19.5, 0, 28]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Ammo}
+        Amount: {Float: 2}
+        Visual: {Entity: 1685}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+  - ID: 1685
+    Name: Ammo Box Mess Store Model
+    Parent: 1684
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/AmmoBox.glb
+  - ID: 1686
+    Name: Ammo Box Motor Pool
+    Parent: 0
+    Transform:
+      Translation: [52, 0, 34]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.4, 0.5, 0.4]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Ammo}
+        Amount: {Float: 2}
+        Visual: {Entity: 1687}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+  - ID: 1687
+    Name: Ammo Box Motor Pool Model
+    Parent: 1686
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/AmmoBox.glb
   - ID: 3950
     Name: Alarm
     Parent: 0
@@ -13297,6 +13847,38 @@ Entities:
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
       Size: 24
       Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2720
+    Name: Waypoint
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [34, 34], Visible: false}
+    UIImage: {Texture: Assets/Textures/UI/MapObjective.png, Color: [1, 0.82, 0.3, 1]}
+    Script:
+      Class: Outpost.Waypoint
+      Fields:
+        Player: {Entity: 1100}
+        Camera: {Entity: 1001}
+        Label: {Entity: 2721}
+  - ID: 2721
+    Name: Waypoint Label
+    Parent: 2720
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [320, 26], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 22
+      Color: [1, 1, 1, 0.95]
       Align: Center
       VerticalAlign: Middle
       Wrap: false
@@ -14364,11 +14946,13 @@ Entities:
         MinimapPlayer: {Entity: 2603}
         BigMap: {Entity: 2630}
         BigMapView: {Entity: 2631}
-        BigMapCenter: {Vector2: [0, 2]}
-        BigMapRange: {Float: 232}
+        BigMapCenter: {Vector2: [20, 2]}
+        BigMapRange: {Float: 244}
         BigMapPlayer: {Entity: 2632}
         BigMapTitle: {Entity: 2633}
         BigMapHint: {Entity: 2634}
+        GoalLabel: {Entity: 2722}
+        BigGoalLabel: {Entity: 2723}
   - ID: 2601
     Name: Minimap
     Parent: 2600
@@ -14387,6 +14971,23 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [288, 288], Visible: true}
     UIImage: {Texture: Assets/RenderTextures/Minimap.mrtex, Color: [1, 1, 1, 0.92]}
+  - ID: 2722
+    Name: Minimap Goal Label
+    Parent: 2602
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [220, 22], Visible: false}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 19
+      Color: [1, 0.86, 0.45, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2610
     Name: Minimap Mark 1
     Parent: 2602
@@ -14791,6 +15392,23 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 35], Size: [900, 900], Visible: true}
     UIImage: {Texture: Assets/RenderTextures/BigMap.mrtex, Color: [1, 1, 1, 1]}
+  - ID: 2723
+    Name: Big Map Goal Label
+    Parent: 2631
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [300, 26], Visible: false}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 22
+      Color: [1, 0.86, 0.45, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2640
     Name: Big Map Mark 1
     Parent: 2631
@@ -20468,6 +21086,49 @@ Entities:
       Cost: 1
       Open: true
   - ID: 60579
+    Name: Door_Warehouse_East
+    Parent: 60000
+    Transform:
+      Translation: [59.9, 0, -37.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60580}
+        Width: {Float: 1}
+  - ID: 60580
+    Name: Door_Warehouse_East Area
+    Parent: 60000
+    Transform:
+      Translation: [59.9, 1, -37]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60581
     Name: Door_Barracks_North
     Parent: 60000
     Transform:
@@ -20496,9 +21157,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60580}
+        Area: {Entity: 60582}
         Width: {Float: 1}
-  - ID: 60580
+  - ID: 60582
     Name: Door_Barracks_North Area
     Parent: 60000
     Transform:
@@ -20510,7 +21171,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60581
+  - ID: 60583
     Name: Door_Barracks_South
     Parent: 60000
     Transform:
@@ -20539,9 +21200,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60582}
+        Area: {Entity: 60584}
         Width: {Float: 1}
-  - ID: 60582
+  - ID: 60584
     Name: Door_Barracks_South Area
     Parent: 60000
     Transform:
@@ -20553,8 +21214,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60583
-    Name: Door_Barracks_F0_42
+  - ID: 60585
+    Name: Door_Barracks_F0_43
     Parent: 60000
     Transform:
       Translation: [35, 0, 16.5]
@@ -20582,10 +21243,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60584}
+        Area: {Entity: 60586}
         Width: {Float: 1}
-  - ID: 60584
-    Name: Door_Barracks_F0_42 Area
+  - ID: 60586
+    Name: Door_Barracks_F0_43 Area
     Parent: 60000
     Transform:
       Translation: [35, 1, 17]
@@ -20596,8 +21257,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60585
-    Name: Door_Barracks_F1_43
+  - ID: 60587
+    Name: Door_Barracks_F1_44
     Parent: 60000
     Transform:
       Translation: [35, 3.5, 16.5]
@@ -20625,10 +21286,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60586}
+        Area: {Entity: 60588}
         Width: {Float: 1}
-  - ID: 60586
-    Name: Door_Barracks_F1_43 Area
+  - ID: 60588
+    Name: Door_Barracks_F1_44 Area
     Parent: 60000
     Transform:
       Translation: [35, 4.5, 17]
@@ -20639,7 +21300,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60587
+  - ID: 60589
     Name: Door_Mess_North
     Parent: 60000
     Transform:
@@ -20668,9 +21329,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60588}
+        Area: {Entity: 60590}
         Width: {Float: 1}
-  - ID: 60588
+  - ID: 60590
     Name: Door_Mess_North Area
     Parent: 60000
     Transform:
@@ -20682,7 +21343,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60589
+  - ID: 60591
     Name: Door_Mess_East
     Parent: 60000
     Transform:
@@ -20711,9 +21372,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60590}
+        Area: {Entity: 60592}
         Width: {Float: 1}
-  - ID: 60590
+  - ID: 60592
     Name: Door_Mess_East Area
     Parent: 60000
     Transform:
@@ -20725,7 +21386,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60591
+  - ID: 60593
     Name: Door_Mess_South
     Parent: 60000
     Transform:
@@ -20754,9 +21415,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60592}
+        Area: {Entity: 60594}
         Width: {Float: 1}
-  - ID: 60592
+  - ID: 60594
     Name: Door_Mess_South Area
     Parent: 60000
     Transform:
@@ -20768,8 +21429,51 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60593
-    Name: Door_Mess_F0_47
+  - ID: 60595
+    Name: Door_Mess_West
+    Parent: 60000
+    Transform:
+      Translation: [-31.9, 0, 21.35]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60596}
+        Width: {Float: 1}
+  - ID: 60596
+    Name: Door_Mess_West Area
+    Parent: 60000
+    Transform:
+      Translation: [-31.9, 1, 21.85]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60597
+    Name: Door_Mess_F0_49
     Parent: 60000
     Transform:
       Translation: [-22, 0, 24.5]
@@ -20797,10 +21501,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60594}
+        Area: {Entity: 60598}
         Width: {Float: 1}
-  - ID: 60594
-    Name: Door_Mess_F0_47 Area
+  - ID: 60598
+    Name: Door_Mess_F0_49 Area
     Parent: 60000
     Transform:
       Translation: [-22, 1, 25]
@@ -20811,8 +21515,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60595
-    Name: Door_Mess_F0_48
+  - ID: 60599
+    Name: Door_Mess_F0_50
     Parent: 60000
     Transform:
       Translation: [-19.5, 0, 26]
@@ -20840,10 +21544,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60596}
+        Area: {Entity: 60600}
         Width: {Float: 1}
-  - ID: 60596
-    Name: Door_Mess_F0_48 Area
+  - ID: 60600
+    Name: Door_Mess_F0_50 Area
     Parent: 60000
     Transform:
       Translation: [-19, 1, 26]
@@ -20854,7 +21558,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60597
+  - ID: 60601
     Name: Door_MotorPool_East
     Parent: 60000
     Transform:
@@ -20883,9 +21587,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60598}
+        Area: {Entity: 60602}
         Width: {Float: 1}
-  - ID: 60598
+  - ID: 60602
     Name: Door_MotorPool_East Area
     Parent: 60000
     Transform:
@@ -20897,7 +21601,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60599
+  - ID: 60603
     Name: Door_Gatehouse_West
     Parent: 60000
     Transform:
@@ -20926,99 +21630,13 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60600}
+        Area: {Entity: 60604}
         Width: {Float: 1}
-  - ID: 60600
+  - ID: 60604
     Name: Door_Gatehouse_West Area
     Parent: 60000
     Transform:
       Translation: [64.1, 1, -13.5]
-      Rotation: [0, 90, 0]
-      Scale: [1, 1, 1]
-    NavArea:
-      Type: Door
-      HalfExtents: [0.5, 1, 0.45]
-      Cost: 1
-      Open: true
-  - ID: 60601
-    Name: Door_Gatehouse_South
-    Parent: 60000
-    Transform:
-      Translation: [67, 0, -11.1]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
-    Collider:
-      Shape: Box
-      Offset: [0.5, 1.1, 0]
-      HalfExtents: [0.49, 1.09, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-    Script:
-      Class: Outpost.Door
-      Fields:
-        Area: {Entity: 60602}
-        Width: {Float: 1}
-  - ID: 60602
-    Name: Door_Gatehouse_South Area
-    Parent: 60000
-    Transform:
-      Translation: [67.5, 1, -11.1]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    NavArea:
-      Type: Door
-      HalfExtents: [0.5, 1, 0.45]
-      Cost: 1
-      Open: true
-  - ID: 60603
-    Name: Door_RadioRoom_East
-    Parent: 60000
-    Transform:
-      Translation: [-55.1, 0, 31]
-      Rotation: [0, -90, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
-    Collider:
-      Shape: Box
-      Offset: [0.5, 1.1, 0]
-      HalfExtents: [0.49, 1.09, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-    Script:
-      Class: Outpost.Door
-      Fields:
-        Area: {Entity: 60604}
-        Width: {Float: 1}
-  - ID: 60604
-    Name: Door_RadioRoom_East Area
-    Parent: 60000
-    Transform:
-      Translation: [-55.1, 1, 31.5]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -22643,11 +23261,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60605
-    Name: Door_RadioRoom_West
+    Name: Door_Gatehouse_South
     Parent: 60000
     Transform:
-      Translation: [-63.9, 0, 31]
-      Rotation: [0, -90, 0]
+      Translation: [67, 0, -11.1]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
@@ -22674,11 +23292,11 @@ Entities:
         Area: {Entity: 60606}
         Width: {Float: 1}
   - ID: 60606
-    Name: Door_RadioRoom_West Area
+    Name: Door_Gatehouse_South Area
     Parent: 60000
     Transform:
-      Translation: [-63.9, 1, 31.5]
-      Rotation: [0, 90, 0]
+      Translation: [67.5, 1, -11.1]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     NavArea:
       Type: Door
@@ -23047,9 +23665,119 @@ Entities:
       Class: Outpost.AreaNotice
       Fields:
         Title: {String: "Headquarters"}
-        Line: {String: "Offices, the briefing room, the commander's office"}
+        Line: {String: "Top floor: the commander's office. Basement: the server room"}
         Kind: {Enum: Place}
   - ID: 61101
+    Name: Place Office_CommandersOffice
+    Parent: 60000
+    Transform:
+      Translation: [-34.5, 7, -23.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.3, 1.75, 3.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Commander's Office"}
+        Line: {String: "The documents: on the desk"}
+        Kind: {Enum: Place}
+  - ID: 61102
+    Name: Place Office_BriefingRoom
+    Parent: 60000
+    Transform:
+      Translation: [-51.6, 3.5, -23.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2, 1.75, 3.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Briefing Room"}
+        Line: {String: ""}
+        Kind: {Enum: Place}
+  - ID: 61103
+    Name: Place Office_ServerRoom
+    Parent: 60000
+    Transform:
+      Translation: [-50.9, -3.5, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.9, 1.75, 3.15]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Server Room"}
+        Line: {String: "The data: the terminal on the racks"}
+        Kind: {Enum: Place}
+  - ID: 61104
+    Name: Place Office_GeneratorRoom
+    Parent: 60000
+    Transform:
+      Translation: [-33.1, -3.5, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.9, 1.75, 3.15]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Generator Room"}
+        Line: {String: "The base's power"}
+        Kind: {Enum: Place}
+  - ID: 61105
+    Name: Place Tunnel
+    Parent: 60000
+    Transform:
+      Translation: [-1, -3.5, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.25, 0]
+      HalfExtents: [31, 3.25, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Tunnel"}
+        Line: {String: "The headquarters' basement to the west, the warehouse to the east"}
+        Kind: {Enum: Place}
+  - ID: 61106
     Name: Place Warehouse
     Parent: 60000
     Transform:
@@ -23071,7 +23799,7 @@ Entities:
         Title: {String: "Warehouse"}
         Line: {String: "Supplies, the racks and the catwalks"}
         Kind: {Enum: Place}
-  - ID: 61102
+  - ID: 61107
     Name: Place Barracks
     Parent: 60000
     Transform:
@@ -23093,7 +23821,7 @@ Entities:
         Title: {String: "Barracks"}
         Line: {String: "Bunk rooms, showers and toilets"}
         Kind: {Enum: Place}
-  - ID: 61103
+  - ID: 61108
     Name: Place Mess
     Parent: 60000
     Transform:
@@ -23114,116 +23842,6 @@ Entities:
       Fields:
         Title: {String: "Mess Hall"}
         Line: {String: "Kitchen and dining"}
-        Kind: {Enum: Place}
-  - ID: 61104
-    Name: Place MotorPool
-    Parent: 60000
-    Transform:
-      Translation: [59, 0, 29]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.25, 0]
-      HalfExtents: [11, 3.25, 9]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Motor Pool"}
-        Line: {String: "Trucks and their workshop"}
-        Kind: {Enum: Place}
-  - ID: 61105
-    Name: Place Gatehouse
-    Parent: 60000
-    Transform:
-      Translation: [67.5, 0, -13.5]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 2.5, 0]
-      HalfExtents: [5.5, 2.5, 4.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Gatehouse"}
-        Line: {String: "The east gate's guard post"}
-        Kind: {Enum: Place}
-  - ID: 61106
-    Name: Place RadioRoom
-    Parent: 60000
-    Transform:
-      Translation: [-59.5, 0, 31.5]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 2.5, 0]
-      HalfExtents: [6.5, 2.5, 5.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Radio Room"}
-        Line: {String: "Communications"}
-        Kind: {Enum: Place}
-  - ID: 61107
-    Name: Place Tower_NW
-    Parent: 60000
-    Transform:
-      Translation: [-68, 0, -53]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 4.35, 0]
-      HalfExtents: [4, 4.35, 4]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Watchtower"}
-        Line: {String: "The north-west corner"}
-        Kind: {Enum: Place}
-  - ID: 61108
-    Name: Place Tower_SE
-    Parent: 60000
-    Transform:
-      Translation: [68, 0, 50]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 4.35, 0]
-      HalfExtents: [4, 4.35, 4]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Watchtower"}
-        Line: {String: "The south-east corner"}
         Kind: {Enum: Place}
   - ID: 61000
     Name: Lift_Container_A
@@ -24167,6 +24785,202 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 60607
+    Name: Door_RadioRoom_East
+    Parent: 60000
+    Transform:
+      Translation: [-55.1, 0, 31]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60608}
+        Width: {Float: 1}
+  - ID: 60608
+    Name: Door_RadioRoom_East Area
+    Parent: 60000
+    Transform:
+      Translation: [-55.1, 1, 31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60609
+    Name: Door_RadioRoom_West
+    Parent: 60000
+    Transform:
+      Translation: [-63.9, 0, 31]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60610}
+        Width: {Float: 1}
+  - ID: 60610
+    Name: Door_RadioRoom_West Area
+    Parent: 60000
+    Transform:
+      Translation: [-63.9, 1, 31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 61109
+    Name: Place MotorPool
+    Parent: 60000
+    Transform:
+      Translation: [59, 0, 29]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.25, 0]
+      HalfExtents: [11, 3.25, 9]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Motor Pool"}
+        Line: {String: "Trucks and their workshop"}
+        Kind: {Enum: Place}
+  - ID: 61110
+    Name: Place Gatehouse
+    Parent: 60000
+    Transform:
+      Translation: [67.5, 0, -13.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [5.5, 2.5, 4.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Gatehouse"}
+        Line: {String: "The east gate's guard post"}
+        Kind: {Enum: Place}
+  - ID: 61111
+    Name: Place RadioRoom
+    Parent: 60000
+    Transform:
+      Translation: [-59.5, 0, 31.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [6.5, 2.5, 5.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Radio Room"}
+        Line: {String: "Communications"}
+        Kind: {Enum: Place}
+  - ID: 61112
+    Name: Place Tower_NW
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -53]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.35, 0]
+      HalfExtents: [4, 4.35, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Watchtower"}
+        Line: {String: "The north-west corner"}
+        Kind: {Enum: Place}
+  - ID: 61113
+    Name: Place Tower_SE
+    Parent: 60000
+    Transform:
+      Translation: [68, 0, 50]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.35, 0]
+      HalfExtents: [4, 4.35, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Watchtower"}
+        Line: {String: "The south-east corner"}
+        Kind: {Enum: Place}
   - ID: 70000
     Name: Valley
     Parent: 0
@@ -24320,9 +25134,12 @@ Entities:
       Restitution: 0
       IsTrigger: true
     Script:
-      Class: Outpost.ObjectiveArea
+      Class: Outpost.AreaNotice
       Fields:
-        Objective: {Entity: 70011}
+        Title: {String: "Not this way"}
+        Line: {String: "Your ride is waiting down the east road, past the gate"}
+        Kind: {Enum: Exit}
+        Again: {Float: 20}
   - ID: 70011
     Name: Exit Road
     Parent: 70000
@@ -24342,7 +25159,8 @@ Entities:
     Script:
       Class: Outpost.Objective
       Fields:
-        Title: {String: "Get away: back to the truck, or down the east road"}
+        Title: {String: "Escape through the east gate to the truck"}
+        Label: {String: "ESCAPE"}
         Kind: {Enum: Reach}
         Order: {Int: 3}
         Final: {Bool: true}

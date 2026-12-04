@@ -2693,12 +2693,51 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         marks, no script warnings), the corner and the roof's stairs seen.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-1"><b>As built: 7.2.1 finding the way, out by the east gate (2026-12-05)</b>
+    <p>The user, playing 7.2: "how could I possibly know where is the commander's office", the same for the server room,
+      the generator and the truck; "the west side should be used to enter the base, while the east gate for the escape".
+      The guards' fixes (the lifts, back to their routes after the alarm), the generator's feedback and the menu's backdrop:
+      7.2.2.</p>
+    <ul>
+      <li><b>The waypoint</b> (<code>Waypoint</code>, new): a gold diamond over the next goal (<code>Objectives.Current</code>,
+        its nearest place), through walls, its distance and floors under it ("15 m   3 FLOORS UP"); off the screen or
+        behind, at the edge on the way to it, never over the top band (the objectives, the notices); fading out close to
+        it. Not on Hard. The engine's <code>Screen.Size</code> (C#, new: the game view's pixels) for its projection.</li>
+      <li><b>The maps</b>: the next goal's mark larger, gold, pulsing and kept on the minimap's rim, its label beside it
+        ("DOCUMENTS 13 m +2 FL", <code>Objective.Label</code>); the other objectives smaller and dimmer. The big map covers
+        the base and the road's end; when the goal is inside on another floor it shows that floor ("FLOOR B (THE NEXT
+        GOAL'S)"), its title "NEXT: ...".</li>
+      <li><b>Words that say where</b>: the objectives' titles ("Take the commander's documents (headquarters, top
+        floor)"), the headquarters' entry line ("Top floor: the commander's office. Basement: the server room"), the
+        rooms' names on entering (the level builder's <code>Rooms</code>: Commander's Office, Briefing Room, Server Room,
+        Generator Room), the briefing ("Get in through the west fence, steal the documents and the data, escape through
+        the east gate").</li>
+      <li><b>Signs</b> (<code>Tools/Models/make_signs.py</code>, new: plates with raised letters): door plates
+        (COMMANDER, SERVER ROOM, GENERATOR, BRIEFING ROOM), a floor directory on each landing of the headquarters'
+        stairwell ("&lt; YOU ARE HERE" on its floor's line), signs hung in the basement's corridor and at both ends of the
+        tunnel.</li>
+      <li><b>Out by the east gate only</b>: the exit objective "Escape through the east gate to the truck"; a greybox
+        truck waits across the east road's end; the truck in the clearing says "Not this way: your ride is waiting down
+        the east road".</li>
+      <li><b>The level</b>: a door on the mess hall's west side and on the warehouse's east side; the roof stairs' hole
+        7.3 m long (the user had to crouch: 2.1 m of head room was less than standing plus the step's rise); ten medkits
+        (three large) and four ammo boxes round the base, once each; the navmesh baked again.</li>
+      <li><b>Settings</b> (the user): the difficulty waits for Apply as the other lists do; its line describes the choice
+        ("... Apply to choose it").</li>
+      <li><b>Checked</b>: the builder's gaps, landings and openings; the navmesh (55 door areas); Play in the editor at the
+        start (the waypoint 149 m, 2 floors up, over the headquarters), in the basement facing the floor directory and
+        entering the headquarters; the test copy's scripts build (its difficulty checks press Apply now). The full test
+        run not done.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
       menu. <b>7.1</b> (built ahead of Phase 6, <a href="#phase-7-1">its box</a>): the briefing, the objectives' Final,
       NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (<a href="#phase-7-2">its
-      box</a>): the mission in the base, more objectives (Station: held Use), the exit by two ways. <b>7.3</b>: its
+      box</a>): the mission in the base, more objectives (Station: held Use), the exit by two ways. <b>7.2.1</b> (<a href="#phase-7-2-1">its box</a>): finding the
+      way, out by the east gate. <b>7.2.2</b>: the guards at the lifts and after the alarm, the generator's feedback, the
+      menu's backdrop. <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

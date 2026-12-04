@@ -110,6 +110,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   between it and a wall).
 - **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates (`Floor` the number of
   floors: the roof's, Shooter Phase 7.2: stairs down from the roof, a catwalk with steps under it).
+- **Rooms** (a building's; Shooter Phase 7.2.1): `{ "Floor", "Min", "Size", "Title", "Line" }`, a rectangle in the
+  building's coordinates on a floor: a place trigger as a Label's (a story high), the HUD naming the room on entering.
 - **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders): an open platform lift from the ground to the roof
   (`LiftScript`, `LiftCallScript`: Outpost.Lift and Outpost.LiftCall), its models `Level_<Level>_LiftFrame_<h>`,
   `LiftPlatform`, `LiftCallUp`, `LiftCallDown` and the lit arrows `LiftLitUp`, `LiftLitDown`, `LiftCallLitUp`,

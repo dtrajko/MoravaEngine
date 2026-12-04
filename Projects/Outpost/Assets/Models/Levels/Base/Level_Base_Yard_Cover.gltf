@@ -373,35 +373,35 @@
 		{
 			"bufferView":20,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"max":[
-				62,
+				122,
 				3,
 				104.25
 			],
 			"min":[
 				-140,
-				-0.44999998807907104,
-				0
+				-4.349999904632568,
+				-8.649999618530273
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":21,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":22,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":23,
 			"componentType":5123,
-			"count":144,
+			"count":180,
 			"type":"SCALAR"
 		}
 	],
@@ -528,26 +528,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
+			"byteLength":1440,
 			"byteOffset":133560,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":134712,
+			"byteLength":1440,
+			"byteOffset":135000,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":768,
-			"byteOffset":135864,
+			"byteLength":960,
+			"byteOffset":136440,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":136632,
+			"byteLength":360,
+			"byteOffset":137400,
 			"target":34963
 		}
 	],
@@ -559,7 +559,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":136920,
+			"byteLength":137760,
 			"uri":"Level_Base_Yard_Cover.bin"
 		}
 	]

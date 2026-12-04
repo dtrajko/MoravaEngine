@@ -1491,33 +1491,42 @@ def place_entities(data, settings):
     if not script:
         return []
     entities = []
+    places = []  # (name, label, the box's middle at its bottom (x, y, z), its half sizes)
     for b in data.get("Buildings", []):
-        label = b.get("Label")
-        if not label:
-            continue
         s = dict(settings)
         s.update(b.get("Settings", {}))
         mx, mz = b["Min"]
         w, d = b["Size"]
         base = b.get("Base", 0.0)
-        top = max(base + b.get("Floors", 1) * s["StoryHeight"] + 1.5, 3.0)
-        bottom = min(base, 0.0)
-        m = s["PlaceMargin"]
+        label = b.get("Label")
+        if label:
+            top = max(base + b.get("Floors", 1) * s["StoryHeight"] + 1.5, 3.0)
+            bottom = min(base, 0.0)
+            m = s["PlaceMargin"]
+            places.append((b["Name"], label, (mx + w / 2, bottom, mz + d / 2), (w / 2 + m, (top - bottom) / 2, d / 2 + m)))
+        # Shooter Phase 7.2.1 (the user: where is the commander's office?): a room's name as the player comes in, its
+        # trigger the room's rectangle (in the building's coordinates) on its floor, from the floor up a story
+        for r in b.get("Rooms", []):
+            (x0, z0), (rw, rd) = r["Min"], r["Size"]
+            y = base + r["Floor"] * s["StoryHeight"]
+            places.append((f"{b['Name']}_{r['Title'].replace(' ', '').replace(chr(39), '')}", r,
+                           (mx + x0 + rw / 2, y, mz + z0 + rd / 2), (rw / 2, s["StoryHeight"] / 2, rd / 2)))
+    for name, label, (cx, bottom, cz), (hx, hy, hz) in places:
         i = len(entities)
         if PLACE_IDS + i >= PROP_IDS:
             raise SystemExit("build_level: too many places for the level's IDs")
         quote = lambda text: text.replace("\\", "\\\\").replace('"', '\\"')
         entities.append(f"""  - ID: {PLACE_IDS + i}
-    Name: Place {b['Name']}
+    Name: Place {name}
     Parent: {LEVEL_IDS}
     Transform:
-      Translation: [{mx + w / 2:g}, {bottom:g}, {mz + d / 2:g}]
+      Translation: [{cx:g}, {bottom:g}, {cz:g}]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
-      Offset: [0, {(top - bottom) / 2:g}, 0]
-      HalfExtents: [{w / 2 + m:g}, {(top - bottom) / 2:g}, {d / 2 + m:g}]
+      Offset: [0, {hy:g}, 0]
+      HalfExtents: [{hx:g}, {hy:g}, {hz:g}]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
