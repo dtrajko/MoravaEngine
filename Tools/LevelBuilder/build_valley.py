@@ -10,7 +10,8 @@ The shape (meters, the level's space, y up, the base's ground at 0):
     of the gate (Road: dipping into a cut, its Levels by the length along it): the walkable ground (each path only as far
     as WalkTo; beyond it the path goes on for the eye);
   - out of the walkable ground slopes too steep to climb (about 48 degrees) into forested hills, with hills beyond rising
-    to a rim along the terrain's edges; over the north a cliff (Cliff: 26 m, rock);
+    to a rim along the terrain's edges; over the north a cliff (Cliff: 18-34 m, rock, Phase 6.6: its height and ledges
+    varied), the south hill's foot in bays and cut banks (South), single Hills;
   - invisible walls (Box colliders, Not Walkable) just outside the walkable ground's edge: where the player stops among
     the first trunks; the triggers of the exits (Exits: boxes, Is Trigger; the mission's objectives use them, Phase 7.2).
 
@@ -45,7 +46,9 @@ SLOPE_TOE = 0.8             # meters over which it steepens (no sharp crease at 
 SLOPE_HIGH = 3.5            # meters up where the bank ends
 HILLS_SLOPE = 0.3           # beyond it, at first (about 17 degrees: under the trees' 25)
 HILLS_HIGH = 22.0           # meters the hills beyond rise at the most (over the bank)
-CLIFF_TIERS = ((0.0, 2.6, 0.42), (4.0, 6.6, 0.34), (8.0, 10.4, 0.24))  # the cliff's faces: from, to (meters out), share
+CLIFF_FACES = ((2.6, 0.42), (2.6, 0.34), (2.4, 0.24))  # the cliff's three faces: run (meters out, at 26 m) and share
+CLIFF_LEDGE = 1.4           # meters between the faces where the Cliff gives no Ledge
+CUT_SLOPE = 2.1             # the south hill's cut banks (about 65 degrees: the terrain's rock shows)
 PLATEAU_HIGH = 30.0         # meters the ground behind the cliff rises at the most (over its top)
 UNDER_SLAB = -0.06          # the terrain under the level builder's ground (its top at 0)
 TRACK_SINK = 0.45           # the paths' and the road's ground below the band's, out of it (a worn track)
@@ -178,13 +181,70 @@ def slope_rise(d):
     return np.where(g < SLOPE_HIGH, g, SLOPE_HIGH + HILLS_HIGH * (1.0 - np.exp(-beyond * HILLS_SLOPE / HILLS_HIGH)))
 
 
-def cliff_rise(d, height, top_noise):
-    """A cliff (Phase 6.4: its foot at the walkable edge, a little uneven): `height` meters in three faces with two narrow
-    ledges between them (CLIFF_TIERS), then the plateau rising gently behind it (its edge uneven), higher than the hills"""
+def cliff_rise(d, height, top_noise, ledges):
+    """A cliff (Phase 6.4: its foot at the walkable edge, a little uneven): `height` meters in three faces (CLIFF_FACES:
+    their runs in proportion to the height, as steep wherever it is) with ledges between them (`ledges`: the two's widths,
+    Phase 6.6: each varying along the cliff, 0 where the faces join), then the plateau rising gently behind it (its edge
+    uneven), higher than the hills. `height` and `ledges` are arrays like d's or broadcast to them"""
     d = np.maximum(d - 0.9 * (top_noise + 1.0) * 0.5, 0.0)  # (the foot set back up to 0.9 m here and there)
-    rise = sum(height * share * (1.0 + 0.3 * top_noise * (i - 1)) * smoothstep(a, b, d) for i, (a, b, share) in enumerate(CLIFF_TIERS))
-    beyond = np.maximum(d - CLIFF_TIERS[-1][1], 0.0)
-    return rise + PLATEAU_HIGH * (1.0 - np.exp(-beyond * 0.3 / PLATEAU_HIGH)) + 3.0 * top_noise * smoothstep(10.0, 16.0, d)
+    rise = 0.0
+    start = 0.0
+    for i, (run, share) in enumerate(CLIFF_FACES):
+        run = run * height / 26.0
+        rise = rise + height * share * (1.0 + 0.3 * top_noise * (i - 1)) * smoothstep(start, start + run, d)
+        start = start + run + (ledges[i] if i < len(ledges) else 0.0)
+    beyond = np.maximum(d - start, 0.0)
+    return rise + PLATEAU_HIGH * (1.0 - np.exp(-beyond * 0.3 / PLATEAU_HIGH)) + 3.0 * top_noise * smoothstep(0.0, 6.0, beyond)
+
+
+def cut_rise(d, height):
+    """Phase 6.6: where the south hill comes to the fence, cut off: a bank of `height` meters (CUT_SLOPE), then the hill
+    on to the slopes' height (as slope_rise's) gently"""
+    d = np.maximum(d, 0.0)
+    g = CUT_SLOPE * (d - 0.3 * (1.0 - np.exp(-d / 0.3)))
+    beyond = np.maximum(g - height, 0.0) / CUT_SLOPE
+    top = SLOPE_HIGH + HILLS_HIGH - height
+    return np.where(g < height, g, height + top * (1.0 - np.exp(-beyond * HILLS_SLOPE * 1.5 / top)))
+
+
+def noise_1d(xs, cell, rng):
+    """Smooth noise -1..1 along x (a value every `cell` meters, eased between)"""
+    return value_noise(None, xs, np.array([0.0, 1.0]), cell, rng)[0]
+
+
+def south_edge(v, rng):
+    """Phase 6.6 ("South"): the south hill's foot along the band's south edge: the bays (meters south of the edge, by x)
+    and the cut stretches (0..1 by x, eased over 12 m), on a grid along x every meter"""
+    s = v["South"]
+    x0, x1 = s["X"]
+    gx = np.arange(math.floor(min(x0, x1)) - 20.0, math.ceil(max(x0, x1)) + 21.0, 1.0)
+    cut = np.zeros(gx.shape)
+    for a, b in s.get("Cuts", []):
+        cut = np.maximum(cut, smoothstep(a - 12.0, a, gx) * (1.0 - smoothstep(b, b + 12.0, gx)))
+    lo, hi = s["Bay"]
+    bay = (lo + (hi - lo) * (0.5 + 0.5 * noise_1d(gx, float(s.get("BayCell", 22)), rng))) * (1.0 - cut)
+    # (none at the ends: the band's corners stay as they are)
+    bay *= smoothstep(min(x0, x1), min(x0, x1) + 8.0, gx) * (1.0 - smoothstep(max(x0, x1) - 8.0, max(x0, x1), gx))
+    lo, hi = s.get("CutHeight", (2.0, 4.0))
+    cut_height = lo + (hi - lo) * (0.5 + 0.5 * noise_1d(gx, 12.0, rng))
+    return gx, bay, cut, cut_height
+
+
+def terrain_band(v, gx, bay):
+    """The band's polygon with its south edge moved out by the bays (the terrain's flat ground; the walkable stays)"""
+    s = v["South"]
+    z = float(s["Z"])
+    x0, x1 = s["X"]
+    band = [tuple(p) for p in v["Band"]]
+    n = len(band)
+    for i in range(n):
+        a, b = band[i], band[(i + 1) % n]
+        if a[1] == z and b[1] == z and {a[0], b[0]} == {x0, x1}:
+            step = 1 if b[0] > a[0] else -1
+            xs = np.arange(a[0], b[0], step * 2.0)[1:]
+            edge = [(float(x), z + float(np.interp(x, gx, bay))) for x in xs]
+            return band[:i + 1] + edge + band[i + 1:]
+    raise SystemExit(f"build_valley: South: no edge of the Band from x {x0} to {x1} at z {z}")
 
 
 def build_heights(v):
@@ -204,6 +264,14 @@ def build_heights(v):
     road_points = [tuple(p) for p in road["Points"]]
 
     d_band = polygon_signed(PX, PZ, band)
+    # Phase 6.6: the new shapes' own random numbers (the hills' stay as they were)
+    rng66 = np.random.default_rng(int(v.get("Seed", 1)) + 66)
+    south = "South" in v
+    if south:
+        gx, bay, cut, cut_height = south_edge(v, rng66)
+        d_ground = polygon_signed(PX, PZ, terrain_band(v, gx, bay))
+    else:
+        d_ground = d_band
     d_path, _ = polyline_distance(PX, PZ, path_points)
     d_path -= path["Width"] / 2
     d_clear = np.hypot(PX - clearing["At"][0], PZ - clearing["At"][1]) - clearing["Radius"]
@@ -219,23 +287,48 @@ def build_heights(v):
     # (Phase 6.4: and into the hills further north: no straight edges where the plateau ends)
     cliffness *= 1.0 - smoothstep(60.0, 220.0, np.maximum(d_band, 0.0))
     top_noise = value_noise(None, xs, zs, 24.0, rng)
-    band_rise = slope_rise(d_band) * (1.0 - cliffness) + cliff_rise(d_band, cliff["Height"], top_noise) * cliffness
+    # (Phase 6.6: its height varying along it, its two ledges' widths too, the lower the fewer: a list's range)
+    height = cliff["Height"]
+    if isinstance(height, list):
+        height = (height[0] + (height[1] - height[0]) * (0.5 + 0.5 * noise_1d(xs, float(cliff.get("HeightCell", 45)), rng66)))[None, :]
+    ledges = (CLIFF_LEDGE, CLIFF_LEDGE)
+    if "Ledge" in cliff:
+        lo, hi = cliff["Ledge"]
+        cell = float(cliff.get("LedgeCell", 18))
+        ledges = tuple(np.clip(lo - 1.0 + (hi - lo + 1.5) * (0.5 + 0.5 * noise_1d(xs, cell, rng66)), lo, hi)[None, :] *
+                       smoothstep(start, start + 6.0, height) for start in (18.0, 24.0))
+    rise = slope_rise(d_ground)
+    if south:
+        # (the cut stretches: by x, near the south edge)
+        # (and only on the hill's first rise: further out the hills as anywhere)
+        wc = np.interp(PX, gx, cut) * smoothstep(float(v["South"]["Z"]) - 8.0, float(v["South"]["Z"]) - 2.0, PZ)
+        wc *= 1.0 - smoothstep(15.0, 45.0, d_ground)
+        rise = rise * (1.0 - wc) + cut_rise(d_ground, np.interp(PX, gx, cut_height)) * wc
+    band_rise = rise * (1.0 - cliffness) + cliff_rise(d_band, height, top_noise, ledges) * cliffness
 
     # The walkable ground at its level, the slopes rising out of each part (the lowest wins: their valleys join)
     track = TRACK_SINK * smoothstep(0.0, 6.0, d_band)
+    # (Phase 6.6: the cliff's whole height: far from a path or the road their slopes don't cut it down to the hills')
+    def under_cliff(rise, d):
+        return rise + cliffness * np.maximum(band_rise - rise, 0.0) * smoothstep(15.0, 40.0, d)
     h = np.minimum.reduce([
         band_rise,
-        -track + slope_rise(d_path),
-        -track + slope_rise(d_clear),
-        road_level * (1.0 - smoothstep(15.0, 80.0, d_road)) - track + slope_rise(d_road),  # (its dip only near it)
+        under_cliff(-track + slope_rise(d_path), d_path),
+        under_cliff(-track + slope_rise(d_clear), d_clear),
+        under_cliff(road_level * (1.0 - smoothstep(15.0, 80.0, d_road)) - track + slope_rise(d_road), d_road),  # (its dip only near it)
     ])
     d_walk = np.minimum.reduce([d_band, d_path, d_clear, d_road])
+    d_flat = np.minimum.reduce([d_ground, d_path, d_clear, d_road])  # (the flat ground's: the walkable and the bays)
 
     # Hills on the slopes and beyond (none near the walkable ground), the rim along the edges
     # (gentle: the trees stand on them; Phase 6.4: lower, the rim low, the haze hides the edge)
-    slopes = smoothstep(6.0, 16.0, d_walk)
+    slopes = smoothstep(6.0, 16.0, d_flat)
     h += 1.0 * value_noise(None, xs, zs, 20.0, rng) * slopes
-    h += 7.0 * fbm(xs, zs, 160.0, 4, rng) * smoothstep(30.0, 140.0, d_walk) + 3.0 * smoothstep(30.0, 140.0, d_walk)
+    h += 7.0 * fbm(xs, zs, 160.0, 4, rng) * smoothstep(30.0, 140.0, d_flat) + 3.0 * smoothstep(30.0, 140.0, d_flat)
+    # (Phase 6.6: single hills where the level wants one in view: round, none on the flat ground)
+    for hill in v.get("Hills", []):
+        r = np.hypot(PX - hill["At"][0], PZ - hill["At"][1]) / float(hill["Radius"])
+        h += float(hill["Height"]) * np.exp(-2.5 * r * r) * smoothstep(6.0, 30.0, d_flat)
     edge = (np.abs(PX) ** 6 + np.abs(PZ) ** 6) ** (1.0 / 6.0)
     h += 22.0 * smoothstep(half - 190.0, half - 20.0, edge) * (0.7 + 0.3 * fbm(xs, zs, 90.0, 3, rng))
 
@@ -433,7 +526,7 @@ def valley_entities(v, project_dir, map_file, low, high, band_height, walls, ter
         species_lines += (f"        - Model: {s['Model']}\n          Density: {num(s['Density'])}\n"
                           f"          Scale: [{num(s['Scale'][0])}, {num(s['Scale'][1])}]\n          MaxSlope: {num(s['MaxSlope'])}\n"
                           f"          Height: [{num(lo_height)}, 100000]\n          KeepOut: {num(s['KeepOut'])}\n"
-                          f"          MaxDistance: 0\n          AlignToSlope: {num(s.get('AlignToSlope', 0))}\n"
+                          f"          MaxDistance: {num(s.get('MaxDistance', 0))}\n          AlignToSlope: {num(s.get('AlignToSlope', 0))}\n"
                           f"          Sink: {num(s.get('Sink', 0.5))}\n" +
                           (f"          Impostor: {s['Impostor']}\n" if s.get("Impostor") else "") +
                           f"          ImpostorDistance: {num(s.get('ImpostorDistance', 80))}\n")
