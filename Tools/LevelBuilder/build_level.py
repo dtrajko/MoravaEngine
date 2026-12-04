@@ -29,6 +29,9 @@ LEVEL_IDS_END = 69999
 DOOR_IDS = LEVEL_IDS + 500  # the doors' leaves and their Nav Areas (after the models')
 LADDER_IDS = LEVEL_IDS + 800  # the ladders and their Nav Links
 LIFT_IDS = LEVEL_IDS + 900    # the lifts: frames, platforms, railings, call panels, Nav Links
+PLACE_IDS = LEVEL_IDS + 1100  # the places' notices: a trigger round each labeled building (Shooter Phase 6.5)
+PROP_IDS = LEVEL_IDS + 1200   # the props: prefab instances (Shooter Phase 6.5)
+PROP_IDS_END = LEVEL_IDS + 1999
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -67,11 +70,14 @@ DEFAULTS = {
     "CatwalkThickness": 0.15,
     "RailingHeight": 1.0,  # a catwalk's railings above its deck and steps (0: none)
     "RailingThickness": 0.05,
+    "RailingStyle": "Solid",  # a catwalk's railings: Solid (a panel from the deck up) or Open (posts, a top and a mid rail)
     "DoorLeafThickness": 0.05,  # a door's leaf (an opening with a Leaf), in the wall's middle
     "DoorScript": "",      # the script class of a door's leaves (Outpost.Door), "" none: the leaves only collide
     "LadderScript": "",    # the script class of a ladder (Outpost.Ladder), "" none: it only collides
     "LiftScript": "",      # the script class of a lift's platform (Outpost.Lift), "" none: it stays at the foot
     "LiftCallScript": "",  # the script class of a lift's call panels (Outpost.LiftCall)
+    "NoticeScript": "",    # the script class of a place's notice (Outpost.AreaNotice), "" none: no places' triggers
+    "PlaceMargin": 2.0,    # meters round a building its place's trigger reaches (the name shows at its doors)
 }
 
 # The greybox materials: a base color (sRGB) under a grid of 1 m lines; the floor's lines are darker every 5 m
@@ -353,7 +359,25 @@ def catwalk(builder, name, c, s):
     if length - run > 1e-6:
         lo, hi = span(0.0, length - run)
         builder.box("Catwalk", (lo[0], high[1] - deck, lo[2]), (hi[0], high[1], hi[2]))
-    if railing > 0.0:
+    if steps:
+        LANDINGS.append((name, length - run))  # (Shooter Phase 6.5: MinLanding checks them)
+    if railing > 0.0 and s.get("RailingStyle", "Solid") == "Open":
+        # Shooter Phase 6.5 (the user: no thin walls): posts at the ends and the middle, a top rail and a mid rail; the
+        # gaps (half the railing's height) too low for a character to pass
+        if steps:
+            raise SystemExit(f"build_level: the catwalk {name}: open railings on a flat catwalk only")
+        for side in (-1.0, 1.0):
+            edge = high[other] + side * (width / 2 - rail / 2)
+            for u in (0.0, length / 2, length):
+                u0, u1 = min(max(u - rail / 2, 0.0), length - rail), min(max(u + rail / 2, rail), length)
+                lo, hi = span(u0, u1)
+                lo[other], hi[other] = edge - rail / 2, edge + rail / 2
+                builder.box("Catwalk", (lo[0], high[1], lo[2]), (hi[0], high[1] + railing, hi[2]))
+            for y in (railing - rail, railing / 2 - rail / 2):
+                lo, hi = span(0.0, length)
+                lo[other], hi[other] = edge - rail / 2, edge + rail / 2
+                builder.box("Catwalk", (lo[0], high[1] + y, lo[2]), (hi[0], high[1] + y + rail, hi[2]))
+    elif railing > 0.0:
         for side in (-1.0, 1.0):
             edge = high[other] + side * (width / 2 - rail / 2)
             for u0, u1, bottom in ((0.0, length - run, high[1] - deck), (length - run, length, low[1])):
@@ -364,6 +388,84 @@ def catwalk(builder, name, c, s):
                 builder.box("Catwalk", (lo[0], bottom, lo[2]), (hi[0], high[1] + railing, hi[2]))
     return (f"{name}: {length:.2f} m from {a} to {b}, {width} m wide" +
             (f", {steps} steps down {rise:.2f} m over {run:.2f} m" if steps else ""))
+
+
+LANDINGS = []  # (catwalk, its flat part at the top) of the catwalks with steps
+
+
+def opening_spans(data):
+    """Each outer wall opening as (building, opening, wall, the wall's line (axis, at), from, to along it, bottom, top)"""
+    settings = dict(DEFAULTS)
+    settings.update(data.get("Settings", {}))
+    out = []
+    for b in data.get("Buildings", []):
+        s = dict(settings)
+        s.update(b.get("Settings", {}))
+        mx, mz = b["Min"]
+        width, depth = b["Size"]
+        base = b.get("Base", 0.0)
+        for o in b.get("Openings", []):
+            wall = o["Wall"]
+            w = o.get("Width", s["DoorWidth"] if o["Kind"] == "Door" else s["WindowWidth"])
+            floor_y = base + o.get("Floor", 0) * s["StoryHeight"]
+            if o["Kind"] == "Door":
+                bottom, top = floor_y, floor_y + o.get("Height", s["DoorHeight"])
+            else:
+                bottom = floor_y + o.get("Sill", s["WindowSill"])
+                top = bottom + o.get("Height", s["WindowHeight"])
+            if wall in ("North", "South"):
+                line = ("z", mz if wall == "North" else mz + depth)
+                a = mx + o["Offset"] - w / 2
+            else:
+                line = ("x", mx + width if wall == "East" else mx)
+                a = mz + o["Offset"] - w / 2
+            out.append((b["Name"], o, wall, line, a, a + w, bottom, top))
+    return out
+
+
+def blocked_windows(data, reach=1.0):
+    """Shooter Phase 6.5 (the user: a cabinet in front of a window): the windows a Furniture or Fixture box stands in
+    front of: within `reach` of the wall, across the window's width and over its sill"""
+    found = []
+    for name, o, wall, (axis, at), a0, a1, bottom, top in opening_spans(data):
+        if o["Kind"] != "Window":
+            continue
+        for c in data.get("Cover", []):
+            if c["Kind"] not in ("Furniture", "Fixture"):
+                continue
+            x, z = c["At"]
+            sx, sz = c["Size"]
+            lo, hi = (x - sx / 2, z - sz / 2), (x + sx / 2, z + sz / 2)
+            if c["Height"] <= bottom + 0.02 or c.get("Bottom", 0.0) >= top:
+                continue
+            near, along = (0, 1) if axis == "x" else (1, 0)
+            # (touching a window's edge isn't in front of it: the barracks' bunks either side)
+            if min(abs(lo[near] - at), abs(hi[near] - at)) < reach and lo[along] < a1 - 0.02 and hi[along] > a0 + 0.02:
+                found.append(f"{name}'s window ({wall}, offset {o['Offset']}, floor {o.get('Floor', 0)}) behind the {c['Kind']} at {c['At']}")
+    return found
+
+
+def lifts_over_openings(data):
+    """Shooter Phase 6.5 (the user: a lift in front of a door): the doors and windows a lift's platform or frame covers on
+    its wall, on any floor it passes (its own doorways at its stops aren't in the data: the builder adds them)"""
+    settings = dict(DEFAULTS)
+    settings.update(data.get("Settings", {}))
+    spans = opening_spans(data)
+    found = []
+    for b in data.get("Buildings", []):
+        s = dict(settings)
+        s.update(b.get("Settings", {}))
+        base = b.get("Base", 0.0)
+        for l in b.get("Lifts", []):
+            stops = lift_stops(b, l, s)
+            half = LIFT_POST_X + 0.1
+            for name, o, wall, line, a0, a1, bottom, top in spans:
+                if name != b["Name"] or wall != l["Wall"]:
+                    continue
+                mid = (b["Min"][0] if wall in ("North", "South") else b["Min"][1]) + l["Offset"]
+                if a0 < mid + half - 0.02 and a1 > mid - half + 0.02 and bottom < base + stops[-1] + 2.3 and top > base + stops[0]:
+                    found.append(f"{name}'s lift ({wall}, offset {l['Offset']}) over its {o['Kind'].lower()} (offset {o['Offset']}, floor {o.get('Floor', 0)})")
+    return found
 
 
 def outer_walls(model, building, floor, bottom, top, s):
@@ -1317,6 +1419,91 @@ def lift_entities(project_dir, lifts, model_files, settings):
     return entities
 
 
+def prop_entities(project_dir, props):
+    """Shooter Phase 6.5: the props (`"Props"`: `Prefab`, `At` [x, z], optional `Y` and `Yaw`): each an instance of a
+    one-entity prefab (its root's components as the prefab has them, and its link: `Prefab: {File}`), at its place"""
+    entities = []
+    cache = {}
+    for i, p in enumerate(props):
+        prefab = p["Prefab"]
+        if prefab not in cache:
+            path = os.path.join(project_dir, prefab)
+            with open(path, encoding="utf-8") as f:
+                text = f.read().replace("\r\n", "\n")
+            blocks = re.split(r"(?m)^(?=  - ID: )", text.partition("Entities:\n")[2])
+            roots = [b for b in blocks if b.startswith("  - ID: ") and re.search(r"(?m)^    Parent: 0$", b)]
+            if len(roots) != 1 or len([b for b in blocks if b.startswith("  - ID: ")]) != 1:
+                raise SystemExit(f"build_level: the prop {prefab}: one entity in the prefab, please (it has {len(blocks) - 1})")
+            lines = roots[0].rstrip("\n").split("\n")
+            # its components: everything after the Transform's three lines
+            start = next(k for k, line in enumerate(lines) if line == "    Transform:") + 4
+            cache[prefab] = ("\n".join(lines[start:]) + "\n", re.search(r"(?m)^    Name: (.*)$", roots[0]).group(1))
+        components, name = cache[prefab]
+        x, z = p["At"]
+        entities.append(f"""  - ID: {PROP_IDS + i}
+    Name: {name} {i + 1}
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: [{round(x, 4) + 0.0:g}, {round(p.get('Y', 0.0), 4) + 0.0:g}, {round(z, 4) + 0.0:g}]
+      Rotation: [0, {p.get('Yaw', 0.0):g}, 0]
+      Scale: [1, 1, 1]
+    Prefab: {{File: {prefab}}}
+""" + components)
+    if PROP_IDS + len(props) > PROP_IDS_END:
+        raise SystemExit("build_level: too many props for the level's IDs")
+    return entities
+
+
+def place_entities(data, settings):
+    """Shooter Phase 6.5 (the user: a message with a place's name as one gets in or close): a building's `"Label"`
+    (`Title`, `Line`) gives a trigger round it (PlaceMargin out from its footprint, from its base to over its roof) with
+    the NoticeScript (Kind Place): the HUD shows the name and the line as the player comes in"""
+    script = settings.get("NoticeScript", "")
+    if not script:
+        return []
+    entities = []
+    for b in data.get("Buildings", []):
+        label = b.get("Label")
+        if not label:
+            continue
+        s = dict(settings)
+        s.update(b.get("Settings", {}))
+        mx, mz = b["Min"]
+        w, d = b["Size"]
+        base = b.get("Base", 0.0)
+        top = max(base + b.get("Floors", 1) * s["StoryHeight"] + 1.5, 3.0)
+        bottom = min(base, 0.0)
+        m = s["PlaceMargin"]
+        i = len(entities)
+        if PLACE_IDS + i >= PROP_IDS:
+            raise SystemExit("build_level: too many places for the level's IDs")
+        quote = lambda text: text.replace("\\", "\\\\").replace('"', '\\"')
+        entities.append(f"""  - ID: {PLACE_IDS + i}
+    Name: Place {b['Name']}
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: [{mx + w / 2:g}, {bottom:g}, {mz + d / 2:g}]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, {(top - bottom) / 2:g}, 0]
+      HalfExtents: [{w / 2 + m:g}, {(top - bottom) / 2:g}, {d / 2 + m:g}]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: {script}
+      Fields:
+        Title: {{String: "{quote(label['Title'])}"}}
+        Line: {{String: "{quote(label.get('Line', ''))}"}}
+        Kind: {{Enum: Place}}
+""")
+    return entities
+
+
 def update_scene(scene_path, project_dir, level, files, extra=()):
     """Replaces the level's entities in the scene (IDs LEVEL_IDS to LEVEL_IDS_END) by an entity Level_<Level> with a
     model per file, each with a TriangleMesh collider, and the extra entities (the doors); the scene's other entities
@@ -1416,6 +1603,23 @@ def main():
         if gaps:
             raise SystemExit(f"build_level: {len(gaps)} gap(s) narrower than {walkable} m (CheckGaps): flush them or widen them")
         print(f"build_level: no gap narrower than {walkable} m between {len(SOLIDS)} solid boxes")
+    # Shooter Phase 6.5 (the user): a stair's top step a landing (MinLanding meters at least), no furniture in front of a
+    # window, no lift over a door or a window (CheckOpenings)
+    landing = data.get("MinLanding", 0.0)
+    if landing:
+        short = [(n, flat) for n, flat in LANDINGS if flat < landing - 1e-6]
+        for n, flat in short:
+            print(f"build_level: the stairs {n} end in a landing of {flat:.2f} m")
+        if short:
+            raise SystemExit(f"build_level: {len(short)} landing(s) shorter than {landing} m (MinLanding): lengthen the catwalks")
+        print(f"build_level: {len(LANDINGS)} stairs' landings {landing} m or more")
+    if data.get("CheckOpenings"):
+        problems = blocked_windows(data) + lifts_over_openings(data)
+        for p in problems:
+            print(f"build_level: {p}")
+        if problems:
+            raise SystemExit(f"build_level: {len(problems)} window(s) or door(s) blocked (CheckOpenings)")
+        print("build_level: no window behind furniture, no lift over a door or a window")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = {name: make_material(name, texture_dir) for name in MATERIALS}
@@ -1460,8 +1664,10 @@ def main():
         settings.update(data.get("Settings", {}))
         update_scene(scene_path, project_dir, level, written, door_entities(project_dir, doors, leaf_files, settings) +
                      ladder_entities(project_dir, ladders, ladder_files, settings) +
-                     lift_entities(project_dir, lifts, ladder_files, settings))
-        print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders and {len(lifts)} lifts in {scene_path}")
+                     lift_entities(project_dir, lifts, ladder_files, settings) +
+                     prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings))
+        print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts and "
+              f"{len(data.get('Props', []))} props in {scene_path}")
 
 
 main()

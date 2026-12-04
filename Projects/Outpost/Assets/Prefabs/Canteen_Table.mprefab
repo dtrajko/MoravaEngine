@@ -1,0 +1,22 @@
+Prefab:
+  Version: 1
+  Name: Canteen Table
+Entities:
+  - ID: 1
+    Name: Canteen Table
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false

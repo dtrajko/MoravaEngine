@@ -2597,6 +2597,36 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (maximized runs, under a minute each).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-6-5"><b>As built: 6.5 the base (2026-12-04)</b>
+    <p>The user's notes on the base after 6.3 and 6.4 (the landscape's details are 6.6's).</p>
+    <ul>
+      <li><b>Stairs</b>: every stair's top step a landing of 1 m at least (the user), checked by the level builder
+        (<code>"MinLanding"</code>); the rocks' steps outside the walls end in 1 m landings. The warehouse's rack stairs
+        turned round (climbed from the other end), their landings 1.1 m; the bridges between the racks with open steel
+        railings both sides (posts, a top and a mid rail: <code>"RailingStyle": "Open"</code>, not the thin walls the user
+        didn't want). Steel stairs up the yard's ten containers, along a long side, the foot onto open yard (the stacked
+        ones' past the container's end).</li>
+      <li><b>Doors and windows</b>: the motor pool's back door (east, onto the strip by the fence); the headquarters' east
+        door out from behind the lift's platform (into the guards' break room, which opens onto the corridor the lift's
+        doorways need); its windows clear of furniture (a cabinet and a radio rack moved, the east windows past the toilets'
+        stalls). The builder fails a build with a window behind furniture or a lift over a door or a window
+        (<code>"CheckOpenings"</code>); the warehouse lift's top call panel beside the shaft.</li>
+      <li><b>The mess hall's tables and benches</b> (the user: "better prefabs ... with more details"):
+        <code>Tools/Models/make_canteen.py</code> (a laminate top with a dark edge band on a steel tube frame, rubber feet,
+        braces; a wooden bench on a steel frame with a foot rail), prefabs <code>Canteen_Table</code> and
+        <code>Canteen_Bench</code> (the model and one Box collider), placed by the builder (<code>"Props"</code>).</li>
+      <li><b>Place names</b> (the user: a message with an object's name as one gets close): <code>AreaNotice</code>
+        (Projects/Outpost/Scripts): a trigger round each labeled building (the builder's <code>"Label"</code>) shows its
+        name and what it is at the top of the HUD for 3 s, once per visit (Hud.ShowNotice: "MESS HALL / Kitchen and
+        dining"). <b>Out of the area</b> (the user: the path through the wood): the valley's triggers inside its walls say
+        "Out of the mission area: complete the mission first" across the path past the clearing and the road's end (7.2:
+        the exits), and "The forest is too dense" after a second's push against the forest's edge.</li>
+      <li><b>Checked</b>: the base built (no narrow gaps among 681 solid boxes, 13 landings of 1 m or more, no blocked
+        window, no lift over an opening); the greybox built again unchanged; the navmesh baked (its main island sealed, the
+        container tops on it); the game player in the mess hall (the notice, the tables), in the warehouse (its notice, the
+        railed bridges), at the road's end (its trigger entered, from the log) (maximized runs, under a minute each).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main

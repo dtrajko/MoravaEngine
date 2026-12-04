@@ -1,0 +1,22 @@
+Prefab:
+  Version: 1
+  Name: Canteen Bench
+Entities:
+  - ID: 1
+    Name: Canteen Bench
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
