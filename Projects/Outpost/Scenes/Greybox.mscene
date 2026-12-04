@@ -6185,7 +6185,7 @@ Entities:
       Type: Door
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
-      Open: false
+      Open: true
   - ID: 60900
     Name: Lift_Warehouse_East
     Parent: 60000

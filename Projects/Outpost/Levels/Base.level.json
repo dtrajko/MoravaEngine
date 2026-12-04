@@ -1,0 +1,392 @@
+{
+  "Name": "Base",
+  "Scene": "../Scenes/Base.mscene",
+  "Settings": {
+    "StoryHeight": 3.5,
+    "WallThickness": 0.2,
+    "FloorThickness": 0.3,
+    "DoorScript": "Outpost.Door",
+    "LadderScript": "Outpost.Ladder",
+    "LiftScript": "Outpost.Lift",
+    "LiftCallScript": "Outpost.LiftCall"
+  },
+  "Ground": {
+    "Min": [-112, -78],
+    "Size": [224, 160]
+  },
+  "Buildings": [
+    {
+      "Name": "Office",
+      "Min": [-56, -36],
+      "Size": [26, 16],
+      "Base": -3.5,
+      "Floors": 4,
+      "Settings": { "Parapet": 1.0 },
+      "Openings": [
+        { "Floor": 1, "Wall": "North", "Offset": 5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "North", "Offset": 23, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 4.4, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 21.5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "East", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "East", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "West", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "West", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "North", "Offset": 5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "North", "Offset": 23, "Kind": "Window" },
+        { "Floor": 2, "Wall": "South", "Offset": 4.4, "Kind": "Window" },
+        { "Floor": 2, "Wall": "South", "Offset": 21.5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "South", "Offset": 12.9, "Kind": "Window" },
+        { "Floor": 2, "Wall": "East", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "East", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "West", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 2, "Wall": "West", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "North", "Offset": 5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "North", "Offset": 23, "Kind": "Window" },
+        { "Floor": 3, "Wall": "South", "Offset": 4.4, "Kind": "Window" },
+        { "Floor": 3, "Wall": "South", "Offset": 21.5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "South", "Offset": 12.9, "Kind": "Window" },
+        { "Floor": 3, "Wall": "East", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "East", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "West", "Offset": 3.5, "Kind": "Window" },
+        { "Floor": 3, "Wall": "West", "Offset": 12.5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 12.9, "Kind": "Door", "Width": 1.6, "Leaf": "Double" },
+        { "Floor": 1, "Wall": "West", "Offset": 7.75, "Kind": "Door", "Leaf": "Hinged" },
+        { "Floor": 0, "Wall": "East", "Offset": 7.75, "Kind": "Door", "Width": 2.4, "Height": 2.6 }
+      ],
+      "Walls": [
+        {
+          "Floor": 0,
+          "From": [0.2, 6.5],
+          "To": [25.8, 6.5],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 14.8, "Kind": "Door", "Width": 1.4 },
+            { "Offset": 22.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        {
+          "Floor": 0,
+          "From": [0.2, 9],
+          "To": [25.8, 9],
+          "Openings": [
+            { "Offset": 4.2, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.7, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 21.3, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        { "Floor": 0, "From": [10, 0.2], "To": [10, 6.5] },
+        { "Floor": 0, "From": [20, 0.2], "To": [20, 6.5] },
+        { "Floor": 0, "From": [8.6, 9], "To": [8.6, 15.8] },
+        { "Floor": 0, "From": [17.2, 9], "To": [17.2, 15.8] },
+        {
+          "Floor": 1,
+          "From": [0.2, 6.5],
+          "To": [25.8, 6.5],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 14.8, "Kind": "Door", "Width": 1.4 },
+            { "Offset": 22.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        {
+          "Floor": 1,
+          "From": [0.2, 9],
+          "To": [25.8, 9],
+          "Openings": [
+            { "Offset": 4.2, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.7, "Kind": "Door", "Width": 1.6 },
+            { "Offset": 21.3, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        { "Floor": 1, "From": [10, 0.2], "To": [10, 6.5] },
+        { "Floor": 1, "From": [20, 0.2], "To": [20, 6.5] },
+        { "Floor": 1, "From": [8.6, 9], "To": [8.6, 15.8] },
+        { "Floor": 1, "From": [17.2, 9], "To": [17.2, 15.8] },
+        {
+          "Floor": 2,
+          "From": [0.2, 6.5],
+          "To": [25.8, 6.5],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 14.8, "Kind": "Door", "Width": 1.4 },
+            { "Offset": 22.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        {
+          "Floor": 2,
+          "From": [0.2, 9],
+          "To": [25.8, 9],
+          "Openings": [
+            { "Offset": 4.2, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.7, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 21.3, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        { "Floor": 2, "From": [10, 0.2], "To": [10, 6.5] },
+        { "Floor": 2, "From": [20, 0.2], "To": [20, 6.5] },
+        { "Floor": 2, "From": [8.6, 9], "To": [8.6, 15.8] },
+        { "Floor": 2, "From": [17.2, 9], "To": [17.2, 15.8] },
+        {
+          "Floor": 3,
+          "From": [0.2, 6.5],
+          "To": [25.8, 6.5],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 14.8, "Kind": "Door", "Width": 1.4 },
+            { "Offset": 22.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        {
+          "Floor": 3,
+          "From": [0.2, 9],
+          "To": [25.8, 9],
+          "Openings": [
+            { "Offset": 4.2, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 12.7, "Kind": "Door", "Leaf": "Hinged" },
+            { "Offset": 21.3, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        { "Floor": 3, "From": [10, 0.2], "To": [10, 6.5] },
+        { "Floor": 3, "From": [20, 0.2], "To": [20, 6.5] },
+        { "Floor": 3, "From": [8.6, 9], "To": [8.6, 15.8] },
+        { "Floor": 3, "From": [17.2, 9], "To": [17.2, 15.8] }
+      ],
+      "Stairs": [
+        { "From": 0, "At": [12.2, 1.0], "Direction": "East" },
+        { "From": 1, "At": [17.8, 2.4], "Direction": "West" },
+        { "From": 2, "At": [12.2, 1.0], "Direction": "East" },
+        { "From": 3, "At": [17.8, 2.4], "Direction": "West" }
+      ]
+    },
+    {
+      "Name": "Tunnel",
+      "Min": [-30, -30.25],
+      "Size": [58, 4],
+      "Base": -3.5,
+      "Floors": 1,
+      "Underground": true,
+      "Openings": [
+        { "Wall": "West", "Offset": 2, "Kind": "Door", "Width": 2.4, "Height": 2.6 }
+      ],
+      "Stairs": [
+        { "From": 0, "At": [52.2, 2], "Direction": "East" }
+      ]
+    },
+    {
+      "Name": "Warehouse",
+      "Min": [20, -52],
+      "Size": [40, 26],
+      "Floors": 1,
+      "Settings": { "StoryHeight": 9.6, "Parapet": 1.0 },
+      "Openings": [
+        { "Wall": "South", "Offset": 25, "Kind": "Door", "Width": 6, "Height": 5 },
+        { "Wall": "West", "Offset": 20, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "North", "Offset": 6, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
+        { "Wall": "North", "Offset": 14, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
+        { "Wall": "North", "Offset": 22, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
+        { "Wall": "North", "Offset": 30, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
+        { "Wall": "East", "Offset": 6, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 },
+        { "Wall": "East", "Offset": 18, "Kind": "Window", "Sill": 6.5, "Height": 1.6, "Width": 3 }
+      ],
+      "Holes": [
+        { "Floor": 0, "Min": [2.2, 23.15], "Size": [5.6, 1.2] }
+      ],
+      "Lifts": [
+        { "Wall": "East", "Offset": 10 }
+      ]
+    },
+    {
+      "Name": "Barracks",
+      "Min": [22, 12],
+      "Size": [26, 10],
+      "Floors": 2,
+      "Openings": [
+        { "Wall": "North", "Offset": 18, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "South", "Offset": 8, "Kind": "Door", "Leaf": "Hinged" },
+        { "Floor": 0, "Wall": "North", "Offset": 5, "Kind": "Window" },
+        { "Floor": 0, "Wall": "South", "Offset": 13, "Kind": "Window" },
+        { "Floor": 0, "Wall": "South", "Offset": 21, "Kind": "Window" },
+        { "Floor": 0, "Wall": "East", "Offset": 5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 5, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 13, "Kind": "Window" },
+        { "Floor": 1, "Wall": "South", "Offset": 21, "Kind": "Window" },
+        { "Floor": 1, "Wall": "East", "Offset": 5, "Kind": "Window" }
+      ],
+      "Walls": [
+        {
+          "Floor": 0,
+          "From": [13, 0.2],
+          "To": [13, 9.8],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        },
+        {
+          "Floor": 1,
+          "From": [13, 0.2],
+          "To": [13, 9.8],
+          "Openings": [
+            { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" }
+          ]
+        }
+      ],
+      "Stairs": [
+        { "From": 0, "At": [2, 8.4], "Direction": "North" }
+      ]
+    },
+    {
+      "Name": "Mess",
+      "Min": [-32, 18],
+      "Size": [16, 12],
+      "Floors": 1,
+      "Openings": [
+        { "Wall": "North", "Offset": 8, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "East", "Offset": 6, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "South", "Offset": 4, "Kind": "Window" },
+        { "Wall": "South", "Offset": 12, "Kind": "Window" },
+        { "Wall": "West", "Offset": 6, "Kind": "Window" }
+      ]
+    },
+    {
+      "Name": "MotorPool",
+      "Min": [50, 22],
+      "Size": [18, 14],
+      "Floors": 1,
+      "Settings": { "StoryHeight": 5 },
+      "Openings": [
+        { "Wall": "West", "Offset": 7, "Kind": "Door", "Width": 13.4, "Height": 4.4 }
+      ]
+    },
+    {
+      "Name": "Gatehouse",
+      "Min": [64, -16],
+      "Size": [7, 5],
+      "Floors": 1,
+      "Openings": [
+        { "Wall": "West", "Offset": 2.5, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "East", "Offset": 2.5, "Kind": "Window" },
+        { "Wall": "North", "Offset": 3.5, "Kind": "Window" },
+        { "Wall": "South", "Offset": 3.5, "Kind": "Window" }
+      ]
+    },
+    {
+      "Name": "RadioRoom",
+      "Min": [-64, 28],
+      "Size": [9, 7],
+      "Floors": 1,
+      "Openings": [
+        { "Wall": "East", "Offset": 3.5, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "North", "Offset": 4.5, "Kind": "Window" },
+        { "Wall": "West", "Offset": 3.5, "Kind": "Window" }
+      ]
+    },
+    {
+      "Name": "Tower_NW",
+      "Min": [-70, -55],
+      "Size": [4, 4],
+      "Floors": 1,
+      "Openings": [
+        { "Wall": "East", "Offset": 2, "Kind": "Door", "Leaf": "Hinged" }
+      ],
+      "Settings": { "StoryHeight": 7.2, "Parapet": 1.0 },
+      "Ladders": [
+        { "Wall": "South", "Offset": 2 }
+      ]
+    },
+    {
+      "Name": "Tower_SE",
+      "Min": [66, 48],
+      "Size": [4, 4],
+      "Floors": 1,
+      "Openings": [
+        { "Wall": "West", "Offset": 2, "Kind": "Door", "Leaf": "Hinged" }
+      ],
+      "Settings": { "StoryHeight": 7.2, "Parapet": 1.0 },
+      "Ladders": [
+        { "Wall": "North", "Offset": 2 }
+      ]
+    }
+  ],
+  "Catwalks": [
+    {
+      "Name": "Warehouse_UpperOffice",
+      "From": [25.5, 4.8, -51.8],
+      "To": [25.5, 4.8, -26.2],
+      "Width": 10.6,
+      "Settings": { "RailingHeight": 0 }
+    },
+    { "Name": "Warehouse_Stairs", "From": [30.8, 4.8, -27.4], "To": [40, 0, -27.4] },
+    {
+      "Name": "Warehouse_CatwalkNorth",
+      "From": [30.8, 4.8, -51.2],
+      "To": [59.8, 4.8, -51.2],
+      "Settings": { "RailingHeight": 0 }
+    },
+    {
+      "Name": "Warehouse_CatwalkEast",
+      "From": [59.2, 4.8, -50.6],
+      "To": [59.2, 4.8, -26.2],
+      "Settings": { "RailingHeight": 0 }
+    }
+  ],
+  "Cover": [
+    { "Kind": "Barrier", "At": [0, -60], "Size": [150.4, 0.4], "Height": 3 },
+    { "Kind": "Barrier", "At": [0, 60], "Size": [150.4, 0.4], "Height": 3 },
+    { "Kind": "Barrier", "At": [-75, -11.5], "Size": [0.4, 97], "Height": 3 },
+    { "Kind": "Barrier", "At": [-75, 50.5], "Size": [0.4, 19], "Height": 3 },
+    { "Kind": "Barrier", "At": [75, -33], "Size": [0.4, 54], "Height": 3 },
+    { "Kind": "Barrier", "At": [75, 33], "Size": [0.4, 54], "Height": 3 },
+    { "Kind": "Barrier", "At": [75, -6.4], "Size": [0.8, 0.8], "Height": 4 },
+    { "Kind": "Barrier", "At": [75, 6.4], "Size": [0.8, 0.8], "Height": 4 },
+    { "Kind": "Barrier", "At": [0, -70], "Size": [224, 16], "Height": 25 },
+    { "Kind": "Barrier", "At": [-111.8, 2], "Size": [0.4, 160], "Height": 8 },
+    { "Kind": "Barrier", "At": [111.8, 2], "Size": [0.4, 160], "Height": 8 },
+    { "Kind": "Barrier", "At": [0, 81.8], "Size": [224, 0.4], "Height": 8 },
+    { "Kind": "Barrier", "At": [-90, 64], "Size": [10, 6], "Height": 2.6 },
+    { "Kind": "Barrier", "At": [-106, 54], "Size": [12, 8], "Height": 3.2 },
+    { "Kind": "Barrier", "At": [-84, 30], "Size": [6, 5], "Height": 2.2 },
+    { "Kind": "Container", "At": [-19, -12.75], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [-19, -12.75], "Size": [6, 2.5], "Height": 5.2, "Bottom": 2.6 },
+    { "Kind": "Container", "At": [-11, -12.75], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [-20.75, -5], "Size": [2.5, 6], "Height": 2.6 },
+    { "Kind": "Container", "At": [1, -14.75], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [1, -14.75], "Size": [6, 2.5], "Height": 5.2, "Bottom": 2.6 },
+    { "Kind": "Container", "At": [7.25, -3], "Size": [2.5, 6], "Height": 2.6 },
+    { "Kind": "Container", "At": [-3, 4.25], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [-3, 4.25], "Size": [6, 2.5], "Height": 5.2, "Bottom": 2.6 },
+    { "Kind": "Container", "At": [13, 6.25], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [-26.75, 5], "Size": [2.5, 6], "Height": 2.6 },
+    { "Kind": "Container", "At": [-26.75, 5], "Size": [2.5, 6], "Height": 5.2, "Bottom": 2.6 },
+    { "Kind": "Container", "At": [61, -22.75], "Size": [6, 2.5], "Height": 2.6 },
+    { "Kind": "Container", "At": [-44.75, -3], "Size": [2.5, 6], "Height": 2.6 },
+    { "Kind": "Barrier", "At": [69, -9], "Size": [4, 1], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [69, 9], "Size": [4, 1], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [56.5, -2], "Size": [1, 4], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [-37.5, -13.5], "Size": [5, 1], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [34.5, -15.5], "Size": [1, 5], "Height": 1.1 },
+    { "Kind": "Barrier", "At": [-8, 44], "Size": [5, 5], "Height": 4 },
+    { "Kind": "Barrier", "At": [0, 44], "Size": [5, 5], "Height": 4 },
+    { "Kind": "Barrier", "At": [8, 44], "Size": [5, 5], "Height": 4 },
+    { "Kind": "Barrier", "At": [-52, 31.5], "Size": [0.4, 0.4], "Height": 15 },
+    { "Kind": "Barrier", "At": [6, 19.5], "Size": [0.25, 0.25], "Height": 8 },
+    { "Kind": "Barrier", "At": [38, -24.3], "Size": [8, 3.4], "Height": 0.9 },
+    { "Kind": "Barrier", "At": [38, -22.3], "Size": [8, 0.6], "Height": 0.6 },
+    { "Kind": "Barrier", "At": [38, -21.7], "Size": [8, 0.6], "Height": 0.3 },
+    { "Kind": "Vehicle", "At": [54.5, 28.75], "Size": [3, 7.5], "Height": 3 },
+    { "Kind": "Vehicle", "At": [60.5, 28.75], "Size": [3, 7.5], "Height": 3 },
+    { "Kind": "Vehicle", "At": [31.5, 3.5], "Size": [3, 7], "Height": 3 },
+    { "Kind": "Crate", "At": [-28, 22], "Size": [3, 1], "Height": 0.8 },
+    { "Kind": "Crate", "At": [-28, 26], "Size": [3, 1], "Height": 0.8 },
+    { "Kind": "Crate", "At": [-21, 22], "Size": [3, 1], "Height": 0.8 },
+    { "Kind": "Crate", "At": [-21, 26], "Size": [3, 1], "Height": 0.8 },
+    { "Kind": "Crate", "At": [44.5, -44.2], "Size": [19, 1.6], "Height": 4 },
+    { "Kind": "Crate", "At": [44.5, -39.2], "Size": [19, 1.6], "Height": 4 },
+    { "Kind": "Crate", "At": [44.5, -34.2], "Size": [19, 1.6], "Height": 4 },
+    { "Kind": "Barrier", "At": [30.85, -40.5], "Size": [0.1, 18.6], "Height": 5.8, "Bottom": 4.8 },
+    { "Kind": "Barrier", "At": [44.7, -50.55], "Size": [27.8, 0.1], "Height": 5.8, "Bottom": 4.8 },
+    { "Kind": "Barrier", "At": [58.55, -38.8], "Size": [0.1, 23.6], "Height": 5.8, "Bottom": 4.8 },
+    { "Kind": "Barrier", "At": [25, -28.95], "Size": [5.8, 0.1], "Height": 1.0 },
+    { "Kind": "Barrier", "At": [25, -27.55], "Size": [5.8, 0.1], "Height": 1.0 },
+    { "Kind": "Barrier", "At": [22.05, -28.25], "Size": [0.1, 1.5], "Height": 1.0 }
+  ]
+}

@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpost: the base's layout (Phase 6.1 proposal)</title>
+<style>
+:root { --bg: #f5f7fa; --surface: #fff; --ink: #1a2130; --muted: #5a6478; --line: #d6dce6; --accent: #2d5fc4;
+  --ground: #dfe6d3; --outside: #cfd8c2; --cliff: #8d7b66; --building: #9aa3b0; --building-ink: #1a2130; --under: #6a4fb0;
+  --cover: #b98a4e; --container: #c0673a; --route-a: #d0481c; --route-b: #1f7d52; --route-c: #0d7884; --sight: #c2334f;
+  --player: #2d5fc4; --obj: #c79a00; }
+@media (prefers-color-scheme: dark) { :root { --bg: #11151c; --surface: #171c25; --ink: #dfe5ef; --muted: #98a2b5;
+  --line: #2c3442; --accent: #82a8ff; --ground: #2a3324; --outside: #222a1d; --cliff: #5e5244; --building: #4d5666;
+  --building-ink: #e8edf5; --under: #b9a0f2; --cover: #a0763f; --container: #b25f36; --player: #82a8ff; --obj: #e3c35e; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 72rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+h1 { font-size: 1.7rem; margin: 0 0 .3rem; } h2 { font-size: 1.2rem; margin: 2rem 0 .5rem; }
+p.lead { color: var(--muted); margin: 0 0 1.2rem; max-width: 48rem; }
+.map { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: .75rem; }
+svg { width: 100%; height: auto; display: block; }
+svg text { fill: var(--building-ink); font-family: "Segoe UI", Arial, sans-serif; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1rem 2rem; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; background: var(--surface); }
+th, td { border: 1px solid var(--line); padding: .35rem .55rem; text-align: left; vertical-align: top; }
+th { background: var(--bg); }
+ul { padding-left: 1.2rem; } li { margin: .2rem 0; }
+.key { display: inline-block; width: .9rem; height: .9rem; border-radius: 2px; vertical-align: -.1rem; margin-right: .35rem; }
+.q { background: var(--surface); border-left: 4px solid var(--accent); padding: .6rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Outpost: the base's layout</h1>
+<p class="lead">Phase 6.1's proposal, for the user to change before it is built: the first real level (Shooter plan, "The
+first level: the base"), about 150 × 120 m inside a fence, cliffs to the north. Seen from above, north up, 1 grid square
+10 m. The test greybox stays as it is (the test player runs there).</p>
+
+<div class="map">
+<svg viewBox="-86 -71 172 142" role="img" aria-label="Top-down map of the base">
+  <defs>
+    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M 10 0 L 0 0 0 10" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width=".15"/>
+    </pattern>
+    <pattern id="hatch" width="1.6" height="1.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="1.6" stroke="var(--building-ink)" stroke-opacity=".35" stroke-width=".5"/>
+    </pattern>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--player)"/>
+    </marker>
+  </defs>
+  <!-- outside, cliffs, inside -->
+  <rect x="-86" y="-71" width="172" height="142" fill="var(--outside)"/>
+  <rect x="-86" y="-71" width="172" height="11" fill="var(--cliff)"/>
+  <text x="0" y="-64.5" font-size="3" text-anchor="middle" fill="#fff">CLIFFS (10 m, no way over)</text>
+  <rect x="-75" y="-60" width="150" height="120" fill="var(--ground)"/>
+  <rect x="-86" y="-71" width="172" height="142" fill="url(#grid)" style="color: var(--ink)"/>
+  <!-- the fence: 3 m, the east gate (12 m) and the cut in the west -->
+  <path d="M -75 -60 L 75 -60 L 75 -6 M 75 6 L 75 60 L -75 60 L -75 41 M -75 37 L -75 -60" fill="none" stroke="var(--ink)" stroke-width=".7"/>
+  <rect x="74.2" y="-7.5" width="1.6" height="1.6" fill="var(--ink)"/><rect x="74.2" y="5.9" width="1.6" height="1.6" fill="var(--ink)"/>
+  <text x="79" y="-9" font-size="2.6" text-anchor="middle">EAST GATE</text>
+  <path d="M 75 0 L 86 0" stroke="var(--muted)" stroke-width="5" stroke-opacity=".35"/>
+  <text x="81" y="3.2" font-size="2" text-anchor="middle" fill="var(--muted)">road</text>
+  <text x="-80" y="35.5" font-size="2.2" text-anchor="middle">fence cut</text>
+
+  <!-- the player's start, outside in the south-west -->
+  <circle cx="-81" cy="49" r="2" fill="var(--player)"/>
+  <text x="-81" y="54.5" font-size="2.4" text-anchor="middle" fill="var(--player)">START</text>
+  <path d="M -80 46.5 Q -79 42 -76.5 39.5" fill="none" stroke="var(--player)" stroke-width=".6" marker-end="url(#arrow)"/>
+
+  <!-- the tunnel (under the yard, dashed) -->
+  <rect x="-30" y="-29.5" width="52" height="4" fill="none" stroke="var(--under)" stroke-width=".55" stroke-dasharray="1.6 1"/>
+  <text x="-4" y="-30.6" font-size="2.2" text-anchor="middle" fill="var(--under)">TUNNEL (underground, 50 m)</text>
+
+  <!-- the office: 3 floors, roof, basement -->
+  <rect x="-56" y="-36" width="26" height="16" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <rect x="-55.2" y="-35.2" width="24.4" height="14.4" fill="none" stroke="var(--under)" stroke-width=".5" stroke-dasharray="1.6 1"/>
+  <rect x="-44.5" y="-36" width="4" height="7" fill="url(#hatch)" stroke="var(--ink)" stroke-width=".25"/>
+  <text x="-54" y="-31" font-size="2.8" font-weight="600">OFFICE</text>
+  <text x="-54" y="-28.3" font-size="1.8">3 floors + roof</text>
+  <text x="-54" y="-25.9" font-size="1.7" fill="var(--under)">basement: servers,</text>
+  <text x="-54" y="-23.9" font-size="1.7" fill="var(--under)">generator</text>
+  <text x="-42.5" y="-37" font-size="1.6" text-anchor="middle">stairwell</text>
+
+  <!-- the warehouse: high hall, mezzanine office, catwalks, racks, loading bay, freight lift -->
+  <rect x="20" y="-52" width="40" height="26" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <rect x="20" y="-52" width="11" height="26" fill="url(#hatch)" stroke="none"/>
+  <text x="25.5" y="-37" font-size="1.7" text-anchor="middle">upper</text><text x="25.5" y="-35" font-size="1.7" text-anchor="middle">office</text>
+  <path d="M 31 -50.8 L 58.8 -50.8 L 58.8 -28" fill="none" stroke="var(--ink)" stroke-width=".55" stroke-dasharray=".8 .5"/>
+  <text x="40" y="-48.6" font-size="1.6" text-anchor="middle">catwalk (4.5 m)</text>
+  <rect x="35" y="-45" width="19" height="1.6" fill="var(--cover)"/>
+  <rect x="35" y="-40" width="19" height="1.6" fill="var(--cover)"/>
+  <rect x="35" y="-35" width="19" height="1.6" fill="var(--cover)"/>
+  <text x="44.5" y="-30" font-size="2.8" font-weight="600" text-anchor="middle">WAREHOUSE</text>
+  <text x="44.5" y="-27.6" font-size="1.7" text-anchor="middle">9 m high, racks of crates</text>
+  <rect x="22" y="-29" width="3" height="2.5" fill="none" stroke="var(--under)" stroke-width=".4"/>
+  <rect x="42" y="-26" width="10" height="4" fill="var(--cover)" fill-opacity=".7" stroke="var(--ink)" stroke-width=".25"/>
+  <text x="47" y="-23.4" font-size="1.6" text-anchor="middle">loading dock</text>
+  <rect x="60" y="-44" width="3" height="3" fill="none" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="64" y="-45" font-size="1.6" text-anchor="middle">freight lift</text>
+
+  <!-- the barracks, the mess, the motor pool, the gatehouse, the radio room -->
+  <rect x="22" y="12" width="26" height="10" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="35" y="17" font-size="2.6" font-weight="600" text-anchor="middle">BARRACKS</text><text x="35" y="19.8" font-size="1.7" text-anchor="middle">2 floors</text>
+  <rect x="-32" y="18" width="16" height="12" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="-24" y="24" font-size="2.4" font-weight="600" text-anchor="middle">MESS</text><text x="-24" y="26.6" font-size="1.7" text-anchor="middle">1 floor</text>
+  <rect x="50" y="22" width="18" height="14" fill="var(--building)" fill-opacity=".35" stroke="var(--ink)" stroke-width=".4" stroke-dasharray="1.2 .8"/>
+  <rect x="53" y="25" width="3" height="7.5" fill="var(--cover)"/><rect x="59" y="25" width="3" height="7.5" fill="var(--cover)"/>
+  <text x="59" y="35" font-size="1.8" text-anchor="middle">MOTOR POOL (open shed, trucks)</text>
+  <rect x="64" y="-16" width="7" height="5" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="67.5" y="-17" font-size="1.7" text-anchor="middle">gatehouse</text>
+  <rect x="-64" y="28" width="9" height="7" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <circle cx="-52" cy="31.5" r="1" fill="none" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="-59.5" y="38" font-size="1.8" text-anchor="middle">radio room + mast</text>
+
+  <!-- the guard towers (7.2 m, ladders) and what they see (40 m) -->
+  <rect x="-70" y="-55" width="4" height="4" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <circle cx="-68" cy="-53" r="40" fill="var(--sight)" fill-opacity=".05" stroke="var(--sight)" stroke-width=".3" stroke-dasharray="1.4 1"/>
+  <text x="-62" y="-56" font-size="1.9">TOWER (7.2 m)</text>
+  <rect x="66" y="48" width="4" height="4" fill="var(--building)" stroke="var(--ink)" stroke-width=".4"/>
+  <circle cx="68" cy="50" r="40" fill="var(--sight)" fill-opacity=".05" stroke="var(--sight)" stroke-width=".3" stroke-dasharray="1.4 1"/>
+  <text x="61" y="55.5" font-size="1.9" text-anchor="end">TOWER (7.2 m)</text>
+
+  <!-- the yard: shipping containers (x2: stacked two high), sandbags, the fuel depot, the parade ground -->
+  <g fill="var(--container)" stroke="var(--ink)" stroke-width=".2">
+    <rect x="-22" y="-14" width="6" height="2.5"/><rect x="-14" y="-14" width="6" height="2.5"/>
+    <rect x="-22" y="-8" width="2.5" height="6"/><rect x="-2" y="-16" width="6" height="2.5"/>
+    <rect x="6" y="-6" width="2.5" height="6"/><rect x="-6" y="3" width="6" height="2.5"/>
+    <rect x="10" y="5" width="6" height="2.5"/><rect x="-28" y="2" width="2.5" height="6"/>
+    <rect x="58" y="-24" width="6" height="2.5"/><rect x="-46" y="-6" width="2.5" height="6"/>
+  </g>
+  <g font-size="1.5" text-anchor="middle" fill="#fff">
+    <text x="-19" y="-12.2">x2</text><text x="1" y="-14.2">x2</text><text x="-3" y="4.8">x2</text><text x="-26.75" y="5.5">x2</text>
+  </g>
+  <g fill="var(--cover)">
+    <rect x="67" y="-9.5" width="4" height="1"/><rect x="67" y="8.5" width="4" height="1"/>
+    <rect x="56" y="-4" width="1" height="4"/><rect x="-40" y="-14" width="5" height="1"/><rect x="34" y="-18" width="1" height="5"/>
+  </g>
+  <circle cx="-8" cy="44" r="3" fill="none" stroke="var(--ink)" stroke-width=".4"/><circle cx="0" cy="44" r="3" fill="none" stroke="var(--ink)" stroke-width=".4"/><circle cx="8" cy="44" r="3" fill="none" stroke="var(--ink)" stroke-width=".4"/>
+  <text x="0" y="50.5" font-size="1.9" text-anchor="middle">fuel depot</text>
+  <rect x="-4" y="16" width="20" height="16" fill="none" stroke="var(--muted)" stroke-width=".3" stroke-dasharray=".6 .6"/>
+  <text x="6" y="25" font-size="1.9" text-anchor="middle" fill="var(--muted)">parade ground (open)</text>
+  <line x1="6" y1="18" x2="6" y2="21" stroke="var(--ink)" stroke-width=".3"/>
+
+  <!-- the guards' routes -->
+  <path d="M -20 -19 L 16 -19 L 16 10 L -20 10 Z" fill="none" stroke="var(--route-a)" stroke-width=".5" stroke-dasharray="2 1"/>
+  <path d="M -70 54 L 60 54 L 60 40" fill="none" stroke="var(--route-b)" stroke-width=".5" stroke-dasharray="2 1"/>
+  <path d="M -50 -44 L 10 -44 L 10 -56 L -50 -56 Z" fill="none" stroke="var(--route-c)" stroke-width=".5" stroke-dasharray="2 1"/>
+  <g fill="var(--route-a)"><circle cx="70" cy="-4" r="1"/><circle cx="70" cy="4" r="1"/></g>
+  <g fill="var(--route-c)"><circle cx="-68" cy="-53" r="1"/><circle cx="68" cy="50" r="1"/></g>
+  <g fill="var(--route-b)"><circle cx="40" cy="-44" r="1"/><circle cx="50" cy="-50.8" r="1"/><circle cx="-40" cy="-31" r="1"/><circle cx="-33" cy="-28" r="1"/><circle cx="-39" cy="-24" r=".8" fill="var(--under)"/></g>
+
+  <!-- the objectives (7.2's sketch) -->
+  <g fill="var(--obj)" stroke="var(--ink)" stroke-width=".25">
+    <polygon points="-33,-34.5 -31.6,-31.7 -34.4,-31.7"/>
+    <polygon points="-36,-25.5 -34.6,-22.7 -37.4,-22.7"/>
+  </g>
+
+  <!-- the compass and the scale -->
+  <g transform="translate(-79 -55)"><path d="M0 -4 L1.6 1.5 L0 .4 L-1.6 1.5 Z" fill="var(--ink)"/><text y="5" font-size="2.4" text-anchor="middle">N</text></g>
+  <g transform="translate(40 64)"><rect width="20" height=".8" fill="var(--ink)"/><rect width="10" height=".8" fill="var(--surface)" stroke="var(--ink)" stroke-width=".2"/>
+    <text x="0" y="3.6" font-size="2">0</text><text x="20" y="3.6" font-size="2" text-anchor="end">20 m</text></g>
+</svg>
+</div>
+
+<div class="cols">
+<div>
+<h2>Key</h2>
+<ul style="list-style: none; padding: 0">
+  <li><span class="key" style="background: var(--building)"></span>building (walls, floors; the office and warehouse have roofs to walk on)</li>
+  <li><span class="key" style="border: 2px dashed var(--under)"></span>underground: the office's basement, the tunnel to the warehouse</li>
+  <li><span class="key" style="background: var(--container)"></span>shipping container (2.6 m; "x2" stacked, 5.2 m)</li>
+  <li><span class="key" style="background: var(--cover)"></span>cover: sandbags, barriers, racks, trucks, the loading dock</li>
+  <li><span class="key" style="background: var(--route-a)"></span>the yard's patrol (2 guards) and the gate's two</li>
+  <li><span class="key" style="background: var(--route-b)"></span>the south fence's patrol; guards inside (warehouse, office, basement)</li>
+  <li><span class="key" style="background: var(--route-c)"></span>the north road's patrol; a sniper on each tower</li>
+  <li><span class="key" style="border: 2px dashed var(--sight)"></span>a tower's sight (40 m)</li>
+  <li><span class="key" style="background: var(--obj)"></span>objectives (7.2's sketch)</li>
+</ul>
+</div>
+<div>
+<h2>Ideas behind it</h2>
+<ul>
+  <li><b>A way in nobody watches</b>: the start is outside in the south-west, through a cut in the fence; the towers
+    don't see it (both 90 m and more away), only the south fence's patrol passes by now and then.</li>
+  <li><b>Three ways between the office and the warehouse</b>: across the open yard (short, watched), behind the
+    containers (covered, longer), and the tunnel (hidden, dark, one guard).</li>
+  <li><b>Long and short sight lines</b>: the parade ground and the north road are open (the towers' snipers); the
+    container yard and the buildings are close quarters.</li>
+  <li><b>Height</b>: the towers, the office's roof (over the yard), the warehouse's catwalks and roof (by the freight
+    lift), containers stacked two high.</li>
+  <li><b>Two ways out</b>: back through the fence cut, or the east gate (past its two guards: loud).</li>
+</ul>
+</div>
+</div>
+
+<h2>The buildings</h2>
+<table>
+  <tr><th>Building</th><th>Size (m)</th><th>Inside</th><th>Ways in and up</th></tr>
+  <tr><td>Office</td><td>26 × 16, 3 floors (3.5 m) + roof, a basement</td><td>A stairwell from the basement to the roof;
+    a corridor with rooms each side on every floor; the commander's office on the top floor; windows over the yard.
+    Basement: the server room, the generator.</td><td>Front door (south), back door (west), the stairwell to the roof,
+    the tunnel from the basement.</td></tr>
+  <tr><td>Warehouse</td><td>40 × 26, one hall 9 m high</td><td>Three rows of racks (4 m); an upper office over the west
+    end (4.5 m) with stairs; catwalks along the north and east walls at its height.</td><td>The loading bay's big door
+    (south, at the dock), a side door (west), the tunnel's stairs (south-west corner), the freight lift outside (east)
+    to the roof.</td></tr>
+  <tr><td>Barracks</td><td>26 × 10, 2 floors</td><td>Bunk rooms, a washroom, stairs.</td><td>Doors north and south.</td></tr>
+  <tr><td>Mess</td><td>16 × 12, 1 floor</td><td>Tables (low cover), a kitchen.</td><td>Doors north and east.</td></tr>
+  <tr><td>Motor pool</td><td>18 × 14, an open shed</td><td>Two trucks.</td><td>Open on the west.</td></tr>
+  <tr><td>Gatehouse, radio room</td><td>7 × 5, 9 × 7</td><td>One room each; the radio room's mast.</td><td>A door each.</td></tr>
+  <tr><td>Towers (2)</td><td>4 × 4, 7.2 m</td><td>A platform with a parapet.</td><td>A ladder.</td></tr>
+</table>
+
+<h2>Guards (Normal): 12</h2>
+<p>Two at the gate; a sniper on each tower; the yard's patrol (2); the south fence's (1); the north road's (1); the
+warehouse (one on the floor, one on the catwalk); the office (two, one on a floor each); the basement (1). Easy fewer
+(the patrols' second guards stay in the barracks), Hard more (a second in the tunnel, one on the office roof).</p>
+
+<h2>The mission in it (Phase 7.2's sketch)</h2>
+<ul>
+  <li>Get in through the fence cut, unseen.</li>
+  <li>Take the documents from the commander's office (the office's top floor).</li>
+  <li>Download the data in the server room (the basement: hold Use 10 s; the guard on the stairs).</li>
+  <li>Optional: sabotage the generator (the base's lights go out: darker, the guards slower to see).</li>
+  <li>Get out: the fence cut or the east gate. Optional as now: don't let the alarm go off (Hard).</li>
+</ul>
+
+<h2>Edges of the map</h2>
+<p style="max-width: 48rem">The user: close to the exits there must be no void. The player never reaches the world's
+edge: the mission ends a little past each exit, the exits turn out of sight, and the ground around the base is a valley
+closed by slopes too steep to climb, trees and the cliffs, with hills beyond fading into haze. Seen from above, 1 grid
+square 20 m (the base's fence in the middle):</p>
+<div class="map">
+<svg viewBox="-190 -150 380 300" role="img" aria-label="The valley around the base">
+  <defs>
+    <pattern id="grid20" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width=".4"/>
+    </pattern>
+    <pattern id="trees" width="9" height="9" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2.6" fill="var(--route-b)" fill-opacity=".55"/><circle cx="7.5" cy="7.5" r="2" fill="var(--route-b)" fill-opacity=".45"/>
+    </pattern>
+  </defs>
+  <!-- the backdrop: hills all round, out of reach (haze) -->
+  <rect x="-190" y="-150" width="380" height="300" fill="var(--cliff)" fill-opacity=".45"/>
+  <text x="0" y="-138" font-size="7" text-anchor="middle">HILLS: BACKDROP (trees far off as impostors, haze), out of reach</text>
+  <!-- the slopes: forest rising too steeply to climb -->
+  <path d="M -150 -95 Q -165 0 -145 105 Q -60 128 40 118 Q 150 120 160 40 L 170 14 L 190 10 L 190 -10 L 168 -14 Q 158 -70 150 -95 Z" fill="url(#trees)" stroke="var(--route-b)" stroke-width="1"/>
+  <text x="-150" y="122" font-size="6">FOREST ON STEEP SLOPES (can't be climbed)</text>
+  <!-- the playable band round the fence -->
+  <path d="M -112 -78 L 112 -78 L 112 -16 L 150 -16 L 150 16 L 112 16 L 112 82 L -112 82 Z" fill="var(--ground)" stroke="var(--ink)" stroke-width=".8" stroke-dasharray="4 2"/>
+  <text x="-108" y="78" font-size="5">walkable band, 30-40 m</text>
+  <text x="-108" y="88.5" font-size="4.6" fill="var(--muted)">(the collision walls inside the treeline)</text>
+  <!-- the cliffs over the north -->
+  <rect x="-150" y="-112" width="300" height="34" fill="var(--cliff)"/>
+  <text x="0" y="-92" font-size="7" text-anchor="middle" fill="#fff">CLIFFS (rising to 25 m)</text>
+  <!-- the base -->
+  <rect x="-75" y="-60" width="150" height="120" fill="var(--outside)" stroke="var(--ink)" stroke-width="1.6"/>
+  <rect x="-190" y="-150" width="380" height="300" fill="url(#grid20)" style="color: var(--ink)"/>
+  <text x="0" y="4" font-size="9" font-weight="600" text-anchor="middle">THE BASE (fence)</text>
+  <!-- the way in and out in the south-west: the forest path, turning behind rocks -->
+  <path d="M -75 39 Q -92 44 -98 58 Q -101 70 -116 76 Q -128 80 -132 94" fill="none" stroke="var(--player)" stroke-width="2.4" stroke-linecap="round"/>
+  <g fill="var(--muted)"><ellipse cx="-90" cy="64" rx="6" ry="4"/><ellipse cx="-110" cy="62" rx="7" ry="5"/><ellipse cx="-122" cy="86" rx="5" ry="4"/></g>
+  <circle cx="-132" cy="95" r="4.5" fill="var(--player)"/>
+  <text x="-139" y="107" font-size="5" text-anchor="middle" fill="var(--player)">START (truck)</text>
+  <circle cx="-132" cy="95" r="12" fill="none" stroke="var(--obj)" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="-100" y="99" font-size="4.6">path turns behind rocks</text>
+  <!-- the road from the east gate: into a cut between hills, curving away -->
+  <path d="M 75 0 L 132 0 Q 158 0 168 -12 L 190 -30" fill="none" stroke="var(--muted)" stroke-width="7" stroke-opacity=".55"/>
+  <circle cx="150" cy="-3" r="12" fill="none" stroke="var(--obj)" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="150" y="20" font-size="4.6" text-anchor="middle">road dips into a cut, curves away</text>
+  <!-- legend inside -->
+  <circle cx="-180" cy="-124" r="3.5" fill="none" stroke="var(--obj)" stroke-width="1.2" stroke-dasharray="2.5 1.5"/>
+  <text x="-174" y="-122.4" font-size="5">mission ends here (Mission Complete)</text>
+</svg>
+</div>
+<ul>
+  <li><b>The mission ends before the edge</b> (as 7.1's gate): getting out completes it at a trigger a little past each
+    exit: the truck that brought the player at the end of the forest path (the fence cut's way), or the bend where the
+    road from the east gate dips between two hills. The debriefing comes before there is anywhere further to go.</li>
+  <li><b>The exits turn out of sight</b>: the forest path bends behind rocks within about 20 m of the fence cut; the road
+    goes down into a cut and curves away. No line of sight runs far beyond either.</li>
+  <li><b>Closed by nature, not walls</b>: round the fence a walkable band of 30 to 40 m (cover, the approach, the south
+    patrol's beat), then forest on slopes too steep to climb; the cliffs over the north rise to 25 m. Invisible collision
+    walls stand inside the treeline, where the player stops anyway (dense trunks, rocks).</li>
+  <li><b>A backdrop all round</b>: beyond the slopes a ring of hills with trees (impostors far off), fading into haze:
+    a valley wherever the player looks, from the ground or the towers.</li>
+  <li><b>Made with what the Racing game has</b>: its terrain (the valley: heights from a script), the Kenney trees with
+    their impostors and the foliage, the fog. The level builder's ground stays inside the fence; the terrain round it,
+    its height meeting the fence's ground.</li>
+</ul>
+
+<h2>What the level builder needs for it (Phase 6.1's work after the layout is agreed)</h2>
+<ul>
+  <li>Underground: a building below the ground (the basement under the office, the tunnel) that the ground covers
+    (now every building's footprint cuts the ground), stairs down into it.</li>
+  <li>A building's floors of their own height (the warehouse's 9 m hall) and a partial floor (the upper office): holes
+    in a slab already exist.</li>
+  <li>Doors in the rooms' walls with leaves (now outer walls only).</li>
+  <li>Stacked containers (cover boxes with a <code>Bottom</code>: exists), trucks as boxes for now, the fence and the cliff as
+    tall walls (exists: 7.1.1's walls).</li>
+  <li>The valley round the base (the edges above): the terrain, the trees, the exits' paths and their end triggers;
+    the collision walls inside the treeline.</li>
+  <li>The navmesh baked; the guards' routes, the start and the pickups placed in the scene (as in the greybox).</li>
+</ul>
+
+<div class="q"><b>For the user:</b> change anything: the size, where things are, what is inside, the way in and out,
+the number of guards. Saying "move the warehouse to the west" or "no tunnel" is enough.</div>
+</main>
+</body>
+</html>
