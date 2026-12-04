@@ -2433,6 +2433,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         weight 1 (62 passed, 0 failed through the sprint and 64 through the photos); the strict build clean.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-1-3"><b>As built: 7.1.3 falls, the warehouse's door, the guards' run, the crouch every way (2026-12-04)</b>
+    <ul>
+      <li><b>Falls</b> (the user: "I don't want to die just because I jumped from 5th step on a staircase"): with Gravity
+        20 a landing over 9 m/s (a drop of 2 m; a jump adds 1) hurt, 11 health a meter per second over it. Now
+        <code>SafeFallSpeed</code> 12 (3.6 m: a story) and <code>DamagePerSpeed</code> 6: a drop of 5 m costs about 13, off
+        the barracks' roof (8 m) about 35, deadly from about 20 m.</li>
+      <li><b>The warehouse's south door</b> (the user): the greybox's only locked door is a regular one now (opened and shut
+        with Use; the guards' paths through it). The test player locks it itself (<code>SetLocked</code>) for its locked
+        door's checks.</li>
+      <li><b>The guards run with Mixamo's Rifle Run</b> (the player's, 7.1.2): they hurried at 3.4 m/s in the fast walk (the
+        library's jog was "like on the Moon"); now <code>RunSpeed</code> 4.2 in the run (Guard.manim's Run, Sprint;
+        <code>RunClipSpeed</code> 4.6). A rifle at the ready: the UpperBody layer faded out (<code>UpperWeight</code>), the
+        rifle in both hands as the clip has it; aiming, reloading, or with the pistol it stays over the running legs.</li>
+      <li><b>The crouch every way</b>: the crouched walk was the library's one forward clip in every direction (the feet slid
+        sideways and back), played at twice its pace (its feet 0.7 m/s, the crouch 1.8). Now Mixamo's Walk Crouching set (the
+        user's downloads: eight directions, 1 s cycles at 2.18 m/s on our rig) retargeted by
+        <code>Tools/CharacterPoses/retarget_crouch.py</code> (the hips and legs only: the aim's UpperBody layer poses the rest;
+        the actor's hips turned up to 75 degrees from the aim, half of it kept, <code>LOWER_TURN_KEPT</code>, as the strafe's;
+        a standing foot slides up to 1.6 m/s on the sides), Player.manim's CrouchWalk blended by MoveAngle as Move is;
+        <code>CrouchClipSpeed</code> 2.18. The crouched idle stays the library's (lower: the body settles 22 cm as it
+        stops). The clips named Crouch_Walk_*: the library's Crouch_Fwd_Loop, loaded beside them in Blender, took the name
+        and ours came out .001 (a state without its clip: the bind pose; the engine's log said so).</li>
+      <li><b>Looked at, left</b>: the jump, the fall and the landing with the rifle aimed over them (composed in Blender as the
+        engine layers them): they hold up.</li>
+      <li><b>Checked</b>: the test player's whole run: 275 + 9 + 26 passed, 0 failed (the 6 m fall now leaves about 79 health,
+        was 30; the door unlocked in the level); the crouch section again after the rename, no state without its clip; the
+        strict build clean.</li>
+    </ul>
+  </div>
   <h3 id="phase-6">Phase 6: the base</h3>
   <ul>
     <li>The level builder in full; the base's buildings, floors, basement and yard; first in greybox, played and

@@ -71,8 +71,21 @@ Animator:
       Speed: 1
       Loop: true
       InPlace: true
+    # Phase 7.1.3: crouched every way, Mixamo's Walk Crouching set (Tools/CharacterPoses/retarget_crouch.py: 2.18 m/s,
+    # PlayerBody.CrouchClipSpeed), blended by MoveAngle as Move is (was the library's one forward clip, its feet sliding
+    # sideways)
     - Name: CrouchWalk
-      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Crouch_Fwd_Loop}
+      BlendParameter: MoveAngle
+      Blend:
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Back_Loop, Threshold: -180}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Back_Left_Loop, Threshold: -135}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Left_Loop, Threshold: -90}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Fwd_Left_Loop, Threshold: -45}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Fwd_Loop, Threshold: 0}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Fwd_Right_Loop, Threshold: 45}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Right_Loop, Threshold: 90}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Back_Right_Loop, Threshold: 135}
+        - {File: Assets/Models/SoldierAnimations/Soldier_Crouch.glb, Name: Crouch_Walk_Back_Loop, Threshold: 180}
       Speed: 1
       SpeedParameter: Rate
       Loop: true

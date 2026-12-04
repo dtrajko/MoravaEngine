@@ -6174,7 +6174,6 @@ Entities:
       Fields:
         Area: {Entity: 60508}
         Width: {Float: 1}
-        Locked: {Bool: true}
   - ID: 60508
     Name: Door_Warehouse_South Area
     Parent: 60000

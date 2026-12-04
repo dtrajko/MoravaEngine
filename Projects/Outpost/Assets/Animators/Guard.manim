@@ -1,7 +1,9 @@
 # A guard's body (Shooter plan, Phase 5.1): the player's clips on the same mesh (Soldier_Guard: the player's in the guards'
 # colors). The base's state is picked by the guard (Guard.cs calls Animator.Play when its gait changes), so there are no
 # transitions in the base. Rate is the play speed the guard sets for the moving clips: its speed over the clip's own.
-# Walk: the library's walk (its feet at 0.86 m/s) for the patrol; Move: our own fast walk (3 m/s) for hurrying; Run, Sprint.
+# Walk: the library's walk (its feet at 0.86 m/s) for the patrol; Move: our own fast walk (3 m/s) for hurrying; Run, Sprint:
+# Mixamo's Rifle Run, the player's (Phase 7.1.3: Tools/CharacterPoses/retarget_rifle_run.py, 4.6 m/s), the UpperBody layer
+# faded out (UpperWeight 0: GuardBrain) while the rifle is at the ready.
 # UpperBody: from the spine up, the gun at the ready while it patrols (Ready, PistolReady); aimed where it looks (Aim,
 # PistolAim, blended by AimPitch: down positive) and the reloads for the fight (Phase 5.2); Death on both, as the player's.
 Animator:
@@ -10,6 +12,7 @@ Animator:
   Parameters:
     - {Name: Rate, Type: Float, Default: 1}
     - {Name: AimPitch, Type: Float, Default: 0}
+    - {Name: UpperWeight, Type: Float, Default: 1}
   States:
     - Name: Idle
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Idle_Loop}
@@ -35,13 +38,13 @@ Animator:
       Loop: true
       InPlace: true
     - Name: Run
-      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Jog_Fwd_Loop}
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_RifleRun.glb, Name: Rifle_Run_Loop}
       Speed: 1
       SpeedParameter: Rate
       Loop: true
       InPlace: true
     - Name: Sprint
-      Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Sprint_Loop}
+      Clip: {File: Assets/Models/SoldierAnimations/Soldier_RifleRun.glb, Name: Rifle_Run_Loop}
       Speed: 1
       SpeedParameter: Rate
       Loop: true
@@ -57,6 +60,7 @@ Animator:
     - Name: UpperBody
       Mask: [spine_01]
       Weight: 1
+      WeightParameter: UpperWeight
       Entry: Ready
       States:
         - Name: Ready

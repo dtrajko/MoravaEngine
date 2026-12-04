@@ -83,7 +83,7 @@
       "Settings": { "StoryHeight": 6, "Parapet": 1.0 },
       "Openings": [
         { "Wall": "West", "Offset": 12, "Kind": "Door", "Width": 4, "Height": 4.5, "Leaf": "Double" },
-        { "Wall": "South", "Offset": 10, "Kind": "Door", "Leaf": "Hinged", "Locked": true },
+        { "Wall": "South", "Offset": 10, "Kind": "Door", "Leaf": "Hinged" },
         { "Wall": "North", "Offset": 4, "Kind": "Window", "Sill": 3.5, "Height": 1.5, "Width": 3 },
         { "Wall": "North", "Offset": 10, "Kind": "Window", "Sill": 3.5, "Height": 1.5, "Width": 3 },
         { "Wall": "East", "Offset": 6, "Kind": "Window", "Sill": 3.5, "Height": 1.5, "Width": 3 },
