@@ -258,7 +258,8 @@ namespace Outpost
             float alert = State is GuardState.Investigate or GuardState.Search or GuardState.Combat ? 2.0f : 1.0f;
             float firing = Time.GameTime - playerShotAt < 0.6 ? 3.0f : 1.0f; // (a muzzle flash draws the eye)
             float alarm = Alarm.IsRaised ? AlarmSightScale : 1.0f; // (Phase 5.3: everyone looking for the player)
-            return SuspicionRate * Difficulty.SightScale * SightFraction * distance * side * stance * motion * alert * firing * alarm;
+            float dark = Station.SightScale(target.WorldPosition); // (Phase 7.2: the generator sabotaged, indoors)
+            return SuspicionRate * Difficulty.SightScale * SightFraction * distance * side * stance * motion * alert * firing * alarm * dark;
         }
 
         // The noises since the last step: the player's steps make it suspicious, its shots (heard, or striking near) and

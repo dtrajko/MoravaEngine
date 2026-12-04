@@ -17,3 +17,4 @@ Project:
     Scenes:
       - {File: Scenes/MainMenu.mscene, FileID: 2410631777388087355}
       - {File: Scenes/Greybox.mscene, FileID: 7435559385999161479}
+      - {File: Scenes/Base.mscene, FileID: 12113489019562974082}

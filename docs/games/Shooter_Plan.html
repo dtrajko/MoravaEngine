@@ -2656,13 +2656,50 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         runs, under a minute each).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2"><b>As built: 7.2 the mission in the base (2026-12-04)</b>
+    <p>The layout page's sketch, in Base.mscene (written by a script once, now the source); the main menu's Play loads the
+      base (the greybox stays the tests' level). The saves to disk, the rating and the mission's choice in the main menu:
+      7.3.</p>
+    <ul>
+      <li><b>The mission</b>: the briefing "MISSION: THE OUTPOST", in through the cut in the west fence. Objectives: take
+        the documents from the commander's office (the headquarters' top floor, on his desk), download the data in the
+        server room (the basement: hold Use 10 s at the terminal on the last rack), then get away: back to the truck in
+        the clearing, or down the east road (one Final objective, two places: the valley's exit triggers, the road's the
+        Objective, the truck's an <code>ObjectiveArea</code> of it; both marked on the map). Optional: sabotage the
+        generator (the basement: hold Use 3 s at its breaker box): indoors, under a roof, the guards see the player half
+        as fast (the lights going out comes with the base's lighting); on Hard, don't let the alarm go off. Checkpoints
+        inside the fence's cut and at the headquarters' west door. The complete screen: "The documents and the data are
+        out of the outpost." (<code>Mission.CompleteLine</code>).</li>
+      <li><b>Station</b> (new): something worked at by holding Use (<code>PlayerCommand.UseHeld</code>,
+        <code>Player.UseHeld</code>): looked at within reach, the HUD's prompt counts ("DOWNLOADING 40 %"); let go, it
+        waits and goes on from there; done, its objective (Manual) completes and its Effect happens (PowerOff). Models:
+        <code>Terminal.glb</code> and <code>BreakerBox.glb</code> (<code>make_pickups.py</code>).</li>
+      <li><b>The guards</b> (the layout's, Guard.mprefab): two at the east gate, a sniper on each tower, the yard's
+        patrol (two; the second from Normal), the south fence's and the north road's patrols, the warehouse's floor and
+        north catwalk, the headquarters' ground and top floors and the basement (pistols indoors); on Hard also one in the
+        tunnel and one on the headquarters' roof. Easy 12, Normal 13, Hard 15. Radio groups Gate, Towers, Yard, Warehouse,
+        Office.</li>
+      <li><b>The yard's containers</b> (the user: "too many red blocks with blue stairs. Highest red blocks could have
+        lifts instead"): the four stacks two high (5.2 m) have lifts (the level builder's <code>"Lifts"</code> of the
+        level's own: a lift on a face of something not a building, its top call panel on the frame's post); three stairs
+        left of ten, their top landing twice as long (the user: "increase the length of last step ... by 100%": 2 m).</li>
+      <li><b>The warehouse's roof</b> (the user: two lifts up, no way in): stairs from a hole in the roof along the west
+        wall down to the upper office's deck (27 steps, a 2 m landing at the top).</li>
+      <li><b>The south fence's corners</b> (the user: a gap between the wall's corner and the hill): the hill cut off at
+        the fence at both ends (<code>Cuts</code> [-72, -62] and [62, 96]): a 2-4 m bank right at the corner, no ditch
+        along the wall to walk into.</li>
+      <li><b>Checked</b>: the level builder's gaps and landings, the flood fill (nothing outside the walkable ground), the
+        navmesh baked (54 tiles, 14 Nav Links); Play in the editor from the start (the briefing, the objectives, the map's
+        marks, no script warnings), the corner and the roof's stairs seen.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
       menu. <b>7.1</b> (built ahead of Phase 6, <a href="#phase-7-1">its box</a>): the briefing, the objectives' Final,
-      NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (after
-      Phase 6): the mission in the base, more objectives, checkpoints that keep its progress, the rating, choosing it from
-      the main menu.</li>
+      NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (<a href="#phase-7-2">its
+      box</a>): the mission in the base, more objectives (Station: held Use), the exit by two ways. <b>7.3</b>: its
+      progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
   <ul>

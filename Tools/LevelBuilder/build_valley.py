@@ -459,6 +459,22 @@ def write_png_gray(path, image):
                 chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
+def exit_script(e):
+    """Shooter Phase 7.2: an exit's script from its data ("Script": {"Class", "Fields": {name: {type: value}}}): the
+    mission's way out (an Objective, an ObjectiveArea), "" none"""
+    script = e.get("Script")
+    if not script:
+        return ""
+    lines = [f"    Script:\n      Class: {script['Class']}\n"]
+    if script.get("Fields"):
+        lines.append("      Fields:\n")
+        for name, typed in script["Fields"].items():
+            (kind, value), = typed.items()
+            text = json.dumps(value) if kind == "String" else str(value).lower() if kind == "Bool" else str(value)
+            lines.append(f"        {name}: {{{kind}: {text}}}\n")
+    return "".join(lines)
+
+
 def update_scene(scene_path, entities):
     """The scene's entities from VALLEY_IDS to VALLEY_IDS_END replaced by these (where the old ones were, new ones after
     the last; the others stay). The file keeps its line ends; unchanged entities stay as they are"""
@@ -588,7 +604,7 @@ def valley_entities(v, project_dir, map_file, low, high, band_height, walls, ter
       Friction: 0.5
       Restitution: 0
       IsTrigger: true
-""")
+""" + exit_script(e))
     if len(walls) > VALLEY_IDS_END - WALL_IDS:
         raise SystemExit(f"build_valley: {len(walls)} walls: more than the IDs left for them")
     for k, (a, b) in enumerate(walls):

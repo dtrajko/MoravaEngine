@@ -492,7 +492,8 @@ namespace Outpost
                 sinceStep = 0.0f;
                 return;
             }
-            // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1)
+            // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1); held: a Station's work (7.2)
+            UseHeld = command.UseHeld;
             if (command.Use && Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition) is IUsable usable)
                 usable.Use(this);
             arsenal.Step(command, dt);
@@ -890,6 +891,9 @@ namespace Outpost
 
         /// <summary>Phase 4.1: what Use would use now (the door looked at within reach; null nothing), for the HUD's prompt.</summary>
         public IUsable? UseTarget { get; private set; }
+
+        /// <summary>Use held in the last fixed step (Phase 7.2: a Station's work goes on while it is).</summary>
+        public bool UseHeld { get; private set; }
 
         /// <summary>The look's yaw now (degrees: 0 along -Z, positive turning left), the command's or the input's.</summary>
         public float LookYaw => CommandSource != null ? lastCommand.Yaw : input.Yaw;

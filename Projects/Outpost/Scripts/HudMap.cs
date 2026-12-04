@@ -224,7 +224,8 @@ namespace Outpost
             // (Phase 7.1: not a waiting one, the exit before the documents, nor one without a place, NoAlarm)
             foreach (Objective objective in Objectives.All)
                 if (!objective.IsComplete && !objective.IsWaiting && objective.HasPlace)
-                    marks.Add(((objective.Target ?? objective).WorldPosition, "Objective", ObjectiveColor, true, objective.Target is Pickup ? 2.0f : 1.0f));
+                    foreach (System.Numerics.Vector3 place in objective.Places) // (7.2: an exit's two ways)
+                        marks.Add((place, "Objective", ObjectiveColor, true, objective.Target is Pickup ? 2.0f : 1.0f));
             foreach (Entity entity in MapMarks.All)
             {
                 if (entity is Pickup pickup && pickup.IsAvailable)
