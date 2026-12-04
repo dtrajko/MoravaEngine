@@ -1533,6 +1533,9 @@ Entities:
         ArmorLabel: {Entity: 1436}
         Message: {Entity: 1440}
         UsePrompt: {Entity: 2700}
+        Notice: {Entity: 2710}
+        NoticeTitle: {Entity: 2711}
+        NoticeText: {Entity: 2712}
         DamageFlash: {Entity: 1430}
         DeathDark: {Entity: 1431}
         DeathTitle: {Entity: 1441}
@@ -1786,6 +1789,48 @@ Entities:
       Size: 28
       Color: [0.85, 1, 0.85, 0.95]
       Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2710
+    Name: Notice
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 0], Position: [0, 36], Size: [1000, 76], Visible: false}
+  - ID: 2711
+    Name: Notice Title
+    Parent: 2710
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 0], Size: [1000, 42], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 34
+      Color: [0.88, 0.95, 0.88, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2712
+    Name: Notice Text
+    Parent: 2710
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 44], Size: [1000, 30], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 24
+      Color: [1, 1, 1, 0.9]
+      Align: Center
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
@@ -7508,7 +7553,7 @@ Entities:
     Name: Door_Office_East_F1
     Parent: 60000
     Transform:
-      Translation: [-30.1, 0, -28.75]
+      Translation: [-30.1, 0, -31.2]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
@@ -7539,7 +7584,7 @@ Entities:
     Name: Door_Office_East_F1 Area
     Parent: 60000
     Transform:
-      Translation: [-30.1, 1, -28.25]
+      Translation: [-30.1, 1, -30.7]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -9343,6 +9388,49 @@ Entities:
       Cost: 1
       Open: true
   - ID: 60597
+    Name: Door_MotorPool_East
+    Parent: 60000
+    Transform:
+      Translation: [67.9, 0, 28.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60598}
+        Width: {Float: 1}
+  - ID: 60598
+    Name: Door_MotorPool_East Area
+    Parent: 60000
+    Transform:
+      Translation: [67.9, 1, 29]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60599
     Name: Door_Gatehouse_West
     Parent: 60000
     Transform:
@@ -9371,9 +9459,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60598}
+        Area: {Entity: 60600}
         Width: {Float: 1}
-  - ID: 60598
+  - ID: 60600
     Name: Door_Gatehouse_West Area
     Parent: 60000
     Transform:
@@ -9385,7 +9473,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60599
+  - ID: 60601
     Name: Door_Gatehouse_South
     Parent: 60000
     Transform:
@@ -9414,9 +9502,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60600}
+        Area: {Entity: 60602}
         Width: {Float: 1}
-  - ID: 60600
+  - ID: 60602
     Name: Door_Gatehouse_South Area
     Parent: 60000
     Transform:
@@ -9428,7 +9516,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60601
+  - ID: 60603
     Name: Door_RadioRoom_East
     Parent: 60000
     Transform:
@@ -9457,56 +9545,13 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60602}
+        Area: {Entity: 60604}
         Width: {Float: 1}
-  - ID: 60602
+  - ID: 60604
     Name: Door_RadioRoom_East Area
     Parent: 60000
     Transform:
       Translation: [-55.1, 1, 31.5]
-      Rotation: [0, 90, 0]
-      Scale: [1, 1, 1]
-    NavArea:
-      Type: Door
-      HalfExtents: [0.5, 1, 0.45]
-      Cost: 1
-      Open: true
-  - ID: 60603
-    Name: Door_RadioRoom_West
-    Parent: 60000
-    Transform:
-      Translation: [-63.9, 0, 31]
-      Rotation: [0, -90, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
-    Collider:
-      Shape: Box
-      Offset: [0.5, 1.1, 0]
-      HalfExtents: [0.49, 1.09, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-    Script:
-      Class: Outpost.Door
-      Fields:
-        Area: {Entity: 60604}
-        Width: {Float: 1}
-  - ID: 60604
-    Name: Door_RadioRoom_West Area
-    Parent: 60000
-    Transform:
-      Translation: [-63.9, 1, 31.5]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -10224,7 +10269,7 @@ Entities:
     Name: Lift_Warehouse_South_Inside_3 Call Top
     Parent: 60000
     Transform:
-      Translation: [59.8, 6, -28.4]
+      Translation: [59.8, 6, -27.8]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
@@ -11075,6 +11120,146 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60035
+    Name: Level_Base_Yard_ContainerStairs_A
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_A.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60036
+    Name: Level_Base_Yard_ContainerStairs_B
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_B.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60037
+    Name: Level_Base_Yard_ContainerStairs_C
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_C.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60038
+    Name: Level_Base_Yard_ContainerStairs_E
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_E.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60039
+    Name: Level_Base_Yard_ContainerStairs_F
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_F.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60040
+    Name: Level_Base_Yard_ContainerStairs_G
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_G.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60041
+    Name: Level_Base_Yard_ContainerStairs_H
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_H.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60042
+    Name: Level_Base_Yard_ContainerStairs_I
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_I.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60043
+    Name: Level_Base_Yard_ContainerStairs_J
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_J.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60044
+    Name: Level_Base_Yard_ContainerStairs_K
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_K.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60045
     Name: Level_Base_Yard_Cover
     Parent: 60000
     Transform:
@@ -11088,6 +11273,589 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 60605
+    Name: Door_RadioRoom_West
+    Parent: 60000
+    Transform:
+      Translation: [-63.9, 0, 31]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60606}
+        Width: {Float: 1}
+  - ID: 60606
+    Name: Door_RadioRoom_West Area
+    Parent: 60000
+    Transform:
+      Translation: [-63.9, 1, 31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 61200
+    Name: Canteen Table 1
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 20.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61201
+    Name: Canteen Bench 2
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 19.59]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61202
+    Name: Canteen Bench 3
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 21.01]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61203
+    Name: Canteen Table 4
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 23.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61204
+    Name: Canteen Bench 5
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 22.69]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61205
+    Name: Canteen Bench 6
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 24.11]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61206
+    Name: Canteen Table 7
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 26.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61207
+    Name: Canteen Bench 8
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 25.79]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61208
+    Name: Canteen Bench 9
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 27.21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61209
+    Name: Canteen Table 10
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 20.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61210
+    Name: Canteen Bench 11
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 19.59]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61211
+    Name: Canteen Bench 12
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 21.01]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61212
+    Name: Canteen Table 13
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 23.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61213
+    Name: Canteen Bench 14
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 22.69]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61214
+    Name: Canteen Bench 15
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 24.11]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61215
+    Name: Canteen Table 16
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 26.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.2, 0.375, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61216
+    Name: Canteen Bench 17
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 25.79]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61217
+    Name: Canteen Bench 18
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 27.21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [1.1, 0.225, 0.16]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 61100
+    Name: Place Office
+    Parent: 60000
+    Transform:
+      Translation: [-43, -3.5, -28]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 7.75, 0]
+      HalfExtents: [15, 7.75, 10]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Headquarters"}
+        Line: {String: "Offices, the briefing room, the commander's office"}
+        Kind: {Enum: Place}
+  - ID: 61101
+    Name: Place Warehouse
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 5.55, 0]
+      HalfExtents: [22, 5.55, 15]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Warehouse"}
+        Line: {String: "Supplies, the racks and the catwalks"}
+        Kind: {Enum: Place}
+  - ID: 61102
+    Name: Place Barracks
+    Parent: 60000
+    Transform:
+      Translation: [35, 0, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.25, 0]
+      HalfExtents: [15, 4.25, 7]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Barracks"}
+        Line: {String: "Bunk rooms, showers and toilets"}
+        Kind: {Enum: Place}
+  - ID: 61103
+    Name: Place Mess
+    Parent: 60000
+    Transform:
+      Translation: [-24, 0, 24]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [10, 2.5, 8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Mess Hall"}
+        Line: {String: "Kitchen and dining"}
+        Kind: {Enum: Place}
+  - ID: 61104
+    Name: Place MotorPool
+    Parent: 60000
+    Transform:
+      Translation: [59, 0, 29]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.25, 0]
+      HalfExtents: [11, 3.25, 9]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Motor Pool"}
+        Line: {String: "Trucks and their workshop"}
+        Kind: {Enum: Place}
+  - ID: 61105
+    Name: Place Gatehouse
+    Parent: 60000
+    Transform:
+      Translation: [67.5, 0, -13.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [5.5, 2.5, 4.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Gatehouse"}
+        Line: {String: "The east gate's guard post"}
+        Kind: {Enum: Place}
+  - ID: 61106
+    Name: Place RadioRoom
+    Parent: 60000
+    Transform:
+      Translation: [-59.5, 0, 31.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [6.5, 2.5, 5.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Radio Room"}
+        Line: {String: "Communications"}
+        Kind: {Enum: Place}
+  - ID: 61107
+    Name: Place Tower_NW
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -53]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.35, 0]
+      HalfExtents: [4, 4.35, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Watchtower"}
+        Line: {String: "The north-west corner"}
+        Kind: {Enum: Place}
+  - ID: 61108
+    Name: Place Tower_SE
+    Parent: 60000
+    Transform:
+      Translation: [68, 0, 50]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.35, 0]
+      HalfExtents: [4, 4.35, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Watchtower"}
+        Line: {String: "The south-east corner"}
+        Kind: {Enum: Place}
   - ID: 70000
     Name: Valley
     Parent: 0
@@ -13674,3 +14442,2517 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
+  - ID: 70523
+    Name: Valley Edge Notice 24
+    Parent: 70000
+    Transform:
+      Translation: [112.5, -0.5, -58.09]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.59, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70524
+    Name: Valley Edge Notice 25
+    Parent: 70000
+    Transform:
+      Translation: [112.5, -0.5, -50.91]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.59, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70525
+    Name: Valley Edge Notice 26
+    Parent: 70000
+    Transform:
+      Translation: [111.393, -0.5, -44.0821]
+      Rotation: [0, -105.524, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.8851, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70526
+    Name: Valley Edge Notice 27
+    Parent: 70000
+    Transform:
+      Translation: [108.778, -0.5, -34.6683]
+      Rotation: [0, -105.524, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.8851, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70527
+    Name: Valley Edge Notice 28
+    Parent: 70000
+    Transform:
+      Translation: [108.525, -0.5, -25.8375]
+      Rotation: [0, -75.9638, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.3356, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70528
+    Name: Valley Edge Notice 29
+    Parent: 70000
+    Transform:
+      Translation: [110.628, -0.5, -17.4252]
+      Rotation: [0, -75.9638, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.3356, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70529
+    Name: Valley Edge Notice 30
+    Parent: 70000
+    Transform:
+      Translation: [111.434, -0.5, -12.1665]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.5326, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70530
+    Name: Valley Edge Notice 31
+    Parent: 70000
+    Transform:
+      Translation: [111.253, -0.5, -7.1045]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.5326, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70531
+    Name: Valley Edge Notice 32
+    Parent: 70000
+    Transform:
+      Translation: [110.747, -0.5, 7.0688]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.5326, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70532
+    Name: Valley Edge Notice 33
+    Parent: 70000
+    Transform:
+      Translation: [110.566, -0.5, 12.1308]
+      Rotation: [0, -92.0454, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.5326, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70533
+    Name: Valley Edge Notice 34
+    Parent: 70000
+    Transform:
+      Translation: [111.099, -0.5, 17.635]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70534
+    Name: Valley Edge Notice 35
+    Parent: 70000
+    Transform:
+      Translation: [112.507, -0.5, 26.0822]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70535
+    Name: Valley Edge Notice 36
+    Parent: 70000
+    Transform:
+      Translation: [113.915, -0.5, 34.5294]
+      Rotation: [0, -80.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70536
+    Name: Valley Edge Notice 37
+    Parent: 70000
+    Transform:
+      Translation: [113.777, -0.5, 41.199]
+      Rotation: [0, -102.529, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0681, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70537
+    Name: Valley Edge Notice 38
+    Parent: 70000
+    Transform:
+      Translation: [112.012, -0.5, 49.1415]
+      Rotation: [0, -102.529, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0681, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70538
+    Name: Valley Edge Notice 39
+    Parent: 70000
+    Transform:
+      Translation: [110.247, -0.5, 57.0841]
+      Rotation: [0, -102.529, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0681, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70539
+    Name: Valley Edge Notice 40
+    Parent: 70000
+    Transform:
+      Translation: [105.789, -0.5, 60]
+      Rotation: [0, -180, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.891, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70540
+    Name: Valley Edge Notice 41
+    Parent: 70000
+    Transform:
+      Translation: [96.007, -0.5, 60]
+      Rotation: [0, -180, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.891, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70541
+    Name: Valley Edge Notice 42
+    Parent: 70000
+    Transform:
+      Translation: [86.225, -0.5, 60]
+      Rotation: [0, -180, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.891, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70558
+    Name: Valley Edge Notice 59
+    Parent: 70000
+    Transform:
+      Translation: [-77.2304, -0.5, 64.11]
+      Rotation: [0, -108.435, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.6461, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70559
+    Name: Valley Edge Notice 60
+    Parent: 70000
+    Transform:
+      Translation: [-79.5364, -0.5, 71.028]
+      Rotation: [0, -108.435, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.6461, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70560
+    Name: Valley Edge Notice 61
+    Parent: 70000
+    Transform:
+      Translation: [-83.8572, -0.5, 74.9125]
+      Rotation: [0, -159.444, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.612, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70561
+    Name: Valley Edge Notice 62
+    Parent: 70000
+    Transform:
+      Translation: [-92.4939, -0.5, 78.1512]
+      Rotation: [0, -159.444, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.612, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70562
+    Name: Valley Edge Notice 63
+    Parent: 70000
+    Transform:
+      Translation: [-98.704, -0.5, 78.1749]
+      Rotation: [0, 154.799, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.9037, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70563
+    Name: Valley Edge Notice 64
+    Parent: 70000
+    Transform:
+      Translation: [-105.768, -0.5, 74.8505]
+      Rotation: [0, 154.799, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.9037, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70564
+    Name: Valley Edge Notice 65
+    Parent: 70000
+    Transform:
+      Translation: [-113.596, -0.5, 64.656]
+      Rotation: [0, 98.5308, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.5175, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70565
+    Name: Valley Edge Notice 66
+    Parent: 70000
+    Transform:
+      Translation: [-114.936, -0.5, 55.7209]
+      Rotation: [0, 98.5308, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.5175, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70566
+    Name: Valley Edge Notice 67
+    Parent: 70000
+    Transform:
+      Translation: [-114.659, -0.5, 48.9832]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.9434, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70567
+    Name: Valley Edge Notice 68
+    Parent: 70000
+    Transform:
+      Translation: [-112.584, -0.5, 41.3744]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.9434, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70568
+    Name: Valley Edge Notice 69
+    Parent: 70000
+    Transform:
+      Translation: [-110.509, -0.5, 33.7656]
+      Rotation: [0, 74.7449, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.9434, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70569
+    Name: Valley Edge Notice 70
+    Parent: 70000
+    Transform:
+      Translation: [-110.338, -0.5, 25.9279]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.228, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70570
+    Name: Valley Edge Notice 71
+    Parent: 70000
+    Transform:
+      Translation: [-112.062, -0.5, 17.6497]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.228, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70571
+    Name: Valley Edge Notice 72
+    Parent: 70000
+    Transform:
+      Translation: [-113.787, -0.5, 9.3714]
+      Rotation: [0, 101.768, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.228, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70572
+    Name: Valley Edge Notice 73
+    Parent: 70000
+    Transform:
+      Translation: [-113.761, -0.5, 2.2063]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.6394, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70573
+    Name: Valley Edge Notice 74
+    Parent: 70000
+    Transform:
+      Translation: [-112.009, -0.5, -6.9056]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.6394, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70574
+    Name: Valley Edge Notice 75
+    Parent: 70000
+    Transform:
+      Translation: [-110.257, -0.5, -16.0174]
+      Rotation: [0, 79.1145, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.6394, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70575
+    Name: Valley Edge Notice 76
+    Parent: 70000
+    Transform:
+      Translation: [-110.099, -0.5, -23.635]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70576
+    Name: Valley Edge Notice 77
+    Parent: 70000
+    Transform:
+      Translation: [-111.507, -0.5, -32.0822]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70577
+    Name: Valley Edge Notice 78
+    Parent: 70000
+    Transform:
+      Translation: [-112.915, -0.5, -40.5294]
+      Rotation: [0, 99.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2818, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70578
+    Name: Valley Edge Notice 79
+    Parent: 70000
+    Transform:
+      Translation: [-113.5, -0.5, -47.91]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.59, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70579
+    Name: Valley Edge Notice 80
+    Parent: 70000
+    Transform:
+      Translation: [-113.5, -0.5, -57.09]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.59, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70580
+    Name: Valley Edge Notice 81
+    Parent: 70000
+    Transform:
+      Translation: [-114.547, -0.6, 71.1821]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.6435, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70581
+    Name: Valley Edge Notice 82
+    Parent: 70000
+    Transform:
+      Translation: [-117.85, -0.9489, 75.3106]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.6435, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70582
+    Name: Valley Edge Notice 83
+    Parent: 70000
+    Transform:
+      Translation: [-118.319, -0.95, 75.8342]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.1773, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70583
+    Name: Valley Edge Notice 84
+    Parent: 70000
+    Transform:
+      Translation: [-122.593, -0.95, 80.5362]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.1773, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70584
+    Name: Valley Edge Notice 85
+    Parent: 70000
+    Transform:
+      Translation: [-112.766, -0.8817, 76.9596]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.5318, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70585
+    Name: Valley Edge Notice 86
+    Parent: 70000
+    Transform:
+      Translation: [-114.619, -0.95, 79.1976]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.1773, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70586
+    Name: Valley Edge Notice 87
+    Parent: 70000
+    Transform:
+      Translation: [-118.894, -0.95, 83.8996]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.1773, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70587
+    Name: Valley Edge Notice 88
+    Parent: 70000
+    Transform:
+      Translation: [113.368, -0.6802, 4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [2.012, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70588
+    Name: Valley Edge Notice 89
+    Parent: 70000
+    Transform:
+      Translation: [116.102, -1.2814, 4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.4556, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70589
+    Name: Valley Edge Notice 90
+    Parent: 70000
+    Transform:
+      Translation: [125.013, -2.2183, 4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.4556, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70590
+    Name: Valley Edge Notice 91
+    Parent: 70000
+    Transform:
+      Translation: [133.924, -3.0963, 4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.4556, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70591
+    Name: Valley Edge Notice 92
+    Parent: 70000
+    Transform:
+      Translation: [136.556, -3.2945, 3.7431]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0374, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70592
+    Name: Valley Edge Notice 93
+    Parent: 70000
+    Transform:
+      Translation: [144.416, -4.0039, 1.8937]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0374, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70593
+    Name: Valley Edge Notice 94
+    Parent: 70000
+    Transform:
+      Translation: [152.276, -4.8084, 0.0442]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.0374, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70594
+    Name: Valley Edge Notice 95
+    Parent: 70000
+    Transform:
+      Translation: [154.463, -4.8977, -0.8435]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.5493, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70595
+    Name: Valley Edge Notice 96
+    Parent: 70000
+    Transform:
+      Translation: [160.239, -5.7304, -4.9694]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.5493, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70596
+    Name: Valley Edge Notice 97
+    Parent: 70000
+    Transform:
+      Translation: [166.015, -6.5884, -9.0954]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.5493, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70597
+    Name: Valley Edge Notice 98
+    Parent: 70000
+    Transform:
+      Translation: [113.62, -0.8487, -4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.7605, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70598
+    Name: Valley Edge Notice 99
+    Parent: 70000
+    Transform:
+      Translation: [116.018, -1.2573, -4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.8671, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70599
+    Name: Valley Edge Notice 100
+    Parent: 70000
+    Transform:
+      Translation: [123.752, -2.1207, -4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.8671, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70600
+    Name: Valley Edge Notice 101
+    Parent: 70000
+    Transform:
+      Translation: [131.486, -2.8037, -4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [3.8671, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70601
+    Name: Valley Edge Notice 102
+    Parent: 70000
+    Transform:
+      Translation: [137.917, -3.5905, -4.7956]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2897, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70602
+    Name: Valley Edge Notice 103
+    Parent: 70000
+    Transform:
+      Translation: [146.268, -4.395, -6.7606]
+      Rotation: [0, 13.2405, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.2897, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70603
+    Name: Valley Edge Notice 104
+    Parent: 70000
+    Transform:
+      Translation: [153.423, -5.3983, -9.9321]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.4366, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70604
+    Name: Valley Edge Notice 105
+    Parent: 70000
+    Transform:
+      Translation: [160.643, -6.5192, -15.0895]
+      Rotation: [0, 35.5377, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.4366, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70605
+    Name: Valley Exit Notice 106
+    Parent: 70000
+    Transform:
+      Translation: [162.892, -6.5054, -11.7803]
+      Rotation: [0, -54.4623, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [4.8, 1.75, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Out of the mission area"}
+        Line: {String: "Complete the mission first"}
+        Kind: {Enum: Exit}
+  - ID: 70606
+    Name: Valley Edge Notice 107
+    Parent: 70000
+    Transform:
+      Translation: [-118.586, -0.95, 96.0557]
+      Rotation: [0, -94.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70607
+    Name: Valley Edge Notice 108
+    Parent: 70000
+    Transform:
+      Translation: [-118.916, -0.95, 98.1412]
+      Rotation: [0, -103.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70608
+    Name: Valley Edge Notice 109
+    Parent: 70000
+    Transform:
+      Translation: [-119.568, -0.95, 100.149]
+      Rotation: [0, -112.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70609
+    Name: Valley Edge Notice 110
+    Parent: 70000
+    Transform:
+      Translation: [-120.527, -0.95, 102.031]
+      Rotation: [0, -121.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70610
+    Name: Valley Edge Notice 111
+    Parent: 70000
+    Transform:
+      Translation: [-121.768, -0.95, 103.739]
+      Rotation: [0, -130.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70611
+    Name: Valley Edge Notice 112
+    Parent: 70000
+    Transform:
+      Translation: [-123.261, -0.95, 105.232]
+      Rotation: [0, -139.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70612
+    Name: Valley Edge Notice 113
+    Parent: 70000
+    Transform:
+      Translation: [-124.969, -0.95, 106.473]
+      Rotation: [0, -148.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70613
+    Name: Valley Edge Notice 114
+    Parent: 70000
+    Transform:
+      Translation: [-126.851, -0.95, 107.432]
+      Rotation: [0, -157.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70614
+    Name: Valley Edge Notice 115
+    Parent: 70000
+    Transform:
+      Translation: [-128.859, -0.95, 108.084]
+      Rotation: [0, -166.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70615
+    Name: Valley Edge Notice 116
+    Parent: 70000
+    Transform:
+      Translation: [-130.944, -0.95, 108.414]
+      Rotation: [0, -175.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70616
+    Name: Valley Edge Notice 117
+    Parent: 70000
+    Transform:
+      Translation: [-133.056, -0.95, 108.414]
+      Rotation: [0, 175.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70617
+    Name: Valley Edge Notice 118
+    Parent: 70000
+    Transform:
+      Translation: [-135.141, -0.95, 108.084]
+      Rotation: [0, 166.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70618
+    Name: Valley Edge Notice 119
+    Parent: 70000
+    Transform:
+      Translation: [-137.149, -0.95, 107.432]
+      Rotation: [0, 157.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70619
+    Name: Valley Edge Notice 120
+    Parent: 70000
+    Transform:
+      Translation: [-139.031, -0.95, 106.473]
+      Rotation: [0, 148.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70620
+    Name: Valley Exit Notice 121
+    Parent: 70000
+    Transform:
+      Translation: [-140.317, -0.95, 104.738]
+      Rotation: [0, 139.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Out of the mission area"}
+        Line: {String: "Complete the mission first"}
+        Kind: {Enum: Exit}
+  - ID: 70621
+    Name: Valley Exit Notice 122
+    Parent: 70000
+    Transform:
+      Translation: [-141.738, -0.95, 103.317]
+      Rotation: [0, 130.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Out of the mission area"}
+        Line: {String: "Complete the mission first"}
+        Kind: {Enum: Exit}
+  - ID: 70622
+    Name: Valley Edge Notice 123
+    Parent: 70000
+    Transform:
+      Translation: [-143.473, -0.95, 102.031]
+      Rotation: [0, 121.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70623
+    Name: Valley Edge Notice 124
+    Parent: 70000
+    Transform:
+      Translation: [-144.432, -0.95, 100.149]
+      Rotation: [0, 112.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70624
+    Name: Valley Edge Notice 125
+    Parent: 70000
+    Transform:
+      Translation: [-145.084, -0.95, 98.1412]
+      Rotation: [0, 103.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70625
+    Name: Valley Edge Notice 126
+    Parent: 70000
+    Transform:
+      Translation: [-145.414, -0.95, 96.0557]
+      Rotation: [0, 94.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70626
+    Name: Valley Edge Notice 127
+    Parent: 70000
+    Transform:
+      Translation: [-145.414, -0.95, 93.9443]
+      Rotation: [0, 85.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70627
+    Name: Valley Edge Notice 128
+    Parent: 70000
+    Transform:
+      Translation: [-145.084, -0.95, 91.8588]
+      Rotation: [0, 76.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70628
+    Name: Valley Edge Notice 129
+    Parent: 70000
+    Transform:
+      Translation: [-144.432, -0.95, 89.8506]
+      Rotation: [0, 67.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70629
+    Name: Valley Edge Notice 130
+    Parent: 70000
+    Transform:
+      Translation: [-143.473, -0.95, 87.9693]
+      Rotation: [0, 58.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70630
+    Name: Valley Edge Notice 131
+    Parent: 70000
+    Transform:
+      Translation: [-142.232, -0.95, 86.2611]
+      Rotation: [0, 49.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70631
+    Name: Valley Edge Notice 132
+    Parent: 70000
+    Transform:
+      Translation: [-140.739, -0.95, 84.768]
+      Rotation: [0, 40.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70632
+    Name: Valley Edge Notice 133
+    Parent: 70000
+    Transform:
+      Translation: [-139.031, -0.95, 83.5269]
+      Rotation: [0, 31.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70633
+    Name: Valley Edge Notice 134
+    Parent: 70000
+    Transform:
+      Translation: [-137.149, -0.95, 82.5684]
+      Rotation: [0, 22.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70634
+    Name: Valley Edge Notice 135
+    Parent: 70000
+    Transform:
+      Translation: [-135.141, -0.95, 81.9159]
+      Rotation: [0, 13.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70635
+    Name: Valley Edge Notice 136
+    Parent: 70000
+    Transform:
+      Translation: [-133.056, -0.95, 81.5856]
+      Rotation: [0, 4.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70636
+    Name: Valley Edge Notice 137
+    Parent: 70000
+    Transform:
+      Translation: [-130.944, -0.95, 81.5856]
+      Rotation: [0, -4.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70637
+    Name: Valley Edge Notice 138
+    Parent: 70000
+    Transform:
+      Translation: [-128.859, -0.95, 81.9159]
+      Rotation: [0, -13.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70638
+    Name: Valley Edge Notice 139
+    Parent: 70000
+    Transform:
+      Translation: [-126.851, -0.95, 82.5684]
+      Rotation: [0, -22.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70639
+    Name: Valley Edge Notice 140
+    Parent: 70000
+    Transform:
+      Translation: [-125.939, -0.95, 82.9326]
+      Rotation: [0, -31.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [0.2844, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70640
+    Name: Valley Edge Notice 141
+    Parent: 70000
+    Transform:
+      Translation: [-120.378, -0.95, 88.2118]
+      Rotation: [0, -58.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.1376, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70641
+    Name: Valley Edge Notice 142
+    Parent: 70000
+    Transform:
+      Translation: [-119.568, -0.95, 89.8506]
+      Rotation: [0, -67.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70642
+    Name: Valley Edge Notice 143
+    Parent: 70000
+    Transform:
+      Translation: [-118.916, -0.95, 91.8588]
+      Rotation: [0, -76.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}
+  - ID: 70643
+    Name: Valley Edge Notice 144
+    Parent: 70000
+    Transform:
+      Translation: [-118.586, -0.95, 93.9443]
+      Rotation: [0, -85.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.422, 1.75, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "The forest is too dense"}
+        Line: {String: "You can't get through here"}
+        Kind: {Enum: Edge}
+        Delay: {Float: 1}
+        Again: {Float: 20}

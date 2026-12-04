@@ -56,6 +56,13 @@ namespace Outpost
         public Entity? UsePrompt;
 
         /// <summary>
+        /// Phase 6.5: the notice at the top (a place's name and what it is; out of the mission's area): its root, its title
+        /// and its line (AreaNotice); a warning's title in WarningColor (the alarm's warning's).
+        /// </summary>
+        public Entity? Notice, NoticeTitle, NoticeText;
+        public float NoticeSeconds = 3.0f;
+
+        /// <summary>
         /// Phase 3.2: the roots of the weapons' slots, the objectives' list at the top right, the panel shown while
         /// Objectives is held, and the banner when one is done (its title and its line under it).
         /// </summary>
@@ -136,6 +143,9 @@ namespace Outpost
         bool callHeard;
         PlayerWeapon? lastChosen;
         float slotsLeft, bannerLeft, bannerSeconds;
+        UIText? noticeTitle, noticeText;
+        Vector4? noticeTitleColor; // (the scene's: a place's)
+        float noticeLeft;
         int completionsSeen, respawnsSeen;
 
         protected override void OnCreate()
@@ -189,6 +199,9 @@ namespace Outpost
             for (int i = 1; Scene.FindEntityByName($"Objectives Panel Line {i}") is Entity line; i++)
                 panelLines.Add((line.GetComponent<UIText>(), Scene.FindEntityByName($"Objectives Panel Status {i}")?.GetComponent<UIText>()));
             bannerTitle = ObjectiveBannerTitle?.GetComponent<UIText>();
+            noticeTitle = NoticeTitle?.GetComponent<UIText>();
+            noticeText = NoticeText?.GetComponent<UIText>();
+            noticeTitleColor = noticeTitle?.Color;
             bannerText = ObjectiveBannerText?.GetComponent<UIText>();
             completionsSeen = Objectives.Completions;
             lastChosen = player?.Arsenal.Selected;
@@ -496,6 +509,19 @@ namespace Outpost
                     bannerText.Color = Faded(bannerText.Color with { W = 0.9f }, fade);
             }
 
+            // Phase 6.5: the notice, in over 0.25 s, out over the last 0.8 s (not over the banner's moment, not while dead)
+            noticeLeft = MathF.Max(0.0f, noticeLeft - dt);
+            bool notice = alive && noticeLeft > 0.0f && !Mission.ScreenShown;
+            Show(Notice, notice);
+            if (notice)
+            {
+                float fade = MathF.Min(1.0f, noticeLeft / 0.8f) * MathF.Min(1.0f, (NoticeSeconds - noticeLeft) / 0.25f);
+                if (noticeTitle != null)
+                    noticeTitle.Color = Faded(noticeTitle.Color with { W = 1.0f }, fade);
+                if (noticeText != null)
+                    noticeText.Color = Faded(noticeText.Color with { W = 0.9f }, fade);
+            }
+
             bool panel = alive && (ShowObjectives || Input.IsHeld("Objectives"));
             Show(ObjectivesPanel, panel);
             if (panel)
@@ -546,6 +572,22 @@ namespace Outpost
             if (!string.IsNullOrEmpty(ObjectiveSound))
                 Audio.PlayOneShot(ObjectiveSound, ObjectiveVolume);
         }
+
+        /// <summary>
+        /// Phase 6.5: the notice at the top for NoticeSeconds: a place's name (its title upper case) and the line under it;
+        /// a warning (out of the mission's area, the forest's edge) its title in WarningColor.
+        /// </summary>
+        public void ShowNotice(string title, string text, bool warning)
+        {
+            SetText(noticeTitle, title.ToUpperInvariant());
+            SetText(noticeText, text);
+            if (noticeTitle != null && noticeTitleColor is Vector4 placeColor)
+                noticeTitle.Color = warning ? WarningColor : placeColor;
+            noticeLeft = NoticeSeconds;
+        }
+
+        /// <summary>The notice's title now ("" when none shows: a test reads it).</summary>
+        public string NoticeShown => noticeLeft > 0.0f ? noticeTitle?.Text ?? "" : "";
 
         static Vector4 Faded(Vector4 color, float fade) => new Vector4(color.X, color.Y, color.Z, color.W * fade);
 

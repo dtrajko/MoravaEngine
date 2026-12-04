@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"max":[
 				68,
 				4.699999809265137,
@@ -141,19 +141,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":144,
+			"count":192,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":216,
+			"count":288,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +184,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
+			"byteLength":2304,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":2568,
+			"byteLength":2304,
+			"byteOffset":3144,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":4296,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":432,
+			"byteLength":1536,
 			"byteOffset":5448,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":576,
+			"byteOffset":6984,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":5880,
+			"byteLength":7560,
 			"uri":"Level_Base_MotorPool_F0.bin"
 		}
 	]

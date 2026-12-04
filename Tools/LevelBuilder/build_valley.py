@@ -35,6 +35,7 @@ import numpy as np
 VALLEY_IDS = 70000          # the valley's entities in the scene
 VALLEY_IDS_END = 70999
 WALL_IDS = VALLEY_IDS + 100  # the invisible walls
+NOTICE_IDS = VALLEY_IDS + 500  # their notices' triggers (Phase 6.5), one inside each wall
 
 # The slopes out of the walkable ground: steepest (a tangent: about 48 degrees) a few meters out, then gentler hills
 # (Phase 6.4, the user: no trees sunk in steep sides, no too high hills: a short steep bank, then gentle rolling ground
@@ -409,7 +410,7 @@ def num(value):
     return f"{round(float(value), 4) + 0.0:g}"
 
 
-def valley_entities(v, project_dir, map_file, low, high, band_height, walls, terrain_heights):
+def valley_entities(v, project_dir, map_file, low, high, band_height, walls, terrain_heights, walk=(), notice_script=""):
     """The valley's entities: its root, the terrain (with its foliage), the exits' triggers, the walls"""
     xs, zs, h = terrain_heights
     relative = os.path.relpath(map_file, project_dir).replace(os.sep, "/")
@@ -520,6 +521,58 @@ def valley_entities(v, project_dir, map_file, low, high, band_height, walls, ter
       IsTrigger: false
       NotWalkable: true
 """)
+    # Phase 6.5 (the user: the path through the wood should say it isn't open): a trigger inside each wall, on the
+    # walkable side: across the path past the clearing or the road past its end, "out of the mission area" at once; along
+    # the forest, after a second's push, that it's too dense (Outpost.AreaNotice)
+    if notice_script:
+        if len(walls) > VALLEY_IDS_END - NOTICE_IDS:
+            raise SystemExit(f"build_valley: {len(walls)} walls: more than the IDs left for their notices")
+        full = [([tuple(p) for p in v["Path"]["Points"]], v["Path"]["Width"]), ([tuple(p) for p in v["Road"]["Points"]], v["Road"]["Width"])]
+        for k, (a, b) in enumerate(walls):
+            cx, cz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+            length = math.dist(a, b)
+            ux, uz = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+            nx, nz = -uz, ux
+            if not bool(walk_inside([cx + nx * 1.0], [cz + nz * 1.0], v, walk)[0]):
+                nx, nz = -nx, -nz
+            across = any(polyline_distance(np.array([cx]), np.array([cz]), points)[0][0] < width / 2 - 0.2 for points, width in full)
+            # (none at the base's own edge: the cliff's foot behind it and the south fence aren't the forest)
+            (sx0, sz0), (sx1, sz1) = v["Slab"]
+            if not across and (sx0 - 1.5 <= cx <= sx1 + 1.5 and sz0 - 1.5 <= cz <= sz1 + 1.5 or
+                               cz < min(p[1] for p in v["Band"]) + 1.0):
+                continue
+            depth = 2.5 if across else 1.2
+            # (from just inside the wall's face, depth meters onto the walkable ground)
+            tx, tz = cx + nx * (WALL_THICKNESS / 2 + depth / 2), cz + nz * (WALL_THICKNESS / 2 + depth / 2)
+            yaw = math.degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0]))
+            y = ground_at(tx, tz) - 0.5
+            if across:
+                fields = ["Title: {String: \"Out of the mission area\"}", "Line: {String: \"Complete the mission first\"}",
+                          "Kind: {Enum: Exit}"]
+            else:
+                fields = ["Title: {String: \"The forest is too dense\"}", "Line: {String: \"You can't get through here\"}",
+                          "Kind: {Enum: Edge}", "Delay: {Float: 1}", "Again: {Float: 20}"]
+            fields = "".join("        " + line + chr(10) for line in fields)
+            entities.append(f"""  - ID: {NOTICE_IDS + k}
+    Name: Valley {'Exit' if across else 'Edge'} Notice {k + 1}
+    Parent: {VALLEY_IDS}
+    Transform:
+      Translation: [{num(tx)}, {num(y)}, {num(tz)}]
+      Rotation: [0, {num(yaw)}, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [{num(length / 2)}, 1.75, {num(depth / 2)}]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: {notice_script}
+      Fields:
+""" + fields)
     return entities
 
 
@@ -565,7 +618,8 @@ def main():
     scene = data.get("Scene")
     if scene:
         scene_path = os.path.normpath(os.path.join(data_dir, scene))
-        update_scene(scene_path, valley_entities(v, project_dir, map_file, low, high, 0.0, walls, (xs, zs, h)))
+        update_scene(scene_path, valley_entities(v, project_dir, map_file, low, high, 0.0, walls, (xs, zs, h), walk,
+                                                 data.get("Settings", {}).get("NoticeScript", "")))
         print(f"build_valley: the terrain, {len(v.get('Exits', []))} exits and {len(walls)} walls in {scene_path}")
 
 

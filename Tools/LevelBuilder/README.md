@@ -150,6 +150,17 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
   1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
+- **Props** (Shooter Phase 6.5): `{ "Prefab", "At": [x, z], "Y", "Yaw" }`: an instance of a one-entity prefab (its
+  model and its collider as the prefab has them, and its link), entities from 61200 (the mess hall's tables and benches:
+  `Assets/Prefabs/Canteen_Table.mprefab`, `Canteen_Bench.mprefab`, models from `Tools/Models/make_canteen.py`).
+- **Label** (a building's, Shooter Phase 6.5): `{ "Title", "Line" }`: with `NoticeScript` (Outpost.AreaNotice), a trigger
+  round the building (`PlaceMargin` meters out, 2 by default; entities from 61100): the HUD shows its name and the line as
+  the player comes to it.
+- **Checks** (the level's, Shooter Phase 6.5): `"MinLanding"` (meters) fails the build on stairs whose top landing is
+  shorter (catwalks with steps); `"CheckOpenings": true` on a Furniture or Fixture box within 1 m of a wall in front of a
+  window, and on a lift's platform or frame over a door or a window of its wall on a floor it passes.
+- A catwalk's `"RailingStyle": "Open"` (Shooter Phase 6.5, flat catwalks): posts at the ends and the middle, a top and a
+  mid rail, instead of the solid panels (the warehouse's bridges between its racks).
 - **Settings** (the level's, and a building's own to override them): `StoryHeight` (3.5), `FloorThickness` (0.3),
   `WallThickness` (0.2), `DoorWidth` (1.0), `DoorHeight` (2.2), `WindowWidth` (1.6), `WindowSill` (1.0), `WindowHeight`
   (1.2), `StairWidth` (1.2), `StairRiser` (0.18), `StairTread` (0.28), `GroundThickness` (0.5), `Parapet` (0), `CatwalkWidth`
@@ -179,7 +190,10 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
   ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible
   walls just outside the walkable ground's edge (Box colliders, Not Walkable, 7 m high, at most 10 m long: they follow
-  the ground; none where two walkable parts meet).
+  the ground; none where two walkable parts meet). Shooter Phase 6.5: with the level's `NoticeScript`, a trigger inside
+  each wall (from 70500): across the path past the clearing or the road past its end "Out of the mission area"
+  (AreaNotice Exit), along the forest after a second's push "The forest is too dense" (Edge); none at the base's own edge
+  (the cliff's foot, the south fence).
 - It prints the Nav Mesh's Limit to set (its Bake Settings: Limit Center and Size), so the bake covers the walkable
   ground and not the hills. Bake the navmesh again after a run.
 
