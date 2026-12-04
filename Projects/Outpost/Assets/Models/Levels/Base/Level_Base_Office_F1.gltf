@@ -185,12 +185,12 @@
 			"max":[
 				-38.20000076293945,
 				3.5,
-				-33
+				-33.400001525878906
 			],
 			"min":[
 				-43.79999923706055,
 				0,
-				-34.20000076293945
+				-34.599998474121094
 			],
 			"type":"VEC3"
 		},
@@ -215,7 +215,7 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"max":[
 				-30.200000762939453,
 				3.200000047683716,
@@ -231,25 +231,25 @@
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":648,
+			"count":936,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":768,
+			"count":816,
 			"max":[
 				-30,
 				3.200000047683716,
@@ -265,19 +265,19 @@
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":768,
+			"count":816,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":768,
+			"count":816,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":15,
 			"componentType":5123,
-			"count":1152,
+			"count":1224,
 			"type":"SCALAR"
 		}
 	],
@@ -332,50 +332,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
+			"byteLength":7488,
 			"byteOffset":20160,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
-			"byteOffset":25344,
+			"byteLength":7488,
+			"byteOffset":27648,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3456,
-			"byteOffset":30528,
+			"byteLength":4992,
+			"byteOffset":35136,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1296,
-			"byteOffset":33984,
+			"byteLength":1872,
+			"byteOffset":40128,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":9216,
-			"byteOffset":35280,
+			"byteLength":9792,
+			"byteOffset":42000,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":9216,
-			"byteOffset":44496,
+			"byteLength":9792,
+			"byteOffset":51792,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":6144,
-			"byteOffset":53712,
+			"byteLength":6528,
+			"byteOffset":61584,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2304,
-			"byteOffset":59856,
+			"byteLength":2448,
+			"byteOffset":68112,
 			"target":34963
 		}
 	],
@@ -387,7 +387,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":62160,
+			"byteLength":70560,
 			"uri":"Level_Base_Office_F1.bin"
 		}
 	]

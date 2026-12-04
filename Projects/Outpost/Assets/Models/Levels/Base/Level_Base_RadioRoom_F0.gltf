@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":288,
+			"count":264,
 			"max":[
 				-55,
 				3.200000047683716,
@@ -141,19 +141,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":288,
+			"count":264,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":288,
+			"count":264,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":432,
+			"count":396,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +184,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":3456,
+			"byteLength":3168,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3456,
-			"byteOffset":4296,
+			"byteLength":3168,
+			"byteOffset":4008,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2304,
-			"byteOffset":7752,
+			"byteLength":2112,
+			"byteOffset":7176,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":864,
-			"byteOffset":10056,
+			"byteLength":792,
+			"byteOffset":9288,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":10920,
+			"byteLength":10080,
 			"uri":"Level_Base_RadioRoom_F0.bin"
 		}
 	]

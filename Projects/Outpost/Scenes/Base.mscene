@@ -6941,6 +6941,20 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60026
+    Name: Level_Base_Warehouse_RackStairs
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairs.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60027
     Name: Level_Base_Warehouse_Roof
     Parent: 60000
     Transform:
@@ -6954,7 +6968,7 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 60027
+  - ID: 60028
     Name: Level_Base_Warehouse_Stairs
     Parent: 60000
     Transform:
@@ -6968,7 +6982,7 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 60028
+  - ID: 60029
     Name: Level_Base_Warehouse_UpperOffice
     Parent: 60000
     Transform:
@@ -6977,20 +6991,6 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_Warehouse_UpperOffice.gltf
-    Collider:
-      Shape: TriangleMesh
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 60029
-    Name: Level_Base_Yard_Cover
-    Parent: 60000
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_Yard_Cover.gltf
     Collider:
       Shape: TriangleMesh
       Friction: 0.6
@@ -7212,6 +7212,178 @@ Entities:
       Cost: 1
       Open: true
   - ID: 60510
+    Name: Door_Office_F0_6
+    Parent: 60000
+    Transform:
+      Translation: [-46, -3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60511}
+        Width: {Float: 1}
+  - ID: 60511
+    Name: Door_Office_F0_6 Area
+    Parent: 60000
+    Transform:
+      Translation: [-46, -2.5, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60512
+    Name: Door_Office_F0_7
+    Parent: 60000
+    Transform:
+      Translation: [-36, -3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60513}
+        Width: {Float: 1}
+  - ID: 60513
+    Name: Door_Office_F0_7 Area
+    Parent: 60000
+    Transform:
+      Translation: [-36, -2.5, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60514
+    Name: Door_Office_F0_8
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, -3.5, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60515}
+        Width: {Float: 1}
+  - ID: 60515
+    Name: Door_Office_F0_8 Area
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, -2.5, -23.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60516
+    Name: Door_Office_F0_9
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, -3.5, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60517}
+        Width: {Float: 1}
+  - ID: 60517
+    Name: Door_Office_F0_9 Area
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, -2.5, -21]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60518
     Name: Door_Office_South_F1_A
     Parent: 60000
     Transform:
@@ -7240,10 +7412,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60512}
+        Area: {Entity: 60520}
         Width: {Float: 0.8}
-        Partner: {Entity: 60511}
-  - ID: 60511
+        Partner: {Entity: 60519}
+  - ID: 60519
     Name: Door_Office_South_F1_B
     Parent: 60000
     Transform:
@@ -7272,10 +7444,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60512}
+        Area: {Entity: 60520}
         Width: {Float: 0.8}
-        Partner: {Entity: 60510}
-  - ID: 60512
+        Partner: {Entity: 60518}
+  - ID: 60520
     Name: Door_Office_South_F1 Area
     Parent: 60000
     Transform:
@@ -7287,7 +7459,7 @@ Entities:
       HalfExtents: [0.8, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60513
+  - ID: 60521
     Name: Door_Office_West_F1
     Parent: 60000
     Transform:
@@ -7316,9 +7488,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60514}
+        Area: {Entity: 60522}
         Width: {Float: 1}
-  - ID: 60514
+  - ID: 60522
     Name: Door_Office_West_F1 Area
     Parent: 60000
     Transform:
@@ -7330,8 +7502,51 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60515
-    Name: Door_Office_F1_8
+  - ID: 60523
+    Name: Door_Office_East_F1
+    Parent: 60000
+    Transform:
+      Translation: [-30.1, 0, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60524}
+        Width: {Float: 1}
+  - ID: 60524
+    Name: Door_Office_East_F1 Area
+    Parent: 60000
+    Transform:
+      Translation: [-30.1, 1, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60525
+    Name: Door_Office_F1_13
     Parent: 60000
     Transform:
       Translation: [-51.5, 0, -29.5]
@@ -7359,10 +7574,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60516}
+        Area: {Entity: 60526}
         Width: {Float: 1}
-  - ID: 60516
-    Name: Door_Office_F1_8 Area
+  - ID: 60526
+    Name: Door_Office_F1_13 Area
     Parent: 60000
     Transform:
       Translation: [-51, 1, -29.5]
@@ -7373,8 +7588,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60517
-    Name: Door_Office_F1_9
+  - ID: 60527
+    Name: Door_Office_F1_14
     Parent: 60000
     Transform:
       Translation: [-33.5, 0, -29.5]
@@ -7402,10 +7617,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60518}
+        Area: {Entity: 60528}
         Width: {Float: 1}
-  - ID: 60518
-    Name: Door_Office_F1_9 Area
+  - ID: 60528
+    Name: Door_Office_F1_14 Area
     Parent: 60000
     Transform:
       Translation: [-33, 1, -29.5]
@@ -7416,8 +7631,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60519
-    Name: Door_Office_F1_10
+  - ID: 60529
+    Name: Door_Office_F1_15
     Parent: 60000
     Transform:
       Translation: [-52.1, 0, -27]
@@ -7445,10 +7660,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60520}
+        Area: {Entity: 60530}
         Width: {Float: 1}
-  - ID: 60520
-    Name: Door_Office_F1_10 Area
+  - ID: 60530
+    Name: Door_Office_F1_15 Area
     Parent: 60000
     Transform:
       Translation: [-51.6, 1, -27]
@@ -7459,8 +7674,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60521
-    Name: Door_Office_F1_11
+  - ID: 60531
+    Name: Door_Office_F1_16
     Parent: 60000
     Transform:
       Translation: [-35, 0, -27]
@@ -7488,10 +7703,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60522}
+        Area: {Entity: 60532}
         Width: {Float: 1}
-  - ID: 60522
-    Name: Door_Office_F1_11 Area
+  - ID: 60532
+    Name: Door_Office_F1_16 Area
     Parent: 60000
     Transform:
       Translation: [-34.5, 1, -27]
@@ -7502,8 +7717,180 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60523
-    Name: Door_Office_F2_12
+  - ID: 60533
+    Name: Door_Office_F1_17
+    Parent: 60000
+    Transform:
+      Translation: [-46, 0, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60534}
+        Width: {Float: 1}
+  - ID: 60534
+    Name: Door_Office_F1_17 Area
+    Parent: 60000
+    Transform:
+      Translation: [-46, 1, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60535
+    Name: Door_Office_F1_18
+    Parent: 60000
+    Transform:
+      Translation: [-36, 0, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60536}
+        Width: {Float: 1}
+  - ID: 60536
+    Name: Door_Office_F1_18 Area
+    Parent: 60000
+    Transform:
+      Translation: [-36, 1, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60537
+    Name: Door_Office_F1_19
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 0, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60538}
+        Width: {Float: 1}
+  - ID: 60538
+    Name: Door_Office_F1_19 Area
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 1, -23.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60539
+    Name: Door_Office_F1_20
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 0, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60540}
+        Width: {Float: 1}
+  - ID: 60540
+    Name: Door_Office_F1_20 Area
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 1, -21]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60541
+    Name: Door_Office_F2_21
     Parent: 60000
     Transform:
       Translation: [-51.5, 3.5, -29.5]
@@ -7531,10 +7918,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60524}
+        Area: {Entity: 60542}
         Width: {Float: 1}
-  - ID: 60524
-    Name: Door_Office_F2_12 Area
+  - ID: 60542
+    Name: Door_Office_F2_21 Area
     Parent: 60000
     Transform:
       Translation: [-51, 4.5, -29.5]
@@ -7545,8 +7932,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60525
-    Name: Door_Office_F2_13
+  - ID: 60543
+    Name: Door_Office_F2_22
     Parent: 60000
     Transform:
       Translation: [-33.5, 3.5, -29.5]
@@ -7574,10 +7961,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60526}
+        Area: {Entity: 60544}
         Width: {Float: 1}
-  - ID: 60526
-    Name: Door_Office_F2_13 Area
+  - ID: 60544
+    Name: Door_Office_F2_22 Area
     Parent: 60000
     Transform:
       Translation: [-33, 4.5, -29.5]
@@ -7588,8 +7975,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60527
-    Name: Door_Office_F2_14
+  - ID: 60545
+    Name: Door_Office_F2_23
     Parent: 60000
     Transform:
       Translation: [-52.1, 3.5, -27]
@@ -7617,10 +8004,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60528}
+        Area: {Entity: 60546}
         Width: {Float: 1}
-  - ID: 60528
-    Name: Door_Office_F2_14 Area
+  - ID: 60546
+    Name: Door_Office_F2_23 Area
     Parent: 60000
     Transform:
       Translation: [-51.6, 4.5, -27]
@@ -7631,8 +8018,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60529
-    Name: Door_Office_F2_15
+  - ID: 60547
+    Name: Door_Office_F2_24
     Parent: 60000
     Transform:
       Translation: [-43.6, 3.5, -27]
@@ -7660,10 +8047,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60530}
+        Area: {Entity: 60548}
         Width: {Float: 1}
-  - ID: 60530
-    Name: Door_Office_F2_15 Area
+  - ID: 60548
+    Name: Door_Office_F2_24 Area
     Parent: 60000
     Transform:
       Translation: [-43.1, 4.5, -27]
@@ -7674,8 +8061,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60531
-    Name: Door_Office_F2_16
+  - ID: 60549
+    Name: Door_Office_F2_25
     Parent: 60000
     Transform:
       Translation: [-35, 3.5, -27]
@@ -7703,10 +8090,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60532}
+        Area: {Entity: 60550}
         Width: {Float: 1}
-  - ID: 60532
-    Name: Door_Office_F2_16 Area
+  - ID: 60550
+    Name: Door_Office_F2_25 Area
     Parent: 60000
     Transform:
       Translation: [-34.5, 4.5, -27]
@@ -7717,8 +8104,180 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60533
-    Name: Door_Office_F3_17
+  - ID: 60551
+    Name: Door_Office_F2_26
+    Parent: 60000
+    Transform:
+      Translation: [-46, 3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60552}
+        Width: {Float: 1}
+  - ID: 60552
+    Name: Door_Office_F2_26 Area
+    Parent: 60000
+    Transform:
+      Translation: [-46, 4.5, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60553
+    Name: Door_Office_F2_27
+    Parent: 60000
+    Transform:
+      Translation: [-36, 3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60554}
+        Width: {Float: 1}
+  - ID: 60554
+    Name: Door_Office_F2_27 Area
+    Parent: 60000
+    Transform:
+      Translation: [-36, 4.5, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60555
+    Name: Door_Office_F2_28
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 3.5, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60556}
+        Width: {Float: 1}
+  - ID: 60556
+    Name: Door_Office_F2_28 Area
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 4.5, -23.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60557
+    Name: Door_Office_F2_29
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 3.5, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60558}
+        Width: {Float: 1}
+  - ID: 60558
+    Name: Door_Office_F2_29 Area
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 4.5, -21]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60559
+    Name: Door_Office_F3_30
     Parent: 60000
     Transform:
       Translation: [-51.5, 7, -29.5]
@@ -7746,10 +8305,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60534}
+        Area: {Entity: 60560}
         Width: {Float: 1}
-  - ID: 60534
-    Name: Door_Office_F3_17 Area
+  - ID: 60560
+    Name: Door_Office_F3_30 Area
     Parent: 60000
     Transform:
       Translation: [-51, 8, -29.5]
@@ -7760,8 +8319,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60535
-    Name: Door_Office_F3_18
+  - ID: 60561
+    Name: Door_Office_F3_31
     Parent: 60000
     Transform:
       Translation: [-33.5, 7, -29.5]
@@ -7789,10 +8348,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60536}
+        Area: {Entity: 60562}
         Width: {Float: 1}
-  - ID: 60536
-    Name: Door_Office_F3_18 Area
+  - ID: 60562
+    Name: Door_Office_F3_31 Area
     Parent: 60000
     Transform:
       Translation: [-33, 8, -29.5]
@@ -7803,8 +8362,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60537
-    Name: Door_Office_F3_19
+  - ID: 60563
+    Name: Door_Office_F3_32
     Parent: 60000
     Transform:
       Translation: [-52.1, 7, -27]
@@ -7832,10 +8391,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60538}
+        Area: {Entity: 60564}
         Width: {Float: 1}
-  - ID: 60538
-    Name: Door_Office_F3_19 Area
+  - ID: 60564
+    Name: Door_Office_F3_32 Area
     Parent: 60000
     Transform:
       Translation: [-51.6, 8, -27]
@@ -7846,8 +8405,255 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60539
-    Name: Door_Office_F3_20
+  - ID: 60900
+    Name: Lift_Office_East
+    Parent: 60000
+    Transform:
+      Translation: [-30, 0, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_1050.gltf
+  - ID: 60901
+    Name: Lift_Office_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [-30, 0.135, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 10.38}
+        Link: {Entity: 60908}
+        LitUp: {Entity: 60909}
+        LitDown: {Entity: 60910}
+        Stops: {String: "0 3.38 6.88 10.38"}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60902
+    Name: Lift_Office_East Railing Right
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60903
+    Name: Lift_Office_East Railing Left
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60904
+    Name: Lift_Office_East Railing Outside Right
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60905
+    Name: Lift_Office_East Railing Outside Left
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60906
+    Name: Lift_Office_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-30, 1.2, -27.1]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60901}
+        Level: {Int: 0}
+        Lit: {Entity: 60911}
+  - ID: 60907
+    Name: Lift_Office_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-30.2, 11.25, -27.1]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60901}
+        Level: {Int: 3}
+        Lit: {Entity: 60912}
+  - ID: 60908
+    Name: Lift_Office_East Link
+    Parent: 60000
+    Transform:
+      Translation: [-29.1, 0, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [-1.65, 3.5, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60909
+    Name: Lift_Office_East Lit Up
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60910
+    Name: Lift_Office_East Lit Down
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60911
+    Name: Lift_Office_East Call Bottom Lit
+    Parent: 60906
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60912
+    Name: Lift_Office_East Call Top Lit
+    Parent: 60907
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60030
+    Name: Level_Base_Yard_Cover
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_Cover.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 60565
+    Name: Door_Office_F3_33
     Parent: 60000
     Transform:
       Translation: [-43.6, 7, -27]
@@ -7875,10 +8681,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60540}
+        Area: {Entity: 60566}
         Width: {Float: 1}
-  - ID: 60540
-    Name: Door_Office_F3_20 Area
+  - ID: 60566
+    Name: Door_Office_F3_33 Area
     Parent: 60000
     Transform:
       Translation: [-43.1, 8, -27]
@@ -7889,8 +8695,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60541
-    Name: Door_Office_F3_21
+  - ID: 60567
+    Name: Door_Office_F3_34
     Parent: 60000
     Transform:
       Translation: [-35, 7, -27]
@@ -7918,10 +8724,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60542}
+        Area: {Entity: 60568}
         Width: {Float: 1}
-  - ID: 60542
-    Name: Door_Office_F3_21 Area
+  - ID: 60568
+    Name: Door_Office_F3_34 Area
     Parent: 60000
     Transform:
       Translation: [-34.5, 8, -27]
@@ -7932,7 +8738,179 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60543
+  - ID: 60569
+    Name: Door_Office_F3_35
+    Parent: 60000
+    Transform:
+      Translation: [-46, 7, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60570}
+        Width: {Float: 1}
+  - ID: 60570
+    Name: Door_Office_F3_35 Area
+    Parent: 60000
+    Transform:
+      Translation: [-46, 8, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60571
+    Name: Door_Office_F3_36
+    Parent: 60000
+    Transform:
+      Translation: [-36, 7, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60572}
+        Width: {Float: 1}
+  - ID: 60572
+    Name: Door_Office_F3_36 Area
+    Parent: 60000
+    Transform:
+      Translation: [-36, 8, -31.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60573
+    Name: Door_Office_F3_37
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 7, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60574}
+        Width: {Float: 1}
+  - ID: 60574
+    Name: Door_Office_F3_37 Area
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 8, -23.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60575
+    Name: Door_Office_F3_38
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 7, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60576}
+        Width: {Float: 1}
+  - ID: 60576
+    Name: Door_Office_F3_38 Area
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 8, -21]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60577
     Name: Door_Warehouse_West
     Parent: 60000
     Transform:
@@ -7961,9 +8939,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60544}
+        Area: {Entity: 60578}
         Width: {Float: 1}
-  - ID: 60544
+  - ID: 60578
     Name: Door_Warehouse_West Area
     Parent: 60000
     Transform:
@@ -7975,7 +8953,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60545
+  - ID: 60579
     Name: Door_Barracks_North
     Parent: 60000
     Transform:
@@ -8004,9 +8982,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60546}
+        Area: {Entity: 60580}
         Width: {Float: 1}
-  - ID: 60546
+  - ID: 60580
     Name: Door_Barracks_North Area
     Parent: 60000
     Transform:
@@ -8018,11 +8996,11 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60547
+  - ID: 60581
     Name: Door_Barracks_South
     Parent: 60000
     Transform:
-      Translation: [29.5, 0, 21.9]
+      Translation: [33, 0, 21.9]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -8047,13 +9025,13 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60548}
+        Area: {Entity: 60582}
         Width: {Float: 1}
-  - ID: 60548
+  - ID: 60582
     Name: Door_Barracks_South Area
     Parent: 60000
     Transform:
-      Translation: [30, 1, 21.9]
+      Translation: [33.5, 1, 21.9]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -8061,8 +9039,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60549
-    Name: Door_Barracks_F0_25
+  - ID: 60583
+    Name: Door_Barracks_F0_42
     Parent: 60000
     Transform:
       Translation: [35, 0, 16.5]
@@ -8090,10 +9068,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60550}
+        Area: {Entity: 60584}
         Width: {Float: 1}
-  - ID: 60550
-    Name: Door_Barracks_F0_25 Area
+  - ID: 60584
+    Name: Door_Barracks_F0_42 Area
     Parent: 60000
     Transform:
       Translation: [35, 1, 17]
@@ -8104,8 +9082,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60551
-    Name: Door_Barracks_F1_26
+  - ID: 60585
+    Name: Door_Barracks_F1_43
     Parent: 60000
     Transform:
       Translation: [35, 3.5, 16.5]
@@ -8133,10 +9111,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60552}
+        Area: {Entity: 60586}
         Width: {Float: 1}
-  - ID: 60552
-    Name: Door_Barracks_F1_26 Area
+  - ID: 60586
+    Name: Door_Barracks_F1_43 Area
     Parent: 60000
     Transform:
       Translation: [35, 4.5, 17]
@@ -8147,7 +9125,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60553
+  - ID: 60587
     Name: Door_Mess_North
     Parent: 60000
     Transform:
@@ -8176,9 +9154,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60554}
+        Area: {Entity: 60588}
         Width: {Float: 1}
-  - ID: 60554
+  - ID: 60588
     Name: Door_Mess_North Area
     Parent: 60000
     Transform:
@@ -8190,7 +9168,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60555
+  - ID: 60589
     Name: Door_Mess_East
     Parent: 60000
     Transform:
@@ -8219,9 +9197,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60556}
+        Area: {Entity: 60590}
         Width: {Float: 1}
-  - ID: 60556
+  - ID: 60590
     Name: Door_Mess_East Area
     Parent: 60000
     Transform:
@@ -8233,7 +9211,136 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60557
+  - ID: 60591
+    Name: Door_Mess_South
+    Parent: 60000
+    Transform:
+      Translation: [-19.5, 0, 29.9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60592}
+        Width: {Float: 1}
+  - ID: 60592
+    Name: Door_Mess_South Area
+    Parent: 60000
+    Transform:
+      Translation: [-19, 1, 29.9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60593
+    Name: Door_Mess_F0_47
+    Parent: 60000
+    Transform:
+      Translation: [-22, 0, 24.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60594}
+        Width: {Float: 1}
+  - ID: 60594
+    Name: Door_Mess_F0_47 Area
+    Parent: 60000
+    Transform:
+      Translation: [-22, 1, 25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60595
+    Name: Door_Mess_F0_48
+    Parent: 60000
+    Transform:
+      Translation: [-19.5, 0, 26]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60596}
+        Width: {Float: 1}
+  - ID: 60596
+    Name: Door_Mess_F0_48 Area
+    Parent: 60000
+    Transform:
+      Translation: [-19, 1, 26]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60597
     Name: Door_Gatehouse_West
     Parent: 60000
     Transform:
@@ -8262,9 +9369,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60558}
+        Area: {Entity: 60598}
         Width: {Float: 1}
-  - ID: 60558
+  - ID: 60598
     Name: Door_Gatehouse_West Area
     Parent: 60000
     Transform:
@@ -8276,7 +9383,50 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60559
+  - ID: 60599
+    Name: Door_Gatehouse_South
+    Parent: 60000
+    Transform:
+      Translation: [67, 0, -11.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60600}
+        Width: {Float: 1}
+  - ID: 60600
+    Name: Door_Gatehouse_South Area
+    Parent: 60000
+    Transform:
+      Translation: [67.5, 1, -11.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60601
     Name: Door_RadioRoom_East
     Parent: 60000
     Transform:
@@ -8305,9 +9455,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60560}
+        Area: {Entity: 60602}
         Width: {Float: 1}
-  - ID: 60560
+  - ID: 60602
     Name: Door_RadioRoom_East Area
     Parent: 60000
     Transform:
@@ -8319,11 +9469,11 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60561
-    Name: Door_Tower_NW_East
+  - ID: 60603
+    Name: Door_RadioRoom_West
     Parent: 60000
     Transform:
-      Translation: [-66.1, 0, -53.5]
+      Translation: [-63.9, 0, 31]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
@@ -8348,13 +9498,13 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60562}
+        Area: {Entity: 60604}
         Width: {Float: 1}
-  - ID: 60562
-    Name: Door_Tower_NW_East Area
+  - ID: 60604
+    Name: Door_RadioRoom_West Area
     Parent: 60000
     Transform:
-      Translation: [-66.1, 1, -53]
+      Translation: [-63.9, 1, 31.5]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -8362,125 +9512,82 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60563
-    Name: Door_Tower_SE_West
+  - ID: 60913
+    Name: Lift_Office_East Call Stop 2
     Parent: 60000
     Transform:
-      Translation: [66.1, 0, 49.5]
-      Rotation: [0, -90, 0]
+      Translation: [-30.2, 4.7, -27.1]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
-    Collider:
-      Shape: Box
-      Offset: [0.5, 1.1, 0]
-      HalfExtents: [0.49, 1.09, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
     Script:
-      Class: Outpost.Door
+      Class: Outpost.LiftCall
       Fields:
-        Area: {Entity: 60564}
-        Width: {Float: 1}
-  - ID: 60564
-    Name: Door_Tower_SE_West Area
-    Parent: 60000
+        Lift: {Entity: 60901}
+        Level: {Int: 1}
+        Lit: {Entity: 60914}
+  - ID: 60914
+    Name: Lift_Office_East Call Stop 2 Lit
+    Parent: 60913
     Transform:
-      Translation: [66.1, 1, 50]
-      Rotation: [0, 90, 0]
-      Scale: [1, 1, 1]
-    NavArea:
-      Type: Door
-      HalfExtents: [0.5, 1, 0.45]
-      Cost: 1
-      Open: true
-  - ID: 60800
-    Name: Ladder_Tower_NW_South
-    Parent: 60000
-    Transform:
-      Translation: [-68, 0, -51]
+      Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_Ladder_720.gltf
-    Collider:
-      Shape: Box
-      Offset: [0, 3.6, 0.105]
-      HalfExtents: [0.425, 3.6, 0.105]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    Script:
-      Class: Outpost.Ladder
-      Fields:
-        Height: {Float: 7.2}
-        Link: {Entity: 60801}
-  - ID: 60801
-    Name: Ladder_Tower_NW_South Link
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60915
+    Name: Lift_Office_East Call Stop 3
     Parent: 60000
     Transform:
-      Translation: [-68, 0, -50.34]
+      Translation: [-30.2, 8.2, -27.1]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60901}
+        Level: {Int: 2}
+        Lit: {Entity: 60916}
+  - ID: 60916
+    Name: Lift_Office_East Call Stop 3 Lit
+    Parent: 60915
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60917
+    Name: Lift_Office_East Link 2
+    Parent: 60000
+    Transform:
+      Translation: [-30.75, 3.5, -28.25]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     NavLink:
       Type: Ladder
-      End: [0, 7.2, -1.41]
+      End: [0, 3.5, 0]
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 60802
-    Name: Ladder_Tower_SE_North
+  - ID: 60918
+    Name: Lift_Office_East Link 3
     Parent: 60000
     Transform:
-      Translation: [68, 0, 48]
-      Rotation: [0, 180, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_Ladder_720.gltf
-    Collider:
-      Shape: Box
-      Offset: [0, 3.6, 0.105]
-      HalfExtents: [0.425, 3.6, 0.105]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    Script:
-      Class: Outpost.Ladder
-      Fields:
-        Height: {Float: 7.2}
-        Link: {Entity: 60803}
-  - ID: 60803
-    Name: Ladder_Tower_SE_North Link
-    Parent: 60000
-    Transform:
-      Translation: [68, 0, 47.34]
+      Translation: [-30.75, 7, -28.25]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     NavLink:
       Type: Ladder
-      End: [0, 7.2, 1.41]
+      End: [0, 3.5, 0]
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 60900
-    Name: Lift_Warehouse_East
+  - ID: 60919
+    Name: Lift_Warehouse_East_1
     Parent: 60000
     Transform:
       Translation: [60, 0, -42]
@@ -8488,8 +9595,8 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftFrame_960.gltf
-  - ID: 60901
-    Name: Lift_Warehouse_East Platform
+  - ID: 60920
+    Name: Lift_Warehouse_East_1 Platform
     Parent: 60000
     Transform:
       Translation: [60, 0.135, -42]
@@ -8518,9 +9625,9 @@ Entities:
       Class: Outpost.Lift
       Fields:
         Height: {Float: 9.48}
-        Link: {Entity: 60908}
-        LitUp: {Entity: 60909}
-        LitDown: {Entity: 60910}
+        Link: {Entity: 60927}
+        LitUp: {Entity: 60928}
+        LitDown: {Entity: 60929}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -8532,9 +9639,9 @@ Entities:
       Spatial: true
       MinDistance: 2
       MaxDistance: 20
-  - ID: 60902
-    Name: Lift_Warehouse_East Railing Right
-    Parent: 60901
+  - ID: 60921
+    Name: Lift_Warehouse_East_1 Railing Right
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -8557,9 +9664,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 60903
-    Name: Lift_Warehouse_East Railing Left
-    Parent: 60901
+  - ID: 60922
+    Name: Lift_Warehouse_East_1 Railing Left
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -8582,9 +9689,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 60904
-    Name: Lift_Warehouse_East Railing Outside Right
-    Parent: 60901
+  - ID: 60923
+    Name: Lift_Warehouse_East_1 Railing Outside Right
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -8607,9 +9714,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 60905
-    Name: Lift_Warehouse_East Railing Outside Left
-    Parent: 60901
+  - ID: 60924
+    Name: Lift_Warehouse_East_1 Railing Outside Left
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -8632,8 +9739,8 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 60906
-    Name: Lift_Warehouse_East Call Bottom
+  - ID: 60925
+    Name: Lift_Warehouse_East_1 Call Bottom
     Parent: 60000
     Transform:
       Translation: [60, 1.2, -40.85]
@@ -8644,11 +9751,11 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 60901}
+        Lift: {Entity: 60920}
         Level: {Int: 0}
-        Lit: {Entity: 60911}
-  - ID: 60907
-    Name: Lift_Warehouse_East Call Top
+        Lit: {Entity: 60930}
+  - ID: 60926
+    Name: Lift_Warehouse_East_1 Call Top
     Parent: 60000
     Transform:
       Translation: [59.8, 10.35, -40.85]
@@ -8659,11 +9766,11 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 60901}
+        Lift: {Entity: 60920}
         Level: {Int: 1}
-        Lit: {Entity: 60912}
-  - ID: 60908
-    Name: Lift_Warehouse_East Link
+        Lit: {Entity: 60931}
+  - ID: 60927
+    Name: Lift_Warehouse_East_1 Link
     Parent: 60000
     Transform:
       Translation: [60.9, 0, -42]
@@ -8675,36 +9782,1235 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 60909
-    Name: Lift_Warehouse_East Lit Up
-    Parent: 60901
+  - ID: 60928
+    Name: Lift_Warehouse_East_1 Lit Up
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 60910
-    Name: Lift_Warehouse_East Lit Down
-    Parent: 60901
+  - ID: 60929
+    Name: Lift_Warehouse_East_1 Lit Down
+    Parent: 60920
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 60911
-    Name: Lift_Warehouse_East Call Bottom Lit
-    Parent: 60906
+  - ID: 60930
+    Name: Lift_Warehouse_East_1 Call Bottom Lit
+    Parent: 60925
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 60912
-    Name: Lift_Warehouse_East Call Top Lit
-    Parent: 60907
+  - ID: 60931
+    Name: Lift_Warehouse_East_1 Call Top Lit
+    Parent: 60926
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60932
+    Name: Lift_Warehouse_West_2
+    Parent: 60000
+    Transform:
+      Translation: [20, 0, -46]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_960.gltf
+  - ID: 60933
+    Name: Lift_Warehouse_West_2 Platform
+    Parent: 60000
+    Transform:
+      Translation: [20, 0.135, -46]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 9.48}
+        Link: {Entity: 60940}
+        LitUp: {Entity: 60941}
+        LitDown: {Entity: 60942}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60934
+    Name: Lift_Warehouse_West_2 Railing Right
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60935
+    Name: Lift_Warehouse_West_2 Railing Left
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60936
+    Name: Lift_Warehouse_West_2 Railing Outside Right
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60937
+    Name: Lift_Warehouse_West_2 Railing Outside Left
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60938
+    Name: Lift_Warehouse_West_2 Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [20, 1.2, -47.15]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60933}
+        Level: {Int: 0}
+        Lit: {Entity: 60943}
+  - ID: 60939
+    Name: Lift_Warehouse_West_2 Call Top
+    Parent: 60000
+    Transform:
+      Translation: [20.2, 10.35, -47.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60933}
+        Level: {Int: 1}
+        Lit: {Entity: 60944}
+  - ID: 60940
+    Name: Lift_Warehouse_West_2 Link
+    Parent: 60000
+    Transform:
+      Translation: [19.1, 0, -46]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [1.65, 9.6, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60941
+    Name: Lift_Warehouse_West_2 Lit Up
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60942
+    Name: Lift_Warehouse_West_2 Lit Down
+    Parent: 60933
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60943
+    Name: Lift_Warehouse_West_2 Call Bottom Lit
+    Parent: 60938
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60944
+    Name: Lift_Warehouse_West_2 Call Top Lit
+    Parent: 60939
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60945
+    Name: Lift_Warehouse_South_Inside_3
+    Parent: 60000
+    Transform:
+      Translation: [59.1, 0, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_480.gltf
+  - ID: 60946
+    Name: Lift_Warehouse_South_Inside_3 Platform
+    Parent: 60000
+    Transform:
+      Translation: [59.1, 0.135, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 4.68}
+        Link: {Entity: 60953}
+        LitUp: {Entity: 60954}
+        LitDown: {Entity: 60955}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60947
+    Name: Lift_Warehouse_South_Inside_3 Railing Right
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60948
+    Name: Lift_Warehouse_South_Inside_3 Railing Left
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60949
+    Name: Lift_Warehouse_South_Inside_3 Railing Outside Right
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60950
+    Name: Lift_Warehouse_South_Inside_3 Railing Outside Left
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60951
+    Name: Lift_Warehouse_South_Inside_3 Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [57.95, 1.2, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60946}
+        Level: {Int: 0}
+        Lit: {Entity: 60956}
+  - ID: 60952
+    Name: Lift_Warehouse_South_Inside_3 Call Top
+    Parent: 60000
+    Transform:
+      Translation: [57.95, 6, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60946}
+        Level: {Int: 1}
+        Lit: {Entity: 60957}
+        Reach: {Float: 2.6}
+  - ID: 60953
+    Name: Lift_Warehouse_South_Inside_3 Link
+    Parent: 60000
+    Transform:
+      Translation: [59.1, 0, -27.99]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 4.8, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60954
+    Name: Lift_Warehouse_South_Inside_3 Lit Up
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60955
+    Name: Lift_Warehouse_South_Inside_3 Lit Down
+    Parent: 60946
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60956
+    Name: Lift_Warehouse_South_Inside_3 Call Bottom Lit
+    Parent: 60951
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60957
+    Name: Lift_Warehouse_South_Inside_3 Call Top Lit
+    Parent: 60952
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60958
+    Name: Lift_Barracks_East
+    Parent: 60000
+    Transform:
+      Translation: [48, 0, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_700.gltf
+  - ID: 60959
+    Name: Lift_Barracks_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [48, 0.135, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 6.88}
+        Link: {Entity: 60966}
+        LitUp: {Entity: 60967}
+        LitDown: {Entity: 60968}
+        Stops: {String: "0 3.38 6.88"}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60960
+    Name: Lift_Barracks_East Railing Right
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60961
+    Name: Lift_Barracks_East Railing Left
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60962
+    Name: Lift_Barracks_East Railing Outside Right
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60963
+    Name: Lift_Barracks_East Railing Outside Left
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60964
+    Name: Lift_Barracks_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [48, 1.2, 18.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60959}
+        Level: {Int: 0}
+        Lit: {Entity: 60969}
+  - ID: 60965
+    Name: Lift_Barracks_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [47.8, 7.75, 18.15]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60959}
+        Level: {Int: 2}
+        Lit: {Entity: 60970}
+  - ID: 60966
+    Name: Lift_Barracks_East Link
+    Parent: 60000
+    Transform:
+      Translation: [48.9, 0, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [-1.65, 3.5, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60967
+    Name: Lift_Barracks_East Lit Up
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60968
+    Name: Lift_Barracks_East Lit Down
+    Parent: 60959
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60969
+    Name: Lift_Barracks_East Call Bottom Lit
+    Parent: 60964
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60970
+    Name: Lift_Barracks_East Call Top Lit
+    Parent: 60965
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60971
+    Name: Lift_Barracks_East Call Stop 2
+    Parent: 60000
+    Transform:
+      Translation: [47.8, 4.7, 18.15]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60959}
+        Level: {Int: 1}
+        Lit: {Entity: 60972}
+  - ID: 60972
+    Name: Lift_Barracks_East Call Stop 2 Lit
+    Parent: 60971
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60973
+    Name: Lift_Barracks_East Link 2
+    Parent: 60000
+    Transform:
+      Translation: [47.25, 3.5, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 3.5, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60974
+    Name: Lift_Tower_NW_South
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+  - ID: 60975
+    Name: Lift_Tower_NW_South Platform
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0.135, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 7.08}
+        Link: {Entity: 60982}
+        LitUp: {Entity: 60983}
+        LitDown: {Entity: 60984}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60976
+    Name: Lift_Tower_NW_South Railing Right
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60977
+    Name: Lift_Tower_NW_South Railing Left
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60978
+    Name: Lift_Tower_NW_South Railing Outside Right
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60979
+    Name: Lift_Tower_NW_South Railing Outside Left
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60980
+    Name: Lift_Tower_NW_South Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-69.15, 1.2, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60975}
+        Level: {Int: 0}
+        Lit: {Entity: 60985}
+  - ID: 60981
+    Name: Lift_Tower_NW_South Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-69.15, 7.95, -51.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60975}
+        Level: {Int: 1}
+        Lit: {Entity: 60986}
+  - ID: 60982
+    Name: Lift_Tower_NW_South Link
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -50.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 7.2, -1.65]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60983
+    Name: Lift_Tower_NW_South Lit Up
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60984
+    Name: Lift_Tower_NW_South Lit Down
+    Parent: 60975
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60985
+    Name: Lift_Tower_NW_South Call Bottom Lit
+    Parent: 60980
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60986
+    Name: Lift_Tower_NW_South Call Top Lit
+    Parent: 60981
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60987
+    Name: Lift_Tower_SE_North
+    Parent: 60000
+    Transform:
+      Translation: [68, 0, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+  - ID: 60988
+    Name: Lift_Tower_SE_North Platform
+    Parent: 60000
+    Transform:
+      Translation: [68, 0.135, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 7.08}
+        Link: {Entity: 60995}
+        LitUp: {Entity: 60996}
+        LitDown: {Entity: 60997}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 60989
+    Name: Lift_Tower_SE_North Railing Right
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60990
+    Name: Lift_Tower_SE_North Railing Left
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60991
+    Name: Lift_Tower_SE_North Railing Outside Right
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60992
+    Name: Lift_Tower_SE_North Railing Outside Left
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 60993
+    Name: Lift_Tower_SE_North Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [69.15, 1.2, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60988}
+        Level: {Int: 0}
+        Lit: {Entity: 60998}
+  - ID: 60994
+    Name: Lift_Tower_SE_North Call Top
+    Parent: 60000
+    Transform:
+      Translation: [69.15, 7.95, 48.2]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60988}
+        Level: {Int: 1}
+        Lit: {Entity: 60999}
+  - ID: 60995
+    Name: Lift_Tower_SE_North Link
+    Parent: 60000
+    Transform:
+      Translation: [68, 0, 47.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 7.2, 1.65]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 60996
+    Name: Lift_Tower_SE_North Lit Up
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60997
+    Name: Lift_Tower_SE_North Lit Down
+    Parent: 60988
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60998
+    Name: Lift_Tower_SE_North Call Bottom Lit
+    Parent: 60993
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60999
+    Name: Lift_Tower_SE_North Call Top Lit
+    Parent: 60994
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]

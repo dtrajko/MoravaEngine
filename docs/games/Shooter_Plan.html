@@ -2503,6 +2503,45 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         props, lights, the valley round it) and 7.2 (the guards and the mission in the base).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-6-2"><b>As built: 6.2 the base's lifts, rooms and ways (2026-12-04)</b>
+    <p>The user's list after walking 6.1's base.</p>
+    <ul>
+      <li><b>No ladders</b> (the user: the climb "looks like a monster from a worst nightmare"): the towers have lifts.
+        <b>Lifts on most buildings</b>, a second way in and out: a lift stops at every floor now (<code>Lift.Stops</code>,
+        the level builder's <code>"Stops"</code>: a doorway and a call panel on each floor it stops at, a Nav Link from
+        each stop to the next); on the platform Use goes up from the bottom, down from the top, and between floors the
+        way the rider looks (up or down: <code>Usables.Look</code>). Two stops as before (the greybox's lift, the guards'
+        rides: the same). The office's (east: the ground, floors 2 and 3, the roof; a door from the ground floor's
+        corridor), the barracks' (its upper floor, the roof), the warehouse's two to its roof, the towers'. <b>A lift at
+        the catwalk's end</b>: inside the warehouse (<code>"Inside"</code>: on the wall's inner face), from the floor to the
+        east catwalk.</li>
+      <li><b>No dead ends</b>: every room a second way out: the office's rooms a door to the next (the north ones into
+        the stairwell), each floor the stairwell and the lift, the basement the stairs and the tunnel; the barracks' upper
+        floor its stairs and the lift (and stairs on to the roof); the mess's store a door outside; the gatehouse and the
+        radio room two doors. Checked by the test copy's probe: each of the 53 doors locked in turn, none of 1611 places
+        in the buildings depends on one alone.</li>
+      <li><b>No gaps too narrow to walk through</b> (the user, twice: "like space between the wall and the staircase"):
+        the level builder's <code>CheckGaps</code> fails the build on any gap between two solid boxes under 0.9 m (and
+        over 2 cm) that nothing fills; the base builds with none. It found, besides the ones designed out: a notch at the
+        tunnel's doorway, a slot beside the kitchenette's counter, slivers of wall where a window met the barracks' inner
+        wall, the upper office's railing open at the catwalk and before the stairs. The warehouse's blue stairs: 2 m wide,
+        no railings, flush with the south wall (the user). The office's stairwell's lanes flush with the wall and each
+        other.</li>
+      <li><b>Rooms for military life</b> (the user): greybox furniture at real sizes (also cover; kinds Furniture and
+        Fixture): the barracks' day room and washroom (toilet stalls, sinks, showers) downstairs, two bunk rooms upstairs
+        (bunks, lockers); the mess's dining hall (long tables, benches, a serving hatch and counter), kitchen, store; the
+        office's server and generator rooms, storage, archive and workshop in the basement, the lobby, waiting room,
+        security room, break room and toilets on the ground floor, the briefing room, offices, communications and a
+        kitchenette above, the commander's office (the desk for the documents), the secretary's, the meeting room and
+        officers' quarters on the top floor; the gatehouse's desk, the radio room's benches.</li>
+      <li><b>Climbing</b>: the warehouse's racks: crate steps up each one's west end (0.9 m a jump), steel stairs along the
+        south rack (the guards' way up); the rocks outside the west fence: steps up each. <b>The tall pillar</b> (the
+        radio mast's box) and the flagpole are gone.</li>
+      <li><b>Checked</b>: the base built (no narrow gaps among 643 solid boxes), its navmesh baked; the probe: every place
+        reached (the rack tops by the stairs; the north racks only by the crate steps' jumps), no dead ends; a tour of 13
+        photos in the game player; the greybox built again unchanged (its lift: two stops); the greybox's test run.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
