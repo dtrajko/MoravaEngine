@@ -124,6 +124,9 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   script's `Stops` field (the travel to each). `"Inside": true` puts it on the wall's inner face, the platform into the
   building (no parapet's gap nor doorways: a catwalk's end); `"PanelSide": "Left"` its call panels on the frame's other
   side. Entities: 13 a lift as before, then 3 more for each stop between (its call panel, its lit arrow, a Nav Link).
+  Shooter Phase 6.3: `"Calls": [{ "Stop", "Wall", "Offset" }]` puts a stop's call panel (`Stop`: its index, 0 the
+  lowest) on another wall's inner face of the building, 1.2 m over that stop, where the rider waits (the warehouse's at
+  the east catwalk's end).
 - **Ladders**: `{ "Wall", "Offset" }` on an outer wall (North, South, East or West), `Offset` from the building's west
   edge (North and South walls) or north edge (East and West) to the ladder's middle. Leave the roof clear behind it (no
   stairwell's hole next to the parapet's gap: the navmesh needs the strip, and the climber steps onto it).
@@ -153,6 +156,30 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   (1.2), `CatwalkThickness` (0.15), `RailingHeight` (1.0), `RailingThickness` (0.05), `DoorLeafThickness` (0.05),
   `DoorScript` (the doors' script class, e.g. `Outpost.Door`; "" none: the leaves only collide), `LadderScript` (the
   ladders' script class, e.g. `Outpost.Ladder`; "" none: they only collide).
+
+## The valley round a level (Shooter Phase 6.3)
+
+`build_valley.py` (plain Python with numpy, no Blender) makes the terrain round the level from the data file's `"Valley"`:
+
+```powershell
+python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.json [--preview valley.png]
+```
+
+- **The heights**: a `.r16` file (`HeightMap`, relative to the data file: square, 16-bit, `Side` values along an edge,
+  over `Size` meters), the terrain's Height Map (the engine's `TerrainSettings::HeightMap`: its heights from the file
+  instead of the noise). Just below the `Ground` slab (`Slab`: its rectangle) and well below the underground rooms
+  (`Dips`: their footprints, `DipMargin` round them: steep pits, nothing walkable under the base); round it the walkable
+  ground at 0: the `Band` (a polygon), the `Path` (a polyline, `Width`) to a `Clearing`, the `Road` (dipping into a cut:
+  `Levels`, [meters along it, height]); each walkable as far as `WalkTo` meters, on for the eye beyond. Out of it slopes
+  of about 48 degrees into forested hills, a rim of hills along the terrain's edges, and over the band's north edge a
+  cliff (`Cliff`: `X` its extent, `Fade`, `Height`: rock, the terrain's Rock Slope 55).
+- **The scene's entities** 70000 to 70999 (the others stay): `Valley` (the root), `Valley Terrain` (Terrain with the
+  height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
+  ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible
+  walls just outside the walkable ground's edge (Box colliders, Not Walkable, 7 m high, at most 10 m long: they follow
+  the ground; none where two walkable parts meet).
+- It prints the Nav Mesh's Limit to set (its Bake Settings: Limit Center and Size), so the bake covers the walkable
+  ground and not the hills. Bake the navmesh again after a run.
 
 ## Not yet (Phase 6: the level builder in full)
 

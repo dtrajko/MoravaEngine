@@ -6,6 +6,7 @@
 
 
 #include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Project/Project.h"
 
 #include "imgui.h"
 
@@ -225,6 +226,25 @@ void TerrainControls(EnvMapVulkanEntityID entity)
 			"furthest from the true heights get them first: steep hills keep detail, gentle slopes and flat ground stay\n"
 			"a few triangles. Drawing only: physics has every height");
 	}
+	// Heights from a file (Shooter Phase 6.3): a script's valley instead of the noise
+	if (!s.HeightMap.empty())
+	{
+		ImGui::SeparatorText("Height Map");
+		ImGui::TextWrapped("%s", ProjectPaths::ToStored(s.HeightMap).c_str());
+		Tooltip("The heights come from this file (a .r16: square, 16-bit, no header; its first row the -z edge), made by a script\n"
+			"(Tools/LevelBuilder/build_valley.py). The noise's settings below do nothing while it is set.\n"
+			"Read again when the file changes");
+		ImGui::DragFloat("Map Height", &s.HeightMapHeight, 0.5f, 0.0f, 4000.0f, "%.1f m", ImGuiSliderFlags_AlwaysClamp);
+		shapeEdited();
+		Tooltip("Meters at the file's highest value (65535); 0 is 0 m. The script that made it says which");
+		if (ImGui::Button("Use the Noise"))
+		{
+			s.HeightMap.clear();
+			commit = true;
+		}
+		Tooltip("Forget the file: the heights from the seed and the settings below");
+		ImGui::SeparatorText("Noise");
+	}
 	ImGui::DragFloat("Height", &s.Height, 1.0f, 0.0f, 2000.0f, "%.0f m", ImGuiSliderFlags_AlwaysClamp);
 	shapeEdited();
 	Tooltip("From the lowest valley to the highest peak, about");
@@ -322,6 +342,8 @@ void TerrainControls(EnvMapVulkanEntityID entity)
 		t.FlatCenter = s.FlatCenter;
 		t.FlatRadius = s.FlatRadius;
 		t.FlatBlend = s.FlatBlend;
+		t.HeightMap = s.HeightMap;
+		t.HeightMapHeight = s.HeightMapHeight;
 		t.Spacing = s.Spacing;
 		t.MaxVertices = s.MaxVertices;
 		t.GuideClearance = s.GuideClearance;

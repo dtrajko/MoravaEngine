@@ -674,8 +674,10 @@ def lift_stops(building, l, s):
 
 def outer_lifts(building, s):
     """A building's lifts: (name, foot (x, y, z) on the wall's face, yaw (the lift's +z out), stops (meters over the
-    foot), outward (x, z), inside, the call panels' side (1: the frame's right seen from the platform, -1 its left)).
-    Inside (Shooter Phase 6.2): on the wall's inner face, the platform into the building (a catwalk's end)"""
+    foot), outward (x, z), inside, the call panels' side (1: the frame's right seen from the platform, -1 its left),
+    calls (a stop's index: its call panel's place (x, y, z) and yaw, where one is given)).
+    Inside (Shooter Phase 6.2): on the wall's inner face, the platform into the building (a catwalk's end). Calls (Phase
+    6.3): a stop's call panel on another wall's inner face (where the rider waits: beside a catwalk's end)"""
     mx, mz = building["Min"]
     width, depth = building["Size"]
     base = building.get("Base", 0.0)
@@ -697,7 +699,19 @@ def outer_lifts(building, s):
         name = f"Lift_{building['Name']}_{side}" + ("_Inside" if inside else "") + \
             (f"_{i + 1}" if len(building["Lifts"]) > 1 else "")
         panels = -1.0 if l.get("PanelSide", "Right") == "Left" else 1.0
-        lifts.append((name, foot, yaw, [v - stops[0] for v in stops], (ox, oz), inside, panels))
+        calls = {}
+        for c in l.get("Calls", []):
+            k = int(c["Stop"])
+            if not 0 <= k < len(stops):
+                raise SystemExit(f"build_level: {name}'s call panel for stop {k}: it has {len(stops)} stops")
+            wall_side = c["Wall"]
+            cy = base + stops[k] + 1.2
+            if wall_side in ("North", "South"):
+                at = (mx + c["Offset"], cy, mz + t if wall_side == "North" else mz + depth - t)
+            else:
+                at = (mx + width - t if wall_side == "East" else mx + t, cy, mz + c["Offset"])
+            calls[k] = (at, OUTWARD[wall_side][1] + 180.0)
+        lifts.append((name, foot, yaw, [v - stops[0] for v in stops], (ox, oz), inside, panels, calls))
     return lifts
 
 
@@ -756,7 +770,7 @@ def build_level(data):
         # A lift's gap in the parapet: one of the roof's openings too
         if building.get("Lifts"):
             building = dict(building, Openings=building.get("Openings", []) + lift_gaps(building, s_of(building)))
-        for lift_name, foot, yaw, stops, outward, inside, panels in outer_lifts(building, s):
+        for lift_name, foot, yaw, stops, outward, inside, panels, calls in outer_lifts(building, s):
             height = stops[-1]
             frame = f"LiftFrame_{round(height * 100)}"
             if frame not in ladder_models:
@@ -772,7 +786,7 @@ def build_level(data):
             if len(stops) > 2:
                 ladder_models.setdefault("LiftCallBoth", lift_call_model(("Up", "Down")))
                 ladder_models.setdefault("LiftCallLitBoth", lift_lit_model(PANEL_ON_WALL, ("Up", "Down"), "Up"))
-            lifts.append((lift_name, foot, yaw, stops, outward, frame, inside, panels))
+            lifts.append((lift_name, foot, yaw, stops, outward, frame, inside, panels, calls))
             report.append(f"{lift_name}: {height:g} m, stops at " + ", ".join(f"{v:g}" for v in stops) + " m" +
                           (", inside" if inside else f", a {LIFT_GAP:g} m gap in the parapet" if not inside else ""))
         for ladder_name, foot, yaw, height, outward in outer_ladders(building, s):
@@ -1204,7 +1218,7 @@ def lift_entities(project_dir, lifts, model_files, settings):
       MinDistance: 2
       MaxDistance: 20
 """
-    for name, foot, yaw, stops, (ox, oz), frame, inside, panels in lifts:
+    for name, foot, yaw, stops, (ox, oz), frame, inside, panels, wall_calls in lifts:
         height = stops[-1]
         frame_id, platform_id = next_id, next_id + 1
         rails = [next_id + 2 + i for i in range(4)]
@@ -1250,7 +1264,9 @@ def lift_entities(project_dir, lifts, model_files, settings):
             last = level_index == len(stops) - 1
             way = "Up" if level_index == 0 else "Down" if last else "Both"
             reach = ""
-            if level_index == 0 or inside:
+            if level_index in wall_calls:
+                at, turn = wall_calls[level_index]  # (Phase 6.3: on the wall it was asked on)
+            elif level_index == 0 or inside:
                 local, turn = (-panels * (LIFT_POST_X + 0.35), stop + 1.2, 0.0), yaw
                 if inside and level_index > 0:
                     reach = "        Reach: {Float: 2.6}\n"  # (from the catwalk beside the lift's frame)
@@ -1262,7 +1278,8 @@ def lift_entities(project_dir, lifts, model_files, settings):
                     f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n" + reach) if call_script else ""
             label = "Bottom" if level_index == 0 else "Top" if last else f"Stop {level_index + 1}"
             model_way = "Both" if way == "Both" else way
-            entities.append(entity(call_id, f"{name} Call {label}", LEVEL_IDS, place(local), turn,
+            entities.append(entity(call_id, f"{name} Call {label}", LEVEL_IDS,
+                                   at if level_index in wall_calls else place(local), turn,
                                    f"    Model:\n      File: {rel('LiftCall' + model_way)}\n" + call))
             entities.append(entity(lit_id, f"{name} Call {label} Lit", call_id, (0.0, 0.0, 0.0), 0.0,
                                    f"    Model:\n      File: {rel('LiftCallLit' + ('Both' if way == 'Both' else way))}\n"))

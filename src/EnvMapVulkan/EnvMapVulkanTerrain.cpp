@@ -17,6 +17,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <filesystem>
 #include <unordered_map>
 
 
@@ -144,22 +145,79 @@ namespace EnvMapVulkanTerrain
 		return guides;
 	}
 
+	// The height maps read (TerrainSettings::HeightMap, Shooter Phase 6.3), by file. A file on the disk (not in a pack) is
+	// looked at again a second later: one a script made again (the level builder's valley) is read again
+	struct HeightMapFile
+	{
+		std::shared_ptr<const TerrainHeightMap> Map; // null: it couldn't be read
+		std::filesystem::file_time_type WriteTime{};
+		std::chrono::steady_clock::time_point Checked{};
+	};
+	static std::unordered_map<std::string, HeightMapFile> s_HeightMaps;
+
+	static std::filesystem::file_time_type GetWriteTime(const std::string& file)
+	{
+		std::error_code error;
+		const std::filesystem::file_time_type time = std::filesystem::last_write_time(std::filesystem::u8path(file), error);
+		return error ? std::filesystem::file_time_type{} : time;
+	}
+
+	std::shared_ptr<const TerrainHeightMap> GetHeightMap(const std::string& file, const std::string& terrainName)
+	{
+		if (file.empty())
+		{
+			return nullptr;
+		}
+		const auto now = std::chrono::steady_clock::now();
+		auto found = s_HeightMaps.find(file);
+		if (found != s_HeightMaps.end())
+		{
+			HeightMapFile& known = found->second;
+			if (AssetFiles::IsPackMounted() || now - known.Checked < std::chrono::seconds(1))
+			{
+				return known.Map;
+			}
+			known.Checked = now;
+			if (GetWriteTime(file) == known.WriteTime)
+			{
+				return known.Map;
+			}
+		}
+		HeightMapFile& entry = s_HeightMaps[file];
+		entry.Checked = now;
+		entry.WriteTime = AssetFiles::IsPackMounted() ? std::filesystem::file_time_type{} : GetWriteTime(file);
+		std::vector<uint8_t> bytes;
+		std::string error = "the file can't be read";
+		entry.Map = AssetFiles::Read(file, bytes) ? Terrain::ReadHeightMap(bytes, error) : nullptr;
+		if (entry.Map)
+		{
+			Log::GetLogger()->info("Terrain '{0}': the height map '{1}', {2} x {2}", terrainName, file, entry.Map->Side);
+		}
+		else
+		{
+			Log::GetLogger()->warn("Terrain '{0}': the height map '{1}': {2} (its noise instead)", terrainName, file, error);
+		}
+		return entry.Map;
+	}
+
 	bool UpdateHeights(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, TerrainComponent& terrain)
 	{
-		const uint64_t hash = Terrain::GetShapeHash(terrain.Settings, GetGuidesHash(scene, entity, terrain));
+		const std::shared_ptr<const TerrainHeightMap> map = terrain.Settings.HeightMap.empty() ? nullptr :
+			GetHeightMap(terrain.Settings.HeightMap, scene.Get<NameComponent>(entity).Name);
+		const uint64_t hash = Terrain::GetShapeHash(terrain.Settings, GetGuidesHash(scene, entity, terrain), map ? map->Hash : 0);
 		if (terrain.Heights && terrain.Heights->ShapeHash == hash)
 		{
 			return false;
 		}
 		if (terrain.Guides.empty())
 		{
-			terrain.Heights = Terrain::GenerateHeights(terrain.Settings);
+			terrain.Heights = Terrain::GenerateHeights(terrain.Settings, nullptr, map.get());
 			return true;
 		}
 		const auto start = std::chrono::steady_clock::now();
 		const TerrainGuides guides = GatherGuides(scene, entity, terrain);
 		const float gatherMilliseconds = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
-		terrain.Heights = Terrain::GenerateHeights(terrain.Settings, &guides);
+		terrain.Heights = Terrain::GenerateHeights(terrain.Settings, &guides, map.get());
 		Log::GetLogger()->info("Terrain '{0}': follows {1} guide triangles (gathered in {2:.0f} ms)", scene.Get<NameComponent>(entity).Name,
 			guides.Triangles.size(), gatherMilliseconds);
 		return true;

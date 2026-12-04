@@ -7,6 +7,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 
@@ -39,6 +40,10 @@ struct TerrainSettings
 	glm::vec2 FlatCenter = glm::vec2(0.0f); // where the flat area is (a start for the player), in the terrain's space
 	float FlatRadius = 30.0f;     // meters of level ground there (0: none)
 	float FlatBlend = 60.0f;      // meters over which it rises back into the hills
+	// Heights from a file instead of the noise (Shooter Phase 6.3: a valley a script shapes, TerrainHeightMap): with one,
+	// the noise's settings above (Seed to FlatBlend, but Size) do nothing; the guides still apply. Empty: the noise
+	std::string HeightMap;        // the file (absolute here; in the scene file an asset reference)
+	float HeightMapHeight = 100.0f; // meters: the file's highest value (65535); 0 is 0 m
 	// Guides (TerrainGuides: a road): near them the ground follows them rather than its own hills. Just below a guide and
 	// beside it (an embankment), then hills at about its height (some higher, some lower: where they dip below it, the
 	// guide stands on its supports), and beyond Guide Band the terrain's own hills again. Without guides, these do nothing
@@ -84,6 +89,19 @@ struct TerrainSettings
 	uint64_t GetShapeHash() const;
 	// Size a multiple of ChunkSize within the limits, the others within theirs
 	void Clamp();
+};
+
+// A terrain's heights from a file (TerrainSettings::HeightMap): a .r16, the usual raw height map (square, 16-bit values,
+// little-endian, no header: its side from its size). Its first row is the terrain's -z edge, each row from -x to +x; it
+// covers the whole square (Size), its values stretched over the heights' grid (bilinear between them)
+struct TerrainHeightMap
+{
+	uint32_t Side = 0;               // values along each edge
+	std::vector<uint16_t> Values;    // Side x Side, a row per z
+	uint64_t Hash = 0;               // of the file's bytes: part of the heights' ShapeHash
+
+	// 0 to 1 at a point of the square, u and v from 0 (-x, -z) to 1 (+x, +z)
+	float Sample(float u, float v) const;
 };
 
 // What a terrain follows (TerrainSettings' Guide values): the surfaces of its guides (a road's driven surface), as triangles
@@ -154,11 +172,17 @@ struct TerrainLods
 
 namespace Terrain
 {
-	// What the heights depend on: the shape's settings and the guides (guidesHash: TerrainGuides::Hash, 0: none)
-	uint64_t GetShapeHash(const TerrainSettings& settings, uint64_t guidesHash);
+	// What the heights depend on: the shape's settings, the guides (guidesHash: TerrainGuides::Hash, 0: none) and the height
+	// map (mapHash: TerrainHeightMap::Hash, 0: none)
+	uint64_t GetShapeHash(const TerrainSettings& settings, uint64_t guidesHash, uint64_t mapHash = 0);
 
-	// The heights the settings give (on several threads: about 1 s in Debug for 1024 m), following the guides (optional)
-	std::shared_ptr<const TerrainHeights> GenerateHeights(const TerrainSettings& settings, const TerrainGuides* guides = nullptr);
+	// The heights the settings give (on several threads: about 1 s in Debug for 1024 m), following the guides (optional),
+	// from the height map (optional: the settings' HeightMap read, ReadHeightMap) instead of the noise
+	std::shared_ptr<const TerrainHeights> GenerateHeights(const TerrainSettings& settings, const TerrainGuides* guides = nullptr,
+		const TerrainHeightMap* map = nullptr);
+
+	// A height map file's bytes (a .r16). Null (error says why): not a square of 16-bit values, 2 x 2 at least
+	std::shared_ptr<const TerrainHeightMap> ReadHeightMap(const std::vector<uint8_t>& bytes, std::string& error);
 
 	// The meshes: one per chunk (ChunkCells heights square), with normals from the heights, tangents along +x, texture
 	// coordinates in meters (x, z of the terrain's space: a material's tiling is then repeats per meter) and one material.

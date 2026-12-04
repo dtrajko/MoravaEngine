@@ -621,6 +621,21 @@ static void SettingsControls(NavMeshSettings& s)
 			"within Detail Error. 0: no detail mesh");
 		ImGui::DragFloat("Detail Error", &s.DetailSampleMaxError, 0.05f, 0.0f, 16.0f, "%.2f cells");
 		Tooltip("How far, in cells of height, the detail mesh may be from the ground");
+		float limitCenter[2] = { s.LimitCenterX, s.LimitCenterZ };
+		if (ImGui::DragFloat2("Limit Center", limitCenter, 0.5f, -1.0e6f, 1.0e6f, "%.1f m"))
+		{
+			s.LimitCenterX = limitCenter[0];
+			s.LimitCenterZ = limitCenter[1];
+		}
+		Tooltip("The middle (x, z) of the rectangle the navmesh is baked in (with Limit Size)");
+		float limitSize[2] = { s.LimitSizeX, s.LimitSizeZ };
+		if (ImGui::DragFloat2("Limit Size", limitSize, 1.0f, 0.0f, 1.0e6f, "%.0f m"))
+		{
+			s.LimitSizeX = limitSize[0];
+			s.LimitSizeZ = limitSize[1];
+		}
+		Tooltip("Bake only within a rectangle this wide on x and z (0: no limit that way): a large terrain's hills beyond\n"
+			"the player's reach aren't baked, which would be most of the bake's time and of its file");
 		ImGui::TreePop();
 	}
 	s.Clamp();

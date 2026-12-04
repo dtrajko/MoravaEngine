@@ -27,6 +27,14 @@ struct NavMeshSettings
 	float DetailSampleDistance = 6.0f;   // in cells: the detail mesh's height samples (0: no detail mesh)
 	float DetailSampleMaxError = 1.0f;   // in cells of height
 
+	// Where it is baked (Shooter Phase 6.3): only within this rectangle on x and z (the scene's space), Limit Size across
+	// around Limit Center; a size of 0: no limit that way. A large terrain's slopes and hills, out of the player's reach,
+	// aren't baked (they would be most of the bake's time and the file)
+	float LimitCenterX = 0.0f, LimitCenterZ = 0.0f;
+	float LimitSizeX = 0.0f, LimitSizeZ = 0.0f;
+
+	bool IsLimited() const { return LimitSizeX > 0.0f || LimitSizeZ > 0.0f; }
+
 	// The values' hash (FNV-1a): a navmesh baked with other settings is out of date
 	uint64_t GetHash() const
 	{
@@ -37,6 +45,16 @@ struct NavMeshSettings
 		for (size_t i = 0; i < sizeof(values); i++)
 		{
 			hash = (hash ^ bytes[i]) * 1099511628211ull;
+		}
+		// The limit only when there is one: a navmesh baked before it existed is still up to date
+		if (IsLimited())
+		{
+			const float limit[] = { LimitCenterX, LimitCenterZ, LimitSizeX, LimitSizeZ };
+			const unsigned char* limitBytes = reinterpret_cast<const unsigned char*>(limit);
+			for (size_t i = 0; i < sizeof(limit); i++)
+			{
+				hash = (hash ^ limitBytes[i]) * 1099511628211ull;
+			}
 		}
 		return hash;
 	}
@@ -56,5 +74,9 @@ struct NavMeshSettings
 		clamp(EdgeMaxError, 0.1f, 10.0f);
 		clamp(DetailSampleDistance, 0.0f, 32.0f);
 		clamp(DetailSampleMaxError, 0.0f, 16.0f);
+		clamp(LimitCenterX, -1.0e6f, 1.0e6f);
+		clamp(LimitCenterZ, -1.0e6f, 1.0e6f);
+		clamp(LimitSizeX, 0.0f, 1.0e6f);
+		clamp(LimitSizeZ, 0.0f, 1.0e6f);
 	}
 };

@@ -2542,6 +2542,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         photos in the game player; the greybox built again unchanged (its lift: two stops); the greybox's test run.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-6-3"><b>As built: 6.3 the valley round the base (2026-12-04)</b>
+    <p>The layout page's "Edges of the map" (<a href="Outpost_Base_Layout.html">Outpost_Base_Layout.html</a>), and the
+      user's small fixes after 6.2.</p>
+    <ul>
+      <li><b>The valley</b>: <code>Tools/LevelBuilder/build_valley.py</code> makes it from <code>Base.level.json</code>'s
+        <code>"Valley"</code>: a 1024 m terrain (2 m spacing) round the base, the walkable band at the ground's height round
+        the fence, a forest path from the fence's cut to the clearing where the truck stands (the start: the player there
+        now), the road from the east gate dipping into a cut and curving away (a dirt road: sand below the band); out of
+        them slopes of about 48 degrees into forested hills, hills rising to a rim at the edges, fading into haze (the
+        Environment's Haze on); the cliffs over the north fence, 26 m of rock (the user: "I like the cliff"). The Racing
+        game's terrain materials and Kenney trees with their impostors (copied into the project): 14,573 trees and bushes,
+        none on the walkable ground. Invisible walls (146 Box colliders, Not Walkable) just outside its edge: the player
+        stops among the first trunks. The exits' triggers (<code>Exit Path</code> at the truck, <code>Exit Road</code> in
+        the cut) for 7.2's objectives. The level builder's ground is a slab round the fence now; the 8 m walls and the
+        cliff's box are gone. Inside the fence the terrain stays under the ground (pits under the basement and the tunnel):
+        nothing of the base is hidden.</li>
+      <li><b>The engine</b>: a terrain's heights from a file (<code>TerrainSettings::HeightMap</code>, a <code>.r16</code>:
+        square, 16-bit; <code>HeightMapHeight</code> its top; read again when the file changes; the Inspector's Height Map);
+        a navmesh's bake limited to a rectangle (<code>NavMeshSettings</code> Limit Center and Limit Size: the walkable
+        valley, not the hills: 66 tiles in 22 s in Debug). A bug fixed: a Not Walkable collider gathered first made every
+        terrain's triangles not walkable (the bake's flags), so a terrain with such walls had no navmesh.</li>
+      <li><b>The warehouse</b> (the user): the lift's call panel at the catwalk is on the east wall beside its end (the
+        builder's <code>"Calls"</code>: a stop's panel on another wall); the outer racks have steel stairs along their
+        sides (the crate steps gone), the middle one none: bridges at the racks' tops across both aisles near each end, a
+        loop over the three. <b>The rocks</b> west of the fence: their steps along a long face, flush with it. <b>The
+        layout page</b> links back to this plan.</li>
+      <li><b>Checked</b>: the base built (no narrow gaps among 637 solid boxes); the navmesh baked (its main island from
+        the road's cut at -6 m to the roofs: sealed by the walls, checked by a flood fill of the heights and walls too); a
+        path from the truck to the road's exit, 324 m; the game player at the clearing and the editor from above (maximized
+        runs, the user working on the PC: no long test runs, so the greybox's full test wasn't run this time).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main

@@ -1854,6 +1854,12 @@ Build:
     <li><b>Debug:</b> the Environment panel's Debug View <b>Haze</b>: each opaque surface's haze amount, white the sky's color alone.</li>
     <li><b>The racing game</b> uses Density 0.0015, Start Distance 150 m, Height Falloff 0.015 and Base Height 68 m (its terrain's flat area) on the circuit and in the main menu.</li>
   </ul></div>
+  <div class="box ok"><b>As built (2026-12-04): heights from a file, a navmesh's limit (the shooter's Phase 6.3)</b>
+  <ul>
+    <li><b>Height Map</b> (<code>TerrainSettings::HeightMap</code>, <code>HeightMapHeight</code>; <code>HeightMap:</code> in the <code>.mscene</code> as an asset reference): the heights from a <code>.r16</code> file (square, 16-bit, little-endian, no header; its first row the -z edge) stretched over the terrain's square, 65535 at Map Height meters, instead of the noise (whose settings then do nothing; the guides still apply). Read once and again when the file on the disk changes (<code>EnvMapVulkanTerrain::GetHeightMap</code>); its bytes' hash is part of the heights' shape hash. A script shapes it: the shooter's valley (<code>Tools/LevelBuilder/build_valley.py</code>). The Inspector shows the file, Map Height, and Use the Noise.</li>
+    <li><b>The navmesh's limit</b> (<code>NavMeshSettings</code> Limit Center and Limit Size, the Nav Mesh's Bake Settings): the bake only within that rectangle on x and z: a 1 km terrain whose walkable part is a valley bakes 66 tiles in 22 s (Debug), not the hills. In the hash only when set: navmeshes baked before stay up to date.</li>
+    <li><b>Fixed</b>: the bake's Not Walkable flags gave the terrains' triangles the first collider's flag: with a Not Walkable collider first (invisible walls), no terrain was walkable.</li>
+  </ul></div>
 </section>
 
 <section id="vehicle">

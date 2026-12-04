@@ -666,6 +666,11 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "Octaves" << YAML::Value << t.Octaves;
 			out << YAML::Key << "Roughness" << YAML::Value << t.Roughness;
 			out << YAML::Key << "Ridges" << YAML::Value << t.Ridges;
+			if (!t.HeightMap.empty())
+			{
+				AssetReference::Write(out, "HeightMap", t.HeightMap);
+				out << YAML::Key << "HeightMapHeight" << YAML::Value << t.HeightMapHeight;
+			}
 			out << YAML::Key << "Valleys" << YAML::Value << t.Valleys;
 			out << YAML::Key << "RimHeight" << YAML::Value << t.RimHeight;
 			out << YAML::Key << "RimWidth" << YAML::Value << t.RimWidth;
@@ -775,6 +780,11 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "EdgeMaxError" << YAML::Value << n.EdgeMaxError;
 			out << YAML::Key << "DetailSampleDistance" << YAML::Value << n.DetailSampleDistance;
 			out << YAML::Key << "DetailSampleMaxError" << YAML::Value << n.DetailSampleMaxError;
+			if (n.IsLimited())
+			{
+				out << YAML::Key << "LimitCenter" << YAML::Value << YAML::Flow << YAML::BeginSeq << n.LimitCenterX << n.LimitCenterZ << YAML::EndSeq;
+				out << YAML::Key << "LimitSize" << YAML::Value << YAML::Flow << YAML::BeginSeq << n.LimitSizeX << n.LimitSizeZ << YAML::EndSeq;
+			}
 			out << YAML::EndMap;
 		}
 		if (const NavAreaComponent* area = scene.TryGet<NavAreaComponent>(entity))
@@ -973,6 +983,8 @@ namespace EnvMapVulkanSceneSerializer
 			Read(terrainNode, "Octaves", t.Octaves);
 			Read(terrainNode, "Roughness", t.Roughness);
 			Read(terrainNode, "Ridges", t.Ridges);
+			t.HeightMap = AssetReference::Read(terrainNode, "HeightMap");
+			Read(terrainNode, "HeightMapHeight", t.HeightMapHeight);
 			Read(terrainNode, "Valleys", t.Valleys);
 			Read(terrainNode, "RimHeight", t.RimHeight);
 			Read(terrainNode, "RimWidth", t.RimWidth);
@@ -1071,6 +1083,16 @@ namespace EnvMapVulkanSceneSerializer
 			Read(navNode, "EdgeMaxError", n.EdgeMaxError);
 			Read(navNode, "DetailSampleDistance", n.DetailSampleDistance);
 			Read(navNode, "DetailSampleMaxError", n.DetailSampleMaxError);
+			if (YAML::Node limitCenter = navNode["LimitCenter"]; limitCenter && limitCenter.IsSequence() && limitCenter.size() == 2)
+			{
+				n.LimitCenterX = limitCenter[0].as<float>(0.0f);
+				n.LimitCenterZ = limitCenter[1].as<float>(0.0f);
+			}
+			if (YAML::Node limitSize = navNode["LimitSize"]; limitSize && limitSize.IsSequence() && limitSize.size() == 2)
+			{
+				n.LimitSizeX = limitSize[0].as<float>(0.0f);
+				n.LimitSizeZ = limitSize[1].as<float>(0.0f);
+			}
 			n.Clamp();
 		}
 		if (YAML::Node areaNode = node["NavArea"]; areaNode && areaNode.IsMap())
