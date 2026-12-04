@@ -43,8 +43,12 @@ namespace Outpost
         /// <summary>Meters: in front of it this close, the player is seen at once.</summary>
         public float CloseSpot = 3.0f;
 
-        /// <summary>Meters a second it runs (chasing, searching), and the run clip's own speed.</summary>
-        public float RunSpeed = 3.4f, RunClipSpeed = 3.2f;
+        /// <summary>
+        /// Meters a second it runs (chasing, searching), and the run clip's own speed (Phase 7.1.3: Mixamo's Rifle Run, the
+        /// player's, Tools/CharacterPoses/retarget_rifle_run.py; was the library's floaty jog, 3.2, and the guards hurried at
+        /// 3.4 in the fast walk).
+        /// </summary>
+        public float RunSpeed = 4.2f, RunClipSpeed = 4.6f;
 
         /// <summary>Seconds from seeing the player for sure to its first shot.</summary>
         public float ReactionSeconds = 0.6f;
@@ -118,6 +122,7 @@ namespace Outpost
         bool investigateArrived;
         Random aimRandom = new Random(1);
         string upper = "";
+        float upperWeight = 1.0f; // the UpperBody layer's (UpperWeight): 0 running with the rifle at the ready (Phase 7.1.3)
 
         /// <summary>A brain's state: the patrol waits, the brain moves it.</summary>
         bool InAlert => State is GuardState.Suspicious or GuardState.Investigate or GuardState.Search or GuardState.Combat;
@@ -872,7 +877,17 @@ namespace Outpost
                 pitch = MathF.Atan2(-to.Y, MathF.Max(0.1f, Flat(to).Length())) * 180.0f / MathF.PI;
             }
             animator.SetFloat("AimPitch", Math.Clamp(pitch, -60.0f, 60.0f));
+            // (Phase 7.1.3: running with the rifle at the ready, the whole body is the run's, the rifle in both hands: the
+            // UpperBody layer faded out in 0.2 s; aiming, reloading or with the pistol it stays over the running legs)
+            float wantedWeight = gait == "Run" && upper == "Ready" ? 0.0f : 1.0f;
+            upperWeight += (wantedWeight - upperWeight) * MathF.Min(1.0f, Time.DeltaTime * 15.0f);
+            if (MathF.Abs(upperWeight - wantedWeight) < 0.01f)
+                upperWeight = wantedWeight;
+            animator.SetFloat("UpperWeight", upperWeight);
         }
+
+        /// <summary>The UpperBody layer's weight (Phase 7.1.3: 0 running with the rifle at the ready; a test reads it).</summary>
+        public float UpperWeight => upperWeight;
 
         // ------------------------------------------------------------------------------------------------- the debug views
 

@@ -20,7 +20,7 @@ namespace Outpost
 
         /// <summary>Meters per second the run with a rifle covers at its own pace (Phase 7.1.2: retarget_rifle_run.py prints it).</summary>
         public float RifleRunClipSpeed = 4.6f;
-        public float CrouchClipSpeed = 0.7f;
+        public float CrouchClipSpeed = 2.18f; // (Phase 7.1.3: Mixamo's crouched walks, every way; was the library's 0.7)
 
         /// <summary>
         /// Move's side walks (Phase 5.5: a strafe's motion capture, 1.47 m/s) and the seconds of a cycle, forward and to the side: Move blends

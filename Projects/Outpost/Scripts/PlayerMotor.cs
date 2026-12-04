@@ -28,10 +28,12 @@ namespace Outpost
         public float CrouchHeight = 1.2f;
 
         /// <summary>
-        /// Falls: landing faster than SafeFallSpeed (meters per second; 9 is a fall of about 2 m) hurts, DamagePerSpeed
-        /// health points per meter per second over it (a fall of 5 m: about 50).
+        /// Falls: landing faster than SafeFallSpeed (meters per second; 12 is a fall of about 3.6 m, a story, with Gravity
+        /// 20) hurts, DamagePerSpeed health points per meter per second over it (a fall of 5 m: about 13; of 8 m, off the
+        /// barracks' roof: about 35; deadly from about 20 m). Phase 7.1.3 (the user: "I don't want to die just because I
+        /// jumped from 5th step on a staircase"): were 9 (2 m) and 11 (5 m: about 50).
         /// </summary>
-        public float SafeFallSpeed = 9.0f, DamagePerSpeed = 11.0f;
+        public float SafeFallSpeed = 12.0f, DamagePerSpeed = 6.0f;
     }
 
     /// <summary>

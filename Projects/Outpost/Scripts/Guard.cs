@@ -64,7 +64,7 @@ namespace Outpost
 
         /// <summary>
         /// The fast walk's speed (Soldier_Locomotion's Walk_Fast_Loop, make_fast_walk.py), and the most a guard walks fast
-        /// before it jogs (Phase 7.1: above the run's 3.4 m/s, so the floaty jog is rare).
+        /// before it runs (Phase 7.1: so the floaty jog was rare; Phase 7.1.3: under the run's 4.2 m/s, Mixamo's run now).
         /// </summary>
         public float FastWalkClipSpeed = 3.0f, FastWalkMost = 3.6f;
 
@@ -645,7 +645,7 @@ namespace Outpost
             else if (wanted == "Move")
                 animator.SetFloat("Rate", Math.Clamp(speed / FastWalkClipSpeed, 0.7f, 1.3f));
             else if (wanted == "Run")
-                animator.SetFloat("Rate", Math.Clamp(speed / RunClipSpeed, 1.0f, 1.6f));
+                animator.SetFloat("Rate", Math.Clamp(speed / RunClipSpeed, 0.8f, 1.5f));
             AnimateUpper();
         }
 
