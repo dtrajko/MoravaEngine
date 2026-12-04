@@ -2574,6 +2574,29 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         runs, the user working on the PC: no long test runs, so the greybox's full test wasn't run this time).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-6-4"><b>As built: 6.4 the landscape (2026-12-04)</b>
+    <p>The user's notes after 6.3 (the base's fixes are 6.5's).</p>
+    <ul>
+      <li><b>No trees sunk in slopes</b> (the user's screenshot: crowns on the grass, bushes as dark shards): out of the
+        walkable ground a short steep bank (3.5 m), then gentle rolling ground under about 20 degrees; the trees and bushes
+        only on ground under 25 degrees, sunk 0.3 m and 0.15 m (1.6 and 0.6 before). The terrain at 1 m spacing (the
+        cliff's ledges need it): 1025 x 1025 heights, Max Vertices 400,000.</li>
+      <li><b>Lower hills</b>: about 25 m round the valley (150 m before), a low rim at the edges, the haze hiding the edge;
+        only behind the cliff the ground higher (52 m), fading into the hills further north and to the sides.</li>
+      <li><b>Outside the walls only west and east</b> (the user): the north fence gone, the cliff the wall, its foot at
+        the base's edge (z -61), the side fences into its rock; the hills right at the south fence, the south-east corner
+        closed; the west's band, rocks and path out of the fence's cut, and the east's band and road, as they were.</li>
+      <li><b>The cliff's rock</b> (the user: "better, not too detailed"): ambientCG's Rock 061 (CC0, 1K: color and normal
+        map; <code>Terrain_Cliff.mmat</code>, a tile of 8 m), brown layered rock as the color the user liked; read
+        triplanar in the terrain shader (<code>Include/TerrainMaterial.glslh</code>: color and normal map from the side as
+        well as from above), so a face isn't the top-down texture in streaks; the racing game's rock gets it too. The cliff
+        in three faces with two narrow ledges, its foot set back a little here and there.</li>
+      <li><b>Checked</b>: the base built (no narrow gaps among 636 solid boxes); the flood fill of heights and walls: no
+        way past them; the navmesh baked (66 tiles, 21.5 s): its main island from the road's cut (-6 m) to the roofs; the
+        game player at the clearing, in the north yard facing the cliff and at the east band's edge facing the slope
+        (maximized runs, under a minute each).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main

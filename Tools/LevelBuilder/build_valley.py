@@ -37,11 +37,15 @@ VALLEY_IDS_END = 70999
 WALL_IDS = VALLEY_IDS + 100  # the invisible walls
 
 # The slopes out of the walkable ground: steepest (a tangent: about 48 degrees) a few meters out, then gentler hills
-SLOPE = 1.1
-SLOPE_TOE = 1.5             # meters over which it steepens (no sharp crease at the walkable edge)
-SLOPE_HIGH = 18.0           # meters up where the steep part ends
-HILLS_SLOPE = 0.45          # beyond it, at first
-HILLS_HIGH = 45.0           # meters the hills beyond rise at the most (over the steep part)
+# (Phase 6.4, the user: no trees sunk in steep sides, no too high hills: a short steep bank, then gentle rolling ground
+# the forest stands on, the hills round the valley about 25 m up; only the cliff's side high)
+SLOPE = 1.2                 # the bank's (about 50 degrees)
+SLOPE_TOE = 0.8             # meters over which it steepens (no sharp crease at the walkable edge)
+SLOPE_HIGH = 3.5            # meters up where the bank ends
+HILLS_SLOPE = 0.3           # beyond it, at first (about 17 degrees: under the trees' 25)
+HILLS_HIGH = 22.0           # meters the hills beyond rise at the most (over the bank)
+CLIFF_TIERS = ((0.0, 2.6, 0.42), (4.0, 6.6, 0.34), (8.0, 10.4, 0.24))  # the cliff's faces: from, to (meters out), share
+PLATEAU_HIGH = 30.0         # meters the ground behind the cliff rises at the most (over its top)
 UNDER_SLAB = -0.06          # the terrain under the level builder's ground (its top at 0)
 TRACK_SINK = 0.45           # the paths' and the road's ground below the band's, out of it (a worn track)
 WALL_OUT = 0.3              # the walls' middle out from the walkable edge
@@ -174,9 +178,12 @@ def slope_rise(d):
 
 
 def cliff_rise(d, height, top_noise):
-    """A cliff: a meter's foot, then up `height` meters within five, then the plateau rising gently (its edge uneven)"""
-    d = np.maximum(d, 0.0)
-    return height * smoothstep(1.0, 6.0, d) + 0.3 * np.maximum(d - 6.0, 0.0) + 4.0 * top_noise * smoothstep(5.0, 9.0, d)
+    """A cliff (Phase 6.4: its foot at the walkable edge, a little uneven): `height` meters in three faces with two narrow
+    ledges between them (CLIFF_TIERS), then the plateau rising gently behind it (its edge uneven), higher than the hills"""
+    d = np.maximum(d - 0.9 * (top_noise + 1.0) * 0.5, 0.0)  # (the foot set back up to 0.9 m here and there)
+    rise = sum(height * share * (1.0 + 0.3 * top_noise * (i - 1)) * smoothstep(a, b, d) for i, (a, b, share) in enumerate(CLIFF_TIERS))
+    beyond = np.maximum(d - CLIFF_TIERS[-1][1], 0.0)
+    return rise + PLATEAU_HIGH * (1.0 - np.exp(-beyond * 0.3 / PLATEAU_HIGH)) + 3.0 * top_noise * smoothstep(10.0, 16.0, d)
 
 
 def build_heights(v):
@@ -208,6 +215,8 @@ def build_heights(v):
     cliff = v["Cliff"]
     north = min(p[1] for p in band)
     cliffness = (1.0 - smoothstep(cliff["X"][1], cliff["X"][1] + cliff["Fade"], np.abs(PX))) * (1.0 - smoothstep(north - 2.0, north + 4.0, PZ))
+    # (Phase 6.4: and into the hills further north: no straight edges where the plateau ends)
+    cliffness *= 1.0 - smoothstep(60.0, 220.0, np.maximum(d_band, 0.0))
     top_noise = value_noise(None, xs, zs, 24.0, rng)
     band_rise = slope_rise(d_band) * (1.0 - cliffness) + cliff_rise(d_band, cliff["Height"], top_noise) * cliffness
 
@@ -222,11 +231,12 @@ def build_heights(v):
     d_walk = np.minimum.reduce([d_band, d_path, d_clear, d_road])
 
     # Hills on the slopes and beyond (none near the walkable ground), the rim along the edges
-    slopes = smoothstep(2.0, 10.0, d_walk)
-    h += 1.5 * value_noise(None, xs, zs, 9.0, rng) * slopes
-    h += 24.0 * fbm(xs, zs, 160.0, 4, rng) * smoothstep(20.0, 140.0, d_walk) + 10.0 * smoothstep(20.0, 140.0, d_walk)
+    # (gentle: the trees stand on them; Phase 6.4: lower, the rim low, the haze hides the edge)
+    slopes = smoothstep(6.0, 16.0, d_walk)
+    h += 1.0 * value_noise(None, xs, zs, 20.0, rng) * slopes
+    h += 7.0 * fbm(xs, zs, 160.0, 4, rng) * smoothstep(30.0, 140.0, d_walk) + 3.0 * smoothstep(30.0, 140.0, d_walk)
     edge = (np.abs(PX) ** 6 + np.abs(PZ) ** 6) ** (1.0 / 6.0)
-    h += 70.0 * smoothstep(half - 190.0, half - 20.0, edge) * (0.7 + 0.3 * fbm(xs, zs, 90.0, 3, rng))
+    h += 22.0 * smoothstep(half - 190.0, half - 20.0, edge) * (0.7 + 0.3 * fbm(xs, zs, 90.0, 3, rng))
 
     # Under the slab: just below it; under the underground rooms, steep pits
     slab_lo, slab_hi = v["Slab"]

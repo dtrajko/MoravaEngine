@@ -12,8 +12,8 @@
     "LiftCallScript": "Outpost.LiftCall"
   },
   "Ground": {
-    "Min": [-77, -62],
-    "Size": [154, 124]
+    "Min": [-77, -61],
+    "Size": [154, 121.5]
   },
   "Buildings": [
     {
@@ -627,11 +627,10 @@
     { "Kind": "Furniture", "At": [-16.5, 27.95], "Size": [0.6, 3.7], "Height": 2.0 },
     { "Kind": "Furniture", "At": [70.5, -13.5], "Size": [0.6, 2.0], "Height": 0.8 },
     { "Kind": "Furniture", "At": [-60.4, 28.55], "Size": [6.8, 0.7], "Height": 0.8 },
-    { "Kind": "Barrier", "At": [0, -60], "Size": [150.4, 0.4], "Height": 3 },
     { "Kind": "Barrier", "At": [0, 60], "Size": [150.4, 0.4], "Height": 3 },
-    { "Kind": "Barrier", "At": [-75, -11.5], "Size": [0.4, 97], "Height": 3 },
+    { "Kind": "Barrier", "At": [-75, -13.25], "Size": [0.4, 100.5], "Height": 3 },
     { "Kind": "Barrier", "At": [-75, 50.5], "Size": [0.4, 19], "Height": 3 },
-    { "Kind": "Barrier", "At": [75, -33], "Size": [0.4, 54], "Height": 3 },
+    { "Kind": "Barrier", "At": [75, -34.75], "Size": [0.4, 57.5], "Height": 3 },
     { "Kind": "Barrier", "At": [75, 33], "Size": [0.4, 54], "Height": 3 },
     { "Kind": "Barrier", "At": [75, -6.4], "Size": [0.8, 0.8], "Height": 4 },
     { "Kind": "Barrier", "At": [75, 6.4], "Size": [0.8, 0.8], "Height": 4 },
@@ -709,11 +708,11 @@
   "Valley": {
     "HeightMap": "../Assets/Terrain/Base_Valley.r16",
     "Size": 1024,
-    "Side": 513,
+    "Side": 1025,
     "Seed": 7,
     "Slab": [
-      [-77, -62],
-      [77, 62]
+      [-77, -61],
+      [77, 60.5]
     ],
     "Dips": [
       [
@@ -727,20 +726,17 @@
     ],
     "DipMargin": 4,
     "Band": [
-      [-108, -63],
-      [108, -63],
+      [-114, -61],
+      [113, -61],
       [113, -48],
       [108, -30],
       [112, -14],
       [111, 14],
       [115, 38],
-      [109, 62],
-      [96, 84],
-      [60, 93],
-      [22, 89],
-      [-18, 95],
-      [-58, 91],
-      [-96, 87],
+      [110, 60.5],
+      [-75.5, 60.5],
+      [-80, 74],
+      [-96, 80],
       [-113, 72],
       [-116, 52],
       [-110, 30],
@@ -787,20 +783,21 @@
         [220, -12]
       ]
     },
-    "Cliff": { "X": [-125, 125], "Fade": 40, "Height": 26 },
+    "Cliff": { "X": [-125, 125], "Fade": 70, "Height": 26 },
     "Exits": [
       { "Name": "Exit Path", "At": [-132, 95], "Size": [24, 24] },
       { "Name": "Exit Road", "At": [150, -3], "Size": [8, 14] }
     ],
     "Terrain": {
-      "Spacing": 2,
+      "Spacing": 1,
+      "MaxVertices": 400000,
       "RockSlope": 55,
       "RockHeight": 1000,
       "LodTolerance": 1,
       "Layers": {
         "Sand": { "ID": 5100000000000000002, "File": "Assets/Materials/Terrain_Sand.mmat" },
         "Grass": { "ID": 5100000000000000001, "File": "Assets/Materials/Terrain_Grass.mmat" },
-        "Rock": { "ID": 5100000000000000003, "File": "Assets/Materials/Terrain_Rock.mmat" }
+        "Rock": { "ID": 5100000000000000013, "File": "Assets/Materials/Terrain_Cliff.mmat" }
       }
     },
     "Foliage": {
@@ -811,12 +808,12 @@
       "ClearHeight": 30,
       "ImpostorFade": 15,
       "Species": [
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_oak.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb", "ImpostorDistance": 80 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb", "ImpostorDistance": 80 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_fat.glb", "Density": 16, "Scale": [6, 8.5], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb", "ImpostorDistance": 80 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb", "Density": 22, "Scale": [6, 9], "MaxSlope": 56, "KeepOut": 3, "AlignToSlope": 0, "Sink": 1.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb", "ImpostorDistance": 80 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 56, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb", "ImpostorDistance": 40 },
-        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 56, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.6, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb", "ImpostorDistance": 40 }
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_oak.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb", "Density": 14, "Scale": [6, 8.5], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_fat.glb", "Density": 16, "Scale": [6, 8.5], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb", "Density": 22, "Scale": [6, 9], "MaxSlope": 25, "KeepOut": 3, "AlignToSlope": 0, "Sink": 0.3, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb", "ImpostorDistance": 80 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 25, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.15, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb", "ImpostorDistance": 40 },
+        { "Model": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb", "Density": 40, "Scale": [3, 4.5], "MaxSlope": 25, "KeepOut": 2, "AlignToSlope": 0.5, "Sink": 0.15, "AboveGround": 1.2, "Impostor": "Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb", "ImpostorDistance": 40 }
       ]
     }
   }

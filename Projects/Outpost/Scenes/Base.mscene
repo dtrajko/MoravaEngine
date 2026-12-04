@@ -1475,8 +1475,8 @@ Entities:
       EdgeMaxError: 1.3
       DetailSampleDistance: 6
       DetailSampleMaxError: 1
-      LimitCenter: [11.5, 22.8]
-      LimitSize: [324, 182]
+      LimitCenter: [11.5, 23.8]
+      LimitSize: [324, 180]
   - ID: 3950
     Name: Alarm
     Parent: 0
@@ -11107,9 +11107,9 @@ Entities:
       Seed: 1
       Size: 1024
       HeightMap: Assets/Terrain/Base_Valley.r16
-      HeightMapHeight: 167.068
-      Spacing: 2
-      MaxVertices: 0
+      HeightMapHeight: 69.858
+      Spacing: 1
+      MaxVertices: 400000
       SandHeight: 14.56
       RockSlope: 55
       RockHeight: 1000
@@ -11118,7 +11118,7 @@ Entities:
       Layers:
         Sand: {ID: 5100000000000000002, File: Assets/Materials/Terrain_Sand.mmat}
         Grass: {ID: 5100000000000000001, File: Assets/Materials/Terrain_Grass.mmat}
-        Rock: {ID: 5100000000000000003, File: Assets/Materials/Terrain_Rock.mmat}
+        Rock: {ID: 5100000000000000013, File: Assets/Materials/Terrain_Cliff.mmat}
     Foliage:
       Enabled: true
       Seed: 3
@@ -11131,67 +11131,67 @@ Entities:
         - Model: Assets/Models/TreesLowPoly/Kenney_tree_oak.glb
           Density: 14
           Scale: [6, 8.5]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 3
           MaxDistance: 0
           AlignToSlope: 0
-          Sink: 1.6
+          Sink: 0.3
           Impostor: Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb
           ImpostorDistance: 80
         - Model: Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb
           Density: 14
           Scale: [6, 8.5]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 3
           MaxDistance: 0
           AlignToSlope: 0
-          Sink: 1.6
+          Sink: 0.3
           Impostor: Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb
           ImpostorDistance: 80
         - Model: Assets/Models/TreesLowPoly/Kenney_tree_fat.glb
           Density: 16
           Scale: [6, 8.5]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 3
           MaxDistance: 0
           AlignToSlope: 0
-          Sink: 1.6
+          Sink: 0.3
           Impostor: Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb
           ImpostorDistance: 80
         - Model: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb
           Density: 22
           Scale: [6, 9]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 3
           MaxDistance: 0
           AlignToSlope: 0
-          Sink: 1.6
+          Sink: 0.3
           Impostor: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb
           ImpostorDistance: 80
         - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb
           Density: 40
           Scale: [3, 4.5]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 2
           MaxDistance: 0
           AlignToSlope: 0.5
-          Sink: 0.6
+          Sink: 0.15
           Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb
           ImpostorDistance: 40
         - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb
           Density: 40
           Scale: [3, 4.5]
-          MaxSlope: 56
+          MaxSlope: 25
           Height: [19.26, 100000]
           KeepOut: 2
           MaxDistance: 0
           AlignToSlope: 0.5
-          Sink: 0.6
+          Sink: 0.15
           Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb
           ImpostorDistance: 40
   - ID: 70010
@@ -11214,7 +11214,7 @@ Entities:
     Name: Exit Road
     Parent: 70000
     Transform:
-      Translation: [150, -4.2078, -3]
+      Translation: [150, -4.1855, -3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11230,13 +11230,13 @@ Entities:
     Name: Valley Wall 1
     Parent: 70000
     Transform:
-      Translation: [-103.74, -0.978, -63.3]
+      Translation: [-109.716, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11247,13 +11247,13 @@ Entities:
     Name: Valley Wall 2
     Parent: 70000
     Transform:
-      Translation: [-93.86, -0.978, -63.3]
+      Translation: [-99.787, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11264,13 +11264,13 @@ Entities:
     Name: Valley Wall 3
     Parent: 70000
     Transform:
-      Translation: [-83.98, -0.978, -63.3]
+      Translation: [-89.8583, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11281,13 +11281,13 @@ Entities:
     Name: Valley Wall 4
     Parent: 70000
     Transform:
-      Translation: [-74.1, -0.978, -63.3]
+      Translation: [-79.9296, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11298,13 +11298,13 @@ Entities:
     Name: Valley Wall 5
     Parent: 70000
     Transform:
-      Translation: [-64.22, -0.978, -63.3]
+      Translation: [-70.0009, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11315,13 +11315,13 @@ Entities:
     Name: Valley Wall 6
     Parent: 70000
     Transform:
-      Translation: [-54.34, -0.978, -63.3]
+      Translation: [-60.0722, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11332,13 +11332,13 @@ Entities:
     Name: Valley Wall 7
     Parent: 70000
     Transform:
-      Translation: [-44.46, -0.978, -63.3]
+      Translation: [-50.1435, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11349,13 +11349,13 @@ Entities:
     Name: Valley Wall 8
     Parent: 70000
     Transform:
-      Translation: [-34.58, -0.978, -63.3]
+      Translation: [-40.2148, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11366,13 +11366,13 @@ Entities:
     Name: Valley Wall 9
     Parent: 70000
     Transform:
-      Translation: [-24.7, -0.978, -63.3]
+      Translation: [-30.2861, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11383,13 +11383,13 @@ Entities:
     Name: Valley Wall 10
     Parent: 70000
     Transform:
-      Translation: [-14.82, -0.978, -63.3]
+      Translation: [-20.3574, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11400,13 +11400,13 @@ Entities:
     Name: Valley Wall 11
     Parent: 70000
     Transform:
-      Translation: [-4.94, -0.978, -63.3]
+      Translation: [-10.4287, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11417,13 +11417,13 @@ Entities:
     Name: Valley Wall 12
     Parent: 70000
     Transform:
-      Translation: [4.94, -0.978, -63.3]
+      Translation: [-0.5, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11434,13 +11434,13 @@ Entities:
     Name: Valley Wall 13
     Parent: 70000
     Transform:
-      Translation: [14.82, -0.978, -63.3]
+      Translation: [9.4287, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11451,13 +11451,13 @@ Entities:
     Name: Valley Wall 14
     Parent: 70000
     Transform:
-      Translation: [24.7, -0.978, -63.3]
+      Translation: [19.3574, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11468,13 +11468,13 @@ Entities:
     Name: Valley Wall 15
     Parent: 70000
     Transform:
-      Translation: [34.58, -0.978, -63.3]
+      Translation: [29.2861, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11485,13 +11485,13 @@ Entities:
     Name: Valley Wall 16
     Parent: 70000
     Transform:
-      Translation: [44.46, -0.978, -63.3]
+      Translation: [39.2148, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11502,13 +11502,13 @@ Entities:
     Name: Valley Wall 17
     Parent: 70000
     Transform:
-      Translation: [54.34, -0.978, -63.3]
+      Translation: [49.1435, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11519,13 +11519,13 @@ Entities:
     Name: Valley Wall 18
     Parent: 70000
     Transform:
-      Translation: [64.22, -0.978, -63.3]
+      Translation: [59.0722, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11536,13 +11536,13 @@ Entities:
     Name: Valley Wall 19
     Parent: 70000
     Transform:
-      Translation: [74.1, -0.978, -63.3]
+      Translation: [69.0009, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11553,13 +11553,13 @@ Entities:
     Name: Valley Wall 20
     Parent: 70000
     Transform:
-      Translation: [83.98, -0.978, -63.3]
+      Translation: [78.9296, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11570,13 +11570,13 @@ Entities:
     Name: Valley Wall 21
     Parent: 70000
     Transform:
-      Translation: [93.86, -0.978, -63.3]
+      Translation: [88.8583, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11587,13 +11587,13 @@ Entities:
     Name: Valley Wall 22
     Parent: 70000
     Transform:
-      Translation: [103.74, -0.978, -63.3]
+      Translation: [98.787, -1, -61.3]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.14, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11604,13 +11604,13 @@ Entities:
     Name: Valley Wall 23
     Parent: 70000
     Transform:
-      Translation: [109.427, -1, -59.6674]
-      Rotation: [0, -71.5651, 0]
+      Translation: [108.716, -1, -61.3]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.4928, 3.5, 0.2]
+      HalfExtents: [5.1643, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11621,13 +11621,13 @@ Entities:
     Name: Valley Wall 24
     Parent: 70000
     Transform:
-      Translation: [112.142, -1, -51.5223]
-      Rotation: [0, -71.5651, 0]
+      Translation: [113.3, -1, -58.09]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.4928, 3.5, 0.2]
+      HalfExtents: [3.79, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11638,13 +11638,13 @@ Entities:
     Name: Valley Wall 25
     Parent: 70000
     Transform:
-      Translation: [112.164, -1, -43.868]
-      Rotation: [0, -105.524, 0]
+      Translation: [113.3, -1, -50.91]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0851, 3.5, 0.2]
+      HalfExtents: [3.79, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11655,7 +11655,7 @@ Entities:
     Name: Valley Wall 26
     Parent: 70000
     Transform:
-      Translation: [109.549, -1, -34.4542]
+      Translation: [112.164, -1, -43.868]
       Rotation: [0, -105.524, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11672,13 +11672,13 @@ Entities:
     Name: Valley Wall 27
     Parent: 70000
     Transform:
-      Translation: [109.301, -1, -26.0315]
-      Rotation: [0, -75.9638, 0]
+      Translation: [109.549, -1, -34.4542]
+      Rotation: [0, -105.524, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.5356, 3.5, 0.2]
+      HalfExtents: [5.0851, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11689,7 +11689,7 @@ Entities:
     Name: Valley Wall 28
     Parent: 70000
     Transform:
-      Translation: [111.404, -1, -17.6192]
+      Translation: [109.301, -1, -26.0315]
       Rotation: [0, -75.9638, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11706,13 +11706,13 @@ Entities:
     Name: Valley Wall 29
     Parent: 70000
     Transform:
-      Translation: [112.234, -1, -12.1379]
-      Rotation: [0, -92.0454, 0]
+      Translation: [111.404, -1, -17.6192]
+      Rotation: [0, -75.9638, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [2.7326, 3.5, 0.2]
+      HalfExtents: [4.5356, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11723,7 +11723,7 @@ Entities:
     Name: Valley Wall 30
     Parent: 70000
     Transform:
-      Translation: [112.053, -1.0046, -7.076]
+      Translation: [112.234, -0.9963, -12.1379]
       Rotation: [0, -92.0454, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11740,7 +11740,7 @@ Entities:
     Name: Valley Wall 31
     Parent: 70000
     Transform:
-      Translation: [111.547, -1.0144, 7.0974]
+      Translation: [112.053, -0.9856, -7.076]
       Rotation: [0, -92.0454, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11757,7 +11757,7 @@ Entities:
     Name: Valley Wall 32
     Parent: 70000
     Transform:
-      Translation: [111.366, -0.7756, 12.1593]
+      Translation: [111.547, -1, 7.0974]
       Rotation: [0, -92.0454, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11774,13 +11774,13 @@ Entities:
     Name: Valley Wall 33
     Parent: 70000
     Transform:
-      Translation: [111.888, -1, 17.5035]
-      Rotation: [0, -80.5377, 0]
+      Translation: [111.366, -1, 12.1593]
+      Rotation: [0, -92.0454, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.4818, 3.5, 0.2]
+      HalfExtents: [2.7326, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11791,7 +11791,7 @@ Entities:
     Name: Valley Wall 34
     Parent: 70000
     Transform:
-      Translation: [113.296, -1, 25.9507]
+      Translation: [111.888, -1, 17.5035]
       Rotation: [0, -80.5377, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11808,7 +11808,7 @@ Entities:
     Name: Valley Wall 35
     Parent: 70000
     Transform:
-      Translation: [114.704, -1, 34.3978]
+      Translation: [113.296, -1, 25.9507]
       Rotation: [0, -80.5377, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -11825,13 +11825,13 @@ Entities:
     Name: Valley Wall 36
     Parent: 70000
     Transform:
-      Translation: [114.401, -1, 41.633]
-      Rotation: [0, -104.036, 0]
+      Translation: [114.704, -0.9677, 34.3978]
+      Rotation: [0, -80.5377, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.5498, 3.5, 0.2]
+      HalfExtents: [4.4818, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11842,13 +11842,13 @@ Entities:
     Name: Valley Wall 37
     Parent: 70000
     Transform:
-      Translation: [112.291, -1, 50.0728]
-      Rotation: [0, -104.036, 0]
+      Translation: [114.558, -0.981, 41.3725]
+      Rotation: [0, -102.529, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.5498, 3.5, 0.2]
+      HalfExtents: [4.2681, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11859,13 +11859,13 @@ Entities:
     Name: Valley Wall 38
     Parent: 70000
     Transform:
-      Translation: [110.181, -1, 58.5126]
-      Rotation: [0, -104.036, 0]
+      Translation: [112.793, -0.9303, 49.3151]
+      Rotation: [0, -102.529, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.5498, 3.5, 0.2]
+      HalfExtents: [4.2681, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11876,13 +11876,13 @@ Entities:
     Name: Valley Wall 39
     Parent: 70000
     Transform:
-      Translation: [107.322, -0.7187, 65.429]
-      Rotation: [0, -120.579, 0]
+      Translation: [111.028, -0.9677, 57.2576]
+      Rotation: [0, -102.529, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.6856, 3.5, 0.2]
+      HalfExtents: [4.2681, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11893,13 +11893,13 @@ Entities:
     Name: Valley Wall 40
     Parent: 70000
     Transform:
-      Translation: [102.758, -0.9978, 73.1526]
-      Rotation: [0, -120.579, 0]
+      Translation: [105.789, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.6856, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11910,13 +11910,13 @@ Entities:
     Name: Valley Wall 41
     Parent: 70000
     Transform:
-      Translation: [98.1943, -1, 80.8762]
-      Rotation: [0, -120.579, 0]
+      Translation: [96.007, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.6856, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11927,13 +11927,13 @@ Entities:
     Name: Valley Wall 42
     Parent: 70000
     Transform:
-      Translation: [92.0675, -1, 85.2923]
-      Rotation: [0, -165.964, 0]
+      Translation: [86.225, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0085, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11944,13 +11944,13 @@ Entities:
     Name: Valley Wall 43
     Parent: 70000
     Transform:
-      Translation: [82.7377, -1, 87.6248]
-      Rotation: [0, -165.964, 0]
+      Translation: [76.443, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0085, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11961,13 +11961,13 @@ Entities:
     Name: Valley Wall 44
     Parent: 70000
     Transform:
-      Translation: [73.4078, -1, 89.9573]
-      Rotation: [0, -165.964, 0]
+      Translation: [66.661, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0085, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11978,13 +11978,13 @@ Entities:
     Name: Valley Wall 45
     Parent: 70000
     Transform:
-      Translation: [64.078, -1, 92.2897]
-      Rotation: [0, -165.964, 0]
+      Translation: [56.879, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0085, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -11995,13 +11995,13 @@ Entities:
     Name: Valley Wall 46
     Parent: 70000
     Transform:
-      Translation: [55.7258, -1, 92.8517]
-      Rotation: [0, 173.991, 0]
+      Translation: [47.097, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12012,13 +12012,13 @@ Entities:
     Name: Valley Wall 47
     Parent: 70000
     Transform:
-      Translation: [45.8877, -0.999, 91.8161]
-      Rotation: [0, 173.991, 0]
+      Translation: [37.315, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12029,13 +12029,13 @@ Entities:
     Name: Valley Wall 48
     Parent: 70000
     Transform:
-      Translation: [36.0495, -1, 90.7806]
-      Rotation: [0, 173.991, 0]
+      Translation: [27.533, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12046,13 +12046,13 @@ Entities:
     Name: Valley Wall 49
     Parent: 70000
     Transform:
-      Translation: [26.2114, -1, 89.745]
-      Rotation: [0, 173.991, 0]
+      Translation: [17.751, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12063,13 +12063,13 @@ Entities:
     Name: Valley Wall 50
     Parent: 70000
     Transform:
-      Translation: [18.5825, -1, 89.816]
-      Rotation: [0, -171.469, 0]
+      Translation: [7.969, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.3807, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12080,13 +12080,13 @@ Entities:
     Name: Valley Wall 51
     Parent: 70000
     Transform:
-      Translation: [10.3135, -1, 91.0563]
-      Rotation: [0, -171.469, 0]
+      Translation: [-1.813, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.3807, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12097,13 +12097,13 @@ Entities:
     Name: Valley Wall 52
     Parent: 70000
     Transform:
-      Translation: [2.0445, -1, 92.2967]
-      Rotation: [0, -171.469, 0]
+      Translation: [-11.595, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.3807, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12114,13 +12114,13 @@ Entities:
     Name: Valley Wall 53
     Parent: 70000
     Transform:
-      Translation: [-6.2245, -1, 93.537]
-      Rotation: [0, -171.469, 0]
+      Translation: [-21.377, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.3807, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12131,13 +12131,13 @@ Entities:
     Name: Valley Wall 54
     Parent: 70000
     Transform:
-      Translation: [-14.4935, -1, 94.7774]
-      Rotation: [0, -171.469, 0]
+      Translation: [-31.1591, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.3807, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12148,13 +12148,13 @@ Entities:
     Name: Valley Wall 55
     Parent: 70000
     Transform:
-      Translation: [-21.4886, -1, 94.9526]
-      Rotation: [0, 174.289, 0]
+      Translation: [-40.9411, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.356, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12165,13 +12165,13 @@ Entities:
     Name: Valley Wall 56
     Parent: 70000
     Transform:
-      Translation: [-29.7592, -1, 94.1256]
-      Rotation: [0, 174.289, 0]
+      Translation: [-50.7231, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.356, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12182,13 +12182,13 @@ Entities:
     Name: Valley Wall 57
     Parent: 70000
     Transform:
-      Translation: [-38.0299, -1, 93.2985]
-      Rotation: [0, 174.289, 0]
+      Translation: [-60.5051, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.356, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12199,13 +12199,13 @@ Entities:
     Name: Valley Wall 58
     Parent: 70000
     Transform:
-      Translation: [-46.3005, -1, 92.4714]
-      Rotation: [0, 174.289, 0]
+      Translation: [-70.2871, -0.8461, 60.8]
+      Rotation: [0, -180, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.356, 3.5, 0.2]
+      HalfExtents: [5.091, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12216,13 +12216,13 @@ Entities:
     Name: Valley Wall 59
     Parent: 70000
     Transform:
-      Translation: [-54.5712, -0.9861, 91.6444]
-      Rotation: [0, 174.289, 0]
+      Translation: [-76.4714, -1, 64.363]
+      Rotation: [0, -108.435, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.356, 3.5, 0.2]
+      HalfExtents: [3.8461, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12233,13 +12233,13 @@ Entities:
     Name: Valley Wall 60
     Parent: 70000
     Transform:
-      Translation: [-62.2742, -1, 90.8517]
-      Rotation: [0, 173.991, 0]
+      Translation: [-78.7774, -1, 71.281]
+      Rotation: [0, -108.435, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [3.8461, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12250,13 +12250,13 @@ Entities:
     Name: Valley Wall 61
     Parent: 70000
     Transform:
-      Translation: [-72.1123, -0.999, 89.8161]
-      Rotation: [0, 173.991, 0]
+      Translation: [-83.5763, -1, 75.6615]
+      Rotation: [0, -159.444, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [4.812, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12267,13 +12267,13 @@ Entities:
     Name: Valley Wall 62
     Parent: 70000
     Transform:
-      Translation: [-81.9505, -1, 88.7806]
-      Rotation: [0, 173.991, 0]
+      Translation: [-92.213, -1, 78.9003]
+      Rotation: [0, -159.444, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [4.812, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12284,13 +12284,13 @@ Entities:
     Name: Valley Wall 63
     Parent: 70000
     Transform:
-      Translation: [-91.7886, -1, 87.745]
-      Rotation: [0, 173.991, 0]
+      Translation: [-99.0446, -0.9523, 78.8988]
+      Rotation: [0, 154.799, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.1462, 3.5, 0.2]
+      HalfExtents: [4.1037, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12301,13 +12301,13 @@ Entities:
     Name: Valley Wall 64
     Parent: 70000
     Transform:
-      Translation: [-99.3489, -0.947, 84.4452]
-      Rotation: [0, 138.576, 0]
+      Translation: [-106.109, -1.01, 75.5744]
+      Rotation: [0, 154.799, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0814, 3.5, 0.2]
+      HalfExtents: [4.1037, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12318,13 +12318,13 @@ Entities:
     Name: Valley Wall 65
     Parent: 70000
     Transform:
-      Translation: [-106.669, -1, 77.9859]
-      Rotation: [0, 138.576, 0]
+      Translation: [-114.387, -1, 64.7747]
+      Rotation: [0, 98.5308, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [5.0814, 3.5, 0.2]
+      HalfExtents: [4.7175, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12335,7 +12335,7 @@ Entities:
     Name: Valley Wall 66
     Parent: 70000
     Transform:
-      Translation: [-114.387, -1.0166, 64.7747]
+      Translation: [-115.727, -0.9729, 55.8396]
       Rotation: [0, 98.5308, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12352,13 +12352,13 @@ Entities:
     Name: Valley Wall 67
     Parent: 70000
     Transform:
-      Translation: [-115.727, -1, 55.8396]
-      Rotation: [0, 98.5308, 0]
+      Translation: [-115.431, -1, 48.7727]
+      Rotation: [0, 74.7449, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.7175, 3.5, 0.2]
+      HalfExtents: [4.1434, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12369,7 +12369,7 @@ Entities:
     Name: Valley Wall 68
     Parent: 70000
     Transform:
-      Translation: [-115.431, -1, 48.7727]
+      Translation: [-113.356, -1, 41.1639]
       Rotation: [0, 74.7449, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12386,7 +12386,7 @@ Entities:
     Name: Valley Wall 69
     Parent: 70000
     Transform:
-      Translation: [-113.356, -1, 41.1639]
+      Translation: [-111.281, -1, 33.5551]
       Rotation: [0, 74.7449, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12403,13 +12403,13 @@ Entities:
     Name: Valley Wall 70
     Parent: 70000
     Transform:
-      Translation: [-111.281, -1, 33.5551]
-      Rotation: [0, 74.7449, 0]
+      Translation: [-111.121, -1, 26.0911]
+      Rotation: [0, 101.768, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.1434, 3.5, 0.2]
+      HalfExtents: [4.428, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12420,7 +12420,7 @@ Entities:
     Name: Valley Wall 71
     Parent: 70000
     Transform:
-      Translation: [-111.121, -1, 26.0911]
+      Translation: [-112.845, -0.93, 17.8128]
       Rotation: [0, 101.768, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12437,7 +12437,7 @@ Entities:
     Name: Valley Wall 72
     Parent: 70000
     Transform:
-      Translation: [-112.845, -1, 17.8128]
+      Translation: [-114.57, -0.9752, 9.5346]
       Rotation: [0, 101.768, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12454,13 +12454,13 @@ Entities:
     Name: Valley Wall 73
     Parent: 70000
     Transform:
-      Translation: [-114.57, -1, 9.5346]
-      Rotation: [0, 101.768, 0]
+      Translation: [-114.547, -0.9713, 2.0552]
+      Rotation: [0, 79.1145, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.428, 3.5, 0.2]
+      HalfExtents: [4.8394, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12471,7 +12471,7 @@ Entities:
     Name: Valley Wall 74
     Parent: 70000
     Transform:
-      Translation: [-114.547, -1, 2.0552]
+      Translation: [-112.795, -0.8713, -7.0567]
       Rotation: [0, 79.1145, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12488,7 +12488,7 @@ Entities:
     Name: Valley Wall 75
     Parent: 70000
     Transform:
-      Translation: [-112.795, -1, -7.0567]
+      Translation: [-111.042, -1, -16.1685]
       Rotation: [0, 79.1145, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12505,13 +12505,13 @@ Entities:
     Name: Valley Wall 76
     Parent: 70000
     Transform:
-      Translation: [-111.042, -1, -16.1685]
-      Rotation: [0, 79.1145, 0]
+      Translation: [-110.888, -1, -23.5035]
+      Rotation: [0, 99.4623, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.8394, 3.5, 0.2]
+      HalfExtents: [4.4818, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12522,7 +12522,7 @@ Entities:
     Name: Valley Wall 77
     Parent: 70000
     Transform:
-      Translation: [-110.888, -1, -23.5035]
+      Translation: [-112.296, -1, -31.9507]
       Rotation: [0, 99.4623, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12539,7 +12539,7 @@ Entities:
     Name: Valley Wall 78
     Parent: 70000
     Transform:
-      Translation: [-112.296, -1, -31.9507]
+      Translation: [-113.704, -1, -40.3978]
       Rotation: [0, 99.4623, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12556,13 +12556,13 @@ Entities:
     Name: Valley Wall 79
     Parent: 70000
     Transform:
-      Translation: [-113.704, -1, -40.3978]
-      Rotation: [0, 99.4623, 0]
+      Translation: [-114.3, -1, -47.91]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.4818, 3.5, 0.2]
+      HalfExtents: [4.79, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12573,13 +12573,13 @@ Entities:
     Name: Valley Wall 80
     Parent: 70000
     Transform:
-      Translation: [-113.423, -1, -46.8247]
-      Rotation: [0, 72.4744, 0]
+      Translation: [-114.3, -1, -57.09]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [3.7475, 3.5, 0.2]
+      HalfExtents: [4.79, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12590,13 +12590,13 @@ Entities:
     Name: Valley Wall 81
     Parent: 70000
     Transform:
-      Translation: [-111.286, -1, -53.5903]
-      Rotation: [0, 72.4744, 0]
+      Translation: [-115.172, -1.2931, 70.6823]
+      Rotation: [0, -128.66, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [3.7475, 3.5, 0.2]
+      HalfExtents: [2.8435, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12607,13 +12607,13 @@ Entities:
     Name: Valley Wall 82
     Parent: 70000
     Transform:
-      Translation: [-109.15, -1, -60.356]
-      Rotation: [0, 72.4744, 0]
+      Translation: [-118.475, -1.45, 74.8108]
+      Rotation: [0, -128.66, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [3.7475, 3.5, 0.2]
+      HalfExtents: [2.8435, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12624,41 +12624,7 @@ Entities:
     Name: Valley Wall 83
     Parent: 70000
     Transform:
-      Translation: [-115.172, -1.2158, 70.6823]
-      Rotation: [0, -128.66, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [2.8435, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70183
-    Name: Valley Wall 84
-    Parent: 70000
-    Transform:
-      Translation: [-118.475, -1.3734, 74.8108]
-      Rotation: [0, -128.66, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [2.8435, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70184
-    Name: Valley Wall 85
-    Parent: 70000
-    Transform:
-      Translation: [-118.911, -1.45, 75.2961]
+      Translation: [-118.911, -1.4495, 75.2961]
       Rotation: [0, -132.274, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12671,11 +12637,45 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
+  - ID: 70183
+    Name: Valley Wall 84
+    Parent: 70000
+    Transform:
+      Translation: [-123.185, -1.4495, 79.9981]
+      Rotation: [0, -132.274, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [3.3773, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70184
+    Name: Valley Wall 85
+    Parent: 70000
+    Transform:
+      Translation: [-112.141, -1.3328, 77.4593]
+      Rotation: [0, -128.66, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.7318, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
   - ID: 70185
     Name: Valley Wall 86
     Parent: 70000
     Transform:
-      Translation: [-123.185, -1.4154, 79.9981]
+      Translation: [-114.027, -1.3644, 79.7357]
       Rotation: [0, -132.274, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12692,13 +12692,13 @@ Entities:
     Name: Valley Wall 87
     Parent: 70000
     Transform:
-      Translation: [-112.456, -1.3684, 77.8525]
-      Rotation: [0, -128.66, 0]
+      Translation: [-118.302, -1.4142, 84.4377]
+      Rotation: [0, -132.274, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.2282, 3.5, 0.2]
+      HalfExtents: [3.3773, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12709,41 +12709,7 @@ Entities:
     Name: Valley Wall 88
     Parent: 70000
     Transform:
-      Translation: [-114.027, -1.4053, 79.7357]
-      Rotation: [0, -132.274, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [3.3773, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70188
-    Name: Valley Wall 89
-    Parent: 70000
-    Transform:
-      Translation: [-118.302, -1.4468, 84.4377]
-      Rotation: [0, -132.274, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [3.3773, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70189
-    Name: Valley Wall 90
-    Parent: 70000
-    Transform:
-      Translation: [113.368, -1.7814, 4.8]
+      Translation: [113.368, -1.4386, 4.8]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12756,11 +12722,45 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
+  - ID: 70188
+    Name: Valley Wall 89
+    Parent: 70000
+    Transform:
+      Translation: [116.102, -2.1742, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6556, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70189
+    Name: Valley Wall 90
+    Parent: 70000
+    Transform:
+      Translation: [125.013, -2.9547, 4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.6556, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
   - ID: 70190
     Name: Valley Wall 91
     Parent: 70000
     Transform:
-      Translation: [116.102, -2.2305, 4.8]
+      Translation: [133.924, -3.4425, 4.8]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12777,13 +12777,13 @@ Entities:
     Name: Valley Wall 92
     Parent: 70000
     Transform:
-      Translation: [125.013, -3.2061, 4.8]
-      Rotation: [0, 0, 0]
+      Translation: [136.739, -3.8452, 4.5218]
+      Rotation: [0, 13.2405, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.6556, 3.5, 0.2]
+      HalfExtents: [4.2374, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12794,13 +12794,13 @@ Entities:
     Name: Valley Wall 93
     Parent: 70000
     Transform:
-      Translation: [133.924, -3.8871, 4.8]
-      Rotation: [0, 0, 0]
+      Translation: [144.599, -4.7305, 2.6724]
+      Rotation: [0, 13.2405, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.6556, 3.5, 0.2]
+      HalfExtents: [4.2374, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12811,7 +12811,7 @@ Entities:
     Name: Valley Wall 94
     Parent: 70000
     Transform:
-      Translation: [136.739, -3.9846, 4.5218]
+      Translation: [152.459, -5.1988, 0.823]
       Rotation: [0, 13.2405, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12828,13 +12828,13 @@ Entities:
     Name: Valley Wall 95
     Parent: 70000
     Transform:
-      Translation: [144.599, -4.8236, 2.6724]
-      Rotation: [0, 13.2405, 0]
+      Translation: [154.928, -5.6061, -0.1925]
+      Rotation: [0, 35.5377, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.2374, 3.5, 0.2]
+      HalfExtents: [3.7493, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12845,13 +12845,13 @@ Entities:
     Name: Valley Wall 96
     Parent: 70000
     Transform:
-      Translation: [152.459, -5.3084, 0.823]
-      Rotation: [0, 13.2405, 0]
+      Translation: [160.704, -6.2974, -4.3184]
+      Rotation: [0, 35.5377, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.2374, 3.5, 0.2]
+      HalfExtents: [3.7493, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12862,7 +12862,7 @@ Entities:
     Name: Valley Wall 97
     Parent: 70000
     Transform:
-      Translation: [154.928, -5.7076, -0.1925]
+      Translation: [166.48, -7.4344, -8.4444]
       Rotation: [0, 35.5377, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12879,41 +12879,7 @@ Entities:
     Name: Valley Wall 98
     Parent: 70000
     Transform:
-      Translation: [160.704, -6.4671, -4.3184]
-      Rotation: [0, 35.5377, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [3.7493, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70198
-    Name: Valley Wall 99
-    Parent: 70000
-    Transform:
-      Translation: [166.48, -7.0488, -8.4444]
-      Rotation: [0, 35.5377, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [3.7493, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70199
-    Name: Valley Wall 100
-    Parent: 70000
-    Transform:
-      Translation: [113.62, -1.7573, -4.8]
+      Translation: [113.62, -1.3996, -4.8]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12926,11 +12892,45 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
+  - ID: 70198
+    Name: Valley Wall 99
+    Parent: 70000
+    Transform:
+      Translation: [116.018, -2.0766, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.0671, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70199
+    Name: Valley Wall 100
+    Parent: 70000
+    Transform:
+      Translation: [123.752, -2.8571, -4.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [4.0671, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
   - ID: 70200
     Name: Valley Wall 101
     Parent: 70000
     Transform:
-      Translation: [116.018, -2.2305, -4.8]
+      Translation: [131.486, -3.7184, -4.8]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -12947,13 +12947,13 @@ Entities:
     Name: Valley Wall 102
     Parent: 70000
     Transform:
-      Translation: [123.752, -3.011, -4.8]
-      Rotation: [0, 0, 0]
+      Translation: [137.734, -4.2274, -5.5743]
+      Rotation: [0, 13.2405, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.0671, 3.5, 0.2]
+      HalfExtents: [4.4897, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12964,13 +12964,13 @@ Entities:
     Name: Valley Wall 103
     Parent: 70000
     Transform:
-      Translation: [131.486, -3.8783, -4.8]
-      Rotation: [0, 0, 0]
+      Translation: [146.085, -5.2362, -7.5393]
+      Rotation: [0, 13.2405, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
       Offset: [0, 3.5, 0]
-      HalfExtents: [4.0671, 3.5, 0.2]
+      HalfExtents: [4.4897, 3.5, 0.2]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -12981,41 +12981,7 @@ Entities:
     Name: Valley Wall 104
     Parent: 70000
     Transform:
-      Translation: [137.734, -4.4927, -5.5743]
-      Rotation: [0, 13.2405, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [4.4897, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70204
-    Name: Valley Wall 105
-    Parent: 70000
-    Transform:
-      Translation: [146.085, -5.2972, -7.5393]
-      Rotation: [0, 13.2405, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [4.4897, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70205
-    Name: Valley Wall 106
-    Parent: 70000
-    Transform:
-      Translation: [152.958, -5.9842, -10.583]
+      Translation: [152.958, -6.4933, -10.583]
       Rotation: [0, 35.5377, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13028,8 +12994,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70206
-    Name: Valley Wall 107
+  - ID: 70204
+    Name: Valley Wall 105
     Parent: 70000
     Transform:
       Translation: [160.179, -7.6321, -15.7405]
@@ -13045,11 +13011,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70207
-    Name: Valley Wall 108
+  - ID: 70205
+    Name: Valley Wall 106
     Parent: 70000
     Transform:
-      Translation: [164.072, -7.1853, -12.6231]
+      Translation: [164.072, -7.1715, -12.6231]
       Rotation: [0, -54.4623, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13062,11 +13028,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70208
-    Name: Valley Wall 109
+  - ID: 70206
+    Name: Valley Wall 107
     Parent: 70000
     Transform:
-      Translation: [-117.788, -1.4495, 96.1185]
+      Translation: [-117.788, -1.45, 96.1185]
       Rotation: [0, -94.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13079,11 +13045,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70209
-    Name: Valley Wall 110
+  - ID: 70207
+    Name: Valley Wall 108
     Parent: 70000
     Transform:
-      Translation: [-118.138, -1.4495, 98.328]
+      Translation: [-118.138, -1.4357, 98.328]
       Rotation: [0, -103.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13096,8 +13062,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70210
-    Name: Valley Wall 111
+  - ID: 70208
+    Name: Valley Wall 109
     Parent: 70000
     Transform:
       Translation: [-118.829, -1.45, 100.456]
@@ -13113,8 +13079,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70211
-    Name: Valley Wall 112
+  - ID: 70209
+    Name: Valley Wall 110
     Parent: 70000
     Transform:
       Translation: [-119.845, -1.45, 102.449]
@@ -13130,11 +13096,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70212
-    Name: Valley Wall 113
+  - ID: 70210
+    Name: Valley Wall 111
     Parent: 70000
     Transform:
-      Translation: [-121.16, -1.45, 104.258]
+      Translation: [-121.16, -1.4357, 104.258]
       Rotation: [0, -130.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13147,11 +13113,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70213
-    Name: Valley Wall 114
+  - ID: 70211
+    Name: Valley Wall 112
     Parent: 70000
     Transform:
-      Translation: [-122.742, -1.45, 105.84]
+      Translation: [-122.742, -1.4357, 105.84]
       Rotation: [0, -139.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13164,8 +13130,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70214
-    Name: Valley Wall 115
+  - ID: 70212
+    Name: Valley Wall 113
     Parent: 70000
     Transform:
       Translation: [-124.551, -1.45, 107.155]
@@ -13181,8 +13147,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70215
-    Name: Valley Wall 116
+  - ID: 70213
+    Name: Valley Wall 114
     Parent: 70000
     Transform:
       Translation: [-126.544, -1.45, 108.171]
@@ -13198,12 +13164,46 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
+  - ID: 70214
+    Name: Valley Wall 115
+    Parent: 70000
+    Transform:
+      Translation: [-128.672, -1.4357, 108.862]
+      Rotation: [0, -166.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+  - ID: 70215
+    Name: Valley Wall 116
+    Parent: 70000
+    Transform:
+      Translation: [-130.881, -1.45, 109.212]
+      Rotation: [0, -175.5, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 3.5, 0]
+      HalfExtents: [1.622, 3.5, 0.2]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
   - ID: 70216
     Name: Valley Wall 117
     Parent: 70000
     Transform:
-      Translation: [-128.672, -1.45, 108.862]
-      Rotation: [0, -166.5, 0]
+      Translation: [-133.119, -1.45, 109.212]
+      Rotation: [0, 175.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13219,8 +13219,8 @@ Entities:
     Name: Valley Wall 118
     Parent: 70000
     Transform:
-      Translation: [-130.881, -1.1529, 109.212]
-      Rotation: [0, -175.5, 0]
+      Translation: [-135.328, -1.4357, 108.862]
+      Rotation: [0, 166.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13236,8 +13236,8 @@ Entities:
     Name: Valley Wall 119
     Parent: 70000
     Transform:
-      Translation: [-133.119, -1.1529, 109.212]
-      Rotation: [0, 175.5, 0]
+      Translation: [-137.456, -1.45, 108.171]
+      Rotation: [0, 157.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13253,8 +13253,8 @@ Entities:
     Name: Valley Wall 120
     Parent: 70000
     Transform:
-      Translation: [-135.328, -1.45, 108.862]
-      Rotation: [0, 166.5, 0]
+      Translation: [-139.449, -1.45, 107.155]
+      Rotation: [0, 148.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13270,8 +13270,8 @@ Entities:
     Name: Valley Wall 121
     Parent: 70000
     Transform:
-      Translation: [-137.456, -1.45, 108.171]
-      Rotation: [0, 157.5, 0]
+      Translation: [-141.258, -1.45, 105.84]
+      Rotation: [0, 139.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13287,8 +13287,8 @@ Entities:
     Name: Valley Wall 122
     Parent: 70000
     Transform:
-      Translation: [-139.449, -1.45, 107.155]
-      Rotation: [0, 148.5, 0]
+      Translation: [-142.84, -1.45, 104.258]
+      Rotation: [0, 130.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13304,8 +13304,8 @@ Entities:
     Name: Valley Wall 123
     Parent: 70000
     Transform:
-      Translation: [-141.258, -1.45, 105.84]
-      Rotation: [0, 139.5, 0]
+      Translation: [-144.155, -1.45, 102.449]
+      Rotation: [0, 121.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13321,8 +13321,8 @@ Entities:
     Name: Valley Wall 124
     Parent: 70000
     Transform:
-      Translation: [-142.84, -1.45, 104.258]
-      Rotation: [0, 130.5, 0]
+      Translation: [-145.171, -1.45, 100.456]
+      Rotation: [0, 112.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13338,8 +13338,8 @@ Entities:
     Name: Valley Wall 125
     Parent: 70000
     Transform:
-      Translation: [-144.155, -1.45, 102.449]
-      Rotation: [0, 121.5, 0]
+      Translation: [-145.862, -1.4357, 98.328]
+      Rotation: [0, 103.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13355,8 +13355,8 @@ Entities:
     Name: Valley Wall 126
     Parent: 70000
     Transform:
-      Translation: [-145.171, -1.45, 100.456]
-      Rotation: [0, 112.5, 0]
+      Translation: [-146.212, -1.45, 96.1185]
+      Rotation: [0, 94.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13372,8 +13372,8 @@ Entities:
     Name: Valley Wall 127
     Parent: 70000
     Transform:
-      Translation: [-145.862, -1.4495, 98.328]
-      Rotation: [0, 103.5, 0]
+      Translation: [-146.212, -1.45, 93.8815]
+      Rotation: [0, 85.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13389,8 +13389,8 @@ Entities:
     Name: Valley Wall 128
     Parent: 70000
     Transform:
-      Translation: [-146.212, -1.4495, 96.1185]
-      Rotation: [0, 94.5, 0]
+      Translation: [-145.862, -1.4357, 91.672]
+      Rotation: [0, 76.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13406,8 +13406,8 @@ Entities:
     Name: Valley Wall 129
     Parent: 70000
     Transform:
-      Translation: [-146.212, -1.4495, 93.8815]
-      Rotation: [0, 85.5, 0]
+      Translation: [-145.171, -1.45, 89.5445]
+      Rotation: [0, 67.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13423,8 +13423,8 @@ Entities:
     Name: Valley Wall 130
     Parent: 70000
     Transform:
-      Translation: [-145.862, -1.4495, 91.672]
-      Rotation: [0, 76.5, 0]
+      Translation: [-144.155, -1.45, 87.5513]
+      Rotation: [0, 58.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13440,8 +13440,8 @@ Entities:
     Name: Valley Wall 131
     Parent: 70000
     Transform:
-      Translation: [-145.171, -1.45, 89.5445]
-      Rotation: [0, 67.5, 0]
+      Translation: [-142.84, -1.4357, 85.7415]
+      Rotation: [0, 49.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13457,8 +13457,8 @@ Entities:
     Name: Valley Wall 132
     Parent: 70000
     Transform:
-      Translation: [-144.155, -1.45, 87.5513]
-      Rotation: [0, 58.5, 0]
+      Translation: [-141.258, -1.4357, 84.1597]
+      Rotation: [0, 40.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13474,8 +13474,8 @@ Entities:
     Name: Valley Wall 133
     Parent: 70000
     Transform:
-      Translation: [-142.84, -1.45, 85.7415]
-      Rotation: [0, 49.5, 0]
+      Translation: [-139.449, -1.45, 82.8448]
+      Rotation: [0, 31.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13491,8 +13491,8 @@ Entities:
     Name: Valley Wall 134
     Parent: 70000
     Transform:
-      Translation: [-141.258, -1.45, 84.1597]
-      Rotation: [0, 40.5, 0]
+      Translation: [-137.456, -1.45, 81.8292]
+      Rotation: [0, 22.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13508,8 +13508,8 @@ Entities:
     Name: Valley Wall 135
     Parent: 70000
     Transform:
-      Translation: [-139.449, -1.45, 82.8448]
-      Rotation: [0, 31.5, 0]
+      Translation: [-135.328, -1.4357, 81.138]
+      Rotation: [0, 13.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13525,8 +13525,8 @@ Entities:
     Name: Valley Wall 136
     Parent: 70000
     Transform:
-      Translation: [-137.456, -1.45, 81.8292]
-      Rotation: [0, 22.5, 0]
+      Translation: [-133.119, -1.45, 80.788]
+      Rotation: [0, 4.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13542,8 +13542,8 @@ Entities:
     Name: Valley Wall 137
     Parent: 70000
     Transform:
-      Translation: [-135.328, -1.45, 81.138]
-      Rotation: [0, 13.5, 0]
+      Translation: [-130.881, -1.45, 80.788]
+      Rotation: [0, -4.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13559,8 +13559,8 @@ Entities:
     Name: Valley Wall 138
     Parent: 70000
     Transform:
-      Translation: [-133.119, -1.1529, 80.788]
-      Rotation: [0, 4.5, 0]
+      Translation: [-128.672, -1.4357, 81.138]
+      Rotation: [0, -13.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13576,8 +13576,8 @@ Entities:
     Name: Valley Wall 139
     Parent: 70000
     Transform:
-      Translation: [-130.881, -1.1529, 80.788]
-      Rotation: [0, -4.5, 0]
+      Translation: [-126.544, -1.45, 81.8292]
+      Rotation: [0, -22.5, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
@@ -13593,41 +13593,7 @@ Entities:
     Name: Valley Wall 140
     Parent: 70000
     Transform:
-      Translation: [-128.672, -1.45, 81.138]
-      Rotation: [0, -13.5, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [1.622, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70240
-    Name: Valley Wall 141
-    Parent: 70000
-    Transform:
-      Translation: [-126.544, -1.45, 81.8292]
-      Rotation: [0, -22.5, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 3.5, 0]
-      HalfExtents: [1.622, 3.5, 0.2]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-  - ID: 70241
-    Name: Valley Wall 142
-    Parent: 70000
-    Transform:
-      Translation: [-125.521, -1.4154, 82.2505]
+      Translation: [-125.521, -1.3917, 82.2505]
       Rotation: [0, -31.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13640,8 +13606,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70242
-    Name: Valley Wall 143
+  - ID: 70240
+    Name: Valley Wall 141
     Parent: 70000
     Transform:
       Translation: [-119.696, -1.45, 87.7938]
@@ -13657,8 +13623,8 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70243
-    Name: Valley Wall 144
+  - ID: 70241
+    Name: Valley Wall 142
     Parent: 70000
     Transform:
       Translation: [-118.829, -1.45, 89.5445]
@@ -13674,11 +13640,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70244
-    Name: Valley Wall 145
+  - ID: 70242
+    Name: Valley Wall 143
     Parent: 70000
     Transform:
-      Translation: [-118.138, -1.4495, 91.672]
+      Translation: [-118.138, -1.4357, 91.672]
       Rotation: [0, -76.5, 0]
       Scale: [1, 1, 1]
     Collider:
@@ -13691,11 +13657,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
       NotWalkable: true
-  - ID: 70245
-    Name: Valley Wall 146
+  - ID: 70243
+    Name: Valley Wall 144
     Parent: 70000
     Transform:
-      Translation: [-117.788, -1.4495, 93.8815]
+      Translation: [-117.788, -1.45, 93.8815]
       Rotation: [0, -85.5, 0]
       Scale: [1, 1, 1]
     Collider:
