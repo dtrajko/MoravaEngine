@@ -97,7 +97,11 @@ MATERIALS = {
     # Cover (Shooter Phase 5.3): crates and low concrete walls in the yards, to crouch behind
     "Crate": ((0.55, 0.42, 0.26), 0.8),
     "Barrier": ((0.66, 0.66, 0.64), 0.95),  # (1.1 m high: a crouched guard's head, about 1.05, under it)
+    # Shooter Phase 6.1, the base: shipping containers (2.6 m, stacked two high) and vehicles (boxes for now)
+    "Container": ((0.62, 0.30, 0.18), 0.75),
+    "Vehicle": ((0.30, 0.36, 0.26), 0.6),
 }
+COVER_KINDS = ("Crate", "Barrier", "Container", "Vehicle")
 
 DIRECTIONS = {  # the engine's: Y up, North is -Z
     "North": (0.0, -1.0),
@@ -416,6 +420,37 @@ def outer_doors(building, floor, bottom, s):
     return doors
 
 
+def inner_doors(building_name, floor, count, a, b, axis, w, bottom, s):
+    """The doors in a room's wall (Shooter Phase 6.1): as outer_doors, from the wall's openings of Kind Door with a Leaf;
+    the hinge at the opening's west (a wall along x) or north end (along z). Named by the building, the floor and the
+    level's count of doors so far"""
+    doors = []
+    start = min(a[0], b[0]) if axis == 0 else min(a[1], b[1])  # (the wall's west or north end)
+    for o in w.get("Openings", []):
+        if o.get("Kind", "Door") != "Door" or not o.get("Leaf"):
+            continue
+        dw = o.get("Width", s["DoorWidth"])
+        dh = o.get("Height", s["DoorHeight"])
+        if axis == 0:
+            middle = (start + o["Offset"], a[1])
+            along, yaw = (1.0, 0.0), 0.0
+        else:
+            middle = (a[0], start + o["Offset"])
+            along, yaw = (0.0, 1.0), -90.0
+        low = (middle[0] - along[0] * dw / 2, bottom, middle[1] - along[1] * dw / 2)
+        high = (middle[0] + along[0] * dw / 2, bottom, middle[1] + along[1] * dw / 2)
+        if o["Leaf"] == "Hinged":
+            leaves = [(low, yaw, dw, dh)]
+        elif o["Leaf"] == "Double":
+            leaves = [(low, yaw, dw / 2, dh), (high, yaw + 180.0, dw / 2, dh)]
+        else:
+            raise SystemExit(f"build_level: {building_name}: a door's Leaf is Hinged or Double, not {o['Leaf']}")
+        name = f"Door_{building_name}_F{floor}_{count + len(doors) + 1}"
+        area = ((middle[0], bottom + 1.0, middle[1]), 0.0 if axis == 0 else 90.0, (dw / 2, 1.0, 0.45))
+        doors.append((name, leaves, area, bool(o.get("Locked", False))))
+    return doors
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Ladders: on an outer wall's outside from the building's ground floor to its roof (Phase 4.2), a model of their own in
 # the ladder's space (x along the wall, y up from the ground floor, z out from the wall's face), an entity with the
@@ -688,7 +723,11 @@ def build_level(data):
         slab = s["FloorThickness"]
         t = s["WallThickness"]
         base = building.get("Base", 0.0)  # the ground floor's top above the level's origin
-        footprints.append((mx, mz, mx + width, mz + depth))
+        # (Shooter Phase 6.1: Underground, a tunnel's: the ground isn't cut over it, and it has no roof: the ground's
+        # underside is its ceiling, its walls' tops in the ground)
+        underground = bool(building.get("Underground", False))
+        if not underground:
+            footprints.append((mx, mz, mx + width, mz + depth))
 
         def local(p):
             return (mx + p[0], mz + p[1])
@@ -711,6 +750,8 @@ def build_level(data):
 
         for f in range(floors + 1):
             top = base + f * story
+            if f == floors and underground:
+                break
             model = models.setdefault(f"{name}_Roof" if f == floors else f"{name}_F{f}", MeshBuilder())
             material = "Roof" if f == floors else "Floor"
             for x0, z0, x1, z1 in subtract_rects((mx, mz, mx + width, mz + depth), holes[f]):
@@ -744,6 +785,16 @@ def build_level(data):
                 axis = 0 if abs(a[1] - b[1]) < 1e-6 else 2
                 wall(model, "Wall", (a[0], 0.0, a[1]), (b[0], 0.0, b[1]), axis, w.get("Thickness", t), bottom, wall_top,
                      w.get("Openings", []), s)
+                for door_name, door_leaves, area, locked in inner_doors(name, f, len(doors), a, b, axis, w, bottom, s):
+                    named = []
+                    for hinge, yaw, dw, dh in door_leaves:
+                        model_name = f"DoorLeaf_{round(dw * 100)}x{round(dh * 100)}"
+                        if model_name not in leaves:
+                            leaves[model_name] = leaf_model(dw, dh, s)
+                        named.append((hinge, yaw, dw, dh, model_name))
+                    doors.append((door_name, named, area, locked))
+                    report.append(f"{door_name}: {len(named)} leaf(s) of {named[0][2]:.2f} x {named[0][3]:.2f} m, inside" +
+                                  (", locked" if locked else ""))
 
         report.append(f"{name}: {width} x {depth} m, {floors} floor(s) of {story} m" +
                       ("; stairs " + "; ".join(stair_parts) if stair_parts else "") +
@@ -758,8 +809,8 @@ def build_level(data):
     # Cover (Shooter Phase 5.3): boxes on the ground, one model for all; Kind Crate (wood) or Barrier (a low concrete wall)
     for i, c in enumerate(data.get("Cover", [])):
         kind = c.get("Kind", "Crate")
-        if kind not in ("Crate", "Barrier"):
-            raise SystemExit(f"build_level: cover {i + 1}: Kind {kind} (Crate or Barrier)")
+        if kind not in COVER_KINDS:
+            raise SystemExit(f"build_level: cover {i + 1}: Kind {kind} ({', '.join(COVER_KINDS)})")
         (x, z), (w, d) = c["At"], c["Size"]
         height = c.get("Height", 1.0)
         bottom = c.get("Bottom", 0.0)  # (Shooter Phase 7.1: above the ground, a gate's beam)

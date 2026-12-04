@@ -90,7 +90,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
 - **Buildings**: a box of `Size` [width along X, depth along Z] from `Min` [x, z], with `Floors` stories (each
   `StoryHeight` high) and a roof. Every floor has a slab (its top at the floor's height, `FloorThickness` down from
   there) and the four outer walls, in the footprint's edge (`WallThickness` thick). `Base`: the ground floor's height
-  (0: the ground's top).
+  (0: the ground's top; below it, a basement: the base's office has `Base` -3.5, its floor 0 the basement, its floor 1
+  at the ground). `Underground`: true for a building wholly under the ground (Shooter Phase 6.1: a tunnel): the ground
+  isn't cut over it and it has no roof (the ground's underside is its ceiling, its walls' tops in the ground); its
+  stairs up end at the ground's level, through a hole of the building above it (that building's `Holes`).
 - **Openings** in the outer walls: `Wall` North, South, East or West, `Floor` (0 if left out), `Kind` Door or Window,
   `Offset` from the building's west edge (North and South walls) or north edge (East and West) to the opening's middle;
   optional `Width`, `Height`, and a window's `Sill` (its bottom above the floor). A door's `Leaf`: `Hinged` (one leaf,
@@ -98,6 +101,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   doorway. `Locked`: true for a door locked at the start.
 - **Walls**: the rooms' walls, straight along X or Z from `From` to `To` (their middle line), on a `Floor`, from the
   floor up to the slab above; optional `Thickness`. Their `Openings` have an `Offset` from the wall's west or north end.
+  A door's `Leaf` (Hinged or Double, Shooter Phase 6.1) gives it leaves, a script and a Nav Area as an outer wall's door
+  (`Door_<Building>_F<floor>_<n>`).
 - **Stairs**: straight, from floor `From` to the one above (from the top floor: onto the roof, through a hole in it). `At` is the middle of the first step's front edge,
   `Direction` the way they climb (North, South, East, West), `Width` optional. The steps divide the story's height
   evenly, each at most `StairRiser` high, `StairTread` deep (a 3.5 m story: 20 steps of 17.5 cm, 5.6 m long). The floor
@@ -123,7 +128,9 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   and steps down at the lower end (each at most `StairRiser`). Railings along both sides (`RailingHeight`, 0: none).
   Leave the joins clear: a stairwell's hole next to a parapet's gap leaves too narrow a strip for the navmesh.
 - **Cover** (the level's, Shooter Phase 5.3): `{ "Kind", "At": [x, z], "Size": [w, d], "Height" }`, boxes standing on
-  the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall).
+  the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall);
+  Shooter Phase 6.1: `Container` (a shipping container's rust, 2.6 m; two stacked with `Bottom`) and `Vehicle` (a truck
+  as a box for now). Tall Barriers stand in for a fence (3 m), a cliff or the edge of the walkable ground.
   `"Bottom"` (Shooter Phase 7.1; 0 at first) lifts a box's underside off the ground: a gate's beam over its posts.
   All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
   1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.
@@ -137,7 +144,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
 
 ## Not yet (Phase 6: the level builder in full)
 
-Ramps, ladders inside or not to the roof, lifts, doors in the rooms' walls (outer walls only now), stairs with a landing or a turn, railings on stairs and at holes; catwalks that turn or slope
+Ramps, ladders inside or not to the roof, stairs with a landing or a turn, railings on stairs and at holes (the base's
+are Barrier boxes with a `Bottom`); catwalks that turn or slope
 without steps; props, lights, probe volumes; the spots file
 (spawns, patrol routes, cover, pickups, objectives); materials beyond the greybox; collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).

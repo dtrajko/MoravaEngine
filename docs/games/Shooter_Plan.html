@@ -2470,6 +2470,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li>Shadow optimization (E11), before the base is dressed with its lights.</li>
     <li>The lights and drawing budget (<a href="#risks">risks</a>): chunking, shadowed lights, occlusion if needed.</li>
   </ul>
+  <div class="box ok" id="phase-6-1"><b>As built: 6.1 the base in greybox (2026-12-04)</b>
+    <p>The layout first, agreed with the user (<a href="Outpost_Base_Layout.html">Outpost_Base_Layout.html</a>: a top-down
+      map, the buildings, the guards' places, the mission's sketch, and the edges of the map: "how could we hide the fact
+      that close to the exits there is just void?"), then built from it.</p>
+    <ul>
+      <li><b>The level</b>: <code>Levels/Base.level.json</code> into <code>Scenes/Base.mscene</code> (the Greybox scene's
+        player, camera, HUD, menus, sun and effects; without the greybox's level, guards, pickups and mission: they come
+        with 7.2). 150 x 120 m inside a 3 m fence, cliffs over the north (25 m), the east gate (12 m) and a cut in the
+        west fence; a walkable band of 35 m round it, closed by 8 m walls for now (the valley's slopes and trees come with
+        the dressing). The office (3 floors, a basement, a stairwell of straight flights in two lanes to the roof, rooms
+        each side of a corridor, 22 doors); the tunnel (58 m, under the yard, from the basement to stairs up through the
+        warehouse's floor); the warehouse (a 9.6 m hall, an upper office and catwalks at 4.8 m, racks, the loading dock,
+        the freight lift to its roof); the barracks, the mess, the motor pool, the gatehouse, the radio room; two towers
+        (7.2 m, ladders); containers (stacked two high), sandbags, trucks, the fuel depot. The start outside in the
+        south-west, facing the fence cut.</li>
+      <li><b>The level builder</b>: <code>Underground</code> buildings (no roof, the ground not cut over them: the tunnel);
+        a basement as a building's floors below the ground (<code>Base</code> -3.5); doors with leaves in the rooms' walls
+        (<code>Door_&lt;Building&gt;_F&lt;n&gt;_&lt;i&gt;</code>, their scripts and Nav Areas as the outer ones'); cover kinds
+        Container and Vehicle. Railings are Barrier boxes with a <code>Bottom</code> for now. The greybox built again: the
+        same models (line ends only); its scene's warehouse door's Nav Area now Open (7.1.3 unlocked the door).</li>
+      <li><b>The navmesh</b>: 41 000 m2; from the yard every place is walked to: the start, outside the gate, the basement
+        and the tunnel, every floor of the office and its roof, the warehouse's floor, upper office, catwalks and roof (the
+        lift), the towers' tops (the ladders), every building (a probe in the test copy, 22 places and a 4 m grid). Not
+        reached: only the ground under the cliff's and the rocks' boxes (their undersides on the ground: nothing walks
+        there).</li>
+      <li><b>Checked</b>: in the game player, a tour of 13 places in both views (the start, the fence cut, the yard from
+        the office's roof, the corridor, the stairwell, the tunnel and its stairs up, the warehouse from its floor, its
+        upper office and its catwalk, a tower, the gate from outside, the warehouse's roof); the greybox's test run
+        again.</li>
+      <li><b>Next</b>: 6.2 the shadows' optimization (E11), before the base's lights; then the dressing (materials,
+        props, lights, the valley round it) and 7.2 (the guards and the mission in the base).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
