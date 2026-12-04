@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":144,
+			"count":96,
 			"max":[
 				-66,
 				6.900000095367432,
@@ -141,19 +141,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":144,
+			"count":96,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":144,
+			"count":96,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":216,
+			"count":144,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +184,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
+			"byteLength":1152,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":2568,
-			"target":34962
-		},
-		{
-			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":4296,
+			"byteOffset":1992,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":5448,
+			"byteLength":768,
+			"byteOffset":3144,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":288,
+			"byteOffset":3912,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":5880,
+			"byteLength":4200,
 			"uri":"Level_Base_Tower_NW_F0.bin"
 		}
 	]

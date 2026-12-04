@@ -100,8 +100,12 @@ MATERIALS = {
     # Shooter Phase 6.1, the base: shipping containers (2.6 m, stacked two high) and vehicles (boxes for now)
     "Container": ((0.62, 0.30, 0.18), 0.75),
     "Vehicle": ((0.30, 0.36, 0.26), 0.6),
+    # Shooter Phase 6.2, the rooms' furniture: desks, tables, beds, lockers, racks (Furniture); toilets, sinks, showers'
+    # partitions (Fixture)
+    "Furniture": ((0.42, 0.45, 0.50), 0.7),
+    "Fixture": ((0.86, 0.87, 0.89), 0.35),
 }
-COVER_KINDS = ("Crate", "Barrier", "Container", "Vehicle")
+COVER_KINDS = ("Crate", "Barrier", "Container", "Vehicle", "Furniture", "Fixture")
 
 DIRECTIONS = {  # the engine's: Y up, North is -Z
     "North": (0.0, -1.0),
@@ -114,14 +118,23 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 # ---------------------------------------------------------------------------------------------------------------------
 # Geometry: boxes and rectangles in the engine's space (meters, Y up)
 
+# The solid boxes of the level's models (Shooter Phase 6.2: the narrow gaps' check): (lo, hi, material)
+SOLIDS = []
+GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
+              "Door", "Ladder", "Fixture"}  # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's)
+
+
 class MeshBuilder:
     """Boxes for one model, by material; each face gets UVs in meters, projected along its axis (the grid lines up
     across faces and boxes)"""
 
-    def __init__(self):
+    def __init__(self, record=True):
+        self.record = record
         self.parts = {}  # material -> (vertices, faces, uvs)
 
     def box(self, material, lo, hi):
+        if self.record and material not in GAP_EXEMPT:
+            SOLIDS.append((tuple(lo), tuple(hi), material))
         """An axis-aligned box from its low corner to its high corner, (x, y, z) each"""
         if any(hi[i] - lo[i] < 1e-4 for i in range(3)):
             return
@@ -290,10 +303,16 @@ def stairs(builder, material, at, direction, width, bottom, rise, settings):
         zs = [c[1] for c in corners]
         return min(xs), min(zs), max(xs), max(zs)
 
-    # Each step is a slab from its front to the top of the stairs, stacked: a solid staircase without overlaps
+    # Each step is a slab from its front to the top of the stairs, stacked: a solid staircase without overlaps (the gaps'
+    # check sees the stairs whole: one solid)
+    record, builder.record = builder.record, False
     for i in range(steps):
         x0, z0, x1, z1 = rect(i * tread, run)
         builder.box(material, (x0, bottom + i * riser, z0), (x1, bottom + (i + 1) * riser, z1))
+    builder.record = record
+    if record:
+        x0, z0, x1, z1 = rect(0.0, run)
+        SOLIDS.append(((x0, bottom, z0), (x1, bottom + rise, z1), material))
     return rect(0.0, run), steps, riser, run
 
 
@@ -378,7 +397,7 @@ LEAF_GAP = 0.01  # between a leaf and its frame, the floor and the other leaf
 def leaf_model(width, height, s):
     """A leaf from its hinge (the model's origin) along +X, the floor at y 0: its slab and a handle on each side near
     its free end"""
-    builder = MeshBuilder()
+    builder = MeshBuilder(record=False)
     half = s["DoorLeafThickness"] / 2
     builder.box("Door", (LEAF_GAP, LEAF_GAP, -half), (width - LEAF_GAP, height - LEAF_GAP, half))
     for side in (-1, 1):
@@ -481,7 +500,7 @@ OUTWARD = {"North": ((0.0, -1.0), 180.0), "South": ((0.0, 1.0), 0.0), "East": ((
 def ladder_model(height):
     """Two rails from the ground to RAIL_RISE over the top, bent over the wall (a half circle of BEND) and down onto
     the roof; a rung every RUNG between (not at the ground nor at the top), brackets to the wall every BRACKETS"""
-    builder = MeshBuilder()
+    builder = MeshBuilder(record=False)
     rx, ru = LADDER_RAIL_HALF
     top = height + LADDER_RAIL_RISE
     far = LADDER_STANDOFF - 2.0 * LADDER_BEND  # the leg's middle (behind the wall's face: on the roof)
@@ -542,7 +561,7 @@ def ladder_gaps(building):
 
 def lift_frame_model(height):
     """Two guide posts against the wall from the ground to BEAM_ABOVE over the roof, a beam across their tops"""
-    builder = MeshBuilder()
+    builder = MeshBuilder(record=False)
     top = height + LIFT_BEAM_ABOVE
     for side in (-1.0, 1.0):
         x = side * LIFT_POST_X
@@ -553,7 +572,7 @@ def lift_frame_model(height):
 
 def lift_platform_model():
     """The platform (its top at 0), its railings (two sides and outside, a gap to step on) and its control panel"""
-    builder = MeshBuilder()
+    builder = MeshBuilder(record=False)
     w, d, r = LIFT_WIDTH / 2, LIFT_DEPTH, LIFT_RAIL_HALF
     z0, z1 = LIFT_STANDOFF, LIFT_STANDOFF + d
     builder.box("Stairs", (-w, -LIFT_FLOOR, z0), (w, 0.0, z1))
@@ -616,7 +635,7 @@ def panel_box(builder, place, material, lo, hi):
 
 def lift_lit_model(place, ways, lit):
     """The lit arrow of one way (lit) of a panel with these ways, over its pale one"""
-    builder = MeshBuilder()
+    builder = MeshBuilder(record=False)
     y = panel_buttons(ways)[ways.index(lit)]
     panel_arrow(builder, place, "ArrowLit", lit, y, 0.0205, 0.0245, 0.0012)
     return builder
@@ -636,36 +655,72 @@ def PANEL_ON_WALL(p):
 
 
 def lift_call_model(way):
-    """A call panel on a wall (its face +z): one button, the way the caller goes (at the foot up, at the top down)"""
-    builder = MeshBuilder()
-    lift_panel(builder, PANEL_ON_WALL, (way,))
+    """A call panel on a wall (its face +z): one button, the way the caller goes (at the foot up, at the top down); both
+    ways (a tuple: a stop between, Shooter Phase 6.2)"""
+    builder = MeshBuilder(record=False)
+    lift_panel(builder, PANEL_ON_WALL, way if isinstance(way, tuple) else (way,))
     return builder
 
 
+def lift_stops(building, l, s):
+    """A lift's stops, meters over the building's Base, lowest first (Shooter Phase 6.2: "Stops"; without them the ground
+    floor's and the roof's)"""
+    stops = l.get("Stops") or [0.0, building.get("Floors", 1) * s["StoryHeight"]]
+    stops = sorted(float(v) for v in stops)
+    if len(stops) < 2:
+        raise SystemExit(f"build_level: {building['Name']}'s lift: two stops at least")
+    return stops
+
+
 def outer_lifts(building, s):
-    """A building's lifts: (name, foot (x, y, z) on the wall's face, yaw (the lift's +z out), height, outward (x, z))"""
+    """A building's lifts: (name, foot (x, y, z) on the wall's face, yaw (the lift's +z out), stops (meters over the
+    foot), outward (x, z), inside, the call panels' side (1: the frame's right seen from the platform, -1 its left)).
+    Inside (Shooter Phase 6.2): on the wall's inner face, the platform into the building (a catwalk's end)"""
     mx, mz = building["Min"]
     width, depth = building["Size"]
     base = building.get("Base", 0.0)
-    height = building.get("Floors", 1) * s["StoryHeight"]
+    t = s["WallThickness"]
     lifts = []
     for i, l in enumerate(building.get("Lifts", [])):
         side = l["Wall"]
+        inside = bool(l.get("Inside", False))
         (ox, oz), yaw = OUTWARD[side]
+        stops = lift_stops(building, l, s)
+        y = base + stops[0]
+        inset = t if inside else 0.0
         if side in ("North", "South"):
-            foot = (mx + l["Offset"], base, mz if side == "North" else mz + depth)
+            foot = (mx + l["Offset"], y, mz + inset if side == "North" else mz + depth - inset)
         else:
-            foot = (mx + width if side == "East" else mx, base, mz + l["Offset"])
-        name = f"Lift_{building['Name']}_{side}" + (f"_{i + 1}" if len(building["Lifts"]) > 1 else "")
-        lifts.append((name, foot, yaw, height, (ox, oz)))
+            foot = (mx + width - inset if side == "East" else mx + inset, y, mz + l["Offset"])
+        if inside:
+            ox, oz, yaw = -ox, -oz, yaw + 180.0
+        name = f"Lift_{building['Name']}_{side}" + ("_Inside" if inside else "") + \
+            (f"_{i + 1}" if len(building["Lifts"]) > 1 else "")
+        panels = -1.0 if l.get("PanelSide", "Right") == "Left" else 1.0
+        lifts.append((name, foot, yaw, [v - stops[0] for v in stops], (ox, oz), inside, panels))
     return lifts
 
 
-def lift_gaps(building):
-    """The parapet's gaps over a building's lifts (the roof's openings): where the rider steps off"""
+def lift_gaps(building, s):
+    """The openings a building's outer lifts need: the parapet's gap over one that goes to the roof, a doorway on each
+    floor it stops at above its lowest stop (Shooter Phase 6.2): where the rider steps off"""
     floors = building.get("Floors", 1)
-    return [{"Floor": floors, "Wall": l["Wall"], "Offset": l["Offset"], "Kind": "Door", "Width": LIFT_GAP}
-            for l in building.get("Lifts", [])]
+    story = s["StoryHeight"]
+    gaps = []
+    for l in building.get("Lifts", []):
+        if l.get("Inside"):
+            continue
+        for stop in lift_stops(building, l, s)[1:]:
+            floor = stop / story
+            if abs(floor - round(floor)) > 1e-6:
+                raise SystemExit(f"build_level: {building['Name']}'s lift stops at {stop} m: not a floor's height")
+            floor = round(floor)
+            if floor >= floors:
+                gaps.append({"Floor": floors, "Wall": l["Wall"], "Offset": l["Offset"], "Kind": "Door", "Width": LIFT_GAP})
+            else:
+                gaps.append({"Floor": floor, "Wall": l["Wall"], "Offset": l["Offset"], "Kind": "Door", "Width": LIFT_GAP,
+                             "Height": 2.4})
+    return gaps
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -677,6 +732,11 @@ WALL_SIDES = ("North", "South", "East", "West")
 def build_level(data):
     settings = dict(DEFAULTS)
     settings.update(data.get("Settings", {}))
+
+    def s_of(building):
+        merged = dict(settings)
+        merged.update(building.get("Settings", {}))
+        return merged
     models = {}       # model name -> MeshBuilder
     leaves = {}       # the doors' leaf models, by name
     doors = []        # (name, leaves: (hinge, yaw, width, height, model name), area, locked)
@@ -695,8 +755,9 @@ def build_level(data):
             building = dict(building, Openings=building.get("Openings", []) + ladder_gaps(building))
         # A lift's gap in the parapet: one of the roof's openings too
         if building.get("Lifts"):
-            building = dict(building, Openings=building.get("Openings", []) + lift_gaps(building))
-        for lift_name, foot, yaw, height, outward in outer_lifts(building, s):
+            building = dict(building, Openings=building.get("Openings", []) + lift_gaps(building, s_of(building)))
+        for lift_name, foot, yaw, stops, outward, inside, panels in outer_lifts(building, s):
+            height = stops[-1]
             frame = f"LiftFrame_{round(height * 100)}"
             if frame not in ladder_models:
                 ladder_models[frame] = lift_frame_model(height)
@@ -708,8 +769,12 @@ def build_level(data):
             ladder_models.setdefault("LiftLitDown", lift_lit_model(PANEL_ON_PLATFORM, ("Up", "Down"), "Down"))
             ladder_models.setdefault("LiftCallLitUp", lift_lit_model(PANEL_ON_WALL, ("Up",), "Up"))
             ladder_models.setdefault("LiftCallLitDown", lift_lit_model(PANEL_ON_WALL, ("Down",), "Down"))
-            lifts.append((lift_name, foot, yaw, height, outward, frame))
-            report.append(f"{lift_name}: {height:g} m, a {LIFT_GAP:g} m gap in the parapet")
+            if len(stops) > 2:
+                ladder_models.setdefault("LiftCallBoth", lift_call_model(("Up", "Down")))
+                ladder_models.setdefault("LiftCallLitBoth", lift_lit_model(PANEL_ON_WALL, ("Up", "Down"), "Up"))
+            lifts.append((lift_name, foot, yaw, stops, outward, frame, inside, panels))
+            report.append(f"{lift_name}: {height:g} m, stops at " + ", ".join(f"{v:g}" for v in stops) + " m" +
+                          (", inside" if inside else f", a {LIFT_GAP:g} m gap in the parapet" if not inside else ""))
         for ladder_name, foot, yaw, height, outward in outer_ladders(building, s):
             model_name = f"Ladder_{round(height * 100)}"
             if model_name not in ladder_models:
@@ -830,6 +895,58 @@ def build_level(data):
         for x0, z0, x1, z1 in subtract_rects((gx, gz, gx + gw, gz + gd), footprints):
             model.box("Ground", (x0, -thickness, z0), (x1, 0.0, z1))
     return models, leaves, doors, ladders, ladder_models, lifts, report
+
+
+def narrow_gaps(walkable):
+    """Gaps between solid boxes that a character can't walk through but that are there (the user, 2026-12-04: "no
+    spaces on the scene too narrow that I can't walk through, like space between the wall and the staircase"): two
+    boxes at heights that overlap, apart across (or at a corner) by more than 2 cm and less than walkable. A 2 m grid
+    finds the neighbors"""
+    cells = {}
+    for i, (lo, hi, _) in enumerate(SOLIDS):
+        for gx in range(math.floor((lo[0] - walkable) / 2.0), math.floor((hi[0] + walkable) / 2.0) + 1):
+            for gz in range(math.floor((lo[2] - walkable) / 2.0), math.floor((hi[2] + walkable) / 2.0) + 1):
+                cells.setdefault((gx, gz), []).append(i)
+    seen, found = set(), []
+    for members in cells.values():
+        for a in range(len(members)):
+            for b in range(a + 1, len(members)):
+                i, j = members[a], members[b]
+                if (i, j) in seen:
+                    continue
+                seen.add((i, j))
+                (lo1, hi1, m1), (lo2, hi2, m2) = SOLIDS[i], SOLIDS[j]
+                if min(hi1[1], hi2[1]) - max(lo1[1], lo2[1]) <= 0.05:
+                    continue  # (one over the other: a step, a slab)
+                gx = max(lo1[0] - hi2[0], lo2[0] - hi1[0], 0.0)
+                gz = max(lo1[2] - hi2[2], lo2[2] - hi1[2], 0.0)
+                gap = math.hypot(gx, gz)
+                if not 0.02 < gap < walkable:
+                    continue
+                # The gap's space between them (at the heights both have): another box in it fills it (a wall's piece
+                # beside a window, the step between two steps)
+                span = []
+                for axis in (0, 2):
+                    a0, a1 = max(lo1[axis], lo2[axis]), min(hi1[axis], hi2[axis])
+                    if a0 > a1:
+                        span.append((min(hi1[axis], hi2[axis]), max(lo1[axis], lo2[axis])))
+                    elif a1 - a0 < 0.01:
+                        span.append((a0 - 0.05, a1 + 0.05))  # (touching along this axis: the strip either side)
+                    else:
+                        span.append((a0, a1))
+                y0, y1 = max(lo1[1], lo2[1]), min(hi1[1], hi2[1])
+                filled = False
+                for k in cells.get((math.floor((span[0][0] + span[0][1]) / 4.0), math.floor((span[1][0] + span[1][1]) / 4.0)), []):
+                    if k in (i, j):
+                        continue
+                    lo3, hi3, _ = SOLIDS[k]
+                    if (lo3[0] < span[0][1] - 1e-6 and hi3[0] > span[0][0] + 1e-6 and lo3[2] < span[1][1] - 1e-6 and
+                            hi3[2] > span[1][0] + 1e-6 and lo3[1] < y1 - 1e-6 and hi3[1] > y0 + 1e-6):
+                        filled = True
+                        break
+                if not filled:
+                    found.append((gap, lo1, hi1, m1, lo2, hi2, m2))
+    return found
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1087,17 +1204,24 @@ def lift_entities(project_dir, lifts, model_files, settings):
       MinDistance: 2
       MaxDistance: 20
 """
-    for name, foot, yaw, height, (ox, oz), frame in lifts:
+    for name, foot, yaw, stops, (ox, oz), frame, inside, panels in lifts:
+        height = stops[-1]
         frame_id, platform_id = next_id, next_id + 1
         rails = [next_id + 2 + i for i in range(4)]
         bottom_id, top_id, link_id = next_id + 6, next_id + 7, next_id + 8
         # The lit arrows (Shooter Phase 5.2): the platform panel's up and down, the call panels' (children: they go with them)
         lit_up_id, lit_down_id, bottom_lit_id, top_lit_id = next_id + 9, next_id + 10, next_id + 11, next_id + 12
+        # (Shooter Phase 6.2: a stop between: its call panel and its lit arrow, and a Nav Link more, after them)
+        middle = len(stops) - 2
+        middle_ids = [(next_id + 13 + 2 * i, next_id + 14 + 2 * i) for i in range(middle)]
+        link_ids = [link_id] + [next_id + 13 + 2 * middle + i for i in range(middle)]
         entities.append(entity(frame_id, name, LEVEL_IDS, foot, yaw, f"    Model:\n      File: {rel(frame)}\n"))
-        # (its travel: from the slab over the ground to its top a little over the roof)
-        behavior = (f"    Script:\n      Class: {script}\n      Fields:\n        Height: {{Float: {round(height - LIFT_FLOOR, 4):g}}}\n"
+        # (its travel: from the slab over the ground to its top a little over the roof; its stops' the same way)
+        travel = [0.0] + [round(v - LIFT_FLOOR, 4) for v in stops[1:]]
+        behavior = (f"    Script:\n      Class: {script}\n      Fields:\n        Height: {{Float: {travel[-1]:g}}}\n"
                     f"        Link: {{Entity: {link_id}}}\n        LitUp: {{Entity: {lit_up_id}}}\n"
-                    f"        LitDown: {{Entity: {lit_down_id}}}\n") if script else ""
+                    f"        LitDown: {{Entity: {lit_down_id}}}\n" +
+                    (f"        Stops: {{String: \"{' '.join(f'{v:g}' for v in travel)}\"}}\n" if middle else "")) if script else ""
         rest = (foot[0], foot[1] + LIFT_FLOOR + LIFT_CLEAR, foot[2])  # (the slab resting on the ground, a little over it)
         entities.append(entity(platform_id, f"{name} Platform", LEVEL_IDS, rest, yaw,
                                f"    Model:\n      File: {rel('LiftPlatform')}\n" +
@@ -1114,29 +1238,53 @@ def lift_entities(project_dir, lifts, model_files, settings):
         for lit_id, way in ((lit_up_id, "Up"), (lit_down_id, "Down")):
             entities.append(entity(lit_id, f"{name} Lit {way}", platform_id, (0.0, 0.0, 0.0), 0.0,
                                    f"    Model:\n      File: {rel('LiftLit' + way)}\n"))
-        # The call panels: on the wall beside the lift at the foot, on the parapet's inside at the top (the level's space)
+        # The call panels: on the wall beside the lift at the foot, on the parapet's inside at the top, beside the doorway
+        # on a floor between (the level's space); an inside lift's all beside its frame (Shooter Phase 6.2)
         def place(local):
             c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
             return (foot[0] + local[0] * c + local[2] * sn, foot[1] + local[1], foot[2] - local[0] * sn + local[2] * c)
-        # (at the foot the caller goes up: its button's arrow up; at the top down)
-        for call_id, lit_id, level_index, local, turn in (
-                (bottom_id, bottom_lit_id, 0, (-(LIFT_POST_X + 0.35), 1.2, 0.0), yaw),
-                (top_id, top_lit_id, 1, (-(LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"]), yaw + 180.0)):
-            way = "Up" if level_index == 0 else "Down"
+        calls = [(bottom_id, bottom_lit_id, 0)] + [(c, l_, i + 1) for i, (c, l_) in enumerate(middle_ids)] + \
+            [(top_id, top_lit_id, len(stops) - 1)]
+        for call_id, lit_id, level_index in calls:
+            stop = stops[level_index]
+            last = level_index == len(stops) - 1
+            way = "Up" if level_index == 0 else "Down" if last else "Both"
+            reach = ""
+            if level_index == 0 or inside:
+                local, turn = (-panels * (LIFT_POST_X + 0.35), stop + 1.2, 0.0), yaw
+                if inside and level_index > 0:
+                    reach = "        Reach: {Float: 2.6}\n"  # (from the catwalk beside the lift's frame)
+            elif last and abs(stop - height) < 1e-6 and not inside:
+                local, turn = (-panels * (LIFT_GAP / 2 + 0.35), height + 0.75, -settings["WallThickness"]), yaw + 180.0
+            else:
+                local, turn = (-panels * (LIFT_GAP / 2 + 0.35), stop + 1.2, -settings["WallThickness"]), yaw + 180.0
             call = (f"    Script:\n      Class: {call_script}\n      Fields:\n        Lift: {{Entity: {platform_id}}}\n"
-                    f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n") if call_script else ""
-            label = "Bottom" if level_index == 0 else "Top"
+                    f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n" + reach) if call_script else ""
+            label = "Bottom" if level_index == 0 else "Top" if last else f"Stop {level_index + 1}"
+            model_way = "Both" if way == "Both" else way
             entities.append(entity(call_id, f"{name} Call {label}", LEVEL_IDS, place(local), turn,
-                                   f"    Model:\n      File: {rel('LiftCall' + way)}\n" + call))
+                                   f"    Model:\n      File: {rel('LiftCall' + model_way)}\n" + call))
             entities.append(entity(lit_id, f"{name} Call {label} Lit", call_id, (0.0, 0.0, 0.0), 0.0,
-                                   f"    Model:\n      File: {rel('LiftCallLit' + way)}\n"))
-        start = (foot[0] + ox * LIFT_LINK_OUT, foot[1], foot[2] + oz * LIFT_LINK_OUT)
-        end = (-ox * (LIFT_LINK_OUT + LIFT_LINK_IN), height, -oz * (LIFT_LINK_OUT + LIFT_LINK_IN))
-        entities.append(f"""  - ID: {link_id}
-    Name: {name} Link
+                                   f"    Model:\n      File: {rel('LiftCallLit' + ('Both' if way == 'Both' else way))}\n"))
+
+        # The Nav Links (Ladder, both ways): from each stop's landing to the next's. An outer lift's: at the foot out in
+        # front of it, above inside past the wall; an inside lift's: in front of its platform at each stop
+        def landing(k):
+            up = stops[k]
+            if inside:
+                out = LIFT_STANDOFF + LIFT_DEPTH + 0.45
+                return (foot[0] + ox * out, foot[1] + up, foot[2] + oz * out)
+            if k == 0:
+                return (foot[0] + ox * LIFT_LINK_OUT, foot[1], foot[2] + oz * LIFT_LINK_OUT)
+            return (foot[0] - ox * LIFT_LINK_IN, foot[1] + up, foot[2] - oz * LIFT_LINK_IN)
+        for k, this_link in enumerate(link_ids):
+            a, b = landing(k), landing(k + 1)
+            end = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+            entities.append(f"""  - ID: {this_link}
+    Name: {name} Link{'' if k == 0 else f' {k + 1}'}
     Parent: {LEVEL_IDS}
     Transform:
-      Translation: [{start[0]:g}, {start[1]:g}, {start[2]:g}]
+      Translation: [{round(a[0], 4) + 0.0:g}, {round(a[1], 4) + 0.0:g}, {round(a[2], 4) + 0.0:g}]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     NavLink:
@@ -1146,7 +1294,7 @@ def lift_entities(project_dir, lifts, model_files, settings):
       Radius: 0.5
       Enabled: true
 """)
-        next_id += 13
+        next_id += 13 + 3 * middle
     if next_id > LEVEL_IDS_END:
         raise SystemExit("build_level: too many lifts for the level's IDs")
     return entities
@@ -1241,6 +1389,16 @@ def main():
     os.makedirs(texture_dir, exist_ok=True)
 
     models, leaves, doors, ladders, ladder_models, lifts, report = build_level(data)
+    # Shooter Phase 6.2: a level that asks for it (CheckGaps: the meters one walks through) fails on a gap narrower
+    walkable = data.get("CheckGaps", 0.0)
+    if walkable:
+        gaps = narrow_gaps(walkable)
+        for gap, lo1, hi1, m1, lo2, hi2, m2 in sorted(gaps)[:40]:
+            print(f"build_level: a gap of {gap:.2f} m between {m1} ({lo1[0]:.2f}, {lo1[1]:.2f}, {lo1[2]:.2f})-({hi1[0]:.2f}, "
+                  f"{hi1[1]:.2f}, {hi1[2]:.2f}) and {m2} ({lo2[0]:.2f}, {lo2[1]:.2f}, {lo2[2]:.2f})-({hi2[0]:.2f}, {hi2[1]:.2f}, {hi2[2]:.2f})")
+        if gaps:
+            raise SystemExit(f"build_level: {len(gaps)} gap(s) narrower than {walkable} m (CheckGaps): flush them or widen them")
+        print(f"build_level: no gap narrower than {walkable} m between {len(SOLIDS)} solid boxes")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = {name: make_material(name, texture_dir) for name in MATERIALS}

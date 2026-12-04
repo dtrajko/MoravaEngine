@@ -55,6 +55,9 @@ namespace Outpost
             }
         }
 
+        /// <summary>The look's direction of the last Find (Phase 6.2: a lift between floors goes the way the rider looks, up or down).</summary>
+        public static Vector3 Look { get; private set; } = -Vector3.UnitZ;
+
         internal static void Add<T>(T usable) where T : Entity, IUsable
         {
             list.RemoveAll(u => !u.Entity.IsAlive);
@@ -68,6 +71,7 @@ namespace Outpost
         /// </summary>
         public static IUsable? Find(Vector3 eyes, Vector3 look, Vector3? feet = null)
         {
+            Look = look;
             list.RemoveAll(u => !u.Entity.IsAlive);
             // Stood on (a lift's platform): that one, wherever the look is
             if (feet is Vector3 at)

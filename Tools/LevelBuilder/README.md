@@ -118,6 +118,12 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   Box and Kinematic), the platform's two lit arrows (its children), a call panel at the foot (up) and on the parapet's
   inside at the top (down), each with its lit arrow (a child: `Lit`), a Ladder-type Nav Link both ways; a 1.6 m gap in
   the parapet. Bake the navmesh again.
+  Shooter Phase 6.2: `"Stops"`, meters over the building's `Base` it stops at (each a floor's height or the roof's;
+  without them the ground floor's and the roof's): a 1.6 m doorway (2.4 high) on each floor it stops at above its
+  lowest, a call panel inside beside it (`LiftCallBoth`, both buttons), a Nav Link from each stop to the next, the
+  script's `Stops` field (the travel to each). `"Inside": true` puts it on the wall's inner face, the platform into the
+  building (no parapet's gap nor doorways: a catwalk's end); `"PanelSide": "Left"` its call panels on the frame's other
+  side. Entities: 13 a lift as before, then 3 more for each stop between (its call panel, its lit arrow, a Nav Link).
 - **Ladders**: `{ "Wall", "Offset" }` on an outer wall (North, South, East or West), `Offset` from the building's west
   edge (North and South walls) or north edge (East and West) to the ladder's middle. Leave the roof clear behind it (no
   stairwell's hole next to the parapet's gap: the navmesh needs the strip, and the climber steps onto it).
@@ -130,7 +136,13 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
 - **Cover** (the level's, Shooter Phase 5.3): `{ "Kind", "At": [x, z], "Size": [w, d], "Height" }`, boxes standing on
   the ground for the guards (and the player) to take cover behind: `Crate` (wood) or `Barrier` (a low concrete wall);
   Shooter Phase 6.1: `Container` (a shipping container's rust, 2.6 m; two stacked with `Bottom`) and `Vehicle` (a truck
-  as a box for now). Tall Barriers stand in for a fence (3 m), a cliff or the edge of the walkable ground.
+  as a box for now). Tall Barriers stand in for a fence (3 m), a cliff or the edge of the walkable ground. Shooter
+  Phase 6.2, the rooms' furniture: `Furniture` (desks, tables, beds, lockers, racks) and `Fixture` (toilets, sinks,
+  stalls' partitions), standing on a floor with `Bottom` (the floor's height) and `Height` (its top).
+- **CheckGaps** (the level's, Shooter Phase 6.2: the user, "no spaces too narrow to walk through, like the space between
+  the wall and the staircase"): meters; the build fails on any gap between two solid boxes (walls, cover, furniture,
+  stairs whole, catwalks) wider than 2 cm and narrower than this, unless a third box fills it: flush them or widen them.
+  Fixtures (a stall's small gaps) are left out.
   `"Bottom"` (Shooter Phase 7.1; 0 at first) lifts a box's underside off the ground: a gate's beam over its posts.
   All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
   1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.

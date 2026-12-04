@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":120,
+			"count":144,
 			"max":[
 				60,
 				10.600000381469727,
@@ -141,19 +141,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":120,
+			"count":144,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":120,
+			"count":144,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":180,
+			"count":216,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +184,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1440,
+			"byteLength":1728,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1440,
-			"byteOffset":2280,
+			"byteLength":1728,
+			"byteOffset":2568,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":960,
-			"byteOffset":3720,
+			"byteLength":1152,
+			"byteOffset":4296,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":360,
-			"byteOffset":4680,
+			"byteLength":432,
+			"byteOffset":5448,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":5040,
+			"byteLength":5880,
 			"uri":"Level_Base_Warehouse_Roof.bin"
 		}
 	]

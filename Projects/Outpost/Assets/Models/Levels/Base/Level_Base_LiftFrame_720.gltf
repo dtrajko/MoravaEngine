@@ -15,7 +15,7 @@
 	"nodes":[
 		{
 			"mesh":0,
-			"name":"Level_Base_Ladder_720"
+			"name":"Level_Base_LiftFrame_720"
 		}
 	],
 	"materials":[
@@ -32,7 +32,7 @@
 	],
 	"meshes":[
 		{
-			"name":"Level_Base_Ladder_720",
+			"name":"Level_Base_LiftFrame_720",
 			"primitives":[
 				{
 					"attributes":{
@@ -63,61 +63,61 @@
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":1272,
+			"count":72,
 			"max":[
-				0.42500001192092896,
-				8.329999923706055,
-				0.20999999344348907
+				0.8500000238418579,
+				9.5,
+				0.11999999731779099
 			],
 			"min":[
-				-0.42500001192092896,
+				-0.8500000238418579,
 				0,
-				-0.28999999165534973
+				0
 			],
 			"type":"VEC3"
 		},
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":1272,
+			"count":72,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":1272,
+			"count":72,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":1908,
+			"count":108,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":15264,
+			"byteLength":864,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":15264,
-			"byteOffset":15264,
+			"byteLength":864,
+			"byteOffset":864,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":10176,
-			"byteOffset":30528,
+			"byteLength":576,
+			"byteOffset":1728,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3816,
-			"byteOffset":40704,
+			"byteLength":216,
+			"byteOffset":2304,
 			"target":34963
 		}
 	],
@@ -129,8 +129,8 @@
 	],
 	"buffers":[
 		{
-			"byteLength":44520,
-			"uri":"Level_Base_Ladder_720.bin"
+			"byteLength":2520,
+			"uri":"Level_Base_LiftFrame_720.bin"
 		}
 	]
 }

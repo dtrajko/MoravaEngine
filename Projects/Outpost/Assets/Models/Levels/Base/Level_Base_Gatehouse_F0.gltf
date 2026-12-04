@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":360,
+			"count":336,
 			"max":[
 				71,
 				3.200000047683716,
@@ -141,19 +141,19 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":360,
+			"count":336,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":360,
+			"count":336,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":7,
 			"componentType":5123,
-			"count":540,
+			"count":504,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +184,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":4320,
+			"byteLength":4032,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4320,
-			"byteOffset":5160,
+			"byteLength":4032,
+			"byteOffset":4872,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2880,
-			"byteOffset":9480,
+			"byteLength":2688,
+			"byteOffset":8904,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1080,
-			"byteOffset":12360,
+			"byteLength":1008,
+			"byteOffset":11592,
 			"target":34963
 		}
 	],
@@ -215,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":13440,
+			"byteLength":12600,
 			"uri":"Level_Base_Gatehouse_F0.bin"
 		}
 	]

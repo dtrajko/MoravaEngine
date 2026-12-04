@@ -30,10 +30,20 @@
 			}
 		},
 		{
-			"name":"Greybox_WallOutside",
+			"name":"Greybox_Wall",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":1
+				},
+				"metallicFactor":0,
+				"roughnessFactor":0.8999999761581421
+			}
+		},
+		{
+			"name":"Greybox_WallOutside",
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":2
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.8999999761581421
@@ -61,6 +71,15 @@
 					},
 					"indices":7,
 					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":8,
+						"NORMAL":9,
+						"TEXCOORD_0":10
+					},
+					"indices":11,
+					"material":2
 				}
 			]
 		}
@@ -73,6 +92,10 @@
 		{
 			"sampler":0,
 			"source":1
+		},
+		{
+			"sampler":0,
+			"source":2
 		}
 	],
 	"images":[
@@ -80,6 +103,11 @@
 			"mimeType":"image/png",
 			"name":"Greybox_Floor",
 			"uri":"../Textures/Greybox_Floor.png"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"Greybox_Wall",
+			"uri":"../Textures/Greybox_Wall.png"
 		},
 		{
 			"mimeType":"image/png",
@@ -125,7 +153,41 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":408,
+			"count":216,
+			"max":[
+				-16.200000762939453,
+				3.200000047683716,
+				29.799999237060547
+			],
+			"min":[
+				-22.100000381469727,
+				0,
+				18.200000762939453
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":216,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":216,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":324,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
+			"componentType":5126,
+			"count":384,
 			"max":[
 				-16,
 				3.200000047683716,
@@ -139,21 +201,21 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":9,
 			"componentType":5126,
-			"count":408,
+			"count":384,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":10,
 			"componentType":5126,
-			"count":408,
+			"count":384,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":11,
 			"componentType":5123,
-			"count":612,
+			"count":576,
 			"type":"SCALAR"
 		}
 	],
@@ -184,26 +246,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":4896,
+			"byteLength":2592,
 			"byteOffset":840,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4896,
-			"byteOffset":5736,
+			"byteLength":2592,
+			"byteOffset":3432,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3264,
-			"byteOffset":10632,
+			"byteLength":1728,
+			"byteOffset":6024,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1224,
-			"byteOffset":13896,
+			"byteLength":648,
+			"byteOffset":7752,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":4608,
+			"byteOffset":8400,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4608,
+			"byteOffset":13008,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3072,
+			"byteOffset":17616,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1152,
+			"byteOffset":20688,
 			"target":34963
 		}
 	],
@@ -215,7 +301,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":15120,
+			"byteLength":21840,
 			"uri":"Level_Base_Mess_F0.bin"
 		}
 	]

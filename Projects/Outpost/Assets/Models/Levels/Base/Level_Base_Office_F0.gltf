@@ -185,12 +185,12 @@
 			"max":[
 				-38.20000076293945,
 				0,
-				-34.400001525878906
+				-34.599998474121094
 			],
 			"min":[
 				-43.79999923706055,
 				-3.5,
-				-35.599998474121094
+				-35.79999923706055
 			],
 			"type":"VEC3"
 		},
@@ -215,7 +215,7 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"max":[
 				-30.200000762939453,
 				-0.30000001192092896,
@@ -231,19 +231,19 @@
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":432,
+			"count":624,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":648,
+			"count":936,
 			"type":"SCALAR"
 		},
 		{
@@ -332,50 +332,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
+			"byteLength":7488,
 			"byteOffset":17640,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5184,
-			"byteOffset":22824,
+			"byteLength":7488,
+			"byteOffset":25128,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3456,
-			"byteOffset":28008,
+			"byteLength":4992,
+			"byteOffset":32616,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1296,
-			"byteOffset":31464,
+			"byteLength":1872,
+			"byteOffset":37608,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":32760,
+			"byteOffset":39480,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":34488,
+			"byteOffset":41208,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":36216,
+			"byteOffset":42936,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":432,
-			"byteOffset":37368,
+			"byteOffset":44088,
 			"target":34963
 		}
 	],
@@ -387,7 +387,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":37800,
+			"byteLength":44520,
 			"uri":"Level_Base_Office_F0.bin"
 		}
 	]

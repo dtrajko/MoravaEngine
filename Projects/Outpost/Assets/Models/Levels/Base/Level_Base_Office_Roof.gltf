@@ -59,7 +59,7 @@
 						"NORMAL":5,
 						"TEXCOORD_0":6
 					},
-					"indices":3,
+					"indices":7,
 					"material":1
 				}
 			]
@@ -125,7 +125,7 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"max":[
 				-30,
 				11.5,
@@ -141,14 +141,20 @@
 		{
 			"bufferView":5,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":6,
 			"componentType":5126,
-			"count":96,
+			"count":120,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":180,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -178,21 +184,27 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
+			"byteLength":1440,
 			"byteOffset":3360,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":4512,
+			"byteLength":1440,
+			"byteOffset":4800,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":768,
-			"byteOffset":5664,
+			"byteLength":960,
+			"byteOffset":6240,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":360,
+			"byteOffset":7200,
+			"target":34963
 		}
 	],
 	"samplers":[
@@ -203,7 +215,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":6432,
+			"byteLength":7560,
 			"uri":"Level_Base_Office_Roof.bin"
 		}
 	]

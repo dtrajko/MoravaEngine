@@ -97,7 +97,7 @@
 						"NORMAL":13,
 						"TEXCOORD_0":14
 					},
-					"indices":7,
+					"indices":15,
 					"material":3
 				}
 			]
@@ -183,12 +183,12 @@
 			"componentType":5126,
 			"count":480,
 			"max":[
-				24.600000381469727,
+				23.399999618530273,
 				3.5,
 				20.399999618530273
 			],
 			"min":[
-				23.399999618530273,
+				22.200000762939453,
 				0,
 				14.800000190734863
 			],
@@ -249,7 +249,7 @@
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":480,
+			"count":696,
 			"max":[
 				48,
 				3.200000047683716,
@@ -265,14 +265,20 @@
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":480,
+			"count":696,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":480,
+			"count":696,
 			"type":"VEC2"
+		},
+		{
+			"bufferView":15,
+			"componentType":5123,
+			"count":1044,
+			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -350,21 +356,27 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":5760,
+			"byteLength":8352,
 			"byteOffset":20160,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5760,
-			"byteOffset":25920,
+			"byteLength":8352,
+			"byteOffset":28512,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":3840,
-			"byteOffset":31680,
+			"byteLength":5568,
+			"byteOffset":36864,
 			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2088,
+			"byteOffset":42432,
+			"target":34963
 		}
 	],
 	"samplers":[
@@ -375,7 +387,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":35520,
+			"byteLength":44520,
 			"uri":"Level_Base_Barracks_F0.bin"
 		}
 	]

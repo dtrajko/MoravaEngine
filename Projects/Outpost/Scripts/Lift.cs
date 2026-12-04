@@ -13,6 +13,9 @@ namespace Outpost
     /// other end ("E  LIFT UP" / "E  LIFT DOWN"); a call panel at either end (LiftCall) brings it there. It speeds up,
     /// runs at Speed, slows to a stop at the end; its motor sounds while it moves (its AudioSource), a clunk as it starts
     /// and stops. Its Nav Link (Link: Ladder, both ways) takes the guards' paths up and down.
+    /// Phase 6.2 (the user: lifts on most buildings, to get up and down easily): Stops, the heights it stops at (a floor's
+    /// each, the roof's; without them its two ends). Its Level is the stop it is at (0 the lowest); Use goes to the next
+    /// stop up or down, between them the way the rider looks (up or down); a call panel at each stop (LiftCall.Level).
     /// </summary>
     public class Lift : Entity, IUsable, IStandOnUsable
     {
@@ -28,6 +31,12 @@ namespace Outpost
         /// </summary>
         public Entity? LitUp, LitDown;
 
+        /// <summary>
+        /// Meters over its start it stops at, lowest first, as text ("0 3.5 7 10.38"; Phase 6.2: the level builder writes a
+        /// floor's each); empty: 0 and Height, its two ends.
+        /// </summary>
+        public string Stops = "";
+
         /// <summary>Meters per second at full speed, and seconds to reach it (and to stop from it).</summary>
         public float Speed = 1.2f, RampSeconds = 0.8f;
 
@@ -40,6 +49,7 @@ namespace Outpost
         public static readonly Vector3 PanelLocal = new(-0.62f, 1.0f, 1.05f);
 
         float baseY, height, velocity;
+        float[] stops = { 0.0f, 1.0f };
         int target;
         bool moving;
         AudioSource? motor;
@@ -59,11 +69,30 @@ namespace Outpost
         /// <summary>It is on its way to the other end.</summary>
         public bool Moving => moving;
 
-        /// <summary>The end it is going to while Moving (0 the ground, 1 the roof).</summary>
+        /// <summary>The stop it is going to while Moving (0 the lowest: the ground; the last the roof).</summary>
         public int Target => target;
 
-        /// <summary>The end it is at (or last left): 0 the ground, 1 the roof.</summary>
-        public int Level => height > Height * 0.5f ? 1 : 0;
+        /// <summary>The stop it is at (or nearest): 0 the lowest; with two, 1 the roof.</summary>
+        public int Level
+        {
+            get
+            {
+                int nearest = 0;
+                for (int i = 1; i < stops.Length; i++)
+                    if (MathF.Abs(stops[i] - height) < MathF.Abs(stops[nearest] - height))
+                        nearest = i;
+                return nearest;
+            }
+        }
+
+        /// <summary>How many stops it has (2: its two ends).</summary>
+        public int StopCount => stops.Length;
+
+        /// <summary>Meters over its start of a stop.</summary>
+        public float StopHeight(int level) => stops[Math.Clamp(level, 0, stops.Length - 1)];
+
+        /// <summary>The top stop's index.</summary>
+        public int TopLevel => stops.Length - 1;
 
         /// <summary>Meters it is over the ground (0 to Height).</summary>
         public float Raised => height;
@@ -71,10 +100,22 @@ namespace Outpost
         protected override void OnCreate()
         {
             baseY = Translation.Y;
+            stops = ParseStops(Stops, Height);
             motor = GetComponent<AudioSource>();
             Usables.Add(this);
             all.Add(this);
             ShowLit();
+        }
+
+        /// <summary>The stops from their text (heights, lowest first); none or one: 0 and height.</summary>
+        public static float[] ParseStops(string text, float height)
+        {
+            var list = new List<float>();
+            foreach (string part in text.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
+                if (float.TryParse(part, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float v))
+                    list.Add(v);
+            list.Sort();
+            return list.Count >= 2 ? list.ToArray() : new[] { 0.0f, height };
         }
 
         bool litUp = true, litDown = true; // (shown as the scene has them: the first ShowLit hides them)
@@ -82,7 +123,7 @@ namespace Outpost
         // The panel's arrow of the way it goes, lit while it goes
         void ShowLit()
         {
-            bool up = moving && target == 1, down = moving && target == 0;
+            bool up = moving && stops[target] > height, down = moving && stops[target] < height;
             if (up != litUp)
                 SetShown(LitUp, litUp = up);
             if (down != litDown)
@@ -103,24 +144,26 @@ namespace Outpost
         public bool LitUpShown => litUp;
         public bool LitDownShown => litDown;
 
-        /// <summary>Sends it to an end (0 the ground, 1 the roof); nothing while it moves or when it is there.</summary>
+        /// <summary>Sends it to a stop (0 the lowest, the ground); nothing while it moves or when it is there.</summary>
         public void Send(int level)
         {
-            if (moving || (level == Level && MathF.Abs(height - level * Height) < 0.01f))
+            level = Math.Clamp(level, 0, stops.Length - 1);
+            if (moving || MathF.Abs(height - stops[level]) < 0.01f)
                 return;
+            bool goingUp = stops[level] > height;
             target = level;
             moving = true;
             velocity = 0.0f;
             Audio.PlayOneShot(StartSound, WorldPosition, 0.8f);
             motor?.Play();
-            Log.Info($"{Name}: going {(level == 1 ? "up" : "down")}");
+            Log.Info($"{Name}: going {(goingUp ? "up" : "down")} to stop {level} ({stops[level]:0.##} m)");
         }
 
         protected override void OnFixedUpdate(float dt)
         {
             if (!moving)
                 return;
-            float goal = target * Height;
+            float goal = stops[target];
             float distance = goal - height;
             float acceleration = Speed / MathF.Max(0.05f, RampSeconds);
             // Full speed, or what still stops it at the end (v² = 2 a d)
@@ -172,13 +215,16 @@ namespace Outpost
         // Use: standing on it (IStandOnUsable), or looking at its control panel from beside it
         public Vector3 UsePoint(Vector3 eyes) => Vector3.Transform(PanelLocal, WorldTransform);
         public float UseReach => Reach;
-        public string UseText => moving ? "MOVING" : Level == 0 ? "LIFT UP" : "LIFT DOWN";
+        public string UseText => moving ? "MOVING" : GoesUp ? "LIFT UP" : "LIFT DOWN";
         public bool CanUse => !moving;
-        public void Use(Player player) => Send(1 - Level);
+        public void Use(Player player) => Send(GoesUp ? Level + 1 : Level - 1);
+
+        // Up from the lowest stop, down from the top; between, the way the rider looks (Phase 6.2)
+        bool GoesUp => Level == 0 || (Level < stops.Length - 1 && Usables.Look.Y >= 0.0f);
     }
 
     /// <summary>
-    /// A lift's call panel at one of its ends (Level: 0 the ground, 1 the roof): Use brings the lift there ("E  CALL
+    /// A lift's call panel at one of its stops (Level: 0 the ground, 1 the roof; Phase 6.2: a floor's between): Use brings the lift there ("E  CALL
     /// LIFT"); the lift there already, no prompt (nothing to do); on its way, "LIFT MOVING". Phase 5.2: its button's arrow
     /// (up at the foot, down at the top) lit while the lift comes to this end (Lit: the lit arrow's model).
     /// </summary>
