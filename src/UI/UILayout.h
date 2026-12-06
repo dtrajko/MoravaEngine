@@ -18,7 +18,8 @@ class UIFont;
 // One corner of a UI quad, in the view's pixels (top-left origin, y down). Mode 0: the texture's color times Color (no
 // texture: a white texel); 1: text, the texture a font atlas whose median distance gives the coverage, DistancePixels
 // the atlas's distance range in screen pixels at this glyph's size; 2: as 0, the texture sRGB (encoded again: its texels
-// as they are); 3: as 0, the texture HDR light (exposed and tonemapped as the scene) (Resources/Shaders/UI.glsl)
+// as they are); 3: as 0, the texture HDR light (exposed and tonemapped as the scene) (Resources/Shaders/UI.glsl). Edge
+// (text): x pixels the letters' edge moves out (an outline's, a shadow's width), y the pixels it fades over (1: sharp)
 struct UIVertex
 {
 	glm::vec2 Position;
@@ -26,6 +27,7 @@ struct UIVertex
 	glm::vec4 Color;
 	float Mode;
 	float DistancePixels;
+	glm::vec2 Edge;
 };
 
 // Indices that draw with one texture (null: the white texel), in the order they are drawn
@@ -90,7 +92,8 @@ struct UIDrawList
 	bool IsEmpty() const { return Indices.empty(); }
 	// A quad (corners in view pixels, texture coordinates from min to max), joined to the last batch when it has the texture
 	void AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::vec2& uvMin, const glm::vec2& uvMax, const glm::vec4& color,
-		const H2M::RefH2M<H2M::Texture2D_H2M>& texture, float mode = 0.0f, float distancePixels = 0.0f);
+		const H2M::RefH2M<H2M::Texture2D_H2M>& texture, float mode = 0.0f, float distancePixels = 0.0f,
+		const glm::vec2& edge = glm::vec2(0.0f, 1.0f));
 	// A rectangle's outline, width pixels wide, inside it
 	void AddOutline(const glm::vec2& min, const glm::vec2& max, float width, const glm::vec4& color);
 	// Moves the vertices from firstVertex on (local points) to where the transform puts them on the screen

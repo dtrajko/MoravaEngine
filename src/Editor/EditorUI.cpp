@@ -465,6 +465,21 @@ static void TextControls(UITextComponent& text)
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(120.0f);
 	ImGui::DragFloat("Line Spacing", &text.LineSpacing, 0.01f, 0.5f, 3.0f, "%.2f");
+	ImGui::DragFloat("Outline", &text.OutlineWidth, 0.05f, 0.0f, 16.0f, "%.2f");
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("An outline round the letters, this many reference pixels wide (0: none): text that stays readable\n"
+			"on any background. At most about an eighth of the text's size.");
+	}
+	ImGui::ColorEdit4("Outline Color", &text.OutlineColor.x);
+	ImGui::ColorEdit4("Shadow Color", &text.ShadowColor.x);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("A shadow under the letters (alpha 0: none), Shadow Offset reference pixels away (y down),\n"
+			"Shadow Softness pixels soft, as wide as the outline");
+	}
+	ImGui::DragFloat2("Shadow Offset", &text.ShadowOffset.x, 0.1f, -32.0f, 32.0f, "%.1f");
+	ImGui::DragFloat("Shadow Softness", &text.ShadowSoftness, 0.05f, 1.0f, 16.0f, "%.2f");
 	if (const std::shared_ptr<UIFont> font = UIFont::Get(text.Font))
 	{
 		FontAtlasView(*font);

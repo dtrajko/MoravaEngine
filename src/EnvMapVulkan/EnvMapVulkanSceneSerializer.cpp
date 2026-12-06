@@ -394,6 +394,10 @@ namespace EnvMapVulkanSceneSerializer
 				{
 					out << YAML::Key << "CutTerrain" << YAML::Value << camera->CutTerrain;
 				}
+				if (!camera->Haze)
+				{
+					out << YAML::Key << "Haze" << YAML::Value << camera->Haze;
+				}
 				if (camera->Antialiasing != AntialiasingMode::Off)
 				{
 					out << YAML::Key << "Antialiasing" << YAML::Value << GetAntialiasingModeName(camera->Antialiasing);
@@ -588,6 +592,17 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "VerticalAlign" << YAML::Value << UITextComponent::GetVerticalAlignName(text->VerticalAlign);
 			out << YAML::Key << "Wrap" << YAML::Value << text->Wrap;
 			out << YAML::Key << "LineSpacing" << YAML::Value << text->LineSpacing;
+			if (text->OutlineWidth > 0.0f)
+			{
+				out << YAML::Key << "OutlineWidth" << YAML::Value << text->OutlineWidth;
+				WriteVec4(out, "OutlineColor", text->OutlineColor);
+			}
+			if (text->ShadowColor.a > 0.0f)
+			{
+				WriteVec2(out, "ShadowOffset", text->ShadowOffset);
+				out << YAML::Key << "ShadowSoftness" << YAML::Value << text->ShadowSoftness;
+				WriteVec4(out, "ShadowColor", text->ShadowColor);
+			}
 			out << YAML::EndMap;
 		}
 		if (const UIImageComponent* image = scene.TryGet<UIImageComponent>(entity))
@@ -1225,6 +1240,7 @@ namespace EnvMapVulkanSceneSerializer
 			Read(cameraNode, "Enabled", camera.Enabled); // scenes saved before 7.5.4: enabled
 			Read(cameraNode, "Shadows", camera.Shadows); // saved only when off
 			Read(cameraNode, "CutTerrain", camera.CutTerrain); // saved only when off
+			Read(cameraNode, "Haze", camera.Haze); // saved only when off
 		}
 		if (YAML::Node testNode = node["InputTest"])
 		{
@@ -1431,6 +1447,11 @@ namespace EnvMapVulkanSceneSerializer
 			}
 			Read(textNode, "Wrap", text.Wrap);
 			Read(textNode, "LineSpacing", text.LineSpacing);
+			Read(textNode, "OutlineWidth", text.OutlineWidth); // (Shooter 7.2.3: written only when there is one)
+			ReadVec4(textNode["OutlineColor"], text.OutlineColor);
+			ReadVec2(textNode["ShadowOffset"], text.ShadowOffset);
+			Read(textNode, "ShadowSoftness", text.ShadowSoftness);
+			ReadVec4(textNode["ShadowColor"], text.ShadowColor);
 		}
 		if (YAML::Node imageNode = node["UIImage"]; imageNode && imageNode.IsMap())
 		{

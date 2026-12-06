@@ -40,8 +40,8 @@ SIGNS = {
     "Sign_ServerRoom": ([("SERVER ROOM", 0.07, False)], 0.0),
     "Sign_Generator": ([("GENERATOR", 0.07, False)], 0.0),
     "Sign_Briefing": ([("BRIEFING ROOM", 0.07, False)], 0.0),
-    "Sign_Basement": ([("SERVER ROOM: END OF THE CORRIDOR", 0.08, False),
-                       ("GENERATOR: FIRST DOOR ON THE RIGHT", 0.08, False)], 0.3),
+    "Sign_Basement": ([("SERVER ROOM: LAST DOOR ON THE RIGHT", 0.075, False),
+                       ("GENERATOR: FIRST DOOR ON THE RIGHT", 0.075, False)], 0.3),
     "Sign_Tunnel_West": ([("HEADQUARTERS", 0.11, False), ("SERVER ROOM   GENERATOR", 0.08, False)], 0.4),
     "Sign_Tunnel_East": ([("WAREHOUSE", 0.11, False)], 0.4),
 }

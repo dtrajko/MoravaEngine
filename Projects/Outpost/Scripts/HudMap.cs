@@ -12,12 +12,13 @@ namespace Outpost
     /// whole level, north up (BigMap.mrtex, its own camera), the player's arrow turned to the view; again, closed.
     ///
     /// The plan of the player's floor: the cameras' near clip is a plane CutAbove meters over the floor the player last
-    /// stood on, so the roofs and the floors above are cut away and the walls show cut below the doors' tops. The engine
-    /// tilts a camera 89 degrees down at most (Pitch), so the cameras lean back a little to keep what they show under
-    /// their pictures' middles, and the cut leans 1 degree with them (on the big map, 0.35 m higher at the buildings'
-    /// north walls than at their south ones). The terrain isn't cut (the cameras' Cut Terrain off: the hills over the
-    /// cut show whole, not the sky through them). Each camera draws only while its map shows (Camera.Enabled), every
-    /// DrawEvery frames.
+    /// stood on, so the roofs and the floors above are cut away and the walls show cut below the doors' tops. The cameras
+    /// look straight down (Pitch), so the cut is level (Phase 7.2.3, the user's screenshot: the red containers' tops
+    /// flickered on the minimap; the cameras leant 1 degree then, the engine's most, and the cut leant with them, turning
+    /// with the minimap). The floor it is cut at moves only when the player stands FloorStep meters higher or lower, and
+    /// to a story's height (StoryHeight) when it is that near one: walking up a slope or a step doesn't move the cut every
+    /// frame. The terrain isn't cut (the cameras' Cut Terrain off: the hills over the cut show whole, not the sky through
+    /// them), nor hazed (Haze off). Each camera draws only while its map shows (Camera.Enabled), every DrawEvery frames.
     ///
     /// The marks over the pictures are UI images found by name ("Minimap Mark 1".., "Big Map Mark 1"..), given their
     /// texture (Tools/Textures/GenerateHudTextures.py) and color each frame: the pickups while they can be taken, the
@@ -37,10 +38,14 @@ namespace Outpost
         public Entity? BigMap, BigMapView, BigMapPlayer, BigMapTitle, BigMapHint;
 
         // ---- The cut and the cameras: CameraHeight over the cut, seeing Depth meters below it
-        /// <summary>The cameras' tilt down: the engine's most (src/EnvMapVulkan/EnvMapVulkanSceneData.cpp, PlaceCamera).</summary>
-        public const float Pitch = 89.0f;
+        /// <summary>The cameras' tilt down: straight down (the yaw turns the picture: src/EnvMapVulkan/EnvMapVulkanSceneData.cpp, PlaceCamera).</summary>
+        public const float Pitch = 90.0f;
         public float CutAbove = 1.6f;
         public float StoryHeight = 3.5f;
+        /// <summary>Meters the player stands higher or lower before the map is cut at the new height.</summary>
+        public float FloorStep = 0.6f;
+        /// <summary>A floor this near a story's height (a multiple of StoryHeight) is cut at that height.</summary>
+        public float FloorSnap = 0.35f;
         public float CameraHeight = 150.0f;
         public float Depth = 30.0f;
 
@@ -150,7 +155,7 @@ namespace Outpost
         /// <summary>As CameraPosition, the cut at a given height (Phase 7.2.1: the big map on the next goal's floor).</summary>
         public Vector3 CameraPosition(float x, float z, float yaw, float cut)
         {
-            float back = CameraHeight / MathF.Tan(PitchRadians); // (it looks this far ahead of under itself)
+            float back = Pitch >= 90.0f ? 0.0f : CameraHeight / MathF.Tan(PitchRadians); // (it looks this far ahead of under itself)
             return new Vector3(x, cut + CameraHeight, z) - LevelForward(yaw) * back;
         }
 
@@ -164,10 +169,15 @@ namespace Outpost
         {
             if (player == null)
                 return;
-            // The floor: where the player last stood (not a jump's height)
+            // The floor: where the player last stood (not a jump's height), when that is a step of a floor away
             if (player.IsGrounded || !hasFloor)
             {
-                floorY = player.WorldPosition.Y;
+                float y = player.WorldPosition.Y;
+                if (!hasFloor || MathF.Abs(y - floorY) > FloorStep)
+                {
+                    float story = StoryHeight * MathF.Round(y / StoryHeight);
+                    floorY = MathF.Abs(y - story) <= FloorSnap ? story : y;
+                }
                 hasFloor = true;
             }
             if (!PauseMenu.BlocksGame && Input.WasPressed("Map"))

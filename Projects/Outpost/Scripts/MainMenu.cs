@@ -22,15 +22,16 @@ namespace Outpost
         /// <summary>The level Play loads.</summary>
         public string PlayScene = "Scenes/Greybox.mscene";
 
-        // ---- The camera behind the menu: round Center (the greybox's buildings' middle) at Radius meters, Height above it,
-        // looking at the center LookHeight up and Shift meters to its left, so the base sits right of the menu;
-        // DegreesPerSecond around (positive: counterclockwise from above), starting at StartAngle (0: on +Z)
+        // ---- The camera behind the menu: round Center (the base's middle) at Radius meters, Height above it, looking at the
+        // center LookHeight up and Shift meters to its left, so the base sits right of the menu; DegreesPerSecond around
+        // (positive: counterclockwise from above), starting at StartAngle (0: on +Z). The backdrop: the base's level, its
+        // valley and its sky, copied into the menu's scene (Tools/LevelBuilder/menu_backdrop.py; Phase 7.2.3)
         public Entity? MenuCamera;
-        public Vector3 Center = new Vector3(5.0f, 0.0f, -6.0f);
-        public float Radius = 44.0f;
-        public float Height = 17.0f;
-        public float LookHeight = 3.0f;
-        public float Shift = 9.0f;
+        public Vector3 Center = new Vector3(0.0f, 0.0f, -5.0f);
+        public float Radius = 105.0f;
+        public float Height = 50.0f;
+        public float LookHeight = 0.0f;
+        public float Shift = 22.0f;
         public float DegreesPerSecond = 3.0f;
         public float StartAngle = 35.0f;
 

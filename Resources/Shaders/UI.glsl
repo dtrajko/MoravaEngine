@@ -4,7 +4,8 @@
 // the distance to the glyph's outline, 0.5 on it, and DistancePixels turns the distance into screen pixels for an edge
 // about one pixel soft at any size. An image of an sRGB texture (a Color render texture, 7.5) is decoded to linear
 // light when sampled: it is encoded again, so its texels reach the screen as they are; an image of a float texture (an
-// HDR render texture) is light, exposed and tonemapped as the scene is.
+// HDR render texture) is light, exposed and tonemapped as the scene is. A text's outline and shadow (UITextComponent) are
+// its letters again under it, their edge moved out (Edge.x pixels) and, the shadow's, softer (over Edge.y pixels).
 #type vertex
 #version 450 core
 
@@ -13,6 +14,7 @@ layout(location = 1) in vec2 a_TexCoord;
 layout(location = 2) in vec4 a_Color;
 layout(location = 3) in float a_Mode;        // 0: image, 1: text, 2: image of an sRGB texture, 3: image of an HDR texture
 layout(location = 4) in float a_DistancePixels;
+layout(location = 5) in vec2 a_Edge;         // text: pixels the edge moves out, pixels it fades over
 
 layout (push_constant) uniform View
 {
@@ -25,6 +27,7 @@ struct OutputBlock
 	vec2 TexCoord;
 	float Mode;
 	float DistancePixels;
+	vec2 Edge;
 };
 
 layout (location = 0) out OutputBlock Output;
@@ -35,6 +38,7 @@ void main()
 	Output.TexCoord = a_TexCoord;
 	Output.Mode = a_Mode;
 	Output.DistancePixels = a_DistancePixels;
+	Output.Edge = a_Edge;
 	// The composite image is shown with its first row at the bottom: y = 0 (the top) goes to +1
 	vec2 ndc = a_Position / u_View.Size * 2.0 - 1.0;
 	gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
@@ -51,6 +55,7 @@ struct OutputBlock
 	vec2 TexCoord;
 	float Mode;
 	float DistancePixels;
+	vec2 Edge;
 };
 
 layout (location = 0) in OutputBlock Input;
@@ -85,7 +90,7 @@ void main()
 		// The atlas has mips (all textures do), but a distance field must be read at full resolution
 		vec3 distances = textureLod(u_Texture, Input.TexCoord, 0.0).rgb;
 		float screenDistance = Input.DistancePixels * (Median(distances) - 0.5);
-		float coverage = clamp(screenDistance + 0.5, 0.0, 1.0);
+		float coverage = clamp((screenDistance + Input.Edge.x) / max(Input.Edge.y, 1.0) + 0.5, 0.0, 1.0);
 		if (coverage <= 0.0)
 		{
 			discard;

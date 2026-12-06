@@ -251,8 +251,19 @@ static uint8_t GetLinkArea(NavLinkComponent::LinkType type)
 static void GatherNavAreasAndLinks(const EnvMapVulkanScene& scene, NavMeshBuilder::Input& input, std::vector<uint64_t>& areaEntities,
 	std::vector<uint64_t>& linkEntities)
 {
-	uint32_t skipped = 0;
-	for (const auto& [entity, world] : GetSortedEntities<NavAreaComponent>(scene))
+	// The areas that need an id of their own first (Shooter Phase 7.2.3: the base's 64 doors, Detour's ids for 60): the
+	// Costly ones (their cost) and the Doors closed at the bake (a locked door, opened by the game), then the open Doors
+	// (one closed while the game runs needs its id too: those first, by the entities' order). An open Door past the ids
+	// is the ground under it (walkable, as it is), but the game can't close its way
+	std::vector<std::pair<EnvMapVulkanEntityID, glm::mat4>> sorted = GetSortedEntities<NavAreaComponent>(scene);
+	std::stable_partition(sorted.begin(), sorted.end(), [&scene](const std::pair<EnvMapVulkanEntityID, glm::mat4>& e)
+	{
+		const NavAreaComponent& component = scene.Get<NavAreaComponent>(e.first);
+		return component.Type == NavAreaComponent::AreaType::Costly ||
+			(component.Type == NavAreaComponent::AreaType::Door && !component.Open);
+	});
+	std::vector<std::string> skipped;
+	for (const auto& [entity, world] : sorted)
 	{
 		const NavAreaComponent& component = scene.Get<NavAreaComponent>(entity);
 		NavMeshBuilder::Input::Area area;
@@ -262,7 +273,7 @@ static void GatherNavAreasAndLinks(const EnvMapVulkanScene& scene, NavMeshBuilde
 		{
 			if ((int)areaEntities.size() >= NavAreaIds::MaxAreas)
 			{
-				skipped++;
+				skipped.push_back(scene.Get<NameComponent>(entity).Name);
 				continue;
 			}
 			area.Id = (uint8_t)(NavAreaIds::FirstArea + areaEntities.size());
@@ -270,9 +281,15 @@ static void GatherNavAreasAndLinks(const EnvMapVulkanScene& scene, NavMeshBuilde
 		}
 		input.Areas.push_back(area);
 	}
-	if (skipped > 0)
+	if (!skipped.empty())
 	{
-		Log::GetLogger()->warn("Navigation: {0} Door and Costly Nav Area(s) past the first {1} are left out of the navmesh", skipped, NavAreaIds::MaxAreas);
+		std::string names;
+		for (const std::string& name : skipped)
+		{
+			names += (names.empty() ? "" : ", ") + name;
+		}
+		Log::GetLogger()->warn("Navigation: {0} Nav Area(s) past the first {1} are the ground under them (open doors the game "
+			"can't close): {2}", skipped.size(), NavAreaIds::MaxAreas, names);
 	}
 	for (const auto& [entity, world] : GetSortedEntities<NavLinkComponent>(scene))
 	{

@@ -779,7 +779,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li><b>Nav Area</b> (<code>NavAreaComponent</code>, saved as <code>NavArea:</code>; Add &gt; Nav Area): a box (Half Extents
         around the entity, turned and scaled with it). <i>Door</i> and <i>Costly</i> polygons get an area id of their own
-        (1 to 60, by entity ID; <code>NavAreaIds</code>), marked after the agent's radius is taken off; <i>Blocked</i> is
+        (1 to 60, by entity ID; <code>NavAreaIds</code>; 7.2.3: the Costly ones and the Doors closed at the bake first, an
+        open Door past the 60th is the ground under it, which the game can't close), marked after the agent's radius is
+        taken off; <i>Blocked</i> is
         taken out before it (the radius kept from it). At run time a Door's Open sets its polygons' flags and a Cost the
         query filter's area cost (<code>NavMesh::SetAreaWalkable</code>, <code>SetAreaCost</code>), no new bake. C#
         <code>NavArea</code>: <code>Type</code>, <code>IsOpen</code>, <code>Cost</code>.</li>
@@ -2768,6 +2770,56 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         hum stopped, the lever 180 degrees, two guards to check).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-3"><b>As built: 7.2.3 the headquarters' stairwell, the places (2026-12-06)</b>
+    <p>The user's list: the stairs moved out of the north room into a stairwell at the corridor's end, two half
+      flights a floor (their photo: a U-shaped stairwell, open steel railings between the flights), basement to roof
+      with a hut; a lift on the headquarters' west side; the commander's office not enterable by its west door; the main
+      menu still showing the greybox; the forest path ending after a minute; the minimap flickering (red containers);
+      the HUD's text lost on a bright sky; a light cone on the maps; no armor anywhere in the base.</p>
+    <ul>
+      <li><b>The stairwell</b> (the level builder's <code>Stairwell</code>, new): at the west end on the corridor's line,
+        3.0 m inside, behind a door on every floor; two half flights a floor (10 steps of 17.5 cm, 2.80 m, 1.5 m wide),
+        a floor landing of 1.5 m at its door and a half landing of 1.4 m against the west wall; each step a slab of its
+        own (its underside stepped: 3.07 m of headroom under the flight above), steel balusters and a handrail along the
+        flights' middle line; basement to roof, ending in a 2.8 m hut with a door; at the top, where no flight goes on up, a railing along the landing's
+        edge over the open half (the user's screenshot). The builder checks its headroom (2.1 m
+        over every step and landing). In front of its door the corridor widens into a small hall (the stairwell's walls
+        and the rooms' meet flush: no notches). The old stair room: ordinary rooms (a store, an office, communications,
+        the meeting room), doors instead of the doorway. The floor directories over the stairwell's doors; the server
+        room's plate and the basement's hanging sign moved ("last door on the right").</li>
+      <li><b>The west lift</b>: on the west wall north of the stairwell, the ground to the roof, into the north-west
+        rooms (their windows moved south of it). The F1 west door: on the west wall of the room south of the stairwell.
+        Lifts named by their walls now (Lift_Office_East, Lift_Office_West; the warehouse's lost their numbers).</li>
+      <li><b>The commander's office's west door</b>: the desk past it left 0.74 m between the open leaf and its corner
+        (the player is 0.7 m wide): moved 0.75 m. The builder's new check (CheckOpenings): every door, open to either
+        side, leaves 0.85 m past its leaf and nothing in its swing; it found two more (a desk past the briefing floor's
+        door, the barrier outside the gatehouse), both moved.</li>
+      <li><b>The menu's backdrop</b>: the base's level, its valley's terrain and trees, its sky and sun, copied into
+        MainMenu.mscene by <code>Tools/LevelBuilder/menu_backdrop.py</code> (again after the base changes: what plays,
+        scripts, colliders, sounds, the navmesh's areas, stays out); the camera circles the base at 105 m.</li>
+      <li><b>The forest path</b>: 2.1 km walkable (5.5 minutes sprinting, about 12 jogging), from the clearing in four
+        winding legs through the west forest and back, flat between wooded banks; "Not this way" at its end now. The
+        valley's walls (731) and their notices got more IDs; the navmesh's limit stays the base's.</li>
+      <li><b>The maps</b>: the cameras look straight down (the engine's cameras turn by their yaw at 90 degrees now), so
+        the cut is level and doesn't turn with the minimap; the floor it is cut at changes only when the player stands
+        0.6 m higher or lower (a story's height when that near one): the containers' tops no longer flicker. The light
+        cone was the distance haze: from high above everything is far enough to be hazed, and looking down it took the
+        sky's horizon all round the picture's middle (a fan toward the sun); the cameras' new <b>Haze</b> option is off
+        on both maps.</li>
+      <li><b>The HUD's text</b>: UI Text's new <b>Outline</b> and <b>Shadow</b> (the engine, from the font's distance
+        field: the atlas's range doubled for them), on the HUD's texts over the view (a 1.5 px dark outline, a soft
+        shadow).</li>
+      <li><b>Armor</b>: three vests (100 each): the security room, the warehouse, the barracks.</li>
+      <li><b>The navmesh</b>: 64 doors, Detour's ids for 60: the doors that start locked and the Costly areas get theirs
+        first, the open doors past them are their ground (here the gatehouse's and the radio room's).</li>
+      <li><b>Checked</b> (the test copy's Test723, editor Play): the stairs walked up from floor 1 to the roof and out of
+        the hut, down to the basement (every landing at its height); a guard sent to the roof went up the stairwell
+        (27 s); the west lift to floor 3 and off into the room; into the office by its west door to the desk; a vest
+        (armor 100); the minimap's cut unchanged over 8 s of walking and turning; the big map without the cone; the path
+        flat over its 2.1 km (-0.45 to 0 m) and its end stopping the player; the menu's backdrop. Not run: the greybox's
+        full PlayerTest.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2775,9 +2827,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (<a href="#phase-7-2">its
       box</a>): the mission in the base, more objectives (Station: held Use), the exit by two ways. <b>7.2.1</b> (<a href="#phase-7-2-1">its box</a>): finding the
       way, out by the east gate. <b>7.2.2</b> (<a href="#phase-7-2-2">its box</a>): the guards' sections, the lifts, the
-      generator's feedback. <b>7.2.3</b>: the headquarters' stairwell and west lift, the commander's office's door, the
-      menu's backdrop, the forest path, the minimap's flicker, the HUD's text outlined. Then the speed (200+ fps in
-      Release), the base's dressing, <b>7.3</b>: its
+      generator's feedback. <b>7.2.3</b> (<a href="#phase-7-2-3">its box</a>): the headquarters' stairwell and west lift,
+      the commander's office's door, the menu's backdrop, the forest path, the maps, the HUD's text outlined, the
+      vests. <b>7.2.4</b>, the barracks (agreed 2026-12-06): a west exit (a lift at the west wall's north end, a door at its
+      south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
+      reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
+      the speed (200+ fps in Release), the base's dressing, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

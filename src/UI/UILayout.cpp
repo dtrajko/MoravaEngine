@@ -26,7 +26,7 @@ void UIDrawList::Clear()
 }
 
 void UIDrawList::AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::vec2& uvMin, const glm::vec2& uvMax, const glm::vec4& color,
-	const H2M::RefH2M<H2M::Texture2D_H2M>& texture, float mode, float distancePixels)
+	const H2M::RefH2M<H2M::Texture2D_H2M>& texture, float mode, float distancePixels, const glm::vec2& edge)
 {
 	if (Batches.empty() || Batches.back().Texture != texture)
 	{
@@ -35,10 +35,10 @@ void UIDrawList::AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::
 		batch.FirstIndex = (uint32_t)Indices.size();
 	}
 	const uint32_t first = (uint32_t)Vertices.size();
-	Vertices.push_back({ glm::vec2(min.x, min.y), glm::vec2(uvMin.x, uvMin.y), color, mode, distancePixels });
-	Vertices.push_back({ glm::vec2(max.x, min.y), glm::vec2(uvMax.x, uvMin.y), color, mode, distancePixels });
-	Vertices.push_back({ glm::vec2(max.x, max.y), glm::vec2(uvMax.x, uvMax.y), color, mode, distancePixels });
-	Vertices.push_back({ glm::vec2(min.x, max.y), glm::vec2(uvMin.x, uvMax.y), color, mode, distancePixels });
+	Vertices.push_back({ glm::vec2(min.x, min.y), glm::vec2(uvMin.x, uvMin.y), color, mode, distancePixels, edge });
+	Vertices.push_back({ glm::vec2(max.x, min.y), glm::vec2(uvMax.x, uvMin.y), color, mode, distancePixels, edge });
+	Vertices.push_back({ glm::vec2(max.x, max.y), glm::vec2(uvMax.x, uvMax.y), color, mode, distancePixels, edge });
+	Vertices.push_back({ glm::vec2(min.x, max.y), glm::vec2(uvMin.x, uvMax.y), color, mode, distancePixels, edge });
 	for (uint32_t index : { 0u, 1u, 2u, 2u, 3u, 0u })
 	{
 		Indices.push_back(first + index);
@@ -308,6 +308,14 @@ namespace
 		// The atlas's distance range in screen pixels at this size: how many pixels the edge's antialiasing spreads over
 		const float distancePixels = font->GetDistanceRange() * pixelsPerEm / font->GetEmSize();
 		const float digit = tabular ? DigitAdvance(*font) : 0.0f;
+
+		// The letters' quads, laid out once; drawn as the shadow, the outline, then the letters (each pass whole: a
+		// letter's outline never over its neighbor's fill)
+		struct GlyphQuad
+		{
+			glm::vec2 Min, Max, AtlasMin, AtlasMax;
+		};
+		std::vector<GlyphQuad> quads;
 		for (const TextLine& line : lines)
 		{
 			const float width = (tabular ? MeasureRun(*font, text.Text, line.Begin, line.End, true) : line.Width) * pixelsPerEm;
@@ -330,15 +338,36 @@ namespace
 				const glm::vec2 at = figure ? glm::vec2(std::round(pen.x + (digit - glyph.Advance) * 0.5f * pixelsPerEm), pen.y) : pen;
 				if (glyph.Visible && c != FigureSpace)
 				{
-					out.AddQuad(at + glyph.PlaneMin * pixelsPerEm, at + glyph.PlaneMax * pixelsPerEm, glyph.AtlasMin, glyph.AtlasMax,
-						text.Color, font->GetAtlas(), 1.0f, distancePixels);
-					out.TextQuads++;
+					quads.push_back({ at + glyph.PlaneMin * pixelsPerEm, at + glyph.PlaneMax * pixelsPerEm, glyph.AtlasMin, glyph.AtlasMax });
 				}
 				pen.x += (figure ? digit : glyph.Advance) * pixelsPerEm;
 				previous = c;
 			}
 			baseline += lineAdvance;
 		}
+
+		// How far out the edge can go: the field reaches half its range past the outline, a soft edge's half of that
+		const float reach = distancePixels * 0.5f - 0.25f;
+		const float outline = text.OutlineColor.a > 0.0f ? glm::clamp(text.OutlineWidth * scale, 0.0f, reach - 0.5f) : 0.0f;
+		auto pass = [&](const glm::vec2& offset, const glm::vec4& color, const glm::vec2& edge)
+		{
+			for (const GlyphQuad& q : quads)
+			{
+				out.AddQuad(q.Min + offset, q.Max + offset, q.AtlasMin, q.AtlasMax, color, font->GetAtlas(), 1.0f, distancePixels, edge);
+				out.TextQuads++;
+			}
+		};
+		if (text.ShadowColor.a > 0.0f)
+		{
+			const float softness = glm::clamp(text.ShadowSoftness * scale, 1.0f, std::max(2.0f * (reach - outline), 1.0f));
+			const float spread = std::min(outline, reach - softness * 0.5f);
+			pass(glm::round(text.ShadowOffset * scale), text.ShadowColor, glm::vec2(spread, softness));
+		}
+		if (outline > 0.0f)
+		{
+			pass(glm::vec2(0.0f), text.OutlineColor, glm::vec2(outline, 1.0f));
+		}
+		pass(glm::vec2(0.0f), text.Color, glm::vec2(0.0f, 1.0f));
 	}
 
 	// A drop-down's text: the style of its element's UI Text (none: the engine's font, white, sized to the element), the

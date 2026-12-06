@@ -384,6 +384,10 @@ struct CameraComponent
 	// (depth clamped, not clipped), so a map's camera whose near plane cuts the buildings above the player's floor still
 	// shows the hills that rise above that plane (without it, the sky shows through holes where they were cut)
 	bool CutTerrain = true;
+	// A camera with a target: its picture has the scene's distance haze (the Environment's Haze). Off: none (a map seen
+	// from high above is all far enough to be hazed, and looking straight down the haze takes the sky's horizon all round
+	// the middle of the picture: a bright fan toward the sun; Shooter Phase 7.2.3)
+	bool Haze = true;
 	// A camera with a Color target: how its picture's edges are smoothed (8.1). Off by default: its picture is small and cheap
 	AntialiasingMode Antialiasing = AntialiasingMode::Off;
 
@@ -698,6 +702,15 @@ struct UITextComponent
 	UITextVerticalAlign VerticalAlign = UITextVerticalAlign::Middle;
 	bool Wrap = false;
 	float LineSpacing = 1.0f;                  // times the font's own line height
+	// An outline round the letters (Shooter Phase 7.2.3, the user: a HUD's text barely seen on a bright sky): this many
+	// reference pixels wide, of OutlineColor (0: none). A shadow under them: the letters again, ShadowOffset reference
+	// pixels away (y down), ShadowSoftness pixels soft, as wide as the outline, of ShadowColor (alpha 0: none). Both from
+	// the font's distance field: at most about an eighth of the text's size (wider is drawn that wide)
+	float OutlineWidth = 0.0f;
+	glm::vec4 OutlineColor = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+	glm::vec2 ShadowOffset = glm::vec2(2.0f, 2.0f);
+	float ShadowSoftness = 2.0f;
+	glm::vec4 ShadowColor = glm::vec4(0.0f, 0.0f, 0.0f, 0.0f);
 
 	static const char* GetAlignName(UITextAlign align);
 	static const char* GetVerticalAlignName(UITextVerticalAlign align);

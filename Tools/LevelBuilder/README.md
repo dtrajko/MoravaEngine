@@ -108,11 +108,23 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   evenly, each at most `StairRiser` high, `StairTread` deep (a 3.5 m story: 20 steps of 17.5 cm, 5.6 m long). The floor
   above gets a hole over the whole stairs. Leave room to walk onto the first step (more than a character's width
   between it and a wall).
+- **Stairwell** (a building's, Shooter Phase 7.2.3; the user's photo: a U-shaped stairwell): `{ "Min": [x, z],
+  "Size": [x, z], "Up", "Landing", "Door", "Hut" }`, its inside in the building's coordinates, its far end against an
+  outer wall. On every floor two half flights side by side (half a story each: 10 steps of 17.5 cm, 2.8 m) between a
+  floor landing `Landing` meters deep (1.5) at the end its door is in and a half landing at the far end (what is left:
+  1 m at least), the first flight climbing `Up` (North, South, East, West) on the right; each step a slab of its own,
+  0.25 m under its riser, so a flight has headroom under the one above (the build fails on less than 2.1 m over any step
+  or landing). Steel balusters (every 12 cm) and a handrail along the flights' middle line (`Railing`, out of the gaps'
+  check). Its walls on every floor: the sides and the end wall with `Door` (an opening: `{ "Leaf": "Hinged" }`, its
+  `Width`) in the middle; the floors over it get a hole over its flights and half landing. At the top a railing along the landing's edge over
+  the first flight's half (no flight goes on up there). `Hut`: the meters of a hut on
+  the roof over it (its walls, the far one over the parapet, the door, a roof slab; 0: none).
 - **Holes**: more openings in a floor's slab, `Min` and `Size` in the building's coordinates (`Floor` the number of
   floors: the roof's, Shooter Phase 7.2: stairs down from the roof, a catwalk with steps under it).
 - **Rooms** (a building's; Shooter Phase 7.2.1): `{ "Floor", "Min", "Size", "Title", "Line" }`, a rectangle in the
   building's coordinates on a floor: a place trigger as a Label's (a story high), the HUD naming the room on entering.
-- **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders): an open platform lift from the ground to the roof
+- **Lifts**: `{ "Wall", "Offset" }` on an outer wall (as Ladders; named `Lift_<Building>_<Wall>`, numbered only when two
+  are on one wall): an open platform lift from the ground to the roof
   (`LiftScript`, `LiftCallScript`: Outpost.Lift and Outpost.LiftCall), its models `Level_<Level>_LiftFrame_<h>`,
   `LiftPlatform`, `LiftCallUp`, `LiftCallDown` and the lit arrows `LiftLitUp`, `LiftLitDown`, `LiftCallLitUp`,
   `LiftCallLitDown` (Shooter Phase 5.2: a steel plate, square dark buttons, an arrow each; the lit arrow over the pale
@@ -172,8 +184,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   sections that overlap.
 - **Checks** (the level's, Shooter Phase 6.5): `"MinLanding"` (meters) fails the build on stairs whose top landing is
   shorter (catwalks with steps); `"CheckOpenings": true` on a Furniture or Fixture box within 1 m of a wall in front of a
-  window, on a lift's platform or frame over a door or a window of its wall on a floor it passes, and on a lift's call
-  panel that sticks into a wall.
+  window, on a lift's platform or frame over a door or a window of its wall on a floor it passes, on a lift's call
+  panel that sticks into a wall, and (Shooter Phase 7.2.3, the user: "I can't enter the commander room through the door
+  on the west side") on a cover box at a door's heights in its leaf's swing or less than 0.85 m past its open leaf, on
+  either side (a door opens away from whoever opens it).
 - A catwalk's `"RailingStyle": "Open"` (Shooter Phase 6.5, flat catwalks): posts at the ends and the middle, a top and a
   mid rail, instead of the solid panels (the warehouse's bridges between its racks).
 - **Settings** (the level's, and a building's own to override them): `StoryHeight` (3.5), `FloorThickness` (0.3),
@@ -210,21 +224,34 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   stones by the walls and fences).
 - **Exits** may carry a script (Shooter Phase 7.2): `"Script": {"Class", "Fields": {name: {type: value}}}`, written on
   the trigger (the base's: the road's an Outpost.Objective, the truck's an Outpost.ObjectiveArea of it).
-- **The scene's entities** 70000 to 70999 (the others stay): `Valley` (the root), `Valley Terrain` (Terrain with the
+- **The scene's entities** 70000 to 71999 (the others stay; Shooter Phase 7.2.3: the long forest path's walls): `Valley` (the root), `Valley Terrain` (Terrain with the
   height map, at the lowest height; its `Layers`; Foliage: `Species`, each from `AboveGround` meters over the walkable
   ground: none on it), the `Exits`' triggers (Box, Is Trigger: the mission's objectives, Phase 7.2), and the invisible
   walls just outside the walkable ground's edge (Box colliders, Not Walkable, 7 m high, at most 10 m long: they follow
   the ground; none where two walkable parts meet). Shooter Phase 6.5: with the level's `NoticeScript`, a trigger inside
-  each wall (from 70500): across the path past the clearing or the road past its end "Out of the mission area"
-  (AreaNotice Exit), along the forest after a second's push "The forest is too dense" (Edge); none at the base's own edge
-  (the cliff's foot, the south fence).
+  each wall (from 71000; the walls from 70100, 900 at most): across the path past its walkable end or the road past
+  its end "Out of the mission area" (AreaNotice Exit), along the forest after a second's push "The forest is too
+  dense" (Edge); none at the base's own edge (the cliff's foot, the south fence).
 - It prints the Nav Mesh's Limit to set (its Bake Settings: Limit Center and Size), so the bake covers the walkable
-  ground and not the hills. Bake the navmesh again after a run.
+  ground and not the hills: the walls within 45 m of the band (the base and the clearing; not the forest path's far
+  legs, Shooter Phase 7.2.3: 2.1 km of it, where nobody's way goes). Bake the navmesh again after a run.
+
+## The main menu's backdrop (Shooter Phase 7.2.3)
+
+```powershell
+python Tools/LevelBuilder/menu_backdrop.py Projects/Outpost/Scenes/Base.mscene Projects/Outpost/Scenes/MainMenu.mscene
+```
+
+Copies what is seen of the level into the menu's scene: the entities under `Level_Base` and `Valley Terrain` with
+only their models, terrain, foliage and prefab links (no scripts, colliders, bodies, sounds, Nav Areas or Links; an
+entity left with nothing seen and nothing seen under it stays out), and the level's Environment and Sun in place of the
+menu's. The menu's old backdrop (its entities from 60000) goes; its camera and UI stay. Run it again after the level or
+the valley changes.
 
 ## Not yet (Phase 6: the level builder in full)
 
-Ramps, ladders inside or not to the roof, stairs with a landing or a turn, railings on stairs and at holes (the base's
-are Barrier boxes with a `Bottom`); catwalks that turn or slope
+Ramps, ladders inside or not to the roof, stairs with a landing or a turn outside a Stairwell, railings at holes (the
+base's are Barrier boxes with a `Bottom`); catwalks that turn or slope
 without steps; props, lights, probe volumes; the spots file
 (spawns, patrol routes, cover, pickups, objectives); materials beyond the greybox; collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).
