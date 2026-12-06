@@ -331,8 +331,16 @@ namespace Outpost
         void GoTo(Vector3 point)
         {
             retry = 0.0f;
-            if (StartLift(point, WalkSpeed, GuardState.Patrol))
+            if (StartLift(point, WalkSpeed, GuardState.Patrol, out bool refused))
                 return;
+            if (refused)
+            {
+                // (Phase 7.2.2: the lift on its way given up a while ago: it waits where it is, then tries again)
+                agent.Stop();
+                StandAndLook();
+                waiting = waitTotal = 5.0f;
+                return;
+            }
             State = GuardState.Patrol;
             Goal = point;
             agent.Speed = WalkSpeed;
@@ -342,13 +350,20 @@ namespace Outpost
         /// <summary>
         /// When the way from here to point takes a lift: off to it (State Lift) at speed, afterwards on to point in the state
         /// it was in (the patrol, or the brain's: Phase 5.3, the user: a searching guard went up the wall by the lift's
-        /// link). False: the way takes none.
+        /// link). False: the way takes none, or (refused) it won't take that lift now (Phase 7.2.2: in a search or a fight
+        /// another guard takes it already; or it gave the lift up a while ago).
         /// </summary>
-        bool StartLift(Vector3 point, float speed, GuardState resume)
+        bool StartLift(Vector3 point, float speed, GuardState resume, out bool refused)
         {
+            refused = false;
             Lift? onWay = LiftOnWay(FeetPosition, point, out int from);
             if (onWay == null)
                 return false;
+            if (Avoids(onWay) || (resume != GuardState.Patrol && OthersAtLift(onWay) > 0))
+            {
+                refused = true;
+                return false;
+            }
             lift = onWay;
             liftFrom = from;
             liftTo = 1 - from;
@@ -359,7 +374,7 @@ namespace Outpost
             liftTimer = 0.0f;
             agent.IsControlled = false;
             State = GuardState.Lift;
-            Goal = WaitingSpot(onWay, from);
+            Goal = QueueSpot(onWay, from);
             agent.Speed = speed;
             agent.SetDestination(Goal);
             Log.Info($"{Name}: to {onWay.Name} ({(from == 0 ? "up" : "down")}{(resume == GuardState.Patrol ? "" : $", {resume}")})");
@@ -491,14 +506,23 @@ namespace Outpost
                 return;
             }
             liftTimer += dt;
-            if (liftTimer > LiftPatience)
+            if (liftStep == LiftStep.ToLift && (agent.HasPath || agent.IsPathPending))
+                liftTimer = 0.0f; // (on its way there: its patience counts at the lift)
+            Vector3 feet = FeetPosition;
+            // Waited too long (sent away again and again, others before it): it gives the lift up for a while (Phase
+            // 7.2.2: not on its platform; before, the guard took the same lift again at once, and the crowd never left)
+            float patience = liftResume == GuardState.Patrol ? LiftPatience : BrainLiftPatience;
+            if (liftTimer > patience && (liftStep is LiftStep.ToLift or LiftStep.Calling ||
+                                         liftStep == LiftStep.Boarding && !lift.IsStoodOn(feet)))
             {
-                Log.Warn($"{Name}: gave up on {lift.Name} ({liftStep}): walking on");
+                Log.Warn($"{Name}: gave up on {lift.Name} ({liftStep}) for {LiftAvoidSeconds:0} s");
+                if (agent.IsControlled)
+                    Halt();
                 agent.IsControlled = false;
+                GiveUpLift(lift);
                 lift = null;
                 return;
             }
-            Vector3 feet = FeetPosition;
             switch (liftStep)
             {
                 case LiftStep.ToLift:
@@ -509,8 +533,9 @@ namespace Outpost
                     break;
 
                 case LiftStep.Calling:
-                    // As the call panel does: it comes when it is away and idle
-                    if (lift.Moving)
+                    // As the call panel does: it comes when it is away and idle; another guard getting on it or riding
+                    // it: this one waits for the next trip (one rider a trip, Phase 7.2.2)
+                    if (lift.Moving || LiftTaken(lift))
                         return;
                     if (lift.Level != liftFrom)
                     {
@@ -529,10 +554,11 @@ namespace Outpost
                         Halt();
                         agent.IsControlled = false;
                         liftStep = LiftStep.ToLift;
-                        agent.SetDestination(WaitingSpot(lift, liftFrom));
+                        agent.SetDestination(QueueSpot(lift, liftFrom));
                         return;
                     }
-                    if (WalkTo(lift.OnPlatform(Lift.Middle), 0.12f, dt))
+                    // (on the platform a while and not quite at its middle: near enough)
+                    if (WalkTo(lift.OnPlatform(Lift.Middle), 0.12f, dt) || liftTimer > 3.0f && lift.IsStoodOn(feet))
                     {
                         if (!lift.Moving)
                             lift.Send(liftTo);
@@ -667,22 +693,23 @@ namespace Outpost
         void Die(in DamageInfo damage)
         {
             Log.Info($"{Name}: dead ({damage.Zone} hit, {damage.Amount:0} damage)");
-            bool riding = State == GuardState.Lift && lift != null && lift.IsStoodOn(FeetPosition);
+            Lift? platform = LiftUnder(FeetPosition);
             State = GuardState.Dead;
             agent.Stop();
             agent.IsControlled = false;
             LeaveCover();
             animator?.Play("Death", 0.1f);
             animator?.Play("Death", 0.1f, "UpperBody");
-            // Where it falls (Phase 5.3), found while its capsule and hitboxes still are its own to the rays
-            if (!riding)
+            // Where it falls (Phase 5.3), found while its capsule and hitboxes still are its own to the rays; on a lift's
+            // platform (Phase 7.2.2) inside its railings, and it rides with the lift
+            if (platform == null)
                 ChooseFall();
-            // Its capsule out of the world: nothing walks into where it stood (on a lift's platform it stays on it)
-            if (!riding)
-                character.Enabled = false;
             else
-                Halt();
-            DropGun();
+                PlatformFall(platform);
+            // Its capsule out of the world: nothing walks into where it stood (Phase 7.2.2: on a lift's platform too; the
+            // capsule left standing there held the player up over the platform, the user: "can't get into the cabin")
+            character.Enabled = false;
+            DropGun(platform);
         }
 
         // ------------------------------------------------------------------------------------------------- the fall
@@ -821,6 +848,19 @@ namespace Outpost
         // onto the floor's slope as it lands
         void UpdateFall(float dt)
         {
+            // On a lift's platform: its feet where they lie on it, wherever the lift is, its gun too (a pickup's
+            // trigger, not a body the platform would carry)
+            if (deadLift != null && deadLift.IsAlive)
+            {
+                fallFrom = Vector3.Transform(deadLocal, deadLift.WorldTransform);
+                if (DroppedGun != null && DroppedGun.IsAlive)
+                    DroppedGun.Translation = Vector3.Transform(gunLocal, deadLift.WorldTransform);
+                if (fallTime > 3.0f)
+                {
+                    Translation = fallFrom + FallShift;
+                    return;
+                }
+            }
             if (fallTime < 0.0f || fallTime > 3.0f)
                 return;
             fallTime += dt;
@@ -830,13 +870,65 @@ namespace Outpost
             Rotation = Quaternion.CreateFromYawPitchRoll(heading * MathF.PI / 180.0f, FallTilt * lay * MathF.PI / 180.0f, 0.0f);
         }
 
+        /// <summary>The lift whose platform those feet are on (any lift: riding it, or standing on it at a stop), null none.</summary>
+        static Lift? LiftUnder(Vector3 feet)
+        {
+            foreach (Lift l in Lift.All)
+                if (l.IsStoodOn(feet))
+                    return l;
+            return null;
+        }
+
+        Lift? deadLift;
+        Vector3 deadLocal, gunLocal;
+
+        /// <summary>
+        /// Phase 7.2.2 (the user: a dead guard lay across a lift's platform, half through its railing): on a platform the
+        /// body lies along its diagonal, the feet moved to a corner, the head toward the opposite one (of the four ways,
+        /// the one nearest the way it faces): the platform's 1.4 by 1.3 m hold the lying body's 1.75 m only that way.
+        /// </summary>
+        void PlatformFall(Lift platform)
+        {
+            FallTurn = 0.0f;
+            FallShift = Vector3.Zero;
+            FallTilt = 0.0f;
+            fallFrom = FeetPosition;
+            fallHeading = heading;
+            fallTime = 0.0f;
+            const float Inset = 0.1f;
+            float x = Lift.HalfWidth - Inset, near = Lift.Near + Inset, far = Lift.Far - Inset;
+            Vector3[] corners = { new(-x, 0.0f, near), new(x, 0.0f, near), new(x, 0.0f, far), new(-x, 0.0f, far) };
+            float bestTurn = float.MaxValue;
+            Vector3 bestFeet = fallFrom;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 feet = platform.OnPlatform(corners[i]), head = platform.OnPlatform(corners[(i + 2) % 4]);
+                Vector2 back = Flat(head - feet);
+                float yaw = MathF.Atan2(back.X, back.Y) * 180.0f / MathF.PI; // (behind it is (sin, cos) of its heading)
+                float turn = ((yaw - heading) % 360.0f + 540.0f) % 360.0f - 180.0f;
+                if (MathF.Abs(turn) < MathF.Abs(bestTurn))
+                {
+                    bestTurn = turn;
+                    bestFeet = feet;
+                }
+            }
+            FallTurn = bestTurn;
+            FallShift = new Vector3(bestFeet.X - fallFrom.X, 0.0f, bestFeet.Z - fallFrom.Z);
+            if (Matrix4x4.Invert(platform.WorldTransform, out Matrix4x4 toLocal))
+            {
+                deadLift = platform;
+                deadLocal = Vector3.Transform(fallFrom, toLocal);
+            }
+            Log.Info($"{Name}: falls on {platform.Name}'s platform (turned {bestTurn:0} degrees, along its diagonal)");
+        }
+
         static float Smooth(float t)
         {
             t = Math.Clamp(t, 0.0f, 1.0f);
             return t * t * (3.0f - 2.0f * t);
         }
 
-        void DropGun()
+        void DropGun(Lift? platform = null)
         {
             bool rifle = Weapon == GuardWeapon.Rifle;
             Entity? held = rifle ? BodyRifle : BodyPistol;
@@ -844,6 +936,20 @@ namespace Outpost
             SetVisible(held, false);
             if (dropped == null)
                 return;
+            if (platform != null)
+            {
+                // On a lift's platform (Phase 7.2.2): beside the body (it lies along the diagonal), along it, toward a free
+                // corner, a little over the floor (it settles on it, and rides with it)
+                float laid = (heading + FallTurn) * MathF.PI / 180.0f;
+                Vector3 side = new(MathF.Cos(laid), 0.0f, -MathF.Sin(laid)); // (across the body: behind it is (sin, cos))
+                GunTilt = 0.0f;
+                Vector3 middle = platform.OnPlatform(Lift.Middle);
+                DroppedGun = Scene.Instantiate(dropped, middle + side * 0.32f,
+                    Quaternion.CreateFromYawPitchRoll(laid + MathF.PI * 0.5f, 0.0f, 0.0f));
+                if (Matrix4x4.Invert(platform.WorldTransform, out Matrix4x4 toLocal))
+                    gunLocal = Vector3.Transform(middle + side * 0.32f, toLocal);
+                return;
+            }
             // On the floor beside it, on the gun's side, turned across its way; the first of a few places and turns where all
             // of the gun lies clear of the walls (Phase 5.2, the user: a dropped rifle lay half in a wall). Phase 5.3: beside
             // the lying body, not on it (as its fall was chosen); on one floor's height if a place is near, else along the

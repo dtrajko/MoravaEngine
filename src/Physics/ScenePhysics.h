@@ -68,8 +68,11 @@ public:
 	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
 
 	void Step(float fixedStep);
-	// The dynamic bodies' entities where the bodies are, alpha of the way from their previous step to their last one
+	// The dynamic and kinematic bodies' entities where the bodies are, alpha of the way from their previous step to their
+	// last one (a kinematic body under another's moves with it: only the topmost are written)
 	void WriteTransforms(float alpha);
+	// Before a fixed step's scripts: the kinematic bodies WriteTransforms drew between steps back where the game put them
+	void RestoreGamePoses();
 
 	PhysicsWorld* GetWorld() { return m_World.get(); }
 
@@ -296,6 +299,10 @@ private:
 		glm::vec3 PreviousPosition = glm::vec3(0.0f), Position = glm::vec3(0.0f);
 		glm::quat PreviousRotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f), Rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
 		TransformComponent Written;                // the entity's transform as physics last left it: anything else moved it
+		// A kinematic body: where the game last put it (its entity's transform at the last step). It is drawn between its
+		// last two steps (as a dynamic body, so a lift doesn't jump against its interpolated rider) and is put back here
+		// before the next step's scripts (RestoreGamePoses)
+		TransformComponent GamePose;
 		bool Trigger = false;
 	};
 

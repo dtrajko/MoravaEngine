@@ -29,6 +29,11 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the lad
     Radio_Call.wav              a guard calling the others on its radio: the key's click, the squelch, a short burst of
                                 garbled speech through the radio's narrow band, the key let go
     Radio_Alarm.wav             a guard raising the alarm on its radio: the call, longer and hurried, three sharp beeps
+    Generator_Hum.wav           Phase 7.2.2, the base's generator running (looped by its AudioSource): a diesel's
+                                firing pulses at 1500 rpm, the alternator's hum and whine, the room's rattle; whole
+                                cycles in its 2 s, no seam
+    Power_Down.wav              the generator sabotaged: the breaker's heavy clack, a relay dropping out, the engine and
+                                the alternator running down (falling pitch, fading), a last shudder as it stops
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -483,6 +488,57 @@ def radio_call(alarm):
     return fade_out(normalize(saturate(out, 1.6), 0.6), 0.02)
 
 
+def periodic_rumble(rng, length, low, high, step):
+    """Noise that loops: sines every step Hz (whole cycles in length) from low to high, random phases, falling 1/f"""
+    t = t_of(length)
+    out = np.zeros(len(t))
+    for f in np.arange(low, high, step):
+        out += np.sin(2 * np.pi * f * t + rng.uniform(0.0, 2 * np.pi)) / f
+    return out / (np.max(np.abs(out)) + 1e-9)
+
+
+def generator_hum():
+    rng = np.random.default_rng(940)
+    length = 2.0
+    t = t_of(length)
+    # The diesel: 4 cylinders at 1500 rpm, a firing pulse 50 times a second, uneven a little, under the crank's 25 Hz
+    firing = np.zeros(len(t))
+    for k, (f, a) in enumerate(((25.0, 0.7), (50.0, 1.0), (75.0, 0.35), (100.0, 0.5), (150.0, 0.25), (200.0, 0.15))):
+        firing += a * np.sin(2 * np.pi * f * t + 0.7 * k)
+    firing = np.tanh(firing * 1.4)  # (the pulses' hard edges)
+    # The alternator: the mains' 50 Hz and its harmonics, a faint whine of its fan
+    hum = 0.5 * np.sin(2 * np.pi * 100.0 * t) + 0.25 * np.sin(2 * np.pi * 150.0 * t) + 0.12 * np.sin(2 * np.pi * 300.0 * t)
+    whine = 0.05 * np.sin(2 * np.pi * 1250.0 * t)
+    rattle = periodic_rumble(rng, length, 40.0, 900.0, 0.5)
+    sway = 1.0 + 0.06 * np.sin(2 * np.pi * 0.5 * t)  # (one slow swell in the 2 s)
+    out = (firing * 0.55 + hum * 0.35 + whine + rattle * 0.3) * sway
+    return normalize(out, 0.5)
+
+
+def power_down():
+    rng = np.random.default_rng(941)
+    length = 3.4
+    t = t_of(length)
+    # The engine running down: its frequencies glide from full speed to nothing over 2.6 s, fading as they go
+    spin = np.clip(1.0 - t / 2.6, 0.0, 1.0) ** 1.6
+    phase = 2 * np.pi * np.cumsum(spin) / RATE
+    engine = np.zeros(len(t))
+    for k, (f, a) in enumerate(((25.0, 0.7), (50.0, 1.0), (75.0, 0.35), (100.0, 0.5), (150.0, 0.25))):
+        engine += a * np.sin(f * phase + 0.7 * k)
+    engine = np.tanh(engine * 1.4) * spin ** 0.5
+    hum = (0.5 * np.sin(100.0 * phase) + 0.25 * np.sin(150.0 * phase)) * np.clip(1.0 - t / 0.5, 0.0, 1.0)  # (the load gone first)
+    rattle = biquad(biquad(noise(rng, length), "low", 900.0), "high", 40.0)
+    rattle = rattle / (np.max(np.abs(rattle)) + 1e-9) * spin
+    # The breaker: a heavy clack (a big contact thrown), its ring; a relay dropping out after it; the last shudder
+    clack = lift_clunk(rng, 0.45, True)
+    relay = click(rng, 2400.0, 0.02, 3.0)
+    shudder = modes(rng, 0.5, ((32.0, 1.0, 0.12), (61.0, 0.6, 0.08)), soft_strike(rng, 0.02))
+    unit = lambda x: normalize(x, 1.0)
+    out = mix(length, (0.0, engine * 0.5 + hum * 0.3 + rattle * 0.25, 1.0), (0.0, unit(clack), 0.9),
+              (0.18, unit(relay), 0.35), (2.45, unit(shudder), 0.5))
+    return fade_out(normalize(out, 0.7), 0.3)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -507,6 +563,8 @@ def main():
     save(folder, "Alarm_Siren.wav", alarm_siren())
     save(folder, "Radio_Call.wav", radio_call(False))
     save(folder, "Radio_Alarm.wav", radio_call(True))
+    save(folder, "Generator_Hum.wav", generator_hum())
+    save(folder, "Power_Down.wav", power_down())
 
 
 if __name__ == "__main__":

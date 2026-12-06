@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Morava;
 
@@ -6,9 +7,10 @@ namespace Outpost
 {
     /// <summary>
     /// The outpost's alarm (docs/games/Shooter_Plan.html, Phase 5.3): raised by a guard on its radio (after fighting the
-    /// player a few seconds, or finding a body: killed before it calls, no alarm), it sends every guard with its senses to
-    /// search the place (each its own spot round it), puts the quiet ones (off duty) on duty, and makes them all quicker to
-    /// see the player (Guard.AlarmSightScale) until it is over. The siren (this entity's AudioSource, looped) sounds for
+    /// player a few seconds, or finding a body: killed before it calls, no alarm), it sends the guards of the place's
+    /// section and the two nearest of each neighboring one to search the place (each its own spot round it; Phase 7.2.2,
+    /// the user: not the whole base at one place; GuardSection), puts the quiet ones (off duty) on duty, and makes them all
+    /// quicker to see the player (Guard.AlarmSightScale) until it is over. The siren (this entity's AudioSource, looped) sounds for
     /// SirenSeconds; the HUD shows ALARM while it is raised. One a scene: the entity with this script.
     /// </summary>
     public class Alarm : Entity
@@ -69,8 +71,9 @@ namespace Outpost
             Log.Info($"Alarm: raised by {by?.Name ?? "-"} at ({place.X:0.0}, {place.Y:0.0}, {place.Z:0.0}){(why.Length > 0 ? ": " + why : "")}");
             if (main.siren != null && !main.siren.IsPlaying)
                 main.siren.Play();
+            HashSet<ulong> responders = Guard.AlarmResponders(place);
             foreach (Guard g in Guard.All)
-                g.OnAlarm(place);
+                g.OnAlarm(place, responders.Contains(g.Id));
             return true;
         }
 

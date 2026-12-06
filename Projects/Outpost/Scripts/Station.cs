@@ -45,6 +45,16 @@ namespace Outpost
         /// <summary>Heard while the work goes on (a loop: started and stopped), and when it is done.</summary>
         public string DoneSound = "Assets/Audio/Pickup_Ammo.wav";
 
+        /// <summary>
+        /// Phase 7.2.2 (the user sabotaged the generator and "saw nothing"): what it runs (an entity with a looped
+        /// AudioSource: the generator's hum), stopped when the work is done; its lever (a model, turned LeverTurn degrees
+        /// about its Z in LeverSeconds); how many of the nearest guards come to check (Guard.SendToCheck).
+        /// </summary>
+        public Entity? Hum;
+        public Entity? Lever;
+        public float LeverTurn = 180.0f, LeverSeconds = 0.35f;
+        public int CheckGuards = 0;
+
         /// <summary>The power is off (a PowerOff station done): the guards indoors see slower.</summary>
         public static bool PowerOff { get; private set; }
 
@@ -57,6 +67,8 @@ namespace Outpost
 
         float worked;
         bool working;
+        float leverTime = -1.0f;
+        Vector3 leverFrom;
         Objective? objective;
         Player? player;
         AudioSource? loop;
@@ -105,6 +117,27 @@ namespace Outpost
             objective?.Complete();
             if (Effect == StationEffect.PowerOff)
                 PowerOff = true;
+            Hum?.GetComponent<AudioSource>()?.Stop();
+            if (Lever != null)
+            {
+                leverFrom = Lever.EulerAngles;
+                leverTime = 0.0f;
+            }
+            if (CheckGuards > 0)
+                Guard.SendToCheck(WorldPosition, CheckGuards);
+        }
+
+        // The lever thrown (eased out: it snaps over, then settles)
+        protected override void OnUpdate(float dt)
+        {
+            if (Lever == null || leverTime < 0.0f)
+                return;
+            leverTime += dt;
+            float t = Math.Clamp(leverTime / MathF.Max(0.01f, LeverSeconds), 0.0f, 1.0f);
+            float eased = 1.0f - (1.0f - t) * (1.0f - t);
+            Lever.EulerAngles = leverFrom + new Vector3(0.0f, 0.0f, LeverTurn * eased);
+            if (t >= 1.0f)
+                leverTime = -1.0f;
         }
 
         public Vector3 UsePoint(Vector3 eyes) => WorldPosition;

@@ -2730,14 +2730,54 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         run not done.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-2"><b>As built: 7.2.2 the guards' sections, the lifts, the generator (2026-12-06)</b>
+    <p>The user: "it should not be possible that basically all guards from the base gather at the same place, e.g. past
+      the west gate"; the player could kill most of them outside the gap in the west fence, then walk through an empty
+      base. Their screenshots: a dozen guards at a tower's lift, some on its platform, nobody riding; a dead guard on a
+      lift's platform held the player up over it; every lift zig-zagged up and down as it moved; the generator
+      sabotaged with nothing to show for it.</p>
+    <ul>
+      <li><b>Sections</b> (<code>GuardSection</code>, new; the level builder's <code>Sections</code>): the base in seven
+        (Headquarters, West, Yard, Mess, Warehouse, Barracks, Gate), each guard answers for one (<code>Guard.Section</code>;
+        its group the same now). It chases, searches, investigates and takes cover only in its reach: its section and
+        half of each neighboring one, measured from the shared side (all of a neighbor under half its size: the user,
+        50% with the small-section exception). A place beyond it: the nearest point of its reach, where it holds and
+        fights from. The fence is a hard border: nothing outside is in any guard's reach, so they hold the gates from
+        inside. The alarm sends the place's section and the two nearest guards of each neighbor; the others stay, on
+        the alert. A group's call out of reach: only a look that way. The sections' outlines and a guard's reach in
+        the debug views. Routes in their sections: the south fence's walk the west part only, the north road's the
+        headquarters', the yard's second guard now the barracks' (Guard_Barracks).</li>
+      <li><b>The lifts</b>: in a search or a fight one guard takes a lift at a time (the others search the ground near
+        the place); riders board one a trip, waiting beside the entry at their own spots (the way out of the lift kept
+        free); a guard that waits too long at a lift (20 s in a search, 40 s on its patrol, counted at the lift) gives
+        it up for 30 s: before, it took the same lift again at once, and the crowd never left. A guard killed on a
+        platform lies along its diagonal inside the railings, its capsule gone (the player stands on the platform),
+        and rides with the lift, its gun too.</li>
+      <li><b>The engine</b>: kinematic bodies drawn between their last two steps, as the dynamic ones and the
+        characters (<code>ScenePhysics::WriteTransforms</code>, <code>RestoreGamePoses</code>): a rider over a moving
+        platform measured 0.0 mm of jitter (before, up to a step's travel: 2 cm at full speed). The doors' leaves are drawn
+        the same way.</li>
+      <li><b>The generator</b>: its hum (<code>Generator_Hum.wav</code>, new, a diesel's at 1500 rpm) stops, a
+        power-down (<code>Power_Down.wav</code>: the breaker's clack, the engine running down), its red lever turns
+        down (<code>BreakerLever.glb</code>, its own model now), and the two nearest guards that have it in reach go
+        to check (<code>Guard.SendToCheck</code>). Lights out waits for the base's lighting.</li>
+      <li><b>Checked</b> (the test copy's Guards722Test, editor Play): the ride 0.0 mm; the body on a platform (the
+        player's feet on the floor, the body and gun at the top with the lift); the alarm at the west gap (4 searched:
+        the West section's and the nearest of its neighbors, none out of reach, the others stayed); the player on
+        Tower_SE's top under the alarm (one guard at its lift at a time, the longest wait 17 s); the generator (the
+        hum stopped, the lever 180 degrees, two guards to check).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
       menu. <b>7.1</b> (built ahead of Phase 6, <a href="#phase-7-1">its box</a>): the briefing, the objectives' Final,
       NoAlarm and MinDifficulty, Mission Complete and Mission Failed with their numbers, in the greybox. <b>7.2</b> (<a href="#phase-7-2">its
       box</a>): the mission in the base, more objectives (Station: held Use), the exit by two ways. <b>7.2.1</b> (<a href="#phase-7-2-1">its box</a>): finding the
-      way, out by the east gate. <b>7.2.2</b>: the guards at the lifts and after the alarm, the generator's feedback, the
-      menu's backdrop. <b>7.3</b>: its
+      way, out by the east gate. <b>7.2.2</b> (<a href="#phase-7-2-2">its box</a>): the guards' sections, the lifts, the
+      generator's feedback. <b>7.2.3</b>: the headquarters' stairwell and west lift, the commander's office's door, the
+      menu's backdrop, the forest path, the minimap's flicker, the HUD's text outlined. Then the speed (200+ fps in
+      Release), the base's dressing, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
