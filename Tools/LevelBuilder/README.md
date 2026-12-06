@@ -165,6 +165,11 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
 - **Label** (a building's, Shooter Phase 6.5): `{ "Title", "Line" }`: with `NoticeScript` (Outpost.AreaNotice), a trigger
   round the building (`PlaceMargin` meters out, 2 by default; entities from 61100): the HUD shows its name and the line as
   the player comes to it.
+- **Sections** (the level's, Shooter Phase 7.2.2): `{ "Name", "Min": [x, z], "Size": [x, z] }`, a rectangle on the
+  ground (all floors): with `SectionScript` (Outpost.GuardSection), an entity "Section <Name>" at its middle (HalfX,
+  HalfZ; entities from 62000). The guards answer for their section and go half into a neighboring one (all of a neighbor
+  under half its size); nothing outside the sections (outside the fence) is in their reach. The build fails on two
+  sections that overlap.
 - **Checks** (the level's, Shooter Phase 6.5): `"MinLanding"` (meters) fails the build on stairs whose top landing is
   shorter (catwalks with steps); `"CheckOpenings": true` on a Furniture or Fixture box within 1 m of a wall in front of a
   window, on a lift's platform or frame over a door or a window of its wall on a floor it passes, and on a lift's call

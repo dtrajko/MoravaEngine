@@ -1701,6 +1701,7 @@ Entities:
       Fields:
         Body: {Entity: 4001}
         Group: {String: Gate}
+        Section: {String: Gate}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4017}
         BodyPistol: {Entity: 4023}
@@ -2432,6 +2433,7 @@ Entities:
       Fields:
         Body: {Entity: 4101}
         Group: {String: Gate}
+        Section: {String: Gate}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4117}
         BodyPistol: {Entity: 4123}
@@ -3162,7 +3164,8 @@ Entities:
       Class: Outpost.Guard
       Fields:
         Body: {Entity: 4201}
-        Group: {String: Towers}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4217}
         BodyPistol: {Entity: 4223}
@@ -3893,7 +3896,8 @@ Entities:
       Class: Outpost.Guard
       Fields:
         Body: {Entity: 4301}
-        Group: {String: Towers}
+        Group: {String: Gate}
+        Section: {String: Gate}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4317}
         BodyPistol: {Entity: 4323}
@@ -4626,6 +4630,7 @@ Entities:
         Body: {Entity: 4401}
         Route: {Entity: 5900}
         Group: {String: Yard}
+        Section: {String: Yard}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4417}
         BodyPistol: {Entity: 4423}
@@ -5332,10 +5337,10 @@ Entities:
         DamageScale: {Float: 0.75}
     BoneAttachment: {Bone: lowerarm_r}
   - ID: 4500
-    Name: Guard_Yard_2
+    Name: Guard_Barracks
     Parent: 0
     Transform:
-      Translation: [16, 0, 10]
+      Translation: [20, 0, -6]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -5357,7 +5362,8 @@ Entities:
       Fields:
         Body: {Entity: 4501}
         Route: {Entity: 5901}
-        Group: {String: Yard}
+        Group: {String: Barracks}
+        Section: {String: Barracks}
         Weapon: {Enum: Rifle}
         MinDifficulty: {Enum: Normal}
         BodyRifle: {Entity: 4517}
@@ -6090,7 +6096,8 @@ Entities:
       Fields:
         Body: {Entity: 4601}
         Route: {Entity: 5902}
-        Group: {String: Yard}
+        Group: {String: West}
+        Section: {String: West}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4617}
         BodyPistol: {Entity: 4623}
@@ -6822,7 +6829,8 @@ Entities:
       Fields:
         Body: {Entity: 4701}
         Route: {Entity: 5903}
-        Group: {String: Yard}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4717}
         BodyPistol: {Entity: 4723}
@@ -7555,6 +7563,7 @@ Entities:
         Body: {Entity: 4801}
         Route: {Entity: 5904}
         Group: {String: Warehouse}
+        Section: {String: Warehouse}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4817}
         BodyPistol: {Entity: 4823}
@@ -8287,6 +8296,7 @@ Entities:
         Body: {Entity: 4901}
         Route: {Entity: 5905}
         Group: {String: Warehouse}
+        Section: {String: Warehouse}
         Weapon: {Enum: Rifle}
         BodyRifle: {Entity: 4917}
         BodyPistol: {Entity: 4923}
@@ -9018,7 +9028,8 @@ Entities:
       Fields:
         Body: {Entity: 5001}
         Route: {Entity: 5906}
-        Group: {String: Office}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Pistol}
         BodyRifle: {Entity: 5017}
         BodyPistol: {Entity: 5023}
@@ -9750,7 +9761,8 @@ Entities:
       Fields:
         Body: {Entity: 5101}
         Route: {Entity: 5907}
-        Group: {String: Office}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Pistol}
         BodyRifle: {Entity: 5117}
         BodyPistol: {Entity: 5123}
@@ -10482,7 +10494,8 @@ Entities:
       Fields:
         Body: {Entity: 5201}
         Route: {Entity: 5908}
-        Group: {String: Office}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Pistol}
         BodyRifle: {Entity: 5217}
         BodyPistol: {Entity: 5223}
@@ -11214,7 +11227,8 @@ Entities:
       Fields:
         Body: {Entity: 5301}
         Route: {Entity: 5909}
-        Group: {String: Office}
+        Group: {String: Yard}
+        Section: {String: Yard}
         Weapon: {Enum: Rifle}
         MinDifficulty: {Enum: Hard}
         BodyRifle: {Entity: 5317}
@@ -11946,7 +11960,8 @@ Entities:
       Class: Outpost.Guard
       Fields:
         Body: {Entity: 5401}
-        Group: {String: Office}
+        Group: {String: Headquarters}
+        Section: {String: Headquarters}
         Weapon: {Enum: Rifle}
         MinDifficulty: {Enum: Hard}
         BodyRifle: {Entity: 5417}
@@ -12668,19 +12683,19 @@ Entities:
         - [36, 0, 29, 3]
         - [0, 0, 29, 2]
   - ID: 5901
-    Name: Route_Yard_2
+    Name: Route_Barracks
     Parent: 0
     Transform:
-      Translation: [16, 0, 10]
+      Translation: [20, 0, -6]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Route:
       Loop: true
       Points:
         - [0, 0, 0, 3]
-        - [-36, 0, 0, 2]
-        - [-36, 0, -29, 3]
-        - [0, 0, -29, 2]
+        - [26, 0, 0, 2]
+        - [26, 0, 13, 3]
+        - [0, 0, 13, 2]
   - ID: 5902
     Name: Route_South_Fence
     Parent: 0
@@ -12692,8 +12707,8 @@ Entities:
       Loop: false
       Points:
         - [0, 0, 0, 4]
-        - [130, 0, 0, 3]
-        - [130, 0, -14, 5]
+        - [40, 0, 0, 3]
+        - [40, 0, -14, 5]
   - ID: 5903
     Name: Route_North_Road
     Parent: 0
@@ -12705,8 +12720,8 @@ Entities:
       Loop: true
       Points:
         - [0, 0, 0, 3]
-        - [60, 0, 0, 2]
-        - [60, 0, -12, 3]
+        - [23, 0, 0, 2]
+        - [23, 0, -12, 3]
         - [0, 0, -12, 2]
   - ID: 5904
     Name: Route_Warehouse_Floor
@@ -12850,6 +12865,37 @@ Entities:
         Seconds: {Float: 3}
         Objective: {Entity: 1645}
         Effect: {Enum: PowerOff}
+        DoneSound: {String: Assets/Audio/Power_Down.wav}
+        Hum: {Entity: 1653}
+        Lever: {Entity: 1652}
+        CheckGuards: {Int: 2}
+  - ID: 1652
+    Name: Generator Breaker Lever
+    Parent: 1651
+    Transform:
+      Translation: [0.13, 0.27, 0.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/BreakerLever.glb
+  - ID: 1653
+    Name: Generator Hum
+    Parent: 0
+    Transform:
+      Translation: [-33, -2.2, -32]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    AudioSource:
+      Clip: Assets/Audio/Generator_Hum.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: true
+      Stream: false
+      Spatial: true
+      MinDistance: 3
+      MaxDistance: 30
   - ID: 1642
     Name: Objective Documents
     Parent: 0
@@ -24983,6 +25029,90 @@ Entities:
         Title: {String: "Watchtower"}
         Line: {String: "The south-east corner"}
         Kind: {Enum: Place}
+  - ID: 62000
+    Name: Section Headquarters
+    Parent: 60000
+    Transform:
+      Translation: [-50, 0, -34.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 25}
+        HalfZ: {Float: 26.5}
+  - ID: 62001
+    Name: Section West
+    Parent: 60000
+    Transform:
+      Translation: [-50, 0, 26]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 25}
+        HalfZ: {Float: 34}
+  - ID: 62002
+    Name: Section Yard
+    Parent: 60000
+    Transform:
+      Translation: [-3.5, 0, -24.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 21.5}
+        HalfZ: {Float: 36.5}
+  - ID: 62003
+    Name: Section Mess
+    Parent: 60000
+    Transform:
+      Translation: [-3.5, 0, 36]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 21.5}
+        HalfZ: {Float: 24}
+  - ID: 62004
+    Name: Section Warehouse
+    Parent: 60000
+    Transform:
+      Translation: [46.5, 0, -39.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 28.5}
+        HalfZ: {Float: 21.5}
+  - ID: 62005
+    Name: Section Barracks
+    Parent: 60000
+    Transform:
+      Translation: [34, 0, 21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 16}
+        HalfZ: {Float: 39}
+  - ID: 62006
+    Name: Section Gate
+    Parent: 60000
+    Transform:
+      Translation: [62.5, 0, 21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.GuardSection
+      Fields:
+        HalfX: {Float: 12.5}
+        HalfZ: {Float: 39}
   - ID: 70000
     Name: Valley
     Parent: 0

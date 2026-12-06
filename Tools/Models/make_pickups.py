@@ -18,7 +18,9 @@
 #   Terminal.glb        the server room's terminal (Phase 7.2: "download the data"): a steel console on a rack's face,
 #                       its green screen, a keyboard tray under it, a cable down (the Station's look)
 #   BreakerBox.glb      the generator's breaker box (Phase 7.2, optional: "sabotage the generator"): a grey steel box on
-#                       the generator's side, a big red lever, a yellow warning label, its conduit up
+#                       the generator's side, the big red lever's hub, a yellow warning label, its conduit up
+#   BreakerLever.glb    its big red lever (Phase 7.2.2: a model of its own, turned by the Station when the generator is
+#                       sabotaged): its origin on the hub's axis, the handle up (+z), turning about the box's face normal
 #   ElectricFloor.glb   a 3 x 3 m steel floor plate with hazard stripes round its edge, a broken junction box at a
 #                       corner and its cables across the plate (the HazardZone's look)
 #
@@ -274,12 +276,23 @@ def breaker_box():
     plain(b, (0, -d - 0.003, h * 0.5), (w * 0.88, 0.006, h * 0.9), "Steel")   # the door
     plain(b, (-0.08, -d - 0.008, h * 0.78), (0.18, 0.004, 0.07), "Yellow")     # the warning label
     plain(b, (-0.08, -d - 0.0105, h * 0.78), (0.03, 0.002, 0.04), "Black")
-    # The big red lever: its pivot on the right, the handle up
+    # The big red lever's hub, on the right (the lever: BreakerLever, LEVER_PIVOT)
     b.cylinder((0.13, -d - 0.01, h * 0.45), (0.13, -d - 0.05, h * 0.45), 0.03, "Black", sides=8)
-    plain(b, (0.13, -d - 0.04, h * 0.6), (0.03, 0.03, 0.28), "Red")
-    plain(b, (0.13, -d - 0.04, h * 0.76), (0.1, 0.04, 0.04), "Red")
     # The conduit up out of its top
     b.cylinder((-0.12, -0.06, h), (-0.12, -0.06, h + 0.8), 0.022, "Grey", sides=8)
+    return b.finish()
+
+
+# Where the lever turns, in the box's space (Blender: x right, y back, z up): on the hub's axis, at its front face
+LEVER_PIVOT = (0.13, -0.25, 0.27)
+
+
+def breaker_lever():
+    """The breaker's big red lever, its origin at LEVER_PIVOT (the scene puts it there, a child of the box: in the
+    engine's space (0.13, 0.27, 0.25)), the handle up: the bar from just under the hub up to the grip across its top"""
+    b = Builder("BreakerLever")
+    plain(b, (0, 0.01, 0.09), (0.03, 0.03, 0.28), "Red")
+    plain(b, (0, 0.01, 0.186), (0.1, 0.04, 0.04), "Red")
     return b.finish()
 
 
@@ -373,7 +386,7 @@ def main():
     objects = []
     for name, maker in (("Medkit_Small", medkit_small), ("Medkit_Large", medkit_large), ("Vest", vest),
                         ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor),
-                        ("Terminal", terminal), ("BreakerBox", breaker_box)):
+                        ("Terminal", terminal), ("BreakerBox", breaker_box), ("BreakerLever", breaker_lever)):
         if only and name != only:
             continue
         obj = maker()

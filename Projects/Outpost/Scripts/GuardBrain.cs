@@ -117,6 +117,7 @@ namespace Outpost
         float reactionLeft, settleTime, shotCooldown, reloadLeft;
         int burstLeft, reloadCue, shotIndex;
         Vector3 chasing;           // where the chase's path goes
+        Vector3 chasedFor;         // the place it was sent to (chasing: that place, or its reach's nearest point)
         float repath;
         SearchStep searchStep;
         bool investigateArrived;
@@ -411,7 +412,7 @@ namespace Outpost
             if (NearOtherSearcher(LastKnown, 5.0f) && SearchSpot(out Vector3 own))
             {
                 GoBy(own, RunSpeed);
-                chasing = LastKnown;
+                chasedFor = LastKnown;
             }
             else
                 GoBy(LastKnown, RunSpeed);
@@ -492,15 +493,24 @@ namespace Outpost
 
         /// <summary>
         /// Along the navmesh to a place near there (the nearest point on it), at a speed; by the lift when the way takes one
-        /// (as the patrol does: not carried up the wall by its link), in the state it is in.
+        /// (as the patrol does: not carried up the wall by its link), in the state it is in. Phase 7.2.2: a place beyond
+        /// its section's reach, the nearest point of the reach instead (it holds there); a lift another guard takes (or
+        /// it gave up), a spot on its own floor near the place instead.
         /// </summary>
         void GoBy(Vector3 place, float speed)
         {
-            if (Navigation.NearestPoint(place, 3.0f, out Vector3 onMesh))
+            chasedFor = place;
+            place = ClampToReach(place, out _);
+            if (Navigation.NearestPoint(place, 3.0f, out Vector3 onMesh) && InReach(onMesh))
                 place = onMesh;
             chasing = place;
-            if (State != GuardState.Lift && StartLift(place, speed, State))
-                return;
+            if (State != GuardState.Lift)
+            {
+                if (StartLift(place, speed, State, out bool refused))
+                    return;
+                if (refused)
+                    place = GroundInstead(place);
+            }
             agent.IsControlled = false;
             agent.Speed = speed;
             agent.SetDestination(place);
@@ -527,7 +537,7 @@ namespace Outpost
                     break;
 
                 case GuardState.Investigate:
-                    if ((LastKnown - chasing).Length() > 2.0f)
+                    if ((LastKnown - chasedFor).Length() > 2.0f)
                         GoBy(LastKnown, WalkSpeed); // (a newer clue)
                     if (!investigateArrived && Arrived)
                     {
@@ -569,7 +579,7 @@ namespace Outpost
             switch (searchStep)
             {
                 case SearchStep.ToSpot:
-                    if ((LastKnown - chasing).Length() > 2.0f)
+                    if ((LastKnown - chasedFor).Length() > 2.0f)
                         GoBy(LastKnown, RunSpeed);
                     if (Arrived)
                     {
@@ -587,7 +597,7 @@ namespace Outpost
                         if (SearchSpot(out Vector3 spot))
                         {
                             GoBy(spot, WalkSpeed * 1.3f);
-                            chasing = LastKnown; // (the place stays the same)
+                            chasedFor = LastKnown; // (the place stays the same)
                         }
                         searchStep = SearchStep.Roaming;
                     }
@@ -607,7 +617,7 @@ namespace Outpost
         // A newer clue (another shot) moved the place: there first
         bool SearchPlaceMoved()
         {
-            if ((LastKnown - chasing).Length() <= 2.0f)
+            if ((LastKnown - chasedFor).Length() <= 2.0f)
                 return false;
             searchStep = SearchStep.ToSpot;
             GoBy(LastKnown, RunSpeed);
@@ -636,7 +646,8 @@ namespace Outpost
             bool found = false;
             for (int i = 0; i < 6; i++)
             {
-                if (!Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot) || MathF.Abs(spot.Y - LastKnown.Y) > 1.5f)
+                if (!Navigation.RandomPointAround(LastKnown, SearchRadius, out Vector3 spot) || MathF.Abs(spot.Y - LastKnown.Y) > 1.5f ||
+                    !InReach(spot))
                     continue;
                 float score = 1000.0f;
                 foreach (Guard g in All)
@@ -684,7 +695,9 @@ namespace Outpost
             else if (chase)
             {
                 repath -= dt;
-                if (!agent.HasPath && !agent.IsPathPending || repath <= 0.0f && (LastKnown - chasing).Length() > 1.0f)
+                // (at the edge of its reach, held there: not again each step)
+                if (!agent.HasPath && !agent.IsPathPending && Flat(chasing - FeetPosition).Length() > 1.5f ||
+                    repath <= 0.0f && (LastKnown - chasedFor).Length() > 1.0f)
                     GoBy(LastKnown, RunSpeed);
             }
             else if (agent.HasPath)
@@ -978,6 +991,7 @@ namespace Outpost
             if (lastShotShown > 0.0f)
                 Debug.DrawLine(lastShot.From, lastShot.Point, new Vector4(1.0f, 0.95f, 0.6f, 0.9f), 1.5f);
             DrawTactics();
+            DrawReach();
 
             // The noises (by one guard a frame): a ring as far as each carries, fading
             if (noiseDrawnFrame != Time.FrameCount)

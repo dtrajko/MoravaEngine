@@ -12,8 +12,18 @@
     "LadderScript": "Outpost.Ladder",
     "LiftScript": "Outpost.Lift",
     "LiftCallScript": "Outpost.LiftCall",
-    "NoticeScript": "Outpost.AreaNotice"
+    "NoticeScript": "Outpost.AreaNotice",
+    "SectionScript": "Outpost.GuardSection"
   },
+  "Sections": [
+    { "Name": "Headquarters", "Min": [-75, -61], "Size": [50, 53] },
+    { "Name": "West", "Min": [-75, -8], "Size": [50, 68] },
+    { "Name": "Yard", "Min": [-25, -61], "Size": [43, 73] },
+    { "Name": "Mess", "Min": [-25, 12], "Size": [43, 48] },
+    { "Name": "Warehouse", "Min": [18, -61], "Size": [57, 43] },
+    { "Name": "Barracks", "Min": [18, -18], "Size": [32, 78] },
+    { "Name": "Gate", "Min": [50, -18], "Size": [25, 78] }
+  ],
   "Ground": {
     "Min": [-77, -61],
     "Size": [154, 121.5]

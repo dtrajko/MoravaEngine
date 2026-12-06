@@ -86,11 +86,20 @@ namespace Outpost
                     g.Come(LastKnown);
         }
 
-        /// <summary>Called by its group to a place: it searches there (its own spot round it), unless it is fighting.</summary>
+        /// <summary>
+        /// Called by its group to a place: it searches there (its own spot round it), unless it is fighting; a place out of
+        /// its section's reach (Phase 7.2.2), it only looks that way.
+        /// </summary>
         void Come(Vector3 place)
         {
             if (IsDead || !Senses || BrainState == GuardState.Combat)
                 return;
+            if (!InReach(place))
+            {
+                if (!InBrain)
+                    LookToward(place);
+                return;
+            }
             Helped++;
             Suspicion = MathF.Max(Suspicion, 0.9f);
             Clue(place);
@@ -170,13 +179,17 @@ namespace Outpost
             Alarm.Raise(LastKnown, this, alarmWhy);
         }
 
-        /// <summary>The alarm raised (Alarm.Raise): on duty, to search the place (not while fighting; not without its senses).</summary>
-        public void OnAlarm(Vector3 place)
+        /// <summary>
+        /// The alarm raised (Alarm.Raise): on duty; to search the place when it responds (Phase 7.2.2: the place's section's
+        /// guards and the nearest of the neighbors'; the others stay in their sections, on the alert), not while fighting,
+        /// not without its senses.
+        /// </summary>
+        public void OnAlarm(Vector3 place, bool respond = true)
         {
             if (IsDead || !Senses)
                 return;
             OnDuty = true;
-            if (BrainState == GuardState.Combat || ReferenceEquals(Alarm.RaisedBy, this))
+            if (!respond || BrainState == GuardState.Combat || ReferenceEquals(Alarm.RaisedBy, this))
                 return;
             Suspicion = MathF.Max(Suspicion, 0.9f);
             Clue(place);
@@ -380,8 +393,9 @@ namespace Outpost
                 if (!Physics.Raycast(p + new Vector3(0.0f, 0.5f, 0.0f), toEnemy, 1.8f, out RaycastHit wall, PhysicsLayers.Static))
                     continue;
                 Vector3 snug = wall.Point - toEnemy * 0.5f;
-                if (!Navigation.NearestPoint(new Vector3(snug.X, p.Y, snug.Z), 0.6f, out p) || MathF.Abs(p.Y - feet.Y) > 1.0f)
-                    continue;
+                if (!Navigation.NearestPoint(new Vector3(snug.X, p.Y, snug.Z), 0.6f, out p) || MathF.Abs(p.Y - feet.Y) > 1.0f ||
+                    !InReach(p))
+                    continue; // (Phase 7.2.2: in its section's reach)
                 if (!Blocked(enemy, p + new Vector3(0.0f, CrouchEyeHeight - 0.1f, 0.0f)))
                     continue; // (seen even crouched)
                 bool low = !Blocked(enemy, p + new Vector3(0.0f, EyeHeight, 0.0f));

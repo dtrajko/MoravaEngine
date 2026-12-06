@@ -38,6 +38,7 @@
 #include <cmath>
 #include <limits>
 #include <mutex>
+#include <unordered_set>
 
 
 /**
@@ -485,7 +486,7 @@ bool ScenePhysics::CreateBody(Body& body, const ColliderComponent& collider, con
 	}
 	body.PreviousPosition = body.Position = position;
 	body.PreviousRotation = body.Rotation = rotation;
-	body.Written = m_Scene->Get<TransformComponent>(body.Entity);
+	body.Written = body.GamePose = m_Scene->Get<TransformComponent>(body.Entity);
 	return true;
 }
 
@@ -1444,6 +1445,13 @@ void ScenePhysics::Step(float fixedStep)
 			{
 				bodies.MoveKinematic(body.ID, ToJolt(position), ToJolt(rotation), fixedStep);
 			}
+			// Drawn from where the last step left it to here (WriteTransforms); the game's pose kept for RestoreGamePoses
+			body.PreviousPosition = body.Position;
+			body.PreviousRotation = body.Rotation;
+			body.Position = position;
+			body.Rotation = rotation;
+			body.GamePose = transform;
+			body.Written = transform;
 		}
 		else if (moved)
 		{
@@ -1880,6 +1888,31 @@ const char* ScenePhysics::GetGroundName(CharacterGround ground)
 	}
 }
 
+void ScenePhysics::RestoreGamePoses()
+{
+	if (!m_World)
+	{
+		return;
+	}
+	for (Body& body : m_Bodies)
+	{
+		if (body.Motion != JPH::EMotionType::Kinematic || !m_Scene->Exists(body.Entity))
+		{
+			continue;
+		}
+		TransformComponent& transform = m_Scene->Get<TransformComponent>(body.Entity);
+		// Only where WriteTransforms left it: one the game moved since is where the game wants it
+		if (transform.Translation == body.Written.Translation && transform.Rotation == body.Written.Rotation &&
+			(transform.Translation != body.GamePose.Translation || transform.Rotation != body.GamePose.Rotation))
+		{
+			transform.Translation = body.GamePose.Translation;
+			transform.Rotation = body.GamePose.Rotation;
+			body.Written.Translation = transform.Translation;
+			body.Written.Rotation = transform.Rotation;
+		}
+	}
+}
+
 void ScenePhysics::WriteTransforms(float alpha)
 {
 	if (!m_World)
@@ -1897,9 +1930,29 @@ void ScenePhysics::WriteTransforms(float alpha)
 			character.Written = m_Scene->Get<TransformComponent>(character.Entity).Translation;
 		}
 	}
+	// The kinematic bodies' entities: one under another (a lift's railings) is drawn where its parent is
+	std::unordered_set<EnvMapVulkanEntityID> kinematic;
+	for (const Body& body : m_Bodies)
+	{
+		if (body.Motion == JPH::EMotionType::Kinematic)
+		{
+			kinematic.insert(body.Entity);
+		}
+	}
+	const auto underKinematic = [&](EnvMapVulkanEntityID entity)
+	{
+		for (EnvMapVulkanEntityID parent = m_Scene->GetParent(entity); parent != NoEntity; parent = m_Scene->GetParent(parent))
+		{
+			if (kinematic.count(parent))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
 	for (Body& body : m_Bodies)
 	{
-		if (body.Motion != JPH::EMotionType::Dynamic || !m_Scene->Exists(body.Entity))
+		if (body.Motion == JPH::EMotionType::Static || !m_Scene->Exists(body.Entity))
 		{
 			continue;
 		}
@@ -1907,6 +1960,11 @@ void ScenePhysics::WriteTransforms(float alpha)
 		if (transform.Translation != body.Written.Translation || transform.Rotation != body.Written.Rotation)
 		{
 			continue;
+		}
+		if (body.Motion == JPH::EMotionType::Kinematic &&
+			((body.PreviousPosition == body.Position && body.PreviousRotation == body.Rotation) || underKinematic(body.Entity)))
+		{
+			continue; // still (where the game put it), or carried by its parent
 		}
 		const glm::vec3 position = glm::mix(body.PreviousPosition, body.Position, alpha);
 		const glm::quat rotation = glm::slerp(body.PreviousRotation, body.Rotation, alpha);

@@ -360,6 +360,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 	m_ScriptContext.Time += fixedStep;
 	m_ScriptContext.FixedStepCount++;
 	m_Scripts.RemoveDestroyed(); // the editor may have removed an entity
+	m_Physics.RestoreGamePoses(); // the lifts and doors drawn between steps: back where the game put them
 
 	// The game's logic (not in Simulate: no input). The input test's actions only with an input test in the scene: a game
 	// without Move and Jump in its input map (the racing game) isn't asked for them

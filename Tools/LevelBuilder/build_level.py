@@ -32,6 +32,8 @@ LIFT_IDS = LEVEL_IDS + 900    # the lifts: frames, platforms, railings, call pan
 PLACE_IDS = LEVEL_IDS + 1100  # the places' notices: a trigger round each labeled building (Shooter Phase 6.5)
 PROP_IDS = LEVEL_IDS + 1200   # the props: prefab instances (Shooter Phase 6.5)
 PROP_IDS_END = LEVEL_IDS + 1999
+SECTION_IDS = LEVEL_IDS + 2000  # the guards' sections (Shooter Phase 7.2.2)
+SECTION_IDS_END = LEVEL_IDS + 2099
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -77,6 +79,7 @@ DEFAULTS = {
     "LiftScript": "",      # the script class of a lift's platform (Outpost.Lift), "" none: it stays at the foot
     "LiftCallScript": "",  # the script class of a lift's call panels (Outpost.LiftCall)
     "NoticeScript": "",    # the script class of a place's notice (Outpost.AreaNotice), "" none: no places' triggers
+    "SectionScript": "",   # the script class of the guards' sections (Outpost.GuardSection), "" none: no sections
     "PlaceMargin": 2.0,    # meters round a building its place's trigger reaches (the name shows at its doors)
 }
 
@@ -1567,6 +1570,42 @@ def place_entities(data, settings):
     return entities
 
 
+def section_entities(data, settings):
+    """Shooter Phase 7.2.2 (the user: not all the guards at one place): the level's `"Sections"`, each a `Name` and a
+    rectangle on the ground (`Min` [x, z], `Size` [x, z], all floors), an entity "Section <Name>" at its middle with the
+    SectionScript (HalfX, HalfZ): the guards answer for their section and go only half into a neighbor's. Checked: no
+    two overlap"""
+    script = settings.get("SectionScript", "")
+    sections = data.get("Sections", [])
+    if not script or not sections:
+        return []
+    if SECTION_IDS + len(sections) > SECTION_IDS_END:
+        raise SystemExit("build_level: too many sections for the level's IDs")
+    for i, a in enumerate(sections):
+        for b in sections[i + 1:]:
+            (ax, az), (aw, ad) = a["Min"], a["Size"]
+            (bx, bz), (bw, bd) = b["Min"], b["Size"]
+            if min(ax + aw, bx + bw) - max(ax, bx) > 0.01 and min(az + ad, bz + bd) - max(az, bz) > 0.01:
+                raise SystemExit(f"build_level: the sections {a['Name']} and {b['Name']} overlap")
+    entities = []
+    for i, sec in enumerate(sections):
+        (x, z), (w, d) = sec["Min"], sec["Size"]
+        entities.append(f"""  - ID: {SECTION_IDS + i}
+    Name: Section {sec['Name']}
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: [{x + w / 2:g}, 0, {z + d / 2:g}]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: {script}
+      Fields:
+        HalfX: {{Float: {w / 2:g}}}
+        HalfZ: {{Float: {d / 2:g}}}
+""")
+    return entities
+
+
 def update_scene(scene_path, project_dir, level, files, extra=()):
     """Replaces the level's entities in the scene (IDs LEVEL_IDS to LEVEL_IDS_END) by an entity Level_<Level> with a
     model per file, each with a TriangleMesh collider, and the extra entities (the doors); the scene's other entities
@@ -1734,7 +1773,8 @@ def main():
         update_scene(scene_path, project_dir, level, written, door_entities(project_dir, doors, leaf_files, settings) +
                      ladder_entities(project_dir, ladders, ladder_files, settings) +
                      lift_entities(project_dir, lifts, ladder_files, settings) +
-                     prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings))
+                     prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings) +
+                     section_entities(data, settings))
         print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts and "
               f"{len(data.get('Props', []))} props in {scene_path}")
 
