@@ -15,7 +15,7 @@
 #include <cstring>
 
 
-static_assert(sizeof(UIVertex) == 40, "UIVertex must match the vertex inputs of Resources/Shaders/UI.glsl");
+static_assert(sizeof(UIVertex) == 48, "UIVertex must match the vertex inputs of Resources/Shaders/UI.glsl");
 
 // A texture's descriptor set and a replaced buffer are freed this many frames after their last use: the GPU is done with
 // them by then (the swapchain waits for the previous frame)
@@ -30,6 +30,7 @@ void EnvMapVulkanUI::Create(H2M::RefH2M<H2M::FramebufferH2M> target)
 		{ H2M::ShaderDataTypeH2M::Float4, "a_Color" },
 		{ H2M::ShaderDataTypeH2M::Float, "a_Mode" },
 		{ H2M::ShaderDataTypeH2M::Float, "a_DistancePixels" },
+		{ H2M::ShaderDataTypeH2M::Float2, "a_Edge" },
 	};
 	pipelineSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get("UI");
 	pipelineSpecification.BackfaceCulling = false;

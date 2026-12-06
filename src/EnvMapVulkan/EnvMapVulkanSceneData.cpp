@@ -357,8 +357,9 @@ namespace EnvMapVulkanSceneData
 
 	void PlaceCamera(H2M::CameraH2M& camera, const TransformComponent& transform)
 	{
-		// The camera's yaw is measured from +X towards +Z (-90 looks along -Z)
-		const float pitch = glm::clamp(transform.Rotation.x, -89.0f, 89.0f);
+		// The camera's yaw is measured from +X towards +Z (-90 looks along -Z); straight down (90) the yaw still turns it
+		// (Shooter Phase 7.2.3: a map's camera, its cut level)
+		const float pitch = glm::clamp(transform.Rotation.x, -90.0f, 90.0f);
 		const float yaw = -transform.Rotation.y - 90.0f;
 		camera.SetPosition(transform.Translation);
 		camera.SetYaw(yaw);
@@ -414,7 +415,7 @@ namespace EnvMapVulkanSceneData
 	glm::vec3 GetCameraForward(const glm::vec3& rotation)
 	{
 		// As PlaceCamera: the camera's yaw is measured from +X towards +Z, a positive pitch looks down
-		const float pitch = glm::radians(glm::clamp(rotation.x, -89.0f, 89.0f));
+		const float pitch = glm::radians(glm::clamp(rotation.x, -90.0f, 90.0f));
 		const float yaw = glm::radians(-rotation.y - 90.0f);
 		return glm::normalize(glm::vec3(std::cos(yaw) * std::cos(pitch), -std::sin(pitch), std::sin(yaw) * std::cos(pitch)));
 	}

@@ -113,6 +113,8 @@ MATERIALS = {
     # partitions (Fixture)
     "Furniture": ((0.42, 0.45, 0.50), 0.7),
     "Fixture": ((0.86, 0.87, 0.89), 0.35),
+    # Shooter Phase 7.2.3, a stairwell's railings (balusters and a handrail): painted steel
+    "Railing": ((0.24, 0.26, 0.28), 0.45, {"Metallic": 0.3}),
 }
 COVER_KINDS = ("Crate", "Barrier", "Container", "Vehicle", "Furniture", "Fixture")
 
@@ -129,8 +131,11 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 
 # The solid boxes of the level's models (Shooter Phase 6.2: the narrow gaps' check): (lo, hi, material)
 SOLIDS = []
+HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over them (Shooter Phase 7.2.3)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
-              "Door", "Ladder", "Fixture"}  # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's)
+              "Door", "Ladder", "Fixture", "Railing"}
+# (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's; Railing: a stairwell's balusters,
+# 10 cm apart)
 
 
 class MeshBuilder:
@@ -189,6 +194,22 @@ class MeshBuilder:
                     vertices.append(tuple(p))
                     uvs.append((p[u], p[v]))
                 faces.append((start, start + 1, start + 2, start + 3))
+
+    def quad(self, material, corners):
+        """One flat face of four corners (a bar's end: its cap), both ways round (seen from either side); UVs projected
+        along its main axis"""
+        vertices, faces, uvs = self.parts.setdefault(material, ([], [], []))
+        e1 = [corners[1][i] - corners[0][i] for i in range(3)]
+        e2 = [corners[3][i] - corners[0][i] for i in range(3)]
+        n = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+        axis = max(range(3), key=lambda i: abs(n[i]))
+        u, v = [i for i in range(3) if i != axis]
+        for order in (corners, list(reversed(corners))):
+            start = len(vertices)
+            for p in order:
+                vertices.append(tuple(p))
+                uvs.append((p[u], p[v]))
+            faces.append((start, start + 1, start + 2, start + 3))
 
     def prism(self, material, corners):
         """A closed solid of two faces of three corners each (corners: the six points, the first face's three, then the
@@ -323,6 +344,197 @@ def stairs(builder, material, at, direction, width, bottom, rise, settings):
         x0, z0, x1, z1 = rect(0.0, run)
         SOLIDS.append(((x0, bottom, z0), (x1, bottom + rise, z1), material))
     return rect(0.0, run), steps, riser, run
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# A stairwell (Shooter Phase 7.2.3; the user's reference photo: a classic U-shaped stairwell): in a room of its own
+# behind a door on every floor, two half flights a floor side by side (half a story each), a landing halfway at the far
+# end where one turns round, an open steel railing (balusters and a handrail) along each flight's inner edge; from the
+# lowest floor to the roof, where it ends in a hut with a door. Each step is a slab of its own, its underside stepped
+# (Under under its top step's), so a flight has headroom under the one above it
+
+STAIRWELL_UNDER = 0.25     # a step's slab under its riser: the flight's thickness
+RAILING_HEIGHT = 0.9       # the handrail's top over the steps' nosings
+BALUSTER = 0.02            # a baluster's square bar
+BALUSTER_STEP = 0.12       # from one baluster to the next (a 10 cm gap: nobody passes)
+HANDRAIL = 0.045           # the handrail's square bar
+HEADROOM = 2.1             # over a step or a landing, at least (the check)
+
+
+def stairwell_plan(building, s):
+    """A building's Stairwell: {Min, Size: its inside (the building's space, meters; its far end against the outer
+    wall), Up: the way the first flight climbs from a floor's landing (its door at the other end, the half landing at the
+    far one), Landing: the floor landing's depth, Door: the door's opening (its Leaf, Width), Hut: the roof hut's height
+    (0: none)}. Returns its walls (each a building's Walls entry: a floor's sides and the end wall with its door; the
+    hut's on the floor over the top one), its holes ({floor: [rect in the level's space]}), and a function adding a
+    floor's flights to a model"""
+    sw = building["Stairwell"]
+    floors = building.get("Floors", 1)
+    story = s["StoryHeight"]
+    slab = s["FloorThickness"]
+    t = s["WallThickness"]
+    mx, mz = building["Min"]
+    (x0, z0), (sx, sz) = sw["Min"], sw["Size"]
+    up = sw.get("Up", "West")
+    landing = sw.get("Landing", 1.5)
+    half = story / 2.0
+    steps = max(1, math.ceil(half / s["StairRiser"] - 1e-6))
+    riser = half / steps
+    tread = s["StairTread"]
+    run = steps * tread
+    dx, dz = DIRECTIONS[up]
+    length, width = (sx, sz) if dx else (sz, sx)
+    turn = length - landing - run
+    name = building["Name"]
+    if turn < 1.0 - 1e-6:
+        raise SystemExit(f"build_level: {name}'s stairwell: {length:.2f} m long, its half landing {turn:.2f} m (1 m at least: "
+                         f"the floor landing {landing} m and the flights {run:.2f} m)")
+    if width / 2.0 < 1.0 - 1e-6:
+        raise SystemExit(f"build_level: {name}'s stairwell: {width:.2f} m wide, its flights {width / 2:.2f} m (1 m at least)")
+    # The middle of the end where the floors' landings are (u 0), u toward the far end, v to the right of the way up
+    start = {"West": (x0 + sx, z0 + sz / 2), "East": (x0, z0 + sz / 2), "North": (x0 + sx / 2, z0 + sz),
+             "South": (x0 + sx / 2, z0)}[up]
+    right = (-dz, dx)
+
+    def point(u, v):
+        return (start[0] + dx * u + right[0] * v, start[1] + dz * u + right[1] * v)
+
+    def rect(u0, u1, v0, v1):
+        # (the building's space)
+        ps = [point(u, v) for u in (u0, u1) for v in (v0, v1)]
+        return (min(p[0] for p in ps), min(p[1] for p in ps), max(p[0] for p in ps), max(p[1] for p in ps))
+
+    def level_rect(r):
+        return (mx + r[0], mz + r[1], mx + r[2], mz + r[3])
+
+    door = dict(sw.get("Door", {"Leaf": "Hinged"}), Kind="Door", Offset=width / 2)
+    walls = []
+    for f in range(floors + 1):
+        if f == floors and not sw.get("Hut", 0.0):
+            break
+        # The sides (from the end wall's outer face to the far end), the end wall between them with the door
+        for side in (-1.0, 1.0):
+            v = side * (width / 2 + t / 2)
+            a, b = point(-t, v), point(length, v)
+            walls.append({"Floor": f, "From": [a[0], a[1]], "To": [b[0], b[1]]})
+        a, b = point(-t / 2, -width / 2), point(-t / 2, width / 2)
+        walls.append({"Floor": f, "From": [a[0], a[1]], "To": [b[0], b[1]], "Openings": [door]})
+        if f == floors:
+            # The hut's far wall: on the outer wall's line, over the parapet (its corners: the sides')
+            a, b = point(length + t / 2, -width / 2 - t), point(length + t / 2, width / 2 + t)
+            walls.append({"Floor": f, "From": [a[0], a[1]], "To": [b[0], b[1]], "Over": s["Parapet"]})
+    holes = {f: [level_rect(rect(landing, length, -width / 2, width / 2))] for f in range(1, floors + 1)}
+
+    def flights(builder, f, base):
+        """Floor f's two half flights and its half landing (and the railings), into its model"""
+        y0 = base + f * story
+        for i in range(steps):
+            # The first flight (on the right): from the floor's landing to the far end
+            top = y0 + (i + 1) * riser
+            x_0, z_0, x_1, z_1 = level_rect(rect(landing + i * tread, landing + (i + 1) * tread, 0.0, width / 2))
+            builder.box("Stairs", (x_0, max(y0, top - riser - STAIRWELL_UNDER), z_0), (x_1, top, z_1))
+            # The second (on the left): from the half landing back to the next floor's
+            top = y0 + half + (i + 1) * riser
+            u1 = landing + run - i * tread
+            x_0, z_0, x_1, z_1 = level_rect(rect(u1 - tread, u1, -width / 2, 0.0))
+            builder.box("Stairs", (x_0, top - riser - STAIRWELL_UNDER, z_0), (x_1, top, z_1))
+        x_0, z_0, x_1, z_1 = level_rect(rect(landing + run, length, -width / 2, width / 2))
+        builder.box("Floor", (x_0, y0 + half - slab, z_0), (x_1, y0 + half, z_1))
+
+        # The railings along the flights' inner edges (the middle line): balusters on the steps, a handrail over the
+        # nosings' line. A flight's: from u_start, its steps climbing along way (+1: away from the floor's landing)
+        def railing(u_start, way, bottom, v):
+            def surface(u):
+                k = min(steps - 1, max(0, int(math.floor((u - u_start) * way / tread + 1e-6))))
+                return bottom + (k + 1) * riser
+
+            def rail(u):
+                return bottom + riser + (u - u_start) * way * riser / tread + RAILING_HEIGHT
+
+            n = int(math.floor((run - BALUSTER) / BALUSTER_STEP))
+            for k in range(n + 1):
+                u = u_start + way * (BALUSTER_STEP / 2 + k * BALUSTER_STEP)
+                if (u - u_start) * way > run - BALUSTER / 2:
+                    break
+                xa, za, xb, zb = level_rect(rect(u - BALUSTER / 2, u + BALUSTER / 2, v - BALUSTER / 2, v + BALUSTER / 2))
+                builder.box("Railing", (xa, surface(u), za), (xb, rail(u) - HANDRAIL, zb))
+            # The handrail: a bar along the slope, its top at rail(u)
+            rings = []
+            for u in (u_start, u_start + way * run):
+                top_y = rail(u)
+                ring = []
+                for dv, dy in ((-1, 0), (1, 0), (1, -1), (-1, -1)):
+                    p = point(u, v + dv * HANDRAIL / 2)
+                    ring.append((mx + p[0], top_y + dy * HANDRAIL, mz + p[1]))
+                rings.append(ring)
+            builder.sweep("Railing", rings)
+            for ring in rings:
+                builder.quad("Railing", ring)  # (its ends' caps)
+
+        railing(landing, 1.0, y0, BALUSTER)
+        railing(landing + run, -1.0, y0 + half, -BALUSTER)
+
+    def check_headroom(base):
+        """Every step's and landing's top: nothing of the stairwell (its steps, its landings, the floors' slabs) less than
+        HEADROOM over it"""
+        tops, bodies = [], []
+        for f in range(floors):
+            y0 = base + f * story
+            for i in range(steps):
+                r1 = rect(landing + i * tread, landing + (i + 1) * tread, 0.0, width / 2)
+                y = y0 + (i + 1) * riser
+                tops.append((r1, y))
+                bodies.append((r1, max(y0, y - riser - STAIRWELL_UNDER), y))
+                u1 = landing + run - i * tread
+                r2 = rect(u1 - tread, u1, -width / 2, 0.0)
+                y = y0 + half + (i + 1) * riser
+                tops.append((r2, y))
+                bodies.append((r2, y - riser - STAIRWELL_UNDER, y))
+            r = rect(landing + run, length, -width / 2, width / 2)
+            tops.append((r, y0 + half))
+            bodies.append((r, y0 + half - slab, y0 + half))
+        for f in range(floors + 1):
+            r = rect(0.0, landing, -width / 2, width / 2)
+            y = base + f * story
+            tops.append((r, y))
+            bodies.append((r, y - slab, y))
+        if sw.get("Hut", 0.0):
+            r = rect(-t, length, -width / 2, width / 2)
+            y = base + floors * story + sw["Hut"]
+            bodies.append((r, y, y + slab))
+        low = []
+        for ra, ya in tops:
+            for rb, b0, b1 in bodies:
+                if rb[0] < ra[2] - 1e-6 and rb[2] > ra[0] + 1e-6 and rb[1] < ra[3] - 1e-6 and rb[3] > ra[1] + 1e-6 and \
+                        ya + 1e-6 < b0 < ya + HEADROOM - 1e-6:
+                    low.append(f"{name}'s stairwell: {b0 - ya:.2f} m over the top at {ya:.2f} m "
+                               f"({mx + ra[0]:.2f}, {mz + ra[1]:.2f})-({mx + ra[2]:.2f}, {mz + ra[3]:.2f})")
+        return low
+
+    def top(builder, base):
+        """The top's landing (the roof's): a railing along its edge over the first flight's half, where no flight goes
+        on up and the landing drops onto the flight below (the user's screenshot, 2026-12-06), from the middle line's
+        railing to the side wall; and the hut's roof over its walls"""
+        y = base + floors * story
+        u = landing - BALUSTER  # (on the slab's edge)
+        n = int(math.floor((width / 2 - BALUSTER) / BALUSTER_STEP))
+        for k in range(n + 1):
+            v = BALUSTER / 2 + BALUSTER_STEP / 2 + k * BALUSTER_STEP
+            if v > width / 2 - BALUSTER:
+                break
+            xa, za, xb, zb = level_rect(rect(u - BALUSTER / 2, u + BALUSTER / 2, v - BALUSTER / 2, v + BALUSTER / 2))
+            builder.box("Railing", (xa, y, za), (xb, y + RAILING_HEIGHT + 0.1 - HANDRAIL, zb))
+        xa, za, xb, zb = level_rect(rect(u - HANDRAIL / 2, u + HANDRAIL / 2, 0.0, width / 2))
+        builder.box("Railing", (xa, y + RAILING_HEIGHT + 0.1 - HANDRAIL, za), (xb, y + RAILING_HEIGHT + 0.1, zb))
+        if sw.get("Hut", 0.0):
+            x_0, z_0, x_1, z_1 = level_rect(rect(-t, length + t, -width / 2 - t, width / 2 + t))
+            y = base + floors * story + sw["Hut"]
+            builder.box("Roof", (x_0, y, z_0), (x_1, y + slab, z_1))
+
+    report = (f"stairwell: {floors} floors of two half flights, {steps} steps of {riser * 100:.1f} cm, {run:.2f} m long, "
+              f"{width / 2:.2f} m wide; landings {landing:.2f} m and {turn:.2f} m" +
+              (f"; a hut of {sw['Hut']:g} m on the roof" if sw.get("Hut", 0.0) else ""))
+    return walls, holes, flights, top, check_headroom, report
 
 
 def catwalk(builder, name, c, s):
@@ -464,6 +676,62 @@ def blocked_windows(data, reach=1.0):
             # (touching a window's edge isn't in front of it: the barracks' bunks either side)
             if min(abs(lo[near] - at), abs(hi[near] - at)) < reach and lo[along] < a1 - 0.02 and hi[along] > a0 + 0.02:
                 found.append(f"{name}'s window ({wall}, offset {o['Offset']}, floor {o.get('Floor', 0)}) behind the {c['Kind']} at {c['At']}")
+    return found
+
+
+DOOR_OPEN = 100.0   # degrees a door's leaf swings open (Outpost.Door's OpenAngle)
+DOOR_CLEAR = 0.85   # meters clear past an open leaf, at least: a character's width (0.7) and a little
+
+
+def blocked_doors(data, doors):
+    """Shooter Phase 7.2.3 (the user: "I can't enter the commander room through the door on the west side. There's
+    enough space between the open door and the large object by the wall"): a door opens away from whoever opens it, to
+    either side, so on each side its leaf, open, needs DOOR_CLEAR meters of floor past it on the doorway's side (where one
+    walks in and turns), and nothing in the way of its swing. The furniture and the other cover boxes at a door's
+    heights that are closer, or in the leaf's way"""
+    found = []
+    open_c, open_s = math.cos(math.radians(DOOR_OPEN)), math.sin(math.radians(DOOR_OPEN))
+
+    def segment_to_rect(p, q, lo, hi):
+        # The least distance from the segment p-q to the rectangle lo-hi (both in one plane: (a, n)), sampled
+        best = float("inf")
+        for k in range(41):
+            x = p[0] + (q[0] - p[0]) * k / 40.0
+            y = p[1] + (q[1] - p[1]) * k / 40.0
+            dx = max(lo[0] - x, 0.0, x - hi[0])
+            dy = max(lo[1] - y, 0.0, y - hi[1])
+            best = min(best, math.hypot(dx, dy))
+        return best
+
+    for door_name, leaves, area, locked in doors:
+        for (hx, hy, hz), yaw, w, h, _ in leaves:
+            along = (math.cos(math.radians(yaw)), -math.sin(math.radians(yaw)))  # the closed leaf, hinge to latch
+            normal = (-along[1], along[0])
+            for c in data.get("Cover", []):
+                top, bottom = c.get("Height", 1.0), c.get("Bottom", 0.0)
+                if top <= hy + 0.1 or bottom >= hy + 2.0:
+                    continue
+                (x, z), (sx, sz) = c["At"], c["Size"]
+                corners = [(x + ex * sx / 2 - hx, z + ez * sz / 2 - hz) for ex in (-1, 1) for ez in (-1, 1)]
+                for side in (1.0, -1.0):
+                    # The box in the door's space: a along the leaf (from the hinge), n out to this side
+                    pts = [(px * along[0] + pz * along[1], side * (px * normal[0] + pz * normal[1])) for px, pz in corners]
+                    lo = (min(p[0] for p in pts), min(p[1] for p in pts))
+                    hi = (max(p[0] for p in pts), max(p[1] for p in pts))
+                    if hi[1] <= 0.0:
+                        continue  # (on the other side)
+                    # The swing: the leaf at every angle up to open
+                    hit = any(segment_to_rect((0.0, 0.0), (w * math.cos(math.radians(deg)), w * math.sin(math.radians(deg))),
+                                              lo, hi) < 0.02 for deg in range(5, int(DOOR_OPEN) + 1, 5))
+                    # The way in past it: the box's part on the doorway's side of the open leaf
+                    clear_lo = (max(lo[0], 0.0), max(lo[1], 0.0))
+                    narrow = clear_lo[0] < hi[0] and clear_lo[1] < hi[1] and \
+                        segment_to_rect((0.0, 0.0), (w * open_c, w * open_s), clear_lo, hi) < DOOR_CLEAR
+                    if hit or narrow:
+                        found.append(f"{door_name}: the {c['Kind'].lower()} at {c['At']} " +
+                                     ("is in its leaf's swing" if hit else
+                                      f"is less than {DOOR_CLEAR} m past its open leaf (the way in)"))
+                        break
     return found
 
 
@@ -820,8 +1088,11 @@ def outer_lifts(building, s):
             foot = (mx + width - inset if side == "East" else mx + inset, y, mz + l["Offset"])
         if inside:
             ox, oz, yaw = -ox, -oz, yaw + 180.0
+        # (numbered when another of its lifts is on the same wall: Phase 7.2.3, the HQ's east and west lifts are named
+        # by their walls)
+        same = [k for k, o in enumerate(building["Lifts"]) if o["Wall"] == side and bool(o.get("Inside", False)) == inside]
         name = f"Lift_{building['Name']}_{side}" + ("_Inside" if inside else "") + \
-            (f"_{i + 1}" if len(building["Lifts"]) > 1 else "")
+            (f"_{same.index(i) + 1}" if len(same) > 1 else "")
         panels = -1.0 if l.get("PanelSide", "Right") == "Left" else 1.0
         calls = {}
         for c in l.get("Calls", []):
@@ -968,6 +1239,15 @@ def build_level(data):
         for h in building.get("Holes", []):
             x0, z0 = local(h["Min"])
             holes[h["Floor"]].append((x0, z0, x0 + h["Size"][0], z0 + h["Size"][1]))
+        # Shooter Phase 7.2.3: a stairwell's walls (each floor's and the roof hut's), the floors' holes over its flights
+        building_walls = list(building.get("Walls", []))
+        stairwell = None
+        if building.get("Stairwell"):
+            sw_walls, sw_holes, sw_flights, sw_hut, sw_check, sw_report = stairwell_plan(building, s)
+            building_walls += sw_walls
+            for f, rects in sw_holes.items():
+                holes[f] += rects
+            stairwell = (sw_flights, sw_hut, sw_check, sw_report)
         stair_parts = []
         for st in building.get("Stairs", []):
             f = st["From"]
@@ -978,6 +1258,28 @@ def build_level(data):
                                                 st.get("Width", s["StairWidth"]), base + f * story, story, s)
             holes[f + 1].append(covered)
             stair_parts.append(f"floor {f} to {f + 1}: {steps} steps of {riser * 100:.1f} cm, {run:.2f} m long")
+
+        def room_walls(model, f, bottom, wall_top):
+            # The rooms' walls of floor f (Over: its bottom that much over the floor, a roof hut's wall over the parapet)
+            for w in building_walls:
+                if w.get("Floor", 0) != f:
+                    continue
+                a, b = local(w["From"]), local(w["To"])
+                if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
+                    raise SystemExit(f"build_level: {name}: a wall from {w['From']} to {w['To']} isn't along x or z")
+                axis = 0 if abs(a[1] - b[1]) < 1e-6 else 2
+                wall(model, "Wall", (a[0], 0.0, a[1]), (b[0], 0.0, b[1]), axis, w.get("Thickness", t),
+                     bottom + w.get("Over", 0.0), wall_top, w.get("Openings", []), s)
+                for door_name, door_leaves, area, locked in inner_doors(name, f, len(doors), a, b, axis, w, bottom, s):
+                    named = []
+                    for hinge, yaw, dw, dh in door_leaves:
+                        model_name = f"DoorLeaf_{round(dw * 100)}x{round(dh * 100)}"
+                        if model_name not in leaves:
+                            leaves[model_name] = leaf_model(dw, dh, s)
+                        named.append((hinge, yaw, dw, dh, model_name))
+                    doors.append((door_name, named, area, locked))
+                    report.append(f"{door_name}: {len(named)} leaf(s) of {named[0][2]:.2f} x {named[0][3]:.2f} m, inside" +
+                                  (", locked" if locked else ""))
 
         for f in range(floors + 1):
             top = base + f * story
@@ -990,7 +1292,15 @@ def build_level(data):
             if f == floors:
                 if s["Parapet"] > 0.0:
                     outer_walls(model, building, f, top, top + s["Parapet"], s)
+                if stairwell:
+                    # The stairwell's top: the railing at its landing's edge; its hut on the roof, its walls and its
+                    # door, its roof (the roof's model)
+                    if building["Stairwell"].get("Hut", 0.0):
+                        room_walls(model, f, top, top + building["Stairwell"]["Hut"])
+                    stairwell[1](model, base)
                 break
+            if stairwell:
+                stairwell[0](model, f, base)
 
             # The outer walls, in the footprint's edge
             bottom, wall_top = top, top + story - slab
@@ -1007,29 +1317,14 @@ def build_level(data):
                               (", locked" if locked else ""))
 
             # The rooms' walls
-            for w in building.get("Walls", []):
-                if w.get("Floor", 0) != f:
-                    continue
-                a, b = local(w["From"]), local(w["To"])
-                if abs(a[0] - b[0]) > 1e-6 and abs(a[1] - b[1]) > 1e-6:
-                    raise SystemExit(f"build_level: {name}: a wall from {w['From']} to {w['To']} isn't along x or z")
-                axis = 0 if abs(a[1] - b[1]) < 1e-6 else 2
-                wall(model, "Wall", (a[0], 0.0, a[1]), (b[0], 0.0, b[1]), axis, w.get("Thickness", t), bottom, wall_top,
-                     w.get("Openings", []), s)
-                for door_name, door_leaves, area, locked in inner_doors(name, f, len(doors), a, b, axis, w, bottom, s):
-                    named = []
-                    for hinge, yaw, dw, dh in door_leaves:
-                        model_name = f"DoorLeaf_{round(dw * 100)}x{round(dh * 100)}"
-                        if model_name not in leaves:
-                            leaves[model_name] = leaf_model(dw, dh, s)
-                        named.append((hinge, yaw, dw, dh, model_name))
-                    doors.append((door_name, named, area, locked))
-                    report.append(f"{door_name}: {len(named)} leaf(s) of {named[0][2]:.2f} x {named[0][3]:.2f} m, inside" +
-                                  (", locked" if locked else ""))
+            room_walls(model, f, bottom, wall_top)
 
         report.append(f"{name}: {width} x {depth} m, {floors} floor(s) of {story} m" +
                       ("; stairs " + "; ".join(stair_parts) if stair_parts else "") +
+                      (f"; {stairwell[3]}" if stairwell else "") +
                       (f"; a parapet of {s['Parapet']} m" if s["Parapet"] > 0.0 else ""))
+        if stairwell:
+            HEADROOM_PROBLEMS.extend(stairwell[2](base))
 
     # Shooter Phase 7.2 (the user: "the highest red blocks could have lifts instead" of stairs): a lift of its own on a
     # face of something that isn't a building (a stack of containers): its top call panel on the frame's post
@@ -1720,14 +2015,20 @@ def main():
         settings = dict(DEFAULTS)
         settings.update(data.get("Settings", {}))
         lift_entities(project_dir, lifts, {n: os.path.join(models_dir, f"{n}.gltf") for n in ladder_models}, settings)
-        problems = blocked_windows(data) + lifts_over_openings(data) + panels_in_walls()
+        problems = blocked_windows(data) + lifts_over_openings(data) + panels_in_walls() + blocked_doors(data, doors)
         panels = len(CALL_PANELS)
         CALL_PANELS.clear()
         for p in problems:
             print(f"build_level: {p}")
         if problems:
             raise SystemExit(f"build_level: {len(problems)} window(s) or door(s) blocked, or call panel(s) in walls (CheckOpenings)")
-        print(f"build_level: no window behind furniture, no lift over a door or a window, no call panel of {panels} in a wall")
+        print(f"build_level: no window behind furniture, no lift over a door or a window, no call panel of {panels} in a wall, "
+              f"{len(doors)} doors' swings clear")
+    # Shooter Phase 7.2.3: a stairwell's headroom
+    for p in HEADROOM_PROBLEMS:
+        print(f"build_level: {p}")
+    if HEADROOM_PROBLEMS:
+        raise SystemExit(f"build_level: {len(HEADROOM_PROBLEMS)} stairwell step(s) or landing(s) under {HEADROOM} m of headroom")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = {name: make_material(name, texture_dir) for name in MATERIALS}

@@ -50,7 +50,14 @@ void RuntimeCamera::OnUpdate(H2M::TimestepH2M ts)
 		0, 0, (int)Application::Get()->GetWindow()->GetWidth(), (int)Application::Get()->GetWindow()->GetHeight(),
 		m_ProjectionMatrix, m_ViewMatrix);
 
-	m_Right = glm::normalize(glm::cross(m_Front, m_WorldUp));
+	// Straight up or down (a map's camera: Shooter Phase 7.2.3) the front has no side: the right from the yaw (from +X
+	// toward +Z, as the front's), the same right a slightly tilted camera has
+	glm::vec3 right = glm::cross(m_Front, m_WorldUp);
+	if (glm::length(right) < 1e-3f)
+	{
+		right = glm::vec3(-std::sin(glm::radians(m_Yaw)), 0.0f, std::cos(glm::radians(m_Yaw)));
+	}
+	m_Right = glm::normalize(right);
 	m_Up = glm::normalize(glm::cross(m_Right, m_Front));
 
 	UpdateView();

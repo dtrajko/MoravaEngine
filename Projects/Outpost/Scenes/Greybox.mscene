@@ -5319,6 +5319,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1406
     Name: Fire Mode
     Parent: 1400
@@ -5336,6 +5341,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1407
     Name: Hit Top Left
     Parent: 1400
@@ -5407,6 +5417,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1433
     Name: Health Value
     Parent: 1400
@@ -5424,6 +5439,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1434
     Name: Health Bar Frame
     Parent: 1400
@@ -5459,6 +5479,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1437
     Name: Armor Value
     Parent: 1400
@@ -5476,6 +5501,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1438
     Name: Armor Bar Frame
     Parent: 1400
@@ -5511,6 +5541,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2720
     Name: Waypoint
     Parent: 1400
@@ -5543,6 +5578,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2700
     Name: Use Prompt
     Parent: 1400
@@ -5560,6 +5600,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1441
     Name: Death Title
     Parent: 1400
@@ -5577,6 +5622,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1442
     Name: Death Hint
     Parent: 1400
@@ -5594,6 +5644,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1446
     Name: Alarm Text
     Parent: 1400
@@ -5611,6 +5666,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1420
     Name: Scope Canvas
     Parent: 0
@@ -7047,6 +7107,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1445
     Name: Objective Banner Text
     Parent: 1443
@@ -7064,6 +7129,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1450
     Name: Damage Arc 1
     Parent: 1400
@@ -7273,6 +7343,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1472
     Name: Objective Line 1
     Parent: 1470
@@ -7290,6 +7365,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1473
     Name: Objective Line 2
     Parent: 1470
@@ -7307,6 +7387,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1474
     Name: Objective Line 3
     Parent: 1470
@@ -7324,6 +7409,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1475
     Name: Objective Line 4
     Parent: 1470
@@ -7341,6 +7431,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 1480
     Name: Objectives Panel
     Parent: 1400
@@ -7794,6 +7889,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2610
     Name: Minimap Mark 1
     Parent: 2602
@@ -8180,6 +8280,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2630
     Name: Big Map
     Parent: 2600
@@ -8215,6 +8320,11 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2640
     Name: Big Map Mark 1
     Parent: 2631

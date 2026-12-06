@@ -34,9 +34,12 @@ import zlib
 import numpy as np
 
 VALLEY_IDS = 70000          # the valley's entities in the scene
-VALLEY_IDS_END = 70999
+VALLEY_IDS_END = 71999
 WALL_IDS = VALLEY_IDS + 100  # the invisible walls
-NOTICE_IDS = VALLEY_IDS + 500  # their notices' triggers (Phase 6.5), one inside each wall
+NOTICE_IDS = VALLEY_IDS + 1000  # their notices' triggers (Phase 6.5), one inside each wall (Phase 7.2.3: the long path's
+# walls, 900 at most)
+NAV_REACH = 45.0            # the navmesh's limit: the walls this near the band (the base, the clearing; not the path's
+# far legs: nobody's way goes there)
 
 # The slopes out of the walkable ground: steepest (a tangent: about 48 degrees) a few meters out, then gentler hills
 # (Phase 6.4, the user: no trees sunk in steep sides, no too high hills: a short steep bank, then gentle rolling ground
@@ -605,7 +608,7 @@ def valley_entities(v, project_dir, map_file, low, high, band_height, walls, ter
       Restitution: 0
       IsTrigger: true
 """ + exit_script(e))
-    if len(walls) > VALLEY_IDS_END - WALL_IDS:
+    if len(walls) > NOTICE_IDS - WALL_IDS:
         raise SystemExit(f"build_valley: {len(walls)} walls: more than the IDs left for them")
     for k, (a, b) in enumerate(walls):
         cx, cz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
@@ -719,9 +722,12 @@ def main():
 
     walls, walk = wall_segments(v)
     print(f"build_valley: {len(walls)} walls, {sum(math.dist(a, b) for a, b in walls):.0f} m")
-    # The navmesh's limit: the walkable ground's box, a little larger
-    wx = np.concatenate([np.ravel(np.array(walls)[:, :, 0])])
-    wz = np.concatenate([np.ravel(np.array(walls)[:, :, 1])])
+    # The navmesh's limit: the box of the walls near the band (Phase 7.2.3: the forest path's far legs left out), a little
+    # larger
+    band = [tuple(p) for p in v["Band"]]
+    near = [w for w in walls if polygon_signed(np.array([(w[0][0] + w[1][0]) / 2]), np.array([(w[0][1] + w[1][1]) / 2]), band)[0] < NAV_REACH]
+    wx = np.ravel(np.array(near)[:, :, 0])
+    wz = np.ravel(np.array(near)[:, :, 1])
     print(f"build_valley: the Nav Mesh's Limit: LimitCenter [{num((wx.min() + wx.max()) / 2)}, {num((wz.min() + wz.max()) / 2)}], "
           f"LimitSize [{num(wx.max() - wx.min() + 8)}, {num(wz.max() - wz.min() + 8)}]")
     scene = data.get("Scene")

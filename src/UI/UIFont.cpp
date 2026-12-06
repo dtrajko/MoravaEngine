@@ -25,7 +25,7 @@
 
 // The atlas settings. A change here (or to the characters) gives the cache files new names, so old atlases are made again
 static constexpr double AtlasEmSize = 48.0;          // texels per em: enough for the corners of small glyph details
-static constexpr double AtlasDistanceRange = 6.0;    // texels: room for outlines and soft edges at large sizes (7.4, later)
+static constexpr double AtlasDistanceRange = 12.0;   // texels: room for outlines and soft shadows (an eighth of an em out)
 static constexpr double AtlasMiterLimit = 1.0;
 static constexpr double AtlasCornerAngle = 3.0;      // radians: edges meeting at a sharper angle are a corner (gets two colors)
 static constexpr uint64_t AtlasSeed = 0;

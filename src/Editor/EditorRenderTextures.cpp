@@ -201,6 +201,13 @@ void RenderTargetControls(CameraComponent& camera)
 		ImGui::SetTooltip("The lights' shadows in the camera's picture. Off: lit as if nothing cast a shadow (a map seen from\n"
 			"above: the sun's shadows are fitted to the game camera and would show only round the player).");
 	}
+	ImGui::Checkbox("Haze", &camera.Haze);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The Environment's distance haze in the camera's picture. Off: none (a map seen from high above:\n"
+			"all of it is far enough to be hazed, and looking down the haze paints the sky's horizon round the\n"
+			"picture's middle, a bright fan toward the sun).");
+	}
 	ImGui::Checkbox("Cut Terrain", &camera.CutTerrain);
 	if (ImGui::IsItemHovered())
 	{

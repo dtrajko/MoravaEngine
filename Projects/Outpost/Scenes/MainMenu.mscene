@@ -79,7 +79,7 @@ Entities:
       HuePreservation: 0.5
       ExtractSun: true
       SkyboxLod: 0
-      Haze: {Enabled: false, Density: 0.0015, StartDistance: 150, HeightFalloff: 0.015, BaseHeight: 0}
+      Haze: {Enabled: true, Density: 0.0016, StartDistance: 120, HeightFalloff: 0.012, BaseHeight: 0}
   - ID: 1003
     Name: Sun
     Parent: 0
@@ -95,381 +95,2211 @@ Entities:
       CastShadows: true
       IconPlaced: false
   - ID: 60000
-    Name: Level_Greybox
+    Name: Level_Base
     Parent: 0
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
   - ID: 60001
-    Name: Level_Greybox_Barracks_F0
+    Name: Level_Base_Barracks_F0
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Barracks_F0.gltf
-      FileID: 3220796870521547552
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 2095481963959462311
-    Name: Level_Greybox_Barracks_F0-0
-    Parent: 60001
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 16574414847714255546
-        File: Assets/Materials/Greybox_Floor_3.mmat
-        Name: Greybox_Floor (3)
-  - ID: 12988987995994744737
-    Name: Level_Greybox_Barracks_F0-1
-    Parent: 60001
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 1
-      Material:
-        ID: 1296782428444026401
-        File: Assets/Materials/Greybox_Stairs_3.mmat
-        Name: Greybox_Stairs (3)
-  - ID: 5614747365429931461
-    Name: Level_Greybox_Barracks_F0-2
-    Parent: 60001
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 2
-      Material:
-        ID: 16410711280315010218
-        File: Assets/Materials/Greybox_Wall_3.mmat
-        Name: Greybox_Wall (3)
-  - ID: 15556047607357489107
-    Name: Level_Greybox_Barracks_F0-3
-    Parent: 60001
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 3
-      Material:
-        ID: 8927355930450076712
-        File: Assets/Materials/Greybox_WallOutside_5.mmat
-        Name: Greybox_WallOutside (5)
+      File: Assets/Models/Levels/Base/Level_Base_Barracks_F0.gltf
   - ID: 60002
-    Name: Level_Greybox_Barracks_F1
+    Name: Level_Base_Barracks_F1
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Barracks_F1.gltf
-      FileID: 4529898581235201469
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 16213309293018710221
-    Name: Level_Greybox_Barracks_F1-0
-    Parent: 60002
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 17644673250975856262
-        File: Assets/Materials/Greybox_Floor_2.mmat
-        Name: Greybox_Floor (2)
-  - ID: 3553661085665996892
-    Name: Level_Greybox_Barracks_F1-1
-    Parent: 60002
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 1
-      Material:
-        ID: 14159699517415524147
-        File: Assets/Materials/Greybox_Stairs_2.mmat
-        Name: Greybox_Stairs (2)
-  - ID: 6126431932295362143
-    Name: Level_Greybox_Barracks_F1-2
-    Parent: 60002
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 2
-      Material:
-        ID: 9746222356010154511
-        File: Assets/Materials/Greybox_Wall_2.mmat
-        Name: Greybox_Wall (2)
-  - ID: 14497786324311682694
-    Name: Level_Greybox_Barracks_F1-3
-    Parent: 60002
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 3
-      Material:
-        ID: 5250316015071026222
-        File: Assets/Materials/Greybox_WallOutside_4.mmat
-        Name: Greybox_WallOutside (4)
+      File: Assets/Models/Levels/Base/Level_Base_Barracks_F1.gltf
   - ID: 60003
-    Name: Level_Greybox_Barracks_Roof
+    Name: Level_Base_Barracks_Roof
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Barracks_Roof.gltf
-      FileID: 737315206776343364
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 8297203895070959003
-    Name: Level_Greybox_Barracks_Roof-0
-    Parent: 60003
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 2091608284573098429
-        File: Assets/Materials/Greybox_Roof_2.mmat
-        Name: Greybox_Roof (2)
-  - ID: 7763027165969874657
-    Name: Level_Greybox_Barracks_Roof-1
-    Parent: 60003
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 1
-      Material:
-        ID: 2698468405391966297
-        File: Assets/Materials/Greybox_WallOutside_3.mmat
-        Name: Greybox_WallOutside (3)
+      File: Assets/Models/Levels/Base/Level_Base_Barracks_Roof.gltf
   - ID: 60004
-    Name: Level_Greybox_Catwalk_Roofs
+    Name: Level_Base_Gatehouse_F0
     Parent: 60000
-    Tags: [Metal]
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Catwalk_Roofs.gltf
-      FileID: 17486336651171599253
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 17677180313912116038
-    Name: Level_Greybox_Catwalk_Roofs
-    Parent: 60004
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 3466067542094465388
-        File: Assets/Materials/Greybox_Catwalk.mmat
-        Name: Greybox_Catwalk
+      File: Assets/Models/Levels/Base/Level_Base_Gatehouse_F0.gltf
   - ID: 60005
-    Name: Level_Greybox_Ground
+    Name: Level_Base_Gatehouse_Roof
     Parent: 60000
-    Tags: [Dirt]
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Ground.gltf
-      FileID: 17589656580269549381
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 1309936661869334709
-    Name: Level_Greybox_Ground
-    Parent: 60005
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 11507523957763225398
-        File: Assets/Materials/Greybox_Ground.mmat
-        Name: Greybox_Ground
+      File: Assets/Models/Levels/Base/Level_Base_Gatehouse_Roof.gltf
   - ID: 60006
-    Name: Level_Greybox_Warehouse_F0
+    Name: Level_Base_Ground
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Warehouse_F0.gltf
-      FileID: 12982322037920745620
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 9865593559453189009
-    Name: Level_Greybox_Warehouse_F0-0
-    Parent: 60006
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 4492935826732720373
-        File: Assets/Materials/Greybox_Floor_4.mmat
-        Name: Greybox_Floor
-  - ID: 17989596405811933823
-    Name: Level_Greybox_Warehouse_F0-1
-    Parent: 60006
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 1
-      Material:
-        ID: 14549874278874809166
-        File: Assets/Materials/Greybox_Stairs.mmat
-        Name: Greybox_Stairs
-  - ID: 6240845357323211094
-    Name: Level_Greybox_Warehouse_F0-2
-    Parent: 60006
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 2
-      Material:
-        ID: 7419277097395906637
-        File: Assets/Materials/Greybox_Wall.mmat
-        Name: Greybox_Wall
-  - ID: 16184163053201516741
-    Name: Level_Greybox_Warehouse_F0-3
-    Parent: 60006
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
-      Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 3
-      Material:
-        ID: 15537772531654500217
-        File: Assets/Materials/Greybox_WallOutside_2.mmat
-        Name: Greybox_WallOutside (2)
+      File: Assets/Models/Levels/Base/Level_Base_Ground.gltf
   - ID: 60007
-    Name: Level_Greybox_Warehouse_Roof
+    Name: Level_Base_Mess_F0
     Parent: 60000
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Greybox/Level_Greybox_Warehouse_Roof.gltf
-      FileID: 1391006358941385951
-    Collider:
-      Shape: TriangleMesh
-      Offset: [0, 0, 0]
-      HalfExtents: [0.5, 0.5, 0.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.6
-      Restitution: 0
-      IsTrigger: false
-  - ID: 14707637124502384147
-    Name: Level_Greybox_Warehouse_Roof-0
-    Parent: 60007
+      File: Assets/Models/Levels/Base/Level_Base_Mess_F0.gltf
+  - ID: 60008
+    Name: Level_Base_Mess_Roof
+    Parent: 60000
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 0
-      Material:
-        ID: 16785007517076596777
-        File: Assets/Materials/Greybox_Roof.mmat
-        Name: Greybox_Roof
-  - ID: 16336984024599994560
-    Name: Level_Greybox_Warehouse_Roof-1
-    Parent: 60007
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Mess_Roof.gltf
+  - ID: 60009
+    Name: Level_Base_MotorPool_F0
+    Parent: 60000
     Transform:
       Translation: [0, 0, 0]
-      Rotation: [0, -0, 0]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    MeshPart:
-      SourceMeshIndex: 1
-      Material:
-        ID: 4053808240129418033
-        File: Assets/Materials/Greybox_WallOutside.mmat
-        Name: Greybox_WallOutside
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_MotorPool_F0.gltf
+  - ID: 60010
+    Name: Level_Base_MotorPool_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_MotorPool_Roof.gltf
+  - ID: 60011
+    Name: Level_Base_Office_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Office_F0.gltf
+  - ID: 60012
+    Name: Level_Base_Office_F1
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Office_F1.gltf
+  - ID: 60013
+    Name: Level_Base_Office_F2
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Office_F2.gltf
+  - ID: 60014
+    Name: Level_Base_Office_F3
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Office_F3.gltf
+  - ID: 60015
+    Name: Level_Base_Office_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Office_Roof.gltf
+  - ID: 60016
+    Name: Level_Base_RadioRoom_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_RadioRoom_F0.gltf
+  - ID: 60017
+    Name: Level_Base_RadioRoom_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_RadioRoom_Roof.gltf
+  - ID: 60018
+    Name: Level_Base_Tower_NW_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Tower_NW_F0.gltf
+  - ID: 60019
+    Name: Level_Base_Tower_NW_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Tower_NW_Roof.gltf
+  - ID: 60020
+    Name: Level_Base_Tower_SE_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Tower_SE_F0.gltf
+  - ID: 60021
+    Name: Level_Base_Tower_SE_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Tower_SE_Roof.gltf
+  - ID: 60022
+    Name: Level_Base_Tunnel_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Tunnel_F0.gltf
+  - ID: 60023
+    Name: Level_Base_Warehouse_CatwalkEast
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_CatwalkEast.gltf
+  - ID: 60024
+    Name: Level_Base_Warehouse_CatwalkNorth
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_CatwalkNorth.gltf
+  - ID: 60025
+    Name: Level_Base_Warehouse_F0
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_F0.gltf
+  - ID: 60026
+    Name: Level_Base_Warehouse_RackBridge_1
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_1.gltf
+  - ID: 60027
+    Name: Level_Base_Warehouse_RackBridge_2
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_2.gltf
+  - ID: 60028
+    Name: Level_Base_Warehouse_RackBridge_3
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_3.gltf
+  - ID: 60029
+    Name: Level_Base_Warehouse_RackBridge_4
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackBridge_4.gltf
+  - ID: 60500
+    Name: Door_Office_F0_1
+    Parent: 60000
+    Transform:
+      Translation: [-48.5, -3.5, -29.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60502
+    Name: Door_Office_F0_2
+    Parent: 60000
+    Transform:
+      Translation: [-41.5, -3.5, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60504
+    Name: Door_Office_F0_3
+    Parent: 60000
+    Transform:
+      Translation: [-33.5, -3.5, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60506
+    Name: Door_Office_F0_4
+    Parent: 60000
+    Transform:
+      Translation: [-49.1, -3.5, -26.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60508
+    Name: Door_Office_F0_5
+    Parent: 60000
+    Transform:
+      Translation: [-43.6, -3.5, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60510
+    Name: Door_Office_F0_6
+    Parent: 60000
+    Transform:
+      Translation: [-35, -3.5, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60512
+    Name: Door_Office_F0_7
+    Parent: 60000
+    Transform:
+      Translation: [-46, -3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60514
+    Name: Door_Office_F0_8
+    Parent: 60000
+    Transform:
+      Translation: [-36, -3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60516
+    Name: Door_Office_F0_9
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, -3.5, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60518
+    Name: Door_Office_F0_10
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, -3.5, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60520
+    Name: Door_Office_F0_11
+    Parent: 60000
+    Transform:
+      Translation: [-50, -3.5, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60522
+    Name: Door_Office_South_F1_A
+    Parent: 60000
+    Transform:
+      Translation: [-43.9, 0, -20.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_80x220.gltf
+  - ID: 60523
+    Name: Door_Office_South_F1_B
+    Parent: 60000
+    Transform:
+      Translation: [-42.3, 0, -20.1]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_80x220.gltf
+  - ID: 60525
+    Name: Door_Office_West_F1
+    Parent: 60000
+    Transform:
+      Translation: [-55.9, 0, -21.9]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60527
+    Name: Door_Office_East_F1
+    Parent: 60000
+    Transform:
+      Translation: [-30.1, 0, -31.2]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60529
+    Name: Door_Office_F1_15
+    Parent: 60000
+    Transform:
+      Translation: [-48.5, 0, -29.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60531
+    Name: Door_Office_F1_16
+    Parent: 60000
+    Transform:
+      Translation: [-41.5, 0, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60533
+    Name: Door_Office_F1_17
+    Parent: 60000
+    Transform:
+      Translation: [-33.5, 0, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60535
+    Name: Door_Office_F1_18
+    Parent: 60000
+    Transform:
+      Translation: [-49.1, 0, -26.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60537
+    Name: Door_Office_F1_19
+    Parent: 60000
+    Transform:
+      Translation: [-35, 0, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60539
+    Name: Door_Office_F1_20
+    Parent: 60000
+    Transform:
+      Translation: [-46, 0, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60541
+    Name: Door_Office_F1_21
+    Parent: 60000
+    Transform:
+      Translation: [-36, 0, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60543
+    Name: Door_Office_F1_22
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 0, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60545
+    Name: Door_Office_F1_23
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 0, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60547
+    Name: Door_Office_F1_24
+    Parent: 60000
+    Transform:
+      Translation: [-50, 0, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60549
+    Name: Door_Office_F2_25
+    Parent: 60000
+    Transform:
+      Translation: [-48.5, 3.5, -29.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60551
+    Name: Door_Office_F2_26
+    Parent: 60000
+    Transform:
+      Translation: [-41.5, 3.5, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60553
+    Name: Door_Office_F2_27
+    Parent: 60000
+    Transform:
+      Translation: [-33.5, 3.5, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60555
+    Name: Door_Office_F2_28
+    Parent: 60000
+    Transform:
+      Translation: [-49.1, 3.5, -26.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60557
+    Name: Door_Office_F2_29
+    Parent: 60000
+    Transform:
+      Translation: [-43.6, 3.5, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60559
+    Name: Door_Office_F2_30
+    Parent: 60000
+    Transform:
+      Translation: [-35, 3.5, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60561
+    Name: Door_Office_F2_31
+    Parent: 60000
+    Transform:
+      Translation: [-46, 3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60563
+    Name: Door_Office_F2_32
+    Parent: 60000
+    Transform:
+      Translation: [-36, 3.5, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60900
+    Name: Lift_Office_East
+    Parent: 60000
+    Transform:
+      Translation: [-30, 0, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_1050.gltf
+  - ID: 60901
+    Name: Lift_Office_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [-30, 0.135, -28.25]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60909
+    Name: Lift_Office_East Lit Up
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60910
+    Name: Lift_Office_East Lit Down
+    Parent: 60901
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60906
+    Name: Lift_Office_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-30, 1.2, -27.1]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60911
+    Name: Lift_Office_East Call Bottom Lit
+    Parent: 60906
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60907
+    Name: Lift_Office_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-30.2, 11.25, -27.1]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60912
+    Name: Lift_Office_East Call Top Lit
+    Parent: 60907
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60030
+    Name: Level_Base_Warehouse_RackStairs
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairs.gltf
+  - ID: 60565
+    Name: Door_Office_F2_33
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 3.5, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60567
+    Name: Door_Office_F2_34
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 3.5, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60569
+    Name: Door_Office_F2_35
+    Parent: 60000
+    Transform:
+      Translation: [-50, 3.5, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60571
+    Name: Door_Office_F3_36
+    Parent: 60000
+    Transform:
+      Translation: [-48.5, 7, -29.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60573
+    Name: Door_Office_F3_37
+    Parent: 60000
+    Transform:
+      Translation: [-41.5, 7, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60575
+    Name: Door_Office_F3_38
+    Parent: 60000
+    Transform:
+      Translation: [-33.5, 7, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60577
+    Name: Door_Office_F3_39
+    Parent: 60000
+    Transform:
+      Translation: [-49.1, 7, -26.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60579
+    Name: Door_Office_F3_40
+    Parent: 60000
+    Transform:
+      Translation: [-43.6, 7, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60581
+    Name: Door_Office_F3_41
+    Parent: 60000
+    Transform:
+      Translation: [-35, 7, -27]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60583
+    Name: Door_Office_F3_42
+    Parent: 60000
+    Transform:
+      Translation: [-46, 7, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60585
+    Name: Door_Office_F3_43
+    Parent: 60000
+    Transform:
+      Translation: [-36, 7, -32]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60587
+    Name: Door_Office_F3_44
+    Parent: 60000
+    Transform:
+      Translation: [-47.4, 7, -24]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60589
+    Name: Door_Office_F3_45
+    Parent: 60000
+    Transform:
+      Translation: [-38.8, 7, -21.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60591
+    Name: Door_Office_F3_46
+    Parent: 60000
+    Transform:
+      Translation: [-50, 7, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60593
+    Name: Door_Office_F4_47
+    Parent: 60000
+    Transform:
+      Translation: [-50, 10.5, -28.75]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60595
+    Name: Door_Warehouse_West
+    Parent: 60000
+    Transform:
+      Translation: [20.1, 0, -32.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60597
+    Name: Door_Warehouse_East
+    Parent: 60000
+    Transform:
+      Translation: [59.9, 0, -37.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60599
+    Name: Door_Barracks_North
+    Parent: 60000
+    Transform:
+      Translation: [39.5, 0, 12.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60601
+    Name: Door_Barracks_South
+    Parent: 60000
+    Transform:
+      Translation: [33, 0, 21.9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60603
+    Name: Door_Barracks_F0_52
+    Parent: 60000
+    Transform:
+      Translation: [35, 0, 16.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60913
+    Name: Lift_Office_East Call Stop 2
+    Parent: 60000
+    Transform:
+      Translation: [-30.65, 4.7, -27.1]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+  - ID: 60914
+    Name: Lift_Office_East Call Stop 2 Lit
+    Parent: 60913
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60915
+    Name: Lift_Office_East Call Stop 3
+    Parent: 60000
+    Transform:
+      Translation: [-30.65, 8.2, -27.1]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+  - ID: 60916
+    Name: Lift_Office_East Call Stop 3 Lit
+    Parent: 60915
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60919
+    Name: Lift_Office_West
+    Parent: 60000
+    Transform:
+      Translation: [-56, 0, -33]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_1050.gltf
+  - ID: 60920
+    Name: Lift_Office_West Platform
+    Parent: 60000
+    Transform:
+      Translation: [-56, 0.135, -33]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60928
+    Name: Lift_Office_West Lit Up
+    Parent: 60920
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60929
+    Name: Lift_Office_West Lit Down
+    Parent: 60920
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60925
+    Name: Lift_Office_West Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-56, 1.2, -34.15]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60930
+    Name: Lift_Office_West Call Bottom Lit
+    Parent: 60925
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60926
+    Name: Lift_Office_West Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-55.8, 11.25, -34.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60931
+    Name: Lift_Office_West Call Top Lit
+    Parent: 60926
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60932
+    Name: Lift_Office_West Call Stop 2
+    Parent: 60000
+    Transform:
+      Translation: [-55.8, 4.7, -34.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+  - ID: 60933
+    Name: Lift_Office_West Call Stop 2 Lit
+    Parent: 60932
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60934
+    Name: Lift_Office_West Call Stop 3
+    Parent: 60000
+    Transform:
+      Translation: [-55.8, 8.2, -34.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+  - ID: 60935
+    Name: Lift_Office_West Call Stop 3 Lit
+    Parent: 60934
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60938
+    Name: Lift_Warehouse_East
+    Parent: 60000
+    Transform:
+      Translation: [60, 0, -42]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_960.gltf
+  - ID: 60939
+    Name: Lift_Warehouse_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [60, 0.135, -42]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60947
+    Name: Lift_Warehouse_East Lit Up
+    Parent: 60939
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60948
+    Name: Lift_Warehouse_East Lit Down
+    Parent: 60939
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60944
+    Name: Lift_Warehouse_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [60, 1.2, -40.85]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60949
+    Name: Lift_Warehouse_East Call Bottom Lit
+    Parent: 60944
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60945
+    Name: Lift_Warehouse_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [59.8, 10.35, -40.85]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60950
+    Name: Lift_Warehouse_East Call Top Lit
+    Parent: 60945
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60951
+    Name: Lift_Warehouse_West
+    Parent: 60000
+    Transform:
+      Translation: [20, 0, -46]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_960.gltf
+  - ID: 60952
+    Name: Lift_Warehouse_West Platform
+    Parent: 60000
+    Transform:
+      Translation: [20, 0.135, -46]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60960
+    Name: Lift_Warehouse_West Lit Up
+    Parent: 60952
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60961
+    Name: Lift_Warehouse_West Lit Down
+    Parent: 60952
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60957
+    Name: Lift_Warehouse_West Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [20, 1.2, -47.15]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60962
+    Name: Lift_Warehouse_West Call Bottom Lit
+    Parent: 60957
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60958
+    Name: Lift_Warehouse_West Call Top
+    Parent: 60000
+    Transform:
+      Translation: [20.2, 10.35, -47.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60963
+    Name: Lift_Warehouse_West Call Top Lit
+    Parent: 60958
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60964
+    Name: Lift_Warehouse_South_Inside
+    Parent: 60000
+    Transform:
+      Translation: [59.1, 0, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_480.gltf
+  - ID: 60965
+    Name: Lift_Warehouse_South_Inside Platform
+    Parent: 60000
+    Transform:
+      Translation: [59.1, 0.135, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60973
+    Name: Lift_Warehouse_South_Inside Lit Up
+    Parent: 60965
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60974
+    Name: Lift_Warehouse_South_Inside Lit Down
+    Parent: 60965
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60970
+    Name: Lift_Warehouse_South_Inside Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [57.95, 1.2, -26.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60975
+    Name: Lift_Warehouse_South_Inside Call Bottom Lit
+    Parent: 60970
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60971
+    Name: Lift_Warehouse_South_Inside Call Top
+    Parent: 60000
+    Transform:
+      Translation: [59.8, 6, -27.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60976
+    Name: Lift_Warehouse_South_Inside Call Top Lit
+    Parent: 60971
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60977
+    Name: Lift_Barracks_East
+    Parent: 60000
+    Transform:
+      Translation: [48, 0, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_700.gltf
+  - ID: 60978
+    Name: Lift_Barracks_East Platform
+    Parent: 60000
+    Transform:
+      Translation: [48, 0.135, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 60986
+    Name: Lift_Barracks_East Lit Up
+    Parent: 60978
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 60987
+    Name: Lift_Barracks_East Lit Down
+    Parent: 60978
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60983
+    Name: Lift_Barracks_East Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [48, 1.2, 18.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 60988
+    Name: Lift_Barracks_East Call Bottom Lit
+    Parent: 60983
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60984
+    Name: Lift_Barracks_East Call Top
+    Parent: 60000
+    Transform:
+      Translation: [47.8, 7.75, 18.15]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 60989
+    Name: Lift_Barracks_East Call Top Lit
+    Parent: 60984
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 60990
+    Name: Lift_Barracks_East Call Stop 2
+    Parent: 60000
+    Transform:
+      Translation: [47.8, 4.7, 18.15]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+  - ID: 60991
+    Name: Lift_Barracks_East Call Stop 2 Lit
+    Parent: 60990
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 60993
+    Name: Lift_Tower_NW_South
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+  - ID: 60994
+    Name: Lift_Tower_NW_South Platform
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0.135, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61002
+    Name: Lift_Tower_NW_South Lit Up
+    Parent: 60994
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61003
+    Name: Lift_Tower_NW_South Lit Down
+    Parent: 60994
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 60999
+    Name: Lift_Tower_NW_South Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-69.15, 1.2, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61004
+    Name: Lift_Tower_NW_South Call Bottom Lit
+    Parent: 60999
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60031
+    Name: Level_Base_Warehouse_RackStairsNorth
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RackStairsNorth.gltf
+  - ID: 60032
+    Name: Level_Base_Warehouse_Roof
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Roof.gltf
+  - ID: 60033
+    Name: Level_Base_Warehouse_RoofStairs
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_RoofStairs.gltf
+  - ID: 60034
+    Name: Level_Base_Warehouse_Stairs
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_Stairs.gltf
+  - ID: 60035
+    Name: Level_Base_Warehouse_UpperOffice
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Warehouse_UpperOffice.gltf
+  - ID: 60036
+    Name: Level_Base_Yard_ContainerStairs_B
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_B.gltf
+  - ID: 60037
+    Name: Level_Base_Yard_ContainerStairs_H
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_H.gltf
+  - ID: 60038
+    Name: Level_Base_Yard_ContainerStairs_J
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_ContainerStairs_J.gltf
+  - ID: 60605
+    Name: Door_Barracks_F1_53
+    Parent: 60000
+    Transform:
+      Translation: [35, 3.5, 16.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 61200
+    Name: Canteen Table 1
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 20.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61201
+    Name: Canteen Bench 2
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 19.59]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61202
+    Name: Canteen Bench 3
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 21.01]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61203
+    Name: Canteen Table 4
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 23.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61204
+    Name: Canteen Bench 5
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 22.69]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61205
+    Name: Canteen Bench 6
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 24.11]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61206
+    Name: Canteen Table 7
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 26.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61207
+    Name: Canteen Bench 8
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 25.79]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61208
+    Name: Canteen Bench 9
+    Parent: 60000
+    Transform:
+      Translation: [-29.3, 0, 27.21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61209
+    Name: Canteen Table 10
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 20.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61210
+    Name: Canteen Bench 11
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 19.59]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61211
+    Name: Canteen Bench 12
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 21.01]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61212
+    Name: Canteen Table 13
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 23.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61213
+    Name: Canteen Bench 14
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 22.69]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61214
+    Name: Canteen Bench 15
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 24.11]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61215
+    Name: Canteen Table 16
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 26.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Table.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Table.glb
+  - ID: 61216
+    Name: Canteen Bench 17
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 25.79]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61217
+    Name: Canteen Bench 18
+    Parent: 60000
+    Transform:
+      Translation: [-25.4, 0, 27.21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Canteen_Bench.mprefab}
+    Model:
+      File: Assets/Models/Furniture/Canteen_Bench.glb
+  - ID: 61000
+    Name: Lift_Tower_NW_South Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-69.15, 7.95, -51.2]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61005
+    Name: Lift_Tower_NW_South Call Top Lit
+    Parent: 61000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61006
+    Name: Lift_Tower_SE_North
+    Parent: 60000
+    Transform:
+      Translation: [68, 0, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+  - ID: 61007
+    Name: Lift_Tower_SE_North Platform
+    Parent: 60000
+    Transform:
+      Translation: [68, 0.135, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61015
+    Name: Lift_Tower_SE_North Lit Up
+    Parent: 61007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61016
+    Name: Lift_Tower_SE_North Lit Down
+    Parent: 61007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61012
+    Name: Lift_Tower_SE_North Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [69.15, 1.2, 48]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61017
+    Name: Lift_Tower_SE_North Call Bottom Lit
+    Parent: 61012
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61013
+    Name: Lift_Tower_SE_North Call Top
+    Parent: 60000
+    Transform:
+      Translation: [69.15, 7.95, 48.2]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61018
+    Name: Lift_Tower_SE_North Call Top Lit
+    Parent: 61013
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61019
+    Name: Lift_Container_A
+    Parent: 60000
+    Transform:
+      Translation: [-19, 0, -14]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
+  - ID: 61020
+    Name: Lift_Container_A Platform
+    Parent: 60000
+    Transform:
+      Translation: [-19, 0.135, -14]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61028
+    Name: Lift_Container_A Lit Up
+    Parent: 61020
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61029
+    Name: Lift_Container_A Lit Down
+    Parent: 61020
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61025
+    Name: Lift_Container_A Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-17.85, 1.2, -14]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61030
+    Name: Lift_Container_A Call Bottom Lit
+    Parent: 61025
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61026
+    Name: Lift_Container_A Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-18.2, 6.4, -14]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61031
+    Name: Lift_Container_A Call Top Lit
+    Parent: 61026
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61032
+    Name: Lift_Container_E
+    Parent: 60000
+    Transform:
+      Translation: [1, 0, -16]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
+  - ID: 61033
+    Name: Lift_Container_E Platform
+    Parent: 60000
+    Transform:
+      Translation: [1, 0.135, -16]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61041
+    Name: Lift_Container_E Lit Up
+    Parent: 61033
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61042
+    Name: Lift_Container_E Lit Down
+    Parent: 61033
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61038
+    Name: Lift_Container_E Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [2.15, 1.2, -16]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61043
+    Name: Lift_Container_E Call Bottom Lit
+    Parent: 61038
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61039
+    Name: Lift_Container_E Call Top
+    Parent: 60000
+    Transform:
+      Translation: [1.8, 6.4, -16]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61044
+    Name: Lift_Container_E Call Top Lit
+    Parent: 61039
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61045
+    Name: Lift_Container_G
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
+  - ID: 61046
+    Name: Lift_Container_G Platform
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0.135, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61054
+    Name: Lift_Container_G Lit Up
+    Parent: 61046
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61055
+    Name: Lift_Container_G Lit Down
+    Parent: 61046
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61051
+    Name: Lift_Container_G Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-1.85, 1.2, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61056
+    Name: Lift_Container_G Call Bottom Lit
+    Parent: 61051
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 60039
+    Name: Level_Base_Yard_Cover
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_Cover.gltf
+  - ID: 60607
+    Name: Door_Mess_North
+    Parent: 60000
+    Transform:
+      Translation: [-24.5, 0, 18.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60609
+    Name: Door_Mess_East
+    Parent: 60000
+    Transform:
+      Translation: [-16.1, 0, 23.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60611
+    Name: Door_Mess_South
+    Parent: 60000
+    Transform:
+      Translation: [-19.5, 0, 29.9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60613
+    Name: Door_Mess_West
+    Parent: 60000
+    Transform:
+      Translation: [-31.9, 0, 21.35]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60615
+    Name: Door_Mess_F0_58
+    Parent: 60000
+    Transform:
+      Translation: [-22, 0, 24.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60617
+    Name: Door_Mess_F0_59
+    Parent: 60000
+    Transform:
+      Translation: [-19.5, 0, 26]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60619
+    Name: Door_MotorPool_East
+    Parent: 60000
+    Transform:
+      Translation: [67.9, 0, 28.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60621
+    Name: Door_Gatehouse_West
+    Parent: 60000
+    Transform:
+      Translation: [64.1, 0, -14]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60623
+    Name: Door_Gatehouse_South
+    Parent: 60000
+    Transform:
+      Translation: [67, 0, -11.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60625
+    Name: Door_RadioRoom_East
+    Parent: 60000
+    Transform:
+      Translation: [-55.1, 0, 31]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 60627
+    Name: Door_RadioRoom_West
+    Parent: 60000
+    Transform:
+      Translation: [-63.9, 0, 31]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+  - ID: 61052
+    Name: Lift_Container_G Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-2.2, 6.4, 3]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61057
+    Name: Lift_Container_G Call Top Lit
+    Parent: 61052
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61058
+    Name: Lift_Container_I
+    Parent: 60000
+    Transform:
+      Translation: [-28, 0, 5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
+  - ID: 61059
+    Name: Lift_Container_I Platform
+    Parent: 60000
+    Transform:
+      Translation: [-28, 0.135, 5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+  - ID: 61067
+    Name: Lift_Container_I Lit Up
+    Parent: 61059
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61068
+    Name: Lift_Container_I Lit Down
+    Parent: 61059
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61064
+    Name: Lift_Container_I Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-28, 1.2, 3.85]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+  - ID: 61069
+    Name: Lift_Container_I Call Bottom Lit
+    Parent: 61064
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61065
+    Name: Lift_Container_I Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-28, 6.4, 4.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+  - ID: 61070
+    Name: Lift_Container_I Call Top Lit
+    Parent: 61065
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 70001
+    Name: Valley Terrain
+    Parent: 0
+    Tags: [Terrain]
+    Transform:
+      Translation: [0, -18.06, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Terrain:
+      Seed: 1
+      Size: 1024
+      HeightMap: Assets/Terrain/Base_Valley.r16
+      HeightMapHeight: 69.0812
+      Spacing: 1
+      MaxVertices: 400000
+      SandHeight: 14.56
+      RockSlope: 55
+      RockHeight: 1000
+      Friction: 0.8
+      LodTolerance: 1
+      Layers:
+        Sand: {ID: 5100000000000000002, File: Assets/Materials/Terrain_Sand.mmat}
+        Grass: {ID: 5100000000000000001, File: Assets/Materials/Terrain_Grass.mmat}
+        Rock: {ID: 5100000000000000013, File: Assets/Materials/Terrain_Cliff.mmat}
+    Foliage:
+      Enabled: true
+      Seed: 3
+      CellSize: 64
+      DrawDistance: 600
+      ShadowDistance: 150
+      ClearHeight: 30
+      ImpostorFade: 15
+      Species:
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_oak.glb
+          Density: 14
+          Scale: [6, 8.5]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 0.3
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_oak_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_detailed.glb
+          Density: 14
+          Scale: [6, 8.5]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 0.3
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_detailed_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_fat.glb
+          Density: 16
+          Scale: [6, 8.5]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 0.3
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_fat_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA.glb
+          Density: 22
+          Scale: [6, 9]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 3
+          MaxDistance: 0
+          AlignToSlope: 0
+          Sink: 0.3
+          Impostor: Assets/Models/TreesLowPoly/Kenney_tree_pineRoundA_Impostor.glb
+          ImpostorDistance: 80
+        - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge.glb
+          Density: 40
+          Scale: [3, 4.5]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 2
+          MaxDistance: 0
+          AlignToSlope: 0.5
+          Sink: 0.15
+          Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushLarge_Impostor.glb
+          ImpostorDistance: 40
+        - Model: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed.glb
+          Density: 40
+          Scale: [3, 4.5]
+          MaxSlope: 25
+          Height: [19.26, 100000]
+          KeepOut: 2
+          MaxDistance: 0
+          AlignToSlope: 0.5
+          Sink: 0.15
+          Impostor: Assets/Models/TreesLowPoly/Kenney_plant_bushDetailed_Impostor.glb
+          ImpostorDistance: 40
+        - Model: Assets/Models/Nature/Stone_A.glb
+          Density: 1000
+          Scale: [0.35, 0.8]
+          MaxSlope: 60
+          Height: [18.21, 100000]
+          KeepOut: 0.1
+          MaxDistance: 3
+          AlignToSlope: 0.8
+          Sink: 0.05
+          ImpostorDistance: 0
+        - Model: Assets/Models/Nature/Stone_B.glb
+          Density: 800
+          Scale: [0.35, 0.8]
+          MaxSlope: 60
+          Height: [18.21, 100000]
+          KeepOut: 0.1
+          MaxDistance: 3
+          AlignToSlope: 0.8
+          Sink: 0.05
+          ImpostorDistance: 0
+        - Model: Assets/Models/Nature/Boulder_A.glb
+          Density: 250
+          Scale: [0.9, 1.8]
+          MaxSlope: 55
+          Height: [18.21, 100000]
+          KeepOut: 0.1
+          MaxDistance: 4
+          AlignToSlope: 0.5
+          Sink: 0.05
+          ImpostorDistance: 0
   - ID: 2500
     Name: Main Menu
     Parent: 0
