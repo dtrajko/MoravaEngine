@@ -380,6 +380,10 @@ struct CameraComponent
 	// nothing cast a shadow (a map seen from above: the sun's cascades are fitted to the main camera, so its shadows would
 	// show only round the player, and a plan reads better without them)
 	bool Shadows = true;
+	// A camera with a target: its near and far planes cut the terrain as they cut the rest. Off: the terrain is drawn whole
+	// (depth clamped, not clipped), so a map's camera whose near plane cuts the buildings above the player's floor still
+	// shows the hills that rise above that plane (without it, the sky shows through holes where they were cut)
+	bool CutTerrain = true;
 	// A camera with a Color target: how its picture's edges are smoothed (8.1). Off by default: its picture is small and cheap
 	AntialiasingMode Antialiasing = AntialiasingMode::Off;
 

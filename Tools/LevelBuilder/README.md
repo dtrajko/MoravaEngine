@@ -129,7 +129,9 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   side. Entities: 13 a lift as before, then 3 more for each stop between (its call panel, its lit arrow, a Nav Link).
   Shooter Phase 6.3: `"Calls": [{ "Stop", "Wall", "Offset" }]` puts a stop's call panel (`Stop`: its index, 0 the
   lowest) on another wall's inner face of the building, 1.2 m over that stop, where the rider waits (the warehouse's at
-  the east catwalk's end).
+  the east catwalk's end). Or `{ "Stop", "At": [x, z], "Facing" }` (2026-12-06): on any wall's face, `At` the face's point
+  in the building's space, `Facing` (North, South, East or West) the way the panel looks (the headquarters' middle stops:
+  on the corridor's side wall, the doorway's sides too narrow for a panel).
 - **Ladders**: `{ "Wall", "Offset" }` on an outer wall (North, South, East or West), `Offset` from the building's west
   edge (North and South walls) or north edge (East and West) to the ladder's middle. Leave the roof clear behind it (no
   stairwell's hole next to the parapet's gap: the navmesh needs the strip, and the climber steps onto it).
@@ -165,7 +167,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   the player comes to it.
 - **Checks** (the level's, Shooter Phase 6.5): `"MinLanding"` (meters) fails the build on stairs whose top landing is
   shorter (catwalks with steps); `"CheckOpenings": true` on a Furniture or Fixture box within 1 m of a wall in front of a
-  window, and on a lift's platform or frame over a door or a window of its wall on a floor it passes.
+  window, on a lift's platform or frame over a door or a window of its wall on a floor it passes, and on a lift's call
+  panel that sticks into a wall.
 - A catwalk's `"RailingStyle": "Open"` (Shooter Phase 6.5, flat catwalks): posts at the ends and the middle, a top and a
   mid rail, instead of the solid panels (the warehouse's bridges between its racks).
 - **Settings** (the level's, and a building's own to override them): `StoryHeight` (3.5), `FloorThickness` (0.3),

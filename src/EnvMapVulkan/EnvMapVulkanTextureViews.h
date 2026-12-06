@@ -94,6 +94,7 @@ public:
 		VkRect2D Scissor = {};
 		H2M::RefH2M<H2M::FramebufferH2M> SceneFramebuffer;
 		EnvMapVulkanGlass* Glass = nullptr;               // the view's copy of its scene for the glass
+		bool CutTerrain = true;                           // its camera's (CameraComponent::CutTerrain): false, the terrain drawn whole
 	};
 	// The views into their render textures: each view's pass (drawScene draws the meshes and the skybox), its composite and
 	// the copy into the texture

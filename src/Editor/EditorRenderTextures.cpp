@@ -201,4 +201,11 @@ void RenderTargetControls(CameraComponent& camera)
 		ImGui::SetTooltip("The lights' shadows in the camera's picture. Off: lit as if nothing cast a shadow (a map seen from\n"
 			"above: the sun's shadows are fitted to the game camera and would show only round the player).");
 	}
+	ImGui::Checkbox("Cut Terrain", &camera.CutTerrain);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The near and far planes cut the terrain as they cut everything else. Off: the terrain is drawn\n"
+			"whole (a map whose near plane cuts the roofs away above the player's floor still shows the hills\n"
+			"that rise above it, instead of the sky through holes).");
+	}
 }

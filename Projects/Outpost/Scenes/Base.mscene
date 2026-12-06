@@ -12969,7 +12969,7 @@ Entities:
     Name: Sign_ServerRoom
     Parent: 0
     Transform:
-      Translation: [-50.15, -1.8, -29.395]
+      Translation: [-49.8, -1.8, -29.395]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -12978,7 +12978,7 @@ Entities:
     Name: Sign_Generator
     Parent: 0
     Transform:
-      Translation: [-32.2, -1.8, -29.395]
+      Translation: [-31.85, -1.8, -29.395]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -15785,11 +15785,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-200, -457], Size: [480, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-130, -457], Size: [620, 60], Visible: true}
     UIText:
       Text: MAP
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 40
+      Size: 28
       Color: [0.95, 0.78, 0.35, 1]
       Align: Left
       VerticalAlign: Middle
@@ -15802,11 +15802,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [240, -457], Size: [400, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [330, -457], Size: [220, 60], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 30
+      Size: 24
       Color: [0.72, 0.75, 0.7, 1]
       Align: Right
       VerticalAlign: Middle
@@ -15829,6 +15829,7 @@ Entities:
       DrawEvery: 2
       Enabled: false
       Shadows: false
+      CutTerrain: false
   - ID: 2691
     Name: Big Map Camera
     Parent: 0
@@ -15846,6 +15847,7 @@ Entities:
       DrawEvery: 2
       Enabled: false
       Shadows: false
+      CutTerrain: false
   - ID: 2000
     Name: Pause Menu
     Parent: 0
@@ -21648,8 +21650,8 @@ Entities:
     Name: Lift_Office_East Call Stop 2
     Parent: 60000
     Transform:
-      Translation: [-30.2, 4.7, -27.1]
-      Rotation: [0, 270, 0]
+      Translation: [-30.65, 4.7, -27.1]
+      Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
@@ -21672,8 +21674,8 @@ Entities:
     Name: Lift_Office_East Call Stop 3
     Parent: 60000
     Transform:
-      Translation: [-30.2, 8.2, -27.1]
-      Rotation: [0, 270, 0]
+      Translation: [-30.65, 8.2, -27.1]
+      Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf

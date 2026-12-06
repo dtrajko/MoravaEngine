@@ -391,6 +391,25 @@ def catwalk(builder, name, c, s):
 
 
 LANDINGS = []  # (catwalk, its flat part at the top) of the catwalks with steps
+CALL_PANELS = []  # (name, its back's middle (x, y, z), yaw: its face's way) of the lifts' call panels (CheckOpenings)
+
+
+def panels_in_walls():
+    """The lifts' call panels that stick into a wall (the user, 2026-12-06: the HQ's, half in the corridor's side wall):
+    the panel's plate (its width, from 1 cm off the wall it hangs on to its face) against the walls' solid boxes"""
+    problems = []
+    half_width, half_height, depth = PANEL_HALF_WIDTH + 0.006, 0.2, 0.0235
+    for name, (x, y, z), yaw in CALL_PANELS:
+        c, sn = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+        corners = [(x + u * c + v * sn, z - u * sn + v * c) for u in (-half_width, half_width) for v in (0.01, depth)]
+        lo = (min(p[0] for p in corners), y - half_height, min(p[1] for p in corners))
+        hi = (max(p[0] for p in corners), y + half_height, max(p[1] for p in corners))
+        for slo, shi, material in SOLIDS:
+            if material.startswith("Wall") and all(lo[i] < shi[i] - 1e-4 and hi[i] > slo[i] + 1e-4 for i in (0, 1, 2)):
+                problems.append(f"the call panel {name} at ({x:.2f}, {y:.2f}, {z:.2f}) is in a wall "
+                                f"({slo[0]:.2f}, {slo[1]:.2f}, {slo[2]:.2f})-({shi[0]:.2f}, {shi[1]:.2f}, {shi[2]:.2f})")
+                break
+    return problems
 
 
 def opening_spans(data):
@@ -806,8 +825,13 @@ def outer_lifts(building, s):
             k = int(c["Stop"])
             if not 0 <= k < len(stops):
                 raise SystemExit(f"build_level: {name}'s call panel for stop {k}: it has {len(stops)} stops")
-            wall_side = c["Wall"]
             cy = base + stops[k] + 1.2
+            if "At" in c:
+                # (the user, 2026-12-06: the HQ's panels were half in the corridor's side wall) anywhere on a wall's face:
+                # At (x, z) in the building's space, the face's point; Facing, the way the panel looks
+                calls[k] = ((mx + c["At"][0], cy, mz + c["At"][1]), OUTWARD[c["Facing"]][1])
+                continue
+            wall_side = c["Wall"]
             if wall_side in ("North", "South"):
                 at = (mx + c["Offset"], cy, mz + t if wall_side == "North" else mz + depth - t)
             else:
@@ -1409,6 +1433,7 @@ def lift_entities(project_dir, lifts, model_files, settings):
                     f"        Level: {{Int: {level_index}}}\n        Lit: {{Entity: {lit_id}}}\n" + reach) if call_script else ""
             label = "Bottom" if level_index == 0 else "Top" if last else f"Stop {level_index + 1}"
             model_way = "Both" if way == "Both" else way
+            CALL_PANELS.append((f"{name} Call {label}", at if level_index in wall_calls else place(local), turn))
             entities.append(entity(call_id, f"{name} Call {label}", LEVEL_IDS,
                                    at if level_index in wall_calls else place(local), turn,
                                    f"    Model:\n      File: {rel('LiftCall' + model_way)}\n" + call))
@@ -1652,12 +1677,18 @@ def main():
             raise SystemExit(f"build_level: {len(short)} landing(s) shorter than {landing} m (MinLanding): lengthen the catwalks")
         print(f"build_level: {len(LANDINGS)} stairs' landings {landing} m or more")
     if data.get("CheckOpenings"):
-        problems = blocked_windows(data) + lifts_over_openings(data)
+        # (the call panels are placed with the lifts' entities: placed once here for the check, nothing written)
+        settings = dict(DEFAULTS)
+        settings.update(data.get("Settings", {}))
+        lift_entities(project_dir, lifts, {n: os.path.join(models_dir, f"{n}.gltf") for n in ladder_models}, settings)
+        problems = blocked_windows(data) + lifts_over_openings(data) + panels_in_walls()
+        panels = len(CALL_PANELS)
+        CALL_PANELS.clear()
         for p in problems:
             print(f"build_level: {p}")
         if problems:
-            raise SystemExit(f"build_level: {len(problems)} window(s) or door(s) blocked (CheckOpenings)")
-        print("build_level: no window behind furniture, no lift over a door or a window")
+            raise SystemExit(f"build_level: {len(problems)} window(s) or door(s) blocked, or call panel(s) in walls (CheckOpenings)")
+        print(f"build_level: no window behind furniture, no lift over a door or a window, no call panel of {panels} in a wall")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials = {name: make_material(name, texture_dir) for name in MATERIALS}

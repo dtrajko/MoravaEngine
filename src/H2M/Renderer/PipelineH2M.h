@@ -57,6 +57,9 @@ namespace H2M
 		// drawn over the same surface
 		float DepthBiasConstant = 0.0f;
 		float DepthBiasSlope = 0.0f;
+		// Vulkan: the depth is clamped to the depth range instead of the primitives being clipped by the near and far planes
+		// (where the device has depthClamp; otherwise clipped as usual), e.g. the terrain whole under a map's cut
+		bool DepthClamp = false;
 		// Vulkan: the layout of this pipeline instead of one made from the shader, for a variant of it with another shader
 		// that is drawn with the same descriptor sets and push constants (the shader must declare nothing the layout
 		// lacks). It must outlive this pipeline.

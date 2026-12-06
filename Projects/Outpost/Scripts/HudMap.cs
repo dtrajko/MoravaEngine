@@ -15,7 +15,8 @@ namespace Outpost
     /// stood on, so the roofs and the floors above are cut away and the walls show cut below the doors' tops. The engine
     /// tilts a camera 89 degrees down at most (Pitch), so the cameras lean back a little to keep what they show under
     /// their pictures' middles, and the cut leans 1 degree with them (on the big map, 0.35 m higher at the buildings'
-    /// north walls than at their south ones). Each camera draws only while its map shows (Camera.Enabled), every
+    /// north walls than at their south ones). The terrain isn't cut (the cameras' Cut Terrain off: the hills over the
+    /// cut show whole, not the sky through them). Each camera draws only while its map shows (Camera.Enabled), every
     /// DrawEvery frames.
     ///
     /// The marks over the pictures are UI images found by name ("Minimap Mark 1".., "Big Map Mark 1"..), given their
@@ -201,8 +202,13 @@ namespace Outpost
                     bigPlayerRect.Rotation = -yaw; // (clockwise on the screen; the yaw is positive to the left)
                 }
                 if (bigTitle != null)
-                    bigTitle.Text = $"MAP  ·  FLOOR {FloorName(shownFloorY)}" + (goalFloor ? "  (THE NEXT GOAL'S)" : "") +
-                        (goal != null ? $"  ·  NEXT: {goal.Title.ToUpperInvariant()}" : "");
+                {
+                    // (short: the goal's short name, its whole title is in the objectives' list; the user, 2026-12-06)
+                    string title = $"FLOOR {FloorName(shownFloorY)}" + (goalFloor ? "  (THE GOAL'S)" : "") +
+                        (goal != null ? $"  ·  NEXT: {goal.ShortName}" : "");
+                    if (bigTitle.Text != title)
+                        bigTitle.Text = title;
+                }
                 if (bigHint != null)
                     bigHint.Text = $"{Binding("Map")}  CLOSE";
             }
