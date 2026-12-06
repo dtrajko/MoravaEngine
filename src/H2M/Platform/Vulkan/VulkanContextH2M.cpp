@@ -170,6 +170,8 @@ namespace H2M
 		enabledFeatures.imageCubeArray = supportedFeatures.imageCubeArray;
 		// Cooked textures (Assets/TextureCook); without it material maps load from their source files
 		enabledFeatures.textureCompressionBC = supportedFeatures.textureCompressionBC;
+		// The terrain whole under a map camera's cut (CameraComponent::CutTerrain); without it the terrain is cut as the rest
+		enabledFeatures.depthClamp = supportedFeatures.depthClamp;
 		MORAVA_CORE_INFO("Vulkan device features: wideLines {0}, pipelineStatisticsQuery {1}, imageCubeArray {2}",
 			enabledFeatures.wideLines ? "enabled" : "not supported", enabledFeatures.pipelineStatisticsQuery ? "enabled" : "not supported",
 			enabledFeatures.imageCubeArray ? "enabled" : "not supported");

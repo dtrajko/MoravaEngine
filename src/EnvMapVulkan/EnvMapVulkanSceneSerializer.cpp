@@ -390,6 +390,10 @@ namespace EnvMapVulkanSceneSerializer
 				{
 					out << YAML::Key << "Shadows" << YAML::Value << camera->Shadows;
 				}
+				if (!camera->CutTerrain)
+				{
+					out << YAML::Key << "CutTerrain" << YAML::Value << camera->CutTerrain;
+				}
 				if (camera->Antialiasing != AntialiasingMode::Off)
 				{
 					out << YAML::Key << "Antialiasing" << YAML::Value << GetAntialiasingModeName(camera->Antialiasing);
@@ -1220,6 +1224,7 @@ namespace EnvMapVulkanSceneSerializer
 			}
 			Read(cameraNode, "Enabled", camera.Enabled); // scenes saved before 7.5.4: enabled
 			Read(cameraNode, "Shadows", camera.Shadows); // saved only when off
+			Read(cameraNode, "CutTerrain", camera.CutTerrain); // saved only when off
 		}
 		if (YAML::Node testNode = node["InputTest"])
 		{

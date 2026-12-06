@@ -298,6 +298,7 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 			camera.GetPerspectiveNearClip(), camera.GetPerspectiveFarClip());
 		view.Draw.ViewProjection = projection * camera.GetViewMatrix();
 		view.Draw.Position = camera.GetPosition();
+		view.Draw.CutTerrain = lens.CutTerrain;
 
 		// The view writes no motion: its previous view-projection is this frame's
 		const glm::mat4 cameraMatrices[2] = { view.Draw.ViewProjection, view.Draw.ViewProjection };

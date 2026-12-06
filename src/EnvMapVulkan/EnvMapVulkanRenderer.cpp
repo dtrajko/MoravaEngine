@@ -200,6 +200,9 @@ static H2M::RefH2M<H2M::PipelineH2M> s_MeshPipelineAnimCutout;
 // PBR pipeline's layout: where there is no prepass, and in the scene pass (depth EQUAL)
 static H2M::RefH2M<H2M::PipelineH2M> s_MeshPipelineTerrain;
 static H2M::RefH2M<H2M::PipelineH2M> s_MeshPipelineTerrainDepthEqual;
+// The terrain in a render texture camera's view with Cut Terrain off: depth clamped, not clipped (CameraComponent::CutTerrain)
+static H2M::RefH2M<H2M::PipelineH2M> s_MeshPipelineTerrainWhole;
+static bool s_TextureViewCutTerrain = true; // the texture view being drawn's (set per view in its draw)
 static uint64_t s_ViewportImageID = 0;                // the viewport image's ID in the user interface (GetViewportImage)
 static bool s_ViewportTextureNeedsUpdate = false;     // the viewport framebuffer was recreated (resize)
 
@@ -1890,6 +1893,9 @@ void EnvMapVulkanRenderer::Init()
 		terrainSpecification.LayoutFrom = s_MeshPipeline;
 		terrainSpecification.DebugName = "PBR-Terrain";
 		s_MeshPipelineTerrain = H2M::PipelineH2M::Create(terrainSpecification);
+		terrainSpecification.DepthClamp = true;
+		terrainSpecification.DebugName = "PBR-Terrain-Whole";
+		s_MeshPipelineTerrainWhole = H2M::PipelineH2M::Create(terrainSpecification);
 		terrainSpecification = s_MeshPipelineDepthEqual->GetSpecification();
 		terrainSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Terrain");
 		terrainSpecification.LayoutFrom = s_MeshPipeline;
@@ -2312,6 +2318,7 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_MeshPipelineAnimCutout = {};
 	s_MeshPipelineTerrain = {};
 	s_MeshPipelineTerrainDepthEqual = {};
+	s_MeshPipelineTerrainWhole = {};
 	s_MeshPipelineInstancedDepthEqual = {};
 	s_EnvMapCompute = EnvMapComputeResources();
 	s_Data = VulkanRendererData();
@@ -2465,8 +2472,10 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 	const bool terrain = !skinned && EnvMapVulkanTerrain::Find(model.Raw(), terrainDescriptorSet, terrainUniforms);
 	if (terrain)
 	{
+		const bool whole = pass == MeshPass::TextureView && !s_TextureViewCutTerrain;
 		pipeline = pass == MeshPass::GBuffer ? s_GBuffer.GetTerrainPipeline() : pass == MeshPass::Scene ?
-			s_MeshPipelineTerrainDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : s_MeshPipelineTerrain.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
+			s_MeshPipelineTerrainDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : whole ?
+			s_MeshPipelineTerrainWhole.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : s_MeshPipelineTerrain.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
 		cutoutPipeline = pipeline;
 	}
 
@@ -3941,6 +3950,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				// view's frustum: skinned models always drawn, as in the main view (their bones move them out of their boxes)
 				glm::vec4 planes[6];
 				GetFrustumPlanes(view.ViewProjection, planes);
+				s_TextureViewCutTerrain = view.CutTerrain;
 				VkPipelineLayout meshLayout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
 				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, meshLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
 					&view.FrameSet, 0, nullptr);

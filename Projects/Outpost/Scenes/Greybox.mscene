@@ -8591,11 +8591,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-200, -457], Size: [480, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-130, -457], Size: [620, 60], Visible: true}
     UIText:
       Text: MAP
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 40
+      Size: 28
       Color: [0.95, 0.78, 0.35, 1]
       Align: Left
       VerticalAlign: Middle
@@ -8608,11 +8608,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [240, -457], Size: [400, 60], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [330, -457], Size: [220, 60], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 30
+      Size: 24
       Color: [0.72, 0.75, 0.7, 1]
       Align: Right
       VerticalAlign: Middle
@@ -8635,6 +8635,7 @@ Entities:
       DrawEvery: 2
       Enabled: false
       Shadows: false
+      CutTerrain: false
   - ID: 2691
     Name: Big Map Camera
     Parent: 0
@@ -8652,6 +8653,7 @@ Entities:
       DrawEvery: 2
       Enabled: false
       Shadows: false
+      CutTerrain: false
   - ID: 2701
     Name: Electric Floor Area
     Parent: 1610

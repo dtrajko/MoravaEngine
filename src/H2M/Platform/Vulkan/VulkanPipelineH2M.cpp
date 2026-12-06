@@ -182,7 +182,7 @@ namespace H2M
 			rasterizationState.polygonMode = m_Specification.Wireframe ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
 			rasterizationState.cullMode = VK_CULL_MODE_NONE; // m_Specification.BackfaceCulling is not applied here: the existing pipelines rely on no culling
 			rasterizationState.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-			rasterizationState.depthClampEnable = VK_FALSE;
+			rasterizationState.depthClampEnable = m_Specification.DepthClamp && VulkanContextH2M::GetCurrentDevice()->GetEnabledFeatures().depthClamp ? VK_TRUE : VK_FALSE;
 			rasterizationState.rasterizerDiscardEnable = VK_FALSE;
 			rasterizationState.depthBiasEnable = (m_Specification.DepthBiasConstant != 0.0f || m_Specification.DepthBiasSlope != 0.0f) ? VK_TRUE : VK_FALSE;
 			rasterizationState.depthBiasConstantFactor = m_Specification.DepthBiasConstant;
@@ -453,7 +453,7 @@ namespace H2M
 			rasterizationState.polygonMode = m_Specification.Wireframe ? VK_POLYGON_MODE_LINE : VK_POLYGON_MODE_FILL;
 			rasterizationState.cullMode = m_Specification.BackfaceCulling ? VK_CULL_MODE_BACK_BIT : VK_CULL_MODE_NONE;
 			rasterizationState.frontFace = VK_FRONT_FACE_CLOCKWISE;
-			rasterizationState.depthClampEnable = VK_FALSE;
+			rasterizationState.depthClampEnable = m_Specification.DepthClamp && VulkanContextH2M::GetCurrentDevice()->GetEnabledFeatures().depthClamp ? VK_TRUE : VK_FALSE;
 			rasterizationState.rasterizerDiscardEnable = VK_FALSE;
 			rasterizationState.depthBiasEnable = (m_Specification.DepthBiasConstant != 0.0f || m_Specification.DepthBiasSlope != 0.0f) ? VK_TRUE : VK_FALSE;
 			rasterizationState.depthBiasConstantFactor = m_Specification.DepthBiasConstant;
