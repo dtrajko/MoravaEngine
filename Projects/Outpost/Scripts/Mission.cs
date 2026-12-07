@@ -124,7 +124,7 @@ namespace Outpost
                 return;
             if (State == MissionState.Playing)
                 CheckEnd();
-            else if (!ScreenShown && (screenIn -= dt) <= 0.0f)
+            else if (!ScreenShown && (screenIn -= dt) <= 0.0f && !player.DeathCamActive) // (the death cam first: who killed)
                 ShowScreen();
         }
 

@@ -79,6 +79,10 @@ namespace Outpost
         public Vector4 GoalColor = new Vector4(1.0f, 0.82f, 0.3f, 1.0f);
         public float OtherObjectiveScale = 0.9f, OtherObjectiveAlpha = 0.55f;
 
+        // ---- The death cam (Player.DeathCamShowsKiller): the killer larger, pulsing, kept on the rim; his way as small dots
+        public float KillerScale = 1.7f, WayScale = 0.45f, WaySpacing = 2.0f;
+        public Vector4 WayColor = new Vector4(1.0f, 0.3f, 0.2f, 0.75f);
+
         /// <summary>The big map shows (Map pressed, and nothing in its way).</summary>
         public bool BigMapShown { get; private set; }
         /// <summary>Map was pressed to open it (it may be hidden meanwhile: paused, dead, the objectives' panel).</summary>
@@ -182,9 +186,9 @@ namespace Outpost
             }
             if (!PauseMenu.BlocksGame && Input.WasPressed("Map"))
                 ToggleBigMap();
-            bool hudShown = !player.IsFlying && !player.IsDead;
+            bool hudShown = !player.IsFlying && (!player.IsDead || player.DeathCamShowsKiller); // (the death cam: the killer's way)
             bool panel = hud?.ObjectivesPanel?.GetComponent<UIRect>()?.Visible == true;
-            bool big = BigMapOpen && hudShown && !PauseMenu.IsPaused && !panel;
+            bool big = BigMapOpen && hudShown && !player.IsDead && !PauseMenu.IsPaused && !panel;
             Show(hudShown && !big, big);
             BigMapShown = big;
 
@@ -192,7 +196,7 @@ namespace Outpost
             float yaw = player.Yaw;
             goalPulse += dt;
             GatherMarks();
-            Objective? goal = Objectives.Current;
+            Objective? goal = player.IsDead ? null : Objectives.Current; // (the death cam: no goal's label)
             Vector3 goalAt = goal != null ? Nearest(goal, at) : at;
             if (big)
             {
@@ -340,6 +344,19 @@ namespace Outpost
         void GatherMarks()
         {
             marks.Clear();
+            if (player != null && player.DeathCamShowsKiller && player.Killer is Guard killer)
+            {
+                // Only the guards, and the killer's way under them (the objectives and the pickups wait)
+                IReadOnlyList<Vector3> way = GuardTrails.Way(killer, WaySpacing);
+                for (int i = Math.Max(0, way.Count - 16); i < way.Count - 1; i++)
+                    marks.Add((way[i], "Dot", WayColor, false, WayScale));
+                foreach (Guard g in Guard.All)
+                    if (g != killer)
+                        marks.Add((g.WorldPosition, "Dot", g.IsDead ? DownColor : GuardColor, false, 1.0f));
+                float beat = 1.0f + 0.15f * MathF.Sin(goalPulse * 6.0f);
+                marks.Add((killer.WorldPosition, "Dot", killer.IsDead ? DownColor : GuardColor, true, KillerScale * beat));
+                return;
+            }
             // The objectives first (under the rest): one that is a pickup round the pickup's mark
             // (Phase 7.1: not a waiting one, the exit before the documents, nor one without a place, NoAlarm)
             // (Phase 7.2.1: the next goal's larger, pulsing, gold; the others smaller and dimmer, not kept on the rim)

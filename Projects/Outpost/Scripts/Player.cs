@@ -52,7 +52,7 @@ namespace Outpost
     /// clips (Player.manim's Climb and ClimbTop, their time pinned to the height), and in first person the arms (the view
     /// model) play them too, placed where the body is and drawn with the world's field of view, the eyes at the head.
     /// </summary>
-    public class Player : Entity, IDamageable
+    public partial class Player : Entity, IDamageable
     {
         /// <summary>The view: the scene's camera entity (with a FlyCamera script for F2).</summary>
         public Entity? Camera;
@@ -645,9 +645,11 @@ namespace Outpost
             sinceHurtSound += dt;
             if (IsDead)
             {
+                UpdateDeathCamInput();
                 UpdateDeathView(dt);
                 return;
             }
+            GuardTrails.Record(); // (the death cam's: the killer's way)
             if (!blocked && Input.WasPressed("SwitchView"))
                 View = View == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
             if (!blocked && Input.WasPressed("SwapShoulder"))
@@ -860,7 +862,7 @@ namespace Outpost
         /// <summary>Dead: lying, the death camera's view, until a respawn. Since how long, and whether Fire starts again now.</summary>
         public bool IsDead => health.IsDead;
         public float DeadSeconds => IsDead ? deadSeconds : 0.0f;
-        public bool CanRespawn => IsDead && deadSeconds >= RespawnDelay;
+        public bool CanRespawn => IsDead && deadSeconds >= RespawnDelay && !DeathCamHoldsRespawn;
 
         /// <summary>Deaths and respawns so far, and the checkpoint the next respawn is at (null: where it started). A test reads them.</summary>
         public int Deaths { get; private set; }
@@ -1140,6 +1142,7 @@ namespace Outpost
                 camera.ViewModelFieldOfView = baseViewModelFieldOfView;
             }
             Audio.PlayOneShot(DeathSound, WorldPosition, HurtVolume);
+            StartDeathCam(damage); // (a guard's shot: PlayerDeathCam.cs)
             string from = damage.Source != null && damage.Source.Exists ? $" by {damage.Source.Name}" : "";
             Log.Info($"{Name}: dead ({damage.Kind}{from}); Fire starts again in {RespawnDelay:0.#} s at {(LastCheckpoint != null ? LastCheckpoint.Name : "the start")}");
         }
@@ -1169,6 +1172,7 @@ namespace Outpost
             if (Physics.SphereCast(pivot, viewSettings.Radius, -look, distance, out RaycastHit hit, PhysicsLayers.Solid, this))
                 distance = MathF.Max(0.3f, hit.Distance - 0.05f);
             Vector3 position = pivot - look * distance;
+            ApplyDeathCam(ref position, ref pitch, ref yaw, pivot); // (killed by a guard: turned to him)
             lastCamera = position;
             if (Camera != null)
             {
@@ -1183,6 +1187,7 @@ namespace Outpost
         /// </summary>
         public void Respawn()
         {
+            EndDeathCam(keepKiller: false);
             health.Reset(StartArmor);
             foreach (PlayerWeapon weapon in arsenal.Weapons)
                 weapon.Restock();

@@ -384,13 +384,14 @@ namespace Outpost
                 SetText(usePrompt, usable.CanUse ? $"{HudMap.Binding("Use")}  {usable.UseText}" : usable.UseText);
 
             // The hit's red at the edges; low on health a little stays, dead more
-            float flash = MathF.Max(player.HurtFlash, player.IsDead ? 0.5f : low ? 0.18f : 0.0f);
+            // (the death cam: less red, the killer has to be seen)
+            float flash = MathF.Max(player.HurtFlash, player.IsDead ? (player.DeathCamActive ? 0.2f : 0.5f) : low ? 0.18f : 0.0f);
             Show(DamageFlash, flash > 0.001f);
             if (damageImage != null && flash > 0.001f)
                 damageImage.Color = new Vector4(DamageColor.X, DamageColor.Y, DamageColor.Z, DamageColor.W * flash);
 
-            // Dead: darkening over the first second, the title, then the hint once Fire starts again
-            float dark = player.IsDead ? Math.Clamp(player.DeadSeconds / 1.0f, 0.0f, 1.0f) : 0.0f;
+            // Dead: darkening over the first second (after the death cam), the title, then the hint once Fire starts again
+            float dark = player.IsDead ? Math.Clamp(player.DeathScreenSeconds / 1.0f, 0.0f, 1.0f) : 0.0f;
             Show(DeathDark, dark > 0.0f);
             Show(DeathTitle, dark > 0.0f && !Mission.ScreenShown);
             if (deathDarkImage != null && dark > 0.0f)

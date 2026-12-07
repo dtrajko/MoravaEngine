@@ -553,6 +553,10 @@ static void SettingsReadLine(ImGuiContext*, ImGuiSettingsHandler*, void*, const 
 	{
 		s_BuildScriptsOnSave = value != 0;
 	}
+	else if (std::sscanf(line, "VulkanValidation=%d", &value) == 1)
+	{
+		s_VulkanValidation = value != 0;
+	}
 }
 
 static void SettingsWriteAll(ImGuiContext*, ImGuiSettingsHandler* handler, ImGuiTextBuffer* buffer)
@@ -560,6 +564,7 @@ static void SettingsWriteAll(ImGuiContext*, ImGuiSettingsHandler* handler, ImGui
 	buffer->appendf("[%s][Settings]\n", handler->TypeName);
 	buffer->appendf("CodeEditor=%d\n", (int)s_CodeEditor);
 	buffer->appendf("BuildScriptsOnSave=%d\n", s_BuildScriptsOnSave ? 1 : 0);
+	buffer->appendf("VulkanValidation=%d\n", s_VulkanValidation ? 1 : 0);
 	for (const PanelSetting& panel : s_PanelSettings)
 	{
 		buffer->appendf("%s=%d\n", panel.Name, *panel.Shown ? 1 : 0);
@@ -602,6 +607,34 @@ void RegisterEditorSettings()
 void SaveEditorSettings()
 {
 	ImGui::MarkIniSettingsDirty();
+}
+
+bool s_VulkanValidation = true;
+bool s_VulkanValidationAtStart = true;
+
+// Before ImGui and the window (the Vulkan instance is made with the window): imgui.ini's line read by hand
+bool Editor::ReadValidationSetting()
+{
+	std::ifstream input("imgui.ini"); // (ImGui's default IniFilename, in the working folder)
+	std::string line;
+	bool inSection = false;
+	while (std::getline(input, line))
+	{
+		if (!line.empty() && line.back() == '\r')
+		{
+			line.pop_back();
+		}
+		if (!line.empty() && line.front() == '[')
+		{
+			inSection = line == "[MoravaEditor][Settings]";
+		}
+		else if (inSection && line.rfind("VulkanValidation=", 0) == 0)
+		{
+			s_VulkanValidation = std::atoi(line.c_str() + std::strlen("VulkanValidation=")) != 0;
+		}
+	}
+	s_VulkanValidationAtStart = s_VulkanValidation;
+	return s_VulkanValidation;
 }
 
 // ---- New Script: its name, then the file

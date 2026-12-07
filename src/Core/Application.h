@@ -40,6 +40,8 @@ struct ApplicationCommandLine
 	std::string BuildPackProject;  // --build-pack <file>: the editor builds this project's pack and exits, without a window
 	std::string PackOutputFolder;  // --pack-output <folder>: where --build-pack writes (default: the project's Build folder)
 	bool Validation = false;       // --validation: a shipped game with Vulkan's validation layer, when the machine has it (CI's check of a built game)
+	bool NoValidation = false;     // --no-validation: the editor or a player run on a project without Vulkan's validation layer (it checks each
+	                               // draw: frame rates as a built game's); the editor's View > Vulkan Validation sets it too (--validation wins)
 	bool Verbose = false;          // --verbose: a shipped game logs everything, not from the info level up
 	std::string CrashTest;         // --crash-test <kind>: the player crashes, the check of crash reports: start (before its window), abort, terminate, overflow, frame (in its first frame)
 	std::string Quality;           // --quality <tier>: the player draws with this tier (Low, Medium, High, Ultra, Auto), whatever was chosen (the player's choice is kept)

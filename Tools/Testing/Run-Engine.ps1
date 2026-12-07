@@ -31,6 +31,7 @@ param(
     [switch]$Play,                 # the editor: --play
     [switch]$Simulate,             # the editor: --simulate
     [switch]$DebugOverlay,         # --debug-overlay (F3)
+    [switch]$NoValidation,         # --no-validation: without Vulkan's validation layer (frame rates as a built game's)
     [switch]$Maximize,             # maximizes the window once it is shown
     [string]$Capture,              # a screenshot of the window, saved as this PNG
     [int]$CaptureAfter = 0,        # seconds after the window appeared (0: three seconds before it closes)
@@ -79,6 +80,7 @@ if ($Scene) { $arguments += "--scene", "`"$(Get-EnginePath $Scene)`"" }
 if ($Play) { $arguments += "--play" }
 if ($Simulate) { $arguments += "--simulate" }
 if ($DebugOverlay) { $arguments += "--debug-overlay" }
+if ($NoValidation) { $arguments += "--no-validation" }
 $arguments += "--exit-after", $Seconds
 $arguments += $Extra
 

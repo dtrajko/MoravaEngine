@@ -70,6 +70,7 @@ scripts. The whole log is in `Output/MoravaPlayer.log` (or `MoravaEngine.log`).
 | `-Seconds <n>` | How long it runs after starting up (default 20) |
 | `-Play`, `-Simulate` | The editor starts Play or Simulate once the scene is open |
 | `-DebugOverlay` | Starts with the debug overlay (F3) shown |
+| `-NoValidation` | `--no-validation`: the editor or the player without Vulkan's validation layer, so frame rates are a built game's without building it (the editor's View > Vulkan Validation does the same, saved; `--validation` wins over both) |
 | `-Maximize` | Maximizes the window when it appears |
 | `-Capture <name.png>` | A screenshot of the window, in `Output/` (or at the path given) |
 | `-CaptureAfter <s>` | When to take it, in seconds after the window appeared (default: 3 s before it closes) |
