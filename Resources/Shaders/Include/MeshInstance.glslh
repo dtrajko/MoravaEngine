@@ -8,12 +8,16 @@
 // - the first, its cross-fade between its model and its impostor (Phase 8.4): 0 drawn whole; in (0, 1] the share v of the
 //   pixels drawn (those whose dither threshold is below v: the impostor fading in); in (1, 2) the others, 2 - v of them (the
 //   model fading out), so a model and its card at the same fade cover each pixel once;
-// - the second, 1 for an impostor's card while the debug view Show Impostors is on (the scene pass tints it);
+// - the second, 1 for an impostor's card while the debug view Show Impostors is on, 2 for a static mesh's copy (below) while
+//   Show Instanced is on (the scene pass tints it);
 // - the third, 1 for an impostor's card. A card's instance is its copy's transform (its place, size and turn): the card
 //   (a square in its x-y plane, Tools/TrackBuilder/bake_impostors.py) is turned about the copy's vertical axis to face the
 //   camera, and shows the view of its 4 x 4 atlases nearest to the camera's direction in the copy's own space (view k seen
 //   from k * 360 / 16 degrees about its vertical axis, 0 from +z): its texture coordinates are view 0's, moved to the view.
 // InstanceTransform() is the transform to draw with, InstanceTexCoord() the texture coordinates.
+//
+// The repeated static meshes of the main view (EnvMapVulkanMeshInstancing) are drawn by the same shaders: their copies'
+// transforms are ordinary affine ones (drawn whole, not cards), only of copies that didn't move since the last frame.
 #ifndef MESH_INSTANCE_GLSLH
 #define MESH_INSTANCE_GLSLH
 

@@ -2908,6 +2908,34 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         -NoValidation</code>.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-7"><b>As built: fewer draw calls, the guards' shot (2026-12-07)</b>
+    <p>The plan after the death cam: cut the draw calls (about 2700 a frame at Medium, 132 fps at the valley start) by
+      sorting, instancing the repeated meshes and merging each guard's meshes. Measured as before (the Release player,
+      <code>--no-validation</code>, Medium, 2560 x 1369, the valley start, <code>--frame-stats 8</code>).</p>
+    <ul>
+      <li><b>Instancing</b> (<code>EnvMapVulkanMeshInstancing</code>): after the main view's frustum culling, the copies of
+        the same mesh of the same model file with the same material (the doors' leaves, the lifts' parts, the rocks, the
+        benches) are one instanced draw in the G-buffer prepass and one in the scene pass. They use the foliage's instanced
+        shaders unchanged: an ordinary affine transform reads as a copy drawn whole. Only copies that didn't move since the
+        last frame: the instanced prepass gives a copy no motion of its own, so a moving door or lift is drawn alone, with its
+        motion vectors, as before. Each entity has a model of its own on the file's shared buffers, so the copies are grouped
+        by the file's vertex buffer, not by the model. Not instanced: skinned meshes, terrains, glass, view models, the
+        shadow maps (about 200 draws).</li>
+      <li><b>Debug</b> (Renderer Stats, under Show Culled): "Instanced: N meshes in M draws", <b>Mesh Instancing</b> (off:
+        one draw per mesh, to compare) and <b>Show Instanced</b> (the instanced copies tinted cyan; the impostors stay
+        magenta).</li>
+      <li><b>Results</b>: 2732 to 1782 draw calls a frame (the prepass and the scene pass 1239 to 764 each), 132 to 138 fps
+        (1% low 106). Less than estimated: recording a draw costs about 0.35 µs, not 1.8, and the GPU takes 6.2 of the
+        frame's 7.25 ms (the scene pass 2.1 ms, the prepass 1.85 ms, neither bound by the draws). So the sorting and the
+        guards' merged meshes (about 500 draws more) were left out: about 0.2 ms of the CPU, no fps to see.</li>
+      <li><b>The guards' shot</b> (the user: "sound of shooting for guards is very bad"): a recording the user chose
+        (Pixabay, <code>Licenses.md</code>), <code>Guard_Shot_1.wav</code> to <code>_3</code>: one shot (not a burst), its
+        silence cut, 1.4 s with a fade, about 9 dB lower so its first 150 ms are as loud as the rifle's shots, no louder
+        (the user: "don't make it louder than the existing rifle shooting sound"); three pitches. A rifle guard's own
+        (<code>GuardBrain.RifleShotSound</code>), so the player's rifle keeps its sound; a pistol guard keeps the pistol's.
+        The guards' shot volume is the player's, 0.8 (was 0.85).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2921,7 +2949,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), the base's dressing, <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the base's dressing, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

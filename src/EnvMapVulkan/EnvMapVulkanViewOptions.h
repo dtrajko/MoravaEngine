@@ -87,6 +87,10 @@ struct EnvMapVulkanViewOptions
 	bool FrustumCulling = true;
 	bool FreezeCulling = false;
 	bool ShowCulled = false;
+	// The main view's repeated static meshes as instanced draws (EnvMapVulkanMeshInstancing): off, one draw per mesh (to
+	// compare); Show Instanced tints the copies drawn instanced cyan
+	bool MeshInstancing = true;
+	bool ShowInstanced = false;
 
 	// Terrains' levels of detail (TerrainLods): off draws every chunk with every height (to compare); Show Terrain LOD tints
 	// each chunk by its level (every height green, then yellow, orange, red, purple, blue, gray)

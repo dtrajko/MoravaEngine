@@ -76,7 +76,11 @@ namespace Outpost
         /// <summary>The meters round the place it searches, and the seconds it looks round at each spot.</summary>
         public float SearchRadius = 9.0f, SearchLookSeconds = 3.0f;
 
-        public float ShotVolume = 0.85f;
+        /// <summary>Its shot's sound (the player's gun keeps the weapon's): a rifle guard's is its own recording (Licenses.md),
+        /// as loud as the player's rifle shot; a pistol guard's is the pistol's. The volume is the player's (0.8).</summary>
+        public string RifleShotSound = "Assets/Audio/Guard_Shot_{0}.wav";
+        public int RifleShotVariants = 3;
+        public float ShotVolume = 0.8f;
 
         /// <summary>0 nothing noticed, 1 sure: the player is there.</summary>
         public float Suspicion { get; private set; }
@@ -788,8 +792,11 @@ namespace Outpost
             }
             ShotsFired++;
             WeaponEffects.Main?.Shot(shot, muzzle, way, false, muzzle, way);
-            if (gun.ShotVariants > 0 && !string.IsNullOrEmpty(gun.ShotSound))
-                Audio.PlayOneShot(string.Format(gun.ShotSound, random.Next(1, gun.ShotVariants + 1)), muzzle, ShotVolume,
+            bool ownSound = Weapon == GuardWeapon.Rifle && RifleShotVariants > 0 && !string.IsNullOrEmpty(RifleShotSound);
+            string shotSound = ownSound ? RifleShotSound : gun.ShotSound;
+            int shotVariants = ownSound ? RifleShotVariants : gun.ShotVariants;
+            if (shotVariants > 0 && !string.IsNullOrEmpty(shotSound))
+                Audio.PlayOneShot(string.Format(shotSound, random.Next(1, shotVariants + 1)), muzzle, ShotVolume,
                     AudioBus.Effects, 0.93f + 0.08f * (float)random.NextDouble());
             Noise.Make(muzzle, gun.NoiseRadius, this, NoiseKind.Shot);
             if (shot.Hit && shot.Target is not Player)
