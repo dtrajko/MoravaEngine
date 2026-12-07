@@ -74,7 +74,7 @@
           "From": [6.1, 6.15],
           "To": [10, 6.15],
           "Openings": [
-            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged" }
+            { "Offset": 1.9, "Kind": "Door", "Leaf": "Hinged", "Locked": true }
           ]
         },
         {
@@ -108,7 +108,7 @@
           "From": [10, 0.2],
           "To": [10, 6.5],
           "Openings": [
-            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged" }
+            { "Offset": 4.3, "Kind": "Door", "Leaf": "Hinged", "Locked": true }
           ]
         },
         {
@@ -412,6 +412,7 @@
       "Openings": [
         { "Wall": "North", "Offset": 18, "Kind": "Door", "Leaf": "Hinged" },
         { "Wall": "South", "Offset": 11.5, "Kind": "Door", "Leaf": "Hinged" },
+        { "Wall": "West", "Offset": 9.15, "Kind": "Door", "Leaf": "Hinged" },
         { "Floor": 0, "Wall": "North", "Offset": 5, "Kind": "Window" },
         { "Floor": 0, "Wall": "South", "Offset": 5.35, "Kind": "Window", "Width": 1.3 },
         { "Floor": 0, "Wall": "South", "Offset": 7.55, "Kind": "Window", "Width": 1.3 },
@@ -424,7 +425,8 @@
         { "Floor": 1, "Wall": "South", "Offset": 9.75, "Kind": "Window", "Width": 1.3 },
         { "Floor": 1, "Wall": "South", "Offset": 16.7, "Kind": "Window", "Width": 1.6 },
         { "Floor": 1, "Wall": "South", "Offset": 19.2, "Kind": "Window", "Width": 1.6 },
-        { "Floor": 1, "Wall": "South", "Offset": 21.7, "Kind": "Window", "Width": 1.6 }
+        { "Floor": 1, "Wall": "South", "Offset": 21.6, "Kind": "Window", "Width": 1.2 },
+        { "Floor": 1, "Wall": "South", "Offset": 24.2, "Kind": "Window", "Width": 1.3 }
       ],
       "Walls": [
         {
@@ -442,6 +444,14 @@
           "Openings": [
             { "Offset": 4.8, "Kind": "Door", "Leaf": "Hinged" }
           ]
+        },
+        {
+          "Floor": 1,
+          "From": [22.4, 0.2],
+          "To": [22.4, 9.8],
+          "Openings": [
+            { "Offset": 5, "Kind": "Door", "Leaf": "Hinged" }
+          ]
         }
       ],
       "Stairs": [
@@ -449,9 +459,13 @@
         { "From": 1, "At": [2.0, 2.8], "Direction": "South" }
       ],
       "Lifts": [
-        { "Wall": "East", "Offset": 5, "Stops": [0, 3.5, 7] }
+        { "Wall": "East", "Offset": 5, "Stops": [0, 3.5, 7] },
+        { "Wall": "West", "Offset": 1.6, "Stops": [0, 3.5, 7] }
       ],
-      "Label": { "Title": "Barracks", "Line": "Bunk rooms, showers and toilets" }
+      "Label": { "Title": "Barracks", "Line": "Bunk rooms, showers and toilets. Upstairs: the duty office" },
+      "Rooms": [
+        { "Floor": 1, "Min": [22.5, 0.2], "Size": [3.3, 9.6], "Title": "Duty Office", "Line": "The keycard: on the desk" }
+      ]
     },
     {
       "Name": "Mess",
@@ -724,8 +738,9 @@
     { "Kind": "Furniture", "At": [39.95, 20.8], "Size": [0.9, 2.0], "Height": 5.3, "Bottom": 3.5 },
     { "Kind": "Furniture", "At": [42.45, 13.2], "Size": [0.9, 2.0], "Height": 5.3, "Bottom": 3.5 },
     { "Kind": "Furniture", "At": [42.45, 20.8], "Size": [0.9, 2.0], "Height": 5.3, "Bottom": 3.5 },
-    { "Kind": "Furniture", "At": [44.95, 13.2], "Size": [0.9, 2.0], "Height": 5.3, "Bottom": 3.5 },
-    { "Kind": "Furniture", "At": [44.95, 20.8], "Size": [0.9, 2.0], "Height": 5.3, "Bottom": 3.5 },
+    { "Kind": "Furniture", "At": [46.85, 12.6], "Size": [1.9, 0.8], "Height": 4.25, "Bottom": 3.5 },
+    { "Kind": "Furniture", "At": [44.8, 21.0], "Size": [0.6, 1.6], "Height": 5.4, "Bottom": 3.5 },
+    { "Kind": "Furniture", "At": [47.4, 21.0], "Size": [0.8, 1.6], "Height": 4.25, "Bottom": 3.5 },
     { "Kind": "Furniture", "At": [-22.4, 22.0], "Size": [0.6, 3.2], "Height": 0.9 },
     { "Kind": "Furniture", "At": [-19.05, 18.5], "Size": [5.7, 0.6], "Height": 0.9 },
     { "Kind": "Furniture", "At": [-16.5, 20.65], "Size": [0.6, 3.7], "Height": 0.9 },

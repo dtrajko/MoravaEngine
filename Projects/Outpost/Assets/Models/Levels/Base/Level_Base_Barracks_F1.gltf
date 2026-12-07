@@ -215,9 +215,9 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":72,
+			"count":144,
 			"max":[
-				35.099998474121094,
+				44.5,
 				6.699999809265137,
 				21.799999237060547
 			],
@@ -231,25 +231,25 @@
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":72,
+			"count":144,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":72,
+			"count":144,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":11,
 			"componentType":5123,
-			"count":108,
+			"count":216,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":576,
+			"count":696,
 			"max":[
 				48,
 				6.699999809265137,
@@ -265,19 +265,19 @@
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":576,
+			"count":696,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":576,
+			"count":696,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":15,
 			"componentType":5123,
-			"count":864,
+			"count":1044,
 			"type":"SCALAR"
 		}
 	],
@@ -332,50 +332,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":864,
+			"byteLength":1728,
 			"byteOffset":20160,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":864,
-			"byteOffset":21024,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":576,
+			"byteLength":1728,
 			"byteOffset":21888,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":216,
-			"byteOffset":22464,
+			"byteLength":1152,
+			"byteOffset":23616,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":432,
+			"byteOffset":24768,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":6912,
-			"byteOffset":22680,
+			"byteLength":8352,
+			"byteOffset":25200,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":6912,
-			"byteOffset":29592,
+			"byteLength":8352,
+			"byteOffset":33552,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":4608,
-			"byteOffset":36504,
+			"byteLength":5568,
+			"byteOffset":41904,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1728,
-			"byteOffset":41112,
+			"byteLength":2088,
+			"byteOffset":47472,
 			"target":34963
 		}
 	],
@@ -387,7 +387,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":42840,
+			"byteLength":49560,
 			"uri":"Level_Base_Barracks_F1.bin"
 		}
 	]

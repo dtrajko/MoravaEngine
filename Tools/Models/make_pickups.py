@@ -21,11 +21,17 @@
 #                       the generator's side, the big red lever's hub, a yellow warning label, its conduit up
 #   BreakerLever.glb    its big red lever (Phase 7.2.2: a model of its own, turned by the Station when the generator is
 #                       sabotaged): its origin on the hub's axis, the handle up (+z), turning about the box's face normal
+#   Keycard.glb         Phase 7.2.4, the duty officer's keycard (the server room's door): a white card (8.6 x 5.4 cm)
+#                       with a blue band, a photo and a chip, on its red lanyard lying in a loop beside it (seen on a desk)
+#   CardReader.glb      the server room door's card reader: a dark grey box on the wall (9 x 14 cm), the card's slot
+#                       and its pale pad, a red light over it (lit: locked)
+#   CardReaderLit.glb   its green light (shown by the CardReader script once the door is unlocked), just in front of
+#                       the red one: its origin the reader's
 #   ElectricFloor.glb   a 3 x 3 m steel floor plate with hazard stripes round its edge, a broken junction box at a
 #                       corner and its cables across the plate (the HazardZone's look)
 #
 # Each stands on its origin (the floor), x to its right, y back, z up in Blender (the export turns it Y up); the
-# Terminal and the BreakerBox hang on a wall: their origin at the middle of their back's bottom, their face to -y. Everything
+# Terminal, the BreakerBox and the CardReader hang on a wall: their origin at the middle of their back's bottom, their face to -y. Everything
 # is generated: edits by hand in Blender are lost on the next run.
 
 import bpy
@@ -58,6 +64,10 @@ COLORS = {
     "Paper": ((0.78, 0.77, 0.72, 1.0), 0.0, 0.9),
     "Screen": ((0.12, 0.6, 0.28, 1.0), 0.0, 0.15),
     "ScreenFrame": ((0.02, 0.03, 0.025, 1.0), 0.0, 0.3),
+    "Blue": ((0.03, 0.12, 0.45, 1.0), 0.0, 0.45),
+    "Gold": ((0.75, 0.55, 0.2, 1.0), 1.0, 0.3),
+    "LedRed": ((1.0, 0.05, 0.03, 1.0), 0.0, 0.2),
+    "LedGreen": ((0.1, 1.0, 0.2, 1.0), 0.0, 0.2),
 }
 MATERIALS = {}
 
@@ -296,6 +306,44 @@ def breaker_lever():
     return b.finish()
 
 
+def keycard():
+    b = Builder("Keycard")
+    w, d, t = 0.086, 0.054, 0.003
+    # The lanyard: a flat red strap lying in a loop beyond the card, its clip at the card's top edge (+y)
+    strap, sw, st = (0.22, 0.12), 0.018, 0.002
+    cx, cy = 0.0, 0.095  # (its near edge at the clip)
+    plain(b, (cx, cy - strap[1] * 0.5, st * 0.5), (strap[0], sw, st), "Red")
+    plain(b, (cx, cy + strap[1] * 0.5, st * 0.5), (strap[0], sw, st), "Red")
+    plain(b, (cx - strap[0] * 0.5, cy, st * 0.5), (sw, strap[1] + sw, st), "Red")
+    plain(b, (cx + strap[0] * 0.5, cy, st * 0.5), (sw, strap[1] + sw, st), "Red")
+    plain(b, (0, d * 0.5 + 0.008, st + 0.003), (0.014, 0.02, 0.006), "Metal")
+    # The card on the strap's near side, its blue band, a photo's square and the chip
+    z = st + t * 0.5
+    bevelled(b, (0, 0, z), (w, d, t), "White", 0.0008)
+    top = st + t + 0.0004
+    plain(b, (0, d * 0.32, top), (w, d * 0.28, 0.0008), "Blue")
+    plain(b, (-w * 0.28, -d * 0.12, top), (w * 0.26, d * 0.42, 0.0008), "Grey")
+    plain(b, (w * 0.18, -d * 0.1, top), (0.012, 0.01, 0.0008), "Gold")
+    return b.finish()
+
+
+def card_reader():
+    b = Builder("CardReader")
+    w, d, h = 0.09, 0.03, 0.14
+    bevelled(b, (0, -d * 0.5, h * 0.5), (w, d, h), "Steel", 0.004)
+    plain(b, (0, -d - 0.001, h * 0.4), (w * 0.7, 0.002, h * 0.42), "Grey")     # the pad
+    plain(b, (0, -d - 0.002, h * 0.4), (w * 0.5, 0.002, 0.004), "Black")        # the card's slot across it
+    plain(b, (0, -d - 0.002, h * 0.82), (0.016, 0.004, 0.012), "LedRed")       # the light: locked
+    return b.finish()
+
+
+def card_reader_lit():
+    """The reader's green light, in front of its red one (the reader's origin): the door unlocked"""
+    b = Builder("CardReaderLit")
+    plain(b, (0, -0.03 - 0.0045, 0.14 * 0.82), (0.018, 0.003, 0.014), "LedGreen")
+    return b.finish()
+
+
 def electric_floor():
     b = Builder("ElectricFloor")
     size, t = 3.0, 0.03
@@ -386,7 +434,8 @@ def main():
     objects = []
     for name, maker in (("Medkit_Small", medkit_small), ("Medkit_Large", medkit_large), ("Vest", vest),
                         ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor),
-                        ("Terminal", terminal), ("BreakerBox", breaker_box), ("BreakerLever", breaker_lever)):
+                        ("Terminal", terminal), ("BreakerBox", breaker_box), ("BreakerLever", breaker_lever),
+                        ("Keycard", keycard), ("CardReader", card_reader), ("CardReaderLit", card_reader_lit)):
         if only and name != only:
             continue
         obj = maker()

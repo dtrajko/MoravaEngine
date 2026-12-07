@@ -34,6 +34,9 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the lad
                                 cycles in its 2 s, no seam
     Power_Down.wav              the generator sabotaged: the breaker's heavy clack, a relay dropping out, the engine and
                                 the alternator running down (falling pitch, fading), a last shudder as it stops
+    Card_Accept.wav             Phase 7.2.4, the keycard on the server room's reader: two short rising beeps from its
+                                little speaker, the door's lock bolt drawn back by its solenoid (a firm clack)
+    Card_Denied.wav             the reader tried without the card: a low double buzz from its speaker
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -539,6 +542,33 @@ def power_down():
     return fade_out(normalize(out, 0.7), 0.3)
 
 
+def beep(freq, seconds):
+    """A small speaker's beep: a square-ish tone (a sine and its odd harmonics), a hard start and a quick stop"""
+    t = t_of(seconds)
+    tone = sum(np.sin(2.0 * math.pi * freq * k * t) / k for k in (1, 3, 5))
+    shape = np.ones(len(t))
+    edge = min(len(t), samples(0.003))
+    shape[:edge] = np.linspace(0.0, 1.0, edge)
+    shape[len(t) - edge:] = np.linspace(1.0, 0.0, edge)
+    return tone * shape
+
+
+def card_accept():
+    rng = np.random.default_rng(960)
+    solenoid = mix(0.25, (0.0, click(rng, 1700.0, 0.015, 4.0), 0.8), (0.004, door_thud(rng, 0.15), 0.5),
+                   (0.006, click(rng, 2600.0, 0.012, 6.0), 0.5))
+    out = mix(0.6, (0.0, beep(1600.0, 0.07), 0.45), (0.1, beep(2400.0, 0.1), 0.45), (0.24, normalize(solenoid, 1.0), 0.9))
+    # The speaker's tinny band
+    out = biquad(biquad(out, "high", 400.0), "low", 6000.0)
+    return fade_out(normalize(out, 0.6), 0.03)
+
+
+def card_denied():
+    out = mix(0.45, (0.0, beep(220.0, 0.14), 1.0), (0.2, beep(220.0, 0.2), 1.0))
+    out = biquad(biquad(out, "high", 300.0), "low", 4000.0)
+    return fade_out(normalize(saturate(out, 1.5), 0.55), 0.02)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -565,6 +595,8 @@ def main():
     save(folder, "Radio_Alarm.wav", radio_call(True))
     save(folder, "Generator_Hum.wav", generator_hum())
     save(folder, "Power_Down.wav", power_down())
+    save(folder, "Card_Accept.wav", card_accept())
+    save(folder, "Card_Denied.wav", card_denied())
 
 
 if __name__ == "__main__":

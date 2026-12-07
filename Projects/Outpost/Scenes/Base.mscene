@@ -1490,7 +1490,7 @@ Entities:
         Player: {Entity: 1100}
         Hud: {Entity: 1400}
         BriefingTitle: {String: "MISSION: THE OUTPOST"}
-        Briefing: {String: "Get in through the west fence, steal the documents and the data, escape through the east gate"}
+        Briefing: {String: "Get in through the west fence, take the keycard, steal the documents and the data, escape through the east gate"}
         MissionScene: {String: Scenes/Base.mscene}
         CompleteLine: {String: "The documents and the data are out of the outpost, down the east road."}
         Screen: {Entity: 2901}
@@ -12668,6 +12668,1472 @@ Entities:
         Zone: {String: Arm}
         DamageScale: {Float: 0.75}
     BoneAttachment: {Bone: lowerarm_r}
+  - ID: 5500
+    Name: Guard_Barracks_Ground
+    Parent: 0
+    Transform:
+      Translation: [25.5, 0, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    CharacterController:
+      Height: 1.8
+      Radius: 0.35
+      Offset: [0, 0.9, 0]
+      MaxSlopeDegrees: 45
+      StepHeight: 0.35
+      Mass: 80
+      PushStrength: 100
+    NavAgent:
+      Speed: 1.1
+      Acceleration: 8
+      StoppingDistance: 0.3
+      Avoidance: Medium
+    Prefab: {File: Assets/Prefabs/Guard.mprefab, FileID: 6701192182902151856}
+    Script:
+      Class: Outpost.Guard
+      Fields:
+        Body: {Entity: 5501}
+        Route: {Entity: 5910}
+        Group: {String: Barracks}
+        Section: {String: Barracks}
+        Weapon: {Enum: Rifle}
+        BodyRifle: {Entity: 5517}
+        BodyPistol: {Entity: 5523}
+        DroppedRifle: {Prefab: Assets/Prefabs/Dropped_Rifle.mprefab, PrefabID: 8738451549599468470}
+        DroppedPistol: {Prefab: Assets/Prefabs/Dropped_Pistol.mprefab, PrefabID: 12802571755223215030}
+  - ID: 5501
+    Name: Guard_Yard Body
+    Parent: 5500
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/QuaterniusCharacters/Soldier_Guard.gltf
+      FileID: 5693798441175916985
+    Animator: {Controller: Assets/Animators/Guard.manim, ControllerID: 11945825917687774609}
+  - ID: 5502
+    Name: Belt
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 6086073873135989719
+        File: Assets/Materials/MI_Soldier_Guard_Belt.mmat
+        Name: MI_Soldier_Guard_Belt
+  - ID: 5503
+    Name: Boot_L_Hull.001-0
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 16549991926627780256
+        File: Assets/Materials/MI_Soldier_Guard_Boots.mmat
+        Name: MI_Soldier_Guard_Boots
+  - ID: 5504
+    Name: Boot_L_Hull.001-1
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9007257160162783383
+        File: Assets/Materials/MI_Soldier_Guard_Soles.mmat
+        Name: MI_Soldier_Guard_Soles
+  - ID: 5505
+    Name: Boot_L_Hull.001-2
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 11989126019429930133
+        File: Assets/Materials/MI_Soldier_Guard_Laces.mmat
+        Name: MI_Soldier_Guard_Laces
+  - ID: 5506
+    Name: Boot_R_Hull.001-0
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 16549991926627780256
+        File: Assets/Materials/MI_Soldier_Guard_Boots.mmat
+        Name: MI_Soldier_Guard_Boots
+  - ID: 5507
+    Name: Boot_R_Hull.001-1
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 5
+      Material:
+        ID: 9007257160162783383
+        File: Assets/Materials/MI_Soldier_Guard_Soles.mmat
+        Name: MI_Soldier_Guard_Soles
+  - ID: 5508
+    Name: Boot_R_Hull.001-2
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 6
+      Material:
+        ID: 11989126019429930133
+        File: Assets/Materials/MI_Soldier_Guard_Laces.mmat
+        Name: MI_Soldier_Guard_Laces
+  - ID: 5509
+    Name: Buckle
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 7
+      Material:
+        ID: 3362060136388230611
+        File: Assets/Materials/MI_Soldier_Guard_Buckle.mmat
+        Name: MI_Soldier_Guard_Buckle
+  - ID: 5510
+    Name: Collar
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 8
+      Material:
+        ID: 15336015811375250343
+        File: Assets/Materials/MI_Soldier_Guard_Collar.mmat
+        Name: MI_Soldier_Guard_Collar
+  - ID: 5511
+    Name: Face
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 9
+      Material:
+        ID: 14970042546177262195
+        File: Assets/Materials/MI_Hair_1.mmat
+        Name: MI_Hair_1
+  - ID: 5512
+    Name: Face.001
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 10
+      Material:
+        ID: 12202292851963823273
+        File: Assets/Materials/MI_Eyes.mmat
+        Name: MI_Eyes
+  - ID: 5513
+    Name: Hems
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+      Material:
+        ID: 8862603805541135944
+        File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
+        Name: MI_Soldier_Guard_Hems
+  - ID: 5514
+    Name: Loops
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+      Material:
+        ID: 13346063099924520951
+        File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
+        Name: MI_Soldier_Guard_Loops
+  - ID: 5515
+    Name: Pockets
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+      Material:
+        ID: 13835132334319847831
+        File: Assets/Materials/MI_Soldier_Guard.mmat
+        Name: MI_Soldier_Guard
+  - ID: 5516
+    Name: Sphere.005_Retopology.004
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 14
+      Material:
+        ID: 13835132334319847831
+        File: Assets/Materials/MI_Soldier_Guard.mmat
+        Name: MI_Soldier_Guard
+  - ID: 5517
+    Name: Guard_Yard Rifle
+    Parent: 5501
+    Transform:
+      Translation: [-0.024, 0.1035, -0.0244]
+      Rotation: [90, -14.45, 90]
+      Scale: [0.0017, 0.0017, 0.0017]
+    Model:
+      File: Assets/Models/QuaterniusGuns/AssaultRifle_2.fbx
+      FileID: 9436661445239629866
+    BoneAttachment: {Bone: hand_r}
+  - ID: 5518
+    Name: Cube.136
+    Parent: 5517
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 3033429430709765175
+        File: Assets/Materials/Wood.mmat
+        Name: Wood
+  - ID: 5519
+    Name: Cube.136
+    Parent: 5517
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 9739365421438805862
+        File: Assets/Materials/Black_3.mmat
+        Name: Black (3)
+  - ID: 5520
+    Name: Cube.136
+    Parent: 5517
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9776079620742417639
+        File: Assets/Materials/DarkMetal_3.mmat
+        Name: DarkMetal (3)
+  - ID: 5521
+    Name: Cube.136
+    Parent: 5517
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 10439414021644564986
+        File: Assets/Materials/Metal_2.mmat
+        Name: Metal (2)
+  - ID: 5522
+    Name: Cube.136
+    Parent: 5517
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 8994249765764724785
+        File: Assets/Materials/DarkWood_2.mmat
+        Name: DarkWood (2)
+  - ID: 5523
+    Name: Guard_Yard Pistol
+    Parent: 5501
+    Transform:
+      Translation: [-0.041, 0.0994, 0.008]
+      Rotation: [90, -2.45, 90]
+      Scale: [0.00125, 0.00125, 0.00125]
+    Model:
+      File: Assets/Models/QuaterniusGuns/Pistol_1.fbx
+      FileID: 8230996212156842346
+      Visible: false
+    BoneAttachment: {Bone: hand_r}
+  - ID: 5524
+    Name: Cube.204
+    Parent: 5523
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 11689916893947280075
+        File: Assets/Materials/DarkWood.mmat
+        Name: DarkWood
+  - ID: 5525
+    Name: Cube.204
+    Parent: 5523
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17299583633054787624
+        File: Assets/Materials/Metal.mmat
+        Name: Metal
+  - ID: 5526
+    Name: Cube.204
+    Parent: 5523
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9099860434176282026
+        File: Assets/Materials/Black_2.mmat
+        Name: Black (2)
+  - ID: 5527
+    Name: Cube.204
+    Parent: 5523
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 710765576622741776
+        File: Assets/Materials/DarkMetal_2.mmat
+        Name: DarkMetal (2)
+  - ID: 5528
+    Name: Cube.204
+    Parent: 5523
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 10946406823959204534
+        File: Assets/Materials/Black2.mmat
+        Name: Black2
+  - ID: 5529
+    Name: Hitbox_Head
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 5530
+    Name: Hitbox_Torso
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 5531
+    Name: Hitbox_Pelvis
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 5532
+    Name: Hitbox_ThighL
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 5533
+    Name: Hitbox_ThighR
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 5534
+    Name: Hitbox_CalfL
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 5535
+    Name: Hitbox_CalfR
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 5536
+    Name: Hitbox_UpperArmL
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 5537
+    Name: Hitbox_UpperArmR
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 5538
+    Name: Hitbox_LowerArmL
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 5539
+    Name: Hitbox_LowerArmR
+    Parent: 5501
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5500}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
+  - ID: 5600
+    Name: Guard_Barracks_Upstairs
+    Parent: 0
+    Transform:
+      Translation: [26, 3.5, 17]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    CharacterController:
+      Height: 1.8
+      Radius: 0.35
+      Offset: [0, 0.9, 0]
+      MaxSlopeDegrees: 45
+      StepHeight: 0.35
+      Mass: 80
+      PushStrength: 100
+    NavAgent:
+      Speed: 1.1
+      Acceleration: 8
+      StoppingDistance: 0.3
+      Avoidance: Medium
+    Prefab: {File: Assets/Prefabs/Guard.mprefab, FileID: 6701192182902151856}
+    Script:
+      Class: Outpost.Guard
+      Fields:
+        Body: {Entity: 5601}
+        Route: {Entity: 5911}
+        Group: {String: Barracks}
+        Section: {String: Barracks}
+        Weapon: {Enum: Rifle}
+        BodyRifle: {Entity: 5617}
+        BodyPistol: {Entity: 5623}
+        DroppedRifle: {Prefab: Assets/Prefabs/Dropped_Rifle.mprefab, PrefabID: 8738451549599468470}
+        DroppedPistol: {Prefab: Assets/Prefabs/Dropped_Pistol.mprefab, PrefabID: 12802571755223215030}
+  - ID: 5601
+    Name: Guard_Yard Body
+    Parent: 5600
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/QuaterniusCharacters/Soldier_Guard.gltf
+      FileID: 5693798441175916985
+    Animator: {Controller: Assets/Animators/Guard.manim, ControllerID: 11945825917687774609}
+  - ID: 5602
+    Name: Belt
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 6086073873135989719
+        File: Assets/Materials/MI_Soldier_Guard_Belt.mmat
+        Name: MI_Soldier_Guard_Belt
+  - ID: 5603
+    Name: Boot_L_Hull.001-0
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 16549991926627780256
+        File: Assets/Materials/MI_Soldier_Guard_Boots.mmat
+        Name: MI_Soldier_Guard_Boots
+  - ID: 5604
+    Name: Boot_L_Hull.001-1
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9007257160162783383
+        File: Assets/Materials/MI_Soldier_Guard_Soles.mmat
+        Name: MI_Soldier_Guard_Soles
+  - ID: 5605
+    Name: Boot_L_Hull.001-2
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 11989126019429930133
+        File: Assets/Materials/MI_Soldier_Guard_Laces.mmat
+        Name: MI_Soldier_Guard_Laces
+  - ID: 5606
+    Name: Boot_R_Hull.001-0
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 16549991926627780256
+        File: Assets/Materials/MI_Soldier_Guard_Boots.mmat
+        Name: MI_Soldier_Guard_Boots
+  - ID: 5607
+    Name: Boot_R_Hull.001-1
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 5
+      Material:
+        ID: 9007257160162783383
+        File: Assets/Materials/MI_Soldier_Guard_Soles.mmat
+        Name: MI_Soldier_Guard_Soles
+  - ID: 5608
+    Name: Boot_R_Hull.001-2
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 6
+      Material:
+        ID: 11989126019429930133
+        File: Assets/Materials/MI_Soldier_Guard_Laces.mmat
+        Name: MI_Soldier_Guard_Laces
+  - ID: 5609
+    Name: Buckle
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 7
+      Material:
+        ID: 3362060136388230611
+        File: Assets/Materials/MI_Soldier_Guard_Buckle.mmat
+        Name: MI_Soldier_Guard_Buckle
+  - ID: 5610
+    Name: Collar
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 8
+      Material:
+        ID: 15336015811375250343
+        File: Assets/Materials/MI_Soldier_Guard_Collar.mmat
+        Name: MI_Soldier_Guard_Collar
+  - ID: 5611
+    Name: Face
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 9
+      Material:
+        ID: 14970042546177262195
+        File: Assets/Materials/MI_Hair_1.mmat
+        Name: MI_Hair_1
+  - ID: 5612
+    Name: Face.001
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 10
+      Material:
+        ID: 12202292851963823273
+        File: Assets/Materials/MI_Eyes.mmat
+        Name: MI_Eyes
+  - ID: 5613
+    Name: Hems
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+      Material:
+        ID: 8862603805541135944
+        File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
+        Name: MI_Soldier_Guard_Hems
+  - ID: 5614
+    Name: Loops
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+      Material:
+        ID: 13346063099924520951
+        File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
+        Name: MI_Soldier_Guard_Loops
+  - ID: 5615
+    Name: Pockets
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+      Material:
+        ID: 13835132334319847831
+        File: Assets/Materials/MI_Soldier_Guard.mmat
+        Name: MI_Soldier_Guard
+  - ID: 5616
+    Name: Sphere.005_Retopology.004
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 14
+      Material:
+        ID: 13835132334319847831
+        File: Assets/Materials/MI_Soldier_Guard.mmat
+        Name: MI_Soldier_Guard
+  - ID: 5617
+    Name: Guard_Yard Rifle
+    Parent: 5601
+    Transform:
+      Translation: [-0.024, 0.1035, -0.0244]
+      Rotation: [90, -14.45, 90]
+      Scale: [0.0017, 0.0017, 0.0017]
+    Model:
+      File: Assets/Models/QuaterniusGuns/AssaultRifle_2.fbx
+      FileID: 9436661445239629866
+    BoneAttachment: {Bone: hand_r}
+  - ID: 5618
+    Name: Cube.136
+    Parent: 5617
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 3033429430709765175
+        File: Assets/Materials/Wood.mmat
+        Name: Wood
+  - ID: 5619
+    Name: Cube.136
+    Parent: 5617
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 9739365421438805862
+        File: Assets/Materials/Black_3.mmat
+        Name: Black (3)
+  - ID: 5620
+    Name: Cube.136
+    Parent: 5617
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9776079620742417639
+        File: Assets/Materials/DarkMetal_3.mmat
+        Name: DarkMetal (3)
+  - ID: 5621
+    Name: Cube.136
+    Parent: 5617
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 10439414021644564986
+        File: Assets/Materials/Metal_2.mmat
+        Name: Metal (2)
+  - ID: 5622
+    Name: Cube.136
+    Parent: 5617
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 8994249765764724785
+        File: Assets/Materials/DarkWood_2.mmat
+        Name: DarkWood (2)
+  - ID: 5623
+    Name: Guard_Yard Pistol
+    Parent: 5601
+    Transform:
+      Translation: [-0.041, 0.0994, 0.008]
+      Rotation: [90, -2.45, 90]
+      Scale: [0.00125, 0.00125, 0.00125]
+    Model:
+      File: Assets/Models/QuaterniusGuns/Pistol_1.fbx
+      FileID: 8230996212156842346
+      Visible: false
+    BoneAttachment: {Bone: hand_r}
+  - ID: 5624
+    Name: Cube.204
+    Parent: 5623
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 11689916893947280075
+        File: Assets/Materials/DarkWood.mmat
+        Name: DarkWood
+  - ID: 5625
+    Name: Cube.204
+    Parent: 5623
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 17299583633054787624
+        File: Assets/Materials/Metal.mmat
+        Name: Metal
+  - ID: 5626
+    Name: Cube.204
+    Parent: 5623
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 9099860434176282026
+        File: Assets/Materials/Black_2.mmat
+        Name: Black (2)
+  - ID: 5627
+    Name: Cube.204
+    Parent: 5623
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 3
+      Material:
+        ID: 710765576622741776
+        File: Assets/Materials/DarkMetal_2.mmat
+        Name: DarkMetal (2)
+  - ID: 5628
+    Name: Cube.204
+    Parent: 5623
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-90.00001, -0, 0]
+      Scale: [100, 100, 100]
+    MeshPart:
+      SourceMeshIndex: 4
+      Material:
+        ID: 10946406823959204534
+        File: Assets/Materials/Black2.mmat
+        Name: Black2
+  - ID: 5629
+    Name: Hitbox_Head
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.1, 0.02]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.12
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Head}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: Head}
+  - ID: 5630
+    Name: Hitbox_Torso
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.19, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0.12
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Torso}
+        DamageScale: {Float: 1}
+    BoneAttachment: {Bone: spine_02}
+  - ID: 5631
+    Name: Hitbox_Pelvis
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Sphere
+      Offset: [0, 0.05, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.17
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Pelvis}
+        DamageScale: {Float: 0.9}
+    BoneAttachment: {Bone: pelvis}
+  - ID: 5632
+    Name: Hitbox_ThighL
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_l}
+  - ID: 5633
+    Name: Hitbox_ThighR
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.215, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.085
+      HalfHeight: 0.13
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: thigh_r}
+  - ID: 5634
+    Name: Hitbox_CalfL
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_l}
+  - ID: 5635
+    Name: Hitbox_CalfR
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.23, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.065
+      HalfHeight: 0.165
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Leg}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: calf_r}
+  - ID: 5636
+    Name: Hitbox_UpperArmL
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_l}
+  - ID: 5637
+    Name: Hitbox_UpperArmR
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.125, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.06
+      HalfHeight: 0.065
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: upperarm_r}
+  - ID: 5638
+    Name: Hitbox_LowerArmL
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_l}
+  - ID: 5639
+    Name: Hitbox_LowerArmR
+    Parent: 5601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Capsule
+      Offset: [0, 0.12, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.05
+      HalfHeight: 0.07
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Hitbox
+      Fields:
+        Owner: {Entity: 5600}
+        Zone: {String: Arm}
+        DamageScale: {Float: 0.75}
+    BoneAttachment: {Bone: lowerarm_r}
   - ID: 5900
     Name: Route_Yard_1
     Parent: 0
@@ -12797,6 +14263,31 @@ Entities:
       Points:
         - [0, 0, 0, 3]
         - [50, 0, 0, 3]
+  - ID: 5910
+    Name: Route_Barracks_Ground
+    Parent: 0
+    Transform:
+      Translation: [25.5, 0, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Route:
+      Loop: false
+      Points:
+        - [0, 0, 0, 4]
+        - [15, 0, 0, 4]
+  - ID: 5911
+    Name: Route_Barracks_Upstairs
+    Parent: 0
+    Transform:
+      Translation: [26, 3.5, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Route:
+      Loop: false
+      Points:
+        - [0, 0, 0, 4]
+        - [14, 0, 0, 2]
+        - [20.5, 0, 0, 5]
   - ID: 1640
     Name: Documents
     Parent: 0
@@ -12896,6 +14387,102 @@ Entities:
       Spatial: true
       MinDistance: 3
       MaxDistance: 30
+  - ID: 1646
+    Name: Keycard
+    Parent: 0
+    Transform:
+      Translation: [46.6, 4.25, 12.65]
+      Rotation: [0, 10, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0.1, 0.5]
+      HalfExtents: [1, 0.7, 1]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Pickup
+      Fields:
+        Kind: {Enum: Item}
+        Amount: {Float: 0}
+        Visual: {Entity: 1647}
+        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
+        Label: {String: KEYCARD TAKEN}
+  - ID: 1647
+    Name: Keycard Model
+    Parent: 1646
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Keycard.glb
+  - ID: 1654
+    Name: Card Reader Server Room South
+    Parent: 0
+    Transform:
+      Translation: [-47, -2.35, -29.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/CardReader.glb
+    Script:
+      Class: Outpost.CardReader
+      Fields:
+        DoorName: {String: Door_Office_F0_1}
+        Key: {Entity: 1646}
+        Lit: {Entity: 1655}
+  - ID: 1655
+    Name: Card Reader Server Room South Lit
+    Parent: 1654
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/CardReaderLit.glb
+  - ID: 1656
+    Name: Card Reader Server Room East
+    Parent: 0
+    Transform:
+      Translation: [-45.9, -2.35, -30.6]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/CardReader.glb
+    Script:
+      Class: Outpost.CardReader
+      Fields:
+        DoorName: {String: Door_Office_F0_7}
+        Key: {Entity: 1646}
+        Lit: {Entity: 1657}
+  - ID: 1657
+    Name: Card Reader Server Room East Lit
+    Parent: 1656
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/CardReaderLit.glb
+  - ID: 1648
+    Name: Objective Keycard
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Objective
+      Fields:
+        Title: {String: "Take the keycard from the duty office (barracks, upstairs)"}
+        Label: {String: KEYCARD}
+        Kind: {Enum: PickUp}
+        Target: {Entity: 1646}
+        Order: {Int: 0}
   - ID: 1642
     Name: Objective Documents
     Parent: 0
@@ -14518,7 +16105,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 0], Position: [0, 150], Size: [1200, 100], Visible: false}
+    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 0], Position: [0, 250], Size: [1200, 100], Visible: false}
   - ID: 1444
     Name: Objective Banner Title
     Parent: 1443
@@ -14754,7 +16341,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-48, 40], Size: [640, 180], Visible: false}
+    UIRect: {AnchorMin: [1, 0], AnchorMax: [1, 0], Pivot: [1, 0], Position: [-48, 40], Size: [640, 252], Visible: false}
   - ID: 1471
     Name: Objective List Title
     Parent: 1470
@@ -14851,6 +16438,50 @@ Entities:
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 142], Size: [640, 34], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 28
+      Color: [1, 1, 1, 0.9]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
+  - ID: 1476
+    Name: Objective Line 5
+    Parent: 1470
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 178], Size: [640, 34], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 28
+      Color: [1, 1, 1, 0.9]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
+  - ID: 1477
+    Name: Objective Line 6
+    Parent: 1470
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 214], Size: [640, 34], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
@@ -19425,6 +21056,7 @@ Entities:
       Fields:
         Area: {Entity: 60501}
         Width: {Float: 1}
+        Locked: {Bool: true}
   - ID: 60501
     Name: Door_Office_F0_1 Area
     Parent: 60000
@@ -19436,7 +21068,7 @@ Entities:
       Type: Door
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
-      Open: true
+      Open: false
   - ID: 60502
     Name: Door_Office_F0_2
     Parent: 60000
@@ -19683,6 +21315,7 @@ Entities:
       Fields:
         Area: {Entity: 60513}
         Width: {Float: 1}
+        Locked: {Bool: true}
   - ID: 60513
     Name: Door_Office_F0_7 Area
     Parent: 60000
@@ -19694,7 +21327,7 @@ Entities:
       Type: Door
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
-      Open: true
+      Open: false
   - ID: 60514
     Name: Door_Office_F0_8
     Parent: 60000
@@ -21868,10 +23501,10 @@ Entities:
       Cost: 1
       Open: true
   - ID: 60603
-    Name: Door_Barracks_F0_52
+    Name: Door_Barracks_West
     Parent: 60000
     Transform:
-      Translation: [35, 0, 16.5]
+      Translation: [22.1, 0, 20.65]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
@@ -21899,10 +23532,10 @@ Entities:
         Area: {Entity: 60604}
         Width: {Float: 1}
   - ID: 60604
-    Name: Door_Barracks_F0_52 Area
+    Name: Door_Barracks_West Area
     Parent: 60000
     Transform:
-      Translation: [35, 1, 17]
+      Translation: [22.1, 1, 21.15]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -23258,20 +24891,20 @@ Entities:
       Radius: 0.5
       Enabled: true
   - ID: 60993
-    Name: Lift_Tower_NW_South
+    Name: Lift_Barracks_West
     Parent: 60000
     Transform:
-      Translation: [-68, 0, -51]
-      Rotation: [0, 0, 0]
+      Translation: [22, 0, 13.6]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_700.gltf
   - ID: 60994
-    Name: Lift_Tower_NW_South Platform
+    Name: Lift_Barracks_West Platform
     Parent: 60000
     Transform:
-      Translation: [-68, 0.135, -51]
-      Rotation: [0, 0, 0]
+      Translation: [22, 0.135, 13.6]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
@@ -23295,10 +24928,11 @@ Entities:
     Script:
       Class: Outpost.Lift
       Fields:
-        Height: {Float: 7.08}
+        Height: {Float: 6.88}
         Link: {Entity: 61001}
         LitUp: {Entity: 61002}
         LitDown: {Entity: 61003}
+        Stops: {String: "0 3.38 6.88"}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -23311,7 +24945,7 @@ Entities:
       MinDistance: 2
       MaxDistance: 20
   - ID: 60995
-    Name: Lift_Tower_NW_South Railing Right
+    Name: Lift_Barracks_West Railing Right
     Parent: 60994
     Transform:
       Translation: [0, 0, 0]
@@ -23336,7 +24970,7 @@ Entities:
       LockRotation: [false, false, false]
       ContinuousCollision: false
   - ID: 60996
-    Name: Lift_Tower_NW_South Railing Left
+    Name: Lift_Barracks_West Railing Left
     Parent: 60994
     Transform:
       Translation: [0, 0, 0]
@@ -23361,7 +24995,7 @@ Entities:
       LockRotation: [false, false, false]
       ContinuousCollision: false
   - ID: 60997
-    Name: Lift_Tower_NW_South Railing Outside Right
+    Name: Lift_Barracks_West Railing Outside Right
     Parent: 60994
     Transform:
       Translation: [0, 0, 0]
@@ -23386,7 +25020,7 @@ Entities:
       LockRotation: [false, false, false]
       ContinuousCollision: false
   - ID: 60998
-    Name: Lift_Tower_NW_South Railing Outside Left
+    Name: Lift_Barracks_West Railing Outside Left
     Parent: 60994
     Transform:
       Translation: [0, 0, 0]
@@ -23411,11 +25045,11 @@ Entities:
       LockRotation: [false, false, false]
       ContinuousCollision: false
   - ID: 60999
-    Name: Lift_Tower_NW_South Call Bottom
+    Name: Lift_Barracks_West Call Bottom
     Parent: 60000
     Transform:
-      Translation: [-69.15, 1.2, -51]
-      Rotation: [0, 0, 0]
+      Translation: [22, 1.2, 12.45]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
@@ -23538,10 +25172,10 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60605
-    Name: Door_Barracks_F1_53
+    Name: Door_Barracks_F0_53
     Parent: 60000
     Transform:
-      Translation: [35, 3.5, 16.5]
+      Translation: [35, 0, 16.5]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
@@ -23569,10 +25203,10 @@ Entities:
         Area: {Entity: 60606}
         Width: {Float: 1}
   - ID: 60606
-    Name: Door_Barracks_F1_53 Area
+    Name: Door_Barracks_F0_53 Area
     Parent: 60000
     Transform:
-      Translation: [35, 4.5, 17]
+      Translation: [35, 1, 17]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -24121,6 +25755,275 @@ Entities:
         Line: {String: "Supplies, the racks and the catwalks"}
         Kind: {Enum: Place}
   - ID: 61000
+    Name: Lift_Barracks_West Call Top
+    Parent: 60000
+    Transform:
+      Translation: [22.2, 7.75, 12.45]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60994}
+        Level: {Int: 2}
+        Lit: {Entity: 61005}
+  - ID: 61001
+    Name: Lift_Barracks_West Link
+    Parent: 60000
+    Transform:
+      Translation: [21.1, 0, 13.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [1.65, 3.5, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 61002
+    Name: Lift_Barracks_West Lit Up
+    Parent: 60994
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61003
+    Name: Lift_Barracks_West Lit Down
+    Parent: 60994
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61004
+    Name: Lift_Barracks_West Call Bottom Lit
+    Parent: 60999
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61005
+    Name: Lift_Barracks_West Call Top Lit
+    Parent: 61000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61006
+    Name: Lift_Barracks_West Call Stop 2
+    Parent: 60000
+    Transform:
+      Translation: [22.2, 4.7, 12.45]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallBoth.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 60994}
+        Level: {Int: 1}
+        Lit: {Entity: 61007}
+  - ID: 61007
+    Name: Lift_Barracks_West Call Stop 2 Lit
+    Parent: 61006
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitBoth.gltf
+  - ID: 61008
+    Name: Lift_Barracks_West Link 2
+    Parent: 60000
+    Transform:
+      Translation: [22.75, 3.5, 13.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 3.5, 0]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 61009
+    Name: Lift_Tower_NW_South
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
+  - ID: 61010
+    Name: Lift_Tower_NW_South Platform
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0.135, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 7.08}
+        Link: {Entity: 61017}
+        LitUp: {Entity: 61018}
+        LitDown: {Entity: 61019}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 61011
+    Name: Lift_Tower_NW_South Railing Right
+    Parent: 61010
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61012
+    Name: Lift_Tower_NW_South Railing Left
+    Parent: 61010
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61013
+    Name: Lift_Tower_NW_South Railing Outside Right
+    Parent: 61010
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61014
+    Name: Lift_Tower_NW_South Railing Outside Left
+    Parent: 61010
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61015
+    Name: Lift_Tower_NW_South Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-69.15, 1.2, -51]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 61010}
+        Level: {Int: 0}
+        Lit: {Entity: 61020}
+  - ID: 61016
     Name: Lift_Tower_NW_South Call Top
     Parent: 60000
     Transform:
@@ -24132,10 +26035,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 60994}
+        Lift: {Entity: 61010}
         Level: {Int: 1}
-        Lit: {Entity: 61005}
-  - ID: 61001
+        Lit: {Entity: 61021}
+  - ID: 61017
     Name: Lift_Tower_NW_South Link
     Parent: 60000
     Transform:
@@ -24148,43 +26051,43 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 61002
+  - ID: 61018
     Name: Lift_Tower_NW_South Lit Up
-    Parent: 60994
+    Parent: 61010
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61003
+  - ID: 61019
     Name: Lift_Tower_NW_South Lit Down
-    Parent: 60994
+    Parent: 61010
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61004
+  - ID: 61020
     Name: Lift_Tower_NW_South Call Bottom Lit
-    Parent: 60999
+    Parent: 61015
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61005
+  - ID: 61021
     Name: Lift_Tower_NW_South Call Top Lit
-    Parent: 61000
+    Parent: 61016
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61006
+  - ID: 61022
     Name: Lift_Tower_SE_North
     Parent: 60000
     Transform:
@@ -24193,7 +26096,7 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftFrame_720.gltf
-  - ID: 61007
+  - ID: 61023
     Name: Lift_Tower_SE_North Platform
     Parent: 60000
     Transform:
@@ -24223,9 +26126,9 @@ Entities:
       Class: Outpost.Lift
       Fields:
         Height: {Float: 7.08}
-        Link: {Entity: 61014}
-        LitUp: {Entity: 61015}
-        LitDown: {Entity: 61016}
+        Link: {Entity: 61030}
+        LitUp: {Entity: 61031}
+        LitDown: {Entity: 61032}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -24237,9 +26140,9 @@ Entities:
       Spatial: true
       MinDistance: 2
       MaxDistance: 20
-  - ID: 61008
+  - ID: 61024
     Name: Lift_Tower_SE_North Railing Right
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24262,9 +26165,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61009
+  - ID: 61025
     Name: Lift_Tower_SE_North Railing Left
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24287,9 +26190,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61010
+  - ID: 61026
     Name: Lift_Tower_SE_North Railing Outside Right
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24312,9 +26215,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61011
+  - ID: 61027
     Name: Lift_Tower_SE_North Railing Outside Left
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24337,7 +26240,7 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61012
+  - ID: 61028
     Name: Lift_Tower_SE_North Call Bottom
     Parent: 60000
     Transform:
@@ -24349,10 +26252,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61007}
+        Lift: {Entity: 61023}
         Level: {Int: 0}
-        Lit: {Entity: 61017}
-  - ID: 61013
+        Lit: {Entity: 61033}
+  - ID: 61029
     Name: Lift_Tower_SE_North Call Top
     Parent: 60000
     Transform:
@@ -24364,10 +26267,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61007}
+        Lift: {Entity: 61023}
         Level: {Int: 1}
-        Lit: {Entity: 61018}
-  - ID: 61014
+        Lit: {Entity: 61034}
+  - ID: 61030
     Name: Lift_Tower_SE_North Link
     Parent: 60000
     Transform:
@@ -24380,43 +26283,43 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 61015
+  - ID: 61031
     Name: Lift_Tower_SE_North Lit Up
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61016
+  - ID: 61032
     Name: Lift_Tower_SE_North Lit Down
-    Parent: 61007
+    Parent: 61023
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61017
+  - ID: 61033
     Name: Lift_Tower_SE_North Call Bottom Lit
-    Parent: 61012
+    Parent: 61028
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61018
+  - ID: 61034
     Name: Lift_Tower_SE_North Call Top Lit
-    Parent: 61013
+    Parent: 61029
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61019
+  - ID: 61035
     Name: Lift_Container_A
     Parent: 60000
     Transform:
@@ -24425,7 +26328,7 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
-  - ID: 61020
+  - ID: 61036
     Name: Lift_Container_A Platform
     Parent: 60000
     Transform:
@@ -24455,9 +26358,9 @@ Entities:
       Class: Outpost.Lift
       Fields:
         Height: {Float: 5.08}
-        Link: {Entity: 61027}
-        LitUp: {Entity: 61028}
-        LitDown: {Entity: 61029}
+        Link: {Entity: 61043}
+        LitUp: {Entity: 61044}
+        LitDown: {Entity: 61045}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -24469,9 +26372,9 @@ Entities:
       Spatial: true
       MinDistance: 2
       MaxDistance: 20
-  - ID: 61021
+  - ID: 61037
     Name: Lift_Container_A Railing Right
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24494,9 +26397,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61022
+  - ID: 61038
     Name: Lift_Container_A Railing Left
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24519,9 +26422,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61023
+  - ID: 61039
     Name: Lift_Container_A Railing Outside Right
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24544,9 +26447,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61024
+  - ID: 61040
     Name: Lift_Container_A Railing Outside Left
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -24569,7 +26472,7 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61025
+  - ID: 61041
     Name: Lift_Container_A Call Bottom
     Parent: 60000
     Transform:
@@ -24581,10 +26484,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61020}
+        Lift: {Entity: 61036}
         Level: {Int: 0}
-        Lit: {Entity: 61030}
-  - ID: 61026
+        Lit: {Entity: 61046}
+  - ID: 61042
     Name: Lift_Container_A Call Top
     Parent: 60000
     Transform:
@@ -24596,10 +26499,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61020}
+        Lift: {Entity: 61036}
         Level: {Int: 1}
-        Lit: {Entity: 61031}
-  - ID: 61027
+        Lit: {Entity: 61047}
+  - ID: 61043
     Name: Lift_Container_A Link
     Parent: 60000
     Transform:
@@ -24612,43 +26515,43 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 61028
+  - ID: 61044
     Name: Lift_Container_A Lit Up
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61029
+  - ID: 61045
     Name: Lift_Container_A Lit Down
-    Parent: 61020
+    Parent: 61036
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61030
+  - ID: 61046
     Name: Lift_Container_A Call Bottom Lit
-    Parent: 61025
+    Parent: 61041
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61031
+  - ID: 61047
     Name: Lift_Container_A Call Top Lit
-    Parent: 61026
+    Parent: 61042
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61032
+  - ID: 61048
     Name: Lift_Container_E
     Parent: 60000
     Transform:
@@ -24657,7 +26560,7 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
-  - ID: 61033
+  - ID: 61049
     Name: Lift_Container_E Platform
     Parent: 60000
     Transform:
@@ -24687,9 +26590,9 @@ Entities:
       Class: Outpost.Lift
       Fields:
         Height: {Float: 5.08}
-        Link: {Entity: 61040}
-        LitUp: {Entity: 61041}
-        LitDown: {Entity: 61042}
+        Link: {Entity: 61056}
+        LitUp: {Entity: 61057}
+        LitDown: {Entity: 61058}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -24701,324 +26604,17 @@ Entities:
       Spatial: true
       MinDistance: 2
       MaxDistance: 20
-  - ID: 61034
-    Name: Lift_Container_E Railing Right
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [-0.675, 0.5, 0.69]
-      HalfExtents: [0.025, 0.5, 0.65]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61035
-    Name: Lift_Container_E Railing Left
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0.675, 0.5, 0.69]
-      HalfExtents: [0.025, 0.5, 0.65]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61036
-    Name: Lift_Container_E Railing Outside Right
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [-0.575, 0.5, 1.315]
-      HalfExtents: [0.125, 0.5, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61037
-    Name: Lift_Container_E Railing Outside Left
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0.575, 0.5, 1.315]
-      HalfExtents: [0.125, 0.5, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61038
-    Name: Lift_Container_E Call Bottom
-    Parent: 60000
-    Transform:
-      Translation: [2.15, 1.2, -16]
-      Rotation: [0, 180, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
-    Script:
-      Class: Outpost.LiftCall
-      Fields:
-        Lift: {Entity: 61033}
-        Level: {Int: 0}
-        Lit: {Entity: 61043}
-  - ID: 61039
-    Name: Lift_Container_E Call Top
-    Parent: 60000
-    Transform:
-      Translation: [1.8, 6.4, -16]
-      Rotation: [0, 360, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
-    Script:
-      Class: Outpost.LiftCall
-      Fields:
-        Lift: {Entity: 61033}
-        Level: {Int: 1}
-        Lit: {Entity: 61044}
-  - ID: 61040
-    Name: Lift_Container_E Link
-    Parent: 60000
-    Transform:
-      Translation: [1, 0, -16.9]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    NavLink:
-      Type: Ladder
-      End: [0, 5.2, 1.65]
-      Bidirectional: true
-      Radius: 0.5
-      Enabled: true
-  - ID: 61041
-    Name: Lift_Container_E Lit Up
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61042
-    Name: Lift_Container_E Lit Down
-    Parent: 61033
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61043
-    Name: Lift_Container_E Call Bottom Lit
-    Parent: 61038
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61044
-    Name: Lift_Container_E Call Top Lit
-    Parent: 61039
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61045
-    Name: Lift_Container_G
-    Parent: 60000
-    Transform:
-      Translation: [-3, 0, 3]
-      Rotation: [0, 180, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
-  - ID: 61046
-    Name: Lift_Container_G Platform
-    Parent: 60000
-    Transform:
-      Translation: [-3, 0.135, 3]
-      Rotation: [0, 180, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
-    Collider:
-      Shape: Box
-      Offset: [0, -0.06, 0.69]
-      HalfExtents: [0.7, 0.06, 0.65]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-    Script:
-      Class: Outpost.Lift
-      Fields:
-        Height: {Float: 5.08}
-        Link: {Entity: 61053}
-        LitUp: {Entity: 61054}
-        LitDown: {Entity: 61055}
-    AudioSource:
-      Clip: Assets/Audio/Lift_Motor.wav
-      Bus: Effects
-      Volume: 0.45
-      Pitch: 1
-      Loop: true
-      PlayOnStart: false
-      Stream: false
-      Spatial: true
-      MinDistance: 2
-      MaxDistance: 20
-  - ID: 61047
-    Name: Lift_Container_G Railing Right
-    Parent: 61046
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [-0.675, 0.5, 0.69]
-      HalfExtents: [0.025, 0.5, 0.65]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61048
-    Name: Lift_Container_G Railing Left
-    Parent: 61046
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0.675, 0.5, 0.69]
-      HalfExtents: [0.025, 0.5, 0.65]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
-  - ID: 61049
-    Name: Lift_Container_G Railing Outside Right
-    Parent: 61046
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [-0.575, 0.5, 1.315]
-      HalfExtents: [0.125, 0.5, 0.025]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: false
-      NotWalkable: true
-    RigidBody:
-      Type: Kinematic
-      Mass: 1
-      LinearDamping: 0.05
-      AngularDamping: 0.05
-      GravityFactor: 1
-      LockRotation: [false, false, false]
-      ContinuousCollision: false
   - ID: 61050
-    Name: Lift_Container_G Railing Outside Left
-    Parent: 61046
+    Name: Lift_Container_E Railing Right
+    Parent: 61049
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Collider:
       Shape: Box
-      Offset: [0.575, 0.5, 1.315]
-      HalfExtents: [0.125, 0.5, 0.025]
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.5
@@ -25034,20 +26630,30 @@ Entities:
       LockRotation: [false, false, false]
       ContinuousCollision: false
   - ID: 61051
-    Name: Lift_Container_G Call Bottom
-    Parent: 60000
+    Name: Lift_Container_E Railing Left
+    Parent: 61049
     Transform:
-      Translation: [-1.85, 1.2, 3]
-      Rotation: [0, 180, 0]
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
-    Script:
-      Class: Outpost.LiftCall
-      Fields:
-        Lift: {Entity: 61046}
-        Level: {Int: 0}
-        Lit: {Entity: 61056}
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
   - ID: 60039
     Name: Level_Base_Yard_Cover
     Parent: 60000
@@ -25063,11 +26669,11 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 60607
-    Name: Door_Mess_North
+    Name: Door_Barracks_F1_54
     Parent: 60000
     Transform:
-      Translation: [-24.5, 0, 18.1]
-      Rotation: [0, 0, 0]
+      Translation: [35, 3.5, 16.5]
+      Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
@@ -25094,11 +26700,11 @@ Entities:
         Area: {Entity: 60608}
         Width: {Float: 1}
   - ID: 60608
-    Name: Door_Mess_North Area
+    Name: Door_Barracks_F1_54 Area
     Parent: 60000
     Transform:
-      Translation: [-24, 1, 18.1]
-      Rotation: [0, 0, 0]
+      Translation: [35, 4.5, 17]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
       Type: Door
@@ -25106,10 +26712,10 @@ Entities:
       Cost: 1
       Open: true
   - ID: 60609
-    Name: Door_Mess_East
+    Name: Door_Barracks_F1_55
     Parent: 60000
     Transform:
-      Translation: [-16.1, 0, 23.5]
+      Translation: [44.4, 3.5, 16.7]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     Model:
@@ -25137,10 +26743,10 @@ Entities:
         Area: {Entity: 60610}
         Width: {Float: 1}
   - ID: 60610
-    Name: Door_Mess_East Area
+    Name: Door_Barracks_F1_55 Area
     Parent: 60000
     Transform:
-      Translation: [-16.1, 1, 24]
+      Translation: [44.4, 4.5, 17.2]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     NavArea:
@@ -25168,9 +26774,31 @@ Entities:
       Class: Outpost.AreaNotice
       Fields:
         Title: {String: "Barracks"}
-        Line: {String: "Bunk rooms, showers and toilets"}
+        Line: {String: "Bunk rooms, showers and toilets. Upstairs: the duty office"}
         Kind: {Enum: Place}
   - ID: 61110
+    Name: Place Barracks_DutyOffice
+    Parent: 60000
+    Transform:
+      Translation: [46.15, 3.5, 17]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.75, 0]
+      HalfExtents: [1.65, 1.75, 4.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Duty Office"}
+        Line: {String: "The keycard: on the desk"}
+        Kind: {Enum: Place}
+  - ID: 61111
     Name: Place Mess
     Parent: 60000
     Transform:
@@ -25192,7 +26820,7 @@ Entities:
         Title: {String: "Mess Hall"}
         Line: {String: "Kitchen and dining"}
         Kind: {Enum: Place}
-  - ID: 61111
+  - ID: 61112
     Name: Place MotorPool
     Parent: 60000
     Transform:
@@ -25214,7 +26842,7 @@ Entities:
         Title: {String: "Motor Pool"}
         Line: {String: "Trucks and their workshop"}
         Kind: {Enum: Place}
-  - ID: 61112
+  - ID: 61113
     Name: Place Gatehouse
     Parent: 60000
     Transform:
@@ -25235,28 +26863,6 @@ Entities:
       Fields:
         Title: {String: "Gatehouse"}
         Line: {String: "The east gate's guard post"}
-        Kind: {Enum: Place}
-  - ID: 61113
-    Name: Place RadioRoom
-    Parent: 60000
-    Transform:
-      Translation: [-59.5, 0, 31.5]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 2.5, 0]
-      HalfExtents: [6.5, 2.5, 5.5]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Radio Room"}
-        Line: {String: "Communications"}
         Kind: {Enum: Place}
   - ID: 62000
     Name: Section Headquarters
@@ -25343,6 +26949,92 @@ Entities:
         HalfX: {Float: 12.5}
         HalfZ: {Float: 39}
   - ID: 60611
+    Name: Door_Mess_North
+    Parent: 60000
+    Transform:
+      Translation: [-24.5, 0, 18.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60612}
+        Width: {Float: 1}
+  - ID: 60612
+    Name: Door_Mess_North Area
+    Parent: 60000
+    Transform:
+      Translation: [-24, 1, 18.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60613
+    Name: Door_Mess_East
+    Parent: 60000
+    Transform:
+      Translation: [-16.1, 0, 23.5]
+      Rotation: [0, -90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_DoorLeaf_100x220.gltf
+    Collider:
+      Shape: Box
+      Offset: [0.5, 1.1, 0]
+      HalfExtents: [0.49, 1.09, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Door
+      Fields:
+        Area: {Entity: 60614}
+        Width: {Float: 1}
+  - ID: 60614
+    Name: Door_Mess_East Area
+    Parent: 60000
+    Transform:
+      Translation: [-16.1, 1, 24]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    NavArea:
+      Type: Door
+      HalfExtents: [0.5, 1, 0.45]
+      Cost: 1
+      Open: true
+  - ID: 60615
     Name: Door_Mess_South
     Parent: 60000
     Transform:
@@ -25371,9 +27063,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60612}
+        Area: {Entity: 60616}
         Width: {Float: 1}
-  - ID: 60612
+  - ID: 60616
     Name: Door_Mess_South Area
     Parent: 60000
     Transform:
@@ -25385,7 +27077,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60613
+  - ID: 60617
     Name: Door_Mess_West
     Parent: 60000
     Transform:
@@ -25414,9 +27106,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60614}
+        Area: {Entity: 60618}
         Width: {Float: 1}
-  - ID: 60614
+  - ID: 60618
     Name: Door_Mess_West Area
     Parent: 60000
     Transform:
@@ -25428,8 +27120,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60615
-    Name: Door_Mess_F0_58
+  - ID: 60619
+    Name: Door_Mess_F0_60
     Parent: 60000
     Transform:
       Translation: [-22, 0, 24.5]
@@ -25457,10 +27149,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60616}
+        Area: {Entity: 60620}
         Width: {Float: 1}
-  - ID: 60616
-    Name: Door_Mess_F0_58 Area
+  - ID: 60620
+    Name: Door_Mess_F0_60 Area
     Parent: 60000
     Transform:
       Translation: [-22, 1, 25]
@@ -25471,8 +27163,8 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60617
-    Name: Door_Mess_F0_59
+  - ID: 60621
+    Name: Door_Mess_F0_61
     Parent: 60000
     Transform:
       Translation: [-19.5, 0, 26]
@@ -25500,10 +27192,10 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60618}
+        Area: {Entity: 60622}
         Width: {Float: 1}
-  - ID: 60618
-    Name: Door_Mess_F0_59 Area
+  - ID: 60622
+    Name: Door_Mess_F0_61 Area
     Parent: 60000
     Transform:
       Translation: [-19, 1, 26]
@@ -25514,7 +27206,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60619
+  - ID: 60623
     Name: Door_MotorPool_East
     Parent: 60000
     Transform:
@@ -25543,9 +27235,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60620}
+        Area: {Entity: 60624}
         Width: {Float: 1}
-  - ID: 60620
+  - ID: 60624
     Name: Door_MotorPool_East Area
     Parent: 60000
     Transform:
@@ -25557,7 +27249,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60621
+  - ID: 60625
     Name: Door_Gatehouse_West
     Parent: 60000
     Transform:
@@ -25586,9 +27278,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60622}
+        Area: {Entity: 60626}
         Width: {Float: 1}
-  - ID: 60622
+  - ID: 60626
     Name: Door_Gatehouse_West Area
     Parent: 60000
     Transform:
@@ -25600,7 +27292,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60623
+  - ID: 60627
     Name: Door_Gatehouse_South
     Parent: 60000
     Transform:
@@ -25629,9 +27321,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60624}
+        Area: {Entity: 60628}
         Width: {Float: 1}
-  - ID: 60624
+  - ID: 60628
     Name: Door_Gatehouse_South Area
     Parent: 60000
     Transform:
@@ -25643,7 +27335,385 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60625
+  - ID: 61052
+    Name: Lift_Container_E Railing Outside Right
+    Parent: 61049
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61053
+    Name: Lift_Container_E Railing Outside Left
+    Parent: 61049
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61054
+    Name: Lift_Container_E Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [2.15, 1.2, -16]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 61049}
+        Level: {Int: 0}
+        Lit: {Entity: 61059}
+  - ID: 61055
+    Name: Lift_Container_E Call Top
+    Parent: 60000
+    Transform:
+      Translation: [1.8, 6.4, -16]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 61049}
+        Level: {Int: 1}
+        Lit: {Entity: 61060}
+  - ID: 61056
+    Name: Lift_Container_E Link
+    Parent: 60000
+    Transform:
+      Translation: [1, 0, -16.9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 5.2, 1.65]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 61057
+    Name: Lift_Container_E Lit Up
+    Parent: 61049
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61058
+    Name: Lift_Container_E Lit Down
+    Parent: 61049
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
+  - ID: 61059
+    Name: Lift_Container_E Call Bottom Lit
+    Parent: 61054
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
+  - ID: 61060
+    Name: Lift_Container_E Call Top Lit
+    Parent: 61055
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 61061
+    Name: Lift_Container_G
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
+  - ID: 61062
+    Name: Lift_Container_G Platform
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0.135, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftPlatform.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, -0.06, 0.69]
+      HalfExtents: [0.7, 0.06, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+    Script:
+      Class: Outpost.Lift
+      Fields:
+        Height: {Float: 5.08}
+        Link: {Entity: 61069}
+        LitUp: {Entity: 61070}
+        LitDown: {Entity: 61071}
+    AudioSource:
+      Clip: Assets/Audio/Lift_Motor.wav
+      Bus: Effects
+      Volume: 0.45
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: true
+      MinDistance: 2
+      MaxDistance: 20
+  - ID: 61063
+    Name: Lift_Container_G Railing Right
+    Parent: 61062
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61064
+    Name: Lift_Container_G Railing Left
+    Parent: 61062
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.675, 0.5, 0.69]
+      HalfExtents: [0.025, 0.5, 0.65]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61065
+    Name: Lift_Container_G Railing Outside Right
+    Parent: 61062
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [-0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61066
+    Name: Lift_Container_G Railing Outside Left
+    Parent: 61062
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0.575, 0.5, 1.315]
+      HalfExtents: [0.125, 0.5, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+      NotWalkable: true
+    RigidBody:
+      Type: Kinematic
+      Mass: 1
+      LinearDamping: 0.05
+      AngularDamping: 0.05
+      GravityFactor: 1
+      LockRotation: [false, false, false]
+      ContinuousCollision: false
+  - ID: 61067
+    Name: Lift_Container_G Call Bottom
+    Parent: 60000
+    Transform:
+      Translation: [-1.85, 1.2, 3]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallUp.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 61062}
+        Level: {Int: 0}
+        Lit: {Entity: 61072}
+  - ID: 61068
+    Name: Lift_Container_G Call Top
+    Parent: 60000
+    Transform:
+      Translation: [-2.2, 6.4, 3]
+      Rotation: [0, 360, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
+    Script:
+      Class: Outpost.LiftCall
+      Fields:
+        Lift: {Entity: 61062}
+        Level: {Int: 1}
+        Lit: {Entity: 61073}
+  - ID: 61069
+    Name: Lift_Container_G Link
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 2.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    NavLink:
+      Type: Ladder
+      End: [0, 5.2, 1.65]
+      Bidirectional: true
+      Radius: 0.5
+      Enabled: true
+  - ID: 61070
+    Name: Lift_Container_G Lit Up
+    Parent: 61062
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
+  - ID: 61114
+    Name: Place RadioRoom
+    Parent: 60000
+    Transform:
+      Translation: [-59.5, 0, 31.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 2.5, 0]
+      HalfExtents: [6.5, 2.5, 5.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Radio Room"}
+        Line: {String: "Communications"}
+        Kind: {Enum: Place}
+  - ID: 61115
+    Name: Place Tower_NW
+    Parent: 60000
+    Transform:
+      Translation: [-68, 0, -53]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 4.35, 0]
+      HalfExtents: [4, 4.35, 4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.AreaNotice
+      Fields:
+        Title: {String: "Watchtower"}
+        Line: {String: "The north-west corner"}
+        Kind: {Enum: Place}
+  - ID: 60629
     Name: Door_RadioRoom_East
     Parent: 60000
     Transform:
@@ -25672,9 +27742,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60626}
+        Area: {Entity: 60630}
         Width: {Float: 1}
-  - ID: 60626
+  - ID: 60630
     Name: Door_RadioRoom_East Area
     Parent: 60000
     Transform:
@@ -25686,7 +27756,7 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 60627
+  - ID: 60631
     Name: Door_RadioRoom_West
     Parent: 60000
     Transform:
@@ -25715,9 +27785,9 @@ Entities:
     Script:
       Class: Outpost.Door
       Fields:
-        Area: {Entity: 60628}
+        Area: {Entity: 60632}
         Width: {Float: 1}
-  - ID: 60628
+  - ID: 60632
     Name: Door_RadioRoom_West Area
     Parent: 60000
     Transform:
@@ -25729,71 +27799,34 @@ Entities:
       HalfExtents: [0.5, 1, 0.45]
       Cost: 1
       Open: true
-  - ID: 61052
-    Name: Lift_Container_G Call Top
-    Parent: 60000
-    Transform:
-      Translation: [-2.2, 6.4, 3]
-      Rotation: [0, 360, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftCallDown.gltf
-    Script:
-      Class: Outpost.LiftCall
-      Fields:
-        Lift: {Entity: 61046}
-        Level: {Int: 1}
-        Lit: {Entity: 61057}
-  - ID: 61053
-    Name: Lift_Container_G Link
-    Parent: 60000
-    Transform:
-      Translation: [-3, 0, 2.1]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    NavLink:
-      Type: Ladder
-      End: [0, 5.2, 1.65]
-      Bidirectional: true
-      Radius: 0.5
-      Enabled: true
-  - ID: 61054
-    Name: Lift_Container_G Lit Up
-    Parent: 61046
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61055
+  - ID: 61071
     Name: Lift_Container_G Lit Down
-    Parent: 61046
+    Parent: 61062
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61056
+  - ID: 61072
     Name: Lift_Container_G Call Bottom Lit
-    Parent: 61051
+    Parent: 61067
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61057
+  - ID: 61073
     Name: Lift_Container_G Call Top Lit
-    Parent: 61052
+    Parent: 61068
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61058
+  - ID: 61074
     Name: Lift_Container_I
     Parent: 60000
     Transform:
@@ -25802,7 +27835,7 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftFrame_520.gltf
-  - ID: 61059
+  - ID: 61075
     Name: Lift_Container_I Platform
     Parent: 60000
     Transform:
@@ -25832,9 +27865,9 @@ Entities:
       Class: Outpost.Lift
       Fields:
         Height: {Float: 5.08}
-        Link: {Entity: 61066}
-        LitUp: {Entity: 61067}
-        LitDown: {Entity: 61068}
+        Link: {Entity: 61082}
+        LitUp: {Entity: 61083}
+        LitDown: {Entity: 61084}
     AudioSource:
       Clip: Assets/Audio/Lift_Motor.wav
       Bus: Effects
@@ -25846,9 +27879,9 @@ Entities:
       Spatial: true
       MinDistance: 2
       MaxDistance: 20
-  - ID: 61060
+  - ID: 61076
     Name: Lift_Container_I Railing Right
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -25871,9 +27904,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61061
+  - ID: 61077
     Name: Lift_Container_I Railing Left
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -25896,9 +27929,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61062
+  - ID: 61078
     Name: Lift_Container_I Railing Outside Right
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -25921,9 +27954,9 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61063
+  - ID: 61079
     Name: Lift_Container_I Railing Outside Left
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
@@ -25946,7 +27979,7 @@ Entities:
       GravityFactor: 1
       LockRotation: [false, false, false]
       ContinuousCollision: false
-  - ID: 61064
+  - ID: 61080
     Name: Lift_Container_I Call Bottom
     Parent: 60000
     Transform:
@@ -25958,10 +27991,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61059}
+        Lift: {Entity: 61075}
         Level: {Int: 0}
-        Lit: {Entity: 61069}
-  - ID: 61065
+        Lit: {Entity: 61085}
+  - ID: 61081
     Name: Lift_Container_I Call Top
     Parent: 60000
     Transform:
@@ -25973,10 +28006,10 @@ Entities:
     Script:
       Class: Outpost.LiftCall
       Fields:
-        Lift: {Entity: 61059}
+        Lift: {Entity: 61075}
         Level: {Int: 1}
-        Lit: {Entity: 61070}
-  - ID: 61066
+        Lit: {Entity: 61086}
+  - ID: 61082
     Name: Lift_Container_I Link
     Parent: 60000
     Transform:
@@ -25989,65 +28022,43 @@ Entities:
       Bidirectional: true
       Radius: 0.5
       Enabled: true
-  - ID: 61067
+  - ID: 61083
     Name: Lift_Container_I Lit Up
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitUp.gltf
-  - ID: 61068
+  - ID: 61084
     Name: Lift_Container_I Lit Down
-    Parent: 61059
+    Parent: 61075
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftLitDown.gltf
-  - ID: 61069
+  - ID: 61085
     Name: Lift_Container_I Call Bottom Lit
-    Parent: 61064
+    Parent: 61080
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitUp.gltf
-  - ID: 61070
+  - ID: 61086
     Name: Lift_Container_I Call Top Lit
-    Parent: 61065
+    Parent: 61081
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
-  - ID: 61114
-    Name: Place Tower_NW
-    Parent: 60000
-    Transform:
-      Translation: [-68, 0, -53]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 4.35, 0]
-      HalfExtents: [4, 4.35, 4]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.AreaNotice
-      Fields:
-        Title: {String: "Watchtower"}
-        Line: {String: "The north-west corner"}
-        Kind: {Enum: Place}
-  - ID: 61115
+  - ID: 61116
     Name: Place Tower_SE
     Parent: 60000
     Transform:
