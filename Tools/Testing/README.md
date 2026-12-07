@@ -76,6 +76,7 @@ scripts. The whole log is in `Output/MoravaPlayer.log` (or `MoravaEngine.log`).
 | `-Crop x,y,w,h`, `-Zoom <n>` | Keep only that part of the screenshot, enlarged (pixels stay sharp) |
 | `-Config <name>` | `Debug` (default), `Release`, `RelWithDebInfo` or `MinSizeRel` |
 | `-Log <file>` | Where the log goes (default `Output/<exe>.log`) |
+| `-Exe <file>` | A built game's executable (File > Build Game, `--build-game`) instead of the editor or the player: run from its own folder, as shipped, so **without Vulkan's validation layer**. Measure frame rates this way: the player on a project folder validates every call (in the shooter's base 33 fps instead of 86, about 5 µs a draw; found 2026-12-07). The game logs to `%LOCALAPPDATA%\Morava Games\<exe's name>\Player.log`, copied to `-Log` when it closes. Its scenes are in its pack: `-Scene Scenes/Base.mscene` (the path, not the name) |
 | `-Extra <options>` | More engine options, as written on its command line (see below) |
 
 Relative paths are resolved from the folder you run the script in.

@@ -15,6 +15,11 @@
 
 .EXAMPLE
     .\Run-Engine.ps1 -Project ..\..\Projects\Sample\Sample.mproject -Scene ..\..\Projects\Sample\Scenes\Erika.mscene -DebugOverlay -Capture erika.png
+    -Exe runs a built game instead (File > Build Game, --build-game): from its own folder, without validation as a shipped
+    game runs; it logs to %LOCALAPPDATA%\Morava Games\<exe's name>\Player.log, copied to -Log when it closes.
+
+.EXAMPLE
+    .\Run-Engine.ps1 -Exe D:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Base -Maximize -Seconds 25 -Extra "--frame-stats 8"
 .EXAMPLE
     .\Run-Engine.ps1 -Editor -Project D:\Workspace\Temp\Sample\Sample.mproject -Play -Maximize -Seconds 40 -Capture editor.png
 #>
@@ -32,6 +37,7 @@ param(
     [int[]]$Crop,                  # x, y, width, height of the screenshot to keep (see Capture-Window.ps1)
     [int]$Zoom = 1,
     [string]$Config = "Debug",
+    [string]$Exe,                  # a built game's exe (its log copied from %LOCALAPPDATA%\Morava Games\<name>\Player.log)
     [string]$Log,                  # the log file (default: Output\<exe>.log)
     [string[]]$Extra = @()         # further options, as they are passed (e.g. --no-ray-tracing, --debug-view, 8)
 )
@@ -48,8 +54,15 @@ function Get-FullPath([string]$path, [string]$base)
 }
 
 $exeName = if ($Editor) { "MoravaEngine" } else { "MoravaPlayer" }
-$exe = Join-Path $repo "build\$Config\$exeName.exe"
-if (-not (Test-Path $exe)) { throw "Not built: $exe" }
+$exePath = Join-Path $repo "build\$Config\$exeName.exe"
+$workingFolder = $repo
+if ($Exe)
+{
+    $exePath = Get-FullPath $Exe (Get-Location)
+    $exeName = [System.IO.Path]::GetFileNameWithoutExtension($exePath)
+    $workingFolder = Split-Path $exePath
+}
+if (-not (Test-Path $exePath)) { throw "Not built: $exePath" }
 $Log = if ($Log) { Get-FullPath $Log (Get-Location) } else { Join-Path $outputFolder "$exeName.log" }
 
 $arguments = @()
@@ -71,9 +84,9 @@ $arguments += $Extra
 
 # The engine as cmd's child, its output redirected by cmd
 $started = Get-Date
-$command = "`"`"$exe`" $($arguments -join ' ') > `"$Log`" 2>&1`""
+$command = "`"`"$exePath`" $($arguments -join ' ') > `"$Log`" 2>&1`""
 "Running $exeName $($arguments -join ' ')"
-$shell = Start-Process cmd.exe -ArgumentList "/c", $command -WorkingDirectory $repo -WindowStyle Hidden -PassThru
+$shell = Start-Process cmd.exe -ArgumentList "/c", $command -WorkingDirectory $workingFolder -WindowStyle Hidden -PassThru
 
 # The engine's own process: the newest of its name started after this script started it
 $engine = $null
@@ -125,6 +138,12 @@ if ($Capture)
 
 $shell.WaitForExit()
 $elapsed = ((Get-Date) - $started).TotalSeconds
+if ($Exe)
+{
+    # A built game logs to its own file, not to the console
+    $gameLog = Join-Path $env:LOCALAPPDATA "Morava Games\$exeName\Player.log"
+    if (Test-Path $gameLog) { Copy-Item $gameLog $Log -Force } else { Write-Warning "No game log: $gameLog" }
+}
 
 # The summary
 $lines = Get-Content $Log

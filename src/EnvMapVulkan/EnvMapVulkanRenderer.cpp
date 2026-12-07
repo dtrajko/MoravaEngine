@@ -2393,8 +2393,10 @@ static void DrawFoliageMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRende
 	}
 }
 
+static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB_H2M& box); // (below)
+
 void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
-	MeshPass pass, uint32_t firstDraw, bool viewModel)
+	MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes)
 {
 	// A model whose meshes are all outside the camera's frustum binds nothing (see CullMainView): in the main view's passes
 	const bool mainView = pass == MeshPass::Scene || pass == MeshPass::GBuffer;
@@ -2407,27 +2409,6 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		}
 	}
 
-	/**** BEGIN keep smart references alive ****/
-	H2M::RefH2M<H2M::TextureCubeH2M> envUnfiltered = s_Data.envUnfiltered;
-	H2M::RefH2M<H2M::TextureCubeH2M> envFiltered = s_Data.envFiltered;
-	H2M::RefH2M<H2M::TextureCubeH2M> irradianceMap = s_Data.irradianceMap;
-	std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> environmentMap = s_Data.EnvironmentMap;
-	H2M::RefH2M<H2M::Texture2D_H2M> BRDFLut = s_Data.BRDFLut;
-	H2M::RefH2M<H2M::Texture2D_H2M> envEquirect = s_Data.envEquirect;
-
-	// auto vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-	// auto shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
-	// H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = shader.As<H2M::VulkanShaderH2M>();
-
-	// std::array<VkWriteDescriptorSet, 1> writeDescriptors;
-
-	// writeDescriptors[0] = *pbrShader->GetDescriptorSet("u_AlbedoTexture", 0);
-	// writeDescriptors[0].dstSet = pbrShader->CreateDescriptorSets(0).DescriptorSet;
-	// writeDescriptors[0].pBufferInfo = &pbrShader->GetUniformBuffer(2, 0).Descriptor;
-
-	// vkUpdateDescriptorSets(vulkanDevice, (uint32_t)writeDescriptors.size(), writeDescriptors.data(), 0, nullptr);
-	/**** END keep smart references alive ****/
 
 	/**** BEGIN Non-composite ****
 	H2M::RefH2M<VulkanPipeline> vulkanPipeline = mesh->GetPipeline().As<VulkanPipeline>();
@@ -2506,6 +2487,11 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		{
 			continue; // outside the camera's frustum (see CullMainView)
 		}
+		glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
+		if (cullPlanes && !skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(cullPlanes, meshTransform, mesh->BoundingBox))
+		{
+			continue; // outside the render texture camera's frustum (the minimap's 44 m sees few of a building's meshes)
+		}
 		H2M::BufferH2M uniformStorageBuffer = material->GetUniformStorageBuffer();
 
 		// Set 1 (per material): the texture maps of the mesh's library material
@@ -2526,7 +2512,6 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		// Push Constants
 		// glm::vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		// vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-		glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
 		if (viewModel)
 		{
 			meshTransform[0][3] = 1.0f; // the view models' camera (the mark in Include/FrameCamera.glslh: 0 in every affine transform)
@@ -2737,6 +2722,14 @@ static bool IsBoxOutsideFrustum(const glm::vec4 planes[6], const glm::vec3& cent
 }
 
 static bool s_TintedGlassWanted = false; // seen this frame: the maps grow before the next frame is recorded
+
+// A skinned model's bones move its vertices out of its meshes' boxes (the bind pose): it is culled by a looser box, its bind
+// pose's grown by SkinnedCullMargin, and at least SkinnedCullReach around its entity's origin (a character lying down after
+// its death, an arm stretched out). Before the speed PR (2026-12-07) skinned models weren't culled at all: every guard of
+// the shooter's base, 15 meshes and 24 000 triangles, in every shadow cascade and the minimap from anywhere on the map.
+static constexpr float SkinnedCullMargin = 1.0f;
+static constexpr float SkinnedCullReach = 2.5f;
+
 static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 {
 	totalMin = glm::vec3(std::numeric_limits<float>::max());
@@ -2765,6 +2758,12 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 				modelMin = glm::min(modelMin, world);
 				modelMax = glm::max(modelMax, world);
 			}
+		}
+		if (submitted.Model->IsSkinned())
+		{
+			const glm::vec3 origin = glm::vec3(submitted.Transform[3]);
+			modelMin = glm::min(modelMin, origin - glm::vec3(SkinnedCullReach)) - glm::vec3(SkinnedCullMargin);
+			modelMax = glm::max(modelMax, origin + glm::vec3(SkinnedCullReach)) + glm::vec3(SkinnedCullMargin);
 		}
 		s_ShadowCasterBounds.push_back({ modelMin, modelMax });
 		totalMin = glm::min(totalMin, modelMin);
@@ -2888,8 +2887,8 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 
 		H2M::RefH2M<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
 		const bool skinned = model->IsSkinned();
-		// Not a skinned model: its bones move it out of its bounds
-		if (!skinned && s_ViewOptions.FrustumCulling)
+		// The model's box (a skinned model's looser: ComputeShadowCasterBounds); then each mesh's, not a skinned model's
+		if (s_ViewOptions.FrustumCulling)
 		{
 			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
 			if (IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f))
@@ -3093,12 +3092,40 @@ static void RecordGlassShadowLayer(VkCommandBuffer commandBuffer, const EnvMapVu
 
 // The shadow map cascades of the sun (see EnvMapVulkanShadows.h), recorded at the start of the frame, before the geometry
 // pass that samples them. Every submitted model casts; the grid and the skybox don't.
+// The farthest cascade is drawn every other frame (the speed PR, 2026-12-07: in the shooter's base it had most of the sun's
+// shadow draws, 900 of 1200, and half its time): in between, its layer and its matrix stay as they were drawn. Not kept when
+// the last frame didn't draw it, when the sun or the shadow settings changed, or when the cascade moved more than an
+// eighth of its width (the camera turned fast or jumped): then it is drawn as the others.
+static EnvMapVulkanShadowCascade s_FarCascade;     // as last drawn
+static bool s_FarCascadeDrawn = false;             // by the last frame (this one may keep it)
+static glm::vec3 s_FarCascadeSun = glm::vec3(0.0f);
+static EnvMapVulkanShadowSettings s_FarCascadeSettings;
+static uint32_t s_FarCascadeResolution = 0;
+static constexpr float FarCascadeDrift = 0.25f;    // of the map's clip space (-1 to 1): an eighth of its width
+
+static bool KeepFarCascade(const EnvMapVulkanShadowCascade& fresh, const glm::vec3& sun)
+{
+	const EnvMapVulkanShadowSettings& settings = s_RenderSettings.Shadows;
+	const EnvMapVulkanShadowSettings& kept = s_FarCascadeSettings;
+	if (!s_FarCascadeDrawn || sun != s_FarCascadeSun || s_ShadowMap.GetResolution() != s_FarCascadeResolution || settings.Distance != kept.Distance ||
+		settings.Resolution != kept.Resolution || settings.SplitLambda != kept.SplitLambda || settings.DepthBias != kept.DepthBias ||
+		settings.SlopeBias != kept.SlopeBias)
+	{
+		return false;
+	}
+	// The fresh cascade's middle, seen through the kept one
+	const glm::vec4 middle = glm::inverse(fresh.ViewProjection) * glm::vec4(0.0f, 0.0f, 0.5f, 1.0f);
+	const glm::vec4 inKept = s_FarCascade.ViewProjection * (middle / middle.w);
+	return std::abs(inKept.x) < FarCascadeDrift && std::abs(inKept.y) < FarCascadeDrift;
+}
+
 static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& boundsMin, const glm::vec3& boundsMax)
 {
 	s_ShadowsRendered = false;
 	if (!s_ShadowMap.IsValid() || !s_Lights.Sun.Enabled || !s_Lights.Sun.CastShadows || s_Lights.Sun.Intensity <= 0.0f ||
 		!s_ShadowPipeline.Pipeline || !s_ShadowPipelineAnim.Pipeline)
 	{
+		s_FarCascadeDrawn = false;
 		WriteShadowUniforms(); // shadows off
 		return;
 	}
@@ -3118,18 +3145,30 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 	}
 	if (glm::any(glm::isnan(cameraPosition)) || glm::any(glm::isnan(cornerRays[0])))
 	{
+		s_FarCascadeDrawn = false;
 		WriteShadowUniforms(); // the camera has no valid matrices yet (first frame): no shadows
 		return;
 	}
 
 	ComputeShadowCascades(cameraPosition, cameraForward, cornerRays, camera.GetPerspectiveNearClip(), s_RenderSettings.Shadows, s_Lights.Sun.GetDirection(),
 		boundsMin, boundsMax, s_ShadowCascades);
+	constexpr uint32_t farCascade = ShadowCascadeCount - 1;
+	const glm::vec3 sun = s_Lights.Sun.GetDirection();
+	const bool keepFar = KeepFarCascade(s_ShadowCascades[farCascade], sun);
+	if (keepFar)
+	{
+		s_ShadowCascades[farCascade] = s_FarCascade; // its layer as it was drawn (the shaders read this matrix)
+	}
 
 	EnvMapVulkanProfiler::Scope sunScope(commandBuffer, "Sun Shadows", "The sun's shadow map: the scene's depth seen from the sun, one cascade "
 		"at a time (each covers a farther part of the view, at a lower density). Depth only, no color: the meshes' "
 		"fragment shaders do almost nothing, so the cost is mostly vertices.");
 	for (uint32_t cascade = 0; cascade < ShadowCascadeCount; cascade++)
 	{
+		if (cascade == farCascade && keepFar)
+		{
+			continue;
+		}
 		EnvMapVulkanProfiler::Scope cascadeScope(commandBuffer, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
 			"shadow caster in the cascade's view drawn from the sun into it, with the cascade's light view and projection.");
 		BeginShadowPass(commandBuffer, s_ShadowMap, cascade, s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
@@ -3137,6 +3176,14 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 		vkCmdEndRenderPass(commandBuffer);
 		RecordGlassShadowLayer(commandBuffer, s_ShadowGlass, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
 			s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
+	}
+	s_FarCascadeDrawn = !keepFar;
+	if (!keepFar)
+	{
+		s_FarCascade = s_ShadowCascades[farCascade];
+		s_FarCascadeSun = sun;
+		s_FarCascadeSettings = s_RenderSettings.Shadows;
+		s_FarCascadeResolution = s_ShadowMap.GetResolution();
 	}
 	s_ShadowsRendered = true;
 	WriteShadowUniforms();
@@ -3234,10 +3281,18 @@ static void CullMainView()
 	s_MeshInView.assign(s_PreviousDrawTransforms.size(), 1);
 	s_CulledBoxes.clear();
 	s_CullingStats = {};
-	for (const SubmittedModel& submitted : s_SubmittedModels)
+	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
+		const SubmittedModel& submitted = s_SubmittedModels[m];
 		const auto& meshes = submitted.Model->GetMeshes();
 		const bool skinned = submitted.Model->IsSkinned();
+		// A skinned model: all its meshes in or out by its looser box (ComputeShadowCasterBounds)
+		bool skinnedOutside = false;
+		if (skinned && s_ViewOptions.FrustumCulling && m < s_ShadowCasterBounds.size())
+		{
+			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
+			skinnedOutside = IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f);
+		}
 		for (uint32_t s = 0; s < (uint32_t)meshes.size(); s++)
 		{
 			s_CullingStats.Meshes++;
@@ -3253,6 +3308,11 @@ static void CullMainView()
 			if (skinned)
 			{
 				s_CullingStats.Skinned++;
+				if (skinnedOutside && submitted.FirstDraw + s < s_MeshInView.size())
+				{
+					s_MeshInView[submitted.FirstDraw + s] = 0;
+					s_CullingStats.Culled++;
+				}
 				continue;
 			}
 			if (!s_ViewOptions.FrustumCulling)
@@ -3947,7 +4007,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			s_TextureViews.Record(drawCommandBuffer, [](VkCommandBuffer commandBuffer, const EnvMapVulkanTextureViews::ViewDraw& view)
 			{
 				// The meshes first (the skybox is drawn only where they left the depth cleared), culled by model against the
-				// view's frustum: skinned models always drawn, as in the main view (their bones move them out of their boxes)
+				// view's frustum (a skinned model by its looser box, ComputeShadowCasterBounds), then by mesh (RenderModelVulkan)
 				glm::vec4 planes[6];
 				GetFrustumPlanes(view.ViewProjection, planes);
 				s_TextureViewCutTerrain = view.CutTerrain;
@@ -3957,7 +4017,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 				{
 					const SubmittedModel& submitted = s_SubmittedModels[m];
-					if (!submitted.Model->IsSkinned() && m < s_ShadowCasterBounds.size())
+					if (m < s_ShadowCasterBounds.size())
 					{
 						const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
 						if (IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f))
@@ -3965,7 +4025,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 							continue;
 						}
 					}
-					RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, commandBuffer, MeshPass::TextureView);
+					RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, commandBuffer, MeshPass::TextureView, 0, false, planes);
 				}
 				RecordSkyboxDraw(commandBuffer, view.SkyboxSet);
 
@@ -5422,6 +5482,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		inputs.Exposure = GetViewExposure(); // as the viewport composite
 		inputs.HuePreservation = s_TonemapHuePreservation;
 		inputs.HazeParams = s_HazeParams;
+		inputs.FrameSlot = Application::Get()->GetWindow()->GetSwapChain().GetCurrentFrameSlot();
 		s_TextureViews.Update(*s_Scene, inputs);
 	}
 

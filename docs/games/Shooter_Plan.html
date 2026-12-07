@@ -2852,6 +2852,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         menu's backdrop copied again. Not run: the greybox's full PlayerTest.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-5"><b>As built: the speed, the doors' sounds (2026-12-07)</b>
+    <p>The goal was 200+ fps in Release. The user, once the first numbers were in: "Don't overoptimize, if it's too
+      complicated to get to 200, just do the best you can to improve current FPS." So: the simple wins, measured, and
+      what's left named.</p>
+    <ul>
+      <li><b>Measured in a built game</b> (Ultra, 2560 x 1369, the test copy's <code>SpeedProbe</code> standing the player at a
+        place, <code>--frame-stats</code>). The player run on a project folder loads Vulkan's validation layer, which costs
+        about 5 µs a draw: 33 fps there was 86 in the game. <code>Tools/Testing/Run-Engine.ps1 -Exe</code> runs a built game
+        now, its log copied back.</li>
+      <li><b>Skinned models culled.</b> They never were (their bones move them out of their boxes): every guard, 15 meshes and
+        24 000 triangles, was drawn in all 4 shadow cascades and in the minimap from anywhere on the map. Now each is culled by
+        a looser box (its bind pose's grown by 1 m, at least 2.5 m around its origin), in the main view, the shadows and the
+        render textures. The sun's shadows at the valley start: 1149 draws and 1.79 M triangles before, 202 and 0.29 M after.</li>
+      <li><b>The farthest shadow cascade drawn every other frame</b> (in between its layer and matrix kept; drawn at once when
+        the sun or the settings change or the cascade moved more than an eighth of its width). In the yard it had 900 of the
+        1200 shadow draws: the sun's shadows 2.9 ms before, 2.1 after.</li>
+      <li><b>The render textures' cameras culled by mesh</b> (only by model before): the minimap's 765 draws are 33 to 260.
+        Their sets and uniform buffers one per frame in flight (they were written while the GPU could still read them).</li>
+      <li><b>Results</b> (Ultra): the valley start 86 to 97 fps (GPU 10.4 to 9.1 ms), the yard 82 to 88. At High the start
+        ran 102 fps before.</li>
+      <li><b>Left, bigger work</b>: the guards in view stay 24 000 triangles each at any distance (a lower-detail model and
+        switching by distance); Ultra's ray-traced ambient occlusion, 1.6 to 2.8 ms (0.6 at High); the CPU's game update,
+        about 3 ms. The frame is the GPU's: the CPU waits for it (in the minimap's descriptor copy, then in Present).</li>
+      <li><b>The doors' sounds</b>: the user's recordings (Pixabay, Dragon Studio: an opening door, a door slam) as
+        <code>Door_Open.wav</code> and <code>Door_Close.wav</code>, mono 44.1 kHz, trimmed to start at once, the slam's tail
+        shortened, both quieter (peaks -7 and -6 dB). <code>GenerateGameSounds.py</code> doesn't write them any more; the
+        second exception to CC0 in <code>Licenses.md</code>.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2864,7 +2893,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       vests. <b>7.2.4</b> (<a href="#phase-7-2-4">its box</a>), the barracks: a west exit (a lift at the west wall's north end, a door at its
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
-      the speed (200+ fps in Release), the base's dressing, <b>7.3</b>: its
+      the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the base's dressing, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
