@@ -231,9 +231,11 @@ struct SubmittedModel
 {
 	H2M::RefH2M<H2M::ModelH2M> Model;
 	glm::mat4 Transform;
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> Materials;
+	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> Materials; // of its meshes at its level of detail (ModelH2M::GetDrawMeshes)
 	uint32_t FirstDraw = 0; // its first mesh in s_PreviousDrawTransforms (mesh s is at FirstDraw + s)
 	bool HiddenInMainView = false; // ModelComponent's: out of the main view's passes (CullMainView), in all others
+	// At a level of detail above 0: level 0's materials, for what draws level 0 whatever the level (the rays)
+	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> BaseMaterials;
 };
 static std::vector<SubmittedModel> s_SubmittedModels;
 // The view models (ModelComponent::ViewModel, Shooter E2) while the game camera shows the main view (SetViewModelView): apart
@@ -244,6 +246,17 @@ static std::vector<SubmittedModel> s_SubmittedViewModels;
 static bool s_ViewModelViewActive = false;         // SetViewModelView: the game camera shows the main view
 static float s_ViewModelFieldOfView = 55.0f;       // degrees, vertical
 static float s_DetailZoom = 1.0f;                  // SetDetailZoom: the main view's level of detail distances' scale (E10)
+// Models' levels of detail (ModelH2M::GetLodCount): level n is drawn from LodDistances[n] times the model's size (its
+// GetLodRadius, times its scale) away from the main view's camera, times s_DetailZoom (a scope's zoom brings them nearer). A
+// guard (a radius of about 1.2 m) is at LOD1 from about 15 m, at LOD2 from 36 m. Back to a finer level only 10% nearer than
+// it was left, so a model at the distance doesn't switch every frame
+static constexpr float LodDistances[H2M::ModelH2M::MaxLods] = { 0.0f, 12.0f, 30.0f, 60.0f };
+static constexpr float LodHysteresis = 0.1f;
+// A model hidden in the main view (ModelComponent::HiddenInMainView: the first-person player's own body) is seen only in
+// its shadow, the water's reflection and the render textures: at this level at least, whatever its distance (its shadow
+// is in every cascade, near the camera: the full body's 24 000 triangles cost the shadows more than all the far guards)
+static constexpr uint32_t HiddenModelLod = 1;
+static EnvMapVulkanRenderer::LodStats s_LodStats;
 static constexpr float ViewModelDepthScale = 0.1f; // their depth, of what it would be: in front of everything but what nearly touches the near plane (Include/SSAO.glslh: ViewModelDepthMax)
 // For the motion vectors: where every mesh of the submitted models was drawn in the previous frame (GetMeshTransform then),
 // one matrix per mesh in the order of s_SubmittedModels. The G-buffer prepass reads them per draw (see EnvMapVulkanGBuffer).
@@ -1612,6 +1625,34 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 	vkCmdEndRenderPass(commandBuffer);
 }
 
+// The level of detail a model is drawn at this frame (see LodDistances); 0 for a model without levels
+static uint32_t PickModelLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& world, const glm::vec3& viewPosition, bool hiddenInMainView)
+{
+	const uint32_t count = model->GetLodCount();
+	if (count <= 1)
+	{
+		return 0;
+	}
+	if (s_ViewOptions.ModelLod >= 0)
+	{
+		return std::min((uint32_t)s_ViewOptions.ModelLod, count - 1);
+	}
+	const uint32_t least = hiddenInMainView ? std::min(HiddenModelLod, count - 1) : 0;
+	const float scale = std::max({ glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])) });
+	const float radius = std::max(model->GetLodRadius() * scale, 0.01f);
+	const float distance = glm::length(viewPosition - glm::vec3(world[3])) * s_DetailZoom / radius; // in radii
+	const uint32_t current = model->GetDrawLod();
+	uint32_t lod = least;
+	for (uint32_t level = 1; level < count && level < H2M::ModelH2M::MaxLods; level++)
+	{
+		if (distance >= LodDistances[level] * (level <= current ? 1.0f - LodHysteresis : 1.0f))
+		{
+			lod = level;
+		}
+	}
+	return lod;
+}
+
 /**** BEGIN to be removed from VulkanRenderer ****/
 void EnvMapVulkanRenderer::SubmitModelTemp(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials,
 	const std::vector<glm::mat4>& previousMeshTransforms, bool hiddenInMainView, bool viewModel)
@@ -1631,7 +1672,7 @@ void EnvMapVulkanRenderer::SubmitModelTemp(const H2M::RefH2M<H2M::ModelH2M>& mod
 		s_SubmittedModels.push_back({ model, transform, materials, (uint32_t)s_PreviousDrawTransforms.size(), hiddenInMainView });
 	}
 	H2M::RefH2M<H2M::ModelH2M> modelRef = model;
-	const auto& meshes = modelRef->GetMeshes();
+	const auto& meshes = modelRef->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size(); s++)
 	{
 		s_PreviousDrawTransforms.push_back(s < previousMeshTransforms.size() ? previousMeshTransforms[s] : EnvMapVulkanSceneData::GetMeshTransform(modelRef, meshes[s], transform));
@@ -2394,7 +2435,7 @@ static void DrawInstancedMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRen
 		const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &unused);
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), values.Size, values.Data);
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetMeshes()[draw.Mesh];
+		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
 		vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, draw.InstanceCount, mesh->BaseIndex, mesh->BaseVertex, draw.FirstInstance);
 		EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3 * draw.InstanceCount);
 	}
@@ -2411,7 +2452,7 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 	auto drawnHere = [&](size_t draw) { return draw >= s_MeshInView.size() || (s_MeshInView[draw] && !(draw < s_MeshInstanced.size() && s_MeshInstanced[draw])); };
 	if (mainView && firstDraw < s_MeshInView.size())
 	{
-		const size_t end = std::min(s_MeshInView.size(), (size_t)firstDraw + model->GetMeshes().size());
+		const size_t end = std::min(s_MeshInView.size(), (size_t)firstDraw + model->GetDrawMeshes().size());
 		bool any = false;
 		for (size_t draw = firstDraw; draw < end && !any; draw++)
 		{
@@ -2488,7 +2529,7 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &objectDescriptorSet, 0, nullptr);
 	}
 
-	auto& meshes = model->GetMeshes();
+	auto& meshes = model->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
 	{
 		H2M::RefH2M<H2M::MeshH2M> mesh = meshes[s];
@@ -2538,6 +2579,17 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		{
 			terrainUniforms.LodTint = lod && s_ViewOptions.ShowTerrainLod ? (float)chunk.Level : -1.0f;
 			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(terrainUniforms), &terrainUniforms);
+		}
+		else if (pass == MeshPass::Scene && s_ViewOptions.ShowModelLod && model->GetDrawLod() > 0 && uniformStorageBuffer.Size >= 28)
+		{
+			// Show Model LOD: the material's values with a plain albedo (Include/MeshMaterial.glslh: AlbedoColor first, at the
+			// block's offset 64, AlbedoTexToggle 24 bytes after it): yellow, orange, red by level
+			static const glm::vec3 lodColors[H2M::ModelH2M::MaxLods] = { glm::vec3(1.0f), glm::vec3(1.0f, 0.85f, 0.0f), glm::vec3(1.0f, 0.4f, 0.0f), glm::vec3(0.9f, 0.0f, 0.0f) };
+			std::vector<uint8_t> values((const uint8_t*)uniformStorageBuffer.Data, (const uint8_t*)uniformStorageBuffer.Data + uniformStorageBuffer.Size);
+			const float noTexture = 0.0f;
+			memcpy(values.data(), &lodColors[std::min(model->GetDrawLod(), H2M::ModelH2M::MaxLods - 1)], sizeof(glm::vec3));
+			memcpy(values.data() + 24, &noTexture, sizeof(float));
+			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), (uint32_t)values.size(), values.data());
 		}
 		else
 		{
@@ -2761,7 +2813,7 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 		}
 		glm::vec3 modelMin(std::numeric_limits<float>::max());
 		glm::vec3 modelMax(-std::numeric_limits<float>::max());
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetMeshes())
+		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
 		{
 			glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform);
 			for (int c = 0; c < 8; c++)
@@ -2876,7 +2928,7 @@ static void DrawFoliageShadowCasters(VkCommandBuffer commandBuffer, const glm::m
 			const glm::mat4 matrices[2] = { viewProjection, glm::mat4(1.0f) };
 			vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(matrices), matrices);
 		}
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetMeshes()[draw.Mesh];
+		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
 		vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, draw.InstanceCount, mesh->BaseIndex, mesh->BaseVertex, draw.FirstInstance);
 		EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3 * draw.InstanceCount);
 	}
@@ -2923,7 +2975,7 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 		vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
 		vkCmdBindIndexBuffer(commandBuffer, H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
 
-		const auto& meshes = model->GetMeshes();
+		const auto& meshes = model->GetDrawMeshes();
 		const auto& materials = s_SubmittedModels[m].Materials;
 		const EnvMapVulkanShadowPipeline* boundPipeline = nullptr; // per mesh: by its material
 		for (size_t s = 0; s < meshes.size(); s++)
@@ -3021,7 +3073,7 @@ static void DrawTintedGlass(VkCommandBuffer commandBuffer, const glm::mat4& view
 		{
 			continue;
 		}
-		const auto& meshes = model->GetMeshes();
+		const auto& meshes = model->GetDrawMeshes();
 		const auto& materials = s_SubmittedModels[m].Materials;
 		bool buffersBound = false;
 		for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
@@ -3299,7 +3351,7 @@ static void InstanceStaticMeshes()
 		{
 			continue;
 		}
-		const auto& meshes = submitted.Model->GetMeshes();
+		const auto& meshes = submitted.Model->GetDrawMeshes();
 		const void* geometry = const_cast<H2M::ModelH2M*>(model)->GetVertexBuffer().Raw(); // the file's, shared by its entities' models
 		for (uint32_t s = 0; s < (uint32_t)meshes.size() && s < (uint32_t)submitted.Materials.size(); s++)
 		{
@@ -3314,7 +3366,7 @@ static void InstanceStaticMeshes()
 			{
 				continue; // moving (drawn alone, with its motion), or not affine
 			}
-			s_InstancingCopies.push_back({ geometry, model, s, material, draw, transform });
+			s_InstancingCopies.push_back({ geometry, model, s, material, draw, transform, model->GetDrawLod() });
 		}
 	}
 	s_InstancedDraws.clear();
@@ -3345,7 +3397,7 @@ static void CullMainView()
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
 		const SubmittedModel& submitted = s_SubmittedModels[m];
-		const auto& meshes = submitted.Model->GetMeshes();
+		const auto& meshes = submitted.Model->GetDrawMeshes();
 		const bool skinned = submitted.Model->IsSkinned();
 		// A skinned model: all its meshes in or out by its looser box (ComputeShadowCasterBounds)
 		bool skinnedOutside = false;
@@ -3403,6 +3455,11 @@ static void CullMainView()
 const EnvMapVulkanRenderer::CullingStats& EnvMapVulkanRenderer::GetCullingStats()
 {
 	return s_CullingStats;
+}
+
+const EnvMapVulkanRenderer::LodStats& EnvMapVulkanRenderer::GetLodStats()
+{
+	return s_LodStats;
 }
 
 // The probe volume's update of this frame (see EnvMapVulkanProbes): the probes of the batch capture the scene around
@@ -3497,7 +3554,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		{
 			continue; // the probes are placed by what stands still: a probe isn't moved out of a model that walks on
 		}
-		const auto& meshes = submitted.Model->GetMeshes();
+		const auto& meshes = submitted.Model->GetDrawMeshes();
 		for (uint32_t s = 0; s < (uint32_t)meshes.size() && s < (uint32_t)submitted.Materials.size(); s++)
 		{
 			if (submitted.Materials[s]->IsGlass() && !skinned)
@@ -3580,7 +3637,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 					push.ProbePositionMaterial = glm::vec4(probePosition, draw.MaterialIndex);
 					vkCmdPushConstants(commandBuffer, layout, EnvMapVulkanProbes::CapturePushStages, 0, sizeof(push), &push);
 
-					const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetMeshes()[draw.MeshIndex];
+					const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetDrawMeshes()[draw.MeshIndex];
 					// A terrain's chunk: its level for its distance from the probe, with a larger error allowed (a cube
 					// face of 32 x 32 pixels): a far hill is a few triangles
 					EnvMapVulkanTerrain::ChunkDraw chunk;
@@ -3840,7 +3897,7 @@ static void CollectGlassDraws(const glm::vec3& cameraPosition, const glm::vec4* 
 				continue;
 			}
 		}
-		const auto& meshes = submitted.Model->GetMeshes();
+		const auto& meshes = submitted.Model->GetDrawMeshes();
 		for (uint32_t s = 0; s < (uint32_t)meshes.size() && s < (uint32_t)submitted.Materials.size(); s++)
 		{
 			if (!submitted.Materials[s]->IsGlass() ||
@@ -3936,7 +3993,7 @@ static void RecordGlassPass(VkCommandBuffer commandBuffer, const VkRenderPassBeg
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &draw.Transform);
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(values), &values);
 
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetMeshes()[draw.MeshIndex];
+		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.MeshIndex];
 		vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, 1, mesh->BaseIndex, mesh->BaseVertex, 0);
 		EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3);
 	}
@@ -4002,7 +4059,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 					{
 						meshTransforms.push_back(EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform));
 					}
-					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials);
+					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.BaseMaterials.empty() ? submitted.Materials : submitted.BaseMaterials); // level 0 (its structures)
 				}
 				s_RayTracing.Record(drawCommandBuffer);
 			}
@@ -5377,7 +5434,8 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	struct ModelMotionState
 	{
 		const H2M::ModelH2M* Model = nullptr;
-		std::vector<glm::mat4> MeshTransforms; // GetMeshTransform of each mesh
+		glm::mat4 World = glm::mat4(1.0f);     // the entity's (a level of detail's meshes: from it)
+		std::vector<glm::mat4> MeshTransforms; // GetMeshTransform of each mesh (level 0's)
 		std::vector<glm::mat4> BoneTransforms; // skinned models
 	};
 	static std::unordered_map<EnvMapVulkanEntityID, ModelMotionState> s_PreviousModelStates;
@@ -5392,6 +5450,8 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	stages.Next("Settings, maps, material variants");
 	ApplyPartTransforms();
 	stages.Next("Part transforms");
+	const glm::vec3 lodViewPosition = glm::vec3(glm::inverse(camera->GetViewMatrix())[3]);
+	s_LodStats = {};
 	for (EnvMapVulkanEntityID entity : EnvMapVulkanSceneData::GetModels(*s_Scene))
 	{
 		if (const ModelComponent* hidden = s_Scene->TryGet<ModelComponent>(entity); hidden && !hidden->Visible)
@@ -5407,6 +5467,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 
 		ModelMotionState state;
 		state.Model = model.Raw();
+		state.World = worldTransform;
 		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
 		{
 			state.MeshTransforms.push_back(EnvMapVulkanSceneData::GetMeshTransform(model, mesh, worldTransform));
@@ -5424,7 +5485,47 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> meshMaterials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entity);
 		const ModelComponent* modelComponent = s_Scene->TryGet<ModelComponent>(entity);
 		const bool viewModel = modelComponent && modelComponent->ViewModel;
-		SubmitModelTemp(model, worldTransform, meshMaterials, previousState.MeshTransforms, modelComponent && modelComponent->HiddenInMainView, viewModel);
+		// Its level of detail: every pass draws the meshes of the level the main view picked, with the materials of level
+		// 0's meshes of the same file material; their previous transforms from where the entity was (a level's meshes
+		// aren't moved by parts)
+		model->SetDrawLod(viewModel ? 0 : PickModelLod(model, worldTransform, lodViewPosition, modelComponent && modelComponent->HiddenInMainView));
+		if (model->GetDrawLod() == 0)
+		{
+			SubmitModelTemp(model, worldTransform, meshMaterials, previousState.MeshTransforms, modelComponent && modelComponent->HiddenInMainView, viewModel);
+		}
+		else
+		{
+			const std::vector<H2M::RefH2M<H2M::MeshH2M>>& baseMeshes = model->GetMeshes();
+			std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> lodMaterials;
+			std::vector<glm::mat4> lodPrevious;
+			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
+			{
+				H2M::RefH2M<EnvMapVulkanMaterial> material;
+				for (size_t s = 0; s < baseMeshes.size() && s < meshMaterials.size() && !material; s++)
+				{
+					if (baseMeshes[s]->MaterialIndex == mesh->MaterialIndex)
+					{
+						material = meshMaterials[s];
+					}
+				}
+				lodMaterials.push_back(material ? material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial());
+				lodPrevious.push_back(EnvMapVulkanSceneData::GetMeshTransform(model, mesh, previousState.World));
+			}
+			SubmitModelTemp(model, worldTransform, lodMaterials, lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel);
+			s_SubmittedModels.back().BaseMaterials = meshMaterials;
+		}
+		if (model->GetLodCount() > 1)
+		{
+			s_LodStats.Models[model->GetDrawLod()]++;
+			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
+			{
+				s_LodStats.Triangles += mesh->IndexCount / 3;
+			}
+			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
+			{
+				s_LodStats.FullTriangles += mesh->IndexCount / 3;
+			}
+		}
 		if (viewModel && s_ViewModelViewActive)
 		{
 			modelStates[entity] = std::move(state); // its motion for the next frame; the probes don't capture it

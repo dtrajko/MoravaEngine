@@ -91,6 +91,11 @@ struct EnvMapVulkanViewOptions
 	// compare); Show Instanced tints the copies drawn instanced cyan
 	bool MeshInstancing = true;
 	bool ShowInstanced = false;
+	// Models' levels of detail (their _LOD1, _LOD2 meshes, ModelH2M::GetLodCount): by distance, or every model at one level
+	// (-1: by distance; 0: full detail, to compare; 1, 2, 3: that level or the model's last); Show Model LOD draws the models
+	// at levels 1, 2, 3 in plain yellow, orange, red
+	int ModelLod = -1;
+	bool ShowModelLod = false;
 
 	// Terrains' levels of detail (TerrainLods): off draws every chunk with every height (to compare); Show Terrain LOD tints
 	// each chunk by its level (every height green, then yellow, orange, red, purple, blue, gray)

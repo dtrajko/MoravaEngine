@@ -64,6 +64,7 @@ namespace EnvMapVulkanMeshInstancing
 		std::sort(copies.begin(), copies.end(), [](const Copy& a, const Copy& b)
 		{
 			if (a.Geometry != b.Geometry) return a.Geometry < b.Geometry;
+			if (a.Lod != b.Lod) return a.Lod < b.Lod;
 			if (a.Mesh != b.Mesh) return a.Mesh < b.Mesh;
 			return a.Material < b.Material;
 		});
@@ -71,7 +72,8 @@ namespace EnvMapVulkanMeshInstancing
 		{
 			const Copy& head = copies[first];
 			size_t end = first + 1;
-			while (end < copies.size() && copies[end].Geometry == head.Geometry && copies[end].Mesh == head.Mesh && copies[end].Material == head.Material)
+			while (end < copies.size() && copies[end].Geometry == head.Geometry && copies[end].Lod == head.Lod && copies[end].Mesh == head.Mesh &&
+				copies[end].Material == head.Material)
 			{
 				end++;
 			}

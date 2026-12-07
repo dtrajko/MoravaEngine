@@ -158,6 +158,15 @@ public:
 		uint32_t Skinned = 0; // not tested
 	};
 	static const CullingStats& GetCullingStats();
+	// The models with levels of detail (ModelH2M::GetLodCount) submitted this frame, by the level they are drawn at, and the
+	// triangles those models' meshes have at it (frustum culling aside), and would have at full detail
+	struct LodStats
+	{
+		uint32_t Models[4] = {}; // ModelH2M::MaxLods
+		uint64_t Triangles = 0;
+		uint64_t FullTriangles = 0;
+	};
+	static const LodStats& GetLodStats();
 	// Point and spot lights can cast shadows on this GPU (point lights need cube map arrays)
 	static bool CanPointLightsCastShadows();
 	static bool CanSpotLightsCastShadows();

@@ -12,6 +12,8 @@
 #include "Core/EnginePaths.h"
 
 #include <algorithm>
+#include <cctype>
+#include <limits>
 
 // #include <GL/glew.h>
 
@@ -433,6 +435,7 @@ namespace H2M
 		}
 
 		ApplyNodeTransforms(data);
+		SeparateLods(data);
 
 		// Display the list of all meshes
 		for (size_t m = 0; m < m_Meshes.size(); m++) {
@@ -1230,6 +1233,139 @@ namespace H2M
 				m_Meshes[meshIndex]->Transform = world[n];
 			}
 		}
+	}
+
+	// The level of detail a mesh's name gives: n for a name ending in _LODn (any case), or in _LODn and what a tool adds to
+	// make names unique (Blender's .001, assimp's -1 for a mesh's further primitives); 0 for any other name
+	static uint32_t LodFromName(const std::string& name)
+	{
+		std::string lower = name;
+		std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+		uint32_t found = 0;
+		for (size_t at = lower.find("_lod"); at != std::string::npos; at = lower.find("_lod", at + 1))
+		{
+			size_t end = at + 4;
+			uint32_t level = 0;
+			while (end < lower.size() && end < at + 6 && std::isdigit((unsigned char)lower[end]))
+			{
+				level = level * 10 + (uint32_t)(lower[end] - '0');
+				end++;
+			}
+			if (end > at + 4 && (end == lower.size() || lower[end] == '.' || lower[end] == '-'))
+			{
+				found = level; // the last one counts
+			}
+		}
+		return found;
+	}
+
+	void ModelH2M::SeparateLods(ModelData& data)
+	{
+		std::vector<uint32_t> levels(m_Meshes.size(), 0);
+		bool any = false;
+		for (size_t m = 0; m < m_Meshes.size(); m++)
+		{
+			levels[m] = std::max(LodFromName(m_Meshes[m]->NodeName), LodFromName(m_Meshes[m]->MeshName));
+			if (levels[m] >= MaxLods)
+			{
+				Log::GetLogger()->warn("ModelH2M: '{0}': mesh '{1}' is LOD{2}; at most LOD{3} is drawn, it is left out", m_FilePath,
+					m_Meshes[m]->NodeName, levels[m], MaxLods - 1);
+			}
+			any = any || levels[m] > 0;
+		}
+		if (!any)
+		{
+			return;
+		}
+		// Level 0's meshes stay, numbered again (SourceIndex: the parts' saved index, the triangle cache's key); the levels'
+		// meshes go, with their triangles (picking tests level 0)
+		std::vector<RefH2M<MeshH2M>> kept;
+		std::vector<std::vector<RefH2M<MeshH2M>>> lods(MaxLods - 1);
+		std::vector<int> newIndex(m_Meshes.size(), -1);
+		std::unordered_map<uint32_t, std::vector<TriangleH2M>> triangles;
+		for (size_t m = 0; m < m_Meshes.size(); m++)
+		{
+			RefH2M<MeshH2M> mesh = m_Meshes[m];
+			if (levels[m] == 0)
+			{
+				newIndex[m] = (int)kept.size();
+				auto cached = m_TriangleCache.find(mesh->SourceIndex);
+				if (cached != m_TriangleCache.end())
+				{
+					triangles[(uint32_t)kept.size()] = std::move(cached->second);
+				}
+				mesh->SourceIndex = (uint32_t)kept.size();
+				kept.push_back(mesh);
+			}
+			else if (levels[m] < MaxLods)
+			{
+				lods[levels[m] - 1].push_back(mesh);
+			}
+		}
+		m_Meshes = std::move(kept);
+		m_TriangleCache = std::move(triangles);
+		for (std::vector<uint32_t>& nodeMeshes : data.NodeMeshes)
+		{
+			std::vector<uint32_t> remaining;
+			for (uint32_t meshIndex : nodeMeshes)
+			{
+				if (meshIndex < newIndex.size() && newIndex[meshIndex] >= 0)
+				{
+					remaining.push_back((uint32_t)newIndex[meshIndex]);
+				}
+			}
+			nodeMeshes = std::move(remaining);
+		}
+		m_LodMeshes.clear();
+		for (std::vector<RefH2M<MeshH2M>>& level : lods)
+		{
+			if (!level.empty())
+			{
+				m_LodMeshes.push_back(std::move(level));
+			}
+		}
+		std::string counts;
+		for (const std::vector<RefH2M<MeshH2M>>& level : m_LodMeshes)
+		{
+			uint32_t indices = 0;
+			for (const RefH2M<MeshH2M>& mesh : level)
+			{
+				indices += mesh->IndexCount;
+			}
+			counts += ", LOD" + std::to_string(&level - m_LodMeshes.data() + 1) + ": " + std::to_string(level.size()) + " meshes, " +
+				std::to_string(indices / 3) + " triangles";
+		}
+		uint32_t baseIndices = 0;
+		for (const RefH2M<MeshH2M>& mesh : m_Meshes)
+		{
+			baseIndices += mesh->IndexCount;
+		}
+		Log::GetLogger()->info("ModelH2M: '{0}' has levels of detail: LOD0: {1} meshes, {2} triangles{3}", m_FilePath, m_Meshes.size(), baseIndices / 3, counts);
+	}
+
+	float ModelH2M::GetLodRadius() const
+	{
+		const ModelH2M& file = GetFileModel();
+		if (file.m_LodRadius < 0.0f)
+		{
+			glm::vec3 boundsMin(std::numeric_limits<float>::max());
+			glm::vec3 boundsMax(-std::numeric_limits<float>::max());
+			const glm::mat4 root = glm::inverse(file.m_InverseTransform);
+			for (const RefH2M<MeshH2M>& mesh : file.m_Meshes)
+			{
+				const glm::mat4 transform = (IsSkinned() && mesh->IsRigged) ? root : mesh->Transform;
+				for (int c = 0; c < 8; c++)
+				{
+					const glm::vec3 corner((c & 1) ? mesh->BoundingBox.Max.x : mesh->BoundingBox.Min.x, (c & 2) ? mesh->BoundingBox.Max.y : mesh->BoundingBox.Min.y,
+						(c & 4) ? mesh->BoundingBox.Max.z : mesh->BoundingBox.Min.z);
+					const glm::vec3 placed = glm::vec3(transform * glm::vec4(corner, 1.0f));
+					boundsMin = glm::min(boundsMin, placed);
+					boundsMax = glm::max(boundsMax, placed);
+				}
+			}
+			file.m_LodRadius = file.m_Meshes.empty() ? 0.0f : glm::length(boundsMax - boundsMin) * 0.5f;
+		}
+		return file.m_LodRadius;
 	}
 
 	void ModelH2M::SetupDefaultBaseMaterial()
