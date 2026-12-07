@@ -1,5 +1,5 @@
 """Generates the shooter's game sounds besides the weapons' (docs/games/Shooter_Plan.html, Phase 3.1: health, pickups and
-the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the ladder), synthesized here, no recordings, with GenerateWeaponSounds.py's tools:
+the hazards; Phase 3.2: the objectives; Phase 4.1: the doors' locked rattle; Phase 4.2: the ladder), synthesized here, no recordings, with GenerateWeaponSounds.py's tools:
 
     Pickup_Health.wav           a health pack taken: the case's two plastic latches snapping open, a short rustle
     Pickup_Armor.wav            a vest taken: a velcro strap torn open and pressed shut, the buckle's click
@@ -11,13 +11,8 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors; Phase 4.2: the lad
     Player_Death.wav            the player dying: a longer grunt falling away, the body and its gear hitting the ground
     Objective_Complete.wav      Phase 3.2, an objective done: a radio's squelch, then two soft rising tones through the
                                 radio's narrow band (a field radio's confirmation, not a fanfare)
-    Door_Open.wav               Phase 4.1, a door opened (remade 2026-11-29, the user: better, a game's solid door as
-                                the reference: a crisp mechanical latch, a clean swing, no squeaking hinge): the lever
-                                down, the latch bolt drawn back with a firm double clack in its mortise (the steel's ring
-                                and the leaf's wood answering it), the leaf off its stop, its air, the lever back up
-    Door_Close.wav              a door shut (remade the same day): the leaf's air, a solid punchy thud against the stop
-                                (the leaf's low modes), the latch bolt snapping into the strike right after (bright
-                                steel, a short ring), the frame and the bolt settling
+    (Door_Open.wav and Door_Close.wav are recordings since 2026-12-07, not written here: Projects/Outpost/Licenses.md.
+    door_open() and door_close() stay, the synthesized pair of Phase 4.1: write them by hand to hear them again.)
     Door_Locked.wav             a locked door tried: the handle pressed down twice, its latch knocking on the bolt, the
                                 leaf rattling a little in the frame (nothing gives)
     Ladder_Step_1.wav .. _4     Phase 4.2, a hand and a foot moving up to their rungs (remade 2026-11-29 twice, the
@@ -582,8 +577,6 @@ def main():
     save(folder, "Player_Hurt.wav", player_hurt())
     save(folder, "Player_Death.wav", player_death())
     save(folder, "Objective_Complete.wav", objective_complete())
-    save(folder, "Door_Open.wav", door_open())
-    save(folder, "Door_Close.wav", door_close())
     save(folder, "Door_Locked.wav", door_locked())
     for variant in (1, 2, 3, 4):
         save(folder, f"Ladder_Step_{variant}.wav", ladder_step(variant))

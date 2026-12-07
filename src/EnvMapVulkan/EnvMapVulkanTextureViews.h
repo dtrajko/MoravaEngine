@@ -1,6 +1,7 @@
 #pragma once
 
 #include "H2M/Core/RefH2M.h"
+#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "EnvMapVulkanAntialiasing.h"
@@ -11,6 +12,7 @@
 #include <glm/glm.hpp>
 #include <vulkan/vulkan.h>
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -49,8 +51,10 @@ struct EnvMapVulkanWaterSettings;
  * the linear light as it is (exposed by the view that shows it). Then the texture's smaller mip levels are made again.
  * A Color texture's camera may choose antialiasing (CameraComponent::Antialiasing): it runs on the composite, before the copy.
  *
- * Each frame (one frame in flight: the views' buffers and sets are written while the GPU is idle): Update finds the
- * cameras and prepares their views, Record draws them. A view whose camera is gone is destroyed.
+ * Each frame: Update finds the cameras and prepares their views, Record draws them. A view whose camera is gone is
+ * destroyed. Its sets and uniform buffers are one per frame in flight (FrameInputs::FrameSlot): this frame's are written
+ * while the GPU may still draw the last frame with the other's (written in use, the driver waited for the GPU, about 5 ms
+ * a frame with the shooter's minimap: the speed PR, 2026-12-07).
  */
 class EnvMapVulkanTextureViews
 {
@@ -75,6 +79,7 @@ public:
 		float Exposure = 1.0f;        // Color textures: the scene's exposure (with the environment's auto exposure)
 		float HuePreservation = 0.5f; // and tonemapping
 		glm::vec4 HazeParams = glm::vec4(0.0f); // the distance haze (EnvMapVulkanSceneDataGPU::HazeParams)
+		uint32_t FrameSlot = 0;                 // the frame in flight (the swap chain's): which of each view's sets and buffers
 	};
 	// This frame's views, from the scene's cameras with a target (their render textures loaded the first time). Called before
 	// anything of the frame is recorded: a view that changed size may wait for the GPU.
@@ -129,13 +134,18 @@ private:
 		AntialiasingMode Antialiasing = AntialiasingMode::Off; // its camera's, this frame (Color textures)
 		EnvMapVulkanAntialiasing::Target AntialiasingTarget;   // with antialiasing, the composite draws into this first
 		std::unique_ptr<EnvMapVulkanGlass> Glass;              // the glass pipeline and the copy of the scene it looks through
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet FrameSet;     // set 0 of the PBR shaders
-		H2M::VulkanShaderH2M::UniformBufferH2M CameraBuffer;            // binding 0: Camera
-		H2M::VulkanShaderH2M::UniformBufferH2M SceneDataBuffer;         // binding 1: SceneData
-		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet SkyboxSet;    // the skybox shader's set
-		H2M::VulkanShaderH2M::UniformBufferH2M SkyboxCameraBuffer;      // its binding 0: Camera
-		uint32_t SkyboxEnvironmentVersion = 0;                          // the cube map its set points to (0: none yet; the renderer's start at 1)
+		// What a frame in flight draws with (written in Update while the GPU may still draw with the other slot's)
+		struct Slot
+		{
+			H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet FrameSet;  // set 0 of the PBR shaders
+			H2M::VulkanShaderH2M::UniformBufferH2M CameraBuffer;         // binding 0: Camera
+			H2M::VulkanShaderH2M::UniformBufferH2M SceneDataBuffer;      // binding 1: SceneData
+			H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet SkyboxSet; // the skybox shader's set
+			H2M::VulkanShaderH2M::UniformBufferH2M SkyboxCameraBuffer;   // its binding 0: Camera
+			uint32_t SkyboxEnvironmentVersion = 0;                       // the cube map its set points to (0: none yet; the renderer's start at 1)
+		};
+		std::array<Slot, H2M::VulkanFrameSync::MaxFramesInFlight> Slots;
+		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
 		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet CompositeSet; // the composite's: the scene framebuffer's color
 	};
 

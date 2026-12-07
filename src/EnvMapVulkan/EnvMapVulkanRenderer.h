@@ -75,8 +75,9 @@ public:
 	// GBuffer: the prepass shaders
 	enum class MeshPass { Scene, WaterReflection, TextureView, GBuffer };
 	static void RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
-		MeshPass pass, uint32_t firstDraw = 0, bool viewModel = false); // firstDraw: the model's first mesh among the frame's meshes
-	// (previous transforms, culling); viewModel: drawn with the view models' camera (the main view's passes only)
+		MeshPass pass, uint32_t firstDraw = 0, bool viewModel = false, const glm::vec4* cullPlanes = nullptr); // firstDraw: the model's
+	// first mesh among the frame's meshes (previous transforms, culling); viewModel: drawn with the view models' camera (the main
+	// view's passes only); cullPlanes: a view's six frustum planes, its meshes outside them left out (a render texture's camera)
 
 	static void RenderSkybox(VkCommandBuffer commandBuffer);
 
