@@ -2820,6 +2820,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         full PlayerTest.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-4"><b>As built: 7.2.4 the barracks: the keycard (2026-12-06)</b>
+    <p>The user: the barracks have no function, they should have an objective, a way out on the west side (a door and a
+      lift) and at least two guards (no sleeping ones: on duty); the keycard, required. And the briefing's line at the
+      start touching the objectives' last line.</p>
+    <ul>
+      <li><b>The west exit</b>: a lift at the west wall's north end (the ground, the first floor onto the stairs' top
+        landing, the roof) and a door at its south end, by the stairs' foot.</li>
+      <li><b>The duty office</b>: the first floor's east end, walled off from the east bunk room (a door in the middle;
+        the east lift opens into it): a desk, lockers, a table, a window; its place notice ("The keycard: on the desk").
+        Two bunks gave way, the bunk room's last window moved west of the new wall.</li>
+      <li><b>The keycard</b> (Keycard.glb: a white card with a blue band on its red lanyard) on the desk: the first
+        objective now ("Take the keycard from the duty office", KEYCARD on the maps), before the documents and the data
+        (the shortest way: the barracks, the headquarters, the east gate); the briefing names it.</li>
+      <li><b>The server room</b>: both its doors locked from the start (the level's <code>Locked</code>: the navmesh's
+        paths go round). A card reader beside each, on the outside (CardReader.glb, its red light; the script
+        <code>Outpost.CardReader</code>, the door found by its name): without the card "KEYCARD NEEDED" and a buzz;
+        with it "USE THE KEYCARD": the door unlocked, the light green (CardReaderLit.glb), the paths through. The door
+        itself answers the same while locked (its <code>Reader</code>): used with the card it unlocks and opens. Sounds
+        Card_Accept (two beeps, the lock's solenoid) and Card_Denied (a low double buzz), GenerateGameSounds.py.</li>
+      <li><b>The guards</b>: Guard_Barracks_Ground (the day room to the washroom) and Guard_Barracks_Upstairs (the west
+        bunk room to the duty office), rifles, group and section Barracks, every difficulty; Guard_Barracks outside
+        stays Normal and up (17 guards on Hard).</li>
+      <li><b>The HUD</b>: the briefing (the banner) 100 px lower, under the objectives' list; the list has six lines (five
+        objectives on Normal, six on Hard: the optional ones were cut off).</li>
+      <li><b>Checked</b> (the test copy's Test724, editor Play): the briefing under the list; the readers and the door
+        without the card (locked, no path to the terminal); in by the west door; the west lift to the first floor and the
+        roof; into the duty office by its door, the keycard taken (the current objective the documents); the reader with
+        the card (unlocked, green, a path to the terminal), into the server room; the east door by the door itself; the
+        two guards' patrols over their whole routes (x 25.5 to 40.2 on the ground floor, 26.0 to 46.2 upstairs). The
+        menu's backdrop copied again. Not run: the greybox's full PlayerTest.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2829,7 +2861,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       way, out by the east gate. <b>7.2.2</b> (<a href="#phase-7-2-2">its box</a>): the guards' sections, the lifts, the
       generator's feedback. <b>7.2.3</b> (<a href="#phase-7-2-3">its box</a>): the headquarters' stairwell and west lift,
       the commander's office's door, the menu's backdrop, the forest path, the maps, the HUD's text outlined, the
-      vests. <b>7.2.4</b>, the barracks (agreed 2026-12-06): a west exit (a lift at the west wall's north end, a door at its
+      vests. <b>7.2.4</b> (<a href="#phase-7-2-4">its box</a>), the barracks: a west exit (a lift at the west wall's north end, a door at its
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (200+ fps in Release), the base's dressing, <b>7.3</b>: its

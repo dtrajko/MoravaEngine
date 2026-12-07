@@ -40,6 +40,12 @@ namespace Outpost
         public string LockedSound = "Assets/Audio/Door_Locked.wav";
         public float Volume = 0.7f;
 
+        /// <summary>
+        /// Phase 7.2.4: the card reader beside it (CardReader sets it): while it is locked, Use on the door tries the
+        /// keycard (unlocked, it opens) and the HUD says what the reader would.
+        /// </summary>
+        public CardReader? Reader { get; internal set; }
+
         static readonly List<Door> all = new();
 
         NavArea? navArea;
@@ -97,9 +103,9 @@ namespace Outpost
 
         public float UseReach => Reach;
 
-        public string UseText => Locked ? "LOCKED" : IsOpen ? "CLOSE" : "OPEN";
+        public string UseText => Locked ? (Reader != null ? Reader.UseText : "LOCKED") : IsOpen ? "CLOSE" : "OPEN";
 
-        public bool CanUse => !Locked;
+        public bool CanUse => !Locked || (Reader != null && Reader.CanUse);
 
         /// <summary>
         /// The nearest point of the doorway (the leaf's line closed) at the eyes' height (within the doorway's: 0.3 to 1.9 m).
@@ -115,6 +121,11 @@ namespace Outpost
 
         public void Use(Player player)
         {
+            if (Locked && Reader != null && Reader.TryUnlock(player))
+            {
+                SetOpen(true, player.WorldPosition);
+                return;
+            }
             if (Locked)
             {
                 Audio.PlayOneShot(LockedSound, Middle + new Vector3(0, 1, 0), Volume);

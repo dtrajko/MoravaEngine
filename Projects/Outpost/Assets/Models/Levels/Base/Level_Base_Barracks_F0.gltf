@@ -249,7 +249,7 @@
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":696,
+			"count":744,
 			"max":[
 				48,
 				3.200000047683716,
@@ -265,19 +265,19 @@
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":696,
+			"count":744,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":696,
+			"count":744,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":15,
 			"componentType":5123,
-			"count":1044,
+			"count":1116,
 			"type":"SCALAR"
 		}
 	],
@@ -356,26 +356,26 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8352,
+			"byteLength":8928,
 			"byteOffset":20160,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8352,
-			"byteOffset":28512,
+			"byteLength":8928,
+			"byteOffset":29088,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5568,
-			"byteOffset":36864,
+			"byteLength":5952,
+			"byteOffset":38016,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2088,
-			"byteOffset":42432,
+			"byteLength":2232,
+			"byteOffset":43968,
 			"target":34963
 		}
 	],
@@ -387,7 +387,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":44520,
+			"byteLength":46200,
 			"uri":"Level_Base_Barracks_F0.bin"
 		}
 	]
