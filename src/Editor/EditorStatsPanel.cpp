@@ -572,6 +572,36 @@ void OnImGuiRenderRendererStats()
 	{
 		ImGui::SetTooltip("The meshes drawn instanced tinted cyan");
 	}
+	{
+		const EnvMapVulkanRenderer::LodStats& lods = EnvMapVulkanRenderer::GetLodStats();
+		ImGui::Text("Model LOD: %u / %u / %u / %u models at LOD0-3, %.1fk of %.1fk triangles", lods.Models[0], lods.Models[1], lods.Models[2],
+			lods.Models[3], lods.Triangles / 1000.0f, lods.FullTriangles / 1000.0f);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("The models with levels of detail (meshes named _LOD1, _LOD2, _LOD3 in their file) by the level they are\n"
+				"drawn at: by their distance from the camera in their own size (a guard at LOD1 from about 15 m, LOD2 from 36 m),\n"
+				"nearer through a scope's zoom. Every pass draws that level (the shadows, the minimap). The triangles: those\n"
+				"models' at their levels, and at full detail (before frustum culling)");
+		}
+		static const char* lodModes[] = { "By distance", "LOD0 only", "LOD1", "LOD2", "LOD3" };
+		int lodMode = s_ViewOptions.ModelLod + 1;
+		ImGui::SetNextItemWidth(160.0f);
+		if (ImGui::Combo("Model LOD", &lodMode, lodModes, IM_ARRAYSIZE(lodModes)))
+		{
+			s_ViewOptions.ModelLod = lodMode - 1;
+		}
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Which level of detail the models with levels are drawn at: by distance, or all at one level (a model with\n"
+				"fewer levels at its last), to compare the frame times and to look at a level up close");
+		}
+		ImGui::SameLine();
+		ImGui::Checkbox("Show Model LOD", &s_ViewOptions.ShowModelLod);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("The models drawn at a lower level of detail in a plain color: LOD1 yellow, LOD2 orange, LOD3 red");
+		}
+	}
 	ImGui::Checkbox("Terrain LOD", &s_ViewOptions.TerrainLod);
 	if (ImGui::IsItemHovered())
 	{

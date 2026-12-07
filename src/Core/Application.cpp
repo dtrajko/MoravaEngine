@@ -73,6 +73,9 @@ Application* Application::Get()
 //   --exit-after <seconds>  close the application after this time in the main loop
 //   --debug-view <number>   start with this debug view (SceneEnvMapVulkan: the entry of the Environment panel's Debug View
 //                           list, 0 = Off, e.g. 8 = Probe Irradiance Only, 10 = Ambient Occlusion)
+//   --model-lod <n>         the editor draws every model with levels of detail at level n (0 to 3, a model with fewer at its
+//                           last; the Renderer Stats panel's Model LOD), to look at a level up close
+//   --show-model-lod        the editor starts with Show Model LOD: the models at a lower level of detail in a plain color
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
@@ -294,6 +297,24 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				commandLine.DebugView = (int)view;
 			}
 		}
+		else if (option == "--model-lod" && hasValue)
+		{
+			const char* value = argv[++i];
+			char* end = nullptr;
+			long level = std::strtol(value, &end, 10);
+			if (end == value || *end != '\0' || level < 0 || level > 3)
+			{
+				Log::GetLogger()->warn("Command line: --model-lod needs a level from 0 to 3, got '{0}' (ignored)", value);
+			}
+			else
+			{
+				commandLine.ModelLod = (int)level;
+			}
+		}
+		else if (option == "--show-model-lod")
+		{
+			commandLine.ShowModelLod = true;
+		}
 		else if (option == "--debug-overlay")
 		{
 			commandLine.DebugOverlay = true;
@@ -380,7 +401,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --nav-path takes two points as x,y,z,x,y,z, got '{0}' (ignored)", value);
 			}
 		}
-		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--select" ||
+		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);

@@ -52,6 +52,8 @@ struct ApplicationCommandLine
 	float ExitAfterSeconds = 0.0f; // --exit-after <seconds>: closes the window after this time in the main loop (0: never)
 	int DebugView = 0;             // --debug-view <number>: the debug view at startup (SceneEnvMapVulkan: the entry of the
 	                               // Environment panel's Debug View list, 0 = Off)
+	int ModelLod = -1;             // --model-lod <n>: the editor draws the models with levels of detail at this level (-1: by distance)
+	bool ShowModelLod = false;     // --show-model-lod: the editor starts with Show Model LOD
 	bool NoRayTracing = false;     // --no-ray-tracing: Vulkan without the ray tracing extensions, as on a GPU that has none
 	bool NoTextureCompression = false; // --no-texture-compression: material maps as on a GPU without BC formats (a pack's are decoded)
 	std::string SelectName;        // --select <name>: the entity of this name is selected once the startup scene is open

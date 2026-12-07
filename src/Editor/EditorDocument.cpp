@@ -608,6 +608,9 @@ void ProcessSceneOperations()
 		MarkSceneSaved(); // the startup scene (environment and sun) has nothing to save yet
 		// --debug-view on the command line: the Environment panel's Debug View
 		s_ViewOptions.DebugView = glm::clamp(Application::Get()->GetCommandLine().DebugView, 0, (int)DebugViewCount - 1);
+		// --model-lod, --show-model-lod: the Renderer Stats panel's Model LOD and Show Model LOD
+		s_ViewOptions.ModelLod = Application::Get()->GetCommandLine().ModelLod;
+		s_ViewOptions.ShowModelLod = Application::Get()->GetCommandLine().ShowModelLod;
 		if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !EnvMapVulkanRenderer::IsRayTracingSupported())
 		{
 			Log::GetLogger()->warn("--debug-view {0} is a ray-traced view: not available without ray tracing", s_ViewOptions.DebugView);

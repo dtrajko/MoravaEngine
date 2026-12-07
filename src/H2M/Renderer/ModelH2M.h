@@ -180,6 +180,26 @@ namespace H2M
 
 		const std::vector<TriangleH2M>& GetTriangleCache(uint32_t index) const;
 
+		// Levels of detail: lower-detail copies of the model in the same file, drawn when it is far (the renderer picks the
+		// level each frame by the model's size on the screen). A mesh whose node or mesh name ends in _LOD1, _LOD2 or _LOD3
+		// (before a .001 or -1 a tool adds) belongs to that level; all the others are level 0, the model as edited: GetMeshes,
+		// the parts, picking, physics, the rays. A level's meshes are the file's, the same for every entity, on the same
+		// vertex buffer and skeleton (a skinned level is weighted to the same bones), with the materials of level 0's meshes
+		// of the same file material. Levels without meshes in the file are left out (a file with _LOD2 only has 2 levels).
+		static constexpr uint32_t MaxLods = 4;
+		uint32_t GetLodCount() const { return 1 + (uint32_t)GetFileModel().m_LodMeshes.size(); }
+		const std::vector<RefH2M<MeshH2M>>& GetLodMeshes(uint32_t lod) const
+		{
+			return lod == 0 || lod >= GetLodCount() ? m_Meshes : GetFileModel().m_LodMeshes[lod - 1];
+		}
+		// The level the renderer draws this frame (this entity's model: each entity has its own), and its meshes
+		void SetDrawLod(uint32_t lod) { m_DrawLod = lod < GetLodCount() ? lod : GetLodCount() - 1; }
+		uint32_t GetDrawLod() const { return m_DrawLod; }
+		const std::vector<RefH2M<MeshH2M>>& GetDrawMeshes() const { return GetLodMeshes(m_DrawLod); }
+		// Half the diagonal of level 0's box in the model's space (the bind pose of a skinned model, with its root transform):
+		// the size the level is picked by
+		float GetLodRadius() const;
+
 		RefH2M<VertexBufferH2M> GetVertexBuffer() { return m_VertexBuffer; }
 		RefH2M<IndexBufferH2M> GetIndexBuffer() { return m_IndexBuffer; }
 		RefH2M<PipelineH2M> GetPipeline() { return m_Pipeline; }
@@ -275,6 +295,8 @@ namespace H2M
 		// The bone matrices of the played clip at time (in ticks; the bind pose when the model isn't animated)
 		void BoneTransform(float time);
 		void ApplyNodeTransforms(const ModelData& data);
+		// The meshes of levels 1, 2... out of m_Meshes into m_LodMeshes (after ApplyNodeTransforms: the node names)
+		void SeparateLods(ModelData& data);
 		// The meshes, buffers and materials from the data (moved out of it), as Create reads them from a file
 		void Build(ModelData& data, bool triangleCache);
 
@@ -293,6 +315,9 @@ namespace H2M
 
 		std::vector<glm::mat4> m_BoneTransforms;
 		std::vector<RefH2M<MeshH2M>> m_Meshes;
+		std::vector<std::vector<RefH2M<MeshH2M>>> m_LodMeshes; // the file model's levels 1, 2...: GetLodMeshes
+		uint32_t m_DrawLod = 0;
+		mutable float m_LodRadius = -1.0f; // the file model's GetLodRadius, measured when first asked
 
 		// Materials
 		RefH2M<MoravaShader> m_MeshShader;

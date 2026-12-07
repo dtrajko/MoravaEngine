@@ -2936,6 +2936,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         The guards' shot volume is the player's, 0.8 (was 0.85).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-8"><b>As built: the guards' levels of detail (2026-12-07)</b>
+    <p>The user: "More fps - yes, we need more. Reducing the LOD for the guards seems like a good choice", and for the
+      Mixamo SWAT soldier planned later, "even more important to optimize LOD for this, even demanding model". A soldier
+      is 23 798 triangles in 15 meshes; the base has 17. Measured as before (the Release player, <code>--no-validation</code>,
+      Medium, 2560 x 1369, the valley start, <code>--frame-stats 8</code>).</p>
+    <ul>
+      <li><b>What the guards cost</b> (the skinned models left out for one run): 132.6 to 162.7 fps, the GPU's 6.43 to 5.08
+        ms: 1.35 ms, of it 0.64 the scene pass, 0.53 the sun's shadows, 0.34 the prepass, 0.14 the minimap. 354 000 of the
+        main passes' 657 000 triangles were the guards', most of them far away: a few pixels each.</li>
+      <li><b>Model LODs in the engine</b>, for any model: meshes named <code>_LOD1</code>, <code>_LOD2</code>,
+        <code>_LOD3</code> in the same file are its levels (<code>ModelH2M</code> keeps them apart: the editor, the parts,
+        picking and physics see level 0 only). The renderer picks each model's level once a frame, by its distance from the
+        camera in its own size (a guard: level 1 from about 15 m, level 2 from 36 m), nearer through the scope's zoom, with
+        10% hysteresis; every pass draws that level, the shadows and the minimap too. A level is on the model's skeleton:
+        every clip plays on it. The first-person player's own body, hidden in the view, is at level 1 at least: its shadow
+        in every cascade was 24 000 triangles each.</li>
+      <li><b>Debug</b> (Renderer Stats, under Show Instanced): "Model LOD: N / N / N models at LOD0-3, triangles" against
+        full detail, <b>Model LOD</b> (by distance, LOD0 only, or one level for all) and <b>Show Model LOD</b> (yellow,
+        orange, red); <code>--model-lod &lt;n&gt;</code>, <code>--show-model-lod</code> for the editor.</li>
+      <li><b>The bake</b>, <code>Tools/CharacterPoses/make_lods.py</code> (Blender, any glTF, for the SWAT soldier too):
+        per level a triangle count, parts or materials to drop, parts to keep whole. Each part is decimated by the same
+        ratio with its UV seams kept (so a hand's skin isn't smeared onto a sleeve), its normals made across the seams, and
+        the level is one mesh with a draw per material, weighted to the file's skin by joint name. Clothes and body are
+        checked both ways (a pocket sinking into the body, the body coming out through the collar) and moved apart beyond a
+        tolerance of about a pixel at the level's distance (1 cm, 2.5 cm); the bake fails if they still cut. Written into
+        <code>Soldier_Guard</code>, <code>Soldier_Training</code> and <code>Soldier_Player.gltf</code> (level 0 unchanged),
+        the geometry in <code>Soldier_Player_LODs.bin</code>. Level 1: 5993 triangles in 9 draws (the buckle and the belt's
+        loops dropped); level 2: 1494 in 7 (the laces and the belt dropped too). Run it again after
+        <code>make_uniform.py</code>.</li>
+      <li><b>Results</b>: 132.6 to 159.5 fps (1% low 99 to 127), the GPU 6.43 to 5.27 ms, the main passes' triangles 657 000
+        to 326 000, the sun's shadows 0.86 to 0.47 ms. Without any soldier it would be 162.7.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2949,7 +2982,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the base's dressing, <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

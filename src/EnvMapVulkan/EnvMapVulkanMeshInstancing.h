@@ -43,6 +43,7 @@ namespace EnvMapVulkanMeshInstancing
 		EnvMapVulkanMaterial* Material = nullptr;
 		uint32_t Draw = 0;
 		glm::mat4 Transform = glm::mat4(1.0f);
+		uint32_t Lod = 0; // its model's level of detail: Mesh is among that level's meshes (ModelH2M::GetDrawMeshes)
 	};
 
 	struct Stats
@@ -51,7 +52,7 @@ namespace EnvMapVulkanMeshInstancing
 		uint32_t Draws = 0;  // their instanced draws (each pass)
 	};
 
-	// Groups the copies (sorted here) by geometry, mesh and material; a group of 2 or more is an instanced draw. instanced: the
+	// Groups the copies (sorted here) by geometry, level, mesh and material; a group of 2 or more is an instanced draw. instanced: the
 	// Draw indices of the copies drawn instanced (the ordinary passes skip them). tint: the debug view Show Instanced
 	void Build(std::vector<Copy>& copies, bool tint, std::vector<uint32_t>& instanced);
 	// Nothing instanced this frame (the option off)

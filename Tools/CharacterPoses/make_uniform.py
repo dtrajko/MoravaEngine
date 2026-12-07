@@ -21,7 +21,8 @@
 # walk, the sprint, the crouch, the rifle's aim), to check the cloth doesn't cut into itself. Each scheme is a set of colors:
 # the guards (Phase 5) wear the same uniform in theirs.
 #
-# Everything is generated: edits by hand are lost on the next run.
+# Everything is generated: edits by hand are lost on the next run. The soldiers' levels of detail are made from what this
+# writes: run make_lods.py after it (its header has the soldiers' command), or the guards are drawn at full detail far away.
 
 import json
 import math
