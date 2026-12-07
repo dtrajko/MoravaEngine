@@ -234,6 +234,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		{
 			commandLine.Validation = true;
 		}
+		else if (option == "--no-validation")
+		{
+			commandLine.NoValidation = true;
+		}
 		else if (option == "--verbose")
 		{
 			commandLine.Verbose = true;

@@ -25,6 +25,9 @@ class Editor
 public:
 	// In main, right after Log::Init: the log also goes to the Console panel, from the first line on
 	static void InstallConsole();
+	// In main, before the window: View > Vulkan Validation as saved (imgui.ini; on when never set). Off: the editor starts
+	// as --no-validation, frame rates as a built game's
+	static bool ReadValidationSetting();
 	// After the renderer's Init: the startup scene (an environment, a sun and a camera); hands the renderer the scene
 	static void Init();
 	// Before the renderer's Shutdown: the scene and everything the editor holds on to are released

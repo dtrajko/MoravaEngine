@@ -252,6 +252,22 @@ void Editor::OnImGuiRender()
 					ImGui::MenuItem("Renderer Stats", nullptr, &s_ShowRendererStats);
 					ImGui::MenuItem("Assets", nullptr, &s_ShowAssetsPanel);
 					ImGui::MenuItem("FPS in the Viewport", nullptr, &s_ShowViewportFps);
+					{
+						// Takes effect at the next start (the Vulkan instance is made with the window)
+						const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+						const bool running = commandLine.Validation || !commandLine.NoValidation;
+						if (ImGui::MenuItem(s_VulkanValidation != s_VulkanValidationAtStart ? "Vulkan Validation (restart)" : "Vulkan Validation", nullptr, &s_VulkanValidation))
+						{
+							SaveEditorSettings();
+						}
+						if (ImGui::IsItemHovered())
+						{
+							ImGui::SetTooltip("Vulkan's validation layer checks each draw call: on, it finds API errors, but the frame rate is\n"
+								"lower than a built game's (about 5 us a draw). Off: frame rates as a built game's.\n"
+								"Saved; takes effect when the editor starts again. Now: %s%s", running ? "on" : "off",
+								commandLine.Validation ? " (--validation)" : (commandLine.NoValidation && s_VulkanValidationAtStart ? " (--no-validation)" : ""));
+						}
+					}
 					if (ImGui::MenuItem("Fullscreen Viewport", "F11", s_ViewportFullscreen))
 					{
 						SetViewportFullscreen(!s_ViewportFullscreen);

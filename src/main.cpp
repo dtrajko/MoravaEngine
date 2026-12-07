@@ -74,6 +74,16 @@ int main(int argc, char** argv)
 	Application::Get()->SetClient(std::make_unique<EditorApplication>());
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
 #if defined(GRAPHICS_API_VULKAN)
+	// View > Vulkan Validation off: as --no-validation (the command line's --validation or --no-validation wins)
+	if (!Editor::ReadValidationSetting())
+	{
+		ApplicationCommandLine commandLine = Application::Get()->GetCommandLine();
+		if (!commandLine.Validation)
+		{
+			commandLine.NoValidation = true;
+			Application::Get()->SetCommandLine(commandLine);
+		}
+	}
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
 		H2M::VulkanPhysicalDeviceH2M::DisableRayTracing(); // before the window creates the Vulkan device

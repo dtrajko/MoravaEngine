@@ -60,9 +60,16 @@ namespace H2M
 		// The surface extensions of this platform (Win32, X11, Wayland, Metal), as GLFW creates the surface
 		uint32_t glfwExtensionCount = 0;
 		// A shipped game doesn't validate: a customer's machine with the Vulkan SDK would load the layer otherwise
-		if (Project::GetOpen() && Project::GetOpen()->Shipped && !Application::Get()->GetCommandLine().Validation)
+		const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+		if (Project::GetOpen() && Project::GetOpen()->Shipped && !commandLine.Validation)
 		{
 			s_Validation = false;
+		}
+		// --no-validation (or the editor's setting): frame rates as a built game's, the layer checks each draw (~5 us)
+		if (commandLine.NoValidation && !commandLine.Validation)
+		{
+			s_Validation = false;
+			MORAVA_CORE_INFO("Vulkan validation off (--no-validation or the editor's View > Vulkan Validation)");
 		}
 
 		const char** glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);

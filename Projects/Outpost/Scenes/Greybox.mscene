@@ -87,6 +87,7 @@ Entities:
       Class: Outpost.Player
       Fields:
         Camera: {Entity: 1001}
+        DeathCamShot: {Entity: 1530}
         Body: {Entity: 1101}
         BodyGun: {Entity: 1104}
         BodySniper: {Entity: 1109}
@@ -5583,6 +5584,43 @@ Entities:
       ShadowOffset: [2, 2]
       ShadowSoftness: 2
       ShadowColor: [0, 0, 0, 0.5]
+  - ID: 2790
+    Name: Killer Mark
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 0], Size: [30, 30], Visible: false}
+    UIImage: {Texture: Assets/Textures/UI/MapObjective.png, Color: [1, 0.2, 0.12, 1]}
+    Script:
+      Class: Outpost.KillerMark
+      Fields:
+        Player: {Entity: 1100}
+        Camera: {Entity: 1001}
+        Label: {Entity: 2791}
+  - ID: 2791
+    Name: Killer Label
+    Parent: 2790
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0], AnchorMax: [0.5, 0], Pivot: [0.5, 1], Position: [0, -4], Size: [600, 30], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 26
+      Color: [1, 0.92, 0.9, 0.95]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
   - ID: 2700
     Name: Use Prompt
     Parent: 1400
@@ -6682,6 +6720,33 @@ Entities:
       Lit: false
       SoftDistance: 0
       Stretch: 0.012
+  - ID: 1530
+    Name: Death Cam Shot
+    Parent: 1500
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    ParticleEmitter:
+      Emitting: false
+      Rate: 0
+      RatePerMeter: 0
+      MaxParticles: 256
+      Lifetime: [3.5, 3.5]
+      Speed: [0.01, 0.01]
+      ConeAngle: 0
+      StartRadius: 0
+      InheritVelocity: 0
+      Acceleration: [0, 0, 0]
+      Drag: 0
+      Size: [0.035, 0.035]
+      ColorStart: [6, 1.2, 0.6, 1]
+      ColorEnd: [3, 0.4, 0.2, 0]
+      SpinSpeed: 0
+      Texture: ""
+      Blend: Additive
+      Lit: false
+      SoftDistance: 0
   - ID: 1505
     Name: Impact Dust
     Parent: 1500

@@ -258,6 +258,9 @@ struct ScriptBuildResult
 	std::string FirstMessage;  // the first error (or why the build couldn't start)
 };
 extern bool s_BuildScriptsOnSave;
+// View > Vulkan Validation, saved with the editor's settings: whether the next start validates (it takes a restart)
+extern bool s_VulkanValidation;
+extern bool s_VulkanValidationAtStart; // (as read at the start: the menu says when a restart is due)
 void RequestScriptBuild();
 void UpdateScriptBuild();
 bool IsScriptBuildRunning();
