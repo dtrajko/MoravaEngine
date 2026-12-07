@@ -6,8 +6,8 @@
 #include "Tonemap.glslh"
 
 #ifdef MESH_FRAGMENT_INSTANCED
-// The foliage copy's cross-fade and debug tint (Include/MeshInstance.glslh): y is 1 for an impostor's card while the debug
-// view Show Impostors is on
+// The instanced copy's cross-fade and debug tint (Include/MeshInstance.glslh): y is 1 for a foliage impostor's card while the
+// debug view Show Impostors is on, 2 for a static mesh drawn instanced (EnvMapVulkanMeshInstancing) while Show Instanced is on
 layout (location = 12) flat in vec2 v_InstanceData;
 #endif
 
@@ -36,7 +36,11 @@ void main()
 
 	m_Params.Albedo = MaterialAlbedo(texCoord);
 #ifdef MESH_FRAGMENT_INSTANCED
-	if (v_InstanceData.y > 0.5)
+	if (v_InstanceData.y > 1.5)
+	{
+		m_Params.Albedo = mix(m_Params.Albedo, vec3(0.0, 0.85, 1.0), 0.75); // Show Instanced: the static meshes drawn instanced cyan
+	}
+	else if (v_InstanceData.y > 0.5)
 	{
 		m_Params.Albedo = mix(m_Params.Albedo, vec3(1.0, 0.05, 0.6), 0.75); // Show Impostors: the cards magenta
 	}

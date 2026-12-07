@@ -28,6 +28,7 @@
 #include "EnvMapVulkanReflections.h"
 #include "EnvMapVulkanSSAO.h"
 #include "EnvMapVulkanFoliage.h"
+#include "EnvMapVulkanMeshInstancing.h"
 #include "EnvMapVulkanParticles.h"
 #include "EnvMapVulkanDecals.h"
 #include "EnvMapVulkanTrails.h"
@@ -250,6 +251,11 @@ static std::vector<glm::mat4> s_PreviousDrawTransforms;
 // Frustum culling of the main view (see CullMainView): whether each mesh of the submitted models is drawn, in the order of
 // s_PreviousDrawTransforms; the boxes of the culled ones (Show Culled), and the frustum culled against
 static std::vector<uint8_t> s_MeshInView;
+// Of those in view, the ones drawn instanced (EnvMapVulkanMeshInstancing: InstanceStaticMeshes), in the same order: the
+// prepass and the scene pass draw them apart, not one by one
+static std::vector<uint8_t> s_MeshInstanced;
+static std::vector<EnvMapVulkanMeshInstancing::Copy> s_InstancingCopies; // (reused from frame to frame)
+static std::vector<uint32_t> s_InstancedDraws;
 static std::vector<glm::mat4> s_CulledBoxes; // the unit cube (0..1) to each culled mesh's box in the world
 static EnvMapVulkanRenderer::CullingStats s_CullingStats;
 static glm::mat4 s_CullingViewProjection = glm::mat4(1.0f);
@@ -2272,6 +2278,7 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_Scene = nullptr;
 	EnvMapVulkanTerrain::Shutdown();
 	EnvMapVulkanFoliage::Shutdown();
+	EnvMapVulkanMeshInstancing::Shutdown();
 	EnvMapVulkanParticles::Shutdown();
 	EnvMapVulkanDecals::Shutdown();
 	EnvMapVulkanTrails::Shutdown();
@@ -2337,7 +2344,7 @@ static void DrawTerrainChunk(VkCommandBuffer commandBuffer, const EnvMapVulkanTe
 }
 
 // Binds a foliage species' model (its vertex and index buffers) when the draw is of another model than the last
-static void BindFoliageModel(VkCommandBuffer commandBuffer, const H2M::ModelH2M*& bound, const EnvMapVulkanFoliage::Draw& draw)
+static void BindInstancedModel(VkCommandBuffer commandBuffer, const H2M::ModelH2M*& bound, const EnvMapVulkanFoliage::Draw& draw)
 {
 	if (draw.Model == bound)
 	{
@@ -2351,14 +2358,14 @@ static void BindFoliageModel(VkCommandBuffer commandBuffer, const H2M::ModelH2M*
 	bound = draw.Model;
 }
 
-// The foliage's copies in the main view (EnvMapVulkanFoliage::CullMainView), in the G-buffer prepass or the scene pass: a draw
-// per mesh of a species for each run of its cells in view, the copies' transforms from the instance buffer at binding 1 (in
-// the prepass that is where the other meshes' previous transforms were: drawn after them). The set 0 of the pass is bound
-static void DrawFoliageMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRenderer::MeshPass pass)
+// Instanced draws in the main view, in the G-buffer prepass or the scene pass: the foliage's copies (EnvMapVulkanFoliage::
+// CullMainView: a draw per mesh of a species for each run of its cells in view) and the repeated static meshes
+// (EnvMapVulkanMeshInstancing), the copies' transforms from the instance buffer at binding 1 (in the prepass that is where the
+// other meshes' previous transforms were: drawn after them). The set 0 of the pass is bound
+static void DrawInstancedMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRenderer::MeshPass pass, const std::vector<EnvMapVulkanFoliage::Draw>& draws,
+	VkBuffer instances)
 {
-	const std::vector<EnvMapVulkanFoliage::Draw>& draws = EnvMapVulkanFoliage::GetMainViewDraws();
-	VkBuffer instances = EnvMapVulkanFoliage::GetMainViewInstanceBuffer(); // this frame's: models near, impostors' cards far
-	if (!s_ViewOptions.Foliage || draws.empty() || instances == VK_NULL_HANDLE)
+	if (draws.empty() || instances == VK_NULL_HANDLE)
 	{
 		return;
 	}
@@ -2382,7 +2389,7 @@ static void DrawFoliageMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRende
 			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 			boundPipeline = pipeline;
 		}
-		BindFoliageModel(commandBuffer, boundModel, draw);
+		BindInstancedModel(commandBuffer, boundModel, draw);
 		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
 		const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &unused);
@@ -2398,12 +2405,19 @@ static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& tra
 void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
 	MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes)
 {
-	// A model whose meshes are all outside the camera's frustum binds nothing (see CullMainView): in the main view's passes
+	// A model whose meshes are all outside the camera's frustum, or drawn instanced, binds nothing (see CullMainView): in the
+	// main view's passes
 	const bool mainView = pass == MeshPass::Scene || pass == MeshPass::GBuffer;
+	auto drawnHere = [&](size_t draw) { return draw >= s_MeshInView.size() || (s_MeshInView[draw] && !(draw < s_MeshInstanced.size() && s_MeshInstanced[draw])); };
 	if (mainView && firstDraw < s_MeshInView.size())
 	{
 		const size_t end = std::min(s_MeshInView.size(), (size_t)firstDraw + model->GetMeshes().size());
-		if (std::find(s_MeshInView.begin() + firstDraw, s_MeshInView.begin() + end, (uint8_t)1) == s_MeshInView.begin() + end)
+		bool any = false;
+		for (size_t draw = firstDraw; draw < end && !any; draw++)
+		{
+			any = drawnHere(draw);
+		}
+		if (!any)
 		{
 			return;
 		}
@@ -2483,9 +2497,9 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		{
 			continue; // drawn after the opaque meshes and the water (see RecordGlassPass)
 		}
-		if (mainView && firstDraw + s < s_MeshInView.size() && !s_MeshInView[firstDraw + s])
+		if (mainView && !drawnHere(firstDraw + s))
 		{
-			continue; // outside the camera's frustum (see CullMainView)
+			continue; // outside the camera's frustum (see CullMainView), or drawn instanced (DrawInstancedMainView)
 		}
 		glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
 		if (cullPlanes && !skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(cullPlanes, meshTransform, mesh->BoundingBox))
@@ -2849,7 +2863,7 @@ static void DrawFoliageShadowCasters(VkCommandBuffer commandBuffer, const glm::m
 			}
 			boundPipeline = &pipeline;
 		}
-		BindFoliageModel(commandBuffer, boundModel, draw);
+		BindInstancedModel(commandBuffer, boundModel, draw);
 		if (cutout)
 		{
 			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
@@ -3264,6 +3278,53 @@ static bool BoxTouchesCubeFace(const glm::vec3& boxMin, const glm::vec3& boxMax,
 	return true;
 }
 
+// The main view's repeated static meshes in view, instanced (EnvMapVulkanMeshInstancing): the copies that didn't move since
+// the last frame (their previous transform is their transform: the instanced prepass gives them no motion of their own) and
+// whose transform is affine (the instanced shaders read its bottom row as the copy's fade and tint). s_MeshInstanced marks them.
+static void InstanceStaticMeshes()
+{
+	s_MeshInstanced.assign(s_MeshInView.size(), 0);
+	if (!s_ViewOptions.MeshInstancing)
+	{
+		EnvMapVulkanMeshInstancing::Clear();
+		return;
+	}
+	s_InstancingCopies.clear();
+	for (const SubmittedModel& submitted : s_SubmittedModels)
+	{
+		const H2M::ModelH2M* model = submitted.Model.Raw();
+		VkDescriptorSet terrainSet = VK_NULL_HANDLE;
+		EnvMapVulkanTerrain::Uniforms terrainUniforms;
+		if (submitted.HiddenInMainView || submitted.Model->IsSkinned() || EnvMapVulkanTerrain::Find(model, terrainSet, terrainUniforms))
+		{
+			continue;
+		}
+		const auto& meshes = submitted.Model->GetMeshes();
+		const void* geometry = const_cast<H2M::ModelH2M*>(model)->GetVertexBuffer().Raw(); // the file's, shared by its entities' models
+		for (uint32_t s = 0; s < (uint32_t)meshes.size() && s < (uint32_t)submitted.Materials.size(); s++)
+		{
+			const uint32_t draw = submitted.FirstDraw + s;
+			EnvMapVulkanMaterial* material = const_cast<EnvMapVulkanMaterial*>(submitted.Materials[s].Raw());
+			if (draw >= s_MeshInView.size() || !s_MeshInView[draw] || !material || material->IsGlass() || material->GetDescriptorSet() == VK_NULL_HANDLE)
+			{
+				continue;
+			}
+			const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
+			if (transform != s_PreviousDrawTransforms[draw] || transform[0][3] != 0.0f || transform[1][3] != 0.0f || transform[2][3] != 0.0f || transform[3][3] != 1.0f)
+			{
+				continue; // moving (drawn alone, with its motion), or not affine
+			}
+			s_InstancingCopies.push_back({ geometry, model, s, material, draw, transform });
+		}
+	}
+	s_InstancedDraws.clear();
+	EnvMapVulkanMeshInstancing::Build(s_InstancingCopies, s_ViewOptions.ShowInstanced, s_InstancedDraws);
+	for (uint32_t draw : s_InstancedDraws)
+	{
+		s_MeshInstanced[draw] = 1;
+	}
+}
+
 // Frustum culling of the main view: which meshes of the submitted models the G-buffer prepass, the scene pass and the
 // glass draw (s_MeshInView). Each mesh's box, turned with the mesh into the world, against the camera's frustum. Done
 // after the water reflection (its mirrored camera sees other meshes); the shadow maps cull against their own views.
@@ -3332,6 +3393,8 @@ static void CullMainView()
 			}
 		}
 	}
+	InstanceStaticMeshes();
+
 	// The foliage's cells, against the same frustum (frozen with it), within its draw distance of the camera
 	EnvMapVulkanFoliage::CullMainView(planes, s_Data.SceneData.SceneCamera.Camera.GetPosition(), s_ViewOptions.FrustumCulling,
 		(EnvMapVulkanFoliage::LodMode)s_ViewOptions.FoliageLod, s_ViewOptions.ShowImpostors, s_DetailZoom);
@@ -4063,7 +4126,12 @@ void EnvMapVulkanRenderer::GeometryPass()
 			{
 				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw, true);
 			}
-			DrawFoliageMainView(drawCommandBuffer, MeshPass::GBuffer); // last: it binds the instance buffer where the previous transforms were
+			// Last: they bind their instance buffers where the previous transforms were
+			DrawInstancedMainView(drawCommandBuffer, MeshPass::GBuffer, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
+			if (s_ViewOptions.Foliage)
+			{
+				DrawInstancedMainView(drawCommandBuffer, MeshPass::GBuffer, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
+			}
 			s_GBuffer.EndPass(drawCommandBuffer);
 		}
 
@@ -4166,7 +4234,11 @@ void EnvMapVulkanRenderer::GeometryPass()
 			{
 				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::Scene, submitted.FirstDraw);
 			}
-			DrawFoliageMainView(drawCommandBuffer, MeshPass::Scene);
+			DrawInstancedMainView(drawCommandBuffer, MeshPass::Scene, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
+			if (s_ViewOptions.Foliage)
+			{
+				DrawInstancedMainView(drawCommandBuffer, MeshPass::Scene, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
+			}
 			// The view models last (Shooter E2): their own camera, in front of everything
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)
 			{

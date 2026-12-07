@@ -3,6 +3,7 @@
 
 #include "EnvMapVulkan/EnvMapVulkanFoliage.h"
 #include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "EnvMapVulkan/EnvMapVulkanMeshInstancing.h"
 #include "EnvMapVulkan/EnvMapVulkanProfiler.h"
 #include "EnvMapVulkan/EnvMapVulkanRenderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
@@ -549,6 +550,27 @@ void OnImGuiRenderRendererStats()
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("The bounding boxes of the culled meshes in red, and the frozen view's frustum in yellow");
+	}
+	const EnvMapVulkanMeshInstancing::Stats& instancing = EnvMapVulkanMeshInstancing::GetStats();
+	ImGui::Text("Instanced: %u meshes in %u draws", instancing.Copies, instancing.Draws);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The main view's repeated static meshes (the same mesh of a model with the same material, 2 or more in\n"
+			"view): one instanced draw for all their copies in the G-Buffer Prepass and the Scene pass, instead of one each.\n"
+			"Only copies that didn't move since the last frame (a moving door or lift is drawn alone, with its motion).\n"
+			"Not instanced: skinned meshes, terrains, glass, view models; the shadow maps draw every mesh alone.");
+	}
+	ImGui::Checkbox("Mesh Instancing", &s_ViewOptions.MeshInstancing);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Off: one draw per mesh, to compare the frame times and the draw count, and to check that the picture\n"
+			"doesn't change");
+	}
+	ImGui::SameLine();
+	ImGui::Checkbox("Show Instanced", &s_ViewOptions.ShowInstanced);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The meshes drawn instanced tinted cyan");
 	}
 	ImGui::Checkbox("Terrain LOD", &s_ViewOptions.TerrainLod);
 	if (ImGui::IsItemHovered())

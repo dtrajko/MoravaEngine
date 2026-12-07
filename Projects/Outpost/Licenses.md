@@ -1,7 +1,7 @@
 # Outpost: outside assets and their licenses
 
 The shooter uses CC0 assets only, or our own (docs/games/Shooter_Plan.html, the decisions), with two exceptions: the
-HUD's font (SIL OFL) and the doors' open and close sounds (Pixabay), below. Every outside pack is listed here before it is used: where it came from, its license, and
+HUD's font (SIL OFL), the doors' open and close sounds and the guards' rifle shot (Pixabay), below. Every outside pack is listed here before it is used: where it came from, its license, and
 what of it the game uses. Each pack's own license file is kept beside its files in `Assets/`.
 
 | Pack | Author, source | License | Used for | Folder |
@@ -11,6 +11,7 @@ what of it the game uses. Each pack's own license file is kept beside its files 
 | Ultimate Gun Pack (July 2019) | Quaternius, https://quaternius.com/packs/ultimategun.html, https://opengameart.org/content/low-poly-guns-pack | CC0 1.0 (the pages; no license file in the download) | The rifle (`AssaultRifle_2`), the sniper rifle (`SniperRifle_3`), the pistol (`Pistol_1`); scale 0.0017 in a scene (the files are in centimeters, about 6 times too large) | `Assets/Models/QuaterniusGuns` |
 | Barlow Condensed (SemiBold, Medium) | The Barlow Project Authors (Jeremy Tribby), https://github.com/jpt/barlow, from https://github.com/google/fonts/tree/main/ofl/barlowcondensed | SIL Open Font License 1.1 (`OFL.txt` beside the fonts) | The HUD's font (Phase 3.2). **The first exception to CC0** (the user, 2026-11-24): good condensed fonts are seldom CC0; the OFL lets a game ship the font with it, its files kept as they are (not sold alone, its name not used for a changed version) | `Assets/Fonts` |
 | Opening door, Door slam (`dragon-studio-opening-door-450444.mp3`, `dragon-studio-door-slam-478362.mp3`) | Dragon Studio, Pixabay (https://pixabay.com/sound-effects/, by the files' names) | Pixabay Content License (free in a game, no credit needed; not to be sold or shared as sound files alone) | The doors' open and close (`Door_Open.wav`, `Door_Close.wav`): converted to mono 44.1 kHz WAV, the silence before the sound cut, the tail shortened and faded, the level lowered (2026-12-07). **The second exception to CC0** (the user chose them, 2026-12-07) | `Assets/Audio` |
+| Submachine gun (`freesound_community-submachine-gun-79846.mp3`) | freesound_community, Pixabay (https://pixabay.com/sound-effects/, by the file's name) | Pixabay Content License (as the doors') | The guards' rifle shot (`Guard_Shot_1.wav` .. `_3.wav`; the player's gun keeps its synthesized shot): decoded to mono 44.1 kHz WAV, the silence before the shot cut, 1.4 s long with a 0.6 s fade, the level lowered (about -9 dB) so its first 150 ms are as loud as the rifle shots' mean, no louder (the user, 2026-12-07); the three variants pitched 1.0, 0.97, 1.03 | `Assets/Audio` |
 
 Checked and kept outside the repository for later (the content check, Phase 0.2; downloads in the ignored
 `Library/ContentCheck`): Quaternius's Toon Shooter Game Kit (props for Phase 6, the health kit for Phase 3), Universal
