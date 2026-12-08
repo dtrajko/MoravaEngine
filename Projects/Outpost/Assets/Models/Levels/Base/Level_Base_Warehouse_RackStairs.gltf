@@ -20,13 +20,20 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Catwalk",
+			"name":"Dressed_DiamondPlate009",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.6000000238418579
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		}
 	],
@@ -50,13 +57,31 @@
 		{
 			"sampler":0,
 			"source":0
+		},
+		{
+			"sampler":0,
+			"source":1
+		},
+		{
+			"sampler":0,
+			"source":2
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Catwalk",
-			"uri":"../Textures/Greybox_Catwalk.png"
+			"mimeType":"image/jpeg",
+			"name":"DiamondPlate009_NormalGL",
+			"uri":"../../../Textures/AmbientCG/DiamondPlate009/DiamondPlate009_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"DiamondPlate009_Color",
+			"uri":"../../../Textures/AmbientCG/DiamondPlate009/DiamondPlate009_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"DiamondPlate009_ORM",
+			"uri":"../../../Textures/AmbientCG/DiamondPlate009/DiamondPlate009_ORM.jpg"
 		}
 	],
 	"accessors":[

@@ -20,13 +20,20 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Ground",
+			"name":"Dressed_Asphalt031",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.949999988079071
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		}
 	],
@@ -50,13 +57,31 @@
 		{
 			"sampler":0,
 			"source":0
+		},
+		{
+			"sampler":0,
+			"source":1
+		},
+		{
+			"sampler":0,
+			"source":2
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Ground",
-			"uri":"../Textures/Greybox_Ground.png"
+			"mimeType":"image/jpeg",
+			"name":"Asphalt031_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Asphalt031/Asphalt031_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Asphalt031_Color",
+			"uri":"../../../Textures/AmbientCG/Asphalt031/Asphalt031_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Asphalt031_ORM",
+			"uri":"../../../Textures/AmbientCG/Asphalt031/Asphalt031_ORM.jpg"
 		}
 	],
 	"accessors":[

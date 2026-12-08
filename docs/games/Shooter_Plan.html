@@ -2969,6 +2969,33 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         to 326 000, the sun's shadows 0.86 to 0.47 ms. Without any soldier it would be 162.7.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-9"><b>As built: the base's dressing, 1: materials (2026-12-08)</b>
+    <p>The user, choosing it over a zipline: "The base's dressing sounds more exciting". Three PRs: the materials (this
+      one), then clustered lighting and the lamps (the engine allows 16 point and 16 spot lights a scene; the base has
+      none), then the props and the valley round the base. The user's choices: ambientCG's CC0 photo-based sets (as the
+      cliffs' Rock061), clustered lighting as an engine feature of its own.</p>
+    <ul>
+      <li><b>The sets</b> (<code>Tools/Textures/import_ambientcg.py</code>, Blender): 17 of ambientCG's 1K JPG sets in
+        <code>Assets/Textures/AmbientCG</code>, each its color, its OpenGL normals and an ORM map packed from its
+        occlusion, roughness and metalness (glTF's: the engine reads the roughness and metalness from it, and its R as
+        the occlusion), re-encoded: 12 MB in all, a sixth of the zips' maps. Listed in <code>Licenses.md</code> (with
+        Rock061, which wasn't).</li>
+      <li><b>The builder</b> (<code>Tools/LevelBuilder</code>, its README): a level's <code>Dressing</code> names the
+        sets, the meters one repeat covers and the set of each surface; a building's <code>Surfaces</code> its own. Two
+        surfaces more in a dressed level: the slabs' edges (concrete bands between the floors outside) and their
+        undersides, the ceilings (plaster, not the floor above). The models name the sets' files; the Greybox level is
+        built as before.</li>
+      <li><b>The base</b>: the headquarters in gray formwork concrete with tiled floors, the barracks in light concrete
+        with wooden floors, the mess with a checkered floor, the warehouse and the motor pool in green and galvanized
+        corrugated steel, the small buildings in light gray concrete; plaster inside, concrete stairs, gravel roofs, an
+        asphalt yard, diamond-plate catwalks, steel doors, plank crates, red corrugated containers, concrete barriers. The
+        lifts' panels, the railings and the furniture keep their colors (the props come later). Chosen by looking:
+        <code>--camera</code> and <code>--clean-view</code> (new: the editor's view of a place without its overlays, for
+        test photos) showed the first sets' darker concrete and rusty doors, replaced.</li>
+      <li><b>Results</b>: 159.1 to 157.3 fps at the valley start (Medium), within a run's spread; 50 draws more (the
+        materials' slots). The rooms are lit only by the sky until the lamps: bluish inside.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -2982,7 +3009,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing, <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; then the lamps, the props), <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

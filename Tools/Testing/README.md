@@ -97,6 +97,11 @@ From `Tools/Testing`:
 # scene came back unchanged
 .\Run-Engine.ps1 -Editor -Project ..\..\Projects\Sample\Sample.mproject -Play -Maximize -Seconds 40 -Capture editor.png
 
+# A photo of a place, in Edit: the editor's view from x, y, z (meters), pitch (degrees, down), yaw (degrees, left of
+# North), without the editor's overlays (the nav mesh, the scripts' drawings, the icons, the colliders); the viewport
+# only (the editor maximized at 2560 x 1369: its panels round it). The shooter's base's barracks:
+.\Run-Engine.ps1 -Editor -Project Outpost -Scene Base -Maximize -Seconds 12 -Extra "--camera","4,2.5,36,0,-40","--clean-view" -Capture barracks.png -Crop 440,85,1640,800
+
 # Only the debug overlay's top rows and graph, twice as big (the player in a 1280x720 window)
 .\Run-Engine.ps1 -Project D:\Workspace\Temp\Sample\Sample.mproject -DebugOverlay -Capture graph.png -Crop 960,40,320,100 -Zoom 2
 

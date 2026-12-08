@@ -197,6 +197,35 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   `DoorScript` (the doors' script class, e.g. `Outpost.Door`; "" none: the leaves only collide), `LadderScript` (the
   ladders' script class, e.g. `Outpost.Ladder`; "" none: they only collide).
 
+## The dressing: real materials (Shooter, the base's dressing)
+
+A level with a `"Dressing"` is built in real materials instead of the greybox's grid colors (a level without one, the
+Greybox, stays as it was):
+
+```json
+"Dressing": {
+  "TextureDirectory": "../Assets/Textures/AmbientCG",
+  "Sets": { "Concrete034": { "Tile": 3.0 }, "Tiles141": { "Tile": 2.0 } },
+  "Surfaces": { "WallOutside": "Concrete034", "Wall": "PaintedPlaster017", "Floor": "Concrete047A", "Ceiling": "PaintedPlaster017" }
+},
+"Buildings": [ { "Name": "Office", "Surfaces": { "WallOutside": "Concrete044A", "Floor": "Tiles141" }, ... } ]
+```
+
+- **Sets**: texture sets in `TextureDirectory`, a folder each with `<Set>_Color.jpg`, `<Set>_NormalGL.jpg` and
+  `<Set>_ORM.jpg` (occlusion, roughness, metalness in R, G, B), as `Tools/Textures/import_ambientcg.py` writes them;
+  `Tile`: the meters one repeat of the texture covers (the faces' UVs are in meters).
+- **Surfaces**: the greybox material names (`WallOutside`, `Wall`, `Floor`, `Roof`, `Stairs`, `Ground`, `Catwalk`,
+  `Door`, `Crate`, `Barrier`, `Container`...) dressed in a set; a building's own `Surfaces` win for its floors and roof.
+  A dressed level has two surfaces more: `SlabEdge`, a floor's or a roof's edges (the bands outside between the floors),
+  and `Ceiling`, a slab's underside (the room under it sees the ceiling, not the floor above). A surface without a set
+  keeps its greybox material (the lifts' panels, the railings, the furniture).
+- The models' glTFs name the sets' own files (no copies beside the greybox textures), the ORM map as the occlusion too.
+  The builder checks that every set's files exist and that the names are surfaces and sets.
+
+To add a set: `Tools/Textures/import_ambientcg.py` (Blender: downloads a set's 1K JPG zip from ambientCG, CC0, keeps
+the color and the OpenGL normals, packs the ORM map, writes its License.txt), then name it in the data's `Sets`, and list
+it in the project's `Licenses.md`.
+
 ## The valley round a level (Shooter Phase 6.3)
 
 `build_valley.py` (plain Python with numpy, no Blender) makes the terrain round the level from the data file's `"Valley"`:
@@ -253,5 +282,5 @@ the valley changes.
 Ramps, ladders inside or not to the roof, stairs with a landing or a turn outside a Stairwell, railings at holes (the
 base's are Barrier boxes with a `Bottom`); catwalks that turn or slope
 without steps; props, lights, probe volumes; the spots file
-(spawns, patrol routes, cover, pickups, objectives); materials beyond the greybox; collider meshes simpler than the drawn
+(spawns, patrol routes, cover, pickups, objectives); materials per room (a washroom's tiles: the dressing is per building); collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).

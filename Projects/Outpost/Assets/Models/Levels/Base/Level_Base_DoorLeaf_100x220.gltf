@@ -20,20 +20,27 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Door",
+			"name":"Dressed_Metal027",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.699999988079071
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		},
 		{
 			"name":"Greybox_Handle",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":1
+					"index":3
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.4000000059604645
@@ -73,13 +80,31 @@
 		{
 			"sampler":0,
 			"source":1
+		},
+		{
+			"sampler":0,
+			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Door",
-			"uri":"../Textures/Greybox_Door.png"
+			"mimeType":"image/jpeg",
+			"name":"Metal027_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Metal027_Color",
+			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Metal027_ORM",
+			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_ORM.jpg"
 		},
 		{
 			"mimeType":"image/png",
