@@ -36,6 +36,8 @@ SECTION_IDS = LEVEL_IDS + 2000  # the guards' sections (Shooter Phase 7.2.2)
 SECTION_IDS_END = LEVEL_IDS + 2099
 LAMP_IDS = LEVEL_IDS + 2100     # the rooms' lamps: a point light each (the base's dressing, lights)
 LAMP_IDS_END = LEVEL_IDS + 2499
+COVER_MODEL_IDS = LEVEL_IDS + 2500  # the cover's models: a model on a box, the box its collider (the dressing, props)
+COVER_MODEL_IDS_END = LEVEL_IDS + 2699
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -108,6 +110,9 @@ MATERIALS = {
     # Cover (Shooter Phase 5.3): crates and low concrete walls in the yards, to crouch behind
     "Crate": ((0.55, 0.42, 0.26), 0.8),
     "Barrier": ((0.66, 0.66, 0.64), 0.95),  # (1.1 m high: a crouched guard's head, about 1.05, under it)
+    # The dressing: a Barrier outside the level's Ground (the platforms in the valley: lighter than the base's own, the
+    # user 2026-12-08)
+    "BarrierOutside": ((0.74, 0.74, 0.72), 0.95),
     # Shooter Phase 6.1, the base: shipping containers (2.6 m, stacked two high) and vehicles (boxes for now)
     "Container": ((0.62, 0.30, 0.18), 0.75),
     "Vehicle": ((0.30, 0.36, 0.26), 0.6),
@@ -143,6 +148,7 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 SOLIDS = []
 HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over them (Shooter Phase 7.2.3)
 LAMPS = []  # the rooms' lamps: (name, position (x, y, z), the box its light stays in (lo, hi), intensity, range)
+COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
               "Door", "Ladder", "Fixture", "Railing", "Lamp"}
 # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's; Railing: a stairwell's balusters,
@@ -339,6 +345,9 @@ LAMP_DEFAULTS = {
 LAMP_CELL = 0.1    # the raster rooms are found in (meters)
 LAMP_PANEL = 0.6   # a lamp's panel, this square, 4 cm thick under the ceiling
 LAMP_DROP = 0.6    # its light this far under the ceiling (closer, the ceiling round the panel would glare)
+LAMP_CLEAR = 1.2   # a lamp nearer a wall than this is dimmed, as the square of it (a stairwell's over its landing: the
+                   # sign over the door was washed out, the user 2026-12-08), to LAMP_MIN_DIM at the most
+LAMP_MIN_DIM = 0.4
 
 
 def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
@@ -405,13 +414,17 @@ def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
                     if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > (s["LampSpacing"] * 0.5) ** 2 for q in placed):
                         placed.append(p)
             for px, pz in placed:
+                # The nearest wall: the floor's outer walls (rect) and its inner ones
+                clear = min(px - x0, x1 - px, pz - z0, z1 - pz,
+                            *(math.hypot(max(bx0 - px, 0.0, px - bx1), max(bz0 - pz, 0.0, pz - bz1)) for bx0, bz0, bx1, bz1 in walls))
+                dim = max(LAMP_MIN_DIM, min(1.0, (clear / LAMP_CLEAR) ** 2))
                 half = LAMP_PANEL / 2
                 builder.box("Lamp", (px - half, ceiling - 0.04, pz - half), (px + half, ceiling, pz + half))
                 # The box: the room's, a little into its walls (the raster finds their faces to half a cell: the box
                 # reaches past them, never through a wall), from just under its floor to just over its ceiling
                 lo = (rx0 - 0.07, floor_y - 0.05, rz0 - 0.07)
                 hi = (rx1 + 0.07, ceiling + 0.05, rz1 + 0.07)
-                lamps.append((f"Lamp {name} F{f} {len(lamps) + 1}", (px, ceiling - LAMP_DROP, pz), (lo, hi), intensity, reach))
+                lamps.append((f"Lamp {name} F{f} {len(lamps) + 1}", (px, ceiling - LAMP_DROP, pz), (lo, hi), intensity * dim, reach))
                 count += 1
     return count
 
@@ -1474,10 +1487,27 @@ def build_level(data):
         bottom = c.get("Bottom", 0.0)  # (Shooter Phase 7.1: above the ground, a gate's beam)
         if bottom >= height:
             raise SystemExit(f"build_level: cover {i + 1}: Bottom {bottom} not under Height {height}")
+        # Dressed, a barrier outside the Ground (out in the valley) is BarrierOutside: lighter than the base's
+        ground = data.get("Ground")
+        if DRESSED and kind == "Barrier" and ground and not (ground["Min"][0] <= x <= ground["Min"][0] + ground["Size"][0] and
+                                                            ground["Min"][1] <= z <= ground["Min"][1] + ground["Size"][1]):
+            kind = "BarrierOutside"
+        lo, hi = (x - w / 2, bottom, z - d / 2), (x + w / 2, height, z + d / 2)
+        # Dressed, a box with a model (its own Model, or its Kind's in Dressing's CoverModels, in turn): the model at its
+        # place, the box its collider (cover_model_entities), out of the cover's mesh
+        choices = c.get("Model") or (data["Dressing"].get("CoverModels", {}).get(kind) if DRESSED else None)
+        if choices:
+            choices = [choices] if isinstance(choices, str) else choices
+            used = sum(1 for m in COVER_MODELS if m[0] == kind)
+            yaw = c.get("Yaw", 0.0 if w >= d else 90.0)
+            COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1))
+            if kind not in GAP_EXEMPT:
+                SOLIDS.append((lo, hi, kind))
+            continue
         # (the model named to sort after the others: their entities keep their IDs)
-        models.setdefault("Yard_Cover", MeshBuilder()).box(kind, (x - w / 2, bottom, z - d / 2), (x + w / 2, height, z + d / 2))
+        models.setdefault("Yard_Cover", MeshBuilder()).box(kind, lo, hi)
     if data.get("Cover"):
-        report.append(f"Cover: {len(data['Cover'])} boxes")
+        report.append(f"Cover: {len(data['Cover'])} boxes" + (f", {len(COVER_MODELS)} of them models" if COVER_MODELS else ""))
 
     ground = data.get("Ground")
     if ground:
@@ -1600,6 +1630,10 @@ def make_material(name, texture_dir):
 # meters one repeat of each covers, the set of each surface (the greybox material names: WallOutside, Wall, Floor, Roof,
 # Stairs, Ground, Catwalk, Door, Crate, Barrier, Container...), and a building's own surfaces in its "Surfaces". A surface
 # without a set keeps its greybox material (the lifts' panels, the railings, the furniture: until the props).
+# A set of the level's own: "Source" (an imported set) and "Tint" (its color times this, in linear light: a paint's color
+# on the source's look; the user 2026-12-08: the doors light olive), its color map written by the builder into
+# <TextureDirectory>/<Set>/<Set>_Color.jpg, its normal and ORM maps the source's. "Metallic": its material's metalness,
+# times its ORM map's (point_at_sources; 0: paint over a metal set).
 
 class Dressing:
     def __init__(self, data, data_dir):
@@ -1614,14 +1648,37 @@ class Dressing:
                     raise SystemExit(f"build_level: Dressing: {where} names '{surface}', not a surface (one of {', '.join(MATERIALS)})")
                 if name not in self.sets:
                     raise SystemExit(f"build_level: Dressing: {where} names the set '{name}', not in Dressing's Sets")
-        for name in self.sets:
+        for name, entry in self.sets.items():
+            if "Source" in entry:
+                self.tint(name, entry)
             for kind in ("Color", "NormalGL", "ORM"):
                 if not os.path.exists(self.file(name, kind)):
                     raise SystemExit(f"build_level: Dressing: {self.file(name, kind)} doesn't exist (Tools/Textures/import_ambientcg.py)")
         self.materials = {}
 
     def file(self, name, kind):
+        source = self.sets.get(name, {}).get("Source")
+        if source and kind != "Color":
+            return self.file(source, kind)
         return os.path.join(self.folder, name, f"{name}_{kind}.jpg")
+
+    def tint(self, name, entry):
+        """A set of the level's own: its color map, the source's times its Tint (in linear light)"""
+        source = entry["Source"]
+        if source not in self.sets or "Source" in self.sets[source]:
+            raise SystemExit(f"build_level: Dressing: the set {name}'s Source {source} isn't an imported set in Sets")
+        image = bpy.data.images.load(self.file(source, "Color"))
+        pixels = np.empty(len(image.pixels), dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(-1, 4)
+        linear = np.power(np.clip(pixels[:, :3], 0.0, 1.0), 2.2) * np.array(entry.get("Tint", [1.0, 1.0, 1.0]), dtype=np.float32)
+        pixels[:, :3] = np.power(np.clip(linear, 0.0, 1.0), 1.0 / 2.2)
+        image.pixels.foreach_set(pixels.ravel())
+        path = os.path.join(self.folder, name, f"{name}_Color.jpg")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        image.file_format = "JPEG"
+        image.save(filepath=path, quality=90)  # (as Tools/Textures/import_ambientcg.py writes the sets)
+        bpy.data.images.remove(image)
 
     def set_of(self, model_name, surface):
         """The set a model's surface is dressed in (None: the greybox's): its building's, else the level's"""
@@ -1660,9 +1717,11 @@ class Dressing:
         return {os.path.basename(self.file(n, k)): self.file(n, k) for n in self.sets for k in ("Color", "NormalGL", "ORM")}
 
 
-def point_at_sources(path, sources, texture_dir):
-    """A dressed model's file: its images at the sets' own files (the exporter copied them beside the greybox's), and its
-    ORM map as its occlusion too (glTF's occlusionTexture reads R, the exporter writes none)"""
+def point_at_sources(path, sources, texture_dir, metallic=None):
+    """A dressed model's file: its images at the sets' own files (the exporter copied them beside the greybox's), its
+    ORM map as its occlusion too (glTF's occlusionTexture reads R, the exporter writes none), and a set's "Metallic"
+    (metallic: set -> factor) as its material's metallicFactor (times the map's B: 0 paints a metal set's look on, the
+    doors: a full metal shows only its dim reflections, the user 2026-12-08 found them too dark)"""
     with open(path, encoding="utf-8") as f:
         g = json.load(f)
     copies = []
@@ -1675,6 +1734,9 @@ def point_at_sources(path, sources, texture_dir):
         orm = material.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture")
         if orm and g["images"][g["textures"][orm["index"]]["source"]].get("uri", "").endswith("_ORM.jpg"):
             material["occlusionTexture"] = {"index": orm["index"]}
+        factor = (metallic or {}).get(material.get("name", "").removeprefix("Dressed_"))
+        if factor is not None:
+            material.setdefault("pbrMetallicRoughness", {})["metallicFactor"] = factor
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(g, f, indent="\t", separators=(",", ":"))
         f.write("\n")  # as the exporter writes it
@@ -2147,6 +2209,68 @@ def lamp_entities(data):
     return entities
 
 
+def model_bounds(path):
+    """A glTF binary's bounds (its meshes' POSITION accessors' min and max; the nodes without transforms, as Blender's
+    export of one object at the origin writes them)"""
+    with open(path, "rb") as f:
+        raw = f.read()
+    length = int.from_bytes(raw[12:16], "little")
+    g = json.loads(raw[20:20 + length])
+    lo, hi = [math.inf] * 3, [-math.inf] * 3
+    for mesh in g.get("meshes", []):
+        for primitive in mesh["primitives"]:
+            accessor = g["accessors"][primitive["attributes"]["POSITION"]]
+            lo = [min(a, b) for a, b in zip(lo, accessor["min"])]
+            hi = [max(a, b) for a, b in zip(hi, accessor["max"])]
+    return lo, hi
+
+
+def cover_model_entities(project_dir):
+    """The base's dressing, props: the cover's boxes shown by a model (COVER_MODELS): the model standing on the box's
+    bottom in its middle, turned by its yaw (0: its length along x; 90: along z), the box its Box collider (as the
+    cover's mesh was: the navmesh's bake sees the same). A model must fit in its box (Tools/Models/make_yard_props.py
+    makes them to the level's sizes)"""
+    if COVER_MODEL_IDS + len(COVER_MODELS) > COVER_MODEL_IDS_END:
+        raise SystemExit("build_level: too many cover models for the level's IDs")
+    entities = []
+    bounds = {}
+    for i, (kind, model, lo, hi, yaw, number) in enumerate(COVER_MODELS):
+        path = os.path.join(project_dir, model)
+        if not os.path.exists(path):
+            raise SystemExit(f"build_level: cover {number}: its model {model} doesn't exist (Tools/Models/make_yard_props.py)")
+        if model not in bounds:
+            bounds[model] = model_bounds(path)
+        # The box in the model's own axes: turned a quarter, its x and z swap
+        size = [hi[a] - lo[a] for a in range(3)]
+        quarter = round(yaw / 90.0) % 2 == 1
+        local = (size[2], size[1], size[0]) if quarter else tuple(size)
+        mlo, mhi = bounds[model]
+        if any(mlo[a] < -local[a] / 2 - 0.02 or mhi[a] > local[a] / 2 + 0.02 for a in (0, 2)) or mlo[1] < -0.02 or mhi[1] > local[1] + 0.02:
+            raise SystemExit(f"build_level: cover {number}: {model} ({mhi[0] - mlo[0]:.2f} x {mhi[1] - mlo[1]:.2f} x "
+                             f"{mhi[2] - mlo[2]:.2f} m) doesn't fit its box ({local[0]:g} x {local[1]:g} x {local[2]:g} m, yaw {yaw:g})")
+        name = os.path.splitext(os.path.basename(model))[0]
+        entities.append(f"""  - ID: {COVER_MODEL_IDS + i}
+    Name: {name} {i + 1}
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: [{round((lo[0] + hi[0]) / 2, 4) + 0.0:g}, {round(lo[1], 4) + 0.0:g}, {round((lo[2] + hi[2]) / 2, 4) + 0.0:g}]
+      Rotation: [0, {yaw:g}, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: {model}
+    Collider:
+      Shape: Box
+      Offset: [0, {local[1] / 2:g}, 0]
+      HalfExtents: [{local[0] / 2:g}, {local[1] / 2:g}, {local[2] / 2:g}]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+""")
+    return entities
+
+
 def update_scene(scene_path, project_dir, level, files, extra=()):
     """Replaces the level's entities in the scene (IDs LEVEL_IDS to LEVEL_IDS_END) by an entity Level_<Level> with a
     model per file, each with a TriangleMesh collider, and the extra entities (the doors); the scene's other entities
@@ -2291,7 +2415,8 @@ def main():
     def export_dressed(path, obj):
         export_model(path, obj, texture_dir)
         if dressing:
-            copies.update(point_at_sources(path, dressing.sources(), texture_dir))
+            copies.update(point_at_sources(path, dressing.sources(), texture_dir,
+                                           {n: v["Metallic"] for n, v in dressing.sets.items() if "Metallic" in v}))
 
     # The files of an earlier run go first: a building or floor removed from the data leaves nothing behind
     for old in os.listdir(models_dir):
@@ -2340,9 +2465,10 @@ def main():
                      ladder_entities(project_dir, ladders, ladder_files, settings) +
                      lift_entities(project_dir, lifts, ladder_files, settings) +
                      prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings) +
-                     section_entities(data, settings) + lamp_entities(data))
+                     section_entities(data, settings) + lamp_entities(data) +
+                     cover_model_entities(project_dir))
         print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts, "
-              f"{len(LAMPS)} lamps and {len(data.get('Props', []))} props in {scene_path}")
+              f"{len(LAMPS)} lamps, {len(data.get('Props', []))} props and {len(COVER_MODELS)} cover models in {scene_path}")
 
 
 main()

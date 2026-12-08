@@ -20,6 +20,7 @@
     "Sets": {
       "Concrete034": { "Tile": 3.0 },
       "Concrete044A": { "Tile": 3.0 },
+      "Concrete045": { "Tile": 3.0 },
       "Concrete042A": { "Tile": 2.0 },
       "Concrete046": { "Tile": 3.0 },
       "Concrete047A": { "Tile": 3.0 },
@@ -33,7 +34,8 @@
       "Tiles141": { "Tile": 2.0 },
       "WoodFloor041": { "Tile": 2.0 },
       "DiamondPlate009": { "Tile": 1.0 },
-      "Metal027": { "Tile": 2.0 },
+      "Metal009": { "Tile": 2.0 },
+      "DoorOlive": { "Source": "Metal009", "Tint": [1.15, 1.2, 0.55], "Tile": 2.0, "Metallic": 0 },
       "Planks037A": { "Tile": 1.5 }
     },
     "Surfaces": {
@@ -46,10 +48,16 @@
       "Ceiling": "PaintedPlaster017",
       "Ground": "Asphalt031",
       "Catwalk": "DiamondPlate009",
-      "Door": "Metal027",
+      "Door": "DoorOlive",
       "Crate": "Planks037A",
       "Barrier": "Concrete042A",
+      "BarrierOutside": "Concrete034",
       "Container": "CorrugatedSteel002"
+    },
+    "CoverModels": {
+      "Container": ["Assets/Models/Props/Container_Red.glb", "Assets/Models/Props/Container_Blue.glb",
+                    "Assets/Models/Props/Container_Green.glb", "Assets/Models/Props/Container_Tan.glb"],
+      "Vehicle": "Assets/Models/Props/Army_Truck.glb"
     }
   },
   "Lamps": { "LampSpacing": 5, "LampIntensity": 8, "LampRange": 7 },
@@ -69,7 +77,7 @@
   "Buildings": [
     {
       "Name": "Office",
-      "Surfaces": { "WallOutside": "Concrete044A", "Floor": "Tiles141" },
+      "Surfaces": { "WallOutside": "Concrete045", "Floor": "Tiles141" },
       "Min": [-56, -36],
       "Size": [26, 16],
       "Base": -3.5,
@@ -863,9 +871,9 @@
     { "Kind": "Vehicle", "At": [54.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [60.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [31.5, 3.5], "Size": [3, 7], "Height": 3 },
-    { "Kind": "Crate", "At": [44.5, -44.2], "Size": [19, 1.6], "Height": 4 },
-    { "Kind": "Crate", "At": [44.5, -39.2], "Size": [19, 1.6], "Height": 4 },
-    { "Kind": "Crate", "At": [44.5, -34.2], "Size": [19, 1.6], "Height": 4 },
+    { "Kind": "Crate", "At": [44.5, -44.2], "Size": [19, 1.6], "Height": 4, "Model": "Assets/Models/Props/Warehouse_Rack.glb" },
+    { "Kind": "Crate", "At": [44.5, -39.2], "Size": [19, 1.6], "Height": 4, "Model": "Assets/Models/Props/Warehouse_Rack.glb" },
+    { "Kind": "Crate", "At": [44.5, -34.2], "Size": [19, 1.6], "Height": 4, "Model": "Assets/Models/Props/Warehouse_Rack.glb" },
     { "Kind": "Barrier", "At": [30.85, -39.35], "Size": [0.1, 22.3], "Height": 5.8, "Bottom": 4.8 },
     { "Kind": "Barrier", "At": [44.7, -50.55], "Size": [27.8, 0.1], "Height": 5.8, "Bottom": 4.8 },
     { "Kind": "Barrier", "At": [58.55, -39.05], "Size": [0.1, 23.1], "Height": 5.8, "Bottom": 4.8 },

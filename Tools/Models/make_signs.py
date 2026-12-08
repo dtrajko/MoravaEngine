@@ -20,12 +20,12 @@ from mathutils import Vector
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 OUTPUT = os.path.join(ROOT, "Projects", "Outpost", "Assets", "Models", "Signs")
 
-# Base color, metallic, roughness
+# Base color, metallic, roughness: matte paint (glossier, a lamp near the sign glared over it: the user, 2026-12-08)
 COLORS = {
-    "Plate": ((0.07, 0.16, 0.09, 1.0), 0.2, 0.5),   # military green
-    "Border": ((0.75, 0.74, 0.68, 1.0), 0.0, 0.5),
-    "Letters": ((0.86, 0.85, 0.8, 1.0), 0.0, 0.45),
-    "Here": ((0.95, 0.62, 0.08, 1.0), 0.0, 0.45),   # the directory's "you are here" line
+    "Plate": ((0.07, 0.16, 0.09, 1.0), 0.0, 0.85),  # military green
+    "Border": ((0.75, 0.74, 0.68, 1.0), 0.0, 0.75),
+    "Letters": ((0.86, 0.85, 0.8, 1.0), 0.0, 0.75),
+    "Here": ((0.95, 0.62, 0.08, 1.0), 0.0, 0.75),   # the directory's "you are here" line
     "Rod": ((0.16, 0.17, 0.17, 1.0), 0.7, 0.45),
 }
 MATERIALS = {}

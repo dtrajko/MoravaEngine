@@ -20,7 +20,7 @@
 	],
 	"materials":[
 		{
-			"name":"Dressed_Metal027",
+			"name":"Dressed_DoorOlive",
 			"normalTexture":{
 				"index":0
 			},
@@ -30,7 +30,8 @@
 				},
 				"metallicRoughnessTexture":{
 					"index":2
-				}
+				},
+				"metallicFactor":0
 			},
 			"occlusionTexture":{
 				"index":2
@@ -93,18 +94,18 @@
 	"images":[
 		{
 			"mimeType":"image/jpeg",
-			"name":"Metal027_NormalGL",
-			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_NormalGL.jpg"
+			"name":"Metal009_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Metal009/Metal009_NormalGL.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Metal027_Color",
-			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_Color.jpg"
+			"name":"DoorOlive_Color",
+			"uri":"../../../Textures/AmbientCG/DoorOlive/DoorOlive_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Metal027_ORM",
-			"uri":"../../../Textures/AmbientCG/Metal027/Metal027_ORM.jpg"
+			"name":"Metal009_ORM",
+			"uri":"../../../Textures/AmbientCG/Metal009/Metal009_ORM.jpg"
 		},
 		{
 			"mimeType":"image/png",

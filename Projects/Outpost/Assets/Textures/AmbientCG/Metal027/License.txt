@@ -1,3 +1,0 @@
-Metal027 by ambientCG (https://ambientcg.com/view?id=Metal027), CC0 1.0 Universal: public domain.
-The 1K JPG set, imported by Tools/Textures/import_ambientcg.py: Color; NormalGL (OpenGL convention, +Y up); an ORM map packed from its Roughness, Metalness.
-Used for the base's surfaces (Outpost, the base's dressing: Tools/LevelBuilder).

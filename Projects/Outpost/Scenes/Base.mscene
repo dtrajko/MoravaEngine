@@ -28187,7 +28187,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 4.8873
       Range: 7
       CastShadows: false
       Bounds:
@@ -28251,7 +28251,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 8.94596
       Range: 7
       CastShadows: false
       Bounds:
@@ -28267,7 +28267,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28283,7 +28283,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28443,7 +28443,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 4.8873
       Range: 7
       CastShadows: false
       Bounds:
@@ -28507,7 +28507,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 8.94596
       Range: 7
       CastShadows: false
       Bounds:
@@ -28523,7 +28523,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28539,7 +28539,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28699,7 +28699,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 4.8873
       Range: 7
       CastShadows: false
       Bounds:
@@ -28763,7 +28763,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 8.94596
       Range: 7
       CastShadows: false
       Bounds:
@@ -28779,7 +28779,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28795,7 +28795,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -28955,7 +28955,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 4.8873
       Range: 7
       CastShadows: false
       Bounds:
@@ -29019,7 +29019,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 8.94596
       Range: 7
       CastShadows: false
       Bounds:
@@ -29035,7 +29035,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -29051,7 +29051,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 7.45779
       Range: 7
       CastShadows: false
       Bounds:
@@ -29355,7 +29355,7 @@ Entities:
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 8.56124
+      Intensity: 3.42449
       Range: 7
       CastShadows: false
       Bounds:
@@ -30369,6 +30369,402 @@ Entities:
       Bounds:
         Min: [-1.92, -6.35, -1.82]
         Max: [1.82, 0.65, 1.92]
+  - ID: 62500
+    Name: Container_Red 1
+    Parent: 60000
+    Transform:
+      Translation: [-19, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62501
+    Name: Container_Blue 2
+    Parent: 60000
+    Transform:
+      Translation: [-19, 2.6, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62502
+    Name: Container_Green 3
+    Parent: 60000
+    Transform:
+      Translation: [-11, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62503
+    Name: Container_Tan 4
+    Parent: 60000
+    Transform:
+      Translation: [-20.75, 0, -5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62504
+    Name: Container_Red 5
+    Parent: 60000
+    Transform:
+      Translation: [1, 0, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62505
+    Name: Container_Blue 6
+    Parent: 60000
+    Transform:
+      Translation: [1, 2.6, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62506
+    Name: Container_Green 7
+    Parent: 60000
+    Transform:
+      Translation: [7.25, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62507
+    Name: Container_Tan 8
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62508
+    Name: Container_Red 9
+    Parent: 60000
+    Transform:
+      Translation: [-3, 2.6, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62509
+    Name: Container_Blue 10
+    Parent: 60000
+    Transform:
+      Translation: [13, 0, 6.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62510
+    Name: Container_Green 11
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 0, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62511
+    Name: Container_Tan 12
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 2.6, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62512
+    Name: Container_Red 13
+    Parent: 60000
+    Transform:
+      Translation: [61, 0, -22.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62513
+    Name: Container_Blue 14
+    Parent: 60000
+    Transform:
+      Translation: [-44.75, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62514
+    Name: Army_Truck 15
+    Parent: 60000
+    Transform:
+      Translation: [120.5, -4.35, -4.9]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62515
+    Name: Army_Truck 16
+    Parent: 60000
+    Transform:
+      Translation: [-138.5, -0.45, 100.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62516
+    Name: Army_Truck 17
+    Parent: 60000
+    Transform:
+      Translation: [54.5, 0, 28.75]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62517
+    Name: Army_Truck 18
+    Parent: 60000
+    Transform:
+      Translation: [60.5, 0, 28.75]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62518
+    Name: Army_Truck 19
+    Parent: 60000
+    Transform:
+      Translation: [31.5, 0, 3.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.5, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62519
+    Name: Warehouse_Rack 20
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -44.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62520
+    Name: Warehouse_Rack 21
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -39.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62521
+    Name: Warehouse_Rack 22
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -34.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
   - ID: 70000
     Name: Valley
     Parent: 0

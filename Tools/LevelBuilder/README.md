@@ -170,6 +170,11 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   `"Bottom"` (Shooter Phase 7.1; 0 at first) lifts a box's underside off the ground: a gate's beam over its posts.
   All in one model, `Level_<Level>_Yard_Cover` (its name sorts after the others: their entities keep their IDs). About
   1.1 m high hides a crouched guard (its head 1.05 m) and lets a standing one shoot over it. Bake the navmesh again.
+  A box with a `"Model"` (or, in a dressed level, of a Kind in the Dressing's `CoverModels`) is shown by that model
+  instead (the base's dressing, props): an entity `<Model> <n>` (IDs from 62500) standing on the box's bottom in its
+  middle, its length along the box's longer side (or `"Yaw"`), the box its Box collider (the navmesh's bake sees the
+  same box). The build fails on a model that doesn't fit its box. In a dressed level a `Barrier` outside the `Ground` (out
+  in the valley) is the surface `BarrierOutside` (lighter than the base's own, the user 2026-12-08).
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
 - **Props** (Shooter Phase 6.5): `{ "Prefab", "At": [x, z], "Y", "Yaw" }`: an instance of a one-entity prefab (its
   model and its collider as the prefab has them, and its link), entities from 61200 (the mess hall's tables and benches:
@@ -219,6 +224,12 @@ Greybox, stays as it was):
   A dressed level has two surfaces more: `SlabEdge`, a floor's or a roof's edges (the bands outside between the floors),
   and `Ceiling`, a slab's underside (the room under it sees the ceiling, not the floor above). A surface without a set
   keeps its greybox material (the lifts' panels, the railings, the furniture).
+- A set of the level's own: `{ "Source": "Metal009", "Tint": [1.15, 1.2, 0.55] }`, the source set's color times the
+  tint (linear light), written by the builder as `<Set>/<Set>_Color.jpg`, with the source's normal and ORM maps (the
+  doors' `DoorOlive`: painted light olive, the user 2026-12-08). `"Metallic"` (any set): its material's metalness, times
+  its ORM map's; 0 paints a metal set's look on (a full metal shows only its reflections: the doors looked dark).
+- **CoverModels**: a Kind's models (`"Container": [...]`: one after another, `"Vehicle": "..."`), see Cover; the base's
+  from `Tools/Models/make_yard_props.py` (containers, the army truck, the warehouse's racks, each with its LODs).
 - The models' glTFs name the sets' own files (no copies beside the greybox textures), the ORM map as the occlusion too.
   The builder checks that every set's files exist and that the names are surfaces and sets.
 
@@ -243,7 +254,8 @@ A level with `"Lamps"` gives its buildings' rooms ceiling lamps (a building's ow
   `Lamp` panel (60 cm square) in the floor's model and an entity `Lamp <Building> F<floor> <n>` with a point light 60 cm
   under it: `LampIntensity`, `LampRange`, `LampColor`, no shadows, and **Bounds**, the room's box, so its light stays in
   its room (not through the walls, the floor above, the windows). A tall room's are brighter (by its height squared, at
-  most 3x) and reach its floor.
+  most 3x) and reach its floor. A lamp nearer a wall than 1.2 m (`LAMP_CLEAR`: a stairwell's over its landing) is
+  dimmed by the square of it, to 0.4 at the most: the sign over the stairwell's door was washed out (the user, 2026-12-08).
 - The entities have IDs from 62100 (`LAMP_IDS`) and are written again with the level's others.
 
 ## The valley round a level (Shooter Phase 6.3)
@@ -301,6 +313,6 @@ the valley changes.
 
 Ramps, ladders inside or not to the roof, stairs with a landing or a turn outside a Stairwell, railings at holes (the
 base's are Barrier boxes with a `Bottom`); catwalks that turn or slope
-without steps; props, lights outside the rooms (the yard's floodlights), probe volumes; the spots file
+without steps; the rooms' furniture as models (the yard's props are done), lights outside the rooms (the yard's floodlights), probe volumes; the spots file
 (spawns, patrol routes, cover, pickups, objectives); materials per room (a washroom's tiles: the dressing is per building); collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).
