@@ -85,6 +85,11 @@ struct EnvMapVulkanPointLight
 	glm::vec3 Position = glm::vec3(0.0f);
 	float Range = 10.0f; // the light reaches exactly zero here
 	bool CastShadows = false; // see MaxShadowedPointLights (EnvMapVulkanShadows.h)
+	// A box the light stays in (PointLightComponent::Bounded): a lamp without shadows doesn't light the next room through
+	// the wall. Relative to Position, along the world's axes
+	bool Bounded = false;
+	glm::vec3 BoundsMin = glm::vec3(-2.0f);
+	glm::vec3 BoundsMax = glm::vec3(2.0f);
 };
 
 struct EnvMapVulkanSpotLight
@@ -108,13 +113,14 @@ struct EnvMapVulkanSpotLight
 };
 
 /**
- * The Lights uniform buffer of the mesh shaders (set 0, binding 5, std140), see HazelPBR_Static.glsl / HazelPBR_Anim.glsl.
- * The layouts must match the shaders byte for byte.
+ * The Lights uniform buffer of the mesh shaders (set 0, binding 5, std140), see Include/Lights.glslh. The layouts must match
+ * the shaders byte for byte. A pixel of the main view loops over the lights of its light grid cell only (EnvMapVulkanLightGrid):
+ * many lights cost little where few of them reach.
  */
 namespace EnvMapVulkanLightsGPU
 {
-	constexpr uint32_t MaxPointLights = 16;
-	constexpr uint32_t MaxSpotLights = 16;
+	constexpr uint32_t MaxPointLights = 256;
+	constexpr uint32_t MaxSpotLights = 256;
 
 	struct DirectionalLight
 	{
@@ -130,8 +136,10 @@ namespace EnvMapVulkanLightsGPU
 		float Intensity;
 		glm::vec3 Color;
 		float Range;
+		glm::vec3 BoundsMin; // the box the light stays in (world space), when Bounded is 1
 		float ShadowIndex;   // the light's cube in the point light shadow maps, -1: no shadows
-		float Padding[3];
+		glm::vec3 BoundsMax;
+		float Bounded;
 	};
 
 	struct SpotLight
@@ -158,9 +166,10 @@ namespace EnvMapVulkanLightsGPU
 	};
 
 	static_assert(sizeof(DirectionalLight) == 32, "std140 layout mismatch");
-	static_assert(sizeof(PointLight) == 48, "std140 layout mismatch");
+	static_assert(sizeof(PointLight) == 64, "std140 layout mismatch");
 	static_assert(sizeof(SpotLight) == 64, "std140 layout mismatch");
-	static_assert(sizeof(LightsUB) == 48 + 48 * MaxPointLights + 64 * MaxSpotLights, "std140 layout mismatch");
+	static_assert(sizeof(LightsUB) == 48 + 64 * MaxPointLights + 64 * MaxSpotLights, "std140 layout mismatch");
+	static_assert(sizeof(LightsUB) <= 65536, "a uniform buffer of more than 64 KB isn't bound on every GPU");
 }
 
 /**

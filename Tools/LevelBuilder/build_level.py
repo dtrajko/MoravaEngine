@@ -34,6 +34,8 @@ PROP_IDS = LEVEL_IDS + 1200   # the props: prefab instances (Shooter Phase 6.5)
 PROP_IDS_END = LEVEL_IDS + 1999
 SECTION_IDS = LEVEL_IDS + 2000  # the guards' sections (Shooter Phase 7.2.2)
 SECTION_IDS_END = LEVEL_IDS + 2099
+LAMP_IDS = LEVEL_IDS + 2100     # the rooms' lamps: a point light each (the base's dressing, lights)
+LAMP_IDS_END = LEVEL_IDS + 2499
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -115,6 +117,8 @@ MATERIALS = {
     "Fixture": ((0.86, 0.87, 0.89), 0.35),
     # Shooter Phase 7.2.3, a stairwell's railings (balusters and a handrail): painted steel
     "Railing": ((0.24, 0.26, 0.28), 0.45, {"Metallic": 0.3}),
+    # The base's dressing, lights: a room's ceiling lamp, a panel that glows (its light: a point light, see room_lamps)
+    "Lamp": ((1.0, 0.94, 0.84), 0.5, {"Grid": False, "Emission": 6.0}),
     # The dressing: a floor's or a roof's slab, its edges (the bands outside between the floors; in a greybox level the
     # slab is its Floor or Roof all round)
     "SlabEdge": ((0.60, 0.60, 0.58), 0.9),
@@ -138,8 +142,9 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 # The solid boxes of the level's models (Shooter Phase 6.2: the narrow gaps' check): (lo, hi, material)
 SOLIDS = []
 HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over them (Shooter Phase 7.2.3)
+LAMPS = []  # the rooms' lamps: (name, position (x, y, z), the box its light stays in (lo, hi), intensity, range)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
-              "Door", "Ladder", "Fixture", "Railing"}
+              "Door", "Ladder", "Fixture", "Railing", "Lamp"}
 # (Fixture: a toilet stall's partitions, a toilet: their small gaps are a stall's; Railing: a stairwell's balusters,
 # 10 cm apart)
 
@@ -321,6 +326,94 @@ def wall(builder, material, start, end, axis, thickness, bottom, top, openings, 
         piece(lo, hi, y1, top)             # over it
         u = hi
     piece(u, b, bottom, top)
+
+
+# A level's "Lamps" (the base's dressing, lights): the rooms' ceiling lamps, these settings unless it gives its own
+LAMP_DEFAULTS = {
+    "LampSpacing": 5.0,     # a lamp per this many meters of a room, each way
+    "LampIntensity": 8.0,   # a lamp's point light (its Intensity, at a room's height: a tall hall's are brighter)
+    "LampRange": 7.0,       # and its Range (a tall hall's reach its floor)
+    "LampColor": [1.0, 0.9, 0.78],
+    "LampMinArea": 2.0,     # square meters: a smaller room gets no lamp
+}
+LAMP_CELL = 0.1    # the raster rooms are found in (meters)
+LAMP_PANEL = 0.6   # a lamp's panel, this square, 4 cm thick under the ceiling
+LAMP_DROP = 0.6    # its light this far under the ceiling (closer, the ceiling round the panel would glare)
+
+
+def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
+    """The base's dressing, lights: the ceiling lamps of a building's floor. The rooms are the floor's inside (rect: x0,
+    z0, x1, z1 within the outer walls) cut by its walls (boxes (x0, z0, x1, z1), their doors closed), found on a raster of
+    LAMP_CELL; a room gets a lamp per Spacing meters each way, at the middles of its box's equal parts (moved onto the room
+    where it is no rectangle), none over dark (the holes in the ceiling: stairs). Each lamp: a glowing panel in the
+    floor's model, and in LAMPS a point light under it whose light stays in its room's box (the light's Bounds: no light
+    through the walls, the floor above or out of the windows). Rooms under MinArea square meters get none (a closet)."""
+    x0, z0, x1, z1 = rect
+    nx, nz = int(round((x1 - x0) / LAMP_CELL)), int(round((z1 - z0) / LAMP_CELL))
+    if nx <= 0 or nz <= 0:
+        return 0
+
+    def center(i, k):
+        return x0 + (i + 0.5) * LAMP_CELL, z0 + (k + 0.5) * LAMP_CELL
+
+    def inside(boxes, x, z, margin=0.0):
+        return any(bx0 - margin <= x <= bx1 + margin and bz0 - margin <= z <= bz1 + margin for bx0, bz0, bx1, bz1 in boxes)
+
+    free = [[not inside(walls, *center(i, k)) for k in range(nz)] for i in range(nx)]
+    seen = [[False] * nz for _ in range(nx)]
+    height = ceiling - floor_y
+    # A tall hall's lamps light from higher up: brighter and farther. At most three times a room's: what is up near them
+    # (a mezzanine's roof) would glare, and a hall's lamps overlap more on its floor
+    scale = min(max(1.0, (height / 2.9) ** 2), 3.0)
+    intensity = s["LampIntensity"] * scale
+    reach = max(s["LampRange"], height + 3.0)
+    count = 0
+    for si in range(nx):
+        for sk in range(nz):
+            if not free[si][sk] or seen[si][sk]:
+                continue
+            cells = []
+            stack = [(si, sk)]
+            seen[si][sk] = True
+            while stack:
+                i, k = stack.pop()
+                cells.append((i, k))
+                for a, b in ((i + 1, k), (i - 1, k), (i, k + 1), (i, k - 1)):
+                    if 0 <= a < nx and 0 <= b < nz and free[a][b] and not seen[a][b]:
+                        seen[a][b] = True
+                        stack.append((a, b))
+            if len(cells) * LAMP_CELL * LAMP_CELL < s["LampMinArea"]:
+                continue
+            i0, i1 = min(c[0] for c in cells), max(c[0] for c in cells)
+            k0, k1 = min(c[1] for c in cells), max(c[1] for c in cells)
+            (rx0, rz0), (rx1, rz1) = center(i0, k0), center(i1, k1)
+            rx0, rz0, rx1, rz1 = rx0 - LAMP_CELL / 2, rz0 - LAMP_CELL / 2, rx1 + LAMP_CELL / 2, rz1 + LAMP_CELL / 2
+            # Where a lamp may hang: in the room, its panel clear of the walls and of the holes
+            room = set(cells)
+            spots = [c for c in cells if not inside(walls, *center(*c), LAMP_PANEL / 2 + 0.05) and
+                     not inside(dark, *center(*c), LAMP_PANEL / 2 + 0.3)]
+            if not spots:
+                continue
+            ax = max(1, round((rx1 - rx0) / s["LampSpacing"]))
+            az = max(1, round((rz1 - rz0) / s["LampSpacing"]))
+            placed = []
+            for a in range(ax):
+                for b in range(az):
+                    want = (rx0 + (a + 0.5) * (rx1 - rx0) / ax, rz0 + (b + 0.5) * (rz1 - rz0) / az)
+                    best = min(spots, key=lambda c: (center(*c)[0] - want[0]) ** 2 + (center(*c)[1] - want[1]) ** 2)
+                    p = center(*best)
+                    if all((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > (s["LampSpacing"] * 0.5) ** 2 for q in placed):
+                        placed.append(p)
+            for px, pz in placed:
+                half = LAMP_PANEL / 2
+                builder.box("Lamp", (px - half, ceiling - 0.04, pz - half), (px + half, ceiling, pz + half))
+                # The box: the room's, a little into its walls (the raster finds their faces to half a cell: the box
+                # reaches past them, never through a wall), from just under its floor to just over its ceiling
+                lo = (rx0 - 0.07, floor_y - 0.05, rz0 - 0.07)
+                hi = (rx1 + 0.07, ceiling + 0.05, rz1 + 0.07)
+                lamps.append((f"Lamp {name} F{f} {len(lamps) + 1}", (px, ceiling - LAMP_DROP, pz), (lo, hi), intensity, reach))
+                count += 1
+    return count
 
 
 def stairs(builder, material, at, direction, width, bottom, rise, settings):
@@ -1267,6 +1360,13 @@ def build_level(data):
             holes[f + 1].append(covered)
             stair_parts.append(f"floor {f} to {f + 1}: {steps} steps of {riser * 100:.1f} cm, {run:.2f} m long")
 
+        lamp_settings = None
+        lamp_count = 0
+        if data.get("Lamps") and building.get("Lamps", True) is not False:
+            lamp_settings = dict(LAMP_DEFAULTS)
+            lamp_settings.update(data["Lamps"])
+            lamp_settings.update(building.get("Lamps", {}) if isinstance(building.get("Lamps"), dict) else {})
+
         def room_walls(model, f, bottom, wall_top):
             # The rooms' walls of floor f (Over: its bottom that much over the floor, a roof hut's wall over the parapet)
             for w in building_walls:
@@ -1328,10 +1428,27 @@ def build_level(data):
             # The rooms' walls
             room_walls(model, f, bottom, wall_top)
 
+            # The base's dressing, lights: the rooms' ceiling lamps (a level's "Lamps", a building's own "Lamps" over them,
+            # false: none)
+            if lamp_settings is not None:
+                ceiling = wall_top
+                if underground:  # (its ceiling the ground's underside)
+                    ceiling = min(wall_top, -data.get("Ground", {}).get("Thickness", settings["GroundThickness"]))
+                inner = []
+                for w in building_walls:
+                    if w.get("Floor", 0) != f:
+                        continue
+                    a, b = local(w["From"]), local(w["To"])
+                    half = w.get("Thickness", t) / 2
+                    inner.append((min(a[0], b[0]) - half, min(a[1], b[1]) - half, max(a[0], b[0]) + half, max(a[1], b[1]) + half))
+                lamp_count += room_lamps(model, name, f, (mx + t, mz + t, mx + width - t, mz + depth - t), top, ceiling,
+                                         inner, holes[f + 1], LAMPS, lamp_settings)
+
         report.append(f"{name}: {width} x {depth} m, {floors} floor(s) of {story} m" +
                       ("; stairs " + "; ".join(stair_parts) if stair_parts else "") +
                       (f"; {stairwell[3]}" if stairwell else "") +
-                      (f"; a parapet of {s['Parapet']} m" if s["Parapet"] > 0.0 else ""))
+                      (f"; a parapet of {s['Parapet']} m" if s["Parapet"] > 0.0 else "") +
+                      (f"; {lamp_count} lamp(s)" if lamp_count else ""))
         if stairwell:
             HEADROOM_PROBLEMS.extend(stairwell[2](base))
 
@@ -2001,6 +2118,35 @@ def section_entities(data, settings):
     return entities
 
 
+def lamp_entities(data):
+    """The base's dressing, lights: the rooms' lamps (LAMPS, from room_lamps), a point light each under its panel, its
+    light in its room's box (Bounds, relative to the light), without shadows"""
+    if LAMP_IDS + len(LAMPS) > LAMP_IDS_END:
+        raise SystemExit("build_level: too many lamps for the level's IDs")
+    color = dict(LAMP_DEFAULTS, **data.get("Lamps", {}))["LampColor"]
+    v = lambda p: "[" + ", ".join(f"{round(c, 4) + 0.0:g}" for c in p) + "]"
+    entities = []
+    for i, (name, (x, y, z), (lo, hi), intensity, reach) in enumerate(LAMPS):
+        entities.append(f"""  - ID: {LAMP_IDS + i}
+    Name: {name}
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: {v((x, y, z))}
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: {v(color)}
+      Intensity: {intensity:g}
+      Range: {reach:g}
+      CastShadows: false
+      Bounds:
+        Min: {v((lo[0] - x, lo[1] - y, lo[2] - z))}
+        Max: {v((hi[0] - x, hi[1] - y, hi[2] - z))}
+""")
+    return entities
+
+
 def update_scene(scene_path, project_dir, level, files, extra=()):
     """Replaces the level's entities in the scene (IDs LEVEL_IDS to LEVEL_IDS_END) by an entity Level_<Level> with a
     model per file, each with a TriangleMesh collider, and the extra entities (the doors); the scene's other entities
@@ -2194,9 +2340,9 @@ def main():
                      ladder_entities(project_dir, ladders, ladder_files, settings) +
                      lift_entities(project_dir, lifts, ladder_files, settings) +
                      prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings) +
-                     section_entities(data, settings))
-        print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts and "
-              f"{len(data.get('Props', []))} props in {scene_path}")
+                     section_entities(data, settings) + lamp_entities(data))
+        print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts, "
+              f"{len(LAMPS)} lamps and {len(data.get('Props', []))} props in {scene_path}")
 
 
 main()

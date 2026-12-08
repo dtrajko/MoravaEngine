@@ -256,6 +256,9 @@ namespace EnvMapVulkanSceneData
 		light.Position = GetEntityPosition(scene, entity);
 		light.Range = component.Range;
 		light.CastShadows = component.CastShadows;
+		light.Bounded = component.Bounded;
+		light.BoundsMin = component.BoundsMin;
+		light.BoundsMax = component.BoundsMax;
 		return light;
 	}
 
@@ -268,6 +271,9 @@ namespace EnvMapVulkanSceneData
 		component.Intensity = light.Intensity;
 		component.Range = light.Range;
 		component.CastShadows = light.CastShadows;
+		component.Bounded = light.Bounded;
+		component.BoundsMin = light.BoundsMin;
+		component.BoundsMax = light.BoundsMax;
 		if (!before || light.Position != before->Position)
 		{
 			SetEntityPosition(scene, entity, light.Position);

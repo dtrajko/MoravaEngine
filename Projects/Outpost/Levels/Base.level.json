@@ -52,6 +52,7 @@
       "Container": "CorrugatedSteel002"
     }
   },
+  "Lamps": { "LampSpacing": 5, "LampIntensity": 8, "LampRange": 7 },
   "Sections": [
     { "Name": "Headquarters", "Min": [-75, -61], "Size": [50, 53] },
     { "Name": "West", "Min": [-75, -8], "Size": [50, 68] },
@@ -408,6 +409,7 @@
     {
       "Name": "Warehouse",
       "Surfaces": { "WallOutside": "CorrugatedSteel006A", "Wall": "CorrugatedSteel005" },
+      "Lamps": { "LampSpacing": 8 },
       "Min": [20, -52],
       "Size": [40, 26],
       "Floors": 1,

@@ -16436,11 +16436,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 34], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 34], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16458,11 +16458,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 70], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 63], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16480,11 +16480,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 106], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 92], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16502,11 +16502,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 142], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 121], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16524,11 +16524,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 178], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 150], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16546,11 +16546,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 214], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 179], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16568,7 +16568,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -40], Size: [820, 440], Visible: false}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -40], Size: [820, 384], Visible: false}
     UIImage: {Texture: "", Color: [0, 0, 0, 0.62]}
   - ID: 1481
     Name: Objectives Panel Title
@@ -16603,11 +16603,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 100], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 100], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16620,11 +16620,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 100], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 100], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16637,11 +16637,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 140], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 132], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16654,11 +16654,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 140], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 132], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16671,11 +16671,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 180], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 164], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16688,11 +16688,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 180], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 164], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16705,11 +16705,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 220], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 196], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16722,11 +16722,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 220], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 196], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16739,11 +16739,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 260], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 228], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16756,11 +16756,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 260], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 228], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16773,11 +16773,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 300], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 260], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16790,11 +16790,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 300], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 260], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16807,11 +16807,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 340], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 292], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16824,11 +16824,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 340], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 292], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -16841,11 +16841,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 380], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 324], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -16858,11 +16858,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 380], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 324], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -28145,6 +28145,2230 @@ Entities:
         Title: {String: "Watchtower"}
         Line: {String: "The south-east corner"}
         Kind: {Enum: Place}
+  - ID: 62100
+    Name: Lamp Office F0 1
+    Parent: 60000
+    Transform:
+      Translation: [-53.35, -0.9, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62101
+    Name: Lamp Office F0 2
+    Parent: 60000
+    Transform:
+      Translation: [-48.55, -0.9, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -2.92]
+        Max: [2.52, 0.65, 3.02]
+  - ID: 62102
+    Name: Lamp Office F0 3
+    Parent: 60000
+    Transform:
+      Translation: [-50.95, -0.9, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-4.92, -2.65, -1.52]
+        Max: [0.92, 0.65, 1.62]
+  - ID: 62103
+    Name: Lamp Office F0 4
+    Parent: 60000
+    Transform:
+      Translation: [-53.75, -0.9, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.12, -2.65, -3.22]
+        Max: [6.32, 0.65, 3.22]
+  - ID: 62104
+    Name: Lamp Office F0 5
+    Parent: 60000
+    Transform:
+      Translation: [-49.55, -0.9, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.22]
+        Max: [2.12, 0.65, 3.22]
+  - ID: 62105
+    Name: Lamp Office F0 6
+    Parent: 60000
+    Transform:
+      Translation: [-47.45, -0.9, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -1.52]
+        Max: [17.32, 0.65, 1.62]
+  - ID: 62106
+    Name: Lamp Office F0 7
+    Parent: 60000
+    Transform:
+      Translation: [-42.55, -0.9, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -1.62]
+        Max: [12.42, 0.65, 1.52]
+  - ID: 62107
+    Name: Lamp Office F0 8
+    Parent: 60000
+    Transform:
+      Translation: [-37.55, -0.9, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-12.42, -2.65, -1.52]
+        Max: [7.42, 0.65, 1.62]
+  - ID: 62108
+    Name: Lamp Office F0 9
+    Parent: 60000
+    Transform:
+      Translation: [-32.65, -0.9, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-17.32, -2.65, -1.52]
+        Max: [2.52, 0.65, 1.62]
+  - ID: 62109
+    Name: Lamp Office F0 10
+    Parent: 60000
+    Transform:
+      Translation: [-45.15, -0.9, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.32, 0.65, 3.42]
+  - ID: 62110
+    Name: Lamp Office F0 11
+    Parent: 60000
+    Transform:
+      Translation: [-41.05, -0.9, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62111
+    Name: Lamp Office F0 12
+    Parent: 60000
+    Transform:
+      Translation: [-43.45, -0.9, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.22]
+        Max: [7.42, 0.65, 3.12]
+  - ID: 62112
+    Name: Lamp Office F0 13
+    Parent: 60000
+    Transform:
+      Translation: [-38.55, -0.9, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -3.22]
+        Max: [2.52, 0.65, 3.12]
+  - ID: 62113
+    Name: Lamp Office F0 14
+    Parent: 60000
+    Transform:
+      Translation: [-36.55, -0.9, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.42, 0.65, 3.42]
+  - ID: 62114
+    Name: Lamp Office F0 15
+    Parent: 60000
+    Transform:
+      Translation: [-32.35, -0.9, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62115
+    Name: Lamp Office F0 16
+    Parent: 60000
+    Transform:
+      Translation: [-33.05, -0.9, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -3.22]
+        Max: [2.92, 0.65, 3.12]
+  - ID: 62116
+    Name: Lamp Office F1 17
+    Parent: 60000
+    Transform:
+      Translation: [-53.35, 2.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62117
+    Name: Lamp Office F1 18
+    Parent: 60000
+    Transform:
+      Translation: [-48.55, 2.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -2.92]
+        Max: [2.52, 0.65, 3.02]
+  - ID: 62118
+    Name: Lamp Office F1 19
+    Parent: 60000
+    Transform:
+      Translation: [-50.95, 2.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-4.92, -2.65, -1.52]
+        Max: [0.92, 0.65, 1.62]
+  - ID: 62119
+    Name: Lamp Office F1 20
+    Parent: 60000
+    Transform:
+      Translation: [-53.75, 2.6, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.12, -2.65, -3.22]
+        Max: [6.32, 0.65, 3.22]
+  - ID: 62120
+    Name: Lamp Office F1 21
+    Parent: 60000
+    Transform:
+      Translation: [-49.55, 2.6, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.22]
+        Max: [2.12, 0.65, 3.22]
+  - ID: 62121
+    Name: Lamp Office F1 22
+    Parent: 60000
+    Transform:
+      Translation: [-47.45, 2.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -1.52]
+        Max: [17.32, 0.65, 1.62]
+  - ID: 62122
+    Name: Lamp Office F1 23
+    Parent: 60000
+    Transform:
+      Translation: [-42.55, 2.6, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -1.62]
+        Max: [12.42, 0.65, 1.52]
+  - ID: 62123
+    Name: Lamp Office F1 24
+    Parent: 60000
+    Transform:
+      Translation: [-37.55, 2.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-12.42, -2.65, -1.52]
+        Max: [7.42, 0.65, 1.62]
+  - ID: 62124
+    Name: Lamp Office F1 25
+    Parent: 60000
+    Transform:
+      Translation: [-32.65, 2.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-17.32, -2.65, -1.52]
+        Max: [2.52, 0.65, 1.62]
+  - ID: 62125
+    Name: Lamp Office F1 26
+    Parent: 60000
+    Transform:
+      Translation: [-45.15, 2.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.32, 0.65, 3.42]
+  - ID: 62126
+    Name: Lamp Office F1 27
+    Parent: 60000
+    Transform:
+      Translation: [-41.05, 2.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62127
+    Name: Lamp Office F1 28
+    Parent: 60000
+    Transform:
+      Translation: [-43.45, 2.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.22]
+        Max: [7.42, 0.65, 3.12]
+  - ID: 62128
+    Name: Lamp Office F1 29
+    Parent: 60000
+    Transform:
+      Translation: [-38.55, 2.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -3.22]
+        Max: [2.52, 0.65, 3.12]
+  - ID: 62129
+    Name: Lamp Office F1 30
+    Parent: 60000
+    Transform:
+      Translation: [-36.55, 2.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.42, 0.65, 3.42]
+  - ID: 62130
+    Name: Lamp Office F1 31
+    Parent: 60000
+    Transform:
+      Translation: [-32.35, 2.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62131
+    Name: Lamp Office F1 32
+    Parent: 60000
+    Transform:
+      Translation: [-33.05, 2.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -3.22]
+        Max: [2.92, 0.65, 3.12]
+  - ID: 62132
+    Name: Lamp Office F2 33
+    Parent: 60000
+    Transform:
+      Translation: [-53.35, 6.1, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62133
+    Name: Lamp Office F2 34
+    Parent: 60000
+    Transform:
+      Translation: [-48.55, 6.1, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -2.92]
+        Max: [2.52, 0.65, 3.02]
+  - ID: 62134
+    Name: Lamp Office F2 35
+    Parent: 60000
+    Transform:
+      Translation: [-50.95, 6.1, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-4.92, -2.65, -1.52]
+        Max: [0.92, 0.65, 1.62]
+  - ID: 62135
+    Name: Lamp Office F2 36
+    Parent: 60000
+    Transform:
+      Translation: [-53.75, 6.1, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.12, -2.65, -3.22]
+        Max: [6.32, 0.65, 3.22]
+  - ID: 62136
+    Name: Lamp Office F2 37
+    Parent: 60000
+    Transform:
+      Translation: [-49.55, 6.1, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.22]
+        Max: [2.12, 0.65, 3.22]
+  - ID: 62137
+    Name: Lamp Office F2 38
+    Parent: 60000
+    Transform:
+      Translation: [-47.45, 6.1, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -1.52]
+        Max: [17.32, 0.65, 1.62]
+  - ID: 62138
+    Name: Lamp Office F2 39
+    Parent: 60000
+    Transform:
+      Translation: [-42.55, 6.1, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -1.62]
+        Max: [12.42, 0.65, 1.52]
+  - ID: 62139
+    Name: Lamp Office F2 40
+    Parent: 60000
+    Transform:
+      Translation: [-37.55, 6.1, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-12.42, -2.65, -1.52]
+        Max: [7.42, 0.65, 1.62]
+  - ID: 62140
+    Name: Lamp Office F2 41
+    Parent: 60000
+    Transform:
+      Translation: [-32.65, 6.1, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-17.32, -2.65, -1.52]
+        Max: [2.52, 0.65, 1.62]
+  - ID: 62141
+    Name: Lamp Office F2 42
+    Parent: 60000
+    Transform:
+      Translation: [-45.15, 6.1, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.32, 0.65, 3.42]
+  - ID: 62142
+    Name: Lamp Office F2 43
+    Parent: 60000
+    Transform:
+      Translation: [-41.05, 6.1, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62143
+    Name: Lamp Office F2 44
+    Parent: 60000
+    Transform:
+      Translation: [-43.45, 6.1, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.22]
+        Max: [7.42, 0.65, 3.12]
+  - ID: 62144
+    Name: Lamp Office F2 45
+    Parent: 60000
+    Transform:
+      Translation: [-38.55, 6.1, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -3.22]
+        Max: [2.52, 0.65, 3.12]
+  - ID: 62145
+    Name: Lamp Office F2 46
+    Parent: 60000
+    Transform:
+      Translation: [-36.55, 6.1, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.42, 0.65, 3.42]
+  - ID: 62146
+    Name: Lamp Office F2 47
+    Parent: 60000
+    Transform:
+      Translation: [-32.35, 6.1, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62147
+    Name: Lamp Office F2 48
+    Parent: 60000
+    Transform:
+      Translation: [-33.05, 6.1, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -3.22]
+        Max: [2.92, 0.65, 3.12]
+  - ID: 62148
+    Name: Lamp Office F3 49
+    Parent: 60000
+    Transform:
+      Translation: [-53.35, 9.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62149
+    Name: Lamp Office F3 50
+    Parent: 60000
+    Transform:
+      Translation: [-48.55, 9.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -2.92]
+        Max: [2.52, 0.65, 3.02]
+  - ID: 62150
+    Name: Lamp Office F3 51
+    Parent: 60000
+    Transform:
+      Translation: [-50.95, 9.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-4.92, -2.65, -1.52]
+        Max: [0.92, 0.65, 1.62]
+  - ID: 62151
+    Name: Lamp Office F3 52
+    Parent: 60000
+    Transform:
+      Translation: [-53.75, 9.6, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.12, -2.65, -3.22]
+        Max: [6.32, 0.65, 3.22]
+  - ID: 62152
+    Name: Lamp Office F3 53
+    Parent: 60000
+    Transform:
+      Translation: [-49.55, 9.6, -23.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.22]
+        Max: [2.12, 0.65, 3.22]
+  - ID: 62153
+    Name: Lamp Office F3 54
+    Parent: 60000
+    Transform:
+      Translation: [-47.45, 9.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -1.52]
+        Max: [17.32, 0.65, 1.62]
+  - ID: 62154
+    Name: Lamp Office F3 55
+    Parent: 60000
+    Transform:
+      Translation: [-42.55, 9.6, -28.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -1.62]
+        Max: [12.42, 0.65, 1.52]
+  - ID: 62155
+    Name: Lamp Office F3 56
+    Parent: 60000
+    Transform:
+      Translation: [-37.55, 9.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-12.42, -2.65, -1.52]
+        Max: [7.42, 0.65, 1.62]
+  - ID: 62156
+    Name: Lamp Office F3 57
+    Parent: 60000
+    Transform:
+      Translation: [-32.65, 9.6, -28.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-17.32, -2.65, -1.52]
+        Max: [2.52, 0.65, 1.62]
+  - ID: 62157
+    Name: Lamp Office F3 58
+    Parent: 60000
+    Transform:
+      Translation: [-45.15, 9.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.32, 0.65, 3.42]
+  - ID: 62158
+    Name: Lamp Office F3 59
+    Parent: 60000
+    Transform:
+      Translation: [-41.05, 9.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.32, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62159
+    Name: Lamp Office F3 60
+    Parent: 60000
+    Transform:
+      Translation: [-43.45, 9.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.22]
+        Max: [7.42, 0.65, 3.12]
+  - ID: 62160
+    Name: Lamp Office F3 61
+    Parent: 60000
+    Transform:
+      Translation: [-38.55, 9.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.42, -2.65, -3.22]
+        Max: [2.52, 0.65, 3.12]
+  - ID: 62161
+    Name: Lamp Office F3 62
+    Parent: 60000
+    Transform:
+      Translation: [-36.55, 9.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.42, 0.65, 3.42]
+  - ID: 62162
+    Name: Lamp Office F3 63
+    Parent: 60000
+    Transform:
+      Translation: [-32.35, 9.6, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -3.42]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62163
+    Name: Lamp Office F3 64
+    Parent: 60000
+    Transform:
+      Translation: [-33.05, 9.6, -32.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -3.22]
+        Max: [2.92, 0.65, 3.12]
+  - ID: 62164
+    Name: Lamp Tunnel F0 65
+    Parent: 60000
+    Transform:
+      Translation: [-27.35, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.45, -1.82]
+        Max: [55.22, 0.65, 1.92]
+  - ID: 62165
+    Name: Lamp Tunnel F0 66
+    Parent: 60000
+    Transform:
+      Translation: [-22.65, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.22, -2.45, -1.82]
+        Max: [50.52, 0.65, 1.92]
+  - ID: 62166
+    Name: Lamp Tunnel F0 67
+    Parent: 60000
+    Transform:
+      Translation: [-17.75, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-12.12, -2.45, -1.82]
+        Max: [45.62, 0.65, 1.92]
+  - ID: 62167
+    Name: Lamp Tunnel F0 68
+    Parent: 60000
+    Transform:
+      Translation: [-12.95, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-16.92, -2.45, -1.82]
+        Max: [40.82, 0.65, 1.92]
+  - ID: 62168
+    Name: Lamp Tunnel F0 69
+    Parent: 60000
+    Transform:
+      Translation: [-8.15, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-21.72, -2.45, -1.82]
+        Max: [36.02, 0.65, 1.92]
+  - ID: 62169
+    Name: Lamp Tunnel F0 70
+    Parent: 60000
+    Transform:
+      Translation: [-3.35, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-26.52, -2.45, -1.82]
+        Max: [31.22, 0.65, 1.92]
+  - ID: 62170
+    Name: Lamp Tunnel F0 71
+    Parent: 60000
+    Transform:
+      Translation: [1.45, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-31.32, -2.45, -1.82]
+        Max: [26.42, 0.65, 1.92]
+  - ID: 62171
+    Name: Lamp Tunnel F0 72
+    Parent: 60000
+    Transform:
+      Translation: [6.25, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-36.12, -2.45, -1.82]
+        Max: [21.62, 0.65, 1.92]
+  - ID: 62172
+    Name: Lamp Tunnel F0 73
+    Parent: 60000
+    Transform:
+      Translation: [11.05, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-40.92, -2.45, -1.82]
+        Max: [16.82, 0.65, 1.92]
+  - ID: 62173
+    Name: Lamp Tunnel F0 74
+    Parent: 60000
+    Transform:
+      Translation: [15.75, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-45.62, -2.45, -1.82]
+        Max: [12.12, 0.65, 1.92]
+  - ID: 62174
+    Name: Lamp Tunnel F0 75
+    Parent: 60000
+    Transform:
+      Translation: [20.65, -1.1, -28.3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-50.52, -2.45, -1.82]
+        Max: [7.22, 0.65, 1.92]
+  - ID: 62175
+    Name: Lamp Tunnel F0 76
+    Parent: 60000
+    Transform:
+      Translation: [25.45, -1.1, -29.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 8.56124
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-55.32, -2.45, -0.62]
+        Max: [2.42, 0.65, 3.12]
+  - ID: 62176
+    Name: Lamp Warehouse F0 77
+    Parent: 60000
+    Transform:
+      Translation: [24.15, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-4.02, -8.75, -4.32]
+        Max: [35.72, 0.65, 21.42]
+  - ID: 62177
+    Name: Lamp Warehouse F0 78
+    Parent: 60000
+    Transform:
+      Translation: [24.15, 8.7, -38.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-4.02, -8.75, -12.92]
+        Max: [35.72, 0.65, 12.82]
+  - ID: 62178
+    Name: Lamp Warehouse F0 79
+    Parent: 60000
+    Transform:
+      Translation: [24.15, 8.7, -30.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-4.02, -8.75, -21.42]
+        Max: [35.72, 0.65, 4.32]
+  - ID: 62179
+    Name: Lamp Warehouse F0 80
+    Parent: 60000
+    Transform:
+      Translation: [32.05, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-11.92, -8.75, -4.32]
+        Max: [27.82, 0.65, 21.42]
+  - ID: 62180
+    Name: Lamp Warehouse F0 81
+    Parent: 60000
+    Transform:
+      Translation: [32.05, 8.7, -38.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-11.92, -8.75, -12.92]
+        Max: [27.82, 0.65, 12.82]
+  - ID: 62181
+    Name: Lamp Warehouse F0 82
+    Parent: 60000
+    Transform:
+      Translation: [32.05, 8.7, -30.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-11.92, -8.75, -21.42]
+        Max: [27.82, 0.65, 4.32]
+  - ID: 62182
+    Name: Lamp Warehouse F0 83
+    Parent: 60000
+    Transform:
+      Translation: [40.05, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-19.92, -8.75, -4.32]
+        Max: [19.82, 0.65, 21.42]
+  - ID: 62183
+    Name: Lamp Warehouse F0 84
+    Parent: 60000
+    Transform:
+      Translation: [40.05, 8.7, -38.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-19.92, -8.75, -12.92]
+        Max: [19.82, 0.65, 12.82]
+  - ID: 62184
+    Name: Lamp Warehouse F0 85
+    Parent: 60000
+    Transform:
+      Translation: [40.05, 8.7, -30.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-19.92, -8.75, -21.42]
+        Max: [19.82, 0.65, 4.32]
+  - ID: 62185
+    Name: Lamp Warehouse F0 86
+    Parent: 60000
+    Transform:
+      Translation: [47.95, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-27.82, -8.75, -4.32]
+        Max: [11.92, 0.65, 21.42]
+  - ID: 62186
+    Name: Lamp Warehouse F0 87
+    Parent: 60000
+    Transform:
+      Translation: [47.95, 8.7, -38.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-27.82, -8.75, -12.92]
+        Max: [11.92, 0.65, 12.82]
+  - ID: 62187
+    Name: Lamp Warehouse F0 88
+    Parent: 60000
+    Transform:
+      Translation: [47.95, 8.7, -30.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-27.82, -8.75, -21.42]
+        Max: [11.92, 0.65, 4.32]
+  - ID: 62188
+    Name: Lamp Warehouse F0 89
+    Parent: 60000
+    Transform:
+      Translation: [55.85, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-35.72, -8.75, -4.32]
+        Max: [4.02, 0.65, 21.42]
+  - ID: 62189
+    Name: Lamp Warehouse F0 90
+    Parent: 60000
+    Transform:
+      Translation: [55.85, 8.7, -38.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-35.72, -8.75, -12.92]
+        Max: [4.02, 0.65, 12.82]
+  - ID: 62190
+    Name: Lamp Warehouse F0 91
+    Parent: 60000
+    Transform:
+      Translation: [55.85, 8.7, -30.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-35.72, -8.75, -21.42]
+        Max: [4.02, 0.65, 4.32]
+  - ID: 62191
+    Name: Lamp Barracks F0 92
+    Parent: 60000
+    Transform:
+      Translation: [24.35, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -2.52]
+        Max: [10.62, 0.65, 7.22]
+  - ID: 62192
+    Name: Lamp Barracks F0 93
+    Parent: 60000
+    Transform:
+      Translation: [24.35, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -7.22]
+        Max: [10.62, 0.65, 2.52]
+  - ID: 62193
+    Name: Lamp Barracks F0 94
+    Parent: 60000
+    Transform:
+      Translation: [28.55, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -2.52]
+        Max: [6.42, 0.65, 7.22]
+  - ID: 62194
+    Name: Lamp Barracks F0 95
+    Parent: 60000
+    Transform:
+      Translation: [28.55, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -7.22]
+        Max: [6.42, 0.65, 2.52]
+  - ID: 62195
+    Name: Lamp Barracks F0 96
+    Parent: 60000
+    Transform:
+      Translation: [32.75, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -2.52]
+        Max: [2.22, 0.65, 7.22]
+  - ID: 62196
+    Name: Lamp Barracks F0 97
+    Parent: 60000
+    Transform:
+      Translation: [32.75, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -7.22]
+        Max: [2.22, 0.65, 2.52]
+  - ID: 62197
+    Name: Lamp Barracks F0 98
+    Parent: 60000
+    Transform:
+      Translation: [37.25, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -2.52]
+        Max: [10.62, 0.65, 7.22]
+  - ID: 62198
+    Name: Lamp Barracks F0 99
+    Parent: 60000
+    Transform:
+      Translation: [37.25, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -7.22]
+        Max: [10.62, 0.65, 2.52]
+  - ID: 62199
+    Name: Lamp Barracks F0 100
+    Parent: 60000
+    Transform:
+      Translation: [41.45, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -2.52]
+        Max: [6.42, 0.65, 7.22]
+  - ID: 62200
+    Name: Lamp Barracks F0 101
+    Parent: 60000
+    Transform:
+      Translation: [41.45, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -7.22]
+        Max: [6.42, 0.65, 2.52]
+  - ID: 62201
+    Name: Lamp Barracks F0 102
+    Parent: 60000
+    Transform:
+      Translation: [45.65, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -2.52]
+        Max: [2.22, 0.65, 7.22]
+  - ID: 62202
+    Name: Lamp Barracks F0 103
+    Parent: 60000
+    Transform:
+      Translation: [45.65, 2.6, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -7.22]
+        Max: [2.22, 0.65, 2.52]
+  - ID: 62203
+    Name: Lamp Barracks F1 104
+    Parent: 60000
+    Transform:
+      Translation: [24.35, 6.1, 14.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -2.02]
+        Max: [10.62, 0.65, 7.72]
+  - ID: 62204
+    Name: Lamp Barracks F1 105
+    Parent: 60000
+    Transform:
+      Translation: [25.25, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-3.12, -2.65, -7.22]
+        Max: [9.72, 0.65, 2.52]
+  - ID: 62205
+    Name: Lamp Barracks F1 106
+    Parent: 60000
+    Transform:
+      Translation: [28.55, 6.1, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -2.52]
+        Max: [6.42, 0.65, 7.22]
+  - ID: 62206
+    Name: Lamp Barracks F1 107
+    Parent: 60000
+    Transform:
+      Translation: [28.55, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.42, -2.65, -7.22]
+        Max: [6.42, 0.65, 2.52]
+  - ID: 62207
+    Name: Lamp Barracks F1 108
+    Parent: 60000
+    Transform:
+      Translation: [32.75, 6.1, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -2.52]
+        Max: [2.22, 0.65, 7.22]
+  - ID: 62208
+    Name: Lamp Barracks F1 109
+    Parent: 60000
+    Transform:
+      Translation: [32.75, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-10.62, -2.65, -7.22]
+        Max: [2.22, 0.65, 2.52]
+  - ID: 62209
+    Name: Lamp Barracks F1 110
+    Parent: 60000
+    Transform:
+      Translation: [37.35, 6.1, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -2.65, -2.52]
+        Max: [7.02, 0.65, 7.22]
+  - ID: 62210
+    Name: Lamp Barracks F1 111
+    Parent: 60000
+    Transform:
+      Translation: [37.35, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -2.65, -7.22]
+        Max: [7.02, 0.65, 2.52]
+  - ID: 62211
+    Name: Lamp Barracks F1 112
+    Parent: 60000
+    Transform:
+      Translation: [41.95, 6.1, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.92, -2.65, -2.52]
+        Max: [2.42, 0.65, 7.22]
+  - ID: 62212
+    Name: Lamp Barracks F1 113
+    Parent: 60000
+    Transform:
+      Translation: [41.95, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.92, -2.65, -7.22]
+        Max: [2.42, 0.65, 2.52]
+  - ID: 62213
+    Name: Lamp Barracks F1 114
+    Parent: 60000
+    Transform:
+      Translation: [46.15, 6.1, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-1.72, -2.65, -2.52]
+        Max: [1.72, 0.65, 7.22]
+  - ID: 62214
+    Name: Lamp Barracks F1 115
+    Parent: 60000
+    Transform:
+      Translation: [46.15, 6.1, 19.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-1.72, -2.65, -7.22]
+        Max: [1.72, 0.65, 2.52]
+  - ID: 62215
+    Name: Lamp Mess F0 116
+    Parent: 60000
+    Transform:
+      Translation: [-29.35, 2.6, 21.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.02]
+        Max: [7.32, 0.65, 8.72]
+  - ID: 62216
+    Name: Lamp Mess F0 117
+    Parent: 60000
+    Transform:
+      Translation: [-29.35, 2.6, 26.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -8.72]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62217
+    Name: Lamp Mess F0 118
+    Parent: 60000
+    Transform:
+      Translation: [-24.55, 2.6, 21.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -3.02]
+        Max: [2.52, 0.65, 8.72]
+  - ID: 62218
+    Name: Lamp Mess F0 119
+    Parent: 60000
+    Transform:
+      Translation: [-24.55, 2.6, 26.85]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-7.32, -2.65, -8.72]
+        Max: [2.52, 0.65, 3.02]
+  - ID: 62219
+    Name: Lamp Mess F0 120
+    Parent: 60000
+    Transform:
+      Translation: [-19.05, 2.6, 20.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -2.02]
+        Max: [2.92, 0.65, 5.82]
+  - ID: 62220
+    Name: Lamp Mess F0 121
+    Parent: 60000
+    Transform:
+      Translation: [-19.05, 2.6, 23.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -5.82]
+        Max: [2.92, 0.65, 2.02]
+  - ID: 62221
+    Name: Lamp Mess F0 122
+    Parent: 60000
+    Transform:
+      Translation: [-19.05, 2.6, 27.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.92, -2.65, -1.92]
+        Max: [2.92, 0.65, 1.92]
+  - ID: 62222
+    Name: Lamp MotorPool F0 123
+    Parent: 60000
+    Transform:
+      Translation: [52.45, 4.1, 24.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -4.15, -2.32]
+        Max: [15.42, 0.65, 11.42]
+  - ID: 62223
+    Name: Lamp MotorPool F0 124
+    Parent: 60000
+    Transform:
+      Translation: [52.45, 4.1, 29.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -4.15, -6.92]
+        Max: [15.42, 0.65, 6.82]
+  - ID: 62224
+    Name: Lamp MotorPool F0 125
+    Parent: 60000
+    Transform:
+      Translation: [52.45, 4.1, 33.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -4.15, -11.42]
+        Max: [15.42, 0.65, 2.32]
+  - ID: 62225
+    Name: Lamp MotorPool F0 126
+    Parent: 60000
+    Transform:
+      Translation: [56.75, 4.1, 24.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-6.62, -4.15, -2.32]
+        Max: [11.12, 0.65, 11.42]
+  - ID: 62226
+    Name: Lamp MotorPool F0 127
+    Parent: 60000
+    Transform:
+      Translation: [56.75, 4.1, 29.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-6.62, -4.15, -6.92]
+        Max: [11.12, 0.65, 6.82]
+  - ID: 62227
+    Name: Lamp MotorPool F0 128
+    Parent: 60000
+    Transform:
+      Translation: [56.75, 4.1, 33.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-6.62, -4.15, -11.42]
+        Max: [11.12, 0.65, 2.32]
+  - ID: 62228
+    Name: Lamp MotorPool F0 129
+    Parent: 60000
+    Transform:
+      Translation: [61.25, 4.1, 24.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-11.12, -4.15, -2.32]
+        Max: [6.62, 0.65, 11.42]
+  - ID: 62229
+    Name: Lamp MotorPool F0 130
+    Parent: 60000
+    Transform:
+      Translation: [61.25, 4.1, 29.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-11.12, -4.15, -6.92]
+        Max: [6.62, 0.65, 6.82]
+  - ID: 62230
+    Name: Lamp MotorPool F0 131
+    Parent: 60000
+    Transform:
+      Translation: [61.25, 4.1, 33.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-11.12, -4.15, -11.42]
+        Max: [6.62, 0.65, 2.32]
+  - ID: 62231
+    Name: Lamp MotorPool F0 132
+    Parent: 60000
+    Transform:
+      Translation: [65.55, 4.1, 24.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-15.42, -4.15, -2.32]
+        Max: [2.32, 0.65, 11.42]
+  - ID: 62232
+    Name: Lamp MotorPool F0 133
+    Parent: 60000
+    Transform:
+      Translation: [65.55, 4.1, 29.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-15.42, -4.15, -6.92]
+        Max: [2.32, 0.65, 6.82]
+  - ID: 62233
+    Name: Lamp MotorPool F0 134
+    Parent: 60000
+    Transform:
+      Translation: [65.55, 4.1, 33.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 21.0131
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-15.42, -4.15, -11.42]
+        Max: [2.32, 0.65, 2.32]
+  - ID: 62234
+    Name: Lamp Gatehouse F0 135
+    Parent: 60000
+    Transform:
+      Translation: [67.45, 2.6, -13.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-3.32, -2.65, -2.42]
+        Max: [3.42, 0.65, 2.32]
+  - ID: 62235
+    Name: Lamp RadioRoom F0 136
+    Parent: 60000
+    Transform:
+      Translation: [-61.65, 2.6, 31.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.52, 0.65, 3.32]
+  - ID: 62236
+    Name: Lamp RadioRoom F0 137
+    Parent: 60000
+    Transform:
+      Translation: [-57.35, 2.6, 31.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 9.74078
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-6.52, -2.65, -3.32]
+        Max: [2.22, 0.65, 3.42]
+  - ID: 62237
+    Name: Lamp Tower_NW F0 138
+    Parent: 60000
+    Transform:
+      Translation: [-67.95, 6.3, -53.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 9.9
+      CastShadows: false
+      Bounds:
+        Min: [-1.92, -6.35, -1.82]
+        Max: [1.82, 0.65, 1.92]
+  - ID: 62238
+    Name: Lamp Tower_SE F0 139
+    Parent: 60000
+    Transform:
+      Translation: [68.05, 6.3, 49.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.9, 0.78]
+      Intensity: 24
+      Range: 9.9
+      CastShadows: false
+      Bounds:
+        Min: [-1.92, -6.35, -1.82]
+        Max: [1.82, 0.65, 1.92]
   - ID: 70000
     Name: Valley
     Parent: 0

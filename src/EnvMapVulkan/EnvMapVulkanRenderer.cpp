@@ -24,6 +24,7 @@
 #include "EnvMapVulkanMaterialBuffer.h"
 #include "EnvMapVulkanProbes.h"
 #include "EnvMapVulkanRayTracing.h"
+#include "EnvMapVulkanLightGrid.h"
 #include "EnvMapVulkanPathTracer.h"
 #include "EnvMapVulkanReflections.h"
 #include "EnvMapVulkanSSAO.h"
@@ -742,6 +743,9 @@ static bool ReflectionsTraceRays()
 // The path tracer (Phase H.4 of the guide, see EnvMapVulkanPathTracer): the Debug View's Path Traced view, the scene by
 // rays alone as a reference for everything above. It runs only while that view is shown.
 static EnvMapVulkanPathTracer s_PathTracer;
+// The light grid (clustered lighting, see EnvMapVulkanLightGrid): the main view's lights per cell of its frustum, built
+// each frame before the scene pass
+static EnvMapVulkanLightGrid s_LightGrid;
 // A number that changes whenever the scene does (OnUpdate: the models, their poses, the materials, the lights, the
 // environment): the path tracer starts its image over then
 static uint64_t s_PathTracerSceneVersion = 0;
@@ -946,6 +950,8 @@ static void UpdateFrameUniforms()
 	ub.DisplayTone = GetDisplayTone();
 	ub.HazeParams = s_HazeParams;
 	FillWaterSceneData(s_WaterSettings, camera.GetPosition(), GetWaterSunDirection(), ub);
+	// The light grid this frame's is built for (s_LightGrid.Record, with the same camera)
+	EnvMapVulkanLightGrid::GetParams(camera.GetViewMatrix(), camera.GetProjectionMatrix(), ub.LightGridView, ub.LightGridParams);
 
 	ubPtr = shader->MapUniformBuffer(1, frameSet);
 	memcpy(ubPtr, &ub, sizeof(ub));
@@ -2211,6 +2217,17 @@ void EnvMapVulkanRenderer::Init()
 		}
 		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
 
+		// binding 28: the light grid, built from the Lights buffer (binding 5)
+		s_LightGrid.Create(pbrShader->GetUniformBuffer(5, frameSet).Descriptor);
+		{
+			const VkDescriptorBufferInfo gridInfo = s_LightGrid.GetDescriptorInfo();
+			VkWriteDescriptorSet gridWrite = *pbrShader->GetDescriptorSet("LightGrid", frameSet);
+			gridWrite.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
+			gridWrite.descriptorCount = 1;
+			gridWrite.pBufferInfo = &gridInfo;
+			vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &gridWrite, 0, nullptr);
+		}
+
 		// binding 17: the material buffer
 		s_MaterialBuffer.Create();
 		WriteMaterialBufferDescriptor();
@@ -2310,6 +2327,7 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_SSAO.Destroy();
 	s_Reflections.Destroy();
 	s_PathTracer.Destroy();
+	s_LightGrid.Destroy();
 	s_GBuffer.Destroy();
 	EnvMapVulkanProfiler::Shutdown();
 	H2M::VulkanShaderH2M::ClearUniformBuffers();
@@ -2706,6 +2724,10 @@ static void WriteShadowUniforms()
 	if (s_ViewOptions.DebugView == DebugViewHaze)
 	{
 		ub.ShadowDebug.z = 9.0f; // the distance haze's amount (Include/Haze.glslh)
+	}
+	if (s_ViewOptions.DebugView == DebugViewLightGrid)
+	{
+		ub.ShadowDebug.z = 10.0f; // the lights per light grid cell (LightGridDebugColor in Include/PBRCommon.glslh)
 	}
 	// Tinted glass: its maps are drawn this frame (they are full size from the frame after it was first seen)
 	ub.GlassShadowParams = glm::vec4(s_FrameHasTintedGlass && s_ShadowGlass.IsFullSize() ? 1.0f : 0.0f, GlassShadowFrostSpread, 0.0f, 0.0f);
@@ -4085,6 +4107,15 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		passes.Next("Ray tracing scene, debug views");
 
+		// The light grid: which point and spot lights reach each cell of the camera's frustum, for the scene pass's pixels
+		{
+			EnvMapVulkanProfiler::Scope gridScope(drawCommandBuffer, "Light Grid", "Clustered lighting: the camera's frustum in "
+				"24 x 14 x 32 cells, each listing the point and spot lights that reach into it (a compute pass, a thread per cell "
+				"against every light). A pixel then lights itself with its cell's lights only.");
+			H2M::CameraH2M& gridCamera = s_Data.SceneData.SceneCamera.Camera;
+			s_LightGrid.Record(drawCommandBuffer, gridCamera.GetViewMatrix(), gridCamera.GetProjectionMatrix());
+		}
+
 		// The water's caustics: the meshes under the water (in the reflection and the scene pass) are lit through them
 		if (s_WaterSettings.Enabled)
 		{
@@ -5043,6 +5074,10 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 	uniforms.HuePreservation = s_TonemapHuePreservation;
 	int shadowsOnlyIndex = 0;
 	uniforms.RawScene = s_ViewOptions.ShadowsOnly && GetShadowsOnlyLight(shadowsOnlyIndex) != EnvMapVulkanSceneData::LightKind::None ? 1.0f : 0.0f;
+	if (s_ViewOptions.DebugView == DebugViewLightGrid)
+	{
+		uniforms.RawScene = 1.0f; // colors that count: not exposed, not tonemapped
+	}
 	// The G-buffer views have the numbers of ViewportComposite.glsl's GBufferView (the lighting views are the PBR shaders')
 	const glm::mat4& projection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix();
 	uniforms.DebugView = s_ViewOptions.DebugView >= DebugViewNormals && s_ViewOptions.DebugView <= DebugViewMotion ? (float)s_ViewOptions.DebugView : 0.0f;

@@ -328,8 +328,8 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 
 		// The rest of set 0 as in the main per-frame set (environment maps, BRDF LUT, lights, shadows, caustics: bindings 2
 		// to 10, the probe volume: 11 to 14, and the material buffer: 17), as the water's reflection does
-		const uint32_t copiedBindings[] = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 22, 23, 24, 25, 26, 27 }; // 22 to 27: tinted glass
-		std::array<VkCopyDescriptorSet, 20> copies;
+		const uint32_t copiedBindings[] = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 22, 23, 24, 25, 26, 27, 28 }; // 22 to 27: tinted glass, 28: the light grid (unused here: LightGridParams.w is 0)
+		std::array<VkCopyDescriptorSet, 21> copies;
 		for (uint32_t i = 0; i < (uint32_t)copies.size(); i++)
 		{
 			VkCopyDescriptorSet& copy = copies[i];

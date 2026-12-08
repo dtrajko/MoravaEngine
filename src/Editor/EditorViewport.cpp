@@ -324,6 +324,24 @@ static void DrawLightGizmos()
 		DrawWorldCircle(drawList, viewProjection, light.Position, x, y, light.Range, color);
 		DrawWorldCircle(drawList, viewProjection, light.Position, x, z, light.Range, color);
 		DrawWorldCircle(drawList, viewProjection, light.Position, y, z, light.Range, color);
+		if (light.Bounded)
+		{
+			// The box it stays in: its 12 edges
+			const glm::vec3 lo = light.Position + glm::min(light.BoundsMin, light.BoundsMax);
+			const glm::vec3 hi = light.Position + glm::max(light.BoundsMin, light.BoundsMax);
+			const ImU32 boxColor = GetLightGizmoColor(light.Color, light.Enabled, 0.9f);
+			auto corner = [&](int i) { return glm::vec3(i & 1 ? hi.x : lo.x, i & 2 ? hi.y : lo.y, i & 4 ? hi.z : lo.z); };
+			for (int i = 0; i < 8; i++)
+			{
+				for (int axis = 1; axis < 8; axis <<= 1)
+				{
+					if ((i & axis) == 0)
+					{
+						DrawWorldLine(drawList, viewProjection, corner(i), corner(i | axis), boxColor);
+					}
+				}
+			}
+		}
 	}
 	else if (s_SelectedLightKind == LightKind::Spot)
 	{

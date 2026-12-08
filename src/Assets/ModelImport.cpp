@@ -206,6 +206,12 @@ namespace ModelImport
 		{
 			material.HasEmissiveColor = true;
 			material.EmissiveColor = { emissive.r, emissive.g, emissive.b };
+			// glTF's KHR_materials_emissive_strength: the factor is at most 1, a glow brighter than white (a lamp) is in its strength
+			float strength = 1.0f;
+			if (source->Get(AI_MATKEY_EMISSIVE_INTENSITY, strength) == AI_SUCCESS && strength > 0.0f)
+			{
+				material.EmissiveColor *= strength;
+			}
 		}
 		material.HasShininess = source->Get(AI_MATKEY_SHININESS, material.Shininess) == AI_SUCCESS;
 		material.HasReflectivity = source->Get(AI_MATKEY_REFLECTIVITY, material.Reflectivity) == AI_SUCCESS;

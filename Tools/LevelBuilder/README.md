@@ -226,6 +226,26 @@ To add a set: `Tools/Textures/import_ambientcg.py` (Blender: downloads a set's 1
 the color and the OpenGL normals, packs the ORM map, writes its License.txt), then name it in the data's `Sets`, and list
 it in the project's `Licenses.md`.
 
+### The lamps (the base's dressing, lights)
+
+A level with `"Lamps"` gives its buildings' rooms ceiling lamps (a building's own `"Lamps"` changes its settings,
+`false` leaves it dark):
+
+```json
+"Lamps": { "LampSpacing": 5, "LampIntensity": 8, "LampRange": 7 },
+"Buildings": [ { "Name": "Warehouse", "Lamps": { "LampSpacing": 8 }, ... } ]
+```
+
+- **The rooms**: each floor's inside (within its outer walls) on a 10 cm raster, cut by the floor's `Walls` (their
+  doors closed); a room under `LampMinArea` (2 m²) gets none.
+- **A room's lamps**: one per `LampSpacing` meters each way, at the middles of its box's equal parts (moved onto the
+  room when it isn't a rectangle, clear of its walls and of the holes in its ceiling over stairs). Each is a glowing
+  `Lamp` panel (60 cm square) in the floor's model and an entity `Lamp <Building> F<floor> <n>` with a point light 60 cm
+  under it: `LampIntensity`, `LampRange`, `LampColor`, no shadows, and **Bounds**, the room's box, so its light stays in
+  its room (not through the walls, the floor above, the windows). A tall room's are brighter (by its height squared, at
+  most 3x) and reach its floor.
+- The entities have IDs from 62100 (`LAMP_IDS`) and are written again with the level's others.
+
 ## The valley round a level (Shooter Phase 6.3)
 
 `build_valley.py` (plain Python with numpy, no Blender) makes the terrain round the level from the data file's `"Valley"`:
@@ -281,6 +301,6 @@ the valley changes.
 
 Ramps, ladders inside or not to the roof, stairs with a landing or a turn outside a Stairwell, railings at holes (the
 base's are Barrier boxes with a `Bottom`); catwalks that turn or slope
-without steps; props, lights, probe volumes; the spots file
+without steps; props, lights outside the rooms (the yard's floodlights), probe volumes; the spots file
 (spawns, patrol routes, cover, pickups, objectives); materials per room (a washroom's tiles: the dressing is per building); collider meshes simpler than the drawn
 ones (the engine has no model that only collides yet).

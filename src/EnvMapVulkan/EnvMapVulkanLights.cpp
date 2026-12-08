@@ -314,6 +314,9 @@ void EnvMapVulkanLightEnvironment::Pack(EnvMapVulkanLightsGPU::LightsUB& out, co
 		gpu.Color = light.Color;
 		gpu.Range = std::max(light.Range, minRange);
 		gpu.ShadowIndex = i < pointShadowSlots.size() ? (float)pointShadowSlots[i] : -1.0f;
+		gpu.Bounded = light.Bounded ? 1.0f : 0.0f;
+		gpu.BoundsMin = light.Position + glm::min(light.BoundsMin, light.BoundsMax);
+		gpu.BoundsMax = light.Position + glm::max(light.BoundsMin, light.BoundsMax);
 	}
 	out.PointLightCount = (int32_t)pointCount;
 

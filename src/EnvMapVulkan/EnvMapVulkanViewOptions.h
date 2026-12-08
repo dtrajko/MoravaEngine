@@ -21,6 +21,7 @@ enum EnvMapVulkanDebugView
 	DebugViewTAARejection, // where TAA's history was pulled back, whichever antialiasing the scene has
 	DebugViewShadowTransmittance, // the color the sun's light has at each surface, through tinted glass (u_ShadowDebug.z)
 	DebugViewHaze, // the distance haze's amount at each surface (u_ShadowDebug.z)
+	DebugViewLightGrid, // how many lights each pixel's light grid cell lists (u_ShadowDebug.z, EnvMapVulkanLightGrid)
 	DebugViewCount
 };
 
