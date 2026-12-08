@@ -129,6 +129,13 @@ namespace Outpost
         public float MoveVolume = 0.45f, SprintVolume = 0.9f, WalkVolume = 0.12f;
 
         /// <summary>
+        /// Fire while sprinting (the user, 2026-12-08): the sprint stops, the weapon takes RaiseSeconds to come up, then
+        /// fires (a press meanwhile is kept for it); the sprint comes back when Fire is let go and SprintAfterShot passed
+        /// since the last shot, Shift still held.
+        /// </summary>
+        public float RaiseSeconds = 0.2f, SprintAfterShot = 0.3f;
+
+        /// <summary>
         /// Phase 5.2, what the guards hear: a step or a landing carries its volume times this many meters (a sprint's 18 m,
         /// a quiet walk's 2.4); a bullet striking, this far round where it struck.
         /// </summary>
@@ -181,6 +188,9 @@ namespace Outpost
         float scopeBlend;             // 0 down, 1 up: the scope coming up (the view model to the eye, then the overlay)
         float shownZoom = 1.0f;       // the zoom the view shows (eased toward the weapon's)
         float sinceStep;              // seconds since the last fixed step (the sway between steps)
+        float raiseLeft;              // seconds until the weapon is up after a sprint (RaiseSeconds)
+        float sinceShot = 1e6f;       // seconds since the last shot (SprintAfterShot)
+        bool firePending;             // Fire pressed while the weapon was down: fired once it is up
         WeaponEffects? effects;
         readonly List<ShotResult> shotsToShow = new(); // fired in fixed steps, shown in the frame
         float hitMarker;              // seconds the hit marker still shows
@@ -504,9 +514,18 @@ namespace Outpost
                 (weapon.Data.HasScope ? weapon.Zoom > 0.0f || command.AimPressed : command.Aim && weapon.Data.CanAimDownSights);
             motor.AimSpeedScale = aiming ? weapon!.Data.AimSpeedScale : 1.0f;
             motor.CarrySpeedScale = weapon?.Data.MoveSpeedScale ?? 1.0f;
+            // Fire stops the sprint (Fire held, a press waiting for the weapon to come up, just after a shot)
+            bool canFire = weapon != null && !weapon.IsReloading && !arsenal.IsSwitching;
+            if (!canFire)
+                firePending = false;
+            sinceShot += dt;
+            motor.SprintBlocked = canFire && (command.Fire || command.FirePressed || firePending || sinceShot < SprintAfterShot);
             motor.Step(command, dt);
             lastCommand = command;
             sinceStep = 0.0f;
+            // The weapon down while sprinting, and for RaiseSeconds after it, coming up
+            raiseLeft = motor.IsWeaponLowered ? RaiseSeconds : MathF.Max(raiseLeft - dt, 0.0f);
+            bool lowered = motor.IsWeaponLowered || raiseLeft > 0.0f;
             if (weapon != null)
             {
                 Vector3 velocity = motor.Velocity;
@@ -517,11 +536,19 @@ namespace Outpost
                     forWeapon.Fire = forWeapon.FirePressed = forWeapon.Reload = forWeapon.FireMode = forWeapon.Aim = forWeapon.AimPressed = false;
                     forWeapon.Zoom = 0.0f;
                 }
+                // A press while the weapon is down: kept, and fired as soon as it is up
+                else if (lowered && command.FirePressed)
+                    firePending = true;
+                else if (!lowered && firePending)
+                {
+                    forWeapon.Fire = forWeapon.FirePressed = true;
+                    firePending = false;
+                }
                 weapon.Step(forWeapon, new AimContext
                 {
                     Camera = lastCamera, Eyes = lastEyes, Muzzle = MuzzlePosition,
                     Speed = new Vector2(velocity.X, velocity.Z).Length(),
-                    Grounded = motor.IsGrounded, Crouched = motor.IsCrouched, Sprinting = motor.IsWeaponLowered,
+                    Grounded = motor.IsGrounded, Crouched = motor.IsCrouched, Sprinting = lowered,
                 }, dt);
             }
         }
@@ -530,6 +557,7 @@ namespace Outpost
         {
             LastShot = shot;
             ShotsFired++;
+            sinceShot = 0.0f;
             if (shot.Dealt && shot.Target is Guard)
                 ShotsHit++;
             WeaponData data = Weapon!.Data;

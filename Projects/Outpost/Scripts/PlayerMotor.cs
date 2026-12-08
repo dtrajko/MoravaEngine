@@ -64,6 +64,12 @@ namespace Outpost
         public bool IsWeaponLowered => IsSprinting;
 
         /// <summary>
+        /// The weapon wants to fire (set by the player each step): no sprint, Shift held or not, so the weapon comes up and
+        /// fires; the sprint comes back once this is off again (the user, 2026-12-08: shooting on the run).
+        /// </summary>
+        public bool SprintBlocked { get; set; }
+
+        /// <summary>
         /// Aiming down the sights (Phase 2.4, set by the player each step): the moving speeds times this, and no sprint
         /// (1: not aiming).
         /// </summary>
@@ -117,8 +123,8 @@ namespace Outpost
             // Along the ground: towards the wanted velocity, quickly on the ground and a little in the air
             IsWalking = command.Walk && !IsCrouched;
             // Sprinting: forward only (the user, 2026-11-21: back and to the side looked bad), not while walking quietly,
-            // crouched or aiming down the sights
-            IsSprinting = command.Sprint && !IsWalking && !IsCrouched && command.Move.Y > 0.5f && AimSpeedScale >= 1.0f;
+            // crouched, aiming down the sights or firing
+            IsSprinting = command.Sprint && !IsWalking && !IsCrouched && command.Move.Y > 0.5f && AimSpeedScale >= 1.0f && !SprintBlocked;
             float speed = IsCrouched ? settings.CrouchSpeed : IsWalking ? settings.WalkSpeed : IsSprinting ? settings.SprintSpeed : settings.MoveSpeed;
             if (!IsCrouched && !IsSprinting)
                 speed *= SideScale(command.Move, settings.SideSpeedScale); // (crouched: the library's walk, forward only, no side clips yet)

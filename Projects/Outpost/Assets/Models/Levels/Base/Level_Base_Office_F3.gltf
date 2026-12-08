@@ -107,7 +107,7 @@
 			}
 		},
 		{
-			"name":"Dressed_Concrete044A",
+			"name":"Dressed_Concrete045",
 			"normalTexture":{
 				"index":12
 			},
@@ -323,18 +323,18 @@
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Concrete044A_NormalGL",
-			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_NormalGL.jpg"
+			"name":"Concrete045_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete045/Concrete045_NormalGL.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Concrete044A_Color",
-			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_Color.jpg"
+			"name":"Concrete045_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete045/Concrete045_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Concrete044A_ORM",
-			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_ORM.jpg"
+			"name":"Concrete045_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete045/Concrete045_ORM.jpg"
 		}
 	],
 	"accessors":[
