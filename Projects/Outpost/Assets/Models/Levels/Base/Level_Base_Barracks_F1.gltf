@@ -20,43 +20,71 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Floor",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8500000238418579
-			}
-		},
-		{
-			"name":"Greybox_Stairs",
+			"name":"Dressed_PaintedPlaster017",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.800000011920929
-			}
-		},
-		{
-			"name":"Greybox_Wall",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
+				"metallicRoughnessTexture":{
 					"index":2
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		},
 		{
-			"name":"Greybox_WallOutside",
+			"name":"Dressed_WoodFloor041",
+			"normalTexture":{
+				"index":3
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":3
+					"index":4
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":5
+				}
+			},
+			"occlusionTexture":{
+				"index":5
+			}
+		},
+		{
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":6
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":7
+				},
+				"metallicRoughnessTexture":{
+					"index":8
+				}
+			},
+			"occlusionTexture":{
+				"index":8
+			}
+		},
+		{
+			"name":"Dressed_Concrete046",
+			"normalTexture":{
+				"index":9
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":10
+				},
+				"metallicRoughnessTexture":{
+					"index":11
+				}
+			},
+			"occlusionTexture":{
+				"index":11
 			}
 		}
 	],
@@ -79,25 +107,43 @@
 						"NORMAL":5,
 						"TEXCOORD_0":6
 					},
-					"indices":7,
+					"indices":3,
 					"material":1
 				},
 				{
 					"attributes":{
-						"POSITION":8,
-						"NORMAL":9,
-						"TEXCOORD_0":10
+						"POSITION":7,
+						"NORMAL":8,
+						"TEXCOORD_0":9
 					},
-					"indices":11,
+					"indices":10,
 					"material":2
 				},
 				{
 					"attributes":{
-						"POSITION":12,
-						"NORMAL":13,
-						"TEXCOORD_0":14
+						"POSITION":11,
+						"NORMAL":12,
+						"TEXCOORD_0":13
 					},
-					"indices":15,
+					"indices":14,
+					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":15,
+						"NORMAL":16,
+						"TEXCOORD_0":17
+					},
+					"indices":18,
+					"material":0
+				},
+				{
+					"attributes":{
+						"POSITION":19,
+						"NORMAL":20,
+						"TEXCOORD_0":21
+					},
+					"indices":22,
 					"material":3
 				}
 			]
@@ -119,35 +165,169 @@
 		{
 			"sampler":0,
 			"source":3
+		},
+		{
+			"sampler":0,
+			"source":4
+		},
+		{
+			"sampler":0,
+			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
+		},
+		{
+			"sampler":0,
+			"source":10
+		},
+		{
+			"sampler":0,
+			"source":11
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Floor",
-			"uri":"../Textures/Greybox_Floor.png"
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_NormalGL",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_NormalGL.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Stairs",
-			"uri":"../Textures/Greybox_Stairs.png"
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_Color",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_Color.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Wall",
-			"uri":"../Textures/Greybox_Wall.png"
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_ORM",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_ORM.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_WallOutside",
-			"uri":"../Textures/Greybox_WallOutside.png"
+			"mimeType":"image/jpeg",
+			"name":"WoodFloor041_NormalGL",
+			"uri":"../../../Textures/AmbientCG/WoodFloor041/WoodFloor041_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"WoodFloor041_Color",
+			"uri":"../../../Textures/AmbientCG/WoodFloor041/WoodFloor041_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"WoodFloor041_ORM",
+			"uri":"../../../Textures/AmbientCG/WoodFloor041/WoodFloor041_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_ORM.jpg"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":96,
+			"count":16,
+			"max":[
+				48,
+				3.200000047683716,
+				22
+			],
+			"min":[
+				22,
+				3.200000047683716,
+				12
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":1,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":2,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":3,
+			"componentType":5123,
+			"count":24,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":4,
+			"componentType":5126,
+			"count":16,
+			"max":[
+				48,
+				3.5,
+				22
+			],
+			"min":[
+				22,
+				3.5,
+				12
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":64,
 			"max":[
 				48,
 				3.5,
@@ -161,25 +341,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":1,
+			"bufferView":8,
 			"componentType":5126,
-			"count":96,
+			"count":64,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":2,
+			"bufferView":9,
 			"componentType":5126,
-			"count":96,
+			"count":64,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":3,
+			"bufferView":10,
 			"componentType":5123,
-			"count":144,
+			"count":96,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":4,
+			"bufferView":11,
 			"componentType":5126,
 			"count":480,
 			"max":[
@@ -195,25 +375,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":12,
 			"componentType":5126,
 			"count":480,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":13,
 			"componentType":5126,
 			"count":480,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":14,
 			"componentType":5123,
 			"count":720,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":15,
 			"componentType":5126,
 			"count":144,
 			"max":[
@@ -229,25 +409,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":16,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":17,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":18,
 			"componentType":5123,
 			"count":216,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":12,
+			"bufferView":19,
 			"componentType":5126,
 			"count":696,
 			"max":[
@@ -263,19 +443,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":13,
+			"bufferView":20,
 			"componentType":5126,
 			"count":696,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":14,
+			"bufferView":21,
 			"componentType":5126,
 			"count":696,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":15,
+			"bufferView":22,
 			"componentType":5123,
 			"count":1044,
 			"type":"SCALAR"
@@ -284,98 +464,140 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":1152,
+			"byteLength":192,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1152,
-			"byteOffset":1152,
+			"byteLength":192,
+			"byteOffset":192,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":128,
+			"byteOffset":384,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":512,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":560,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":752,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":128,
+			"byteOffset":944,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":768,
-			"byteOffset":2304,
+			"byteOffset":1072,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":3072,
+			"byteLength":768,
+			"byteOffset":1840,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":512,
+			"byteOffset":2608,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":3120,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":5760,
-			"byteOffset":3360,
+			"byteOffset":3312,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":5760,
-			"byteOffset":9120,
+			"byteOffset":9072,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":3840,
-			"byteOffset":14880,
+			"byteOffset":14832,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1440,
-			"byteOffset":18720,
+			"byteOffset":18672,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":20160,
+			"byteOffset":20112,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1728,
-			"byteOffset":21888,
+			"byteOffset":21840,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":23616,
+			"byteOffset":23568,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":432,
-			"byteOffset":24768,
+			"byteOffset":24720,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":8352,
-			"byteOffset":25200,
+			"byteOffset":25152,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8352,
-			"byteOffset":33552,
+			"byteOffset":33504,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":5568,
-			"byteOffset":41904,
+			"byteOffset":41856,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2088,
-			"byteOffset":47472,
+			"byteOffset":47424,
 			"target":34963
 		}
 	],
@@ -387,7 +609,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":49560,
+			"byteLength":49512,
 			"uri":"Level_Base_Barracks_F1.bin"
 		}
 	]

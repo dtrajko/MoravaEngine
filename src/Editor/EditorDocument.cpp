@@ -693,6 +693,30 @@ void ProcessSceneOperations()
 			}
 			SetNavMeshTestPath(glm::vec3(p[0], p[1], p[2]), glm::vec3(p[3], p[4], p[5]));
 		}
+		// --clean-view on the command line: the viewport without the editor's overlays (none of these is saved)
+		static bool s_StartupCleanDone = false;
+		if (!s_StartupCleanDone && Application::Get()->GetCommandLine().CleanView)
+		{
+			s_StartupCleanDone = true;
+			s_ShowNavMesh = false;
+			s_ShowScriptDrawings = false;
+			s_ShowLightGizmos = false;
+			s_ShowAudioGizmos = false;
+			s_ShowPhysicsColliders = false;
+			s_ShowPhysicsContacts = false;
+		}
+		// --camera on the command line: the editor's view of the startup scene
+		static bool s_StartupCameraDone = false;
+		if (!s_StartupCameraDone && Application::Get()->GetCommandLine().Camera)
+		{
+			s_StartupCameraDone = true;
+			const float* c = Application::Get()->GetCommandLine().CameraView;
+			EnvMapVulkanSceneSerializer::EditorView view;
+			view.Translation = glm::vec3(c[0], c[1], c[2]);
+			view.Rotation = glm::vec3(c[3], c[4], 0.0f);
+			view.FieldOfView = s_EditorFieldOfView;
+			SetEditorView(view);
+		}
 		// --select on the command line: an entity of the startup scene
 		static bool s_StartupSelectionDone = false;
 		const std::string& selectName = Application::Get()->GetCommandLine().SelectName;

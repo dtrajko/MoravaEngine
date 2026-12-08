@@ -20,40 +20,61 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Barrier",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.949999988079071
-			}
-		},
-		{
-			"name":"Greybox_Container",
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.75
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		},
 		{
-			"name":"Greybox_Crate",
+			"name":"Dressed_CorrugatedSteel002",
+			"normalTexture":{
+				"index":3
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":4
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.800000011920929
+				"metallicRoughnessTexture":{
+					"index":5
+				}
+			},
+			"occlusionTexture":{
+				"index":5
+			}
+		},
+		{
+			"name":"Dressed_Planks037A",
+			"normalTexture":{
+				"index":6
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":7
+				},
+				"metallicRoughnessTexture":{
+					"index":8
+				}
+			},
+			"occlusionTexture":{
+				"index":8
 			}
 		},
 		{
 			"name":"Greybox_Fixture",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":3
+					"index":9
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.3499999940395355
@@ -63,7 +84,7 @@
 			"name":"Greybox_Furniture",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":4
+					"index":10
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.699999988079071
@@ -73,7 +94,7 @@
 			"name":"Greybox_Vehicle",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":5
+					"index":11
 				},
 				"metallicFactor":0,
 				"roughnessFactor":0.6000000238418579
@@ -165,23 +186,77 @@
 		{
 			"sampler":0,
 			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
+		},
+		{
+			"sampler":0,
+			"source":10
+		},
+		{
+			"sampler":0,
+			"source":11
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Barrier",
-			"uri":"../Textures/Greybox_Barrier.png"
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Container",
-			"uri":"../Textures/Greybox_Container.png"
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Crate",
-			"uri":"../Textures/Greybox_Crate.png"
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"CorrugatedSteel002_NormalGL",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel002/CorrugatedSteel002_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"CorrugatedSteel002_Color",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel002/CorrugatedSteel002_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"CorrugatedSteel002_ORM",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel002/CorrugatedSteel002_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Planks037A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Planks037A/Planks037A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Planks037A_Color",
+			"uri":"../../../Textures/AmbientCG/Planks037A/Planks037A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Planks037A_ORM",
+			"uri":"../../../Textures/AmbientCG/Planks037A/Planks037A_ORM.jpg"
 		},
 		{
 			"mimeType":"image/png",

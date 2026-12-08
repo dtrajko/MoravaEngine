@@ -15,6 +15,43 @@
     "NoticeScript": "Outpost.AreaNotice",
     "SectionScript": "Outpost.GuardSection"
   },
+  "Dressing": {
+    "TextureDirectory": "../Assets/Textures/AmbientCG",
+    "Sets": {
+      "Concrete034": { "Tile": 3.0 },
+      "Concrete044A": { "Tile": 3.0 },
+      "Concrete042A": { "Tile": 2.0 },
+      "Concrete046": { "Tile": 3.0 },
+      "Concrete047A": { "Tile": 3.0 },
+      "CorrugatedSteel002": { "Tile": 2.0 },
+      "CorrugatedSteel005": { "Tile": 2.0 },
+      "CorrugatedSteel006A": { "Tile": 2.0 },
+      "Asphalt031": { "Tile": 4.0 },
+      "Gravel022": { "Tile": 2.0 },
+      "PaintedPlaster017": { "Tile": 2.5 },
+      "Tiles074": { "Tile": 1.2 },
+      "Tiles141": { "Tile": 2.0 },
+      "WoodFloor041": { "Tile": 2.0 },
+      "DiamondPlate009": { "Tile": 1.0 },
+      "Metal027": { "Tile": 2.0 },
+      "Planks037A": { "Tile": 1.5 }
+    },
+    "Surfaces": {
+      "WallOutside": "Concrete034",
+      "Wall": "PaintedPlaster017",
+      "Floor": "Concrete047A",
+      "Roof": "Gravel022",
+      "Stairs": "Concrete042A",
+      "SlabEdge": "Concrete042A",
+      "Ceiling": "PaintedPlaster017",
+      "Ground": "Asphalt031",
+      "Catwalk": "DiamondPlate009",
+      "Door": "Metal027",
+      "Crate": "Planks037A",
+      "Barrier": "Concrete042A",
+      "Container": "CorrugatedSteel002"
+    }
+  },
   "Sections": [
     { "Name": "Headquarters", "Min": [-75, -61], "Size": [50, 53] },
     { "Name": "West", "Min": [-75, -8], "Size": [50, 68] },
@@ -31,6 +68,7 @@
   "Buildings": [
     {
       "Name": "Office",
+      "Surfaces": { "WallOutside": "Concrete044A", "Floor": "Tiles141" },
       "Min": [-56, -36],
       "Size": [26, 16],
       "Base": -3.5,
@@ -353,6 +391,7 @@
     },
     {
       "Name": "Tunnel",
+      "Surfaces": { "Wall": "Concrete044A" },
       "Min": [-30, -30.25],
       "Size": [58, 4],
       "Base": -3.5,
@@ -368,6 +407,7 @@
     },
     {
       "Name": "Warehouse",
+      "Surfaces": { "WallOutside": "CorrugatedSteel006A", "Wall": "CorrugatedSteel005" },
       "Min": [20, -52],
       "Size": [40, 26],
       "Floors": 1,
@@ -405,6 +445,7 @@
     },
     {
       "Name": "Barracks",
+      "Surfaces": { "WallOutside": "Concrete046", "Floor": "WoodFloor041" },
       "Min": [22, 12],
       "Size": [26, 10],
       "Floors": 2,
@@ -469,6 +510,7 @@
     },
     {
       "Name": "Mess",
+      "Surfaces": { "WallOutside": "Concrete046", "Floor": "Tiles074" },
       "Min": [-32, 18],
       "Size": [16, 12],
       "Floors": 1,
@@ -501,6 +543,7 @@
     },
     {
       "Name": "MotorPool",
+      "Surfaces": { "WallOutside": "CorrugatedSteel005", "Wall": "CorrugatedSteel005" },
       "Min": [50, 22],
       "Size": [18, 14],
       "Floors": 1,

@@ -63,6 +63,9 @@ struct ApplicationCommandLine
 	bool BakeNavMesh = false;      // --bake-navmesh: the editor bakes the startup scene's navmesh once it is open
 	bool NavPath = false;          // --nav-path x,y,z,x,y,z: the Nav Mesh's two-click path between these points (NavPathPoints)
 	float NavPathPoints[6] = {};
+	bool Camera = false;           // --camera x,y,z,pitch,yaw: the editor's view of the startup scene (CameraView)
+	float CameraView[5] = {};
+	bool CleanView = false;        // --clean-view: the editor's viewport without its overlays
 	bool DebugOverlay = false;     // --debug-overlay: the debug overlay (7.4) shown at startup
 	float FrameStatsWarmup = -1.0f; // --frame-stats [seconds]: log frame-time statistics at exit, the first seconds left out (default 5; -1: off)
 	int FramesInFlight = 2;        // --frames-in-flight 1|2: Vulkan records the next frame while the GPU draws the last (2), or waits for it (1)

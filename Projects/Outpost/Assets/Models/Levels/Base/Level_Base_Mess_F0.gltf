@@ -20,33 +20,71 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Floor",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":0
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8500000238418579
-			}
-		},
-		{
-			"name":"Greybox_Wall",
+			"name":"Dressed_Tiles074",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
 			}
 		},
 		{
-			"name":"Greybox_WallOutside",
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":3
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":4
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":5
+				}
+			},
+			"occlusionTexture":{
+				"index":5
+			}
+		},
+		{
+			"name":"Dressed_PaintedPlaster017",
+			"normalTexture":{
+				"index":6
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":7
+				},
+				"metallicRoughnessTexture":{
+					"index":8
+				}
+			},
+			"occlusionTexture":{
+				"index":8
+			}
+		},
+		{
+			"name":"Dressed_Concrete046",
+			"normalTexture":{
+				"index":9
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":10
+				},
+				"metallicRoughnessTexture":{
+					"index":11
+				}
+			},
+			"occlusionTexture":{
+				"index":11
 			}
 		}
 	],
@@ -80,6 +118,15 @@
 					},
 					"indices":11,
 					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13,
+						"TEXCOORD_0":14
+					},
+					"indices":15,
+					"material":3
 				}
 			]
 		}
@@ -96,30 +143,111 @@
 		{
 			"sampler":0,
 			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
+		},
+		{
+			"sampler":0,
+			"source":4
+		},
+		{
+			"sampler":0,
+			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
+		},
+		{
+			"sampler":0,
+			"source":10
+		},
+		{
+			"sampler":0,
+			"source":11
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Floor",
-			"uri":"../Textures/Greybox_Floor.png"
+			"mimeType":"image/jpeg",
+			"name":"Tiles074_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Tiles074/Tiles074_NormalGL.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Wall",
-			"uri":"../Textures/Greybox_Wall.png"
+			"mimeType":"image/jpeg",
+			"name":"Tiles074_Color",
+			"uri":"../../../Textures/AmbientCG/Tiles074/Tiles074_Color.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_WallOutside",
-			"uri":"../Textures/Greybox_WallOutside.png"
+			"mimeType":"image/jpeg",
+			"name":"Tiles074_ORM",
+			"uri":"../../../Textures/AmbientCG/Tiles074/Tiles074_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_NormalGL",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_Color",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_ORM",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete046_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete046/Concrete046_ORM.jpg"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":24,
+			"count":8,
 			"max":[
 				-16,
 				0,
@@ -135,23 +263,57 @@
 		{
 			"bufferView":1,
 			"componentType":5126,
-			"count":24,
+			"count":8,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":2,
 			"componentType":5126,
-			"count":24,
+			"count":8,
 			"type":"VEC2"
 		},
 		{
 			"bufferView":3,
 			"componentType":5123,
-			"count":36,
+			"count":12,
 			"type":"SCALAR"
 		},
 		{
 			"bufferView":4,
+			"componentType":5126,
+			"count":16,
+			"max":[
+				-16,
+				0,
+				30
+			],
+			"min":[
+				-32,
+				-0.30000001192092896,
+				18
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":24,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
 			"componentType":5126,
 			"count":216,
 			"max":[
@@ -167,25 +329,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":9,
 			"componentType":5126,
 			"count":216,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":10,
 			"componentType":5126,
 			"count":216,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":11,
 			"componentType":5123,
 			"count":324,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":12,
 			"componentType":5126,
 			"count":432,
 			"max":[
@@ -201,19 +363,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":13,
 			"componentType":5126,
 			"count":432,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":14,
 			"componentType":5126,
 			"count":432,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":15,
 			"componentType":5123,
 			"count":648,
 			"type":"SCALAR"
@@ -222,26 +384,50 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":288,
+			"byteLength":96,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":288,
+			"byteLength":96,
+			"byteOffset":96,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":64,
+			"byteOffset":192,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":24,
+			"byteOffset":256,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":280,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":192,
-			"byteOffset":576,
+			"byteOffset":472,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":72,
-			"byteOffset":768,
+			"byteLength":128,
+			"byteOffset":664,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":792,
 			"target":34963
 		},
 		{

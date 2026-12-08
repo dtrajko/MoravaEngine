@@ -20,43 +20,81 @@
 	],
 	"materials":[
 		{
+			"name":"Dressed_PaintedPlaster017",
+			"normalTexture":{
+				"index":0
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":1
+				},
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
+			}
+		},
+		{
 			"name":"Greybox_Railing",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":3
 				},
 				"metallicFactor":0.30000001192092896,
 				"roughnessFactor":0.44999998807907104
 			}
 		},
 		{
-			"name":"Greybox_Roof",
+			"name":"Dressed_Gravel022",
+			"normalTexture":{
+				"index":4
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":1
+					"index":5
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":6
+				}
+			},
+			"occlusionTexture":{
+				"index":6
 			}
 		},
 		{
-			"name":"Greybox_Wall",
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":7
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":2
+					"index":8
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":9
+				}
+			},
+			"occlusionTexture":{
+				"index":9
 			}
 		},
 		{
-			"name":"Greybox_WallOutside",
+			"name":"Dressed_Concrete044A",
+			"normalTexture":{
+				"index":10
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":3
+					"index":11
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":12
+				}
+			},
+			"occlusionTexture":{
+				"index":12
 			}
 		}
 	],
@@ -97,8 +135,26 @@
 						"NORMAL":13,
 						"TEXCOORD_0":14
 					},
-					"indices":11,
+					"indices":15,
 					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":16,
+						"NORMAL":17,
+						"TEXCOORD_0":18
+					},
+					"indices":19,
+					"material":0
+				},
+				{
+					"attributes":{
+						"POSITION":20,
+						"NORMAL":21,
+						"TEXCOORD_0":22
+					},
+					"indices":19,
+					"material":4
 				}
 			]
 		}
@@ -119,33 +175,148 @@
 		{
 			"sampler":0,
 			"source":3
+		},
+		{
+			"sampler":0,
+			"source":4
+		},
+		{
+			"sampler":0,
+			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
+		},
+		{
+			"sampler":0,
+			"source":10
+		},
+		{
+			"sampler":0,
+			"source":11
+		},
+		{
+			"sampler":0,
+			"source":12
 		}
 	],
 	"images":[
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_NormalGL",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_Color",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_ORM",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_ORM.jpg"
+		},
 		{
 			"mimeType":"image/png",
 			"name":"Greybox_Railing",
 			"uri":"../Textures/Greybox_Railing.png"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Roof",
-			"uri":"../Textures/Greybox_Roof.png"
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_NormalGL.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Wall",
-			"uri":"../Textures/Greybox_Wall.png"
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_Color",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_Color.jpg"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_WallOutside",
-			"uri":"../Textures/Greybox_WallOutside.png"
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_ORM",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete044A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete044A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete044A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete044A/Concrete044A_ORM.jpg"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
+			"componentType":5126,
+			"count":16,
+			"max":[
+				-30,
+				10.199999809265137,
+				-20
+			],
+			"min":[
+				-56,
+				10.199999809265137,
+				-36
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":1,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":2,
+			"componentType":5126,
+			"count":16,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":3,
+			"componentType":5123,
+			"count":24,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":4,
 			"componentType":5126,
 			"count":312,
 			"max":[
@@ -161,30 +332,64 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":1,
+			"bufferView":5,
 			"componentType":5126,
 			"count":312,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":2,
+			"bufferView":6,
 			"componentType":5126,
 			"count":312,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":3,
+			"bufferView":7,
 			"componentType":5123,
 			"count":468,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":4,
+			"bufferView":8,
 			"componentType":5126,
-			"count":120,
+			"count":40,
 			"max":[
 				-30,
 				13.600000381469727,
+				-20
+			],
+			"min":[
+				-56,
+				10.5,
+				-36
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":9,
+			"componentType":5126,
+			"count":40,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":10,
+			"componentType":5126,
+			"count":40,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":11,
+			"componentType":5123,
+			"count":60,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":12,
+			"componentType":5126,
+			"count":64,
+			"max":[
+				-30,
+				10.5,
 				-20
 			],
 			"min":[
@@ -195,25 +400,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":13,
 			"componentType":5126,
-			"count":120,
+			"count":64,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":14,
 			"componentType":5126,
-			"count":120,
+			"count":64,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":15,
 			"componentType":5123,
-			"count":180,
+			"count":96,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":16,
 			"componentType":5126,
 			"count":144,
 			"max":[
@@ -229,25 +434,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":17,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":18,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":19,
 			"componentType":5123,
 			"count":216,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":12,
+			"bufferView":20,
 			"componentType":5126,
 			"count":144,
 			"max":[
@@ -263,13 +468,13 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":13,
+			"bufferView":21,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":14,
+			"bufferView":22,
 			"componentType":5126,
 			"count":144,
 			"type":"VEC2"
@@ -278,50 +483,98 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":3744,
+			"byteLength":192,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
+			"byteLength":192,
+			"byteOffset":192,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":128,
+			"byteOffset":384,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":512,
+			"target":34963
+		},
+		{
+			"buffer":0,
 			"byteLength":3744,
-			"byteOffset":3744,
+			"byteOffset":560,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":3744,
+			"byteOffset":4304,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2496,
-			"byteOffset":7488,
+			"byteOffset":8048,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":936,
-			"byteOffset":9984,
+			"byteOffset":10544,
 			"target":34963
 		},
 		{
 			"buffer":0,
-			"byteLength":1440,
-			"byteOffset":10920,
+			"byteLength":480,
+			"byteOffset":11480,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":1440,
-			"byteOffset":12360,
+			"byteLength":480,
+			"byteOffset":11960,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":960,
-			"byteOffset":13800,
+			"byteLength":320,
+			"byteOffset":12440,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":360,
-			"byteOffset":14760,
+			"byteLength":120,
+			"byteOffset":12760,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":768,
+			"byteOffset":12880,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":768,
+			"byteOffset":13648,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":512,
+			"byteOffset":14416,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":14928,
 			"target":34963
 		},
 		{

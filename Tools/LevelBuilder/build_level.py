@@ -115,7 +115,13 @@ MATERIALS = {
     "Fixture": ((0.86, 0.87, 0.89), 0.35),
     # Shooter Phase 7.2.3, a stairwell's railings (balusters and a handrail): painted steel
     "Railing": ((0.24, 0.26, 0.28), 0.45, {"Metallic": 0.3}),
+    # The dressing: a floor's or a roof's slab, its edges (the bands outside between the floors; in a greybox level the
+    # slab is its Floor or Roof all round)
+    "SlabEdge": ((0.60, 0.60, 0.58), 0.9),
+    # The dressing: a slab's underside (the ceiling of the floor under it; in a greybox level its Floor or Roof)
+    "Ceiling": ((0.85, 0.85, 0.83), 0.9),
 }
+DRESSED = False  # the level has a Dressing (main): its slabs' edges are SlabEdge, their undersides Ceiling
 COVER_KINDS = ("Crate", "Barrier", "Container", "Vehicle", "Furniture", "Fixture")
 
 DIRECTIONS = {  # the engine's: Y up, North is -Z
@@ -146,13 +152,13 @@ class MeshBuilder:
         self.record = record
         self.parts = {}  # material -> (vertices, faces, uvs)
 
-    def box(self, material, lo, hi):
+    def box(self, material, lo, hi, sides=None, bottom=None):
         if self.record and material not in GAP_EXEMPT:
             SOLIDS.append((tuple(lo), tuple(hi), material))
-        """An axis-aligned box from its low corner to its high corner, (x, y, z) each"""
+        """An axis-aligned box from its low corner to its high corner, (x, y, z) each; sides: the material of its four
+        upright faces, when not its own (a slab's edges); bottom: its underside's (a slab's ceiling)"""
         if any(hi[i] - lo[i] < 1e-4 for i in range(3)):
             return
-        vertices, faces, uvs = self.parts.setdefault(material, ([], [], []))
         x0, y0, z0 = lo
         x1, y1, z1 = hi
         # Each face: four corners counterclockwise seen from outside, and the axes its UVs come from
@@ -164,7 +170,9 @@ class MeshBuilder:
             ((x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0), (0, 2)),   # +Y
             ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (0, 2)),   # -Y
         ]
-        for a, b, c, d, (u, v) in quads:
+        for face, (a, b, c, d, (u, v)) in enumerate(quads):
+            own = sides if sides and face < 4 else (bottom if bottom and face == 5 else material)
+            vertices, faces, uvs = self.parts.setdefault(own, ([], [], []))
             start = len(vertices)
             for p in (a, b, c, d):
                 vertices.append(p)
@@ -1288,7 +1296,8 @@ def build_level(data):
             model = models.setdefault(f"{name}_Roof" if f == floors else f"{name}_F{f}", MeshBuilder())
             material = "Roof" if f == floors else "Floor"
             for x0, z0, x1, z1 in subtract_rects((mx, mz, mx + width, mz + depth), holes[f]):
-                model.box(material, (x0, top - slab, z0), (x1, top, z1))
+                model.box(material, (x0, top - slab, z0), (x1, top, z1), "SlabEdge" if DRESSED else None,
+                          "Ceiling" if DRESSED and f > 0 else None)  # (the lowest slab's underside is in the ground)
             if f == floors:
                 if s["Parapet"] > 0.0:
                     outer_walls(model, building, f, top, top + s["Parapet"], s)
@@ -1468,20 +1477,111 @@ def make_material(name, texture_dir):
     return mat
 
 
-def make_object(name, builder, materials):
+# ---------------------------------------------------------------------------------------------------------------------
+# The dressing (Shooter, the base's dressing): a level's real materials instead of the greybox's. The data's "Dressing"
+# names the texture sets (Tools/Textures/import_ambientcg.py: <Set>_Color, _NormalGL, _ORM in a folder each) with the
+# meters one repeat of each covers, the set of each surface (the greybox material names: WallOutside, Wall, Floor, Roof,
+# Stairs, Ground, Catwalk, Door, Crate, Barrier, Container...), and a building's own surfaces in its "Surfaces". A surface
+# without a set keeps its greybox material (the lifts' panels, the railings, the furniture: until the props).
+
+class Dressing:
+    def __init__(self, data, data_dir):
+        d = data["Dressing"]
+        self.folder = os.path.normpath(os.path.join(data_dir, d.get("TextureDirectory", "../Assets/Textures/AmbientCG")))
+        self.sets = d["Sets"]            # set -> {"Tile": meters}
+        self.surfaces = d.get("Surfaces", {})
+        self.buildings = {b["Name"]: b.get("Surfaces", {}) for b in data.get("Buildings", [])}
+        for where, table in [("Surfaces", self.surfaces)] + [(f"{b}'s Surfaces", t) for b, t in self.buildings.items()]:
+            for surface, name in table.items():
+                if surface not in MATERIALS:
+                    raise SystemExit(f"build_level: Dressing: {where} names '{surface}', not a surface (one of {', '.join(MATERIALS)})")
+                if name not in self.sets:
+                    raise SystemExit(f"build_level: Dressing: {where} names the set '{name}', not in Dressing's Sets")
+        for name in self.sets:
+            for kind in ("Color", "NormalGL", "ORM"):
+                if not os.path.exists(self.file(name, kind)):
+                    raise SystemExit(f"build_level: Dressing: {self.file(name, kind)} doesn't exist (Tools/Textures/import_ambientcg.py)")
+        self.materials = {}
+
+    def file(self, name, kind):
+        return os.path.join(self.folder, name, f"{name}_{kind}.jpg")
+
+    def set_of(self, model_name, surface):
+        """The set a model's surface is dressed in (None: the greybox's): its building's, else the level's"""
+        building = re.sub(r"_(F\d+|Roof)$", "", model_name)
+        return self.buildings.get(building, {}).get(surface) or self.surfaces.get(surface)
+
+    def material(self, name):
+        """A set's material: its color, its normal map (OpenGL's convention, as glTF's), its ORM map's roughness (G) and
+        metalness (B); the ORM's occlusion (R) is added to the file after the export (point_at_sources)"""
+        if name not in self.materials:
+            mat = bpy.data.materials.new(f"Dressed_{name}")
+            if mat.node_tree is None:
+                mat.use_nodes = True
+            nodes, links = mat.node_tree.nodes, mat.node_tree.links
+            bsdf = nodes.get("Principled BSDF")
+            mat.use_backface_culling = True
+
+            def image(kind, data):
+                node = nodes.new("ShaderNodeTexImage")
+                node.image = bpy.data.images.load(self.file(name, kind), check_existing=True)
+                node.image.colorspace_settings.name = "Non-Color" if data else "sRGB"
+                return node
+            links.new(image("Color", False).outputs["Color"], bsdf.inputs["Base Color"])
+            split = nodes.new("ShaderNodeSeparateColor")
+            links.new(image("ORM", True).outputs["Color"], split.inputs["Color"])
+            links.new(split.outputs["Green"], bsdf.inputs["Roughness"])
+            links.new(split.outputs["Blue"], bsdf.inputs["Metallic"])
+            normal = nodes.new("ShaderNodeNormalMap")
+            links.new(image("NormalGL", True).outputs["Color"], normal.inputs["Color"])
+            links.new(normal.outputs["Normal"], bsdf.inputs["Normal"])
+            self.materials[name] = mat
+        return self.materials[name]
+
+    def sources(self):
+        """The sets' files by name: the exported models point at them (not at copies)"""
+        return {os.path.basename(self.file(n, k)): self.file(n, k) for n in self.sets for k in ("Color", "NormalGL", "ORM")}
+
+
+def point_at_sources(path, sources, texture_dir):
+    """A dressed model's file: its images at the sets' own files (the exporter copied them beside the greybox's), and its
+    ORM map as its occlusion too (glTF's occlusionTexture reads R, the exporter writes none)"""
+    with open(path, encoding="utf-8") as f:
+        g = json.load(f)
+    copies = []
+    for image in g.get("images", []):
+        base = os.path.basename(image.get("uri", ""))
+        if base in sources:
+            copies.append(os.path.join(texture_dir, base))
+            image["uri"] = os.path.relpath(sources[base], os.path.dirname(path)).replace("\\", "/")
+    for material in g.get("materials", []):
+        orm = material.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture")
+        if orm and g["images"][g["textures"][orm["index"]]["source"]].get("uri", "").endswith("_ORM.jpg"):
+            material["occlusionTexture"] = {"index": orm["index"]}
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(g, f, indent="\t", separators=(",", ":"))
+        f.write("\n")  # as the exporter writes it
+    return copies
+
+
+def make_object(name, builder, materials, dressing=None):
     vertices, faces, uvs, face_materials = [], [], [], []
     slots = sorted(builder.parts)
+    slot_materials = []
     for slot, material in enumerate(slots):
         v, f, uv = builder.parts[material]
+        dressed = dressing.set_of(name.split("_", 2)[-1], material) if dressing else None
+        tile = dressing.sets[dressed].get("Tile", 1.0) if dressed else 1.0
+        slot_materials.append(dressing.material(dressed) if dressed else materials[material])
         offset = len(vertices)
         vertices.extend(to_blender(p) for p in v)
         faces.extend(tuple(i + offset for i in face) for face in f)
-        uvs.extend(uv)
+        uvs.extend((u / tile, w / tile) for u, w in uv)  # one repeat of a set's texture across its Tile meters
         face_materials.extend([slot] * len(f))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(vertices, [], faces)
-    for material in slots:
-        mesh.materials.append(materials[material])
+    for material in slot_materials:
+        mesh.materials.append(material)
     mesh.polygons.foreach_set("material_index", face_materials)
     layer = mesh.uv_layers.new(name="UVMap")
     for loop in mesh.loops:
@@ -1989,6 +2089,8 @@ def main():
     os.makedirs(models_dir, exist_ok=True)
     os.makedirs(texture_dir, exist_ok=True)
 
+    global DRESSED
+    DRESSED = bool(data.get("Dressing"))
     models, leaves, doors, ladders, ladder_models, lifts, report = build_level(data)
     # Shooter Phase 6.2: a level that asks for it (CheckGaps: the meters one walks through) fails on a gap narrower
     walkable = data.get("CheckGaps", 0.0)
@@ -2031,7 +2133,19 @@ def main():
         raise SystemExit(f"build_level: {len(HEADROOM_PROBLEMS)} stairwell step(s) or landing(s) under {HEADROOM} m of headroom")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    materials = {name: make_material(name, texture_dir) for name in MATERIALS}
+    class GreyboxMaterials(dict):
+        """The greybox materials (and their grid textures), each made when a model first uses it"""
+        def __missing__(self, name):
+            self[name] = make_material(name, texture_dir)
+            return self[name]
+    materials = GreyboxMaterials()
+    dressing = Dressing(data, data_dir) if data.get("Dressing") else None
+    copies = set()
+
+    def export_dressed(path, obj):
+        export_model(path, obj, texture_dir)
+        if dressing:
+            copies.update(point_at_sources(path, dressing.sources(), texture_dir))
 
     # The files of an earlier run go first: a building or floor removed from the data leaves nothing behind
     for old in os.listdir(models_dir):
@@ -2041,29 +2155,34 @@ def main():
     for name, builder in sorted(models.items()):
         if builder.empty():
             continue
-        obj = make_object(f"Level_{level}_{name}", builder, materials)
+        obj = make_object(f"Level_{level}_{name}", builder, materials, dressing)
         path = os.path.join(models_dir, f"Level_{level}_{name}.gltf")
-        export_model(path, obj, texture_dir)
+        export_dressed(path, obj)
         written.append(path)
         print(f"build_level: {os.path.basename(path)}: {builder.triangles()} triangles")
         bpy.data.objects.remove(obj)
     leaf_files = {}
     for name, builder in sorted(leaves.items()):
-        obj = make_object(f"Level_{level}_{name}", builder, materials)
+        obj = make_object(f"Level_{level}_{name}", builder, materials, dressing)
         path = os.path.join(models_dir, f"Level_{level}_{name}.gltf")
-        export_model(path, obj, texture_dir)
+        export_dressed(path, obj)
         leaf_files[name] = path
         print(f"build_level: {os.path.basename(path)}: {builder.triangles()} triangles (a door's leaf)")
         bpy.data.objects.remove(obj)
     ladder_files = {}
     for name, builder in sorted(ladder_models.items()):
-        obj = make_object(f"Level_{level}_{name}", builder, materials)
+        obj = make_object(f"Level_{level}_{name}", builder, materials, dressing)
         path = os.path.join(models_dir, f"Level_{level}_{name}.gltf")
-        export_model(path, obj, texture_dir)
+        export_dressed(path, obj)
         ladder_files[name] = path
         print(f"build_level: {os.path.basename(path)}: {builder.triangles()} triangles (a ladder's or a lift's)")
         bpy.data.objects.remove(obj)
 
+    for copy in sorted(copies):  # the exporter's copies of the sets' files: the models point at the sets' own
+        if os.path.exists(copy):
+            os.remove(copy)
+    if dressing:
+        print(f"build_level: dressed with {len(dressing.materials)} of {len(dressing.sets)} sets ({dressing.folder})")
     for line in report:
         print(f"build_level: {line}")
     scene = data.get("Scene")

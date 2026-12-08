@@ -76,6 +76,10 @@ Application* Application::Get()
 //   --model-lod <n>         the editor draws every model with levels of detail at level n (0 to 3, a model with fewer at its
 //                           last; the Renderer Stats panel's Model LOD), to look at a level up close
 //   --show-model-lod        the editor starts with Show Model LOD: the models at a lower level of detail in a plain color
+//   --camera x,y,z,pitch,yaw  the editor's view of the scene opened at startup from this place (meters), turned so (degrees,
+//                           as the scene's EditorCamera Rotation; pitch up from level): photos of a place in test runs, in Edit
+//   --clean-view            the editor's viewport without its overlays (the nav mesh, the scripts' drawings, the light and
+//                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
@@ -401,8 +405,25 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --nav-path takes two points as x,y,z,x,y,z, got '{0}' (ignored)", value);
 			}
 		}
+		else if (option == "--clean-view")
+		{
+			commandLine.CleanView = true;
+		}
+		else if (option == "--camera" && hasValue)
+		{
+			const std::string value = argv[++i];
+			float* c = commandLine.CameraView;
+			if (std::sscanf(value.c_str(), "%f,%f,%f,%f,%f", &c[0], &c[1], &c[2], &c[3], &c[4]) == 5)
+			{
+				commandLine.Camera = true;
+			}
+			else
+			{
+				Log::GetLogger()->warn("Command line: --camera takes x,y,z,pitch,yaw, got '{0}' (ignored)", value);
+			}
+		}
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" ||
-			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path")
+			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}

@@ -80,13 +80,20 @@
 			}
 		},
 		{
-			"name":"Greybox_Stairs",
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":6
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":6
+					"index":7
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.800000011920929
+				"metallicRoughnessTexture":{
+					"index":8
+				}
+			},
+			"occlusionTexture":{
+				"index":8
 			}
 		}
 	],
@@ -188,6 +195,14 @@
 		{
 			"sampler":0,
 			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
 		}
 	],
 	"images":[
@@ -222,9 +237,19 @@
 			"uri":"../Textures/Greybox_PanelPlate.png"
 		},
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Stairs",
-			"uri":"../Textures/Greybox_Stairs.png"
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
 		}
 	],
 	"accessors":[

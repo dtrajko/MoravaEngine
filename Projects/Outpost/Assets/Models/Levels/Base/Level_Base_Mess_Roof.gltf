@@ -20,13 +20,54 @@
 	],
 	"materials":[
 		{
-			"name":"Greybox_Roof",
+			"name":"Dressed_PaintedPlaster017",
+			"normalTexture":{
+				"index":0
+			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":0
+					"index":1
 				},
-				"metallicFactor":0,
-				"roughnessFactor":0.8999999761581421
+				"metallicRoughnessTexture":{
+					"index":2
+				}
+			},
+			"occlusionTexture":{
+				"index":2
+			}
+		},
+		{
+			"name":"Dressed_Gravel022",
+			"normalTexture":{
+				"index":3
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":4
+				},
+				"metallicRoughnessTexture":{
+					"index":5
+				}
+			},
+			"occlusionTexture":{
+				"index":5
+			}
+		},
+		{
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":6
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":7
+				},
+				"metallicRoughnessTexture":{
+					"index":8
+				}
+			},
+			"occlusionTexture":{
+				"index":8
 			}
 		}
 	],
@@ -42,6 +83,24 @@
 					},
 					"indices":3,
 					"material":0
+				},
+				{
+					"attributes":{
+						"POSITION":4,
+						"NORMAL":5,
+						"TEXCOORD_0":6
+					},
+					"indices":3,
+					"material":1
+				},
+				{
+					"attributes":{
+						"POSITION":7,
+						"NORMAL":8,
+						"TEXCOORD_0":9
+					},
+					"indices":10,
+					"material":2
 				}
 			]
 		}
@@ -50,20 +109,154 @@
 		{
 			"sampler":0,
 			"source":0
+		},
+		{
+			"sampler":0,
+			"source":1
+		},
+		{
+			"sampler":0,
+			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
+		},
+		{
+			"sampler":0,
+			"source":4
+		},
+		{
+			"sampler":0,
+			"source":5
+		},
+		{
+			"sampler":0,
+			"source":6
+		},
+		{
+			"sampler":0,
+			"source":7
+		},
+		{
+			"sampler":0,
+			"source":8
 		}
 	],
 	"images":[
 		{
-			"mimeType":"image/png",
-			"name":"Greybox_Roof",
-			"uri":"../Textures/Greybox_Roof.png"
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_NormalGL",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_Color",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"PaintedPlaster017_ORM",
+			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_Color",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Gravel022_ORM",
+			"uri":"../../../Textures/AmbientCG/Gravel022/Gravel022_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_NormalGL",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_Color",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"Concrete042A_ORM",
+			"uri":"../../../Textures/AmbientCG/Concrete042A/Concrete042A_ORM.jpg"
 		}
 	],
 	"accessors":[
 		{
 			"bufferView":0,
 			"componentType":5126,
-			"count":24,
+			"count":4,
+			"max":[
+				-16,
+				3.200000047683716,
+				30
+			],
+			"min":[
+				-32,
+				3.200000047683716,
+				18
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":1,
+			"componentType":5126,
+			"count":4,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":2,
+			"componentType":5126,
+			"count":4,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":3,
+			"componentType":5123,
+			"count":6,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":4,
+			"componentType":5126,
+			"count":4,
+			"max":[
+				-16,
+				3.5,
+				30
+			],
+			"min":[
+				-32,
+				3.5,
+				18
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":4,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":4,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5126,
+			"count":16,
 			"max":[
 				-16,
 				3.5,
@@ -77,47 +270,89 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":1,
+			"bufferView":8,
 			"componentType":5126,
-			"count":24,
+			"count":16,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":2,
+			"bufferView":9,
 			"componentType":5126,
-			"count":24,
+			"count":16,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":3,
+			"bufferView":10,
 			"componentType":5123,
-			"count":36,
+			"count":24,
 			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":288,
+			"byteLength":48,
 			"byteOffset":0,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":288,
-			"byteOffset":288,
+			"byteLength":48,
+			"byteOffset":48,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":32,
+			"byteOffset":96,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":12,
+			"byteOffset":128,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":140,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":188,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":32,
+			"byteOffset":236,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":192,
-			"byteOffset":576,
+			"byteOffset":268,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":72,
-			"byteOffset":768,
+			"byteLength":192,
+			"byteOffset":460,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":128,
+			"byteOffset":652,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":48,
+			"byteOffset":780,
 			"target":34963
 		}
 	],
@@ -129,7 +364,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":840,
+			"byteLength":828,
 			"uri":"Level_Base_Mess_Roof.bin"
 		}
 	]
