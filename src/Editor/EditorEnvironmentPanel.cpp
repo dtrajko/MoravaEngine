@@ -245,7 +245,7 @@ void OnImGuiRenderEnvironment()
 		if (ImGui::CollapsingHeader("Debug View", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::PushID("DebugView");
-			ImGui::Combo("View", &s_ViewOptions.DebugView, "Off\0Normals\0Roughness\0Linear Depth\0Motion\0Direct Light Only\0Indirect Light Only\0Diffuse Surface Shading\0Probe Irradiance Only\0Reflection Occlusion\0Ambient Occlusion\0AO Denoised\0AO Raw\0Ray Traced Normals\0Ray Traced Albedo\0Ray Traced Instances\0Reflections\0Reflections Raw\0Path Traced\0SMAA Edges\0SMAA Weights\0TAA Rejection\0Shadow Transmittance\0Haze\0");
+			ImGui::Combo("View", &s_ViewOptions.DebugView, "Off\0Normals\0Roughness\0Linear Depth\0Motion\0Direct Light Only\0Indirect Light Only\0Diffuse Surface Shading\0Probe Irradiance Only\0Reflection Occlusion\0Ambient Occlusion\0AO Denoised\0AO Raw\0Ray Traced Normals\0Ray Traced Albedo\0Ray Traced Instances\0Reflections\0Reflections Raw\0Path Traced\0SMAA Edges\0SMAA Weights\0TAA Rejection\0Shadow Transmittance\0Haze\0Light Grid\0");
 			if (ImGui::IsItemHovered())
 			{
 				ImGui::SetTooltip("Normals, Roughness, Linear Depth, Motion: the data the G-buffer prepass writes for the opaque meshes\n"
@@ -291,7 +291,10 @@ void OnImGuiRenderEnvironment()
 					"Shadow Transmittance: the color the sun's light has at each opaque surface: white where it is lit, black in\n"
 					"  shadow, the glass's color behind tinted glass. The map itself: Lights panel, the sun's Show Shadow Map.\n"
 					"Haze: how much of each opaque surface the distance haze hides (white: the sky's color alone, black:\n"
-					"  none). The settings: the environment's Haze, above.");
+					"  none). The settings: the environment's Haze, above.\n"
+					"Light Grid: how many point and spot lights light each pixel (its cell of the light grid: the camera's\n"
+					"  frustum in 24 x 14 tiles and 32 slices of depth), over the picture in gray. None: gray; 1 blue, 4 green,\n"
+					"  16 and more orange; red: a full cell (63), which may have left lights out. Opaque meshes only.");
 			}
 			if (s_ViewOptions.DebugView == DebugViewLinearDepth)
 			{

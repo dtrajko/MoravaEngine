@@ -150,6 +150,11 @@ struct PointLightComponent
 	float Intensity = 3.0f;
 	float Range = 10.0f; // the light reaches exactly zero here
 	bool CastShadows = false;
+	// A box the light stays in, relative to the light's position along the world's axes: a lamp without shadows lights
+	// its room, not the next one through the wall (the level builder gives each lamp its room's box)
+	bool Bounded = false;
+	glm::vec3 BoundsMin = glm::vec3(-2.0f);
+	glm::vec3 BoundsMax = glm::vec3(2.0f);
 };
 
 // Shines along its transform's -Y axis

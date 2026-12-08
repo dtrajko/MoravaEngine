@@ -3,6 +3,9 @@
 		"generator":"Khronos glTF Blender I/O v5.2.41",
 		"version":"2.0"
 	},
+	"extensionsUsed":[
+		"KHR_materials_emissive_strength"
+	],
 	"scene":0,
 	"scenes":[
 		{
@@ -37,37 +40,60 @@
 			}
 		},
 		{
-			"name":"Dressed_Concrete042A",
-			"normalTexture":{
+			"emissiveFactor":[
+				1,
+				1,
+				1
+			],
+			"emissiveTexture":{
 				"index":3
 			},
+			"extensions":{
+				"KHR_materials_emissive_strength":{
+					"emissiveStrength":6
+				}
+			},
+			"name":"Greybox_Lamp",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":4
 				},
+				"metallicFactor":0,
+				"roughnessFactor":0.5
+			}
+		},
+		{
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":5
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":6
+				},
 				"metallicRoughnessTexture":{
-					"index":5
+					"index":7
 				}
 			},
 			"occlusionTexture":{
-				"index":5
+				"index":7
 			}
 		},
 		{
 			"name":"Dressed_Concrete034",
 			"normalTexture":{
-				"index":6
+				"index":8
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":7
+					"index":9
 				},
 				"metallicRoughnessTexture":{
-					"index":8
+					"index":10
 				}
 			},
 			"occlusionTexture":{
-				"index":8
+				"index":10
 			}
 		}
 	],
@@ -101,6 +127,15 @@
 					},
 					"indices":11,
 					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13,
+						"TEXCOORD_0":14
+					},
+					"indices":15,
+					"material":3
 				}
 			]
 		}
@@ -117,6 +152,10 @@
 		{
 			"sampler":0,
 			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
 		},
 		{
 			"sampler":0,
@@ -141,6 +180,10 @@
 		{
 			"sampler":0,
 			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
 		}
 	],
 	"images":[
@@ -158,6 +201,11 @@
 			"mimeType":"image/jpeg",
 			"name":"Concrete047A_ORM",
 			"uri":"../../../Textures/AmbientCG/Concrete047A/Concrete047A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"Greybox_Lamp",
+			"uri":"../Textures/Greybox_Lamp.png"
 		},
 		{
 			"mimeType":"image/jpeg",
@@ -228,6 +276,40 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
+			"count":24,
+			"max":[
+				-67.6500015258789,
+				6.900000095367432,
+				-52.75
+			],
+			"min":[
+				-68.25,
+				6.860000133514404,
+				-53.349998474121094
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":24,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":24,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":36,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
+			"componentType":5126,
 			"count":16,
 			"max":[
 				-66,
@@ -242,25 +324,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":9,
 			"componentType":5126,
 			"count":16,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":10,
 			"componentType":5126,
 			"count":16,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":11,
 			"componentType":5123,
 			"count":24,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":12,
 			"componentType":5126,
 			"count":96,
 			"max":[
@@ -276,19 +358,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":13,
 			"componentType":5126,
 			"count":96,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":14,
 			"componentType":5126,
 			"count":96,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":15,
 			"componentType":5123,
 			"count":144,
 			"type":"SCALAR"
@@ -321,50 +403,74 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":192,
+			"byteLength":288,
 			"byteOffset":280,
 			"target":34962
 		},
 		{
 			"buffer":0,
+			"byteLength":288,
+			"byteOffset":568,
+			"target":34962
+		},
+		{
+			"buffer":0,
 			"byteLength":192,
-			"byteOffset":472,
+			"byteOffset":856,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":72,
+			"byteOffset":1048,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":1120,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":192,
+			"byteOffset":1312,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":128,
-			"byteOffset":664,
+			"byteOffset":1504,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":48,
-			"byteOffset":792,
+			"byteOffset":1632,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":840,
+			"byteOffset":1680,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":1152,
-			"byteOffset":1992,
+			"byteOffset":2832,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":768,
-			"byteOffset":3144,
+			"byteOffset":3984,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":288,
-			"byteOffset":3912,
+			"byteOffset":4752,
 			"target":34963
 		}
 	],
@@ -376,7 +482,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":4200,
+			"byteLength":5040,
 			"uri":"Level_Base_Tower_NW_F0.bin"
 		}
 	]

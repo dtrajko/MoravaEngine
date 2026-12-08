@@ -407,6 +407,18 @@ void LightPropertiesControls()
 		ImGuiWrapper::Property("Position", light.Position, 0.05f, 0.0f, 0.0f, PropertyFlag::DragProperty);
 		LightRangeProperty(light.Range);
 		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedPointLights(), MaxShadowedPointLights, EnvMapVulkanRenderer::CanPointLightsCastShadows(), "point");
+		ImGuiWrapper::Property("Bounds", light.Bounded);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("A box the light stays in: nothing outside it is lit. For a lamp without shadows, its room's box:\n"
+				"it doesn't light the next room through the wall, nor the floor above.\n"
+				"Min and Max: the box's corners from the light, along the world's axes (shown in the viewport)");
+		}
+		if (light.Bounded)
+		{
+			ImGuiWrapper::Property("Bounds Min", light.BoundsMin, 0.05f, 0.0f, 0.0f, PropertyFlag::DragProperty);
+			ImGuiWrapper::Property("Bounds Max", light.BoundsMax, 0.05f, 0.0f, 0.0f, PropertyFlag::DragProperty);
+		}
 	}
 	else
 	{

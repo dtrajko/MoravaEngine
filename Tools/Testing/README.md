@@ -117,7 +117,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 |---|---|
 | `--project <file or name>` | Opens the project (the player: plays it). A name is a project in the repository's `Projects` folder: `--project Racing` is `Projects/Racing/Racing.mproject` (or the only `.mproject` in `Projects/Racing`). A file is used as it is |
 | `--scene <file or name>` | Opens this scene instead of the project's start scene. A name (without `.mscene`, or with a subfolder: `Levels/Level1`) is looked for in the project's folder and its `Scenes` folder, without `--project` in the repository's `Scenes` folder (`--scene Old_Stove_Corner`). The log says what a name became, or where it looked |
-| `--debug-view <n>` | Starts with entry n of the Environment panel's Debug View list (0 Off, 7 Diffuse Surface Shading, 8 Probe Irradiance Only, 10 Ambient Occlusion, 18 Path Traced) |
+| `--debug-view <n>` | Starts with entry n of the Environment panel's Debug View list (0 Off, 7 Diffuse Surface Shading, 8 Probe Irradiance Only, 10 Ambient Occlusion, 18 Path Traced, 24 Light Grid) |
 | `--no-ray-tracing` | Vulkan without the ray tracing extensions, as on a GPU that has none |
 | `--frames-in-flight 1\|2` | Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU after each frame, as before 2026-11-14 (to compare). With `--frame-stats`, the log adds the waits for the GPU outside Present: one a frame means something in the frame loses the overlap |
 | `--fps-limit <n>` | The player: a frame rate limit for this run (0: none), whatever the player chose. With `--frame-stats` the CPU stages show *Frame rate limit (waits)* |

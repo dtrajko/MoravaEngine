@@ -80,13 +80,19 @@ bool SunLightAt(vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec3 radian
 	return true;
 }
 
+// Whether a point is in the box a point light stays in (its Bounds; every point when it has none)
+bool InPointLightBounds(int i, vec3 P)
+{
+	return u_PointLights[i].Bounded < 0.5 || (all(greaterThanEqual(P, u_PointLights[i].BoundsMin)) && all(lessThanEqual(P, u_PointLights[i].BoundsMax)));
+}
+
 bool PointLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec3 radiance)
 {
 	L = vec3(0.0);
 	radiance = vec3(0.0);
 	vec3 toLight = u_PointLights[i].Position - P;
 	float distance = length(toLight);
-	if (distance >= u_PointLights[i].Range)
+	if (distance >= u_PointLights[i].Range || !InPointLightBounds(i, P))
 	{
 		return false;
 	}

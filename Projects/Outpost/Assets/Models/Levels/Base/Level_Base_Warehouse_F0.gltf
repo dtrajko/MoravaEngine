@@ -3,6 +3,9 @@
 		"generator":"Khronos glTF Blender I/O v5.2.41",
 		"version":"2.0"
 	},
+	"extensionsUsed":[
+		"KHR_materials_emissive_strength"
+	],
 	"scene":0,
 	"scenes":[
 		{
@@ -37,37 +40,60 @@
 			}
 		},
 		{
-			"name":"Dressed_Concrete042A",
-			"normalTexture":{
+			"emissiveFactor":[
+				1,
+				1,
+				1
+			],
+			"emissiveTexture":{
 				"index":3
 			},
+			"extensions":{
+				"KHR_materials_emissive_strength":{
+					"emissiveStrength":6
+				}
+			},
+			"name":"Greybox_Lamp",
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
 					"index":4
 				},
+				"metallicFactor":0,
+				"roughnessFactor":0.5
+			}
+		},
+		{
+			"name":"Dressed_Concrete042A",
+			"normalTexture":{
+				"index":5
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":6
+				},
 				"metallicRoughnessTexture":{
-					"index":5
+					"index":7
 				}
 			},
 			"occlusionTexture":{
-				"index":5
+				"index":7
 			}
 		},
 		{
 			"name":"Dressed_CorrugatedSteel006A",
 			"normalTexture":{
-				"index":6
+				"index":8
 			},
 			"pbrMetallicRoughness":{
 				"baseColorTexture":{
-					"index":7
+					"index":9
 				},
 				"metallicRoughnessTexture":{
-					"index":8
+					"index":10
 				}
 			},
 			"occlusionTexture":{
-				"index":8
+				"index":10
 			}
 		}
 	],
@@ -101,6 +127,15 @@
 					},
 					"indices":11,
 					"material":2
+				},
+				{
+					"attributes":{
+						"POSITION":12,
+						"NORMAL":13,
+						"TEXCOORD_0":14
+					},
+					"indices":15,
+					"material":3
 				}
 			]
 		}
@@ -117,6 +152,10 @@
 		{
 			"sampler":0,
 			"source":2
+		},
+		{
+			"sampler":0,
+			"source":3
 		},
 		{
 			"sampler":0,
@@ -141,6 +180,10 @@
 		{
 			"sampler":0,
 			"source":8
+		},
+		{
+			"sampler":0,
+			"source":9
 		}
 	],
 	"images":[
@@ -158,6 +201,11 @@
 			"mimeType":"image/jpeg",
 			"name":"Concrete047A_ORM",
 			"uri":"../../../Textures/AmbientCG/Concrete047A/Concrete047A_ORM.jpg"
+		},
+		{
+			"mimeType":"image/png",
+			"name":"Greybox_Lamp",
+			"uri":"../Textures/Greybox_Lamp.png"
 		},
 		{
 			"mimeType":"image/jpeg",
@@ -228,6 +276,40 @@
 		{
 			"bufferView":4,
 			"componentType":5126,
+			"count":360,
+			"max":[
+				56.150001525878906,
+				9.300000190734863,
+				-30.149999618530273
+			],
+			"min":[
+				23.850000381469727,
+				9.260000228881836,
+				-47.849998474121094
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":5,
+			"componentType":5126,
+			"count":360,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":6,
+			"componentType":5126,
+			"count":360,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":7,
+			"componentType":5123,
+			"count":540,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":8,
+			"componentType":5126,
 			"count":64,
 			"max":[
 				60,
@@ -242,25 +324,25 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":5,
+			"bufferView":9,
 			"componentType":5126,
 			"count":64,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":6,
+			"bufferView":10,
 			"componentType":5126,
 			"count":64,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":7,
+			"bufferView":11,
 			"componentType":5123,
 			"count":96,
 			"type":"SCALAR"
 		},
 		{
-			"bufferView":8,
+			"bufferView":12,
 			"componentType":5126,
 			"count":672,
 			"max":[
@@ -276,19 +358,19 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":9,
+			"bufferView":13,
 			"componentType":5126,
 			"count":672,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":10,
+			"bufferView":14,
 			"componentType":5126,
 			"count":672,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":11,
+			"bufferView":15,
 			"componentType":5123,
 			"count":1008,
 			"type":"SCALAR"
@@ -321,50 +403,74 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":768,
+			"byteLength":4320,
 			"byteOffset":1120,
 			"target":34962
 		},
 		{
 			"buffer":0,
+			"byteLength":4320,
+			"byteOffset":5440,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":2880,
+			"byteOffset":9760,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1080,
+			"byteOffset":12640,
+			"target":34963
+		},
+		{
+			"buffer":0,
 			"byteLength":768,
-			"byteOffset":1888,
+			"byteOffset":13720,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":768,
+			"byteOffset":14488,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":512,
-			"byteOffset":2656,
+			"byteOffset":15256,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":192,
-			"byteOffset":3168,
+			"byteOffset":15768,
 			"target":34963
 		},
 		{
 			"buffer":0,
 			"byteLength":8064,
-			"byteOffset":3360,
+			"byteOffset":15960,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":8064,
-			"byteOffset":11424,
+			"byteOffset":24024,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":5376,
-			"byteOffset":19488,
+			"byteOffset":32088,
 			"target":34962
 		},
 		{
 			"buffer":0,
 			"byteLength":2016,
-			"byteOffset":24864,
+			"byteOffset":37464,
 			"target":34963
 		}
 	],
@@ -376,7 +482,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":26880,
+			"byteLength":39480,
 			"uri":"Level_Base_Warehouse_F0.bin"
 		}
 	]

@@ -34,8 +34,12 @@ struct EnvMapVulkanSceneDataGPU
 	                                                   // preservation: Display surfaces undo them (Include/HazelPBR_Fragment.glslh)
 	glm::vec4 HazeParams = glm::vec4(0.0f);            // the distance haze (Include/Haze.glslh, EnvironmentComponent::Haze): x = density
 	                                                   // per meter at the base (0: none), y = start distance, z = height falloff, w = base height
+	// The light grid of the pass's camera (EnvMapVulkanLightGrid): the main view's only. Another camera's pass leaves them
+	// zero, and its pixels loop over all the lights
+	glm::mat4 LightGridView = glm::mat4(1.0f);         // world -> view space
+	glm::vec4 LightGridParams = glm::vec4(0.0f);       // x, y = the projection's [0][0] and [1][1], z = its far plane, w = 1: the grid is on
 };
-static_assert(sizeof(EnvMapVulkanSceneDataGPU) == 144, "EnvMapVulkanSceneDataGPU must match SceneData in Include/FrameSet.glslh");
+static_assert(sizeof(EnvMapVulkanSceneDataGPU) == 224, "EnvMapVulkanSceneDataGPU must match SceneData in Include/FrameSet.glslh");
 
 /**
  * The water plane of SceneEnvMapVulkan: one flat, axis-aligned rectangle at a height (Resources/Shaders/Water.glsl).

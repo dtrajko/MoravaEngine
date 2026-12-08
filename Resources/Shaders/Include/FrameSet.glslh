@@ -8,43 +8,8 @@
 // (texture(u_ShadowMap, ...)); the name of the binding (what the engine writes by name) stays the texture's.
 #include "Samplers.glslh"
 
-// Lights (EnvMapVulkanLights.h): the std140 layouts must match EnvMapVulkanLightsGPU byte for byte
-const int MaxPointLights = 16;
-const int MaxSpotLights = 16;
-
-struct DirectionalLight
-{
-	vec3 Direction;  // towards the light
-	float Intensity; // 0 when the sun is disabled
-	vec3 Color;
-	float Padding;
-};
-
-struct PointLight
-{
-	vec3 Position;
-	float Intensity;
-	vec3 Color;
-	float Range;       // the light reaches exactly zero here
-	float ShadowIndex; // the light's cube in u_PointShadowMaps, -1: no shadows
-	float Padding0;
-	float Padding1;
-	float Padding2;
-};
-
-struct SpotLight
-{
-	vec3 Position;
-	float Intensity;
-	vec3 Color;
-	float Range;
-	vec3 Direction;  // the direction the light travels
-	float CosOuter;
-	float CosInner;
-	float ShadowIndex; // the light's layer in u_SpotShadowMaps, -1: no shadows
-	float Padding1;    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)
-	float Padding2;
-};
+// The lights (binding 5) and the light grid's layout
+#include "Lights.glslh"
 
 layout (std140, set = 0, binding = 1) uniform SceneData
 {
@@ -65,6 +30,10 @@ layout (std140, set = 0, binding = 1) uniform SceneData
 	vec4 u_DisplayTone;           // offset 112: x = the exposure the view's composite applies, y = its hue preservation (Display surfaces)
 	vec4 u_HazeParams;            // offset 128: the distance haze (Include/Haze.glslh): x = density per meter at the base (0: none),
 	                              // y = start distance, z = height falloff (per meter), w = base height
+	// The light grid (u_LightGrid) of this pass's camera: the main view's. A pass of another camera (the water's reflection, a
+	// render texture's view) has w = 0 and loops over all the lights.
+	mat4 u_LightGridView;         // offset 144: world -> the camera's view space (it looks down -z)
+	vec4 u_LightGridParams;       // offset 208: x, y = the projection's [0][0] and [1][1], z = its far plane, w = 1 when the grid is on
 };
 layout (set = 0, binding = 2) uniform textureCube u_EnvRadianceTex;
 #define u_EnvRadianceTex samplerCube(u_EnvRadianceTex, s_LinearRepeat)
@@ -72,15 +41,6 @@ layout (set = 0, binding = 3) uniform textureCube u_EnvIrradianceTex;
 #define u_EnvIrradianceTex samplerCube(u_EnvIrradianceTex, s_LinearRepeat)
 layout (set = 0, binding = 4) uniform texture2D u_BRDFLUTTexture;
 #define u_BRDFLUTTexture sampler2D(u_BRDFLUTTexture, s_LinearRepeat)
-layout (std140, set = 0, binding = 5) uniform Lights
-{
-	DirectionalLight u_Sun;                    // offset 0 (32 bytes)
-	int u_PointLightCount;                     // offset 32
-	int u_SpotLightCount;                      // offset 36
-	ivec2 u_LightsPadding;                     // offset 40
-	PointLight u_PointLights[MaxPointLights];  // offset 48 (48 bytes each)
-	SpotLight u_SpotLights[MaxSpotLights];     // offset 816 (64 bytes each)
-};
 // The sun's cascaded shadow map (EnvMapVulkanShadows.h): a layer per cascade, compared in the sampler (1 lit, 0 shadow)
 layout (set = 0, binding = 6) uniform texture2DArray u_ShadowMap;
 #define u_ShadowMap sampler2DArrayShadow(u_ShadowMap, s_ShadowCompare)
@@ -161,6 +121,13 @@ layout (set = 0, binding = 15) uniform texture2D u_AOImage;
 // reflections (the water's reflection), and every set 0 without ray tracing, holds an empty texel here.
 layout (set = 0, binding = 16) uniform texture2D u_ReflectionImage;
 #define u_ReflectionImage sampler2D(u_ReflectionImage, s_NearestClamp)
+
+// The light grid (EnvMapVulkanLightGrid, written each frame by LightGrid.glsl): per cell of the main view's frustum the
+// lights that reach into it, see Include/Lights.glslh
+layout (std430, set = 0, binding = 28) readonly buffer LightGrid
+{
+	uint u_LightGrid[];
+};
 
 // The materials of the Material Library as plain values, one entry per material (EnvMapVulkanMaterialBuffer): what a
 // shader needs to know of a material it has no descriptor set for (set 1 holds one material's maps). A draw's entry is

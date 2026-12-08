@@ -194,6 +194,7 @@ namespace H2M
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBlendVisibility.glsl");  // SceneEnvMapVulkan: the probe update: the rays into the visibility atlas
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBorders.glsl");          // SceneEnvMapVulkan: the probe update: the border texels of the updated tiles
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeRelocate.glsl");         // SceneEnvMapVulkan: the probe update: probes moved out of the meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/LightGrid.glsl");             // SceneEnvMapVulkan: the light grid (clustered lighting)
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepth.glsl");             // SceneEnvMapVulkan: ambient occlusion: the depth buffer to linear depth
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepthMip.glsl");          // SceneEnvMapVulkan: ambient occlusion: the linear depth's smaller levels
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOGTAO.glsl");              // SceneEnvMapVulkan: ambient occlusion: GTAO

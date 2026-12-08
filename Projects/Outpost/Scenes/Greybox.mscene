@@ -7420,11 +7420,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 34], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 34], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7442,11 +7442,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 70], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 63], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7464,11 +7464,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 106], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 92], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7486,11 +7486,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 142], Size: [640, 34], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [0, 121], Size: [640, 28], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7508,7 +7508,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -40], Size: [820, 440], Visible: false}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -40], Size: [820, 384], Visible: false}
     UIImage: {Texture: "", Color: [0, 0, 0, 0.62]}
   - ID: 1481
     Name: Objectives Panel Title
@@ -7543,11 +7543,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 100], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 100], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7560,11 +7560,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 100], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 100], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7577,11 +7577,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 140], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 132], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7594,11 +7594,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 140], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 132], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7611,11 +7611,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 180], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 164], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7628,11 +7628,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 180], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 164], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7645,11 +7645,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 220], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 196], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7662,11 +7662,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 220], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 196], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7679,11 +7679,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 260], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 228], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7696,11 +7696,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 260], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 228], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7713,11 +7713,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 300], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 260], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7730,11 +7730,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 300], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 260], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7747,11 +7747,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 340], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 292], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7764,11 +7764,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 340], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 292], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle
@@ -7781,11 +7781,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 380], Size: [560, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 324], Size: [560, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
-      Size: 28
+      Size: 22.4
       Color: [1, 1, 1, 0.9]
       Align: Left
       VerticalAlign: Middle
@@ -7798,11 +7798,11 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 380], Size: [180, 38], Visible: true}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [600, 324], Size: [180, 31], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
+      Size: 17.6
       Color: [1, 1, 1, 0.9]
       Align: Right
       VerticalAlign: Middle

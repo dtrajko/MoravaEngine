@@ -295,6 +295,13 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "Intensity" << YAML::Value << light->Intensity;
 			out << YAML::Key << "Range" << YAML::Value << light->Range;
 			out << YAML::Key << "CastShadows" << YAML::Value << light->CastShadows;
+			if (light->Bounded) // saved only when on
+			{
+				out << YAML::Key << "Bounds" << YAML::Value << YAML::BeginMap;
+				WriteVec3(out, "Min", light->BoundsMin);
+				WriteVec3(out, "Max", light->BoundsMax);
+				out << YAML::EndMap;
+			}
 			out << YAML::EndMap;
 		}
 		if (const SpotLightComponent* light = scene.TryGet<SpotLightComponent>(entity))
@@ -974,6 +981,12 @@ namespace EnvMapVulkanSceneSerializer
 			Read(lightNode, "Intensity", light.Intensity);
 			Read(lightNode, "Range", light.Range);
 			Read(lightNode, "CastShadows", light.CastShadows);
+			if (YAML::Node boundsNode = lightNode["Bounds"])
+			{
+				light.Bounded = true;
+				ReadVec3(boundsNode["Min"], light.BoundsMin);
+				ReadVec3(boundsNode["Max"], light.BoundsMax);
+			}
 		}
 		if (YAML::Node lightNode = node["SpotLight"])
 		{

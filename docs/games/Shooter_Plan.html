@@ -2996,6 +2996,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         materials' slots). The rooms are lit only by the sky until the lamps: bluish inside.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-10"><b>As built: the base's dressing, 2: clustered lighting and the lamps (2026-12-08)</b>
+    <ul>
+      <li><b>The light grid</b> (engine, <code>EnvMapVulkanLightGrid</code>, <code>LightGrid.glsl</code>,
+        <code>Include/Lights.glslh</code>): clustered lighting. Each frame a compute pass cuts the main view's frustum into
+        24 x 14 tiles and 32 slices of depth (the first to 1 m, then even steps of log(depth) to 300 m) and lists in each
+        cell the point and spot lights that reach into it (a thread per cell against every light's sphere, a spot light's
+        the sphere round its cone): 0.044 ms. A pixel of the main view lights itself with its cell's lights only.
+        Other cameras' passes (the water's reflection, render textures) and the light of probes and rays loop over all
+        of them. The limits went from 16 to 256 point and 256 spot lights a scene (the Lights uniform buffer, 33 KB).
+        A debug view of its own, <b>Light Grid</b> (Environment panel): how many lights each pixel's cell lists, red for
+        a full cell (63).</li>
+      <li><b>Bounds</b> (new, the point light's): a box the light stays in, relative to the light. A lamp without
+        shadows would light the next room's floor through the wall, the yard through the outer walls; with its room's
+        box it doesn't, nor do the probes' bounces. The Lights panel's Bounds, Min and Max; the viewport draws the box
+        of the selected light. Saved only when on.</li>
+      <li><b>The lamps</b> (<code>Tools/LevelBuilder</code>, its README): a level's <code>Lamps</code> gives each
+        building's rooms ceiling lamps, a glowing panel and a point light 60 cm under it with its room's box. The rooms
+        are found on a 10 cm raster of each floor, cut by its walls; a lamp per 5 m of a room each way (the warehouse
+        8 m), none over the stairs' holes. A tall hall's lamps are brighter and reach farther (at most three times a
+        room's: nearer, the mezzanine's roof glared). The base: 139 lamps (the headquarters 64, the barracks 24, the
+        warehouse 15, the tunnel 12, the motor pool 12, the mess 7, the small buildings 5). The glow's strength comes
+        from glTF's emissive strength, which the model import now reads.</li>
+      <li><b>The objectives' lists</b> (the user): the HUD's list at the top right and the Tab panel's lines 20%
+        smaller, their rows closer by as much.</li>
+      <li><b>Results</b>: 157.3 to 153.0 fps at the valley start (Medium), GPU 5.34 to 5.55 ms, 24 draws more (the
+        lamps' panels); the light grid 0.044 ms. The rooms are lit warm instead of bluish. Debug: opening the base takes
+        about 20 s in a Debug build, the window "not responding" meanwhile (before this PR too).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -3009,7 +3038,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; then the lamps, the props), <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; then the props), <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
