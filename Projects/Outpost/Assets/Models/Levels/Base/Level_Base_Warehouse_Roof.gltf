@@ -20,7 +20,7 @@
 	],
 	"materials":[
 		{
-			"name":"Dressed_PaintedPlaster017",
+			"name":"Dressed_WarehouseCeiling",
 			"normalTexture":{
 				"index":0
 			},
@@ -30,7 +30,8 @@
 				},
 				"metallicRoughnessTexture":{
 					"index":2
-				}
+				},
+				"metallicFactor":0
 			},
 			"occlusionTexture":{
 				"index":2
@@ -71,7 +72,7 @@
 			}
 		},
 		{
-			"name":"Dressed_CorrugatedSteel006A",
+			"name":"Dressed_WarehouseRust",
 			"normalTexture":{
 				"index":9
 			},
@@ -81,7 +82,8 @@
 				},
 				"metallicRoughnessTexture":{
 					"index":11
-				}
+				},
+				"metallicFactor":0.4
 			},
 			"occlusionTexture":{
 				"index":11
@@ -184,18 +186,18 @@
 	"images":[
 		{
 			"mimeType":"image/jpeg",
-			"name":"PaintedPlaster017_NormalGL",
-			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_NormalGL.jpg"
+			"name":"CorrugatedSteel005_NormalGL",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel005/CorrugatedSteel005_NormalGL.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"PaintedPlaster017_Color",
-			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_Color.jpg"
+			"name":"WarehouseCeiling_Color",
+			"uri":"../../../Textures/AmbientCG/WarehouseCeiling/WarehouseCeiling_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"PaintedPlaster017_ORM",
-			"uri":"../../../Textures/AmbientCG/PaintedPlaster017/PaintedPlaster017_ORM.jpg"
+			"name":"CorrugatedSteel005_ORM",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel005/CorrugatedSteel005_ORM.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
@@ -229,18 +231,18 @@
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_NormalGL",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_NormalGL.jpg"
+			"name":"CorrugatedSteel008C_NormalGL",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_NormalGL.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_Color",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_Color.jpg"
+			"name":"WarehouseRust_Color",
+			"uri":"../../../Textures/AmbientCG/WarehouseRust/WarehouseRust_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_ORM",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_ORM.jpg"
+			"name":"CorrugatedSteel008C_ORM",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_ORM.jpg"
 		}
 	],
 	"accessors":[

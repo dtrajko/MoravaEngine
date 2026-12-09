@@ -93,6 +93,7 @@ MATERIALS = {
     "Floor": ((0.55, 0.55, 0.55), 0.85),
     "Wall": ((0.78, 0.75, 0.70), 0.9),
     "WallOutside": ((0.62, 0.64, 0.68), 0.9),
+    "WallInside": ((0.78, 0.75, 0.70), 0.9),   # an outer wall's inner face, where its building's Surfaces give one
     "Stairs": ((0.85, 0.52, 0.22), 0.8),
     "Roof": ((0.36, 0.37, 0.40), 0.9),
     "Catwalk": ((0.30, 0.42, 0.55), 0.6),
@@ -163,11 +164,12 @@ class MeshBuilder:
         self.record = record
         self.parts = {}  # material -> (vertices, faces, uvs)
 
-    def box(self, material, lo, hi, sides=None, bottom=None):
+    def box(self, material, lo, hi, sides=None, bottom=None, face=None):
         if self.record and material not in GAP_EXEMPT:
             SOLIDS.append((tuple(lo), tuple(hi), material))
         """An axis-aligned box from its low corner to its high corner, (x, y, z) each; sides: the material of its four
-        upright faces, when not its own (a slab's edges); bottom: its underside's (a slab's ceiling)"""
+        upright faces, when not its own (a slab's edges); bottom: its underside's (a slab's ceiling); face: (the index
+        of one upright face: 0 +Z, 1 -Z, 2 +X, 3 -X, its material) (an outer wall's inner face)"""
         if any(hi[i] - lo[i] < 1e-4 for i in range(3)):
             return
         x0, y0, z0 = lo
@@ -181,8 +183,10 @@ class MeshBuilder:
             ((x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0), (0, 2)),   # +Y
             ((x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), (0, 2)),   # -Y
         ]
-        for face, (a, b, c, d, (u, v)) in enumerate(quads):
-            own = sides if sides and face < 4 else (bottom if bottom and face == 5 else material)
+        for index, (a, b, c, d, (u, v)) in enumerate(quads):
+            own = sides if sides and index < 4 else (bottom if bottom and index == 5 else material)
+            if face and face[0] == index:
+                own = face[1]
             vertices, faces, uvs = self.parts.setdefault(own, ([], [], []))
             start = len(vertices)
             for p in (a, b, c, d):
@@ -295,10 +299,10 @@ def subtract_rects(rect, holes):
     return result
 
 
-def wall(builder, material, start, end, axis, thickness, bottom, top, openings, settings):
+def wall(builder, material, start, end, axis, thickness, bottom, top, openings, settings, face=None):
     """A straight wall along x (axis 0) or z (axis 2) between start and end (its center line, (x, y, z)), with its
     openings: each {"Offset": from the wall's west or north end (the smaller coordinate) to the opening's middle,
-    "Kind": Door or Window, optional Width, Height, Sill}"""
+    "Kind": Door or Window, optional Width, Height, Sill}; face: one side's own material (Builder.box's face)"""
     a = min(start[axis], end[axis])
     b = max(start[axis], end[axis])
     other = 2 - axis
@@ -321,7 +325,7 @@ def wall(builder, material, start, end, axis, thickness, bottom, top, openings, 
         hi = [0.0, y1, 0.0]
         lo[axis], hi[axis] = u0, u1
         lo[other], hi[other] = middle - thickness / 2, middle + thickness / 2
-        builder.box(material, lo, hi)
+        builder.box(material, lo, hi, face=face)
 
     u = a
     for lo, hi, y0, y1 in cuts:
@@ -872,9 +876,11 @@ def lifts_over_openings(data):
     return found
 
 
-def outer_walls(model, building, floor, bottom, top, s):
+def outer_walls(model, building, floor, bottom, top, s, inside=False):
     """The four outer walls of a building's floor (or its roof's parapet), in the footprint's edge, from bottom to top,
-    with the openings of that floor: North and South run its whole width, East and West between them"""
+    with the openings of that floor: North and South run its whole width, East and West between them. Inside (a floor's,
+    not the parapet's) and the building's Surfaces giving a WallInside: their inner faces in it (the warehouse's hall:
+    light walls inside its rusty orange; without it, a building's outer walls are its WallOutside through)"""
     mx, mz = building["Min"]
     width, depth = building["Size"]
     t = s["WallThickness"]
@@ -883,14 +889,20 @@ def outer_walls(model, building, floor, bottom, top, s):
         if o.get("Floor", 0) == floor:
             openings[o["Wall"]].append(o)
     outside = "WallOutside"
-    wall(model, outside, (mx, 0, mz + t / 2), (mx + width, 0, mz + t / 2), 0, t, bottom, top, openings["North"], s)
+    inner = inside and "WallInside" in building.get("Surfaces", {})
+
+    def face(index):
+        return (index, "WallInside") if inner else None
+    wall(model, outside, (mx, 0, mz + t / 2), (mx + width, 0, mz + t / 2), 0, t, bottom, top, openings["North"], s,
+         face(0))
     wall(model, outside, (mx, 0, mz + depth - t / 2), (mx + width, 0, mz + depth - t / 2), 0, t, bottom, top,
-         openings["South"], s)
+         openings["South"], s, face(1))
     # East and West: their openings' offsets count from the footprint's north edge, as the walls' own start
     east = [dict(o, Offset=o["Offset"] - t) for o in openings["East"]]
     west = [dict(o, Offset=o["Offset"] - t) for o in openings["West"]]
-    wall(model, outside, (mx + width - t / 2, 0, mz + t), (mx + width - t / 2, 0, mz + depth - t), 2, t, bottom, top, east, s)
-    wall(model, outside, (mx + t / 2, 0, mz + t), (mx + t / 2, 0, mz + depth - t), 2, t, bottom, top, west, s)
+    wall(model, outside, (mx + width - t / 2, 0, mz + t), (mx + width - t / 2, 0, mz + depth - t), 2, t, bottom, top, east, s,
+         face(3))
+    wall(model, outside, (mx + t / 2, 0, mz + t), (mx + t / 2, 0, mz + depth - t), 2, t, bottom, top, west, s, face(2))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1426,7 +1438,7 @@ def build_level(data):
 
             # The outer walls, in the footprint's edge
             bottom, wall_top = top, top + story - slab
-            outer_walls(model, building, f, bottom, wall_top, s)
+            outer_walls(model, building, f, bottom, wall_top, s, inside=True)
             for door_name, door_leaves, area, locked in outer_doors(building, f, bottom, s):
                 named = []
                 for hinge, yaw, w, h in door_leaves:
@@ -1500,7 +1512,7 @@ def build_level(data):
             choices = [choices] if isinstance(choices, str) else choices
             used = sum(1 for m in COVER_MODELS if m[0] == kind)
             yaw = c.get("Yaw", 0.0 if w >= d else 90.0)
-            COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1))
+            COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1, c.get("Tilt", [0.0, 0.0])))
             if kind not in GAP_EXEMPT:
                 SOLIDS.append((lo, hi, kind))
             continue
@@ -2225,16 +2237,47 @@ def model_bounds(path):
     return lo, hi
 
 
+def euler_text(yaw, tilt):
+    """A Transform's Rotation (degrees, as glm's quat(euler) reads them: Rz * Ry * Rx) turning a model by its tilt
+    (pitch round its own z, roll round its own x) and then by its yaw round y"""
+    pitch, roll = tilt
+    if not pitch and not roll:
+        return f"0, {yaw:g}, 0"
+
+    def rx(a):
+        c, s = math.cos(a), math.sin(a)
+        return ((1, 0, 0), (0, c, -s), (0, s, c))
+
+    def ry(a):
+        c, s = math.cos(a), math.sin(a)
+        return ((c, 0, s), (0, 1, 0), (-s, 0, c))
+
+    def rz(a):
+        c, s = math.cos(a), math.sin(a)
+        return ((c, -s, 0), (s, c, 0), (0, 0, 1))
+
+    def mul(a, b):
+        return tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    # (its right, +z, up: a turn round x by minus the roll)
+    m = mul(ry(math.radians(yaw)), mul(rz(math.radians(pitch)), rx(math.radians(-roll))))
+    b = -math.asin(max(-1.0, min(1.0, m[2][0])))
+    a = math.atan2(m[2][1], m[2][2])
+    c = math.atan2(m[1][0], m[0][0])
+    return ", ".join(f"{round(math.degrees(v), 3) + 0.0:g}" for v in (a, b, c))
+
+
 def cover_model_entities(project_dir):
     """The base's dressing, props: the cover's boxes shown by a model (COVER_MODELS): the model standing on the box's
     bottom in its middle, turned by its yaw (0: its length along x; 90: along z), the box its Box collider (as the
     cover's mesh was: the navmesh's bake sees the same). A model must fit in its box (Tools/Models/make_yard_props.py
-    makes them to the level's sizes)"""
+    makes them to the level's sizes). A Cover's "Tilt" [pitch, roll] (degrees: its front, its model's +x, up; its right,
+    its +z, up) leans it as the ground under it (the escape truck on the road's slope, its wheels in the terrain: the
+    user, 2026-12-09), its collider with it; its Bottom: the ground's height under its middle"""
     if COVER_MODEL_IDS + len(COVER_MODELS) > COVER_MODEL_IDS_END:
         raise SystemExit("build_level: too many cover models for the level's IDs")
     entities = []
     bounds = {}
-    for i, (kind, model, lo, hi, yaw, number) in enumerate(COVER_MODELS):
+    for i, (kind, model, lo, hi, yaw, number, tilt) in enumerate(COVER_MODELS):
         path = os.path.join(project_dir, model)
         if not os.path.exists(path):
             raise SystemExit(f"build_level: cover {number}: its model {model} doesn't exist (Tools/Models/make_yard_props.py)")
@@ -2254,7 +2297,7 @@ def cover_model_entities(project_dir):
     Parent: {LEVEL_IDS}
     Transform:
       Translation: [{round((lo[0] + hi[0]) / 2, 4) + 0.0:g}, {round(lo[1], 4) + 0.0:g}, {round((lo[2] + hi[2]) / 2, 4) + 0.0:g}]
-      Rotation: [0, {yaw:g}, 0]
+      Rotation: [{euler_text(yaw, tilt)}]
       Scale: [1, 1, 1]
     Model:
       File: {model}

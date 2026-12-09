@@ -1,0 +1,13 @@
+Prefab:
+  Version: 1
+  Name: Warehouse Roof
+Entities:
+  - ID: 1
+    Name: Warehouse Roof
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Roof.glb

@@ -3056,6 +3056,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (the master's run looked 20% faster without its signs and offices).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-12"><b>As built: the base's dressing, 4: the warehouse's look, the trucks (2026-12-09)</b>
+    <p>The user: the warehouse "is too dark; something metallic, rusty, orange would look better", the general
+      impression of a real warehouse's hall (a reference picture: light walls, a blue-gray floor with painted lanes,
+      steel trusses under the roof, letters on the racks), not a copy.</p>
+    <ul>
+      <li><b>Outside</b>: rusty orange corrugated steel, <code>WarehouseRust</code>: ambientCG's CorrugatedSteel008C
+        (yellow paint, rust showing) tinted orange by the builder, its metalness 0.4 (fully metal, its rust reflected
+        the sky navy blue).</li>
+      <li><b>Inside</b>: the builder's new surface <code>WallInside</code> (a building's outer walls' inner faces; until
+        now they were its outside through): light corrugated steel, <code>WarehouseWall</code>, painted
+        (<code>Metallic</code> 0: as metal it mirrored the dark hall in streaks); a mid-gray ceiling; a blue-gray floor
+        (<code>WarehouseFloor</code>, Concrete047A tinted).</li>
+      <li><b>The hall's models</b> (<code>make_yard_props.py</code>, each a prefab placed as a Prop at the hall's
+        middle, no collider): <code>Warehouse_Roof</code>, four steel Pratt trusses between the lamps' rows and purlins
+        (1968 / 624 triangles); <code>Warehouse_Floor</code>, the paint (a forklifts' lane along the south with a double
+        yellow line and arrows, one up the racks' west ends, a crossing at the office stairs' foot, a keep-clear hatching
+        inside the big door, the aisles' dashed lines and the racks' yellow edges; no paint over paint, 6 mm thick);
+        <code>Warehouse_RackSigns</code>, the rows' letters A, B, C on red plates at both ends.</li>
+      <li><b>The trucks</b> (the user: the escape truck's wheels in the terrain; the west truck's tires flickering
+        through its cab): the tires' tops are at 1.1 m, the cab, hood, fenders and bed now start at 1.15 m (were 0.95),
+        the door's step behind the front wheel. The escape truck stands across the road's slope (0.55 m between its
+        wheels): a Cover's <code>Tilt</code> leans it as the ground (3.7 degrees front down, 6.5 to the side), every
+        wheel 1 to 3 cm over the terrain.</li>
+      <li><b>The cliff</b> (the user: "too plain and simple", its brown face; the top with its trees good): the
+        terrain's smooth ramp, a rock texture on it, is covered by low-poly stone blocks (<code>build_cliff_rocks.py</code>,
+        Blender): on every slope steeper than about 52 degrees round the base, 551 blocks, each facing down the slope,
+        buried at its foot, its top a ledge, no higher than the grass's rim; four grays, moss on some tops, faceted as
+        the Kenney trees are; in 8 models (15 400 triangles). The terrain's rock layer is a dark stone color under them
+        (its brown map off): the gaps read as crevices.</li>
+      <li><b>Cost</b>: about 3400 triangles more in the warehouse and 15 400 on the cliff (0.15 ms at the engine's 4 ns a triangle and pass); the player's frame
+        rate wasn't measured this time (its runs here drew no game frames).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -3069,7 +3102,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; then the rooms' furniture), <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; then the rooms' furniture), <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

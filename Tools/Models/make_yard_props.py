@@ -13,6 +13,10 @@
 #   Warehouse_Rack.glb     19 x 1.6 x 4 m: seven bays of a pallet rack (frames, beams at two levels), pallets on the
 #                          floor and on the beams with crates, cartons and wrapped loads, a steel deck on top (walked on:
 #                          the warehouse's bridges and stairs reach it)
+#   Warehouse_Roof.glb     the warehouse hall's steel trusses and purlins under its roof
+#   Warehouse_Floor.glb    the paint on its floor: lanes, arrows, a crossing, a keep-clear hatching, the aisles' lines
+#   Warehouse_RackSigns.glb  the rack rows' letters (A, B, C) on red plates at their ends
+#                          (these three in the level's coordinates round the hall's middle: HALL below)
 #
 # Each with levels of detail (meshes named _LOD1, _LOD2: the engine draws them far off, from 12 and 30 times the model's
 # radius): a container's LOD1 its frame and plain walls (240 triangles of its 2000), LOD2 a box; the truck's and the
@@ -60,6 +64,12 @@ COLORS = {
     "Carton": ((0.58, 0.44, 0.27, 1.0), 0.0, 0.85),
     "Tape": ((0.68, 0.58, 0.40, 1.0), 0.0, 0.5),
     "Wrap": ((0.75, 0.77, 0.78, 1.0), 0.0, 0.3),
+    # The warehouse's hall: its roof's steel, the paint on its floor, the racks' letters
+    "Steel": ((0.11, 0.12, 0.13, 1.0), 0.5, 0.5),
+    "LaneYellow": ((0.85, 0.60, 0.04, 1.0), 0.0, 0.55),
+    "LaneWhite": ((0.80, 0.80, 0.78, 1.0), 0.0, 0.55),
+    "SignRed": ((0.62, 0.03, 0.02, 1.0), 0.0, 0.6),
+    "SignWhite": ((0.90, 0.90, 0.88, 1.0), 0.0, 0.6),
 }
 MATERIALS = {}
 
@@ -131,6 +141,43 @@ class Builder:
         elif axis == "y":
             bmesh.ops.rotate(self.bm, cent=Vector(), matrix=Matrix.Rotation(math.pi / 2, 3, "X"), verts=verts)
         bmesh.ops.translate(self.bm, vec=Vector(center), verts=verts)
+        self.paint(before, mat)
+
+    def prism(self, points, z0, z1, mat):
+        """An upright prism: the polygon `points` ((x, y), counterclockwise) from z0 to z1"""
+        before = set(self.bm.faces)
+        bottom = [self.bm.verts.new((x, y, z0)) for x, y in points]
+        top = [self.bm.verts.new((x, y, z1)) for x, y in points]
+        self.bm.faces.new(list(reversed(bottom)))
+        self.bm.faces.new(top)
+        n = len(points)
+        for i in range(n):
+            j = (i + 1) % n
+            self.bm.faces.new((bottom[i], bottom[j], top[j], top[i]))
+        self.paint(before, mat)
+
+    def letter(self, text, height, center, right, up, mat):
+        """Text in Blender's own font, its capitals `height` tall, centered on `center`, read along `right`, its tops to
+        `up` (its face to right x up), 5 mm thick"""
+        curve = bpy.data.curves.new("T", type="FONT")
+        curve.body = text
+        curve.size = height / 0.7  # (the font's capitals are about 0.7 of its size)
+        curve.extrude = 0.0025
+        curve.resolution_u = 3
+        obj = bpy.data.objects.new("T", curve)
+        bpy.context.scene.collection.objects.link(obj)
+        mesh = bpy.data.meshes.new_from_object(obj)
+        bpy.data.objects.remove(obj)
+        bpy.data.curves.remove(curve)
+        xs, ys = [v.co.x for v in mesh.vertices], [v.co.y for v in mesh.vertices]
+        middle = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0))
+        right, up = Vector(right).normalized(), Vector(up).normalized()
+        out = right.cross(up)
+        basis = Matrix((right, up, out)).transposed().to_4x4()
+        mesh.transform(Matrix.Translation(Vector(center) + out * 0.0025) @ basis @ Matrix.Translation(-middle))
+        before = set(self.bm.faces)
+        self.bm.from_mesh(mesh)
+        bpy.data.meshes.remove(mesh)
         self.paint(before, mat)
 
     def finish(self):
@@ -247,64 +294,75 @@ def container_low(color, lod):
 # ---------------------------------------------------------------------------------------------------------------------
 # An army cargo truck (7 x 2.5 m, 2.95 m high), its front at +x
 
+TRUCK_AXLES = (2.35, -1.15, -2.45)
+TRUCK_BODY = 1.15  # the bodywork's underside: 5 cm over the tires' tops
+
 def truck(lod=0):
-    """The truck; lod 1: its wheels coarser, its cab, hood, bed and canvas as boxes"""
+    """The truck; lod 1: its wheels coarser, its cab, hood, bed and canvas as boxes. Nothing over a tire comes nearer
+    it than 5 cm (the tires went into the cab, the fenders and the bed, flickering: the user, 2026-12-09): the tires'
+    tops at 1.1 m, the cab, hood, fenders and bed from 1.15 m up, the frame's rails between the wheels"""
     if lod:
         return truck_low(lod)
     b = Builder("Army_Truck")
     R, tire_w = 0.55, 0.38
+    up = TRUCK_BODY  # the cab's, the hood's, the fenders' and the bed's underside
     # The wheels: one axle in front, two at the back; tires with their hubs
-    for x in (2.35, -1.15, -2.45):
+    for x in TRUCK_AXLES:
         for side in (-1.0, 1.0):
             y = side * (1.25 - tire_w / 2)
             b.cylinder((x, y, R), "y", R, tire_w, "Tire", segments=16)
             b.cylinder((x, y + side * (tire_w / 2), R), "y", 0.28, 0.03, "Olive", segments=12)
             b.cylinder((x, y + side * (tire_w / 2 + 0.02), R), "y", 0.09, 0.03, "Chassis", segments=8)
         b.box((x - 0.06, -0.85, R - 0.06), (x + 0.06, 0.85, R + 0.06), "Chassis")  # the axle
-    # The chassis' rails, from the bumper to the back
+    # The chassis' rails, from the bumper to the back (inside the tires), the cab's and the bed's mounts on them
     for y in (-0.5, 0.5):
         b.box((-3.4, y - 0.07, 0.72), (3.3, y + 0.07, 0.95), "Chassis")
+    b.box((-3.3, -0.65, 0.95), (3.3, 0.65, up), "Chassis")
     # (from -3.5 to 3.5: the level's shortest vehicle box is 7 m) The front: a bumper, the hood with its grille and headlights, fenders over the front wheels
     b.box((3.3, -1.15, 0.6), (3.5, 1.15, 0.85), "Olive", bevel=0.03)
-    b.box((2.55, -0.82, 0.95), (3.38, 0.82, 1.75), "Olive", bevel=0.06)
-    b.box((3.36, -0.62, 1.0), (3.41, 0.62, 1.6), "Grille")
+    b.box((2.6, -0.82, up), (3.38, 0.82, 1.8), "Olive", bevel=0.06)
+    b.box((3.36, -0.62, up + 0.05), (3.41, 0.62, 1.65), "Grille")
     for i in range(6):
-        z = 1.05 + i * 0.1
+        z = up + 0.1 + i * 0.09
         b.box((3.40, -0.6, z), (3.43, 0.6, z + 0.03), "Olive")
     for side in (-1.0, 1.0):
-        b.box((1.85, min(side * 0.85, side * 1.25), 0.95), (3.3, max(side * 0.85, side * 1.25), 1.25), "Olive", bevel=0.05)
-        b.cylinder((3.32, side * 1.0, 1.32), "x", 0.11, 0.08, "Headlight", segments=12)
-        b.box((3.2, side * 1.0 - 0.13, 1.25), (3.3, side * 1.0 + 0.13, 1.42), "Olive", bevel=0.02)
+        b.box((2.6, min(side * 0.85, side * 1.25), up), (3.3, max(side * 0.85, side * 1.25), up + 0.25), "Olive", bevel=0.05)  # (in front of the cab)
+        b.cylinder((3.32, side * 1.0, up + 0.38), "x", 0.11, 0.08, "Headlight", segments=12)
+        b.box((3.2, side * 1.0 - 0.13, up + 0.25), (3.3, side * 1.0 + 0.13, up + 0.5), "Olive", bevel=0.02)
     # The cab: its box, the windshield in two panes, side windows, mirrors, a door line
-    b.box((1.55, -1.18, 0.95), (2.6, 1.18, 2.6), "Olive", bevel=0.06)
+    b.box((1.55, -1.18, up), (2.6, 1.18, 2.6), "Olive", bevel=0.06)
     for side in (-1.0, 1.0):
         lo, hi = sorted((side * 0.06, side * 1.05))
-        b.box((2.58, lo, 1.85), (2.63, hi, 2.45), "Glass")
+        b.box((2.58, lo, 1.9), (2.63, hi, 2.45), "Glass")
         lo, hi = sorted((side * 1.16, side * 1.2))
-        b.box((1.7, lo, 1.85), (2.4, hi, 2.42), "Glass")
-        b.box((1.62, lo, 1.0), (1.66, hi, 1.8), "Chassis")  # the door's back edge
+        b.box((1.7, lo, 1.9), (2.4, hi, 2.42), "Glass")
+        b.box((1.62, lo, up + 0.05), (1.66, hi, 1.85), "Chassis")  # the door's back edge
         lo, hi = sorted((side * 1.18, side * 1.42))
         b.box((2.45, lo, 2.0), (2.5, hi, 2.04), "Chassis")  # the mirror's arm
         lo, hi = sorted((side * 1.38, side * 1.45))
         b.box((2.42, lo, 1.8), (2.5, hi, 2.2), "Chassis")
-        lo, hi = sorted((side * 1.18, side * 1.3))
-        b.box((1.7, lo, 0.78), (2.2, hi, 0.84), "Chassis")  # the step under the door
+        lo, hi = sorted((side * 1.0, side * 1.3))
+        b.box((1.56, lo, 0.8), (1.72, hi, 0.86), "Chassis")  # the step, behind the front wheel
+        lo, hi = sorted((side * 1.08, side * 1.12))
+        b.box((1.6, lo, 0.86), (1.66, hi, up), "Chassis")  # its hanger, up to the cab
     # The cargo bed: its floor, low side boards, the canvas over bows, the tailgate with its lights, a fuel tank
-    b.box((-3.46, -1.24, 0.95), (1.45, 1.24, 1.12), "Olive")
+    bed0 = up
+    bed1 = up + 0.17
+    b.box((-3.46, -1.24, bed0), (1.45, 1.24, bed1), "Olive")
     for side in (-1.0, 1.0):
         lo, hi = sorted((side * 1.18, side * 1.25))
-        b.box((-3.46, lo, 1.12), (1.45, hi, 1.62), "Olive", bevel=0.015)
+        b.box((-3.46, lo, bed1), (1.45, hi, bed1 + 0.5), "Olive", bevel=0.015)
         for x in (-3.2, -2.2, -1.2, -0.2, 0.8):
-            b.box((x - 0.04, lo - side * 0.01, 1.12), (x + 0.04, hi + side * 0.01, 1.62), "Olive")  # the boards' stakes
-    b.box((1.38, -1.25, 1.12), (1.45, 1.25, 1.62), "Olive")
-    b.box((-3.46, -1.25, 1.12), (-3.39, 1.25, 1.62), "Olive", bevel=0.015)
-    b.box((-3.43, -1.22, 1.45), (1.43, 1.22, 2.95), "Canvas", bevel=0.28, segments=4)
+            b.box((x - 0.04, lo - side * 0.01, bed1), (x + 0.04, hi + side * 0.01, bed1 + 0.5), "Olive")  # the boards' stakes
+    b.box((1.38, -1.25, bed1), (1.45, 1.25, bed1 + 0.5), "Olive")
+    b.box((-3.46, -1.25, bed1), (-3.39, 1.25, bed1 + 0.5), "Olive", bevel=0.015)
+    b.box((-3.43, -1.22, bed1 + 0.33), (1.43, 1.22, 2.95), "Canvas", bevel=0.28, segments=4)
     for x in (-2.7, -1.7, -0.7, 0.3):
-        b.box((x - 0.035, -1.235, 1.6), (x + 0.035, 1.235, 2.96), "Canvas", bevel=0.03)  # the bows under it
+        b.box((x - 0.035, -1.235, bed1 + 0.48), (x + 0.035, 1.235, 2.96), "Canvas", bevel=0.03)  # the bows under it
     for side in (-1.0, 1.0):
-        b.box((-3.5, side * 1.0 - 0.1, 0.98), (-3.46, side * 1.0 + 0.1, 1.08), "TailLight")
+        b.box((-3.5, side * 1.0 - 0.1, bed0 + 0.03), (-3.46, side * 1.0 + 0.1, bed1 - 0.03), "TailLight")
         lo, hi = sorted((side * 0.95, side * 1.2))
-        b.box((-3.25, lo, 0.35), (-3.2, hi, 0.9), "Chassis")  # the mud flap
+        b.box((-3.25, lo, 0.35), (-3.2, hi, bed0), "Chassis")  # the mud flap
     b.cylinder((0.6, -0.95, 0.72), "x", 0.2, 0.9, "Olive", segments=12)
     return b.finish()
 
@@ -312,21 +370,23 @@ def truck(lod=0):
 def truck_low(lod):
     b = Builder(f"Army_Truck_LOD{lod}")
     R, tire_w = 0.55, 0.38
-    for x in (2.35, -1.15, -2.45):
+    up = TRUCK_BODY
+    for x in TRUCK_AXLES:
         for side in (-1.0, 1.0):
             b.cylinder((x, side * (1.25 - tire_w / 2), R), "y", R, tire_w, "Tire", segments=8)
     for y in (-0.5, 0.5):
         b.box((-3.4, y - 0.07, 0.72), (3.3, y + 0.07, 0.95), "Chassis")
+    b.box((-3.3, -0.65, 0.95), (3.3, 0.65, up), "Chassis")
     b.box((3.3, -1.15, 0.6), (3.5, 1.15, 0.85), "Olive")
-    b.box((2.55, -0.82, 0.95), (3.38, 0.82, 1.75), "Olive")
-    b.box((3.38, -0.62, 1.0), (3.41, 0.62, 1.6), "Grille")
+    b.box((2.6, -0.82, up), (3.38, 0.82, 1.8), "Olive")
+    b.box((3.38, -0.62, up + 0.05), (3.41, 0.62, 1.65), "Grille")
     for side in (-1.0, 1.0):
-        b.box((1.85, min(side * 0.85, side * 1.25), 0.95), (3.3, max(side * 0.85, side * 1.25), 1.25), "Olive")
-    b.box((1.55, -1.18, 0.95), (2.6, 1.18, 2.6), "Olive")
-    b.box((2.6, -1.05, 1.85), (2.63, 1.05, 2.45), "Glass")
-    b.box((1.7, -1.2, 1.85), (2.4, 1.2, 2.42), "Glass")
-    b.box((-3.46, -1.25, 0.95), (1.45, 1.25, 1.62), "Olive")
-    b.box((-3.43, -1.22, 1.62), (1.43, 1.22, 2.95), "Canvas")
+        b.box((2.6, min(side * 0.85, side * 1.25), up), (3.3, max(side * 0.85, side * 1.25), up + 0.25), "Olive")
+    b.box((1.55, -1.18, up), (2.6, 1.18, 2.6), "Olive")
+    b.box((2.6, -1.05, 1.9), (2.63, 1.05, 2.45), "Glass")
+    b.box((1.7, -1.2, 1.9), (2.4, 1.2, 2.42), "Glass")
+    b.box((-3.46, -1.25, up), (1.45, 1.25, up + 0.67), "Olive")
+    b.box((-3.43, -1.22, up + 0.67), (1.43, 1.22, 2.95), "Canvas")
     return b.finish()
 
 
@@ -464,6 +524,185 @@ def cartons(b, x, z, layers, missing):
                 b.box((cx - 0.245, cy - 0.025, hi[2] - 0.002), (cx + 0.245, cy + 0.025, hi[2] + 0.002), "Tape")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# The warehouse's hall (the user, 2026-12-09: a look like a real warehouse's): its roof trusses, the paint on its floor,
+# the racks' letters. Each made in the level's own coordinates (the engine's x, z; y up) round the hall's middle, its
+# origin: the level places each there (Base.level.json's Props, a prefab with the model alone: nothing to collide with)
+
+HALL = (20.2, -51.8, 59.8, -26.2)  # the hall inside its walls: x0, z0, x1, z1 (the engine's)
+HALL_MID = ((HALL[0] + HALL[2]) / 2, (HALL[1] + HALL[3]) / 2)
+CEILING = 9.3       # the underside of its roof
+TRUSS_X = (28.0, 36.0, 44.0, 52.0)  # between the lamps' rows (x 24.15, 32.05, 40.05, 47.95, 55.85)
+ROOF_HOLE = (20.2, -40.0, 21.4, -32.7)  # the roof's hatch over the roof stairs: nothing under it
+RACKS = (("A", -44.2), ("B", -39.2), ("C", -34.2))  # the rack rows' middles (z), x from 35 to 54, 1.6 m deep
+RACK_X = (35.0, 54.0)
+
+
+def hall(x, z, y=0.0):
+    """The engine's point (x, z, y up) in the hall's model: Blender's (x, -z, y) round the hall's middle"""
+    return Vector((x - HALL_MID[0], -(z - HALL_MID[1]), y))
+
+
+def hall_box(b, lo, hi, mat):
+    """A box in the engine's coordinates: lo, hi (x, y, z)"""
+    a, c = hall(lo[0], lo[2], lo[1]), hall(hi[0], hi[2], hi[1])
+    b.box((min(a.x, c.x), min(a.y, c.y), a.z), (max(a.x, c.x), max(a.y, c.y), c.z), mat)
+
+
+def hall_paint(b, points, mat, height=0.006):
+    """Paint on the floor: the polygon `points` ((x, z), the engine's) `height` thick"""
+    flat = [hall(x, z).to_2d() for x, z in points]
+    area = sum(flat[i].x * flat[(i + 1) % len(flat)].y - flat[(i + 1) % len(flat)].x * flat[i].y for i in range(len(flat)))
+    if area < 0.0:
+        flat.reverse()
+    b.prism([(p.x, p.y) for p in flat], 0.0, height, mat)
+
+
+def warehouse_roof(lod=0):
+    """Steel trusses across the hall (north to south) under the roof, purlins between them; lod 1: the chords and
+    purlins, fewer webs"""
+    b = Builder("Warehouse_Roof" + (f"_LOD{lod}" if lod else ""))
+    z0, z1 = HALL[1], HALL[3]
+    top0, bottom1 = CEILING - 0.2, CEILING - 0.85  # the top chord's underside, the bottom chord's top
+    panels = 16
+    step = (z1 - z0) / panels
+    for x in TRUSS_X:
+        hall_box(b, (x - 0.09, top0, z0), (x + 0.09, CEILING, z1), "Steel")              # the top chord
+        hall_box(b, (x - 0.07, bottom1 - 0.15, z0), (x + 0.07, bottom1, z1), "Steel")  # the bottom chord
+        for i in range(panels + 1):
+            z = z0 + i * step
+            if lod and i % 4:
+                continue
+            zc = min(max(z, z0 + 0.04), z1 - 0.04)
+            hall_box(b, (x - 0.04, bottom1, zc - 0.04), (x + 0.04, top0, zc + 0.04), "Steel")  # the posts
+            if i < panels and not lod:
+                # the diagonals, down to the middle (a Pratt truss): from a post's top to the next one's foot
+                za, zb = (z, z + step) if i < panels // 2 else (z + step, z)
+                b.bar(hall(x, za, top0), hall(x, zb, bottom1), 0.05, "Steel")
+    # The purlins: from wall to truss and truss to truss, a row each between the lamps' rows (none through the hatch)
+    for z, start in ((-49.5, HALL[0]), (-43.2, HALL[0]), (-36.4, TRUSS_X[0]), (-32.0, HALL[0]), (-28.0, HALL[0])):
+        stops = [start] + [x for x in TRUSS_X if x > start] + [HALL[2]]
+        for a, c in zip(stops, stops[1:]):
+            a = a + (0.09 if a in TRUSS_X else 0.0)
+            c = c - (0.09 if c in TRUSS_X else 0.0)
+            if ROOF_HOLE[1] - 0.1 <= z <= ROOF_HOLE[3] + 0.1 and a < ROOF_HOLE[2]:
+                continue
+            hall_box(b, (a, CEILING - 0.16, z - 0.06), (c, CEILING, z + 0.06), "Steel")
+    return b.finish()
+
+
+def clip_rect(points, rect):
+    """A convex polygon ((x, z) points) cut to the rectangle (x0, z0, x1, z1) (Sutherland-Hodgman)"""
+    for axis, limit, keep_above in ((0, rect[0], True), (0, rect[2], False), (1, rect[1], True), (1, rect[3], False)):
+        out = []
+        for i, p in enumerate(points):
+            q = points[(i + 1) % len(points)]
+            p_in = p[axis] >= limit if keep_above else p[axis] <= limit
+            q_in = q[axis] >= limit if keep_above else q[axis] <= limit
+            if p_in:
+                out.append(p)
+            if p_in != q_in:
+                t = (limit - p[axis]) / (q[axis] - p[axis])
+                out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        points = [p for i, p in enumerate(out) if abs(p[0] - out[i - 1][0]) + abs(p[1] - out[i - 1][1]) > 1e-6]
+        if len(points) < 3:
+            return []
+    return points
+
+
+def warehouse_floor():
+    """The paint on the hall's floor: a forklifts' lane along the south (white edges, a double yellow line, arrows each
+    way), one up the west of the racks, a pedestrians' crossing at the stairs' foot, a keep-clear hatching inside the
+    big door, the aisles' dashed lines and the racks' yellow edges"""
+    b = Builder("Warehouse_Floor")
+    w = 0.1
+
+    def line_x(x0, x1, z, mat, width=w):
+        hall_paint(b, [(x0, z - width / 2), (x1, z - width / 2), (x1, z + width / 2), (x0, z + width / 2)], mat)
+
+    def line_z(z0, z1, x, mat, width=w):
+        hall_paint(b, [(x - width / 2, z0), (x + width / 2, z0), (x + width / 2, z1), (x - width / 2, z1)], mat)
+
+    def arrow(x, z, dx, dz):
+        """A white arrow 1.6 m long pointing (dx, dz)"""
+        shape = [(-0.8, -0.1), (0.2, -0.1), (0.2, -0.32), (0.8, 0.0), (0.2, 0.32), (0.2, 0.1), (-0.8, 0.1)]
+        hall_paint(b, [(x + u * dx - v * dz, z + u * dz + v * dx) for u, v in shape], "LaneWhite")
+
+    # The south lane: x 31.2 to 59.4, z -31.8 to -28.8 (clear of the rack stairs' foot, z -33.4, and the stairs to the
+    # office, z -28.2); its edges, the double line, an arrow each way in each half
+    lane_x0, lane_x1, lane_n, lane_s = 31.2, 59.4, -31.8, -28.8
+    mid = (lane_n + lane_s) / 2
+    wx0, wx1 = 31.4, 34.6  # the west lane's edges (below)
+    cross0, cross1 = 40.5, 43.3  # the crossing (below): the lines stop at it
+    line_x(lane_x0, wx0 - w / 2, lane_n, "LaneWhite")  # (open where the west lane joins it)
+    line_x(wx1 + w / 2, lane_x1, lane_n, "LaneWhite")
+    line_x(lane_x0, lane_x1, lane_s, "LaneWhite")
+    for dz in (-0.07, 0.07):
+        line_x(lane_x0 + 0.4, cross0 - 0.3, mid + dz, "LaneYellow", 0.08)
+        line_x(cross1 + 0.3, lane_x1 - 0.4, mid + dz, "LaneYellow", 0.08)
+    for x in (37.0, 51.0):
+        arrow(x, (lane_n + mid) / 2, -1.0, 0.0)
+    for x in (47.0, 55.0):
+        arrow(x, (lane_s + mid) / 2, 1.0, 0.0)
+    # The west lane, up past the racks' ends to the north wall: its edges, a double line, arrows
+    wmid = (wx0 + wx1) / 2
+    line_z(-51.3, lane_n - w / 2, wx0, "LaneWhite")
+    line_z(-51.3, lane_n - w / 2, wx1, "LaneWhite")
+    for dx in (-0.07, 0.07):
+        line_z(-50.9, lane_n - 0.4, wmid + dx, "LaneYellow", 0.08)
+    arrow((wx0 + wmid) / 2, -46.0, 0.0, -1.0)
+    arrow((wx1 + wmid) / 2, -37.0, 0.0, 1.0)
+    # The crossing at the foot of the stairs to the office (x 40, z -27.2): white bars across the lane
+    for i in range(6):
+        x = cross0 + i * 0.5
+        hall_paint(b, [(x, lane_n + 0.15), (x + 0.3, lane_n + 0.15), (x + 0.3, lane_s - 0.15), (x, lane_s - 0.15)], "LaneWhite")
+    # Inside the big door (x 42 to 48): keep clear, yellow stripes on the slant in a yellow frame
+    hx0, hx1, hz0, hz1 = 43.6, 47.6, -28.55, -26.45
+    for a, c in ((hx0, hx1),):
+        line_x(a, c, hz0, "LaneYellow")
+        line_x(a, c, hz1, "LaneYellow")
+    line_z(hz0 + w / 2, hz1 - w / 2, hx0 + w / 2, "LaneYellow")
+    line_z(hz0 + w / 2, hz1 - w / 2, hx1 - w / 2, "LaneYellow")
+    # the stripes at 45 degrees, 0.15 wide every 0.45 m, cut at the frame (0.1 m inside it: no paint on paint)
+    box = (hx0 + w + 0.1, hz0 + w + 0.1, hx1 - w - 0.1, hz1 - w - 0.1)
+    span = box[3] - box[1]
+    x = box[0] - span
+    while x < box[2]:
+        stripe = clip_rect([(x, box[1]), (x + 0.15, box[1]), (x + 0.15 + span, box[3]), (x + span, box[3])], box)
+        if len(stripe) >= 3:
+            hall_paint(b, stripe, "LaneYellow")
+        x += 0.45
+    # The aisles between the racks: a dashed yellow middle line; the racks' feet: a yellow edge each side of the aisles
+    (_, za), (_, zb), (_, zc) = RACKS
+    for z in ((za + zb) / 2, (zb + zc) / 2):
+        x = RACK_X[0] + 0.5
+        while x + 1.0 <= RACK_X[1] - 0.5:
+            line_x(x, x + 1.0, z, "LaneYellow")
+            x += 2.0
+    for _, z in RACKS:
+        for side in (-1.0, 1.0):
+            edge = z + side * (0.8 + 0.25)
+            if (side < 0 and z == RACKS[0][1]) or (side > 0 and z == RACKS[-1][1]):
+                continue  # (the rack stairs run along the outer rows' outer sides)
+            line_x(RACK_X[0], RACK_X[1], edge, "LaneYellow")
+    return b.finish()
+
+
+def warehouse_rack_signs():
+    """A red plate with the row's letter at each end of each rack row, under its deck's edge"""
+    b = Builder("Warehouse_RackSigns")
+    size, t, y0 = 0.7, 0.03, 2.95
+    for name, z in RACKS:
+        for x_face, out in ((RACK_X[0], -1.0), (RACK_X[1], 1.0)):
+            x_back, x_front = x_face, x_face + out * t
+            hall_box(b, (min(x_back, x_front), y0, z - size / 2), (max(x_back, x_front), y0 + size, z + size / 2), "SignRed")
+            # the letter on its face, read from in front: its right the engine's +z when facing +x (Blender -y)
+            center = hall(x_front, z, y0 + size / 2)
+            right = Vector((0.0, 1.0, 0.0)) * out
+            b.letter(name, size * 0.62, center, right, (0.0, 0.0, 1.0), "SignWhite")
+    return b.finish()
+
+
 def export(objects, name):
     """A model's file: its objects (level 0 first, then its _LOD1, _LOD2: the engine's levels of detail)"""
     bpy.ops.object.select_all(action="DESELECT")
@@ -522,6 +761,9 @@ def main():
               for c in ("Red", "Blue", "Green", "Tan")}
     makers["Army_Truck"] = lambda: [truck(), truck(1)]
     makers["Warehouse_Rack"] = lambda: [rack(), rack(1)]
+    makers["Warehouse_Roof"] = lambda: [warehouse_roof(), warehouse_roof(1)]
+    makers["Warehouse_Floor"] = lambda: [warehouse_floor()]
+    makers["Warehouse_RackSigns"] = lambda: [warehouse_rack_signs()]
     shown = []
     for name, make in makers.items():
         if only in (None, name):

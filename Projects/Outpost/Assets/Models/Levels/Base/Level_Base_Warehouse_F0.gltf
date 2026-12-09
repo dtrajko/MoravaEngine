@@ -23,7 +23,7 @@
 	],
 	"materials":[
 		{
-			"name":"Dressed_Concrete047A",
+			"name":"Dressed_WarehouseFloor",
 			"normalTexture":{
 				"index":0
 			},
@@ -80,7 +80,7 @@
 			}
 		},
 		{
-			"name":"Dressed_CorrugatedSteel006A",
+			"name":"Dressed_WarehouseWall",
 			"normalTexture":{
 				"index":8
 			},
@@ -90,10 +90,29 @@
 				},
 				"metallicRoughnessTexture":{
 					"index":10
-				}
+				},
+				"metallicFactor":0
 			},
 			"occlusionTexture":{
 				"index":10
+			}
+		},
+		{
+			"name":"Dressed_WarehouseRust",
+			"normalTexture":{
+				"index":11
+			},
+			"pbrMetallicRoughness":{
+				"baseColorTexture":{
+					"index":12
+				},
+				"metallicRoughnessTexture":{
+					"index":13
+				},
+				"metallicFactor":0.4
+			},
+			"occlusionTexture":{
+				"index":13
 			}
 		}
 	],
@@ -136,6 +155,15 @@
 					},
 					"indices":15,
 					"material":3
+				},
+				{
+					"attributes":{
+						"POSITION":16,
+						"NORMAL":17,
+						"TEXCOORD_0":18
+					},
+					"indices":19,
+					"material":4
 				}
 			]
 		}
@@ -184,6 +212,18 @@
 		{
 			"sampler":0,
 			"source":9
+		},
+		{
+			"sampler":0,
+			"source":10
+		},
+		{
+			"sampler":0,
+			"source":11
+		},
+		{
+			"sampler":0,
+			"source":12
 		}
 	],
 	"images":[
@@ -194,8 +234,8 @@
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"Concrete047A_Color",
-			"uri":"../../../Textures/AmbientCG/Concrete047A/Concrete047A_Color.jpg"
+			"name":"WarehouseFloor_Color",
+			"uri":"../../../Textures/AmbientCG/WarehouseFloor/WarehouseFloor_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
@@ -224,18 +264,33 @@
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_NormalGL",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_NormalGL.jpg"
+			"name":"CorrugatedSteel005_NormalGL",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel005/CorrugatedSteel005_NormalGL.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_Color",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_Color.jpg"
+			"name":"WarehouseWall_Color",
+			"uri":"../../../Textures/AmbientCG/WarehouseWall/WarehouseWall_Color.jpg"
 		},
 		{
 			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel006A_ORM",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel006A/CorrugatedSteel006A_ORM.jpg"
+			"name":"CorrugatedSteel005_ORM",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel005/CorrugatedSteel005_ORM.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"CorrugatedSteel008C_NormalGL",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_NormalGL.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"WarehouseRust_Color",
+			"uri":"../../../Textures/AmbientCG/WarehouseRust/WarehouseRust_Color.jpg"
+		},
+		{
+			"mimeType":"image/jpeg",
+			"name":"CorrugatedSteel008C_ORM",
+			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_ORM.jpg"
 		}
 	],
 	"accessors":[
@@ -344,7 +399,41 @@
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":672,
+			"count":112,
+			"max":[
+				60,
+				9.300000190734863,
+				-26.200000762939453
+			],
+			"min":[
+				20,
+				0,
+				-51.79999923706055
+			],
+			"type":"VEC3"
+		},
+		{
+			"bufferView":13,
+			"componentType":5126,
+			"count":112,
+			"type":"VEC3"
+		},
+		{
+			"bufferView":14,
+			"componentType":5126,
+			"count":112,
+			"type":"VEC2"
+		},
+		{
+			"bufferView":15,
+			"componentType":5123,
+			"count":168,
+			"type":"SCALAR"
+		},
+		{
+			"bufferView":16,
+			"componentType":5126,
+			"count":560,
 			"max":[
 				60,
 				9.300000190734863,
@@ -358,21 +447,21 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":13,
+			"bufferView":17,
 			"componentType":5126,
-			"count":672,
+			"count":560,
 			"type":"VEC3"
 		},
 		{
-			"bufferView":14,
+			"bufferView":18,
 			"componentType":5126,
-			"count":672,
+			"count":560,
 			"type":"VEC2"
 		},
 		{
-			"bufferView":15,
+			"bufferView":19,
 			"componentType":5123,
-			"count":1008,
+			"count":840,
 			"type":"SCALAR"
 		}
 	],
@@ -451,26 +540,50 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":8064,
+			"byteLength":1344,
 			"byteOffset":15960,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":8064,
-			"byteOffset":24024,
+			"byteLength":1344,
+			"byteOffset":17304,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":5376,
-			"byteOffset":32088,
+			"byteLength":896,
+			"byteOffset":18648,
 			"target":34962
 		},
 		{
 			"buffer":0,
-			"byteLength":2016,
-			"byteOffset":37464,
+			"byteLength":336,
+			"byteOffset":19544,
+			"target":34963
+		},
+		{
+			"buffer":0,
+			"byteLength":6720,
+			"byteOffset":19880,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":6720,
+			"byteOffset":26600,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":4480,
+			"byteOffset":33320,
+			"target":34962
+		},
+		{
+			"buffer":0,
+			"byteLength":1680,
+			"byteOffset":37800,
 			"target":34963
 		}
 	],

@@ -27,6 +27,11 @@
       "CorrugatedSteel002": { "Tile": 2.0 },
       "CorrugatedSteel005": { "Tile": 2.0 },
       "CorrugatedSteel006A": { "Tile": 2.0 },
+      "CorrugatedSteel008C": { "Tile": 2.0 },
+      "WarehouseRust": { "Source": "CorrugatedSteel008C", "Tint": [0.86, 0.2, 0.12], "Tile": 3.0, "Metallic": 0.4 },
+      "WarehouseWall": { "Source": "CorrugatedSteel005", "Tint": [1.75, 1.75, 1.8], "Tile": 2.0, "Metallic": 0 },
+      "WarehouseCeiling": { "Source": "CorrugatedSteel005", "Tint": [0.9, 0.9, 0.95], "Tile": 2.0, "Metallic": 0 },
+      "WarehouseFloor": { "Source": "Concrete047A", "Tint": [0.8, 1.05, 1.6], "Tile": 3.0 },
       "Asphalt031": { "Tile": 4.0 },
       "Gravel022": { "Tile": 2.0 },
       "PaintedPlaster017": { "Tile": 2.5 },
@@ -416,7 +421,8 @@
     },
     {
       "Name": "Warehouse",
-      "Surfaces": { "WallOutside": "CorrugatedSteel006A", "Wall": "CorrugatedSteel005" },
+      "Surfaces": { "WallOutside": "WarehouseRust", "WallInside": "WarehouseWall", "Wall": "WarehouseWall", "Ceiling": "WarehouseCeiling",
+                    "Floor": "WarehouseFloor" },
       "Lamps": { "LampSpacing": 8 },
       "Min": [20, -52],
       "Size": [40, 26],
@@ -866,7 +872,7 @@
     { "Kind": "Barrier", "At": [38, -24.3], "Size": [8, 3.4], "Height": 0.9 },
     { "Kind": "Barrier", "At": [38, -22.3], "Size": [8, 0.6], "Height": 0.6 },
     { "Kind": "Barrier", "At": [38, -21.7], "Size": [8, 0.6], "Height": 0.3 },
-    { "Kind": "Vehicle", "At": [120.5, -4.9], "Size": [3, 7.5], "Height": -1.35, "Bottom": -4.35 },
+    { "Kind": "Vehicle", "At": [120.5, -4.9], "Size": [3, 7.5], "Height": -1.07, "Bottom": -4.05, "Tilt": [-3.67, -6.45] },
     { "Kind": "Vehicle", "At": [-138.5, 100.5], "Size": [3, 7.5], "Height": 2.55, "Bottom": -0.45 },
     { "Kind": "Vehicle", "At": [54.5, 28.75], "Size": [3, 7.5], "Height": 3 },
     { "Kind": "Vehicle", "At": [60.5, 28.75], "Size": [3, 7.5], "Height": 3 },
@@ -899,7 +905,10 @@
     { "Prefab": "Assets/Prefabs/Canteen_Bench.mprefab", "At": [-25.400000000000002, 24.11] },
     { "Prefab": "Assets/Prefabs/Canteen_Table.mprefab", "At": [-25.400000000000002, 26.5] },
     { "Prefab": "Assets/Prefabs/Canteen_Bench.mprefab", "At": [-25.400000000000002, 25.79] },
-    { "Prefab": "Assets/Prefabs/Canteen_Bench.mprefab", "At": [-25.400000000000002, 27.21] }
+    { "Prefab": "Assets/Prefabs/Canteen_Bench.mprefab", "At": [-25.400000000000002, 27.21] },
+    { "Prefab": "Assets/Prefabs/Warehouse_Roof.mprefab", "At": [40, -39] },
+    { "Prefab": "Assets/Prefabs/Warehouse_Floor.mprefab", "At": [40, -39] },
+    { "Prefab": "Assets/Prefabs/Warehouse_RackSigns.mprefab", "At": [40, -39] }
   ],
   "Valley": {
     "HeightMap": "../Assets/Terrain/Base_Valley.r16",
