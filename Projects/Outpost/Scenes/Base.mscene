@@ -30625,15 +30625,15 @@ Entities:
     Name: Army_Truck 15
     Parent: 60000
     Transform:
-      Translation: [120.5, -4.35, -4.9]
-      Rotation: [0, 90, 0]
+      Translation: [120.5, -4.05, -4.9]
+      Rotation: [-83.55, 86.33, -90]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Props/Army_Truck.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [3.75, 1.5, 1.5]
+      Offset: [0, 1.49, 0]
+      HalfExtents: [3.75, 1.49, 1.5]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
@@ -30765,6 +30765,36 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 61218
+    Name: Warehouse Roof 19
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_Roof.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_Roof.glb
+  - ID: 61219
+    Name: Warehouse Floor 20
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_Floor.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_Floor.glb
+  - ID: 61220
+    Name: Warehouse RackSigns 21
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_RackSigns.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_RackSigns.glb
   - ID: 70000
     Name: Valley
     Parent: 0
@@ -54003,3 +54033,75 @@ Entities:
         Kind: {Enum: Edge}
         Delay: {Float: 1}
         Again: {Float: 20}
+  - ID: 72000
+    Name: Cliff Rocks 1
+    Parent: 70000
+    Transform:
+      Translation: [-168, 13.1435, -131.97]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_1.glb
+  - ID: 72001
+    Name: Cliff Rocks 2
+    Parent: 70000
+    Transform:
+      Translation: [-120, -1.6215, -100.516]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_2.glb
+  - ID: 72002
+    Name: Cliff Rocks 3
+    Parent: 70000
+    Transform:
+      Translation: [-72, -2.1801, -58.836]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_3.glb
+  - ID: 72003
+    Name: Cliff Rocks 4
+    Parent: 70000
+    Transform:
+      Translation: [-24, -2.0036, -56.3073]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_4.glb
+  - ID: 72004
+    Name: Cliff Rocks 5
+    Parent: 70000
+    Transform:
+      Translation: [24, -1.8971, -53.1503]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_5.glb
+  - ID: 72005
+    Name: Cliff Rocks 6
+    Parent: 70000
+    Transform:
+      Translation: [72, -2.1876, -50.3179]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_6.glb
+  - ID: 72006
+    Name: Cliff Rocks 7
+    Parent: 70000
+    Transform:
+      Translation: [120, -1.2511, -67.5401]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_7.glb
+  - ID: 72007
+    Name: Cliff Rocks 8
+    Parent: 70000
+    Transform:
+      Translation: [168, -0.5853, -85.341]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_8.glb

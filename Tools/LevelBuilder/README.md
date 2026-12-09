@@ -174,7 +174,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   instead (the base's dressing, props): an entity `<Model> <n>` (IDs from 62500) standing on the box's bottom in its
   middle, its length along the box's longer side (or `"Yaw"`), the box its Box collider (the navmesh's bake sees the
   same box). The build fails on a model that doesn't fit its box. In a dressed level a `Barrier` outside the `Ground` (out
-  in the valley) is the surface `BarrierOutside` (lighter than the base's own, the user 2026-12-08).
+  in the valley) is the surface `BarrierOutside` (lighter than the base's own, the user 2026-12-08). `"Tilt": [pitch,
+  roll]` (degrees: its front up, its right up) leans the model and its collider as the ground under it, its `Bottom` the
+  ground's height under its middle (the escape truck on the road's slope: its wheels were in the terrain, the user
+  2026-12-09).
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
 - **Props** (Shooter Phase 6.5): `{ "Prefab", "At": [x, z], "Y", "Yaw" }`: an instance of a one-entity prefab (its
   model and its collider as the prefab has them, and its link), entities from 61200 (the mess hall's tables and benches:
@@ -223,7 +226,8 @@ Greybox, stays as it was):
   `Door`, `Crate`, `Barrier`, `Container`...) dressed in a set; a building's own `Surfaces` win for its floors and roof.
   A dressed level has two surfaces more: `SlabEdge`, a floor's or a roof's edges (the bands outside between the floors),
   and `Ceiling`, a slab's underside (the room under it sees the ceiling, not the floor above). A surface without a set
-  keeps its greybox material (the lifts' panels, the railings, the furniture).
+  keeps its greybox material (the lifts' panels, the railings, the furniture). A building's `WallInside`: its outer
+  walls' inner faces (without it they are its `WallOutside` through; the warehouse: rusty orange outside, light inside).
 - A set of the level's own: `{ "Source": "Metal009", "Tint": [1.15, 1.2, 0.55] }`, the source set's color times the
   tint (linear light), written by the builder as `<Set>/<Set>_Color.jpg`, with the source's normal and ORM maps (the
   doors' `DoorOlive`: painted light olive, the user 2026-12-08). `"Metallic"` (any set): its material's metalness, times
@@ -296,6 +300,24 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
 - It prints the Nav Mesh's Limit to set (its Bake Settings: Limit Center and Size), so the bake covers the walkable
   ground and not the hills: the walls within 45 m of the band (the base and the clearing; not the forest path's far
   legs, Shooter Phase 7.2.3: 2.1 km of it, where nobody's way goes). Bake the navmesh again after a run.
+
+### The rock faces (the base's dressing, 2026-12-09)
+
+`build_cliff_rocks.py` (Blender: its numpy; the same heights as `build_valley.py`, so run it after it) covers the steep
+slopes round the base (the north cliff, its ends, the cut banks) with low-poly stone blocks, faceted as the trees are:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
+    --python Tools/LevelBuilder/build_cliff_rocks.py -- Projects/Outpost/Levels/Base.level.json
+```
+
+- Where the ground is steeper than 1.3 (about 52 degrees) within 250 m of the base's middle, out of the base's ground
+  slab and over 0.3 m: points 2.9 m apart, each a block facing down the slope, its front upright at the point, buried
+  2.5 m under it, its top at most 0.5 m over the ground behind it (the grass's rim stays the cliff's top edge). Four
+  grays and moss on some tops; seeded, so a run makes the same rocks.
+- The blocks in models along x (48 m each: `Assets/Models/Cliff/Cliff_Rocks_<n>.glb`), entities from 72000 under the
+  Valley, no colliders (the terrain's is under them). The terrain's rock layer (`Terrain_Cliff.mmat`) is a dark stone
+  color: what shows between the blocks reads as their crevices.
 
 ## The main menu's backdrop (Shooter Phase 7.2.3)
 
