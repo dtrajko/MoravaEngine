@@ -15648,18 +15648,18 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [320, 26], Visible: true}
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [360, 30], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
-      Color: [1, 1, 1, 0.95]
+      Size: 25
+      Color: [1, 1, 1, 1]
       Align: Center
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
-      OutlineWidth: 1.5
-      OutlineColor: [0, 0, 0, 0.85]
+      OutlineWidth: 2
+      OutlineColor: [0, 0, 0, 0.9]
       ShadowOffset: [2, 2]
       ShadowSoftness: 2
       ShadowColor: [0, 0, 0, 0.5]
@@ -30370,396 +30370,396 @@ Entities:
         Min: [-1.92, -6.35, -1.82]
         Max: [1.82, 0.65, 1.92]
   - ID: 62500
-    Name: Container_Red 1
+    Name: ServerRack_6.6x0.6x2 1
     Parent: 60000
     Transform:
-      Translation: [-19, 0, -12.75]
+      Translation: [-51.3, -3.5, -35.5]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Red.glb
+      File: Assets/Models/Furniture/ServerRack_6.6x0.6x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [3.3, 1, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62501
-    Name: Container_Blue 2
+    Name: ServerRack_6.6x0.6x2 2
     Parent: 60000
     Transform:
-      Translation: [-19, 2.6, -12.75]
+      Translation: [-51.3, -3.5, -33.8]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Blue.glb
+      File: Assets/Models/Furniture/ServerRack_6.6x0.6x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [3.3, 1, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62502
-    Name: Container_Green 3
+    Name: ServerRack_6.6x0.6x2 3
     Parent: 60000
     Transform:
-      Translation: [-11, 0, -12.75]
+      Translation: [-51.3, -3.5, -32.1]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Green.glb
+      File: Assets/Models/Furniture/ServerRack_6.6x0.6x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [3.3, 1, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62503
-    Name: Container_Tan 4
+    Name: ServerRack_6.35x0.6x2 4
     Parent: 60000
     Transform:
-      Translation: [-20.75, 0, -5]
+      Translation: [-55.5, -3.5, -23.375]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Tan.glb
+      File: Assets/Models/Furniture/ServerRack_6.35x0.6x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [3.175, 1, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62504
-    Name: Container_Red 5
+    Name: Shelf_5x0.6x2 5
     Parent: 60000
     Transform:
-      Translation: [1, 0, -14.75]
-      Rotation: [0, 0, 0]
+      Translation: [-51.5, -3.5, -20.5]
+      Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Red.glb
+      File: Assets/Models/Furniture/Shelf_5x0.6x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [2.5, 1, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62505
-    Name: Container_Blue 6
+    Name: Shelf_6.2x0.6x1.8 6
     Parent: 60000
     Transform:
-      Translation: [1, 2.6, -14.75]
-      Rotation: [0, 0, 0]
+      Translation: [-43.1, -3.5, -20.5]
+      Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Blue.glb
+      File: Assets/Models/Furniture/Shelf_6.2x0.6x1.8.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 0.9, 0]
+      HalfExtents: [3.1, 0.9, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62506
-    Name: Container_Green 7
+    Name: Workbench_4x0.8x0.9 7
     Parent: 60000
     Transform:
-      Translation: [7.25, 0, -3]
-      Rotation: [0, 90, 0]
+      Translation: [-30.6, -3.5, -23.5]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Green.glb
+      File: Assets/Models/Furniture/Workbench_4x0.8x0.9.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 0.45, 0]
+      HalfExtents: [2, 0.45, 0.4]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62507
-    Name: Container_Tan 8
+    Name: Partition_1.8x0.05x2 8
     Parent: 60000
     Transform:
-      Translation: [-3, 0, 4.25]
+      Translation: [-31.1, 0, -25.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Tan.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62508
-    Name: Container_Red 9
+    Name: Partition_1.8x0.05x2 9
     Parent: 60000
     Transform:
-      Translation: [-3, 2.6, 4.25]
+      Translation: [-31.1, 0, -24.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Red.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62509
-    Name: Container_Blue 10
+    Name: Partition_1.8x0.05x2 10
     Parent: 60000
     Transform:
-      Translation: [13, 0, 6.25]
+      Translation: [-31.1, 0, -23.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Blue.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62510
-    Name: Container_Green 11
+    Name: Partition_1.8x0.05x2 11
     Parent: 60000
     Transform:
-      Translation: [-26.75, 0, 5]
-      Rotation: [0, 90, 0]
+      Translation: [-31.1, 0, -22.7]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Green.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62511
-    Name: Container_Tan 12
+    Name: Toilet_0.4x0.6x0.45 12
     Parent: 60000
     Transform:
-      Translation: [-26.75, 2.6, 5]
-      Rotation: [0, 90, 0]
+      Translation: [-30.5, 0, -25.2]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Tan.glb
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62512
-    Name: Container_Red 13
+    Name: Toilet_0.4x0.6x0.45 13
     Parent: 60000
     Transform:
-      Translation: [61, 0, -22.75]
-      Rotation: [0, 0, 0]
+      Translation: [-30.5, 0, -24.2]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Red.glb
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62513
-    Name: Container_Blue 14
+    Name: Toilet_0.4x0.6x0.45 14
     Parent: 60000
     Transform:
-      Translation: [-44.75, 0, -3]
-      Rotation: [0, 90, 0]
+      Translation: [-30.5, 0, -23.2]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Container_Blue.glb
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.3, 0]
-      HalfExtents: [3, 1.3, 1.25]
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62514
-    Name: Army_Truck 15
+    Name: SinkCounter_3.8x0.5x0.85 15
     Parent: 60000
     Transform:
-      Translation: [120.5, -4.05, -4.9]
-      Rotation: [-83.55, 86.33, -90]
+      Translation: [-38.45, 0, -24.3]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Army_Truck.glb
+      File: Assets/Models/Furniture/SinkCounter_3.8x0.5x0.85.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.49, 0]
-      HalfExtents: [3.75, 1.49, 1.5]
+      Offset: [0, 0.425, 0]
+      HalfExtents: [1.9, 0.425, 0.25]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62515
-    Name: Army_Truck 16
+    Name: Counter_2x0.8x1 16
     Parent: 60000
     Transform:
-      Translation: [-138.5, -0.45, 100.5]
-      Rotation: [0, 90, 0]
+      Translation: [-45.1, 0, -24.6]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Army_Truck.glb
+      File: Assets/Models/Furniture/Counter_2x0.8x1.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [3.75, 1.5, 1.5]
+      Offset: [0, 0.5, 0]
+      HalfExtents: [1, 0.5, 0.4]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62516
-    Name: Army_Truck 17
+    Name: Bench_7x0.5x0.45 17
     Parent: 60000
     Transform:
-      Translation: [59, 0, 25.6]
-      Rotation: [0, 180, 0]
+      Translation: [-51, 0, -35.55]
+      Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Army_Truck.glb
+      File: Assets/Models/Furniture/Bench_7x0.5x0.45.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [3.75, 1.5, 1.5]
+      Offset: [0, 0.225, 0]
+      HalfExtents: [3.5, 0.225, 0.25]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62517
-    Name: Army_Truck 18
+    Name: Counter_3x0.7x0.8 18
     Parent: 60000
     Transform:
-      Translation: [59, 0, 32.4]
-      Rotation: [0, 180, 0]
+      Translation: [-55.45, 0, -24]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Army_Truck.glb
+      File: Assets/Models/Furniture/Counter_3x0.7x0.8.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [3.75, 1.5, 1.5]
+      Offset: [0, 0.4, 0]
+      HalfExtents: [1.5, 0.4, 0.35]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62518
-    Name: Army_Truck 19
+    Name: Cupboard_2.2x0.6x1.9 19
     Parent: 60000
     Transform:
-      Translation: [31.5, 0, 3.5]
-      Rotation: [0, 90, 0]
+      Translation: [-47.8, 0, -21.3]
+      Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Army_Truck.glb
+      File: Assets/Models/Furniture/Cupboard_2.2x0.6x1.9.glb
     Collider:
       Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [3.5, 1.5, 1.5]
+      Offset: [0, 0.95, 0]
+      HalfExtents: [1.1, 0.95, 0.3]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62519
-    Name: Warehouse_Rack 20
+    Name: Desk_1.6x0.8x0.75 20
     Parent: 60000
     Transform:
-      Translation: [44.5, 0, -44.2]
+      Translation: [-33.3, 0, -33.1]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Warehouse_Rack.glb
+      File: Assets/Models/Furniture/Desk_1.6x0.8x0.75.glb
     Collider:
       Shape: Box
-      Offset: [0, 2, 0]
-      HalfExtents: [9.5, 2, 0.8]
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.4]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62520
-    Name: Warehouse_Rack 21
+    Name: Partition_1.8x0.05x2 21
     Parent: 60000
     Transform:
-      Translation: [44.5, 0, -39.2]
+      Translation: [-31.1, 3.5, -25.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Warehouse_Rack.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 2, 0]
-      HalfExtents: [9.5, 2, 0.8]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
   - ID: 62521
-    Name: Warehouse_Rack 22
+    Name: Partition_1.8x0.05x2 22
     Parent: 60000
     Transform:
-      Translation: [44.5, 0, -34.2]
+      Translation: [-31.1, 3.5, -24.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Props/Warehouse_Rack.glb
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
     Collider:
       Shape: Box
-      Offset: [0, 2, 0]
-      HalfExtents: [9.5, 2, 0.8]
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
       Radius: 0.5
       HalfHeight: 0.5
       Friction: 0.6
@@ -30795,6 +30795,1644 @@ Entities:
     Prefab: {File: Assets/Prefabs/Warehouse_RackSigns.mprefab}
     Model:
       File: Assets/Models/Props/Warehouse_RackSigns.glb
+  - ID: 62522
+    Name: Partition_1.8x0.05x2 23
+    Parent: 60000
+    Transform:
+      Translation: [-31.1, 3.5, -23.7]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62523
+    Name: Partition_1.8x0.05x2 24
+    Parent: 60000
+    Transform:
+      Translation: [-31.1, 3.5, -22.7]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.9, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62524
+    Name: Toilet_0.4x0.6x0.45 25
+    Parent: 60000
+    Transform:
+      Translation: [-30.5, 3.5, -25.2]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62525
+    Name: Toilet_0.4x0.6x0.45 26
+    Parent: 60000
+    Transform:
+      Translation: [-30.5, 3.5, -24.2]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62526
+    Name: Toilet_0.4x0.6x0.45 27
+    Parent: 60000
+    Transform:
+      Translation: [-30.5, 3.5, -23.2]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62527
+    Name: SinkCounter_3.8x0.5x0.85 28
+    Parent: 60000
+    Transform:
+      Translation: [-38.45, 3.5, -24.3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/SinkCounter_3.8x0.5x0.85.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.425, 0]
+      HalfExtents: [1.9, 0.425, 0.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62528
+    Name: Table_4.7x1.7x0.75 29
+    Parent: 60000
+    Transform:
+      Translation: [-51.65, 3.5, -23.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Table_4.7x1.7x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [2.35, 0.375, 0.85]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62529
+    Name: Desk_1.6x0.8x0.75 30
+    Parent: 60000
+    Transform:
+      Translation: [-45.4, 3.5, -20.6]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.6x0.8x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62530
+    Name: Desk_1.6x0.8x0.75 31
+    Parent: 60000
+    Transform:
+      Translation: [-41.4, 3.5, -20.6]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.6x0.8x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62531
+    Name: Counter_6.8x0.8x0.8 32
+    Parent: 60000
+    Transform:
+      Translation: [-52.4, 3.5, -35.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Counter_6.8x0.8x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [3.4, 0.4, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62532
+    Name: Cupboard_2x0.6x2 33
+    Parent: 60000
+    Transform:
+      Translation: [-46.4, 3.5, -34.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Cupboard_2x0.6x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [1, 1, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62533
+    Name: Counter_4.1x0.6x0.9 34
+    Parent: 60000
+    Transform:
+      Translation: [-30.5, 3.5, -33.75]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Counter_4.1x0.6x0.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.45, 0]
+      HalfExtents: [2.05, 0.45, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62534
+    Name: Desk_2x1x0.78 35
+    Parent: 60000
+    Transform:
+      Translation: [-34, 7, -23.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_2x1x0.78.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.39, 0]
+      HalfExtents: [1, 0.39, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62535
+    Name: Cupboard_2.6x0.5x1.9 36
+    Parent: 60000
+    Transform:
+      Translation: [-30.45, 7, -25.6]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Cupboard_2.6x0.5x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [1.3, 0.95, 0.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62536
+    Name: Counter_2.5x0.8x0.8 37
+    Parent: 60000
+    Transform:
+      Translation: [-35.5, 7, -20.6]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Counter_2.5x0.8x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [1.25, 0.4, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62537
+    Name: Desk_1.8x0.8x0.78 38
+    Parent: 60000
+    Transform:
+      Translation: [-43.1, 7, -24.1]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.8x0.8x0.78.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.39, 0]
+      HalfExtents: [0.9, 0.39, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62538
+    Name: Table_1.6x1.6x0.75 39
+    Parent: 60000
+    Transform:
+      Translation: [-51.65, 7, -23.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Table_1.6x1.6x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62539
+    Name: Sofa_2x0.9x0.5 40
+    Parent: 60000
+    Transform:
+      Translation: [-54.8, 7, -35.35]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Sofa_2x0.9x0.5.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.25, 0]
+      HalfExtents: [1, 0.25, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62540
+    Name: Sofa_2x0.9x0.5 41
+    Parent: 60000
+    Transform:
+      Translation: [-51.8, 7, -32]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Sofa_2x0.9x0.5.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.25, 0]
+      HalfExtents: [1, 0.25, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62541
+    Name: Cupboard_1.2x0.6x2 42
+    Parent: 60000
+    Transform:
+      Translation: [-46.4, 7, -35.2]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Cupboard_1.2x0.6x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.6, 1, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62542
+    Name: Shelf_6x0.6x1.9 43
+    Parent: 60000
+    Transform:
+      Translation: [-41, -3.5, -35.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Shelf_6x0.6x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [3, 0.95, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62543
+    Name: Desk_1.6x0.8x0.75 44
+    Parent: 60000
+    Transform:
+      Translation: [-42, 0, -33]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.6x0.8x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62544
+    Name: Cupboard_1.6x0.6x1.9 45
+    Parent: 60000
+    Transform:
+      Translation: [-36.9, 0, -35.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Cupboard_1.6x0.6x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [0.8, 0.95, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62545
+    Name: Desk_4x0.8x0.8 46
+    Parent: 60000
+    Transform:
+      Translation: [-41, 3.5, -35.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_4x0.8x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [2, 0.4, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62546
+    Name: Table_3x1.2x0.75 47
+    Parent: 60000
+    Transform:
+      Translation: [-41, 7, -32.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Table_3x1.2x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.5, 0.375, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62547
+    Name: Counter_5x0.8x0.8 48
+    Parent: 60000
+    Transform:
+      Translation: [28.5, 0, 12.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Counter_5x0.8x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [2.5, 0.4, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62548
+    Name: Table_2.5x1.2x0.75 49
+    Parent: 60000
+    Transform:
+      Translation: [28.75, 0, 16.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Table_2.5x1.2x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [1.25, 0.375, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62549
+    Name: Partition_1.6x0.05x2 50
+    Parent: 60000
+    Transform:
+      Translation: [42, 0, 13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.8, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62550
+    Name: Partition_1.6x0.05x2 51
+    Parent: 60000
+    Transform:
+      Translation: [43, 0, 13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.8, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62551
+    Name: Partition_1.6x0.05x2 52
+    Parent: 60000
+    Transform:
+      Translation: [44, 0, 13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.8, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62552
+    Name: Partition_1.6x0.05x2 53
+    Parent: 60000
+    Transform:
+      Translation: [45, 0, 13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.8, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62553
+    Name: Partition_1.6x0.05x2 54
+    Parent: 60000
+    Transform:
+      Translation: [46, 0, 13]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.8, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62554
+    Name: Toilet_0.4x0.6x0.45 55
+    Parent: 60000
+    Transform:
+      Translation: [42.5, 0, 12.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62555
+    Name: Toilet_0.4x0.6x0.45 56
+    Parent: 60000
+    Transform:
+      Translation: [43.5, 0, 12.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62556
+    Name: Toilet_0.4x0.6x0.45 57
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, 12.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62557
+    Name: Toilet_0.4x0.6x0.45 58
+    Parent: 60000
+    Transform:
+      Translation: [45.5, 0, 12.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.225, 0]
+      HalfExtents: [0.2, 0.225, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62558
+    Name: SinkCounter_3.3x0.5x0.85 59
+    Parent: 60000
+    Transform:
+      Translation: [35.35, 0, 20.15]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/SinkCounter_3.3x0.5x0.85.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.425, 0]
+      HalfExtents: [1.65, 0.425, 0.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62559
+    Name: Partition_1.5x0.05x2 60
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62560
+    Name: Partition_1.5x0.05x2 61
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 16.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62561
+    Name: Partition_1.5x0.05x2 62
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 17.4]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62562
+    Name: Partition_1.5x0.05x2 63
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 18.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62563
+    Name: Partition_1.5x0.05x2 64
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 19.8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62564
+    Name: Partition_1.5x0.05x2 65
+    Parent: 60000
+    Transform:
+      Translation: [47.05, 0, 21]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Partition_1.5x0.05x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [0.75, 1, 0.025]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62565
+    Name: Bunk_2x0.9x1.8 66
+    Parent: 60000
+    Transform:
+      Translation: [26.25, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62566
+    Name: Bunk_2x0.9x1.8 67
+    Parent: 60000
+    Transform:
+      Translation: [26.25, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62567
+    Name: Bunk_2x0.9x1.8 68
+    Parent: 60000
+    Transform:
+      Translation: [28.45, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62568
+    Name: Bunk_2x0.9x1.8 69
+    Parent: 60000
+    Transform:
+      Translation: [28.45, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62569
+    Name: Bunk_2x0.9x1.8 70
+    Parent: 60000
+    Transform:
+      Translation: [30.65, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62570
+    Name: Bunk_2x0.9x1.8 71
+    Parent: 60000
+    Transform:
+      Translation: [30.65, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62571
+    Name: Bunk_2x0.9x1.8 72
+    Parent: 60000
+    Transform:
+      Translation: [32.85, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62572
+    Name: Bunk_2x0.9x1.8 73
+    Parent: 60000
+    Transform:
+      Translation: [32.85, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62573
+    Name: Locker_1.8x0.6x1.9 74
+    Parent: 60000
+    Transform:
+      Translation: [34.6, 3.5, 13.1]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Locker_1.8x0.6x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [0.9, 0.95, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62574
+    Name: Bunk_2x0.9x1.8 75
+    Parent: 60000
+    Transform:
+      Translation: [37.45, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62575
+    Name: Bunk_2x0.9x1.8 76
+    Parent: 60000
+    Transform:
+      Translation: [37.45, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62576
+    Name: Bunk_2x0.9x1.8 77
+    Parent: 60000
+    Transform:
+      Translation: [39.95, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62577
+    Name: Bunk_2x0.9x1.8 78
+    Parent: 60000
+    Transform:
+      Translation: [39.95, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62578
+    Name: Bunk_2x0.9x1.8 79
+    Parent: 60000
+    Transform:
+      Translation: [42.45, 3.5, 13.2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62579
+    Name: Bunk_2x0.9x1.8 80
+    Parent: 60000
+    Transform:
+      Translation: [42.45, 3.5, 20.8]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Bunk_2x0.9x1.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.9, 0]
+      HalfExtents: [1, 0.9, 0.45]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62580
+    Name: Desk_1.9x0.8x0.75 81
+    Parent: 60000
+    Transform:
+      Translation: [46.85, 3.5, 12.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.9x0.8x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.95, 0.375, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62581
+    Name: Locker_1.6x0.6x1.9 82
+    Parent: 60000
+    Transform:
+      Translation: [44.8, 3.5, 21]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Locker_1.6x0.6x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [0.8, 0.95, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62582
+    Name: Desk_1.6x0.8x0.75 83
+    Parent: 60000
+    Transform:
+      Translation: [47.4, 3.5, 21]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_1.6x0.8x0.75.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.375, 0]
+      HalfExtents: [0.8, 0.375, 0.4]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62583
+    Name: KitchenCounter_3.2x0.6x0.9 84
+    Parent: 60000
+    Transform:
+      Translation: [-22.4, 0, 22]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/KitchenCounter_3.2x0.6x0.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.45, 0]
+      HalfExtents: [1.6, 0.45, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62584
+    Name: KitchenCounter_5.7x0.6x0.9 85
+    Parent: 60000
+    Transform:
+      Translation: [-19.05, 0, 18.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/KitchenCounter_5.7x0.6x0.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.45, 0]
+      HalfExtents: [2.85, 0.45, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62585
+    Name: KitchenCounter_3.7x0.6x0.9 86
+    Parent: 60000
+    Transform:
+      Translation: [-16.5, 0, 20.65]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/KitchenCounter_3.7x0.6x0.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.45, 0]
+      HalfExtents: [1.85, 0.45, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62586
+    Name: KitchenCounter_2x1.2x0.9 87
+    Parent: 60000
+    Transform:
+      Translation: [-19.2, 0, 21.6]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/KitchenCounter_2x1.2x0.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.45, 0]
+      HalfExtents: [1, 0.45, 0.6]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62587
+    Name: Shelf_3.7x0.6x2 88
+    Parent: 60000
+    Transform:
+      Translation: [-21.6, 0, 27.95]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Shelf_3.7x0.6x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [1.85, 1, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62588
+    Name: Shelf_3.7x0.6x2 89
+    Parent: 60000
+    Transform:
+      Translation: [-16.5, 0, 27.95]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Shelf_3.7x0.6x2.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [1.85, 1, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62589
+    Name: Counter_2x0.6x0.8 90
+    Parent: 60000
+    Transform:
+      Translation: [70.5, 0, -13.5]
+      Rotation: [0, 270, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Counter_2x0.6x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [1, 0.4, 0.3]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62590
+    Name: Desk_6.8x0.7x0.8 91
+    Parent: 60000
+    Transform:
+      Translation: [-60.4, 0, 28.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/Desk_6.8x0.7x0.8.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.4, 0]
+      HalfExtents: [3.4, 0.4, 0.35]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62591
+    Name: Container_Red 92
+    Parent: 60000
+    Transform:
+      Translation: [-19, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62592
+    Name: Container_Blue 93
+    Parent: 60000
+    Transform:
+      Translation: [-19, 2.6, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62593
+    Name: Container_Green 94
+    Parent: 60000
+    Transform:
+      Translation: [-11, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62594
+    Name: Container_Tan 95
+    Parent: 60000
+    Transform:
+      Translation: [-20.75, 0, -5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62595
+    Name: Container_Red 96
+    Parent: 60000
+    Transform:
+      Translation: [1, 0, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62596
+    Name: Container_Blue 97
+    Parent: 60000
+    Transform:
+      Translation: [1, 2.6, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62597
+    Name: Container_Green 98
+    Parent: 60000
+    Transform:
+      Translation: [7.25, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62598
+    Name: Container_Tan 99
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62599
+    Name: Container_Red 100
+    Parent: 60000
+    Transform:
+      Translation: [-3, 2.6, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62600
+    Name: Container_Blue 101
+    Parent: 60000
+    Transform:
+      Translation: [13, 0, 6.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62601
+    Name: Container_Green 102
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 0, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62602
+    Name: Container_Tan 103
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 2.6, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62603
+    Name: Container_Red 104
+    Parent: 60000
+    Transform:
+      Translation: [61, 0, -22.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62604
+    Name: Container_Blue 105
+    Parent: 60000
+    Transform:
+      Translation: [-44.75, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.3, 0]
+      HalfExtents: [3, 1.3, 1.25]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62605
+    Name: Army_Truck 106
+    Parent: 60000
+    Transform:
+      Translation: [120.5, -4.05, -4.9]
+      Rotation: [-83.55, 86.33, -90]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.49, 0]
+      HalfExtents: [3.75, 1.49, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62606
+    Name: Army_Truck 107
+    Parent: 60000
+    Transform:
+      Translation: [-138.5, -0.45, 100.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62607
+    Name: Army_Truck 108
+    Parent: 60000
+    Transform:
+      Translation: [59, 0, 25.6]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62608
+    Name: Army_Truck 109
+    Parent: 60000
+    Transform:
+      Translation: [59, 0, 32.4]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.75, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62609
+    Name: Army_Truck 110
+    Parent: 60000
+    Transform:
+      Translation: [31.5, 0, 3.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [3.5, 1.5, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62610
+    Name: Warehouse_Rack 111
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -44.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62611
+    Name: Warehouse_Rack 112
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -39.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62612
+    Name: Warehouse_Rack 113
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -34.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [9.5, 2, 0.8]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
   - ID: 70000
     Name: Valley
     Parent: 0

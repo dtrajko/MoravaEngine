@@ -178,6 +178,13 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   roll]` (degrees: its front up, its right up) leans the model and its collider as the ground under it, its `Bottom` the
   ground's height under its middle (the escape truck on the road's slope: its wheels were in the terrain, the user
   2026-12-09).
+  A `Furniture` or `Fixture` box with a model is turned to face its room (the rooms' furniture): a model's front is its
+  +z (yaw 0; yaw 90: +x), so of its yaw and the yaw half a turn on, the builder takes the one with its back to the
+  nearest wall within 0.5 m (a building's solid, not another cover box). With no wall behind either long side but one at
+  an end, its +x end goes there (a bunk's head). The rooms' furniture is `Tools/Models/make_furniture.py`'s: a box's
+  `"Model": "Assets/Models/Furniture/<Type>_<length>x<depth>x<height>.glb"` names its type and size (its length along
+  the model's x, as the box's longer side unless `"Yaw"` says otherwise: a toilet is 0.4 wide and 0.6 deep), and that
+  script makes every one the level names. Run it before the builder when a box changes size or type.
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
 - **Props** (Shooter Phase 6.5): `{ "Prefab", "At": [x, z], "Y", "Yaw" }`: an instance of a one-entity prefab (its
   model and its collider as the prefab has them, and its link), entities from 61200 (the mess hall's tables and benches:

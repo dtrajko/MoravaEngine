@@ -52,26 +52,6 @@
 			"occlusionTexture":{
 				"index":5
 			}
-		},
-		{
-			"name":"Greybox_Fixture",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":6
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.3499999940395355
-			}
-		},
-		{
-			"name":"Greybox_Furniture",
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":7
-				},
-				"metallicFactor":0,
-				"roughnessFactor":0.699999988079071
-			}
 		}
 	],
 	"meshes":[
@@ -95,24 +75,6 @@
 					},
 					"indices":7,
 					"material":1
-				},
-				{
-					"attributes":{
-						"POSITION":8,
-						"NORMAL":9,
-						"TEXCOORD_0":10
-					},
-					"indices":7,
-					"material":2
-				},
-				{
-					"attributes":{
-						"POSITION":11,
-						"NORMAL":12,
-						"TEXCOORD_0":13
-					},
-					"indices":14,
-					"material":3
 				}
 			]
 		}
@@ -141,14 +103,6 @@
 		{
 			"sampler":0,
 			"source":5
-		},
-		{
-			"sampler":0,
-			"source":6
-		},
-		{
-			"sampler":0,
-			"source":7
 		}
 	],
 	"images":[
@@ -181,16 +135,6 @@
 			"mimeType":"image/jpeg",
 			"name":"Concrete034_ORM",
 			"uri":"../../../Textures/AmbientCG/Concrete034/Concrete034_ORM.jpg"
-		},
-		{
-			"mimeType":"image/png",
-			"name":"Greybox_Fixture",
-			"uri":"../Textures/Greybox_Fixture.png"
-		},
-		{
-			"mimeType":"image/png",
-			"name":"Greybox_Furniture",
-			"uri":"../Textures/Greybox_Furniture.png"
 		}
 	],
 	"accessors":[
@@ -261,68 +205,6 @@
 			"componentType":5123,
 			"count":1152,
 			"type":"SCALAR"
-		},
-		{
-			"bufferView":8,
-			"componentType":5126,
-			"count":768,
-			"max":[
-				47.79999923706055,
-				5.5,
-				21.799999237060547
-			],
-			"min":[
-				-38.70000076293945,
-				0,
-				-26.200000762939453
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":9,
-			"componentType":5126,
-			"count":768,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":10,
-			"componentType":5126,
-			"count":768,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":11,
-			"componentType":5126,
-			"count":1416,
-			"max":[
-				70.80000305175781,
-				9,
-				29.799999237060547
-			],
-			"min":[
-				-63.79999923706055,
-				-3.5,
-				-35.79999923706055
-			],
-			"type":"VEC3"
-		},
-		{
-			"bufferView":12,
-			"componentType":5126,
-			"count":1416,
-			"type":"VEC3"
-		},
-		{
-			"bufferView":13,
-			"componentType":5126,
-			"count":1416,
-			"type":"VEC2"
-		},
-		{
-			"bufferView":14,
-			"componentType":5123,
-			"count":2124,
-			"type":"SCALAR"
 		}
 	],
 	"bufferViews":[
@@ -373,48 +255,6 @@
 			"byteLength":2304,
 			"byteOffset":45576,
 			"target":34963
-		},
-		{
-			"buffer":0,
-			"byteLength":9216,
-			"byteOffset":47880,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":9216,
-			"byteOffset":57096,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":6144,
-			"byteOffset":66312,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":16992,
-			"byteOffset":72456,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":16992,
-			"byteOffset":89448,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":11328,
-			"byteOffset":106440,
-			"target":34962
-		},
-		{
-			"buffer":0,
-			"byteLength":4248,
-			"byteOffset":117768,
-			"target":34963
 		}
 	],
 	"samplers":[
@@ -425,7 +265,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":122016,
+			"byteLength":47880,
 			"uri":"Level_Base_Yard_Cover.bin"
 		}
 	]

@@ -5569,18 +5569,18 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [320, 26], Visible: true}
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 0], Position: [0, 4], Size: [360, 30], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
-      Size: 22
-      Color: [1, 1, 1, 0.95]
+      Size: 25
+      Color: [1, 1, 1, 1]
       Align: Center
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
-      OutlineWidth: 1.5
-      OutlineColor: [0, 0, 0, 0.85]
+      OutlineWidth: 2
+      OutlineColor: [0, 0, 0, 0.9]
       ShadowOffset: [2, 2]
       ShadowSoftness: 2
       ShadowColor: [0, 0, 0, 0.5]
