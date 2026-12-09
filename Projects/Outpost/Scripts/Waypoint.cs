@@ -8,8 +8,8 @@ namespace Outpost
     /// The current objective's mark on the screen (docs/games/Shooter_Plan.html, Phase 7.2.1; the user: "I need next goal very
     /// clearly displayed"): a diamond over where the objective is (Objectives.Current; of its places the nearest), seen
     /// through walls, its distance under it and the floors up or down when it is on another ("40 m   1 FLOOR DOWN"). Behind
-    /// the player or off the screen it waits at the screen's edge on the way to it; close to it, it fades out (HideWithin:
-    /// gone). Not on Hard (the map, the signs and the room names are left), nor while dead, scoped, paused or on the
+    /// the player or off the screen it waits at the screen's edge on the way to it; close to it the diamond dims, the text
+    /// stays light and clear (HideWithin, at the item: gone). Not on Hard (the map, the signs and the room names are left), nor while dead, scoped, paused or on the
     /// mission's screen. On a UI image under the HUD's canvas: its rect's anchors are moved over the place.
     /// </summary>
     public class Waypoint : Entity
@@ -22,8 +22,12 @@ namespace Outpost
 
         /// <summary>Meters over the objective's place the mark points at (an item on a desk, a terminal, a trigger's floor).</summary>
         public float Height = 0.6f;
-        /// <summary>Meters: nearer than FadeFrom it fades, nearer than HideWithin it is gone.</summary>
-        public float FadeFrom = 12.0f, HideWithin = 4.0f;
+        /// <summary>Meters: nearer than FadeFrom the diamond dims (to Dimmed at HideWithin), nearer than HideWithin all is
+        /// gone. The text does not fade: light and clear until then (the user: "it should always be clearly visible").</summary>
+        public float FadeFrom = 8.0f, HideWithin = 1.5f;
+        /// <summary>The diamond's alpha at HideWithin (it stays seen, but over the item it points at less).</summary>
+        public float Dimmed = 0.75f;
+        public Vector4 TextColor = new Vector4(1.0f, 1.0f, 1.0f, 1.0f);
         /// <summary>Of the screen's half (0 to 1): how far in from the edge it waits when the place is off the screen.</summary>
         public float EdgeMargin = 0.08f;
         /// <summary>Of the screen's half: kept this far down from the top (the objectives' list, the notices, the banner there).</summary>
@@ -79,8 +83,7 @@ namespace Outpost
                 }
             }
             float distance = MathF.Sqrt(best);
-            float fade = Math.Clamp((distance - HideWithin) / MathF.Max(0.01f, FadeFrom - HideWithin), 0.0f, 1.0f);
-            if (fade <= 0.0f)
+            if (distance <= HideWithin)
             {
                 Show(false);
                 return;
@@ -126,11 +129,12 @@ namespace Outpost
             if (label != null && label.Text != text)
                 label.Text = text;
             pulse += dt;
-            float alpha = fade * (0.8f + 0.2f * MathF.Sin(pulse * 4.0f));
+            float near = Math.Clamp((distance - HideWithin) / MathF.Max(0.01f, FadeFrom - HideWithin), 0.0f, 1.0f);
+            float alpha = (Dimmed + (1.0f - Dimmed) * near) * (0.8f + 0.2f * MathF.Sin(pulse * 4.0f));
             if (image != null)
                 image.Color = Color with { W = Color.W * alpha };
-            if (label != null)
-                label.Color = new Vector4(1.0f, 1.0f, 1.0f, 0.95f * fade);
+            if (label != null && label.Color != TextColor)
+                label.Color = TextColor;
             Show(true);
         }
 

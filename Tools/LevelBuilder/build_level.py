@@ -1540,6 +1540,9 @@ def build_level(data):
             choices = [choices] if isinstance(choices, str) else choices
             used = sum(1 for m in COVER_MODELS if m[0] == kind)
             yaw = c.get("Yaw", 0.0 if w >= d else 90.0)
+            # (a piece of furniture or a fixture: its front, its model's +z, away from the wall behind it: facing())
+            if kind in ("Furniture", "Fixture"):
+                yaw = ("Face", yaw)
             COVER_MODELS.append((kind, choices[used % len(choices)], lo, hi, yaw, i + 1, c.get("Tilt", [0.0, 0.0])))
             if kind not in GAP_EXEMPT:
                 SOLIDS.append((lo, hi, kind))
@@ -2294,6 +2297,46 @@ def euler_text(yaw, tilt):
     return ", ".join(f"{round(math.degrees(v), 3) + 0.0:g}" for v in (a, b, c))
 
 
+FACING_REACH = 0.5  # meters behind a piece of furniture a wall counts as its back's
+
+
+def facing(lo, hi, yaw):
+    """The rooms' furniture (the base's dressing): a model's front is its +z (yaw 0; yaw 90: +x), so of yaw and yaw + 180
+    the one with its back to the nearest wall (a solid of the buildings, not of the cover: within FACING_REACH, at the
+    heights of the piece, across its width); no wall behind either side: its +x end at the wall an end is at (a bunk's
+    head), else yaw as given"""
+    quarter = round(yaw / 90.0) % 2 == 1
+    axis, across = (0, 2) if quarter else (2, 0)  # its depth along x when turned a quarter
+
+    def gap(side, axis=axis, across=across):
+        """The nearest wall's distance from the piece's face on `side` (-1: its low face, 1: its high) along `axis`"""
+        face = lo[axis] if side < 0 else hi[axis]
+        best = math.inf
+        for slo, shi, material in SOLIDS:
+            if material in COVER_KINDS or material == "BarrierOutside":
+                continue
+            if min(shi[1], hi[1]) - max(slo[1], lo[1]) <= 0.05:
+                continue
+            if min(shi[across], hi[across]) - max(slo[across], lo[across]) <= 0.1:
+                continue
+            d = slo[axis] - face if side > 0 else face - shi[axis]
+            if -0.05 <= d < best:
+                best = d
+        return best
+    behind_low, behind_high = gap(-1), gap(1)
+    if min(behind_low, behind_high) > FACING_REACH:
+        # No wall behind it: an end at a wall, its model's +x end there (a bunk's head; turned a quarter its +x is -z)
+        end_low, end_high = gap(-1, across, axis), gap(1, across, axis)
+        if min(end_low, end_high) > FACING_REACH:
+            return yaw
+        if quarter:
+            return 90.0 if end_low <= end_high else 270.0
+        return 0.0 if end_high <= end_low else 180.0
+    # yaw 0 faces +z (its back the low face); yaw 90 faces +x (its back the low face too)
+    base = 90.0 if quarter else 0.0
+    return base if behind_low <= behind_high else (base + 180.0) % 360.0
+
+
 def cover_model_entities(project_dir):
     """The base's dressing, props: the cover's boxes shown by a model (COVER_MODELS): the model standing on the box's
     bottom in its middle, turned by its yaw (0: its length along x; 90: along z), the box its Box collider (as the
@@ -2306,6 +2349,8 @@ def cover_model_entities(project_dir):
     entities = []
     bounds = {}
     for i, (kind, model, lo, hi, yaw, number, tilt) in enumerate(COVER_MODELS):
+        if isinstance(yaw, tuple):
+            yaw = facing(lo, hi, yaw[1])
         path = os.path.join(project_dir, model)
         if not os.path.exists(path):
             raise SystemExit(f"build_level: cover {number}: its model {model} doesn't exist (Tools/Models/make_yard_props.py)")

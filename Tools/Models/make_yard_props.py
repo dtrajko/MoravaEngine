@@ -775,4 +775,6 @@ def main():
         preview(shown, folder)
 
 
-main()
+# (imported by make_furniture.py for its Builder: Blender runs a --python script as __main__)
+if __name__ == "__main__":
+    main()

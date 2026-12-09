@@ -349,6 +349,10 @@ namespace
 		// How far out the edge can go: the field reaches half its range past the outline, a soft edge's half of that
 		const float reach = distancePixels * 0.5f - 0.25f;
 		const float outline = text.OutlineColor.a > 0.0f ? glm::clamp(text.OutlineWidth * scale, 0.0f, reach - 0.5f) : 0.0f;
+		// The outline and the shadow fade with the letters (a script fading a text by its color's alpha: no dark smudge left)
+		const float letters = glm::clamp(text.Color.a, 0.0f, 1.0f);
+		const glm::vec4 outlineColor(glm::vec3(text.OutlineColor), text.OutlineColor.a * letters);
+		const glm::vec4 shadowColor(glm::vec3(text.ShadowColor), text.ShadowColor.a * letters);
 		auto pass = [&](const glm::vec2& offset, const glm::vec4& color, const glm::vec2& edge)
 		{
 			for (const GlyphQuad& q : quads)
@@ -357,15 +361,15 @@ namespace
 				out.TextQuads++;
 			}
 		};
-		if (text.ShadowColor.a > 0.0f)
+		if (shadowColor.a > 0.0f)
 		{
 			const float softness = glm::clamp(text.ShadowSoftness * scale, 1.0f, std::max(2.0f * (reach - outline), 1.0f));
 			const float spread = std::min(outline, reach - softness * 0.5f);
-			pass(glm::round(text.ShadowOffset * scale), text.ShadowColor, glm::vec2(spread, softness));
+			pass(glm::round(text.ShadowOffset * scale), shadowColor, glm::vec2(spread, softness));
 		}
-		if (outline > 0.0f)
+		if (outline > 0.0f && outlineColor.a > 0.0f)
 		{
-			pass(glm::vec2(0.0f), text.OutlineColor, glm::vec2(outline, 1.0f));
+			pass(glm::vec2(0.0f), outlineColor, glm::vec2(outline, 1.0f));
 		}
 		pass(glm::vec2(0.0f), text.Color, glm::vec2(0.0f, 1.0f));
 	}
