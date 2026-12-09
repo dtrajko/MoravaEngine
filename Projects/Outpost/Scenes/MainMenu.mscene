@@ -2427,7 +2427,7 @@ Entities:
     Name: Army_Truck 17
     Parent: 60000
     Transform:
-      Translation: [55.25, 0, 25.6]
+      Translation: [59, 0, 25.6]
       Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2436,7 +2436,7 @@ Entities:
     Name: Army_Truck 18
     Parent: 60000
     Transform:
-      Translation: [55.25, 0, 32.4]
+      Translation: [59, 0, 32.4]
       Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2518,7 +2518,7 @@ Entities:
     Name: Cliff Rocks 1
     Parent: 70000
     Transform:
-      Translation: [-168, 13.9643, -132.259]
+      Translation: [-168, 13.9643, -135.127]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2527,7 +2527,7 @@ Entities:
     Name: Cliff Rocks 2
     Parent: 70000
     Transform:
-      Translation: [-120, -1.5, -81.1717]
+      Translation: [-120, -1.5, -81.3348]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2536,7 +2536,7 @@ Entities:
     Name: Cliff Rocks 3
     Parent: 70000
     Transform:
-      Translation: [-72, -1.339, -66.095]
+      Translation: [-72, -1.339, -66.1565]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2545,7 +2545,7 @@ Entities:
     Name: Cliff Rocks 4
     Parent: 70000
     Transform:
-      Translation: [-72, -0.7583, 63.9896]
+      Translation: [-72, -0.5949, 62.4152]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2554,7 +2554,7 @@ Entities:
     Name: Cliff Rocks 5
     Parent: 70000
     Transform:
-      Translation: [-24, -1.3043, -63.0744]
+      Translation: [-24, -1.3043, -63.3638]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2563,7 +2563,7 @@ Entities:
     Name: Cliff Rocks 6
     Parent: 70000
     Transform:
-      Translation: [-24, -0.7625, 61.7291]
+      Translation: [-24, -0.7625, 61.2]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2572,7 +2572,7 @@ Entities:
     Name: Cliff Rocks 7
     Parent: 70000
     Transform:
-      Translation: [24, -1.5, -61.0265]
+      Translation: [24, -1.5, -61.0503]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2581,7 +2581,7 @@ Entities:
     Name: Cliff Rocks 8
     Parent: 70000
     Transform:
-      Translation: [24, -0.7625, 61.8502]
+      Translation: [24, -0.7625, 61.4152]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2590,7 +2590,7 @@ Entities:
     Name: Cliff Rocks 9
     Parent: 70000
     Transform:
-      Translation: [72, -1.3465, -61.7067]
+      Translation: [72, -1.337, -61.9316]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2599,7 +2599,7 @@ Entities:
     Name: Cliff Rocks 10
     Parent: 70000
     Transform:
-      Translation: [72, -0.7625, 61.442]
+      Translation: [72, -0.7625, 61.2509]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2608,7 +2608,7 @@ Entities:
     Name: Cliff Rocks 11
     Parent: 70000
     Transform:
-      Translation: [120, -1.56, -60.343]
+      Translation: [120, -1.509, -60.0653]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -2617,7 +2617,7 @@ Entities:
     Name: Cliff Rocks 12
     Parent: 70000
     Transform:
-      Translation: [168, -0.1535, -78.12]
+      Translation: [168, -0.1535, -79.5998]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:

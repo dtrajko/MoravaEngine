@@ -260,6 +260,10 @@ A level with `"Lamps"` gives its buildings' rooms ceiling lamps (a building's ow
   its room (not through the walls, the floor above, the windows). A tall room's are brighter (by its height squared, at
   most 3x) and reach its floor. A lamp nearer a wall than 1.2 m (`LAMP_CLEAR`: a stairwell's over its landing) is
   dimmed by the square of it, to 0.4 at the most: the sign over the stairwell's door was washed out (the user, 2026-12-08).
+- **The signs**: the lamps keep 2 m (`SIGN_CLEAR`) from the scene's signs hanging in their room (its entities with a
+  model from `Assets/Models/Signs/`, read from the scene before the build: placed by hand, kept across builds). A lamp
+  0.35 m behind the tunnel's sign washed it out (the user, 2026-12-09). Where a room has no spot that far (a stairwell's
+  landing) its lamp stays, dimmed as above.
 - The entities have IDs from 62100 (`LAMP_IDS`) and are written again with the level's others.
 
 ## The valley round a level (Shooter Phase 6.3)
@@ -305,7 +309,8 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
 
 `build_cliff_rocks.py` (Blender: its numpy; the same heights as `build_valley.py`, so run it after it) covers the steep
 slopes round the base (the north cliff, its ends, the cut banks) with low-poly sandstone columns (the user's reference:
-a cliff of tall tan columns, deep vertical cracks, a few horizontal joints low down, bushes on its ledges):
+a cliff of tall tan columns, deep vertical cracks, a few horizontal joints low down, bushes on its ledges; then: wider
+columns, no sudden steps in their heights, fronts not "aligned with a ruler"):
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
@@ -313,13 +318,21 @@ a cliff of tall tan columns, deep vertical cracks, a few horizontal joints low d
 ```
 
 - Each face (ground steeper than 1.3, about 52 degrees, within 250 m of the base's middle, out of the base's ground
-  slab) is found by its foot: where the ground below it is gentle for 0.8 m. On feet 1.3 m apart a column stands,
-  facing down the slope, from 1.5 m under the ground to over the face's top (the first gentle stretch uphill: a ledge or
-  the plateau): its front upright at the foot (leaning back a little, a ridge of three facets), its back into the slope,
-  its top 0.4 to 2.2 m over the highest ground under it (no top flush with the terrain: the terrain's level of detail
-  flickered through the old blocks' tops). Columns 1.3 to 4 m wide overlap, their fronts at different depths: the
-  cracks. Tall ones have a joint or two low down (the rock above set back). On the walkable ground's edge the fronts
-  stay within 0.15 m of the foot (the valley's walls are 0.3 m out); the buried foot flares out over the terrain's.
+  slab) is found by its foot: where the ground from 1 to 1.8 m below it is gentle. On each foot (kept apart by 0.6 of
+  its width) a column stands, facing down the slope (turned up to 4 degrees: no two fronts in one plane), from 1.5 m
+  under the ground to over the face's top (the first gentle stretch uphill as long as a foot needs, 1.8 m: a narrower
+  ledge is climbed over, since no column could stand on it): its front upright at the foot (leaning back a little, a
+  ridge of three facets, two ridges on a wide one, narrowing up to 10%), its back into the slope.
+- **Smooth fields** (value noise, the same at the same place: neighbors alike, nothing jumps between them) set each
+  column's width (2.6 to 6 m, over about 14 m along the cliff), its front's depth (in and out over about 11 m: -0.2 to
+  0.75 m from the foot, on the walkable ground's edge -0.6 to 0.15 m, the valley's walls being 0.3 m out; each column
+  0.12 m of its own over it) and its top's lip (0.5 to 1.5 m over the highest ground under it: no top flush with the
+  terrain, whose level of detail flickered through the old blocks' tops). Then **the tops are evened out**: two
+  neighbors (side by side, their feet at about one height) differ by 0.8 m at most (+0.25 m per meter between their
+  feet), the lower raised (20 m at most); a raised column reaches back into the face behind it. The run prints the
+  biggest step before and after and the steep ground no column covers (its biggest patches).
+- Columns overlap, their fronts a little apart: the cracks. Tall ones have a joint or two low down (the rock above set
+  back). The buried foot flares out over the terrain's foot (where the front is set in, too).
 - Five sandstone tones, darker low down and on the sides; low-poly bushes (icosahedrons) on some tops and joints.
   Seeded: a run makes the same rocks.
 - The columns in models along x and north or south (48 m each: `Assets/Models/Cliff/Cliff_Rocks_<n>.glb`), entities from

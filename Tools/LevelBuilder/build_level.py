@@ -352,6 +352,28 @@ LAMP_DROP = 0.6    # its light this far under the ceiling (closer, the ceiling r
 LAMP_CLEAR = 1.2   # a lamp nearer a wall than this is dimmed, as the square of it (a stairwell's over its landing: the
                    # sign over the door was washed out, the user 2026-12-08), to LAMP_MIN_DIM at the most
 LAMP_MIN_DIM = 0.4
+SIGN_CLEAR = 2.0   # meters a lamp keeps from a sign the scene hangs in its room (the tunnel's: a lamp 0.35 m behind it
+                   # washed it out, the user 2026-12-09); where the room has no spot that far (a stairwell's landing), dimmed
+SIGNS = []         # the scene's signs (x, y, z): its entities with a model from SIGNS_FOLDER, read before the build
+SIGNS_FOLDER = "Assets/Models/Signs/"
+
+
+def scene_signs(scene_path):
+    """The signs' positions in the scene (hand-placed entities, not the builder's: kept across builds)"""
+    signs = []
+    if not os.path.exists(scene_path):
+        return signs
+    at = None
+    with open(scene_path, encoding="utf-8") as f:
+        for line in f:
+            t = line.strip()
+            if t.startswith("- ID:"):
+                at = None
+            elif t.startswith("Translation:") and at is None:
+                at = tuple(float(c) for c in t[len("Translation:"):].strip(" []").split(","))
+            elif t.startswith("File:") and SIGNS_FOLDER in t and at is not None:
+                signs.append(at)
+    return signs
 
 
 def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
@@ -407,6 +429,12 @@ def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
                      not inside(dark, *center(*c), LAMP_PANEL / 2 + 0.3)]
             if not spots:
                 continue
+            # (away from the signs hanging in this room: a light behind or over one washes it out)
+            near = [(sx, sz) for sx, sy, sz in SIGNS if floor_y - 0.1 <= sy <= ceiling + 0.1 and
+                    rx0 <= sx <= rx1 and rz0 <= sz <= rz1]
+            clear_of_signs = [c for c in spots if all(math.hypot(center(*c)[0] - sx, center(*c)[1] - sz) >= SIGN_CLEAR
+                                                      for sx, sz in near)]
+            spots = clear_of_signs or spots
             ax = max(1, round((rx1 - rx0) / s["LampSpacing"]))
             az = max(1, round((rz1 - rz0) / s["LampSpacing"]))
             placed = []
@@ -2404,6 +2432,9 @@ def main():
 
     global DRESSED
     DRESSED = bool(data.get("Dressing"))
+    if data.get("Scene"):
+        SIGNS[:] = scene_signs(os.path.normpath(os.path.join(data_dir, data["Scene"])))
+        print(f"build_level: {len(SIGNS)} signs in the scene (the lamps keep {SIGN_CLEAR} m from them)")
     models, leaves, doors, ladders, ladder_models, lifts, report = build_level(data)
     # Shooter Phase 6.2: a level that asks for it (CheckGaps: the meters one walks through) fails on a gap narrower
     walkable = data.get("CheckGaps", 0.0)
