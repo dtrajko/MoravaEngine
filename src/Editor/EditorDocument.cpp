@@ -32,6 +32,7 @@
 #include <glm/gtx/quaternion.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -49,7 +50,7 @@ static std::string s_SavedSceneText;          // the scene as last saved, opened
 // A scene operation requested from the File menu or a shortcut, carried out at the start of the next frame (it replaces
 // models and materials the frame may be drawing); each first asks about unsaved changes. The project operations replace
 // the scene too.
-enum class SceneOperation { None, New, Open, NewProject, OpenProject, CloseProject };
+enum class SceneOperation { None, New, Open, NewProject, OpenProject, CloseProject, Exit };
 static SceneOperation s_PendingSceneOperation = SceneOperation::None;
 static std::string s_PendingScenePath; // Open: the scene file; NewProject: the folder; OpenProject: the project file
 static bool s_SceneOperationConfirmed = false; // the unsaved changes question was answered
@@ -283,11 +284,13 @@ static void NewSceneNow()
 
 static bool OpenSceneNow(const std::string& filepath)
 {
+	const auto openStart = std::chrono::steady_clock::now();
 	// The open scene's models may still be drawn by frames in flight
 	EnvMapVulkanRenderer::WaitIdle();
 	std::string name, error;
 	EnvMapVulkanRenderSettings settings;
-	if (!EnvMapVulkanSceneLoader::Open(filepath, s_Scene, name, settings, error))
+	std::optional<EnvMapVulkanSceneSerializer::EditorView> savedView;
+	if (!EnvMapVulkanSceneLoader::Open(filepath, s_Scene, name, settings, error, &savedView))
 	{
 		Log::GetLogger()->error("Scene '{0}' could not be opened: {1}", filepath, error);
 		return false;
@@ -305,13 +308,13 @@ static bool OpenSceneNow(const std::string& filepath)
 	}
 	// The editor's view as the scene was saved with it; a scene saved before 6.3 is seen from its game camera (which was
 	// the editor's view then). A scene without a game camera keeps none: Play shows the editor's view
-	EnvMapVulkanSceneSerializer::EditorView view;
-	if (EnvMapVulkanSceneSerializer::ReadEditorView(filepath, view))
+	if (savedView)
 	{
-		SetEditorView(view);
+		SetEditorView(*savedView);
 	}
 	else if (const EnvMapVulkanEntityID camera = FindPrimaryCamera(s_Scene); camera != NoEntity)
 	{
+		EnvMapVulkanSceneSerializer::EditorView view;
 		const TransformComponent& transform = s_Scene.Get<TransformComponent>(camera);
 		view.Translation = transform.Translation;
 		view.Rotation = transform.Rotation;
@@ -331,10 +334,13 @@ static bool OpenSceneNow(const std::string& filepath)
 	ExtractLights();
 	ExtractWater();
 	MarkSceneSaved();
-	Log::GetLogger()->info("Scene '{0}' opened from '{1}': {2} entities", s_SceneName, ProjectPaths::ToStored(s_SceneFilePath),
-		s_Scene.GetEntityCount());
+	const auto prefabsStart = std::chrono::steady_clock::now();
 	// After it counts as saved: instances brought up to date are a change of the scene (its file has the old ones)
 	UpdatePrefabInstancesOfOpenedScene();
+	const auto openEnd = std::chrono::steady_clock::now();
+	Log::GetLogger()->info("Scene '{0}' opened from '{1}': {2} entities, {3:.0f} ms (prefab instances {4:.0f} ms)", s_SceneName,
+		ProjectPaths::ToStored(s_SceneFilePath), s_Scene.GetEntityCount(),
+		std::chrono::duration<double, std::milli>(openEnd - openStart).count(), std::chrono::duration<double, std::milli>(openEnd - prefabsStart).count());
 	return true;
 }
 
@@ -476,6 +482,19 @@ void RequestCloseProject()
 	if (!RefusedWhilePlaying("Close Project") && Project::GetOpen())
 	{
 		RequestSceneOperation(SceneOperation::CloseProject, "");
+	}
+}
+
+// File > Exit and the window's close button: the game stops first (its scene is a copy), then the unsaved changes question
+void RequestExit()
+{
+	if (IsPlaying())
+	{
+		RequestStop();
+	}
+	if (s_PendingSceneOperation != SceneOperation::Exit)
+	{
+		RequestSceneOperation(SceneOperation::Exit, "");
 	}
 }
 
@@ -669,6 +688,10 @@ void ProcessSceneOperations()
 	{
 		CloseProjectNow();
 	}
+	else if (operation == SceneOperation::Exit)
+	{
+		Application::Get()->Close(0); // this frame is the last
+	}
 	else
 	{
 		OpenSceneNow(s_PendingScenePath);
@@ -800,4 +823,9 @@ void Editor::SaveScene()
 void Editor::SaveSceneAs()
 {
 	::SaveSceneAs();
+}
+
+void Editor::RequestExit()
+{
+	::RequestExit();
 }

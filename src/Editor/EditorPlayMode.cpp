@@ -130,6 +130,11 @@ void RequestSimulate()
 	s_PlayRequest = PlayRequest::Simulate;
 }
 
+void RequestStop()
+{
+	s_PlayRequest = PlayRequest::Stop;
+}
+
 bool RefusedWhilePlaying(const char* what)
 {
 	if (!IsPlaying())

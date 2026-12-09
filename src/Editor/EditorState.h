@@ -178,6 +178,8 @@ bool IsGameRunning();
 // Play or Simulate at the start of the next frame (the toolbar, --play, --simulate)
 void RequestPlay();
 void RequestSimulate();
+// Stop at the start of the next frame (File > Exit while the game runs)
+void RequestStop();
 
 // At the start of a frame (EditorPreFrame): Play, Step and Stop asked for in the last frame; the game's frame
 void UpdatePlayMode(H2M::CameraH2M* camera, float frameTime);
@@ -573,6 +575,9 @@ void RequestOpenScene(const std::string& filepath = "");
 void RequestNewProject();
 void RequestOpenProject(const std::string& filepath = ""); // empty: chosen in a dialog
 void RequestCloseProject();
+
+// File > Exit and the window's close button: stops the game, asks about unsaved changes, then closes the editor
+void RequestExit();
 
 // Writes the open project's file (after an edit in the Project panel)
 void SaveProject();

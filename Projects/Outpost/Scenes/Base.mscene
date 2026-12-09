@@ -32290,7 +32290,151 @@ Entities:
       Restitution: 0
       IsTrigger: false
   - ID: 62605
-    Name: Army_Truck 106
+    Name: Sandbags_4x1x1.1 106
+    Parent: 60000
+    Transform:
+      Translation: [69, 0, -8]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Sandbags_4x1x1.1.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.55, 0]
+      HalfExtents: [2, 0.55, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62606
+    Name: Sandbags_4x1x1.1 107
+    Parent: 60000
+    Transform:
+      Translation: [69, 0, 9]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Sandbags_4x1x1.1.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.55, 0]
+      HalfExtents: [2, 0.55, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62607
+    Name: Sandbags_4x1x1.1 108
+    Parent: 60000
+    Transform:
+      Translation: [56.5, 0, -2]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Sandbags_4x1x1.1.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.55, 0]
+      HalfExtents: [2, 0.55, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62608
+    Name: Sandbags_5x1x1.1 109
+    Parent: 60000
+    Transform:
+      Translation: [-37.5, 0, -13.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Sandbags_5x1x1.1.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.55, 0]
+      HalfExtents: [2.5, 0.55, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62609
+    Name: Sandbags_5x1x1.1 110
+    Parent: 60000
+    Transform:
+      Translation: [34.5, 0, -15.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Sandbags_5x1x1.1.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.55, 0]
+      HalfExtents: [2.5, 0.55, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62610
+    Name: Cargo_5x5x4 111
+    Parent: 60000
+    Transform:
+      Translation: [-8, 0, 44]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Cargo_5x5x4.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [2.5, 2, 2.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62611
+    Name: Cargo_5x5x4 112
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 44]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Cargo_5x5x4.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [2.5, 2, 2.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62612
+    Name: Cargo_5x5x4 113
+    Parent: 60000
+    Transform:
+      Translation: [8, 0, 44]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cover/Cargo_5x5x4.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 2, 0]
+      HalfExtents: [2.5, 2, 2.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62613
+    Name: Army_Truck 114
     Parent: 60000
     Transform:
       Translation: [120.5, -4.05, -4.9]
@@ -32307,8 +32451,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62606
-    Name: Army_Truck 107
+  - ID: 62614
+    Name: Army_Truck 115
     Parent: 60000
     Transform:
       Translation: [-138.5, -0.45, 100.5]
@@ -32325,8 +32469,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62607
-    Name: Army_Truck 108
+  - ID: 62615
+    Name: Army_Truck 116
     Parent: 60000
     Transform:
       Translation: [59, 0, 25.6]
@@ -32343,8 +32487,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62608
-    Name: Army_Truck 109
+  - ID: 62616
+    Name: Army_Truck 117
     Parent: 60000
     Transform:
       Translation: [59, 0, 32.4]
@@ -32361,8 +32505,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62609
-    Name: Army_Truck 110
+  - ID: 62617
+    Name: Army_Truck 118
     Parent: 60000
     Transform:
       Translation: [31.5, 0, 3.5]
@@ -32379,8 +32523,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62610
-    Name: Warehouse_Rack 111
+  - ID: 62618
+    Name: Warehouse_Rack 119
     Parent: 60000
     Transform:
       Translation: [44.5, 0, -44.2]
@@ -32397,8 +32541,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62611
-    Name: Warehouse_Rack 112
+  - ID: 62619
+    Name: Warehouse_Rack 120
     Parent: 60000
     Transform:
       Translation: [44.5, 0, -39.2]
@@ -32415,8 +32559,8 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
-  - ID: 62612
-    Name: Warehouse_Rack 113
+  - ID: 62620
+    Name: Warehouse_Rack 121
     Parent: 60000
     Transform:
       Translation: [44.5, 0, -34.2]

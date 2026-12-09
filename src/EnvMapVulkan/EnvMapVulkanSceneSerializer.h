@@ -7,6 +7,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <functional>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -73,7 +74,9 @@ namespace EnvMapVulkanSceneSerializer
 		std::vector<EnvMapVulkanEntityID>& created, std::string& error);
 
 	// Reads a scene file into the (empty) scene. sceneName, renderSettings and each part's material reference (by entity)
-	// come back to the caller. False (error explains) when the file can't be read.
+	// come back to the caller, and the editor's view when asked for (empty: the file has none; see ReadEditorView). False
+	// (error explains) when the file can't be read.
 	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
-		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error);
+		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error,
+		std::optional<EditorView>* editorView = nullptr);
 }

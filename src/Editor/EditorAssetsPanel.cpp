@@ -152,13 +152,23 @@ void OnImGuiRenderAssetsPanel()
 				ImGui::TableNextColumn();
 				ImGui::Text("%.1f", bytes / (1024.0 * 1024.0));
 			};
-			for (const H2M::ModelH2M::LoadedFile& file : loadedModels)
+			// Only the rows in view are drawn
+			ImGuiListClipper clipper;
+			clipper.Begin((int)(loadedModels.size() + loadedTextures.size()));
+			while (clipper.Step())
 			{
-				row(file.Path, file.Users, file.Bytes);
-			}
-			for (const ResourceManager::LoadedTexture& texture : loadedTextures)
-			{
-				row(texture.Path, texture.Users, texture.Bytes);
+				for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
+				{
+					if (i < (int)loadedModels.size())
+					{
+						row(loadedModels[i].Path, loadedModels[i].Users, loadedModels[i].Bytes);
+					}
+					else
+					{
+						const ResourceManager::LoadedTexture& texture = loadedTextures[i - loadedModels.size()];
+						row(texture.Path, texture.Users, texture.Bytes);
+					}
+				}
 			}
 			ImGui::EndTable();
 		}
@@ -179,20 +189,31 @@ void OnImGuiRenderAssetsPanel()
 		ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, 110.0f);
 		ImGui::TableSetupColumn("ID", ImGuiTableColumnFlags_WidthFixed, 170.0f);
 		ImGui::TableHeadersRow();
+		// The records the filter keeps; only the rows in view are drawn
+		std::vector<const AssetRegistry::Record*> shown;
+		shown.reserve(records.size());
 		for (const AssetRegistry::Record& record : records)
 		{
-			const char* typeName = GetAssetTypeName(record.Type);
-			if (!Contains(record.File, s_Filter) && !Contains(typeName, s_Filter))
+			if (s_Filter[0] == '\0' || Contains(record.File, s_Filter) || Contains(GetAssetTypeName(record.Type), s_Filter))
 			{
-				continue;
+				shown.push_back(&record);
 			}
-			ImGui::TableNextRow();
-			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(record.File.c_str());
-			ImGui::TableNextColumn();
-			ImGui::TextUnformatted(typeName);
-			ImGui::TableNextColumn();
-			ImGui::Text("%llu", (unsigned long long)record.ID);
+		}
+		ImGuiListClipper clipper;
+		clipper.Begin((int)shown.size());
+		while (clipper.Step())
+		{
+			for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++)
+			{
+				const AssetRegistry::Record& record = *shown[i];
+				ImGui::TableNextRow();
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(record.File.c_str());
+				ImGui::TableNextColumn();
+				ImGui::TextUnformatted(GetAssetTypeName(record.Type));
+				ImGui::TableNextColumn();
+				ImGui::Text("%llu", (unsigned long long)record.ID);
+			}
 		}
 		ImGui::EndTable();
 	}

@@ -333,17 +333,41 @@ void OnImGuiRenderMaterialLibrary()
 		ImGui::TextDisabled("No materials. Load a model or click New Material.");
 	}
 
-	const float countColumnWidth = ImGui::CalcTextSize("000 uses").x;
+	// Each material's users: one pass over the mesh parts, not one for each row (a scene has hundreds of materials and
+	// thousands of parts)
+	std::unordered_map<const EnvMapVulkanMaterial*, int> usersOf;
+	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
+		if (part.Material)
+		{
+			usersOf[part.Material.Raw()]++;
+		}
+	});
+
+	// The rows the filter keeps; only those in view are drawn
+	std::vector<uint32_t> shown;
+	shown.reserve(materials.size());
 	for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 	{
-		const H2M::RefH2M<EnvMapVulkanMaterial>& material = materials[m];
-
-		std::string lowerName = material->GetName();
-		std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-		if (!filter.empty() && lowerName.find(filter) == std::string::npos)
+		if (!filter.empty())
 		{
-			continue;
+			std::string lowerName = materials[m]->GetName();
+			std::transform(lowerName.begin(), lowerName.end(), lowerName.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+			if (lowerName.find(filter) == std::string::npos)
+			{
+				continue;
+			}
 		}
+		shown.push_back(m);
+	}
+
+	const float countColumnWidth = ImGui::CalcTextSize("000 uses").x;
+	ImGuiListClipper clipper;
+	clipper.Begin((int)shown.size());
+	while (clipper.Step())
+	for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
+	{
+		const uint32_t m = shown[row];
+		const H2M::RefH2M<EnvMapVulkanMaterial>& material = materials[m];
 
 		ImGui::PushID((int)m);
 		ImVec2 rowSize(ImGui::GetContentRegionAvail().x - countColumnWidth, 0.0f);
@@ -426,7 +450,8 @@ void OnImGuiRenderMaterialLibrary()
 				origin.c_str(), file.c_str());
 		}
 
-		int users = CountMaterialUsers(material);
+		const auto found = usersOf.find(material.Raw());
+		const int users = found != usersOf.end() ? found->second : 0;
 		ImGui::SameLine();
 		if (users > 0)
 		{

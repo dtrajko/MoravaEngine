@@ -38,6 +38,8 @@ public:
 	// other), in the same hierarchy, with a copy of every component of SceneComponents. The models and materials the
 	// components refer to are shared, not loaded again.
 	void CopyFrom(const EnvMapVulkanScene& other);
+	// The two scenes trade their content (entities, hierarchy, effects): nothing is copied
+	void Swap(EnvMapVulkanScene& other);
 	// A copy of an entity and its descendants (of another scene, or of this one) under parent, as its last child: every
 	// component of SceneComponents copied (models and materials shared), the hierarchy's order kept. Each copy's ID is
 	// newId(i), i counting the copies in the hierarchy's order from 0 (the root), or a new random one when newId returns

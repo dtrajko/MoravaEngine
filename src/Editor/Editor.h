@@ -45,4 +45,7 @@ public:
 	static void OpenScene();
 	static void SaveScene();
 	static void SaveSceneAs();
+
+	// File > Exit, Alt+F4 and the window's close button: stops the game, asks about unsaved changes, then closes the editor
+	static void RequestExit();
 };

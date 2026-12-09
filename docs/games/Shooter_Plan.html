@@ -3172,6 +3172,40 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         indoors: its sun shadows are wasted (a model's "cast no shadows" would save them: not in the engine yet).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-16"><b>As built: the editor's speed, Base opened in 2 s, File &gt; Exit, the bunks, the yard's cover (2026-12-09)</b>
+    <p>The user's five, after the furniture: the editor's Play 43 to 44 fps at 2560 x 1440 (RelWithDebInfo): "which recent
+      change killed the FPS?"; flickering (z-fighting) on the barracks' bunks; an Exit menu item; Base slow to load on
+      Play; and the yard's plain concrete blocks ("is there a plan for these?").</p>
+    <ul>
+      <li><b>The fps</b>: no one change. The GPU drew a frame in 6.1 ms; the CPU took 21.3 ms (validation off; 37 ms with
+        the editor's View &gt; Vulkan Validation on, as it was), 9.3 ms of it the editor's panels. The Material Library
+        counted each material's users with a pass over every mesh part, for every row, every frame: about 500 materials
+        times 1800 parts, more with each dressing PR (the cliff's materials, the furniture). Now one pass a frame, and
+        only the rows in view drawn (ImGui's list clipper; also the Assets panel's two tables). The editor's Play: 47 to
+        83 fps (21.3 to 12.1 ms a frame, the panels 9.3 to 2.2 ms; the valley start, quality Low).</li>
+      <li><b>Base opened in 2 s</b> (was 10): opening a scene logs its stages now. Attaching the 468 models took 7.9 s:
+        each mesh part's material was looked for among the library's by comparing <code>weakly_canonical</code> paths,
+        two calls to the disk for each of hundreds of materials, for each part; a path's canonical form is remembered
+        now (0.8 s). The file was also read three times (a check, the scene, the editor's view); now once, the checked
+        scene swapped in (<code>EnvMapVulkanScene::Swap</code>). The main menu's Start loads Base the same way, and the
+        player too (1.45 s).</li>
+      <li><b>File &gt; Exit</b> (Alt+F4): stops the game, asks about the scene's unsaved changes, then closes; the window's
+        close button the same (a client of the application can keep its window open: <code>OnCloseRequested</code>).
+        Base and Greybox ask on every close for now: their guards' prefab instances are brought up to date when they
+        open (the files have no prefab hashes yet), a change of the scene; saving each once ends it.</li>
+      <li><b>The bunks</b> (<code>make_furniture.py</code>): the blanket's sides were 5 mm from the mattress's and its
+        foot in the mattress's plane: they flickered. Now 1.5 cm apart, the foot short of the end board, the ladder 1 cm in
+        front of the frame.</li>
+      <li><b>The yard's cover</b>: the same script makes the level's Barrier boxes with a Model under
+        <code>Assets/Models/Cover/</code>: <code>Cargo_5x5x4</code> (the three blocks in the north yard: crates on pallets in
+        two tiers, some loads under a strapped tarp, each block a quarter turn from the next; 2568 triangles, 96 at
+        level 1) and <code>Sandbags_4x1x1.1</code>, <code>_5x1x1.1</code> (the five low walls: courses set off by half a
+        bag, closed ends, a course across the top; 3200 and 3960 triangles, 84 at level 1). The boxes stay the
+        colliders. Left as they are: the perimeter walls, the gate posts, the warehouse's ramp, and the platforms with
+        steps outside the west wall (their steps are boxes of their own: one model for a platform and its steps needs
+        the builder to group them).</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -3185,7 +3219,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; the cliff's sandstone: <a href="#phase-7-2-13">its box</a>; its columns evened out: <a href="#phase-7-2-14">its box</a>; the rooms' furniture: <a href="#phase-7-2-15">its box</a>), <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; the cliff's sandstone: <a href="#phase-7-2-13">its box</a>; its columns evened out: <a href="#phase-7-2-14">its box</a>; the rooms' furniture: <a href="#phase-7-2-15">its box</a>), the editor's speed, the load, Exit and the yard's cover (<a href="#phase-7-2-16">its box</a>, <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>

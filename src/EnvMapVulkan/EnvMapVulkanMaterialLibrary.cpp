@@ -20,6 +20,7 @@
 #include <fstream>
 #include <random>
 #include <set>
+#include <unordered_map>
 
 
 std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> EnvMapVulkanMaterialLibrary::s_Materials;
@@ -288,6 +289,20 @@ bool EnvMapVulkanMaterialLibrary::ResolveVariants(const std::function<void()>& b
 	return mapChanged;
 }
 
+// A file's path in one spelling, for comparing paths: asked of the file system once per path (it reads the disk: a scene's
+// thousands of mesh parts, each compared with hundreds of materials, took seconds)
+static const std::filesystem::path& CanonicalPath(const std::string& file)
+{
+	static std::unordered_map<std::string, std::filesystem::path> s_Canonical;
+	auto found = s_Canonical.find(file);
+	if (found == s_Canonical.end())
+	{
+		std::error_code error;
+		found = s_Canonical.emplace(file, std::filesystem::weakly_canonical(file, error)).first;
+	}
+	return found->second;
+}
+
 H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMaterial(H2M::RefH2M<H2M::ModelH2M> model, uint32_t i)
 {
 	auto& modelMaterials = model->GetMaterials();
@@ -298,11 +313,10 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 	H2M::Texture2D_H2M* whiteTexture = H2M::RendererH2M::GetWhiteTexture().Raw();
 
 	// Already imported with an earlier copy of this model (or loaded from its saved file)
+	const std::filesystem::path& modelFile = CanonicalPath(model->GetFilePath());
 	for (auto& existing : s_Materials)
 	{
-		std::error_code error;
-		if (existing->m_SourceIndex == i && !existing->m_SourceFile.empty() &&
-			std::filesystem::weakly_canonical(existing->m_SourceFile, error) == std::filesystem::weakly_canonical(model->GetFilePath(), error))
+		if (existing->m_SourceIndex == i && !existing->m_SourceFile.empty() && CanonicalPath(existing->m_SourceFile) == modelFile)
 		{
 			return existing;
 		}
