@@ -1,3 +1,0 @@
-CorrugatedSteel008C by ambientCG (https://ambientcg.com/view?id=CorrugatedSteel008C), CC0 1.0 Universal: public domain.
-The 1K JPG set, imported by Tools/Textures/import_ambientcg.py: Color; NormalGL (OpenGL convention, +Y up); an ORM map packed from its AmbientOcclusion, Roughness, Metalness.
-Used for the warehouse's outside walls, tinted orange (Outpost, the base's dressing: Tools/LevelBuilder).

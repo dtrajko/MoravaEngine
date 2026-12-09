@@ -15,7 +15,7 @@
 #                          the warehouse's bridges and stairs reach it)
 #   Warehouse_Roof.glb     the warehouse hall's steel trusses and purlins under its roof
 #   Warehouse_Floor.glb    the paint on its floor: lanes, arrows, a crossing, a keep-clear hatching, the aisles' lines
-#   Warehouse_RackSigns.glb  the rack rows' letters (A, B, C) on red plates at their ends
+#   Warehouse_RackSigns.glb  the rack rows' numbers (1 to 3 from the south door) on red plates at their ends
 #                          (these three in the level's coordinates round the hall's middle: HALL below)
 #
 # Each with levels of detail (meshes named _LOD1, _LOD2: the engine draws them far off, from 12 and 30 times the model's
@@ -64,7 +64,7 @@ COLORS = {
     "Carton": ((0.58, 0.44, 0.27, 1.0), 0.0, 0.85),
     "Tape": ((0.68, 0.58, 0.40, 1.0), 0.0, 0.5),
     "Wrap": ((0.75, 0.77, 0.78, 1.0), 0.0, 0.3),
-    # The warehouse's hall: its roof's steel, the paint on its floor, the racks' letters
+    # The warehouse's hall: its roof's steel, the paint on its floor, the racks' numbers
     "Steel": ((0.11, 0.12, 0.13, 1.0), 0.5, 0.5),
     "LaneYellow": ((0.85, 0.60, 0.04, 1.0), 0.0, 0.55),
     "LaneWhite": ((0.80, 0.80, 0.78, 1.0), 0.0, 0.55),
@@ -526,7 +526,7 @@ def cartons(b, x, z, layers, missing):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # The warehouse's hall (the user, 2026-12-09: a look like a real warehouse's): its roof trusses, the paint on its floor,
-# the racks' letters. Each made in the level's own coordinates (the engine's x, z; y up) round the hall's middle, its
+# the racks' numbers. Each made in the level's own coordinates (the engine's x, z; y up) round the hall's middle, its
 # origin: the level places each there (Base.level.json's Props, a prefab with the model alone: nothing to collide with)
 
 HALL = (20.2, -51.8, 59.8, -26.2)  # the hall inside its walls: x0, z0, x1, z1 (the engine's)
@@ -534,7 +534,8 @@ HALL_MID = ((HALL[0] + HALL[2]) / 2, (HALL[1] + HALL[3]) / 2)
 CEILING = 9.3       # the underside of its roof
 TRUSS_X = (28.0, 36.0, 44.0, 52.0)  # between the lamps' rows (x 24.15, 32.05, 40.05, 47.95, 55.85)
 ROOF_HOLE = (20.2, -40.0, 21.4, -32.7)  # the roof's hatch over the roof stairs: nothing under it
-RACKS = (("A", -44.2), ("B", -39.2), ("C", -34.2))  # the rack rows' middles (z), x from 35 to 54, 1.6 m deep
+RACKS = (("3", -44.2), ("2", -39.2), ("1", -34.2))  # the rack rows' numbers and middles (z: 1 nearest the south
+# door), x from 35 to 54, 1.6 m deep
 RACK_X = (35.0, 54.0)
 
 
@@ -689,14 +690,14 @@ def warehouse_floor():
 
 
 def warehouse_rack_signs():
-    """A red plate with the row's letter at each end of each rack row, under its deck's edge"""
+    """A red plate with the row's number at each end of each rack row, under its deck's edge"""
     b = Builder("Warehouse_RackSigns")
     size, t, y0 = 0.7, 0.03, 2.95
     for name, z in RACKS:
         for x_face, out in ((RACK_X[0], -1.0), (RACK_X[1], 1.0)):
             x_back, x_front = x_face, x_face + out * t
             hall_box(b, (min(x_back, x_front), y0, z - size / 2), (max(x_back, x_front), y0 + size, z + size / 2), "SignRed")
-            # the letter on its face, read from in front: its right the engine's +z when facing +x (Blender -y)
+            # the number on its face, read from in front: its right the engine's +z when facing +x (Blender -y)
             center = hall(x_front, z, y0 + size / 2)
             right = Vector((0.0, 1.0, 0.0)) * out
             b.letter(name, size * 0.62, center, right, (0.0, 0.0, 1.0), "SignWhite")

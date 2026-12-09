@@ -3089,6 +3089,37 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         rate wasn't measured this time (its runs here drew no game frames).</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-2-13"><b>As built: the base's dressing, 5: the cliff's sandstone, the warehouse's outside, the Motor Pool, the menu (2026-12-09)</b>
+    <p>The user, after the warehouse's PR: the cliff's stone blocks to look like a picture of a sandstone cliff (tall
+      tan columns, deep vertical cracks, a few horizontal joints low down, bushes on its ledges; the trees and grass on
+      top kept), its "strange flickering" fixed (worst through the sniper's scope); the warehouse's outside in its
+      inside's material ("instead of rust/orange material that I also don't like"), its racks numbered 1, 2, 3 instead
+      of C, B, A; the Motor Pool's trucks turned to face its open west side; the main menu's scene brought up to date
+      ("containers are invisible").</p>
+    <ul>
+      <li><b>The cliff</b> (<code>build_cliff_rocks.py</code> rewritten): each rock face is found by its foot (steep
+        ground, gentle for 0.8 m below it), and on feet 1.3 m apart a column stands from 1.5 m under the ground to over
+        the face's top (its ledge or the plateau): its front upright, leaning back a little, three facets with a ridge,
+        its top 0.4 to 2.2 m over the highest ground under it, tall ones with a joint or two low down (the rock above set
+        back). Neighbors 1.3 to 4 m wide overlap with their fronts at different depths: the cracks. Five sandstone tones,
+        darker low down and on the sides; low-poly bushes on some tops and joints. 300 columns and 264 bushes in 12
+        models, 52 800 triangles (were 15 400). The terrain's rock layer under them is dark brown: the cracks.</li>
+      <li><b>The flicker</b>: the stone blocks' tops lay within 0.5 m of the terrain, many near-flush with it, and the
+        terrain's level of detail (its error up to 1 m per 100 m of distance; a scope's zoom brings the distance in, its
+        sway moves it across a level's edge) went through them, frame by frame. The columns' tops stand 0.4 m or more
+        over every point of the ground under them, their fronts are upright before the terrain's face, and their buried
+        foot flares out over the terrain's foot. Not checked through the scope here: the user's to see in Play.</li>
+      <li><b>The warehouse</b>: its outside now <code>WarehouseWall</code> as its inside; <code>WarehouseRust</code>
+        and ambientCG's CorrugatedSteel008C removed (the files and the license's line). The racks' signs: 1 the row
+        nearest the south door (z -34.2), then 2 and 3.</li>
+      <li><b>The Motor Pool</b>: the two trucks side by side (z 25.6 and 32.4), cabs west, their fronts 1.5 m inside the
+        open door: 1.9 m to each side wall, 3.8 m between them (the east door's way).</li>
+      <li><b>The main menu</b>: <code>menu_backdrop.py</code> run again (its copy was older than the yard's props and
+        cover models), now with the <code>Valley</code> root as well (the cliff's rocks).</li>
+      <li><b>Cost</b>: about 37 000 triangles more on the cliff (about 0.3 ms at the engine's 4 ns a triangle and pass,
+        two passes); not measured in the player.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main
@@ -3102,7 +3133,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; then the rooms' furniture), <b>7.3</b>: its
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; the cliff's sandstone: <a href="#phase-7-2-13">its box</a>; then the rooms' furniture), <b>7.3</b>: its
       progress saved to disk, the rating, choosing it from the main menu.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
