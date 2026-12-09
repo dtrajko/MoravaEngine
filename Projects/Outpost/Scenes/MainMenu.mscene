@@ -2279,6 +2279,349 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_LiftCallLitDown.gltf
+  - ID: 62500
+    Name: Container_Red 1
+    Parent: 60000
+    Transform:
+      Translation: [-19, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+  - ID: 62501
+    Name: Container_Blue 2
+    Parent: 60000
+    Transform:
+      Translation: [-19, 2.6, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+  - ID: 62502
+    Name: Container_Green 3
+    Parent: 60000
+    Transform:
+      Translation: [-11, 0, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+  - ID: 62503
+    Name: Container_Tan 4
+    Parent: 60000
+    Transform:
+      Translation: [-20.75, 0, -5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+  - ID: 62504
+    Name: Container_Red 5
+    Parent: 60000
+    Transform:
+      Translation: [1, 0, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+  - ID: 62505
+    Name: Container_Blue 6
+    Parent: 60000
+    Transform:
+      Translation: [1, 2.6, -14.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+  - ID: 62506
+    Name: Container_Green 7
+    Parent: 60000
+    Transform:
+      Translation: [7.25, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+  - ID: 62507
+    Name: Container_Tan 8
+    Parent: 60000
+    Transform:
+      Translation: [-3, 0, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+  - ID: 62508
+    Name: Container_Red 9
+    Parent: 60000
+    Transform:
+      Translation: [-3, 2.6, 4.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+  - ID: 62509
+    Name: Container_Blue 10
+    Parent: 60000
+    Transform:
+      Translation: [13, 0, 6.25]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+  - ID: 62510
+    Name: Container_Green 11
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 0, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Green.glb
+  - ID: 62511
+    Name: Container_Tan 12
+    Parent: 60000
+    Transform:
+      Translation: [-26.75, 2.6, 5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Tan.glb
+  - ID: 62512
+    Name: Container_Red 13
+    Parent: 60000
+    Transform:
+      Translation: [61, 0, -22.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Red.glb
+  - ID: 62513
+    Name: Container_Blue 14
+    Parent: 60000
+    Transform:
+      Translation: [-44.75, 0, -3]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Container_Blue.glb
+  - ID: 62514
+    Name: Army_Truck 15
+    Parent: 60000
+    Transform:
+      Translation: [120.5, -4.05, -4.9]
+      Rotation: [-83.55, 86.33, -90]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+  - ID: 62515
+    Name: Army_Truck 16
+    Parent: 60000
+    Transform:
+      Translation: [-138.5, -0.45, 100.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+  - ID: 62516
+    Name: Army_Truck 17
+    Parent: 60000
+    Transform:
+      Translation: [55.25, 0, 25.6]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+  - ID: 62517
+    Name: Army_Truck 18
+    Parent: 60000
+    Transform:
+      Translation: [55.25, 0, 32.4]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+  - ID: 62518
+    Name: Army_Truck 19
+    Parent: 60000
+    Transform:
+      Translation: [31.5, 0, 3.5]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+  - ID: 62519
+    Name: Warehouse_Rack 20
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -44.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+  - ID: 62520
+    Name: Warehouse_Rack 21
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -39.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+  - ID: 62521
+    Name: Warehouse_Rack 22
+    Parent: 60000
+    Transform:
+      Translation: [44.5, 0, -34.2]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Warehouse_Rack.glb
+  - ID: 61218
+    Name: Warehouse Roof 19
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_Roof.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_Roof.glb
+  - ID: 61219
+    Name: Warehouse Floor 20
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_Floor.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_Floor.glb
+  - ID: 61220
+    Name: Warehouse RackSigns 21
+    Parent: 60000
+    Transform:
+      Translation: [40, 0, -39]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Prefab: {File: Assets/Prefabs/Warehouse_RackSigns.mprefab}
+    Model:
+      File: Assets/Models/Props/Warehouse_RackSigns.glb
+  - ID: 70000
+    Name: Valley
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+  - ID: 72000
+    Name: Cliff Rocks 1
+    Parent: 70000
+    Transform:
+      Translation: [-168, 13.9643, -132.259]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_1.glb
+  - ID: 72001
+    Name: Cliff Rocks 2
+    Parent: 70000
+    Transform:
+      Translation: [-120, -1.5, -81.1717]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_2.glb
+  - ID: 72002
+    Name: Cliff Rocks 3
+    Parent: 70000
+    Transform:
+      Translation: [-72, -1.339, -66.095]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_3.glb
+  - ID: 72003
+    Name: Cliff Rocks 4
+    Parent: 70000
+    Transform:
+      Translation: [-72, -0.7583, 63.9896]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_4.glb
+  - ID: 72004
+    Name: Cliff Rocks 5
+    Parent: 70000
+    Transform:
+      Translation: [-24, -1.3043, -63.0744]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_5.glb
+  - ID: 72005
+    Name: Cliff Rocks 6
+    Parent: 70000
+    Transform:
+      Translation: [-24, -0.7625, 61.7291]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_6.glb
+  - ID: 72006
+    Name: Cliff Rocks 7
+    Parent: 70000
+    Transform:
+      Translation: [24, -1.5, -61.0265]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_7.glb
+  - ID: 72007
+    Name: Cliff Rocks 8
+    Parent: 70000
+    Transform:
+      Translation: [24, -0.7625, 61.8502]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_8.glb
+  - ID: 72008
+    Name: Cliff Rocks 9
+    Parent: 70000
+    Transform:
+      Translation: [72, -1.3465, -61.7067]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_9.glb
+  - ID: 72009
+    Name: Cliff Rocks 10
+    Parent: 70000
+    Transform:
+      Translation: [72, -0.7625, 61.442]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_10.glb
+  - ID: 72010
+    Name: Cliff Rocks 11
+    Parent: 70000
+    Transform:
+      Translation: [120, -1.56, -60.343]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_11.glb
+  - ID: 72011
+    Name: Cliff Rocks 12
+    Parent: 70000
+    Transform:
+      Translation: [168, -0.1535, -78.12]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Cliff/Cliff_Rocks_12.glb
   - ID: 70001
     Name: Valley Terrain
     Parent: 0

@@ -96,24 +96,6 @@
 			"occlusionTexture":{
 				"index":10
 			}
-		},
-		{
-			"name":"Dressed_WarehouseRust",
-			"normalTexture":{
-				"index":11
-			},
-			"pbrMetallicRoughness":{
-				"baseColorTexture":{
-					"index":12
-				},
-				"metallicRoughnessTexture":{
-					"index":13
-				},
-				"metallicFactor":0.4
-			},
-			"occlusionTexture":{
-				"index":13
-			}
 		}
 	],
 	"meshes":[
@@ -163,7 +145,7 @@
 						"TEXCOORD_0":18
 					},
 					"indices":19,
-					"material":4
+					"material":3
 				}
 			]
 		}
@@ -212,18 +194,6 @@
 		{
 			"sampler":0,
 			"source":9
-		},
-		{
-			"sampler":0,
-			"source":10
-		},
-		{
-			"sampler":0,
-			"source":11
-		},
-		{
-			"sampler":0,
-			"source":12
 		}
 	],
 	"images":[
@@ -276,21 +246,6 @@
 			"mimeType":"image/jpeg",
 			"name":"CorrugatedSteel005_ORM",
 			"uri":"../../../Textures/AmbientCG/CorrugatedSteel005/CorrugatedSteel005_ORM.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel008C_NormalGL",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_NormalGL.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"WarehouseRust_Color",
-			"uri":"../../../Textures/AmbientCG/WarehouseRust/WarehouseRust_Color.jpg"
-		},
-		{
-			"mimeType":"image/jpeg",
-			"name":"CorrugatedSteel008C_ORM",
-			"uri":"../../../Textures/AmbientCG/CorrugatedSteel008C/CorrugatedSteel008C_ORM.jpg"
 		}
 	],
 	"accessors":[

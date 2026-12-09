@@ -304,20 +304,27 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
 ### The rock faces (the base's dressing, 2026-12-09)
 
 `build_cliff_rocks.py` (Blender: its numpy; the same heights as `build_valley.py`, so run it after it) covers the steep
-slopes round the base (the north cliff, its ends, the cut banks) with low-poly stone blocks, faceted as the trees are:
+slopes round the base (the north cliff, its ends, the cut banks) with low-poly sandstone columns (the user's reference:
+a cliff of tall tan columns, deep vertical cracks, a few horizontal joints low down, bushes on its ledges):
 
 ```powershell
 & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
     --python Tools/LevelBuilder/build_cliff_rocks.py -- Projects/Outpost/Levels/Base.level.json
 ```
 
-- Where the ground is steeper than 1.3 (about 52 degrees) within 250 m of the base's middle, out of the base's ground
-  slab and over 0.3 m: points 2.9 m apart, each a block facing down the slope, its front upright at the point, buried
-  2.5 m under it, its top at most 0.5 m over the ground behind it (the grass's rim stays the cliff's top edge). Four
-  grays and moss on some tops; seeded, so a run makes the same rocks.
-- The blocks in models along x (48 m each: `Assets/Models/Cliff/Cliff_Rocks_<n>.glb`), entities from 72000 under the
-  Valley, no colliders (the terrain's is under them). The terrain's rock layer (`Terrain_Cliff.mmat`) is a dark stone
-  color: what shows between the blocks reads as their crevices.
+- Each face (ground steeper than 1.3, about 52 degrees, within 250 m of the base's middle, out of the base's ground
+  slab) is found by its foot: where the ground below it is gentle for 0.8 m. On feet 1.3 m apart a column stands,
+  facing down the slope, from 1.5 m under the ground to over the face's top (the first gentle stretch uphill: a ledge or
+  the plateau): its front upright at the foot (leaning back a little, a ridge of three facets), its back into the slope,
+  its top 0.4 to 2.2 m over the highest ground under it (no top flush with the terrain: the terrain's level of detail
+  flickered through the old blocks' tops). Columns 1.3 to 4 m wide overlap, their fronts at different depths: the
+  cracks. Tall ones have a joint or two low down (the rock above set back). On the walkable ground's edge the fronts
+  stay within 0.15 m of the foot (the valley's walls are 0.3 m out); the buried foot flares out over the terrain's.
+- Five sandstone tones, darker low down and on the sides; low-poly bushes (icosahedrons) on some tops and joints.
+  Seeded: a run makes the same rocks.
+- The columns in models along x and north or south (48 m each: `Assets/Models/Cliff/Cliff_Rocks_<n>.glb`), entities from
+  72000 under the Valley, no colliders (the terrain's is under them). The terrain's rock layer (`Terrain_Cliff.mmat`)
+  is a dark brown: what shows between the columns reads as their cracks.
 
 ## The main menu's backdrop (Shooter Phase 7.2.3)
 
@@ -325,10 +332,10 @@ slopes round the base (the north cliff, its ends, the cut banks) with low-poly s
 python Tools/LevelBuilder/menu_backdrop.py Projects/Outpost/Scenes/Base.mscene Projects/Outpost/Scenes/MainMenu.mscene
 ```
 
-Copies what is seen of the level into the menu's scene: the entities under `Level_Base` and `Valley Terrain` with
-only their models, terrain, foliage and prefab links (no scripts, colliders, bodies, sounds, Nav Areas or Links; an
-entity left with nothing seen and nothing seen under it stays out), and the level's Environment and Sun in place of the
-menu's. The menu's old backdrop (its entities from 60000) goes; its camera and UI stay. Run it again after the level or
+Copies what is seen of the level into the menu's scene: the entities under `Level_Base`, `Valley Terrain` and `Valley`
+(the cliff's rocks) with only their models, terrain, foliage and prefab links (no scripts, colliders, bodies, sounds,
+Nav Areas or Links; an entity left with nothing seen and nothing seen under it stays out), and the level's Environment
+and Sun in place of the menu's. The menu's old backdrop (its entities from 60000) goes; its camera and UI stay. Run it again after the level or
 the valley changes.
 
 ## Not yet (Phase 6: the level builder in full)
