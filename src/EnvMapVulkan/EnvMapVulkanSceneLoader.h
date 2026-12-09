@@ -34,9 +34,9 @@ namespace EnvMapVulkanSceneLoader
 
 	// Opens a scene file: the scene's content is replaced by the file's entities, with their models loaded (an entity
 	// whose model can't be loaded is removed, with its children). False (error explains) when the file can't be read;
-	// the scene then keeps its content.
+	// the scene then keeps its content. editorView (when given): the editor's view the file was saved with (empty: none).
 	bool Open(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
-		std::string& error);
+		std::string& error, std::optional<EnvMapVulkanSceneSerializer::EditorView>* editorView = nullptr);
 
 	// The scene's navmesh (its NavMeshComponent's Data and Mesh) from the .mnav next to its file (docs/games/Shooter_Plan.html,
 	// E1); Open calls it. False: the scene has no Nav Mesh, or its file is missing or can't be read (logged); the

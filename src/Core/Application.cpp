@@ -770,6 +770,11 @@ void Application::Close(int exitCode)
 
 bool Application::OnWindowClose(H2M::WindowCloseEventH2M& e)
 {
+	if (m_Client && !m_Client->OnCloseRequested())
+	{
+		m_Window->SetShouldClose(false); // the client closes it later (Close)
+		return true;
+	}
 	m_Running = false;
 	return true;
 }

@@ -14,4 +14,5 @@ public:
 	virtual void PushLayers(Application& application) override;
 	virtual void Draw() override;
 	virtual void OnWindowResize(uint32_t width, uint32_t height) override;
+	virtual bool OnCloseRequested() override;
 };

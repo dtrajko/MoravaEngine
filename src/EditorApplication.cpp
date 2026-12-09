@@ -13,6 +13,7 @@
 
 #include "EnvMapVulkan/EnvMapVulkanEditorLayer.h"
 #include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Editor/Editor.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Platform/DX11/DX11Renderer.h"
@@ -332,6 +333,19 @@ void EditorApplication::Draw()
 #endif
 		default: break;
 	}
+}
+
+// The window's close button and Alt+F4: the editor stops the game and asks about unsaved changes first (File > Exit)
+bool EditorApplication::OnCloseRequested()
+{
+#if defined(GRAPHICS_API_VULKAN)
+	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	{
+		Editor::RequestExit();
+		return false;
+	}
+#endif
+	return true;
 }
 
 void EditorApplication::OnWindowResize(uint32_t width, uint32_t height)

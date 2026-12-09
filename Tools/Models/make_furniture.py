@@ -1,4 +1,4 @@
-# Makes the base's rooms' furniture (the shooter's plan, the base's dressing: the rooms' furniture as models, after the
+# Makes the base's rooms' furniture and the yard's cover (the shooter's plan, the base's dressing: the rooms' furniture as models, after the
 # yard's props), in place of the level's Furniture and Fixture boxes: low poly in flat colors as the yard's props, in
 # Blender without its window.
 #
@@ -27,6 +27,12 @@
 #   Bench        wooden slats on steel legs
 #   Sofa         a low sofa: cushions, a back, arms
 # The busier ones (Locker, Cupboard, Shelf, ServerRack, Bunk) have a level of detail 1 (_LOD1): their bodies only.
+# The yard's cover, the same way from a Cover's Model under Assets/Models/Cover/ (the level's Barrier boxes, 2026-12-09):
+#   Cargo        supply cargo: a stack in each 2.5 m of it, two tiers of crates on pallets, some loads under a strapped tarp
+#   Sandbags     a sandbag wall: courses of bags on its front and back (every other one set off by half a bag), its ends
+#                closed, a course across its top
+# Both have a _LOD1 (a box a stack's tier, a box a course). Faces that lie over one another are at least 1 cm apart:
+# closer, or in one plane, they flicker at a distance (the bunks' blankets did).
 # Everything is generated: edits by hand in Blender are lost.
 
 import bpy
@@ -43,7 +49,9 @@ import make_yard_props as yard  # noqa: E402  (its Builder, its export and previ
 
 ROOT = yard.ROOT
 OUTPUT = os.path.join(ROOT, "Projects", "Outpost", "Assets", "Models", "Furniture")
-FOLDER = "Assets/Models/Furniture/"
+COVER_OUTPUT = os.path.join(ROOT, "Projects", "Outpost", "Assets", "Models", "Cover")
+# The level's folders this script makes models for: each its output folder and its types (None: all but the cover's)
+FOLDERS = {"Assets/Models/Furniture/": (OUTPUT, None), "Assets/Models/Cover/": (COVER_OUTPUT, ("Cargo", "Sandbags"))}
 
 # Base color, metallic, roughness, emission strength
 COLORS = {
@@ -82,6 +90,17 @@ COLORS = {
     "BinderRed": ((0.40, 0.06, 0.05, 1.0), 0.0, 0.6, 0.0),
     "BinderBlack": ((0.05, 0.05, 0.05, 1.0), 0.0, 0.6, 0.0),
     "BinderGreen": ((0.10, 0.25, 0.13, 1.0), 0.0, 0.6, 0.0),
+    # The yard's cover
+    "Burlap": ((0.46, 0.40, 0.28, 1.0), 0.0, 0.95, 0.0),
+    "BurlapDark": ((0.38, 0.33, 0.23, 1.0), 0.0, 0.95, 0.0),
+    "BurlapLight": ((0.53, 0.47, 0.34, 1.0), 0.0, 0.95, 0.0),
+    "Fill": ((0.12, 0.10, 0.08, 1.0), 0.0, 1.0, 0.0),
+    "Crate": ((0.45, 0.32, 0.17, 1.0), 0.0, 0.75, 0.0),
+    "CrateDark": ((0.36, 0.26, 0.14, 1.0), 0.0, 0.75, 0.0),
+    "CrateEdge": ((0.30, 0.21, 0.11, 1.0), 0.0, 0.75, 0.0),
+    "Pallet": ((0.55, 0.42, 0.26, 1.0), 0.0, 0.8, 0.0),
+    "Tarp": ((0.22, 0.26, 0.16, 1.0), 0.0, 0.9, 0.0),
+    "Strap": ((0.60, 0.42, 0.06, 1.0), 0.0, 0.6, 0.0),
 }
 BINDERS = ("BinderBlue", "BinderRed", "BinderBlack", "BinderGreen", "BinderBlue", "BinderBlack")
 MATERIALS = {}
@@ -107,7 +126,6 @@ def material(name):
 
 
 yard.material = material
-yard.OUTPUT = OUTPUT
 
 
 def quad(b, corners, mat):
@@ -346,14 +364,15 @@ def bunk(b, L, D, H, lod, rng):
         for y in (-D / 2 + post / 2, D / 2 - post / 2):
             b.box((x - post / 2, y - post / 2, 0.0), (x + post / 2, y + post / 2, H), "Olive")
     for deck in (0.32, 1.22):
-        # Its frame's rails, the mattress, the blanket, the pillow at +x
+        # Its frame's rails, the mattress, the blanket, the pillow at +x. Faces that lie over one another are 1-1.5 cm apart:
+        # closer (or in one plane) they flicker against each other at a distance (z-fighting)
         b.box((-L / 2 + post, -D / 2, deck - 0.06), (L / 2 - post, -D / 2 + 0.03, deck), "Olive")
         b.box((-L / 2 + post, D / 2 - 0.03, deck - 0.06), (L / 2 - post, D / 2, deck), "Olive")
         b.box((-L / 2 + post, -D / 2 + 0.03, deck - 0.02), (L / 2 - post, D / 2 - 0.03, deck), "Steel")
         b.box((-L / 2 + post + 0.01, -D / 2 + 0.04, deck), (L / 2 - post - 0.01, D / 2 - 0.04, deck + 0.12), "Mattress")
         if lod:
             continue
-        b.box((-L / 2 + post + 0.01, -D / 2 + 0.035, deck + 0.02), (L / 2 - 0.55, D / 2 - 0.035, deck + 0.135), "Blanket")
+        b.box((-L / 2 + post + 0.025, -D / 2 + 0.025, deck + 0.03), (L / 2 - 0.55, D / 2 - 0.025, deck + 0.14), "Blanket")
         b.box((L / 2 - 0.45, -D / 2 + 0.12, deck + 0.12), (L / 2 - post - 0.06, D / 2 - 0.12, deck + 0.2), "Sheet")
     # The ends' boards, the upper deck's rail, a ladder at the front near -x
     for x in (-L / 2, L / 2 - post):
@@ -364,9 +383,9 @@ def bunk(b, L, D, H, lod, rng):
         return
     lx = -L / 2 + 0.35
     for x in (lx, lx + 0.36):
-        b.box((x - 0.015, -D / 2 - 0.0, 0.0), (x + 0.015, -D / 2 + 0.03, H - 0.25), "Olive")
+        b.box((x - 0.015, -D / 2 - 0.01, 0.0), (x + 0.015, -D / 2 + 0.02, H - 0.25), "Olive")  # 1 cm in front of the rails
     for z in (0.75, 1.0):
-        b.box((lx, -D / 2 + 0.005, z - 0.015), (lx + 0.36, -D / 2 + 0.025, z + 0.015), "Olive")
+        b.box((lx, -D / 2 - 0.005, z - 0.015), (lx + 0.36, -D / 2 + 0.015, z + 0.015), "Olive")
 
 
 def toilet(b, L, D, H, lod, rng):
@@ -406,12 +425,136 @@ def sofa(b, L, D, H, lod, rng):
         b.box((x, -D / 2 + 0.02, 0.26), (x + 0.15, D / 2 - 0.22, H - 0.04), "Fabric")
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# The yard's cover (the level's Barrier boxes with a Model under Assets/Models/Cover/): what a guard hides behind
+
+
+def sandbag(b, x0, x1, y0, y1, z0, z1, mat):
+    """One sandbag lying along x from x0 to x1 (along y when it is longer that way): a prism of a chamfered cross
+    section, its corners cut by 30% of its height (28 triangles)"""
+    along_x = (x1 - x0) >= (y1 - y0)
+    c = 0.3 * (z1 - z0)
+    if along_x:
+        u0, u1, s0, s1 = y0, y1, x0, x1
+    else:
+        u0, u1, s0, s1 = x0, x1, y0, y1
+    ring = [(u0 + c, z0), (u1 - c, z0), (u1, z0 + c), (u1, z1 - c), (u1 - c, z1), (u0 + c, z1), (u0, z1 - c), (u0, z0 + c)]
+    before = set(b.bm.faces)
+    ends = []
+    for s in (s0, s1):
+        ends.append([b.bm.verts.new((s, u, z) if along_x else (u, s, z)) for u, z in ring])
+    b.bm.faces.new(list(reversed(ends[0])))
+    b.bm.faces.new(ends[1])
+    for i in range(len(ring)):
+        j = (i + 1) % len(ring)
+        b.bm.faces.new((ends[0][i], ends[0][j], ends[1][j], ends[1][i]))
+    b.paint(before, mat)
+
+
+def sandbags(b, L, D, H, lod, rng):
+    """A sandbag wall: courses of bags along its front and back, every other course set off by half a bag, a course
+    of bags across its top; the fill between (hidden) dark. Level 1: a box a course"""
+    courses = max(1, round(H / 0.16))
+    h = H / courses
+    if lod:
+        for k in range(courses):
+            inset = 0.02 if k % 2 else 0.0
+            b.box((-L / 2 + inset, -D / 2 + inset, k * h), (L / 2 - inset, D / 2 - inset, (k + 1) * h), "Burlap")
+        return
+    bag, width, seam = 0.55, 0.32, 0.006
+    b.box((-L / 2 + 0.05, -D / 2 + width - 0.04, 0.0), (L / 2 - 0.05, D / 2 - width + 0.04, H - h - 0.01), "Fill")
+    for k in range(courses - 1):
+        z0, z1 = k * h, (k + 1) * h
+        n = max(1, round(L / bag))
+        step = L / n
+        edges = [-L / 2 + i * step for i in range(n + 1)]
+        if k % 2:
+            edges = [-L / 2] + [e + step / 2 for e in edges[:-1]] + [L / 2]
+        tone = ("Burlap", "BurlapDark", "Burlap", "BurlapLight")
+        for i in range(len(edges) - 1):
+            for y0, y1 in ((-D / 2, -D / 2 + width), (D / 2 - width, D / 2)):
+                sandbag(b, edges[i] + seam, edges[i + 1] - seam, y0, y1, z0, z1, tone[rng.randrange(len(tone))])
+        # The wall's ends closed: a bag across between the front's and the back's, 1 cm in from their ends
+        for x in (-L / 2 + seam + 0.01, L / 2 - width - 0.01):
+            sandbag(b, x, x + width - seam, -D / 2 + width + seam, D / 2 - width - seam, z0, z1, tone[rng.randrange(len(tone))])
+    # The top course: bags across
+    n = max(1, round(L / (width + 0.02)))
+    step = L / n
+    for i in range(n):
+        x0 = -L / 2 + i * step
+        sandbag(b, x0 + seam, x0 + step - seam, -D / 2 + 0.01, D / 2 - 0.01, H - h, H, ("Burlap", "BurlapDark", "BurlapLight")[rng.randrange(3)])
+
+
+def cargo_crate(b, lo, hi, mat):
+    """A wooden crate: its box, battens up its corners and round its top and bottom (1 cm proud of its faces)"""
+    (x0, y0, z0), (x1, y1, z1) = lo, hi
+    b.box(lo, hi, mat)
+    t, p = 0.08, 0.01
+    for x in (x0 - p, x1 - t + p):
+        for y in (y0 - p, y1 - t + p):
+            b.box((x, y, z0), (x + t, y + t, z1 + p), "CrateEdge")
+    for za, zb in ((z0, z0 + t), (z1 - t, z1 + p)):
+        for y in (y0 - p, y1 - p):
+            b.box((x0 - p + t, y, za), (x1 + p - t, y + p, zb), "CrateEdge")  # along x, on the front and back
+        for x in (x0 - p, x1 - p):
+            b.box((x, y0 - p + t, za), (x + p, y1 + p - t, zb), "CrateEdge")  # along y, on the ends
+
+
+def cargo_pallet(b, x0, x1, y0, y1, z):
+    """A pallet under a stack: three runners, its top's boards; returns its top's height"""
+    for k in range(3):
+        y = y0 + 0.06 + k * (y1 - y0 - 0.12) / 2
+        b.box((x0 + 0.02, y - 0.05, z), (x1 - 0.02, y + 0.05, z + 0.11), "Pallet")
+    boards = max(3, round((x1 - x0) / 0.25))
+    for k in range(boards):
+        xx = x0 + 0.05 + k * (x1 - x0 - 0.1) / (boards - 1)
+        b.box((xx - 0.05, y0, z + 0.11), (xx + 0.05, y1, z + 0.135), "Pallet")
+    return z + 0.135
+
+
+def cargo(b, L, D, H, lod, rng):
+    """Supply cargo stacked in the yard: a stack in each 2.5 m cell, two tiers of crates on pallets; some tops a load
+    under a tarp, strapped. It fills its box (its collider) all round. Level 1: a box a stack's tier"""
+    nx, ny = max(1, round(L / 2.5)), max(1, round(D / 2.5))
+    cw, cd, gap = L / nx, D / ny, 0.06
+    tier = H / 2
+    for i in range(nx):
+        for j in range(ny):
+            x0, x1 = -L / 2 + i * cw + gap / 2, -L / 2 + (i + 1) * cw - gap / 2
+            y0, y1 = -D / 2 + j * cd + gap / 2, -D / 2 + (j + 1) * cd - gap / 2
+            top_kind = rng.choice(("crate", "crates", "tarp", "crate"))
+            low = 0.0 if top_kind == "crate" else rng.uniform(0.05, 0.15)  # (its box, the collider, is a little higher there)
+            if lod:
+                b.box((x0, y0, 0.0), (x1, y1, tier), "Crate")
+                b.box((x0 + 0.03, y0 + 0.03, tier), (x1 - 0.03, y1 - 0.03, H - low), "Tarp" if top_kind == "tarp" else "CrateDark")
+                continue
+            for t in range(2):
+                z = cargo_pallet(b, x0, x1, y0, y1, t * tier)
+                top = (t + 1) * tier - (low if t == 1 else 0.0) - 0.012
+                inset = 0.012
+                if t == 1 and top_kind == "tarp":
+                    # A load under a tarp, two straps over it (1 cm proud)
+                    b.box((x0 + inset, y0 + inset, z), (x1 - inset, y1 - inset, top), "Tarp")
+                    for f in (0.3, 0.7):
+                        ys = y0 + f * (y1 - y0)
+                        b.box((x0, ys - 0.025, z + 0.05), (x1, ys + 0.025, top + 0.01), "Strap")
+                elif t == 1 and top_kind == "crates":
+                    middle = x0 + (x1 - x0) * rng.uniform(0.45, 0.55)
+                    cargo_crate(b, (x0 + inset, y0 + inset, z), (middle - 0.02, y1 - inset, top), "CrateDark")
+                    cargo_crate(b, (middle + 0.02, y0 + inset, z), (x1 - inset, y1 - inset, top - rng.uniform(0.1, 0.25)), "Crate")
+                else:
+                    cargo_crate(b, (x0 + inset, y0 + inset, z), (x1 - inset, y1 - inset, top), "Crate" if (i + j + t) % 2 else "CrateDark")
+
+
 TYPES = {
     "Desk": (desk, False), "Table": (table, False), "Counter": (counter, False), "KitchenCounter": (kitchen_counter, False),
     "Workbench": (workbench, False), "SinkCounter": (sink_counter, False), "Cupboard": (cupboard, True),
     "Locker": (locker, True), "Shelf": (shelf, True), "ServerRack": (server_rack, True), "Bunk": (bunk, True),
     "Toilet": (toilet, False), "Partition": (partition, False), "Bench": (bench, False), "Sofa": (sofa, False),
 }
+# The yard's cover, in its own folder (FOLDERS)
+COVER_TYPES = {"Cargo": (cargo, True), "Sandbags": (sandbags, True)}
+TYPES.update(COVER_TYPES)
 
 
 def make(name):
@@ -442,26 +585,31 @@ def main():
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
     with open(os.path.join(ROOT, level) if not os.path.isabs(level) else level, encoding="utf-8") as f:
         data = json.load(f)
-    names = sorted({os.path.splitext(c["Model"][len(FOLDER):])[0] for c in data.get("Cover", [])
-                    if isinstance(c.get("Model"), str) and c["Model"].startswith(FOLDER)})
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    os.makedirs(OUTPUT, exist_ok=True)
-    # This script's files no longer named go (of its types and sizes only: the folder has others, the canteen's)
-    for old in os.listdir(OUTPUT):
-        stem = old[:-len(".glb.meta")] if old.endswith(".glb.meta") else old[:-len(".glb")]
-        ours = re.fullmatch(r"([A-Za-z]+)_[0-9.]+x[0-9.]+x[0-9.]+", stem)
-        if old.endswith((".glb", ".glb.meta")) and ours and ours.group(1) in TYPES and stem not in names:
-            os.remove(os.path.join(OUTPUT, old))
-            print(f"make_furniture: removed {old}")
     shown = []
-    for name in names:
-        if only in (None, name):
-            objects = make(name)
-            yard.export(objects, name)
-            shown += objects
-    print(f"make_furniture: {len(names)} models of {len({n.split('_')[0] for n in names})} types")
+    for prefix, (output, types) in FOLDERS.items():
+        types = types or [t for t in TYPES if t not in COVER_TYPES]
+        names = sorted({os.path.splitext(c["Model"][len(prefix):])[0] for c in data.get("Cover", [])
+                        if isinstance(c.get("Model"), str) and c["Model"].startswith(prefix)})
+        for name in names:
+            if name.split("_")[0] not in types:
+                raise SystemExit(f"make_furniture: {prefix}{name}: not one of {', '.join(types)}")
+        os.makedirs(output, exist_ok=True)
+        # This script's files no longer named go (of its types and sizes only: the folder has others, the canteen's)
+        for old in os.listdir(output):
+            stem = old[:-len(".glb.meta")] if old.endswith(".glb.meta") else old[:-len(".glb")]
+            ours = re.fullmatch(r"([A-Za-z]+)_[0-9.]+x[0-9.]+x[0-9.]+", stem)
+            if old.endswith((".glb", ".glb.meta")) and ours and ours.group(1) in types and stem not in names:
+                os.remove(os.path.join(output, old))
+                print(f"make_furniture: removed {old}")
+        yard.OUTPUT = output
+        for name in names:
+            if only in (None, name):
+                objects = make(name)
+                yard.export(objects, name)
+                shown += objects
+        print(f"make_furniture: {prefix}: {len(names)} models of {len({n.split('_')[0] for n in names})} types")
     if folder:
         yard.preview(shown, folder)
-
 
 main()

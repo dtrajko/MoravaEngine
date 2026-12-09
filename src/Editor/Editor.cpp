@@ -245,6 +245,11 @@ void Editor::OnImGuiRender()
 					}
 					ImGui::MenuItem("Project Settings", nullptr, &s_ShowProjectPanel);
 					ImGui::MenuItem("Build Game...", nullptr, &s_ShowBuildGamePanel, Project::GetOpen() != nullptr);
+					ImGui::Separator();
+					if (ImGui::MenuItem("Exit", "Alt+F4"))
+					{
+						RequestExit();
+					}
 					ImGui::EndMenu();
 				}
 				if (ImGui::BeginMenu("View"))

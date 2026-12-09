@@ -1579,19 +1579,25 @@ namespace EnvMapVulkanSceneSerializer
 		}
 	}
 
+	// The editor's view in a scene file's parsed content
+	static bool ReadEditorView(const YAML::Node& root, EditorView& view)
+	{
+		const YAML::Node camera = root["EditorCamera"];
+		if (!camera || !camera.IsMap())
+		{
+			return false;
+		}
+		ReadVec3(camera["Translation"], view.Translation);
+		ReadVec3(camera["Rotation"], view.Rotation);
+		Read(camera, "FieldOfView", view.FieldOfView);
+		return true;
+	}
+
 	bool ReadEditorView(const std::string& filepath, EditorView& view)
 	{
 		try
 		{
-			const YAML::Node camera = AssetFiles::LoadYaml(filepath)["EditorCamera"];
-			if (!camera || !camera.IsMap())
-			{
-				return false;
-			}
-			ReadVec3(camera["Translation"], view.Translation);
-			ReadVec3(camera["Rotation"], view.Rotation);
-			Read(camera, "FieldOfView", view.FieldOfView);
-			return true;
+			return ReadEditorView(AssetFiles::LoadYaml(filepath), view);
 		}
 		catch (const std::exception&)
 		{
@@ -1600,7 +1606,7 @@ namespace EnvMapVulkanSceneSerializer
 	}
 
 	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
-		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error)
+		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error, std::optional<EditorView>* editorView)
 	{
 		YAML::Node root;
 		try
@@ -1616,6 +1622,22 @@ namespace EnvMapVulkanSceneSerializer
 		{
 			error = "not a scene file (no Scene and Entities)";
 			return false;
+		}
+		if (editorView)
+		{
+			editorView->reset();
+			EditorView view;
+			try
+			{
+				if (ReadEditorView(root, view))
+				{
+					*editorView = view;
+				}
+			}
+			catch (const std::exception&)
+			{
+				// none: the scene is still read
+			}
 		}
 		sceneName = root["Scene"]["Name"].as<std::string>(std::filesystem::path(filepath).stem().string());
 		renderSettings = EnvMapVulkanRenderSettings::Deserialize(root["RenderSettings"]);

@@ -96,6 +96,9 @@ public:
 	virtual void Draw() = 0;
 	// The window has a new size (not 0): after the window's swapchain and the framebuffers that follow its size
 	virtual void OnWindowResize(uint32_t width, uint32_t height) {}
+	// The window's close button (or Alt+F4): true closes now; false keeps the window open, the client closes it later
+	// (Application::Close), e.g. after asking about unsaved changes
+	virtual bool OnCloseRequested() { return true; }
 };
 
 class Application

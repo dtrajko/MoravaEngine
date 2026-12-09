@@ -184,7 +184,10 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   an end, its +x end goes there (a bunk's head). The rooms' furniture is `Tools/Models/make_furniture.py`'s: a box's
   `"Model": "Assets/Models/Furniture/<Type>_<length>x<depth>x<height>.glb"` names its type and size (its length along
   the model's x, as the box's longer side unless `"Yaw"` says otherwise: a toilet is 0.4 wide and 0.6 deep), and that
-  script makes every one the level names. Run it before the builder when a box changes size or type.
+  script makes every one the level names. Run it before the builder when a box changes size or type. The yard's cover
+  the same way: a `Barrier` box's `"Model": "Assets/Models/Cover/Cargo_5x5x4.glb"` (stacked supply crates) or
+  `Sandbags_<length>x<depth>x<height>.glb` (a sandbag wall), made by the same script; not turned to a wall (a square
+  box's `"Yaw"` turns it: the three cargo stacks in the north yard differ by a quarter turn each).
 - **Ground**: a slab of `Size` from `Min`, its top at 0 and `GroundThickness` deep, around the buildings' footprints.
 - **Props** (Shooter Phase 6.5): `{ "Prefab", "At": [x, z], "Y", "Yaw" }`: an instance of a one-entity prefab (its
   model and its collider as the prefab has them, and its link), entities from 61200 (the mess hall's tables and benches:

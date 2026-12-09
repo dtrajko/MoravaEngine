@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <filesystem>
 #include <set>
 
@@ -188,23 +189,35 @@ namespace EnvMapVulkanSceneLoader
 	}
 
 	bool Open(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
-		std::string& error)
+		std::string& error, std::optional<EnvMapVulkanSceneSerializer::EditorView>* editorView)
 	{
-		// Read into a scratch scene first: a file that can't be read leaves the scene as it is
+		using Clock = std::chrono::steady_clock;
+		auto start = Clock::now();
+		auto lap = [&start]()
 		{
-			EnvMapVulkanScene check;
+			const auto now = Clock::now();
+			const double ms = std::chrono::duration<double, std::milli>(now - start).count();
+			start = now;
+			return ms;
+		};
+
+		// Read into a new scene, which then takes the place of the old content: a file that can't be read leaves the scene as
+		// it is (the file is read once)
+		std::unordered_map<EnvMapVulkanEntityID, EnvMapVulkanSceneSerializer::MaterialRef> materialRefs;
+		{
+			EnvMapVulkanScene read;
 			std::string name;
 			EnvMapVulkanRenderSettings settings;
-			std::unordered_map<EnvMapVulkanEntityID, EnvMapVulkanSceneSerializer::MaterialRef> refs;
-			if (!EnvMapVulkanSceneSerializer::Deserialize(filepath, check, name, settings, refs, error))
+			if (!EnvMapVulkanSceneSerializer::Deserialize(filepath, read, name, settings, materialRefs, error, editorView))
 			{
 				return false;
 			}
+			scene.Clear(); // before the models load: what only the old content used can be released after them
+			scene.Swap(read);
+			sceneName = name;
+			renderSettings = settings;
 		}
-
-		scene.Clear();
-		std::unordered_map<EnvMapVulkanEntityID, EnvMapVulkanSceneSerializer::MaterialRef> materialRefs;
-		EnvMapVulkanSceneSerializer::Deserialize(filepath, scene, sceneName, renderSettings, materialRefs, error);
+		const double readMs = lap();
 
 		// The models (an entity whose model can't be loaded is removed, with its children)
 		std::vector<EnvMapVulkanEntityID> models;
@@ -216,9 +229,15 @@ namespace EnvMapVulkanSceneLoader
 				scene.DestroyEntity(entity);
 			}
 		}
+		const double modelsMs = lap();
 		// After the loading, so that a file the last scene used too wasn't read again
 		H2M::ModelH2M::ReleaseUnusedShared();
+		const double releaseMs = lap();
 		LoadNavMesh(filepath, scene);
+		const double navMeshMs = lap();
+		Log::GetLogger()->info("Scene: '{0}' in {1:.0f} ms: read {2:.0f}, {3} models {4:.0f}, unused models released {5:.0f}, navmesh {6:.0f}",
+			std::filesystem::u8path(filepath).filename().u8string(), readMs + modelsMs + releaseMs + navMeshMs, readMs, models.size(), modelsMs,
+			releaseMs, navMeshMs);
 		return true;
 	}
 

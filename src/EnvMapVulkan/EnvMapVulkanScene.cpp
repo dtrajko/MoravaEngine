@@ -464,6 +464,14 @@ void EnvMapVulkanScene::Clear()
 	m_Effects.Clear();
 }
 
+void EnvMapVulkanScene::Swap(EnvMapVulkanScene& other)
+{
+	std::swap(m_Registry, other.m_Registry);
+	std::swap(m_Entities, other.m_Entities);
+	std::swap(m_Roots, other.m_Roots);
+	std::swap(m_Effects, other.m_Effects);
+}
+
 void EnvMapVulkanScene::CopyFrom(const EnvMapVulkanScene& other)
 {
 	if (&other == this)
