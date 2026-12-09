@@ -1,24 +1,28 @@
 # The valley's rock faces (the user, 2026-12-09: first the cliff "too plain and simple", then stone blocks "too
 # blocky"; a picture of a sandstone cliff: tall columns, deep vertical cracks, a few horizontal joints low down, bushes
-# on its ledges; the trees and grass on top kept). In Blender without its window (its own numpy; the heights from
+# on its ledges; the trees and grass on top kept. Then: the columns too narrow, their heights jumping between
+# neighbors, their fronts "aligned with a ruler"). In Blender without its window (its own numpy; the heights from
 # build_valley.py, the same as the terrain's .r16):
 #
 #   & "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
 #       --python Tools/LevelBuilder/build_cliff_rocks.py -- Projects/Outpost/Levels/Base.level.json
 #
 # Each face of rock (ground steeper than STEEP, a tangent: about 52 degrees, where the terrain's rock shows, within
-# REACH of the base) is found by its foot: where the ground below it is gentle for FLAT meters. From feet kept SPACING
-# apart, a column stands on each, facing down the slope: its front upright at the foot (leaning back a little), from
+# REACH of the base) is found by its foot: where the ground below it is gentle for LEDGE meters. A column stands on each
+# foot kept apart (by its width), facing down the slope: its front upright at the foot (leaning back a little), from
 # under the ground (BURY) to over the face's top (the first stretch of gentle ground uphill: a ledge or the plateau),
-# its back into the slope behind, its top LIP over the ground everywhere on it (no top flush with the terrain: the
-# terrain's level of detail would flicker through it). Each column a footprint of six corners (a front of three facets
-# with a ridge, a back of two) in rings up its height, pushed about a little at each; low on tall ones a joint or two:
-# the column above it set back (a horizontal crack). Columns overlap their neighbors, their fronts at different depths:
-# the cracks between them. Sandstone colors, darker low down, their sides darker; low-poly bushes on some ledges and
-# joints. The columns in chunks (CHUNK meters along x, north and south apart: culled apart, a few draw calls), each a
-# model in Assets/Models/Cliff/Cliff_Rocks_<n>.glb, an entity from CLIFF_IDS in the scene (no collider: the terrain's
-# is under them, the valley's walls keep the player off). Everything is generated (seeded): a run with the same terrain
-# makes the same rocks.
+# its back into the slope behind, its top over the ground everywhere on it (no top flush with the terrain: the
+# terrain's level of detail would flicker through it). Smooth fields over the map (value noise, WAVE meters across)
+# set what neighbors share, so nothing jumps from one column to the next: the width, the front's depth (in and out
+# along the cliff, FRONT_WAVE) and the top's lip; then the tops are evened out between neighbors (each within STEP of
+# the next, the lower ones raised). Each column a footprint (a front of facets with a ridge or two, a back of two) in
+# rings up its height, pushed about a little at each, narrowing a little up; low on tall ones a joint or two (the
+# column above set back: a horizontal crack). Columns overlap their neighbors, each turned a little: the cracks
+# between them. Sandstone colors, darker low down, their sides darker; low-poly bushes on some ledges and joints. The
+# columns in chunks (CHUNK meters along x, north and south apart: culled apart, a few draw calls), each a model in
+# Assets/Models/Cliff/Cliff_Rocks_<n>.glb, an entity from CLIFF_IDS in the scene (no collider: the terrain's is under
+# them, the valley's walls keep the player off). Everything is generated (seeded): a run with the same terrain makes
+# the same rocks. The run reports the steep ground no column covers (the terrain's own rock shows there).
 
 import json
 import math
@@ -38,18 +42,28 @@ import build_valley  # noqa: E402  (the terrain's heights)
 CLIFF_IDS = 72000          # the scene's entities: CLIFF_IDS to CLIFF_IDS_END
 CLIFF_IDS_END = 72099
 STEEP = 1.3                # the slope (rise over run) of a face, at least
-FLAT = 0.8                 # meters of gentler ground below a face's foot (above its top: a ledge, the plateau)
+FOOT_GAP, LEDGE = 1.0, 0.8 # gentler ground below a face's foot: from FOOT_GAP meters out, LEDGE meters long; above its
+                           # top (a ledge, the plateau) as long as both (a narrower ledge: no foot on it, climbed over)
 REACH = 250.0              # meters from the base's middle
-SPACING = 1.3              # between two columns' feet, at least (3D)
 LOWEST_FACE = 1.2          # meters a face rises at the least (lower: no column)
-COLUMN_W = (1.3, 4.0)      # across the face
-FRONT = (-0.15, 0.6)       # the front out from the foot (meters: the cracks' depth between neighbors; on the walkable
-FRONT_LOW = (-0.15, 0.15)  # ground's edge less: the valley's walls are 0.3 m out from it)
+COLUMN_W = (2.6, 6.0)      # across the face (by the width field)
+APART = 0.6                # two columns' feet apart, at least this share of the wider's width (3D)
+WAVE = 14.0                # meters across the fields' bumps (width, lip)
+FRONT_WAVE = 11.0          # and the fronts' in and out
+FRONT = (-0.2, 0.75)       # the front out from the foot (meters, the field's range: the cracks' depth between neighbors;
+FRONT_LOW = (-0.6, 0.15)   # on the walkable ground's edge into the slope: the valley's walls are 0.3 m out from it)
+FRONT_JITTER = 0.12        # each column's own, over the field's
+TURN = 4.0                 # degrees a column is turned from the slope's direction, at most (no two fronts in a plane)
 SKIRT = 0.5                # the buried foot out from the front (over the terrain's foot, its level of detail's too)
-RIDGE = (0.1, 0.6)         # the front's middle facet out from its corners
+RIDGE = (0.15, 0.55)       # the front's middle facets out from its corners
 LEAN = (0.01, 0.035)       # the front set back per meter up
+TAPER = (0.0, 0.1)         # the width lost up the column (a share)
 BACK = (0.8, 1.6)          # meters the column reaches behind the face's top (at most 0.7 of the ledge there)
-LIP = (0.4, 2.2)           # its top over the ground (the highest under it)
+LIP = (0.5, 1.5)           # its top over the ground (the highest under it), by the lip field
+STEP = 0.8                 # meters two neighbors' tops differ at most, and STEP_RUN more per meter between their feet
+STEP_RUN = 0.25
+RAISE = 20.0               # meters a top is raised at most to even it with its neighbors (more: a real step in the cliff);
+                           # a raised column reaches back into the face above its own (no gap behind it)
 RING = (2.5, 4.5)          # meters between the rings up a column
 JOINT = (0.2, 0.5)         # a joint's setback
 BURY = 1.5                 # its foot under the ground
@@ -102,6 +116,28 @@ def sampler(xs, zs, grid):
     return at
 
 
+def field(x, z, wave, salt):
+    """A smooth field over the map, -1 to 1: value noise (a lattice wave meters apart, smoothstep between its corners)
+    and a finer octave over it. The same (x, z) gives the same value: neighbors share what it sets"""
+    def octave(scale, key):
+        gx, gz = x / scale, z / scale
+        i, k = math.floor(gx), math.floor(gz)
+        tx, tz = gx - i, gz - k
+        tx, tz = tx * tx * (3 - 2 * tx), tz * tz * (3 - 2 * tz)
+
+        def corner(a, b):
+            return random.Random((a * 73856093) ^ (b * 19349663) ^ (key * 83492791) ^ SEED).uniform(-1.0, 1.0)
+        top = corner(i, k) * (1 - tx) + corner(i + 1, k) * tx
+        bottom = corner(i, k + 1) * (1 - tx) + corner(i + 1, k + 1) * tx
+        return top * (1 - tz) + bottom * tz
+    return max(-1.0, min(1.0, 0.75 * octave(wave, salt) + 0.35 * octave(wave / 2.7, salt + 1)))
+
+
+def mix(span, t):
+    """span's low to high by t (-1 to 1)"""
+    return span[0] + (span[1] - span[0]) * (t + 1.0) / 2.0
+
+
 class Ground:
     """The terrain's heights and slopes (the slab's inside counts as flat ground)"""
 
@@ -124,7 +160,7 @@ class Ground:
         s = math.hypot(sx, sz)
         return (-sx / s, -sz / s) if s > 1e-6 else (0.0, 0.0)
 
-    def flat_along(self, x, z, d, start, length=FLAT, step=0.2):
+    def flat_along(self, x, z, d, start, length, step=0.2):
         """Gentle ground from `start` to `start + length` meters along d from (x, z)"""
         t = start
         while t <= start + length + 1e-6:
@@ -134,36 +170,47 @@ class Ground:
         return True
 
 
-def find_feet(ground, rng):
-    """The faces' feet: (x, z, height, downhill direction), SPACING apart (3D)"""
-    xs, zs = ground.xs, ground.zs
-    candidates = []
-    for i, z in enumerate(zs):
+def steep_cells(ground):
+    """The faces' cells within REACH: (x, z)"""
+    for z in ground.zs:
         if abs(z) > REACH:
             continue
-        for j, x in enumerate(xs):
+        for x in ground.xs:
             if abs(x) > REACH or x * x + z * z > REACH * REACH or ground.in_slab(x, z):
                 continue
-            if ground.slope(x, z) < STEEP:
-                continue
-            d = ground.downhill(x, z)
-            # (at the bottom of the face: the ground below gentle; the foot where it starts to rise)
-            if not ground.flat_along(x, z, d, 1.0):
-                continue
-            t = 0.0
-            while t < 1.0 and ground.slope(x + d[0] * t, z + d[1] * t) >= STEEP:
-                t += 0.1
-            fx, fz = x + d[0] * (t - 0.1), z + d[1] * (t - 0.1)
-            candidates.append((fx, fz, ground.height(fx, fz), d))
+            if ground.slope(x, z) >= STEEP:
+                yield float(x), float(z)
+
+
+def width_at(x, z):
+    return mix(COLUMN_W, field(x, z, WAVE, 1))
+
+
+def find_feet(ground, rng):
+    """The faces' feet: (x, z, height, downhill direction), apart by their widths (3D)"""
+    candidates = []
+    for x, z in steep_cells(ground):
+        d = ground.downhill(x, z)
+        # (at the bottom of the face: the ground below gentle; the foot where it starts to rise)
+        if not ground.flat_along(x, z, d, FOOT_GAP, LEDGE):
+            continue
+        t = 0.0
+        while t < 1.0 and ground.slope(x + d[0] * t, z + d[1] * t) >= STEEP:
+            t += 0.1
+        fx, fz = x + d[0] * (t - 0.1), z + d[1] * (t - 0.1)
+        candidates.append((fx, fz, ground.height(fx, fz), d))
     rng.shuffle(candidates)
+    cell = APART * COLUMN_W[1]
     cells = {}
     kept = []
     for c in candidates:
-        key = (int(c[0] // SPACING), int(c[1] // SPACING))
+        w = width_at(c[0], c[1])
+        key = (int(c[0] // cell), int(c[1] // cell))
         near = (cells.get((key[0] + a, key[1] + b), []) for a in (-1, 0, 1) for b in (-1, 0, 1))
-        if any((c[0] - o[0]) ** 2 + (c[1] - o[1]) ** 2 + (c[2] - o[2]) ** 2 < SPACING * SPACING for group in near for o in group):
+        if any((c[0] - o[0]) ** 2 + (c[1] - o[1]) ** 2 + (c[2] - o[2]) ** 2 < (APART * max(w, o[4])) ** 2
+               for group in near for o in group):
             continue
-        cells.setdefault(key, []).append(c)
+        cells.setdefault(key, []).append((*c, w))
         kept.append(c)
     return kept
 
@@ -174,8 +221,8 @@ def climb(ground, x, z, d):
     sx, sz = d
     while t < 40.0:
         px, pz = x - d[0] * t, z - d[1] * t
-        if ground.slope(px, pz) < STEEP and ground.flat_along(px, pz, (-d[0], -d[1]), 0.0):
-            ledge = FLAT
+        if ground.slope(px, pz) < STEEP and ground.flat_along(px, pz, (-d[0], -d[1]), 0.0, FOOT_GAP + LEDGE):
+            ledge = FOOT_GAP + LEDGE
             while ledge < 3.0 and ground.slope(px - d[0] * ledge, pz - d[1] * ledge) < STEEP:
                 ledge += 0.2
             s = math.hypot(sx, sz)
@@ -210,34 +257,111 @@ class Mesh:
         return f
 
 
-def add_column(mesh, ground, foot, rng):
-    x, z, y, d0 = foot
-    up = climb(ground, x, z, d0)
-    if up is None:
-        return None
-    run, ledge, (fx, fz) = up
-    rx, rz = -fz, fx  # across the face
-    top_ground = ground.height(x - fx * run, z - fz * run)
-    if top_ground - y < LOWEST_FACE:
-        return None
-    w = rng.uniform(*COLUMN_W)
-    depth = run + min(rng.uniform(*BACK), 0.7 * ledge)
-    front = rng.uniform(*(FRONT_LOW if y < 1.0 else FRONT))
-    ridge = rng.uniform(*RIDGE) * (0.4 if y < 1.0 else 1.0)
-    lean = rng.uniform(*LEAN)
-    narrow = rng.uniform(0.7, 0.95)
-    # The footprint (across u, out v): the front's corners, its ridge's two, the back's two
-    shape = [(-w / 2, front)]
-    shape += [(w * (k / 4.0 - 0.5) + rng.uniform(-0.1, 0.1) * w, front + ridge * rng.uniform(0.3, 1.0)) for k in (1, 2, 3)]
-    shape += [(w / 2, front), (w / 2 * narrow, -depth), (-w / 2 * narrow, -depth)]
-    FRONT_VERTS = (0, 1, 2, 3, 4)
+class Column:
+    """A column's plan: where it stands, its footprint, its top (evened out with its neighbors before it is built)"""
 
-    def world(u, v):
-        return x + rx * u + fx * v, z + rz * u + fz * v
+    def __init__(self, ground, foot, rng):
+        self.ok = False
+        x, z, y, d0 = foot
+        up = climb(ground, x, z, d0)
+        if up is None:
+            return
+        run, ledge, (fx, fz) = up
+        top_ground = ground.height(x - fx * run, z - fz * run)
+        if top_ground - y < LOWEST_FACE:
+            return
+        turn = math.radians(rng.uniform(-TURN, TURN))
+        fx, fz = fx * math.cos(turn) - fz * math.sin(turn), fx * math.sin(turn) + fz * math.cos(turn)
+        self.x, self.z, self.y, self.run, self.ledge = x, z, y, run, ledge
+        self.fx, self.fz, self.rx, self.rz = fx, fz, -fz, fx  # out of the face, across it
+        low = y < 1.0  # (on the walkable ground's edge)
+        w = self.w = width_at(x, z)
+        self.depth = run + min(rng.uniform(*BACK), 0.7 * ledge)
+        front = mix(FRONT_LOW if low else FRONT, field(x, z, FRONT_WAVE, 2)) + rng.uniform(-FRONT_JITTER, FRONT_JITTER)
+        if low:
+            front = min(front, FRONT_LOW[1])
+        self.front = front
+        ridge = rng.uniform(*RIDGE)
+        if low:
+            ridge = max(0.12, min(ridge, 0.3 - front))
+        self.lean, self.taper = rng.uniform(*LEAN), rng.uniform(*TAPER)
+        narrow = self.narrow = rng.uniform(0.7, 0.95)
+        # The footprint (across u, out v): the front's corners and between them a ridge (two on a wide one), the back's
+        # two corners
+        inner = 5 if w > 4.2 else 3
+        peaks = (1, 3) if inner == 5 else (2,)
+        shape = [(-w / 2, front)]
+        for k in range(1, inner + 1):
+            out = ridge * (rng.uniform(0.75, 1.0) if k in peaks else rng.uniform(0.25, 0.6))
+            shape.append((w * (k / (inner + 1.0) - 0.5) + rng.uniform(-0.08, 0.08) * w / (inner + 1.0) * 2, front + out))
+        shape += [(w / 2, front), (w / 2 * narrow, -self.depth), (-w / 2 * narrow, -self.depth)]
+        self.shape = shape
+        self.front_count = inner + 2  # (shape[0 .. front_count - 1]: the front; then the back's two)
+        # Its top at the least: over the highest ground under its top (the back half and the middle); its lip by the
+        # lip field (neighbors alike)
+        highest = max(ground.height(*self.world(u, v)) for u in (-w / 2, 0.0, w / 2)
+                      for v in (-self.depth, -self.depth * 0.75, -run, -run * 0.5))
+        self.lowest_top = max(highest, top_ground) + LIP[0] * 0.8
+        self.top = max(highest, top_ground) + mix(LIP, field(x, z, WAVE, 3))
+        self.ok = True
 
-    # Its top: LIP over the highest ground under its top (the back half and the middle)
-    highest = max(ground.height(*world(u, v)) for u in (-w / 2, 0.0, w / 2) for v in (-depth, -depth * 0.75, -run, -run * 0.5))
-    top = max(highest, top_ground) + rng.uniform(*LIP)
+    def reach_back(self, ground):
+        """A top raised over its own face's: the back into the face behind, to where the ground is a meter under it"""
+        t = self.depth
+        while t < 40.0 and ground.height(*self.world(0.0, -t)) < self.top - 1.0:
+            t += 0.2
+        if t > self.depth:
+            self.depth = t
+            w = self.w
+            self.shape[-2:] = [(w / 2 * self.narrow, -t), (-w / 2 * self.narrow, -t)]
+
+    def world(self, u, v):
+        return self.x + self.rx * u + self.fx * v, self.z + self.rz * u + self.fz * v
+
+
+def even_tops(ground, columns):
+    """No sudden steps between neighbors (side by side on a face: their feet near, at about the same height): each top
+    within STEP (+ STEP_RUN per meter between their feet) of the next, the lower raised (by RAISE at most: more, and the
+    cliff steps there). Returns (the biggest step between neighbors before, after)"""
+    pairs = []
+    for i, a in enumerate(columns):
+        for b in columns[i + 1:]:
+            d = math.hypot(a.x - b.x, a.z - b.z)
+            if d < (a.w + b.w) / 2 + 1.5 and abs(a.y - b.y) < 2.5:
+                pairs.append((a, b, d))
+
+    def worst():
+        return max(((abs(a.top - b.top) - STEP_RUN * d, a, b) for a, b, d in pairs), default=(0.0, None, None),
+                   key=lambda p: p[0])
+    before = worst()
+    floor = {id(c): c.top for c in columns}
+    for _ in range(60):
+        changed = False
+        for a, b, d in pairs:
+            allowed = STEP + STEP_RUN * d
+            for hi, lo in ((a, b), (b, a)):
+                if hi.top - lo.top > allowed + 1e-3:
+                    want = min(hi.top - allowed, floor[id(lo)] + RAISE)
+                    if want > lo.top + 1e-3:
+                        lo.top = want
+                        changed = True
+        if not changed:
+            break
+    for c in columns:
+        if c.top > floor[id(c)] + 0.5:
+            c.reach_back(ground)
+    after = worst()
+    if after[1] is not None:
+        a, b = after[1], after[2]
+        print(f"build_cliff_rocks: the biggest step left: ({a.x:.0f}, {a.y:.1f}, {a.z:.0f}) top {a.top:.1f} by "
+              f"({b.x:.0f}, {b.y:.1f}, {b.z:.0f}) top {b.top:.1f}")
+    return before[0], after[0]
+
+
+def add_column(mesh, c, rng):
+    x, z, y, run, ledge, w = c.x, c.z, c.y, c.run, c.ledge, c.w
+    shape, front, top = c.shape, c.front, c.top
+    nf = c.front_count
     bottom = y - BURY
     height = top - y
 
@@ -261,33 +385,36 @@ def add_column(mesh, ground, foot, rng):
     chamfer = rng.uniform(0.25, 0.7) if rng.random() < 0.75 else rng.uniform(0.8, 1.6)
     levels.append((top - chamfer, setback, False))
 
+    def narrowed(u, level):
+        return u * (1.0 - c.taper * max(0.0, level - y) / max(height, 1.0))
+
     # (the rings counterclockwise from above: the faces' normals outward)
     order = list(range(len(shape)))
-    if not ccw([mesh.point(*world(u, v), 0.0)[:2] for u, v in shape]):
+    if not ccw([mesh.point(*c.world(u, v), 0.0)[:2] for u, v in shape]):
         order.reverse()
     rings = []
     for k, (level, back, _) in enumerate(levels):
         ring = []
         for n in order:
             u, v = shape[n]
-            if n in FRONT_VERTS and k == 0:
-                v = v + SKIRT
-            elif n in FRONT_VERTS:
-                ju = rng.uniform(-0.08, 0.08) if k else 0.0
-                jv = rng.uniform(-0.1, 0.1) + (rng.uniform(-0.15, 0.15) if n in (1, 2, 3) else 0.0) if k else 0.0
-                v = v - back - lean * (level - y) + jv
-                u = u + ju
-            ring.append(mesh.point(*world(u, v), level))
+            if n < nf and k == 0:
+                v = max(v, 0.0) + SKIRT  # (the buried foot: out over the foot's terrain even where the front is set in)
+            elif n < nf:
+                ju = rng.uniform(-0.08, 0.08)
+                jv = rng.uniform(-0.1, 0.1) + (rng.uniform(-0.12, 0.12) if 0 < n < nf - 1 else 0.0)
+                v = v - back - c.lean * (level - y) + jv
+                u = narrowed(u + ju, level)
+            ring.append(mesh.point(*c.world(u, v), level))
         rings.append(ring)
     # The top: the front set back, each corner a little higher or lower
     inset = rng.uniform(0.2, 0.45)
     cap = []
     for n in order:
         u, v = shape[n]
-        if n in FRONT_VERTS:
-            v = v - setback - lean * (top - y) - inset
-            u = u * 0.9
-        cap.append(mesh.point(*world(u, v), top + rng.uniform(-0.2, 0.2)))
+        if n < nf:
+            v = v - setback - c.lean * (top - y) - inset
+            u = narrowed(u, top) * 0.92
+        cap.append(mesh.point(*c.world(u, v), top + rng.uniform(-0.2, 0.2)))
     rings.append(cap)
     verts = [[mesh.bm.verts.new(p) for p in r] for r in rings]
     n = len(shape)
@@ -295,9 +422,8 @@ def add_column(mesh, ground, foot, rng):
     # Which ring edges are which (by the footprint's corners)
     names = {}
     for e in range(n):
-        a, b = order[e], order[(e + 1) % n]
-        pair = {a, b}
-        names[e] = "back" if pair == {5, 6} else ("side" if pair in ({4, 5}, {6, 0}) else "front")
+        pair = {order[e], order[(e + 1) % n]}
+        names[e] = "back" if pair == {nf, nf + 1} else ("side" if pair in ({nf - 1, nf}, {nf + 1, 0}) else "front")
     lowest = y + 0.22 * height
     for k in range(len(verts) - 1):
         lo, hi = verts[k], verts[k + 1]
@@ -321,14 +447,37 @@ def add_column(mesh, ground, foot, rng):
     mesh.face(verts[-1], stone)
     # Where a bush could grow: on its top, on a joint's step
     u = rng.uniform(-w / 3, w / 3)
-    spots = [(*world(u, -run * 0.6), top + 0.1)]
+    spots = [(*c.world(u, -run * 0.6), top + 0.1)]
     if ledge > 2.9:
-        spots.append((*world(-u, -run * 0.8), top + 0.1))  # (the top's rim: more of them)
+        spots.append((*c.world(-u, -run * 0.8), top + 0.1))  # (the top's rim: more of them)
     for level, back, is_joint in levels:
         if is_joint:
             u = rng.uniform(-w / 3, w / 3)
-            spots.append((*world(u, front - back - lean * (level - y) + 0.15), level))
+            spots.append((*c.world(u, front - back - c.lean * (level - y) + 0.15), level))
     return spots
+
+
+def uncovered(ground, columns):
+    """The steep ground no column stands in front of: (cells, the biggest patches' middles (x, z, cells))"""
+    cells = []
+    for x, z in steep_cells(ground):
+        g = ground.height(x, z)
+        hit = False
+        for c in columns:
+            dx, dz = x - c.x, z - c.z
+            if dx * dx + dz * dz > (c.w + c.depth + 2.0) ** 2:
+                continue
+            u, v = dx * c.rx + dz * c.rz, dx * c.fx + dz * c.fz
+            if abs(u) <= c.w / 2 + 0.3 and -c.depth - 0.3 <= v <= c.front + 0.6 and c.y - BURY <= g <= c.top + 0.3:
+                hit = True
+                break
+        if not hit:
+            cells.append((x, z))
+    patches = {}
+    for x, z in cells:
+        patches.setdefault((int(x // 8), int(z // 8)), []).append((x, z))
+    biggest = sorted(patches.values(), key=len, reverse=True)[:8]
+    return cells, [(sum(p[0] for p in g) / len(g), sum(p[1] for p in g) / len(g), len(g)) for g in biggest]
 
 
 def add_bush(mesh, x, z, y, rng):
@@ -365,24 +514,29 @@ def build(level_path):
     rng = random.Random(SEED)
     ground = Ground(xs, zs, h, v["Slab"])
     feet = find_feet(ground, rng)
+    columns = [c for c in (Column(ground, foot, rng) for foot in feet) if c.ok]
+    before, after = even_tops(ground, columns)
+    print(f"build_cliff_rocks: {len(columns)} columns of {len(feet)} feet; the biggest step between neighbors' tops "
+          f"{before:.1f} m, evened to {after:.1f} m (over {STEP_RUN} m per meter apart)")
+    bare, patches = uncovered(ground, columns)
+    print(f"build_cliff_rocks: {len(bare)} steep cells uncovered; the biggest patches: " +
+          ", ".join(f"({x:.0f}, {z:.0f}) {n}" for x, z, n in patches))
 
     chunks = {}
-    for p in feet:
-        chunks.setdefault((int(math.floor(p[0] / CHUNK)), p[1] > 0), []).append(p)
+    for c in columns:
+        chunks.setdefault((int(math.floor(c.x / CHUNK)), c.z > 0), []).append(c)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     entities = []
     written = set()
     total = columns = bushes = 0
     for key in sorted(chunks):
         group = chunks[key]
-        origin = ((key[0] + 0.5) * CHUNK, sum(p[1] for p in group) / len(group))
-        base = min(p[2] for p in group) - BURY
+        origin = ((key[0] + 0.5) * CHUNK, sum(c.z for c in group) / len(group))
+        base = min(c.y for c in group) - BURY
         mesh = Mesh(origin, base)
         made = 0
-        for foot in group:
-            spots = add_column(mesh, ground, foot, rng)
-            if spots is None:
-                continue
+        for column in group:
+            spots = add_column(mesh, column, rng)
             made += 1
             for spot in spots:
                 if rng.random() < BUSHES:
@@ -418,7 +572,7 @@ def build(level_path):
         written.add(f"{name}.glb")
         triangles = sum(len(p.vertices) - 2 for p in data_mesh.polygons)
         total += triangles
-        print(f"build_cliff_rocks: {name}: {len(group)} feet, {triangles} triangles")
+        print(f"build_cliff_rocks: {name}: {len(group)} columns, {triangles} triangles")
         bpy.data.objects.remove(obj)
         entities.append(f"""  - ID: {CLIFF_IDS + n}
     Name: Cliff Rocks {n + 1}

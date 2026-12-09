@@ -28229,18 +28229,18 @@ Entities:
     Name: Lamp Office F0 6
     Parent: 60000
     Transform:
-      Translation: [-47.45, -0.9, -28.35]
+      Translation: [-47.55, -0.9, -27.85]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 9.74078
+      Intensity: 3.89631
       Range: 7
       CastShadows: false
       Bounds:
-        Min: [-2.52, -2.65, -1.52]
-        Max: [17.32, 0.65, 1.62]
+        Min: [-2.42, -2.65, -2.02]
+        Max: [17.42, 0.65, 1.12]
   - ID: 62106
     Name: Lamp Office F0 7
     Parent: 60000
@@ -28277,18 +28277,18 @@ Entities:
     Name: Lamp Office F0 9
     Parent: 60000
     Transform:
-      Translation: [-32.65, -0.9, -28.35]
+      Translation: [-33.95, -0.9, -28.75]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 7.45779
+      Intensity: 3.89631
       Range: 7
       CastShadows: false
       Bounds:
-        Min: [-17.32, -2.65, -1.52]
-        Max: [2.52, 0.65, 1.62]
+        Min: [-16.02, -2.65, -1.12]
+        Max: [3.82, 0.65, 2.02]
   - ID: 62109
     Name: Lamp Office F0 10
     Parent: 60000
@@ -29173,18 +29173,18 @@ Entities:
     Name: Lamp Tunnel F0 65
     Parent: 60000
     Transform:
-      Translation: [-27.35, -1.1, -28.3]
+      Translation: [-28.95, -1.1, -28.7]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 8.56124
+      Intensity: 4.29548
       Range: 7
       CastShadows: false
       Bounds:
-        Min: [-2.52, -2.45, -1.82]
-        Max: [55.22, 0.65, 1.92]
+        Min: [-0.92, -2.45, -1.42]
+        Max: [56.82, 0.65, 2.32]
   - ID: 62165
     Name: Lamp Tunnel F0 66
     Parent: 60000
@@ -29333,18 +29333,18 @@ Entities:
     Name: Lamp Tunnel F0 75
     Parent: 60000
     Transform:
-      Translation: [20.65, -1.1, -28.3]
+      Translation: [21.65, -1.1, -27]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     PointLight:
       Enabled: true
       Color: [1, 0.9, 0.78]
-      Intensity: 8.56124
+      Intensity: 3.42449
       Range: 7
       CastShadows: false
       Bounds:
-        Min: [-50.52, -2.45, -1.82]
-        Max: [7.22, 0.65, 1.92]
+        Min: [-51.52, -2.45, -3.12]
+        Max: [6.22, 0.65, 0.62]
   - ID: 62175
     Name: Lamp Tunnel F0 76
     Parent: 60000
@@ -30661,7 +30661,7 @@ Entities:
     Name: Army_Truck 17
     Parent: 60000
     Transform:
-      Translation: [55.25, 0, 25.6]
+      Translation: [59, 0, 25.6]
       Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
@@ -30679,7 +30679,7 @@ Entities:
     Name: Army_Truck 18
     Parent: 60000
     Transform:
-      Translation: [55.25, 0, 32.4]
+      Translation: [59, 0, 32.4]
       Rotation: [0, 180, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54037,7 +54037,7 @@ Entities:
     Name: Cliff Rocks 1
     Parent: 70000
     Transform:
-      Translation: [-168, 13.9643, -132.259]
+      Translation: [-168, 13.9643, -135.127]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54046,7 +54046,7 @@ Entities:
     Name: Cliff Rocks 2
     Parent: 70000
     Transform:
-      Translation: [-120, -1.5, -81.1717]
+      Translation: [-120, -1.5, -81.3348]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54055,7 +54055,7 @@ Entities:
     Name: Cliff Rocks 3
     Parent: 70000
     Transform:
-      Translation: [-72, -1.339, -66.095]
+      Translation: [-72, -1.339, -66.1565]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54064,7 +54064,7 @@ Entities:
     Name: Cliff Rocks 4
     Parent: 70000
     Transform:
-      Translation: [-72, -0.7583, 63.9896]
+      Translation: [-72, -0.5949, 62.4152]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54073,7 +54073,7 @@ Entities:
     Name: Cliff Rocks 5
     Parent: 70000
     Transform:
-      Translation: [-24, -1.3043, -63.0744]
+      Translation: [-24, -1.3043, -63.3638]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54082,7 +54082,7 @@ Entities:
     Name: Cliff Rocks 6
     Parent: 70000
     Transform:
-      Translation: [-24, -0.7625, 61.7291]
+      Translation: [-24, -0.7625, 61.2]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54091,7 +54091,7 @@ Entities:
     Name: Cliff Rocks 7
     Parent: 70000
     Transform:
-      Translation: [24, -1.5, -61.0265]
+      Translation: [24, -1.5, -61.0503]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54100,7 +54100,7 @@ Entities:
     Name: Cliff Rocks 8
     Parent: 70000
     Transform:
-      Translation: [24, -0.7625, 61.8502]
+      Translation: [24, -0.7625, 61.4152]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54109,7 +54109,7 @@ Entities:
     Name: Cliff Rocks 9
     Parent: 70000
     Transform:
-      Translation: [72, -1.3465, -61.7067]
+      Translation: [72, -1.337, -61.9316]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54118,7 +54118,7 @@ Entities:
     Name: Cliff Rocks 10
     Parent: 70000
     Transform:
-      Translation: [72, -0.7625, 61.442]
+      Translation: [72, -0.7625, 61.2509]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54127,7 +54127,7 @@ Entities:
     Name: Cliff Rocks 11
     Parent: 70000
     Transform:
-      Translation: [120, -1.56, -60.343]
+      Translation: [120, -1.509, -60.0653]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
@@ -54136,7 +54136,7 @@ Entities:
     Name: Cliff Rocks 12
     Parent: 70000
     Transform:
-      Translation: [168, -0.1535, -78.12]
+      Translation: [168, -0.1535, -79.5998]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
