@@ -634,7 +634,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 10149475379894745179
         File: Assets/Materials/MI_Soldier_Player_Hems.mmat
@@ -647,7 +647,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 12137942849159841320
         File: Assets/Materials/MI_Soldier_Player_Loops.mmat
@@ -660,7 +660,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 16814973895445489389
         File: Assets/Materials/MI_Soldier_Player_2.mmat
@@ -673,11 +673,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 16814973895445489389
         File: Assets/Materials/MI_Soldier_Player_2.mmat
         Name: MI_Soldier_Player (2)
+  - ID: 17240778670691969256
+    Name: Helmet-0
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 17240778670691969257
+    Name: Helmet-1
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 17240778670691969258
+    Name: Helmet-2
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 17240778670691969259
+    Name: Holster-0
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 17240778670691969260
+    Name: Holster-1
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 17240778670691969261
+    Name: Vest-0
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 17240778670691969262
+    Name: Vest-1
+    Parent: 1101
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 1180
     Name: Player Hitbox_Head
     Parent: 1101
@@ -1708,7 +1771,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 8862603805541135944
         File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
@@ -1721,7 +1784,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 13346063099924520951
         File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
@@ -1734,7 +1797,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
@@ -1747,11 +1810,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
         Name: MI_Soldier_Guard
+  - ID: 3640
+    Name: Helmet-0
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 3641
+    Name: Helmet-1
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 3642
+    Name: Helmet-2
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 3643
+    Name: Holster-0
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 3644
+    Name: Holster-1
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 3645
+    Name: Vest-0
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 3646
+    Name: Vest-1
+    Parent: 3601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 3617
     Name: Guard_Upstairs Rifle
     Parent: 3601
@@ -2441,7 +2567,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 8862603805541135944
         File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
@@ -2454,7 +2580,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 13346063099924520951
         File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
@@ -2467,7 +2593,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
@@ -2480,11 +2606,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
         Name: MI_Soldier_Guard
+  - ID: 3740
+    Name: Helmet-0
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 3741
+    Name: Helmet-1
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 3742
+    Name: Helmet-2
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 3743
+    Name: Holster-0
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 3744
+    Name: Holster-1
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 3745
+    Name: Vest-0
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 3746
+    Name: Vest-1
+    Parent: 3701
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 3717
     Name: Guard_North Rifle
     Parent: 3701
@@ -3221,7 +3410,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 8862603805541135944
         File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
@@ -3234,7 +3423,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 13346063099924520951
         File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
@@ -3247,7 +3436,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
@@ -3260,11 +3449,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
         Name: MI_Soldier_Guard
+  - ID: 3040
+    Name: Helmet-0
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 3041
+    Name: Helmet-1
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 3042
+    Name: Helmet-2
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 3043
+    Name: Holster-0
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 3044
+    Name: Holster-1
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 3045
+    Name: Vest-0
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 3046
+    Name: Vest-1
+    Parent: 3001
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 3017
     Name: Guard_Yard Rifle
     Parent: 3001
@@ -3953,7 +4205,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 8862603805541135944
         File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
@@ -3966,7 +4218,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 13346063099924520951
         File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
@@ -3979,7 +4231,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
@@ -3992,11 +4244,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
         Name: MI_Soldier_Guard
+  - ID: 3240
+    Name: Helmet-0
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 3241
+    Name: Helmet-1
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 3242
+    Name: Helmet-2
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 3243
+    Name: Holster-0
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 3244
+    Name: Holster-1
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 3245
+    Name: Vest-0
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 3246
+    Name: Vest-1
+    Parent: 3201
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 3217
     Name: Guard_Roof Rifle
     Parent: 3201
@@ -4685,7 +5000,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 8862603805541135944
         File: Assets/Materials/MI_Soldier_Guard_Hems.mmat
@@ -4698,7 +5013,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 13346063099924520951
         File: Assets/Materials/MI_Soldier_Guard_Loops.mmat
@@ -4711,7 +5026,7 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
@@ -4724,11 +5039,74 @@ Entities:
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 13835132334319847831
         File: Assets/Materials/MI_Soldier_Guard.mmat
         Name: MI_Soldier_Guard
+  - ID: 3440
+    Name: Helmet-0
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 3441
+    Name: Helmet-1
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 3442
+    Name: Helmet-2
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 3443
+    Name: Holster-0
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 3444
+    Name: Holster-1
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 3445
+    Name: Vest-0
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 3446
+    Name: Vest-1
+    Parent: 3401
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 3417
     Name: Guard_Barracks Rifle
     Parent: 3401

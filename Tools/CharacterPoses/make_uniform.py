@@ -21,8 +21,16 @@
 # walk, the sprint, the crouch, the rifle's aim), to check the cloth doesn't cut into itself. Each scheme is a set of colors:
 # the guards (Phase 5) wear the same uniform in theirs.
 #
-# Everything is generated: edits by hand are lost on the next run. The soldiers' levels of detail are made from what this
-# writes: run make_lods.py after it (its header has the soldiers' command), or the guards are drawn at full detail far away.
+# The gear (Phase 8.1: the user's wish for soldiers like the Mixamo strafe's): a helmet with rails, goggles and a night
+# sight's mount, a headset with its boom; a plate carrier with shoulder straps, MOLLE rows, magazine, back and radio
+# pouches; a drop-leg holster with its thigh strap; the knee pads their own color. Meshes of their own (Helmet, Vest,
+# Holster: three objects, four plain materials), shaped from the tailored body (see add_gear).
+#
+# Everything is generated: edits by hand are lost on the next run. After a run of all the schemes (Player first: the
+# others share its mesh):
+# - make_lods.py: the soldiers' levels of detail (its header has the command), or the guards are drawn at full detail far away
+# - update_soldier_parts.py, when the meshes changed (added, removed, renamed): the scenes' and the Guard prefab's parts
+#   take the meshes' new places (a mesh without a part isn't drawn)
 
 import json
 import math
@@ -51,6 +59,8 @@ SCHEMES = {
         "panel": (178, 156, 120), "shirt": (104, 98, 72), "belt": (98, 98, 72), "buckle": (72, 72, 68),
         "loops": (178, 156, 120), "boots": (154, 118, 82), "soles": (88, 72, 54), "laces": (104, 80, 56),
         "gloves": (100, 90, 70), "balaclava": (64, 64, 50),
+        # The gear (Phase 8.1): a coyote brown carrier and helmet, black straps and headset, amber lenses; the knee pads
+        "helmet": (142, 120, 88), "gear": (136, 112, 80), "black": (34, 34, 32), "lens": (150, 96, 34), "pads": (92, 82, 64),
     },
     # The greybox's training dummies (Phase 2.2): grey camouflage, an orange-red shirt that stands out as a target
     "Training": {
@@ -58,6 +68,8 @@ SCHEMES = {
         "panel": (120, 120, 116), "shirt": (176, 72, 40), "belt": (60, 60, 58), "buckle": (72, 72, 68),
         "loops": (120, 120, 116), "boots": (58, 56, 52), "soles": (36, 34, 32), "laces": (48, 46, 44),
         "gloves": (58, 56, 52), "balaclava": (52, 52, 50),
+        # (the carrier orange-red as the shirt: the chest still stands out as a target)
+        "helmet": (120, 120, 116), "gear": (176, 72, 40), "black": (40, 40, 38), "lens": (60, 64, 70), "pads": (70, 70, 68),
     },
     # The guards (Phase 5.1): a dark woodland camouflage (olive, deep green blobs, black streaks) and a black shirt: they
     # read as the other side against the player's desert colors, in the yard's light and in the shade
@@ -66,6 +78,8 @@ SCHEMES = {
         "panel": (70, 74, 54), "shirt": (34, 34, 34), "belt": (30, 30, 28), "buckle": (72, 72, 68),
         "loops": (70, 74, 54), "boots": (34, 32, 30), "soles": (22, 21, 20), "laces": (30, 29, 27),
         "gloves": (38, 38, 36), "balaclava": (26, 26, 26),
+        # (a ranger green carrier and helmet, smoke lenses)
+        "helmet": (58, 64, 48), "gear": (52, 58, 44), "black": (24, 24, 23), "lens": (34, 40, 46), "pads": (30, 30, 29),
     },
 }
 
@@ -100,9 +114,9 @@ FLY = (0.92, 1.06)     # the trousers' fly, a seam up the front's middle
 # How much of the skin's maps is kept under each part: its light and shade (the creases), and its normal map's relief
 SHADE = 0.25
 RELIEF = {"camo": 0.10, "panel": 0.10, "shirt": 0.12, "belt": 0.1, "boots": 0.05, "soles": 0.05, "laces": 0.05,
-          "gloves": 0.4, "balaclava": 0.25}
+          "gloves": 0.4, "balaclava": 0.25, "pads": 0.1}
 ROUGHNESS = {"camo": 0.9, "panel": 0.85, "shirt": 0.9, "belt": 0.8, "boots": 0.75, "soles": 0.85, "laces": 0.85,
-             "gloves": 0.7, "balaclava": 0.95}
+             "gloves": 0.7, "balaclava": 0.95, "pads": 0.6}
 
 # The clothes' shape (tailor). First the cloth is smoothed (Taubin: no shrinking), then pushed out along the surface by
 # its thickness and fit (meters). Little where the body bends (between the legs, the armpits), or the cloth cuts into
@@ -156,6 +170,61 @@ BELT_GAP = 0.0008      # off the cloth: about 3 mm on average with the cloth's d
 BUCKLE_SIZE = (0.062, 0.010, 0.050)  # width, thickness, height
 LOOPS = (-150, -100, -50, 50, 100, 150)  # degrees round the waist from the front (the buckle's)
 LOOP_SIZE = (0.014, 0.003, 0.012)  # width, thickness, how far past the belt's edges
+
+# The gear (Phase 8.1, the user 2026-12-03 of the Mixamo strafe's soldier: "I also wish that our characters look more like
+# this guy"): a helmet with goggles on it and rails, a headset, a plate carrier with pouches, a drop-leg holster. Each a
+# mesh of its own (four plain materials: Helmet, Gear, Black, Lens), weighted as the body under it, the helmet's and the
+# headset's to the head's bone alone (rigid)
+HEAD_BONE = "Head"
+HELMET_CENTER = (0.0, -0.004, 1.70)  # the dome's middle (the head's, front to back; at the brows' height)
+HELMET_AXES = (0.094, 0.114, 0.118)  # its proportions: half its width, half its length, its height over the middle (wider than the
+                       # head, whose ears are pressed flat: a helmet about 1.2 times as long as it is wide)
+# The shape (the user, 2026-12-11, of a modern high-cut combat helmet's photo: "the shape is important"): roomy, a round
+# dome well off the head; its front low, just over the brows; down a little at the temples, then cut high over the ears,
+# and down behind them to the nape. The rim's height (m) by degrees round from the front, smooth between the points
+HELMET_RIM = ((0.0, 1.737), (38.0, 1.728), (54.0, 1.728), (68.0, 1.752), (110.0, 1.752), (134.0, 1.690),
+              (156.0, 1.668), (180.0, 1.668))
+HELMET_GRID = (72, 12) # steps round it, rows from the rim up to the crown
+HELMET_GAP = 0.026     # the shell off the balaclava (its padding: roomy, as a real one's)
+HELMET_SHELL = 0.009   # the shell's thickness
+HELMET_FLARE = 0.005   # the rim stands out this much more (over its first rows)
+# Bands on the shell: (from, to) of its height (0 the rim, 1 the crown), (from, to) degrees round from the front (x to the
+# left: positive), (from, to) out from the shell, the material
+HELMET_BANDS = {
+    "Rail_L": ((0.07, 0.17), (58.0, 128.0), (-0.001, 0.008), "Black"),
+    "Rail_R": ((0.07, 0.17), (-128.0, -58.0), (-0.001, 0.008), "Black"),
+    "Strap": ((0.25, 0.35), (32.0, 328.0), (-0.001, 0.004), "Black"),  # the goggles' strap, round the back to them
+    "Goggles": ((0.20, 0.40), (-34.0, 34.0), (-0.001, 0.022), "Black"),
+    "Lens": ((0.235, 0.365), (-29.0, 29.0), (0.020, 0.025), "Lens"),
+    "Shroud": ((0.47, 0.60), (-11.0, 11.0), (-0.001, 0.012), "Black"),  # the night sight's mount on the front
+}
+CUP = (0.004, 0.0, 1.677)  # the headset's ear cups: out from the ears this much, at this y and z
+CUP_PROFILE = ((0.0, 0.040), (0.006, 0.044), (0.024, 0.044), (0.032, 0.036), (0.034, 0.0))  # (out, radius) from the ear
+CUP_ARM = (0.006, 0.016, 0.012)  # the arm from a cup's top up into the helmet: thickness, width, how far over the rim
+BOOM = ((0.108, -0.030, 1.655), (0.092, -0.088, 1.628), (0.040, -0.128, 1.612))  # the microphone's boom on the left,
+BOOM_RADIUS, MIC_RADIUS = 0.0035, 0.008  # from inside the cup round to the mouth (its points kept 1.2 cm off the face)
+# The plate carrier: from the hips' top up to the chest (higher at the back), cut low under the arms; its front and back
+# plates flat across (PLATE_HALF), a strap over each shoulder; MOLLE rows on its sides
+VEST_CENTER_Y = 0.02
+VEST_Z = (1.125, 1.405, 1.435, 1.30)  # its bottom; its top at the front, at the back, under the arms
+VEST_GAP, VEST_THICKNESS = 0.006, 0.020
+VEST_HUG = 0.06        # the plates stand straight: over this much up and down the body's furthest out
+PLATE_HALF = 0.125     # the plates' half width (flat across, a little curved: PLATE_CURVE)
+PLATE_CURVE = 0.8
+VEST_GRID = (80, 10)  # steps round it, rows up
+STRAP_X = (0.076, 0.118)  # the shoulder straps between these |x|
+STRAP_THICKNESS = 0.010
+MOLLE = ((1.16, 1.20, 1.24), 0.022, 0.003, (55.0, 125.0))  # the webbing's rows (bottoms), height, thickness, angles
+MAG_POUCHES = ((-0.085, 0.0, 0.085), (1.150, 1.275), (0.074, 0.036))  # x of each; bottom and top; width, depth
+BACK_POUCH = ((1.17, 1.40), (0.20, 0.040))  # bottom and top; width, depth
+RADIO = (80.0, (1.17, 1.29), (0.062, 0.040, 0.034), 0.16)  # degrees round to the left; bottom, top; width, depth, (y);
+                       # its antenna's height over its top
+POUCH_LID = 0.018      # the lids: this tall, 3 mm wider and deeper than the pouch
+# The holster on the right thigh (x < 0), hung from the belt, and the strap round the thigh
+HOLSTER = ((0.84, 1.02), (0.075, 0.040), 0.035, 0.007)  # bottom and top; width (along y), depth; y; off the leg (over
+                       # the thigh's strap)
+HOLSTER_HOOD = 0.028   # its hood over the gun, this tall, a little narrower
+LEG_STRAP = (0.875, 0.900, 0.004)  # its bottom, top, thickness
 
 # The first person's arms (write_arms): what the bones whose names have these parts (both sides) move at least this much
 ARM_PARTS = ("upperarm", "lowerarm", "hand", "thumb", "index", "middle", "ring", "pinky")
@@ -712,6 +781,489 @@ def add_pockets(body):
     print(f"Pockets: {len(faces)} faces for both thighs")
 
 
+BOX = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]  # a box's corners by bits
+
+
+def smoothstep(edge0, edge1, x):
+    t = np.clip((np.asarray(x, dtype=float) - edge0) / (edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def gear_material(scheme_name, scheme, kind):
+    """One of the gear's four plain materials, made once and shared by its parts."""
+    name = f"MI_Soldier_{scheme_name}_{kind}"
+    material = bpy.data.materials.get(name)
+    if material is None:
+        metallic, roughness = {"Helmet": (0.0, 0.6), "Gear": (0.0, 0.85), "Black": (0.0, 0.65), "Lens": (0.2, 0.1)}[kind]
+        material = plain_material(name, scheme[kind.lower()], metallic, roughness)
+    return material
+
+
+class Piece:
+    """A gear part's shapes, put together into one mesh (one object: a draw per material, not per shape)."""
+
+    def __init__(self):
+        self.verts, self.faces, self.kinds, self.bones = [], [], [], []
+
+    def put(self, verts, faces, kind, bone=None):
+        """Shapes of one material; bone: weighted to it alone (else as the nearest body vertex)."""
+        start = len(self.verts)
+        self.verts += [tuple(float(c) for c in v) for v in verts]
+        self.faces += [tuple(start + i for i in face) for face in faces]
+        self.kinds += [kind] * len(faces)
+        self.bones += [bone] * len(verts)
+
+    def box(self, corners, kind, bone=None):
+        self.put(corners, BOX, kind, bone)
+
+    def aabox(self, x, y, z, kind, bone=None):
+        """A box between (x0, x1), (y0, y1), (z0, z1)."""
+        self.box([(x[a], y[b], z[c]) for a in (0, 1) for b in (0, 1) for c in (0, 1)], kind, bone)
+
+    def strip(self, sections, kind, closed=False, bone=None):
+        """A solid band through its cross-sections (each four corners round): quads between them, the ends capped
+        unless it closes on itself."""
+        verts = [corner for section in sections for corner in section]
+        count = len(sections)
+        faces = []
+        for k in range(count if closed else count - 1):
+            a, b = k * 4, ((k + 1) % count) * 4
+            faces += [(a + m, b + m, b + (m + 1) % 4, a + (m + 1) % 4) for m in range(4)]
+        if not closed:
+            last = (count - 1) * 4
+            faces += [(0, 1, 2, 3), (last + 3, last + 2, last + 1, last)]
+        self.put(verts, faces, kind, bone)
+
+    def lathe(self, origin, axis, profile, kind, bone=None, sides=24):
+        """Turned round an axis: profile (along, radius) from origin, a radius of 0 a single point."""
+        axis = np.asarray(axis, dtype=float) / np.linalg.norm(axis)
+        u = np.cross(axis, (0.0, 0.0, 1.0) if abs(axis[2]) < 0.9 else (1.0, 0.0, 0.0))
+        u /= np.linalg.norm(u)
+        v = np.cross(axis, u)
+        verts, rings = [], []
+        for along, radius in profile:
+            middle = np.asarray(origin) + axis * along
+            if radius < 1e-6:
+                rings.append([len(verts)])
+                verts.append(middle)
+            else:
+                rings.append(list(range(len(verts), len(verts) + sides)))
+                verts += [middle + (u * math.cos(a) + v * math.sin(a)) * radius
+                          for a in np.linspace(0.0, 2 * math.pi, sides, endpoint=False)]
+        faces = []
+        for a, b in zip(rings, rings[1:]):
+            if len(a) == 1:
+                faces += [(a[0], b[(i + 1) % sides], b[i]) for i in range(sides)]
+            elif len(b) == 1:
+                faces += [(a[i], a[(i + 1) % sides], b[0]) for i in range(sides)]
+            else:
+                faces += [(a[i], a[(i + 1) % sides], b[(i + 1) % sides], b[i]) for i in range(sides)]
+        self.put(verts, faces, kind, bone)
+
+    def tube(self, points, radius, kind, bone=None, sides=8):
+        """A thin round rod along points, its ends closed."""
+        points = [np.asarray(p, dtype=float) for p in points]
+        verts, faces = [], []
+        for k, p in enumerate(points):
+            t = points[min(k + 1, len(points) - 1)] - points[max(k - 1, 0)]
+            t /= np.linalg.norm(t)
+            u = np.cross(t, (0.0, 0.0, 1.0))
+            u /= np.linalg.norm(u)
+            v = np.cross(t, u)
+            verts += [p + (u * math.cos(a) + v * math.sin(a)) * radius for a in np.linspace(0, 2 * math.pi, sides, endpoint=False)]
+        for k in range(len(points) - 1):
+            a, b = k * sides, (k + 1) * sides
+            faces += [(a + i, a + (i + 1) % sides, b + (i + 1) % sides, b + i) for i in range(sides)]
+        ends = len(verts)
+        verts += [points[0], points[-1]]
+        last = (len(points) - 1) * sides
+        faces += [(ends, (i + 1) % sides, i) for i in range(sides)]
+        faces += [(ends + 1, last + i, last + (i + 1) % sides) for i in range(sides)]
+        self.put(verts, faces, kind, bone)
+
+    def ball(self, middle, radius, kind, bone=None):
+        self.lathe(np.asarray(middle) - (0.0, 0.0, radius), (0.0, 0.0, 1.0),
+                   [(radius * (1 - math.cos(a)), radius * math.sin(a)) for a in np.linspace(0, math.pi, 7)], kind, bone, sides=10)
+
+
+class Gear:
+    """Makes the gear's objects: parented to the armature, weighted as the nearest body vertex of those given (the
+    torso's and the legs': never an arm's) or to one bone; four plain materials; sharp edges where faces meet at over 40
+    degrees (a box's corners), smooth elsewhere."""
+
+    def __init__(self, body, scheme_name, scheme, weight_from):
+        from mathutils import kdtree
+        self.body, self.scheme_name, self.scheme = body, scheme_name, scheme
+        self.armature = body.find_armature()
+        self.groups = {g.index: g.name for g in body.vertex_groups}
+        self.tree = kdtree.KDTree(len(weight_from))
+        for i in weight_from:
+            self.tree.insert(body.data.vertices[int(i)].co, int(i))
+        self.tree.balance()
+        self.triangles = {}
+
+    def add(self, name, piece):
+        import bmesh
+        data = bpy.data.meshes.new(name)
+        data.from_pydata(piece.verts, [], piece.faces)
+        data.update()
+        order = sorted(set(piece.kinds))
+        for kind in order:
+            data.materials.append(gear_material(self.scheme_name, self.scheme, kind))
+        for polygon, kind in zip(data.polygons, piece.kinds):
+            polygon.material_index = order.index(kind)
+        shaped = bmesh.new()
+        shaped.from_mesh(data)
+        bmesh.ops.recalc_face_normals(shaped, faces=shaped.faces[:])
+        for face in shaped.faces:
+            face.smooth = True
+        for edge in shaped.edges:
+            edge.smooth = not (edge.is_manifold and edge.calc_face_angle(0.0) > math.radians(40.0))
+        shaped.to_mesh(data)
+        shaped.free()
+        plain_uvs(data)
+        item = bpy.data.objects.new(name, data)
+        bpy.context.scene.collection.objects.link(item)
+        item.parent = self.armature
+        item.modifiers.new("Armature", "ARMATURE").object = self.armature
+        vertices = self.body.data.vertices
+        for v, bone in zip(data.vertices, piece.bones):
+            if bone is not None:
+                (item.vertex_groups.get(bone) or item.vertex_groups.new(name=bone)).add([v.index], 1.0, "REPLACE")
+                continue
+            _, nearest, _ = self.tree.find(v.co)
+            for g in (g for g in vertices[nearest].groups if g.weight > 0.001):  # no (nearly) empty weights: Assimp warns
+                group = item.vertex_groups.get(self.groups[g.group]) or item.vertex_groups.new(name=self.groups[g.group])
+                group.add([v.index], g.weight, "REPLACE")
+        self.triangles[name] = sum(len(p.vertices) - 2 for p in data.polygons)
+
+
+def add_gear(body, scheme_name, scheme):
+    """The gear (Phase 8.1, see HELMET_*, VEST_*, HOLSTER): the helmet with its headset, the plate carrier, the holster."""
+    arm_bones = {g.name for g in body.vertex_groups if any(part in g.name for part in ARM_PARTS)}
+    arms = bone_weights(body, arm_bones)
+    gear = Gear(body, scheme_name, scheme, np.flatnonzero(arms < 0.2))
+    add_helmet(gear)
+    add_vest(gear, arms)
+    add_holster(gear, arms)
+    print(f"Gear: {gear.triangles} triangles")
+
+
+def add_helmet(gear):
+    """The helmet: a dome (an ellipsoid just taking in the head it covers) off the head by its padding, its front low over
+    the brows, cut up over the ears and down at the back (HELMET_RIM), a rubber trim round its rim; rails on its sides, goggles on its front with their strap round it, the night sight's mount. Then the headset: a
+    cup over each ear, an arm up from each into the helmet, a microphone's boom on the left. All on the head's bone."""
+    from mathutils import Vector, bvhtree
+    mesh = gear.body.data
+    mesh.calc_loop_triangles()
+    bvh = bvhtree.BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], [tuple(t.vertices) for t in mesh.loop_triangles])
+    center = Vector(HELMET_CENTER)
+    columns, rows = HELMET_GRID
+
+    def rim_height(degrees):
+        """The rim's height at degrees round from the front (either way), smooth between HELMET_RIM's points."""
+        a = min(abs(degrees), 180.0)
+        for (a0, h0), (a1, h1) in zip(HELMET_RIM, HELMET_RIM[1:]):
+            if a0 <= a <= a1:
+                return h0 + (h1 - h0) * float(smoothstep(a0, a1, a))
+        return HELMET_RIM[-1][1]
+
+    def direction(phi, e):
+        return Vector((math.sin(phi) * math.cos(e), -math.cos(phi) * math.cos(e), math.sin(e)))
+
+    # The dome: an ellipsoid of HELMET_AXES' proportions round the center, as large as takes in every point of the head it
+    # covers (the head's own vertices over the rim's height where they are, a little under it); off it by the padding
+    points = np.array([tuple(v.co) for v in mesh.vertices])
+    head = points[bone_weights(gear.body, {HEAD_BONE}) > 0.5]
+    around = np.degrees(np.arctan2(head[:, 0], -(head[:, 1] - center.y)))
+    covered = head[head[:, 2] > np.array([rim_height(a) for a in around]) - 0.015]
+    axes = np.array(HELMET_AXES)
+    scale = float(np.sqrt((((covered - np.array(center)) / axes) ** 2).sum(axis=1)).max())
+    axes = axes * scale
+    print(f"Helmet: the dome {tuple(round(float(a) * 200, 1) for a in axes)} cm round the head (without the padding)")
+
+    def reach(phi, e):
+        d = direction(phi, e)
+        return 1.0 / math.sqrt((d.x / axes[0]) ** 2 + (d.y / axes[1]) ** 2 + (d.z / axes[2]) ** 2)
+
+    phis = np.arange(columns) / columns * 2 * math.pi
+    rims = []
+    for phi in phis:
+        rim = rim_height(math.degrees((phi + math.pi) % (2 * math.pi) - math.pi))
+        low, high = -1.0, 1.3
+        for _ in range(28):
+            middle = 0.5 * (low + high)
+            if center.z + math.sin(middle) * reach(phi, middle) < rim:
+                low = middle
+            else:
+                high = middle
+        rims.append(0.5 * (low + high))
+    rims = np.array(rims)
+    elevation = lambda e_rim, f: e_rim + (0.5 * math.pi - e_rim) * f
+    raw = np.array([[reach(phis[j], elevation(rims[j], i / rows)) for j in range(columns)] for i in range(rows)])
+    shaped, top = raw, reach(0.0, 0.5 * math.pi)
+    flare = HELMET_FLARE * np.clip(1.0 - np.arange(rows) / 3.0, 0.0, 1.0)[:, None]
+    outer, outer_top = shaped + HELMET_GAP + HELMET_SHELL + flare, top + HELMET_GAP + HELMET_SHELL
+    inner, inner_top = shaped + HELMET_GAP + flare, top + HELMET_GAP
+
+    piece = Piece()
+    verts, faces, kinds = [], [], []
+    for radii, crown in ((outer, outer_top), (inner, inner_top)):
+        verts += [center + direction(phis[j], elevation(rims[j], i / rows)) * radii[i, j] for i in range(rows) for j in range(columns)]
+        verts.append(center + Vector((0.0, 0.0, crown)))
+    layer = rows * columns + 1
+    for base, flip in ((0, False), (layer, True)):
+        for i in range(rows):
+            for j in range(columns):
+                k = (j + 1) % columns
+                if i < rows - 1:
+                    face = (base + i * columns + j, base + i * columns + k, base + (i + 1) * columns + k, base + (i + 1) * columns + j)
+                else:
+                    face = (base + i * columns + j, base + i * columns + k, base + rows * columns)
+                faces.append(face[::-1] if flip else face)
+                kinds.append("Black" if (i == 0 and not flip) else "Helmet")
+    for j in range(columns):  # the rim, outer to inner
+        k = (j + 1) % columns
+        faces.append((j, layer + j, layer + k, k))
+        kinds.append("Black")
+    for kind in sorted(set(kinds)):
+        chosen = [face for face, k in zip(faces, kinds) if k == kind]
+        used = sorted({i for face in chosen for i in face})
+        index = {old: new for new, old in enumerate(used)}
+        piece.put([verts[i] for i in used], [tuple(index[i] for i in face) for face in chosen], kind, HEAD_BONE)
+
+    def surface(degrees, f, out):
+        """A point of the shell's outside: degrees round from the front, f of the way up, out from it."""
+        phi = math.radians(degrees) % (2 * math.pi)
+        c = phi / (2 * math.pi) * columns
+        j0 = int(c) % columns
+        j1, tc = (j0 + 1) % columns, c - int(c)
+        rim = rims[j0] * (1 - tc) + rims[j1] * tc
+        fr = f * rows
+        i0 = min(int(fr), rows - 1)
+        ti = fr - i0
+        row = lambda i: outer[i] if i < rows else np.full(columns, outer_top)
+        r0 = row(i0)[j0] * (1 - tc) + row(i0)[j1] * tc
+        r1 = row(i0 + 1)[j0] * (1 - tc) + row(i0 + 1)[j1] * tc
+        return center + direction(phi, elevation(rim, f)) * ((r0 * (1 - ti) + r1 * ti) + out)
+
+    for name, ((f0, f1), (d0, d1), (o0, o1), kind) in HELMET_BANDS.items():
+        full = d1 - d0 >= 359.9
+        steps = max(3, int(round((d1 - d0) / 4.0)))
+        sections = [[surface(d0 + (d1 - d0) * k / steps, f, o) for f, o in ((f0, o0), (f1, o0), (f1, o1), (f0, o1))]
+                    for k in range(steps if full else steps + 1)]
+        piece.strip(sections, kind, closed=full, bone=HEAD_BONE)
+
+    # The headset: a cup over each ear (out from the pressed ears), an arm from its top up into the helmet's padding
+    points = np.array([tuple(v.co) for v in mesh.vertices])
+    head = bone_weights(gear.body, {HEAD_BONE}) > 0.5
+    ears = points[head & (points[:, 2] > EARS[1]) & (points[:, 2] < EARS[2]) & (np.abs(points[:, 1] - CUP[1]) < 0.05)]
+    ear_x = float(np.abs(ears[:, 0]).max())
+    for side in (1.0, -1.0):
+        origin = (side * (ear_x + CUP[0]), CUP[1], CUP[2])
+        piece.lathe(origin, (side, 0.0, 0.0), [(0.0, 0.0)] + list(CUP_PROFILE), "Black", HEAD_BONE)
+        cup_top = CUP[2] + CUP_PROFILE[1][1] - 0.008
+        x0 = side * (ear_x + CUP[0] + 0.001)
+        piece.aabox(sorted((x0, x0 + side * CUP_ARM[0])), (CUP[1] - CUP_ARM[1] / 2, CUP[1] + CUP_ARM[1] / 2),
+                    (cup_top, rim_height(90.0) + CUP_ARM[2]), "Black", HEAD_BONE)
+    # The microphone's boom, from the left cup round to the mouth, kept off the face
+    boom = []
+    for x, y, z in BOOM:
+        p = Vector((x, y, z))
+        nearest, normal, _, distance = bvh.find_nearest(p)
+        if nearest is not None and distance < 0.012 + MIC_RADIUS:
+            p = nearest + normal * (0.012 + MIC_RADIUS)
+        boom.append(p)
+    piece.tube(boom, BOOM_RADIUS, "Black", HEAD_BONE)
+    piece.ball(boom[-1], MIC_RADIUS, "Black", HEAD_BONE)
+    gear.add("Helmet", piece)
+
+
+def add_vest(gear, arms):
+    """The plate carrier: round the torso from the hips' top up to the chest (VEST_Z), off the shirt by VEST_GAP and
+    standing straight over the body's furthest out (VEST_HUG); its front and back plates flat across; a strap over each
+    shoulder (round the shoulder's top, its ends under the plates' tops); MOLLE rows on its sides; three magazine pouches
+    on the front, one on the back, a radio on the left side."""
+    body = gear.body
+    points = np.array([tuple(v.co) for v in body.data.vertices])
+    head = bone_weights(body, {HEAD_BONE})
+    torso = points[(arms < 0.3) & (head < 0.5)]
+    bins, rows = VEST_GRID
+    cy = VEST_CENTER_Y
+    bottom, front_top, back_top, side_top = VEST_Z
+    phis = (np.arange(bins) + 0.5) / bins * 2 * math.pi - math.pi  # round from the front, to the left (+x) positive
+    zs = np.arange(bottom - VEST_HUG, max(front_top, back_top) + VEST_HUG + 1e-6, 0.005)
+    profile = np.full((len(zs), bins), np.nan)
+    for k, z in enumerate(zs):
+        ring = torso[np.abs(torso[:, 2] - z) < 0.004]
+        if len(ring) < 12:
+            continue
+        index = ((np.arctan2(ring[:, 0], -(ring[:, 1] - cy)) + math.pi) / (2 * math.pi) * bins).astype(int) % bins
+        radius = np.hypot(ring[:, 0], ring[:, 1] - cy)
+        row = np.full(bins, np.nan)
+        for i in range(bins):
+            if (index == i).any():
+                row[i] = radius[index == i].max()
+        known = ~np.isnan(row)
+        profile[k] = np.interp(np.arange(bins), np.arange(bins)[known], row[known], period=bins)
+    known = np.flatnonzero(~np.isnan(profile[:, 0]))
+    for k in range(len(zs)):  # (heights with too few points: the nearest one's)
+        if np.isnan(profile[k, 0]):
+            profile[k] = profile[known[np.argmin(np.abs(known - k))]]
+    window = int(round(VEST_HUG / 0.005))
+    # (the most out over the window above, little below: it hangs from the chest, not out over the hips)
+    inner = np.array([profile[max(0, k - window // 4):k + window + 1].max(axis=0) for k in range(len(zs))])
+    for _ in range(3):
+        inner = (np.roll(inner, 1, 1) + 2 * inner + np.roll(inner, -1, 1)) / 4
+    inner += VEST_GAP
+    # The plates: flat across (a little curved), as far out as the body's furthest
+    sin, cos = np.sin(phis)[None, :], np.cos(phis)[None, :]
+    x, y = sin * inner, cy - cos * inner
+    # (per height: the plates lean with the body, not one plane from the shoulder blades down)
+    front, back = (cos > 0.3) & (np.abs(x) < PLATE_HALF), (cos < -0.3) & (np.abs(x) < PLATE_HALF)
+    y_fronts = np.where(front, y, np.inf).min(axis=1)[:, None]
+    y_backs = np.where(back, y, -np.inf).max(axis=1)[:, None]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        plate_front = np.where(cos > 0.3, (cy - (y_fronts + PLATE_CURVE * x * x)) / cos, 0.0)
+        plate_back = np.where(cos < -0.3, ((y_backs - PLATE_CURVE * x * x) - cy) / -cos, 0.0)
+    for plate, facing in ((plate_front, cos > 0.3), (plate_back, cos < -0.3)):
+        plate = np.minimum(plate, inner + 0.03)  # (near its edges: no more than 3 cm out, no wings)
+        blend = 1.0 - smoothstep(PLATE_HALF - 0.02, PLATE_HALF + 0.02, np.abs(sin * plate))  # by where the plate's point is
+        inner = np.maximum(inner, np.where(facing, blend * plate + (1 - blend) * inner, inner))
+    y_fronts, y_backs = y_fronts[:, 0], y_backs[:, 0]
+
+    def radius_at(phi, z):
+        """The carrier's inside: how far from its middle, at an angle (radians round from the front) and a height."""
+        b = ((phi + math.pi) / (2 * math.pi) * bins - 0.5) % bins
+        b0, tb = int(b) % bins, b - int(b)
+        column = inner[:, b0] * (1 - tb) + inner[:, (b0 + 1) % bins] * tb
+        return float(np.interp(z, zs, column))
+
+    def at(phi, radius, z):
+        return (math.sin(phi) * radius, cy - math.cos(phi) * radius, z)
+
+    angle = np.degrees(np.abs(phis))
+    tops = np.where(angle < 90.0, front_top + (side_top - front_top) * smoothstep(35.0, 60.0, angle),
+                    side_top + (back_top - side_top) * smoothstep(120.0, 145.0, angle))
+    piece = Piece()
+    verts = []
+    for layer in (0.0, VEST_THICKNESS):
+        for k in range(rows):
+            for j in range(bins):
+                z = bottom + (tops[j] - bottom) * k / (rows - 1)
+                verts.append(at(phis[j], radius_at(phis[j], z) + layer, z))
+    faces = []
+    grid = rows * bins
+    for base in (0, grid):
+        for k in range(rows - 1):
+            for j in range(bins):
+                n = (j + 1) % bins
+                faces.append((base + k * bins + j, base + k * bins + n, base + (k + 1) * bins + n, base + (k + 1) * bins + j))
+    for k in (0, rows - 1):  # the bottom's and the top's edges, outside to inside
+        for j in range(bins):
+            n = (j + 1) % bins
+            faces.append((k * bins + j, k * bins + n, grid + k * bins + n, grid + k * bins + j))
+    piece.put(verts, faces, "Gear")
+
+    # The shoulder straps: round the shoulder's top in the plane across it (from the front, over, to the back)
+    pivot = (cy, 1.40)
+    for side in (1.0, -1.0):
+        near = torso[(np.abs(torso[:, 0]) > STRAP_X[0] - 0.01) & (np.abs(torso[:, 0]) < STRAP_X[1] + 0.01) &
+                     (torso[:, 0] * side > 0) & (torso[:, 2] > 1.33)]
+        theta = np.arctan2(near[:, 2] - pivot[1], -(near[:, 1] - pivot[0]))
+        radius = np.hypot(near[:, 1] - pivot[0], near[:, 2] - pivot[1])
+        steps = np.linspace(-0.25, math.pi + 0.25, 48)
+        envelope = np.array([radius[np.abs(theta - t) < 0.06].max() if (np.abs(theta - t) < 0.06).any() else np.nan for t in steps])
+        known = ~np.isnan(envelope)
+        envelope = np.interp(steps, steps[known], envelope[known])
+        for _ in range(4):
+            envelope = np.maximum(envelope, np.convolve(np.r_[envelope[:1], envelope, envelope[-1:]], np.ones(3) / 3, "valid"))
+        sections = []
+        for t, r in zip(steps, envelope):
+            dy, dz = -math.cos(t), math.sin(t)
+            out0, out1 = r + 0.003, r + 0.003 + STRAP_THICKNESS
+            sections.append([(side * x_, pivot[0] + dy * o, pivot[1] + dz * o)
+                             for x_, o in ((STRAP_X[0], out0), (STRAP_X[1], out0), (STRAP_X[1], out1), (STRAP_X[0], out1))])
+        piece.strip(sections, "Gear")
+
+    # The MOLLE rows on the sides (the radio's pouch hangs on the left's)
+    rows_z, height, thick, (d0, d1) = MOLLE
+    for side in (1.0, -1.0):
+        for z0 in rows_z:
+            sections = []
+            for d in np.linspace(d0, d1, 15):
+                phi = side * math.radians(d)
+                base = radius_at(phi, z0 + height / 2) + VEST_THICKNESS
+                sections.append([at(phi, base + o, z) for z, o in ((z0, -0.001), (z0 + height, -0.001), (z0 + height, thick), (z0, thick))])
+            piece.strip(sections, "Gear")
+
+    # The pouches: their backs a little into the carrier where it is furthest back under them, a lid over each
+    # (the plate's outside under a pouch: where it is furthest in, over the pouch's heights and at its edges; the lids
+    # black, the magazines' elastic: they stand out of the carrier's color)
+    heights = lambda lo, hi: np.linspace(lo, hi, 6)
+    front_y = lambda x_, lo, hi: float(np.interp(heights(lo, hi), zs, y_fronts).max()) + PLATE_CURVE * x_ * x_ - VEST_THICKNESS
+    back_y = lambda x_, lo, hi: float(np.interp(heights(lo, hi), zs, y_backs).min()) - PLATE_CURVE * x_ * x_ + VEST_THICKNESS
+    xs, (z0, z1), (w, depth) = MAG_POUCHES
+    for x0 in xs:
+        rest = max(front_y(x0 - w / 2, z0, z1), front_y(x0 + w / 2, z0, z1)) + 0.002
+        piece.aabox((x0 - w / 2, x0 + w / 2), (rest - depth, rest), (z0, z1 - POUCH_LID * 0.5), "Gear")
+        piece.aabox((x0 - w / 2 - 0.0015, x0 + w / 2 + 0.0015), (rest - depth - 0.003, rest), (z1 - POUCH_LID, z1 + 0.003), "Black")
+    (z0, z1), (w, depth) = BACK_POUCH
+    rest = min(back_y(-w / 2, z0, z1), back_y(w / 2, z0, z1)) - 0.002
+    piece.aabox((-w / 2, w / 2), (rest, rest + depth), (z0, z1 - POUCH_LID * 0.5), "Gear")
+    piece.aabox((-w / 2 - 0.0015, w / 2 + 0.0015), (rest, rest + depth + 0.003), (z1 - POUCH_LID, z1 + 0.003), "Black")
+    degrees, (z0, z1), (w, depth, _), antenna = RADIO
+    phi = math.radians(degrees)
+    base = radius_at(phi, 0.5 * (z0 + z1)) + VEST_THICKNESS + MOLLE[2] - 0.001
+    out, across = np.array([math.sin(phi), -math.cos(phi)]), np.array([math.cos(phi), math.sin(phi)])
+    middle = np.array([0.0, cy])
+    corners = lambda r0, r1, half, lo, hi: [(*(middle + out * r + across * s * half), z)
+                                            for s in (-1, 1) for r in (r0, r1) for z in (lo, hi)]
+    piece.box(corners(base, base + depth, w / 2, z0, z1), "Gear")
+    piece.box(corners(base + depth * 0.35, base + depth * 0.35 + 0.008, 0.004, z1, z1 + antenna), "Black")
+    gear.add("Vest", piece)
+
+
+def add_holster(gear, arms):
+    """The holster on the right thigh's outside (on its bone: it goes with the leg), its hood over the gun; its hanger
+    from the belt; the strap round the thigh under it."""
+    body = gear.body
+    points = np.array([tuple(v.co) for v in body.data.vertices])
+    right = points[(points[:, 0] < -0.01) & (arms < 0.3)]
+    (z0, z1), (w, depth), y0, off = HOLSTER
+    leg = right[(right[:, 2] > z0 - 0.01) & (right[:, 2] < z1 + 0.01)]
+    x_in = float(leg[:, 0].min()) - off
+    piece = Piece()
+    piece.aabox((x_in - depth, x_in), (y0 - w / 2, y0 + w / 2), (z0, z1), "Gear", "thigh_r")
+    piece.aabox((x_in - depth + 0.004, x_in), (y0 - w / 2 + 0.006, y0 + w / 2 - 0.006), (z1, z1 + HOLSTER_HOOD), "Gear", "thigh_r")
+    # The hanger: over the belt at its bottom, slanting out down to the holster's back
+    hips = right[np.abs(right[:, 2] - BELT[0]) < 0.006]
+    x_top = float(hips[:, 0].min()) - BELT_GAP - BELT_THICKNESS - 0.002
+    top_z = BELT[1] + 0.004
+    piece.box([(x - a * 0.005, y0 + s * 0.0175, z) for a in (0, 1) for s in (-1, 1)
+               for x, z in ((x_in - 0.002, z1 - 0.02), (x_top, top_z))], "Black")
+    # The thigh's strap: round the leg (its own ring: as far out as the leg there and a little more), under the holster
+    lo, hi, thick = LEG_STRAP
+    ring = right[(right[:, 2] > lo - 0.004) & (right[:, 2] < hi + 0.004)]
+    cx, cy = 0.5 * (ring[:, 0].min() + ring[:, 0].max()), 0.5 * (ring[:, 1].min() + ring[:, 1].max())
+    bins = 48
+    index = ((np.arctan2(ring[:, 1] - cy, ring[:, 0] - cx) + math.pi) / (2 * math.pi) * bins).astype(int) % bins
+    radius = np.hypot(ring[:, 0] - cx, ring[:, 1] - cy)
+    outer = np.full(bins, np.nan)
+    for i in range(bins):
+        if (index == i).any():
+            outer[i] = radius[index == i].max()
+    known = ~np.isnan(outer)
+    outer = np.interp(np.arange(bins), np.arange(bins)[known], outer[known], period=bins) + 0.002
+    sections = []
+    for i in range(bins):
+        a = (i + 0.5) / bins * 2 * math.pi - math.pi
+        d = np.array([math.cos(a), math.sin(a)])
+        sections.append([(cx + d[0] * r, cy + d[1] * r, z) for r, z in ((outer[i], lo), (outer[i], hi), (outer[i] + thick, hi), (outer[i] + thick, lo))])
+    piece.strip(sections, "Black", closed=True)
+    gear.add("Holster", piece)
+
+
 def plain_uvs(data):
     """UVs for a mesh of plain materials (none are read: the importer's tangents need some), projected from the side."""
     layer = data.uv_layers.new(name="UVMap")
@@ -836,8 +1388,9 @@ def paint(color, normal, rough, covered, place, head, scheme):
     trousers = covered & np.isin(kind, ["trousers", "crotch"])
     part[covered & np.isin(kind, ["shirt", "sleeve", "armpit"])] = "shirt"
     part[trousers] = "camo"  # below the waist only (the user): the shirt's sleeves are the shirt's
-    for name in ("knee", "gusset", "yoke"):
+    for name in ("gusset", "yoke"):
         part[trousers & (regions[name] > 0)] = "panel"
+    part[trousers & (regions["knee"] > 0)] = "pads"  # (Phase 8.1: the knee pads their own color, harder)
     part[covered & (z >= WAIST[0]) & (z <= WAIST[1]) & (kind == "trousers")] = "belt"  # under the belt's mesh
     boots = covered & (kind == "boot")
     part[boots] = "boots"
@@ -878,7 +1431,7 @@ def paint(color, normal, rough, covered, place, head, scheme):
     grain = np.ones((size, size), dtype=np.float32)
     grain[covered] = weave
     source_normal = normal.copy()
-    for name in ("camo", "panel", "shirt", "belt", "boots", "soles", "laces", "gloves", "balaclava"):
+    for name in ("camo", "panel", "pads", "shirt", "belt", "boots", "soles", "laces", "gloves", "balaclava"):
         mask = part == name
         if not mask.any():
             continue
@@ -903,7 +1456,7 @@ def paint(color, normal, rough, covered, place, head, scheme):
     for pixels in (color, normal, rough):
         grown = grow(pixels.copy(), covered, PADDING)
         pixels[ring] = grown[ring]
-    counts = {name: int((part == name).sum()) for name in ("camo", "panel", "shirt", "boots", "laces", "soles", "gloves", "balaclava")}
+    counts = {name: int((part == name).sum()) for name in ("camo", "panel", "pads", "shirt", "boots", "laces", "soles", "gloves", "balaclava")}
     print(f"Painted texels {counts}, skin left {int((covered & (part == '')).sum())} (the eyes' slot)")
 
 
@@ -985,6 +1538,7 @@ def main():
     add_belt(body, scheme_name, scheme)
     add_boots(body, scheme_name, scheme)
     add_pockets(body)
+    add_gear(body, scheme_name, scheme)
     paint(color, normal, rough, covered, place, head, scheme)
 
     names = {kind: f"T_Soldier_{scheme_name}_{kind}.png" for kind in ("Color", "Normal", "Roughness")}
@@ -1150,6 +1704,10 @@ def render_preview(path, folder):
         ("head side", None, 0, (-4, 0, 1.62), side, 0.4), ("head behind", None, 0, (-2.3, 3.3, 1.62), behind, 0.4),
         ("head front", None, 0, (-2.3, -3.3, 1.62), level, 0.4),
         ("head aim", "Rifle_Aim_Neutral", 0.0, (-2.3, 3.3, 1.55), behind, 0.5),
+        # The gear (Phase 8.1)
+        ("helmet", None, 0, (-2.3, -3.3, 1.70), level, 0.42), ("vest", None, 0, (0, -4, 1.27), front, 0.62),
+        ("vest back", None, 0, (0, 4, 1.27), back, 0.62), ("radio", None, 0, (4, 0, 1.25), (math.radians(90), 0, math.pi / 2), 0.62),
+        ("holster", None, 0, (-4, 0, 0.98), side, 0.5), ("crouch gear", "Crouch_Idle_Loop", 0.0, (-2.3, -3.3, 0.6), three, 1.3),
     ]
     tiles = []
     for index, (name, clip, at, location, rotation, scale) in enumerate(shots):

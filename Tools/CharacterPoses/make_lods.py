@@ -33,8 +33,9 @@
 #
 # The soldiers (Phase 7, model LODs):
 #   --model Soldier_Guard.gltf --model Soldier_Training.gltf
-#   --lod "triangles=6000 drop=Buckle,Loops tolerance=0.01"
-#   --lod "triangles=1500 drop=Buckle,Loops,MI_Soldier_Guard_Laces,Belt tolerance=0.025"
+#   --lod "triangles=7500 drop=Buckle,Loops tolerance=0.01"
+#   --lod "triangles=1800 drop=Buckle,Loops,MI_Soldier_Guard_Laces,MI_Soldier_Guard_Lens,Belt tolerance=0.025"
+#   (Phase 8.1: 6000 and 1500 before the gear: a level's parts share its ratio, the gear's share taken from the body's)
 
 import json
 import math

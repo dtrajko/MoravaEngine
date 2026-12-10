@@ -36,6 +36,10 @@
 # and toward the gun's right (LEFT_PALM_TILT), half the turn the forearm's roll, so the wrist isn't wrung; the thumb
 # along the handguard's left side. Then the hand's skin is tested against the gun's mesh (the user, 2026-11-19: the left
 # hand went through the rifle): a finger in it is held further out, a palm in it moves out.
+# The engine hangs the gun on the right hand's bone as the level aim holds it (the scenes' BoneAttachment: the in hand_r
+# values printed for *_Aim_Neutral, the hand not turned out), so where a clip turns the right hand out, the gun turns with
+# it there: the left hand is put on the gun where the engine has it (Phase 8.1, the user: at the low ready the guards' left
+# hand held nothing, a hand's width under the handguard).
 # The face is kept off the gun (the user: a few centimeters between them): the gun forward and lower in the aim poses
 # (GUN_FORWARD, EYE_ABOVE), every frame of the aiming clips checked against the dressed body's head (FACE_CLEARANCE).
 #
@@ -1122,6 +1126,33 @@ def straight_left_hand(rig, gun, w, rest_relation, palm_out=0.035):
     return hand, math.degrees(turn)
 
 
+def palm_under_left_hand(rig, gun, w, rest_relation, palm_out=0.035):
+    """The low ready's left hand (the user, 2026-12-11: "the palm just below the rifle's barrel", turned 90 degrees from
+    along its forearm, which comes up to the gun from below): the handguard in the palm from below, as the aim holds it
+    (the palm up, tilted LEFT_PALM_TILT to the gun's right; the fingers across under it to the gun's right, round its far
+    side; the thumb up its near side), the wrist bent. Returns the hand and its turn about the forearm (degrees), so the
+    forearm takes half of that turn as when the hand is straight (roll_forearm)"""
+    neutral = rig.bone("lowerarm_l").to_3x3().normalized() @ rest_relation
+    along = neutral.col[1].normalized()
+    best = None
+    # The fingers across to either side (the gun's right: round its far side; its left: round the near side, the thumb up
+    # the far side): the one the forearm turns the hand to the least
+    for side, tilt in ((-1.0, LEFT_PALM_TILT), (1.0, -LEFT_PALM_TILT)):
+        x = (Matrix.Rotation(math.radians(tilt), 3, gun.col[0].to_3d()) @ gun.col[2].to_3d()).normalized()  # the palm
+        across = side * gun.col[1].to_3d()
+        y = (across - x * across.dot(x)).normalized()
+        rotation = Matrix((x, y, x.cross(y))).transposed()
+        q = (rotation @ neutral.inverted()).to_quaternion()
+        twist = 2.0 * math.atan2(Vector((q.x, q.y, q.z)).dot(along), q.w)
+        twist = math.atan2(math.sin(twist), math.cos(twist))
+        if best is None or abs(twist) < abs(best[1]):
+            best = (rotation, twist, x, y)
+    rotation, twist, x, y = best
+    hand = rotation.to_4x4()
+    hand.translation = gun @ w["Support"] - y * 0.07 - x * palm_out
+    return hand, math.degrees(twist)
+
+
 def roll_forearm(pose, armature, degrees):
     """A local pose (matrix_basis) with the left forearm rolled about its own length by degrees and the hand turned back
     as much, so the hand stays where it is: half the hand's turn goes up the forearm instead of all at the wrist"""
@@ -1780,16 +1811,22 @@ def bake_clip(rig, clip, base_frames, finger_pose, gun_frame):
         else:
             gun = rig.bone("spine_03") @ on_chest @ motion
         right = gun @ (keyed(clip.right, time) if clip.right else right_hand_on_grip(w, clip.wrist_turn))
-        left = follow @ clip.left_chest if clip.left_chest is not None else left_hand_at(clip, time, gun, rig)
-        if clip.left_trip:
-            places = {"side": left, "pouch": pouch_hand(rig), "mag": gun @ clip.left_mag,
-                      "mag_low": gun @ (Matrix.Translation((0.0, 0.0, -0.10)) @ clip.left_mag)}
-            keys = [(0.0, "side")] + clip.left_trip
-            left = places[keys[-1][1]]
-            for (t0, a), (t1, b) in zip(keys, keys[1:]):
-                if t0 <= time <= t1:
-                    left = lerp_matrix(places[a], places[b], smooth((time - t0) / (t1 - t0)) if t1 > t0 else 1.0)
-                    break
+
+        def left_for(gun):
+            """The left hand's place for the gun where it is (on the handguard, or its trip to the pouch and back)."""
+            left = follow @ clip.left_chest if clip.left_chest is not None else left_hand_at(clip, time, gun, rig)
+            if clip.left_trip:
+                places = {"side": left, "pouch": pouch_hand(rig), "mag": gun @ clip.left_mag,
+                          "mag_low": gun @ (Matrix.Translation((0.0, 0.0, -0.10)) @ clip.left_mag)}
+                keys = [(0.0, "side")] + clip.left_trip
+                left = places[keys[-1][1]]
+                for (t0, a), (t1, b) in zip(keys, keys[1:]):
+                    if t0 <= time <= t1:
+                        left = lerp_matrix(places[a], places[b], smooth((time - t0) / (t1 - t0)) if t1 > t0 else 1.0)
+                        break
+            return left
+
+        left = left_for(gun)
 
         def place(side, hand):
             rig.hand_target[side].matrix_world = armature.matrix_world @ hand
@@ -1835,6 +1872,15 @@ def bake_clip(rig, clip, base_frames, finger_pose, gun_frame):
                     break
             print(f"  {clip.name}: the right hand turned out {clip.wrist_turn:.1f} degrees, the wrist {out * 100:.1f} cm out "
                   f"of the chest")
+        if w["Hold"] == "Rifle" and clip.right is None and abs(clip.wrist_turn) > 1e-6:
+            # The gun where the engine has it (the user, 2026-12-10: at the low ready a guard's left hand held nothing, a
+            # hand's width under the handguard): the scenes hang it on the right hand's bone as the level aim holds it
+            # (their BoneAttachment, the hand not turned), so a hand turned out about its knuckle turns the gun with it.
+            # The left hand goes onto that gun, and the rest of the clip (the fingers, the face's clearance) sees it there
+            gun = gun @ right_hand_on_grip(w, clip.wrist_turn) @ right_hand_on_grip(w, 0.0).inverted()
+            left = left_for(gun)
+            place("l", left)
+            rig.update()
         def pistol_hands(f):
             """The pistol's thumbs (searched on the first frame, kept for the clip), and on the first frame the hands'
             skin out of the gun: a palm in it moves the left hand out, a finger in it closes further out"""
@@ -1967,6 +2013,12 @@ def bake_clip(rig, clip, base_frames, finger_pose, gun_frame):
             # the handguard, its fingers closed round it
             for _ in range(3):
                 left, twist = straight_left_hand(rig, gun, w, rig.left_rest, clip.palm_out)
+                if clip.low_ready:
+                    # The palm under the handguard, unless the wrist would be wrung past the straight hand's limit (the
+                    # sniper rifle's long forend, low: 137 degrees; its straight hand holds it from below already)
+                    under, turn = palm_under_left_hand(rig, gun, w, rig.left_rest, clip.palm_out)
+                    if abs(turn) <= 2.0 * LEFT_TWIST:
+                        left, twist = under, turn
                 place("l", left)
                 rig.update()
             for name in FINGERS:
