@@ -333,6 +333,7 @@ static bool OpenSceneNow(const std::string& filepath)
 	ExtractEnvironment();
 	ExtractLights();
 	ExtractWater();
+	CompletePrefabLinksOfOpenedScene();
 	MarkSceneSaved();
 	const auto prefabsStart = std::chrono::steady_clock::now();
 	// After it counts as saved: instances brought up to date are a change of the scene (its file has the old ones)

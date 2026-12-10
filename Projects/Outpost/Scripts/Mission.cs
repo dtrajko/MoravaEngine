@@ -14,14 +14,14 @@ namespace Outpost
     }
 
     /// <summary>
-    /// The mission (docs/games/Shooter_Plan.html, Phase 7.1; 7.2 adds its saved progress, the rating and the choice in the
-    /// main menu): the briefing at the start (the HUD's banner: what to do and where), then the objectives (Objective). When
+    /// The mission (docs/games/Shooter_Plan.html, Phase 7.1; 7.3 its saved progress and the rating, MissionRecords): the briefing at the start (the HUD's banner: what to do and where), then the objectives (Objective). When
     /// the Final one is done (the exit, after the rest) the mission is complete; when the player dies, or one kept to the
     /// end fails (NoAlarm: the alarm, on Hard), it has failed. Either way, a moment later its screen: the title, why, the
     /// numbers (the time, the accuracy, the guards killed, the alarm, the difficulty) and its buttons; the game stops under
     /// it (Time.TimeScale 0) with the mouse free. Complete: Play again, Main menu. Dead: Last checkpoint (the mission goes on
     /// from there, what is done stays done), Restart mission, Main menu. The alarm: Restart mission, Main menu (a failed
-    /// objective can't be done again). One a scene, on a canvas of its own (over the HUD).
+    /// objective can't be done again). One a scene, on a canvas of its own (over the HUD). Complete: the rating (Rating) first
+    /// among the numbers, the rating and the time kept when better (MissionRecords), "new best" beside them.
     /// </summary>
     public class Mission : Entity
     {
@@ -47,6 +47,9 @@ namespace Outpost
         /// <summary>The complete screen's line under its title (Phase 7.2: the base's: the documents and the data).</summary>
         public string CompleteLine = "The documents are out of the outpost.";
         public string MainMenuScene = "Scenes/MainMenu.mscene";
+
+        /// <summary>The time the rating takes as a good one (all its time points; none at 2.5 times it).</summary>
+        public float ParSeconds = 300.0f;
 
         /// <summary>Seconds from the end to the screen: complete (the banner heard), dead (the fall seen), the alarm (heard).</summary>
         public float CompleteDelay = 1.5f, DeadDelay = 1.5f, AlarmDelay = 3.0f;
@@ -86,6 +89,9 @@ namespace Outpost
         bool briefed, cursorWasLocked;
         Action? firstAction, restartAction;
         GameDifficulty difficulty; // (the level's, from its start: Settings may change it later, the guards' number not)
+        string missionId = "";
+        int rank = Rating.None;
+        MissionRecords.Result records;
 
         protected override void OnCreate()
         {
@@ -98,6 +104,9 @@ namespace Outpost
             endedAt = -1.0;
             closedAt = double.MinValue;
             difficulty = Difficulty.Current;
+            missionId = MissionRecords.Id(MissionScene);
+            rank = Rating.None;
+            MissionRecords.Started(missionId);
             player = Player as Player;
             hud = Hud as Hud;
             if (player == null)
@@ -170,6 +179,30 @@ namespace Outpost
             endedAt = Time.GameTime;
             screenIn = delay;
             Log.Info($"Mission: {(state == MissionState.Complete ? "complete" : $"failed ({reason})")} after {Seconds:0.0} s");
+            if (state == MissionState.Complete)
+                Rate();
+        }
+
+        // Complete: the rating, kept with the time when better (at the end: leaving before the screen still keeps it)
+        void Rate()
+        {
+            (int hit, int fired, int killed, int guards) = Numbers();
+            float points = Rating.Points(Seconds, ParSeconds, Alarm.Count, killed, guards, hit, fired, difficulty);
+            rank = Rating.Rank(points, Alarm.Count, killed);
+            records = MissionRecords.Complete(missionId, difficulty, Seconds, rank);
+            Log.Info($"Mission: rating {Rating.Title(rank)} ({points:0} points, par {ParSeconds:0} s){(records.NewBestRank ? ", new best rating" : "")}{(records.NewBestTime ? ", new best time" : "")}");
+        }
+
+        (int Hit, int Fired, int Killed, int Guards) Numbers()
+        {
+            int guards = 0, killed = 0;
+            foreach (Guard g in Guard.All)
+            {
+                guards++;
+                if (g.IsDead)
+                    killed++;
+            }
+            return (player?.ShotsHit ?? 0, player?.ShotsFired ?? 0, killed, guards);
         }
 
         void ShowScreen()
@@ -202,19 +235,29 @@ namespace Outpost
 
         void SetStats()
         {
-            int fired = player?.ShotsFired ?? 0, hit = player?.ShotsHit ?? 0;
-            int guards = 0, killed = 0;
-            foreach (Guard g in Guard.All)
-            {
-                guards++;
-                if (g.IsDead)
-                    killed++;
-            }
+            (int hit, int fired, int killed, int guards) = Numbers();
             int seconds = (int)MathF.Floor(Seconds);
             string accuracy = fired > 0 ? $"{100.0f * hit / fired:0} %   ({hit} of {fired} shots)" : "-   (no shots)";
             string alarm = Alarm.Count == 0 ? "Not raised" : Alarm.Count == 1 ? "Raised" : $"Raised {Alarm.Count} times";
-            SetText(StatNames, "Time\nAccuracy\nGuards killed\nAlarm\nDifficulty");
-            SetText(StatValues, $"{seconds / 60}:{seconds % 60:00}\n{accuracy}\n{killed} of {guards}\n{alarm}\n{difficulty}");
+            string names = "Time\nAccuracy\nGuards killed\nAlarm\nDifficulty";
+            string time = MissionRecords.FormatTime(Seconds);
+            if (rank != Rating.None)
+            {
+                // Complete: the rating first; beside it and the time, a new best or the best before (nothing the first time)
+                string rating = Rating.Title(rank).ToUpperInvariant();
+                if (records.NewBestRank && records.PreviousBestRank != Rating.None)
+                    rating += "   new best";
+                else if (!records.NewBestRank)
+                    rating += $"   (best {Rating.Title(records.PreviousBestRank)})";
+                if (records.NewBestTime && records.PreviousBestTime > 0.0f)
+                    time += "   new best";
+                else if (!records.NewBestTime)
+                    time += $"   (best {MissionRecords.FormatTime(records.PreviousBestTime)})";
+                names = "Rating\n" + names;
+                time = rating + "\n" + time;
+            }
+            SetText(StatNames, names);
+            SetText(StatValues, $"{time}\n{accuracy}\n{killed} of {guards}\n{alarm}\n{difficulty}");
             Log.Info($"Mission: time {seconds} s, accuracy {hit}/{fired}, guards killed {killed}/{guards}, alarms {Alarm.Count}, {difficulty}");
         }
 

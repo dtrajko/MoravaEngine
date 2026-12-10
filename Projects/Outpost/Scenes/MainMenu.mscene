@@ -3657,6 +3657,7 @@ Entities:
         SettingsButton: {Entity: 2511}
         QuitButton: {Entity: 2512}
         SettingsScreen: {Entity: 2100}
+        MissionsScreen: {Entity: 2600}
         MenuCamera: {Entity: 1001}
         PlayScene: {String: Scenes/Base.mscene}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 10}
@@ -3803,6 +3804,343 @@ Entities:
       Size: 28
       Color: [1, 1, 1, 0.55]
       Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2600
+    Name: Missions Menu
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.MissionsMenu
+      Fields:
+        Panel: {Entity: 2601}
+        FirstCard: {Entity: 2610}
+        SecondCard: {Entity: 2620}
+        DifficultyDropdown: {Entity: 2631}
+        DifficultyNote: {Entity: 2632}
+        BackButton: {Entity: 2640}
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 15}
+  - ID: 2601
+    Name: Missions Panel
+    Parent: 2600
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: false}
+    UIImage: {Texture: "", Color: [0.015, 0.017, 0.015, 0.92]}
+  - ID: 2602
+    Name: Title
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -455], Size: [900, 110], Visible: true}
+    UIText:
+      Text: MISSIONS
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 84
+      Color: [0.95, 0.78, 0.35, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2610
+    Name: Card The Outpost
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.MissionCard
+      Fields:
+        MissionScene: {String: Scenes/Base.mscene}
+        Button: {Entity: 2612}
+        RecordNames: {Entity: 2614}
+        RecordValues: {Entity: 2615}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-370, -40], Size: [680, 600], Visible: true}
+    UIImage: {Texture: "", Color: [0.075, 0.08, 0.075, 0.95]}
+  - ID: 2611
+    Name: Card Accent
+    Parent: 2610
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 0], Pivot: [0.5, 0], Position: [0, 0], Size: [0, 8], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.78, 0.35, 1]}
+  - ID: 2612
+    Name: The Outpost Button
+    Parent: 2610
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -215], Size: [580, 96], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: The Outpost
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 52
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2613
+    Name: Card Line
+    Parent: 2610
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -105], Size: [600, 100], Visible: true}
+    UIText:
+      Text: "A base in a mountain valley: get in through the west fence, steal the documents and the server's data, get out by the east road."
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 30
+      Color: [1, 1, 1, 0.8]
+      Align: Center
+      VerticalAlign: Top
+      Wrap: true
+      LineSpacing: 1
+  - ID: 2614
+    Name: Record Names
+    Parent: 2610
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [1, 0], Position: [-15, 10], Size: [290, 240], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [0.95, 0.78, 0.35, 1]
+      Align: Right
+      VerticalAlign: Top
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2615
+    Name: Record Values
+    Parent: 2610
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0, 0], Position: [15, 10], Size: [320, 240], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 0.95]
+      Align: Left
+      VerticalAlign: Top
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2620
+    Name: Card Training
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.MissionCard
+      Fields:
+        MissionScene: {String: Scenes/Greybox.mscene}
+        Button: {Entity: 2622}
+        RecordNames: {Entity: 2624}
+        RecordValues: {Entity: 2625}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [370, -40], Size: [680, 600], Visible: true}
+    UIImage: {Texture: "", Color: [0.075, 0.08, 0.075, 0.95]}
+  - ID: 2621
+    Name: Card Accent
+    Parent: 2620
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 0], Pivot: [0.5, 0], Position: [0, 0], Size: [0, 8], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.78, 0.35, 1]}
+  - ID: 2622
+    Name: Training Button
+    Parent: 2620
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -215], Size: [580, 96], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: Training
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 52
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2623
+    Name: Card Line
+    Parent: 2620
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, -105], Size: [600, 100], Visible: true}
+    UIText:
+      Text: "The greybox: a plain outpost to learn the controls and the guards. Take the documents and reach the exit."
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 30
+      Color: [1, 1, 1, 0.8]
+      Align: Center
+      VerticalAlign: Top
+      Wrap: true
+      LineSpacing: 1
+  - ID: 2624
+    Name: Record Names
+    Parent: 2620
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [1, 0], Position: [-15, 10], Size: [290, 240], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [0.95, 0.78, 0.35, 1]
+      Align: Right
+      VerticalAlign: Top
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2625
+    Name: Record Values
+    Parent: 2620
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0, 0], Position: [15, 10], Size: [320, 240], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 0.95]
+      Align: Left
+      VerticalAlign: Top
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2630
+    Name: Difficulty Label
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [-430, 330], Size: [420, 64], Visible: true}
+    UIText:
+      Text: Difficulty
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 40
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2631
+    Name: Difficulty Dropdown
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [80, 330], Size: [560, 54], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIDropdown:
+      Options: [Easy, Normal, Hard]
+      Value: 1
+      Interactable: true
+      ListColor: [0.05, 0.055, 0.05, 0.97]
+      ItemHighlight: [0.8, 0.6, 0.2, 1]
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnValueChanged: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 36
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2632
+    Name: Difficulty Note
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 385], Size: [1400, 50], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-Medium.ttf
+      Size: 30
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2640
+    Name: Back Button
+    Parent: 2601
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [0, 465], Size: [360, 80], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: Back
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 42
+      Color: [1, 1, 1, 1]
+      Align: Center
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1

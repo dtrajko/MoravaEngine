@@ -1488,6 +1488,7 @@ Entities:
     Script:
       Class: Outpost.Mission
       Fields:
+        ParSeconds: {Float: 600}
         Player: {Entity: 1100}
         Hud: {Entity: 1400}
         BriefingTitle: {String: "MISSION: THE OUTPOST"}
@@ -1571,7 +1572,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [1, 0], Position: [-30, -105], Size: [400, 250], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [1, 0], Position: [-30, -125], Size: [400, 300], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
@@ -1588,7 +1589,7 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0, 0], Position: [30, -105], Size: [420, 250], Visible: true}
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0, 0], Position: [30, -125], Size: [460, 300], Visible: true}
     UIText:
       Text: ""
       Font: Assets/Fonts/BarlowCondensed-Medium.ttf
