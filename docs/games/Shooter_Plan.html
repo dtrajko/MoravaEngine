@@ -3257,6 +3257,24 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         under the button's; the lid stands 2 mm over the seat.</li>
     </ul>
   </div>
+  <div class="box ok" id="phase-7-3-2"><b>As built: the guards ride a lift to any of its stops (2026-12-10)</b>
+    <p>The user: "what is the reason guards suddenly appear through the floor?" A lift with stops between (Phase 6.2:
+      the Office's and the Barracks' lifts stop at each floor) has a Nav Link from each stop's landing to the next one's;
+      the Lift script knew only the first ("Link", from the ground to the first floor), so a guard rode that far at most,
+      and a path on up took "Link 2", "Link 3" as ladders: the agent was carried straight up the link, through the
+      floors' slabs, and came out of the floor above.</p>
+    <ul>
+      <li><b>The lift's landings</b> (<code>Lift.Landings</code>): where its links meet each stop, from its Link and its
+        Stops (the builder's links go from one stop's landing straight up to the next one's).</li>
+      <li><b>The way</b> (<code>Guard.LiftOnPath</code>): a path's corners at the landings of two stops next to each other
+        take the lift; its links one after another are one ride, from the stop it gets on at to the one it gets off at
+        (up or down, any number of stops). Waiting and getting off: in front of the entry at the foot, on the stop's
+        landing above.</li>
+      <li><b>Cover</b>: a cover spot whose way takes a lift is left out (the cover run doesn't go by the lift).</li>
+      <li>Tested in a Base copy: a guard put at the Office lift's foot, sent to the roof (stop 0 to 3), the second floor
+        (3 to 2) and the ground (2 to 0): one ride each, no rise off the lift.</li>
+    </ul>
+  </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
   <ul>
     <li>Objectives, triggers, the alarm, checkpoints and saves, the briefing and debriefing, the rating, the main

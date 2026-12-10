@@ -356,7 +356,7 @@ namespace Outpost
         bool StartLift(Vector3 point, float speed, GuardState resume, out bool refused)
         {
             refused = false;
-            Lift? onWay = LiftOnWay(FeetPosition, point, out int from);
+            Lift? onWay = LiftOnWay(FeetPosition, point, out int from, out int to);
             if (onWay == null)
                 return false;
             if (Avoids(onWay) || (resume != GuardState.Patrol && OthersAtLift(onWay) > 0))
@@ -366,7 +366,7 @@ namespace Outpost
             }
             lift = onWay;
             liftFrom = from;
-            liftTo = 1 - from;
+            liftTo = to;
             afterLift = point;
             liftSpeed = speed;
             liftResume = resume;
@@ -377,7 +377,7 @@ namespace Outpost
             Goal = QueueSpot(onWay, from);
             agent.Speed = speed;
             agent.SetDestination(Goal);
-            Log.Info($"{Name}: to {onWay.Name} ({(from == 0 ? "up" : "down")}{(resume == GuardState.Patrol ? "" : $", {resume}")})");
+            Log.Info($"{Name}: to {onWay.Name} ({(from < to ? "up" : "down")}, stop {from} to {to}{(resume == GuardState.Patrol ? "" : $", {resume}")})");
             return true;
         }
 
@@ -458,29 +458,51 @@ namespace Outpost
         // ------------------------------------------------------------------------------------------------- the lift
 
         /// <summary>
-        /// The lift whose Nav Link a path from here to there takes (two corners at its ends), and the end it gets on at
-        /// (0 the foot, 1 the top); null when the path takes none.
+        /// The lift whose Nav Links a path from here to there takes, the stop it gets on at and the one it gets off at (0
+        /// the foot); null when the path takes none.
         /// </summary>
-        static Lift? LiftOnWay(Vector3 from, Vector3 to, out int level)
+        static Lift? LiftOnWay(Vector3 from, Vector3 to, out int fromLevel, out int toLevel)
         {
-            level = 0;
+            fromLevel = toLevel = 0;
             NavPath? path = Navigation.FindPath(from, to);
-            if (path == null || path.Corners.Length < 2)
+            return path == null ? null : LiftOnPath(path.Corners, out fromLevel, out toLevel);
+        }
+
+        /// <summary>
+        /// The first lift a path's corners take (two corners at the landings of stops next to each other: one of its Nav
+        /// Links), and from which stop to which: its links one after another, one ride (Phase 7.3.2: the user, guards came
+        /// up through the floor. Only the lift's first link was known, from the ground to its first stop over it; a way on
+        /// up took its links "Link 2", "Link 3"... as ladders, the agent carried up through the slabs between).
+        /// </summary>
+        static Lift? LiftOnPath(Vector3[] corners, out int fromLevel, out int toLevel)
+        {
+            fromLevel = toLevel = 0;
+            if (corners.Length < 2)
                 return null;
+            int[] at = new int[corners.Length];
             foreach (Lift candidate in Lift.All)
             {
-                NavLink? link = candidate.Link?.GetComponent<NavLink>();
-                if (link == null)
+                Vector3[]? landings = candidate.Landings;
+                if (landings == null)
                     continue;
-                Vector3 start = link.Start, end = link.End;
-                for (int i = 0; i + 1 < path.Corners.Length; i++)
+                for (int i = 0; i < corners.Length; i++)
                 {
-                    Vector3 a = path.Corners[i], b = path.Corners[i + 1];
-                    if ((Near(a, start) && Near(b, end)) || (Near(a, end) && Near(b, start)))
-                    {
-                        level = a.Y < b.Y ? 0 : 1;
-                        return candidate;
-                    }
+                    at[i] = -1;
+                    for (int k = 0; k < landings.Length && at[i] < 0; k++)
+                        if (Near(corners[i], landings[k]))
+                            at[i] = k;
+                }
+                for (int i = 0; i + 1 < corners.Length; i++)
+                {
+                    if (at[i] < 0 || at[i + 1] < 0 || Math.Abs(at[i + 1] - at[i]) != 1)
+                        continue;
+                    // On along its links the same way (a corner twice at a landing: one link's end, the next one's start)
+                    int way = at[i + 1] - at[i], last = i + 1;
+                    while (last + 1 < corners.Length && at[last + 1] >= 0 && (at[last + 1] == at[last] || at[last + 1] == at[last] + way))
+                        last++;
+                    fromLevel = at[i];
+                    toLevel = at[last];
+                    return candidate;
                 }
             }
             return null;
@@ -490,11 +512,11 @@ namespace Outpost
 
         static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
 
-        /// <summary>Where it waits for the lift at an end: in front of the platform's entry at the foot, on the landing at the top.</summary>
+        /// <summary>Where it waits for the lift at a stop: in front of the platform's entry at the foot, on the landing above.</summary>
         static Vector3 WaitingSpot(Lift lift, int level)
         {
-            if (level == 1 && lift.Link?.GetComponent<NavLink>() is NavLink link)
-                return link.Start.Y > link.End.Y ? link.Start : link.End;
+            if (level > 0 && lift.Landings is Vector3[] landings)
+                return landings[Math.Min(level, landings.Length - 1)];
             return lift.Ground(Lift.EntryOut);
         }
 
@@ -586,7 +608,7 @@ namespace Outpost
                         Halt();
                         agent.IsControlled = false;
                         LiftRides++;
-                        Log.Info($"{Name}: off {lift.Name} at the {(liftTo == 1 ? "top" : "foot")}");
+                        Log.Info($"{Name}: off {lift.Name} at {(liftTo == 0 ? "the foot" : liftTo == lift.TopLevel ? "the top" : $"stop {liftTo}")}");
                         AfterLift();
                     }
                     break;
