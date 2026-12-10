@@ -412,6 +412,8 @@ namespace Outpost
                 NavPath? path = Navigation.FindPath(feet, p);
                 if (path == null || path.Corners.Length == 0 || Vector3.Distance(path.Corners[^1], p) > 0.5f)
                     continue;
+                if (LiftOnPath(path.Corners, out _, out _) != null)
+                    continue; // (Phase 7.3.2: no cover by a lift's way: the agent would take its link as a ladder)
                 bestScore = score;
                 best = p;
                 bestLow = low;

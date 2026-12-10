@@ -97,6 +97,32 @@ namespace Outpost
         /// <summary>Meters it is over the ground (0 to Height).</summary>
         public float Raised => height;
 
+        Vector3[]? landings;
+
+        /// <summary>
+        /// Where its Nav Links meet a stop (the guards' paths: Phase 7.3.2): the foot's end of Link at stop 0, its upper
+        /// end at stop 1, the stops over it as high again as they are over stop 1 (the level builder's "Link 2", "Link 3"
+        /// go from each stop's landing to the next one's, straight up). Null without a Link.
+        /// </summary>
+        public Vector3[]? Landings
+        {
+            get
+            {
+                if (landings != null)
+                    return landings;
+                NavLink? link = Link?.GetComponent<NavLink>();
+                if (link == null)
+                    return null;
+                Vector3 start = link.Start, end = link.End;
+                Vector3 foot = start.Y <= end.Y ? start : end, first = start.Y <= end.Y ? end : start;
+                landings = new Vector3[stops.Length];
+                landings[0] = foot;
+                for (int i = 1; i < stops.Length; i++)
+                    landings[i] = first + new Vector3(0.0f, stops[i] - stops[1], 0.0f);
+                return landings;
+            }
+        }
+
         protected override void OnCreate()
         {
             baseY = Translation.Y;

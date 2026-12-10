@@ -201,7 +201,7 @@ namespace Outpost
                 }
                 else if (!Navigation.RandomPointAround(under, 6.0f + i, out spot))
                     continue;
-                if (MathF.Abs(spot.Y - feet.Y) > 1.5f || !InReach(spot) || LiftOnWay(feet, spot, out _) != null)
+                if (MathF.Abs(spot.Y - feet.Y) > 1.5f || !InReach(spot) || LiftOnWay(feet, spot, out _, out _) != null)
                     continue;
                 return spot;
             }
