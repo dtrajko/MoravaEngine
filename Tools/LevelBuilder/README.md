@@ -315,39 +315,13 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   ground and not the hills: the walls within 45 m of the band (the base and the clearing; not the forest path's far
   legs, Shooter Phase 7.2.3: 2.1 km of it, where nobody's way goes). Bake the navmesh again after a run.
 
-### The rock faces (the base's dressing, 2026-12-09)
+### The rock faces (2026-12-10)
 
-`build_cliff_rocks.py` (Blender: its numpy; the same heights as `build_valley.py`, so run it after it) covers the steep
-slopes round the base (the north cliff, its ends, the cut banks) with low-poly sandstone columns (the user's reference:
-a cliff of tall tan columns, deep vertical cracks, a few horizontal joints low down, bushes on its ledges; then: wider
-columns, no sudden steps in their heights, fronts not "aligned with a ruler"):
-
-```powershell
-& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
-    --python Tools/LevelBuilder/build_cliff_rocks.py -- Projects/Outpost/Levels/Base.level.json
-```
-
-- Each face (ground steeper than 1.3, about 52 degrees, within 250 m of the base's middle, out of the base's ground
-  slab) is found by its foot: where the ground from 1 to 1.8 m below it is gentle. On each foot (kept apart by 0.6 of
-  its width) a column stands, facing down the slope (turned up to 4 degrees: no two fronts in one plane), from 1.5 m
-  under the ground to over the face's top (the first gentle stretch uphill as long as a foot needs, 1.8 m: a narrower
-  ledge is climbed over, since no column could stand on it): its front upright at the foot (leaning back a little, a
-  ridge of three facets, two ridges on a wide one, narrowing up to 10%), its back into the slope.
-- **Smooth fields** (value noise, the same at the same place: neighbors alike, nothing jumps between them) set each
-  column's width (2.6 to 6 m, over about 14 m along the cliff), its front's depth (in and out over about 11 m: -0.2 to
-  0.75 m from the foot, on the walkable ground's edge -0.6 to 0.15 m, the valley's walls being 0.3 m out; each column
-  0.12 m of its own over it) and its top's lip (0.5 to 1.5 m over the highest ground under it: no top flush with the
-  terrain, whose level of detail flickered through the old blocks' tops). Then **the tops are evened out**: two
-  neighbors (side by side, their feet at about one height) differ by 0.8 m at most (+0.25 m per meter between their
-  feet), the lower raised (20 m at most); a raised column reaches back into the face behind it. The run prints the
-  biggest step before and after and the steep ground no column covers (its biggest patches).
-- Columns overlap, their fronts a little apart: the cracks. Tall ones have a joint or two low down (the rock above set
-  back). The buried foot flares out over the terrain's foot (where the front is set in, too).
-- Five sandstone tones, darker low down and on the sides; low-poly bushes (icosahedrons) on some tops and joints.
-  Seeded: a run makes the same rocks.
-- The columns in models along x and north or south (48 m each: `Assets/Models/Cliff/Cliff_Rocks_<n>.glb`), entities from
-  72000 under the Valley, no colliders (the terrain's is under them). The terrain's rock layer (`Terrain_Cliff.mmat`)
-  is a dark brown: what shows between the columns reads as their cracks.
+The steep slopes round the base (the north cliff, its ends, the cut banks) are the terrain's own: its rock layer
+(`Terrain_Cliff.mmat`, ambientCG's Rock026, gray stone with layered cracks, its color and normal maps turned upright by
+`Tools/Textures/rotate_tileable.py`) shows wherever
+the ground is steep. The low-poly stone columns once generated over them (`build_cliff_rocks.py`, 2026-12-09) are gone,
+the user's choice: the terrain alone.
 
 ## The main menu's backdrop (Shooter Phase 7.2.3)
 
