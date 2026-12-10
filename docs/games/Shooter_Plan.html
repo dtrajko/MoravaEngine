@@ -3191,8 +3191,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         player too (1.45 s).</li>
       <li><b>File &gt; Exit</b> (Alt+F4): stops the game, asks about the scene's unsaved changes, then closes; the window's
         close button the same (a client of the application can keep its window open: <code>OnCloseRequested</code>).
-        Base and Greybox ask on every close for now: their guards' prefab instances are brought up to date when they
-        open (the files have no prefab hashes yet), a change of the scene; saving each once ends it.</li>
+        (Base and Greybox, and MainMenu, asked on every close: fixed in 7.3, <a href="#phase-7-3">its box</a>.)</li>
       <li><b>The bunks</b> (<code>make_furniture.py</code>): the blanket's sides were 5 mm from the mattress's and its
         foot in the mattress's plane: they flickered. Now 1.5 cm apart, the foot short of the end board, the ladder 1 cm in
         front of the frame.</li>
@@ -3204,6 +3203,40 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         colliders. Left as they are: the perimeter walls, the gate posts, the warehouse's ramp, and the platforms with
         steps outside the west wall (their steps are boxes of their own: one model for a platform and its steps needs
         the builder to group them).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="phase-7-3"><b>As built: 7.3 the missions screen, the rating, the progress saved; Exit without a false question (2026-12-09)</b>
+    <p>The plan's 7.3: the mission's progress saved to disk, the rating, choosing it from the main menu. The user chose
+      titles for the rating ("the most common in games") and the greybox listed as Training. With it, the user's bug:
+      File &gt; Exit asked to save MainMenu right after the project opened, with nothing changed.</p>
+    <ul>
+      <li><b>The rating</b> (<code>Rating</code> in <code>MissionRecords.cs</code>): points out of 100 from the end
+        screen's numbers: the alarm 40 (raised once: 20), the guards left alive 25, the accuracy 15 (no shots: all of
+        it), the time 20 (all up to the mission's par, none at 2.5 times it; <code>Mission.ParSeconds</code>: Base 600,
+        Greybox 240); Easy takes 10 off, Hard adds 10. Titles: <b>Ghost</b> (90 and up, no alarm, no one killed),
+        <b>Professional</b> (75), <b>Specialist</b> (50), <b>Soldier</b> (30), <b>Rookie</b>. A failed mission has none.
+        The complete screen shows it first among the numbers, with "new best" (or the best before) beside it and the
+        time.</li>
+      <li><b>The progress</b> (<code>MissionRecords</code>, in the engine's <code>SaveData</code>: the game's
+        <code>SaveData.yaml</code>, the editor's Play in the project's Library): for each mission (its scene's file name)
+        the times started and completed, and for each difficulty whether it was completed, the best time and the best
+        rating. Written when the mission is complete (at the end, before its screen: leaving at once keeps it).</li>
+      <li><b>The Missions screen</b> (<code>MissionsMenu</code>, <code>MissionCard</code>; the main menu's Play opens
+        it): a card for each mission, its name the button that starts it, a line about it and its progress (the best
+        rating and its difficulty, the best time on the hardest difficulty completed, the difficulties completed, the
+        times played). The Outpost (Base) and Training (the greybox). Under them the difficulty (saved at once, the same
+        setting as Settings' first row) with its line, and Back (Pause too). The second mission (Phase 10) is one more
+        card.</li>
+      <li><b>Exit's false question</b>: two changes came after an opened scene counted as saved. The prefab instances
+        without hashes (the level builder's and the menu's backdrop, written by scripts) got them on open; that is
+        bookkeeping and now happens before (<code>CompletePrefabLinksOfOpenedScene</code>; an instance brought up to a
+        changed prefab is still a change). And the terrain's layers wrote their material's name once the terrain had
+        found the materials, a few frames after the open; the reader never used it, so it isn't written now. MainMenu,
+        Base and Greybox open and close without a question (checked: the window closed after the open, the editor gone
+        at once).</li>
+      <li><b>Checked</b>: a test copy's greybox completed at once (Ghost, "new best"), its screen; the main menu's
+        Missions screen with Training's record and The Outpost's none; Back to the menu with Play selected. 0 validation
+        messages; the GCC check of the C++ files.</li>
     </ul>
   </div>
   <h3 id="phase-7">Phase 7: the mission</h3>
@@ -3219,8 +3252,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       south end), a duty office on the first floor with a keycard, now required (the server room's door locked, a card
       reader beside it), two guards on duty inside on every difficulty (Guard_Barracks outside on Normal and up). Then
       the speed (<a href="#phase-7-2-5">its box</a>: the simple wins, 86 to 97 fps on Ultra), the death cam (<a href="#phase-7-2-6">its
-      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; the cliff's sandstone: <a href="#phase-7-2-13">its box</a>; its columns evened out: <a href="#phase-7-2-14">its box</a>; the rooms' furniture: <a href="#phase-7-2-15">its box</a>), the editor's speed, the load, Exit and the yard's cover (<a href="#phase-7-2-16">its box</a>, <b>7.3</b>: its
-      progress saved to disk, the rating, choosing it from the main menu.</li>
+      box</a>: who killed the player and from where), fewer draw calls and the guards' shot (<a href="#phase-7-2-7">its box</a>), the guards' levels of detail (<a href="#phase-7-2-8">its box</a>), the base's dressing (materials: <a href="#phase-7-2-9">its box</a>; the lamps: <a href="#phase-7-2-10">its box</a>; the yard's props: <a href="#phase-7-2-11">its box</a>; the warehouse's look: <a href="#phase-7-2-12">its box</a>; the cliff's sandstone: <a href="#phase-7-2-13">its box</a>; its columns evened out: <a href="#phase-7-2-14">its box</a>; the rooms' furniture: <a href="#phase-7-2-15">its box</a>), the editor's speed, the load, Exit and the yard's cover (<a href="#phase-7-2-16">its box</a>). <b>7.3</b> (<a href="#phase-7-3">its
+      box</a>): the Missions screen in the main menu (The Outpost, Training), the rating's titles, the progress saved.</li>
   </ul>
   <h3 id="phase-8">Phase 8: feel and sound</h3>
   <ul>

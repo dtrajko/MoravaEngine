@@ -730,7 +730,9 @@ namespace EnvMapVulkanSceneSerializer
 				out << YAML::Key << "GuideBlend" << YAML::Value << t.GuideBlend;
 				out << YAML::Key << "GuideDetail" << YAML::Value << t.GuideDetail;
 			}
-			// Each layer's material by ID (and its file, as a part's material is written)
+			// Each layer's material by ID (and its file, as a part's material is written). Not its name: the terrain finds
+			// its materials a few frames after the scene opens, and a name written only then made an opened scene count as
+			// changed at once (the reader never needed it)
 			out << YAML::Key << "Layers" << YAML::Value << YAML::BeginMap;
 			for (uint32_t layer = 0; layer < TerrainComponent::LayerCount; layer++)
 			{
@@ -745,10 +747,6 @@ namespace EnvMapVulkanSceneSerializer
 				if (AssetReference::GetTextMode() != AssetReference::TextMode::Stable && !file.empty())
 				{
 					out << YAML::Key << "File" << YAML::Value << ProjectPaths::ToStored(file);
-				}
-				if (material.Material)
-				{
-					out << YAML::Key << "Name" << YAML::Value << material.Material->GetName();
 				}
 				out << YAML::EndMap;
 			}

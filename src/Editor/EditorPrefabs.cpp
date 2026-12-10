@@ -229,11 +229,11 @@ void ProcessPrefabOperations()
 	ExtractLights(); // a prefab may have lights
 }
 
-void UpdatePrefabInstancesOfOpenedScene()
+void CompletePrefabLinksOfOpenedScene()
 {
-	// Each prefab once: its instances that didn't change since they matched it take its new content. A link written by
-	// hand (no hashes) is taken as matching the prefab as it is
-	std::vector<std::string> files;
+	// A link written by hand (no hashes: the level builder's, the menu's backdrop) is taken as matching the prefab as it
+	// is; a link from before assets had IDs gets the new hash. Bookkeeping only: the instances stay as they are, so the
+	// scene doesn't count as changed by it (it's done before the opened scene counts as saved)
 	s_Scene.Each<PrefabComponent>([&](EnvMapVulkanEntityID entity, PrefabComponent& prefab)
 	{
 		if (prefab.PrefabHash == 0 && prefab.InstanceHash == 0)
@@ -248,6 +248,15 @@ void UpdatePrefabInstancesOfOpenedScene()
 			prefab.InstanceHash = EnvMapVulkanPrefab::GetInstanceHash(s_Scene, entity);
 		}
 		prefab.HashVersion = 2;
+	});
+}
+
+void UpdatePrefabInstancesOfOpenedScene()
+{
+	// Each prefab once: its instances that didn't change since they matched it take its new content
+	std::vector<std::string> files;
+	s_Scene.Each<PrefabComponent>([&](EnvMapVulkanEntityID, PrefabComponent& prefab)
+	{
 		const std::string file = ProjectPaths::Normalize(prefab.File);
 		if (std::find(files.begin(), files.end(), file) == files.end())
 		{

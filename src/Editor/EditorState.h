@@ -473,6 +473,8 @@ enum class PrefabOperation { Save, Place, Apply, Revert, Unpack };
 void RequestPrefabOperation(PrefabOperation kind, EnvMapVulkanEntityID entity, const std::string& file = std::string(),
 	std::optional<glm::vec3> position = std::nullopt);
 void ProcessPrefabOperations();
+// After a scene opened, before it counts as saved: hand-written and older prefab links get their hashes (no change)
+void CompletePrefabLinksOfOpenedScene();
 // After a scene opened: the instances of changed prefabs that didn't change themselves take the prefab's new content
 void UpdatePrefabInstancesOfOpenedScene();
 bool IsPrefabFile(const std::string& path);

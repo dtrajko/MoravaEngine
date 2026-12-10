@@ -7,8 +7,9 @@ namespace Outpost
     /// <summary>
     /// The main menu (Phase 3.3, on its canvas): Play, Settings (SettingsMenu) and Quit at the left, the camera circling the
     /// base slowly behind them. The saved options are put in place here (GameOptions); the mouse is free and Play is
-    /// selected, so the gamepad works at once. Play starts the level; the difficulty is a setting (Phase 5.5: Settings'
-    /// first row, SettingsMenu).
+    /// selected, so the gamepad works at once. Play opens the Missions screen (Phase 7.3, MissionsMenu: the missions with
+    /// their progress, the difficulty); without one it starts PlayScene. The difficulty is also a setting (Phase 5.5:
+    /// Settings' first row, SettingsMenu).
     /// </summary>
     public class MainMenu : Entity
     {
@@ -18,8 +19,10 @@ namespace Outpost
         public Entity? SettingsButton;
         public Entity? QuitButton;
         public Entity? SettingsScreen;
+        /// <summary>The Missions screen (MissionsMenu) Play opens.</summary>
+        public Entity? MissionsScreen;
 
-        /// <summary>The level Play loads.</summary>
+        /// <summary>The level Play loads when there's no Missions screen.</summary>
         public string PlayScene = "Scenes/Greybox.mscene";
 
         // ---- The camera behind the menu: round Center (the base's middle) at Radius meters, Height above it, looking at the
@@ -54,6 +57,8 @@ namespace Outpost
         {
             if (SettingsScreen is SettingsMenu settings && settings.IsOpen && Input.WasPressed("Pause"))
                 settings.Back();
+            if (MissionsScreen is MissionsMenu missions && missions.IsOpen && Input.WasPressed("Pause"))
+                missions.Back();
             angle += DegreesPerSecond * Time.UnscaledDeltaTime;
             PlaceCamera();
         }
@@ -76,6 +81,17 @@ namespace Outpost
 
         void Play()
         {
+            if (MissionsScreen is MissionsMenu missions)
+            {
+                Log.Info("Main menu: play (the missions)");
+                Show(false);
+                missions.Open(() =>
+                {
+                    Show(true, select: false);
+                    Button(PlayButton)?.Select();
+                });
+                return;
+            }
             Log.Info($"Main menu: play ({Difficulty.Current})");
             Scene.Load(PlayScene);
         }
