@@ -389,14 +389,19 @@ def bunk(b, L, D, H, lod, rng):
 
 
 def toilet(b, L, D, H, lod, rng):
-    # The cistern's box at the back (on the wall), the bowl standing out from it, its seat and closed lid
-    b.box((-L / 2 + 0.02, D / 2 - 0.16, 0.12), (L / 2 - 0.02, D / 2, H), "Ceramic")
-    b.box((-0.08, D / 2 - 0.3, 0.12), (0.08, D / 2 - 0.16, 0.30), "Ceramic")
-    cy = D / 2 - 0.36
-    b.prism(ellipse(0.0, cy, 0.17, 0.21, 14), 0.20, H - 0.05, "Ceramic")
-    b.prism(ellipse(0.0, cy, 0.18, 0.22, 14), H - 0.05, H - 0.035, "Seat")
-    b.prism(ellipse(0.0, cy, 0.175, 0.215, 14), H - 0.035, H - 0.02, "Seat")
-    b.box((-0.06, D / 2 - 0.12, H - 0.012), (0.06, D / 2 - 0.02, H), "Chrome")  # the flush plate's button
+    # The cistern's box at the back (on the wall), the bowl standing out from it, its seat and closed lid. Drawn for a
+    # 0.4 x 0.6 x 0.45 m toilet, scaled by k to the size the level names (2026-12-10: the toilets 50% larger, 0.6 x 0.9 x
+    # 0.675). The flush plate's button stands on the cistern's top (their tops in one plane flickered), the lid on two
+    # millimeters' bumpers over the seat.
+    k = min(L / 0.4, D / 0.6, H / 0.45)
+    top = H - 0.006
+    b.box((-L / 2 + 0.02 * k, D / 2 - 0.16 * k, 0.12 * k), (L / 2 - 0.02 * k, D / 2, top), "Ceramic")
+    b.box((-0.08 * k, D / 2 - 0.3 * k, 0.12 * k), (0.08 * k, D / 2 - 0.16 * k, 0.30 * k), "Ceramic")
+    cy = D / 2 - 0.36 * k
+    b.prism(ellipse(0.0, cy, 0.17 * k, 0.21 * k, 14), 0.20 * k, H - 0.05 * k, "Ceramic")
+    b.prism(ellipse(0.0, cy, 0.18 * k, 0.22 * k, 14), H - 0.05 * k, H - 0.035 * k, "Seat")
+    b.prism(ellipse(0.0, cy, 0.175 * k, 0.215 * k, 14), H - 0.035 * k + 0.002, H - 0.02 * k, "Seat")
+    b.box((-0.06 * k, D / 2 - 0.12 * k, top - 0.01), (0.06 * k, D / 2 - 0.02 * k, H), "Chrome")  # the flush plate's button
 
 
 def partition(b, L, D, H, lod, rng):

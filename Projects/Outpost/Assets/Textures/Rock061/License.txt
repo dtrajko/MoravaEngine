@@ -1,2 +1,0 @@
-Rock 061 by ambientCG (https://ambientcg.com/view?id=Rock061), CC0 1.0 Universal: public domain.
-The 1K JPG set: Color and NormalGL (OpenGL convention, +Y up). Used by Terrain_Cliff.mmat (Outpost Phase 6.4).

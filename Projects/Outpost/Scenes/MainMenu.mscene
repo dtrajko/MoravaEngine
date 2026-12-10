@@ -2379,32 +2379,32 @@ Entities:
     Model:
       File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
   - ID: 62511
-    Name: Toilet_0.4x0.6x0.45 12
+    Name: Toilet_0.6x0.9x0.675 12
     Parent: 60000
     Transform:
-      Translation: [-30.5, 0, -25.2]
+      Translation: [-30.65, 0, -25.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62512
-    Name: Toilet_0.4x0.6x0.45 13
+    Name: Toilet_0.6x0.9x0.675 13
     Parent: 60000
     Transform:
-      Translation: [-30.5, 0, -24.2]
+      Translation: [-30.65, 0, -24.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62513
-    Name: Toilet_0.4x0.6x0.45 14
+    Name: Toilet_0.6x0.9x0.675 14
     Parent: 60000
     Transform:
-      Translation: [-30.5, 0, -23.2]
+      Translation: [-30.65, 0, -23.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62514
     Name: SinkCounter_3.8x0.5x0.85 15
     Parent: 60000
@@ -2526,32 +2526,32 @@ Entities:
     Model:
       File: Assets/Models/Furniture/Partition_1.8x0.05x2.glb
   - ID: 62524
-    Name: Toilet_0.4x0.6x0.45 25
+    Name: Toilet_0.6x0.9x0.675 25
     Parent: 60000
     Transform:
-      Translation: [-30.5, 3.5, -25.2]
+      Translation: [-30.65, 3.5, -25.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62525
-    Name: Toilet_0.4x0.6x0.45 26
+    Name: Toilet_0.6x0.9x0.675 26
     Parent: 60000
     Transform:
-      Translation: [-30.5, 3.5, -24.2]
+      Translation: [-30.65, 3.5, -24.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62526
-    Name: Toilet_0.4x0.6x0.45 27
+    Name: Toilet_0.6x0.9x0.675 27
     Parent: 60000
     Transform:
-      Translation: [-30.5, 3.5, -23.2]
+      Translation: [-30.65, 3.5, -23.2]
       Rotation: [0, 270, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62527
     Name: SinkCounter_3.8x0.5x0.85 28
     Parent: 60000
@@ -2796,41 +2796,41 @@ Entities:
     Model:
       File: Assets/Models/Furniture/Partition_1.6x0.05x2.glb
   - ID: 62554
-    Name: Toilet_0.4x0.6x0.45 55
+    Name: Toilet_0.6x0.9x0.675 55
     Parent: 60000
     Transform:
-      Translation: [42.5, 0, 12.5]
+      Translation: [42.5, 0, 12.65]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62555
-    Name: Toilet_0.4x0.6x0.45 56
+    Name: Toilet_0.6x0.9x0.675 56
     Parent: 60000
     Transform:
-      Translation: [43.5, 0, 12.5]
+      Translation: [43.5, 0, 12.65]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62556
-    Name: Toilet_0.4x0.6x0.45 57
+    Name: Toilet_0.6x0.9x0.675 57
     Parent: 60000
     Transform:
-      Translation: [44.5, 0, 12.5]
+      Translation: [44.5, 0, 12.65]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62557
-    Name: Toilet_0.4x0.6x0.45 58
+    Name: Toilet_0.6x0.9x0.675 58
     Parent: 60000
     Transform:
-      Translation: [45.5, 0, 12.5]
+      Translation: [45.5, 0, 12.65]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Model:
-      File: Assets/Models/Furniture/Toilet_0.4x0.6x0.45.glb
+      File: Assets/Models/Furniture/Toilet_0.6x0.9x0.675.glb
   - ID: 62558
     Name: SinkCounter_3.3x0.5x0.85 59
     Parent: 60000
@@ -3405,114 +3405,6 @@ Entities:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
-  - ID: 72000
-    Name: Cliff Rocks 1
-    Parent: 70000
-    Transform:
-      Translation: [-168, 13.9643, -135.127]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_1.glb
-  - ID: 72001
-    Name: Cliff Rocks 2
-    Parent: 70000
-    Transform:
-      Translation: [-120, -1.5, -81.3348]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_2.glb
-  - ID: 72002
-    Name: Cliff Rocks 3
-    Parent: 70000
-    Transform:
-      Translation: [-72, -1.339, -66.1565]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_3.glb
-  - ID: 72003
-    Name: Cliff Rocks 4
-    Parent: 70000
-    Transform:
-      Translation: [-72, -0.5949, 62.4152]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_4.glb
-  - ID: 72004
-    Name: Cliff Rocks 5
-    Parent: 70000
-    Transform:
-      Translation: [-24, -1.3043, -63.3638]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_5.glb
-  - ID: 72005
-    Name: Cliff Rocks 6
-    Parent: 70000
-    Transform:
-      Translation: [-24, -0.7625, 61.2]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_6.glb
-  - ID: 72006
-    Name: Cliff Rocks 7
-    Parent: 70000
-    Transform:
-      Translation: [24, -1.5, -61.0503]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_7.glb
-  - ID: 72007
-    Name: Cliff Rocks 8
-    Parent: 70000
-    Transform:
-      Translation: [24, -0.7625, 61.4152]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_8.glb
-  - ID: 72008
-    Name: Cliff Rocks 9
-    Parent: 70000
-    Transform:
-      Translation: [72, -1.337, -61.9316]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_9.glb
-  - ID: 72009
-    Name: Cliff Rocks 10
-    Parent: 70000
-    Transform:
-      Translation: [72, -0.7625, 61.2509]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_10.glb
-  - ID: 72010
-    Name: Cliff Rocks 11
-    Parent: 70000
-    Transform:
-      Translation: [120, -1.509, -60.0653]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_11.glb
-  - ID: 72011
-    Name: Cliff Rocks 12
-    Parent: 70000
-    Transform:
-      Translation: [168, -0.1535, -79.5998]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/Cliff/Cliff_Rocks_12.glb
   - ID: 70001
     Name: Valley Terrain
     Parent: 0

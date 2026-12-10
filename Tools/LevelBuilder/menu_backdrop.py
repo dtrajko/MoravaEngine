@@ -6,16 +6,16 @@
 #
 #   python Tools/LevelBuilder/menu_backdrop.py Projects/Outpost/Scenes/Base.mscene Projects/Outpost/Scenes/MainMenu.mscene
 #
-# From the level's scene: the entities under the roots named in ROOTS (the builder's level, the terrain, the valley's
-# cliff rocks), and the Environment and the Sun (they replace the menu's: the same sky and light as the game's). In the
-# menu's scene: the entities of the old backdrop (IDs from LEVEL_IDS: the builder's) go, the copies take their place
-# after the Sun; the menu's own entities (its camera, its UI) stay. The copies keep their IDs (the builder's 60000..,
-# the valley's 70000.., its rocks' 72000..).
+# From the level's scene: the entities under the roots named in ROOTS (the builder's level, the terrain, the valley),
+# and the Environment and the Sun (they replace the menu's: the same sky and light as the game's). In the menu's scene:
+# the entities of the old backdrop (IDs from LEVEL_IDS: the builder's) go, the copies take their place after the Sun;
+# the menu's own entities (its camera, its UI) stay. The copies keep their IDs (the builder's 60000.., the valley's
+# 70000..).
 
 import re
 import sys
 
-ROOTS = ("Level_Base", "Valley Terrain", "Valley")  # (the Valley: its cliff's rocks)
+ROOTS = ("Level_Base", "Valley Terrain", "Valley")
 LEVEL_IDS = 60000                 # the menu's entities from here up are the backdrop's
 SEEN = {"Model", "Terrain", "Foliage", "Prefab", "Tags"}  # the components kept (Tags: the terrain's)
 SKY = ("Environment", "Sun")
