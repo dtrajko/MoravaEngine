@@ -3298,7 +3298,58 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li>The soldiers' look (the user, 2026-12-03, of the Mixamo strafe's character: "I also wish that our characters look
       more like this guy", for one of the final phases): a detailed soldier (helmet with goggles and headset, a vest with
       pouches, knee pads, boots, a holster) instead of the mannequin in a uniform; on our rig, so the clips stay.</li>
+    <li>In four PRs (agreed 2026-12-10; the user chose the soldiers' look first): <b>8.1</b> the soldiers' look (<a href="#phase-8-1">its
+      box</a>), then the music and the ambience, the feel (camera shake, where a hit came from, hit reactions), the sound in
+      rooms (E9).</li>
   </ul>
+  <div class="box ok" id="phase-8-1"><b>As built: 8.1 the soldiers' gear (2026-12-10)</b>
+    <p>The soldiers (the player, the guards, the training dummies: one mesh, three color schemes) wear gear over the
+      uniform, made by <code>make_uniform.py</code> as the uniform is: from the tailored body's shape, on the same rig, so
+      every clip plays on it.</p>
+    <ul>
+      <li><b>The helmet</b> (its shape after the user's photo of a modern high-cut combat helmet, 2026-12-11: "the shape is
+        important"; the first one, a shell over the head's own shape, didn't look convincing): a round dome, an ellipsoid
+        in a helmet's proportions (about 1.2 times as long as wide) just taking in the head it covers, 2.6 cm of padding;
+        its front low over the brows, down a little at the temples, cut up over the ears, down behind them to the nape
+        (<code>HELMET_RIM</code>, a height by the angle round); a rubber trim round the rim; rails on its
+        sides, goggles on its front with their strap round the back, a night sight's mount. <b>The headset</b>: a cup over
+        each ear, an arm from each up into the helmet, a microphone's boom from the left cup to the mouth (kept off the
+        face). All on the head's bone alone.</li>
+      <li><b>The plate carrier</b>: round the torso from the hips' top to the chest, cut low under the arms; it hangs
+        straight from the chest (not out over the hips), its front and back plates flat across and leaning with the body;
+        a strap over each shoulder, MOLLE rows on its sides; three magazine pouches on the front and a pouch on the back
+        (their lids black: they read against the carrier), a radio with its antenna on the left. Weighted as the torso
+        under it (never an arm).</li>
+      <li><b>The holster</b> on the right thigh (on its bone: it goes with the leg), its hood, its hanger from the belt, the
+        strap round the thigh. <b>The knee pads</b>: their own color, harder.</li>
+      <li>Colors per scheme: the player's coyote brown with amber lenses, the guards' ranger green with smoke lenses, the
+        dummies' carrier orange-red as their shirt (the chest stays a target). Three objects (Helmet, Vest, Holster), four
+        materials (Helmet, Gear, Black, Lens): 10,056 triangles, 33,854 in all (23,800 before). The levels of detail
+        (<code>make_lods.py</code>) 7,500 and 1,800 triangles (6,000 and 1,500 before: a level's parts share its ratio), the
+        far level without the lenses.</li>
+      <li><b>The scenes' parts</b> (<code>Tools/CharacterPoses/update_soldier_parts.py</code>, new): a model's entity has
+        a part per mesh by its index, and a mesh no part uses isn't drawn; the gear's meshes moved the others' indices. The
+        tool matches the parts of every soldier in the Guard prefab, Base, Greybox and the test's dummies to the model's
+        meshes by name, gives each its new index, adds the new ones (IDs in their guard's block); a second run changes
+        nothing.</li>
+      <li><b>The left hand at the low ready</b> (the user: a standing guard's left hand held nothing, a hand's width under
+        the handguard): <code>make_rifle_poses.py</code> turns the right hand out about its knuckle to keep the wrist out of
+        the chest (35 degrees at the rifle's low ready, 22.5 at the sniper rifle's) and kept the gun still; but the scenes
+        hang the gun on the right hand's bone as the level aim holds it (the hand not turned), so in the engine the gun turned
+        35 degrees with the hand, away from the left hand. Now, once the turn is known, the gun is taken where the engine
+        has it and the left hand goes onto it (the rifle across the chest, both hands on it); its <i>in hand_r</i> prints the
+        scenes' attachment. Only <code>Rifle_Idle_Loop</code> and <code>Sniper_Idle_Loop</code> changed (the aims, shots and
+        reloads turn the hand 0 degrees); the player's third person holds the same. Then (the user: the hand turned 90
+        degrees, "the palm just below the rifle's barrel"): at the low ready the hand no longer points along its forearm
+        (which comes up to the gun from below): the handguard lies in the palm from below, the fingers up its near side, the
+        thumb along its far side, the wrist bent (of the two ways across, the one the forearm turns the hand to the least:
+        7.9 degrees); the sniper rifle's would wring the wrist (137 degrees, past the 120 a straight hand may turn), so it
+        keeps its straight hand.</li>
+      <li>Checked: Base in the editor (the gate's guards, front and back; the left hand round the handguard), 0 validation
+        messages, no part or material warnings; the Blender preview's poses (the fast walk, the sprint, the crouch, the rifle's aim): the gear goes with
+        the body.</li>
+    </ul>
+  </div>
   <h3 id="phase-9">Phase 9: the budget and the game build</h3>
   <ul>
     <li>Medium at 120 fps in the heaviest firefight; the game built and run as the player would.</li>

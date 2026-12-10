@@ -514,7 +514,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 7005944808048587705
         File: Assets/Materials/MI_Soldier_Training_Hems.mmat
@@ -527,7 +527,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 17064421680054604203
         File: Assets/Materials/MI_Soldier_Training_Loops.mmat
@@ -540,7 +540,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
@@ -553,11 +553,74 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
         Name: MI_Soldier_Training
+  - ID: 17927936770868242958
+    Name: Helmet-0
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 17927936770868242959
+    Name: Helmet-1
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 17927936770868242960
+    Name: Helmet-2
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 17927936770868242961
+    Name: Holster-0
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 17927936770868242962
+    Name: Holster-1
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 17927936770868242963
+    Name: Vest-0
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 17927936770868242964
+    Name: Vest-1
+    Parent: 1301
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 1320
     Name: Dummy_2
     Parent: 0
@@ -1072,7 +1135,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 7005944808048587705
         File: Assets/Materials/MI_Soldier_Training_Hems.mmat
@@ -1085,7 +1148,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 17064421680054604203
         File: Assets/Materials/MI_Soldier_Training_Loops.mmat
@@ -1098,7 +1161,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
@@ -1111,11 +1174,74 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
         Name: MI_Soldier_Training
+  - ID: 17829446438041342984
+    Name: Helmet-0
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 17829446438041342985
+    Name: Helmet-1
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 17829446438041342986
+    Name: Helmet-2
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 17829446438041342987
+    Name: Holster-0
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 17829446438041342988
+    Name: Holster-1
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 17829446438041342989
+    Name: Vest-0
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 17829446438041342990
+    Name: Vest-1
+    Parent: 1321
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
   - ID: 1340
     Name: Dummy_3
     Parent: 0
@@ -1630,7 +1756,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 11
+      SourceMeshIndex: 14
       Material:
         ID: 7005944808048587705
         File: Assets/Materials/MI_Soldier_Training_Hems.mmat
@@ -1643,7 +1769,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 12
+      SourceMeshIndex: 17
       Material:
         ID: 17064421680054604203
         File: Assets/Materials/MI_Soldier_Training_Loops.mmat
@@ -1656,7 +1782,7 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 13
+      SourceMeshIndex: 18
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
@@ -1669,8 +1795,71 @@
       Rotation: [0, -0, 0]
       Scale: [1, 1, 1]
     MeshPart:
-      SourceMeshIndex: 14
+      SourceMeshIndex: 19
       Material:
         ID: 10570120885988486220
         File: Assets/Materials/MI_Soldier_Training.mmat
         Name: MI_Soldier_Training
+  - ID: 18391447587007635682
+    Name: Helmet-0
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 11
+  - ID: 18391447587007635683
+    Name: Helmet-1
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 12
+  - ID: 18391447587007635684
+    Name: Helmet-2
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 13
+  - ID: 18391447587007635685
+    Name: Holster-0
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 15
+  - ID: 18391447587007635686
+    Name: Holster-1
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 16
+  - ID: 18391447587007635687
+    Name: Vest-0
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 20
+  - ID: 18391447587007635688
+    Name: Vest-1
+    Parent: 1341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 21
