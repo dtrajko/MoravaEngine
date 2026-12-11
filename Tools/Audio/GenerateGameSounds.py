@@ -32,6 +32,9 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors' locked rattle; Pha
     Card_Accept.wav             Phase 7.2.4, the keycard on the server room's reader: two short rising beeps from its
                                 little speaker, the door's lock bolt drawn back by its solenoid (a firm clack)
     Card_Denied.wav             the reader tried without the card: a low double buzz from its speaker
+    Wind_Loop.wav               Phase 8.2, the wind over the base (looped by Ambience.cs): a soft rush with slow gusts,
+                                a faint whistle in the strongest; shaped on the ring, no seam
+    Bird_1.wav .. _4            Phase 8.2, small birds in the valley: a two-note whistle, a trill, a warble, a chip-chip
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -564,6 +567,60 @@ def card_denied():
     return fade_out(normalize(saturate(out, 1.5), 0.55), 0.02)
 
 
+def ring_band(rng, n, low, high):
+    """Noise filtered on the ring (its spectrum shaped, so it loops without a seam): between low and high Hz, soft edges"""
+    spectrum = np.fft.rfft(rng.standard_normal(n))
+    f = np.fft.rfftfreq(n, 1.0 / RATE)
+    spectrum *= (f / low) ** 2 / (1.0 + (f / low) ** 2) / (1.0 + (f / high) ** 2)
+    out = np.fft.irfft(spectrum, n)
+    return out / np.max(np.abs(out))
+
+
+def wind_loop():
+    """Phase 8.2, the wind over the base (looped by Ambience.cs): a soft rush, gusts rising and falling (slow waves with
+    whole cycles in the loop: no seam), a faint whistle in the strongest gusts"""
+    # (the user, 2026-12-11, of the first one: "what is the swoosh sound?": a low rush whose gusts came every 1.5 s. Now
+    # airier, the gusts slow and shallow: the quickest every 6 s, the deepest every 15 s)
+    rng = np.random.default_rng(970)
+    seconds = 30.0
+    n = samples(seconds)
+    t = np.arange(n) / RATE
+    air = 0.6 * ring_band(rng, n, 150.0, 2500.0) + 0.4 * ring_band(rng, n, 60.0, 400.0)
+    whistle = ring_band(rng, n, 650.0, 900.0) - ring_band(rng, n, 1200.0, 1400.0) * 0.3
+    phases = rng.uniform(0.0, 2.0 * math.pi, 3)
+    gust = (0.7 + 0.14 * np.sin(2.0 * math.pi * 2.0 * t / seconds + phases[0])
+            + 0.08 * np.sin(2.0 * math.pi * 3.0 * t / seconds + phases[1])
+            + 0.04 * np.sin(2.0 * math.pi * 5.0 * t / seconds + phases[2]))
+    out = air * gust + 0.12 * whistle * np.clip(gust - 0.8, 0.0, None) * 5.0
+    return normalize(out, 0.5)
+
+
+def bird_call(variant):
+    """Phase 8.2, a small bird in the valley (Ambience.cs plays them now and then, somewhere around the player outside):
+    1 a two-note whistle, 2 a trill, 3 a warble, 4 "chip chip chip"""
+    rng = np.random.default_rng(980 + variant)
+
+    def whistle(f_from, f_to, seconds, wobble=0.0, rate=0.0):
+        t = t_of(seconds)
+        f = f_from + (f_to - f_from) * t / seconds + wobble * np.sin(2.0 * math.pi * rate * t)
+        phase = 2.0 * math.pi * np.cumsum(f) / RATE
+        tone = np.sin(phase) + 0.12 * np.sin(2.0 * phase)
+        shape = np.sin(np.linspace(0.0, math.pi, len(t))) ** 0.6
+        return tone * shape
+
+    if variant == 1:
+        out = mix(0.75, (0.0, whistle(4300.0, 4100.0, 0.26), 1.0), (0.36, whistle(3650.0, 3500.0, 0.32), 0.85))
+    elif variant == 2:
+        parts = [(i * 0.06, whistle(5600.0, 4200.0, 0.04), 0.7 + 0.3 * rng.random()) for i in range(9)]
+        out = mix(0.65, *parts)
+    elif variant == 3:
+        out = whistle(3300.0, 3900.0, 0.7, wobble=550.0, rate=21.0)
+    else:
+        parts = [(i * 0.17, whistle(3800.0, 5200.0, 0.05), 1.0 - 0.15 * i) for i in range(3)]
+        out = mix(0.6, *parts)
+    return fade_out(normalize(out, 0.5), 0.02)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -590,6 +647,9 @@ def main():
     save(folder, "Power_Down.wav", power_down())
     save(folder, "Card_Accept.wav", card_accept())
     save(folder, "Card_Denied.wav", card_denied())
+    save(folder, "Wind_Loop.wav", wind_loop())
+    for variant in (1, 2, 3, 4):
+        save(folder, f"Bird_{variant}.wav", bird_call(variant))
 
 
 if __name__ == "__main__":

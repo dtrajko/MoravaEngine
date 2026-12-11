@@ -56950,3 +56950,99 @@ Entities:
         Kind: {Enum: Edge}
         Delay: {Float: 1}
         Again: {Float: 20}
+  - ID: 2300
+    Name: Music
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.MusicDirector
+      Fields:
+        Calm: {Entity: 2301}
+        Tension: {Entity: 2302}
+        Combat: {Entity: 2303}
+  - ID: 2301
+    Name: Music Calm
+    Parent: 2300
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    AudioSource:
+      Clip: Assets/Audio/Outpost_Calm.ogg
+      Bus: Music
+      Volume: 0
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: true
+      Spatial: false
+      MinDistance: 1
+      MaxDistance: 50
+  - ID: 2302
+    Name: Music Tension
+    Parent: 2300
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    AudioSource:
+      Clip: Assets/Audio/Outpost_Tension.ogg
+      Bus: Music
+      Volume: 0
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: true
+      Spatial: false
+      MinDistance: 1
+      MaxDistance: 50
+  - ID: 2303
+    Name: Music Combat
+    Parent: 2300
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    AudioSource:
+      Clip: Assets/Audio/Outpost_Combat.ogg
+      Bus: Music
+      Volume: 0
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: true
+      Spatial: false
+      MinDistance: 1
+      MaxDistance: 50
+  - ID: 2310
+    Name: Ambience
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Ambience
+      Fields:
+        Wind: {Entity: 2311}
+  - ID: 2311
+    Name: Ambience Wind
+    Parent: 2310
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    AudioSource:
+      Clip: Assets/Audio/Wind_Loop.wav
+      Bus: Effects
+      Volume: 0
+      Pitch: 1
+      Loop: true
+      PlayOnStart: false
+      Stream: false
+      Spatial: false
+      MinDistance: 1
+      MaxDistance: 50

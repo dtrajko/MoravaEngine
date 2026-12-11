@@ -214,6 +214,7 @@ PLATE_CURVE = 0.8
 VEST_GRID = (80, 10)  # steps round it, rows up
 STRAP_X = (0.076, 0.118)  # the shoulder straps between these |x|
 STRAP_THICKNESS = 0.010
+STRAP_GAP = 0.002      # off the shirt (tight: Phase 8.2)
 MOLLE = ((1.16, 1.20, 1.24), 0.022, 0.003, (55.0, 125.0))  # the webbing's rows (bottoms), height, thickness, angles
 MAG_POUCHES = ((-0.085, 0.0, 0.085), (1.150, 1.275), (0.074, 0.036))  # x of each; bottom and top; width, depth
 BACK_POUCH = ((1.17, 1.40), (0.20, 0.040))  # bottom and top; width, depth
@@ -1165,26 +1166,38 @@ def add_vest(gear, arms):
             faces.append((k * bins + j, k * bins + n, grid + k * bins + n, grid + k * bins + j))
     piece.put(verts, faces, "Gear")
 
-    # The shoulder straps: round the shoulder's top in the plane across it (from the front, over, to the back)
+    # The shoulder straps: round the shoulder's top in the plane across it (from the front, over, to the back). Tight on
+    # the shoulder (Phase 8.2, the user: they stood off it): each edge follows the body under it (the strap tilts with
+    # the shoulder's slope down from the neck), lifted only where the body between the edges bulges higher, STRAP_GAP off
     pivot = (cy, 1.40)
-    for side in (1.0, -1.0):
-        near = torso[(np.abs(torso[:, 0]) > STRAP_X[0] - 0.01) & (np.abs(torso[:, 0]) < STRAP_X[1] + 0.01) &
-                     (torso[:, 0] * side > 0) & (torso[:, 2] > 1.33)]
+    steps = np.linspace(-0.25, math.pi + 0.25, 48)
+
+    # (the shoulders' and the chest's: not the neck's, which the strap's inner edge would climb)
+    shoulders = points[(arms < 0.3) & (head < 0.5) & (bone_weights(body, {"neck_01"}) < 0.3)]
+
+    def envelope(side, x_, half):
+        """How far the body reaches out from the pivot round the shoulder, at each step, within half of |x| x_."""
+        near = shoulders[(np.abs(np.abs(shoulders[:, 0]) - x_) < half) & (shoulders[:, 0] * side > 0) & (shoulders[:, 2] > 1.33)]
         theta = np.arctan2(near[:, 2] - pivot[1], -(near[:, 1] - pivot[0]))
         radius = np.hypot(near[:, 1] - pivot[0], near[:, 2] - pivot[1])
-        steps = np.linspace(-0.25, math.pi + 0.25, 48)
-        envelope = np.array([radius[np.abs(theta - t) < 0.06].max() if (np.abs(theta - t) < 0.06).any() else np.nan for t in steps])
-        known = ~np.isnan(envelope)
-        envelope = np.interp(steps, steps[known], envelope[known])
-        for _ in range(4):
-            envelope = np.maximum(envelope, np.convolve(np.r_[envelope[:1], envelope, envelope[-1:]], np.ones(3) / 3, "valid"))
+        reach = np.array([radius[np.abs(theta - t) < 0.05].max() if (np.abs(theta - t) < 0.05).any() else np.nan for t in steps])
+        known = ~np.isnan(reach)
+        reach = np.interp(steps, steps[known], reach[known])
+        return np.maximum(reach, np.convolve(np.r_[reach[:1], reach, reach[-1:]], np.ones(3) / 3, "valid"))  # (no dips)
+
+    x0, x1 = STRAP_X
+    for side in (1.0, -1.0):
+        near_edge, far_edge = envelope(side, x0, 0.008), envelope(side, x1, 0.008)
+        middle = envelope(side, 0.5 * (x0 + x1), 0.5 * (x1 - x0))  # the body anywhere between the edges
+        lift = np.maximum(0.0, middle - 0.5 * (near_edge + far_edge))
+        near_edge, far_edge = near_edge + lift + STRAP_GAP, far_edge + lift + STRAP_GAP
         sections = []
-        for t, r in zip(steps, envelope):
+        for t, r0, r1 in zip(steps, near_edge, far_edge):
             dy, dz = -math.cos(t), math.sin(t)
-            out0, out1 = r + 0.003, r + 0.003 + STRAP_THICKNESS
             sections.append([(side * x_, pivot[0] + dy * o, pivot[1] + dz * o)
-                             for x_, o in ((STRAP_X[0], out0), (STRAP_X[1], out0), (STRAP_X[1], out1), (STRAP_X[0], out1))])
+                             for x_, o in ((x0, r0), (x1, r1), (x1, r1 + STRAP_THICKNESS), (x0, r0 + STRAP_THICKNESS))])
         piece.strip(sections, "Gear")
+    print(f"Vest: the shoulder straps {STRAP_GAP * 1000:.0f} mm off the shirt at their edges")
 
     # The MOLLE rows on the sides (the radio's pouch hangs on the left's)
     rows_z, height, thick, (d0, d1) = MOLLE
