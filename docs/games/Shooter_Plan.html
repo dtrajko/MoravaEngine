@@ -3299,8 +3299,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       more like this guy", for one of the final phases): a detailed soldier (helmet with goggles and headset, a vest with
       pouches, knee pads, boots, a holster) instead of the mannequin in a uniform; on our rig, so the clips stay.</li>
     <li>In four PRs (agreed 2026-12-10; the user chose the soldiers' look first): <b>8.1</b> the soldiers' look (<a href="#phase-8-1">its
-      box</a>), then the music and the ambience, the feel (camera shake, where a hit came from, hit reactions), the sound in
-      rooms (E9).</li>
+      box</a>), <b>8.2</b> the music and the ambience (<a href="#phase-8-2">its box</a>), then the feel (camera shake, where a
+      hit came from, hit reactions), the sound in rooms (E9).</li>
   </ul>
   <div class="box ok" id="phase-8-1"><b>As built: 8.1 the soldiers' gear (2026-12-10)</b>
     <p>The soldiers (the player, the guards, the training dummies: one mesh, three color schemes) wear gear over the
@@ -3348,6 +3348,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Checked: Base in the editor (the gate's guards, front and back; the left hand round the handguard), 0 validation
         messages, no part or material warnings; the Blender preview's poses (the fast walk, the sprint, the crouch, the rifle's aim): the gear goes with
         the body.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="phase-8-2"><b>As built: 8.2 the music and the ambience; the carrier's straps tight (2026-12-11)</b>
+    <ul>
+      <li><b>The music</b> (<code>Tools/Audio/GenerateOutpostMusic.py</code>, new): synthesized, the tunes original, with the
+        racing menu's effects chain the user liked (a chorus on the pads, a tremolo on the electric piano, a convolution
+        reverb, low-pass filters, a tanh tape saturation). <code>Outpost_Menu.ogg</code>: the main menu's theme, D minor,
+        75 BPM, 32 bars (102.4 s): an intro, the tune over a soft snare's march, a higher bridge over low drums, the tune
+        again. The mission's piece in three layers of the same 60 s (D minor, 96 BPM, 24 bars), played together:
+        <code>Outpost_Calm</code> (a dark chorus pad, the tremolo piano's sparse notes, a deep bass),
+        <code>_Tension</code> (a muted pulsing ostinato, a heartbeat, ticking hats, a string's tremolo),
+        <code>_Combat</code> (drums with fills, a saturated bass, brass stabs, a lead line). Rendered on a ring (no seam),
+        encoded to Ogg Vorbis by Blender's ffmpeg (2.2 MB for all four; the engine's miniaudio has stb_vorbis); a loop is a
+        whole number of 10 ms, as Blender's mixdown works in frames.</li>
+      <li><b>MusicDirector.cs</b> (new; Base's and Greybox's <i>Music</i>, its three layers' AudioSources on the Music bus):
+        the layers start together and fade by what the guards do: Calm always; Tension when one is Suspicious,
+        Investigates or Searches; Combat when one fights or the alarm is raised (8 s after the last of it); in in 1.5 s, out
+        in 5 s; failed or dead: down to a quarter; complete: the calm layer alone. The main menu's <i>Menu Music</i>.</li>
+      <li><b>The ambience</b> (<code>GenerateGameSounds.py</code>: <code>Wind_Loop.wav</code>, <code>Bird_1</code> to
+        <code>_4</code>; <b>Ambience.cs</b>, new, Base's and Greybox's <i>Ambience</i>): the wind, quieter under a roof (a
+        ray up from the head); while the player is outside, a small bird now and then 15 to 35 m away up in the trees'
+        height. The user asked of the first wind "what is the swoosh sound?": its gusts came every 1.5 s over a low rush;
+        now airier, the gusts slow and shallow, quieter.</li>
+      <li><b>The carrier's straps</b> (the user: tight round the shoulders; they stood off them): each edge of a strap
+        follows the body under it (the strap tilts with the shoulder's slope), lifted only where the body between the
+        edges bulges, 2 mm off the shirt; the neck left out (its side made the inner edge climb it).</li>
+      <li>Checked: a Base copy's test, the mood calm at the start (levels 1, 0, 0) and the fight's 4 s after the alarm
+        (0.6, 1, 1), the three layers playing, a bird heard; Base and the main menu in Play, 0 validation messages, no audio
+        warnings. The music is for the user's ears: the logs can't judge it.</li>
     </ul>
   </div>
   <h3 id="phase-9">Phase 9: the budget and the game build</h3>

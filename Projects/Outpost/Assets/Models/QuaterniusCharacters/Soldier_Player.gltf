@@ -3099,10 +3099,10 @@
   {
    "bufferView": 142,
    "componentType": 5126,
-   "count": 3690,
+   "count": 3686,
    "max": [
     0.24910831451416016,
-    1.6258245706558228,
+    1.5724443197250366,
     0.20065967738628387
    ],
    "min": [
@@ -3115,25 +3115,25 @@
   {
    "bufferView": 143,
    "componentType": 5126,
-   "count": 3690,
+   "count": 3686,
    "type": "VEC3"
   },
   {
    "bufferView": 144,
    "componentType": 5126,
-   "count": 3690,
+   "count": 3686,
    "type": "VEC2"
   },
   {
    "bufferView": 145,
    "componentType": 5121,
-   "count": 3690,
+   "count": 3686,
    "type": "VEC4"
   },
   {
    "bufferView": 146,
    "componentType": 5126,
-   "count": 3690,
+   "count": 3686,
    "type": "VEC4"
   },
   {
@@ -3997,44 +3997,44 @@
   },
   {
    "buffer": 0,
-   "byteLength": 44280,
+   "byteLength": 44232,
    "byteOffset": 1344132,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 44280,
-   "byteOffset": 1388412,
+   "byteLength": 44232,
+   "byteOffset": 1388364,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 29520,
-   "byteOffset": 1432692,
+   "byteLength": 29488,
+   "byteOffset": 1432596,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 14760,
-   "byteOffset": 1462212,
+   "byteLength": 14744,
+   "byteOffset": 1462084,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 59040,
-   "byteOffset": 1476972,
+   "byteLength": 58976,
+   "byteOffset": 1476828,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 28296,
-   "byteOffset": 1536012,
+   "byteOffset": 1535804,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 1564308,
+   "byteLength": 1564100,
    "uri": "Soldier_Player.bin"
   }
  ],
