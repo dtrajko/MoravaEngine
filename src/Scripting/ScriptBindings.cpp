@@ -1620,6 +1620,47 @@ static int32_t AudioListenerSetActive(uint64_t entity, int32_t active)
 	return 1;
 }
 
+static int32_t AudioListenerGetRoomSound(uint64_t entity, float* out)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	const AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
+	if (!listener)
+	{
+		return 0;
+	}
+	out[0] = listener->Occlusion;
+	out[1] = listener->Reverb;
+	return 1;
+}
+
+static int32_t AudioListenerSetRoomSound(uint64_t entity, const float* value)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
+	if (!listener)
+	{
+		return 0;
+	}
+	listener->Occlusion = glm::clamp(value[0], 0.0f, 1.0f);
+	listener->Reverb = glm::clamp(value[1], 0.0f, 2.0f);
+	return 1;
+}
+
+static float AudioGetMuffling(const glm::vec3* position)
+{
+	const SceneAudio* audio = GetAudio();
+	return audio ? audio->MeasureMuffling(*position) : 0.0f;
+}
+
+static void AudioGetRoom(float* out)
+{
+	const SceneAudio* audio = GetAudio();
+	const RoomAcoustics::Room room = audio ? audio->GetRoom() : RoomAcoustics::Room();
+	out[0] = room.Enclosure;
+	out[1] = room.Size;
+	out[2] = room.DecaySeconds;
+}
+
 static int32_t AudioPlayOneShot(const char16_t* clip, int length, const glm::vec3* position, int32_t bus, float volume, float pitch,
 	float minDistance)
 {
@@ -2502,9 +2543,13 @@ namespace ScriptBindings
 		api.AudioSource_SetClip = AudioSourceSetClip;
 		api.AudioListener_GetActive = AudioListenerGetActive;
 		api.AudioListener_SetActive = AudioListenerSetActive;
+		api.AudioListener_GetRoomSound = AudioListenerGetRoomSound;
+		api.AudioListener_SetRoomSound = AudioListenerSetRoomSound;
 		api.Audio_PlayOneShot = AudioPlayOneShot;
 		api.Audio_GetVolumes = AudioGetVolumes;
 		api.Audio_SetVolumes = AudioSetVolumes;
+		api.Audio_GetMuffling = AudioGetMuffling;
+		api.Audio_GetRoom = AudioGetRoom;
 		api.Camera_GetSettings = CameraGetSettings;
 		api.Camera_SetSettings = CameraSetSettings;
 		api.Scene_Instantiate = SceneInstantiate;

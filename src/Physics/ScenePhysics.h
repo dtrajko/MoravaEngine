@@ -223,6 +223,9 @@ public:
 	// (the one asking, so a ray from inside a character doesn't hit the character). False: nothing within maxDistance
 	bool Raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, Hit& hit, uint32_t layers = ObjectLayers::Solid,
 		EnvMapVulkanEntityID ignore = NoEntity) const;
+	// What stops sound (SceneAudio): the static bodies and the kinematic ones (doors, lifts), no character's body parts, no
+	// loose thing. How far the first is
+	bool RaycastBarrier(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, float& distance) const;
 	// A sphere moved from origin along direction: the first thing it touches (Point: where; Distance: how far its center went)
 	bool SphereCast(const glm::vec3& origin, float radius, const glm::vec3& direction, float maxDistance, Hit& hit,
 		uint32_t layers = ObjectLayers::Solid, EnvMapVulkanEntityID ignore = NoEntity) const;

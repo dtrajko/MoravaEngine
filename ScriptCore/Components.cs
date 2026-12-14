@@ -515,6 +515,18 @@ namespace Morava
             get { int value; if (Interop.Game->AudioListener_GetActive(Entity.Id, &value) == 0) throw Missing("audio listener"); return value != 0; }
             set { if (Interop.Game->AudioListener_SetActive(Entity.Id, value ? 1 : 0) == 0) throw Missing("audio listener"); }
         }
+
+        /// <summary>How much walls, floors and closed doors between the listener and a spatial sound muffle it: 0 (off) to 1.</summary>
+        public float Occlusion { get => RoomSound.X; set => RoomSound = new Vector2(value, RoomSound.Y); }
+
+        /// <summary>The echo of the room the listener is in, for the Effects bus's spatial sounds: 0 (off), 1 as a room, to 2.</summary>
+        public float Reverb { get => RoomSound.Y; set => RoomSound = new Vector2(RoomSound.X, value); }
+
+        Vector2 RoomSound
+        {
+            get { Vector2 value = default; if (Interop.Game->AudioListener_GetRoomSound(Entity.Id, &value.X) == 0) throw Missing("audio listener"); return value; }
+            set { if (Interop.Game->AudioListener_SetRoomSound(Entity.Id, &value.X) == 0) throw Missing("audio listener"); }
+        }
     }
 
     /// <summary>

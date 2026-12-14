@@ -270,6 +270,10 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 if(NOT TARGET freetype)
     message(FATAL_ERROR "FreeType not found: git submodule update --init --recursive vendor/msdf-atlas-gen")
 endif()
+if(MSVC)
+    # ttgload.c marks a list's node with FT_ULONG_MAX in its void* (32 bits into 64: never used as a pointer)
+    target_compile_options(freetype PRIVATE /wd4312)
+endif()
 
 # =========================================================
 # SOURCES
@@ -970,6 +974,14 @@ if(MSVC)
 
             # Compile the files within each project in parallel (MSBuild --parallel only runs projects in parallel)
             target_compile_options(${tgt} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
+
+            # A vendor's warnings turned off with /w or -w (shaderc's, for its libraries): as /W0, which a Visual Studio
+            # project takes as its warning level. /w comes beside the level there: "D9025: overriding '/W1' with '/w'"
+            get_target_property(tgt_options ${tgt} COMPILE_OPTIONS)
+            if(tgt_options)
+                list(TRANSFORM tgt_options REPLACE "^[-/]w$" "/W0")
+                set_target_properties(${tgt} PROPERTIES COMPILE_OPTIONS "${tgt_options}")
+            endif()
         endif()
     endforeach()
 endif()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AudioBus.h"
+#include "RoomAcoustics.h"
 
 #include "EnvMapVulkan/EnvMapVulkanComponents.h"
 
@@ -14,6 +15,8 @@
 
 
 class EnvMapVulkanScene;
+class RoomReverbNode;
+class ScenePhysics;
 struct ma_sound;
 
 /**
@@ -25,6 +28,9 @@ struct ma_sound;
  * spatial sounds follow their entities, with their velocities for the Doppler effect; finished one-shots and the sounds of
  * destroyed entities go. Stop: every sound stops and is freed. A clip's file is loaded (decoded) once per game, and shared
  * by every sound of it; Stream sounds read their file as they play.
+ *
+ * The rooms (5.4; AudioListenerComponent's Occlusion and Reverb, off at 0): a spatial sound behind a wall is muffled, and
+ * those on the Effects bus echo in the room the listener is in, both measured with rays (RoomAcoustics).
  */
 class SceneAudio
 {
@@ -34,7 +40,7 @@ public:
 	SceneAudio(const SceneAudio&) = delete;
 	SceneAudio& operator=(const SceneAudio&) = delete;
 
-	void Start(EnvMapVulkanScene& scene);
+	void Start(EnvMapVulkanScene& scene, const ScenePhysics* physics); // physics: the walls (nullptr: none)
 	// Entities new in the running game (a prefab placed, 6.2): their sounds, the Play on Start ones playing
 	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
 	void Update(float frameTime);
@@ -63,8 +69,16 @@ public:
 		uint32_t OneShots = 0;      // playing now
 		uint32_t Clips = 0;         // files loaded
 		EnvMapVulkanEntityID Listener = NoEntity;
+		uint32_t Muffled = 0;       // sounds playing behind something
+		uint32_t Rays = 0;          // cast for the rooms' sound in the last frame
 	};
 	Stats GetStats() const;
+
+	// The rooms' sound: the room the listener is in, what is between the listener and a place (0: nothing, to 1; measured
+	// now), and an entity's sound's as it is heard (with the listener's Occlusion)
+	const RoomAcoustics::Room& GetRoom() const { return m_Room.GetRoom(); }
+	float MeasureMuffling(const glm::vec3& position) const;
+	float GetMuffling(EnvMapVulkanEntityID entity) const;
 
 private:
 	struct EntitySound;
@@ -74,6 +88,9 @@ private:
 	ma_sound* GetClip(const std::string& clip);
 	bool CreateSound(EntitySound& sound, const AudioSourceComponent& source);
 	void UpdateListener(float frameTime);
+	void UpdateRoom(float frameTime);
+	RoomAcoustics::Ray GetRay() const;
+	float GetHeardMuffling(const glm::vec3& position) const; // MeasureMuffling by the listener's Occlusion
 
 	EnvMapVulkanScene* m_Scene = nullptr;
 	std::map<EnvMapVulkanEntityID, std::unique_ptr<EntitySound>> m_Sounds;
@@ -83,4 +100,14 @@ private:
 	EnvMapVulkanEntityID m_Listener = NoEntity;
 	glm::vec3 m_ListenerPosition = glm::vec3(0.0f);
 	bool m_ListenerPlaced = false;
+
+	const ScenePhysics* m_Physics = nullptr;
+	std::unique_ptr<RoomReverbNode> m_Reverb;
+	RoomAcoustics::RoomProbe m_Room;
+	glm::vec3 m_RoomPosition = glm::vec3(0.0f);
+	bool m_RoomMeasured = false;
+	float m_RoomRays = 0.0f;                     // due: a part of one is kept for the next frame
+	float m_Occlusion = 0.0f, m_ReverbAmount = 0.0f; // the listener's settings
+	mutable uint32_t m_RayCount = 0;
+	uint32_t m_LastRayCount = 0;
 };

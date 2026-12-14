@@ -56,6 +56,26 @@ namespace Morava
             SetVolumes(volumes);
         }
 
+        /// <summary>
+        /// What is between the listener and a place, measured now: 0 nothing, about 0.6 a wall, to 1 thick walls; less when a
+        /// sound gets round it. Spatial sounds are muffled by it (the AudioListener's Occlusion).
+        /// </summary>
+        public static float GetMuffling(Vector3 position) => Interop.Game->Audio_GetMuffling(&position);
+
+        /// <summary>
+        /// The room the listener is in (measured while the AudioListener's Reverb is on): how closed it is (0 outdoors to 1),
+        /// the mean way to its walls (meters), and how long it echoes (seconds).
+        /// </summary>
+        public static (float Enclosure, float Size, float DecaySeconds) Room
+        {
+            get
+            {
+                float* room = stackalloc float[3];
+                Interop.Game->Audio_GetRoom(room);
+                return (room[0], room[1], room[2]);
+            }
+        }
+
         // Master, then each bus's
         const int VolumeCount = 4;
 

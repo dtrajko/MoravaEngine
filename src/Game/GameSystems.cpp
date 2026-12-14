@@ -243,7 +243,7 @@ void GameSystems::Start(bool keepClock)
 			}
 			// The walking agents, on their characters (not in Simulate: where they go is the game's)
 			m_Navigation.Start(*m_Scene, m_Physics);
-			m_Audio.Start(*m_Scene);
+			m_Audio.Start(*m_Scene, &m_Physics);
 			m_UI.Start(*m_Scene, m_Input->GetMap());
 			m_Scripts.Start(*m_Scene);
 		}
