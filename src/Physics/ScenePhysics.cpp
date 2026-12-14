@@ -2186,6 +2186,36 @@ bool ScenePhysics::Raycast(const glm::vec3& origin, const glm::vec3& direction, 
 	return true;
 }
 
+bool ScenePhysics::RaycastBarrier(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, float& distance) const
+{
+	const float length = glm::length(direction);
+	if (!m_World || length < 1e-6f || maxDistance <= 0.0f)
+	{
+		return false;
+	}
+	class BarrierFilter final : public JPH::BodyFilter
+	{
+	public:
+		explicit BarrierFilter(const std::vector<JPH::BodyID>& parts) : m_Parts(parts) {}
+		bool ShouldCollideLocked(const JPH::Body& body) const override
+		{
+			return body.IsStatic() || (body.IsKinematic() && !std::binary_search(m_Parts.begin(), m_Parts.end(), body.GetID()));
+		}
+
+	private:
+		const std::vector<JPH::BodyID>& m_Parts;
+	};
+	const JPH::RRayCast ray(ToJolt(origin), ToJolt(direction / length * maxDistance));
+	JPH::RayCastResult result;
+	if (!m_World->GetSystem().GetNarrowPhaseQuery().CastRay(ray, result, JPH::BroadPhaseLayerFilter(),
+		LayerMaskFilter(ObjectLayers::StaticBit | ObjectLayers::DynamicBit), BarrierFilter(m_BodyParts)))
+	{
+		return false;
+	}
+	distance = result.mFraction * maxDistance;
+	return true;
+}
+
 bool ScenePhysics::SphereCast(const glm::vec3& origin, float radius, const glm::vec3& direction, float maxDistance, Hit& hit,
 	uint32_t layers, EnvMapVulkanEntityID ignore) const
 {

@@ -324,6 +324,8 @@ struct ScriptNativeApi
 	// AudioListener: 0 when the entity has none
 	int32_t (*AudioListener_GetActive)(uint64_t entity, int32_t* out);
 	int32_t (*AudioListener_SetActive)(uint64_t entity, int32_t active);
+	int32_t (*AudioListener_GetRoomSound)(uint64_t entity, float* out); // Occlusion, Reverb
+	int32_t (*AudioListener_SetRoomSound)(uint64_t entity, const float* value);
 
 	// Audio: a sound played once, at a place (position: as loud as volume within minDistance meters) or everywhere
 	// (nullptr); 0 when its clip can't be loaded. The
@@ -332,6 +334,10 @@ struct ScriptNativeApi
 		float minDistance);
 	void (*Audio_GetVolumes)(float* out);
 	void (*Audio_SetVolumes)(const float* volumes);
+	// The rooms' sound (5.4): what is between the listener and a place (0 nothing, to 1), and the listener's room (how
+	// closed it is, the mean way to its walls, the echo's seconds)
+	float (*Audio_GetMuffling)(const glm::vec3* position);
+	void (*Audio_GetRoom)(float* out);
 
 	// Camera (6.3): 0 when the entity has no CameraComponent. Primary set: the other cameras stop being primary
 	int32_t (*Camera_GetSettings)(uint64_t entity, ScriptCameraSettings* out);

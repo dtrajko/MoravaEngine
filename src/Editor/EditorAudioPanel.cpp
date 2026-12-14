@@ -69,12 +69,37 @@ static void GameSoundsControls(SceneAudio& audio)
 		ImGui::SetTooltip("The first entity with an active Audio Listener, else the primary game camera");
 	}
 
-	if (ImGui::BeginTable("##Sounds", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY,
+	// The rooms' sound (5.4)
+	const AudioListenerComponent* listener = s_Scene.TryGet<AudioListenerComponent>(stats.Listener);
+	if (listener && (listener->Occlusion > 0.0f || listener->Reverb > 0.0f))
+	{
+		const RoomAcoustics::Room& room = audio.GetRoom();
+		if (listener->Reverb <= 0.0f)
+		{
+			ImGui::TextUnformatted("Room: no echo (the listener's Reverb is off)");
+		}
+		else if (room.Enclosure > 0.0f)
+		{
+			ImGui::Text("Room: %.0f %% closed, walls %.1f m away, echo %.2f s", room.Enclosure * 100.0f, room.Size, room.DecaySeconds);
+		}
+		else
+		{
+			ImGui::TextUnformatted("Room: outdoors, no echo");
+		}
+		ImGui::Text("Behind walls: %u sound(s); %u ray(s) in the last frame", stats.Muffled, stats.Rays);
+	}
+	else
+	{
+		ImGui::TextDisabled("Rooms: off (the Audio Listener's Occlusion and Reverb)");
+	}
+
+	if (ImGui::BeginTable("##Sounds", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_ScrollY,
 		ImVec2(0.0f, std::max(120.0f, ImGui::GetContentRegionAvail().y))))
 	{
 		ImGui::TableSetupColumn("Entity");
 		ImGui::TableSetupColumn("Clip");
 		ImGui::TableSetupColumn("Bus", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+		ImGui::TableSetupColumn("Muffled", ImGuiTableColumnFlags_WidthFixed, 60.0f);
 		ImGui::TableHeadersRow();
 		s_Scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent& source)
 		{
@@ -96,6 +121,11 @@ static void GameSoundsControls(SceneAudio& audio)
 			ImGui::TextUnformatted(ProjectPaths::ToStored(source.Clip).c_str());
 			ImGui::TableNextColumn();
 			ImGui::TextUnformatted(GetAudioBusName(source.Bus));
+			ImGui::TableNextColumn();
+			if (const float muffling = audio.GetMuffling(entity); playing && muffling > 0.0f)
+			{
+				ImGui::Text("%.0f %%", muffling * 100.0f);
+			}
 		});
 		ImGui::EndTable();
 	}

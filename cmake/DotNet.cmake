@@ -3,8 +3,8 @@
 #   MORAVA_DOTNET_EXE           the dotnet executable (builds ScriptCore and the games' scripts)
 #   MORAVA_DOTNET_INSTALL       the installed .NET: DOTNET_ROOT if set (actions/setup-dotnet sets it), else the dotnet
 #                               executable's folder
-#   MORAVA_HOSTFXR_DIR          host/fxr/<version> and shared/Microsoft.NETCore.App/<version> of the newest 10.x: what
-#   MORAVA_DOTNET_RUNTIME_DIR   the private dotnet/ folder next to the executables is copied from
+#   MORAVA_HOSTFXR_DIR          host/fxr/<version> (the newest, 10 or later) and shared/Microsoft.NETCore.App/<version> (the
+#   MORAVA_DOTNET_RUNTIME_DIR   newest 10.x): what the private dotnet/ folder next to the executables is copied from
 #   MORAVA_NETHOST_DIR          nethost and the hosting headers (nethost.h, hostfxr.h, coreclr_delegates.h), from the
 #                               host pack of this platform
 
@@ -53,7 +53,15 @@ endif()
 set(MORAVA_HOST_PACK "${MORAVA_DOTNET_INSTALL}/packs/Microsoft.NETCore.App.Host.${MORAVA_DOTNET_RID}")
 morava_newest_dotnet_version("${MORAVA_HOST_PACK}" MORAVA_HOST_PACK_VERSION)
 set(MORAVA_NETHOST_DIR "${MORAVA_HOST_PACK}/${MORAVA_HOST_PACK_VERSION}/runtimes/${MORAVA_DOTNET_RID}/native")
-morava_newest_dotnet_version("${MORAVA_DOTNET_INSTALL}/host/fxr" MORAVA_HOSTFXR_VERSION)
+# The host that finds and starts a runtime: the newest of any version from 10 on starts a 10.x runtime too (an installed
+# .NET 11 SDK replaces the 10.x host with its own)
+file(GLOB MORAVA_HOSTFXR_VERSIONS RELATIVE "${MORAVA_DOTNET_INSTALL}/host/fxr" "${MORAVA_DOTNET_INSTALL}/host/fxr/*.*")
+list(SORT MORAVA_HOSTFXR_VERSIONS COMPARE NATURAL ORDER DESCENDING)
+list(GET MORAVA_HOSTFXR_VERSIONS 0 MORAVA_HOSTFXR_VERSION)
+if(MORAVA_HOSTFXR_VERSION VERSION_LESS MORAVA_DOTNET_MAJOR)
+    message(FATAL_ERROR "C# scripting needs the .NET ${MORAVA_DOTNET_MAJOR} SDK or a later one: the newest host in "
+        "${MORAVA_DOTNET_INSTALL}/host/fxr is ${MORAVA_HOSTFXR_VERSION}")
+endif()
 set(MORAVA_HOSTFXR_DIR "${MORAVA_DOTNET_INSTALL}/host/fxr/${MORAVA_HOSTFXR_VERSION}")
 morava_newest_dotnet_version("${MORAVA_DOTNET_INSTALL}/shared/Microsoft.NETCore.App" MORAVA_DOTNET_RUNTIME_VERSION)
 set(MORAVA_DOTNET_RUNTIME_DIR "${MORAVA_DOTNET_INSTALL}/shared/Microsoft.NETCore.App/${MORAVA_DOTNET_RUNTIME_VERSION}")

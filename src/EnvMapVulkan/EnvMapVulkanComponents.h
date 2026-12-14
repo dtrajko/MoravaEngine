@@ -624,9 +624,15 @@ struct AudioSourceComponent
 
 // Where the game is heard from: its position and the way it faces (-Z: forward, Y: up). Usually on the camera. Without one
 // (or none Active), the primary game camera is the listener
+//
+// The rooms' sound (5.4), both 0 unless set: Occlusion, how much walls between the listener and a spatial sound muffle it
+// (0 to 1), and Reverb, the echo of the room the listener is in (0 to 2, 1: as measured). SceneAudio measures both with
+// rays against the colliders that don't move or are moved by code (walls, floors, doors)
 struct AudioListenerComponent
 {
 	bool Active = true;
+	float Occlusion = 0.0f;
+	float Reverb = 0.0f;
 };
 
 // The entity's skinned model is posed by an animator controller while the game runs (docs/engine/Game_Engine_Runtime_Guide.html,

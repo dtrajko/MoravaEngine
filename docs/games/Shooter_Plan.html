@@ -867,7 +867,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>E8:</b> <code>PointLight</code> and <code>SpotLight</code> in C#: color, intensity, range, on/off, shadows;
       short-lived flash lights from a pool.</li>
     <li><b>E9:</b> sounds behind walls muffled (a ray from listener to source; a low-pass filter and less volume), and
-      reverb zones (a hall, a corridor, outdoors) as trigger volumes. Optional: the game works without it.</li>
+      reverb zones (a hall, a corridor, outdoors) as trigger volumes. Optional: the game works without it. <b>Built in Phase
+      8.4</b> (<a href="#phase-8-4">its box</a>), the rooms measured with rays instead of zones placed by hand.</li>
   </ul>
   <h3 id="e10">E10 Detail by the field of view</h3>
   <ul>
@@ -3300,7 +3301,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       pouches, knee pads, boots, a holster) instead of the mannequin in a uniform; on our rig, so the clips stay.</li>
     <li>In four PRs (agreed 2026-12-10; the user chose the soldiers' look first): <b>8.1</b> the soldiers' look (<a href="#phase-8-1">its
       box</a>), <b>8.2</b> the music and the ambience (<a href="#phase-8-2">its box</a>), <b>8.3</b> the feel (<a href="#phase-8-3">its box</a>: camera shake, where a
-      hit came from, hit reactions), the sound in rooms (E9).</li>
+      hit came from, hit reactions), <b>8.4</b> the sound in rooms (E9, <a href="#phase-8-4">its box</a>).</li>
   </ul>
   <div class="box ok" id="phase-8-1"><b>As built: 8.1 the soldiers' gear (2026-12-10)</b>
     <p>The soldiers (the player, the guards, the training dummies: one mesh, three color schemes) wear gear over the
@@ -3406,6 +3407,24 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         0.9 s; none with the slider at Off; the fights, the bodies, the tactics and the menus as before; 0 validation
         messages. How strong it should feel is for the user's hands: the numbers are the Player's <i>Shake...</i> and the
         Guard's <i>Flinch...</i> fields.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="phase-8-4"><b>As built: 8.4 the sound in rooms (E9, 2026-12-14)</b>
+    <ul>
+      <li><b>Walls muffle</b>: a shot, a step or a door behind a wall, a floor or a closed door is quieter and loses its high
+        tones; two walls more than one; less when the sound gets round them (an open door, a corner). A guard in the way
+        changes nothing.</li>
+      <li><b>Rooms echo</b>: short in an office, longer in a hall, not at all in the yard. The room is measured with rays round
+        the camera, instead of the zones placed by hand this plan had (agreed 2026-12-14): nothing to keep up to date when
+        the level changes.</li>
+      <li>The engine's (<a href="../engine/Game_Engine_Runtime_Guide.html">the guide</a>, 5.4); here only the camera's Audio
+        Listener in <code>Base</code> and <code>Greybox</code>: <i>Occlusion</i> 1, <i>Reverb</i> 1. The music, the menus and
+        the wind stay as they were.</li>
+      <li>Only what the player hears: the guards' hearing (<code>Noise.cs</code>) is as before.</li>
+      <li>Checked in the test copy (<code>RoomTest.cs</code>, 11 checks): no echo in the yard, 1.1 s in the barracks, 1.7 s in the
+        warehouse; 0.6 muffled behind the closed door, 0 once it is open; 0 behind a guard; 0 validation messages. A sound
+        behind walls takes about 9 &micro;s to measure, the echo 0.14 % of a core. How strong it should be is for the user's
+        ears: the two sliders on the Camera's Audio Listener.</li>
     </ul>
   </div>
   <h3 id="phase-9">Phase 9: the budget and the game build</h3>

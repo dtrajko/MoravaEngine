@@ -183,6 +183,18 @@ void AudioControls(EnvMapVulkanEntityID entity)
 		{
 			ImGui::SetTooltip("The first active listener in the scene listens");
 		}
+		ImGui::SliderFloat("Occlusion##Listener", &listener->Occlusion, 0.0f, 1.0f, listener->Occlusion > 0.0f ? "%.2f" : "Off");
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Walls, floors and closed doors between here and a Spatial sound muffle it: quieter, its high tones\n"
+				"gone; less when it gets round them (an open door, a corner). Measured with rays against the colliders");
+		}
+		ImGui::SliderFloat("Reverb##Listener", &listener->Reverb, 0.0f, 2.0f, listener->Reverb > 0.0f ? "%.2f" : "Off");
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("The echo of the room the listener is in, for the Effects bus's Spatial sounds: longer in a hall, none\n"
+				"outdoors. The room is measured with rays, nothing is placed by hand. 1: as a room; more: exaggerated");
+		}
 	}
 
 	AudioSourceComponent* source = s_Scene.TryGet<AudioSourceComponent>(entity);

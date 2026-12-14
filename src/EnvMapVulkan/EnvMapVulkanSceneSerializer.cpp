@@ -539,6 +539,11 @@ namespace EnvMapVulkanSceneSerializer
 		{
 			out << YAML::Key << "AudioListener" << YAML::Value << YAML::Flow << YAML::BeginMap;
 			out << YAML::Key << "Active" << YAML::Value << listener->Active;
+			if (listener->Occlusion != 0.0f || listener->Reverb != 0.0f)
+			{
+				out << YAML::Key << "Occlusion" << YAML::Value << listener->Occlusion;
+				out << YAML::Key << "Reverb" << YAML::Value << listener->Reverb;
+			}
 			out << YAML::EndMap;
 		}
 		if (const AnimatorComponent* animator = scene.TryGet<AnimatorComponent>(entity))
@@ -1403,7 +1408,10 @@ namespace EnvMapVulkanSceneSerializer
 		}
 		if (YAML::Node listenerNode = node["AudioListener"]; listenerNode && listenerNode.IsMap())
 		{
-			Read(listenerNode, "Active", scene.Add<AudioListenerComponent>(entity).Active);
+			AudioListenerComponent& listener = scene.Add<AudioListenerComponent>(entity);
+			Read(listenerNode, "Active", listener.Active);
+			Read(listenerNode, "Occlusion", listener.Occlusion);
+			Read(listenerNode, "Reverb", listener.Reverb);
 		}
 		if (YAML::Node animatorNode = node["Animator"]; animatorNode && animatorNode.IsMap())
 		{

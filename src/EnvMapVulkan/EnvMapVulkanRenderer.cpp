@@ -46,6 +46,7 @@
 
 
 #include "Animation/AnimationSelfTest.h"
+#include "Audio/RoomAcoustics.h"
 #include "Assets/ModelCook.h"
 #include "Assets/TextureCook.h"
 #include "UI/DebugOverlay.h"
@@ -2088,6 +2089,7 @@ void EnvMapVulkanRenderer::Init()
 		EnvMapVulkanPrefab::SelfTest();
 	}
 	AnimationSelfTest::Run();
+	RoomAcoustics::SelfTest();
 	AssetPack::SelfTest();
 	ModelCook::SelfTest();
 	TextureCook::SelfTest();
