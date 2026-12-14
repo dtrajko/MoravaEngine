@@ -214,6 +214,26 @@ namespace Outpost
         float messageLeft;            // seconds the HUD's pickup message still shows
         readonly List<HitDirection> hitDirections = new(); // Phase 3.2: where the recent hits came from (the HUD's arcs)
 
+        // Phase 8.3: the camera's shake
+        readonly ViewShake shake = new();
+
+        /// <summary>
+        /// The view's shake at its peak (degrees; GameOptions.CameraShake times it): a hit of ShakeFullDamage or more (rolled
+        /// to its other side, thrown back or forward, turned), a landing at 10 m/s (down, and meters down), and one's own shot
+        /// (rolled, for each degree the shot kicks up; to the other side each time).
+        /// </summary>
+        public float ShakeHitRoll = 2.6f, ShakeHitPitch = 1.6f, ShakeHitYaw = 0.6f, ShakeFullDamage = 25.0f;
+        public float ShakeLandPitch = 2.0f, ShakeLandDrop = 0.08f, ShakeShotRoll = 0.35f;
+
+        /// <summary>Third person: the shake times this (the camera is behind the one hit).</summary>
+        public float ShakeThirdPerson = 0.6f;
+
+        /// <summary>The camera's shake now, as it is seen: degrees down, left and rolled left (a test reads them).</summary>
+        public Vector3 ShownShake { get; private set; }
+
+        /// <summary>The body's last flinch (the Hit layer's state; "": none yet).</summary>
+        public string LastFlinch { get; private set; } = "";
+
         // Phase 4.2: on a ladder
         readonly PlayerClimb climb = new();
         Vector3 climbEndVelocity;     // the climb ended in this fixed step: the velocity the walk goes on with
@@ -570,6 +590,7 @@ namespace Outpost
                 Noise.Make(shot.Point, ImpactNoiseRadius, this, NoiseKind.Impact);
             if (CommandSource == null)
                 input.Kick(shot.KickUp, shot.KickLeft); // the local player's look (a bot's or a test's commands bring their own)
+            shake.Push(0.0f, 0.0f, ShakeShotRoll * shot.KickUp * (ShotsFired % 2 == 0 ? 1.0f : -1.0f));
             PlayView(data.ViewFire, 0.02f);
             shotsToShow.Add(shot); // its flash and its hit: in the frame, where the view model is then
             if (shot.Dealt)
@@ -751,16 +772,24 @@ namespace Outpost
             bool firstPerson = (view.Mode == ViewMode.FirstPerson || view.AtEyes) && atEyes;
             ScopeShown = weapon != null && weapon.Data.HasScope && scopeBlend >= 0.5f && atEyes;
             ScopeDarkness = ScopeShown ? 0.85f * Math.Clamp(1.0f - (scopeBlend - 0.5f) / 0.5f, 0.0f, 1.0f) : 0.0f;
+            // The shake (Phase 8.3): on the camera and the arms with it, not on the look the shots go by (lastCamera, the
+            // command's yaw and pitch). Zoomed in as many pixels as without the zoom, not as many degrees
+            shake.Update(dt);
+            float shaken = GameOptions.CameraShake * (firstPerson ? 1.0f : ShakeThirdPerson);
+            float zoomed = camera != null ? MathF.Tan(camera.FieldOfView * MathF.PI / 360.0f) / MathF.Tan(baseFieldOfView * MathF.PI / 360.0f) : 1.0f;
+            Vector3 shown = shake.Angles * shaken * new Vector3(zoomed, zoomed, 1.0f);
+            ShownShake = shown;
+            Vector3 shownPosition = cameraPosition - Vector3.UnitY * (shake.Drop * shaken);
             if (Camera != null)
             {
                 // Scoped, the look sways with the breathing (the weapon's, as the shots aim)
                 Vector2 sway = ScopeShown && weapon != null ? weapon.SwayAt(sinceStep) : Vector2.Zero;
-                Camera.Translation = cameraPosition;
-                Camera.EulerAngles = new Vector3(pitch + sway.Y, yaw + sway.X, 0.0f);
+                Camera.Translation = shownPosition;
+                Camera.EulerAngles = new Vector3(pitch + sway.Y + shown.X, yaw + sway.X + shown.Y, shown.Z);
             }
             ShowViewModel(firstPerson && !ScopeShown);
             if (firstPerson && weapon != null)
-                PlaceViewModel(cameraPosition, yaw, pitch, weapon.Data, ads);
+                PlaceViewModel(shownPosition, yaw + shown.Y, pitch + shown.X, shown.Z, weapon.Data, ads);
             ShowShots(firstPerson && !ScopeShown);
             hitMarker = MathF.Max(0.0f, hitMarker - dt);
 
@@ -792,7 +821,7 @@ namespace Outpost
         // camera, moved by the offset in the camera's space (the model's X is the camera's left, its Z the camera's forward);
         // down the sights the eye is the weapon's AimEye (on the sight line) and nothing is moved. Switching, it drops below
         // the view, turned down
-        void PlaceViewModel(Vector3 cameraPosition, float yaw, float pitch, WeaponData data, float ads)
+        void PlaceViewModel(Vector3 cameraPosition, float yaw, float pitch, float roll, WeaponData data, float ads)
         {
             if (ViewModel == null)
                 return;
@@ -801,7 +830,8 @@ namespace Outpost
             float lowered = arsenal.Lowered;
             lowered = lowered * lowered * (3.0f - 2.0f * lowered);
             offset.Y -= LoweredDrop * lowered;
-            Quaternion rotation = Quaternion.CreateFromYawPitchRoll((yaw + 180.0f) * MathF.PI / 180.0f, pitch * MathF.PI / 180.0f, 0.0f);
+            // (the roll about its own Z, the camera's forward: the camera rolls left about its back)
+            Quaternion rotation = Quaternion.CreateFromYawPitchRoll((yaw + 180.0f) * MathF.PI / 180.0f, pitch * MathF.PI / 180.0f, -roll * MathF.PI / 180.0f);
             // (turned down about the model's X, the camera's side, while it is lowered)
             Quaternion tilt = Quaternion.CreateFromAxisAngle(Vector3.UnitX, LoweredTilt * lowered * MathF.PI / 180.0f);
             // Down the sights the sight line looks along the view (the front sight's tip on the crosshair): the model turned
@@ -1113,6 +1143,9 @@ namespace Outpost
             PlaySound(LandSound, Math.Clamp(speed / 12.0f, 0.15f, 1.0f));
             Noise.Make(WorldPosition, Math.Clamp(speed / 12.0f, 0.15f, 1.0f) * StepNoisePerVolume, this, NoiseKind.Step);
             body?.OnLanded(speed);
+            // (Phase 8.3: a dip, from a small step down's 3 m/s on)
+            float hard = Math.Clamp((speed - 3.0f) / 7.0f, 0.0f, 1.5f);
+            shake.Push(ShakeLandPitch * hard, 0.0f, 0.0f, ShakeLandDrop * hard);
             stepDistance = 0.0f;
             if (damage > 0.0f)
                 Damage.Apply(this, new DamageInfo { Amount = damage, Point = WorldPosition, Direction = -Vector3.UnitY, Kind = "Fall" });
@@ -1127,12 +1160,31 @@ namespace Outpost
             float taken = healthLost + armorLost;
             hurtFlash = MathF.Max(hurtFlash, Math.Clamp(0.35f + taken / 40.0f, 0.0f, 1.0f));
             AddHitDirection(damage, taken);
+            if (!health.IsDead)
+                ShakeFromHit(damage, taken);
             if (!health.IsDead && sinceHurtSound >= HurtSoundEvery)
             {
                 sinceHurtSound = 0.0f;
                 Audio.PlayOneShot(HurtSound, WorldPosition, HurtVolume, AudioBus.Effects, 0.94f + 0.12f * (float)random.NextDouble());
             }
             Log.Info($"{Name}: {damage.Amount:0.#} damage ({damage.Kind}): {healthLost:0.#} health, {armorLost:0.#} armor; {health.Health:0.#} health, {health.Armor:0.#} armor left");
+        }
+
+        // Phase 8.3: the view thrown the way the hit went (from the right: rolled and turned to the left; from the front: back,
+        // up), the body flinching with it. A hit from no side (the electric floor) jolts it, a fall is the landing's
+        void ShakeFromHit(in DamageInfo damage, float taken)
+        {
+            float hard = Math.Clamp(taken / MathF.Max(1.0f, ShakeFullDamage), 0.3f, 1.0f);
+            float yaw = LookYaw * MathF.PI / 180.0f;
+            if (HitReaction.Side(damage, new Vector3(-MathF.Sin(yaw), 0.0f, -MathF.Cos(yaw)), out Vector2 from))
+            {
+                shake.Push(-ShakeHitPitch * from.Y * hard, ShakeHitYaw * from.X * hard, ShakeHitRoll * from.X * hard);
+                LastFlinch = body?.Flinch(damage, 0.6f + 0.4f * hard) ?? "";
+            }
+            else if (damage.Kind != "Fall")
+            {
+                shake.Push(0.5f * ShakeHitPitch * hard, 0.0f, 0.4f * ShakeHitRoll * hard * (random.Next(2) == 0 ? 1.0f : -1.0f));
+            }
         }
 
         // The last of the health gone: the body falls (in both views: the death camera looks at it), the weapon's put away
@@ -1154,6 +1206,7 @@ namespace Outpost
             foreach (var pair in heldLeft.Values)
                 SetVisible(pair, false);
             inLeftHand = false;
+            shake.Clear();
             body?.Die();
             ShowViewModel(false);
             aimBlend = scopeBlend = 0.0f;
@@ -1233,6 +1286,7 @@ namespace Outpost
             }
             deadSeconds = 0.0f;
             hurtFlash = 0.0f;
+            shake.Clear();
             hitDirections.Clear();
             hitMarker = 0.0f;
             eyeOffset = 0.0f;

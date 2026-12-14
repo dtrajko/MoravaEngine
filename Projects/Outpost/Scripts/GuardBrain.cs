@@ -719,7 +719,7 @@ namespace Outpost
             if (gun == null || target == null)
                 return;
             shotCooldown -= dt;
-            if (shotCooldown > 0.0f)
+            if (shotCooldown > 0.0f || IsFlinching) // (Phase 8.3: a hit throws its aim off for a moment)
                 return;
             if (Rounds <= 0)
             {

@@ -1101,7 +1101,7 @@ void OnImGuiRenderViewport()
 
 // The rotate gizmo on a game camera: two rings, pitch around the camera's own right axis (red) and yaw around the
 // world's vertical axis (green), in a frame that turns with the camera but stays level, so the yaw ring stays flat
-// however far it looks down. No roll ring: a camera isn't rolled. Ctrl snaps to 15 degrees
+// however far it looks down. No roll ring: only scripts roll a camera. Ctrl snaps to 15 degrees
 static void ManipulateCameraRotation(EnvMapVulkanEntityID entity, bool snap)
 {
 	TransformComponent& local = s_Scene.Get<TransformComponent>(entity);

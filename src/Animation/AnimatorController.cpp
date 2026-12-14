@@ -298,6 +298,10 @@ std::string AnimatorController::ToText() const
 			{
 				out << YAML::Key << "MeshSpace" << YAML::Value << true;
 			}
+			if (layer.Additive)
+			{
+				out << YAML::Key << "Additive" << YAML::Value << true;
+			}
 			out << YAML::Key << "Entry" << YAML::Value << layer.Entry;
 			WriteMachine(out, layer, *this);
 			out << YAML::EndMap;
@@ -524,6 +528,7 @@ bool AnimatorController::FromText(const std::string& text, const std::string& fi
 				layer.Weight = std::clamp(node["Weight"].as<float>(1.0f), 0.0f, 1.0f);
 				layer.WeightParameter = node["WeightParameter"].as<std::string>("");
 				layer.MeshSpace = node["MeshSpace"].as<bool>(false);
+				layer.Additive = node["Additive"].as<bool>(false);
 				layer.Entry = node["Entry"].as<std::string>("");
 				ReadMachine(node, result, layer, filepath, layer.Name);
 				result.Layers.push_back(std::move(layer));

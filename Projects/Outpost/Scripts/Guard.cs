@@ -236,6 +236,7 @@ namespace Outpost
 
         void Step(float dt)
         {
+            sinceFireHeld += dt;
             // Phase 5.2: what it sees and hears, what it makes of it; noticing something it leaves its patrol (on or off duty)
             long mark = System.Diagnostics.Stopwatch.GetTimestamp();
             Sense(dt);
@@ -699,6 +700,20 @@ namespace Outpost
 
         // ------------------------------------------------------------------------------------------------- damage
 
+        /// <summary>
+        /// Phase 8.3: hit and alive it flinches (HitReaction), this hard (0 to 1) at a scratch and fully from FlinchFullDamage
+        /// on, and doesn't fire for FlinchSeconds; after that it fires through further hits until FlinchEvery seconds from the
+        /// one that stopped it (held down by every bullet of a burst it could never fight back).
+        /// </summary>
+        public float FlinchLeast = 0.6f, FlinchFullDamage = 35.0f, FlinchSeconds = 0.35f, FlinchEvery = 1.5f;
+
+        /// <summary>Flinches since the start, the last one's state of the Hit layer, and the times one stopped its fire (a test reads them).</summary>
+        public int Flinches { get; private set; }
+        public string LastFlinch { get; private set; } = "";
+        public int FireHeld { get; private set; }
+
+        float sinceFireHeld = 100.0f;
+
         public void TakeDamage(in DamageInfo damage)
         {
             if (IsDead)
@@ -707,10 +722,30 @@ namespace Outpost
             LastZone = damage.Zone;
             Health = MathF.Max(0.0f, Health - damage.Amount);
             if (Health <= 0.0f)
+            {
                 Die(damage);
-            else
-                Provoked(damage);
+                return;
+            }
+            Flinch(damage);
+            Provoked(damage);
         }
+
+        void Flinch(in DamageInfo damage)
+        {
+            float hard = FlinchLeast + (1.0f - FlinchLeast) * Math.Clamp(damage.Amount / MathF.Max(1.0f, FlinchFullDamage), 0.0f, 1.0f);
+            string played = HitReaction.Play(animator, damage, Facing, hard);
+            if (played.Length == 0)
+                return;
+            Flinches++;
+            LastFlinch = played;
+            if (sinceFireHeld < FlinchEvery)
+                return;
+            sinceFireHeld = 0.0f;
+            FireHeld++;
+        }
+
+        /// <summary>It doesn't fire: thrown off its aim by a hit.</summary>
+        public bool IsFlinching => sinceFireHeld < FlinchSeconds;
 
         void Die(in DamageInfo damage)
         {

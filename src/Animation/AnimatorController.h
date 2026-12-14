@@ -109,6 +109,9 @@ struct AnimatorLayer : AnimatorStateMachine
 	// The mask's top nodes keep their turn in the model (the layer's), not their turn from the parent: an upper body's aim
 	// stays where the layer points it while the base's hips turn (a strafe's). AnimationSampling::BlendPosesMasked
 	bool MeshSpace = false;
+	// The layer's clips are added to the pose under it, not shown in its place: each state's change from its own first frame
+	// (AnimationSampling::AddPoseMasked). A hit's flinch over an aim, a reload or a walk alike (MeshSpace isn't used then)
+	bool Additive = false;
 };
 
 // The controller is its base layer (all nodes, weight 1), the parameters every layer reads, and the layers over it in order

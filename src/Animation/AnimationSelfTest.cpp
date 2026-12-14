@@ -177,6 +177,39 @@ namespace AnimationSelfTest
 			}
 		}
 
+		{
+			// An additive layer: a change (a turn and a move from a reference) put on another pose, whole and half
+			const glm::quat turned = glm::angleAxis(glm::radians(50.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+			const glm::quat flinch = glm::angleAxis(glm::radians(20.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+			AnimationPose reference, change, under;
+			skeleton.GetBindPose(reference);
+			reference.Animated.assign(reference.Nodes.size(), 1);
+			reference.Nodes[1].Rotation = glm::angleAxis(glm::radians(-70.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+			change = reference;
+			change.Nodes[1].Rotation = reference.Nodes[1].Rotation * flinch;
+			change.Nodes[1].Translation += glm::vec3(0.0f, 0.2f, 0.0f);
+			under = reference;
+			under.Nodes[1].Rotation = turned;
+			AnimationSampling::MakeAdditive(change, reference, skeleton);
+			AnimationPose whole = under, halfway = under, none = under;
+			AnimationSampling::AddPoseMasked(whole, change, 1.0f, mask, skeleton);
+			AnimationSampling::AddPoseMasked(halfway, change, 0.5f, mask, skeleton);
+			if (!Near(whole.Nodes[1].Rotation, turned * flinch) ||
+				!Near(whole.Nodes[1].Translation, under.Nodes[1].Translation + glm::vec3(0.0f, 0.2f, 0.0f)) ||
+				!Near(halfway.Nodes[1].Rotation, turned * glm::angleAxis(glm::radians(10.0f), glm::vec3(1.0f, 0.0f, 0.0f))) ||
+				!Near(whole.Nodes[0].Rotation, under.Nodes[0].Rotation))
+			{
+				return fail("an additive layer's change on the pose under it");
+			}
+			AnimationPose still = reference;
+			AnimationSampling::MakeAdditive(still, reference, skeleton);
+			AnimationSampling::AddPoseMasked(none, still, 1.0f, mask, skeleton);
+			if (!Near(none.Nodes[1].Rotation, turned) || !Near(none.Nodes[1].Translation, under.Nodes[1].Translation))
+			{
+				return fail("an additive layer at its first frame changes nothing");
+			}
+		}
+
 		// A node's place in the model (an attachment's bone): its parents' and its own
 		if (!Near(glm::vec3(skeleton.GetNodeTransform(AnimationPose(), 1)[3]), glm::vec3(0.0f, 1.0f, 0.0f)) ||
 			!Near(glm::vec3(skeleton.GetNodeTransform(end, 1)[3]), glm::vec3(2.0f, 3.0f, 0.0f)))
@@ -205,6 +238,7 @@ namespace AnimationSelfTest
 			"      Mask: [Bone]\n"
 			"      Weight: 0.5\n"
 			"      WeightParameter: Speed\n"
+			"      Additive: true\n"
 			"      Entry: Aim\n"
 			"      States:\n"
 			"        - {Name: Aim, BlendParameter: Speed, Blend: [{File: '', Name: Up, Threshold: 1}, {File: '', Name: Down, Threshold: -1}],\n"
@@ -226,6 +260,7 @@ namespace AnimationSelfTest
 		}
 		if (controller.Layers.size() != 1 || controller.FindLayer("UpperBody") != 0 || controller.Layers[0].Mask.size() != 1 ||
 			controller.Layers[0].Weight != 0.5f || controller.Layers[0].WeightParameter != "Speed" || controller.Layers[0].GetEntryState() != 0 ||
+			!controller.Layers[0].Additive || controller.Layers[0].MeshSpace ||
 			controller.Layers[0].States[0].Blend.size() != 2 || controller.Layers[0].States[0].Blend[0].ClipName != "Down" ||
 			controller.Layers[0].States[0].BlendParameter != "Speed" || controller.Layers[0].States[0].TimeParameter != "Speed" ||
 			controller.States[1].TimeParameter != "" || controller.GetMachine(0) != &controller.Layers[0] ||

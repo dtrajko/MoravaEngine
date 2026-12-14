@@ -13,6 +13,7 @@ Animator:
     - {Name: Rate, Type: Float, Default: 1}
     - {Name: AimPitch, Type: Float, Default: 0}
     - {Name: UpperWeight, Type: Float, Default: 1}
+    - {Name: HitWeight, Type: Float, Default: 0}
   States:
     - Name: Idle
       Clip: {File: Assets/Models/QuaterniusAnimations/UAL1_Standard.glb, Name: Idle_Loop}
@@ -107,4 +108,39 @@ Animator:
           Speed: 1
           Loop: false
           InPlace: false
+      Transitions: []
+    # Phase 8.3: hit, the upper body flinches the way the shot went (HitReaction.cs), added to what the layers under it do
+    # (Additive: each clip's change from its first frame), as hard as HitWeight
+    - Name: Hit
+      Mask: [spine_01]
+      Weight: 1
+      WeightParameter: HitWeight
+      Additive: true
+      Entry: HitFront
+      States:
+        - Name: HitFront
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Hits.glb, Name: Hit_Front}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        - Name: HitBack
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Hits.glb, Name: Hit_Back}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        - Name: HitLeft
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Hits.glb, Name: Hit_Left}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        - Name: HitRight
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Hits.glb, Name: Hit_Right}
+          Speed: 1
+          Loop: false
+          InPlace: true
+        - Name: HitHead
+          Clip: {File: Assets/Models/SoldierAnimations/Soldier_Hits.glb, Name: Hit_Head}
+          Speed: 1
+          Loop: false
+          InPlace: true
       Transitions: []

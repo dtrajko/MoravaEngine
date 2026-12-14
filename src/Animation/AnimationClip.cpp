@@ -290,6 +290,64 @@ namespace AnimationSampling
 		}
 	}
 
+	void GetNoChange(const AnimationSkeleton& skeleton, AnimationPose& change)
+	{
+		change.Nodes.assign(skeleton.GetNodes().size(), AnimationTransform());
+		change.Animated.assign(skeleton.GetNodes().size(), 1);
+	}
+
+	void MakeAdditive(AnimationPose& pose, const AnimationPose& reference, const AnimationSkeleton& skeleton)
+	{
+		const std::vector<AnimationSkeleton::Node>& nodes = skeleton.GetNodes();
+		const size_t count = nodes.size();
+		pose.Nodes.resize(count);
+		pose.Animated.resize(count, 0);
+		for (size_t i = 0; i < count; i++)
+		{
+			AnimationTransform change; // none
+			const bool referenceAnimated = i < reference.Nodes.size() && i < reference.Animated.size() && reference.Animated[i] != 0;
+			if (pose.Animated[i] != 0 || referenceAnimated)
+			{
+				const AnimationTransform& from = referenceAnimated ? reference.Nodes[i] : nodes[i].Bind;
+				const AnimationTransform& to = pose.Animated[i] != 0 ? pose.Nodes[i] : nodes[i].Bind;
+				change.Translation = to.Translation - from.Translation;
+				change.Rotation = glm::normalize(glm::inverse(from.Rotation) * to.Rotation);
+				for (int c = 0; c < 3; c++)
+				{
+					change.Scale[c] = std::abs(from.Scale[c]) > 1e-6f ? to.Scale[c] / from.Scale[c] : 1.0f;
+				}
+			}
+			pose.Nodes[i] = change;
+			pose.Animated[i] = 1;
+		}
+	}
+
+	void AddPoseMasked(AnimationPose& pose, const AnimationPose& change, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton)
+	{
+		const std::vector<AnimationSkeleton::Node>& nodes = skeleton.GetNodes();
+		const size_t count = nodes.size();
+		pose.Nodes.resize(count, AnimationTransform());
+		pose.Animated.resize(count, 0);
+		weight = glm::clamp(weight, 0.0f, 1.0f);
+		const glm::quat none(1.0f, 0.0f, 0.0f, 0.0f);
+		for (size_t i = 0; i < count && i < mask.size() && i < change.Nodes.size(); i++)
+		{
+			const AnimationTransform& added = change.Nodes[i];
+			if (!mask[i] || (std::abs(added.Rotation.w) > 0.9999999f && glm::dot(added.Translation, added.Translation) < 1e-12f &&
+				glm::dot(added.Scale - 1.0f, added.Scale - 1.0f) < 1e-12f))
+			{
+				continue; // nothing to add: the node as it is (one in its bind place keeps the file's matrix)
+			}
+			const AnimationTransform& under = pose.Animated[i] != 0 ? pose.Nodes[i] : nodes[i].Bind;
+			AnimationTransform result;
+			result.Translation = under.Translation + added.Translation * weight;
+			result.Rotation = glm::normalize(under.Rotation * glm::slerp(none, added.Rotation, weight));
+			result.Scale = under.Scale * glm::mix(glm::vec3(1.0f), added.Scale, weight);
+			pose.Nodes[i] = result;
+			pose.Animated[i] = 1;
+		}
+	}
+
 	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton,
 		bool meshSpace)
 	{
