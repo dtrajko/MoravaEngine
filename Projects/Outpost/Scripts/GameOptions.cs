@@ -8,7 +8,7 @@ namespace Outpost
     /// Look and the Player's own Sensitivity), the scope's (times the slower turn a zoom gives) and the field of view (the
     /// view's height in degrees; the sights and the scope's zoom narrow it from there). The engine keeps the others and puts
     /// them in place when the game starts: the volumes, fullscreen, the resolution, VSync, the quality, the frame rate
-    /// limits and the bindings. ApplyAtStart reads them once per run, from whichever scene the run starts in (the main menu,
+    /// limits and the bindings. Phase 8.3: how much the camera shakes (hits, landings, shots). ApplyAtStart reads them once per run, from whichever scene the run starts in (the main menu,
     /// or the level played directly in the editor). The Player reads them each frame, so a change in the pause menu's
     /// Settings counts at once.
     /// </summary>
@@ -17,6 +17,7 @@ namespace Outpost
         public const string MouseKey = "MouseSensitivity";
         public const string ScopeKey = "ScopeSensitivity";
         public const string FieldOfViewKey = "FieldOfView";
+        public const string CameraShakeKey = "CameraShake";
 
         public const float MinSensitivity = 0.2f, MaxSensitivity = 3.0f;
         public const float MinScopeSensitivity = 0.25f, MaxScopeSensitivity = 2.0f;
@@ -31,6 +32,9 @@ namespace Outpost
         /// <summary>Degrees from the view's bottom edge to its top edge, not aiming (70: about 103 across at 16:9).</summary>
         public static float FieldOfView { get; private set; } = DefaultFieldOfView;
 
+        /// <summary>The camera's shake (ViewShake) times this: 0 none, 1 as made.</summary>
+        public static float CameraShake { get; private set; } = 1.0f;
+
         static bool applied;
 
         /// <summary>The saved choices into the game, once per run (later calls do nothing).</summary>
@@ -42,9 +46,10 @@ namespace Outpost
             MouseSensitivity = Math.Clamp(Settings.GetFloat(MouseKey, 1.0f), MinSensitivity, MaxSensitivity);
             ScopeSensitivity = Math.Clamp(Settings.GetFloat(ScopeKey, 1.0f), MinScopeSensitivity, MaxScopeSensitivity);
             FieldOfView = Math.Clamp(Settings.GetFloat(FieldOfViewKey, DefaultFieldOfView), MinFieldOfView, MaxFieldOfView);
+            CameraShake = Math.Clamp(Settings.GetFloat(CameraShakeKey, 1.0f), 0.0f, 1.0f);
             Difficulty.Load();
             Log.Info($"Options: music {Audio.GetBusVolume(AudioBus.Music):0.00}, effects {Audio.GetBusVolume(AudioBus.Effects):0.00}, " +
-                $"difficulty {Difficulty.Current}, mouse x{MouseSensitivity:0.00}, scope x{ScopeSensitivity:0.00}, field of view {FieldOfView:0} degrees, " +
+                $"difficulty {Difficulty.Current}, mouse x{MouseSensitivity:0.00}, scope x{ScopeSensitivity:0.00}, field of view {FieldOfView:0} degrees, camera shake {CameraShake * 100:0} %, " +
                 $"quality {Quality.Level}{(Quality.IsAutomatic ? " (automatic)" : "")}, " +
                 $"{(Application.Fullscreen ? "fullscreen" : "a window")}, VSync {(Application.VSync ? "on" : "off")}, " +
                 $"frame rate limit {(Application.FrameRateLimit > 0 ? Application.FrameRateLimit.ToString() : "off")}, " +
@@ -67,6 +72,12 @@ namespace Outpost
         {
             FieldOfView = Math.Clamp(degrees, MinFieldOfView, MaxFieldOfView);
             Settings.SetFloat(FieldOfViewKey, FieldOfView);
+        }
+
+        public static void SetCameraShake(float times)
+        {
+            CameraShake = Math.Clamp(times, 0.0f, 1.0f);
+            Settings.SetFloat(CameraShakeKey, CameraShake);
         }
     }
 }

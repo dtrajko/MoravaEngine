@@ -370,6 +370,7 @@ namespace EnvMapVulkanSceneData
 		camera.SetPosition(transform.Translation);
 		camera.SetYaw(yaw);
 		camera.SetPitch(pitch);
+		camera.SetWorldUp(glm::vec3(0.0f, 1.0f, 0.0f)); // level (the game's camera may have been rolled: PlaceGameCamera)
 		// As the camera's controller does from the yaw and the pitch (CameraController::CalculateFront: a positive pitch
 		// looks down)
 		camera.SetFront(glm::normalize(glm::vec3(std::cos(glm::radians(yaw)) * std::cos(glm::radians(pitch)),
@@ -434,6 +435,13 @@ namespace EnvMapVulkanSceneData
 			return;
 		}
 		PlaceCamera(camera, GetGameCameraPlacement(scene, cameraEntity));
+		// Rolled about where it looks, when a script turns its entity about Z (a hit's shake): the up its OnUpdate levels it
+		// to, so it stays rolled when it is updated again this frame (the editor's Scene::Update does)
+		if (const float roll = glm::radians(scene.Get<TransformComponent>(cameraEntity).Rotation.z); roll != 0.0f)
+		{
+			camera.SetWorldUp(camera.GetUp() * std::cos(roll) - camera.GetRight() * std::sin(roll));
+			camera.OnUpdate(H2M::TimestepH2M(0.0f));
+		}
 		camera.SetPerspectiveVerticalFOV(glm::clamp(lens->FieldOfView, CameraComponent::MinFieldOfView, CameraComponent::MaxFieldOfView));
 		const float nearClip = std::max(lens->NearClip, CameraComponent::MinNearClip);
 		camera.SetPerspectiveNearClip(nearClip);

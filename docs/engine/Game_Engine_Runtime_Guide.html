@@ -1032,6 +1032,12 @@ struct AudioListenerComponent { bool Active = true; };      <span class="c">// u
       aim stays where the camera looks; the walks' hip sway no longer rocks the rifle either. Off by default: a layer
       without it is as before. The self-test checks it (the base turns the root a quarter round; the layer's bone keeps
       its turn in the model).</li>
+    <li><b>Additive</b> (a layer's <code>Additive: true</code>, the Animator panel's <i>Additive</i> checkbox; added 2026-12-12,
+      the shooter's Phase 8.3): the layer's clips are added to the pose under it, not shown in its place: each state's change
+      from its own first frame (<code>MakeAdditive</code>), put on each node of the mask in the node's own space, by the
+      weight (<code>AddPoseMasked</code>). A hit's flinch over an aim, a reload or a walk alike. Crossfades between its states
+      blend the changes. A clip for it starts and ends in the same pose; nodes it doesn't move change nothing. Mesh Space
+      isn't used then. The self-test checks it.</li>
     <li><b>Blend states</b> (a state's <code>Blend</code>: clips with a <i>Threshold</i> each, sorted, and its
       <i>BlendParameter</i>, a Float): the two clips whose thresholds the parameter lies between, blended by where it is
       between them (below the first or above the last: that one alone). The clips play in step: a state's time is

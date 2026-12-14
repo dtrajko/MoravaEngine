@@ -121,6 +121,7 @@ private:
 		float FadeDuration = 0.0f, FadeElapsed = 0.0f;
 		bool Fading = false;
 		float Weight = 1.0f;                       // the frame's (a layer's, with its parameter)
+		bool Additive = false;                     // its poses are changes from each state's first frame (AnimatorLayer::Additive)
 		AnimationPose Snapshot, From, To, Pose;
 	};
 	struct Animator
@@ -165,4 +166,5 @@ private:
 	std::vector<Event> m_Events;
 	std::vector<size_t> m_PassedEvents; // FireEvents' (kept: no allocation per frame)
 	AnimationPose m_BlendA, m_BlendB;   // a blend state's two clips (kept)
+	AnimationPose m_Reference;          // an additive layer: its state's first frame (kept)
 };

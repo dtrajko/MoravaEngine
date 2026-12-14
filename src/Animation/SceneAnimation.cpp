@@ -154,6 +154,12 @@ void SceneAnimation::Bind(Animator& animator)
 		const AnimatorStateMachine& states = m == 0 ? static_cast<const AnimatorStateMachine&>(controller) : controller.Layers[m - 1];
 		BindMachine(animator, states, machines[m], rebinding && kept);
 		skeleton.GetMask(m == 0 ? std::vector<std::string>() : controller.Layers[m - 1].Mask, machines[m].Mask);
+		if (const bool additive = m > 0 && controller.Layers[m - 1].Additive; machines[m].Additive != additive)
+		{
+			machines[m].Additive = additive;
+			machines[m].Fading = false; // (switched while it plays, in the Animator panel: the pose it fades from is of the other kind)
+			machines[m].Pose.Nodes.clear();
+		}
 		if (m > 0 && !controller.Layers[m - 1].Mask.empty())
 		{
 			for (const std::string& node : controller.Layers[m - 1].Mask)
@@ -400,7 +406,14 @@ void SceneAnimation::StartTransition(Animator& animator, Machine& machine, int t
 			// From what is shown now: a crossfade cut short, or nothing played yet (the bind pose)
 			if (machine.Pose.Nodes.empty())
 			{
-				animator.Model->GetSkeleton()->GetBindPose(machine.Pose);
+				if (machine.Additive)
+				{
+					AnimationSampling::GetNoChange(*animator.Model->GetSkeleton(), machine.Pose);
+				}
+				else
+				{
+					animator.Model->GetSkeleton()->GetBindPose(machine.Pose);
+				}
 			}
 			machine.Snapshot = machine.Pose;
 			machine.Previous = -1;
@@ -548,13 +561,23 @@ void SceneAnimation::UpdateMachine(Animator& animator, Machine& machine, const A
 		}
 	}
 
-	// The pose: the current state's, faded in over what it came from
-	SampleState(animator, machine, states, machine.Current, machine.CurrentTime, machine.To);
+	// The pose: the current state's, faded in over what it came from. An additive layer's: the state's change from its
+	// first frame
+	auto sampleState = [&](int state, float time, AnimationPose& pose)
+	{
+		SampleState(animator, machine, states, state, time, pose);
+		if (machine.Additive)
+		{
+			SampleState(animator, machine, states, state, 0.0f, m_Reference);
+			AnimationSampling::MakeAdditive(pose, m_Reference, *animator.Model->GetSkeleton());
+		}
+	};
+	sampleState(machine.Current, machine.CurrentTime, machine.To);
 	if (machine.Fading)
 	{
 		if (machine.Previous >= 0)
 		{
-			SampleState(animator, machine, states, machine.Previous, machine.PreviousTime, machine.From);
+			sampleState(machine.Previous, machine.PreviousTime, machine.From);
 		}
 		const AnimationPose& from = machine.Previous >= 0 ? machine.From : machine.Snapshot;
 		const float weight = machine.FadeDuration > 0.0f ? machine.FadeElapsed / machine.FadeDuration : 1.0f;
@@ -616,6 +639,10 @@ void SceneAnimation::Update(float frameTime)
 			if (m == 0)
 			{
 				animator.Pose = machine.Pose;
+			}
+			else if (machine.Current >= 0 && machine.Weight > 0.0f && machine.Additive)
+			{
+				AnimationSampling::AddPoseMasked(animator.Pose, machine.Pose, machine.Weight, machine.Mask, *animator.Model->GetSkeleton());
 			}
 			else if (machine.Current >= 0 && machine.Weight > 0.0f)
 			{

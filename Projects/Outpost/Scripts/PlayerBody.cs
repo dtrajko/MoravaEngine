@@ -369,6 +369,18 @@ namespace Outpost
             }
         }
 
+        /// <summary>
+        /// Phase 8.3: hit and alive it flinches, as the guards do (the third person's view of it, and its shadow): the Hit
+        /// layer's state played, "" when the hit has no side. strength: 0 to 1.
+        /// </summary>
+        public string Flinch(in DamageInfo damage, float strength)
+        {
+            if (dead || climbing)
+                return "";
+            float heading = body.EulerAngles.Y * MathF.PI / 180.0f;
+            return HitReaction.Play(animator, damage, new Vector3(MathF.Sin(heading), 0.0f, MathF.Cos(heading)), strength);
+        }
+
         /// <summary>The animator's state on the whole body (State's, or the weapon's run: RifleSprint).</summary>
         public string Clip => playing;
 

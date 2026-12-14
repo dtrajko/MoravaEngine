@@ -144,6 +144,14 @@ namespace AnimationSampling
 	void BlendPosesMasked(AnimationPose& pose, const AnimationPose& to, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton,
 		bool meshSpace = false);
 
+	// An additive layer's pose (a hit's flinch over whatever the body does): MakeAdditive turns a pose into its change from
+	// reference (the clip's first frame), every node marked (one neither animates: no change), so two changes blend as
+	// poses do (BlendPoses). AddPoseMasked puts a change on pose, weight of it, over the nodes the mask marks: each node
+	// moved and turned from where pose has it, in its own space
+	void GetNoChange(const AnimationSkeleton& skeleton, AnimationPose& change);
+	void MakeAdditive(AnimationPose& pose, const AnimationPose& reference, const AnimationSkeleton& skeleton);
+	void AddPoseMasked(AnimationPose& pose, const AnimationPose& change, float weight, const std::vector<uint8_t>& mask, const AnimationSkeleton& skeleton);
+
 	// The time a clip shows: wrapped into it when looped, else held at its ends
 	float GetClipTime(float time, float duration, bool loop);
 }

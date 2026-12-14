@@ -8,7 +8,8 @@ namespace Outpost
     /// <summary>
     /// The Settings screen (Phase 3.3, Racing's remade), on its canvas, its Panel hidden until Open: the difficulty (Phase
     /// 5.5: a list that counts at once, a line under the rows describing it), sliders for the music's
-    /// and the effects' volumes, the mouse's and the scope's sensitivity and the field of view; drop-down lists of the
+    /// and the effects' volumes, the mouse's and the scope's sensitivity, the field of view and (Phase 8.3) the camera's
+    /// shake; drop-down lists of the
     /// quality, fullscreen or a window, fullscreen's resolution, VSync, the frame rate limit and the limit on a laptop's
     /// battery; and a Controls screen where every action the player uses is bound anew, the keyboard's (and the mouse's
     /// buttons) and the gamepad's, in two columns of rows. The sliders count at once; the lists' choices wait for Apply
@@ -38,6 +39,7 @@ namespace Outpost
         public Entity? MouseSlider;
         public Entity? ScopeSlider;
         public Entity? FieldOfViewSlider;
+        public Entity? ShakeSlider;
 
         /// <summary>UI Texts showing the sliders' values.</summary>
         public Entity? MusicValue;
@@ -45,6 +47,7 @@ namespace Outpost
         public Entity? MouseValue;
         public Entity? ScopeValue;
         public Entity? FieldOfViewValue;
+        public Entity? ShakeValue;
 
         /// <summary>Drop-down lists of the settings (UIDropdown).</summary>
         public Entity? QualityDropdown;
@@ -144,6 +147,7 @@ namespace Outpost
             if (Slider(MouseSlider) is UISlider mouse) mouse.ValueChanged += v => { GameOptions.SetMouseSensitivity(v); ShowValues(); };
             if (Slider(ScopeSlider) is UISlider scope) scope.ValueChanged += v => { GameOptions.SetScopeSensitivity(v); ShowValues(); };
             if (Slider(FieldOfViewSlider) is UISlider fov) fov.ValueChanged += v => { GameOptions.SetFieldOfView(v); ShowValues(); };
+            if (Slider(ShakeSlider) is UISlider shake) shake.ValueChanged += v => { GameOptions.SetCameraShake(v); ShowValues(); };
             foreach (Entity? list in Lists)
             {
                 if (Dropdown(list) is UIDropdown dropdown)
@@ -182,6 +186,7 @@ namespace Outpost
             if (Slider(MouseSlider) is UISlider mouse) mouse.Value = GameOptions.MouseSensitivity;
             if (Slider(ScopeSlider) is UISlider scope) scope.Value = GameOptions.ScopeSensitivity;
             if (Slider(FieldOfViewSlider) is UISlider fov) fov.Value = GameOptions.FieldOfView;
+            if (Slider(ShakeSlider) is UISlider shake) shake.Value = GameOptions.CameraShake;
             if (Dropdown(DifficultyDropdown) is UIDropdown difficulty) difficulty.Value = (int)Difficulty.Current;
             ShowValues();
             ShowDifficulty();
@@ -493,6 +498,7 @@ namespace Outpost
             SetText(MouseValue, $"x {GameOptions.MouseSensitivity:0.00}");
             SetText(ScopeValue, $"x {GameOptions.ScopeSensitivity:0.00}");
             SetText(FieldOfViewValue, $"{GameOptions.FieldOfView:0}°");
+            SetText(ShakeValue, GameOptions.CameraShake > 0.0f ? $"{GameOptions.CameraShake * 100:0} %" : "Off");
         }
 
         static void Show(Entity? panel, bool shown)

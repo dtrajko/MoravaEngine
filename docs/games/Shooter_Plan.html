@@ -3299,7 +3299,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       more like this guy", for one of the final phases): a detailed soldier (helmet with goggles and headset, a vest with
       pouches, knee pads, boots, a holster) instead of the mannequin in a uniform; on our rig, so the clips stay.</li>
     <li>In four PRs (agreed 2026-12-10; the user chose the soldiers' look first): <b>8.1</b> the soldiers' look (<a href="#phase-8-1">its
-      box</a>), <b>8.2</b> the music and the ambience (<a href="#phase-8-2">its box</a>), then the feel (camera shake, where a
+      box</a>), <b>8.2</b> the music and the ambience (<a href="#phase-8-2">its box</a>), <b>8.3</b> the feel (<a href="#phase-8-3">its box</a>: camera shake, where a
       hit came from, hit reactions), the sound in rooms (E9).</li>
   </ul>
   <div class="box ok" id="phase-8-1"><b>As built: 8.1 the soldiers' gear (2026-12-10)</b>
@@ -3377,6 +3377,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Checked: a Base copy's test, the mood calm at the start (levels 1, 0, 0) and the fight's 4 s after the alarm
         (0.6, 1, 1), the three layers playing, a bird heard; Base and the main menu in Play, 0 validation messages, no audio
         warnings. The music is for the user's ears: the logs can't judge it.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="phase-8-3"><b>As built: 8.3 the feel: hit reactions and the camera's shake (2026-12-12)</b>
+    <ul>
+      <li><b>Hit reactions</b>: until now a guard that survived a hit didn't show it. Now the upper body is thrown the way
+        the shot went: five half-second clips (<code>Soldier_Hits.glb</code>, <code>Tools/CharacterPoses/make_hit_reactions.py</code>:
+        from the front, the back, the left, the right, the head snapped back), harder for more damage
+        (<b>HitReaction.cs</b>, new; <code>Guard.Flinch</code>). Only the spine, the neck and the head turn: the arms and the
+        gun go with the chest, so both hands stay on the gun. The script checks that the head never comes nearer to the gun
+        than in the aim.</li>
+      <li><b>Additive animator layers</b> (the engine; the <a href="../engine/Game_Engine_Runtime_Guide.html">guide</a>'s
+        animator layers): the Hit layer of <code>Guard.manim</code> and <code>Player.manim</code> adds the clip's change from its
+        first frame to the pose under it, so the same clips do for aiming, reloading, walking and crouching, with the rifle
+        or the pistol.</li>
+      <li><b>A hit holds a guard's fire</b> for 0.35 s (<code>FlinchSeconds</code>), at most every 1.5 s
+        (<code>FlinchEvery</code>): a burst can't hold it down for good.</li>
+      <li><b>The camera's shake</b> (<b>ViewShake.cs</b>, new): damped springs, no random trembling. A hit rolls the view away
+        from its side (2.6 degrees at 25 damage) and throws it back or forward; a landing dips it; one's own shot rocks it a
+        little; the electric floor jolts it. The arms and the gun go with the camera; the look and where the shots go stay
+        as they were. In third person 0.6 of it, and the player's body flinches too. Settings has a <i>Camera shake</i>
+        slider (100 % to Off), saved as the others.</li>
+      <li><b>A camera can roll</b> (the engine: <code>PlaceGameCamera</code> left out its rotation's Z): a script's Z rolls it;
+        the editor still keeps cameras level.</li>
+      <li>Where a hit came from was there already: the red arcs round the crosshair (Phase 3.2).</li>
+      <li>Checked in the test copy (<code>FeelTest.cs</code>, 41 checks): each side's flinch goes the shot's way, at the ready
+        and aiming; the left hand at most 1 mm off its place on the gun; the view rolled, the look unchanged, still again in
+        0.9 s; none with the slider at Off; the fights, the bodies, the tactics and the menus as before; 0 validation
+        messages. How strong it should feel is for the user's hands: the numbers are the Player's <i>Shake...</i> and the
+        Guard's <i>Flinch...</i> fields.</li>
     </ul>
   </div>
   <h3 id="phase-9">Phase 9: the budget and the game build</h3>

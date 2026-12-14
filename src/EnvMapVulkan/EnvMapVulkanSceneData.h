@@ -93,10 +93,12 @@ namespace EnvMapVulkanSceneData
 	EnvMapVulkanEntityID FindPrimaryCamera(const EnvMapVulkanScene& scene);
 	// Where a camera entity is in the world and where it looks, as a transform PlaceCamera takes: a child (of a car, a
 	// character) is where its parent puts it, turned with the parent around the vertical axis (a parent's tilt isn't
-	// followed: a camera isn't rolled)
+	// followed: only its own Z rolls it, PlaceGameCamera)
 	TransformComponent GetGameCameraPlacement(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID cameraEntity);
 	// The direction a camera's rotation looks (x down, y around the vertical axis, 0 along -Z), of length 1
 	glm::vec3 GetCameraForward(const glm::vec3& rotation);
-	// The camera placed as the game camera's entity is in the world, with its lens (field of view, near and far planes)
+	// The camera placed as the game camera's entity is in the world, with its lens (field of view, near and far planes).
+	// Its rotation's Z rolls it about where it looks, positive to the left (its top leans left): a script's, while the game
+	// plays (the editor keeps a camera level)
 	void PlaceGameCamera(H2M::CameraH2M& camera, const EnvMapVulkanScene& scene, EnvMapVulkanEntityID cameraEntity);
 }

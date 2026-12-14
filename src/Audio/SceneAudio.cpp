@@ -245,7 +245,7 @@ void SceneAudio::UpdateListener(float frameTime)
 	if (m_Scene->Has<CameraComponent>(m_Listener))
 	{
 		// A camera looks as the renderer places it (EnvMapVulkanSceneData::PlaceGameCamera): X down (positive) and up, Y
-		// around the vertical axis, 0 along -Z; never rolled
+		// around the vertical axis, 0 along -Z; heard level, also while a script rolls it
 		const TransformComponent placement = EnvMapVulkanSceneData::GetGameCameraPlacement(*m_Scene, m_Listener);
 		position = placement.Translation;
 		forward = EnvMapVulkanSceneData::GetCameraForward(placement.Rotation);

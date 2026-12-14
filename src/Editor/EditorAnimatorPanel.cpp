@@ -1057,6 +1057,13 @@ static bool LayerControls(AnimatorController& controller, const H2M::RefH2M<H2M:
 		ImGui::SetTooltip("The mask's top nodes keep the direction the layer gives them in the model, not their turn from\n"
 			"the parent: an upper body's aim stays put while the base's hips turn (a strafe's)");
 	}
+	ImGui::SameLine();
+	changed |= ImGui::Checkbox("Additive", &layer.Additive);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The layer's clips are added to the pose under it, each one's change from its first frame, not shown\n"
+			"in its place: a hit's flinch over an aim, a reload or a walk alike (Mesh Space isn't used then)");
+	}
 	if (live && s_Layer < (int)live->Layers.size())
 	{
 		ImGui::TextColored(s_PlayingColor, "Weight now %.2f", live->Layers[s_Layer].Weight);
