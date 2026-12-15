@@ -6,6 +6,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
+using System.Threading;
 
 namespace Morava
 {
@@ -148,16 +149,70 @@ namespace Morava
                 using var assembly = new MemoryStream(File.ReadAllBytes(file));
                 using var symbols = File.Exists(pdb) ? new MemoryStream(File.ReadAllBytes(pdb)) : null;
                 s_Game = s_Context.LoadFromStream(assembly, symbols);
+                StartPreparing(s_Game);
                 return 0;
             }
             catch (Exception e)
             {
                 Log.Error($"LoadGameAssembly: {e.Message}");
+                StopPreparing();
                 s_Context?.Unload();
                 s_Context = null;
                 s_Game = null;
                 return 1;
             }
+        }
+
+        // The game's methods compiled ahead, in the background: .NET compiles a method when it is first called, so the first
+        // fight of the shooter compiled the guards' whole combat code in its frames, 10 to 20 ms each (measured 2026-12-15).
+        // Generic methods are left to their first call (their type arguments aren't known here)
+        static Thread? s_Preparing;
+        static volatile bool s_StopPreparing;
+        static bool s_CorePrepared; // ScriptCore's own: once, it stays loaded
+
+        static void StartPreparing(Assembly game)
+        {
+            s_StopPreparing = false;
+            s_Preparing = new Thread(() =>
+            {
+                if (!s_CorePrepared)
+                    s_CorePrepared = PrepareMethods(typeof(Entity).Assembly);
+                PrepareMethods(game);
+            })
+            { IsBackground = true, Priority = ThreadPriority.BelowNormal, Name = "Script methods" };
+            s_Preparing.Start();
+        }
+
+        // Before the game is unloaded: the thread holds its assembly
+        static void StopPreparing()
+        {
+            s_StopPreparing = true;
+            s_Preparing?.Join();
+            s_Preparing = null;
+        }
+
+        // False: stopped before the end
+        static bool PrepareMethods(Assembly assembly)
+        {
+            const BindingFlags Declared = BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            Type?[] types;
+            try { types = assembly.GetTypes(); }
+            catch (ReflectionTypeLoadException e) { types = e.Types; }
+            foreach (Type? type in types)
+            {
+                if (type == null || type.ContainsGenericParameters)
+                    continue;
+                foreach (MemberInfo member in type.GetMembers(Declared))
+                {
+                    if (s_StopPreparing)
+                        return false;
+                    if (member is not MethodBase method || method.IsAbstract || method.ContainsGenericParameters)
+                        continue;
+                    try { RuntimeHelpers.PrepareMethod(method.MethodHandle); }
+                    catch (Exception) { } // (what can't be compiled says so when the game calls it)
+                }
+            }
+            return true;
         }
 
         // 0: unloaded and collected; 1: still alive after the GC cycles (something holds the game: a leak); -1: refused,
@@ -169,6 +224,7 @@ namespace Morava
             {
                 if (s_Context == null) return 0;
                 if (s_Instances.Count > 0) { Log.Error($"UnloadGameAssembly: {s_Instances.Count} script instances still exist"); return -1; }
+                StopPreparing();
                 UIButton.ClearListeners(); // they may be the game's code
                 UISlider.ClearListeners();
                 UIDropdown.ClearListeners();

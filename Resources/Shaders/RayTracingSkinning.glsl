@@ -47,17 +47,17 @@ layout (scalar, binding = 2) writeonly buffer SkinnedVertices
 
 layout (push_constant) uniform SkinningPush
 {
-	ivec4 Counts; // x = the model's vertices
+	ivec4 Counts; // x = the vertices to move, y = the first one (a level of detail's meshes: not the other levels')
 } u_Skinning;
 
 layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
 void main()
 {
-	uint index = gl_GlobalInvocationID.x;
-	if (index >= uint(u_Skinning.Counts.x))
+	if (gl_GlobalInvocationID.x >= uint(u_Skinning.Counts.x))
 	{
 		return;
 	}
+	uint index = gl_GlobalInvocationID.x + uint(u_Skinning.Counts.y);
 	SkinningSourceVertex source = u_SourceVertices[index];
 
 	// Vertices without bone weights (parts of the model that are not attached to the skeleton) keep their shape

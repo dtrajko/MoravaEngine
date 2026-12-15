@@ -8,6 +8,7 @@
 #include "Audio/AudioEngine.h"
 
 #include "Core/Log.h"
+#include "Core/ResourceManager.h"
 
 #include "Input/InputSystem.h"
 
@@ -145,6 +146,27 @@ bool GameSystems::TakeSceneLoad(std::string& path)
 	return true;
 }
 
+// The textures the scene's UI images (hidden ones too) and particle emitters name, before they are first drawn: the first
+// shot's flash or the first hit's red edge loaded its texture in the middle of the fight, 10 to 20 ms in one frame. What only
+// the scripts name they load themselves (C#: Assets.PreloadTexture)
+static void PreloadTextures(const EnvMapVulkanScene& scene)
+{
+	scene.Each<UIImageComponent>([](EnvMapVulkanEntityID, const UIImageComponent& image)
+	{
+		if (!image.Texture.empty())
+		{
+			ResourceManager::LoadTexture2D_H2M(image.Texture, false); // as UILayout
+		}
+	});
+	scene.Each<ParticleEmitterComponent>([](EnvMapVulkanEntityID, const ParticleEmitterComponent& emitter)
+	{
+		if (!emitter.Settings.Texture.empty())
+		{
+			ResourceManager::LoadTexture2D_H2M(emitter.Settings.Texture, true); // as EnvMapVulkanParticles
+		}
+	});
+}
+
 void GameSystems::Start(bool keepClock)
 {
 	m_Scripts.Stop();
@@ -245,6 +267,7 @@ void GameSystems::Start(bool keepClock)
 			m_Navigation.Start(*m_Scene, m_Physics);
 			m_Audio.Start(*m_Scene, &m_Physics);
 			m_UI.Start(*m_Scene, m_Input->GetMap());
+			PreloadTextures(*m_Scene);
 			m_Scripts.Start(*m_Scene);
 		}
 	}
@@ -427,7 +450,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 	CpuStats::Timer stages(CpuStats::ParentUpdate); // the game's share of a frame (the Stats panel, F3, --frame-stats)
 	m_ScriptContext.Drawings.StartFrame(); // (the frame's first step: the last frame's drawings go)
 	m_Scripts.FixedUpdate(fixedStep);
-	stages.Next("Scripts' OnFixedUpdate");
+	stages.Next(CpuStats::StageScriptsFixedUpdate);
 
 	// What the game destroyed in this step is gone before physics steps (its bodies with it)
 	ScriptBindings::DestroyQueued(m_ScriptContext);
@@ -514,7 +537,7 @@ void GameSystems::Update(float frameTime, float unscaledFrameTime, float alpha)
 	m_ScriptContext.Drawings.StartFrame(); // (a frame without a fixed step)
 	m_Scripts.Update(frameTime);
 	m_ScriptContext.Drawings.ClearNext = true; // what this frame drew shows until the next one starts
-	stages.Next("Scripts' OnUpdate");
+	stages.Next(CpuStats::StageScriptsUpdate);
 
 	// What the game destroyed in this frame
 	ScriptBindings::DestroyQueued(m_ScriptContext);

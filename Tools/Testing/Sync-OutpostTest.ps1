@@ -12,9 +12,13 @@
 #   dotnet build <copy>\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\Debug\
 #   .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Project <copy>\Outpost.mproject -Seconds 300 -DebugOverlay
 #
+# The firefight in the base (Phase 9, -Fight): then Build Game of the copy, its exe with --scene Scenes/Base.mscene (the README)
+#
 # One section only (the README): $env:OUTPOST_TEST_START = "Sidearms", "Sniper", "Sights", "Health", "Hud", "Map", "Navigation", "Lift", "Guards", "Fight", "Bodies", "Tactics", "Budget" or "Menus" before the run
 param(
-    [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest"
+    [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest",
+    # Phase 9: the copy's Base with FightTest (the copy's Scripts\FightTest.cs), the firefight the budget is measured in
+    [switch]$Fight
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -126,6 +130,33 @@ if ((Test-Path $menuPath) -and (Test-Path (Join-Path $Copy "Scripts\MenuTest.cs"
     $menu = $menu.Replace("PlayScene: {String: Scenes/Base.mscene}", "PlayScene: {String: Scenes/Greybox.mscene}")
     $menu = $menu.TrimEnd() + "`r`n" + ($menuTest -replace "`r?`n", "`r`n") + "`r`n"
     [System.IO.File]::WriteAllText($menuPath, $menu)
+}
+# The base (Phase 9): the game's, with FightTest at the end, and its navmesh; the copy's project lists it by the base's ID
+if ($Fight)
+{
+    if (-not (Test-Path (Join-Path $Copy "Scripts\FightTest.cs"))) { throw "No FightTest.cs in the copy's Scripts" }
+    $fightTest = @"
+  - ID: 1902
+    Name: FightTest
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.FightTest
+"@
+    $base = [System.IO.File]::ReadAllText((Join-Path $source "Scenes\Base.mscene"))
+    if ($base -match "(?m)^  - ID: 1902\r?$") { throw "The game's Base has an entity 1902 already: give FightTest another ID" }
+    $base = $base.TrimEnd() + "`r`n" + ($fightTest -replace "`r?`n", "`r`n") + "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $Copy "Scenes\Base.mscene"), $base)
+    foreach ($file in "Base.mscene.meta", "Base.mnav") { Copy-Item (Join-Path $source "Scenes\$file") (Join-Path $Copy "Scenes\$file") -Force }
+    $id = ((Get-Content (Join-Path $source "Scenes\Base.mscene.meta")) | Select-String "ID: (\d+)").Matches[0].Groups[1].Value
+    $projectFile = Join-Path $Copy "Outpost.mproject"
+    $project = [System.IO.File]::ReadAllText($projectFile)
+    $project = [regex]::Replace($project, "\{File: Scenes/Base.mscene, FileID: \d+\}", "{File: Scenes/Base.mscene, FileID: $id}")
+    [System.IO.File]::WriteAllText($projectFile, $project)
+    Write-Host "Base with FightTest"
 }
 Write-Host "OutpostPlayerTest synced from $source (Greybox with TestSlab and PlayerTest)"
 exit 0

@@ -3431,6 +3431,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <ul>
     <li>Medium at 120 fps in the heaviest firefight; the game built and run as the player would.</li>
   </ul>
+  <div class="box ok" id="phase-9-as-built"><b>As built: the budget and the game build (2026-12-15)</b>
+    <ul>
+      <li><b>The heaviest firefight</b>, measured in a built game (the test copy's <code>FightTest.cs</code>, in its Base: the player in the yard,
+        healed, firing over the guards' heads so all stay alive): the yard quiet; the alarm raised where the player stands, the guards that come
+        fought as they come (up to 7 at once); then every guard of the base put in front of the player at once (11 fighting), more than the game can
+        do. Each part's frame rate and 1% low logged (<code>FIGHT: ...</code>).</li>
+      <li><b>What held it back</b> (the engine's side, in <a href="../engine/Game_Engine_Runtime_Guide.html#fight-budget">the guide</a>): the
+        minimap's script took 12.4 ms of every frame in a built game, as each map mark's image path asked the file system about each of its folders
+        (the engine reads a pack's paths by their text now, and <code>HudMap</code> sets a mark's image only when its shape changes); the guards near
+        the player at full detail in all four shadow cascades and the minimap (coarser levels there now, and Medium's levels of detail nearer); the
+        rays rebuilding every guard at full detail (at the level drawn now); the materials packed again each frame (only the changed now); the
+        guards' combat code compiled by .NET in the first fight's frames (compiled ahead in the background now).</li>
+      <li><b>Results</b> (average fps, 1% low): Medium, the guards that come 92, 34 &rarr; 115, 80; every guard 48, 33 &rarr; 92, 64 to 73; the yard
+        quiet 106 &rarr; 117. High, the guards that come 73, 58 &rarr; 93, 66. Ultra, the guards that come 64, 46 &rarr; 76, 57. Medium's real fight
+        is just under its 120 and never under 60; High's never under 60; Ultra's 1% lows dip to 57 (the plan: never under 60). The frame is the
+        CPU's (the renderer's draw about 6 ms) as much as the GPU's: what is left is the guide's.</li>
+      <li><b>The game built and run</b>: a copy of the project (its own product name, so it doesn't share the user's settings) built with Build Game
+        (19 s, 358 MB), run from its folder: the main menu 180 fps (VSync at 180 Hz); the base from its pack, the briefing, the music's layers, the
+        HUD and the minimap, 130 fps with VSync at the mission's start, no slow frame, no error. The main menu's Play wasn't pressed unattended: the
+        game takes keys only with the focus, which Windows doesn't give a test while the user works. That one is for the user's hands.</li>
+      <li><b>For the tests</b>: <code>--frame-stats</code> lists the slow frames with the stages that took longer, and the scripts' time by class;
+        <code>Sync-OutpostTest.ps1 -Fight</code> puts <code>FightTest</code> in the copy's Base. Checked: the Map and Budget sections in the Debug
+        editor (the Map section's two failures are its own old expectations: the minimap's camera straight down since 7.2.1, the big map's title with
+        the next goal); the racing game's circuit at Ultra unchanged (about 400 fps in the editor without validation, no slow frame); GCC.</li>
+    </ul>
+  </div>
   <h3 id="phase-10">Phase 10: a second mission</h3>
   <ul>
     <li>A second level from the same builder (a night version of the base, or a new area), to prove the tools make levels

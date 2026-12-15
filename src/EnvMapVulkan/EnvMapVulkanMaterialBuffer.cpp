@@ -22,6 +22,7 @@ void EnvMapVulkanMaterialBuffer::Destroy()
 {
 	DestroyBuffer();
 	m_Entries.clear();
+	m_Packed.clear();
 	m_AverageColors.clear();
 }
 
@@ -66,11 +67,53 @@ bool EnvMapVulkanMaterialBuffer::Update(EnvMapVulkanTextureTable* textures)
 	{
 		textures->BeginUse();
 	}
+	m_Packed.resize(materials.size());
 	for (size_t i = 0; i < materials.size(); i++)
 	{
 		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[i];
 		material->Get<float>("u_MaterialUniforms.MaterialIndex") = (float)i;
+		// Packed again only when something it is packed from changed
+		Packed state;
+		state.Material = material.Raw();
+		const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+		state.Values.assign((const uint8_t*)values.Data, (const uint8_t*)values.Data + values.Size);
+		for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
+		{
+			state.Maps[slot] = material->GetMap(slot).Raw();
+		}
+		state.Surface = (uint32_t)material->GetSurface();
+		for (uint32_t value = 0; value < EnvMapVulkanMaterial::GlassValueCount; value++)
+		{
+			state.Glass[value] = material->GetGlassValue((EnvMapVulkanMaterial::GlassValue)value);
+		}
+		state.Cutoff = material->GetCutoff();
+		state.Flip = material->GetFlipHorizontally();
+		state.Textures = textures;
+		Packed& packed = m_Packed[i];
+		if (packed.Material == state.Material && packed.Values == state.Values && packed.Maps == state.Maps && packed.Surface == state.Surface &&
+			packed.Glass == state.Glass && packed.Cutoff == state.Cutoff && packed.Flip == state.Flip && packed.Textures == state.Textures)
+		{
+			entries[i] = packed.Entry;
+			if (textures)
+			{
+				// Its maps keep their elements in the array of all textures (the ones no entry marks are given up)
+				for (uint32_t slot : { EnvMapVulkanMaterial::Albedo, EnvMapVulkanMaterial::Normal, EnvMapVulkanMaterial::Roughness,
+					EnvMapVulkanMaterial::Metalness, EnvMapVulkanMaterial::Emissive })
+				{
+					const uint32_t index = slot == EnvMapVulkanMaterial::Albedo ? entries[i].AlbedoMapIndex : slot == EnvMapVulkanMaterial::Normal ? entries[i].NormalMapIndex :
+						slot == EnvMapVulkanMaterial::Roughness ? entries[i].RoughnessMapIndex : slot == EnvMapVulkanMaterial::Metalness ? entries[i].MetalnessMapIndex :
+						entries[i].EmissiveMapIndex;
+					if (index != NoMap)
+					{
+						textures->GetSlot(material->GetMap(slot));
+					}
+				}
+			}
+			continue;
+		}
 		entries[i] = Pack(material, textures);
+		state.Entry = entries[i];
+		packed = std::move(state);
 	}
 	if (textures)
 	{

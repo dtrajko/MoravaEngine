@@ -38,5 +38,18 @@ namespace Morava
                 throw new InvalidOperationException($"The file '{path}' is too large to read as text");
             }
         }
+
+        /// <summary>
+        /// Loads a texture the game will name later (a bullet hole for Decals.Spawn, an image a script gives a UIImage), so the
+        /// first one doesn't hold up the frame it is drawn in: in OnCreate. The textures the scene's own UI images and particle
+        /// emitters name are loaded with the scene. forUI: for a UIImage (else for decals). False when it can't be loaded.
+        /// </summary>
+        public static bool PreloadTexture(string path, bool forUI = false)
+        {
+            if (string.IsNullOrEmpty(path))
+                return false;
+            fixed (char* name = path)
+                return Interop.Game->Asset_PreloadTexture(name, path.Length, forUI ? 0 : 1) != 0;
+        }
     }
 }

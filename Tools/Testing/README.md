@@ -131,7 +131,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--crash-test <kind>` | The player crashes, to check what is left behind: `start` (before its window), `abort`, `terminate`, `overflow`, `frame` (in its first frame) |
 | `--quality <tier>` | The player draws with this quality tier (`Low`, `Medium`, `High`, `Ultra`; `Auto`: the GPU's), whatever the player chose; the choice in the settings file stays |
 | `--select <name>` | Selects the entity of that name (to capture the selection outline or the gizmo) |
-| `--frame-stats [seconds]` | At exit, logs the frames' times: the average frame rate, the median, the 1% low (the frame rate of the slowest 1% of frames), the worst frame, and the share of frames slower than 120 and 60 fps. The first seconds (default 5) are left out. For the racing game's budget (Medium: 120 fps, never under 60), e.g. `-Config Release -Extra "--pack ...\Game.mpak --quality Medium --frame-stats 8"`. Also logged, averaged over the same frames: the CPU's time in each stage of the main loop, each followed by the stages inside it, the renderer's Draw and the game's systems (`CPU: ...`: scripts, physics, the game's UI, the models submitted, the passes recorded; `src/Core/CpuStats.h`, live in the editor's Renderer Stats panel and the player's F3 overlay), and every GPU pass of the Stats panel with its draw calls and triangles (`Profiler: <pass>: ... ms`). The GPU's total against the CPU's frame time says which of the two holds the frame back |
+| `--frame-stats [seconds]` | At exit, logs the frames' times: the average frame rate, the median, the 1% low (the frame rate of the slowest 1% of frames), the worst frame, and the share of frames slower than 120 and 60 fps. The first seconds (default 5) are left out. For the racing game's budget (Medium: 120 fps, never under 60), e.g. `-Config Release -Extra "--pack ...\Game.mpak --quality Medium --frame-stats 8"`. Also logged, averaged over the same frames: the CPU's time in each stage of the main loop, each followed by the stages inside it, the renderer's Draw and the game's systems (`CPU: ...`: scripts, physics, the game's UI, the models submitted, the passes recorded; `src/Core/CpuStats.h`, live in the editor's Renderer Stats panel and the player's F3 overlay), and every GPU pass of the Stats panel with its draw calls and triangles (`Profiler: <pass>: ... ms`). The GPU's total against the CPU's frame time says which of the two holds the frame back. The scripts' stages open to one per script class (`Outpost.Guard`, `Outpost.HudMap`: those over 5 µs a frame), and the slow frames are listed after them (`CPU: slow frame ...`: 1.7 times the usual frame and 4 ms more, at most 40), each with the stages that took a millisecond or more longer than usual: a hitch's cause at a glance |
 | `--save-scene` | The editor saves the open scene when it closes (a scene opened and saved unattended) |
 | `--bake-navmesh` | The editor bakes the startup scene's navmesh (its Nav Mesh's Bake) and writes `<Scene>.mnav`; the exit waits for the bake. The log lists the islands with the heights each spans: `-Editor -Project Outpost -Scene Greybox -Extra "--bake-navmesh"` |
 | `--nav-path x,y,z,x,y,z` | The editor shows the navmesh's two-click path (the Nav Mesh's Test Path) between the two points, the Nav Mesh selected, and logs its corners, length, whether it reaches the end and whether the straight walk is clear (no spaces between the numbers): `-Editor -Project Outpost -Scene Greybox -Capture path.png -Extra "--nav-path 0,0.05,10,-4,3.55,-9"` (the barracks' upper floor by the stairs) |
@@ -239,6 +239,19 @@ $env:OUTPOST_TEST_START = "Sniper"   # about 45 s: the sniper and the sights
 .\Tools\Testing\Run-Engine.ps1 -Editor -Play -Maximize -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Seconds 45 -DebugOverlay
 Remove-Item Env:OUTPOST_TEST_START
 ```
+
+**The firefight** (Phase 9, added 2026-12-15): the budget is measured in the base, in a built game. `-Fight` puts `FightTest`
+(the copy's `Scripts\FightTest.cs`) in the copy's Base: the player in the yard (healed, firing over the guards' heads); at 8 s the
+alarm where it stands, the guards that come fought as they come; at 34 s every guard of the base in front of it. Each part's frame
+rate, 1% low and slow frames are logged (`FIGHT: ...`). About 60 s:
+
+```powershell
+.\Tools\Testing\Sync-OutpostTest.ps1 -Fight
+build\Release\MoravaEngine.exe --build-game D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject
+.\Tools\Testing\Run-Engine.ps1 -Exe D:\Workspace\Temp\OutpostPlayerTest\Build\win-x64\OutpostPlayerTestPlayerTest.exe -Scene Scenes/Base.mscene -Maximize -Seconds 56 -Extra "--frame-stats 36 --quality Medium"
+```
+
+`--frame-stats 36` measures the last part (every guard); `--frame-stats 9 -Seconds 34` the guards that come.
 
 ## Capture-OnLog.ps1
 

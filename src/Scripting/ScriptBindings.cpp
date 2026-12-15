@@ -29,6 +29,7 @@
 
 #include "Core/FrameLimiter.h"
 #include "Core/Log.h"
+#include "Core/ResourceManager.h"
 
 #include <glm/gtc/quaternion.hpp>
 
@@ -846,6 +847,13 @@ static int32_t AssetReadText(const char16_t* path, int length, char16_t* buffer,
 		return -2;
 	}
 	return CopyString(text, buffer, capacity);
+}
+
+static int32_t AssetPreloadTexture(const char16_t* path, int length, int32_t color)
+{
+	// The path as the decals and the UI keep it: their first draw finds it in the texture cache
+	const H2M::RefH2M<H2M::Texture2D_H2M> texture = ResourceManager::LoadTexture2D_H2M(ProjectPaths::Resolve(ToUtf8(path, length)), color != 0);
+	return texture && const_cast<H2M::Texture2D_H2M*>(texture.Raw())->Loaded() ? 1 : 0;
 }
 
 static int32_t VehicleGetControls(uint64_t entity, int32_t* out)
@@ -2630,6 +2638,7 @@ namespace ScriptBindings
 		api.Vehicle_SetControls = VehicleSetControls;
 		api.Vehicle_SetGrip = VehicleSetGrip;
 		api.Asset_ReadText = AssetReadText;
+		api.Asset_PreloadTexture = AssetPreloadTexture;
 		api.Vehicle_SetManual = VehicleSetManual;
 		api.Vehicle_Shift = VehicleShift;
 		api.Vehicle_SetGear = VehicleSetGear;

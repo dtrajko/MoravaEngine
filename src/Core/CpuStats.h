@@ -26,6 +26,12 @@ namespace CpuStats
 	inline constexpr const char* StagePresent = "Present (waits for the GPU, VSync)";
 	inline constexpr const char* StageFrameLimit = "Frame rate limit (waits)";
 
+	// The game's scripts (GameSystems), in the update; the stages inside them are the script classes' (ScriptRuntime)
+	inline constexpr const char* StageScriptsUpdate = "Scripts' OnUpdate";
+	inline constexpr const char* StageScriptsFixedUpdate = "Scripts' OnFixedUpdate";
+	// A stage inside these below this many milliseconds isn't listed: most script classes do next to nothing in a frame
+	inline constexpr double LeastListedMs = 0.005;
+
 	struct Stage
 	{
 		std::string Name;
@@ -42,8 +48,11 @@ namespace CpuStats
 
 	// In the order they first ran, the main loop's first
 	const std::vector<Stage>& GetStages();
+	// A script class's stage (inside the scripts' stages)
+	bool IsScriptClass(const Stage& stage);
 	uint64_t GetCollectedFrames();
-	// --frame-stats, at exit: each stage's average over the collected frames
+	// --frame-stats, at exit: each stage's average over the collected frames, then the slow frames (hitches), each with
+	// the stages that took longer than usual in it
 	void LogTotals();
 
 	// Times the stages of a block one after the other: Next ends one (and starts the next)

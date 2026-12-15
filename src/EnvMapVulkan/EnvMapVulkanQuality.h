@@ -13,9 +13,10 @@
  *           occlusion at full resolution, the probes updated twice as fast
  *   High    the scene as it was made (the editor shows it so)
  *   Medium  no ray tracing (screen-space ambient occlusion, the environment's reflections, probes captured by drawing),
- *           shadow maps half as large (at least 1024, 512, 256), the probes updated half as fast
+ *           shadow maps half as large (at least 1024, 512, 256), the probes updated half as fast, the models' coarser levels
+ *           of detail from 0.6 of their distances
  *   Low     as Medium, with the smallest shadow maps, no ambient occlusion, FXAA for SMAA and TAA, the probes updated at a
- *           quarter of the speed
+ *           quarter of the speed, the models' coarser levels from 0.4 of their distances
  *
  * A GPU without ray tracing draws High and Ultra without it, as it draws every scene. The render scale the guide planned is
  * not here: the renderer draws everything at the window's size.

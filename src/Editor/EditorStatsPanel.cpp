@@ -264,15 +264,17 @@ static void DrawCpuStages(double frameMs)
 		ImGui::TableNextRow();
 		ImGui::TableNextColumn();
 		ImGui::PushID(id);
+		// The scripts' stages start closed: their classes are many
+		const bool scripts = stage.Name == CpuStats::StageScriptsUpdate || stage.Name == CpuStats::StageScriptsFixedUpdate;
 		const ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanFullWidth |
-			(hasChildren ? ImGuiTreeNodeFlags_DefaultOpen : (ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen));
+			(hasChildren ? (scripts ? ImGuiTreeNodeFlags_None : ImGuiTreeNodeFlags_DefaultOpen) : (ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen));
 		const bool open = ImGui::TreeNodeEx(stage.Name.c_str(), flags);
 		values(stage.SmoothedMs);
 		if (hasChildren && open)
 		{
 			for (size_t c = 0; c < stages.size(); c++)
 			{
-				if (stages[c].Parent == stage.Name)
+				if (stages[c].Parent == stage.Name && (!CpuStats::IsScriptClass(stages[c]) || stages[c].SmoothedMs >= CpuStats::LeastListedMs))
 				{
 					self(self, stages[c], (int)c);
 				}
