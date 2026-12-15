@@ -69,6 +69,7 @@ public:
 		EnvMapVulkanEntityID Entity = NoEntity;
 		void* Handle = nullptr;
 		std::string ClassName;
+		size_t Class = 0; // its class in m_ClassTimes
 		// Its calls that threw, and the last one's method ("OnFixedUpdate"): the Scripts panel shows them
 		mutable uint64_t ExceptionCount = 0;
 		mutable std::string LastExceptionMethod;
@@ -92,6 +93,17 @@ private:
 		const int32_t* choice = nullptr);
 
 	EnvMapVulkanScene* m_Scene = nullptr;
+	// The time each class's scripts took in the update that runs (CpuStats: the stages inside "Scripts' OnUpdate" and
+	// "Scripts' OnFixedUpdate")
+	struct ClassTime
+	{
+		std::string Name;
+		double Ms = 0.0;
+	};
+	size_t FindClassTime(const std::string& className);
+	void ReportClassTimes(const char* stage);
+	std::vector<ClassTime> m_ClassTimes;
+
 	std::vector<Instance> m_Instances; // in the order they were made: the order they are called in
 	std::unordered_map<EnvMapVulkanEntityID, size_t> m_ByEntity;
 	uint64_t m_ExceptionCount = 0;

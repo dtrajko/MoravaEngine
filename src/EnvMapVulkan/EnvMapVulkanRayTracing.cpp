@@ -442,7 +442,7 @@ void EnvMapVulkanRayTracing::Submit(const H2M::RefH2M<H2M::ModelH2M>& modelRef, 
 	{
 		return;
 	}
-	const auto& meshes = model->GetMeshes();
+	const auto& meshes = model->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size() && s < materials.size() && s < meshTransforms.size(); s++)
 	{
 		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
@@ -517,7 +517,7 @@ EnvMapVulkanRayTracing::MeshEntry* EnvMapVulkanRayTracing::GetMeshEntry(const Fr
 	// has its own, of its own moved vertices.
 	const bool skinned = model->IsSkinned();
 	H2M::RefH2M<H2M::MeshH2M> fileMesh = skinned || !mesh->Source ? mesh : mesh->Source;
-	auto [found, isNew] = m_Meshes.try_emplace(fileMesh.Raw());
+	auto [found, isNew] = m_Meshes.try_emplace({ skinned ? model.Raw() : nullptr, fileMesh.Raw() });
 	MeshEntry& entry = found->second;
 	if (!isNew)
 	{
@@ -698,11 +698,18 @@ void EnvMapVulkanRayTracing::Record(VkCommandBuffer commandBuffer)
 		if (entry->Skinned)
 		{
 			skinnedMeshes.push_back(entry);
-			if (entry->Skinned->LastUsedFrame != m_Frame)
+			SkinnedModel& skinned = *entry->Skinned;
+			const uint32_t firstVertex = m_FrameInstances[i].Mesh->BaseVertex;
+			const uint32_t endVertex = std::min(firstVertex + entry->MaxVertex + 1, skinned.VertexCount);
+			if (skinned.LastUsedFrame != m_Frame)
 			{
-				entry->Skinned->LastUsedFrame = m_Frame;
-				skinnedModels.push_back(entry->Skinned);
+				skinned.LastUsedFrame = m_Frame;
+				skinned.FirstVertex = firstVertex;
+				skinned.EndVertex = endVertex;
+				skinnedModels.push_back(&skinned);
 			}
+			skinned.FirstVertex = std::min(skinned.FirstVertex, firstVertex);
+			skinned.EndVertex = std::max(skinned.EndVertex, endVertex);
 		}
 	}
 	if (!newStaticMeshes.empty())
@@ -787,11 +794,12 @@ void EnvMapVulkanRayTracing::Record(VkCommandBuffer commandBuffer)
 		vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_SkinningPipeline->GetVulkanPipeline());
 		for (const SkinnedModel* skinned : skinnedModels)
 		{
-			const glm::ivec4 counts((int)skinned->VertexCount, 0, 0, 0);
+			const uint32_t vertices = skinned->EndVertex - std::min(skinned->FirstVertex, skinned->EndVertex);
+			const glm::ivec4 counts((int)vertices, (int)skinned->FirstVertex, 0, 0);
 			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_SkinningPipeline->GetVulkanPipelineLayout(), 0, 1,
 				skinned->Set.DescriptorSets.data(), 0, nullptr);
 			vkCmdPushConstants(commandBuffer, m_SkinningPipeline->GetVulkanPipelineLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(counts), &counts);
-			vkCmdDispatch(commandBuffer, (skinned->VertexCount + 63) / 64, 1, 1);
+			vkCmdDispatch(commandBuffer, (vertices + 63) / 64, 1, 1);
 		}
 		// The builds read the moved vertices, and so do the rays' hits later
 		RecordMemoryBarrier(commandBuffer, compute, VK_ACCESS_SHADER_WRITE_BIT, build | compute, VK_ACCESS_SHADER_READ_BIT);

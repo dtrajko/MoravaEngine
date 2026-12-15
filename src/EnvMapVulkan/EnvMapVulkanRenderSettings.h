@@ -41,6 +41,8 @@ struct EnvMapVulkanRenderSettings
 	float ProbeUpdateScale = 1.0f;
 	// Not saved: the quality tier's. The particles the emitters start, and their slices of the pool, times this
 	float ParticleScale = 1.0f;
+	// Not saved: the quality tier's. The distances where the models' coarser levels of detail start, times this
+	float ModelLodScale = 1.0f;
 
 	// The content of the RenderSettings map
 	void Serialize(YAML::Emitter& out) const;

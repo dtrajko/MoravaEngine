@@ -377,6 +377,18 @@ namespace ProjectPaths
 			return path;
 		}
 		std::error_code error;
+		// A built game's files are in its pack, not on the disk: its project's paths by their text alone. weakly_canonical
+		// asks the file system for each folder, about 0.7 ms a path, and the scripts name files all the time (a shot's
+		// sound, a decal, a HUD image)
+		if (AssetFiles::IsPackMounted() && Project::GetOpen())
+		{
+			const std::filesystem::path full = (std::filesystem::current_path(error) / path).lexically_normal();
+			const std::filesystem::path relative = RelativeInside(full, Project::GetOpen()->GetDirectory());
+			if (!relative.empty())
+			{
+				return relative.generic_string();
+			}
+		}
 		const std::filesystem::path absolute = std::filesystem::weakly_canonical(path, error);
 		if (error)
 		{

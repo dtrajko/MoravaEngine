@@ -14,6 +14,52 @@ namespace CpuStats
 		std::vector<double> s_ThisFrame; // per stage, this frame's time so far
 		uint64_t s_CollectedFrames = 0;
 		constexpr double Smoothing = 0.05; // as the GPU's times (EnvMapVulkanProfiler)
+
+		// --frame-stats: the frames that took much longer than those around them, each with the stages that did
+		std::vector<std::string> s_SlowFrames;
+		uint64_t s_SlowFrameCount = 0;
+		constexpr size_t MaxSlowFrames = 40;         // listed
+		constexpr double SlowFrameRatio = 1.7;       // times the smoothed frame
+		constexpr double SlowFrameLeastMs = 4.0;     // and this much over it
+		constexpr double SlowStageLeastMs = 1.0;     // a stage is named when it took this much longer than usual
+
+		// Before the frame's times are smoothed in
+		void NoteSlowFrame()
+		{
+			double frame = 0.0, usual = 0.0;
+			for (const Stage& stage : s_Stages)
+			{
+				if (stage.Parent.empty())
+				{
+					frame += stage.FrameMs;
+					usual += stage.SmoothedMs;
+				}
+			}
+			if (frame < usual * SlowFrameRatio || frame < usual + SlowFrameLeastMs)
+			{
+				return;
+			}
+			s_SlowFrameCount++;
+			if (s_SlowFrames.size() >= MaxSlowFrames)
+			{
+				return;
+			}
+			std::vector<const Stage*> longer;
+			for (const Stage& stage : s_Stages)
+			{
+				if (stage.FrameMs - stage.SmoothedMs >= SlowStageLeastMs)
+				{
+					longer.push_back(&stage);
+				}
+			}
+			std::sort(longer.begin(), longer.end(), [](const Stage* a, const Stage* b) { return a->FrameMs - a->SmoothedMs > b->FrameMs - b->SmoothedMs; });
+			std::string text = fmt::format("frame {0}: {1:.1f} ms (usually {2:.1f})", s_CollectedFrames, frame, usual);
+			for (const Stage* stage : longer)
+			{
+				text += fmt::format(", {0} {1:.1f} ({2:.1f})", stage->Name, stage->FrameMs, stage->SmoothedMs);
+			}
+			s_SlowFrames.push_back(text);
+		}
 	}
 
 	void Add(const char* name, double ms, const char* parent)
@@ -38,8 +84,15 @@ namespace CpuStats
 	{
 		for (size_t i = 0; i < s_Stages.size(); i++)
 		{
+			s_Stages[i].FrameMs = s_ThisFrame[i];
+		}
+		if (collecting)
+		{
+			NoteSlowFrame();
+		}
+		for (size_t i = 0; i < s_Stages.size(); i++)
+		{
 			Stage& stage = s_Stages[i];
-			stage.FrameMs = s_ThisFrame[i];
 			stage.SmoothedMs += (stage.FrameMs - stage.SmoothedMs) * Smoothing;
 			if (collecting)
 			{
@@ -53,6 +106,11 @@ namespace CpuStats
 	const std::vector<Stage>& GetStages()
 	{
 		return s_Stages;
+	}
+
+	bool IsScriptClass(const Stage& stage)
+	{
+		return stage.Parent == StageScriptsUpdate || stage.Parent == StageScriptsFixedUpdate;
 	}
 
 	uint64_t GetCollectedFrames()
@@ -73,7 +131,7 @@ namespace CpuStats
 			Log::GetLogger()->info("CPU: {0}{1}: {2:.2f} ms a frame", indent, stage.Name, stage.TotalMs / frames);
 			for (const Stage& child : s_Stages)
 			{
-				if (child.Parent == stage.Name)
+				if (child.Parent == stage.Name && (!IsScriptClass(child) || child.TotalMs / frames >= LeastListedMs))
 				{
 					self(self, child, indent + "  ");
 				}
@@ -85,6 +143,11 @@ namespace CpuStats
 			{
 				log(log, top, "");
 			}
+		}
+		Log::GetLogger()->info("CPU: {0} slow frames ({1} times the usual frame)", s_SlowFrameCount, SlowFrameRatio);
+		for (const std::string& frame : s_SlowFrames)
+		{
+			Log::GetLogger()->info("CPU: slow {0}", frame);
 		}
 	}
 }

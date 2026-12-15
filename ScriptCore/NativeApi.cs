@@ -155,6 +155,7 @@ namespace Morava
         public delegate* unmanaged<ulong, int, int> Vehicle_SetControls;
         public delegate* unmanaged<ulong, float, float, int> Vehicle_SetGrip;
         public delegate* unmanaged<char*, int, char*, int, int> Asset_ReadText;
+        public delegate* unmanaged<char*, int, int, int> Asset_PreloadTexture;
         public delegate* unmanaged<ulong, int, int> Vehicle_SetManual;
         public delegate* unmanaged<ulong, int, int> Vehicle_Shift;
         public delegate* unmanaged<ulong, int, int> Vehicle_SetGear;

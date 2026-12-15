@@ -26,6 +26,7 @@ EnvMapVulkanRenderSettings EnvMapVulkanQuality::Apply(QualityTier tier, const En
 			settings.LocalShadows.PointResolution = std::max(scene.LocalShadows.PointResolution / 2, 256u);
 			settings.AmbientOcclusion.HalfResolution = true;
 			settings.ProbeUpdateScale = 0.5f;
+			settings.ModelLodScale = 0.6f;
 			break;
 		case QualityTier::Low:
 			settings.RayTracing = false;
@@ -39,6 +40,7 @@ EnvMapVulkanRenderSettings EnvMapVulkanQuality::Apply(QualityTier tier, const En
 			}
 			settings.ProbeUpdateScale = 0.25f;
 			settings.ParticleScale = 0.5f;
+			settings.ModelLodScale = 0.4f;
 			break;
 	}
 	return settings;

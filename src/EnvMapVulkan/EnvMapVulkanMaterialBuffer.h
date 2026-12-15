@@ -7,6 +7,7 @@
 
 #include <glm/glm.hpp>
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <unordered_map>
@@ -87,5 +88,20 @@ private:
 	VkDeviceMemory m_Memory = VK_NULL_HANDLE;
 	uint32_t m_Capacity = 0; // entries
 	std::vector<GPUMaterial> m_Entries;
+	// What each material's entry was packed from (by material index): an unchanged material keeps its entry. Packing reads
+	// some twenty values by name; for the 250 materials of the shooter's base that was a millisecond of every frame
+	struct Packed
+	{
+		const EnvMapVulkanMaterial* Material = nullptr;
+		std::vector<uint8_t> Values; // the uniform storage
+		std::array<const H2M::Texture2D_H2M*, EnvMapVulkanMaterial::MapCount> Maps{};
+		uint32_t Surface = 0;
+		std::array<float, EnvMapVulkanMaterial::GlassValueCount> Glass{};
+		float Cutoff = 0.0f;
+		bool Flip = false;
+		const EnvMapVulkanTextureTable* Textures = nullptr; // the map indices' (none: without ray tracing)
+		GPUMaterial Entry;
+	};
+	std::vector<Packed> m_Packed;
 	std::unordered_map<std::string, glm::vec4> m_AverageColors;
 };

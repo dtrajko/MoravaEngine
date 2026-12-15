@@ -236,7 +236,7 @@ struct SubmittedModel
 	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> Materials; // of its meshes at its level of detail (ModelH2M::GetDrawMeshes)
 	uint32_t FirstDraw = 0; // its first mesh in s_PreviousDrawTransforms (mesh s is at FirstDraw + s)
 	bool HiddenInMainView = false; // ModelComponent's: out of the main view's passes (CullMainView), in all others
-	// At a level of detail above 0: level 0's materials, for what draws level 0 whatever the level (the rays)
+	// At a level of detail above 0: level 0's materials, from which a coarser level's are found (CoarserLod)
 	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> BaseMaterials;
 };
 static std::vector<SubmittedModel> s_SubmittedModels;
@@ -251,13 +251,21 @@ static float s_DetailZoom = 1.0f;                  // SetDetailZoom: the main vi
 // Models' levels of detail (ModelH2M::GetLodCount): level n is drawn from LodDistances[n] times the model's size (its
 // GetLodRadius, times its scale) away from the main view's camera, times s_DetailZoom (a scope's zoom brings them nearer). A
 // guard (a radius of about 1.2 m) is at LOD1 from about 15 m, at LOD2 from 36 m. Back to a finer level only 10% nearer than
-// it was left, so a model at the distance doesn't switch every frame
+// it was left, so a model at the distance doesn't switch every frame. The lower quality tiers bring the distances nearer
+// (EnvMapVulkanRenderSettings::ModelLodScale)
 static constexpr float LodDistances[H2M::ModelH2M::MaxLods] = { 0.0f, 12.0f, 30.0f, 60.0f };
 static constexpr float LodHysteresis = 0.1f;
 // A model hidden in the main view (ModelComponent::HiddenInMainView: the first-person player's own body) is seen only in
 // its shadow, the water's reflection and the render textures: at this level at least, whatever its distance (its shadow
 // is in every cascade, near the camera: the full body's 24 000 triangles cost the shadows more than all the far guards)
 static constexpr uint32_t HiddenModelLod = 1;
+// In the sun's cascades: at this level at least, as a cascade's texels are that coarse (a guard near the camera is in all
+// four: at level 0 its 34 000 triangles were drawn four times over). The nearest cascade keeps the main view's level: the
+// shadows a model casts on itself there are seen up close
+static constexpr uint32_t CascadeModelLods[ShadowCascadeCount] = { 0, 1, 1, 2 };
+// A mesh whose box is smaller than this many texels of a cascade (half its diagonal) isn't drawn in it: its shadow would be
+// a faint dot (the far cascade had every chair and lamp inside the buildings)
+static constexpr float LeastCasterTexels = 2.0f;
 static EnvMapVulkanRenderer::LodStats s_LodStats;
 static constexpr float ViewModelDepthScale = 0.1f; // their depth, of what it would be: in front of everything but what nearly touches the near plane (Include/SSAO.glslh: ViewModelDepthMax)
 // For the motion vectors: where every mesh of the submitted models was drawn in the previous frame (GetMeshTransform then),
@@ -1647,7 +1655,7 @@ static uint32_t PickModelLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm:
 	const uint32_t least = hiddenInMainView ? std::min(HiddenModelLod, count - 1) : 0;
 	const float scale = std::max({ glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])) });
 	const float radius = std::max(model->GetLodRadius() * scale, 0.01f);
-	const float distance = glm::length(viewPosition - glm::vec3(world[3])) * s_DetailZoom / radius; // in radii
+	const float distance = glm::length(viewPosition - glm::vec3(world[3])) * s_DetailZoom / (radius * s_RenderSettings.ModelLodScale); // in radii
 	const uint32_t current = model->GetDrawLod();
 	uint32_t lod = least;
 	for (uint32_t level = 1; level < count && level < H2M::ModelH2M::MaxLods; level++)
@@ -1656,6 +1664,82 @@ static uint32_t PickModelLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm:
 		{
 			lod = level;
 		}
+	}
+	return lod;
+}
+
+// The materials of a level of detail's meshes: those of level 0's meshes (baseMaterials) with the same material in the file
+static std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> GetLodMaterials(const H2M::RefH2M<H2M::ModelH2M>& model, uint32_t lod,
+	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& baseMaterials)
+{
+	const std::vector<H2M::RefH2M<H2M::MeshH2M>>& baseMeshes = model->GetLodMeshes(0);
+	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> materials;
+	for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetLodMeshes(lod))
+	{
+		H2M::RefH2M<EnvMapVulkanMaterial> material;
+		for (size_t s = 0; s < baseMeshes.size() && s < baseMaterials.size() && !material; s++)
+		{
+			if (baseMeshes[s]->MaterialIndex == mesh->MaterialIndex)
+			{
+				material = baseMaterials[s];
+			}
+		}
+		materials.push_back(material ? material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial());
+	}
+	return materials;
+}
+
+// A submitted model at a coarser level of detail than the main view's, while it lives: for a pass whose picture is coarser
+// (a far shadow cascade, the minimap). No change when its level is as coarse already, or it has no levels
+class CoarserLod
+{
+public:
+	CoarserLod(const SubmittedModel& submitted, uint32_t leastLod)
+		: m_Model(submitted.Model), m_Submitted(submitted), m_DrawLod(m_Model->GetDrawLod())
+	{
+		const uint32_t lod = s_ViewOptions.ModelLod >= 0 ? m_DrawLod : std::min(leastLod, m_Model->GetLodCount() - 1);
+		if (lod > m_DrawLod)
+		{
+			m_Materials = GetLodMaterials(m_Model, lod, m_DrawLod > 0 ? submitted.BaseMaterials : submitted.Materials);
+			m_Model->SetDrawLod(lod);
+			m_Coarser = true;
+		}
+	}
+	~CoarserLod() { m_Model->SetDrawLod(m_DrawLod); }
+	CoarserLod(const CoarserLod&) = delete;
+	CoarserLod& operator=(const CoarserLod&) = delete;
+
+	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& GetMaterials() const { return m_Coarser ? m_Materials : m_Submitted.Materials; }
+
+private:
+	H2M::RefH2M<H2M::ModelH2M> m_Model;
+	const SubmittedModel& m_Submitted;
+	uint32_t m_DrawLod;
+	bool m_Coarser = false;
+	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> m_Materials;
+};
+
+// The level of detail a render texture's view needs: as the main view would pick it at a distance where the model is as
+// large in the main view's picture as it is in this one
+static uint32_t PickTextureViewLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& world, const glm::mat4& viewProjection, float viewHeight)
+{
+	const uint32_t count = model->GetLodCount();
+	if (count <= 1)
+	{
+		return 0;
+	}
+	const float scale = std::max({ glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])) });
+	const float radius = std::max(model->GetLodRadius() * scale, 0.01f);
+	// Pixels a meter covers at its depth: in this view, and in the main view at a distance of 1 m
+	const glm::vec3 up(viewProjection[0][1], viewProjection[1][1], viewProjection[2][1]);
+	const float depth = std::max((viewProjection * world[3]).w, 0.01f);
+	const float here = glm::length(up) * 0.5f * viewHeight / depth;
+	const float main = std::abs(s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix()[1][1]) * 0.5f * (float)s_ViewportHeight;
+	const float distance = main / std::max(here, 0.0001f) / (radius * s_RenderSettings.ModelLodScale); // in radii
+	uint32_t lod = 0;
+	for (uint32_t level = 1; level < count && level < H2M::ModelH2M::MaxLods; level++)
+	{
+		lod = distance >= LodDistances[level] ? level : lod;
 	}
 	return lod;
 }
@@ -2898,6 +2982,14 @@ static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& tra
 	return IsBoxOutsideFrustum(planes, center, half);
 }
 
+// Half the diagonal of a mesh's box, in the world
+static float GetMeshRadius(const glm::mat4& transform, const H2M::AABB_H2M& box)
+{
+	const glm::vec3 half = (box.Max - box.Min) * 0.5f;
+	return glm::length(glm::vec3(glm::length(glm::vec3(transform[0])) * half.x, glm::length(glm::vec3(transform[1])) * half.y,
+		glm::length(glm::vec3(transform[2])) * half.z));
+}
+
 // Draws the submitted models into the current shadow pass: the models whose bounds are in the pass's view, and of those
 // the meshes whose boxes are (as for the main view, see CullMainView: a terrain is one model of many chunks, and a
 // cascade sees few of them; the sun's cascades reach back behind every caster, so a caster outside the camera's view
@@ -2958,7 +3050,10 @@ static void DrawFoliageShadowCasters(VkCommandBuffer commandBuffer, const glm::m
 	}
 }
 
-static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4& viewProjection, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f)
+// leastLod: the models at this level of detail at least; smallest: the meshes whose box's half diagonal is under it (meters)
+// left out
+static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4& viewProjection, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f,
+	uint32_t leastLod = 0, float smallest = 0.0f)
 {
 	glm::vec4 planes[6];
 	GetFrustumPlanes(viewProjection, planes);
@@ -2999,8 +3094,9 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 		vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
 		vkCmdBindIndexBuffer(commandBuffer, H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
 
+		const CoarserLod coarser(s_SubmittedModels[m], leastLod);
 		const auto& meshes = model->GetDrawMeshes();
-		const auto& materials = s_SubmittedModels[m].Materials;
+		const auto& materials = coarser.GetMaterials();
 		const EnvMapVulkanShadowPipeline* boundPipeline = nullptr; // per mesh: by its material
 		for (size_t s = 0; s < meshes.size(); s++)
 		{
@@ -3012,7 +3108,8 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 				continue;
 			}
 			const glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, s_SubmittedModels[m].Transform);
-			if (!skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(planes, meshTransform, mesh->BoundingBox))
+			if (!skinned && s_ViewOptions.FrustumCulling && (IsMeshOutsideFrustum(planes, meshTransform, mesh->BoundingBox) ||
+				(smallest > 0.0f && GetMeshRadius(meshTransform, mesh->BoundingBox) < smallest)))
 			{
 				continue;
 			}
@@ -3262,7 +3359,8 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 		EnvMapVulkanProfiler::Scope cascadeScope(commandBuffer, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
 			"shadow caster in the cascade's view drawn from the sun into it, with the cascade's light view and projection.");
 		BeginShadowPass(commandBuffer, s_ShadowMap, cascade, s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
-		DrawShadowCasters(commandBuffer, s_ShadowCascades[cascade].ViewProjection);
+		DrawShadowCasters(commandBuffer, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade],
+			s_ShadowCascades[cascade].TexelWorldSize * LeastCasterTexels);
 		vkCmdEndRenderPass(commandBuffer);
 		RecordGlassShadowLayer(commandBuffer, s_ShadowGlass, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
 			s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
@@ -3399,6 +3497,32 @@ static void InstanceStaticMeshes()
 	{
 		s_MeshInstanced[draw] = 1;
 	}
+}
+
+// The submitted models by the distance from the camera to their boxes (the order of the G-buffer prepass), the terrains
+// last: the camera is in their boxes, and what stands on them hides much of them
+static std::vector<std::pair<float, uint32_t>> s_NearestFirst;
+
+static void SortNearestFirst(const glm::vec3& cameraPosition)
+{
+	s_NearestFirst.clear();
+	for (uint32_t m = 0; m < (uint32_t)s_SubmittedModels.size(); m++)
+	{
+		float distance = 0.0f;
+		if (m < s_ShadowCasterBounds.size())
+		{
+			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
+			distance = glm::length(glm::clamp(cameraPosition, boundsMin, boundsMax) - cameraPosition);
+		}
+		VkDescriptorSet terrainSet = VK_NULL_HANDLE;
+		EnvMapVulkanTerrain::Uniforms terrainUniforms;
+		if (!s_SubmittedModels[m].Model->IsSkinned() && EnvMapVulkanTerrain::Find(s_SubmittedModels[m].Model.Raw(), terrainSet, terrainUniforms))
+		{
+			distance = std::numeric_limits<float>::max();
+		}
+		s_NearestFirst.push_back({ distance, m });
+	}
+	std::stable_sort(s_NearestFirst.begin(), s_NearestFirst.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
 }
 
 // Frustum culling of the main view: which meshes of the submitted models the G-buffer prepass, the scene pass and the
@@ -4079,11 +4203,11 @@ void EnvMapVulkanRenderer::GeometryPass()
 				for (const SubmittedModel& submitted : s_SubmittedModels)
 				{
 					meshTransforms.clear();
-					for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetMeshes())
+					for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
 					{
 						meshTransforms.push_back(EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform));
 					}
-					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.BaseMaterials.empty() ? submitted.Materials : submitted.BaseMaterials); // level 0 (its structures)
+					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials); // at the level it is drawn at
 				}
 				s_RayTracing.Record(drawCommandBuffer);
 			}
@@ -4178,7 +4302,8 @@ void EnvMapVulkanRenderer::GeometryPass()
 							continue;
 						}
 					}
-					RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, commandBuffer, MeshPass::TextureView, 0, false, planes);
+					const CoarserLod coarser(submitted, PickTextureViewLod(submitted.Model, submitted.Transform, view.ViewProjection, std::abs(view.Viewport.height)));
+					RenderModelVulkan(submitted.Model, submitted.Transform, coarser.GetMaterials(), commandBuffer, MeshPass::TextureView, 0, false, planes);
 				}
 				RecordSkyboxDraw(commandBuffer, view.SkyboxSet);
 
@@ -4208,13 +4333,16 @@ void EnvMapVulkanRenderer::GeometryPass()
 			VkPipelineLayout prepassLayout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
 			vkCmdBindDescriptorSets(drawCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, prepassLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
 				s_Data.FrameDescriptorSet.DescriptorSets.data(), 0, nullptr);
-			for (const SubmittedModel& submitted : s_SubmittedModels)
-			{
-				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw);
-			}
+			// The nearest first, the view models before all: what is behind them fails the depth test and isn't shaded
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)
 			{
 				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw, true);
+			}
+			SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());
+			for (const auto& [distance, index] : s_NearestFirst)
+			{
+				const SubmittedModel& submitted = s_SubmittedModels[index];
+				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw);
 			}
 			// Last: they bind their instance buffers where the previous transforms were
 			DrawInstancedMainView(drawCommandBuffer, MeshPass::GBuffer, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
@@ -5522,7 +5650,8 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> meshMaterials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entity);
 		const ModelComponent* modelComponent = s_Scene->TryGet<ModelComponent>(entity);
 		const bool viewModel = modelComponent && modelComponent->ViewModel;
-		// Its level of detail: every pass draws the meshes of the level the main view picked, with the materials of level
+		// Its level of detail: the passes draw the meshes of the level the main view picked (the far shadow cascades and the
+		// render textures may take a coarser one: CoarserLod), with the materials of level
 		// 0's meshes of the same file material; their previous transforms from where the entity was (a level's meshes
 		// aren't moved by parts)
 		model->SetDrawLod(viewModel ? 0 : PickModelLod(model, worldTransform, lodViewPosition, modelComponent && modelComponent->HiddenInMainView));
@@ -5532,20 +5661,10 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		}
 		else
 		{
-			const std::vector<H2M::RefH2M<H2M::MeshH2M>>& baseMeshes = model->GetMeshes();
-			std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> lodMaterials;
+			const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> lodMaterials = GetLodMaterials(model, model->GetDrawLod(), meshMaterials);
 			std::vector<glm::mat4> lodPrevious;
 			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
 			{
-				H2M::RefH2M<EnvMapVulkanMaterial> material;
-				for (size_t s = 0; s < baseMeshes.size() && s < meshMaterials.size() && !material; s++)
-				{
-					if (baseMeshes[s]->MaterialIndex == mesh->MaterialIndex)
-					{
-						material = meshMaterials[s];
-					}
-				}
-				lodMaterials.push_back(material ? material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial());
 				lodPrevious.push_back(EnvMapVulkanSceneData::GetMeshTransform(model, mesh, previousState.World));
 			}
 			SubmitModelTemp(model, worldTransform, lodMaterials, lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel);

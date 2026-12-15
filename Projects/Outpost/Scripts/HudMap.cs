@@ -103,6 +103,7 @@ namespace Outpost
         float goalPulse;
         readonly List<(UIRect? Rect, UIImage? Image)> minimapMarks = new(), bigMapMarks = new();
         readonly List<(Vector3 Position, string Shape, Vector4 Color, bool Pinned, float Scale)> marks = new();
+        readonly Dictionary<UIImage, string> shownShapes = new(); // each mark's image: the shape it shows
         float floorY;
         bool hasFloor, warned;
 
@@ -132,6 +133,8 @@ namespace Outpost
                 bigMapMarks.Add((mark.GetComponent<UIRect>(), mark.GetComponent<UIImage>()));
             if (minimapCamera == null || bigMapCamera == null || minimapRect == null || bigMapRect == null || minimapMarks.Count == 0 || bigMapMarks.Count == 0)
                 Log.Warn($"{Name}: parts missing (the cameras, the maps, {minimapMarks.Count} minimap marks, {bigMapMarks.Count} big map marks)");
+            foreach (string shape in new[] { "Dot", "Objective", "Cross", "Shield", "Box" })
+                Assets.PreloadTexture(string.Format(MarkTexture, shape), true); // (the first guard on the map doesn't hold up its frame)
             Setup(minimapCamera, MinimapRange);
             Setup(bigMapCamera, BigMapRange);
             Show(false, false);
@@ -420,7 +423,12 @@ namespace Outpost
                 if (MathF.Abs(mark.Position.Y - floorY) > OtherFloor)
                     color.W *= OtherFloorAlpha;
                 image.Color = color;
-                image.Texture = string.Format(MarkTexture, mark.Shape);
+                // (only when its shape changed: the engine looks the file up each time)
+                if (!shownShapes.TryGetValue(image, out string? shape) || shape != mark.Shape)
+                {
+                    image.Texture = string.Format(MarkTexture, mark.Shape);
+                    shownShapes[image] = mark.Shape;
+                }
             }
             for (int i = used; i < pool.Count; i++)
                 if (pool[i].Rect is UIRect rect)

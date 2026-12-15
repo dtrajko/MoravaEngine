@@ -4,8 +4,10 @@
 
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
 
+#include "Core/CpuStats.h"
 #include "Core/Log.h"
 
+#include <chrono>
 #include <set>
 
 
@@ -98,6 +100,7 @@ void ScriptRuntime::CreateInstances(const std::vector<EnvMapVulkanEntityID>& scr
 		instance.Entity = entity;
 		instance.Handle = handle;
 		instance.ClassName = script.ClassName;
+		instance.Class = FindClassTime(script.ClassName);
 		m_Instances.push_back(std::move(instance));
 		classes.insert(script.ClassName);
 	}
@@ -128,6 +131,7 @@ void ScriptRuntime::Stop()
 	}
 	m_Instances.clear();
 	m_ByEntity.clear();
+	m_ClassTimes.clear();
 	m_MissingMethods.clear();
 	m_Scene = nullptr;
 }
@@ -165,31 +169,63 @@ void ScriptRuntime::ApplyFields(const Instance& instance, const ScriptComponent&
 	}
 }
 
+size_t ScriptRuntime::FindClassTime(const std::string& className)
+{
+	for (size_t i = 0; i < m_ClassTimes.size(); i++)
+	{
+		if (m_ClassTimes[i].Name == className)
+		{
+			return i;
+		}
+	}
+	m_ClassTimes.push_back({ className });
+	return m_ClassTimes.size() - 1;
+}
+
+void ScriptRuntime::ReportClassTimes(const char* stage)
+{
+	for (ClassTime& time : m_ClassTimes)
+	{
+		CpuStats::Add(time.Name.c_str(), time.Ms, stage);
+		time.Ms = 0.0;
+	}
+}
+
 // The update loops call the instances there were when they began: one a script places in them starts in the next update
 // (its OnCreate has run). They go by index, as an instance placed during a call may move the others in memory
 
 void ScriptRuntime::FixedUpdate(float fixedStep)
 {
 	const size_t count = m_Instances.size();
+	auto last = std::chrono::steady_clock::now();
 	for (size_t i = 0; i < count; i++)
 	{
 		if (!ScriptHost::InvokeFixedUpdate(m_Instances[i].Handle, fixedStep))
 		{
 			Threw(m_Instances[i], "OnFixedUpdate");
 		}
+		const auto now = std::chrono::steady_clock::now();
+		m_ClassTimes[m_Instances[i].Class].Ms += std::chrono::duration<double, std::milli>(now - last).count();
+		last = now;
 	}
+	ReportClassTimes(CpuStats::StageScriptsFixedUpdate);
 }
 
 void ScriptRuntime::Update(float frameTime)
 {
 	const size_t count = m_Instances.size();
+	auto last = std::chrono::steady_clock::now();
 	for (size_t i = 0; i < count; i++)
 	{
 		if (!ScriptHost::InvokeUpdate(m_Instances[i].Handle, frameTime))
 		{
 			Threw(m_Instances[i], "OnUpdate");
 		}
+		const auto now = std::chrono::steady_clock::now();
+		m_ClassTimes[m_Instances[i].Class].Ms += std::chrono::duration<double, std::milli>(now - last).count();
+		last = now;
 	}
+	ReportClassTimes(CpuStats::StageScriptsUpdate);
 }
 
 void ScriptRuntime::DispatchEvents(const std::vector<ScenePhysics::Event>& events)

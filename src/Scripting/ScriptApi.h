@@ -478,6 +478,9 @@ struct ScriptNativeApi
 	// buffer is too small, -2 when there is no such file
 	int32_t (*Vehicle_SetGrip)(uint64_t entity, float front, float rear);
 	int32_t (*Asset_ReadText)(const char16_t* path, int length, char16_t* buffer, int capacity);
+	// A texture loaded before it is first drawn (color: as decals and particles read it; else as the UI does): 1, or 0
+	// when it can't be loaded
+	int32_t (*Asset_PreloadTexture)(const char16_t* path, int length, int32_t color);
 
 	// The racing game's manual gears: a vehicle's gearbox manual (1) or automatic (0); a shift up (1) or down (-1) in a
 	// manual one. 0: not a running vehicle; Shift: 1 shifted, -1 refused (ScenePhysics::ShiftVehicleGear)

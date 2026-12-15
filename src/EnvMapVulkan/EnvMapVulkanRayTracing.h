@@ -14,7 +14,9 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <map>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 
@@ -107,7 +109,8 @@ public:
 	void SetMaterialBuffer(const VkDescriptorBufferInfo& materialBuffer);
 
 	void BeginFrame();
-	// A model that is drawn this frame. meshTransforms: the world transform each of its meshes is drawn with; materials:
+	// A model that is drawn this frame, at the level of detail it is drawn at (ModelH2M::GetDrawMeshes). meshTransforms: the
+	// world transform each of its meshes is drawn with; materials:
 	// each mesh's material (a mesh without one is left out, as in the mesh passes).
 	void Submit(const H2M::RefH2M<H2M::ModelH2M>& model, const std::vector<glm::mat4>& meshTransforms,
 		const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials);
@@ -156,6 +159,7 @@ private:
 		H2M::RefH2M<H2M::ModelH2M> Model;
 		Buffer Vertices; // H2M::VertexH2M, one per vertex of the model
 		uint32_t VertexCount = 0;
+		uint32_t FirstVertex = 0, EndVertex = 0; // the vertices of the meshes submitted this frame (one level of detail's)
 		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet Set; // the skinning pass's: bones, source, destination
 		uint64_t LastUsedFrame = 0;
 	};
@@ -196,7 +200,8 @@ private:
 	bool m_Created = false; // with ray tracing
 	uint64_t m_Frame = 0;   // counts the calls of Record
 
-	std::unordered_map<const H2M::MeshH2M*, MeshEntry> m_Meshes;
+	// By mesh; a skinned model's by the model too (its levels of detail above 0 are the file's, shared by its entities)
+	std::map<std::pair<const H2M::ModelH2M*, const H2M::MeshH2M*>, MeshEntry> m_Meshes;
 	std::unordered_map<const H2M::ModelH2M*, SkinnedModel> m_SkinnedModels;
 	std::vector<FrameInstance> m_FrameInstances;
 
