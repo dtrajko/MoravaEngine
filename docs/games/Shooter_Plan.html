@@ -3461,7 +3461,42 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <ul>
     <li>A second level from the same builder (a night version of the base, or a new area), to prove the tools make levels
       quickly.</li>
+    <li><b>Agreed 2026-12-15</b> (the user): <b>a night raid on the base</b>, in two PRs. <b>10.1</b> the night's look and its tools: a
+      night sky (Poly Haven, CC0) with the moon as the direct light, any number of lights casting shadows (the nearest get the maps), the yard's
+      floodlights and the towers' sweeping searchlights from the level builder, the night's scene made from the base's by a tool (the base stays
+      one level), and the F3 overlay's build configuration. <b>10.2</b> the mission: another way in, the generator's breaker darkening the yard,
+      its own card on the Missions screen; the guards with flashlights, and seeing by the light: in the dark only near, in a lamp's or a
+      flashlight's light at their full sight.</li>
   </ul>
+  <div class="box ok" id="phase-10-1"><b>As built: 10.1 the night's look, its lights and the night's scene (2026-12-15)</b>
+    <ul>
+      <li><b>The night's scene</b> <code>Scenes/BaseNight.mscene</code> is made from <code>Base.mscene</code> by
+        <code>Tools/LevelBuilder/make_variant.py</code> and its data <code>Levels/BaseNight.variant.json</code>: everything the base's, except
+        the night's own entities (the environment and the sun: edited in the editor and kept) and a few fields set by name (the floodlights on,
+        their heads' lit lens). The level builder writes it again after the base (the level's <code>Variants</code>); its navmesh is the base's
+        (copied), its <code>.meta</code> made once, the project's Build list given it. An edit in the editor to one of its entities that is
+        the base's is lost at the next run: the tool lists the entities it changed.</li>
+      <li><b>The sky and the moon</b>: <code>Textures/HDR/kloppenheim_02_puresky_2k.hdr</code> (Poly Haven, CC0, in
+        <code>Licenses.md</code>), turned -29.4 degrees so its moon, 17 degrees up, is south of the yard (long shadows across it). Its moon is
+        taken out of the map (Extract Sun) and is the scene's sun: cool white, intensity 0.25. The engine's new environment
+        <b>Intensity</b> (0.2 here) dims the photo's bright sky: the map's pixels scaled when it is loaded, Auto Exposure measured before, so
+        the lamps stand out against a dark sky.</li>
+      <li><b>The floodlights</b> (the level's <code>Floodlights</code>, <code>Tools/LevelBuilder/README.md</code>): 10 poles of 9 m around the
+        yard, each a lamp's head aimed at a point on the ground and its spot light (intensity 250, range 45 m, cones 24 and 38 degrees, cold
+        white, shadows), and a <b>searchlight</b> on each watchtower's roof on a pedestal over the parapet, swinging 50 degrees either way
+        (<code>Searchlight.cs</code>, 18 and 20 s there and back). The poles are in the navmesh (baked again). In the day's base they are off
+        and their lenses gray glass; the night turns them on.</li>
+      <li><b>Lights casting shadows</b> (the engine, <a href="../engine/Game_Engine_Runtime_Guide.html#nearest-shadows">the guide</a>): any
+        number of spot and point lights may have Cast Shadows on; the 4 nearest the camera of each kind (those that light what is in view first)
+        get the shadow maps each frame, a light that had one keeping it unless another is a third nearer. The quality tiers: Medium the 2
+        nearest, Low 1. The F3 overlay: "12 with shadows (the nearest 4 drawn)".</li>
+      <li><b>The F3 overlay's Build row</b> (the user's request): the build configuration (Debug, Release, RelWithDebInfo, MinSizeRel), in
+        amber when not Release, so a Debug run's frame rate isn't taken for the game's.</li>
+      <li><b>The cost</b> (a built game, Medium, the firefight of Phase 9 in each scene): the yard quiet 120.4 fps by day, 115.7 by night; the
+        alarm's fight 117.5 and 109.5 (1% low 83.3 and 83.4). Before Medium's 2 shadowed lamps the night was 106.6 and 102.8 (the 4 lamps'
+        shadow maps 1.15 ms of the GPU, now 0.53).</li>
+    </ul>
+  </div>
 </section>
 
 <section id="later">

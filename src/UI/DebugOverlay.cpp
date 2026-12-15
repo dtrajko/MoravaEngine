@@ -3,6 +3,8 @@
 #include "UIFont.h"
 #include "UILayout.h"
 
+#include "Core/Application.h"
+
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
 
 #include "Game/GameLoop.h"
@@ -153,6 +155,10 @@ namespace
 		std::vector<Row> rows;
 		const std::string& scene = game && !game->SceneName.empty() ? game->SceneName : sceneName;
 		AddRow(rows, "Scene", scene.empty() ? "(unsaved)" : scene, scene.empty() ? DimColor : HeaderColor);
+		// The build's configuration (CMake's): a Debug or RelWithDebInfo build's frame rate is not the game's, so any but
+		// Release is shown in the heading's amber
+		const std::string build = Application::GetBuildConfig();
+		AddRow(rows, "Build", build, build == "Release" ? TextColor : HeaderColor);
 		AddRow(rows, "FPS", Number(frame.Fps, 4, 0) + "   " + Milliseconds(frame.CpuMs));
 		if (!frame.Resolution.empty())
 		{
@@ -212,7 +218,7 @@ namespace
 				}
 				if (shadowed > 0)
 				{
-					text += shadowed > maxShadowed ? Format(", %u with shadows (%u drawn)", shadowed, maxShadowed) : Format(", %u with shadows", shadowed);
+					text += shadowed > maxShadowed ? Format(", %u with shadows (the nearest %u drawn)", shadowed, maxShadowed) : Format(", %u with shadows", shadowed);
 				}
 				return text;
 			};
@@ -226,14 +232,14 @@ namespace
 			{
 				point += Format(" (only %u drawn)", l.MaxPoint);
 			}
-			AddRow(rows, "Point lights", point, pointOver || l.PointShadowed > l.MaxPointShadowed ? WarningColor : TextColor);
+			AddRow(rows, "Point lights", point, pointOver ? WarningColor : TextColor);
 			std::string spot = count(l.Spot, l.SpotOn, l.SpotShadowed, l.MaxSpotShadowed);
 			const bool spotOver = l.SpotOn > l.MaxSpot;
 			if (spotOver)
 			{
 				spot += Format(" (only %u drawn)", l.MaxSpot);
 			}
-			AddRow(rows, "Spot lights", spot, spotOver || l.SpotShadowed > l.MaxSpotShadowed ? WarningColor : TextColor);
+			AddRow(rows, "Spot lights", spot, spotOver ? WarningColor : TextColor);
 		}
 
 		// The passes that cost most

@@ -1,6 +1,7 @@
 {
   "Name": "Base",
   "Scene": "../Scenes/Base.mscene",
+  "Variants": ["BaseNight.variant.json"],
   "CheckGaps": 0.9,
   "MinLanding": 1.0,
   "CheckOpenings": true,
@@ -13,7 +14,8 @@
     "LiftScript": "Outpost.Lift",
     "LiftCallScript": "Outpost.LiftCall",
     "NoticeScript": "Outpost.AreaNotice",
-    "SectionScript": "Outpost.GuardSection"
+    "SectionScript": "Outpost.GuardSection",
+    "SearchlightScript": "Outpost.Searchlight"
   },
   "Dressing": {
     "TextureDirectory": "../Assets/Textures/AmbientCG",
@@ -64,6 +66,23 @@
     }
   },
   "Lamps": { "LampSpacing": 5, "LampIntensity": 8, "LampRange": 7 },
+  "Floodlights": {
+    "Enabled": false,
+    "Lights": [
+      { "Name": "HQ Front", "At": [-27, -15], "Aim": [-40, -9] },
+      { "Name": "Yard", "At": [-6, -6], "Aim": [-15, 0] },
+      { "Name": "Tunnel Yard", "At": [12, -20], "Aim": [2, -27] },
+      { "Name": "Warehouse Apron", "At": [18, -23], "Aim": [32, -17] },
+      { "Name": "Gate", "At": [62, 4], "Aim": [71, 0] },
+      { "Name": "Barracks Front", "At": [41, 5], "Aim": [30, 9] },
+      { "Name": "Motor Pool", "At": [46, 40], "Aim": [44, 29] },
+      { "Name": "South Blocks", "At": [-14, 36], "Aim": [-4, 42] },
+      { "Name": "Mess", "At": [-10, 15], "Aim": [-20, 12] },
+      { "Name": "Radio Room", "At": [-48, 24], "Aim": [-58, 27] },
+      { "Name": "Tower_NW", "Searchlight": true, "At": [-66.6, -51.6], "Base": 7.2, "Aim": [-42, -26], "Sweep": 50, "Period": 18 },
+      { "Name": "Tower_SE", "Searchlight": true, "At": [66.6, 48.6], "Base": 7.2, "Aim": [42, 28], "Sweep": 50, "Period": 20 }
+    ]
+  },
   "Sections": [
     { "Name": "Headquarters", "Min": [-75, -61], "Size": [50, 53] },
     { "Name": "West", "Min": [-75, -8], "Size": [50, 68] },

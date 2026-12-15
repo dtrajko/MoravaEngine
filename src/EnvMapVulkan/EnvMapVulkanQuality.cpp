@@ -27,6 +27,7 @@ EnvMapVulkanRenderSettings EnvMapVulkanQuality::Apply(QualityTier tier, const En
 			settings.AmbientOcclusion.HalfResolution = true;
 			settings.ProbeUpdateScale = 0.5f;
 			settings.ModelLodScale = 0.6f;
+			settings.ShadowedLocalLights = 2;
 			break;
 		case QualityTier::Low:
 			settings.RayTracing = false;
@@ -41,6 +42,7 @@ EnvMapVulkanRenderSettings EnvMapVulkanQuality::Apply(QualityTier tier, const En
 			settings.ProbeUpdateScale = 0.25f;
 			settings.ParticleScale = 0.5f;
 			settings.ModelLodScale = 0.4f;
+			settings.ShadowedLocalLights = 1;
 			break;
 	}
 	return settings;
@@ -52,8 +54,8 @@ const char* EnvMapVulkanQuality::Describe(QualityTier tier)
 	{
 		case QualityTier::Ultra:  return "larger shadow maps, full-resolution ray-traced effects";
 		case QualityTier::High:   return "the scenes as they were made";
-		case QualityTier::Medium: return "no ray tracing, smaller shadow maps";
-		case QualityTier::Low:    return "no ray tracing, small shadow maps, no ambient occlusion, FXAA, half the particles";
+		case QualityTier::Medium: return "no ray tracing, smaller shadow maps, two lamps' shadows";
+		case QualityTier::Low:    return "no ray tracing, small shadow maps, one lamp's shadows, no ambient occlusion, FXAA, half the particles";
 		case QualityTier::Auto:   return "the scenes as they were made";
 	}
 	return "";

@@ -18,6 +18,7 @@
 param(
     [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest",
     # Phase 9: the copy's Base with FightTest (the copy's Scripts\FightTest.cs), the firefight the budget is measured in
+    # (Phase 10.1: BaseNight too)
     [switch]$Fight
 )
 $ErrorActionPreference = "Stop"
@@ -157,6 +158,32 @@ if ($Fight)
     $project = [regex]::Replace($project, "\{File: Scenes/Base.mscene, FileID: \d+\}", "{File: Scenes/Base.mscene, FileID: $id}")
     [System.IO.File]::WriteAllText($projectFile, $project)
     Write-Host "Base with FightTest"
+}
+# The base by night (Phase 10.1): as the game has it (made from the base by make_variant.py), its .meta and its navmesh;
+# the copy's project lists it by its ID (Build Game)
+if (Test-Path (Join-Path $source "Scenes\BaseNight.mscene"))
+{
+    foreach ($file in "BaseNight.mscene", "BaseNight.mscene.meta", "BaseNight.mnav") { Copy-Item (Join-Path $source "Scenes\$file") (Join-Path $Copy "Scenes\$file") -Force }
+    if ($Fight)
+    {
+        # (the firefight by night too)
+        $night = [System.IO.File]::ReadAllText((Join-Path $source "Scenes\BaseNight.mscene"))
+        $night = $night.TrimEnd() + "`r`n" + ($fightTest -replace "`r?`n", "`r`n") + "`r`n"
+        [System.IO.File]::WriteAllText((Join-Path $Copy "Scenes\BaseNight.mscene"), $night)
+        Write-Host "BaseNight with FightTest"
+    }
+    $id = ((Get-Content (Join-Path $source "Scenes\BaseNight.mscene.meta")) | Select-String "ID: (\d+)").Matches[0].Groups[1].Value
+    $projectFile = Join-Path $Copy "Outpost.mproject"
+    $project = [System.IO.File]::ReadAllText($projectFile)
+    if ($project -match "\{File: Scenes/BaseNight.mscene, FileID: \d+\}")
+    {
+        $project = [regex]::Replace($project, "\{File: Scenes/BaseNight.mscene, FileID: \d+\}", "{File: Scenes/BaseNight.mscene, FileID: $id}")
+    }
+    else
+    {
+        $project = [regex]::Replace($project, "(?m)^(\s*)(- \{File: Scenes/Base.mscene, FileID: \d+\})(\r?\n)", "`$1`$2`$3`$1- {File: Scenes/BaseNight.mscene, FileID: $id}`$3")
+    }
+    [System.IO.File]::WriteAllText($projectFile, $project)
 }
 Write-Host "OutpostPlayerTest synced from $source (Greybox with TestSlab and PlayerTest)"
 exit 0

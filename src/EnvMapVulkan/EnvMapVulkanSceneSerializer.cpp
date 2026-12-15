@@ -878,6 +878,10 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "AutoExposure" << YAML::Value << environment->AutoExposure;
 			out << YAML::Key << "HuePreservation" << YAML::Value << environment->HuePreservation;
 			out << YAML::Key << "ExtractSun" << YAML::Value << environment->ExtractSun;
+			if (environment->Intensity != 1.0f)
+			{
+				out << YAML::Key << "Intensity" << YAML::Value << environment->Intensity; // (scenes before Phase 10.1: 1)
+			}
 			out << YAML::Key << "SkyboxLod" << YAML::Value << environment->SkyboxLod;
 			// The distance haze: its settings kept while it is off too (turned on again, it is as it was tuned)
 			const EnvironmentComponent::HazeSettings& haze = environment->Haze;
@@ -1573,6 +1577,7 @@ namespace EnvMapVulkanSceneSerializer
 			Read(environmentNode, "AutoExposure", environment.AutoExposure);
 			Read(environmentNode, "HuePreservation", environment.HuePreservation);
 			Read(environmentNode, "ExtractSun", environment.ExtractSun);
+			Read(environmentNode, "Intensity", environment.Intensity);
 			Read(environmentNode, "SkyboxLod", environment.SkyboxLod);
 			if (YAML::Node hazeNode = environmentNode["Haze"])
 			{

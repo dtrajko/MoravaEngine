@@ -279,14 +279,12 @@ void CopySelection()
 	Log::GetLogger()->info("Copied {0} entit{1} (Ctrl+V pastes)", s_Clipboard.size(), s_Clipboard.size() == 1 ? "y" : "ies");
 }
 
-// Lights over the limits aren't pasted (see EnvMapVulkanLightsGPU), and pasted ones cast shadows only while there are
-// shadow slots (as with Add)
+// Lights over the limits aren't pasted (see EnvMapVulkanLightsGPU); they keep Cast Shadows (the nearest ones get the
+// shadow slots)
 struct PasteLightCounts
 {
 	uint32_t Point = 0;
-	uint32_t PointShadowed = 0;
 	uint32_t Spot = 0;
-	uint32_t SpotShadowed = 0;
 };
 
 static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulkanEntityID parent, PasteLightCounts& lights);
@@ -391,9 +389,7 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 			entity = s_Scene.CreateEntity(copy.Name, parent);
 			PointLightComponent& light = s_Scene.Add<PointLightComponent>(entity);
 			light = copy.PointLight;
-			light.CastShadows = light.CastShadows && lights.PointShadowed < MaxShadowedPointLights;
 			lights.Point++;
-			lights.PointShadowed += light.CastShadows ? 1 : 0;
 			break;
 		}
 		case EntityKind::SpotLight:
@@ -407,9 +403,7 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 			entity = s_Scene.CreateEntity(copy.Name, parent);
 			SpotLightComponent& light = s_Scene.Add<SpotLightComponent>(entity);
 			light = copy.SpotLight;
-			light.CastShadows = light.CastShadows && lights.SpotShadowed < MaxShadowedSpotLights;
 			lights.Spot++;
-			lights.SpotShadowed += light.CastShadows ? 1 : 0;
 			break;
 		}
 		case EntityKind::UICanvas:
@@ -439,14 +433,8 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 void PasteClipboard()
 {
 	PasteLightCounts lights;
-	s_Scene.Each<PointLightComponent>([&](EnvMapVulkanEntityID, PointLightComponent& light) {
-		lights.Point++;
-		lights.PointShadowed += light.CastShadows ? 1 : 0;
-	});
-	s_Scene.Each<SpotLightComponent>([&](EnvMapVulkanEntityID, SpotLightComponent& light) {
-		lights.Spot++;
-		lights.SpotShadowed += light.CastShadows ? 1 : 0;
-	});
+	s_Scene.Each<PointLightComponent>([&](EnvMapVulkanEntityID, PointLightComponent&) { lights.Point++; });
+	s_Scene.Each<SpotLightComponent>([&](EnvMapVulkanEntityID, SpotLightComponent&) { lights.Spot++; });
 
 	std::vector<EnvMapVulkanEntityID> pasted;
 	s_PastedCopies.clear();

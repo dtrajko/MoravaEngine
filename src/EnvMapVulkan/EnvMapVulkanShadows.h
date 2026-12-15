@@ -50,7 +50,8 @@ void ComputeShadowCascades(const glm::vec3& cameraPosition, const glm::vec3& cam
 
 /**
  * Shadows of the spot and point lights. Up to MaxShadowedSpotLights spot lights and MaxShadowedPointLights point lights
- * cast shadows at once (each light has a Cast Shadows option); each one gets a slot in a shadow map array.
+ * cast shadows at once: any number may have the Cast Shadows option on, and the ones nearest the camera (in view first)
+ * get the slots each frame; each one gets a slot in a shadow map array.
  * - spot light: one perspective shadow map looking down the spot, a layer of a 2D array
  * - point light: a cube of 6 perspective shadow maps (90 degrees each), 6 layers of a cube map array
  */

@@ -115,6 +115,27 @@ void EnvironmentControls()
 			? "This map's sun is moved to the directional sun (intensity %.2f), so it casts shadows with all its light\nand isn't counted twice. Off: the map keeps its sun (the directional sun adds to it)."
 			: "A real sun in a map (far brighter than the rest) is moved to the directional sun,\nso it casts shadows with all its light. This map has no sun.", EnvMapVulkanRenderer::GetExtractedSun().Intensity);
 	}
+	// The map's Intensity: it is loaded again with it (a second or so), so a drag is applied when it ends
+	static bool s_IntensityDragging = false;
+	static float s_IntensityDragged = 1.0f;
+	float intensity = s_IntensityDragging ? s_IntensityDragged : environment.Intensity;
+	ImGuiWrapper::Property("Intensity", intensity, 0.005f, 0.0f, 10.0f, PropertyFlag::DragProperty);
+	if (ImGui::IsItemActive())
+	{
+		s_IntensityDragging = true;
+		s_IntensityDragged = intensity;
+	}
+	else
+	{
+		s_IntensityDragging = false;
+		environment.Intensity = intensity;
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("How bright the map is: its skybox and the light it gives (not its sun, moved to the directional sun).\n"
+			"Below 1 a night's sky under the lamps. Auto Exposure is measured from the map before this, so a lower\n"
+			"intensity is a darker sky. The map is loaded again when the drag ends.");
+	}
 	ImGuiWrapper::Property("Preserve Hue", environment.HuePreservation, 0.01f, 0.0f, 1.0f, PropertyFlag::DragProperty);
 	if (ImGui::IsItemHovered())
 	{

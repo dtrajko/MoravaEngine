@@ -370,6 +370,7 @@ static void StopPlay()
 	const EnvironmentComponent* playedEnvironment = s_Scene.TryGet<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());
 	const std::string playedMap = playedEnvironment ? playedEnvironment->FilePath : std::string();
 	const bool playedSunExtracted = playedEnvironment && playedEnvironment->ExtractSun;
+	const float playedIntensity = playedEnvironment ? playedEnvironment->Intensity : 1.0f;
 
 	CopyEditedScene();
 	s_EditedScene.Clear();
@@ -378,7 +379,8 @@ static void StopPlay()
 	s_PlayedSceneName.clear();
 
 	const EnvironmentComponent* environment = s_Scene.TryGet<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());
-	if (environment && (environment->FilePath != playedMap || environment->ExtractSun != playedSunExtracted))
+	if (environment && (environment->FilePath != playedMap || environment->ExtractSun != playedSunExtracted ||
+		environment->Intensity != playedIntensity))
 	{
 		s_KeepSunOnNextEnvironmentLoad = true;
 	}

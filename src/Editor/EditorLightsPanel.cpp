@@ -182,11 +182,10 @@ static void OnImGuiRenderShadowSettings()
 	}
 }
 
-// "Cast Shadows" of a point or spot light: off when all shadow slots of its kind are taken by other lights
+// "Cast Shadows" of a point or spot light: any number may have it on; the ones nearest the camera get the shadow slots
 static void LocalCastShadowsProperty(bool& castShadows, uint32_t shadowedCount, uint32_t maxShadowed, bool available, const char* kind)
 {
-	const bool full = !castShadows && shadowedCount >= maxShadowed;
-	ImGui::BeginDisabled(full || !available);
+	ImGui::BeginDisabled(!available);
 	ImGuiWrapper::Property("Cast Shadows", castShadows);
 	ImGui::EndDisabled();
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -197,7 +196,8 @@ static void LocalCastShadowsProperty(bool& castShadows, uint32_t shadowedCount, 
 		}
 		else
 		{
-			ImGui::SetTooltip("%u of %u %s lights cast shadows%s", shadowedCount, maxShadowed, kind, full ? ": all shadow slots are taken" : "");
+			ImGui::SetTooltip("%u %s lights cast shadows: the %u nearest the camera, in view first, get shadow maps each frame",
+				shadowedCount, kind, maxShadowed);
 		}
 	}
 }
