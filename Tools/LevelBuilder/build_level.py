@@ -38,6 +38,8 @@ LAMP_IDS = LEVEL_IDS + 2100     # the rooms' lamps: a point light each (the base
 LAMP_IDS_END = LEVEL_IDS + 2499
 COVER_MODEL_IDS = LEVEL_IDS + 2500  # the cover's models: a model on a box, the box its collider (the dressing, props)
 COVER_MODEL_IDS_END = LEVEL_IDS + 2699
+FLOOD_IDS = LEVEL_IDS + 2700  # the yard's floodlights and searchlights: heads, their spot lights (Shooter Phase 10.1)
+FLOOD_IDS_END = LEVEL_IDS + 2799
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -125,6 +127,8 @@ MATERIALS = {
     "Railing": ((0.24, 0.26, 0.28), 0.45, {"Metallic": 0.3}),
     # The base's dressing, lights: a room's ceiling lamp, a panel that glows (its light: a point light, see room_lamps)
     "Lamp": ((1.0, 0.94, 0.84), 0.5, {"Grid": False, "Emission": 6.0}),
+    # Shooter Phase 10.1: a floodlight's lens while its light is off (the day's scene): gray glass, no glow
+    "LampOff": ((0.52, 0.54, 0.56), 0.2, {"Grid": False}),
     # The dressing: a floor's or a roof's slab, its edges (the bands outside between the floors; in a greybox level the
     # slab is its Floor or Roof all round)
     "SlabEdge": ((0.60, 0.60, 0.58), 0.9),
@@ -149,6 +153,7 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 SOLIDS = []
 HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over them (Shooter Phase 7.2.3)
 LAMPS = []  # the rooms' lamps: (name, position (x, y, z), the box its light stays in (lo, hi), intensity, range)
+FLOODLIGHTS = []  # the yard's lights (Shooter Phase 10.1): (name, head position, aim direction, searchlight sweep or None)
 COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
               "Door", "Ladder", "Fixture", "Railing", "Lamp"}
@@ -1552,6 +1557,10 @@ def build_level(data):
     if data.get("Cover"):
         report.append(f"Cover: {len(data['Cover'])} boxes" + (f", {len(COVER_MODELS)} of them models" if COVER_MODELS else ""))
 
+    flood = data.get("Floodlights")
+    if flood:
+        report.append(floodlights(flood, models.setdefault("Yard_Floodlights", MeshBuilder()), ladder_models))
+
     ground = data.get("Ground")
     if ground:
         gx, gz = ground["Min"]
@@ -2251,6 +2260,147 @@ def lamp_entities(data):
 """)
     return entities
 
+# Shooter Phase 10.1, the night: the yard's floodlights (a lamp's head on a pole, aimed at a point on the ground) and the
+# towers' searchlights (a head on a pedestal, turning to and fro: SearchlightScript). A head is a model of its own (its
+# beam along its -y, as a spot light's), the light a child of it at its lens: a head turned turns its light.
+FLOOD_DEFAULTS = {
+    "Intensity": 250.0,   # the spot light's (inverse square: a surface 16 m off gets about 1)
+    "Range": 45.0,
+    "InnerAngle": 24.0,
+    "OuterAngle": 38.0,
+    "Color": [0.88, 0.93, 1.0],  # (a metal halide lamp's cold white)
+    "Enabled": True,      # a scene of the level by day turns them off (a variant: make_variant.py)
+    "CastShadows": True,  # (the ones nearest the camera get the shadow maps)
+    "Height": 9.0,        # a pole's: its head's middle above the ground
+    "Sweep": 45.0,        # a searchlight: degrees either way of its aim
+    "Period": 16.0,       # seconds there and back
+}
+FLOOD_POLE = 0.11      # a pole's half width
+FLOOD_PEDESTAL = 1.15  # a searchlight's pedestal: its head this high over the roof (over the parapet)
+FLOOD_LENS = 0.3       # the light's place under the head's middle, along its beam
+
+
+def floodlight_head_model(lit):
+    """A lamp's head round its pivot (the origin): its housing behind, the lens at its front (glowing when lit), the beam
+    along -y. Two models: a light that is off has the unlit one (a variant of the scene that turns it on sets its file)"""
+    builder = MeshBuilder(record=False)
+    builder.box("Railing", (-0.3, -0.22, -0.3), (0.3, 0.42, 0.3))
+    builder.box("Lamp" if lit else "LampOff", (-0.25, -0.26, -0.25), (0.25, -0.22, 0.25))
+    return builder
+
+
+def aim_rotation(direction):
+    """A Transform's Rotation (as euler_text's) that turns a head's beam (its -y) along a direction"""
+    dx, dy, dz = direction
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    dx, dy, dz = dx / length, dy / length, dz / length
+    tilt = math.acos(max(-1.0, min(1.0, -dy)))  # round x: -y towards -z
+    yaw = math.atan2(-dx, -dz)                  # round y: -z towards the direction
+    c, s = math.cos(tilt), math.sin(tilt)
+    rx = ((1, 0, 0), (0, c, -s), (0, s, c))
+    c, s = math.cos(yaw), math.sin(yaw)
+    ry = ((c, 0, s), (0, 1, 0), (-s, 0, c))
+    m = tuple(tuple(sum(ry[i][k] * rx[k][j] for k in range(3)) for j in range(3)) for i in range(3))
+    b = -math.asin(max(-1.0, min(1.0, m[2][0])))
+    a = math.atan2(m[2][1], m[2][2])
+    cz = math.atan2(m[1][0], m[0][0])
+    return [round(math.degrees(v), 3) + 0.0 for v in (a, b, cz)]
+
+
+def floodlights(flood, builder, head_models):
+    """The level's "Floodlights": a light's `Name`, `At` [x, z] (a pole's foot, or a searchlight's pedestal), `Aim` [x, z]
+    (on the ground) or [x, y, z]; a pole's `Height`; a searchlight (`Searchlight`: true) stands on `Base` (a tower's
+    roof) with its `Sweep` and `Period`. The poles and pedestals go into the model; FLOODLIGHTS gets the heads"""
+    head_models.setdefault("FloodlightHead", floodlight_head_model(True))
+    head_models.setdefault("FloodlightHeadOff", floodlight_head_model(False))
+    s = dict(FLOOD_DEFAULTS, **{k: v for k, v in flood.items() if k != "Lights"})
+    for light in flood.get("Lights", []):
+        x, z = light["At"]
+        aim = light["Aim"] if len(light["Aim"]) == 3 else [light["Aim"][0], 0.0, light["Aim"][1]]
+        if light.get("Searchlight"):
+            base = light["Base"]
+            r = 0.2
+            builder.box("Railing", (x - r, base, z - r), (x + r, base + FLOOD_PEDESTAL - 0.25, z + r))
+            head = (x, base + FLOOD_PEDESTAL, z)
+            sweep = (light.get("Sweep", s["Sweep"]), light.get("Period", s["Period"]))
+        else:
+            height = light.get("Height", s["Height"])
+            r = FLOOD_POLE
+            builder.box("Railing", (x - r, 0.0, z - r), (x + r, height - 0.2, z + r))
+            # the head a little out from the pole, towards its aim
+            hx, hz = aim[0] - x, aim[2] - z
+            reach = math.hypot(hx, hz) or 1.0
+            head = (x + hx / reach * 0.35, height, z + hz / reach * 0.35)
+            builder.box("Railing", (min(x, head[0]) - 0.05, height - 0.3, min(z, head[2]) - 0.05),
+                        (max(x, head[0]) + 0.05, height - 0.2, max(z, head[2]) + 0.05))  # its arm
+            sweep = None
+        direction = tuple(aim[i] - head[i] for i in range(3))
+        FLOODLIGHTS.append((light["Name"], head, direction, sweep, dict(s, **{k: v for k, v in light.items() if k in FLOOD_DEFAULTS})))
+    searchlights = sum(1 for f in FLOODLIGHTS if f[3])
+    return f"Floodlights: {len(FLOODLIGHTS) - searchlights} on poles, {searchlights} searchlight(s)"
+
+
+def floodlight_entities(project_dir, model_files, settings):
+    """The heads (a model each, turned to its aim) and their spot lights (children at the lens); a searchlight's head is
+    the child of a pivot turned round y (SearchlightScript: Sweep, Period), its tilt its own"""
+    if not FLOODLIGHTS:
+        return []
+    if FLOOD_IDS + 3 * len(FLOODLIGHTS) > FLOOD_IDS_END:
+        raise SystemExit("build_level: too many floodlights for the level's IDs")
+    model = lambda lit: os.path.relpath(model_files["FloodlightHead" if lit else "FloodlightHeadOff"], project_dir).replace(os.sep, "/")
+    v = lambda p: "[" + ", ".join(f"{round(c, 4) + 0.0:g}" for c in p) + "]"
+    script = settings.get("SearchlightScript", "")
+    entities = []
+    for i, (name, head, direction, sweep, s) in enumerate(FLOODLIGHTS):
+        pivot_id, head_id, light_id = FLOOD_IDS + 3 * i, FLOOD_IDS + 3 * i + 1, FLOOD_IDS + 3 * i + 2
+        if sweep:
+            yaw = math.degrees(math.atan2(-direction[0], -direction[2]))
+            level = math.hypot(direction[0], direction[2])
+            local = aim_rotation((0.0, direction[1], -level))  # (its tilt alone: the pivot turns it to its aim)
+            entities.append(f"""  - ID: {pivot_id}
+    Name: Searchlight {name} Pivot
+    Parent: {LEVEL_IDS}
+    Transform:
+      Translation: {v(head)}
+      Rotation: [0, {round(yaw, 3) + 0.0:g}, 0]
+      Scale: [1, 1, 1]
+""" + (f"""    Script:
+      Class: {script}
+      Fields:
+        Sweep: {{Float: {sweep[0]:g}}}
+        Period: {{Float: {sweep[1]:g}}}
+""" if script else ""))
+            parent, translation, rotation = pivot_id, (0.0, 0.0, 0.0), local
+        else:
+            parent, translation, rotation = LEVEL_IDS, head, aim_rotation(direction)
+        entities.append(f"""  - ID: {head_id}
+    Name: {"Searchlight" if sweep else "Floodlight"} {name} Head
+    Parent: {parent}
+    Transform:
+      Translation: {v(translation)}
+      Rotation: {v(rotation)}
+      Scale: [1, 1, 1]
+    Model:
+      File: {model(s["Enabled"])}
+""")
+        entities.append(f"""  - ID: {light_id}
+    Name: {"Searchlight" if sweep else "Floodlight"} {name}
+    Parent: {head_id}
+    Transform:
+      Translation: [0, {-FLOOD_LENS:g}, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: {"true" if s["Enabled"] else "false"}
+      Color: {v(s["Color"])}
+      Intensity: {s["Intensity"]:g}
+      Range: {s["Range"]:g}
+      InnerAngle: {s["InnerAngle"]:g}
+      OuterAngle: {s["OuterAngle"]:g}
+      CastShadows: {"true" if s["CastShadows"] else "false"}
+""")
+    return entities
+
 
 def model_bounds(path):
     """A glTF binary's bounds (its meshes' POSITION accessors' min and max; the nodes without transforms, as Blender's
@@ -2585,9 +2735,15 @@ def main():
                      lift_entities(project_dir, lifts, ladder_files, settings) +
                      prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings) +
                      section_entities(data, settings) + lamp_entities(data) +
-                     cover_model_entities(project_dir))
+                     cover_model_entities(project_dir) + floodlight_entities(project_dir, ladder_files, settings))
         print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts, "
-              f"{len(LAMPS)} lamps, {len(data.get('Props', []))} props and {len(COVER_MODELS)} cover models in {scene_path}")
+              f"{len(LAMPS)} lamps, {len(FLOODLIGHTS)} floodlights, {len(data.get('Props', []))} props and {len(COVER_MODELS)} cover models in {scene_path}")
+        # Shooter Phase 10.1: the scenes made from this one (the base by night): written again from it (make_variant.py)
+        if data.get("Variants"):
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import make_variant
+            for variant in data["Variants"]:
+                make_variant.make_variant(os.path.normpath(os.path.join(data_dir, variant)))
 
 
 main()

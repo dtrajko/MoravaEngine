@@ -127,6 +127,7 @@ public:
 	static const std::string& GetEnvironmentMapFile();
 	static bool HasEnvironmentMap(); // its pixels are loaded (FindEnvironmentSun)
 	static uint32_t GetEnvironmentVersion();
+	static bool WasEnvironmentIntensityOnlyLoad(); // the last load changed only the map's Intensity (its sun is as it was)
 	static float GetEnvironmentMaxLod();
 	static const EnvMapVulkanExtractedSun& GetExtractedSun();
 	// The map's sun: the extracted one, else its brightest region (direction and color only, Found false). False when the

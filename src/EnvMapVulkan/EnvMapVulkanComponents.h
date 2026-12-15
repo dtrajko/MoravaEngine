@@ -410,6 +410,10 @@ struct EnvironmentComponent
 	bool AutoExposure = true;
 	float HuePreservation = 0.5f;    // tonemapping: 0 ACES per channel, 1 hue-preserving
 	bool ExtractSun = true;          // a real sun in the map is taken out of the lighting and given to the sun entity
+	// The map's brightness: its skybox and the light it gives (Shooter Phase 10.1: a night photo's sky, exposed bright,
+	// dimmed under the lamps). Its pixels are scaled when it is loaded, after its sun is taken out (the sun entity has its
+	// own Intensity); Auto Exposure is measured before, so a dimmer sky is a darker one
+	float Intensity = 1.0f;
 	float SkyboxLod = 0.0f;
 
 	// Distance haze (Resources/Shaders/Include/Haze.glslh): far surfaces fade into the sky's own color in their direction

@@ -253,6 +253,11 @@ build\Release\MoravaEngine.exe --build-game D:\Workspace\Temp\OutpostPlayerTest\
 
 `--frame-stats 36` measures the last part (every guard); `--frame-stats 9 -Seconds 34` the guards that come.
 
+**The base by night** (Phase 10.1, added 2026-12-15): the sync copies `BaseNight.mscene` (made from the base by
+`Tools/LevelBuilder/make_variant.py`), its `.meta` and navmesh, and lists it in the copy's project; with `-Fight` it gets
+`FightTest` too: the same firefight by night, `-Scene Scenes/BaseNight.mscene` (its floodlights' shadow maps the
+difference).
+
 ## Capture-OnLog.ps1
 
 Watches a log as the engine writes it and captures the window (`Capture-Window.ps1`) each time a line matches a pattern,

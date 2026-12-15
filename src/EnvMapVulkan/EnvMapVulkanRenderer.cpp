@@ -375,6 +375,14 @@ static void RecordSkyboxDraw(VkCommandBuffer commandBuffer, VkDescriptorSet desc
 static std::string s_EnvMapFilename;
 static bool s_EnvMapSunExtracted = true;
 static std::string s_FailedEnvMapFilename; // a map that could not be loaded is not tried again every frame
+// A real sun is taken out of a loaded environment map and moved to the directional sun (see ExtractSun)
+static bool s_ExtractSunFromEnvironment = true;
+static EnvMapVulkanExtractedSun s_ExtractedSun;   // of the current environment map
+// The environment's Intensity (EnvironmentComponent), wanted and loaded with the map; the last load changed only it (the
+// map's sun is the one it was: the editor doesn't turn the sun to it again)
+static float s_EnvMapIntensity = 1.0f;
+static float s_EnvMapLoadedIntensity = 1.0f;
+static bool s_EnvMapIntensityOnlyLoad = false;
 
 // Exposure applied in the composite pass: user exposure * auto exposure (from the loaded environment map)
 static float s_Exposure = 1.0f;
@@ -387,7 +395,7 @@ static float s_EnvMapAutoExposure = 1.0f;
  * Returns the exposure that maps the log-average luminance of the equirectangular map to middle grey (0.18),
  * weighted by the solid angle of each row (rows shrink towards the poles). Samples at most ~256x128 pixels.
  ****/
-static float ComputeAutoExposure(H2M::RefH2M<H2M::Texture2D_H2M> equirect)
+static float ComputeAutoExposure(H2M::RefH2M<H2M::Texture2D_H2M> equirect, const float* edited = nullptr)
 {
 	H2M::BufferH2M pixels = equirect->GetWriteableBuffer();
 	uint32_t width = equirect->GetWidth(), height = equirect->GetHeight();
@@ -397,7 +405,8 @@ static float ComputeAutoExposure(H2M::RefH2M<H2M::Texture2D_H2M> equirect)
 		return 1.0f;
 	}
 
-	const float* rgba = (const float*)pixels.Data;
+	// (edited: the pixels as they are being edited, the texture's own not yet replaced)
+	const float* rgba = edited ? edited : (const float*)pixels.Data;
 	uint32_t stepX = glm::max(1u, width / 256), stepY = glm::max(1u, height / 128);
 	double sumLogLuminance = 0.0, sumWeight = 0.0;
 	for (uint32_t y = 0; y < height; y += stepY)
@@ -429,6 +438,7 @@ static void LoadEnvironmentMap(const std::string& filepath)
 		return;
 	}
 	s_FailedEnvMapFilename.clear();
+	s_EnvMapIntensityOnlyLoad = filepath == s_EnvMapFilename && s_ExtractSunFromEnvironment == s_EnvMapSunExtracted;
 
 	// The environment cubemaps are rewritten in place: nothing in flight may still be reading them
 	vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
@@ -441,9 +451,6 @@ static void LoadEnvironmentMap(const std::string& filepath)
 
 // The scene's lights (the Lights uniform buffer of the PBR shaders) and the environment map rotation
 static EnvMapVulkanLightEnvironment s_Lights;
-// A real sun is taken out of a loaded environment map and moved to the directional sun (see ExtractSun)
-static bool s_ExtractSunFromEnvironment = true;
-static EnvMapVulkanExtractedSun s_ExtractedSun;   // of the current environment map
 // Cascaded shadow maps of the sun (see EnvMapVulkanShadows.h)
 static EnvMapVulkanShadowMap s_ShadowMap;
 static EnvMapVulkanShadowPipeline s_ShadowPipeline;     // ShadowDepth.glsl (static models)
@@ -487,8 +494,9 @@ struct ShadowMapViewerRequest
 static ShadowMapViewerRequest s_ShadowMapViewerRequest;
 
 // This frame's shadow slots of the spot and point lights: which light (index into s_Lights.SpotLights / PointLights) has
-// which layer of s_SpotShadowMaps / which cube of s_PointShadowMaps, and their matrices. The first lights in the list that
-// shine (enabled, intensity above 0) and have Cast Shadows on get the slots.
+// which layer of s_SpotShadowMaps / which cube of s_PointShadowMaps, and their matrices. Any number of lights may have Cast
+// Shadows on: of those that shine (enabled, intensity above 0), the ones nearest the camera get the slots (see
+// PickShadowedLights).
 struct LocalShadowSlots
 {
 	uint32_t SpotCount = 0;
@@ -501,28 +509,72 @@ struct LocalShadowSlots
 };
 static LocalShadowSlots s_LocalShadowSlots;
 
-static void AssignLocalShadowSlots()
+static void GetFrustumPlanes(const glm::mat4& viewProjection, glm::vec4 planes[6]); // (below)
+static bool IsBoxOutsideFrustum(const glm::vec4 planes[6], const glm::vec3& center, const glm::vec3& half);
+
+// Which of the lights get the most shadow slots: those whose light reaches into the view first, the nearest of them
+// first (how far the camera is from the light's sphere: 0 inside it), then the others, nearest first. A light that had a
+// slot last frame counts as a third nearer, so two lights about as near don't take it in turns (a shadow that comes and
+// goes each frame). Returns the lights' indices, at most maxSlots.
+template<typename Light>
+static std::vector<int> PickShadowedLights(const std::vector<Light>& lights, const glm::vec3& camera, const glm::vec4 planes[6],
+	const int* previous, uint32_t previousCount, uint32_t maxSlots)
+{
+	struct Candidate { float Score; int Index; };
+	std::vector<Candidate> candidates;
+	for (int i = 0; i < (int)lights.size(); i++)
+	{
+		const Light& light = lights[i];
+		if (!light.Enabled || !light.CastShadows || light.Intensity <= 0.0f)
+		{
+			continue;
+		}
+		float score = std::max(0.0f, glm::length(light.Position - camera) - light.Range);
+		if (std::find(previous, previous + previousCount, i) != previous + previousCount)
+		{
+			score *= 0.67f;
+		}
+		if (IsBoxOutsideFrustum(planes, light.Position, glm::vec3(light.Range)))
+		{
+			score += 1.0e6f; // after every light in view
+		}
+		candidates.push_back({ score, i });
+	}
+	const size_t count = std::min<size_t>(candidates.size(), maxSlots);
+	std::partial_sort(candidates.begin(), candidates.begin() + count, candidates.end(),
+		[](const Candidate& a, const Candidate& b) { return a.Score < b.Score || (a.Score == b.Score && a.Index < b.Index); });
+	std::vector<int> picked;
+	for (size_t i = 0; i < count; i++)
+	{
+		picked.push_back(candidates[i].Index);
+	}
+	return picked;
+}
+
+static void AssignLocalShadowSlots(const glm::vec3& camera, const glm::mat4& viewProjection)
 {
 	LocalShadowSlots& slots = s_LocalShadowSlots;
+	glm::vec4 planes[6];
+	GetFrustumPlanes(viewProjection, planes);
+	// (the quality tier's number of them: Medium 2, Low 1)
+	const uint32_t wanted = s_RenderSettings.ShadowedLocalLights;
+	const std::vector<int> spots = s_SpotShadowMaps.IsValid() ? PickShadowedLights(s_Lights.SpotLights, camera, planes,
+		slots.SpotLight.data(), slots.SpotCount, std::min(wanted, MaxShadowedSpotLights)) : std::vector<int>();
+	const std::vector<int> points = s_PointShadowMaps.IsValid() ? PickShadowedLights(s_Lights.PointLights, camera, planes,
+		slots.PointLight.data(), slots.PointCount, std::min(wanted, MaxShadowedPointLights)) : std::vector<int>();
 	slots.SpotCount = 0;
-	slots.PointCount = 0;
-	for (int i = 0; i < (int)s_Lights.SpotLights.size() && slots.SpotCount < MaxShadowedSpotLights && s_SpotShadowMaps.IsValid(); i++)
+	for (int i : spots)
 	{
 		const EnvMapVulkanSpotLight& light = s_Lights.SpotLights[i];
-		if (light.Enabled && light.CastShadows && light.Intensity > 0.0f)
-		{
-			slots.SpotViewProjection[slots.SpotCount] = ComputeSpotShadowViewProjection(light.Position, light.GetDirection(), light.OuterAngle, light.Range);
-			slots.SpotLight[slots.SpotCount++] = i;
-		}
+		slots.SpotViewProjection[slots.SpotCount] = ComputeSpotShadowViewProjection(light.Position, light.GetDirection(), light.OuterAngle, light.Range);
+		slots.SpotLight[slots.SpotCount++] = i;
 	}
-	for (int i = 0; i < (int)s_Lights.PointLights.size() && slots.PointCount < MaxShadowedPointLights && s_PointShadowMaps.IsValid(); i++)
+	slots.PointCount = 0;
+	for (int i : points)
 	{
 		const EnvMapVulkanPointLight& light = s_Lights.PointLights[i];
-		if (light.Enabled && light.CastShadows && light.Intensity > 0.0f)
-		{
-			slots.PointFaceViewProjection[slots.PointCount] = ComputePointShadowFaceViewProjections(light.Position, light.Range);
-			slots.PointLight[slots.PointCount++] = i;
-		}
+		slots.PointFaceViewProjection[slots.PointCount] = ComputePointShadowFaceViewProjections(light.Position, light.Range);
+		slots.PointLight[slots.PointCount++] = i;
 	}
 }
 
@@ -591,6 +643,7 @@ static void ExtractEnvironment()
 	s_AutoExposureEnabled = environment->AutoExposure;
 	s_TonemapHuePreservation = environment->HuePreservation;
 	s_ExtractSunFromEnvironment = environment->ExtractSun;
+	s_EnvMapIntensity = std::max(environment->Intensity, 0.0f);
 	s_Data.SceneData.SkyboxLod = environment->SkyboxLod;
 }
 
@@ -603,7 +656,8 @@ static void UpdateEnvironmentMap()
 	{
 		return;
 	}
-	if (environment->FilePath != s_EnvMapFilename || environment->ExtractSun != s_EnvMapSunExtracted)
+	if (environment->FilePath != s_EnvMapFilename || environment->ExtractSun != s_EnvMapSunExtracted ||
+		std::max(environment->Intensity, 0.0f) != s_EnvMapLoadedIntensity)
 	{
 		LoadEnvironmentMap(environment->FilePath);
 	}
@@ -975,7 +1029,7 @@ static void UpdateFrameUniforms()
 	// binding 5: Lights (fragment stage), see EnvMapVulkanLightsGPU
 	// The shadow slots of the spot and point lights first: the packed lights carry them (the shadow passes, recorded later
 	// this frame, use the same ones)
-	AssignLocalShadowSlots();
+	AssignLocalShadowSlots(camera.GetPosition(), viewProjection);
 	std::vector<int> pointShadowSlots, spotShadowSlots;
 	GetShadowSlotsPerLight(pointShadowSlots, spotShadowSlots);
 	EnvMapVulkanLightsGPU::LightsUB lights;
@@ -5055,8 +5109,8 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 		}
 		l.MaxPoint = EnvMapVulkanLightsGPU::MaxPointLights;
 		l.MaxSpot = EnvMapVulkanLightsGPU::MaxSpotLights;
-		l.MaxPointShadowed = MaxShadowedPointLights;
-		l.MaxSpotShadowed = MaxShadowedSpotLights;
+		l.MaxPointShadowed = std::min(MaxShadowedPointLights, s_RenderSettings.ShadowedLocalLights); // (the quality tier's)
+		l.MaxSpotShadowed = std::min(MaxShadowedSpotLights, s_RenderSettings.ShadowedLocalLights);
 	}
 	const EnvMapVulkanProfiler::FrameResults& results = EnvMapVulkanProfiler::GetResults();
 	frame.Fps = EnvMapVulkanProfiler::GetFps();
@@ -5870,18 +5924,38 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 	// sun (see ExtractSun): the texture is recreated from the edited pixels
 	s_ExtractedSun = EnvMapVulkanExtractedSun();
 	s_EnvMapSunExtracted = s_ExtractSunFromEnvironment;
+	s_EnvMapLoadedIntensity = s_EnvMapIntensity;
 	{
 		H2M::BufferH2M pixels = s_Data.envEquirect->GetWriteableBuffer();
 		uint32_t width = s_Data.envEquirect->GetWidth(), height = s_Data.envEquirect->GetHeight();
-		if (s_ExtractSunFromEnvironment && pixels.Data && s_Data.envEquirect->GetFormat() == H2M::ImageFormatH2M::RGBA32F &&
-			pixels.Size >= (uint64_t)width * height * 4 * sizeof(float) && ExtractSun((float*)pixels.Data, width, height, s_ExtractedSun))
+		const bool editable = pixels.Data && s_Data.envEquirect->GetFormat() == H2M::ImageFormatH2M::RGBA32F &&
+			pixels.Size >= (uint64_t)width * height * 4 * sizeof(float);
+		bool edited = false;
+		if (s_ExtractSunFromEnvironment && editable && ExtractSun((float*)pixels.Data, width, height, s_ExtractedSun))
 		{
-			s_Data.envEquirect = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA32F, width, height, pixels.Data);
+			edited = true;
 			Log::GetLogger()->info("Sun extracted from '{0}': {1} pixels, {2}x brighter than the map's average, intensity {3}",
 				filepath, s_ExtractedSun.PixelCount, s_ExtractedSun.PeakToAverage, s_ExtractedSun.Intensity);
 		}
+		// The exposure the map as photographed asks for: a sky dimmed by its Intensity is then darker on the screen
+		s_EnvMapAutoExposure = ComputeAutoExposure(s_Data.envEquirect, editable ? (const float*)pixels.Data : nullptr);
+		if (editable && s_EnvMapIntensity != 1.0f)
+		{
+			float* rgba = (float*)pixels.Data;
+			for (size_t i = 0; i < (size_t)width * height; i++)
+			{
+				rgba[i * 4 + 0] *= s_EnvMapIntensity;
+				rgba[i * 4 + 1] *= s_EnvMapIntensity;
+				rgba[i * 4 + 2] *= s_EnvMapIntensity;
+			}
+			edited = true;
+			Log::GetLogger()->info("Environment map '{0}': intensity {1}", filepath, s_EnvMapIntensity);
+		}
+		if (edited)
+		{
+			s_Data.envEquirect = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA32F, width, height, pixels.Data);
+		}
 	}
-	s_EnvMapAutoExposure = ComputeAutoExposure(s_Data.envEquirect);
 
 	uint32_t mipFilterLevels = s_MipMapsEnabled ? glm::min(11u, envFilteredCubemap->GetMipLevelCount()) : 1;
 
@@ -6205,6 +6279,11 @@ uint32_t EnvMapVulkanRenderer::GetEnvironmentVersion()
 float EnvMapVulkanRenderer::GetEnvironmentMaxLod()
 {
 	return s_Data.envUnfiltered ? (float)(s_Data.envUnfiltered->GetMipLevelCount() - 1) : 10.0f;
+}
+
+bool EnvMapVulkanRenderer::WasEnvironmentIntensityOnlyLoad()
+{
+	return s_EnvMapIntensityOnlyLoad;
 }
 
 const EnvMapVulkanExtractedSun& EnvMapVulkanRenderer::GetExtractedSun()

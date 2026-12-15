@@ -398,7 +398,8 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	if (EnvMapVulkanRenderer::GetEnvironmentVersion() != s_SeenEnvironmentVersion)
 	{
 		s_SeenEnvironmentVersion = EnvMapVulkanRenderer::GetEnvironmentVersion();
-		if (EnvMapVulkanRenderer::GetExtractedSun().Found && !s_KeepSunOnNextEnvironmentLoad)
+		if (EnvMapVulkanRenderer::GetExtractedSun().Found && !s_KeepSunOnNextEnvironmentLoad &&
+			!EnvMapVulkanRenderer::WasEnvironmentIntensityOnlyLoad())
 		{
 			s_PendingSunAlign = true;
 		}

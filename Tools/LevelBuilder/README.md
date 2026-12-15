@@ -276,6 +276,70 @@ A level with `"Lamps"` gives its buildings' rooms ceiling lamps (a building's ow
   landing) its lamp stays, dimmed as above.
 - The entities have IDs from 62100 (`LAMP_IDS`) and are written again with the level's others.
 
+### The floodlights and the searchlights (Shooter Phase 10.1, the night)
+
+A level's `"Floodlights"`: its settings (any of `Intensity` 250, `Range` 45, `InnerAngle` 24, `OuterAngle` 38, `Color`,
+`Enabled` true, `CastShadows` true, a pole's `Height` 9, a searchlight's `Sweep` 45 and `Period` 16), each light's own over
+them, and its `Lights`:
+
+```json
+"Floodlights": {
+  "Enabled": false,
+  "Lights": [
+    { "Name": "Yard", "At": [-6, -6], "Aim": [-15, 0] },
+    { "Name": "Tower_NW", "Searchlight": true, "At": [-66.6, -51.6], "Base": 7.2, "Aim": [-42, -26], "Sweep": 50, "Period": 18 }
+  ]
+}
+```
+
+- **A floodlight**: a pole (`At`: its foot, [x, z]; `Height`: its head's middle) with an arm towards its `Aim` (a point on
+  the ground, [x, z], or [x, y, z]), in the model `Level_<Level>_Yard_Floodlights` (a collider: bake the navmesh again).
+  Its head is an entity `Floodlight <Name> Head` (the model `Level_<Level>_FloodlightHead`, turned to its aim: its beam
+  along its -y) and its light `Floodlight <Name>`, a spot light, the head's child at its lens.
+- **A searchlight** (`Searchlight`: true): a pedestal on `Base` (a tower's roof: its head over the parapet), a pivot
+  entity `Searchlight <Name> Pivot` with the settings' `SearchlightScript` (`Sweep`, `Period`: it turns to and fro round
+  its aim), its head (tilted down to the aim) and light the pivot's children.
+- A light with `Enabled` false has the head `Level_<Level>_FloodlightHeadOff`: its lens gray glass, not glowing (the day's
+  scene: the night's variant sets the lit head's file, see below).
+- The entities have IDs from 62700 (`FLOOD_IDS`, 3 a light) and are written again with the level's others. Any number of
+  lights may cast shadows: the engine gives the maps to the nearest (4, at Medium 2).
+
+## A scene made from another: variants (Shooter Phase 10.1)
+
+`make_variant.py` (plain Python, no Blender) writes a scene from another: the base by night from the base by day, so the
+two stay one level. A level's `"Variants"` (data files, from the level's folder) are written by the level builder after
+its scene; or by hand:
+
+```powershell
+python Tools/LevelBuilder/make_variant.py Projects/Outpost/Levels/BaseNight.variant.json
+```
+
+```json
+{
+  "Base": "../Scenes/Base.mscene",
+  "Scene": "../Scenes/BaseNight.mscene",
+  "Own": [1002, 1003],
+  "OwnSections": ["EditorCamera"],
+  "Remove": [],
+  "Set": [
+    { "Match": "Floodlight *", "Values": { "SpotLight.Enabled": true } },
+    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } }
+  ]
+}
+```
+
+- **Own**: the variant's own entities (IDs, or `[first, last]`), each with its children: kept from the variant's scene as
+  edited in the editor; the first time taken from the base. An entity the base hasn't, made in the variant among its own
+  IDs, is kept too (at the end). Here the environment (the night's sky) and the sun (the moon).
+- **OwnSections**: the scene file's sections before its entities kept from the variant (the editor's camera).
+- **Remove**: the base's entities (and their children) the variant leaves out.
+- **Set**: fields set on the base's entities by name (`*` and `?` as in file names), `Component.Field` a line of its
+  own; an entity of the name without the component is passed over. A model's `File` set drops its `FileID` (the engine
+  finds the model by its file; the editor's save writes the new one's).
+- Everything else is the base's, as it is: **an edit in the variant to an entity that is the base's is lost** at the next
+  run (the script lists the entities it changed). The variant's navmesh is the base's (`.mnav` copied), its `.meta` made
+  once (a new asset ID) and the project's Build list given it, after its base.
+
 ## The valley round a level (Shooter Phase 6.3)
 
 `build_valley.py` (plain Python with numpy, no Blender) makes the terrain round the level from the data file's `"Valley"`:

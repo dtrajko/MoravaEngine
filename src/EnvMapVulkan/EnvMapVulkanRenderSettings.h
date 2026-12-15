@@ -43,6 +43,9 @@ struct EnvMapVulkanRenderSettings
 	float ParticleScale = 1.0f;
 	// Not saved: the quality tier's. The distances where the models' coarser levels of detail start, times this
 	float ModelLodScale = 1.0f;
+	// Not saved: the quality tier's. How many spot lights and how many point lights get shadow maps at once (the nearest
+	// of those that cast shadows; at most MaxShadowedSpotLights and MaxShadowedPointLights)
+	uint32_t ShadowedLocalLights = 4;
 
 	// The content of the RenderSettings map
 	void Serialize(YAML::Emitter& out) const;

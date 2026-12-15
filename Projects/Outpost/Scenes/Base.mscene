@@ -33774,6 +33774,332 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 60040
+    Name: Level_Base_Yard_Floodlights
+    Parent: 60000
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_Yard_Floodlights.gltf
+    Collider:
+      Shape: TriangleMesh
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62701
+    Name: Floodlight HQ Front Head
+    Parent: 60000
+    Transform:
+      Translation: [-27.3178, 9, -14.8533]
+      Rotation: [-122.795, 65.225, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62702
+    Name: Floodlight HQ Front
+    Parent: 62701
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62704
+    Name: Floodlight Yard Head
+    Parent: 60000
+    Transform:
+      Translation: [-6.2912, 9, -5.8059]
+      Rotation: [-130.691, 56.31, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62705
+    Name: Floodlight Yard
+    Parent: 62704
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62707
+    Name: Floodlight Tunnel Yard Head
+    Parent: 60000
+    Transform:
+      Translation: [11.7133, 9, -20.2007]
+      Rotation: [52.799, 55.008, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62708
+    Name: Floodlight Tunnel Yard
+    Parent: 62707
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62710
+    Name: Floodlight Warehouse Apron Head
+    Parent: 60000
+    Transform:
+      Translation: [18.3217, 9, -22.8621]
+      Rotation: [-121.165, -66.801, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62711
+    Name: Floodlight Warehouse Apron
+    Parent: 62710
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62713
+    Name: Floodlight Gate Head
+    Parent: 60000
+    Transform:
+      Translation: [62.3198, 9, 3.8579]
+      Rotation: [46.545, -66.038, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62714
+    Name: Floodlight Gate
+    Parent: 62713
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62716
+    Name: Floodlight Barracks Front Head
+    Parent: 60000
+    Transform:
+      Translation: [40.6711, 9, 5.1196]
+      Rotation: [-128.401, 70.017, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62717
+    Name: Floodlight Barracks Front
+    Parent: 62716
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62719
+    Name: Floodlight Motor Pool Head
+    Parent: 60000
+    Transform:
+      Translation: [45.9374, 9, 39.6556]
+      Rotation: [50.273, 10.305, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62720
+    Name: Floodlight Motor Pool
+    Parent: 62719
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62722
+    Name: Floodlight South Blocks Head
+    Parent: 60000
+    Transform:
+      Translation: [-13.6999, 9, 36.1801]
+      Rotation: [-128.507, -59.036, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62723
+    Name: Floodlight South Blocks
+    Parent: 62722
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62725
+    Name: Floodlight Mess Head
+    Parent: 60000
+    Transform:
+      Translation: [-10.3352, 9, 14.8994]
+      Rotation: [48.269, 73.301, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62726
+    Name: Floodlight Mess
+    Parent: 62725
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62728
+    Name: Floodlight Radio Room Head
+    Parent: 60000
+    Transform:
+      Translation: [-48.3352, 9, 24.1006]
+      Rotation: [-131.731, 73.301, 180]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62729
+    Name: Floodlight Radio Room
+    Parent: 62728
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62730
+    Name: Searchlight Tower_NW Pivot
+    Parent: 60000
+    Transform:
+      Translation: [-66.6, 8.35, -51.6]
+      Rotation: [0, -136.141, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Searchlight
+      Fields:
+        Sweep: {Float: 50}
+        Period: {Float: 18}
+  - ID: 62731
+    Name: Searchlight Tower_NW Head
+    Parent: 62730
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [76.765, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62732
+    Name: Searchlight Tower_NW
+    Parent: 62731
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
+  - ID: 62733
+    Name: Searchlight Tower_SE Pivot
+    Parent: 60000
+    Transform:
+      Translation: [66.6, 8.35, 48.6]
+      Rotation: [0, 50.057, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Searchlight
+      Fields:
+        Sweep: {Float: 50}
+        Period: {Float: 20}
+  - ID: 62734
+    Name: Searchlight Tower_SE Head
+    Parent: 62733
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [75.413, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+  - ID: 62735
+    Name: Searchlight Tower_SE
+    Parent: 62734
+    Transform:
+      Translation: [0, -0.3, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [0.88, 0.93, 1]
+      Intensity: 250
+      Range: 45
+      InnerAngle: 24
+      OuterAngle: 38
+      CastShadows: true
   - ID: 70000
     Name: Valley
     Parent: 0
