@@ -1,16 +1,22 @@
-"""Generates the shooter's music (docs/games/Shooter_Plan.html, Phase 8.2), synthesized here, no samples, the tunes original,
-with the racing menu's effects chain the user liked (GenerateMenuMusic.py): a chorus on the pads (detuned copies), a
-tremolo on the electric piano, a convolution reverb, low-pass filters and a tanh tape saturation.
+"""Generates the shooter's music (docs/games/Shooter_Plan.html, Phase 8.2; the epic theme since 10.2), synthesized here,
+no samples, the tune original, in the manner of Basil Poledouris (Conan: the theme in massive unison horns, a men's choir
+chanting on the beat, thundering drums) meeting Howard Shore (the Rings: a 5/4 forge with anvils, the full choir with
+sopranos, the tam-tam, the Picardy third). D minor, modal, the harmonic minor's A major; 80 BPM. With a convolution
+reverb (a large hall), low-pass filters and a tanh tape saturation, as the racing menu's music the user liked.
 
-    Outpost_Menu.ogg        the main menu: a dark, slow theme in D minor at 75 BPM, 32 bars (102.4 s). Intro (the piano,
-                            the pad and the bass), A (the tune, a soft snare's march), B (higher, the low drums), A' (the
-                            tune quieter, thinning out, back to the intro)
-    Outpost_Calm.ogg        the mission's three layers: one piece in D minor at 96 BPM, 24 bars (60 s), the same length,
-    Outpost_Tension.ogg     made to be played together from the same moment (MusicDirector.cs fades each in and out):
-    Outpost_Combat.ogg        Calm     the stealth's bed: a dark chorus pad, the tremolo piano's sparse notes, a deep bass
-                              Tension  someone noticed something: a muted pulsing ostinato, a heartbeat, ticking hats, a
-                                       string's tremolo high above
-                              Combat   the fight: drums with fills, a saturated bass, brass stabs, a lead line
+    Outpost_Menu.ogg        the main menu: the whole piece, 136 beats (102 s).
+                              Intro   4 bars   a deep open-fifth drone, the low men humming "oh", timpani rolls, a tam-tam
+                              Call    8 bars   the theme in unison horns (octaves), drums on the downbeats, the men chanting
+                              Forge   8 bars   5/4: the low strings' ostinato, anvils, brass stabs, the choir's chant, rising
+                              Climax  8 bars   the theme in full: horns, trombones, trumpets in octaves, the full choir
+                              End     4 bars   a held D major chord, the tam-tam, the last hit (and back to the intro)
+    Outpost_Calm.ogg        the mission's three layers: one piece, 24 bars of 4/4 (72 s), the same length, made to be
+    Outpost_Tension.ogg     played together from the same moment (MusicDirector.cs fades each in and out):
+    Outpost_Combat.ogg        Calm     the stealth's bed: the open-fifth drone, the men humming the chords, the theme's
+                                       first phrase on a distant horn, a soft timpani now and then
+                              Tension  someone noticed something: the low strings' ostinato, a timpani heartbeat, the men's
+                                       soft chant on the beat, a high soprano held above
+                              Combat   the fight: the drums, anvils, the theme in brass octaves, trombone stabs, crashes
                             Each layer on its own is quiet enough to sit under the game; Calm + Tension + Combat together
                             is the full piece.
 
@@ -18,7 +24,7 @@ Usage: python GenerateOutpostMusic.py [output folder] [--blender <blender.exe>] 
        (needs numpy; the default folder is the shooter project's Assets/Audio). The tracks are rendered as WAV, then
        Blender (its ffmpeg) encodes them as Ogg Vorbis (a tenth of the size; the engine's miniaudio has stb_vorbis);
        --wav keeps the WAV files instead. A loop's length is a whole number of 10 ms (Blender's mixdown works in frames,
-       100 a second here): the tempos and bar counts are chosen for it.
+       100 a second here): at 80 BPM a beat is 0.75 s.
 
 Every track is rendered in a ring: note tails and the reverb wrap from the end back to the start, so it loops without a
 seam. The result is the same on every run (fixed seeds).
@@ -33,13 +39,29 @@ import numpy as np
 
 RATE = 44100
 BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
+BPM = 80.0
 
-# The chords (voicings without the bass, which has the roots) and the bass's notes, D minor
+# The chords: (the bass's root, the choir's and the brass's voicing)
 CHORDS = {
-    "Dm": [50, 53, 57, 62], "Bb": [50, 53, 58, 62], "Gm": [50, 55, 58, 62], "Asus": [50, 52, 57, 62],
-    "A": [49, 52, 57, 61], "F": [48, 53, 57, 60], "C": [48, 52, 55, 60], "Dm/C": [48, 53, 57, 62],
+    "Dm": (38, [50, 57, 62, 65]), "C": (36, [48, 55, 60, 64]), "Bb": (34, [50, 53, 58, 62]), "A": (33, [49, 52, 57, 61]),
+    "F": (41, [48, 53, 57, 60]), "Gm": (31, [50, 55, 58, 62]), "D": (38, [50, 57, 62, 66]),
 }
-ROOT = {"Dm": 38, "Bb": 34, "Gm": 31, "Asus": 33, "A": 33, "F": 41, "C": 36, "Dm/C": 36}
+THEME_CHORDS = ["Dm", "C", "Bb", "A", "Dm", "F", "Gm", "Dm"]
+# The theme: (beat within its 8 bars, note, beats)
+THEME = [
+    (0, 62, 2), (2, 69, 1), (3, 67, 0.5), (3.5, 65, 0.5),
+    (4, 64, 3), (7, 60, 1),
+    (8, 70, 2), (10, 69, 1), (11, 65, 1),
+    (12, 64, 2), (14, 61, 2),
+    (16, 62, 1.5), (17.5, 65, 0.5), (18, 69, 2),
+    (20, 72, 2), (22, 69, 1), (23, 72, 1),
+    (24, 74, 2), (26, 70, 1), (27, 67, 1),
+    (28, 69, 1), (29, 65, 1), (30, 62, 2),
+]
+VOWELS = {
+    "oh": ((420.0, 1.0, 90.0), (800.0, 0.55, 120.0), (2600.0, 0.10, 250.0)),
+    "ah": ((780.0, 1.0, 140.0), (1180.0, 0.6, 170.0), (2800.0, 0.25, 300.0)),
+}
 
 
 def hz(note):
@@ -62,13 +84,17 @@ def unit(signal):
     return signal / rms if rms > 0 else signal
 
 
+def low_note(root):
+    """A root in the octave from C2 up (the timpani's, the strings' ostinato)."""
+    return root + 12 if root < 36 else root
+
+
 class Track:
     """A loop's timing: beats to seconds, and sounds added on the ring (their tails wrap to the start)."""
 
-    def __init__(self, bpm, bars, seed):
-        self.beat = 60.0 / bpm
-        self.bars = bars
-        self.length = int(round(bars * 4 * self.beat * RATE))
+    def __init__(self, beats, seed):
+        self.beat = 60.0 / BPM
+        self.length = int(round(beats * self.beat * RATE))
         self.rng = np.random.default_rng(seed)
 
     def seconds(self, beats):
@@ -88,92 +114,99 @@ class Track:
 
 # ------------------------------------------------------------------------------------------------------------- the voices
 
-def pad(track, notes, beats, bright=1.0):
-    """The chorus pad: each note three times, detuned a little (the chorus), soft harmonics, a slow swell."""
-    duration = track.seconds(beats) + 1.5
+def choir(track, notes, beats, vowel="oh", attack=1.6, release=1.8, voices=2):
+    """A choir section: each note a few voices a little apart, harmonics shaped by the vowel's formants, a vibrato."""
+    duration = track.seconds(beats) + release
     t = timeline(duration)
     tone = np.zeros(len(t))
     for note in notes:
         f = hz(note)
-        for detune in (-0.004, 0.0, 0.004):
-            phase = track.rng.uniform(0, 2 * np.pi, 3)
-            for k, level in enumerate((1.0, 0.35 * bright, 0.12 * bright), start=1):
-                tone += level * np.sin(2 * np.pi * f * (1.0 + detune) * k * t + phase[k - 1])
-    envelope = np.minimum(t / 1.2, 1.0) * np.minimum((duration - t) / 1.5, 1.0)
+        for v in range(voices):
+            detune = (v - (voices - 1) / 2) * 0.006
+            vib = 1.0 + detune + 0.004 * np.sin(2 * np.pi * (4.8 + 0.5 * v) * t + track.rng.uniform(0, 6.28))
+            phase = 2 * np.pi * np.cumsum(f * vib) / RATE
+            for k in range(1, 40):
+                h = k * f
+                if h > 4000.0:
+                    break
+                level = sum(a * np.exp(-((h - c) / w) ** 2) for c, a, w in VOWELS[vowel]) + 0.15 / k
+                tone += level * np.sin(k * phase)
+    breath = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - 1000.0) / 800.0) ** 2))
+    tone += 0.015 * len(notes) * voices * breath / np.max(np.abs(breath))
+    held = track.seconds(beats)
+    envelope = np.minimum(t / attack, 1.0) ** 1.5 * np.clip(1.0 - (t - held) / release, 0.0, 1.0)
     return tone * envelope
 
 
-def piano(track, note, beats, velocity=1.0, tremolo=0.14):
-    """The electric piano: an FM tone whose brightness fades fast, a tine's bell, the tremolo (5 Hz)."""
-    duration = track.seconds(beats) + 0.8
+def brass(track, note, beats, velocity=1.0, bright=1.0, sections=3):
+    """A brass section: detuned saws, darker when soft, a bloom of brightness after the attack, a late vibrato."""
+    duration = track.seconds(beats) + 0.3
     t = timeline(duration)
     f = hz(note)
-    index = (0.6 + 1.4 * velocity) * np.exp(-t * 3.5)
-    tone = np.sin(2 * np.pi * f * t + index * np.sin(2 * np.pi * f * t))
-    tone += 0.10 * velocity * np.sin(2 * np.pi * f * 14.0 * t) * np.exp(-t * 40.0)
-    tone *= 1.0 + tremolo * np.sin(2 * np.pi * 5.0 * t)
-    held = track.seconds(beats)
-    release = np.clip(1.0 - (t - held) / 0.6, 0.0, 1.0)
-    return tone * np.minimum(t / 0.004, 1.0) * np.exp(-t * 0.9) * release * velocity
+    cutoff = (450.0 + 1500.0 * velocity * bright) * (0.55 + 0.45 * np.minimum(t / 0.3, 1.0))
+    tone = np.zeros(len(t))
+    for v in range(sections):
+        detune = 1.0 + (v - (sections - 1) / 2) * 0.004
+        vib = 1.0 + 0.0025 * np.clip((t - 0.5) / 0.6, 0, 1) * np.sin(2 * np.pi * 5.0 * t)
+        phase = 2 * np.pi * np.cumsum(f * detune * vib) / RATE + track.rng.uniform(0, 6.28)
+        for k in range(1, 30):
+            if k * f > 8000.0:
+                break
+            tone += np.sin(k * phase) / k * np.exp(-k * f / cutoff)
+    envelope = np.minimum(t / 0.06, 1.0) * np.minimum((duration - t) / 0.3, 1.0)
+    return tone * envelope * velocity / sections
 
 
-def lead(track, note, beats, velocity=1.0):
-    """A breathy, mellow lead: a rounded sine, a slow start, a late vibrato, a little breath."""
-    duration = track.seconds(beats) * 0.96 + 0.3
-    t = timeline(duration)
-    f = hz(note)
-    depth = 0.0035 * np.clip((t - 0.35) / 0.4, 0.0, 1.0)
-    phase = 2 * np.pi * np.cumsum(f * (1.0 + depth * np.sin(2 * np.pi * 4.8 * t))) / RATE
-    tone = np.sin(phase) + 0.2 * np.sin(2 * phase) + 0.06 * np.sin(3 * phase)
-    breath = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - f * 2) / 700.0) ** 2))
-    tone += 0.06 * breath / np.max(np.abs(breath))
-    return tone * np.minimum(t / 0.08, 1.0) * np.minimum((duration - t) / 0.28, 1.0) * velocity
-
-
-def bass(track, note, beats, velocity=1.0, grit=0.0):
-    """A round bass; grit: driven into the tape's saturation (the fight's)."""
-    duration = track.seconds(beats) + 0.08
-    t = timeline(duration)
-    f = hz(note)
-    tone = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(4 * np.pi * f * t) * np.exp(-t * 5.0)
-    if grit > 0.0:
-        tone = np.tanh((1.0 + 3.0 * grit) * (tone + 0.3 * grit * np.sin(6 * np.pi * f * t))) / np.tanh(1.0 + 3.0 * grit)
-    envelope = np.minimum(t / 0.01, 1.0) * np.minimum((duration - t) / 0.08, 1.0) * (0.75 + 0.25 * np.exp(-t * 3.0))
-    return tone * envelope * velocity
-
-
-def saw(track, note, beats, velocity=1.0, cutoff=1500.0, attack=0.01, decay_rate=0.0, voices=2):
-    """A soft saw (its harmonics rolled off above cutoff), two voices detuned: the brass, the muted ostinato."""
+def strings(track, note, beats, velocity=1.0):
+    """The low strings' short bowed note: three detuned saws, a quick fall."""
     duration = track.seconds(beats) + 0.12
     t = timeline(duration)
     f = hz(note)
     tone = np.zeros(len(t))
-    for v in range(voices):
-        detune = 1.0 + (v - (voices - 1) / 2) * 0.006
+    for v in range(3):
+        detune = 1.0 + (v - 1) * 0.006
         phase = track.rng.uniform(0, 2 * np.pi)
         for k in range(1, 24):
             if k * f > 9000.0:
                 break
-            tone += np.sin(2 * np.pi * f * detune * k * t + phase * k) / k * np.exp(-k * f / cutoff)
-    envelope = np.minimum(t / attack, 1.0) * np.minimum((duration - t) / 0.12, 1.0) * np.exp(-t * decay_rate)
-    return tone * envelope * velocity / voices
+            tone += np.sin(2 * np.pi * f * detune * k * t + phase * k) / k * np.exp(-k * f / 1200.0)
+    envelope = np.minimum(t / 0.008, 1.0) * np.minimum((duration - t) / 0.12, 1.0) * np.exp(-t * 5.0)
+    return tone * envelope * velocity / 3
 
 
-def string_tremolo(track, note, beats, velocity=1.0):
-    """A high string's tremolo: a bowed tone (a little vibrato) shaken in loudness 8 times a second, a slow swell."""
-    duration = track.seconds(beats) + 0.6
+def bass(track, note, beats, velocity=1.0):
+    """The drone's round bass."""
+    duration = track.seconds(beats) + 0.08
     t = timeline(duration)
     f = hz(note)
-    phase = 2 * np.pi * np.cumsum(f * (1.0 + 0.003 * np.sin(2 * np.pi * 5.5 * t))) / RATE
-    tone = np.sin(phase) + 0.35 * np.sin(2 * phase) + 0.15 * np.sin(3 * phase)
-    shake = 0.55 + 0.45 * np.sin(2 * np.pi * 8.0 * t) ** 2
-    return tone * shake * np.minimum(t / 1.0, 1.0) * np.minimum((duration - t) / 0.6, 1.0) * velocity
+    tone = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(4 * np.pi * f * t) * np.exp(-t * 5.0)
+    envelope = np.minimum(t / 0.01, 1.0) * np.minimum((duration - t) / 0.08, 1.0) * (0.75 + 0.25 * np.exp(-t * 3.0))
+    return tone * envelope * velocity
 
 
-def kick(track, low=48.0):
-    t = timeline(0.4)
-    phase = 2 * np.pi * np.cumsum(low + 70.0 * np.exp(-t * 30.0)) / RATE
-    return np.sin(phase) * np.exp(-t * 9.0)
+def bass_drum(track, size=1.0):
+    t = timeline(1.6)
+    f0 = 46.0 / size
+    phase = 2 * np.pi * np.cumsum(f0 * (1.0 + 0.9 * np.exp(-t * 22.0))) / RATE
+    body = np.sin(phase) * np.exp(-t * 2.6) + 0.25 * np.sin(2.3 * phase) * np.exp(-t * 8.0)
+    slap = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - 300.0) / 250.0) ** 2))
+    return body + 0.4 * slap / np.max(np.abs(slap)) * np.exp(-t * 28.0)
+
+
+def timpani(track, note, length=2.2):
+    t = timeline(length)
+    f = hz(note)
+    body = sum(a * np.sin(2 * np.pi * f * r * t) * np.exp(-t * d)
+               for r, a, d in ((1.0, 1.0, 1.4), (1.5, 0.5, 2.2), (1.98, 0.3, 2.8), (2.44, 0.15, 3.5)))
+    skin = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - 600.0) / 500.0) ** 2))
+    return body + 0.3 * skin / np.max(np.abs(skin)) * np.exp(-t * 25.0)
+
+
+def timpani_roll(track, buffer, start, beats, note, low, high):
+    hits = int(beats * 6)
+    for i in range(hits):
+        level = low + (high - low) * (i / hits) ** 1.5
+        track.add(buffer, start + i / 6, timpani(track, note, 0.8), level * (0.85 + 0.15 * (i % 2)), jitter=track.human(0.004))
 
 
 def snare(track, tight=1.0):
@@ -183,24 +216,33 @@ def snare(track, tight=1.0):
     return 0.7 * noise * np.exp(-t * 14.0 * tight) + 0.45 * np.sin(2 * np.pi * 190.0 * t) * np.exp(-t * 22.0)
 
 
-def hat(track, open_=False):
-    t = timeline(0.25 if open_ else 0.07)
-    noise = spectral(track.rng.standard_normal(len(t)), lambda h: np.clip((h - 5000.0) / 3000.0, 0.0, 1.0) * np.exp(-h / 14000.0))
-    noise /= np.max(np.abs(noise))
-    return noise * np.exp(-t * (14.0 if open_ else 70.0))
+def anvil(track):
+    """An anvil's clang: inharmonic partials ringing, a hard click."""
+    t = timeline(1.8)
+    tone = sum(a * np.sin(2 * np.pi * 980.0 * r * t) * np.exp(-t * d) for r, a, d in
+               ((1.0, 1.0, 3.0), (2.43, 0.7, 4.0), (3.87, 0.5, 5.5), (5.52, 0.35, 7.0), (7.19, 0.2, 9.0)))
+    click = spectral(track.rng.standard_normal(len(t)), lambda h: np.clip((h - 2000.0) / 2000.0, 0, 1) * np.exp(-h / 12000.0))
+    return tone + 0.6 * click / np.max(np.abs(click)) * np.exp(-t * 80.0)
 
 
-def tom(track, freq):
-    """A low drum (the fills, the menu's timpani-like hits): a falling tone and a little skin."""
-    t = timeline(0.6)
-    phase = 2 * np.pi * np.cumsum(freq * (1.0 + 0.5 * np.exp(-t * 18.0))) / RATE
-    skin = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - 900.0) / 600.0) ** 2))
-    skin /= np.max(np.abs(skin))
-    return np.sin(phase) * np.exp(-t * 6.0) + 0.15 * skin * np.exp(-t * 40.0)
+def tamtam(track, length=7.0):
+    """A tam-tam: a quick swell of low inharmonic shimmer and noise, a long fade."""
+    t = timeline(length)
+    tone = sum(a * np.sin(2 * np.pi * f * t + 0.3 * np.sin(2 * np.pi * 0.7 * t)) for f, a in
+               ((88.0, 1.0), (131.0, 0.8), (197.0, 0.6), (263.0, 0.45), (341.0, 0.3), (433.0, 0.2)))
+    noise = spectral(track.rng.standard_normal(len(t)), lambda h: np.exp(-((h - 900.0) / 900.0) ** 2))
+    tone = tone / 3.0 + 0.8 * noise / np.max(np.abs(noise))
+    return tone * np.minimum(t / 0.25, 1.0) * np.exp(-t * 0.6)
 
 
-def reverb(track, signal, length=2.8, decay=2.4):
-    """A soft hall on the ring: the signal convolved with fading noise, wrapping at the end."""
+def crash(track):
+    t = timeline(3.5)
+    noise = spectral(track.rng.standard_normal(len(t)), lambda h: np.clip((h - 3000.0) / 3000.0, 0, 1) * np.exp(-h / 16000.0))
+    return noise / np.max(np.abs(noise)) * np.exp(-t * 1.4) * np.minimum(t / 0.003, 1.0)
+
+
+def reverb(track, signal, length=4.5, decay=1.35):
+    """A large hall on the ring: the signal convolved with fading noise, wrapping at the end."""
     t = np.arange(int(length * RATE)) / RATE
     tail = track.rng.standard_normal(len(t)) * np.exp(-t * decay)
     tail[:int(0.02 * RATE)] = 0.0
@@ -211,7 +253,7 @@ def reverb(track, signal, length=2.8, decay=2.4):
     return unit(wet)
 
 
-def warm(signal, corner=9000.0):
+def warm(signal, corner=8000.0):
     """The low-pass that rounds off the top: warm, not bright."""
     return spectral(signal, lambda h: 1.0 / np.sqrt(1.0 + (h / corner) ** 4))
 
@@ -221,119 +263,227 @@ def tape(signal, drive):
     return np.tanh(drive * signal) / drive
 
 
+def theme_in_octaves(track, buffer, start, octaves, from_beat=0.0):
+    """The theme from start, one brass line per (octave, level, brightness), the off-beats a little softer."""
+    for beat, note, length in THEME:
+        if beat < from_beat:
+            continue
+        v = 1.0 if beat == int(beat) else 0.85
+        for octave, level, bright in octaves:
+            track.add(buffer, start + beat, brass(track, note + octave, length, level * v, bright), jitter=track.human())
+
+
+def chant(track, buffer, start, chord, hits, vowel):
+    """The men's chant: the chord's root, fifth and octave low, short and on the beat; hits: (beat, beats, level)."""
+    voicing = CHORDS[chord][1]
+    notes = [voicing[0] - 12, voicing[0], voicing[2] - 12 if chord == "A" else voicing[1] - 12]
+    for beat, length, level in hits:
+        track.add(buffer, start + beat, choir(track, notes, length, vowel, attack=0.08, release=0.45, voices=3), level)
+
+
+def string_ostinato(track, buffer, start, chord, level, sixteenths=True):
+    """The low strings in 16ths (or 8ths) on the root, the octave and the fifth."""
+    low = low_note(CHORDS[chord][0])
+    steps, step = (16, 0.25) if sixteenths else (8, 0.5)
+    for i in range(steps):
+        q = i * 16 // steps
+        note = low + (12 if q in (2, 6, 10, 14) else (7 if q in (4, 12) else 0))
+        track.add(buffer, start + i * step, strings(track, note, step * 0.88, level * (1.0 if q % 4 == 0 else 0.55)),
+                  jitter=track.human(0.002))
+
+
+# ------------------------------------------------------------------------------------------------------------- the menu
+
+INTRO, CALL, FORGE, CLIMAX, END, TOTAL = 0, 16, 48, 88, 120, 136  # in beats
+FORGE_CHORDS = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "A", "A"]  # one per 5/4 bar
+
+
+def menu():
+    track = Track(TOTAL, 1982)
+    b = {n: track.buffer() for n in ("choir", "chant", "drone", "strings", "drums", "metal", "horns", "brass", "high")}
+
+    # Intro: the drone, the humming men, timpani rolls, the tam-tam
+    track.add(b["drone"], INTRO, bass(track, 26, 16, 0.9))
+    track.add(b["drone"], INTRO, bass(track, 38, 16, 0.5))
+    track.add(b["choir"], INTRO, choir(track, [38, 45, 50], 15, "oh", attack=5.0, release=2.0), 0.8)
+    track.add(b["metal"], INTRO, tamtam(track), 0.6)
+    timpani_roll(track, b["drums"], INTRO + 4, 3.5, 38, 0.05, 0.45)
+    track.add(b["drums"], INTRO + 7.5, timpani(track, 38), 0.7)
+    timpani_roll(track, b["drums"], INTRO + 12, 4, 38, 0.05, 0.7)
+
+    # Call: the theme in unison horns, drums on the downbeats, the men chanting
+    for bar, chord in enumerate(THEME_CHORDS):
+        start = CALL + bar * 4
+        root = CHORDS[chord][0]
+        track.add(b["drone"], start, bass(track, root, 3.8, 0.8))
+        track.add(b["drums"], start, bass_drum(track), 1.0)
+        track.add(b["drums"], start, timpani(track, low_note(root)), 0.9)
+        track.add(b["drums"], start + 2, bass_drum(track, 1.1), 0.55)
+        if bar % 2 == 1:
+            track.add(b["drums"], start + 3.5, timpani(track, low_note(root)), 0.5)
+        chant(track, b["chant"], start, chord, ((0, 1.6, 1.0), (2, 1.6, 0.75)), "oh")
+    theme_in_octaves(track, b["horns"], CALL, ((-12, 0.9, 1.0), (0, 0.65, 1.0)))
+    track.add(b["metal"], CALL, crash(track), 0.5)
+
+    # Forge: 5/4 (3+3+2+2 eighths), the strings' ostinato, anvils, brass stabs, the chant
+    accents = {0: 1.0, 3: 0.85, 6: 0.9, 8: 0.8}
+    for bar, chord in enumerate(FORGE_CHORDS):
+        start = FORGE + bar * 5
+        root, voicing = CHORDS[chord]
+        for eighth in range(10):
+            note = low_note(root) + (12 if eighth in (2, 5) else (7 if eighth == 9 else 0))
+            level = accents.get(eighth, 0.45) * (0.75 + 0.25 * bar / 7)
+            track.add(b["strings"], start + eighth * 0.5, strings(track, note, 0.42, level), jitter=track.human(0.003))
+        track.add(b["drone"], start, bass(track, root, 4.8, 0.7))
+        for beat, level in ((0, 1.0), (1.5, 0.6), (3, 0.9), (4, 0.6)):
+            track.add(b["drums"], start + beat, bass_drum(track, 1.0 if level > 0.7 else 1.2), level * 0.85, jitter=track.human(0.003))
+        for beat, level in ((0, 0.9), (1.5, 0.5), (3, 0.8)):
+            track.add(b["metal"], start + beat, anvil(track), level, jitter=track.human(0.003))
+        for beat, length in ((0, 0.6), (3, 0.5)):
+            for note in (voicing[0] - 12, voicing[1] - 12, voicing[0]):
+                track.add(b["brass"], start + beat, brass(track, note, length, 0.85, bright=1.3), jitter=track.human(0.004))
+        chant(track, b["chant"], start, chord, ((0, 1.2, 1.0), (1.5, 1.2, 0.7), (3, 0.8, 0.9), (4, 0.8, 0.7)), "ah")
+        if bar >= 4:  # the horns' long notes above, rising, and the sopranos
+            track.add(b["horns"], start, brass(track, voicing[2] + (0 if bar % 2 == 0 else 2) - 12 * (bar < 6), 4.8, 0.5 + 0.1 * (bar - 4)))
+            track.add(b["high"], start, choir(track, [voicing[2] + 12], 4.8, "ah", attack=1.5, release=1.0), 0.3 + 0.15 * (bar - 4))
+    timpani_roll(track, b["drums"], CLIMAX - 5, 5, 45, 0.1, 0.9)
+
+    # Climax: the theme in full
+    track.add(b["metal"], CLIMAX, tamtam(track), 0.8)
+    for bar, chord in enumerate(THEME_CHORDS):
+        start = CLIMAX + bar * 4
+        root, voicing = CHORDS[chord]
+        track.add(b["drone"], start, bass(track, root, 3.8, 0.9))
+        track.add(b["choir"], start, choir(track, voicing, 4, "ah", attack=0.4, release=0.8), 1.0)
+        track.add(b["high"], start, choir(track, [n + 12 for n in voicing[1:]], 4, "ah", attack=0.4, release=0.8), 0.8)
+        string_ostinato(track, b["strings"], start, chord, 1.0)
+        for beat, level in ((0, 1.0), (1, 0.5), (1.5, 0.6), (2, 0.9), (3, 0.55), (3.5, 0.7)):
+            track.add(b["drums"], start + beat, bass_drum(track), level, jitter=track.human(0.003))
+        track.add(b["drums"], start, timpani(track, low_note(root)), 1.0)
+        for beat in (1, 3):
+            track.add(b["drums"], start + beat, snare(track, 0.7), 0.4)
+        if bar % 4 == 0:
+            track.add(b["metal"], start, crash(track), 0.9)
+        if bar % 2 == 0:
+            track.add(b["metal"], start, anvil(track), 0.45)
+    theme_in_octaves(track, b["brass"], CLIMAX, ((-24, 0.6, 0.8), (-12, 1.0, 1.2), (0, 0.85, 1.4)))
+    for beat, note, length in THEME:  # the trumpets join an octave up for the second half
+        if beat >= 16:
+            v = 1.0 if beat == int(beat) else 0.85
+            track.add(b["brass"], CLIMAX + beat, brass(track, note + 12, length, 0.55 * v, 1.6, sections=2), jitter=track.human())
+
+    # End: D major held, the tam-tam, the last hit; its tails wrap into the intro's drone
+    voicing = CHORDS["D"][1]
+    track.add(b["drone"], END, bass(track, 26, 14, 0.9))
+    track.add(b["drone"], END, bass(track, 38, 14, 0.6))
+    track.add(b["choir"], END, choir(track, voicing, 12, "ah", attack=0.3, release=3.0), 1.0)
+    track.add(b["high"], END, choir(track, [n + 12 for n in voicing[1:]], 12, "ah", attack=0.3, release=3.0), 0.8)
+    for note, level in ((38, 0.6), (50, 1.0), (57, 0.8), (62, 0.8), (66, 0.7)):
+        track.add(b["brass"], END, brass(track, note, 10, level, 1.2))
+    track.add(b["metal"], END, tamtam(track, 9.0), 1.0)
+    track.add(b["drums"], END, bass_drum(track), 1.0)
+    track.add(b["drums"], END, timpani(track, 38, 3.0), 1.0)
+    timpani_roll(track, b["drums"], END + 6, 6, 38, 0.05, 0.5)
+    track.add(b["drums"], END + 12, timpani(track, 38, 3.0), 0.9)
+    track.add(b["drums"], END + 12, bass_drum(track), 1.0)
+
+    v = {k: unit(x) for k, x in b.items()}
+    v["brass"] = tape(v["brass"] / 2.0, 1.8) * 2.0  # the blare
+    v["choir"] = spectral(v["choir"], lambda h: np.exp(-h / 3200.0))
+    v["chant"] = spectral(v["chant"], lambda h: np.exp(-h / 2600.0))
+    v["strings"] = spectral(v["strings"], lambda h: np.exp(-h / 2800.0))
+    v["metal"] = spectral(v["metal"], lambda h: np.exp(-h / 9000.0))
+    wet = reverb(track, 1.0 * v["choir"] + 0.8 * v["chant"] + 0.8 * v["horns"] + 0.8 * v["brass"] + 0.8 * v["high"]
+                 + 0.5 * v["strings"] + 0.6 * v["drums"] + 0.5 * v["metal"])
+    mix = (0.40 * v["choir"] + 0.36 * v["chant"] + 0.38 * v["drone"] + 0.30 * v["strings"] + 0.66 * v["drums"]
+           + 0.20 * v["metal"] + 0.50 * v["horns"] + 0.52 * v["brass"] + 0.20 * v["high"] + 0.55 * wet)
+    beats = np.arange(len(mix)) / (track.beat * RATE)
+    shape = np.interp(beats, [INTRO, CALL - 0.01, CALL, FORGE, CLIMAX - 0.01, CLIMAX, END, TOTAL],
+                      [0.55, 0.75, 0.9, 0.8, 0.95, 1.0, 1.0, 0.6])
+    mix = warm(mix - np.mean(mix)) * shape
+    mix *= 0.14 / np.sqrt(np.mean(mix * mix))
+    mix = tape(mix, 1.8)
+    print(f"Menu: peak {np.max(np.abs(mix)):.2f}, RMS {np.sqrt(np.mean(mix * mix)):.3f}")
+    return {"Outpost_Menu": mix}
+
+
 # ------------------------------------------------------------------------------------------------------------- the mission
 
-MISSION = ["Dm", "Dm", "Bb", "Bb", "Gm", "Gm", "Asus", "A",
-           "Dm", "F", "C", "Gm", "Bb", "Gm", "Asus", "A",
-           "Dm", "Dm/C", "Bb", "Bb", "Gm", "Gm", "Asus", "A"]
-# The fight's lead: (beat in the piece, note, beats)
-COMBAT_LEAD = [
-    (0, 74, 2), (2, 77, 1), (3, 76, 1), (4, 74, 2), (6, 69, 2),
-    (8, 70, 1.5), (9.5, 72, 0.5), (10, 74, 2), (12, 72, 2), (14, 69, 2),
-    (16, 67, 1.5), (17.5, 69, 0.5), (18, 70, 2), (20, 74, 2), (22, 70, 2),
-    (24, 69, 3), (27, 73, 1), (28, 76, 4),
-    (64, 74, 2), (66, 77, 1), (67, 79, 1), (68, 81, 2), (70, 77, 2),
-    (72, 77, 1.5), (73.5, 76, 0.5), (74, 74, 2), (76, 72, 2), (78, 70, 2),
-    (80, 70, 1.5), (81.5, 72, 0.5), (82, 74, 2), (84, 79, 2), (86, 77, 2),
-    (88, 76, 3), (91, 73, 1), (92, 69, 4),
-]
+MISSION = THEME_CHORDS * 3  # 24 bars
 
 
 def mission_calm(track):
-    pads, keys, low = track.buffer(), track.buffer(), track.buffer()
-    bar = 0
-    while bar < len(MISSION):  # (the pad held through each run of the same chord)
-        run = 1
-        while bar + run < len(MISSION) and MISSION[bar + run] == MISSION[bar]:
-            run += 1
-        track.add(pads, bar * 4, pad(track, CHORDS[MISSION[bar]], run * 4))
-        bar += run
+    hum, low, horn, drums = (track.buffer() for _ in range(4))
     for bar, chord in enumerate(MISSION):
         start = bar * 4
-        # The bass: the root held, low
-        track.add(low, start, bass(track, ROOT[chord], 3.6, 0.8), jitter=track.human())
-        # The piano: a few chord tones, sparse, a different shape each bar (an arpeggio up, a pair, a single answer)
-        notes = CHORDS[chord]
-        shape = bar % 4
-        if shape == 0:
-            for i, (beat, n) in enumerate(((0, notes[1] + 12), (0.5, notes[2] + 12), (1, notes[3] + 12))):
-                track.add(keys, start + beat, piano(track, n, 2.5 - beat, 0.55 - 0.05 * i), jitter=track.human())
-        elif shape == 1:
-            track.add(keys, start + 1.5, piano(track, notes[3] + 12, 1.5, 0.4), jitter=track.human())
-        elif shape == 2:
-            track.add(keys, start + 0.5, piano(track, notes[2] + 12, 1, 0.45), jitter=track.human())
-            track.add(keys, start + 2, piano(track, notes[3] + 12, 2, 0.4), jitter=track.human())
-        else:
-            track.add(keys, start + 3, piano(track, notes[1] + 24, 1, 0.3), jitter=track.human())
-    pads = spectral(pads, lambda h: np.exp(-h / 1100.0))
-    wet = reverb(track, 0.8 * unit(keys) + 0.5 * unit(pads))
-    return 0.55 * unit(keys) + 0.45 * unit(pads) + 0.45 * unit(low) + 0.45 * wet
+        root, voicing = CHORDS[chord]
+        track.add(low, start, bass(track, root, 3.9, 0.8))
+        track.add(low, start, bass(track, root + 7 + (12 if root < 36 else 0), 3.9, 0.3))
+        track.add(hum, start, choir(track, [voicing[0] - 12, voicing[1] - 12, voicing[0]], 4, "oh", attack=2.0, release=1.6), 1.0)
+        if bar % 4 == 0:
+            track.add(drums, start, timpani(track, low_note(root)), 0.6)
+    for beat, note, length in THEME[:10]:  # the theme's first phrase, far off on a horn, in bars 8-11
+        track.add(horn, 32 + beat, brass(track, note - 12, length, 0.45, 0.7, sections=2), jitter=track.human())
+    hum = spectral(hum, lambda h: np.exp(-h / 2200.0))
+    wet = reverb(track, 0.9 * unit(hum) + 0.9 * unit(horn) + 0.4 * unit(drums))
+    return 0.5 * unit(hum) + 0.45 * unit(low) + 0.32 * unit(horn) + 0.25 * unit(drums) + 0.5 * wet
 
 
 def mission_tension(track):
-    pulse, beat_, ticks, high = track.buffer(), track.buffer(), track.buffer(), track.buffer()
-    accents = [1.0, 0.55, 0.75, 0.55, 0.9, 0.55, 0.75, 0.6]
+    pulse, beat_, voices, high = (track.buffer() for _ in range(4))
     for bar, chord in enumerate(MISSION):
         start = bar * 4
-        root = ROOT[chord] + 12
-        for eighth in range(8):
-            note = root + (7 if eighth == 7 and bar % 2 == 1 else 0)
-            track.add(pulse, start + eighth * 0.5, saw(track, note, 0.38, accents[eighth], cutoff=700.0, decay_rate=6.0),
-                      jitter=track.human(0.003))
-        # The heartbeat: lub-dub at the bar's start
-        track.add(beat_, start, kick(track, 44.0), 0.9)
-        track.add(beat_, start + 0.4, kick(track, 44.0), 0.55)
-        for sixteenth in range(16):
-            level = 0.35 if sixteenth % 4 == 2 else 0.14
-            track.add(ticks, start + sixteenth * 0.25, hat(track), level, jitter=track.human(0.002))
+        root, voicing = CHORDS[chord]
+        string_ostinato(track, pulse, start, chord, 0.8, sixteenths=False)
+        track.add(beat_, start, timpani(track, low_note(root), 1.2), 0.9)  # the heartbeat: lub-dub at the bar's start
+        track.add(beat_, start + 0.5, timpani(track, low_note(root), 1.0), 0.5)
+        chant(track, voices, start, chord, ((0, 0.9, 0.8), (2, 0.9, 0.55)), "oh")
         if bar % 4 == 0:
-            track.add(high, start, string_tremolo(track, CHORDS[chord][2] + 24, 15.5, 0.6))
-    pulse = spectral(pulse, lambda h: np.exp(-h / 2500.0))
-    ticks = spectral(ticks, lambda h: np.exp(-h / 9000.0))
-    wet = reverb(track, 0.5 * unit(pulse) + 0.6 * unit(high))
-    return 0.6 * unit(pulse) + 0.45 * unit(beat_) + 0.2 * unit(ticks) + 0.25 * unit(high) + 0.3 * wet
+            track.add(high, start, choir(track, [voicing[2] + 12], 15.5, "ah", attack=3.0, release=1.5), 1.0)
+    pulse = spectral(pulse, lambda h: np.exp(-h / 2200.0))
+    voices = spectral(voices, lambda h: np.exp(-h / 2400.0))
+    wet = reverb(track, 0.5 * unit(pulse) + 0.7 * unit(voices) + 0.8 * unit(high))
+    return 0.6 * unit(pulse) + 0.45 * unit(beat_) + 0.32 * unit(voices) + 0.22 * unit(high) + 0.35 * wet
 
 
 def mission_combat(track):
-    kit, low, brass, line = track.buffer(), track.buffer(), track.buffer(), track.buffer()
-    kick_sound, snare_sound, hat_sound = kick(track), snare(track), hat(track)
+    kit, metal, horns, stabs = (track.buffer() for _ in range(4))
     for bar, chord in enumerate(MISSION):
         start = bar * 4
-        fill = bar % 4 == 3
-        for beat in ((0, 1.5, 2) if bar % 2 == 0 else (0, 1.5, 2, 3.5)):
-            if not (fill and beat >= 3):
-                track.add(kit, start + beat, kick_sound, 1.0, jitter=track.human(0.003))
+        root, voicing = CHORDS[chord]
+        for beat, level in ((0, 1.0), (1, 0.5), (1.5, 0.6), (2, 0.9), (3, 0.55), (3.5, 0.7)):
+            track.add(kit, start + beat, bass_drum(track), level, jitter=track.human(0.003))
+        track.add(kit, start, timpani(track, low_note(root)), 0.9)
         for beat in (1, 3):
-            if not (fill and beat == 3):
-                track.add(kit, start + beat, snare_sound, 0.85, jitter=track.human(0.003))
-        for eighth in range(8):
-            if not (fill and eighth >= 6):
-                track.add(kit, start + eighth * 0.5, hat_sound, 0.35 if eighth % 2 == 0 else 0.22, jitter=track.human(0.002))
-        if fill:
-            for i, (beat, freq) in enumerate(((3, 150.0), (3.25, 130.0), (3.5, 110.0), (3.75, 90.0))):
-                track.add(kit, start + beat, tom(track, freq), 0.8 + 0.05 * i)
-        root = ROOT[chord]
-        for eighth in range(8):
-            note = root + (12 if eighth in (3, 7) else 0)
-            track.add(low, start + eighth * 0.5, bass(track, note, 0.45, 0.9 if eighth % 2 == 0 else 0.7, grit=0.6),
-                      jitter=track.human(0.003))
-        for beat, beats, level in ((0, 0.7, 1.0), (2.5, 0.5, 0.75)):
-            for note in CHORDS[chord]:
-                track.add(brass, start + beat, saw(track, note + 12, beats, level, cutoff=2200.0, attack=0.03, decay_rate=1.5),
-                          jitter=track.human(0.004))
-    for beat, note, length in COMBAT_LEAD:
-        track.add(line, beat, saw(track, note, length, 0.9, cutoff=1800.0, attack=0.05, voices=3), jitter=track.human())
+            track.add(kit, start + beat, snare(track, 0.7), 0.45, jitter=track.human(0.003))
+        if bar % 8 == 7:  # a roll into each statement of the theme
+            for i in range(8):
+                track.add(kit, start + 2 + i * 0.25, snare(track, 1.4), 0.25 + 0.06 * i)
+        if bar % 8 == 0:
+            track.add(metal, start, crash(track), 0.9)
+        for beat, level in ((0, 0.8), (2.5, 0.5)):
+            track.add(metal, start + beat, anvil(track), level, jitter=track.human(0.003))
+        if 8 <= bar < 16:  # the middle: trombone stabs instead of the tune
+            for beat, length, level in ((0, 0.6, 1.0), (1.5, 0.4, 0.7), (2.5, 0.6, 0.85)):
+                for note in (voicing[0] - 12, voicing[1] - 12, voicing[0]):
+                    track.add(stabs, start + beat, brass(track, note, length, level, bright=1.3), jitter=track.human(0.004))
+    theme_in_octaves(track, horns, 0, ((-12, 1.0, 1.1), (0, 0.8, 1.3)))
+    theme_in_octaves(track, horns, 64, ((-24, 0.5, 0.8), (-12, 1.0, 1.2), (0, 0.85, 1.4)))
+    horns = tape(unit(horns) / 2.0, 1.8) * 2.0
     kit = spectral(kit, lambda h: np.exp(-h / 10000.0))
-    wet = reverb(track, 0.6 * unit(brass) + 0.7 * unit(line) + 0.2 * unit(kit), length=2.0, decay=3.0)
-    return 0.55 * unit(kit) + 0.5 * unit(low) + 0.4 * unit(brass) + 0.38 * unit(line) + 0.3 * wet
+    metal = spectral(metal, lambda h: np.exp(-h / 9000.0))
+    wet = reverb(track, 0.8 * unit(horns) + 0.7 * unit(stabs) + 0.4 * unit(kit) + 0.4 * unit(metal), length=3.5, decay=1.8)
+    return 0.62 * unit(kit) + 0.2 * unit(metal) + 0.5 * unit(horns) + 0.42 * unit(stabs) + 0.4 * wet
 
 
 def mission():
     """The three layers, mixed as one piece and then split: one scale for all (the full piece at its level), each layer
     through the low-pass and the tape on its own (they are summed in the game)."""
-    track = Track(96.0, 24, 1985)
+    track = Track(len(MISSION) * 4, 1985)
     layers = {"Calm": mission_calm(track), "Tension": mission_tension(track), "Combat": mission_combat(track)}
-    levels = {"Calm": 0.10, "Tension": 0.075, "Combat": 0.115}  # each layer's RMS alone (all three: a peak under 0.9)
+    # Each layer's RMS alone: the fight's mix (MusicDirector: Calm at 0.6, Tension and Combat full) peaks under 0.9,
+    # all three full under 1 (the drums and the timpani of the layers land together)
+    levels = {"Calm": 0.09, "Tension": 0.0525, "Combat": 0.075}
     out = {}
     for name, layer in layers.items():
         layer = warm(layer - np.mean(layer))
@@ -341,66 +491,9 @@ def mission():
         out[name] = tape(layer, 1.6)
     full = sum(out.values())
     print(f"Mission: each layer's peak {', '.join(f'{n} {np.max(np.abs(s)):.2f}' for n, s in out.items())}; "
-          f"all three {np.max(np.abs(full)):.2f}, RMS {np.sqrt(np.mean(full * full)):.3f}")
+          f"all three {np.max(np.abs(full)):.2f}, RMS {np.sqrt(np.mean(full * full)):.3f}; "
+          f"the fight's mix {np.max(np.abs(full - 0.4 * out['Calm'])):.2f}")
     return {f"Outpost_{name}": signal for name, signal in out.items()}
-
-
-# ------------------------------------------------------------------------------------------------------------- the menu
-
-MENU_A = ["Dm", "Bb", "Gm", "A", "Dm", "Bb", "Gm", "A"]
-MENU_B = ["Bb", "F", "Gm", "Dm", "Bb", "F", "Gm", "A"]
-MENU = MENU_A + MENU_A + MENU_B + MENU_A
-INTRO, SECTION_A, SECTION_B, SECTION_A2 = 0, 8, 16, 24
-MENU_THEME = [
-    (0.5, 69, 1.5), (2, 70, 0.5), (2.5, 69, 1.5), (4.5, 67, 1.5), (6, 65, 0.5), (6.5, 67, 1.5),
-    (8.5, 65, 1.5), (10, 67, 0.5), (10.5, 69, 1), (11.5, 70, 0.5), (12, 69, 4),
-    (16.5, 74, 2), (18.5, 72, 1), (19.5, 70, 0.5), (20, 69, 3),
-    (24.5, 67, 1.5), (26, 65, 0.5), (26.5, 64, 1.5), (28, 65, 0.5), (28.5, 62, 3.5),
-]
-MENU_BRIDGE = [
-    (0, 70, 2), (2, 72, 1), (3, 74, 1), (4, 72, 3), (7, 69, 1),
-    (8, 70, 2), (10, 69, 1), (11, 67, 1), (12, 69, 4),
-    (16, 74, 2), (18, 77, 2), (20, 76, 2), (22, 74, 1), (23, 72, 1),
-    (24, 70, 2), (26, 69, 1), (27, 67, 1), (28, 69, 4),
-]
-
-
-def menu():
-    track = Track(75.0, 32, 1944)
-    pads, keys, low, tune, kit = (track.buffer() for _ in range(5))
-    for bar, chord in enumerate(MENU):
-        start = bar * 4
-        track.add(pads, start, pad(track, CHORDS[chord], 4), 1.0 if SECTION_B <= bar < SECTION_A2 else 0.7)
-        # The piano's chord on the one, rolled from the bottom, a softer touch on the and of two
-        for hit, beats, velocity in ((0, 2.4, 0.8), (2.5, 1.4, 0.5)):
-            jitter = track.human()
-            for order, note in enumerate(CHORDS[chord]):
-                track.add(keys, start + hit, piano(track, note, beats, velocity * (0.9 + 0.1 * order / 3)), jitter=jitter + order * 0.012)
-        track.add(low, start, bass(track, ROOT[chord], 2.3), jitter=track.human())
-        track.add(low, start + 2.5, bass(track, ROOT[chord], 1.2, 0.7), jitter=track.human())
-        # A soft snare's march in A and A' (a roll into each fourth bar), low drums on the bars of B
-        if SECTION_A <= bar < SECTION_B or bar >= SECTION_A2 and bar < len(MENU) - 2:
-            for beat, level in ((0, 0.35), (1, 0.2), (1.75, 0.14), (2, 0.3), (3, 0.2)):
-                track.add(kit, start + beat, snare(track, 1.6), level, jitter=track.human(0.004))
-            if bar % 4 == 3:
-                for i in range(6):
-                    track.add(kit, start + 3 + i / 6, snare(track, 2.0), 0.08 + 0.03 * i)
-        if SECTION_B <= bar < SECTION_A2:
-            track.add(kit, start, tom(track, 70.0), 0.9)
-            track.add(kit, start + 2.5, tom(track, 70.0), 0.5)
-    for section, tune_notes, level in ((SECTION_A, MENU_THEME, 1.0), (SECTION_B, MENU_BRIDGE, 1.0), (SECTION_A2, MENU_THEME, 0.8)):
-        for beat, note, length in tune_notes:
-            track.add(tune, section * 4 + beat, lead(track, note, length, (1.0 if beat == int(beat) else 0.88) * level),
-                      jitter=track.human())
-    pads = spectral(pads, lambda h: np.exp(-h / 1400.0))
-    kit = spectral(kit, lambda h: np.exp(-h / 7000.0))
-    wet = reverb(track, 0.8 * unit(tune) + 0.8 * unit(keys) + 0.3 * unit(pads) + 0.15 * unit(kit))
-    mix = 0.42 * unit(tune) + 0.6 * unit(keys) + 0.32 * unit(pads) + 0.5 * unit(low) + 0.25 * unit(kit) + 0.36 * wet
-    mix = warm(mix - np.mean(mix))
-    mix *= 0.14 / np.sqrt(np.mean(mix * mix))
-    mix = tape(mix, 1.6)
-    print(f"Menu: peak {np.max(np.abs(mix)):.2f}")
-    return {"Outpost_Menu": mix}
 
 
 # ------------------------------------------------------------------------------------------------------------- the files

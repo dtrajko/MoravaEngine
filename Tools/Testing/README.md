@@ -253,6 +253,18 @@ build\Release\MoravaEngine.exe --build-game D:\Workspace\Temp\OutpostPlayerTest\
 
 `--frame-stats 36` measures the last part (every guard); `--frame-stats 9 -Seconds 34` the guards that come.
 
+**Any test in the base** (Phase 10.2, added 2026-12-15): `-BaseTest <Class>` puts the copy's `Scripts\<Class>.cs` in the copy's
+Base and BaseNight as `-Fight` puts FightTest (`-Fight` is `-BaseTest FightTest`). `RocksTest` checks the west rocks: from
+their foot the player walks east and jumps until it is over the west wall, on the yard's ground and unhurt (`RocksTest PASS
+over the wall in 4.4 s`), then from inside walks and jumps at the wall for 8 s and stays in (`PASS no way back out`).
+About 40 s, in the editor:
+
+```powershell
+.\Tools\Testing\Sync-OutpostTest.ps1 -BaseTest RocksTest
+dotnet build D:\Workspace\Temp\OutpostPlayerTest\Scripts\Outpost.csproj -p:MoravaScriptCoreDir=D:\Workspace\MoravaEngine\build\RelWithDebInfo\
+.\Tools\Testing\Run-Engine.ps1 -Editor -Config RelWithDebInfo -Project D:\Workspace\Temp\OutpostPlayerTest\Outpost.mproject -Scene Base -Play -Seconds 40 -Maximize
+```
+
 **The base by night** (Phase 10.1, added 2026-12-15): the sync copies `BaseNight.mscene` (made from the base by
 `Tools/LevelBuilder/make_variant.py`), its `.meta` and navmesh, and lists it in the copy's project; with `-Fight` it gets
 `FightTest` too: the same firefight by night, `-Scene Scenes/BaseNight.mscene` (its floodlights' shadow maps the
