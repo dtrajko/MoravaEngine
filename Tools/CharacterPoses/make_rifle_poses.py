@@ -171,6 +171,9 @@ WRIST_TURN_MAX = 50.0   # degrees the right hand may turn out at most
 LEFT_TWIST = 60.0       # degrees the left wrist may turn about the forearm, toward the handguard; as much again the forearm
                         # rolls about its own length (a rig without twist bones shows a whole turn at the wrist). The
                         # rig's rest has the palm down: under the handguard it needs about 100 degrees
+LOW_READY_TWIST = 75.0  # the assault rifle's low ready: degrees the left hand may turn about the forearm at the wrist (as
+                        # much again the forearm): the palm under the handguard, the fingers round its right side, needs
+                        # about 147 degrees in all (the user, 2026-12-16; a forearm turns about 165 from palm down to up)
 LEFT_PALM_TILT = 35.0   # degrees the left palm faces from straight up toward the gun's right: the handguard lies in the
                         # hand from its lower left, the thumb up its left side, the fingers round under and up the right
 # Each elbow's target from the middle of its arm: this far out to the side and down (meters). The right one mostly down:
@@ -510,8 +513,10 @@ FINGER_MARGIN_MAX = 0.02            # meters a left finger may be held further o
 # nearly straight, its first joint aimed with the least turn along the gun, THUMB_UP above it, turned out from the
 # handguard's left side only as far as keeps it out of the handguard
 THUMB_RELAX = 0.12     # of the library's fist the thumb's joints are curled (0: the rest pose's flat hand, stiff)
-THUMB_UP = 10.0        # degrees above the gun's line the thumb points at the least (more if that brings it onto the side)
-THUMB_UPS = range(10, 41, 3)    # the rises tried (degrees)
+THUMB_UP = 60.0        # degrees above the gun's line the thumb points (the user, 2026-12-16: the palm under the handguard
+                       # sets the thumb's root low, and 13 degrees left it sticking out forward under the gun; turned
+                       # about 50 degrees up it lies along the handguard's left side)
+THUMB_UPS = range(36, 79, 3)    # the rises tried (degrees)
 THUMB_OUTS = range(-24, 41, 2)  # the turns out to the gun's left tried (degrees; negative: in, toward the handguard)
 THUMB_GLOVE = 0.010    # meters out from the handguard the thumb's joints stop (thinner than the fingers' LEFT_GLOVE: the
                        # user, 2026-11-19: the thumb touching the handguard; the skin check keeps it out of the gun)
@@ -540,7 +545,7 @@ def set_thumb(rig, fist, gun, aim, side="l"):
 def place_thumb(rig, gun, w, guard, fist, margin):
     """The left thumb on the handguard's left side, toward the muzzle and a little up: of the rises and turns out tried,
     the one whose joints are all out of the handguard (THUMB_GLOVE and margin out) and the nearest to touching it (its
-    closest joint's box value nearest 1), the least rise and turn breaking ties. Returns (degrees up, degrees out)"""
+    closest joint's box value nearest 1), the rise nearest THUMB_UP and the least turn breaking ties. Returns (degrees up, degrees out)"""
     to_gun = gun.inverted()
     middle, half = guard
     extra = THUMB_GLOVE - LEFT_GLOVE + margin
@@ -555,7 +560,7 @@ def place_thumb(rig, gun, w, guard, fist, margin):
             values = [inside_guard(to_gun @ p, box) for p in joints]
             if min(values) < 1.0:
                 continue
-            score = (min(values) - 1.0) + 0.002 * (up_degrees - THUMB_UP) + 0.002 * abs(out)
+            score = (min(values) - 1.0) + 0.01 * abs(up_degrees - THUMB_UP) + 0.002 * abs(out)
             if score < best[0]:
                 best = (score, (up_degrees, out))
     set_thumb(rig, fist, gun, best[1])
@@ -1129,15 +1134,15 @@ def straight_left_hand(rig, gun, w, rest_relation, palm_out=0.035):
 def palm_under_left_hand(rig, gun, w, rest_relation, palm_out=0.035):
     """The low ready's left hand (the user, 2026-12-11: "the palm just below the rifle's barrel", turned 90 degrees from
     along its forearm, which comes up to the gun from below): the handguard in the palm from below, as the aim holds it
-    (the palm up, tilted LEFT_PALM_TILT to the gun's right; the fingers across under it to the gun's right, round its far
-    side; the thumb up its near side), the wrist bent. Returns the hand and its turn about the forearm (degrees), so the
+    (the palm up, tilted LEFT_PALM_TILT to the gun's left, so the fingers rise round its right side; the thumb along its
+    left side), the wrist bent. Returns the hand and its turn about the forearm (degrees), so the
     forearm takes half of that turn as when the hand is straight (roll_forearm)"""
     neutral = rig.bone("lowerarm_l").to_3x3().normalized() @ rest_relation
     along = neutral.col[1].normalized()
     best = None
-    # The fingers across to either side (the gun's right: round its far side; its left: round the near side, the thumb up
-    # the far side): the one the forearm turns the hand to the least
-    for side, tilt in ((-1.0, LEFT_PALM_TILT), (1.0, -LEFT_PALM_TILT)):
+    # The fingers across to the gun's right only, the thumb on its left (the user, 2026-12-16: the guards held it the other
+    # way round, the fingers round its left side and the thumb on its right, which turned the forearm less and was taken)
+    for side, tilt in ((-1.0, -LEFT_PALM_TILT),):
         x = (Matrix.Rotation(math.radians(tilt), 3, gun.col[0].to_3d()) @ gun.col[2].to_3d()).normalized()  # the palm
         across = side * gun.col[1].to_3d()
         y = (across - x * across.dot(x)).normalized()
@@ -2017,7 +2022,8 @@ def bake_clip(rig, clip, base_frames, finger_pose, gun_frame):
                     # The palm under the handguard, unless the wrist would be wrung past the straight hand's limit (the
                     # sniper rifle's long forend, low: 137 degrees; its straight hand holds it from below already)
                     under, turn = palm_under_left_hand(rig, gun, w, rig.left_rest, clip.palm_out)
-                    if abs(turn) <= 2.0 * LEFT_TWIST:
+                    most = 2.0 * (LOW_READY_TWIST if clip.name.startswith("Rifle_") else LEFT_TWIST)
+                    if abs(turn) <= most:
                         left, twist = under, turn
                 place("l", left)
                 rig.update()

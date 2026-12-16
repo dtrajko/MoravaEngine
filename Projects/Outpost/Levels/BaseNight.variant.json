@@ -1,13 +1,36 @@
 {
   "Base": "../Scenes/Base.mscene",
   "Scene": "../Scenes/BaseNight.mscene",
-  "Own": [1002, 1003],
-  "OwnSections": ["EditorCamera"],
-  "Remove": [],
+  "Own": [1002, 1003, [3000, 3099]],
+  "OwnSections": ["EditorCamera", "RenderSettings"],
+  "Remove": [1640, 1642, 1643, 1648, 1620, 1621, "Exit Road"],
   "Set": [
-    { "Match": "Floodlight *", "Values": { "SpotLight.Enabled": true } },
-    { "Match": "Searchlight *", "Values": { "SpotLight.Enabled": true } },
-    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } },
-    { "Match": "Searchlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } }
+    {"Match": "Floodlight *", "Values": {"SpotLight.Enabled": true}},
+    {"Match": "Searchlight *", "Values": {"SpotLight.Enabled": true}},
+    {"Match": "Floodlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
+    {"Match": "Searchlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
+    {"Match": "Player", "Values": {"Transform.Translation": [108, -2, -2], "Transform.Rotation": [0, 90, 0]}},
+    { "Match": "Mission", "Values": {
+        "Script.BriefingTitle": {"String": "MISSION: LIGHTS OUT"},
+        "Script.Briefing": {"String": "Cut the power, plant charges on the radio sets and the fuel tank, get away to the truck southwest of the base"},
+        "Script.MissionScene": {"String": "Scenes/BaseNight.mscene"},
+        "Script.CompleteLine": {"String": "The radio room and the fuel went up behind you. The outpost is dark, deaf and dry."},
+        "Script.ParSeconds": {"Float": 480},
+        "Script.CompleteDelay": {"Float": 5}
+    } },
+    { "Match": "Objective Generator", "Values": {
+        "Script.Title": {"String": "Cut the power at the generator's breaker (headquarters, basement)"},
+        "Script.Label": {"String": "POWER"},
+        "Script.Optional": {"Bool": false},
+        "Script.Order": {"Int": 0}
+    } },
+    { "Match": "Generator Breaker", "Values": {
+        "Script.Action": {"String": "CUT THE POWER"},
+        "Script.Working": {"String": "CUTTING THE POWER"}
+    } },
+    {"Match": "Server Terminal", "Values": {"Script": null}},
+    { "Match": "Exit Path", "Values": {
+        "Script.Line": {"String": "The truck is waiting in the forest clearing, down the path from the west fence's cut"}
+    } }
   ]
 }

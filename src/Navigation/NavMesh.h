@@ -159,9 +159,17 @@ public:
 
 	dtNavMesh* GetDetourMesh() const { return m_Mesh; }
 
-private:
-	// Each polygon's island (by its tile and index), and the islands' areas
+	// Each polygon's island (by Detour's tile index and the polygon's index in its tile), and the islands' areas and the
+	// heights each spans (the bake's Keep Reachable)
 	void FindIslands(std::vector<std::vector<uint32_t>>& islandOfPolygon, std::vector<float>& areas, std::vector<glm::vec2>& heights) const;
+	// The polygon nearest a point within halfExtents (Detour's reference; 0: none)
+	uint64_t FindNearestPolygon(const glm::vec3& position, const glm::vec3& halfExtents) const
+	{
+		glm::vec3 nearest;
+		return FindPolygon(position, halfExtents, nearest);
+	}
+
+private:
 
 	DebugGeometry MakeDebugGeometry() const;
 	Islands MakeIslands() const;

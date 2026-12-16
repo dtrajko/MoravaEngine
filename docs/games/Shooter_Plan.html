@@ -3524,7 +3524,36 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         variant): start on the rocks; cut the power (the generator's breaker, now required and first); plant a charge in the
         <b>Radio Room</b> (the radio sets) and one in the <b>Motor Pool</b> (the fuel tanks), each a <code>Station</code> (hold Use, a charge
         model appears); get away to the truck. The charges go off as the mission completes (flash, sound, the camera's shake). Optional on
-        Hard: no alarm. Checkpoints on the rocks and after the breaker; its own par time.</li>
+        Hard: no alarm. Checkpoints on the rocks and after the breaker; its own par time.<br><b>Done</b> (2026-12-16, branch
+        <code>outpost-10.2-part2</code>): the night's own entities are IDs 3000-3099, made in <code>BaseNight.mscene</code> and kept by
+        <code>make_variant.py</code>, which learned three rules for it: <code>Remove</code> by name (the builder's <code>Exit Road</code>),
+        <code>Script.Field</code> in <code>Set</code> (a script's field, typed as the scene writes it) and a component set to
+        <code>null</code> (taken off: the server room's terminal does nothing at night). The variant removes the day's objectives, the
+        documents and the day's checkpoints; it starts the player on the west rocks (-85, 0, -5) facing the wall, makes the generator's
+        breaker the first, required objective ("CUT THE POWER"), and gives the mission its briefing, its scene (the records' key
+        <code>BaseNight</code>), par 480 s and 5 s before the screen (the blasts seen). The level gained radio sets on the radio room's desk
+        and a diesel tank with its pump in the motor pool (<code>make_furniture.py</code>'s new <code>RadioSet</code> and
+        <code>FuelTank</code>; both scenes have them, the navmesh baked again). Each charge is a <code>Station</code> ("PLANT THE
+        CHARGE", 4 s) whose new <code>Charge</code> field arms a <code>Charge</code> (<code>Scripts/Charge.cs</code>, the model
+        <code>OutpostPickups/Charge.glb</code>: three tan blocks taped, a detonator with its antenna): shown, its red light blinking;
+        when the mission completes, the radio's goes off 0.3 s later and the fuel's 0.9 s: a flash fading to a flickering fire light, a
+        burst of flame and smoke out through the roof, then fire and smoke burning on; the sound (<code>Explosion.wav</code>, new in
+        <code>GenerateGameSounds.py</code>: a far crack, a falling boom, the rumble, the cliffs' echoes, debris) and the view's shake
+        (<code>Player.ShakeView</code>) come later by the distance at 343 m/s, the shake the less the farther. The getaway is a Reach
+        trigger round a truck parked at the clearing. Checkpoints inside the west wall (where the jump lands) and by the breaker.
+        Checked in Play (the test copy's <code>LightsOutTest</code>, guards off): the start on the ground, unhurt; the breaker 3 s; each
+        charge 4 s and armed; complete at the truck; both charges gone off.<br><b>The east start</b> (2026-12-16, the user: the getaway
+        is in the west, so the start should be on the opposite side): the player starts on the east road by the day's escape truck
+        (108, -2, -2), facing the gate, the day mission run backwards. The east gate is shut at night (BaseNight's own
+        <code>East Gate Closed</code>: <code>East_Gate.glb</code>, new in <code>make_yard_props.py</code>, two olive steel leaves
+        with a padlocked bar and NO ENTRY, a box collider), since an open gate would make the climb pointless (the user). The way in
+        is east rocks: the west rocks mirrored, against the east wall's outside at z 18, south of the gate and its floodlight, landing
+        inside south of the motor pool by the fuel tank (both scenes; the navmesh rebaked: 1 island). The west wall's checkpoint
+        moved inside the east wall. The texts say where the clearing is: the objective "Get away to the truck in the forest clearing,
+        southwest of the base (out through the west fence's cut)", the briefing "...get away to the truck southwest of the base", the
+        way out's notice "The truck is waiting in the forest clearing, down the path from the west fence's cut". Checked (the test
+        copy's <code>EastTest</code>): the start on the road; the gate stops the player both ways; over the east wall in 4.4 s,
+        unhurt; no way back out over it. <code>LightsOutTest</code> passes from the new start.</li>
       <li><b>The breaker</b> (<code>Station</code>'s PowerOff, made general): the entities tagged <code>Powered</code> (floodlights,
         searchlights, the rooms' lamps, the glowing panels) go off and their heads to the unlit model; red <code>Emergency</code> lights
         (a few the builder adds, off until then) come on. The generator's hum stops; two of the nearest guards are sent to check; one that
@@ -3535,7 +3564,13 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         what's in between) plus the moon's little; a guard's sight distance from about 12 m in the dark to its full 40 m lit (a flashlight on
         the player counts). The HUD shows it: a small light meter by the health (dark, dim, lit), as stealth games do.</li>
       <li><b>The Missions card</b>: a third card (<code>MissionsMenu</code>'s cards as a list), "Lights Out" starting
-        <code>Scenes/BaseNight.mscene</code>, its own records (key <code>BaseNight</code>); the three cards narrower, side by side.</li>
+        <code>Scenes/BaseNight.mscene</code>, its own records (key <code>BaseNight</code>); the three cards narrower, side by side.
+        <b>Done</b> (2026-12-16, the user's request): <code>MainMenu.mscene</code>'s Missions screen has three cards, 580 wide and
+        600 apart (were 680 and 740): The Outpost, Lights Out (<code>Scenes/BaseNight.mscene</code>: "The same base by night: cut the
+        power, plant charges on the radio sets and the fuel tank, get away to the truck at the clearing.") and Training; their
+        buttons, lines and record columns narrower to match. <code>MissionsMenu</code> got a <code>ThirdCard</code> field, next to the
+        first two. Checked: the cards read Base, BaseNight
+        and Greybox, Lights Out's button loads BaseNight with its briefing.</li>
       <li><b>The night's sound</b>: an ambience of its own (crickets, wind, the generator's far hum until it's cut), generated like the
         game's other sounds; the music's quieter night mood.</li>
       <li><b>The epic theme</b> (the user's request, in the middle of 10.2: "Howard Shore meets Basil Poledouris"):
@@ -3551,6 +3586,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Checked</b>: Play from the start through every objective, the breaker and its reset, flashlights and the light meter in the dark
         and in a floodlight, the card's records; the built game's cost against 10.1 (Medium, the yard dark and lit).</li>
     </ol>
+    <p><b>Part 2's fixes first</b> (the user's reports after part 1 merged, 2026-12-16, branch <code>outpost-10.2-part2</code>):</p>
+    <ul>
+      <li><b>The guards' left hand on the rifle</b> (the user: "the guard's thumb is on the wrong side of the handguard"): at the low
+        ready <code>make_rifle_poses.py</code>'s <code>palm_under_left_hand</code> tried the fingers across to either side and took the one
+        the forearm turned to the least, which was the mirrored grip (the fingers round the rifle's left side, the thumb on its right).
+        Now only the right one: the palm under the handguard, the four fingers round its right side, the thumb along its left; the palm
+        tilted toward the rifle's left so the fingers rise round it (tilted right, the hand hung 5 cm under it). That grip turns the hand
+        133 to 147 degrees about the forearm, past the straight hand's 120: the assault rifle's low ready may turn 150
+        (<code>LOW_READY_TWIST</code>, half of it the forearm's roll; a forearm turns about 165 from palm down to palm up). The sniper's
+        low ready takes the same grip within its 120. <code>Soldier_Rifles.glb</code> made again: every clip's hands out of the guns.
+        Checked on the north gate's guard in Play (the test copy's <code>GuardHandTest</code>, the player put by a guard). Then the
+        thumb (the user: "closer to the rifle", turned about 50 degrees up): the palm under the handguard puts its root low, and
+        aimed 13 degrees up it stuck out forward under the gun; <code>THUMB_UP</code> 60 (the nearest rise that keeps it out of the
+        handguard: 57 at the low ready, 39 to 48 in the other clips) lays it up the handguard's left side.</li>
+      <li><b>The navmesh only where someone can go</b> (the user: the cliff's ledges and the hill outside the base were islands with no
+        purpose): the Nav Mesh's new <b>Keep Reachable</b> (<code>NavMeshSettings::KeepReachable</code>, the scene's
+        <code>KeepReachable: true</code>): after the bake every island is left out but the largest, those joined to it (stairs, Nav
+        Links: the lifts to the towers' and roofs' guards) and those a Nav Agent stands on; their tiles baked again without them. And
+        Base's limit is the walls and 20 m round them (x -96 to 96, z -83.5 to 80.5; was 280 x 180 m): a guard may still follow
+        the player a little way out of the gate or the fence's cut. Base: 54 tiles and 62 islands before, 31 tiles and one island
+        (24,847 m2) now, 33 islands (12,186 m2) left out. The navigation self-test bakes two platforms nothing leads up to, an
+        agent on one: only that one kept.</li>
+      <li><b>Less bloom by night</b> (the user: too much on some objects; the lamps' heads glow at 6, the bloom started at 1):
+        BaseNight keeps render settings of its own (<code>BaseNight.variant.json</code>'s <code>OwnSections</code>), its bloom from
+        a brightness of 2 at half the intensity; the day's as it was.</li>
+      <li><b>A quieter wind</b> (the user: the rustling too loud): <code>Ambience.cs</code> 0.15 outside, 0.05 under a roof (was
+        0.35, 0.12), and <code>Wind_Loop.wav</code> made again softer (its noise up to 900 Hz, was 2,500: 17 % of it above
+        1 kHz, was 43 %).</li>
+    </ul>
   </div>
 </section>
 

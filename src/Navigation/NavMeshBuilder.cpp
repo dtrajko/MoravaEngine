@@ -104,7 +104,7 @@ namespace NavMeshBuilder
 	// Returns false on an error; an empty tile (nothing walkable) returns true with no data
 	static bool BuildTile(rcContext& context, const rcConfig& base, const Input& input, const std::vector<int>& triangles,
 		const std::vector<float>& vertices, int tileX, int tileZ, const float* tileMin, const float* tileMax,
-		NavMeshTile& tile, std::string& error)
+		NavMeshTile& tile, std::string& error, const std::vector<int>* dropPolygons = nullptr)
 	{
 		rcConfig config = base;
 		rcVcopy(config.bmin, tileMin);
@@ -255,6 +255,52 @@ namespace NavMeshBuilder
 				t.PolyMesh->areas[i] = NavAreaIds::Ground;
 			}
 			t.PolyMesh->flags[i] = WalkFlag;
+		}
+		// The polygons of the islands Keep Reachable drops (the tile baked again: the same polygons in the same order),
+		// left out: the others moved down, their neighbors' indices with them (a dropped island's polygons neighbor only
+		// each other), the detail mesh's entries with their polygons
+		if (dropPolygons && !dropPolygons->empty())
+		{
+			rcPolyMesh& polygons = *t.PolyMesh;
+			rcPolyMeshDetail& detail = *t.Detail;
+			const int nvp = polygons.nvp;
+			std::vector<int> newIndex(polygons.npolys, -1);
+			int kept = 0;
+			for (int i = 0; i < polygons.npolys; i++)
+			{
+				if (!std::binary_search(dropPolygons->begin(), dropPolygons->end(), i))
+				{
+					newIndex[i] = kept++;
+				}
+			}
+			for (int i = 0; i < polygons.npolys; i++)
+			{
+				const int n = newIndex[i];
+				if (n < 0)
+				{
+					continue;
+				}
+				unsigned short* polygon = &polygons.polys[n * nvp * 2];
+				std::memmove(polygon, &polygons.polys[i * nvp * 2], sizeof(unsigned short) * nvp * 2);
+				for (int k = 0; k < nvp; k++)
+				{
+					unsigned short& neighbor = polygon[nvp + k];
+					if (neighbor != RC_MESH_NULL_IDX && (neighbor & 0x8000) == 0)
+					{
+						neighbor = newIndex[neighbor] < 0 ? RC_MESH_NULL_IDX : (unsigned short)newIndex[neighbor];
+					}
+				}
+				polygons.regs[n] = polygons.regs[i];
+				polygons.flags[n] = polygons.flags[i];
+				polygons.areas[n] = polygons.areas[i];
+				std::memmove(&detail.meshes[n * 4], &detail.meshes[i * 4], sizeof(unsigned int) * 4);
+			}
+			polygons.npolys = kept;
+			detail.nmeshes = kept;
+			if (kept == 0)
+			{
+				return true;
+			}
 		}
 
 		// The links: each tile is given all, Detour keeps the ones that start in it
@@ -458,6 +504,97 @@ namespace NavMeshBuilder
 				}
 			}
 		}
+
+		// Only the reachable: the islands but the largest, those joined to it and those an agent stands on, left out (their
+		// tiles baked again without their polygons)
+		if (settings.KeepReachable && !data.Tiles.empty())
+		{
+			NavMesh mesh;
+			if (!mesh.Load(data))
+			{
+				result.Error = "the navmesh couldn't be loaded to find its islands";
+				data.Tiles.clear();
+				return result;
+			}
+			std::vector<std::vector<uint32_t>> islandOfPolygon;
+			std::vector<float> areas;
+			std::vector<glm::vec2> heights;
+			mesh.FindIslands(islandOfPolygon, areas, heights);
+			std::vector<bool> keep(areas.size(), false);
+			if (!areas.empty())
+			{
+				keep[std::max_element(areas.begin(), areas.end()) - areas.begin()] = true;
+			}
+			const dtNavMesh* detour = mesh.GetDetourMesh();
+			for (const glm::vec3& agent : input.Agents)
+			{
+				const uint64_t polygon = mesh.FindNearestPolygon(agent, glm::vec3(1.0f, 2.0f, 1.0f));
+				unsigned int salt = 0, it = 0, ip = 0;
+				if (polygon != 0)
+				{
+					detour->decodePolyId(polygon, salt, it, ip);
+					if (it < islandOfPolygon.size() && ip < islandOfPolygon[it].size())
+					{
+						keep[islandOfPolygon[it][ip]] = true;
+					}
+				}
+			}
+			for (size_t i = 0; i < areas.size(); i++)
+			{
+				if (!keep[i])
+				{
+					result.IslandsDropped++;
+					result.AreaDropped += areas[i];
+				}
+			}
+			// The ground polygons to drop, by tile (Detour's ground polygons are the bake's, in its order; the links' after)
+			for (int ti = 0; ti < detour->getMaxTiles() && result.IslandsDropped > 0; ti++)
+			{
+				const dtMeshTile* meshTile = detour->getTile(ti);
+				if (!meshTile || !meshTile->header)
+				{
+					continue;
+				}
+				std::vector<int> drop;
+				for (int p = 0; p < meshTile->header->polyCount; p++)
+				{
+					if (meshTile->polys[p].getType() == DT_POLYTYPE_GROUND && !keep[islandOfPolygon[ti][p]])
+					{
+						drop.push_back(p);
+					}
+				}
+				if (drop.empty())
+				{
+					continue;
+				}
+				const int x = meshTile->header->x, z = meshTile->header->y;
+				auto found = std::find_if(data.Tiles.begin(), data.Tiles.end(), [&](const NavMeshTile& t) { return t.X == x && t.Z == z; });
+				if (found == data.Tiles.end())
+				{
+					continue;
+				}
+				float tileMin[3] = { boundsMin[0] + x * data.TileWorldSize, boundsMin[1], boundsMin[2] + z * data.TileWorldSize };
+				float tileMax[3] = { boundsMin[0] + (x + 1) * data.TileWorldSize, boundsMax[1], boundsMin[2] + (z + 1) * data.TileWorldSize };
+				NavMeshTile tile;
+				std::string error;
+				if (!BuildTile(context, config, input, tileTriangles[(size_t)z * data.TilesX + x], vertices, x, z, tileMin, tileMax, tile, error, &drop))
+				{
+					result.Error = "tile (" + std::to_string(x) + ", " + std::to_string(z) + ") without its unreachable islands: " + error;
+					data.Tiles.clear();
+					return result;
+				}
+				data.Polygons -= ((const dtMeshHeader*)found->Data.data())->polyCount;
+				if (tile.Data.empty())
+				{
+					data.Tiles.erase(found);
+				}
+				else
+				{
+					data.Polygons += ((const dtMeshHeader*)tile.Data.data())->polyCount;
+					*found = std::move(tile);
+				}
+			}
+		}
 		result.Milliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 		return result;
 	}
@@ -635,6 +772,38 @@ namespace NavMeshBuilder
 		if (navMesh.NearestPoint(glm::vec3(25.0f, 1.1f, 9.0f), 0.5f, point) && std::abs(point.y - 1.0f) < 0.2f)
 		{
 			return fail("the Not Walkable crate's top is on the navmesh");
+		}
+
+		// Keep Reachable (Shooter Phase 10.2): a floor and two 3 m platforms nothing leads up to, an agent on one of them:
+		// the other platform is left out, the floor (the largest) and the agent's platform kept
+		{
+			Input islands;
+			AddBox(islands, glm::vec3(0.0f, -0.5f, 0.0f), glm::vec3(20.0f, 0.0f, 10.0f));
+			AddBox(islands, glm::vec3(2.0f, 0.0f, 2.0f), glm::vec3(6.0f, 3.0f, 6.0f));
+			AddBox(islands, glm::vec3(12.0f, 0.0f, 2.0f), glm::vec3(16.0f, 3.0f, 6.0f));
+			islands.Agents.push_back(glm::vec3(4.0f, 3.0f, 4.0f));
+			NavMeshSettings keep = settings;
+			keep.KeepReachable = true;
+			const Result kept = Build(islands, keep);
+			NavMesh keptMesh;
+			if (!kept.Error.empty() || !keptMesh.Load(kept.Data))
+			{
+				return fail("Keep Reachable's bake failed: " + kept.Error);
+			}
+			if (kept.IslandsDropped < 1 || keptMesh.GetIslands().Count != 2) // (the boxes' sides leave slivers too)
+			{
+				return fail("Keep Reachable left out " + std::to_string(kept.IslandsDropped) + " islands and kept " +
+					std::to_string(keptMesh.GetIslands().Count) + " (expected the unreachable platform left out, 2 kept)");
+			}
+			glm::vec3 onPlatform;
+			if (!keptMesh.NearestPoint(glm::vec3(4.0f, 3.0f, 4.0f), 0.5f, onPlatform) || std::abs(onPlatform.y - 3.0f) > 0.2f)
+			{
+				return fail("Keep Reachable left out the platform an agent stands on");
+			}
+			if (keptMesh.NearestPoint(glm::vec3(14.0f, 3.0f, 4.0f), 0.5f, onPlatform) && std::abs(onPlatform.y - 3.0f) < 0.2f)
+			{
+				return fail("Keep Reachable kept the platform no one can reach");
+			}
 		}
 
 		Log::GetLogger()->info("Navigation self-test passed ({0} tiles, {1} polygons baked in {2:.1f} ms; {3:.1f} m around the wall, "

@@ -44,10 +44,10 @@ RenderSettings:
   Antialiasing: SMAA
   Bloom:
     Enabled: true
-    Threshold: 1
+    Threshold: 2
     Knee: 0.1
     UpsampleScale: 1
-    Intensity: 1
+    Intensity: 0.5
     DirtEnabled: false
     DirtIntensity: 1
 Entities:
@@ -73,8 +73,8 @@ Entities:
     Name: Player
     Parent: 0
     Transform:
-      Translation: [-128.5, 0, 91.5]
-      Rotation: [0, 0, 0]
+      Translation: [108, -2, -2]
+      Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     CharacterController:
       Height: 1.8
@@ -1541,8 +1541,9 @@ Entities:
       EdgeMaxError: 1.3
       DetailSampleDistance: 6
       DetailSampleMaxError: 1
-      LimitCenter: [-11.1, 23.8]
-      LimitSize: [280, 180]
+      LimitCenter: [0, -1.5]
+      LimitSize: [192, 164]
+      KeepReachable: true
   - ID: 2900
     Name: Mission
     Parent: 0
@@ -1553,13 +1554,13 @@ Entities:
     Script:
       Class: Outpost.Mission
       Fields:
-        ParSeconds: {Float: 600}
+        ParSeconds: {Float: 480}
         Player: {Entity: 1100}
         Hud: {Entity: 1400}
-        BriefingTitle: {String: "MISSION: THE OUTPOST"}
-        Briefing: {String: "Get in through the west fence, take the keycard, steal the documents and the data, escape through the east gate"}
-        MissionScene: {String: Scenes/Base.mscene}
-        CompleteLine: {String: "The documents and the data are out of the outpost, down the east road."}
+        BriefingTitle: {String: "MISSION: LIGHTS OUT"}
+        Briefing: {String: "Cut the power, plant charges on the radio sets and the fuel tank, get away to the truck southwest of the base"}
+        MissionScene: {String: "Scenes/BaseNight.mscene"}
+        CompleteLine: {String: "The radio room and the fuel went up behind you. The outpost is dark, deaf and dry."}
         Screen: {Entity: 2901}
         Title: {Entity: 2904}
         Reason: {Entity: 2905}
@@ -1568,6 +1569,7 @@ Entities:
         FirstButton: {Entity: 2910}
         RestartButton: {Entity: 2911}
         MainMenuButton: {Entity: 2912}
+        CompleteDelay: {Float: 5}
     UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 11}
   - ID: 2901
     Name: Mission Screen
@@ -15426,39 +15428,6 @@ Entities:
         - [0, 0, 0, 4]
         - [14, 0, 0, 2]
         - [20.5, 0, 0, 5]
-  - ID: 1640
-    Name: Documents
-    Parent: 0
-    Transform:
-      Translation: [-34, 7.78, -23.5]
-      Rotation: [0, -8, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 0.1, 0.4]
-      HalfExtents: [1, 0.7, 1]
-      Radius: 1
-      HalfHeight: 0
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.Pickup
-      Fields:
-        Kind: {Enum: Item}
-        Amount: {Float: 0}
-        Visual: {Entity: 1641}
-        Sound: {String: Assets/Audio/Pickup_Ammo.wav}
-        Label: {String: DOCUMENTS TAKEN}
-  - ID: 1641
-    Name: Documents Model
-    Parent: 1640
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Model:
-      File: Assets/Models/OutpostPickups/Documents.glb
   - ID: 1650
     Name: Server Terminal
     Parent: 0
@@ -15468,14 +15437,6 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/OutpostPickups/Terminal.glb
-    Script:
-      Class: Outpost.Station
-      Fields:
-        Action: {String: DOWNLOAD THE DATA}
-        Working: {String: DOWNLOADING}
-        DoneMessage: {String: DATA DOWNLOADED}
-        Seconds: {Float: 10}
-        Objective: {Entity: 1643}
   - ID: 1651
     Name: Generator Breaker
     Parent: 0
@@ -15488,8 +15449,8 @@ Entities:
     Script:
       Class: Outpost.Station
       Fields:
-        Action: {String: SABOTAGE THE GENERATOR}
-        Working: {String: SABOTAGING}
+        Action: {String: "CUT THE POWER"}
+        Working: {String: "CUTTING THE POWER"}
         DoneMessage: {String: THE POWER IS OFF}
         Seconds: {Float: 3}
         Objective: {Entity: 1645}
@@ -15606,51 +15567,6 @@ Entities:
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/OutpostPickups/CardReaderLit.glb
-  - ID: 1648
-    Name: Objective Keycard
-    Parent: 0
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Script:
-      Class: Outpost.Objective
-      Fields:
-        Title: {String: "Take the keycard from the duty office (barracks, upstairs)"}
-        Label: {String: KEYCARD}
-        Kind: {Enum: PickUp}
-        Target: {Entity: 1646}
-        Order: {Int: 0}
-  - ID: 1642
-    Name: Objective Documents
-    Parent: 0
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Script:
-      Class: Outpost.Objective
-      Fields:
-        Title: {String: "Take the commander's documents (headquarters, top floor)"}
-        Label: {String: DOCUMENTS}
-        Kind: {Enum: PickUp}
-        Target: {Entity: 1640}
-        Order: {Int: 1}
-  - ID: 1643
-    Name: Objective Data
-    Parent: 0
-    Transform:
-      Translation: [0, 0, 0]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Script:
-      Class: Outpost.Objective
-      Fields:
-        Title: {String: "Download the server room's data (headquarters, basement)"}
-        Label: {String: DATA}
-        Kind: {Enum: Manual}
-        Target: {Entity: 1650}
-        Order: {Int: 2}
   - ID: 1645
     Name: Objective Generator
     Parent: 0
@@ -15661,12 +15577,12 @@ Entities:
     Script:
       Class: Outpost.Objective
       Fields:
-        Title: {String: "Sabotage the generator (headquarters, basement)"}
-        Label: {String: GENERATOR}
+        Title: {String: "Cut the power at the generator's breaker (headquarters, basement)"}
+        Label: {String: "POWER"}
         Kind: {Enum: Manual}
         Target: {Entity: 1651}
-        Optional: {Bool: true}
-        Order: {Int: 4}
+        Optional: {Bool: false}
+        Order: {Int: 0}
   - ID: 1644
     Name: Objective No Alarm
     Parent: 0
@@ -15682,42 +15598,6 @@ Entities:
         Optional: {Bool: true}
         Order: {Int: 5}
         MinDifficulty: {Enum: Hard}
-  - ID: 1620
-    Name: Checkpoint Fence Cut
-    Parent: 0
-    Transform:
-      Translation: [-72.5, 0, 39]
-      Rotation: [0, -90, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 1, 0]
-      HalfExtents: [1.5, 1, 2]
-      Radius: 1
-      HalfHeight: 0
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.Checkpoint
-  - ID: 1621
-    Name: Checkpoint Headquarters
-    Parent: 0
-    Transform:
-      Translation: [-58, 0, -28.25]
-      Rotation: [0, -90, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 1, 0]
-      HalfExtents: [1.5, 1, 2]
-      Radius: 1
-      HalfHeight: 0
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.Checkpoint
   - ID: 1700
     Name: Sign_Commander
     Parent: 0
@@ -34209,6 +34089,150 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 62627
+    Name: RadioSet_2.4x0.45x0.5 128
+    Parent: 60000
+    Transform:
+      Translation: [-61.9, 0.8, 28.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/RadioSet_2.4x0.45x0.5.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.25, 0]
+      HalfExtents: [1.2, 0.25, 0.225]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62628
+    Name: FuelTank_3.8x1.5x1.9 129
+    Parent: 60000
+    Transform:
+      Translation: [65.9, 0, 22.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Furniture/FuelTank_3.8x1.5x1.9.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.95, 0]
+      HalfExtents: [1.9, 0.95, 0.75]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62629
+    Name: RockStep_B 130
+    Parent: 60000
+    Transform:
+      Translation: [80.1, -0.5, 18]
+      Rotation: [0, 90, 0]
+      Scale: [2.6, 1.15, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62630
+    Name: RockStep_A 131
+    Parent: 60000
+    Transform:
+      Translation: [78.7, -0.5, 18]
+      Rotation: [0, 90, 0]
+      Scale: [3, 1.8, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62631
+    Name: RockStep_B 132
+    Parent: 60000
+    Transform:
+      Translation: [77.3, -0.5, 17.9]
+      Rotation: [0, 90, 0]
+      Scale: [3.4, 2.45, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62632
+    Name: RockStep_B 133
+    Parent: 60000
+    Transform:
+      Translation: [75.9, -0.5, 17.9]
+      Rotation: [0, 90, 0]
+      Scale: [3.4, 3.1, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62633
+    Name: RockStep_A 134
+    Parent: 60000
+    Transform:
+      Translation: [76.6, -0.5, 15.3]
+      Rotation: [0, 0, 0]
+      Scale: [2.8, 2.1, 1.8]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62634
+    Name: RockStep_B 135
+    Parent: 60000
+    Transform:
+      Translation: [76.4, -0.5, 20.4]
+      Rotation: [0, 0, 0]
+      Scale: [2.4, 1.7, 1.6]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
   - ID: 70000
     Name: Valley
     Parent: 0
@@ -34365,33 +34389,9 @@ Entities:
       Class: Outpost.AreaNotice
       Fields:
         Title: {String: "Not this way"}
-        Line: {String: "Your ride is waiting down the east road, past the gate"}
+        Line: {String: "The truck is waiting in the forest clearing, down the path from the west fence's cut"}
         Kind: {Enum: Exit}
         Again: {Float: 20}
-  - ID: 70011
-    Name: Exit Road
-    Parent: 70000
-    Transform:
-      Translation: [113, -3.0431, -3]
-      Rotation: [0, 0, 0]
-      Scale: [1, 1, 1]
-    Collider:
-      Shape: Box
-      Offset: [0, 1.5, 0]
-      HalfExtents: [4, 1.5, 7]
-      Radius: 0.5
-      HalfHeight: 0.5
-      Friction: 0.5
-      Restitution: 0
-      IsTrigger: true
-    Script:
-      Class: Outpost.Objective
-      Fields:
-        Title: {String: "Escape through the east gate to the truck"}
-        Label: {String: "ESCAPE"}
-        Kind: {Enum: Reach}
-        Order: {Int: 3}
-        Final: {Bool: true}
   - ID: 70100
     Name: Valley Wall 1
     Parent: 70000
@@ -57543,3 +57543,357 @@ Entities:
       Spatial: false
       MinDistance: 1
       MaxDistance: 50
+  - ID: 3000
+    Name: Objective Radio
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Objective
+      Fields:
+        Title: {String: "Plant a charge on the radio sets (radio room, west of the mess)"}
+        Label: {String: RADIO}
+        Kind: {Enum: Manual}
+        Target: {Entity: 3010}
+        Order: {Int: 1}
+  - ID: 3001
+    Name: Objective Fuel
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Objective
+      Fields:
+        Title: {String: "Plant a charge on the fuel tank (motor pool, by the east gate)"}
+        Label: {String: FUEL}
+        Kind: {Enum: Manual}
+        Target: {Entity: 3020}
+        Order: {Int: 2}
+  - ID: 3002
+    Name: Objective Getaway
+    Parent: 0
+    Transform:
+      Translation: [-133, 0, 100]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1.5, 0]
+      HalfExtents: [8, 3, 8]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Objective
+      Fields:
+        Title: {String: "Get away to the truck in the forest clearing, southwest of the base (out through the west fence's cut)"}
+        Label: {String: TRUCK}
+        Kind: {Enum: Reach}
+        Order: {Int: 3}
+        Final: {Bool: true}
+  - ID: 3010
+    Name: Radio Charge Station
+    Parent: 0
+    Transform:
+      Translation: [-62.47, 1.1, 28.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Station
+      Fields:
+        Action: {String: "PLANT THE CHARGE"}
+        Working: {String: PLANTING}
+        DoneMessage: {String: "CHARGE PLANTED"}
+        Seconds: {Float: 4}
+        Objective: {Entity: 3000}
+        DoneSound: {String: Assets/Audio/Card_Accept.wav}
+        Charge: {Entity: 3011}
+  - ID: 3011
+    Name: Radio Charge
+    Parent: 0
+    Transform:
+      Translation: [-62.47, 1.04, 28.47]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Charge.glb
+    Script:
+      Class: Outpost.Charge
+      Fields:
+        Blink: {Entity: 3012}
+        Flash: {Entity: 3013}
+        Fire: {Entity: 3014}
+        Smoke: {Entity: 3015}
+        Delay: {Float: 0.3}
+  - ID: 3012
+    Name: Radio Charge Light
+    Parent: 3011
+    Transform:
+      Translation: [0.06, 0.11, 0.03]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.05, 0.03]
+      Intensity: 0.15
+      Range: 0.5
+      CastShadows: false
+  - ID: 3013
+    Name: Radio Charge Flash
+    Parent: 3011
+    Transform:
+      Translation: [0, 1.5, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.55, 0.2]
+      Intensity: 400
+      Range: 35
+      CastShadows: false
+  - ID: 3014
+    Name: Radio Charge Fire
+    Parent: 3011
+    Transform:
+      Translation: [0, 2.4, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    ParticleEmitter:
+      Emitting: false
+      Rate: 0
+      RatePerMeter: 0
+      MaxParticles: 160
+      Lifetime: [0.5, 1.2]
+      Speed: [3, 10]
+      ConeAngle: 70
+      StartRadius: 0.6
+      InheritVelocity: 0
+      Acceleration: [0, 3, 0]
+      Drag: 1.5
+      Size: [1.5, 5.5]
+      ColorStart: [8, 4, 1.2, 1]
+      ColorEnd: [2, 0.5, 0.1, 0]
+      SpinSpeed: 30
+      Texture: Assets/Textures/Effects/MuzzleFlash.png
+      Blend: Additive
+      Lit: false
+      SoftDistance: 0.5
+  - ID: 3015
+    Name: Radio Charge Smoke
+    Parent: 3011
+    Transform:
+      Translation: [0, 2.4, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    ParticleEmitter:
+      Emitting: false
+      Rate: 0
+      RatePerMeter: 0
+      MaxParticles: 120
+      Lifetime: [3, 6]
+      Speed: [1, 4]
+      ConeAngle: 45
+      StartRadius: 1
+      InheritVelocity: 0
+      Acceleration: [0, 1.5, 0]
+      Drag: 0.8
+      Size: [2, 10]
+      ColorStart: [0.3, 0.27, 0.24, 0.75]
+      ColorEnd: [0.15, 0.15, 0.15, 0]
+      SpinSpeed: 20
+      Texture: ""
+      Blend: Alpha
+      Lit: true
+      SoftDistance: 1
+  - ID: 3020
+    Name: Fuel Charge Station
+    Parent: 0
+    Transform:
+      Translation: [66.6, 1.1, 23.75]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Outpost.Station
+      Fields:
+        Action: {String: "PLANT THE CHARGE"}
+        Working: {String: PLANTING}
+        DoneMessage: {String: "CHARGE PLANTED"}
+        Seconds: {Float: 4}
+        Objective: {Entity: 3001}
+        DoneSound: {String: Assets/Audio/Card_Accept.wav}
+        Charge: {Entity: 3021}
+  - ID: 3021
+    Name: Fuel Charge
+    Parent: 0
+    Transform:
+      Translation: [67.57, 1.35, 22.95]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/OutpostPickups/Charge.glb
+    Script:
+      Class: Outpost.Charge
+      Fields:
+        Blink: {Entity: 3022}
+        Flash: {Entity: 3023}
+        Fire: {Entity: 3024}
+        Smoke: {Entity: 3025}
+        Delay: {Float: 0.9}
+  - ID: 3022
+    Name: Fuel Charge Light
+    Parent: 3021
+    Transform:
+      Translation: [0.06, 0.11, 0.03]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.05, 0.03]
+      Intensity: 0.15
+      Range: 0.5
+      CastShadows: false
+  - ID: 3023
+    Name: Fuel Charge Flash
+    Parent: 3021
+    Transform:
+      Translation: [0, 1.5, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.55, 0.2]
+      Intensity: 400
+      Range: 35
+      CastShadows: false
+  - ID: 3024
+    Name: Fuel Charge Fire
+    Parent: 3021
+    Transform:
+      Translation: [0, 3.7, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    ParticleEmitter:
+      Emitting: false
+      Rate: 0
+      RatePerMeter: 0
+      MaxParticles: 160
+      Lifetime: [0.5, 1.2]
+      Speed: [3, 10]
+      ConeAngle: 70
+      StartRadius: 0.6
+      InheritVelocity: 0
+      Acceleration: [0, 3, 0]
+      Drag: 1.5
+      Size: [1.5, 5.5]
+      ColorStart: [8, 4, 1.2, 1]
+      ColorEnd: [2, 0.5, 0.1, 0]
+      SpinSpeed: 30
+      Texture: Assets/Textures/Effects/MuzzleFlash.png
+      Blend: Additive
+      Lit: false
+      SoftDistance: 0.5
+  - ID: 3025
+    Name: Fuel Charge Smoke
+    Parent: 3021
+    Transform:
+      Translation: [0, 3.7, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    ParticleEmitter:
+      Emitting: false
+      Rate: 0
+      RatePerMeter: 0
+      MaxParticles: 120
+      Lifetime: [3, 6]
+      Speed: [1, 4]
+      ConeAngle: 45
+      StartRadius: 1
+      InheritVelocity: 0
+      Acceleration: [0, 1.5, 0]
+      Drag: 0.8
+      Size: [2, 10]
+      ColorStart: [0.3, 0.27, 0.24, 0.75]
+      ColorEnd: [0.15, 0.15, 0.15, 0]
+      SpinSpeed: 20
+      Texture: ""
+      Blend: Alpha
+      Lit: true
+      SoftDistance: 1
+  - ID: 3030
+    Name: Checkpoint East Wall
+    Parent: 0
+    Transform:
+      Translation: [72.5, 0, 18]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [1.5, 1, 2]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Checkpoint
+  - ID: 3031
+    Name: Checkpoint Generator
+    Parent: 0
+    Transform:
+      Translation: [-34.5, -3.5, -31.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 1, 0]
+      HalfExtents: [1.5, 1, 1.5]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: true
+    Script:
+      Class: Outpost.Checkpoint
+  - ID: 3050
+    Name: East Gate Closed
+    Parent: 0
+    Transform:
+      Translation: [75, 0, 0]
+      Rotation: [0, 90, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/East_Gate.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.475, 0]
+      HalfExtents: [5.98, 1.425, 0.1]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 3040
+    Name: Getaway Truck
+    Parent: 0
+    Transform:
+      Translation: [-134, -0.45, 103]
+      Rotation: [0, -160.5, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Props/Army_Truck.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 1.49, 0]
+      HalfExtents: [3.75, 1.49, 1.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false

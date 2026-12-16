@@ -1138,6 +1138,12 @@ namespace Outpost
         /// <summary>On a ladder in third person: how much of the head's sideways sway the camera follows (0 none, 1 all).</summary>
         public float ClimbCameraSway = 0.2f;
 
+        /// <summary>
+        /// Shakes the view (Phase 10.2: a far explosion's rumble): degrees down, to the left and rolled to the left at its
+        /// peak, and meters down; as the hits' shake, Settings' Camera shake times it.
+        /// </summary>
+        public void ShakeView(float down, float left, float roll, float drop = 0.0f) => shake.Push(down, left, roll, drop);
+
         void OnLanded(float speed, float damage)
         {
             PlaySound(LandSound, Math.Clamp(speed / 12.0f, 0.15f, 1.0f));

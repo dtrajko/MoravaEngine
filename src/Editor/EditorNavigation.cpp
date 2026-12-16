@@ -424,6 +424,11 @@ bool StartNavMeshBake()
 	s_Bake.AreaEntities.clear();
 	s_Bake.LinkEntities.clear();
 	GatherNavAreasAndLinks(s_Scene, *input, s_Bake.AreaEntities, s_Bake.LinkEntities);
+	// Where the Nav Agents stand (Keep Reachable keeps the islands under them)
+	s_Scene.Each<NavAgentComponent>([&](EnvMapVulkanEntityID agent, const NavAgentComponent&)
+	{
+		input->Agents.push_back(glm::vec3(s_Scene.GetWorldTransform(agent)[3]));
+	});
 	s_Bake.GatherMilliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	s_Bake.Triangles = input->Indices.size() / 3;
 	s_Bake.SourceHash = GetNavMeshSourceHash(s_Scene, settings);
@@ -519,6 +524,11 @@ static void FinishNavMeshBake()
 	}
 	Log::GetLogger()->info("Navigation: baked in {0:.1f} s: {1} tiles, {2} polygons, {3:.0f} m2 walkable in {4} island{5}: {6}", seconds,
 		data->Tiles.size(), data->Polygons, islands.TotalArea, islands.Count, islands.Count == 1 ? "" : "s", list);
+	if (result.IslandsDropped > 0)
+	{
+		Log::GetLogger()->info("Navigation: Keep Reachable left out {0} island{1} ({2:.0f} m2) no one could reach", result.IslandsDropped,
+			result.IslandsDropped == 1 ? "" : "s", result.AreaDropped);
+	}
 
 	// Saved at once (not with the scene): the scene's file doesn't change with a bake
 	std::string error, name;
@@ -653,6 +663,9 @@ static void SettingsControls(NavMeshSettings& s)
 		}
 		Tooltip("Bake only within a rectangle this wide on x and z (0: no limit that way): a large terrain's hills beyond\n"
 			"the player's reach aren't baked, which would be most of the bake's time and of its file");
+		ImGui::Checkbox("Keep Reachable", &s.KeepReachable);
+		Tooltip("After the bake, leave out the islands no one can reach: all but the largest, those joined to it (stairs,\n"
+			"Nav Links) and those a Nav Agent stands on (a cliff's ledges, a hill outside the walls)");
 		ImGui::TreePop();
 	}
 	s.Clamp();

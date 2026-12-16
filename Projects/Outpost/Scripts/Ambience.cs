@@ -15,7 +15,7 @@ namespace Outpost
         public Entity? Wind;
 
         /// <summary>The wind's volume outside, and under a roof.</summary>
-        public float OutsideWind = 0.35f, InsideWind = 0.12f;
+        public float OutsideWind = 0.15f, InsideWind = 0.05f;
 
         /// <summary>Seconds the wind takes to go from one to the other.</summary>
         public float WindFade = 1.5f;
