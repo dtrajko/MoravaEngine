@@ -908,7 +908,15 @@
     { "Kind": "Barrier", "At": [-77.3, -5.1], "Size": [1.4, 3.4], "Height": 1.95, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
     { "Kind": "Barrier", "At": [-75.9, -5.1], "Size": [1.4, 3.4], "Height": 2.6, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
     { "Kind": "Barrier", "At": [-76.6, -7.7], "Size": [2.8, 1.8], "Height": 1.6, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
-    { "Kind": "Barrier", "At": [-76.4, -2.6], "Size": [2.4, 1.6], "Height": 1.2, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true }
+    { "Kind": "Barrier", "At": [-76.4, -2.6], "Size": [2.4, 1.6], "Height": 1.2, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Fixture", "At": [-61.9, 28.45], "Size": [2.4, 0.45], "Height": 1.3, "Bottom": 0.8, "Model": "Assets/Models/Furniture/RadioSet_2.4x0.45x0.5.glb" },
+    { "Kind": "Furniture", "At": [65.9, 22.95], "Size": [3.8, 1.5], "Height": 1.9, "Model": "Assets/Models/Furniture/FuelTank_3.8x1.5x1.9.glb" },
+    { "Kind": "Barrier", "At": [80.1, 18], "Size": [1.4, 2.6], "Height": 0.65, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Barrier", "At": [78.7, 18], "Size": [1.4, 3.0], "Height": 1.3, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Barrier", "At": [77.3, 17.9], "Size": [1.4, 3.4], "Height": 1.95, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Barrier", "At": [75.9, 17.9], "Size": [1.4, 3.4], "Height": 2.6, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Barrier", "At": [76.6, 15.3], "Size": [2.8, 1.8], "Height": 1.6, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true },
+    { "Kind": "Barrier", "At": [76.4, 20.4], "Size": [2.4, 1.6], "Height": 1.2, "Bottom": -0.5, "Model": ["Assets/Models/Nature/RockStep_A.glb", "Assets/Models/Nature/RockStep_B.glb"], "Fit": true }
   ],
   "Props": [
     { "Prefab": "Assets/Prefabs/Canteen_Table.mprefab", "At": [-29.3, 20.3] },

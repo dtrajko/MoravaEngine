@@ -7,7 +7,7 @@ namespace Outpost
     /// <summary>
     /// One mission on the main menu's Missions screen (Phase 7.3, MissionsMenu): its button (the mission's name: it starts
     /// it), its line under it (the scene's text), and its saved progress (MissionRecords): the best rating, the best time,
-    /// the difficulties it was completed on, the times played. A second mission (Phase 10) is one more card.
+    /// the difficulties it was completed on, the times played. Each mission is one more card (Lights Out, Phase 10.2: BaseNight).
     /// </summary>
     public class MissionCard : Entity
     {

@@ -17,6 +17,8 @@
 #   Warehouse_Floor.glb    the paint on its floor: lanes, arrows, a crossing, a keep-clear hatching, the aisles' lines
 #   Warehouse_RackSigns.glb  the rack rows' numbers (1 to 3 from the south door) on red plates at their ends
 #                          (these three in the level's coordinates round the hall's middle: HALL below)
+#   East_Gate.glb          11.96 x 0.12 x 2.9 m: the east gate closed, two steel leaves (Phase 10.2: BaseNight's, the
+#                          night mission shuts it), NO ENTRY on its front (-y)
 #
 # Each with levels of detail (meshes named _LOD1, _LOD2: the engine draws them far off, from 12 and 30 times the model's
 # radius): a container's LOD1 its frame and plain walls (240 triangles of its 2000), LOD2 a box; the truck's and the
@@ -704,6 +706,53 @@ def warehouse_rack_signs():
     return b.finish()
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# The east gate, closed (Phase 10.2: the night's Lights Out shuts it; the day leaves it open)
+
+GATE_LENGTH = 11.96   # between its posts' faces (the level's posts 0.8 m at 6.4 either side of the road's middle)
+GATE_HEIGHT = 2.9     # a little under the 3 m fence
+GATE_DEPTH = 0.12     # its frame's tube
+GATE_RIB = 0.03       # the sheet's ribs stand out of it
+
+
+def gate(lod=0):
+    """Two steel leaves meeting in the middle: a frame of square tube, an olive sheet in it with upright ribs on both
+    faces, a lock bar with a padlock across the middle, NO ENTRY on a red plate on its front (-y: the engine's +z, the
+    valley's side once it's turned to the fence); lod 1: a box each leaf"""
+    b = Builder("East_Gate" + (f"_LOD{lod}" if lod else ""))
+    half, d = GATE_LENGTH / 2, GATE_DEPTH / 2
+    for x0, x1 in ((-half, -0.02), (0.02, half)):
+        if lod:
+            b.box((x0, -d, 0.05), (x1, d, GATE_HEIGHT), "Olive")
+            continue
+        tube = 0.1
+        b.box((x0, -d, GATE_HEIGHT - tube), (x1, d, GATE_HEIGHT), "Chassis")                  # top rail
+        b.box((x0, -d, 0.05), (x1, d, 0.05 + tube), "Chassis")                                 # bottom rail
+        for sx in (x0, x1 - tube):                                                             # the stiles
+            b.box((sx, -d, 0.05 + tube), (sx + tube, d, GATE_HEIGHT - tube), "Chassis")
+        b.box((x0 + tube, -d, 1.42), (x1 - tube, d, 1.52), "Chassis")                          # middle rail
+        sheet = 0.015
+        for z0, z1 in ((0.05 + tube, 1.42), (1.52, GATE_HEIGHT - tube)):
+            b.box((x0 + tube, -sheet, z0), (x1 - tube, sheet, z1), "Olive")
+            # Ribs every 0.3 m on both faces (clear of the stiles)
+            n = int((x1 - x0 - 2 * tube) / 0.3)
+            step = (x1 - x0 - 2 * tube) / n
+            for i in range(1, n):
+                rx = x0 + tube + i * step
+                for y0, y1 in ((-sheet - GATE_RIB, -sheet), (sheet, sheet + GATE_RIB)):
+                    b.box((rx - 0.04, y0, z0), (rx + 0.04, y1, z1), "Olive")
+    if not lod:
+        # The lock bar across the leaves' meeting on the front, its padlock under it
+        b.box((-0.35, -d - 0.05, 1.2), (0.35, -d, 1.28), "Bar")
+        b.box((-0.05, -d - 0.045, 1.06), (0.05, -d - 0.01, 1.2), "Casting")
+        # NO ENTRY on the right leaf's upper sheet (on the front: its plate clear of the ribs)
+        px, pz, pw, ph = half / 2, 2.15, 1.3, 0.45
+        y = -0.015 - GATE_RIB - 0.012
+        b.box((px - pw, y - 0.01, pz - ph), (px + pw, y, pz + ph), "SignRed")
+        b.letter("NO ENTRY", 0.32, (px, y - 0.01, pz), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "SignWhite")
+    return b.finish()
+
+
 def export(objects, name):
     """A model's file: its objects (level 0 first, then its _LOD1, _LOD2: the engine's levels of detail)"""
     bpy.ops.object.select_all(action="DESELECT")
@@ -765,6 +814,7 @@ def main():
     makers["Warehouse_Roof"] = lambda: [warehouse_roof(), warehouse_roof(1)]
     makers["Warehouse_Floor"] = lambda: [warehouse_floor()]
     makers["Warehouse_RackSigns"] = lambda: [warehouse_rack_signs()]
+    makers["East_Gate"] = lambda: [gate(), gate(1)]
     shown = []
     for name, make in makers.items():
         if only in (None, name):

@@ -35,6 +35,9 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors' locked rattle; Pha
     Wind_Loop.wav               Phase 8.2, the wind over the base (looped by Ambience.cs): a soft rush with slow gusts,
                                 a faint whistle in the strongest; shaped on the ring, no seam
     Bird_1.wav .. _4            Phase 8.2, small birds in the valley: a two-note whistle, a trill, a warble, a chip-chip
+    Explosion.wav               Phase 10.2, a demolition charge going off, heard from a distance (the night's getaway):
+                                a dull crack (the air took its highs), a deep boom falling in pitch, the rumble rolling
+                                on, its echoes off the valley's cliffs, debris coming down
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -585,7 +588,9 @@ def wind_loop():
     seconds = 30.0
     n = samples(seconds)
     t = np.arange(n) / RATE
-    air = 0.6 * ring_band(rng, n, 150.0, 2500.0) + 0.4 * ring_band(rng, n, 60.0, 400.0)
+    # (the user, 2026-12-16: "the rustling noise is too loud": the hiss above 1 kHz taken down, the rush lower; quieter in
+    # Ambience.cs too)
+    air = 0.6 * ring_band(rng, n, 150.0, 900.0) + 0.4 * ring_band(rng, n, 60.0, 400.0)
     whistle = ring_band(rng, n, 650.0, 900.0) - ring_band(rng, n, 1200.0, 1400.0) * 0.3
     phases = rng.uniform(0.0, 2.0 * math.pi, 3)
     gust = (0.7 + 0.14 * np.sin(2.0 * math.pi * 2.0 * t / seconds + phases[0])
@@ -621,6 +626,36 @@ def bird_call(variant):
     return fade_out(normalize(out, 0.5), 0.02)
 
 
+def explosion():
+    rng = np.random.default_rng(1020)
+    length = 5.0
+    t = t_of(length)
+    # The crack: a burst of noise, its highs gone with the distance
+    crack = biquad(biquad(noise(rng, 0.25), "low", 1400.0), "high", 60.0) * decay(samples(0.25), 0.05, attack=0.002)
+    # The boom: a low sine falling from 70 to 28 Hz, a second of it, with a body of low noise
+    f = 28.0 + 42.0 * np.exp(-t / 0.25)
+    boom = np.sin(2 * np.pi * np.cumsum(f) / RATE) * decay(len(t), 0.9, attack=0.004)
+    body = biquad(noise(rng, length), "low", 180.0)
+    body = body / (np.max(np.abs(body)) + 1e-9) * decay(len(t), 1.2, attack=0.01)
+    # The rumble rolling on: lower noise, swelling a little after the boom and dying away
+    roll = biquad(biquad(noise(rng, length), "low", 90.0), "high", 20.0)
+    roll = roll / (np.max(np.abs(roll)) + 1e-9) * np.clip(t / 0.3, 0.0, 1.0) * np.exp(-t / 1.6)
+    first = mix(length, (0.0, crack, 0.8), (0.0, saturate(boom * 1.6, 1.0), 1.0), (0.0, body, 0.6), (0.05, roll, 0.7))
+    # The cliffs' echoes: the first sound again, later, darker and quieter
+    echoes = np.zeros(len(t))
+    for delay, gain, cut in ((0.42, 0.35, 500.0), (0.9, 0.22, 350.0), (1.55, 0.14, 250.0)):
+        n = samples(delay)
+        echoes[n:] += gain * biquad(first, "low", cut)[:len(t) - n]
+    # Debris coming down: a patter of small dull knocks over a second and a half
+    debris = np.zeros(len(t))
+    for _ in range(40):
+        at = samples(rng.uniform(0.6, 2.2))
+        knock = biquad(noise(rng, 0.04), "low", rng.uniform(600.0, 1500.0)) * decay(samples(0.04), 0.01)
+        debris[at:at + len(knock)] += knock * rng.uniform(0.2, 1.0) * np.exp(-(at / RATE - 0.6) / 1.0)
+    out = first + echoes + 0.12 * debris
+    return fade_out(normalize(out, 0.9), 0.6)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -650,6 +685,7 @@ def main():
     save(folder, "Wind_Loop.wav", wind_loop())
     for variant in (1, 2, 3, 4):
         save(folder, f"Bird_{variant}.wav", bird_call(variant))
+    save(folder, "Explosion.wav", explosion())
 
 
 if __name__ == "__main__":

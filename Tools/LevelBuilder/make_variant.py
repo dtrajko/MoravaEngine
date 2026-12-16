@@ -13,9 +13,13 @@ The variant's data file:
                                               the variant's scene as edited in the editor (taken from the base the first
                                               time); one that the base hasn't, made in the variant, kept too (at the end)
       "OwnSections": ["EditorCamera"],        the scene file's sections (before Entities) kept from the variant's scene
-      "Remove": [4400],                       the base's entities (and their children) the variant hasn't
+      "Remove": [4400, "Exit Road"],          the base's entities (and their children) the variant hasn't: IDs, or
+                                              names (* and ? as in file names)
       "Set": [                                fields changed on the base's entities, by name (* and ? as in file names)
         { "Match": "Floodlight *", "Values": { "SpotLight.Enabled": true } }   (only those with the component)
+        { "Match": "Mission", "Values": { "Script.ParSeconds": { "Float": 480 } } }   a script's field: its type and
+                                              value as the scene writes them (added if the entity hasn't it yet)
+        { "Match": "Server Terminal", "Values": { "Script": null } }   a component taken off (the model stays)
       ]
     }
 
@@ -102,11 +106,61 @@ def value_text(value):
     return str(value)
 
 
+def script_value_text(value):
+    """A script field's value as the scene writes it: {"String": "..."} -> {String: "..."}"""
+    if not isinstance(value, dict) or len(value) != 1:
+        raise SystemExit(f"make_variant: a script field's value is {{\"Type\": value}}, not {value!r}")
+    kind, v = next(iter(value.items()))
+    if kind == "String":
+        text = '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    else:
+        text = value_text(v)
+    return f"{{{kind}: {text}}}"
+
+
+def set_script_field(block, field, value):
+    """A script's field set (or added at the end of its Fields); None where the entity has no Script"""
+    lines = block.split("\n")
+    try:
+        start = lines.index("    Script:")
+    except ValueError:
+        return None
+    end = start + 1
+    while end < len(lines) and lines[end].startswith("      "):
+        end += 1
+    line = f"        {field}: {script_value_text(value)}"
+    for k in range(start + 1, end):
+        if lines[k].startswith(f"        {field}: "):
+            lines[k] = line
+            return "\n".join(lines)
+    if "      Fields:" not in lines[start + 1:end]:
+        lines.insert(end, "      Fields:")
+        end += 1
+    lines.insert(end, line)
+    return "\n".join(lines)
+
+
+def remove_component(block, component):
+    """A component taken off an entity (its line and the lines under it); None where it has none"""
+    lines = block.split("\n")
+    for k, line in enumerate(lines):
+        if line == f"    {component}:" or line.startswith(f"    {component}: "):
+            end = k + 1
+            while end < len(lines) and lines[end].startswith("      "):
+                end += 1
+            return "\n".join(lines[:k] + lines[end:])
+    return None
+
+
 def set_field(block, path, value):
     """A component's field (Component.Field, a line of its own) set in an entity's text; None where it has none. An
     asset's File set (Model.File): its FileID goes, the engine finds the asset by its file (the editor's save writes the
     new one's)"""
     component, _, field = path.partition(".")
+    if value is None and not field:
+        return remove_component(block, component)
+    if component == "Script":
+        return set_script_field(block, field, value)
     lines = block.split("\n")
     try:
         start = lines.index(f"    {component}:")
@@ -140,7 +194,15 @@ def make_variant(spec_path):
 
     own_roots = id_set(spec.get("Own", []))
     own = with_children(own_roots, blocks) | with_children(own_roots, old_blocks)
-    removed = with_children(id_set(spec.get("Remove", [])), blocks) - own
+    remove = spec.get("Remove", [])
+    names = [r for r in remove if isinstance(r, str)]
+    remove_ids = id_set([r for r in remove if not isinstance(r, str)])
+    for pattern in names:
+        found = {block_id(b) for b in blocks if fnmatch.fnmatchcase(block_name(b), pattern)}
+        if not found:
+            print(f"make_variant: Remove {pattern}: no entity of that name")
+        remove_ids |= found
+    removed = with_children(remove_ids, blocks) - own
     rules = spec.get("Set", [])
     matched = [0] * len(rules)
 

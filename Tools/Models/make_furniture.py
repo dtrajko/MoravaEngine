@@ -26,6 +26,9 @@
 #   Partition    a toilet stall's or a shower's panel on two feet
 #   Bench        wooden slats on steel legs
 #   Sofa         a low sofa: cushions, a back, arms
+#   RadioSet     radio sets standing on a desk (its Bottom the desk's top): units with dials, meters and lit windows,
+#                a handset, a speaker (Phase 10.2: the night's charge goes on them)
+#   FuelTank     a tank lying on two saddles, a pump with its hose at its +x end, DIESEL on its front (Phase 10.2)
 # The busier ones (Locker, Cupboard, Shelf, ServerRack, Bunk) have a level of detail 1 (_LOD1): their bodies only.
 # The yard's cover, the same way from a Cover's Model under Assets/Models/Cover/ (the level's Barrier boxes, 2026-12-09):
 #   Cargo        supply cargo: a stack in each 2.5 m of it, two tiers of crates on pallets, some loads under a strapped tarp
@@ -551,11 +554,78 @@ def cargo(b, L, D, H, lod, rng):
                     cargo_crate(b, (x0 + inset, y0 + inset, z), (x1 - inset, y1 - inset, top), "Crate" if (i + j + t) % 2 else "CrateDark")
 
 
+def radio_set(b, L, D, H, lod, rng):
+    """The radio room's sets on its desk (Phase 10.2, the night's charge goes on them): three units side by side, a
+    taller one in the middle with a smaller one on top, their faces dials, meters and a lit frequency window; a handset
+    lying at the -x end, a speaker at the +x end"""
+    hand = 0.28                                   # the handset's place at the -x end
+    units = [(-L / 2 + hand, -L / 2 + hand + (L - hand - 0.3) * 0.38, 0.0, H * 0.48),
+             (-L / 2 + hand + (L - hand - 0.3) * 0.38 + 0.01, L / 2 - 0.3 - (L - hand - 0.3) * 0.2, 0.0, H * 0.62),
+             (-L / 2 + hand + (L - hand - 0.3) * 0.38 + 0.01, L / 2 - 0.3 - (L - hand - 0.3) * 0.2, H * 0.62 + 0.01, H),
+             (L / 2 - 0.3 - (L - hand - 0.3) * 0.2 + 0.01, L / 2 - 0.31, 0.0, H * 0.4)]
+    y0 = -D / 2 + 0.03
+    for i, (x0, x1, z0, z1) in enumerate(units):
+        b.box((x0, y0, z0), (x1, D / 2, z1), "SteelDark" if i % 2 else "Olive", bevel=0.006)
+        b.box((x0 + 0.01, y0 - 0.008, z0 + 0.01), (x1 - 0.01, y0, z1 - 0.01), "RackBlack")  # its face plate
+        # Its face: a lit frequency window, a row of knobs, a meter or two
+        front = y0 - 0.008
+        w = x1 - x0
+        front_quad(b, x0 + 0.05, x0 + 0.05 + min(0.22, w * 0.4), z1 - 0.09, z1 - 0.045, front - 0.001,
+                   "LedGreen" if i != 2 else "LedAmber")
+        knobs = max(2, int((w - 0.1) / 0.09))
+        for k in range(knobs):
+            x = x0 + 0.06 + k * (w - 0.12) / max(1, knobs - 1)
+            b.cylinder((x, front - 0.012, z0 + 0.05 + (z1 - z0) * 0.15), "y", 0.018, 0.024, "Handle", segments=10)
+        if z1 - z0 > 0.2:
+            for k in range(2 if w > 0.5 else 1):
+                x = x1 - 0.08 - k * 0.14
+                b.box((x - 0.05, front - 0.004, z0 + (z1 - z0) * 0.45), (x + 0.05, front, z0 + (z1 - z0) * 0.45 + 0.07),
+                      "Laminate")
+    # The handset lying on the desk at the -x end, its curly cord a bar to the first unit
+    b.box((-L / 2 + 0.04, -0.09, 0.0), (-L / 2 + 0.09, 0.13, 0.045), "RackBlack", bevel=0.01)
+    b.bar((-L / 2 + 0.07, 0.11, 0.02), (-L / 2 + hand, 0.12, 0.06), 0.012, "Plinth")
+    # The speaker at the +x end: a box, its grille facing the room
+    b.box((L / 2 - 0.29, -D / 2 + 0.06, 0.0), (L / 2, D / 2 - 0.08, 0.26), "SteelDark", bevel=0.008)
+    front_quad(b, L / 2 - 0.26, L / 2 - 0.03, 0.03, 0.23, -D / 2 + 0.059, "Grille")
+
+
+def fuel_tank(b, L, D, H, lod, rng):
+    """The motor pool's fuel (Phase 10.2, the night's charge goes on it): an olive tank lying along x on two steel
+    saddles, a pump at its +x end with its hose hung on it, a filler and a vent on top, DIESEL on its front"""
+    pump = 0.45                                    # the pump's place at the +x end
+    r = min(D / 2 - 0.05, (H - 0.3) / 2)
+    cz = H - r - 0.12                              # its axis (the filler on top)
+    x0, x1 = -L / 2, L / 2 - pump - 0.05
+    b.cylinder(((x0 + x1) / 2, 0.0, cz), "x", r, x1 - x0, "Olive", segments=20)
+    for x in (x0 + 0.08, x1 - 0.08):               # its ends' rims
+        b.cylinder((x, 0.0, cz), "x", r + 0.015, 0.05, "SteelDark", segments=20)
+    for x in (x0 + (x1 - x0) * 0.2, x0 + (x1 - x0) * 0.8):  # the saddles
+        b.box((x - 0.09, -r * 0.8, 0.0), (x + 0.09, r * 0.8, cz - r * 0.55), "Steel")
+        b.box((x - 0.12, -r * 0.9, 0.0), (x + 0.12, r * 0.9, 0.05), "Steel")
+    # The filler (a cap on a neck) and the vent pipe on top
+    top = cz + r
+    b.cylinder((x0 + (x1 - x0) * 0.35, 0.0, top + 0.04), "z", 0.09, 0.12, "SteelDark", segments=12)
+    b.cylinder((x0 + (x1 - x0) * 0.35, 0.0, top + 0.105), "z", 0.11, 0.03, "Strap", segments=12)
+    b.cylinder((x0 + (x1 - x0) * 0.7, 0.0, top + 0.05), "z", 0.025, 0.14, "Steel", segments=8)
+    # A yellow band round it, and DIESEL on its front (a little off the curve)
+    b.cylinder((x0 + (x1 - x0) * 0.12, 0.0, cz), "x", r + 0.005, 0.08, "Strap", segments=20)
+    b.letter("DIESEL", min(0.22, r * 0.35), ((x0 + x1) / 2, -r - 0.015, cz), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), "Sheet")
+    # The pump at the +x end: a cabinet, its meter, its hose round a hook, the nozzle hung on it
+    px0 = L / 2 - pump
+    b.box((px0, -0.3, 0.0), (L / 2, 0.3, min(H, 1.35)), "Laminate", bevel=0.01)
+    b.box((px0 + 0.05, -0.3 - 0.006, 0.95), (L / 2 - 0.05, -0.3, 1.2), "RackBlack")
+    front_quad(b, px0 + 0.09, L / 2 - 0.09, 1.04, 1.12, -0.3 - 0.007, "LedAmber")
+    b.bar((x1, 0.0, cz), (px0, 0.0, cz), 0.05, "SteelDark")           # the pipe to the pump
+    b.cylinder((px0 + pump / 2, -0.3 - 0.06, 0.75), "y", 0.13, 0.04, "Plinth", segments=14)   # the hose's coil
+    b.box((px0 + pump / 2 - 0.03, -0.3 - 0.1, 0.55), (px0 + pump / 2 + 0.03, -0.3 - 0.02, 0.68), "SteelDark")  # nozzle
+
+
 TYPES = {
     "Desk": (desk, False), "Table": (table, False), "Counter": (counter, False), "KitchenCounter": (kitchen_counter, False),
     "Workbench": (workbench, False), "SinkCounter": (sink_counter, False), "Cupboard": (cupboard, True),
     "Locker": (locker, True), "Shelf": (shelf, True), "ServerRack": (server_rack, True), "Bunk": (bunk, True),
     "Toilet": (toilet, False), "Partition": (partition, False), "Bench": (bench, False), "Sofa": (sofa, False),
+    "RadioSet": (radio_set, False), "FuelTank": (fuel_tank, False),
 }
 # The yard's cover, in its own folder (FOLDERS)
 COVER_TYPES = {"Cargo": (cargo, True), "Sandbags": (sandbags, True)}

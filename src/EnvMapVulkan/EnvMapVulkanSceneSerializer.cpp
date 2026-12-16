@@ -814,6 +814,10 @@ namespace EnvMapVulkanSceneSerializer
 				out << YAML::Key << "LimitCenter" << YAML::Value << YAML::Flow << YAML::BeginSeq << n.LimitCenterX << n.LimitCenterZ << YAML::EndSeq;
 				out << YAML::Key << "LimitSize" << YAML::Value << YAML::Flow << YAML::BeginSeq << n.LimitSizeX << n.LimitSizeZ << YAML::EndSeq;
 			}
+			if (n.KeepReachable)
+			{
+				out << YAML::Key << "KeepReachable" << YAML::Value << true;
+			}
 			out << YAML::EndMap;
 		}
 		if (const NavAreaComponent* area = scene.TryGet<NavAreaComponent>(entity))
@@ -1132,6 +1136,7 @@ namespace EnvMapVulkanSceneSerializer
 				n.LimitSizeX = limitSize[0].as<float>(0.0f);
 				n.LimitSizeZ = limitSize[1].as<float>(0.0f);
 			}
+			n.KeepReachable = navNode["KeepReachable"].as<bool>(false);
 			n.Clamp();
 		}
 		if (YAML::Node areaNode = node["NavArea"]; areaNode && areaNode.IsMap())

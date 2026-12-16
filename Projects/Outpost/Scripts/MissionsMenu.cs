@@ -4,8 +4,8 @@ using Morava;
 namespace Outpost
 {
     /// <summary>
-    /// The main menu's Missions screen (Phase 7.3): Play opens it. A card for each mission (MissionCard: The Outpost, and
-    /// Training in the greybox) with its saved progress; a card's button starts its mission. The difficulty under them
+    /// The main menu's Missions screen (Phase 7.3): Play opens it. A card for each mission (MissionCard: The Outpost, Lights Out by
+    /// night (Phase 10.2) and Training in the greybox) with its saved progress; a card's button starts its mission. The difficulty under them
     /// (saved at once, the same setting as in Settings: Difficulty) with its line, and Back (Pause too) to the menu.
     /// </summary>
     public class MissionsMenu : Entity
@@ -13,7 +13,7 @@ namespace Outpost
         /// <summary>The screen (a UI Rect: hidden while the menu shows).</summary>
         public Entity? Panel;
         /// <summary>The cards, left to right (the first is selected when the screen opens).</summary>
-        public Entity? FirstCard, SecondCard;
+        public Entity? FirstCard, SecondCard, ThirdCard;
         public Entity? DifficultyDropdown, DifficultyNote;
         public Entity? BackButton;
 
@@ -82,6 +82,7 @@ namespace Outpost
         {
             if (FirstCard is MissionCard first) yield return first;
             if (SecondCard is MissionCard second) yield return second;
+            if (ThirdCard is MissionCard third) yield return third;
         }
 
         void Show(bool shown)

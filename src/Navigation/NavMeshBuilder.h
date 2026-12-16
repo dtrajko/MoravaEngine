@@ -49,6 +49,9 @@ namespace NavMeshBuilder
 			uint32_t UserId = 0;
 		};
 		std::vector<Link> Links;
+
+		// Where the agents stand (the Nav Agents' entities): with NavMeshSettings::KeepReachable, the islands under them are kept
+		std::vector<glm::vec3> Agents;
 	};
 
 	struct Result
@@ -56,6 +59,8 @@ namespace NavMeshBuilder
 		NavMeshData Data;                    // its SourceHash is the caller's to set
 		double Milliseconds = 0.0;
 		std::string Error;                   // empty when it worked
+		int IslandsDropped = 0;              // NavMeshSettings::KeepReachable: the islands left out, and their area (m2)
+		float AreaDropped = 0.0f;
 		bool Canceled = false;
 	};
 

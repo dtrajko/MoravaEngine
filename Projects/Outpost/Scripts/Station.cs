@@ -55,6 +55,9 @@ namespace Outpost
         public float LeverTurn = 180.0f, LeverSeconds = 0.35f;
         public int CheckGuards = 0;
 
+        /// <summary>Phase 10.2: the charge it plants (a Charge, hidden until the work is done: then armed).</summary>
+        public Entity? Charge;
+
         /// <summary>The power is off (a PowerOff station done): the guards indoors see slower.</summary>
         public static bool PowerOff { get; private set; }
 
@@ -125,6 +128,7 @@ namespace Outpost
             }
             if (CheckGuards > 0)
                 Guard.SendToCheck(WorldPosition, CheckGuards);
+            (Charge as Charge)?.Arm();
         }
 
         // The lever thrown (eased out: it snaps over, then settles)

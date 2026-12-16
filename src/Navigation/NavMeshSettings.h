@@ -35,6 +35,11 @@ struct NavMeshSettings
 
 	bool IsLimited() const { return LimitSizeX > 0.0f || LimitSizeZ > 0.0f; }
 
+	// Only the reachable (Shooter Phase 10.2: the cliff's ledges and the hill outside the base were islands no one could
+	// reach): after the bake the islands are dropped but the largest, those joined to it (stairs, Nav Links) and those a
+	// Nav Agent stands on (its entity's position at the bake)
+	bool KeepReachable = false;
+
 	// The values' hash (FNV-1a): a navmesh baked with other settings is out of date
 	uint64_t GetHash() const
 	{
@@ -45,6 +50,11 @@ struct NavMeshSettings
 		for (size_t i = 0; i < sizeof(values); i++)
 		{
 			hash = (hash ^ bytes[i]) * 1099511628211ull;
+		}
+		// Only the reachable: only when on (a navmesh baked before it existed is still up to date)
+		if (KeepReachable)
+		{
+			hash = (hash ^ 0x4Bu) * 1099511628211ull;
 		}
 		// The limit only when there is one: a navmesh baked before it existed is still up to date
 		if (IsLimited())

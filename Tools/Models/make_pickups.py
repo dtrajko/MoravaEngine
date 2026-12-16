@@ -27,6 +27,9 @@
 #                       and its pale pad, a red light over it (lit: locked)
 #   CardReaderLit.glb   its green light (shown by the CardReader script once the door is unlocked), just in front of
 #                       the red one: its origin the reader's
+#   Charge.glb          Phase 10.2, the night's demolition charge (planted on the radio sets and the fuel tank): three
+#                       tan blocks (25 x 6 x 5 cm) taped together, a black detonator on top with its antenna and a
+#                       red light (the Charge script blinks a light there: CHARGE_LIGHT), lying on its origin
 #   ElectricFloor.glb   a 3 x 3 m steel floor plate with hazard stripes round its edge, a broken junction box at a
 #                       corner and its cables across the plate (the HazardZone's look)
 #
@@ -344,6 +347,27 @@ def card_reader_lit():
     return b.finish()
 
 
+# Where the detonator's light is, in the charge's space (Blender: x right, y back, z up; the scene's light goes there)
+CHARGE_LIGHT = (0.06, -0.03, 0.18)
+
+
+def charge():
+    b = Builder("Charge")
+    # Three blocks side by side, the tape round them twice
+    for y in (-0.062, 0.0, 0.062):
+        bevelled(b, (0, y, 0.026), (0.25, 0.058, 0.05), "Coyote", 0.004)
+    for x in (-0.07, 0.07):
+        plain(b, (x, 0, 0.026), (0.03, 0.19, 0.054), "Black")
+    # The detonator on top: a box, its switch, its antenna, the red light, the wires down into the blocks
+    bevelled(b, (0.02, 0, 0.075), (0.11, 0.07, 0.045), "OliveDark", 0.004)
+    plain(b, (-0.015, 0, 0.1), (0.02, 0.02, 0.008), "Steel")
+    b.cylinder((-0.025, 0.02, 0.098), (-0.025, 0.02, 0.2), 0.003, "Black", sides=6)
+    plain(b, (0.06, -0.03, 0.1), (0.014, 0.014, 0.006), "LedRed")
+    for y in (-0.062, 0.062):
+        b.cylinder((0.07, y * 0.5, 0.08), (0.1, y, 0.052), 0.003, "Red", sides=6)
+    return b.finish()
+
+
 def electric_floor():
     b = Builder("ElectricFloor")
     size, t = 3.0, 0.03
@@ -435,7 +459,8 @@ def main():
     for name, maker in (("Medkit_Small", medkit_small), ("Medkit_Large", medkit_large), ("Vest", vest),
                         ("AmmoBox", ammo_box), ("Documents", documents), ("ElectricFloor", electric_floor),
                         ("Terminal", terminal), ("BreakerBox", breaker_box), ("BreakerLever", breaker_lever),
-                        ("Keycard", keycard), ("CardReader", card_reader), ("CardReaderLit", card_reader_lit)):
+                        ("Keycard", keycard), ("CardReader", card_reader), ("CardReaderLit", card_reader_lit),
+                        ("Charge", charge)):
         if only and name != only:
             continue
         obj = maker()

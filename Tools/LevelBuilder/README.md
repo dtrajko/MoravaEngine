@@ -181,7 +181,8 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   standing on 0 (`Tools/Models/make_stones.py`'s `RockStep_A`, `RockStep_B`): one rock makes steps of any size, its collider
   the box (written divided by the scale: the engine scales a collider by its entity's). The base's west rocks (the night
   raid's way in): six such boxes against the outside of the west wall, steps 0.65 m apart (a jump each), the top one
-  0.4 m under the wall's top, so a jump from it goes over the wall into the yard; nothing inside to climb back on. They
+  0.4 m under the wall's top, so a jump from it goes over the wall into the yard; nothing inside to climb back on. The
+  east rocks (Lights Out's way in, the gate shut at night) are the same mirrored, against the east wall at z 18. They
   come last in the Cover list, so the other cover models' IDs (62500 on, by their order) stay as they were.
   A `Furniture` or `Fixture` box with a model is turned to face its room (the rooms' furniture): a model's front is its
   +z (yaw 0; yaw 90: +x), so of its yaw and the yaw half a turn on, the builder takes the one with its back to the
@@ -323,12 +324,14 @@ python Tools/LevelBuilder/make_variant.py Projects/Outpost/Levels/BaseNight.vari
 {
   "Base": "../Scenes/Base.mscene",
   "Scene": "../Scenes/BaseNight.mscene",
-  "Own": [1002, 1003],
-  "OwnSections": ["EditorCamera"],
-  "Remove": [],
+  "Own": [1002, 1003, [3000, 3099]],
+  "OwnSections": ["EditorCamera", "RenderSettings"],
+  "Remove": [1640, "Exit Road"],
   "Set": [
     { "Match": "Floodlight *", "Values": { "SpotLight.Enabled": true } },
-    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } }
+    { "Match": "Floodlight * Head", "Values": { "Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf" } },
+    { "Match": "Mission", "Values": { "Script.ParSeconds": { "Float": 480 } } },
+    { "Match": "Server Terminal", "Values": { "Script": null } }
   ]
 }
 ```
@@ -337,10 +340,19 @@ python Tools/LevelBuilder/make_variant.py Projects/Outpost/Levels/BaseNight.vari
   edited in the editor; the first time taken from the base. An entity the base hasn't, made in the variant among its own
   IDs, is kept too (at the end). Here the environment (the night's sky) and the sun (the moon).
 - **OwnSections**: the scene file's sections before its entities kept from the variant (the editor's camera).
-- **Remove**: the base's entities (and their children) the variant leaves out.
+- **Remove**: the base's entities (and their children) the variant leaves out: IDs, or names (`*` and `?` as in file
+  names; Phase 10.2: `"Exit Road"`, an entity the builder makes, its ID not fixed).
 - **Set**: fields set on the base's entities by name (`*` and `?` as in file names), `Component.Field` a line of its
   own; an entity of the name without the component is passed over. A model's `File` set drops its `FileID` (the engine
-  finds the model by its file; the editor's save writes the new one's).
+  finds the model by its file; the editor's save writes the new one's). Phase 10.2: `Script.Field` sets a script's
+  field, its value as the scene writes it, `{ "String": "..." }`, `{ "Float": 480 }`, `{ "Bool": false }`,
+  `{ "Entity": 1100 }`, `{ "Enum": "Hard" }` (added if the entity's script hasn't it yet); a component set to `null`
+  is taken off (`"Script": null`: the server room's terminal stays, but does nothing at night).
+
+BaseNight ("Lights Out", Phase 10.2) owns 3000-3099, its mission's entities made in it: the objectives, the charges'
+stations and the charges, two checkpoints, the getaway truck, the east gate shut; it removes the day's objectives,
+the documents and the day's checkpoints, and sets the player's start (the east road), the mission's briefing and
+records' scene, the breaker's objective (required, first) and words.
 - Everything else is the base's, as it is: **an edit in the variant to an entity that is the base's is lost** at the next
   run (the script lists the entities it changed). The variant's navmesh is the base's (`.mnav` copied), its `.meta` made
   once (a new asset ID) and the project's Build list given it, after its base.
