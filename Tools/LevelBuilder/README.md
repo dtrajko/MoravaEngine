@@ -271,7 +271,7 @@ A level with `"Lamps"` gives its buildings' rooms ceiling lamps (a building's ow
   doors closed); a room under `LampMinArea` (2 m²) gets none.
 - **A room's lamps**: one per `LampSpacing` meters each way, at the middles of its box's equal parts (moved onto the
   room when it isn't a rectangle, clear of its walls and of the holes in its ceiling over stairs). Each is a glowing
-  `Lamp` panel (60 cm square) in the floor's model and an entity `Lamp <Building> F<floor> <n>` with a point light 60 cm
+  `Lamp` panel (60 cm square; all the level's panels are one model, see the breaker below) and an entity `Lamp <Building> F<floor> <n>` with a point light 60 cm
   under it: `LampIntensity`, `LampRange`, `LampColor`, no shadows, and **Bounds**, the room's box, so its light stays in
   its room (not through the walls, the floor above, the windows). A tall room's are brighter (by its height squared, at
   most 3x) and reach its floor. A lamp nearer a wall than 1.2 m (`LAMP_CLEAR`: a stairwell's over its landing) is
@@ -310,6 +310,20 @@ them, and its `Lights`:
 - The entities have IDs from 62700 (`FLOOD_IDS`, 3 a light) and are written again with the level's others. Any number of
   lights may cast shadows: the engine gives the maps to the nearest (4, at Medium 2).
 
+### The breaker's entities (Shooter Phase 10.2)
+
+The game's breaker (Outpost's `Power`, cut by the generator's `Station` with Effect `PowerOff`) goes by the entities'
+tags, which the builder writes:
+
+- **Powered**: the lamps' and the floodlights' lights (they go off), the floodlights' heads and the model `Lamp Panels`
+  (`Level_<Level>_LampPanels`: the rooms' lamp panels, lit) (they hide).
+- **Unpowered**: the same unlit, hidden until the power is cut: `Lamp Panels Off` (`Level_<Level>_LampPanelsOff`, the
+  panels in `LampOff`) and each head's child `<Head> Off` (`Level_<Level>_FloodlightHeadOff`).
+- **Emergency**: a dim red point light in each building's floor that has lamps, `Emergency <Building> F<floor>`, off: at
+  its floor's first lamp, with its room box and range, 0.3 of its intensity (`EMERGENCY_COLOR`, `EMERGENCY_SHARE`).
+- The entities have IDs from 62800 (`POWER_IDS`). The panels' models have no collider. Thrown back (a guard at the
+  breaker), each is as it was at the start: a light off by day stays off.
+
 ## A scene made from another: variants (Shooter Phase 10.1)
 
 `make_variant.py` (plain Python, no Blender) writes a scene from another: the base by night from the base by day, so the
@@ -346,12 +360,14 @@ python Tools/LevelBuilder/make_variant.py Projects/Outpost/Levels/BaseNight.vari
   own; an entity of the name without the component is passed over. A model's `File` set drops its `FileID` (the engine
   finds the model by its file; the editor's save writes the new one's). Phase 10.2: `Script.Field` sets a script's
   field, its value as the scene writes it, `{ "String": "..." }`, `{ "Float": 480 }`, `{ "Bool": false }`,
-  `{ "Entity": 1100 }`, `{ "Enum": "Hard" }` (added if the entity's script hasn't it yet); a component set to `null`
+  `{ "Entity": 1100 }`, `{ "Enum": "Hard" }`, a prefab's `{ "Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": <its
+  .meta's ID> }` (added if the entity's script hasn't it yet); a component set to `null`
   is taken off (`"Script": null`: the server room's terminal stays, but does nothing at night).
 
 BaseNight ("Lights Out", Phase 10.2) owns 3000-3099, its mission's entities made in it: the objectives, the charges'
 stations and the charges, two checkpoints, the getaway truck, the east gate shut; it removes the day's objectives,
-the documents and the day's checkpoints, and sets the player's start (the east road), the mission's briefing and
+the documents and the day's checkpoints, and sets the player's start (the east road; the `Camera` entity's too, facing west to the base: the player's first
+look is the scene camera's, not the player's own rotation), the mission's briefing and
 records' scene, the breaker's objective (required, first) and words.
 - Everything else is the base's, as it is: **an edit in the variant to an entity that is the base's is lost** at the next
   run (the script lists the entities it changed). The variant's navmesh is the base's (`.mnav` copied), its `.meta` made

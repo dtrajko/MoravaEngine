@@ -99,7 +99,9 @@ def sections(head):
 def value_text(value):
     if isinstance(value, bool):
         return "true" if value else "false"
-    if isinstance(value, (int, float)):
+    if isinstance(value, int):
+        return str(value)  # (an asset's ID: 19 digits)
+    if isinstance(value, float):
         return f"{value:g}"
     if isinstance(value, list):
         return "[" + ", ".join(value_text(v) for v in value) + "]"
@@ -107,15 +109,18 @@ def value_text(value):
 
 
 def script_value_text(value):
-    """A script field's value as the scene writes it: {"String": "..."} -> {String: "..."}"""
-    if not isinstance(value, dict) or len(value) != 1:
+    """A script field's value as the scene writes it: {"String": "..."} -> {String: "..."}; a prefab's two keys,
+    {"Prefab": "Assets/Prefabs/X.mprefab", "PrefabID": 123} -> {Prefab: Assets/Prefabs/X.mprefab, PrefabID: 123}"""
+    if not isinstance(value, dict) or not value:
         raise SystemExit(f"make_variant: a script field's value is {{\"Type\": value}}, not {value!r}")
-    kind, v = next(iter(value.items()))
-    if kind == "String":
-        text = '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
-    else:
-        text = value_text(v)
-    return f"{{{kind}: {text}}}"
+    parts = []
+    for kind, v in value.items():
+        if kind == "String":
+            text = '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
+        else:
+            text = value_text(v)
+        parts.append(f"{kind}: {text}")
+    return "{" + ", ".join(parts) + "}"
 
 
 def set_script_field(block, field, value):

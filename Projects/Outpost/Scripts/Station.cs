@@ -11,7 +11,8 @@ namespace Outpost
         None,
         /// <summary>
         /// The base's power off (the generator sabotaged): indoors, under a roof, the guards see the player slower
-        /// (Station.DarkSightScale).
+        /// (Station.DarkSightScale). Phase 10.2: the lights tagged for it go out (Power.Cut), and a guard that comes to
+        /// the breaker throws it back (ResetSeconds there): the power and the lights return, the player may cut it again.
         /// </summary>
         PowerOff,
     }
@@ -58,6 +59,13 @@ namespace Outpost
         /// <summary>Phase 10.2: the charge it plants (a Charge, hidden until the work is done: then armed).</summary>
         public Entity? Charge;
 
+        /// <summary>
+        /// Phase 10.2, a PowerOff station: a guard (not fighting) within ResetReach of it for ResetSeconds throws the
+        /// breaker back; the player's HUD says ResetMessage.
+        /// </summary>
+        public float ResetSeconds = 8.0f, ResetReach = 2.2f;
+        public string ResetMessage = "THE POWER IS BACK ON";
+
         /// <summary>The power is off (a PowerOff station done): the guards indoors see slower.</summary>
         public static bool PowerOff { get; private set; }
 
@@ -70,8 +78,9 @@ namespace Outpost
 
         float worked;
         bool working;
-        float leverTime = -1.0f;
+        float leverTime = -1.0f, leverTurn;
         Vector3 leverFrom;
+        float resetTime;
         Objective? objective;
         Player? player;
         AudioSource? loop;
@@ -82,6 +91,8 @@ namespace Outpost
         protected override void OnCreate()
         {
             PowerOff = false; // (the scripts' statics outlive a Play in the editor)
+            if (Effect == StationEffect.PowerOff)
+                Power.Begin();
             objective = Objective as Objective;
             if (Objective != null && objective == null)
                 Log.Warn($"{Name}: its Objective has no Objective script");
@@ -92,7 +103,11 @@ namespace Outpost
         protected override void OnFixedUpdate(float dt)
         {
             if (IsDone)
+            {
+                if (Effect == StationEffect.PowerOff && PowerOff)
+                    WatchReset(dt);
                 return;
+            }
             // (the player's look of the last frame: UseTarget; Use held in this step's command)
             player ??= Scene.FindEntityByName("Player") as Player;
             bool now = player != null && player.Exists && !player.IsDead && player.UseHeld && ReferenceEquals(player.UseTarget, this);
@@ -119,16 +134,52 @@ namespace Outpost
             player?.ShowMessage(DoneMessage);
             objective?.Complete();
             if (Effect == StationEffect.PowerOff)
-                PowerOff = true;
-            Hum?.GetComponent<AudioSource>()?.Stop();
-            if (Lever != null)
             {
-                leverFrom = Lever.EulerAngles;
-                leverTime = 0.0f;
+                PowerOff = true;
+                Power.Cut();
+                resetTime = 0.0f;
             }
+            Hum?.GetComponent<AudioSource>()?.Stop();
+            ThrowLever(LeverTurn);
             if (CheckGuards > 0)
                 Guard.SendToCheck(WorldPosition, CheckGuards);
             (Charge as Charge)?.Arm();
+        }
+
+        void ThrowLever(float turn)
+        {
+            if (Lever == null)
+                return;
+            leverFrom = Lever.EulerAngles;
+            leverTurn = turn;
+            leverTime = 0.0f;
+        }
+
+        // A guard at the breaker throws it back (Phase 10.2): the power on, the station to be worked again
+        void WatchReset(float dt)
+        {
+            Guard? at = null;
+            foreach (Guard g in Guard.All)
+                // (its feet on the breaker's floor, within reach across)
+                if (!g.IsDead && g.State != GuardState.Combat && MathF.Abs(WorldPosition.Y - g.WorldPosition.Y) < 2.0f &&
+                    new Vector2(g.WorldPosition.X - WorldPosition.X, g.WorldPosition.Z - WorldPosition.Z).Length() <= ResetReach)
+                {
+                    at = g;
+                    break;
+                }
+            resetTime = at != null ? resetTime + dt : 0.0f;
+            if (resetTime < ResetSeconds || at == null)
+                return;
+            Log.Info($"{Name}: {at.Name} threw the breaker back");
+            IsDone = false;
+            worked = 0.0f;
+            resetTime = 0.0f;
+            PowerOff = false;
+            Power.Restore();
+            Hum?.GetComponent<AudioSource>()?.Play();
+            ThrowLever(-LeverTurn);
+            if (!string.IsNullOrEmpty(ResetMessage))
+                player?.ShowMessage(ResetMessage);
         }
 
         // The lever thrown (eased out: it snaps over, then settles)
@@ -139,7 +190,7 @@ namespace Outpost
             leverTime += dt;
             float t = Math.Clamp(leverTime / MathF.Max(0.01f, LeverSeconds), 0.0f, 1.0f);
             float eased = 1.0f - (1.0f - t) * (1.0f - t);
-            Lever.EulerAngles = leverFrom + new Vector3(0.0f, 0.0f, LeverTurn * eased);
+            Lever.EulerAngles = leverFrom + new Vector3(0.0f, 0.0f, leverTurn * eased);
             if (t >= 1.0f)
                 leverTime = -1.0f;
         }

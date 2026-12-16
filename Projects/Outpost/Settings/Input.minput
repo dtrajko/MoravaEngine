@@ -44,6 +44,9 @@ Actions:
   - Name: Use           # doors, switches, picking up
     Type: Button
     Bindings: [ { Key: E }, { Gamepad: Y } ]
+  - Name: Flashlight    # a press: the player's flashlight on or off (Phase 10.2: by night)
+    Type: Button
+    Bindings: [ { Key: F }, { Gamepad: DPadRight } ]
   - Name: WeaponScroll  # Axis1D, the wheel's notches this frame: the next or previous weapon (scoped: the zoom)
     Type: Axis1D
     Bindings:

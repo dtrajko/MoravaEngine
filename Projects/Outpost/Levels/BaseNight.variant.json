@@ -9,7 +9,11 @@
     {"Match": "Searchlight *", "Values": {"SpotLight.Enabled": true}},
     {"Match": "Floodlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
     {"Match": "Searchlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
-    {"Match": "Player", "Values": {"Transform.Translation": [108, -2, -2], "Transform.Rotation": [0, 90, 0]}},
+    { "Match": "Player", "Values": {
+        "Transform.Translation": [108, -2, -2], "Transform.Rotation": [0, 90, 0],
+        "Script.Flashlight": {"Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": 3955840318474338366}
+    } },
+    {"Match": "Camera", "Values": {"Transform.Translation": [108, -0.3, -2], "Transform.Rotation": [5, 90, 0]}},
     { "Match": "Mission", "Values": {
         "Script.BriefingTitle": {"String": "MISSION: LIGHTS OUT"},
         "Script.Briefing": {"String": "Cut the power, plant charges on the radio sets and the fuel tank, get away to the truck southwest of the base"},
@@ -29,6 +33,9 @@
         "Script.Working": {"String": "CUTTING THE POWER"}
     } },
     {"Match": "Server Terminal", "Values": {"Script": null}},
+    { "Match": "Guard_*", "Values": {
+        "Script.Flashlight": {"Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": 3955840318474338366}
+    } },
     { "Match": "Exit Path", "Values": {
         "Script.Line": {"String": "The truck is waiting in the forest clearing, down the path from the west fence's cut"}
     } }

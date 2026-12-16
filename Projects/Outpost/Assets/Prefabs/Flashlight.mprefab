@@ -1,0 +1,19 @@
+Prefab:
+  Version: 1
+  Name: Flashlight
+Entities:
+  - ID: 1
+    Name: Flashlight
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    SpotLight:
+      Enabled: false
+      Color: [1, 0.95, 0.85]
+      Intensity: 40
+      Range: 22
+      InnerAngle: 9
+      OuterAngle: 20
+      CastShadows: false

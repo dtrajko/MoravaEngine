@@ -21806,6 +21806,75 @@ Entities:
       VerticalAlign: Middle
       Wrap: false
       LineSpacing: 1
+  - ID: 2285
+    Name: Control 26 Label
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [205, 302], Size: [250, 50], Visible: true}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 34
+      Color: [0.72, 0.75, 0.7, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2286
+    Name: Control 26 Key
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [480, 302], Size: [260, 48], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 2287
+    Name: Control 26 Pad
+    Parent: 2200
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 0.5], AnchorMax: [0.5, 0.5], Pivot: [0.5, 0.5], Position: [750, 302], Size: [260, 48], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.7, 0.25, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.442, 0.202, 0.753, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.3, 0.3, 0.3, 1]
+      Disabled: [0.25, 0.25, 0.25, 0.45]
+      FadeDuration: 0.08
+      OnClick: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
   - ID: 2290
     Name: Controls Hint
     Parent: 2200
@@ -29346,6 +29415,7 @@ Entities:
   - ID: 62100
     Name: Lamp Office F0 1
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.35, -0.9, -32.95]
       Rotation: [0, 0, 0]
@@ -29362,6 +29432,7 @@ Entities:
   - ID: 62101
     Name: Lamp Office F0 2
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-48.55, -0.9, -32.95]
       Rotation: [0, 0, 0]
@@ -29378,6 +29449,7 @@ Entities:
   - ID: 62102
     Name: Lamp Office F0 3
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-50.95, -0.9, -28.35]
       Rotation: [0, 0, 0]
@@ -29394,6 +29466,7 @@ Entities:
   - ID: 62103
     Name: Lamp Office F0 4
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.75, -0.9, -23.35]
       Rotation: [0, 0, 0]
@@ -29410,6 +29483,7 @@ Entities:
   - ID: 62104
     Name: Lamp Office F0 5
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-49.55, -0.9, -23.35]
       Rotation: [0, 0, 0]
@@ -29426,6 +29500,7 @@ Entities:
   - ID: 62105
     Name: Lamp Office F0 6
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-47.55, -0.9, -27.85]
       Rotation: [0, 0, 0]
@@ -29442,6 +29517,7 @@ Entities:
   - ID: 62106
     Name: Lamp Office F0 7
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-42.55, -0.9, -28.25]
       Rotation: [0, 0, 0]
@@ -29458,6 +29534,7 @@ Entities:
   - ID: 62107
     Name: Lamp Office F0 8
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-37.55, -0.9, -28.35]
       Rotation: [0, 0, 0]
@@ -29474,6 +29551,7 @@ Entities:
   - ID: 62108
     Name: Lamp Office F0 9
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-33.95, -0.9, -28.75]
       Rotation: [0, 0, 0]
@@ -29490,6 +29568,7 @@ Entities:
   - ID: 62109
     Name: Lamp Office F0 10
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-45.15, -0.9, -23.55]
       Rotation: [0, 0, 0]
@@ -29506,6 +29585,7 @@ Entities:
   - ID: 62110
     Name: Lamp Office F0 11
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-41.05, -0.9, -23.55]
       Rotation: [0, 0, 0]
@@ -29522,6 +29602,7 @@ Entities:
   - ID: 62111
     Name: Lamp Office F0 12
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-43.45, -0.9, -32.65]
       Rotation: [0, 0, 0]
@@ -29538,6 +29619,7 @@ Entities:
   - ID: 62112
     Name: Lamp Office F0 13
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-38.55, -0.9, -32.65]
       Rotation: [0, 0, 0]
@@ -29554,6 +29636,7 @@ Entities:
   - ID: 62113
     Name: Lamp Office F0 14
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-36.55, -0.9, -23.55]
       Rotation: [0, 0, 0]
@@ -29570,6 +29653,7 @@ Entities:
   - ID: 62114
     Name: Lamp Office F0 15
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.35, -0.9, -23.55]
       Rotation: [0, 0, 0]
@@ -29586,6 +29670,7 @@ Entities:
   - ID: 62115
     Name: Lamp Office F0 16
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-33.05, -0.9, -32.65]
       Rotation: [0, 0, 0]
@@ -29602,6 +29687,7 @@ Entities:
   - ID: 62116
     Name: Lamp Office F1 17
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.35, 2.6, -32.95]
       Rotation: [0, 0, 0]
@@ -29618,6 +29704,7 @@ Entities:
   - ID: 62117
     Name: Lamp Office F1 18
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-48.55, 2.6, -32.95]
       Rotation: [0, 0, 0]
@@ -29634,6 +29721,7 @@ Entities:
   - ID: 62118
     Name: Lamp Office F1 19
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-50.95, 2.6, -28.35]
       Rotation: [0, 0, 0]
@@ -29650,6 +29738,7 @@ Entities:
   - ID: 62119
     Name: Lamp Office F1 20
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.75, 2.6, -23.35]
       Rotation: [0, 0, 0]
@@ -29666,6 +29755,7 @@ Entities:
   - ID: 62120
     Name: Lamp Office F1 21
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-49.55, 2.6, -23.35]
       Rotation: [0, 0, 0]
@@ -29682,6 +29772,7 @@ Entities:
   - ID: 62121
     Name: Lamp Office F1 22
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-47.45, 2.6, -28.35]
       Rotation: [0, 0, 0]
@@ -29698,6 +29789,7 @@ Entities:
   - ID: 62122
     Name: Lamp Office F1 23
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-42.55, 2.6, -28.25]
       Rotation: [0, 0, 0]
@@ -29714,6 +29806,7 @@ Entities:
   - ID: 62123
     Name: Lamp Office F1 24
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-37.55, 2.6, -28.35]
       Rotation: [0, 0, 0]
@@ -29730,6 +29823,7 @@ Entities:
   - ID: 62124
     Name: Lamp Office F1 25
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.65, 2.6, -28.35]
       Rotation: [0, 0, 0]
@@ -29746,6 +29840,7 @@ Entities:
   - ID: 62125
     Name: Lamp Office F1 26
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-45.15, 2.6, -23.55]
       Rotation: [0, 0, 0]
@@ -29762,6 +29857,7 @@ Entities:
   - ID: 62126
     Name: Lamp Office F1 27
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-41.05, 2.6, -23.55]
       Rotation: [0, 0, 0]
@@ -29778,6 +29874,7 @@ Entities:
   - ID: 62127
     Name: Lamp Office F1 28
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-43.45, 2.6, -32.65]
       Rotation: [0, 0, 0]
@@ -29794,6 +29891,7 @@ Entities:
   - ID: 62128
     Name: Lamp Office F1 29
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-38.55, 2.6, -32.65]
       Rotation: [0, 0, 0]
@@ -29810,6 +29908,7 @@ Entities:
   - ID: 62129
     Name: Lamp Office F1 30
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-36.55, 2.6, -23.55]
       Rotation: [0, 0, 0]
@@ -29826,6 +29925,7 @@ Entities:
   - ID: 62130
     Name: Lamp Office F1 31
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.35, 2.6, -23.55]
       Rotation: [0, 0, 0]
@@ -29842,6 +29942,7 @@ Entities:
   - ID: 62131
     Name: Lamp Office F1 32
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-33.05, 2.6, -32.65]
       Rotation: [0, 0, 0]
@@ -29858,6 +29959,7 @@ Entities:
   - ID: 62132
     Name: Lamp Office F2 33
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.35, 6.1, -32.95]
       Rotation: [0, 0, 0]
@@ -29874,6 +29976,7 @@ Entities:
   - ID: 62133
     Name: Lamp Office F2 34
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-48.55, 6.1, -32.95]
       Rotation: [0, 0, 0]
@@ -29890,6 +29993,7 @@ Entities:
   - ID: 62134
     Name: Lamp Office F2 35
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-50.95, 6.1, -28.35]
       Rotation: [0, 0, 0]
@@ -29906,6 +30010,7 @@ Entities:
   - ID: 62135
     Name: Lamp Office F2 36
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.75, 6.1, -23.35]
       Rotation: [0, 0, 0]
@@ -29922,6 +30027,7 @@ Entities:
   - ID: 62136
     Name: Lamp Office F2 37
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-49.55, 6.1, -23.35]
       Rotation: [0, 0, 0]
@@ -29938,6 +30044,7 @@ Entities:
   - ID: 62137
     Name: Lamp Office F2 38
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-47.45, 6.1, -28.35]
       Rotation: [0, 0, 0]
@@ -29954,6 +30061,7 @@ Entities:
   - ID: 62138
     Name: Lamp Office F2 39
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-42.55, 6.1, -28.25]
       Rotation: [0, 0, 0]
@@ -29970,6 +30078,7 @@ Entities:
   - ID: 62139
     Name: Lamp Office F2 40
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-37.55, 6.1, -28.35]
       Rotation: [0, 0, 0]
@@ -29986,6 +30095,7 @@ Entities:
   - ID: 62140
     Name: Lamp Office F2 41
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.65, 6.1, -28.35]
       Rotation: [0, 0, 0]
@@ -30002,6 +30112,7 @@ Entities:
   - ID: 62141
     Name: Lamp Office F2 42
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-45.15, 6.1, -23.55]
       Rotation: [0, 0, 0]
@@ -30018,6 +30129,7 @@ Entities:
   - ID: 62142
     Name: Lamp Office F2 43
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-41.05, 6.1, -23.55]
       Rotation: [0, 0, 0]
@@ -30034,6 +30146,7 @@ Entities:
   - ID: 62143
     Name: Lamp Office F2 44
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-43.45, 6.1, -32.65]
       Rotation: [0, 0, 0]
@@ -30050,6 +30163,7 @@ Entities:
   - ID: 62144
     Name: Lamp Office F2 45
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-38.55, 6.1, -32.65]
       Rotation: [0, 0, 0]
@@ -30066,6 +30180,7 @@ Entities:
   - ID: 62145
     Name: Lamp Office F2 46
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-36.55, 6.1, -23.55]
       Rotation: [0, 0, 0]
@@ -30082,6 +30197,7 @@ Entities:
   - ID: 62146
     Name: Lamp Office F2 47
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.35, 6.1, -23.55]
       Rotation: [0, 0, 0]
@@ -30098,6 +30214,7 @@ Entities:
   - ID: 62147
     Name: Lamp Office F2 48
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-33.05, 6.1, -32.65]
       Rotation: [0, 0, 0]
@@ -30114,6 +30231,7 @@ Entities:
   - ID: 62148
     Name: Lamp Office F3 49
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.35, 9.6, -32.95]
       Rotation: [0, 0, 0]
@@ -30130,6 +30248,7 @@ Entities:
   - ID: 62149
     Name: Lamp Office F3 50
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-48.55, 9.6, -32.95]
       Rotation: [0, 0, 0]
@@ -30146,6 +30265,7 @@ Entities:
   - ID: 62150
     Name: Lamp Office F3 51
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-50.95, 9.6, -28.35]
       Rotation: [0, 0, 0]
@@ -30162,6 +30282,7 @@ Entities:
   - ID: 62151
     Name: Lamp Office F3 52
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-53.75, 9.6, -23.35]
       Rotation: [0, 0, 0]
@@ -30178,6 +30299,7 @@ Entities:
   - ID: 62152
     Name: Lamp Office F3 53
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-49.55, 9.6, -23.35]
       Rotation: [0, 0, 0]
@@ -30194,6 +30316,7 @@ Entities:
   - ID: 62153
     Name: Lamp Office F3 54
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-47.45, 9.6, -28.35]
       Rotation: [0, 0, 0]
@@ -30210,6 +30333,7 @@ Entities:
   - ID: 62154
     Name: Lamp Office F3 55
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-42.55, 9.6, -28.25]
       Rotation: [0, 0, 0]
@@ -30226,6 +30350,7 @@ Entities:
   - ID: 62155
     Name: Lamp Office F3 56
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-37.55, 9.6, -28.35]
       Rotation: [0, 0, 0]
@@ -30242,6 +30367,7 @@ Entities:
   - ID: 62156
     Name: Lamp Office F3 57
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.65, 9.6, -28.35]
       Rotation: [0, 0, 0]
@@ -30258,6 +30384,7 @@ Entities:
   - ID: 62157
     Name: Lamp Office F3 58
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-45.15, 9.6, -23.55]
       Rotation: [0, 0, 0]
@@ -30274,6 +30401,7 @@ Entities:
   - ID: 62158
     Name: Lamp Office F3 59
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-41.05, 9.6, -23.55]
       Rotation: [0, 0, 0]
@@ -30290,6 +30418,7 @@ Entities:
   - ID: 62159
     Name: Lamp Office F3 60
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-43.45, 9.6, -32.65]
       Rotation: [0, 0, 0]
@@ -30306,6 +30435,7 @@ Entities:
   - ID: 62160
     Name: Lamp Office F3 61
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-38.55, 9.6, -32.65]
       Rotation: [0, 0, 0]
@@ -30322,6 +30452,7 @@ Entities:
   - ID: 62161
     Name: Lamp Office F3 62
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-36.55, 9.6, -23.55]
       Rotation: [0, 0, 0]
@@ -30338,6 +30469,7 @@ Entities:
   - ID: 62162
     Name: Lamp Office F3 63
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-32.35, 9.6, -23.55]
       Rotation: [0, 0, 0]
@@ -30354,6 +30486,7 @@ Entities:
   - ID: 62163
     Name: Lamp Office F3 64
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-33.05, 9.6, -32.65]
       Rotation: [0, 0, 0]
@@ -30370,6 +30503,7 @@ Entities:
   - ID: 62164
     Name: Lamp Tunnel F0 65
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-28.95, -1.1, -28.7]
       Rotation: [0, 0, 0]
@@ -30386,6 +30520,7 @@ Entities:
   - ID: 62165
     Name: Lamp Tunnel F0 66
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-22.65, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30402,6 +30537,7 @@ Entities:
   - ID: 62166
     Name: Lamp Tunnel F0 67
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-17.75, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30418,6 +30554,7 @@ Entities:
   - ID: 62167
     Name: Lamp Tunnel F0 68
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-12.95, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30434,6 +30571,7 @@ Entities:
   - ID: 62168
     Name: Lamp Tunnel F0 69
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-8.15, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30450,6 +30588,7 @@ Entities:
   - ID: 62169
     Name: Lamp Tunnel F0 70
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-3.35, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30466,6 +30605,7 @@ Entities:
   - ID: 62170
     Name: Lamp Tunnel F0 71
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [1.45, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30482,6 +30622,7 @@ Entities:
   - ID: 62171
     Name: Lamp Tunnel F0 72
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [6.25, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30498,6 +30639,7 @@ Entities:
   - ID: 62172
     Name: Lamp Tunnel F0 73
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [11.05, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30514,6 +30656,7 @@ Entities:
   - ID: 62173
     Name: Lamp Tunnel F0 74
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [15.75, -1.1, -28.3]
       Rotation: [0, 0, 0]
@@ -30530,6 +30673,7 @@ Entities:
   - ID: 62174
     Name: Lamp Tunnel F0 75
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [21.65, -1.1, -27]
       Rotation: [0, 0, 0]
@@ -30546,6 +30690,7 @@ Entities:
   - ID: 62175
     Name: Lamp Tunnel F0 76
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [25.45, -1.1, -29.5]
       Rotation: [0, 0, 0]
@@ -30562,6 +30707,7 @@ Entities:
   - ID: 62176
     Name: Lamp Warehouse F0 77
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.15, 8.7, -47.55]
       Rotation: [0, 0, 0]
@@ -30578,6 +30724,7 @@ Entities:
   - ID: 62177
     Name: Lamp Warehouse F0 78
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.15, 8.7, -38.95]
       Rotation: [0, 0, 0]
@@ -30594,6 +30741,7 @@ Entities:
   - ID: 62178
     Name: Lamp Warehouse F0 79
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.15, 8.7, -30.45]
       Rotation: [0, 0, 0]
@@ -30610,6 +30758,7 @@ Entities:
   - ID: 62179
     Name: Lamp Warehouse F0 80
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.05, 8.7, -47.55]
       Rotation: [0, 0, 0]
@@ -30626,6 +30775,7 @@ Entities:
   - ID: 62180
     Name: Lamp Warehouse F0 81
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.05, 8.7, -38.95]
       Rotation: [0, 0, 0]
@@ -30642,6 +30792,7 @@ Entities:
   - ID: 62181
     Name: Lamp Warehouse F0 82
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.05, 8.7, -30.45]
       Rotation: [0, 0, 0]
@@ -30658,6 +30809,7 @@ Entities:
   - ID: 62182
     Name: Lamp Warehouse F0 83
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [40.05, 8.7, -47.55]
       Rotation: [0, 0, 0]
@@ -30674,6 +30826,7 @@ Entities:
   - ID: 62183
     Name: Lamp Warehouse F0 84
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [40.05, 8.7, -38.95]
       Rotation: [0, 0, 0]
@@ -30690,6 +30843,7 @@ Entities:
   - ID: 62184
     Name: Lamp Warehouse F0 85
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [40.05, 8.7, -30.45]
       Rotation: [0, 0, 0]
@@ -30706,6 +30860,7 @@ Entities:
   - ID: 62185
     Name: Lamp Warehouse F0 86
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [47.95, 8.7, -47.55]
       Rotation: [0, 0, 0]
@@ -30722,6 +30877,7 @@ Entities:
   - ID: 62186
     Name: Lamp Warehouse F0 87
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [47.95, 8.7, -38.95]
       Rotation: [0, 0, 0]
@@ -30738,6 +30894,7 @@ Entities:
   - ID: 62187
     Name: Lamp Warehouse F0 88
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [47.95, 8.7, -30.45]
       Rotation: [0, 0, 0]
@@ -30754,6 +30911,7 @@ Entities:
   - ID: 62188
     Name: Lamp Warehouse F0 89
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [55.85, 8.7, -47.55]
       Rotation: [0, 0, 0]
@@ -30770,6 +30928,7 @@ Entities:
   - ID: 62189
     Name: Lamp Warehouse F0 90
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [55.85, 8.7, -38.95]
       Rotation: [0, 0, 0]
@@ -30786,6 +30945,7 @@ Entities:
   - ID: 62190
     Name: Lamp Warehouse F0 91
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [55.85, 8.7, -30.45]
       Rotation: [0, 0, 0]
@@ -30802,6 +30962,7 @@ Entities:
   - ID: 62191
     Name: Lamp Barracks F0 92
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.35, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30818,6 +30979,7 @@ Entities:
   - ID: 62192
     Name: Lamp Barracks F0 93
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.35, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30834,6 +30996,7 @@ Entities:
   - ID: 62193
     Name: Lamp Barracks F0 94
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [28.55, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30850,6 +31013,7 @@ Entities:
   - ID: 62194
     Name: Lamp Barracks F0 95
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [28.55, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30866,6 +31030,7 @@ Entities:
   - ID: 62195
     Name: Lamp Barracks F0 96
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.75, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30882,6 +31047,7 @@ Entities:
   - ID: 62196
     Name: Lamp Barracks F0 97
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.75, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30898,6 +31064,7 @@ Entities:
   - ID: 62197
     Name: Lamp Barracks F0 98
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [37.25, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30914,6 +31081,7 @@ Entities:
   - ID: 62198
     Name: Lamp Barracks F0 99
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [37.25, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30930,6 +31098,7 @@ Entities:
   - ID: 62199
     Name: Lamp Barracks F0 100
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [41.45, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30946,6 +31115,7 @@ Entities:
   - ID: 62200
     Name: Lamp Barracks F0 101
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [41.45, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30962,6 +31132,7 @@ Entities:
   - ID: 62201
     Name: Lamp Barracks F0 102
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [45.65, 2.6, 14.65]
       Rotation: [0, 0, 0]
@@ -30978,6 +31149,7 @@ Entities:
   - ID: 62202
     Name: Lamp Barracks F0 103
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [45.65, 2.6, 19.35]
       Rotation: [0, 0, 0]
@@ -30994,6 +31166,7 @@ Entities:
   - ID: 62203
     Name: Lamp Barracks F1 104
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [24.35, 6.1, 14.15]
       Rotation: [0, 0, 0]
@@ -31010,6 +31183,7 @@ Entities:
   - ID: 62204
     Name: Lamp Barracks F1 105
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [25.25, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31026,6 +31200,7 @@ Entities:
   - ID: 62205
     Name: Lamp Barracks F1 106
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [28.55, 6.1, 14.65]
       Rotation: [0, 0, 0]
@@ -31042,6 +31217,7 @@ Entities:
   - ID: 62206
     Name: Lamp Barracks F1 107
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [28.55, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31058,6 +31234,7 @@ Entities:
   - ID: 62207
     Name: Lamp Barracks F1 108
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.75, 6.1, 14.65]
       Rotation: [0, 0, 0]
@@ -31074,6 +31251,7 @@ Entities:
   - ID: 62208
     Name: Lamp Barracks F1 109
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [32.75, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31090,6 +31268,7 @@ Entities:
   - ID: 62209
     Name: Lamp Barracks F1 110
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [37.35, 6.1, 14.65]
       Rotation: [0, 0, 0]
@@ -31106,6 +31285,7 @@ Entities:
   - ID: 62210
     Name: Lamp Barracks F1 111
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [37.35, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31122,6 +31302,7 @@ Entities:
   - ID: 62211
     Name: Lamp Barracks F1 112
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [41.95, 6.1, 14.65]
       Rotation: [0, 0, 0]
@@ -31138,6 +31319,7 @@ Entities:
   - ID: 62212
     Name: Lamp Barracks F1 113
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [41.95, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31154,6 +31336,7 @@ Entities:
   - ID: 62213
     Name: Lamp Barracks F1 114
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [46.15, 6.1, 14.65]
       Rotation: [0, 0, 0]
@@ -31170,6 +31353,7 @@ Entities:
   - ID: 62214
     Name: Lamp Barracks F1 115
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [46.15, 6.1, 19.35]
       Rotation: [0, 0, 0]
@@ -31186,6 +31370,7 @@ Entities:
   - ID: 62215
     Name: Lamp Mess F0 116
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-29.35, 2.6, 21.15]
       Rotation: [0, 0, 0]
@@ -31202,6 +31387,7 @@ Entities:
   - ID: 62216
     Name: Lamp Mess F0 117
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-29.35, 2.6, 26.85]
       Rotation: [0, 0, 0]
@@ -31218,6 +31404,7 @@ Entities:
   - ID: 62217
     Name: Lamp Mess F0 118
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-24.55, 2.6, 21.15]
       Rotation: [0, 0, 0]
@@ -31234,6 +31421,7 @@ Entities:
   - ID: 62218
     Name: Lamp Mess F0 119
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-24.55, 2.6, 26.85]
       Rotation: [0, 0, 0]
@@ -31250,6 +31438,7 @@ Entities:
   - ID: 62219
     Name: Lamp Mess F0 120
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-19.05, 2.6, 20.15]
       Rotation: [0, 0, 0]
@@ -31266,6 +31455,7 @@ Entities:
   - ID: 62220
     Name: Lamp Mess F0 121
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-19.05, 2.6, 23.95]
       Rotation: [0, 0, 0]
@@ -31282,6 +31472,7 @@ Entities:
   - ID: 62221
     Name: Lamp Mess F0 122
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-19.05, 2.6, 27.95]
       Rotation: [0, 0, 0]
@@ -31298,6 +31489,7 @@ Entities:
   - ID: 62222
     Name: Lamp MotorPool F0 123
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [52.45, 4.1, 24.45]
       Rotation: [0, 0, 0]
@@ -31314,6 +31506,7 @@ Entities:
   - ID: 62223
     Name: Lamp MotorPool F0 124
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [52.45, 4.1, 29.05]
       Rotation: [0, 0, 0]
@@ -31330,6 +31523,7 @@ Entities:
   - ID: 62224
     Name: Lamp MotorPool F0 125
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [52.45, 4.1, 33.55]
       Rotation: [0, 0, 0]
@@ -31346,6 +31540,7 @@ Entities:
   - ID: 62225
     Name: Lamp MotorPool F0 126
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [56.75, 4.1, 24.45]
       Rotation: [0, 0, 0]
@@ -31362,6 +31557,7 @@ Entities:
   - ID: 62226
     Name: Lamp MotorPool F0 127
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [56.75, 4.1, 29.05]
       Rotation: [0, 0, 0]
@@ -31378,6 +31574,7 @@ Entities:
   - ID: 62227
     Name: Lamp MotorPool F0 128
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [56.75, 4.1, 33.55]
       Rotation: [0, 0, 0]
@@ -31394,6 +31591,7 @@ Entities:
   - ID: 62228
     Name: Lamp MotorPool F0 129
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [61.25, 4.1, 24.45]
       Rotation: [0, 0, 0]
@@ -31410,6 +31608,7 @@ Entities:
   - ID: 62229
     Name: Lamp MotorPool F0 130
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [61.25, 4.1, 29.05]
       Rotation: [0, 0, 0]
@@ -31426,6 +31625,7 @@ Entities:
   - ID: 62230
     Name: Lamp MotorPool F0 131
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [61.25, 4.1, 33.55]
       Rotation: [0, 0, 0]
@@ -31442,6 +31642,7 @@ Entities:
   - ID: 62231
     Name: Lamp MotorPool F0 132
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [65.55, 4.1, 24.45]
       Rotation: [0, 0, 0]
@@ -31458,6 +31659,7 @@ Entities:
   - ID: 62232
     Name: Lamp MotorPool F0 133
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [65.55, 4.1, 29.05]
       Rotation: [0, 0, 0]
@@ -31474,6 +31676,7 @@ Entities:
   - ID: 62233
     Name: Lamp MotorPool F0 134
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [65.55, 4.1, 33.55]
       Rotation: [0, 0, 0]
@@ -31490,6 +31693,7 @@ Entities:
   - ID: 62234
     Name: Lamp Gatehouse F0 135
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [67.45, 2.6, -13.45]
       Rotation: [0, 0, 0]
@@ -31506,6 +31710,7 @@ Entities:
   - ID: 62235
     Name: Lamp RadioRoom F0 136
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-61.65, 2.6, 31.55]
       Rotation: [0, 0, 0]
@@ -31522,6 +31727,7 @@ Entities:
   - ID: 62236
     Name: Lamp RadioRoom F0 137
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-57.35, 2.6, 31.45]
       Rotation: [0, 0, 0]
@@ -31538,6 +31744,7 @@ Entities:
   - ID: 62237
     Name: Lamp Tower_NW F0 138
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-67.95, 6.3, -53.05]
       Rotation: [0, 0, 0]
@@ -31554,6 +31761,7 @@ Entities:
   - ID: 62238
     Name: Lamp Tower_SE F0 139
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [68.05, 6.3, 49.95]
       Rotation: [0, 0, 0]
@@ -33792,6 +34000,7 @@ Entities:
   - ID: 62701
     Name: Floodlight HQ Front Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-27.3178, 9, -14.8533]
       Rotation: [-122.795, 65.225, 180]
@@ -33801,6 +34010,7 @@ Entities:
   - ID: 62702
     Name: Floodlight HQ Front
     Parent: 62701
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33816,6 +34026,7 @@ Entities:
   - ID: 62704
     Name: Floodlight Yard Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-6.2912, 9, -5.8059]
       Rotation: [-130.691, 56.31, 180]
@@ -33825,6 +34036,7 @@ Entities:
   - ID: 62705
     Name: Floodlight Yard
     Parent: 62704
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33840,6 +34052,7 @@ Entities:
   - ID: 62707
     Name: Floodlight Tunnel Yard Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [11.7133, 9, -20.2007]
       Rotation: [52.799, 55.008, 0]
@@ -33849,6 +34062,7 @@ Entities:
   - ID: 62708
     Name: Floodlight Tunnel Yard
     Parent: 62707
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33864,6 +34078,7 @@ Entities:
   - ID: 62710
     Name: Floodlight Warehouse Apron Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [18.3217, 9, -22.8621]
       Rotation: [-121.165, -66.801, 180]
@@ -33873,6 +34088,7 @@ Entities:
   - ID: 62711
     Name: Floodlight Warehouse Apron
     Parent: 62710
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33888,6 +34104,7 @@ Entities:
   - ID: 62713
     Name: Floodlight Gate Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [62.3198, 9, 3.8579]
       Rotation: [46.545, -66.038, 0]
@@ -33897,6 +34114,7 @@ Entities:
   - ID: 62714
     Name: Floodlight Gate
     Parent: 62713
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33912,6 +34130,7 @@ Entities:
   - ID: 62716
     Name: Floodlight Barracks Front Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [40.6711, 9, 5.1196]
       Rotation: [-128.401, 70.017, 180]
@@ -33921,6 +34140,7 @@ Entities:
   - ID: 62717
     Name: Floodlight Barracks Front
     Parent: 62716
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33936,6 +34156,7 @@ Entities:
   - ID: 62719
     Name: Floodlight Motor Pool Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [45.9374, 9, 39.6556]
       Rotation: [50.273, 10.305, 0]
@@ -33945,6 +34166,7 @@ Entities:
   - ID: 62720
     Name: Floodlight Motor Pool
     Parent: 62719
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33960,6 +34182,7 @@ Entities:
   - ID: 62722
     Name: Floodlight South Blocks Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-13.6999, 9, 36.1801]
       Rotation: [-128.507, -59.036, 180]
@@ -33969,6 +34192,7 @@ Entities:
   - ID: 62723
     Name: Floodlight South Blocks
     Parent: 62722
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -33984,6 +34208,7 @@ Entities:
   - ID: 62725
     Name: Floodlight Mess Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-10.3352, 9, 14.8994]
       Rotation: [48.269, 73.301, 0]
@@ -33993,6 +34218,7 @@ Entities:
   - ID: 62726
     Name: Floodlight Mess
     Parent: 62725
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -34008,6 +34234,7 @@ Entities:
   - ID: 62728
     Name: Floodlight Radio Room Head
     Parent: 60000
+    Tags: [Powered]
     Transform:
       Translation: [-48.3352, 9, 24.1006]
       Rotation: [-131.731, 73.301, 180]
@@ -34017,6 +34244,7 @@ Entities:
   - ID: 62729
     Name: Floodlight Radio Room
     Parent: 62728
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -34044,6 +34272,7 @@ Entities:
   - ID: 62731
     Name: Searchlight Tower_NW Head
     Parent: 62730
+    Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
       Rotation: [76.765, 0, 0]
@@ -34053,6 +34282,7 @@ Entities:
   - ID: 62732
     Name: Searchlight Tower_NW
     Parent: 62731
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -34080,6 +34310,7 @@ Entities:
   - ID: 62734
     Name: Searchlight Tower_SE Head
     Parent: 62733
+    Tags: [Powered]
     Transform:
       Translation: [0, 0, 0]
       Rotation: [75.413, 0, 0]
@@ -34089,6 +34320,7 @@ Entities:
   - ID: 62735
     Name: Searchlight Tower_SE
     Parent: 62734
+    Tags: [Powered]
     Transform:
       Translation: [0, -0.3, 0]
       Rotation: [0, 0, 0]
@@ -34353,6 +34585,397 @@ Entities:
       Friction: 0.6
       Restitution: 0
       IsTrigger: false
+  - ID: 62800
+    Name: Lamp Panels
+    Parent: 60000
+    Tags: [Powered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LampPanels.gltf
+  - ID: 62801
+    Name: Lamp Panels Off
+    Parent: 60000
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_LampPanelsOff.gltf
+      Visible: false
+  - ID: 62802
+    Name: Floodlight HQ Front Head Off
+    Parent: 62701
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62803
+    Name: Floodlight Yard Head Off
+    Parent: 62704
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62804
+    Name: Floodlight Tunnel Yard Head Off
+    Parent: 62707
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62805
+    Name: Floodlight Warehouse Apron Head Off
+    Parent: 62710
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62806
+    Name: Floodlight Gate Head Off
+    Parent: 62713
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62807
+    Name: Floodlight Barracks Front Head Off
+    Parent: 62716
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62808
+    Name: Floodlight Motor Pool Head Off
+    Parent: 62719
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62809
+    Name: Floodlight South Blocks Head Off
+    Parent: 62722
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62810
+    Name: Floodlight Mess Head Off
+    Parent: 62725
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62811
+    Name: Floodlight Radio Room Head Off
+    Parent: 62728
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62812
+    Name: Searchlight Tower_NW Head Off
+    Parent: 62731
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62813
+    Name: Searchlight Tower_SE Head Off
+    Parent: 62734
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Assets/Models/Levels/Base/Level_Base_FloodlightHeadOff.gltf
+      Visible: false
+  - ID: 62814
+    Name: Emergency Office F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-53.35, -0.9, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62815
+    Name: Emergency Office F1
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-53.35, 2.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62816
+    Name: Emergency Office F2
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-53.35, 6.1, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62817
+    Name: Emergency Office F3
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-53.35, 9.6, -32.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -2.92]
+        Max: [7.32, 0.65, 3.02]
+  - ID: 62818
+    Name: Emergency Tunnel F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-28.95, -1.1, -28.7]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 1.28864
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-0.92, -2.45, -1.42]
+        Max: [56.82, 0.65, 2.32]
+  - ID: 62819
+    Name: Emergency Warehouse F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [24.15, 8.7, -47.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 7.2
+      Range: 12.3
+      CastShadows: false
+      Bounds:
+        Min: [-4.02, -8.75, -4.32]
+        Max: [35.72, 0.65, 21.42]
+  - ID: 62820
+    Name: Emergency Barracks F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [24.35, 2.6, 14.65]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -2.52]
+        Max: [10.62, 0.65, 7.22]
+  - ID: 62821
+    Name: Emergency Barracks F1
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [24.35, 6.1, 14.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -2.02]
+        Max: [10.62, 0.65, 7.72]
+  - ID: 62822
+    Name: Emergency Mess F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-29.35, 2.6, 21.15]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.52, -2.65, -3.02]
+        Max: [7.32, 0.65, 8.72]
+  - ID: 62823
+    Name: Emergency MotorPool F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [52.45, 4.1, 24.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 6.30392
+      Range: 7.7
+      CastShadows: false
+      Bounds:
+        Min: [-2.32, -4.15, -2.32]
+        Max: [15.42, 0.65, 11.42]
+  - ID: 62824
+    Name: Emergency Gatehouse F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [67.45, 2.6, -13.45]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-3.32, -2.65, -2.42]
+        Max: [3.42, 0.65, 2.32]
+  - ID: 62825
+    Name: Emergency RadioRoom F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-61.65, 2.6, 31.55]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 2.92224
+      Range: 7
+      CastShadows: false
+      Bounds:
+        Min: [-2.22, -2.65, -3.42]
+        Max: [6.52, 0.65, 3.32]
+  - ID: 62826
+    Name: Emergency Tower_NW F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [-67.95, 6.3, -53.05]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 7.2
+      Range: 9.9
+      CastShadows: false
+      Bounds:
+        Min: [-1.92, -6.35, -1.82]
+        Max: [1.82, 0.65, 1.92]
+  - ID: 62827
+    Name: Emergency Tower_SE F0
+    Parent: 60000
+    Tags: [Emergency]
+    Transform:
+      Translation: [68.05, 6.3, 49.95]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: [1, 0.12, 0.06]
+      Intensity: 7.2
+      Range: 9.9
+      CastShadows: false
+      Bounds:
+        Min: [-1.92, -6.35, -1.82]
+        Max: [1.82, 0.65, 1.92]
   - ID: 70000
     Name: Valley
     Parent: 0
