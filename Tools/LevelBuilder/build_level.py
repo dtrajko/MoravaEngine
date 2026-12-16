@@ -40,6 +40,8 @@ COVER_MODEL_IDS = LEVEL_IDS + 2500  # the cover's models: a model on a box, the 
 COVER_MODEL_IDS_END = LEVEL_IDS + 2699
 FLOOD_IDS = LEVEL_IDS + 2700  # the yard's floodlights and searchlights: heads, their spot lights (Shooter Phase 10.1)
 FLOOD_IDS_END = LEVEL_IDS + 2799
+POWER_IDS = LEVEL_IDS + 2800  # the breaker's (Shooter Phase 10.2): the lamps' panels lit and unlit, the heads unlit, the
+POWER_IDS_END = LEVEL_IDS + 2899  # emergency lights
 
 # A ladder (Phase 4.2 of the shooter's plan): the climb's clips are made for these numbers
 # (Tools/CharacterPoses/make_climb.py: RUNG, STANDOFF, RUNG_HALF, RAIL_X, RAIL_HALF, RAIL_RISE, BEND, GAP; the game's
@@ -153,6 +155,7 @@ DIRECTIONS = {  # the engine's: Y up, North is -Z
 SOLIDS = []
 HEADROOM_PROBLEMS = []  # a stairwell's steps or landings with too little over them (Shooter Phase 7.2.3)
 LAMPS = []  # the rooms' lamps: (name, position (x, y, z), the box its light stays in (lo, hi), intensity, range)
+LAMP_PANELS = []  # their panels (lo, hi): a model of their own, lit and unlit (Shooter Phase 10.2: the breaker turns them)
 FLOODLIGHTS = []  # the yard's lights (Shooter Phase 10.1): (name, head position, aim direction, searchlight sweep or None)
 COVER_MODELS = []  # the cover's boxes shown by a model: (kind, the model's file, the box (lo, hi), yaw, the cover's number, tilt, fit)
 GAP_EXEMPT = {"Floor", "Roof", "Ground", "Handle", "Panel", "PanelPlate", "ButtonRim", "Button", "Arrow", "ArrowLit",
@@ -381,12 +384,12 @@ def scene_signs(scene_path):
     return signs
 
 
-def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
+def room_lamps(name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
     """The base's dressing, lights: the ceiling lamps of a building's floor. The rooms are the floor's inside (rect: x0,
     z0, x1, z1 within the outer walls) cut by its walls (boxes (x0, z0, x1, z1), their doors closed), found on a raster of
     LAMP_CELL; a room gets a lamp per Spacing meters each way, at the middles of its box's equal parts (moved onto the room
-    where it is no rectangle), none over dark (the holes in the ceiling: stairs). Each lamp: a glowing panel in the
-    floor's model, and in LAMPS a point light under it whose light stays in its room's box (the light's Bounds: no light
+    where it is no rectangle), none over dark (the holes in the ceiling: stairs). Each lamp: a glowing panel (in
+    LAMP_PANELS: the level's lamp panels are a model of their own, see power_entities), and in LAMPS a point light under it whose light stays in its room's box (the light's Bounds: no light
     through the walls, the floor above or out of the windows). Rooms under MinArea square meters get none (a closet)."""
     x0, z0, x1, z1 = rect
     nx, nz = int(round((x1 - x0) / LAMP_CELL)), int(round((z1 - z0) / LAMP_CELL))
@@ -456,7 +459,7 @@ def room_lamps(builder, name, f, rect, floor_y, ceiling, walls, dark, lamps, s):
                             *(math.hypot(max(bx0 - px, 0.0, px - bx1), max(bz0 - pz, 0.0, pz - bz1)) for bx0, bz0, bx1, bz1 in walls))
                 dim = max(LAMP_MIN_DIM, min(1.0, (clear / LAMP_CLEAR) ** 2))
                 half = LAMP_PANEL / 2
-                builder.box("Lamp", (px - half, ceiling - 0.04, pz - half), (px + half, ceiling, pz + half))
+                LAMP_PANELS.append(((px - half, ceiling - 0.04, pz - half), (px + half, ceiling, pz + half)))
                 # The box: the room's, a little into its walls (the raster finds their faces to half a cell: the box
                 # reaches past them, never through a wall), from just under its floor to just over its ceiling
                 lo = (rx0 - 0.07, floor_y - 0.05, rz0 - 0.07)
@@ -1499,7 +1502,7 @@ def build_level(data):
                     a, b = local(w["From"]), local(w["To"])
                     half = w.get("Thickness", t) / 2
                     inner.append((min(a[0], b[0]) - half, min(a[1], b[1]) - half, max(a[0], b[0]) + half, max(a[1], b[1]) + half))
-                lamp_count += room_lamps(model, name, f, (mx + t, mz + t, mx + width - t, mz + depth - t), top, ceiling,
+                lamp_count += room_lamps(name, f, (mx + t, mz + t, mx + width - t, mz + depth - t), top, ceiling,
                                          inner, holes[f + 1], LAMPS, lamp_settings)
 
         report.append(f"{name}: {width} x {depth} m, {floors} floor(s) of {story} m" +
@@ -2244,6 +2247,7 @@ def lamp_entities(data):
         entities.append(f"""  - ID: {LAMP_IDS + i}
     Name: {name}
     Parent: {LEVEL_IDS}
+    Tags: [Powered]
     Transform:
       Translation: {v((x, y, z))}
       Rotation: [0, 0, 0]
@@ -2376,6 +2380,7 @@ def floodlight_entities(project_dir, model_files, settings):
         entities.append(f"""  - ID: {head_id}
     Name: {"Searchlight" if sweep else "Floodlight"} {name} Head
     Parent: {parent}
+    Tags: [Powered]
     Transform:
       Translation: {v(translation)}
       Rotation: {v(rotation)}
@@ -2386,6 +2391,7 @@ def floodlight_entities(project_dir, model_files, settings):
         entities.append(f"""  - ID: {light_id}
     Name: {"Searchlight" if sweep else "Floodlight"} {name}
     Parent: {head_id}
+    Tags: [Powered]
     Transform:
       Translation: [0, {-FLOOD_LENS:g}, 0]
       Rotation: [0, 0, 0]
@@ -2399,6 +2405,87 @@ def floodlight_entities(project_dir, model_files, settings):
       OuterAngle: {s["OuterAngle"]:g}
       CastShadows: {"true" if s["CastShadows"] else "false"}
 """)
+    return entities
+
+
+# Shooter Phase 10.2, the breaker: the generator's breaker thrown (the game's Power script), what is tagged Powered goes
+# dark (the lamps' and floodlights' lights off, the models lit hidden), what is tagged Unpowered shows (the same models
+# unlit, hidden until then), and the Emergency lights come on: dim red, one in each building's floor that has lamps
+EMERGENCY_COLOR = [1.0, 0.12, 0.06]
+EMERGENCY_SHARE = 0.3  # of its floor's first lamp's intensity (that lamp's place, room box and range)
+
+
+def lamp_panel_models(models):
+    """The level's lamps' panels (LAMP_PANELS) as two models, lit (LampPanels) and unlit (LampPanelsOff)"""
+    if not LAMP_PANELS:
+        return
+    for lit in (True, False):
+        builder = MeshBuilder(record=False)
+        for lo, hi in LAMP_PANELS:
+            builder.box("Lamp" if lit else "LampOff", lo, hi)
+        models["LampPanels" if lit else "LampPanelsOff"] = builder
+
+
+def power_entities(project_dir, model_files):
+    """The breaker's entities: the lamps' panels lit (Powered) and unlit (Unpowered, hidden), each floodlight's and
+    searchlight's head unlit (a child of its head: Unpowered, hidden), and the emergency lights (Emergency, off)"""
+    v = lambda p: "[" + ", ".join(f"{round(c, 4) + 0.0:g}" for c in p) + "]"
+    file = lambda name: os.path.relpath(model_files[name], project_dir).replace(os.sep, "/")
+    entities = []
+    next_id = POWER_IDS
+
+    def add(text):
+        nonlocal next_id
+        entities.append(f"  - ID: {next_id}\n" + text)
+        next_id += 1
+
+    if LAMP_PANELS:
+        for lit in (True, False):
+            add(f"""    Name: Lamp Panels{"" if lit else " Off"}
+    Parent: {LEVEL_IDS}
+    Tags: [{"Powered" if lit else "Unpowered"}]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: {file("LampPanels" if lit else "LampPanelsOff")}
+""" + ("" if lit else "      Visible: false\n"))
+    for i, (name, head, direction, sweep, s) in enumerate(FLOODLIGHTS):
+        add(f"""    Name: {"Searchlight" if sweep else "Floodlight"} {name} Head Off
+    Parent: {FLOOD_IDS + 3 * i + 1}
+    Tags: [Unpowered]
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: {file("FloodlightHeadOff")}
+      Visible: false
+""")
+    floors = {}
+    for lamp in LAMPS:
+        floors.setdefault(lamp[0].rsplit(" ", 1)[0], lamp)  # (a floor's first: "Lamp <building> F<floor>")
+    for floor, (name, (x, y, z), (lo, hi), intensity, reach) in floors.items():
+        add(f"""    Name: Emergency {floor[len("Lamp "):]}
+    Parent: {LEVEL_IDS}
+    Tags: [Emergency]
+    Transform:
+      Translation: {v((x, y, z))}
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: false
+      Color: {v(EMERGENCY_COLOR)}
+      Intensity: {intensity * EMERGENCY_SHARE:g}
+      Range: {reach:g}
+      CastShadows: false
+      Bounds:
+        Min: {v((lo[0] - x, lo[1] - y, lo[2] - z))}
+        Max: {v((hi[0] - x, hi[1] - y, hi[2] - z))}
+""")
+    if next_id > POWER_IDS_END + 1:
+        raise SystemExit("build_level: too many of the breaker's entities for the level's IDs")
     return entities
 
 
@@ -2639,6 +2726,7 @@ def main():
         SIGNS[:] = scene_signs(os.path.normpath(os.path.join(data_dir, data["Scene"])))
         print(f"build_level: {len(SIGNS)} signs in the scene (the lamps keep {SIGN_CLEAR} m from them)")
     models, leaves, doors, ladders, ladder_models, lifts, report = build_level(data)
+    lamp_panel_models(ladder_models)
     # Shooter Phase 6.2: a level that asks for it (CheckGaps: the meters one walks through) fails on a gap narrower
     walkable = data.get("CheckGaps", 0.0)
     if walkable:
@@ -2743,7 +2831,8 @@ def main():
                      lift_entities(project_dir, lifts, ladder_files, settings) +
                      prop_entities(project_dir, data.get("Props", [])) + place_entities(data, settings) +
                      section_entities(data, settings) + lamp_entities(data) +
-                     cover_model_entities(project_dir) + floodlight_entities(project_dir, ladder_files, settings))
+                     cover_model_entities(project_dir) + floodlight_entities(project_dir, ladder_files, settings) +
+                     power_entities(project_dir, ladder_files))
         print(f"build_level: {len(written)} models, {len(doors)} doors, {len(ladders)} ladders, {len(lifts)} lifts, "
               f"{len(LAMPS)} lamps, {len(FLOODLIGHTS)} floodlights, {len(data.get('Props', []))} props and {len(COVER_MODELS)} cover models in {scene_path}")
         # Shooter Phase 10.1: the scenes made from this one (the base by night): written again from it (make_variant.py)

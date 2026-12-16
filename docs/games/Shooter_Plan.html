@@ -3557,9 +3557,33 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>The breaker</b> (<code>Station</code>'s PowerOff, made general): the entities tagged <code>Powered</code> (floodlights,
         searchlights, the rooms' lamps, the glowing panels) go off and their heads to the unlit model; red <code>Emergency</code> lights
         (a few the builder adds, off until then) come on. The generator's hum stops; two of the nearest guards are sent to check; one that
-        reaches the breaker throws it back (the lights return; the player may cut them again).</li>
+        reaches the breaker throws it back (the lights return; the player may cut them again).<br><b>Done</b> (2026-12-16, branch
+        <code>outpost-10.2-part3</code>): the level builder tags them: <code>Powered</code> the 139 lamps' and 12 floodlights' lights,
+        the heads and the lamps' panels (now one model of their own, <code>Level_Base_LampPanels</code>: the script can hide a model,
+        not change its file); <code>Unpowered</code> their unlit copies (<code>Lamp Panels Off</code>, each head's child
+        <code>&lt;Head&gt; Off</code>), hidden; <code>Emergency</code> a dim red point light in each of the 14 buildings' floors that
+        have lamps, off (the first was too strong by a wall: 0.3 of its lamp's intensity). <code>Power.cs</code> (new) cuts by the
+        tags: the lights off, the lit models hidden, the unlit ones shown, the emergency lights on; restored, each as it was at the
+        start (by day the floodlights stay off). <code>Station</code>: a <code>PowerOff</code> station cuts it; a guard not fighting
+        within 2.2 m of it for 8 s (<code>ResetSeconds</code>, <code>ResetReach</code>) throws it back: the hum again, the lever back,
+        the HUD's "THE POWER IS BACK ON", the station to be worked again (its objective stays done). Checked (the test copy's
+        <code>BreakerTest</code>, the player out on the east road): cut in 3 s, 0 of 151 powered lights on, 13 unlit models shown,
+        14 emergency lights on; two guards sent, Guard_Basement threw it back after 19 s, all as at the start (Base by day the same,
+        its floodlights off); the yard dark but for the moon, the basement in dim red. <code>LightsOutTest</code> passes.</li>
       <li><b>The guards' flashlights</b>: a spot light on each guard's weapon (the prefab), on at night once the power is off, and always
-        while investigating, searching or fighting; no shadows (the floodlights keep the shadow maps). Seen sweeping where the guard looks.</li>
+        while investigating, searching or fighting; no shadows (the floodlights keep the shadow maps). Seen sweeping where the guard looks.
+        <br><b>Done</b> (2026-12-16, the user's request, branch <code>outpost-10.2-part3</code>): <code>Flashlight.mprefab</code> (new: a
+        spot light, warm white, 40, 22 m, 9 to 20 degrees, no shadows); <code>Guard</code>'s <code>Flashlight</code> field, set by night
+        only (<code>BaseNight.variant.json</code>: every <code>Guard_*</code>; <code>make_variant.py</code> now writes a prefab's field,
+        its two keys, and an asset's ID in full): the guard makes one at the start (not in the guard prefab: the scenes' guards would
+        need it again) and keeps it at its gun's muzzle, along the barrel (<code>GuardFlashlight.cs</code>, new). Checked
+        (<code>BreakerTest</code>): 0 of 15 on before the cut, 15 of 15 after, 1 after the reset (the guard still investigating); a
+        yard guard in the dark, its beam's pool on the ground ahead.<br><b>The player's flashlight</b> (the user, for this PR: "Player should
+        be able to turn his flashlight on or off"): the input map's <code>Flashlight</code> action (F, the gamepad's D-pad right; a row of
+        its own on the Settings' Controls screen, row 26 in the menu's, Base's and Greybox's scenes); <code>Player</code>'s
+        <code>Flashlight</code> field, set by night only (the same prefab); off at the start, a click on and off, off when the player
+        dies; it shines along the look, from 0.2 m right of and 0.25 m under the eyes (<code>PlayerFlashlight.cs</code>, new). Checked:
+        on in the dark yard, its pool on the ground ahead. The guards don't see it yet: step 6 (a flashlight on the player counts).</li>
       <li><b>Seen by the light</b> (night scenes only): how lit the player is, from the lights that reach them (range, cone, a ray for
         what's in between) plus the moon's little; a guard's sight distance from about 12 m in the dark to its full 40 m lit (a flashlight on
         the player counts). The HUD shows it: a small light meter by the health (dark, dim, lit), as stealth games do.</li>
@@ -3614,6 +3638,15 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>A quieter wind</b> (the user: the rustling too loud): <code>Ambience.cs</code> 0.15 outside, 0.05 under a roof (was
         0.35, 0.12), and <code>Wind_Loop.wav</code> made again softer (its noise up to 900 Hz, was 2,500: 17 % of it above
         1 kHz, was 43 %).</li>
+    </ul>
+    <p><b>Part 3's fixes first</b> (the user's reports after part 2 merged, 2026-12-16, branch <code>outpost-10.2-part3</code>):</p>
+    <ul>
+      <li><b>The east start faces the base</b>: the player's first look is the scene camera's (<code>Player</code> starts its look
+        from the <code>Camera</code> entity's rotation), which BaseNight kept from the day's clearing (yaw -40: away from the base).
+        <code>BaseNight.variant.json</code> sets the <code>Camera</code> too: at the start's eyes, yaw 90 (west, the gate).</li>
+      <li><b>Room between the clearing's trucks</b> (the user: they nearly intersect): the getaway truck 3.5 m east, at (-130.5, 103),
+        2.46 m from the day's truck at the nearest corners, in the getaway's trigger still. Checked (<code>TrucksTest</code>): the
+        player walks between them, from the clearing to behind them, in 4 s.</li>
     </ul>
   </div>
 </section>

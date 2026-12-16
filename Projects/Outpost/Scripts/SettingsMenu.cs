@@ -93,6 +93,7 @@ namespace Outpost
             ("Sprint", "Sprint", BindingPart.Whole),
             ("Walk quietly", "Walk", BindingPart.Whole),
             ("Use", "Use", BindingPart.Whole),
+            ("Flashlight", "Flashlight", BindingPart.Whole),
             ("Objectives", "Objectives", BindingPart.Whole),
             ("Map", "Map", BindingPart.Whole),
             ("Switch view", "SwitchView", BindingPart.Whole),

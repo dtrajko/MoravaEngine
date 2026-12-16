@@ -404,6 +404,7 @@ namespace Outpost
             input = new LocalPlayerInput(angles.Y, angles.X) { Sensitivity = Sensitivity * GameOptions.MouseSensitivity };
             Input.CursorLocked = true;
             lastFeet = WorldPosition;
+            StartFlashlight();
             lastEyes = lastCamera = WorldPosition + new Vector3(0.0f, EyeHeight, 0.0f);
             spawnFeet = WorldPosition;
             spawnYaw = angles.Y;
@@ -694,6 +695,7 @@ namespace Outpost
             sinceHurtSound += dt;
             if (IsDead)
             {
+                SetFlashlight(false);
                 UpdateDeathCamInput();
                 UpdateDeathView(dt);
                 return;
@@ -703,6 +705,8 @@ namespace Outpost
                 View = View == ViewMode.FirstPerson ? ViewMode.ThirdPerson : ViewMode.FirstPerson;
             if (!blocked && Input.WasPressed("SwapShoulder"))
                 LeftShoulder = !LeftShoulder;
+            if (!blocked && Input.WasPressed("Flashlight"))
+                SetFlashlight(!FlashlightOn);
             if (climb.IsClimbing)
             {
                 UpdateClimbView(dt);
@@ -762,6 +766,7 @@ namespace Outpost
             Vector3 cameraPosition = view.Update(dt, eyes, yaw, pitch, this);
             lastEyes = eyes;
             lastCamera = cameraPosition;
+            PlaceFlashlight(eyes, yaw, pitch);
             UseTarget = IsDead || Flying ? null : Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
             if (body != null)
                 body.HiddenInMainView = view.HidesBody;
@@ -1078,6 +1083,7 @@ namespace Outpost
             Vector3 cameraPosition = view.Update(dt, eyes, yaw, pitch, this);
             lastEyes = eyes;
             lastCamera = cameraPosition;
+            PlaceFlashlight(eyes, yaw, pitch);
             UseTarget = null;
             ScopeShown = false;
             ScopeDarkness = 0.0f;

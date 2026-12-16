@@ -173,6 +173,7 @@ namespace Outpost
             MapMarks.Add(this); // (the HUD's map: a guard's mark)
             ShowWeapon();
             StartBrain();
+            StartFlashlight();
         }
 
         void ShowWeapon()
@@ -214,6 +215,7 @@ namespace Outpost
                 return;
             long start = System.Diagnostics.Stopwatch.GetTimestamp();
             UpdateFall(dt);
+            UpdateFlashlight();
             DrawDebug(dt);
             scriptTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
         }
