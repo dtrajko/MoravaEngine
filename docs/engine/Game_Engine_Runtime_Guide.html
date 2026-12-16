@@ -157,6 +157,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><a href="#frames-in-flight">Frames in flight (performance)</a></li>
       <li><a href="#frame-rate-limit">Frame rate limit, battery, first-frames log</a></li>
       <li><a href="#fight-budget">A firefight's budget (performance)</a></li>
+      <li><a href="#lights">Lights: how many, and which cast shadows (reference)</a></li>
       <li><a href="#nearest-shadows">A night: lamps' shadows nearest first, the sky's intensity, a scene made from another</a></li>
       <li><a href="#final">Milestones and checklist</a></li>
       <li><a href="#refs">Glossary and references</a></li>
@@ -1978,7 +1979,7 @@ Build:
       Enabled, Color, Intensity, Range, CastShadows (and a spot's InnerAngle, OuterAngle), from the next frame on.
       <code>Lights.Flash(position, color, intensity, range, seconds)</code>: a point light without shadows that fades out
       (with the square of the time left), up to 8 at once (a new one replaces the one nearest its end), added after the
-      scene's own (16 point lights in all). They age with the game's time. The probes' version leaves them out, so a muzzle
+      scene's own (16 point lights in all then; 256 since the light grid, see <a href="#lights">lights</a>). They age with the game's time. The probes' version leaves them out, so a muzzle
       flash doesn't send the probes to capture again.</li>
     <li><b>Debug:</b> the debug overlay's Decals row (drawn, placed, spawned), the GPU profiler's Decals pass.</li>
     <li><b>Checked</b> in the shooter's test copy (the editor's Play and the player): the holes on the warehouse's wall,
@@ -2081,6 +2082,40 @@ Build:
     <li><b>Left:</b> the renderer's draw on the CPU (the models submitted 1.3 ms, the passes recorded 1.8 ms) and the GPU's prepass and scene pass
       (about 2.5 ms each in the fight).</li>
   </ul></div>
+</section>
+
+<section id="lights">
+  <h2>Lights: how many, and which cast shadows (reference)</h2>
+  <p>What the Vulkan renderer allows today (updated 2026-12-15). The history is in the sections that built it: the light grid in
+  <a href="../games/Shooter_Plan.html#phase-7-2-10">the shooter's base dressing</a> (2026-12-08), shadows nearest first in
+  <a href="#nearest-shadows">a night</a> (2026-12-15).</p>
+  <div class="table-wrap"><table>
+    <tr><th>Light</th><th>How many a scene</th><th>Shadows</th></tr>
+    <tr><td>The sun (directional)</td><td>1</td><td>Cascaded shadow maps; the far cascades by a coarser level of detail
+      (<a href="#fight-budget">a firefight's budget</a>)</td></tr>
+    <tr><td>Point lights</td><td>256 (<code>EnvMapVulkanLightsGPU::MaxPointLights</code>)</td><td>Any number may have Cast Shadows on; the
+      nearest get the cube maps (below)</td></tr>
+    <tr><td>Spot lights</td><td>256 (<code>EnvMapVulkanLightsGPU::MaxSpotLights</code>)</td><td>The same, with one map each</td></tr>
+    <tr><td>Flashes (<code>Lights.Flash</code> in C#)</td><td>Up to 8 at once, point lights after the scene's, within the 256</td><td>None</td></tr>
+  </table></div>
+  <ul>
+    <li><b>The light grid</b> (clustered lighting, <code>EnvMapVulkanLightGrid</code>, <code>LightGrid.glsl</code>): each frame a compute
+      pass cuts the main view's frustum into 24 &times; 14 tiles and 32 slices of depth and lists in each cell the point and spot lights
+      that reach into it, up to 63 a cell. A pixel of the main view lights itself with its cell's lights only, so many lights cost little
+      where few of them reach. Other cameras' passes (the water's reflection, render textures) and the light of probes and rays loop over
+      all of them. Debug: the Environment panel's <i>Light Grid</i> view (red: a full cell, which may have left lights out).</li>
+    <li><b>Past the limits</b>: the editor won't add or paste a 257th point or spot light; a scene's lights past 256 (or a flash past
+      them) are left out of the frame.</li>
+    <li><b>Shadows nearest first</b> (<code>PickShadowedLights</code>): the renderer has shadow maps for 4 spot and 4 point lights at
+      once. Each frame they go to the lights with Cast Shadows on whose light reaches into the view, the nearest the camera first (a light
+      that had one keeps it unless another is a third nearer). The quality tiers: High and Ultra the 4 nearest of each kind, Medium 2,
+      Low 1 (<code>RenderSettings.ShadowedLocalLights</code>). The others still light the scene, without shadows. The F3 overlay's
+      Lights section: "12 with shadows (the nearest 4 drawn)".</li>
+    <li><b>A point light's Bounds</b>: a box it stays in, so a lamp without a shadow doesn't light the next room through the wall (nor do
+      the probes' bounces). The level builder's lamps get their room's box.</li>
+    <li><b>Not this renderer</b>: <code>MAX_POINT_LIGHTS</code> and <code>MAX_SPOT_LIGHTS</code> (4 each, <code>src/Core/CommonValues.h</code>)
+      belong to the older OpenGL scenes, not the editor's Vulkan scene or the games.</li>
+  </ul>
 </section>
 
 <section id="nearest-shadows">

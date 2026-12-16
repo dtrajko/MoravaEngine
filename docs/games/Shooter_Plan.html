@@ -317,7 +317,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>HUD, menus, settings, saves</td><td>Game UI (text, images, buttons, sliders, drop-downs), settings and save
       data</td><td>Racing's menus are a template.</td></tr>
     <tr><td>Interiors that look good</td><td>Lights with shadows, ray-traced probes for indirect light, SSAO, quality
-      tiers</td><td>Limit: shadow maps for 4 spot and 4 point lights at once (see <a href="#risks">risks</a>).</td></tr>
+      tiers</td><td>256 point and 256 spot lights a scene (clustered lighting, since 7.2); any number cast shadows, the nearest
+      4 of each kind get the maps (Medium 2, Low 1; since 10.1). See <a href="#risks">risks</a> and
+      <a href="../engine/Game_Engine_Runtime_Guide.html#lights">the guide's lights</a>.</td></tr>
     <tr><td>Shipping</td><td>Build Game, packs, the player</td><td></td></tr>
   </table></div>
   <h3>Missing (the engine work, <a href="#engine">E1–E11</a>)</h3>
@@ -348,7 +350,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box warn"><b>Many lights indoors</b>
     Shadow maps exist for 4 spot and 4 point lights at once. A base with many lamps keeps most of them unshadowed (the
     probes give the bounce light), shadows only for a few near the player, chosen each frame. This is measured in
-    Phase 6.</div>
+    Phase 6.<br><b>Solved (2026-12-08 and 2026-12-15):</b> the light grid (7.2, the base's dressing) lets a scene have 256 point and 256 spot
+    lights, a pixel lit only by those that reach it; since 10.1 any number cast shadows and the nearest get the 4 maps of
+    each kind each frame (Medium 2, Low 1). See <a href="../engine/Game_Engine_Runtime_Guide.html#lights">the guide's lights</a>.</div>
   <div class="box warn"><b>Drawing what's behind walls</b>
     The renderer culls by the camera's view (frustum culling), not by what walls hide. A multi-floor base draws every room
     in front of the camera, even the ones behind walls. The level builder splits the level into chunks per room and floor
@@ -900,7 +904,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       only what moves over a copy of it each frame (drawn again when the light or a static mesh moves); skin once per
       frame (a compute pass) instead of in each view; update the far cascades every second to fourth frame; a light's
       shadow resolution and update rate by its importance (near the camera, bright, on screen), which also eases the
-      limit of 4 spot and 4 point shadows (<a href="#risks">risks</a>).</li>
+      limit of 4 spot and 4 point shadows (<a href="#risks">risks</a>; since 10.1 the nearest lights get them).</li>
     <li>Later if needed: the 6 faces of a point light in one pass (multiview).</li>
     <li>Checked in Sample's Followers and Physics scenes, Racing's circuit and the base: frame times before and after, the
       same shadows (screenshots compared).</li>
@@ -2972,8 +2976,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
   <div class="box ok" id="phase-7-2-9"><b>As built: the base's dressing, 1: materials (2026-12-08)</b>
     <p>The user, choosing it over a zipline: "The base's dressing sounds more exciting". Three PRs: the materials (this
-      one), then clustered lighting and the lamps (the engine allows 16 point and 16 spot lights a scene; the base has
-      none), then the props and the valley round the base. The user's choices: ambientCG's CC0 photo-based sets (as the
+      one), then clustered lighting and the lamps (the engine allowed 16 point and 16 spot lights a scene then, 256
+      of each after it; the base had none), then the props and the valley round the base. The user's choices: ambientCG's CC0 photo-based sets (as the
       cliffs' Rock061), clustered lighting as an engine feature of its own.</p>
     <ul>
       <li><b>The sets</b> (<code>Tools/Textures/import_ambientcg.py</code>, Blender): 17 of ambientCG's 1K JPG sets in
@@ -3362,7 +3366,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>_Tension</code> (a muted pulsing ostinato, a heartbeat, ticking hats, a string's tremolo),
         <code>_Combat</code> (drums with fills, a saturated bass, brass stabs, a lead line). Rendered on a ring (no seam),
         encoded to Ogg Vorbis by Blender's ffmpeg (2.2 MB for all four; the engine's miniaudio has stb_vorbis); a loop is a
-        whole number of 10 ms, as Blender's mixdown works in frames.</li>
+        whole number of 10 ms, as Blender's mixdown works in frames. <i>Since 10.2 the four files hold the epic theme instead (the same
+        names, the same layering: see <a href="#phase-10-2">10.2</a>).</i></li>
       <li><b>MusicDirector.cs</b> (new; Base's and Greybox's <i>Music</i>, its three layers' AudioSources on the Music bus):
         the layers start together and fade by what the guards do: Calm always; Tension when one is Suspicious,
         Investigates or Searches; Combat when one fights or the alarm is raised (8 s after the last of it); in in 1.5 s, out
@@ -3496,6 +3501,56 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         alarm's fight 117.5 and 109.5 (1% low 83.3 and 83.4). Before Medium's 2 shadowed lamps the night was 106.6 and 102.8 (the 4 lamps'
         shadow maps 1.15 ms of the GPU, now 0.53).</li>
     </ul>
+  </div>
+  <div class="box" id="phase-10-2"><b>Planned: 10.2 the night raid, a mission of its own (2026-12-15, branch <code>outpost-10.2-night-raid</code>)</b>
+    <p>The user's choices: a new goal (not the day's documents and data), in from the west rocks, and the generator's breaker
+      darkening the yard with the guards answering it. In order:</p>
+    <ol>
+      <li><b>The lights' documentation</b> (the user: first): the guide's <a href="../engine/Game_Engine_Runtime_Guide.html#lights">lights</a>
+        reference (256 point and 256 spot lights a scene, the light grid, shadows nearest first, the flashes, the old OpenGL scenes' limits);
+        this plan's tiers table, risks and 7.2's note brought up to date. <b>Done.</b></li>
+      <li><b>The way in from the west rocks</b> (level builder, both scenes: the day's player may use it too): a way down the rocks west of
+        the base to the west wall, and over it into the yard where the wall is lowest (a rock pile against the outside, a drop inside: one
+        way, no climbing back). Checked by the builder's gap and landing checks, the navmesh baked again.<br><b>Done:</b> six
+        rocks against the west wall's outside at z -5 (<code>Base.level.json</code>'s Cover, last: the other models keep their IDs),
+        steps 0.65 m apart (a jump each, the jump 1 m), the top one at 2.6 m, 0.4 m under the wall's top: a jump from it lands in the
+        yard (3 m down, unhurt: falls hurt from about 3.6 m). The rocks are a new model, <code>RockStep_A</code> and <code>_B</code>
+        (<code>Tools/Models/make_stones.py</code>: a flat-topped block of rock filling a 1 m cube, its corners cut off), which the
+        level builder's new cover option <code>"Fit"</code> scales to each box. The navmesh baked again (54 tiles, 2135 polygons),
+        the night's copied by <code>make_variant.py</code>. Checked in Play (the test copy's <code>RocksTest</code>,
+        <code>Sync-OutpostTest.ps1 -BaseTest</code>): over the wall in 4.4 s, health 100; from inside, 8 s of walking and
+        jumping at the wall, still inside.</li>
+      <li><b>The mission</b> ("MISSION: LIGHTS OUT", in <code>BaseNight</code>'s own entities; the day's objectives left out by the
+        variant): start on the rocks; cut the power (the generator's breaker, now required and first); plant a charge in the
+        <b>Radio Room</b> (the radio sets) and one in the <b>Motor Pool</b> (the fuel tanks), each a <code>Station</code> (hold Use, a charge
+        model appears); get away to the truck. The charges go off as the mission completes (flash, sound, the camera's shake). Optional on
+        Hard: no alarm. Checkpoints on the rocks and after the breaker; its own par time.</li>
+      <li><b>The breaker</b> (<code>Station</code>'s PowerOff, made general): the entities tagged <code>Powered</code> (floodlights,
+        searchlights, the rooms' lamps, the glowing panels) go off and their heads to the unlit model; red <code>Emergency</code> lights
+        (a few the builder adds, off until then) come on. The generator's hum stops; two of the nearest guards are sent to check; one that
+        reaches the breaker throws it back (the lights return; the player may cut them again).</li>
+      <li><b>The guards' flashlights</b>: a spot light on each guard's weapon (the prefab), on at night once the power is off, and always
+        while investigating, searching or fighting; no shadows (the floodlights keep the shadow maps). Seen sweeping where the guard looks.</li>
+      <li><b>Seen by the light</b> (night scenes only): how lit the player is, from the lights that reach them (range, cone, a ray for
+        what's in between) plus the moon's little; a guard's sight distance from about 12 m in the dark to its full 40 m lit (a flashlight on
+        the player counts). The HUD shows it: a small light meter by the health (dark, dim, lit), as stealth games do.</li>
+      <li><b>The Missions card</b>: a third card (<code>MissionsMenu</code>'s cards as a list), "Lights Out" starting
+        <code>Scenes/BaseNight.mscene</code>, its own records (key <code>BaseNight</code>); the three cards narrower, side by side.</li>
+      <li><b>The night's sound</b>: an ambience of its own (crickets, wind, the generator's far hum until it's cut), generated like the
+        game's other sounds; the music's quieter night mood.</li>
+      <li><b>The epic theme</b> (the user's request, in the middle of 10.2: "Howard Shore meets Basil Poledouris"):
+        <code>GenerateOutpostMusic.py</code> written again around one original tune, D minor (modal, the harmonic minor's A major),
+        80 BPM: the theme in massive unison horns, a men's choir chanting on the beat, bass drums and timpani (Poledouris's Conan);
+        a 5/4 forge of anvils, low strings and brass stabs, the full choir with sopranos, the tam-tam, a Picardy D major at the
+        end (Shore's Rings). Synthesized as before (a vowel-formant choir, saw brass, a 4.5 s hall). The same four files, so
+        every scene has it with no edits: <code>Outpost_Menu</code> the whole piece (intro, call, forge, climax, end; 102 s, a
+        loop); the mission's three layers (24 bars, 72 s): <code>_Calm</code> the drone, the men humming the chords, the
+        theme's first phrase on a far horn; <code>_Tension</code> the strings' ostinato, a timpani heartbeat, the men's soft
+        chant, a soprano held high; <code>_Combat</code> the drums, anvils, the theme in brass octaves, trombone stabs. The fight's
+        mix (Calm at 0.6) peaks at 0.89. <b>Done.</b></li>
+      <li><b>Checked</b>: Play from the start through every objective, the breaker and its reset, flashlights and the light meter in the dark
+        and in a floodlight, the card's records; the built game's cost against 10.1 (Medium, the yard dark and lit).</li>
+    </ol>
   </div>
 </section>
 

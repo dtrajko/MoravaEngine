@@ -19,7 +19,10 @@ param(
     [string]$Copy = "D:\Workspace\Temp\OutpostPlayerTest",
     # Phase 9: the copy's Base with FightTest (the copy's Scripts\FightTest.cs), the firefight the budget is measured in
     # (Phase 10.1: BaseNight too)
-    [switch]$Fight
+    [switch]$Fight,
+    # Phase 10.2: any test script of the copy's (Scripts\<Class>.cs) put in the copy's Base and BaseNight as -Fight puts
+    # FightTest (e.g. -BaseTest RocksTest: the west rocks' climb); -Fight is -BaseTest FightTest
+    [string]$BaseTest
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -132,23 +135,25 @@ if ((Test-Path $menuPath) -and (Test-Path (Join-Path $Copy "Scripts\MenuTest.cs"
     $menu = $menu.TrimEnd() + "`r`n" + ($menuTest -replace "`r?`n", "`r`n") + "`r`n"
     [System.IO.File]::WriteAllText($menuPath, $menu)
 }
-# The base (Phase 9): the game's, with FightTest at the end, and its navmesh; the copy's project lists it by the base's ID
-if ($Fight)
+# The base (Phase 9): the game's, with FightTest (or -BaseTest's class) at the end, and its navmesh; the copy's project
+# lists it by the base's ID
+if ($Fight -and -not $BaseTest) { $BaseTest = "FightTest" }
+if ($BaseTest)
 {
-    if (-not (Test-Path (Join-Path $Copy "Scripts\FightTest.cs"))) { throw "No FightTest.cs in the copy's Scripts" }
+    if (-not (Test-Path (Join-Path $Copy "Scripts\$BaseTest.cs"))) { throw "No $BaseTest.cs in the copy's Scripts" }
     $fightTest = @"
   - ID: 1902
-    Name: FightTest
+    Name: $BaseTest
     Parent: 0
     Transform:
       Translation: [0, 0, 0]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Script:
-      Class: Outpost.FightTest
+      Class: Outpost.$BaseTest
 "@
     $base = [System.IO.File]::ReadAllText((Join-Path $source "Scenes\Base.mscene"))
-    if ($base -match "(?m)^  - ID: 1902\r?$") { throw "The game's Base has an entity 1902 already: give FightTest another ID" }
+    if ($base -match "(?m)^  - ID: 1902\r?$") { throw "The game's Base has an entity 1902 already: give $BaseTest another ID" }
     $base = $base.TrimEnd() + "`r`n" + ($fightTest -replace "`r?`n", "`r`n") + "`r`n"
     [System.IO.File]::WriteAllText((Join-Path $Copy "Scenes\Base.mscene"), $base)
     foreach ($file in "Base.mscene.meta", "Base.mnav") { Copy-Item (Join-Path $source "Scenes\$file") (Join-Path $Copy "Scenes\$file") -Force }
@@ -157,20 +162,20 @@ if ($Fight)
     $project = [System.IO.File]::ReadAllText($projectFile)
     $project = [regex]::Replace($project, "\{File: Scenes/Base.mscene, FileID: \d+\}", "{File: Scenes/Base.mscene, FileID: $id}")
     [System.IO.File]::WriteAllText($projectFile, $project)
-    Write-Host "Base with FightTest"
+    Write-Host "Base with $BaseTest"
 }
 # The base by night (Phase 10.1): as the game has it (made from the base by make_variant.py), its .meta and its navmesh;
 # the copy's project lists it by its ID (Build Game)
 if (Test-Path (Join-Path $source "Scenes\BaseNight.mscene"))
 {
     foreach ($file in "BaseNight.mscene", "BaseNight.mscene.meta", "BaseNight.mnav") { Copy-Item (Join-Path $source "Scenes\$file") (Join-Path $Copy "Scenes\$file") -Force }
-    if ($Fight)
+    if ($BaseTest)
     {
         # (the firefight by night too)
         $night = [System.IO.File]::ReadAllText((Join-Path $source "Scenes\BaseNight.mscene"))
         $night = $night.TrimEnd() + "`r`n" + ($fightTest -replace "`r?`n", "`r`n") + "`r`n"
         [System.IO.File]::WriteAllText((Join-Path $Copy "Scenes\BaseNight.mscene"), $night)
-        Write-Host "BaseNight with FightTest"
+        Write-Host "BaseNight with $BaseTest"
     }
     $id = ((Get-Content (Join-Path $source "Scenes\BaseNight.mscene.meta")) | Select-String "ID: (\d+)").Matches[0].Groups[1].Value
     $projectFile = Join-Path $Copy "Outpost.mproject"

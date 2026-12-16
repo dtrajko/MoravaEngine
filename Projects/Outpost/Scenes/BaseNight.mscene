@@ -34101,6 +34101,114 @@ Entities:
       InnerAngle: 24
       OuterAngle: 38
       CastShadows: true
+  - ID: 62621
+    Name: RockStep_A 122
+    Parent: 60000
+    Transform:
+      Translation: [-80.1, -0.5, -5]
+      Rotation: [0, 90, 0]
+      Scale: [2.6, 1.15, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62622
+    Name: RockStep_B 123
+    Parent: 60000
+    Transform:
+      Translation: [-78.7, -0.5, -5]
+      Rotation: [0, 90, 0]
+      Scale: [3, 1.8, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62623
+    Name: RockStep_A 124
+    Parent: 60000
+    Transform:
+      Translation: [-77.3, -0.5, -5.1]
+      Rotation: [0, 90, 0]
+      Scale: [3.4, 2.45, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62624
+    Name: RockStep_A 125
+    Parent: 60000
+    Transform:
+      Translation: [-75.9, -0.5, -5.1]
+      Rotation: [0, 90, 0]
+      Scale: [3.4, 3.1, 1.4]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62625
+    Name: RockStep_B 126
+    Parent: 60000
+    Transform:
+      Translation: [-76.6, -0.5, -7.7]
+      Rotation: [0, 0, 0]
+      Scale: [2.8, 2.1, 1.8]
+    Model:
+      File: Assets/Models/Nature/RockStep_B.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
+  - ID: 62626
+    Name: RockStep_A 127
+    Parent: 60000
+    Transform:
+      Translation: [-76.4, -0.5, -2.6]
+      Rotation: [0, 0, 0]
+      Scale: [2.4, 1.7, 1.6]
+    Model:
+      File: Assets/Models/Nature/RockStep_A.glb
+    Collider:
+      Shape: Box
+      Offset: [0, 0.5, 0]
+      HalfExtents: [0.5, 0.5, 0.5]
+      Radius: 0.5
+      HalfHeight: 0.5
+      Friction: 0.6
+      Restitution: 0
+      IsTrigger: false
   - ID: 70000
     Name: Valley
     Parent: 0

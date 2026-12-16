@@ -177,7 +177,12 @@ Coordinates are the engine's: meters, Y up; North is -Z, East is +X. A building'
   in the valley) is the surface `BarrierOutside` (lighter than the base's own, the user 2026-12-08). `"Tilt": [pitch,
   roll]` (degrees: its front up, its right up) leans the model and its collider as the ground under it, its `Bottom` the
   ground's height under its middle (the escape truck on the road's slope: its wheels were in the terrain, the user
-  2026-12-09).
+  2026-12-09). `"Fit": true` (Shooter Phase 10.2) scales the model to fill its box instead, for a model made as a 1 m cube
+  standing on 0 (`Tools/Models/make_stones.py`'s `RockStep_A`, `RockStep_B`): one rock makes steps of any size, its collider
+  the box (written divided by the scale: the engine scales a collider by its entity's). The base's west rocks (the night
+  raid's way in): six such boxes against the outside of the west wall, steps 0.65 m apart (a jump each), the top one
+  0.4 m under the wall's top, so a jump from it goes over the wall into the yard; nothing inside to climb back on. They
+  come last in the Cover list, so the other cover models' IDs (62500 on, by their order) stay as they were.
   A `Furniture` or `Fixture` box with a model is turned to face its room (the rooms' furniture): a model's front is its
   +z (yaw 0; yaw 90: +x), so of its yaw and the yaw half a turn on, the builder takes the one with its back to the
   nearest wall within 0.5 m (a building's solid, not another cover box). With no wall behind either long side but one at
