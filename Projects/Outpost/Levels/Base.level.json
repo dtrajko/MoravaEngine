@@ -15,7 +15,8 @@
     "LiftCallScript": "Outpost.LiftCall",
     "NoticeScript": "Outpost.AreaNotice",
     "SectionScript": "Outpost.GuardSection",
-    "SearchlightScript": "Outpost.Searchlight"
+    "SearchlightScript": "Outpost.Searchlight",
+    "BreakableLightScript": "Outpost.BreakableLight"
   },
   "Dressing": {
     "TextureDirectory": "../Assets/Textures/AmbientCG",

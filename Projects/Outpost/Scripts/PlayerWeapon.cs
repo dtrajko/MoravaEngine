@@ -8,6 +8,11 @@ namespace Outpost
     public struct AimContext
     {
         public Vector3 Camera, Eyes, Muzzle;
+        /// <summary>
+        /// The first person: the shot goes from the eyes, along the crosshair (the body's gun is hidden there and 18 cm
+        /// under the eyes: from it, a shot over a sill or a container's edge the crosshair sees past struck the edge).
+        /// </summary>
+        public bool FromEyes;
         public float Speed;          // horizontal, meters per second
         public bool Grounded, Crouched, Sprinting;
     }
@@ -447,17 +452,27 @@ namespace Outpost
             float along = MathF.Max(0.0f, Vector3.Dot(aim.Eyes - aim.Camera, direction));
             Vector3 start = aim.Camera + direction * along;
             Vector3 aimPoint = start + direction * data.Range;
-            if (Physics.Raycast(start, direction, data.Range, out RaycastHit viewHit, Hitbox.ShotLayers, owner))
+            bool viewHits = Physics.Raycast(start, direction, data.Range, out RaycastHit viewHit, Hitbox.ShotLayers, owner);
+            if (viewHits)
                 aimPoint = viewHit.Point;
 
-            // 2. The gun isn't through a wall: the eyes to the muzzle; then 3. the muzzle to the aim point: what is hit
-            Vector3 from = aim.Muzzle;
+            // 2. The gun isn't through a wall: the eyes to the muzzle; then 3. the muzzle to the aim point: what is hit (in
+            //    the first person the eyes': what the crosshair is on)
             Vector3 toMuzzle = aim.Muzzle - aim.Eyes;
             if (toMuzzle.Length() > 0.01f && Physics.Raycast(aim.Eyes, Vector3.Normalize(toMuzzle), toMuzzle.Length(), out RaycastHit blocked, Hitbox.ShotLayers, owner))
             {
                 shot.From = aim.Eyes;
                 return Hit(shot, blocked, Vector3.Normalize(toMuzzle));
             }
+            if (aim.FromEyes)
+            {
+                shot.From = start;
+                if (viewHits)
+                    return Hit(shot, viewHit, direction);
+                shot.Point = aimPoint;
+                return shot;
+            }
+            Vector3 from = aim.Muzzle;
             Vector3 toAim = aimPoint - from;
             float distance = toAim.Length();
             shot.From = from;

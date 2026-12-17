@@ -2354,6 +2354,24 @@ def floodlight_entities(project_dir, model_files, settings):
     model = lambda lit: os.path.relpath(model_files["FloodlightHead" if lit else "FloodlightHeadOff"], project_dir).replace(os.sep, "/")
     v = lambda p: "[" + ", ".join(f"{round(c, 4) + 0.0:g}" for c in p) + "]"
     script = settings.get("SearchlightScript", "")
+    # Shooter Phase 11.1, lights shot out: a head's box (the model's, round its pivot) on the head (a searchlight's on its
+    # pivot: a collider follows its own entity's moves, and the pivot is what turns), and the script that breaks it, which
+    # knows its light, its lit model (the head) and its unlit one (power_entities' "<Head> Off")
+    breakable = settings.get("BreakableLightScript", "")
+    collider = lambda offset, half: f"""    Collider:
+      Shape: Box
+      Offset: {v(offset)}
+      HalfExtents: {v(half)}
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+"""
+    parts = lambda i: (f"""        Light: {{Entity: {FLOOD_IDS + 3 * i + 2}}}
+        Lit: {{Entity: {FLOOD_IDS + 3 * i + 1}}}
+        Unlit: {{Entity: {head_off_id(i)}}}
+""" if breakable else "")
     entities = []
     for i, (name, head, direction, sweep, s) in enumerate(FLOODLIGHTS):
         pivot_id, head_id, light_id = FLOOD_IDS + 3 * i, FLOOD_IDS + 3 * i + 1, FLOOD_IDS + 3 * i + 2
@@ -2364,30 +2382,33 @@ def floodlight_entities(project_dir, model_files, settings):
             entities.append(f"""  - ID: {pivot_id}
     Name: Searchlight {name} Pivot
     Parent: {LEVEL_IDS}
-    Transform:
+""" + ("    Tags: [Metal]\n" if breakable else "") + f"""    Transform:
       Translation: {v(head)}
       Rotation: [0, {round(yaw, 3) + 0.0:g}, 0]
       Scale: [1, 1, 1]
-""" + (f"""    Script:
+""" + (collider((0.0, 0.0, 0.0), (0.32, 0.36, 0.32)) if breakable else "") + (f"""    Script:
       Class: {script}
       Fields:
         Sweep: {{Float: {sweep[0]:g}}}
         Period: {{Float: {sweep[1]:g}}}
-""" if script else ""))
+""" + parts(i) if script else ""))
             parent, translation, rotation = pivot_id, (0.0, 0.0, 0.0), local
         else:
             parent, translation, rotation = LEVEL_IDS, head, aim_rotation(direction)
         entities.append(f"""  - ID: {head_id}
     Name: {"Searchlight" if sweep else "Floodlight"} {name} Head
     Parent: {parent}
-    Tags: [Powered]
+    Tags: [Powered{", Metal" if breakable and not sweep else ""}]
     Transform:
       Translation: {v(translation)}
       Rotation: {v(rotation)}
       Scale: [1, 1, 1]
     Model:
       File: {model(s["Enabled"])}
-""")
+""" + (collider((0.0, 0.08, 0.0), (0.3, 0.34, 0.3)) + f"""    Script:
+      Class: {breakable}
+      Fields:
+""" + parts(i) if breakable and not sweep else ""))
         entities.append(f"""  - ID: {light_id}
     Name: {"Searchlight" if sweep else "Floodlight"} {name}
     Parent: {head_id}
@@ -2424,6 +2445,11 @@ def lamp_panel_models(models):
         for lo, hi in LAMP_PANELS:
             builder.box("Lamp" if lit else "LampOff", lo, hi)
         models["LampPanels" if lit else "LampPanelsOff"] = builder
+
+
+def head_off_id(i):
+    """The ID power_entities gives the i-th floodlight's unlit head (after the lamps' two panels, if any)"""
+    return POWER_IDS + (2 if LAMP_PANELS else 0) + i
 
 
 def power_entities(project_dir, model_files):

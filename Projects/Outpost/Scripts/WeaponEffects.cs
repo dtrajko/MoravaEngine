@@ -24,10 +24,12 @@ namespace Outpost
         /// <summary>A tracer on every this many shots (the 1st, 4th, 7th...: the user's choice, every third).</summary>
         public int TracerEvery = 3;
         /// <summary>
-        /// The tracer: meters a second, meters from the muzzle it starts (no streak through the first person's own view), and the
-        /// seconds it flies at the least: a short shot's tracer flies slower, else it would be gone before a frame shows it.
+        /// The tracer: meters a second, meters from the muzzle it starts (in first person from the arms' gun's, further out:
+        /// its streak is 3 cm across, fat at the eye; was 2.5 m from the body's hidden gun, which put it at the crosshair, not
+        /// the barrel), and the seconds it flies at the least: a short shot's tracer flies slower, else it would be gone
+        /// before a frame shows it.
         /// </summary>
-        public float TracerSpeed = 400.0f, TracerStart = 2.5f, TracerMinSeconds = 0.05f;
+        public float TracerSpeed = 400.0f, TracerStart = 0.3f, TracerStartView = 0.5f, TracerMinSeconds = 0.05f;
 
         /// <summary>The muzzle's light: color, intensity, meters, seconds.</summary>
         public Vector3 FlashColor = new Vector3(1.0f, 0.72f, 0.42f);
@@ -51,6 +53,9 @@ namespace Outpost
         /// <summary>What the effects showed so far (a test reads them).</summary>
         public int Flashes { get; private set; }
         public int TracersShown { get; private set; }
+
+        /// <summary>Where the last tracer came from (the barrel seen; a test reads it).</summary>
+        public Vector3 LastTracerFrom { get; private set; }
         public int Impacts { get; private set; }
         public Surface LastSurface { get; private set; }
 
@@ -101,7 +106,8 @@ namespace Outpost
         /// A shot fired: the flash at the muzzle (muzzle and its direction; firstPerson: at the view model's gun, drawn with it,
         /// viewMuzzle and viewDirection being its), the smoke, the tracer from muzzle, and the hit.
         /// </summary>
-        public void Shot(in ShotResult shot, Vector3 muzzle, Vector3 direction, bool firstPerson, Vector3 viewMuzzle, Vector3 viewDirection)
+        public void Shot(in ShotResult shot, Vector3 muzzle, Vector3 direction, bool firstPerson, Vector3 viewMuzzle, Vector3 viewDirection,
+                         Vector3? tracerFrom = null)
         {
             Vector3 flashAt = firstPerson ? viewMuzzle : muzzle;
             Vector3 flashDirection = firstPerson ? viewDirection : direction;
@@ -112,14 +118,20 @@ namespace Outpost
             Lights.Flash(flashAt + flashDirection * 0.1f, FlashColor, FlashIntensity * (0.85f + 0.3f * (float)random.NextDouble()), FlashRange, FlashSeconds);
             Flashes++;
 
-            // The tracer: from a little way out to the hit (or far into the sky)
-            float distance = shot.Hit ? Vector3.Distance(shot.From, shot.Point) : 150.0f;
-            if (tracers != null && TracerEvery > 0 && shot.Index % TracerEvery == 0 && distance > TracerStart + 1.0f)
+            // The tracer: from the barrel one sees (tracerFrom; the shot's start without it) to the hit, or far into the sky
+            // along the shot. From a little way out: in first person TracerStartView, so it isn't a fat streak at the eye
+            Vector3 from = tracerFrom ?? shot.From;
+            Vector3 end = shot.Hit ? shot.Point : shot.From + shot.Direction * 150.0f;
+            Vector3 toEnd = end - from;
+            float distance = toEnd.Length();
+            float out0 = firstPerson ? TracerStartView : TracerStart;
+            if (tracers != null && TracerEvery > 0 && shot.Index % TracerEvery == 0 && distance > out0 + 1.0f)
             {
-                Vector3 start = shot.From + shot.Direction * TracerStart;
-                float flight = distance - TracerStart;
+                Vector3 way = toEnd / distance;
+                float flight = distance - out0;
                 float speed = MathF.Min(TracerSpeed, flight / TracerMinSeconds);
-                tracers.Emit(1, new ParticleBurst(start, shot.Direction, speed, flight / speed));
+                tracers.Emit(1, new ParticleBurst(from + way * out0, way, speed, flight / speed));
+                LastTracerFrom = from;
                 TracersShown++;
             }
 
@@ -191,6 +203,24 @@ namespace Outpost
                     break;
             }
         }
+
+        /// <summary>Phase 11.1: a lamp's glass broken (a light shot out): the bulb's pop and the glass falling.</summary>
+        public string GlassSound = "Assets/Audio/Glass_Break.wav";
+        public float GlassVolume = 0.9f;
+
+        /// <summary>A light's head shot out (Phase 11.1): a shower of sparks falling from it, the glass's sound.</summary>
+        public void BreakGlass(Vector3 point)
+        {
+            sparks?.Emit(14, new ParticleBurst(point, -Vector3.UnitY));
+            sparks?.Emit(6, new ParticleBurst(point, Vector3.UnitY));
+            Lights.Flash(point, new Vector3(0.8f, 0.85f, 1.0f), 6.0f, 6.0f, 0.08f);
+            if (!string.IsNullOrEmpty(GlassSound))
+                Audio.PlayOneShot(GlassSound, point, GlassVolume, AudioBus.Effects, 0.95f + 0.1f * (float)random.NextDouble());
+            GlassBroken++;
+        }
+
+        /// <summary>Lights shot out so far (a test reads it).</summary>
+        public int GlassBroken { get; private set; }
 
         void PlayImpact(string sound, int variants, Vector3 point)
         {

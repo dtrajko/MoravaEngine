@@ -181,6 +181,8 @@ namespace Outpost
         Animator? bodyAnimator;
         Morava.Camera? camera;
         float baseFieldOfView = 70.0f, baseViewModelFieldOfView = 55.0f;
+        // The camera at the eyes in the last frame (the first person, or scoped): the shots go from the eyes then
+        bool cameraAtEyes = true;
         float aimBlend;               // 0 at the hip, 1 down the sights (eased, the weapon's AimSeconds)
         Vector3 lastEyes, lastCamera; // the last frame's: where the shots of the next fixed steps aim from
         int reloadSounds;             // the reload's sounds played so far (its cues)
@@ -287,6 +289,17 @@ namespace Outpost
                 Entity? gun = weapon != null && held.TryGetValue(weapon, out var models) ? models.Body : null;
                 return gun != null && weapon != null ? Vector3.Transform(weapon.Data.Muzzle, gun.WorldTransform) : lastEyes;
             }
+        }
+
+        /// <summary>
+        /// A held gun's muzzle and its barrel's way, as placed in the last frame: the first person's arms' (view) or the
+        /// body's; null: none.
+        /// </summary>
+        public (Vector3 Muzzle, Vector3 Forward)? GunMuzzle(bool view)
+        {
+            PlayerWeapon? weapon = Weapon;
+            Entity? gun = weapon != null && held.TryGetValue(weapon, out var models) ? (view ? models.View : models.Body) : null;
+            return gun != null && weapon != null ? (Vector3.Transform(weapon.Data.Muzzle, gun.WorldTransform), GunForward(gun)) : null;
         }
 
         /// <summary>
@@ -568,7 +581,7 @@ namespace Outpost
                 }
                 weapon.Step(forWeapon, new AimContext
                 {
-                    Camera = lastCamera, Eyes = lastEyes, Muzzle = MuzzlePosition,
+                    Camera = lastCamera, Eyes = lastEyes, Muzzle = MuzzlePosition, FromEyes = cameraAtEyes,
                     Speed = new Vector2(velocity.X, velocity.Z).Length(),
                     Grounded = motor.IsGrounded, Crouched = motor.IsCrouched, Sprinting = lowered,
                 }, dt);
@@ -590,6 +603,9 @@ namespace Outpost
             Noise.Make(shot.From, data.NoiseRadius, this, NoiseKind.Shot);
             if (shot.Hit)
                 Noise.Make(shot.Point, ImpactNoiseRadius, this, NoiseKind.Impact);
+            // Phase 11.1: a light's head shot out
+            if (shot.Hit && shot.Entity is IBreakable breakable)
+                breakable.Break(shot.Point, this);
             if (CommandSource == null)
                 input.Kick(shot.KickUp, shot.KickLeft); // the local player's look (a bot's or a test's commands bring their own)
             shake.Push(0.0f, 0.0f, ShakeShotRoll * shot.KickUp * (ShotsFired % 2 == 0 ? 1.0f : -1.0f));
@@ -648,10 +664,28 @@ namespace Outpost
                 Vector3 direction = models.Body != null ? GunForward(models.Body) : shotsToShow[^1].Direction;
                 Vector3 viewMuzzle = models.View != null ? Vector3.Transform(weapon.Data.Muzzle, models.View.WorldTransform) : muzzle;
                 Vector3 viewDirection = models.View != null ? GunForward(models.View) : direction;
+                // The tracer from the barrel one sees: in first person the arms' (drawn with their own field of view: their
+                // muzzle where it shows), else the body's
+                Vector3 tracerFrom = firstPerson && models.View != null ? AsSeen(viewMuzzle) : muzzle;
                 foreach (ShotResult shot in shotsToShow)
-                    effects.Shot(shot, muzzle, direction, firstPerson, viewMuzzle, viewDirection);
+                    effects.Shot(shot, muzzle, direction, firstPerson, viewMuzzle, viewDirection, tracerFrom);
             }
             shotsToShow.Clear();
+        }
+
+        // A point of the view model (drawn with ViewModelFieldOfView) moved to where it shows in the world's view (the camera's
+        // field of view): at the same depth, out from the view's middle by the ratio of the two lenses
+        Vector3 AsSeen(Vector3 point)
+        {
+            if (camera == null || Camera == null)
+                return point;
+            Matrix4x4 m = Camera.WorldTransform;
+            Vector3 position = new Vector3(m.M41, m.M42, m.M43);
+            Vector3 right = Vector3.Normalize(new Vector3(m.M11, m.M12, m.M13)), up = Vector3.Normalize(new Vector3(m.M21, m.M22, m.M23));
+            Vector3 forward = -Vector3.Normalize(new Vector3(m.M31, m.M32, m.M33));
+            Vector3 q = point - position;
+            float lens = MathF.Tan(camera.FieldOfView * MathF.PI / 360.0f) / MathF.Tan(camera.ViewModelFieldOfView * MathF.PI / 360.0f);
+            return position + forward * Vector3.Dot(q, forward) + (right * Vector3.Dot(q, right) + up * Vector3.Dot(q, up)) * lens;
         }
 
         // A gun model's barrel points along its own +X
@@ -776,6 +810,7 @@ namespace Outpost
             // The view model in first person (scoping in third person too), once the camera is at the eyes (not while a
             // switch glides); the scope's view (from halfway up) hides it
             bool atEyes = Vector3.DistanceSquared(cameraPosition, eyes) < 0.0001f;
+            cameraAtEyes = atEyes;
             bool firstPerson = (view.Mode == ViewMode.FirstPerson || view.AtEyes) && atEyes;
             ScopeShown = weapon != null && weapon.Data.HasScope && scopeBlend >= 0.5f && atEyes;
             ScopeDarkness = ScopeShown ? 0.85f * Math.Clamp(1.0f - (scopeBlend - 0.5f) / 0.5f, 0.0f, 1.0f) : 0.0f;
