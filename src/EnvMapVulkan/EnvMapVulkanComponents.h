@@ -414,6 +414,12 @@ struct EnvironmentComponent
 	// dimmed under the lamps). Its pixels are scaled when it is loaded, after its sun is taken out (the sun entity has its
 	// own Intensity); Auto Exposure is measured before, so a dimmer sky is a darker one
 	float Intensity = 1.0f;
+	// The extracted sun on the skybox only (Shooter's night: a moon less shiny): how much of the photo's glow around it is
+	// shown, 0 to 1 (1: the photo as it is), and below 1 a clean disc in place of the photo's clipped one (Skybox.glsl).
+	// The light is the same: the sun entity's, and the environment lighting is built from the map as it was
+	float SunGlow = 1.0f;
+	float SunDiscSize = 0.3f;       // below Sun Glow 1: the disc's radius, degrees (the real moon's 0.26)
+	float SunDiscBrightness = 1.0f; // and its brightness: 1 the level Extract Sun dimmed the sun to
 	float SkyboxLod = 0.0f;
 
 	// Distance haze (Resources/Shaders/Include/Haze.glslh): far surfaces fade into the sky's own color in their direction

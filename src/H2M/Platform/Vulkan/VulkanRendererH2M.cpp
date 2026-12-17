@@ -650,7 +650,9 @@ namespace H2M
 		{
 			float TextureLod;
 			float Rotation; // Skybox.glsl: degrees around Y (not used in this scene)
-		} skyboxUniforms = { s_Data.SceneData.SkyboxLod, 0.0f };
+			float SunGlow;  // Skybox.glsl: 1, no sun drawn (with the rest unused)
+			float Unused[9];
+		} skyboxUniforms = { s_Data.SceneData.SkyboxLod, 0.0f, 1.0f, {} };
 		vkCmdPushConstants(commandBuffer, skyboxPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(SkyboxUniforms), &skyboxUniforms);
 
 		vkCmdDrawIndexed(commandBuffer, s_Data.VulkanSkyboxCube->m_IndexCount, 1, 0, 0, 0);

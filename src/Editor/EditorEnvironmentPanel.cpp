@@ -136,6 +136,26 @@ void EnvironmentControls()
 			"Below 1 a night's sky under the lamps. Auto Exposure is measured from the map before this, so a lower\n"
 			"intensity is a darker sky. The map is loaded again when the drag ends.");
 	}
+	ImGuiWrapper::Property("Sun Glow", environment.SunGlow, 0.01f, 0.0f, 1.0f, PropertyFlag::DragProperty);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The extracted sun on the skybox only: how much of the photo's glow around it is shown\n"
+			"(1 = the photo as it is). Below 1 a clean disc replaces the photo's clipped sun. The light is the same.\n"
+			"Needs Extract Sun and a map with a sun (a night photo's moon).");
+	}
+	if (environment.SunGlow < 1.0f)
+	{
+		ImGuiWrapper::Property("Sun Disc Size", environment.SunDiscSize, 0.01f, 0.05f, 5.0f, PropertyFlag::DragProperty);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("The disc's radius on the skybox, degrees (the real moon's 0.26)");
+		}
+		ImGuiWrapper::Property("Sun Disc Brightness", environment.SunDiscBrightness, 0.01f, 0.0f, 4.0f, PropertyFlag::DragProperty);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("The disc's brightness: 1 the level Extract Sun dimmed the photo's sun to.\nLower: less shine (less bloom around it)");
+		}
+	}
 	ImGuiWrapper::Property("Preserve Hue", environment.HuePreservation, 0.01f, 0.0f, 1.0f, PropertyFlag::DragProperty);
 	if (ImGui::IsItemHovered())
 	{
