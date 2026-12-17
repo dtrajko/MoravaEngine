@@ -246,6 +246,7 @@ bool ExtractSun(float* rgba, uint32_t width, uint32_t height, EnvMapVulkanExtrac
 	sun.Color = glm::vec3(removed / maxChannel);
 	sun.Intensity = (float)(maxChannel / pi);
 	sun.PeakToAverage = (float)(peak / average);
+	sun.DimmedTo = threshold;
 	return true;
 }
 

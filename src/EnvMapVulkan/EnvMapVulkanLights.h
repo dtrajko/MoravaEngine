@@ -38,6 +38,7 @@ struct EnvMapVulkanExtractedSun
 	float Intensity = 0.0f;                            // the removed light, as EnvMapVulkanDirectionalLight::Intensity
 	float PeakToAverage = 0.0f;                        // how much brighter than the map's average the sun's brightest pixel was
 	uint32_t PixelCount = 0;                           // pixels dimmed
+	float DimmedTo = 0.0f;                             // the luminance they were dimmed to (the skybox's sun disc, Skybox.glsl)
 };
 
 /**

@@ -383,6 +383,10 @@ static EnvMapVulkanExtractedSun s_ExtractedSun;   // of the current environment 
 static float s_EnvMapIntensity = 1.0f;
 static float s_EnvMapLoadedIntensity = 1.0f;
 static bool s_EnvMapIntensityOnlyLoad = false;
+// The environment's Sun Glow (EnvironmentComponent): the extracted sun on the skybox only (RecordSkyboxDraw)
+static float s_EnvMapSunGlow = 1.0f;
+static float s_EnvMapSunDiscSize = 0.3f;       // degrees
+static float s_EnvMapSunDiscBrightness = 1.0f;
 
 // Exposure applied in the composite pass: user exposure * auto exposure (from the loaded environment map)
 static float s_Exposure = 1.0f;
@@ -644,6 +648,9 @@ static void ExtractEnvironment()
 	s_TonemapHuePreservation = environment->HuePreservation;
 	s_ExtractSunFromEnvironment = environment->ExtractSun;
 	s_EnvMapIntensity = std::max(environment->Intensity, 0.0f);
+	s_EnvMapSunGlow = glm::clamp(environment->SunGlow, 0.0f, 1.0f);
+	s_EnvMapSunDiscSize = glm::clamp(environment->SunDiscSize, 0.01f, 9.0f);
+	s_EnvMapSunDiscBrightness = std::max(environment->SunDiscBrightness, 0.0f);
 	s_Data.SceneData.SkyboxLod = environment->SkyboxLod;
 }
 
@@ -3942,8 +3949,21 @@ static void RecordSkyboxDraw(VkCommandBuffer commandBuffer, VkDescriptorSet desc
 	struct SkyboxUniforms
 	{
 		float TextureLod;
-		float Rotation; // degrees around Y: the same rotation as the PBR environment lookups
-	} skyboxUniforms = { s_Data.SceneData.SkyboxLod, s_EnvMapRotation };
+		float Rotation;      // degrees around Y: the same rotation as the PBR environment lookups
+		float SunGlow;       // the extracted sun's glow shown (1: the photo as it is, nothing drawn)
+		float SunDiscRadius; // radians
+		glm::vec4 SunDirection; // in the map's own space (xyz)
+		glm::vec4 SunDisc;      // the disc's radiance (rgb): the level the sun was dimmed to, times Sun Disc Brightness, at the map's intensity
+	} skyboxUniforms = { s_Data.SceneData.SkyboxLod, s_EnvMapRotation, 1.0f, 0.0f, glm::vec4(0.0f), glm::vec4(0.0f) };
+	if (s_ExtractedSun.Found && s_EnvMapSunExtracted && s_EnvMapSunGlow < 1.0f)
+	{
+		const glm::vec3 color = s_ExtractedSun.Color;
+		const float luminance = std::max(0.2126f * color.r + 0.7152f * color.g + 0.0722f * color.b, 1e-4f);
+		skyboxUniforms.SunGlow = s_EnvMapSunGlow;
+		skyboxUniforms.SunDiscRadius = glm::radians(s_EnvMapSunDiscSize);
+		skyboxUniforms.SunDirection = glm::vec4(glm::normalize(s_ExtractedSun.Direction), 0.0f);
+		skyboxUniforms.SunDisc = glm::vec4(color * (s_ExtractedSun.DimmedTo * s_EnvMapSunDiscBrightness * s_EnvMapLoadedIntensity / luminance), 0.0f);
+	}
 	vkCmdPushConstants(commandBuffer, skyboxPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(SkyboxUniforms), &skyboxUniforms);
 
 	vkCmdDrawIndexed(commandBuffer, s_Data.VulkanSkyboxCube->m_IndexCount, 1, 0, 0, 0);

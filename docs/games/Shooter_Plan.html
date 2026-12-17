@@ -3483,7 +3483,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the base's is lost at the next run: the tool lists the entities it changed.</li>
       <li><b>The sky and the moon</b>: <code>Textures/HDR/kloppenheim_02_puresky_2k.hdr</code> (Poly Haven, CC0, in
         <code>Licenses.md</code>), turned -29.4 degrees so its moon, 17 degrees up, is south of the yard (long shadows across it). Its moon is
-        taken out of the map (Extract Sun) and is the scene's sun: cool white, intensity 0.25. The engine's new environment
+        taken out of the map (Extract Sun) and is the scene's sun: cool white, intensity 0.25. On the skybox its photo's glow is shown at 15 %
+        with a clean disc in place of its clipped core (the environment's Sun Glow 0.15, a disc of 1.5 degrees at 0.35: 10.2 part 4). The engine's new environment
         <b>Intensity</b> (0.2 here) dims the photo's bright sky: the map's pixels scaled when it is loaded, Auto Exposure measured before, so
         the lamps stand out against a dark sky.</li>
       <li><b>The floodlights</b> (the level's <code>Floodlights</code>, <code>Tools/LevelBuilder/README.md</code>): 10 poles of 9 m around the
@@ -3647,6 +3648,19 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Room between the clearing's trucks</b> (the user: they nearly intersect): the getaway truck 3.5 m east, at (-130.5, 103),
         2.46 m from the day's truck at the nearest corners, in the getaway's trigger still. Checked (<code>TrucksTest</code>): the
         player walks between them, from the clearing to behind them, in 4 s.</li>
+    </ul>
+    <p><b>Part 4's fixes first</b> (the user's report after part 3 merged, 2026-12-17, branch <code>outpost-night-moon</code>):</p>
+    <ul>
+      <li><b>A moon less shiny</b> (the user: too shiny, a dark spot on it; the scene's light as it is). The photo's moon is clipped:
+        a few pixels up to 180,000x the sky's average, its glow 40x one degree away, 5x at five, and Extract Sun dims only the
+        pixels above 50x, so on the skybox it stayed far above white and the bloom spread it. The dark spot: its clipped core,
+        bluer than the white glow (the lens's fringe). The environment's new <b>Sun Glow</b> (<code>SunGlow</code>, 0 to 1, 1
+        the photo as it is) acts on the skybox only (<code>Skybox.glsl</code>): within 10 degrees of the sun the photo's light
+        above the sky around it is scaled down to Sun Glow at the sun, and a clean disc replaces the clipped one, its light fading out into the glow (no outline: full to a third of its
+        radius, none at 1.6 times it): its radius
+        <b>Sun Disc Size</b> (degrees) and its brightness <b>Sun Disc Brightness</b> (1: the level Extract Sun dimmed the sun to). The environment lighting is built from the map as it was and
+        the moonlight is the <code>Sun</code> entity's, so the light is the same (the ground in a capture: 16.13 before, 16.11).
+        BaseNight: Sun Glow 0.15, the disc 1.5 degrees (the user: larger, then twice that) at 0.35.</li>
     </ul>
   </div>
 </section>
