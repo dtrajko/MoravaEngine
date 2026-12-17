@@ -409,8 +409,9 @@ python Tools/LevelBuilder/build_valley.py Projects/Outpost/Levels/Base.level.jso
   its end "Out of the mission area" (AreaNotice Exit), along the forest after a second's push "The forest is too
   dense" (Edge); none at the base's own edge (the cliff's foot, the south fence).
 - It prints the Nav Mesh's Limit to set (its Bake Settings: Limit Center and Size), so the bake covers the walkable
-  ground and not the hills: the walls within 45 m of the band (the base and the clearing; not the forest path's far
-  legs, Shooter Phase 7.2.3: 2.1 km of it, where nobody's way goes). Bake the navmesh again after a run.
+  ground and not the hills: the walls within 45 m of the band (the base and the clearing). Bake the navmesh again after
+  a run. (Shooter Phase 7.2.3 made the forest path walkable for 2.1 km; 10.2 part 5 ended it again 35 m past the
+  clearing, `WalkTo` 115: with an objective open the truck doesn't end the mission, and the path led on for kilometers.)
 
 ### The rock faces (2026-12-10)
 

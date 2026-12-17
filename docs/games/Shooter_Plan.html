@@ -3662,6 +3662,15 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the moonlight is the <code>Sun</code> entity's, so the light is the same (the ground in a capture: 16.13 before, 16.11).
         BaseNight: Sun Glow 0.15, the disc 1.5 degrees (the user: larger, then twice that) at 0.35.</li>
     </ul>
+    <p><b>Part 5's fixes first</b> (the user's report after part 4 merged, 2026-12-17, branch <code>outpost-track-limit</code>):</p>
+    <ul>
+      <li><b>The forest track ends past the clearing</b> (the user: with an objective open the getaway truck doesn't end the
+        mission, and the track could be walked for kilometers): the <code>Path</code>'s <code>WalkTo</code> 115 m (was 2,113,
+        Phase 7.2.3), the clearing at 80.6: the valley's wall across the track about 32 m west of the trucks, its notice "Out
+        of the mission area"; the track goes on beyond for the eye. The valley's walls 142 (were 731); the terrain and the
+        navmesh's limit as they were. Checked (<code>TrackTest</code>): sprinting west along the track for 20 s, the player
+        stops at (-164.2, 96.6), 114.7 m along it.</li>
+    </ul>
   </div>
 </section>
 
