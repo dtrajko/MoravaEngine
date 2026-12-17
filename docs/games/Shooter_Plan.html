@@ -3800,12 +3800,25 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       (18 cm under the eyes, the muzzle could strike a sill the scope sees past). Checked (the test copy's
       <code>SniperTest</code>): from the south wall at the radio room's guard, 50 m: the head (before: the wall at 0.9 m).</p>
   </div>
-  <div class="box" id="phase-11-3"><b>Planned: 11.3 bodies hidden</b>
+  <div class="box ok" id="phase-11-3"><b>As built: 11.3 bodies hidden (2026-12-17, branch <code>outpost-11.3-bodies-hidden</code>)</b>
     <ul>
       <li>A body seen by the light: a dead guard in the dark is found only near (the guards' sight of the player, Phase
         10.2, for bodies too). The player can drag a body (hold Use on it: slow, the weapon away) into the dark or out of
         sight.</li>
     </ul>
+    <p><b>Done</b> (2026-12-17): a dead guard is usable (<code>GuardBody.cs</code>, new: <code>Guard</code> is an
+      <code>IUsable</code>, "HOLD: DRAG" once it is down, 1.3 s after the death; not on a lift's platform). Use pressed on its
+      shoulders takes it (<code>PlayerDrag.cs</code>, new), held keeps it: the walk at 0.45 (no sprint), the weapon lowered
+      (no shot, no aim; a press isn't kept for later), the shoulders kept 0.8 m from the player's feet (pulled, never
+      pushed), the feet trailing the way it came (<code>Guard.DragTo</code>: of a few turns of that way, the nearest with the
+      floor under the feet, the hips and the shoulders, no steeper than stairs, no wall between the shoulders and the feet;
+      none: it snags). It slips from the hands when it snagged and the player is 1.8 m from its shoulders, in the air,
+      climbing, dead, or when Use is let go. By night a guard finds a body within <code>BodyDarkSightDistance</code> (5 m)
+      in the dark, lit up to its finding distance by day (24 m): <code>Guard.BodyLightLevel</code>, the light at the body as
+      the player's is measured (the base's lights, the guards' flashlights, the moon), every 0.3 s. Checked (the test copy's
+      <code>BodyTest</code>, BaseNight): the radio room's guard killed, taken and pulled back 4 s: it came 5.2 m, the
+      walk 1.24 m/s (3.0), Fire didn't shoot, let go with Use; where it lay lit (0.79, the radio room's lights); in the
+      dark (0.09) a guard 9 m off didn't find it, 4 m off did; in the yard's floodlight (0.83) one 15 m off did.</p>
   </div>
 </section>
 

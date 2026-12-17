@@ -35,6 +35,12 @@ namespace Outpost
         /// </summary>
         public float DarkSightDistance = 12.0f;
 
+        /// <summary>
+        /// Phase 11.3, by night: meters it finds a dead body lying in the dark at (a still shape on the ground: nearer than
+        /// the player); lit (Guard.BodyLightLevel) up to its finding distance by day (SightDistance's 0.6).
+        /// </summary>
+        public float BodyDarkSightDistance = 5.0f;
+
         /// <summary>Meters it sees the player at just now: SightDistance, by night from DarkSightDistance by the player's light.</summary>
         public float SeeingDistance => target == null || !target.ByNight ? SightDistance :
             DarkSightDistance + (SightDistance - DarkSightDistance) * Math.Clamp(target.LightLevel, 0.0f, 1.0f);
