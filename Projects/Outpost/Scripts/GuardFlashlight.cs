@@ -17,6 +17,10 @@ namespace Outpost
         /// <summary>Its flashlight is on (a test reads it).</summary>
         public bool FlashlightOn => flashlight?.Enabled ?? false;
 
+        /// <summary>Its flashlight's entity and spot light (the player's light level counts them), null without one.</summary>
+        public Entity? FlashlightEntity => flashlightEntity;
+        public SpotLight? FlashlightSpot => flashlight;
+
         Entity? flashlightEntity;
         SpotLight? flashlight;
 

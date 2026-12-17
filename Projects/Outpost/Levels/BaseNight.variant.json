@@ -11,6 +11,7 @@
     {"Match": "Searchlight * Head", "Values": {"Model.File": "Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf"}},
     { "Match": "Player", "Values": {
         "Transform.Translation": [108, -2, -2], "Transform.Rotation": [0, 90, 0],
+        "Script.ByNight": {"Bool": true},
         "Script.Flashlight": {"Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": 3955840318474338366}
     } },
     {"Match": "Camera", "Values": {"Transform.Translation": [108, -0.3, -2], "Transform.Rotation": [5, 90, 0]}},
@@ -35,6 +36,19 @@
     {"Match": "Server Terminal", "Values": {"Script": null}},
     { "Match": "Guard_*", "Values": {
         "Script.Flashlight": {"Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": 3955840318474338366}
+    } },
+    { "Match": "Ambience", "Values": {
+        "Script.Crickets": {"Entity": 3060},
+        "Script.FarHum": {"Entity": 3061},
+        "Script.ByNight": {"Bool": true},
+        "Script.BirdEvery": {"Float": 24},
+        "Script.BirdNear": {"Float": 30},
+        "Script.BirdFar": {"Float": 60},
+        "Script.BirdVolume": {"Float": 0.4}
+    } },
+    { "Match": "Music", "Values": {
+        "Script.CalmVolume": {"Float": 0.6},
+        "Script.TensionVolume": {"Float": 0.8}
     } },
     { "Match": "Exit Path", "Values": {
         "Script.Line": {"String": "The truck is waiting in the forest clearing, down the path from the west fence's cut"}

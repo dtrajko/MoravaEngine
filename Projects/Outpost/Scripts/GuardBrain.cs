@@ -29,6 +29,16 @@ namespace Outpost
         /// <summary>Meters it sees, the half angle it sees well (degrees) and the half angle of the corner of its eye.</summary>
         public float SightDistance = 40.0f, SightAngle = 60.0f, PeripheralAngle = 100.0f;
 
+        /// <summary>
+        /// Phase 10.2, by night (Player.ByNight): meters it sees the player in the dark; lit (Player.LightLevel) up to
+        /// SightDistance (a lamp, a floodlight, a flashlight on them, their own flashlight on).
+        /// </summary>
+        public float DarkSightDistance = 12.0f;
+
+        /// <summary>Meters it sees the player at just now: SightDistance, by night from DarkSightDistance by the player's light.</summary>
+        public float SeeingDistance => target == null || !target.ByNight ? SightDistance :
+            DarkSightDistance + (SightDistance - DarkSightDistance) * Math.Clamp(target.LightLevel, 0.0f, 1.0f);
+
         /// <summary>Seconds between its looks (rays) at the player.</summary>
         public float SightInterval = 0.2f;
 
@@ -229,7 +239,7 @@ namespace Outpost
         {
             Vector3 to = point - eyes;
             float distance = to.Length();
-            if (distance > SightDistance || distance < 0.01f)
+            if (distance > SeeingDistance || distance < 0.01f)
                 return false;
             if (FlatAngle(Facing, to) > PeripheralAngle || MathF.Abs(to.Y) / distance > 0.94f) // (not straight up or down)
                 return false;
@@ -255,7 +265,7 @@ namespace Outpost
                 return 0.0f;
             if (targetDistance < CloseSpot && targetAngle <= SightAngle)
                 return 10.0f; // (right in front of it)
-            float distance = Math.Clamp(1.0f - (targetDistance - 4.0f) / MathF.Max(1.0f, SightDistance - 4.0f), 0.12f, 1.0f);
+            float distance = Math.Clamp(1.0f - (targetDistance - 4.0f) / MathF.Max(1.0f, SeeingDistance - 4.0f), 0.12f, 1.0f);
             float side = targetAngle <= SightAngle ? 1.0f : 0.3f;
             float stance = target.IsCrouched ? 0.6f : 1.0f;
             float speed = target.GroundSpeed;
@@ -263,7 +273,8 @@ namespace Outpost
             float alert = State is GuardState.Investigate or GuardState.Search or GuardState.Combat ? 2.0f : 1.0f;
             float firing = Time.GameTime - playerShotAt < 0.6 ? 3.0f : 1.0f; // (a muzzle flash draws the eye)
             float alarm = Alarm.IsRaised ? AlarmSightScale : 1.0f; // (Phase 5.3: everyone looking for the player)
-            float dark = Station.SightScale(target.WorldPosition); // (Phase 7.2: the generator sabotaged, indoors)
+            // (Phase 7.2: the generator sabotaged, indoors; by night the light counts instead: SeeingDistance)
+            float dark = target.ByNight ? 1.0f : Station.SightScale(target.WorldPosition);
             return SuspicionRate * Difficulty.SightScale * SightFraction * distance * side * stance * motion * alert * firing * alarm * dark;
         }
 
@@ -951,14 +962,14 @@ namespace Outpost
             {
                 float a0 = -PeripheralAngle + 2.0f * PeripheralAngle * i / Steps, a1 = -PeripheralAngle + 2.0f * PeripheralAngle * (i + 1) / Steps;
                 bool main = MathF.Abs((a0 + a1) * 0.5f) <= SightAngle;
-                Vector3 p0 = eyes + Direction(a0) * SightDistance, p1 = eyes + Direction(a1) * SightDistance;
+                Vector3 p0 = eyes + Direction(a0) * SeeingDistance, p1 = eyes + Direction(a1) * SeeingDistance;
                 Debug.DrawTriangle(eyes, p0, p1, Alpha(color, main ? 0.07f : 0.03f));
                 Debug.DrawLine(p0, p1, Alpha(color, main ? 0.6f : 0.25f), 1.5f);
             }
-            Debug.DrawLine(eyes, eyes + Direction(-SightAngle) * SightDistance, Alpha(color, 0.6f), 1.5f);
-            Debug.DrawLine(eyes, eyes + Direction(SightAngle) * SightDistance, Alpha(color, 0.6f), 1.5f);
-            Debug.DrawLine(eyes, eyes + Direction(-PeripheralAngle) * SightDistance, Alpha(color, 0.25f), 1.0f);
-            Debug.DrawLine(eyes, eyes + Direction(PeripheralAngle) * SightDistance, Alpha(color, 0.25f), 1.0f);
+            Debug.DrawLine(eyes, eyes + Direction(-SightAngle) * SeeingDistance, Alpha(color, 0.6f), 1.5f);
+            Debug.DrawLine(eyes, eyes + Direction(SightAngle) * SeeingDistance, Alpha(color, 0.6f), 1.5f);
+            Debug.DrawLine(eyes, eyes + Direction(-PeripheralAngle) * SeeingDistance, Alpha(color, 0.25f), 1.0f);
+            Debug.DrawLine(eyes, eyes + Direction(PeripheralAngle) * SeeingDistance, Alpha(color, 0.25f), 1.0f);
 
             // The suspicion: a bar across its heading over its head, filled as far as it is
             Vector3 across = Vector3.Cross(Facing, Vector3.UnitY) * 0.35f;
@@ -968,7 +979,7 @@ namespace Outpost
             Debug.DrawDot(head + new Vector3(0.0f, 0.15f, 0.0f), color, 5.0f);
 
             // Its last look at the player: a ray each, green seen, red blocked (only when the player is in its cone's reach)
-            if (target != null && targetDistance <= SightDistance && targetAngle <= PeripheralAngle)
+            if (target != null && targetDistance <= SeeingDistance && targetAngle <= PeripheralAngle)
                 for (int i = 0; i < 3; i++)
                     Debug.DrawLine(eyes, sightPoints[i], sightSeen[i] ? new Vector4(0.2f, 1.0f, 0.3f, 0.9f) : new Vector4(1.0f, 0.2f, 0.2f, 0.35f), 1.0f);
 

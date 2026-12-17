@@ -405,6 +405,7 @@ namespace Outpost
             Input.CursorLocked = true;
             lastFeet = WorldPosition;
             StartFlashlight();
+            StartLight();
             lastEyes = lastCamera = WorldPosition + new Vector3(0.0f, EyeHeight, 0.0f);
             spawnFeet = WorldPosition;
             spawnYaw = angles.Y;
@@ -692,6 +693,7 @@ namespace Outpost
             hurtFlash = MathF.Max(0.0f, hurtFlash - dt / 0.6f);
             messageLeft = MathF.Max(0.0f, messageLeft - dt);
             AgeHitDirections(dt);
+            UpdateLight(dt);
             sinceHurtSound += dt;
             if (IsDead)
             {

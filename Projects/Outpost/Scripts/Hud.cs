@@ -52,6 +52,15 @@ namespace Outpost
         public Entity? HealthValue, HealthBar, HealthFrame, HealthLabel, ArmorValue, ArmorBar, ArmorFrame, ArmorLabel;
         public Entity? Message, DamageFlash, DeathDark, DeathTitle, DeathHint;
 
+        /// <summary>
+        /// Phase 10.2, by night only (Player.ByNight): the light meter right of the armor, how lit the player is
+        /// (Player.LightLevel: the guards see them from further the more): its label, its word (DARK, DIM, LIT) and its bar.
+        /// </summary>
+        public Entity? LightLabel, LightValue, LightFrame, LightBar;
+
+        /// <summary>The light meter's colors: dark (a cold gray) to lit (a warm yellow).</summary>
+        public Vector4 DarkColor = new Vector4(0.55f, 0.62f, 0.72f, 0.8f), LitColor = new Vector4(1.0f, 0.85f, 0.35f, 0.95f);
+
         /// <summary>Phase 4.1: under the crosshair, the key and what Use does to what is looked at ("E  OPEN", "LOCKED").</summary>
         public Entity? UsePrompt;
 
@@ -125,10 +134,10 @@ namespace Outpost
         UIRect? scopeRect;
         UIRect? scopeDarkRect;
         UIImage? scopeDarkImage;
-        UIText? healthValue, armorValue, message, deathTitle, deathHint, usePrompt;
-        UIRect? healthBar, armorBar;
-        UIImage? healthBarImage, armorBarImage, damageImage, deathDarkImage;
-        float healthBarWidth, armorBarWidth;
+        UIText? healthValue, armorValue, message, deathTitle, deathHint, usePrompt, lightValue;
+        UIRect? healthBar, armorBar, lightBar;
+        UIImage? healthBarImage, armorBarImage, damageImage, deathDarkImage, lightBarImage;
+        float healthBarWidth, armorBarWidth, lightBarWidth;
         float pulse;
 
         // Phase 3.2
@@ -180,6 +189,10 @@ namespace Outpost
             deathDarkImage = DeathDark?.GetComponent<UIImage>();
             healthBarWidth = healthBar?.Size.X ?? 0.0f;
             armorBarWidth = armorBar?.Size.X ?? 0.0f;
+            lightValue = LightValue?.GetComponent<UIText>();
+            lightBar = LightBar?.GetComponent<UIRect>();
+            lightBarImage = LightBar?.GetComponent<UIImage>();
+            lightBarWidth = lightBar?.Size.X ?? 0.0f;
             FindParts();
         }
 
@@ -310,8 +323,11 @@ namespace Outpost
             pulse += dt;
             foreach (Entity? e in new[] { HealthValue, HealthFrame, HealthLabel, ArmorValue, ArmorFrame, ArmorLabel })
                 Show(e, shown);
+            foreach (Entity? e in new[] { LightLabel, LightValue, LightFrame })
+                Show(e, shown && player!.ByNight && !player.IsDead);
             if (player == null || !shown)
             {
+                Show(LightBar, false);
                 foreach (Entity? e in new[] { HealthBar, ArmorBar, Message, DamageFlash, DeathDark, DeathTitle, DeathHint, UsePrompt })
                     Show(e, false);
                 return;
@@ -338,6 +354,7 @@ namespace Outpost
                 if (armorValue.Color != color)
                     armorValue.Color = color;
             }
+            UpdateLightMeter();
 
             // The message, fading out at its end (not while dead)
             float messageShown = player.IsDead ? 0.0f : player.MessageShown;
@@ -591,6 +608,23 @@ namespace Outpost
         public string NoticeShown => noticeLeft > 0.0f ? noticeTitle?.Text ?? "" : "";
 
         static Vector4 Faded(Vector4 color, float fade) => new Vector4(color.X, color.Y, color.Z, color.W * fade);
+
+        // Phase 10.2: the light meter (by night, alive): its word and bar in a color from dark to lit
+        void UpdateLightMeter()
+        {
+            if (player == null || !player.ByNight || player.IsDead)
+            {
+                Show(LightBar, false);
+                return;
+            }
+            float level = player.LightLevel;
+            Vector4 color = Vector4.Lerp(DarkColor, LitColor, Math.Clamp(level, 0.0f, 1.0f));
+            SetText(lightValue, player.LightWord);
+            if (lightValue != null && lightValue.Color != color)
+                lightValue.Color = color;
+            // (a sliver even in the dark: the bar is there)
+            SetBar(lightBar, lightBarImage, lightBarWidth, MathF.Max(level, 0.03f), color);
+        }
 
         static void SetBar(UIRect? bar, UIImage? image, float width, float fraction, Vector4 color)
         {
