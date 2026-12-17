@@ -9,10 +9,16 @@ namespace Outpost
     /// fuller outside, quieter under a roof (a ray up from the player's head finds one within RoofCheck meters); and, while
     /// the player is outside, a small bird now and then (every BirdEvery seconds, give or take half) somewhere around it,
     /// BirdDistance away and up in the trees' height (Tools/Audio/GenerateGameSounds.py: Wind_Loop, Bird_1 to _4).
+    /// Phase 10.2, the night (BaseNight's variant): the crickets (Crickets: a looped AudioSource, quieter under a roof as
+    /// the wind), the base's power heard far off outdoors (FarHum: until the breaker is cut, Power.IsOn), and owls for
+    /// the birds (ByNight: OwlClips, less often and farther).
     /// </summary>
     public class Ambience : Entity
     {
-        public Entity? Wind;
+        public Entity? Wind, Crickets, FarHum;
+
+        /// <summary>The crickets' volume outside and under a roof; the far hum's outside (under a roof a third of it).</summary>
+        public float OutsideCrickets = 0.3f, InsideCrickets = 0.06f, FarHumVolume = 0.25f;
 
         /// <summary>The wind's volume outside, and under a roof.</summary>
         public float OutsideWind = 0.15f, InsideWind = 0.05f;
@@ -28,11 +34,18 @@ namespace Outpost
 
         public string BirdClips = "Assets/Audio/Bird_1.wav Assets/Audio/Bird_2.wav Assets/Audio/Bird_3.wav Assets/Audio/Bird_4.wav";
 
-        AudioSource? wind;
+        /// <summary>
+        /// Phase 10.2: a night scene: OwlClips for the birds. (A list in a scene's field would be taken for one file by
+        /// the game's pack, which checks every field naming an asset: the lists stay here.)
+        /// </summary>
+        public bool ByNight;
+        public string OwlClips = "Assets/Audio/Owl_1.wav Assets/Audio/Owl_2.wav";
+
+        AudioSource? wind, crickets, farHum;
         Player? player;
         string[] birds = Array.Empty<string>();
         readonly Random random = new(8022);
-        float windLevel, nextBird;
+        float windLevel, cricketsLevel, humLevel, nextBird;
 
         /// <summary>The player is under a roof now (a test reads it).</summary>
         public bool Inside { get; private set; }
@@ -43,7 +56,9 @@ namespace Outpost
         protected override void OnCreate()
         {
             wind = Wind?.GetComponent<AudioSource>();
-            birds = BirdClips.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            crickets = Crickets?.GetComponent<AudioSource>();
+            farHum = FarHum?.GetComponent<AudioSource>();
+            birds = (ByNight ? OwlClips : BirdClips).Split(' ', StringSplitOptions.RemoveEmptyEntries);
             nextBird = BirdEvery * 0.5f;
         }
 
@@ -54,16 +69,9 @@ namespace Outpost
                 return;
             Vector3 head = player.WorldPosition + new Vector3(0.0f, 1.6f, 0.0f);
             Inside = Physics.Raycast(head, Vector3.UnitY, RoofCheck, out _, PhysicsLayers.Static);
-            if (wind != null)
-            {
-                if (!wind.IsPlaying)
-                    wind.Play();
-                float wanted = Inside ? InsideWind : OutsideWind;
-                float rate = MathF.Abs(OutsideWind - InsideWind) / MathF.Max(0.05f, WindFade);
-                float step = Time.UnscaledDeltaTime * rate;
-                windLevel = wanted > windLevel ? MathF.Min(wanted, windLevel + step) : MathF.Max(wanted, windLevel - step);
-                wind.Volume = windLevel;
-            }
+            Fade(wind, ref windLevel, Inside ? InsideWind : OutsideWind, OutsideWind - InsideWind);
+            Fade(crickets, ref cricketsLevel, Inside ? InsideCrickets : OutsideCrickets, OutsideCrickets - InsideCrickets);
+            Fade(farHum, ref humLevel, !Power.IsOn ? 0.0f : Inside ? FarHumVolume / 3.0f : FarHumVolume, FarHumVolume);
             if (Inside || player.IsDead || birds.Length == 0)
                 return;
             nextBird -= dt;
@@ -77,5 +85,20 @@ namespace Outpost
                               AudioBus.Effects, 0.92f + 0.16f * (float)random.NextDouble());
             BirdsHeard++;
         }
+
+        // A loop toward its wanted volume, a span (from one of its levels to the other) in WindFade seconds
+        void Fade(AudioSource? source, ref float level, float wanted, float span)
+        {
+            if (source == null)
+                return;
+            if (!source.IsPlaying)
+                source.Play();
+            float step = Time.UnscaledDeltaTime * MathF.Abs(span) / MathF.Max(0.05f, WindFade);
+            level = wanted > level ? MathF.Min(wanted, level + step) : MathF.Max(wanted, level - step);
+            source.Volume = level;
+        }
+
+        /// <summary>The crickets' and the far hum's volumes now (a test reads them).</summary>
+        public (float Crickets, float FarHum) NightLevels => (cricketsLevel, humLevel);
     }
 }

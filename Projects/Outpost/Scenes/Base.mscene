@@ -16415,6 +16415,10 @@ Entities:
         ArmorBar: {Entity: 1439}
         ArmorFrame: {Entity: 1438}
         ArmorLabel: {Entity: 1436}
+        LightLabel: {Entity: 1411}
+        LightValue: {Entity: 1412}
+        LightFrame: {Entity: 1413}
+        LightBar: {Entity: 1414}
         Message: {Entity: 1440}
         UsePrompt: {Entity: 2700}
         Notice: {Entity: 2710}
@@ -16689,6 +16693,68 @@ Entities:
       Scale: [1, 1, 1]
     UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [560, -64], Size: [200, 10], Visible: false}
     UIImage: {Texture: "", Color: [0.6, 0.78, 1, 0.9]}
+  - ID: 1411
+    Name: Light Label
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [812, -110], Size: [200, 28], Visible: false}
+    UIText:
+      Text: LIGHT
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 20
+      Color: [1, 1, 1, 0.6]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
+  - ID: 1412
+    Name: Light Value
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [812, -40], Size: [128, 64], Visible: false}
+    UIText:
+      Text: DARK
+      Font: Assets/Fonts/BarlowCondensed-SemiBold.ttf
+      Size: 46
+      Color: [0.55, 0.62, 0.72, 0.8]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+      OutlineWidth: 1.5
+      OutlineColor: [0, 0, 0, 0.85]
+      ShadowOffset: [2, 2]
+      ShadowSoftness: 2
+      ShadowColor: [0, 0, 0, 0.5]
+  - ID: 1413
+    Name: Light Bar Frame
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [940, -62], Size: [204, 14], Visible: false}
+    UIImage: {Texture: "", Color: [0.02, 0.03, 0.04, 0.72]}
+  - ID: 1414
+    Name: Light Bar
+    Parent: 1400
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 1], AnchorMax: [0, 1], Pivot: [0, 1], Position: [942, -64], Size: [200, 10], Visible: false}
+    UIImage: {Texture: "", Color: [0.55, 0.62, 0.72, 0.8]}
   - ID: 1440
     Name: Message
     Parent: 1400

@@ -3503,7 +3503,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         shadow maps 1.15 ms of the GPU, now 0.53).</li>
     </ul>
   </div>
-  <div class="box" id="phase-10-2"><b>Planned: 10.2 the night raid, a mission of its own (2026-12-15, branch <code>outpost-10.2-night-raid</code>)</b>
+  <div class="box ok" id="phase-10-2"><b>As built: 10.2 the night raid, a mission of its own (2026-12-15 to 12-17, in six parts)</b>
     <p>The user's choices: a new goal (not the day's documents and data), in from the west rocks, and the generator's breaker
       darkening the yard with the guards answering it. In order:</p>
     <ol>
@@ -3587,7 +3587,22 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         on in the dark yard, its pool on the ground ahead. The guards don't see it yet: step 6 (a flashlight on the player counts).</li>
       <li><b>Seen by the light</b> (night scenes only): how lit the player is, from the lights that reach them (range, cone, a ray for
         what's in between) plus the moon's little; a guard's sight distance from about 12 m in the dark to its full 40 m lit (a flashlight on
-        the player counts). The HUD shows it: a small light meter by the health (dark, dim, lit), as stealth games do.</li>
+        the player counts). The HUD shows it: a small light meter by the health (dark, dim, lit), as stealth games do.
+        <br><b>Done</b> (2026-12-17, branch <code>outpost-10.2-part6</code>): <code>Player</code>'s <code>ByNight</code> (set by
+        <code>BaseNight.variant.json</code>) and <code>PlayerLight.cs</code> (new): every 0.1 s the light arriving at the
+        player's chest (<code>LightArrivingAt</code>), the renderer's way (<code>ShadeSurface.glslh</code>: the intensity over the
+        distance squared, windowed to nothing at the range; a spot's cone), from every light tagged <code>Powered</code> or
+        <code>Emergency</code> and every guard's flashlight, each with a ray for the level in between, plus the moon's 0.06
+        outdoors (nothing overhead); its level <code>E / (E + 0.6)</code>, eased, at least 0.85 with the player's own flashlight
+        on: DARK under 0.3, DIM under 0.6, LIT. Measured (the test copy's <code>LightMapTest</code>, chest height on a 4 m grid):
+        the floodlights' pools 0.9 to 2.0 (LIT), the yard between them about 0.27 (DIM), the road and the cut yard 0.06 (DARK), a
+        lit room 3.9. <code>Guard</code>'s <code>SeeingDistance</code>: by night from <code>DarkSightDistance</code> 12 m to its
+        40 m by the player's level (the indoor dark of 7.2's sabotage left to the day); its debug cone drawn as far. The HUD's
+        meter right of the armor (<code>Base.mscene</code>'s <code>Light Label</code>, <code>Light Value</code>,
+        <code>Light Bar Frame</code>, <code>Light Bar</code>, hidden by day): the word and a bar, cold gray to warm yellow.
+        Checked (<code>LightTest</code>): the road DARK, the floodlight's pool LIT, between the pools DIM, the breaker's room LIT;
+        the power cut, all DARK; the own flashlight LIT; a guard with the player 20 m ahead in the dark sees nothing in 5 s, the
+        flashlight on, in 0.5 s.</li>
       <li><b>The Missions card</b>: a third card (<code>MissionsMenu</code>'s cards as a list), "Lights Out" starting
         <code>Scenes/BaseNight.mscene</code>, its own records (key <code>BaseNight</code>); the three cards narrower, side by side.
         <b>Done</b> (2026-12-16, the user's request): <code>MainMenu.mscene</code>'s Missions screen has three cards, 580 wide and
@@ -3597,7 +3612,18 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         first two. Checked: the cards read Base, BaseNight
         and Greybox, Lights Out's button loads BaseNight with its briefing.</li>
       <li><b>The night's sound</b>: an ambience of its own (crickets, wind, the generator's far hum until it's cut), generated like the
-        game's other sounds; the music's quieter night mood.</li>
+        game's other sounds; the music's quieter night mood.<br><b>Done</b> (2026-12-17, branch
+        <code>outpost-10.2-part6</code>): <code>GenerateGameSounds.py</code>'s new <code>Crickets_Loop.wav</code> (20 s: seven
+        field crickets at 4.2 to 5.2 kHz, chirps of three or four pulses every 0.8 to 1.5 s, pauses, a faint tree cricket's
+        trill; on the ring, no seam; the user: half as often as the first), <code>Owl_1.wav</code> and <code>_2</code> (a long
+        hoot and a quavering one near 400 Hz; two low hoots near 300 Hz; far off, an echo) and <code>Far_Hum.wav</code> (the
+        generator's beat and the mains' buzz far off, only below 260 Hz). <code>Ambience.cs</code>: <code>Crickets</code> (0.3
+        outside, 0.06 under a roof, fading as the wind) and <code>FarHum</code> (0.25 outside, a third under a roof, gone over
+        1.5 s when the power is cut); BaseNight's own <code>Ambience Crickets</code> and <code>Ambience Far Hum</code> (3060,
+        3061), and its variant sets the ambience's <code>ByNight</code>: the owls for the birds (every 24 s or so, 30 to 60 m off;
+        the clips' list in the script, as the birds': the game's pack takes a scene's field naming assets for one file), and the music's calm layer at 0.6,
+        its tension 0.8. Checked (<code>NightSoundTest</code>): outdoors the crickets 0.3 and the hum 0.25; the power cut, the
+        hum 0; in the breaker's room the crickets 0.06; an owl outside.</li>
       <li><b>The epic theme</b> (the user's request, in the middle of 10.2: "Howard Shore meets Basil Poledouris"):
         <code>GenerateOutpostMusic.py</code> written again around one original tune, D minor (modal, the harmonic minor's A major),
         80 BPM: the theme in massive unison horns, a men's choir chanting on the beat, bass drums and timpani (Poledouris's Conan);
@@ -3609,7 +3635,13 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         chant, a soprano held high; <code>_Combat</code> the drums, anvils, the theme in brass octaves, trombone stabs. The fight's
         mix (Calm at 0.6) peaks at 0.89. <b>Done.</b></li>
       <li><b>Checked</b>: Play from the start through every objective, the breaker and its reset, flashlights and the light meter in the dark
-        and in a floodlight, the card's records; the built game's cost against 10.1 (Medium, the yard dark and lit).</li>
+        and in a floodlight, the card's records; the built game's cost against 10.1 (Medium, the yard dark and lit).
+        <br><b>Done</b> (2026-12-17): <code>LightsOutTest</code> from the east road through the breaker, both charges and the
+        truck (complete after 19.2 s, both charges gone off), the records under <code>BaseNight</code> (completed, best time,
+        rating); <code>BreakerTest</code> (cut, 15 of 15 flashlights on, a guard throws it back); <code>LightTest</code> and
+        <code>NightSoundTest</code> as above. The built game, Medium, by night (<code>FightTest</code>): the yard quiet 114.8 fps
+        (10.1: 115.7), the alarm's fight 106.0, 1% low 88.0 (10.1: 109.5, 83.4): the meter and the night's sound cost nothing
+        measurable.</li>
     </ol>
     <p><b>Part 2's fixes first</b> (the user's reports after part 1 merged, 2026-12-16, branch <code>outpost-10.2-part2</code>):</p>
     <ul>

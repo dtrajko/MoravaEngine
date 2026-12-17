@@ -38,6 +38,11 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors' locked rattle; Pha
     Explosion.wav               Phase 10.2, a demolition charge going off, heard from a distance (the night's getaway):
                                 a dull crack (the air took its highs), a deep boom falling in pitch, the rumble rolling
                                 on, its echoes off the valley's cliffs, debris coming down
+    Crickets_Loop.wav           Phase 10.2, the night (looped by Ambience.cs by night): seven field crickets in the
+                                grass, each its own pitch and pace, a tree cricket's faint trill; no seam
+    Owl_1.wav, Owl_2.wav        an owl far off in the woods: a long hoot and a quavering one; two low hoots
+    Far_Hum.wav                 the base's power across the yard by night (until the breaker is cut): the generator's
+                                beat and the floodlights' mains buzz far off, only their lows; whole cycles, no seam
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -656,6 +661,107 @@ def explosion():
     return fade_out(normalize(out, 0.9), 0.6)
 
 
+def on_ring(out, at, sound):
+    """Adds a sound to a loop at a sample, what runs past its end wrapping round to its start (no seam)"""
+    n = len(out)
+    for i in range(0, len(sound), n):
+        part = sound[i:i + n]
+        end = at + len(part)
+        if end <= n:
+            out[at:end] += part
+        else:
+            out[at:] += part[:n - at]
+            out[:end - n] += part[n - at:]
+
+
+def crickets_loop():
+    """Phase 10.2, the night (looped by Ambience.cs by night): field crickets in the grass round the base, each its own
+    pitch and pace, chirps of three or four pulses; a faint tree cricket's trill under them; a chirp every 0.8 to 1.5 s, pauses; placed on the ring, no seam"""
+    rng = np.random.default_rng(1030)
+    seconds = 20.0
+    n = samples(seconds)
+    out = np.zeros(n)
+
+    def chirp(freq, pulses):
+        # (each pulse a wing's stroke: 14 ms of the carrier, rising and falling; 32 ms apart)
+        pulse_t = t_of(0.014)
+        pulse = np.sin(2.0 * math.pi * freq * pulse_t) * np.sin(np.linspace(0.0, math.pi, len(pulse_t))) ** 2
+        return mix(0.032 * pulses, *[(0.032 * i, pulse, 1.0 - 0.08 * i) for i in range(pulses)])
+
+    # Seven crickets (the user, 2026-12-17: chirping half as often; were every 0.38 to 0.75 s): near ones louder, the far ones softer and duller (their highs lost on the way)
+    for voice in range(7):
+        freq = rng.uniform(4200.0, 5200.0)
+        period = rng.uniform(0.76, 1.5)
+        level = rng.uniform(0.25, 1.0)
+        pulses = int(rng.integers(3, 5))
+        track = np.zeros(n)
+        at = rng.uniform(0.0, period)
+        while at < seconds:
+            on_ring(track, int(at * RATE), chirp(freq * rng.uniform(0.995, 1.005), pulses) * rng.uniform(0.8, 1.0))
+            at += period * rng.uniform(0.9, 1.1)
+            # (a cricket stops now and then and starts again)
+            if rng.random() < 0.04:
+                at += rng.uniform(1.0, 3.0)
+        if level < 0.5:
+            track = biquad(track, "low", 6000.0)
+        out += track * level
+    # The tree cricket: a steady trill near 2.9 kHz, pulsed 45 times a second, swelling slowly (whole cycles in the loop)
+    t = np.arange(n) / RATE
+    trill = np.sin(2.0 * math.pi * 2900.0 * t) * (0.5 + 0.5 * np.sin(2.0 * math.pi * 45.0 * t)) ** 3
+    trill *= 0.55 + 0.45 * np.sin(2.0 * math.pi * 2.0 * t / seconds + 1.3)
+    out += 0.12 * trill
+    return normalize(out, 0.5)
+
+
+def owl_call(variant):
+    """Phase 10.2, an owl in the woods by night (Ambience.cs plays them now and then, far off, as the birds by day):
+    1 a long hoot, a pause, then a quavering one (a tawny owl's); 2 two low hoots (a bigger owl's)"""
+    rng = np.random.default_rng(1040 + variant)
+
+    def hoot(f_from, f_to, seconds, quaver=0.0):
+        t = t_of(seconds)
+        f = f_from + (f_to - f_from) * (t / seconds) ** 1.5
+        phase = 2.0 * math.pi * np.cumsum(f) / RATE
+        tone = np.sin(phase) + 0.18 * np.sin(2.0 * phase) + 0.05 * np.sin(3.0 * phase)
+        # (the breath: noise in a narrow band round the tone)
+        breath = biquad(biquad(noise(rng, seconds), "high", f_from * 0.8), "low", f_from * 1.6)
+        breath = breath / (np.max(np.abs(breath)) + 1e-9)
+        shape = np.clip(t / 0.04, 0.0, 1.0) * np.clip((seconds - t) / (seconds * 0.45), 0.0, 1.0) ** 1.4
+        if quaver:
+            shape *= 0.7 + 0.3 * np.sin(2.0 * math.pi * quaver * t)
+        return (tone + 0.12 * breath) * shape
+
+    if variant == 1:
+        out = mix(2.6, (0.0, hoot(400.0, 385.0, 0.75), 1.0), (1.35, hoot(390.0, 360.0, 1.1, quaver=11.0), 0.85))
+    else:
+        out = mix(1.3, (0.0, hoot(310.0, 290.0, 0.45), 1.0), (0.62, hoot(300.0, 275.0, 0.55), 0.9))
+    # (far off in the woods: its highs taken, a little of the valley's echo)
+    out = biquad(out, "low", 1800.0)
+    echo = np.zeros(len(out) + samples(0.35))
+    echo[:len(out)] += out
+    echo[samples(0.35):] += 0.18 * biquad(out, "low", 900.0)
+    return fade_out(normalize(echo, 0.5), 0.05)
+
+
+def far_hum():
+    """Phase 10.2, the base's power heard across the yard by night (looped by Ambience.cs until the breaker is cut): the
+    generator's beat and the floodlights' mains buzz far off, only their lows left; whole cycles in its 4 s, no seam"""
+    rng = np.random.default_rng(1050)
+    length = 4.0
+    t = t_of(length)
+    engine = np.zeros(len(t))
+    for k, (f, a) in enumerate(((25.0, 0.6), (50.0, 1.0), (75.0, 0.3), (100.0, 0.45))):
+        engine += a * np.sin(2 * np.pi * f * t + 0.9 * k)
+    engine = np.tanh(engine * 1.2)
+    buzz = 0.4 * np.sin(2 * np.pi * 100.0 * t) + 0.2 * np.sin(2 * np.pi * 200.0 * t) + 0.08 * np.sin(2 * np.pi * 300.0 * t)
+    air = periodic_rumble(rng, length, 30.0, 400.0, 0.25)
+    sway = 1.0 + 0.1 * np.sin(2 * np.pi * 0.25 * t) + 0.05 * np.sin(2 * np.pi * 0.75 * t + 1.0)
+    out = (engine * 0.6 + buzz * 0.3 + air * 0.35) * sway
+    # (the distance: the highs gone; a low-pass run twice round the loop so its start is settled too)
+    twice = biquad(np.concatenate([out, out]), "low", 260.0)
+    return normalize(twice[len(out):], 0.5)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -686,6 +792,10 @@ def main():
     for variant in (1, 2, 3, 4):
         save(folder, f"Bird_{variant}.wav", bird_call(variant))
     save(folder, "Explosion.wav", explosion())
+    save(folder, "Crickets_Loop.wav", crickets_loop())
+    for variant in (1, 2):
+        save(folder, f"Owl_{variant}.wav", owl_call(variant))
+    save(folder, "Far_Hum.wav", far_hum())
 
 
 if __name__ == "__main__":
