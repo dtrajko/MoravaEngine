@@ -225,7 +225,7 @@ namespace Outpost
             {
                 PlayerWeapon? weapon = WeaponInSlot(i + 1);
                 if (slots[i].Icon is UIImage image && weapon != null)
-                    image.Texture = string.Format(WeaponIcon, weapon.Data.Name);
+                    image.Texture = string.Format(WeaponIcon, weapon.Data.Models);
                 Show(slots[i].IconEntity, weapon != null);
             }
             Show(Slots, false);
@@ -280,7 +280,7 @@ namespace Outpost
             }
             if (fireMode != null)
             {
-                string name = weapon.Data.Name.ToUpperInvariant();
+                string name = weapon.Data.Title.ToUpperInvariant();
                 string text = weapon.IsMelee ? name : $"{name}   {weapon.FireMode.ToUpperInvariant()}";
                 if (player.ScopeShown)
                     text += $"   {player.ScopeZoom:0.0}x";

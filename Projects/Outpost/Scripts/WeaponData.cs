@@ -23,6 +23,19 @@ namespace Outpost
         public string Model = "";
         public WeaponKind Kind = WeaponKind.Gun;
 
+        /// <summary>
+        /// Phase 11.2: the weapon whose held models (the player's body and view model) and HUD icon it uses (its own Name
+        /// when the file has no Models: SilencedPistol's are the Pistol's), and its name on the HUD (Title; Name without).
+        /// </summary>
+        public string Models = "", Title = "";
+
+        /// <summary>
+        /// Phase 11.2: a suppressor on the muzzle: its model shown with the gun (the player's BodySuppressor,
+        /// ViewModelSuppressor), no flash nor flash's light, the shot quieter (its own sounds, NoiseRadius); the Muzzle is
+        /// the suppressor's end.
+        /// </summary>
+        public bool Suppressed;
+
         /// <summary>The number key that takes it (1 the rifle, 2 the sniper rifle, 3 the pistol, 4 the knife).</summary>
         public int Slot = 1;
 
@@ -210,6 +223,9 @@ namespace Outpost
             WeaponData d = new WeaponData();
             d.Name = root.GetProperty("Name").GetString() ?? "";
             d.Model = Text(root, "Model", "");
+            d.Models = Text(root, "Models", d.Name);
+            d.Title = Text(root, "Title", d.Name);
+            d.Suppressed = root.TryGetProperty("Suppressed", out JsonElement suppressed) && suppressed.ValueKind == JsonValueKind.True;
             d.Kind = Text(root, "Kind", "Gun") == "Melee" ? WeaponKind.Melee : WeaponKind.Gun;
             d.Slot = (int)Number(root, "Slot", d.Slot);
             d.DrawSeconds = Number(root, "DrawSeconds", d.DrawSeconds);

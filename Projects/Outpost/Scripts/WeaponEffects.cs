@@ -104,19 +104,23 @@ namespace Outpost
 
         /// <summary>
         /// A shot fired: the flash at the muzzle (muzzle and its direction; firstPerson: at the view model's gun, drawn with it,
-        /// viewMuzzle and viewDirection being its), the smoke, the tracer from muzzle, and the hit.
+        /// viewMuzzle and viewDirection being its), the smoke, the tracer from muzzle, and the hit. Suppressed (Phase 11.2):
+        /// no flash nor its light, only the smoke.
         /// </summary>
         public void Shot(in ShotResult shot, Vector3 muzzle, Vector3 direction, bool firstPerson, Vector3 viewMuzzle, Vector3 viewDirection,
-                         Vector3? tracerFrom = null)
+                         Vector3? tracerFrom = null, bool suppressed = false)
         {
             Vector3 flashAt = firstPerson ? viewMuzzle : muzzle;
             Vector3 flashDirection = firstPerson ? viewDirection : direction;
-            ParticleEmitter? flash = firstPerson ? muzzleFlashView : muzzleFlash;
-            flash?.Emit(3, new ParticleBurst(flashAt + flashDirection * 0.04f, flashDirection));
             if (!firstPerson)
-                muzzleSmoke?.Emit(2, new ParticleBurst(muzzle + direction * 0.08f, direction));
-            Lights.Flash(flashAt + flashDirection * 0.1f, FlashColor, FlashIntensity * (0.85f + 0.3f * (float)random.NextDouble()), FlashRange, FlashSeconds);
-            Flashes++;
+                muzzleSmoke?.Emit(suppressed ? 1 : 2, new ParticleBurst(muzzle + direction * 0.08f, direction));
+            if (!suppressed)
+            {
+                ParticleEmitter? flash = firstPerson ? muzzleFlashView : muzzleFlash;
+                flash?.Emit(3, new ParticleBurst(flashAt + flashDirection * 0.04f, flashDirection));
+                Lights.Flash(flashAt + flashDirection * 0.1f, FlashColor, FlashIntensity * (0.85f + 0.3f * (float)random.NextDouble()), FlashRange, FlashSeconds);
+                Flashes++;
+            }
 
             // The tracer: from the barrel one sees (tracerFrom; the shot's start without it) to the hit, or far into the sky
             // along the shot. From a little way out: in first person TracerStartView, so it isn't a fat streak at the eye

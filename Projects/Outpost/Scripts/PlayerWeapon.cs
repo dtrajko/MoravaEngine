@@ -457,9 +457,11 @@ namespace Outpost
                 aimPoint = viewHit.Point;
 
             // 2. The gun isn't through a wall: the eyes to the muzzle; then 3. the muzzle to the aim point: what is hit (in
-            //    the first person the eyes': what the crosshair is on)
+            //    the first person the eyes': what the crosshair is on). Not from the eyes: there the view's own ray is the
+            //    shot (a wall at the barrel is struck by it), and the hidden body's muzzle, under and beside the eyes, would
+            //    strike a sill or a wall the scope sees past (11.2: the sniper by the night's south wall)
             Vector3 toMuzzle = aim.Muzzle - aim.Eyes;
-            if (toMuzzle.Length() > 0.01f && Physics.Raycast(aim.Eyes, Vector3.Normalize(toMuzzle), toMuzzle.Length(), out RaycastHit blocked, Hitbox.ShotLayers, owner))
+            if (!aim.FromEyes && toMuzzle.Length() > 0.01f && Physics.Raycast(aim.Eyes, Vector3.Normalize(toMuzzle), toMuzzle.Length(), out RaycastHit blocked, Hitbox.ShotLayers, owner))
             {
                 shot.From = aim.Eyes;
                 return Hit(shot, blocked, Vector3.Normalize(toMuzzle));
