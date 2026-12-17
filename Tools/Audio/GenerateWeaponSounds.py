@@ -14,6 +14,8 @@
     HitMarker.wav               the hit marker's tick: a short, bright click the player hears on a hit
     Pistol_Shot_1.wav .. _3.wav the pistol's shot (Phase 2.4): a crack and a smaller, brighter blast than the rifle's,
                                 little thump, the slide's clack, a shorter tail
+    Pistol_Silenced_1.wav .. _3 Phase 11.2, the silenced pistol's shot: a muffled "thup" and a short breathy hiss out of
+                                the suppressor, the slide's clack over it, hardly any tail
     Pistol_Empty.wav            the trigger on an empty magazine: one light click
     Pistol_MagOut.wav           the magazine released: the button's click, the magazine dropping free
     Pistol_MagIn.wav            a new magazine slapped home, then the slide let go: a sharp forward snap
@@ -261,6 +263,27 @@ def pistol_shot(variant):
     return fade_out(normalize(saturate(normalize(out, 1.0), 1.6), 0.85), 0.04)
 
 
+def pistol_silenced(variant):
+    """Phase 11.2: the pistol's shot through its suppressor: no crack, a muffled "thup" (the gas slowed in the baffles:
+    a dull low pop and a short breathy hiss out of the front), the slide's clack louder than the shot's rest, no tail
+    to speak of"""
+    rng = np.random.default_rng(600 + variant)
+    length = 0.35
+    pop_n = noise(rng, 0.06)
+    pop = biquad(biquad(pop_n, "low", 900.0 + 80.0 * variant), "high", 90.0) * decay(len(pop_n), 0.009, attack=0.0008)
+    t = t_of(0.08)
+    freq = 95.0 + 80.0 * np.exp(-t / 0.012)
+    thump = np.sin(2 * np.pi * np.cumsum(freq) / RATE) * decay(len(t), 0.018, attack=0.001)
+    hiss_n = noise(rng, 0.07)
+    hiss = biquad(biquad(hiss_n, "band", 2300.0 + 200.0 * variant, 0.9), "low", 5000.0) * decay(len(hiss_n), 0.016, attack=0.002)
+    slide = mix(0.05, (0.0, click(rng, 2900.0 + 250.0 * variant, 0.012, 4.0), 1.0),
+                (0.028, click(rng, 2200.0, 0.014, 3.5), 0.8))  # back and forward
+    tail_n = noise(rng, 0.25)
+    tail = biquad(tail_n, "low", 700.0) * decay(len(tail_n), 0.06, attack=0.01)
+    out = mix(length, (0.0, pop, 1.0), (0.0, thump, 0.7), (0.002, hiss, 0.35), (0.006, slide, 0.55), (0.01, tail, 0.12))
+    return fade_out(normalize(saturate(normalize(out, 1.0), 1.2), 0.55), 0.03)
+
+
 def pistol_empty():
     rng = np.random.default_rng(411)
     return normalize(mix(0.08, (0.0, click(rng, 3300.0, 0.008, 7.0), 1.0)), 0.5)
@@ -411,6 +434,7 @@ def main():
     save(folder, "HitMarker.wav", hit_marker())
     for variant in (1, 2, 3):
         save(folder, f"Pistol_Shot_{variant}.wav", pistol_shot(variant))
+        save(folder, f"Pistol_Silenced_{variant}.wav", pistol_silenced(variant))
     save(folder, "Pistol_Empty.wav", pistol_empty())
     save(folder, "Pistol_MagOut.wav", pistol_mag_out())
     save(folder, "Pistol_MagIn.wav", pistol_mag_in())

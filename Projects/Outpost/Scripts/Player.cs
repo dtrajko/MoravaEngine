@@ -76,6 +76,12 @@ namespace Outpost
         public Entity? ViewModel;
         public Entity? ViewModelGun, ViewModelSniper, ViewModelPistol, ViewModelKnife;
 
+        /// <summary>
+        /// Phase 11.2: the suppressor (Assets/Models/OutpostWeapons/Suppressor.glb) at the pistol's muzzle, a child of the
+        /// body's pistol and of the view model's: shown as the pistol is while a Suppressed weapon is out, hidden otherwise.
+        /// </summary>
+        public Entity? BodySuppressor, ViewModelSuppressor;
+
         /// <summary>Taking a weapon out, the view model comes up from this far below the view (meters), turned this far down (degrees).</summary>
         public float LoweredDrop = 0.28f, LoweredTilt = 35.0f;
 
@@ -415,6 +421,14 @@ namespace Outpost
             // The look starts as the camera was placed in the scene
             Vector3 angles = Camera != null ? Camera.EulerAngles : EulerAngles;
             input = new LocalPlayerInput(angles.Y, angles.X) { Sensitivity = Sensitivity * GameOptions.MouseSensitivity };
+            // The player's own entity stays unturned: the body under it faces the look by its own yaw, so a turned player
+            // turned the body, its gun and the muzzle the shots are checked from away from the look (11.2: a scene's start
+            // facing turned the night's player 90 degrees: shots by a wall struck it)
+            if (EulerAngles.LengthSquared() > 1e-6f)
+            {
+                Log.Warn($"{Name}: its own rotation {EulerAngles} reset (the start look comes from the camera)");
+                EulerAngles = Vector3.Zero;
+            }
             Input.CursorLocked = true;
             lastFeet = WorldPosition;
             StartFlashlight();
@@ -456,7 +470,7 @@ namespace Outpost
                 weapon.BoltFinished += () => { body?.Attack(null); PlayView(data.ViewAim, 0.12f); };
                 weapon.ZoomStepped += zoom => PlaySound(ScopeSound, ScopeVolume);
                 carried.Add(weapon);
-                if (!models.TryGetValue(data.Name, out var pair))
+                if (!models.TryGetValue(data.Models, out var pair))
                     Log.Warn($"{Name}: no models for the weapon {data.Name}");
                 held[weapon] = pair;
                 if (data.Name == "Sniper")
@@ -668,7 +682,7 @@ namespace Outpost
                 // muzzle where it shows), else the body's
                 Vector3 tracerFrom = firstPerson && models.View != null ? AsSeen(viewMuzzle) : muzzle;
                 foreach (ShotResult shot in shotsToShow)
-                    effects.Shot(shot, muzzle, direction, firstPerson, viewMuzzle, viewDirection, tracerFrom);
+                    effects.Shot(shot, muzzle, direction, firstPerson, viewMuzzle, viewDirection, tracerFrom, weapon.Data.Suppressed);
             }
             shotsToShow.Clear();
         }
@@ -905,6 +919,30 @@ namespace Outpost
                 Show(view?.GetComponent<Model>(), shown);
             foreach (var (_, view) in heldLeft.Values)
                 Show(view?.GetComponent<Model>(), shown);
+            ShowSuppressor();
+        }
+
+        // Phase 11.2: the suppressor as the gun it is on (shown, hidden from the main view), while a Suppressed weapon is out
+        void ShowSuppressor()
+        {
+            PlayerWeapon? weapon = Weapon;
+            bool on = weapon != null && weapon.Data.Suppressed && held.ContainsKey(weapon);
+            var gun = on ? held[weapon!] : (null, null);
+            Mirror(BodySuppressor, gun.Body);
+            Mirror(ViewModelSuppressor, gun.View);
+
+            static void Mirror(Entity? suppressor, Entity? gun)
+            {
+                if (suppressor?.GetComponent<Model>() is not Model model)
+                    return;
+                Model? of = gun?.GetComponent<Model>();
+                bool visible = of != null && of.Visible;
+                bool hidden = of != null && of.HiddenInMainView;
+                if (model.Visible != visible)
+                    model.Visible = visible;
+                if (model.HiddenInMainView != hidden)
+                    model.HiddenInMainView = hidden;
+            }
         }
 
         // The hand that holds the weapon (Phase 2.5): the sniper rifle is in the left hand while the right works the bolt

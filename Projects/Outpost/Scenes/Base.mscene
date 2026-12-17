@@ -101,6 +101,8 @@ Entities:
         ViewModelSniperLeft: {Entity: 1112}
         ViewModelPistol: {Entity: 1107}
         ViewModelKnife: {Entity: 1108}
+        BodySuppressor: {Entity: 1113}
+        ViewModelSuppressor: {Entity: 1114}
         Effects: {Entity: 1500}
   - ID: 1101
     Name: Body
@@ -266,6 +268,56 @@ Entities:
         ID: 10946406823959204534
         File: Assets/Materials/Black2.mmat
         Name: Black2
+  - ID: 1113
+    Name: Suppressor
+    Parent: 1105
+    Transform:
+      Translation: [148.4, 58, 0]
+      Rotation: [0, 0, 0]
+      Scale: [800, 800, 800]
+    Model:
+      File: Assets/Models/OutpostWeapons/Suppressor.glb
+      FileID: 6072056326102293128
+      Visible: false
+  - ID: 6907782185316148828
+    Name: Suppressor-0
+    Parent: 1113
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 6001182565356208095
+        File: Assets/Materials/MI_Suppressor_Body.mmat
+        Name: MI_Suppressor_Body
+  - ID: 4946373724155809796
+    Name: Suppressor-1
+    Parent: 1113
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 6041550201093473816
+        File: Assets/Materials/MI_Suppressor_Ring.mmat
+        Name: MI_Suppressor_Ring
+  - ID: 6692815629248630018
+    Name: Suppressor-2
+    Parent: 1113
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 8726069324238199165
+        File: Assets/Materials/MI_Suppressor_Bore.mmat
+        Name: MI_Suppressor_Bore
   - ID: 1106
     Name: Knife
     Parent: 1101
@@ -1253,6 +1305,58 @@ Entities:
         ID: 10946406823959204534
         File: Assets/Materials/Black2.mmat
         Name: Black2
+  - ID: 1114
+    Name: ViewModel Suppressor
+    Parent: 1107
+    Transform:
+      Translation: [148.4, 58, 0]
+      Rotation: [0, 0, 0]
+      Scale: [800, 800, 800]
+    Model:
+      File: Assets/Models/OutpostWeapons/Suppressor.glb
+      FileID: 6072056326102293128
+      HiddenInMainView: true
+      ViewModel: true
+      Visible: false
+  - ID: 5716448801715983041
+    Name: Suppressor-0
+    Parent: 1114
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 6001182565356208095
+        File: Assets/Materials/MI_Suppressor_Body.mmat
+        Name: MI_Suppressor_Body
+  - ID: 7097781093035003898
+    Name: Suppressor-1
+    Parent: 1114
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 1
+      Material:
+        ID: 6041550201093473816
+        File: Assets/Materials/MI_Suppressor_Ring.mmat
+        Name: MI_Suppressor_Ring
+  - ID: 6672235509841638972
+    Name: Suppressor-2
+    Parent: 1114
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 2
+      Material:
+        ID: 8726069324238199165
+        File: Assets/Materials/MI_Suppressor_Bore.mmat
+        Name: MI_Suppressor_Bore
   - ID: 1108
     Name: ViewModel Knife
     Parent: 1102

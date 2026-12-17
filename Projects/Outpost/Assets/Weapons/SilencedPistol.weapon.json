@@ -1,0 +1,65 @@
+{
+  "_": "The silenced pistol (docs/games/Shooter_Plan.html, Phase 11.2): the pistol with a suppressor (Tools/Models/make_suppressor.py), the night's player's. Its shot a muffled crack heard 8 m off, no flash. Muzzle: the suppressor's front (at the barrel's tip 148.4, 58, 0 plus its 15.6 cm, the pistol's units 0.00125 m). Read by WeaponData.Load; meters, seconds, degrees.",
+  "Name": "SilencedPistol",
+  "Title": "Silenced Pistol",
+  "Models": "Pistol",
+  "Suppressed": true,
+  "Model": "Assets/Models/QuaterniusGuns/Pistol_1.fbx",
+  "Slot": 3,
+  "DrawSeconds": 0.25,
+  "HolsterSeconds": 0.2,
+  "Muzzle": [273.2, 58.0, 0.0],
+  "FireModes": ["Semi"],
+  "RoundsPerMinute": 400,
+  "Damage": 20,
+  "HeadMultiplier": 4.0,
+  "Range": 120,
+  "NoiseRadius": 8,
+  "Magazine": 12,
+  "Reserve": 48,
+  "ReloadSeconds": 1.8,
+  "ReloadSounds": { "MagazineOut": 0.3, "MagazineIn": 1.2 },
+  "Spread": {
+    "Still": 0.35,
+    "Moving": 1.4,
+    "MovingSpeed": 3.0,
+    "Crouched": 0.75,
+    "Air": 3.5,
+    "PerShot": 0.6,
+    "Max": 3.0,
+    "Recovery": 6.0,
+    "RecoveryDelay": 0.12
+  },
+  "Recoil": {
+    "Pitch": 1.1,
+    "Yaw": 0.35,
+    "Recovery": 8.0,
+    "RecoveryDelay": 0.1
+  },
+  "AimDownSights": {
+    "FieldOfView": 58,
+    "ViewModelFieldOfView": 62,
+    "Seconds": 0.15,
+    "SpreadScale": 0.5,
+    "SpeedScale": 0.75,
+    "Distance": 1.6
+  },
+  "States": {
+    "BodyAim": "PistolAim", "BodyReady": "PistolReady", "BodyReload": "PistolReload",
+    "ViewAim": "PistolAim", "ViewFire": "PistolShoot", "ViewReload": "PistolReload"
+  },
+  "ViewModel": {
+    "Eye": [-0.0467, 1.5804, 0.1071],
+    "Offset": [-0.03, 0.03, 0.0],
+    "AimEye": [-0.1367, 1.4544, 0.1071],
+    "SightDirection": [0.0, 0.01134, 0.99994]
+  },
+  "Sounds": {
+    "Shot": "Assets/Audio/Pistol_Silenced_{0}.wav",
+    "ShotVariants": 3,
+    "Empty": "Assets/Audio/Pistol_Empty.wav",
+    "MagazineOut": "Assets/Audio/Pistol_MagOut.wav",
+    "MagazineIn": "Assets/Audio/Pistol_MagIn.wav",
+    "Draw": "Assets/Audio/Draw_Pistol.wav"
+  }
+}

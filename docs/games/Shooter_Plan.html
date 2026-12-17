@@ -3773,12 +3773,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       light); the breaker cut and thrown back: it stays out, the Mess's back on; the SE searchlight shot from 45 m while it
       swept: broken, not turning since.</p>
   </div>
-  <div class="box" id="phase-11-2"><b>Planned: 11.2 a silenced pistol</b>
+  <div class="box ok" id="phase-11-2"><b>As built: 11.2 a silenced pistol (2026-12-17, branch <code>outpost-11.2-silenced-pistol</code>)</b>
     <ul>
       <li>The pistol with a suppressor (its model's tube at the muzzle, made like the other weapons' parts): its shot a
         muffled crack (a sound of its own), heard 8 m off (the pistol's 40), no flash; the night's player starts with it.
         Guards hit and not killed still shout.</li>
     </ul>
+    <p><b>Done</b> (2026-12-17): <code>Tools/Models/make_suppressor.py</code> (new, Blender) makes
+      <code>Suppressor.glb</code> (15.6 cm long, 3 cm across: no higher than the slide; a collar, two rings, the bore's dark
+      end), a child of the player's body pistol and view model pistol (<code>Suppressor</code>,
+      <code>ViewModel Suppressor</code> in <code>Base.mscene</code>; <code>Player.BodySuppressor</code>,
+      <code>ViewModelSuppressor</code>) at the barrel's tip, shown as the pistol is while a suppressed weapon is out.
+      <code>SilencedPistol.weapon.json</code> (new): the pistol's numbers, its models (<code>Models</code>: the Pistol's;
+      <code>Title</code> "Silenced Pistol" on the HUD), <code>Suppressed</code> (no flash nor its light), the muzzle at the
+      tube's front, <code>NoiseRadius</code> 8, its shot <code>Pistol_Silenced_1</code> to <code>_3.wav</code>
+      (<code>GenerateWeaponSounds.py</code>: a dull pop and a breathy hiss, the slide's clack over them). The night's player
+      carries it in slot 3 instead of the pistol (<code>BaseNight.variant.json</code>'s <code>WeaponNames</code>); by day the
+      pistol stays. Checked (the test copy's <code>SilencedTest</code>, BaseNight): the suppressor shown on both models, no
+      flash; shots from 12 m behind a guard not heard, from 5 m heard; a guard shot in the torso (80 left) called its group.</p>
+    <p><b>With it, the sniper fix</b> (the user: shots missed with the aim right on the head, by night, standing by the south
+      wall): the night's variant turned the player's own entity 90 degrees (its start facing, 10.2), and the body under it
+      faces the look by its own yaw, so the body, its gun and the muzzle the shot's wall check starts from were 90 degrees
+      to the left: the check from the eyes to that muzzle struck the wall at the player's side. The variant's turn taken
+      out (the start look comes from the camera), <code>Player</code> resets its own rotation at the start (with a warning),
+      and in the first person (the shot from the eyes) the body's muzzle isn't checked at all: the view's ray is the shot
+      (18 cm under the eyes, the muzzle could strike a sill the scope sees past). Checked (the test copy's
+      <code>SniperTest</code>): from the south wall at the radio room's guard, 50 m: the head (before: the wall at 0.9 m).</p>
   </div>
   <div class="box" id="phase-11-3"><b>Planned: 11.3 bodies hidden</b>
     <ul>
