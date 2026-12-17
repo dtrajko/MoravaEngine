@@ -305,6 +305,10 @@ them, and its `Lights`:
 - **A searchlight** (`Searchlight`: true): a pedestal on `Base` (a tower's roof: its head over the parapet), a pivot
   entity `Searchlight <Name> Pivot` with the settings' `SearchlightScript` (`Sweep`, `Period`: it turns to and fro round
   its aim), its head (tilted down to the aim) and light the pivot's children.
+- **Lights shot out** (Shooter Phase 11.1): with the settings' `BreakableLightScript`, each pole's head gets a box
+  collider round its model, the tag `Metal` and that script with its `Light`, `Lit` (the head) and `Unlit` (the head's
+  `<Head> Off`); a searchlight's box collider and `Metal` go on its pivot (a collider follows its own entity's moves, and
+  the pivot is what turns), the same three fields in its `SearchlightScript`.
 - A light with `Enabled` false has the head `Level_<Level>_FloodlightHeadOff`: its lens gray glass, not glowing (the day's
   scene: the night's variant sets the lit head's file, see below).
 - The entities have IDs from 62700 (`FLOOD_IDS`, 3 a light) and are written again with the level's others. Any number of

@@ -2549,7 +2549,7 @@ Entities:
     Name: Guard_Gate_South
     Parent: 0
     Transform:
-      Translation: [70, 0, 4]
+      Translation: [-52, 0, 26]
       Rotation: [0, -90, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -5734,7 +5734,7 @@ Entities:
     Name: Guard_Barracks
     Parent: 0
     Transform:
-      Translation: [20, 0, -6]
+      Translation: [-68, 0, 6]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -13706,7 +13706,7 @@ Entities:
     Name: Guard_Barracks_Ground
     Parent: 0
     Transform:
-      Translation: [25.5, 0, 17]
+      Translation: [-70, 0, -14]
       Rotation: [0, 90, 0]
       Scale: [1, 1, 1]
     CharacterController:
@@ -15314,7 +15314,7 @@ Entities:
     Name: Route_Barracks
     Parent: 0
     Transform:
-      Translation: [20, 0, -6]
+      Translation: [-68, 0, 6]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Route:
@@ -15429,7 +15429,7 @@ Entities:
     Name: Route_Barracks_Ground
     Parent: 0
     Transform:
-      Translation: [25.5, 0, 17]
+      Translation: [-70, 0, -14]
       Rotation: [0, 0, 0]
       Scale: [1, 1, 1]
     Route:
@@ -33968,13 +33968,28 @@ Entities:
   - ID: 62701
     Name: Floodlight HQ Front Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [-27.3178, 9, -14.8533]
       Rotation: [-122.795, 65.225, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62702}
+        Lit: {Entity: 62701}
+        Unlit: {Entity: 62802}
   - ID: 62702
     Name: Floodlight HQ Front
     Parent: 62701
@@ -33994,13 +34009,28 @@ Entities:
   - ID: 62704
     Name: Floodlight Yard Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [-6.2912, 9, -5.8059]
       Rotation: [-130.691, 56.31, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62705}
+        Lit: {Entity: 62704}
+        Unlit: {Entity: 62803}
   - ID: 62705
     Name: Floodlight Yard
     Parent: 62704
@@ -34020,13 +34050,28 @@ Entities:
   - ID: 62707
     Name: Floodlight Tunnel Yard Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [11.7133, 9, -20.2007]
       Rotation: [52.799, 55.008, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62708}
+        Lit: {Entity: 62707}
+        Unlit: {Entity: 62804}
   - ID: 62708
     Name: Floodlight Tunnel Yard
     Parent: 62707
@@ -34046,13 +34091,28 @@ Entities:
   - ID: 62710
     Name: Floodlight Warehouse Apron Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [18.3217, 9, -22.8621]
       Rotation: [-121.165, -66.801, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62711}
+        Lit: {Entity: 62710}
+        Unlit: {Entity: 62805}
   - ID: 62711
     Name: Floodlight Warehouse Apron
     Parent: 62710
@@ -34072,13 +34132,28 @@ Entities:
   - ID: 62713
     Name: Floodlight Gate Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [62.3198, 9, 3.8579]
       Rotation: [46.545, -66.038, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62714}
+        Lit: {Entity: 62713}
+        Unlit: {Entity: 62806}
   - ID: 62714
     Name: Floodlight Gate
     Parent: 62713
@@ -34098,13 +34173,28 @@ Entities:
   - ID: 62716
     Name: Floodlight Barracks Front Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [40.6711, 9, 5.1196]
       Rotation: [-128.401, 70.017, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62717}
+        Lit: {Entity: 62716}
+        Unlit: {Entity: 62807}
   - ID: 62717
     Name: Floodlight Barracks Front
     Parent: 62716
@@ -34124,13 +34214,28 @@ Entities:
   - ID: 62719
     Name: Floodlight Motor Pool Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [45.9374, 9, 39.6556]
       Rotation: [50.273, 10.305, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62720}
+        Lit: {Entity: 62719}
+        Unlit: {Entity: 62808}
   - ID: 62720
     Name: Floodlight Motor Pool
     Parent: 62719
@@ -34150,13 +34255,28 @@ Entities:
   - ID: 62722
     Name: Floodlight South Blocks Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [-13.6999, 9, 36.1801]
       Rotation: [-128.507, -59.036, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62723}
+        Lit: {Entity: 62722}
+        Unlit: {Entity: 62809}
   - ID: 62723
     Name: Floodlight South Blocks
     Parent: 62722
@@ -34176,13 +34296,28 @@ Entities:
   - ID: 62725
     Name: Floodlight Mess Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [-10.3352, 9, 14.8994]
       Rotation: [48.269, 73.301, 0]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62726}
+        Lit: {Entity: 62725}
+        Unlit: {Entity: 62810}
   - ID: 62726
     Name: Floodlight Mess
     Parent: 62725
@@ -34202,13 +34337,28 @@ Entities:
   - ID: 62728
     Name: Floodlight Radio Room Head
     Parent: 60000
-    Tags: [Powered]
+    Tags: [Powered, Metal]
     Transform:
       Translation: [-48.3352, 9, 24.1006]
       Rotation: [-131.731, 73.301, 180]
       Scale: [1, 1, 1]
     Model:
       File: Assets/Models/Levels/Base/Level_Base_FloodlightHead.gltf
+    Collider:
+      Shape: Box
+      Offset: [0, 0.08, 0]
+      HalfExtents: [0.3, 0.34, 0.3]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
+    Script:
+      Class: Outpost.BreakableLight
+      Fields:
+        Light: {Entity: 62729}
+        Lit: {Entity: 62728}
+        Unlit: {Entity: 62811}
   - ID: 62729
     Name: Floodlight Radio Room
     Parent: 62728
@@ -34228,15 +34378,28 @@ Entities:
   - ID: 62730
     Name: Searchlight Tower_NW Pivot
     Parent: 60000
+    Tags: [Metal]
     Transform:
       Translation: [-66.6, 8.35, -51.6]
       Rotation: [0, -136.141, 0]
       Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0, 0]
+      HalfExtents: [0.32, 0.36, 0.32]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
     Script:
       Class: Outpost.Searchlight
       Fields:
         Sweep: {Float: 50}
         Period: {Float: 18}
+        Light: {Entity: 62732}
+        Lit: {Entity: 62731}
+        Unlit: {Entity: 62812}
   - ID: 62731
     Name: Searchlight Tower_NW Head
     Parent: 62730
@@ -34266,15 +34429,28 @@ Entities:
   - ID: 62733
     Name: Searchlight Tower_SE Pivot
     Parent: 60000
+    Tags: [Metal]
     Transform:
       Translation: [66.6, 8.35, 48.6]
       Rotation: [0, 50.057, 0]
       Scale: [1, 1, 1]
+    Collider:
+      Shape: Box
+      Offset: [0, 0, 0]
+      HalfExtents: [0.32, 0.36, 0.32]
+      Radius: 1
+      HalfHeight: 0
+      Friction: 0.5
+      Restitution: 0
+      IsTrigger: false
     Script:
       Class: Outpost.Searchlight
       Fields:
         Sweep: {Float: 50}
         Period: {Float: 20}
+        Light: {Entity: 62735}
+        Lit: {Entity: 62734}
+        Unlit: {Entity: 62813}
   - ID: 62734
     Name: Searchlight Tower_SE Head
     Parent: 62733

@@ -43,6 +43,8 @@ the hazards; Phase 3.2: the objectives; Phase 4.1: the doors' locked rattle; Pha
     Owl_1.wav, Owl_2.wav        an owl far off in the woods: a long hoot and a quavering one; two low hoots
     Far_Hum.wav                 the base's power across the yard by night (until the breaker is cut): the generator's
                                 beat and the floodlights' mains buzz far off, only their lows; whole cycles, no seam
+    Glass_Break.wav             Phase 11.1, a floodlight's head shot out: the bulb's pop, an electric fizz, the lens's
+                                glass breaking, its shards landing below a moment later
 
 Usage: python GenerateGameSounds.py [output folder]   (needs numpy; the default is the shooter project's Assets/Audio)
 
@@ -762,6 +764,36 @@ def far_hum():
     return normalize(twice[len(out):], 0.5)
 
 
+def glass_break():
+    """Phase 11.1, a floodlight's head shot out: the bulb's pop (a hollow burst), a short electric fizz, the lens's glass
+    breaking and its shards falling and tinkling on the ground below a moment later"""
+    rng = np.random.default_rng(1060)
+    length = 1.6
+    pop = biquad(biquad(noise(rng, 0.06), "low", 2500.0), "high", 200.0) * decay(samples(0.06), 0.012, attack=0.001)
+    thump = modes(rng, 0.2, ((140.0, 1.0, 0.05), (310.0, 0.5, 0.03)), soft_strike(rng, 0.004))
+    t = t_of(0.18)
+    fizz = biquad(noise(rng, 0.18), "high", 3000.0) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 100.0 * t))) * np.exp(-t / 0.06)
+
+    def shard(freq, seconds):
+        # (a piece of glass ringing: two inharmonic partials, a sharp start, a quick decay)
+        s = t_of(seconds)
+        ring = np.sin(2 * np.pi * freq * s) + 0.5 * np.sin(2 * np.pi * freq * 1.73 * s + 1.0)
+        return ring * np.exp(-s / (seconds * 0.25)) * np.clip(s / 0.0005, 0.0, 1.0)
+
+    out = mix(length, (0.0, normalize(pop, 1.0), 1.0), (0.0, normalize(thump, 1.0), 0.6), (0.01, normalize(fizz, 1.0), 0.35))
+    # The glass at the break: a bright burst of shards at once
+    for _ in range(18):
+        at = samples(rng.uniform(0.0, 0.05))
+        piece = shard(rng.uniform(3500.0, 9000.0), rng.uniform(0.03, 0.09)) * rng.uniform(0.15, 0.4)
+        out[at:at + len(piece)] += piece[:len(out) - at]
+    # Then the shards landing below (9 m down: about 1.3 s; spread out, softer, duller)
+    for _ in range(30):
+        at = samples(rng.uniform(1.1, 1.5))
+        piece = biquad(shard(rng.uniform(2500.0, 7000.0), rng.uniform(0.02, 0.06)), "low", 6000.0) * rng.uniform(0.05, 0.2)
+        out[at:at + len(piece)] += piece[:len(out) - at]
+    return fade_out(normalize(out, 0.8), 0.05)
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "Projects", "Outpost", "Assets", "Audio")
@@ -796,6 +828,7 @@ def main():
     for variant in (1, 2):
         save(folder, f"Owl_{variant}.wav", owl_call(variant))
     save(folder, "Far_Hum.wav", far_hum())
+    save(folder, "Glass_Break.wav", glass_break())
 
 
 if __name__ == "__main__":

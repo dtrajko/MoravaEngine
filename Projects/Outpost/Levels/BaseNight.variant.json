@@ -37,6 +37,11 @@
     { "Match": "Guard_*", "Values": {
         "Script.Flashlight": {"Prefab": "Assets/Prefabs/Flashlight.mprefab", "PrefabID": 3955840318474338366}
     } },
+    {"Match": "Guard_Gate_South", "Values": {"Transform.Translation": [-52, 0, 26], "Transform.Rotation": [0, -90, 0]}},
+    {"Match": "Guard_Barracks", "Values": {"Transform.Translation": [-68, 0, 6]}},
+    {"Match": "Route_Barracks", "Values": {"Transform.Translation": [-68, 0, 6]}},
+    {"Match": "Guard_Barracks_Ground", "Values": {"Transform.Translation": [-70, 0, -14]}},
+    {"Match": "Route_Barracks_Ground", "Values": {"Transform.Translation": [-70, 0, -14]}},
     { "Match": "Ambience", "Values": {
         "Script.Crickets": {"Entity": 3060},
         "Script.FarHum": {"Entity": 3061},

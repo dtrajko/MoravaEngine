@@ -130,7 +130,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
 <main>
 <header class="hero">
-  <div class="kicker">MoravaEngine · a game on the engine</div>
+  <div class="kicker">MoravaEngine Â· a game on the engine</div>
   <h1>Shooter</h1>
   <p class="lede">A feasibility study and implementation plan for a single-player shooter. The player switches between a
   first-person and a third-person view at any time. Missions are set in a large, closed military and industrial base with
@@ -160,7 +160,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><a href="#level">The level and how it is made</a></li>
       <li><a href="#content">Content: models, animations, sounds</a></li>
       <li><a href="#multiplayer">Keeping multiplayer possible</a></li>
-      <li><a href="#engine">The engine work (E1–E11)</a></li>
+      <li><a href="#engine">The engine work (E1â€“E11)</a></li>
       <li class="sub"><a href="#e1">E1 Navigation</a></li>
       <li class="sub2"><a href="#e1-1">E1.1 the library and the bake</a></li>
       <li class="sub2"><a href="#e1-2">E1.2 the Nav Mesh, Bake, .mnav and the debug view</a></li>
@@ -201,6 +201,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#phase-8">Phase 8: feel and sound</a></li>
       <li class="sub"><a href="#phase-9">Phase 9: the budget and the game build</a></li>
       <li class="sub"><a href="#phase-10">Phase 10: a second mission</a></li>
+      <li class="sub"><a href="#phase-11">Phase 11: fuller stealth</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -232,7 +233,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
           <li>Crouching (the character's capsule changing height).</li>
           <li>Far detail that follows a sniper scope's zoom.</li>
         </ul>
-        They are described in <a href="#engine">E1–E11</a>; each is one engine phase, like the racing game's particles and
+        They are described in <a href="#engine">E1â€“E11</a>; each is one engine phase, like the racing game's particles and
         trails were.</li>
       <li><b>The biggest risk is content, not code:</b> rigged, animated characters holding guns, under CC0. Phase 0 checks
         the candidate packs before anything else is built.</li>
@@ -241,7 +242,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         this plan's phases.</li>
     </ul>
   </div>
-  <p>The plan has eleven phases (0–10). The first playable result, a player walking and shooting in a greybox level, comes
+  <p>The plan has eleven phases (0â€“10). The first playable result, a player walking and shooting in a greybox level, comes
   after Phase 2. Guards that fight back come in Phase 5. The first full mission is Phase 7.</p>
 </section>
 
@@ -284,7 +285,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>Fire, aim down the sights (the sniper's scope: its zoom levels)</td><td>left button, right button</td><td>right trigger, left trigger</td></tr>
     <tr><td>Jump, crouch, sprint, walk quietly</td><td>Space, Ctrl (C toggles), Shift, Alt (the user, 2026-11-17)</td><td>A, B, left stick press, a light push of the stick</td></tr>
     <tr><td>Reload, use (doors, switches, pick up)</td><td>R, E</td><td>X, Y</td></tr>
-    <tr><td>Weapons: next, previous, by number</td><td>wheel, Q (last), 1–4</td><td>right bumper, left bumper</td></tr>
+    <tr><td>Weapons: next, previous, by number</td><td>wheel, Q (last), 1â€“4</td><td>right bumper, left bumper</td></tr>
     <tr><td>Fire mode (semi, automatic)</td><td>B</td><td>D-pad down</td></tr>
     <tr><td>First person, third person; the shoulder (third person)</td><td>V; X</td><td>right stick press; D-pad left</td></tr>
     <tr><td>Objectives, pause</td><td>Tab, Escape</td><td>Back, Start</td></tr>
@@ -322,7 +323,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <a href="../engine/Game_Engine_Runtime_Guide.html#lights">the guide's lights</a>.</td></tr>
     <tr><td>Shipping</td><td>Build Game, packs, the player</td><td></td></tr>
   </table></div>
-  <h3>Missing (the engine work, <a href="#engine">E1–E11</a>)</h3>
+  <h3>Missing (the engine work, <a href="#engine">E1â€“E11</a>)</h3>
   <div class="table-wrap"><table>
     <tr><th></th><th>Piece</th><th>Why the shooter needs it</th><th>Size</th></tr>
     <tr><td>E1</td><td>Navigation (Recast/Detour)</td><td>Guards that find their way across floors and around cover</td><td>Large</td></tr>
@@ -368,7 +369,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
 <section id="performance">
   <h2>The performance target</h2>
-  <p>The same as Racing, on the user's machine (RTX 3070 Ti, Ryzen 9 5900X, 2560×1440 at 180 Hz):</p>
+  <p>The same as Racing, on the user's machine (RTX 3070 Ti, Ryzen 9 5900X, 2560Ã—1440 at 180 Hz):</p>
   <ul>
     <li><b>Medium</b> (the default, no ray tracing) aims at <b>120 fps</b> and is <b>never under 60</b>, counted on the
       1% lows: in a firefight, with smoke and muzzle flashes, and the whole level's guards alive.</li>
@@ -392,10 +393,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <h3 id="design-weapons">The weapons</h3>
   <div class="table-wrap"><table>
     <tr><th>Weapon</th><th>Fire</th><th>Damage (body, head)</th><th>Magazine, spare</th><th>Notes</th></tr>
-    <tr><td>Assault rifle (AK-style)</td><td>Semi or automatic, 600 shots/min</td><td>30, ×4 to the head</td><td>30, 90</td><td>Recoil climbs in a set pattern then drifts; accurate when still, less when moving or jumping</td></tr>
-    <tr><td>Sniper rifle (bolt action)</td><td>One shot, 1.5 s between shots</td><td>90, ×4 to the head (one shot)</td><td>5, 15</td><td>The scope (<a href="#scope">below</a>); inaccurate unscoped and while moving; slow to run with</td></tr>
-    <tr><td>Pistol</td><td>Semi</td><td>20, ×4</td><td>12, 48</td><td>Fast to draw; the fallback</td></tr>
-    <tr><td>Knife</td><td>Slash</td><td>50 (from behind: a takedown)</td><td>–</td><td>Silent; fastest to run with</td></tr>
+    <tr><td>Assault rifle (AK-style)</td><td>Semi or automatic, 600 shots/min</td><td>30, Ã—4 to the head</td><td>30, 90</td><td>Recoil climbs in a set pattern then drifts; accurate when still, less when moving or jumping</td></tr>
+    <tr><td>Sniper rifle (bolt action)</td><td>One shot, 1.5 s between shots</td><td>90, Ã—4 to the head (one shot)</td><td>5, 15</td><td>The scope (<a href="#scope">below</a>); inaccurate unscoped and while moving; slow to run with</td></tr>
+    <tr><td>Pistol</td><td>Semi</td><td>20, Ã—4</td><td>12, 48</td><td>Fast to draw; the fallback</td></tr>
+    <tr><td>Knife</td><td>Slash</td><td>50 (from behind: a takedown)</td><td>â€“</td><td>Silent; fastest to run with</td></tr>
   </table></div>
   <ul>
     <li>Each weapon's numbers are a data file in the project (<code>Weapons/*.weapon.yaml</code>), not code: tuning
@@ -411,8 +412,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p>The scope is the sniper rifle's way of aiming down the sights. It is drawn the way CS and GoldenEye draw it: the
   whole screen becomes the view through the lens, not a small lens on a gun model.</p>
   <ul>
-    <li><b>Zoom levels:</b> the right button (left trigger) steps through off, 4× and 10×. While scoped, the wheel changes
-      the zoom smoothly between 2× and 12× (the weapon switch waits until the scope is down). The zoom narrows the
+    <li><b>Zoom levels:</b> the right button (left trigger) steps through off, 4Ã— and 10Ã—. While scoped, the wheel changes
+      the zoom smoothly between 2Ã— and 12Ã— (the weapon switch waits until the scope is down). The zoom narrows the
       camera's field of view, which is already settable from C#.</li>
     <li><b>The picture:</b> a game UI overlay with the scope's black ring, reticle (crosshairs with range marks) and a soft
       vignette, made by our own script as the tire textures were. It scales with the screen and keeps the circle round in
@@ -427,7 +428,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>The guards:</b> a sniper on a rooftop or a watchtower is a guard type (Phase 5) with a visible laser line or a
       glint from the lens, so the player can spot the sniper first. The levels give long sight lines for it: the yard, the
       catwalks, the tower (Phase 6).</li>
-    <li><b>The engine:</b> what it needs is there except detail by the field of view (E10). A 10× zoom shows a tree 300 m
+    <li><b>The engine:</b> what it needs is there except detail by the field of view (E10). A 10Ã— zoom shows a tree 300 m
       away as large as one 30 m away. The foliage impostors (by meters, <code>ImpostorDistance</code>) and the terrain's
       detail (<code>LodTolerance</code>) must then choose the detail of the nearer one. Shadows' distance and the probes
       are checked as well.</li>
@@ -469,7 +470,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
 <section id="ai">
   <h2>The guards' AI</h2>
-  <p>In C# (<code>GuardBrain</code>), over the navmesh (E1). Each guard thinks 5–10 times a second, at different moments
+  <p>In C# (<code>GuardBrain</code>), over the navmesh (E1). Each guard thinks 5â€“10 times a second, at different moments
   (a fraction of the guards each frame). Movement and animation run every frame.</p>
   <div class="table-wrap"><table>
     <tr><th>State</th><th>Does</th><th>Leaves it when</th></tr>
@@ -485,7 +486,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>Dead</td><td>The death animation (a ragdoll later), drops its gun</td><td></td></tr>
   </table></div>
   <ul>
-    <li><b>Sight:</b> a cone (about 110°, 40 m by day, shorter in the dark and when the player crouches or stands still),
+    <li><b>Sight:</b> a cone (about 110Â°, 40 m by day, shorter in the dark and when the player crouches or stands still),
       and rays to the player's head and chest; suspicion builds over time instead of an instant alert.</li>
     <li><b>Hearing:</b> gunshots (far), footsteps when running (near), bodies falling, bullets hitting nearby. Sounds are
       events with a position and a loudness, sent to the guards in range: a "noise" C# event, not the audio system.</li>
@@ -501,7 +502,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 <section id="level">
   <h2>The level and how it is made</h2>
   <h3>The first level: the base</h3>
-  <p>About 150 × 120 m inside a fence and cliffs. Seen from above:</p>
+  <p>About 150 Ã— 120 m inside a fence and cliffs. Seen from above:</p>
   <ul>
     <li><b>A warehouse</b> (two floors high): racks of crates, catwalks around the walls, an office on the upper level,
       a loading bay and a freight lift.</li>
@@ -570,7 +571,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 </section>
 
 <section id="engine">
-  <h2>The engine work (E1–E11)</h2>
+  <h2>The engine work (E1â€“E11)</h2>
   <p>Each is an engine feature for any game, written up in the engine guide (likely a new section, as 12.1 Particles
   was) with its Inspector, C# API, overlay or debug view, and a test scene. They are done inside the shooter's phases, as
   the racing game's particles were.</p>
@@ -689,7 +690,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         The islands come from a flood over the polygons' links (<code>NavMesh::GetIslands</code>); the bake's log lists
         them with the heights each spans.</li>
       <li><b>The check, Outpost's greybox:</b> 6 colliders, 1392 triangles, baked in 0.8 s (Debug): 9 tiles, 136 polygons,
-        6679 m² in 3 islands: 6278 m² from 0.05 to 3.55 m (the ground, the barracks' ground floor, its stairs and its
+        6679 mÂ² in 3 islands: 6278 mÂ² from 0.05 to 3.55 m (the ground, the barracks' ground floor, its stairs and its
         upper floor: joined), and the two roofs (6 and 7 m, no way up). With the first cells (0.15 x 0.1 m) the stairs
         broke at 0.9 m: a 28 cm tread is sometimes one cell, a step up on both sides, which Recast's ledge filter takes
         for too steep (and the 0.35 m step rounds down to 0.3 m); 0.1 x 0.05 m (Recast's advice: a third of the radius)
@@ -880,7 +881,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       measured as the camera's zoom sees it: the distance times the ratio of the zoomed field of view to the camera's
       normal one. Without a zoom nothing changes.</li>
     <li>The shadow cascades' distance and the culling stay as they are; the scope's narrow view draws less, not more.</li>
-    <li>Checked in Racing's circuit with a test camera at 10× (the trees and the terrain far away), then in the base.</li>
+    <li>Checked in Racing's circuit with a test camera at 10Ã— (the trees and the terrain far away), then in the base.</li>
     <li><b>Built in Phase 2.5</b> (<a href="#phase-2-5">its box</a>): the camera's <i>Normal Field of View</i> (Inspector,
       scene file, C# <code>Camera.NormalFieldOfView</code>; 0, off: as before), <code>CameraComponent::DetailZoom</code>
       (the tangent of half the field of view over the normal one's), and the renderer's <code>SetDetailZoom</code> from the
@@ -928,7 +929,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         fullscreen while it is built), Medium by default.</li>
       <li><code>Settings/Input.minput</code>: the decisions' table as 24 actions. Move, Look, Fire, Aim, Jump, Crouch
         (held) and CrouchToggle (C), Walk, Reload, Use, WeaponScroll (the wheel), Next and PreviousWeapon (the bumpers),
-        LastWeapon (Q), Weapon1–4, FireMode, SwitchView (V), Objectives (Tab), Pause, UI_Navigate, UI_Submit.</li>
+        LastWeapon (Q), Weapon1â€“4, FireMode, SwitchView (V), Objectives (Tab), Pause, UI_Navigate, UI_Submit.</li>
       <li><code>Scripts/Outpost.csproj</code> (CMake target <code>MoravaOutpostScripts</code>, built with the editor and
         the player like Sample's and Racing's) and <code>FlyCamera</code>, a free debug camera: the mouse looks; W A S D
         fly; Space and Ctrl rise and sink; Shift is faster. It stays as a debug camera once the player comes.</li>
@@ -946,7 +947,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <tr><th>Pack</th><th>What it has</th><th>Verdict</th></tr>
       <tr><td>Quaternius, Ultimate Gun Pack (2019; OpenGameArt)</td><td>An AK-style rifle (wooden stock), an M4-style
         rifle, six sniper rifles with scopes, six pistols, SMGs, shotguns; scopes, silencers, grips as separate parts.
-        1,000–1,700 triangles each, flat colors, one mesh, no rig</td><td><b>Go</b> for the weapons (the rifle, the
+        1,000â€“1,700 triangles each, flat colors, one mesh, no rig</td><td><b>Go</b> for the weapons (the rifle, the
         sniper rifle, the pistol). Scaled on import (about 5 units to the meter)</td></tr>
       <tr><td>Quaternius, Low Poly Animated Guns ("FPS Pack"; OpenGameArt)</td><td>Rifle, sniper rifle, pistol, P90,
         revolver, shotgun, each with a small rig and clips: fire (the bolt or slide moving, a shell), reload (the
@@ -957,10 +958,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         loop, land), roll, hit (chest, head), death, interact, pick up; <b>pistol</b>: idle, aim up, neutral and down
         (single poses: an aim offset, E5), shoot, reload</td><td><b>Go</b> for locomotion, crouch, hits, death and
         the pistol. <b>No rifle clips</b> in the free tier. The OpenGameArt copy has the old bone names
-        (<code>DEF-hips</code>…); the current version on itch.io has the new ones, shared with library 2 and the base
+        (<code>DEF-hips</code>â€¦); the current version on itch.io has the new ones, shared with library 2 and the base
         characters</td></tr>
       <tr><td>Quaternius, Universal Animation Library 2, Standard</td><td>43 clips: melee, farming, zombie, slide,
-        climb, knockback; a male and a female mannequin; 65 bones (<code>pelvis</code>, <code>spine_01</code>…)</td>
+        climb, knockback; a male and a female mannequin; 65 bones (<code>pelvis</code>, <code>spine_01</code>â€¦)</td>
         <td>A few useful clips (Hit_Knockback, ClimbUp_1m, Slide); the zombie walk is not for this game</td></tr>
       <tr><td>Kenney, Blaster Kit 2.1</td><td>40 toy sci-fi blasters in bright colors, cases, targets, ammo</td>
         <td><b>No-go</b> for the weapons (not military). The targets could stand in the firing range</td></tr>
@@ -969,15 +970,15 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <div class="table-wrap"><table>
       <tr><th>Pack</th><th>What it has</th><th>Verdict</th></tr>
       <tr><td>Quaternius, Universal Base Characters, Standard (itch.io)</td><td>A male and a female body (14,318
-        triangles, 2048² color, normal and roughness maps), hair, eyebrows; the library's 65-bone rig, the same names. A
+        triangles, 2048Â² color, normal and roughness maps), hair, eyebrows; the library's 65-bone rig, the same names. A
         plain body: no clothes</td><td><b>Go</b> for the soldiers' body (the male). The uniform is ours to add: painted
         into the color map, a helmet and a vest on bones (E3). The pack's glTF names two normal maps that it doesn't
-        contain (<code>…_png.png</code>); our copy names the files it has</td></tr>
+        contain (<code>â€¦_png.png</code>); our copy names the files it has</td></tr>
       <tr><td>Quaternius, Universal Animation Library 1, Standard (itch.io, 2026)</td><td>The same clips as above
         (43, without the root-motion copies) on the new 65-bone rig; a copy with root motion (<code>_RM</code>)</td>
         <td><b>Go</b>: plays on the base character in the engine</td></tr>
       <tr><td>Quaternius, Toon Shooter Game Kit (Google Drive)</td><td>Soldier, enemy and hazmat characters (about
-        20,000 triangles, a 43-bone rig of their own, 17 clips: Idle_Shoot, Run_Gun, Walk_Shoot, Duck, Death…); 16
+        20,000 triangles, a 43-bone rig of their own, 17 clips: Idle_Shoot, Run_Gun, Walk_Shoot, Duck, Deathâ€¦); 16
         guns; 50 props: containers, sandbag trenches, barriers, fences, crates, pallets, exploding barrels, a health kit,
         a key, water tanks, street lights, a tank, a wrecked car</td><td>Characters: <b>no-go</b> (chibi proportions: a
         big head, all guns in one hand; it doesn't match the base's look or first person). Props: <b>go for later</b>
@@ -1843,11 +1844,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         over the screen's middle on a key (Map: M, the D-pad's up; again, closed), north up; cut at the player's floor;
         marks for the player, the training dummies (the guards' marks for Phase 5), the pickups and the objectives.</li>
       <li><b>The pictures</b> (<code>HudMap</code>, on the HUD's <i>Map</i> entity): two cameras with render textures,
-        <code>Minimap.mrtex</code> (384²) and <code>BigMap.mrtex</code> (1024²), shown by UI images; each draws only
+        <code>Minimap.mrtex</code> (384Â²) and <code>BigMap.mrtex</code> (1024Â²), shown by UI images; each draws only
         while its map shows (<code>Camera.Enabled</code>), every 2 frames. The minimap's camera is over the player, 44 m
         across, its forward the view's (the player's facing up, an amber N on the rim where north is); the big map's over
         the greybox's middle, 86 m across, north up, the player's arrow turned to the view (new
-        <code>Player.Yaw</code>). Its band says <i>MAP · FLOOR n</i> and the key that closes it. The big map waits while
+        <code>Player.Yaw</code>). Its band says <i>MAP Â· FLOOR n</i> and the key that closes it. The big map waits while
         paused, dead or with the objectives' panel shown; neither shows while dead or flying.</li>
       <li><b>The cut</b>: the cameras are 150 m over a plane 1.6 m above the floor the player last stood on (not a
         jump's height), and their near clip is that plane, so the roofs and the floors above go and the walls show cut
@@ -2864,7 +2865,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li><b>Measured in a built game</b> (Ultra, 2560 x 1369, the test copy's <code>SpeedProbe</code> standing the player at a
         place, <code>--frame-stats</code>). The player run on a project folder loads Vulkan's validation layer, which costs
-        about 5 µs a draw: 33 fps there was 86 in the game. <code>Tools/Testing/Run-Engine.ps1 -Exe</code> runs a built game
+        about 5 Âµs a draw: 33 fps there was 86 in the game. <code>Tools/Testing/Run-Engine.ps1 -Exe</code> runs a built game
         now, its log copied back.</li>
       <li><b>Skinned models culled.</b> They never were (their bones move them out of their boxes): every guard, 15 meshes and
         24 000 triangles, was drawn in all 4 shadow cascades and in the minimap from anywhere on the map. Now each is culled by
@@ -2901,12 +2902,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         and has room round it: behind the body on the line from him (over its shoulder), turned 30 or 60 degrees, higher; from
         the side when he is closer than 5 m; none does: above the two, looking down (under a room's ceiling).</li>
       <li><b>Who and from where</b>: <code>KillerMark</code> (a HUD image under the canvas, as the waypoint) puts a red mark
-        over his head, seen through walls, and over it "KILLED BY A GUARD · RIFLE · 25 m". The fatal shot shows as a line of
+        over his head, seen through walls, and over it "KILLED BY A GUARD Â· RIFLE Â· 25 m". The fatal shot shows as a line of
         red dots from his gun to the body (the <code>Death Cam Shot</code> emitter: a streak grows with its particle's age,
         so a still one can't be a line). <code>GuardTrails</code> keeps each guard's way of the last 10 s (the player
         records it while alive): red arrows on the ground along his way (decals, 8 s), and on the minimap, which stays on,
         only the guards, his way's dots and him larger, pulsing, kept on its rim.</li>
-      <li><b>The editor's validation switch</b>: Vulkan's validation layer checks every draw (about 5 µs each), so the editor
+      <li><b>The editor's validation switch</b>: Vulkan's validation layer checks every draw (about 5 Âµs each), so the editor
         showed 55 fps where a built game runs far faster. <code>--no-validation</code> turns it off (editor and player),
         and the editor's <b>View &gt; Vulkan Validation</b> does too, saved in <code>imgui.ini</code>, at its next start
         (the menu says "(restart)" until then); <code>--validation</code> wins over both. <code>Run-Engine.ps1
@@ -2930,7 +2931,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         one draw per mesh, to compare) and <b>Show Instanced</b> (the instanced copies tinted cyan; the impostors stay
         magenta).</li>
       <li><b>Results</b>: 2732 to 1782 draw calls a frame (the prepass and the scene pass 1239 to 764 each), 132 to 138 fps
-        (1% low 106). Less than estimated: recording a draw costs about 0.35 µs, not 1.8, and the GPU takes 6.2 of the
+        (1% low 106). Less than estimated: recording a draw costs about 0.35 Âµs, not 1.8, and the GPU takes 6.2 of the
         frame's 7.25 ms (the scene pass 2.1 ms, the prepass 1.85 ms, neither bound by the draws). So the sorting and the
         guards' merged meshes (about 500 draws more) were left out: about 0.2 ms of the CPU, no fps to see.</li>
       <li><b>The guards' shot</b> (the user: "sound of shooting for guards is very bad"): a recording the user chose
@@ -3142,7 +3143,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Bare rock</b>: a ledge counted for a column's top if 0.8 m long, but a foot needed 1.8 m of gentle ground:
         on ledges between the two the face above had no column (the brown terrain showed). Now the top's ledge must be
         as long as a foot's: 1484 steep cells uncovered with the first try of the wider spacing, 66 now (scattered,
-        none over 7 m²).</li>
+        none over 7 mÂ²).</li>
       <li><b>The tunnel's signs</b> (<code>build_level.py</code>): the builder reads the scene's signs (entities with a
         model from <code>Assets/Models/Signs/</code>) and keeps the lamps 2 m from those hanging in their room (were
         0.35 and 0.65 m from the tunnel's two); a room without such a spot (a stairwell's landing) keeps its lamp,
@@ -3703,6 +3704,88 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         navmesh's limit as they were. Checked (<code>TrackTest</code>): sprinting west along the track for 20 s, the player
         stops at (-164.2, 96.6), 114.7 m along it.</li>
     </ul>
+    <p><b>After 10.2</b> (the user's reports after part 6, 2026-12-17, branch <code>outpost-shots-guards</code>):</p>
+    <ul>
+      <li><b>The shots from the barrel, where the crosshair is</b> (the user: the bullets don't go straight from the barrel,
+        nor where the crosshair is). Both guns (the first person's arms' and the body's) point along the look; what was wrong
+        was where the shot and its tracer started. In first person the shot went from the body's gun, hidden there, 18 cm
+        under the eyes: aimed just over an edge (a sill, a container's top) the crosshair saw past it, the shot struck it (1
+        degree over a container's top at 6.6 m: struck the container). Now with the camera at the eyes (the first person,
+        scoped) the shot goes from the eyes along the crosshair (<code>AimContext.FromEyes</code>), the gun's being through a
+        wall checked as before; in third person from the muzzle to the crosshair's point as before. The tracer started 2.5 m
+        out from that hidden gun, which on the screen is the crosshair itself, not the barrel; in third person 2.5 m ahead of
+        the gun. Now it starts at the barrel one sees (<code>WeaponEffects.Shot</code>'s <code>tracerFrom</code>): in first
+        person the arms' muzzle where it shows (the view model is drawn with its own field of view, 55 against 70: its point
+        moved out from the view's middle by tan 35 / tan 27.5, as the renderer scales it; <code>Player.AsSeen</code>), 0.5 m
+        out (<code>TracerStartView</code>: its 3 cm streak isn't fat at the eye); in third person at the body's muzzle, 0.3 m
+        out (<code>TracerStart</code>, the guards' too). Checked (the test copy's <code>ShotTest</code>): every shot within
+        the spread of the crosshair's point in both views; the tracer's start on the screen at the arms' muzzle (within the
+        fire's kick of the gun), at the body's muzzle in third person; down the sights 1 degree over the container's top,
+        the shot flies on 80 m (before the change: struck the container at 6.6 m).</li>
+      <li><b>Fewer guards in the east by night</b> (the user: too many on the east side, the start too hard): the night's
+        variant moves three west: <code>Guard_Gate_South</code> (the gate is shut at night) to a post by the radio room
+        (-52, 26), facing the yard; <code>Guard_Barracks</code>'s yard patrol and its route to the west yard (x -68 to
+        -42, z 6 to 19); <code>Guard_Barracks_Ground</code> and its route out of the barracks along the west yard's north
+        side (x -70 to -55, z -14). The day's base as it was (its start is in the west). East of the yard's middle 5 guards,
+        west 10 (were 8 and 7). Checked (<code>GuardsWestTest</code>, 30 s on duty): the post kept, the patrols walked 28 and
+        25 m, all west; <code>LightsOutTest</code> passes.</li>
+    </ul>
+  </div>
+  <h3 id="phase-11">Phase 11: fuller stealth</h3>
+  <ul>
+    <li><b>Agreed 2026-12-17</b> (the user, after 10.2: of the later list, fuller stealth): the night's light-based sight
+      made something the player works with, in three PRs. <b>11.1</b> lights shot out, with the two fixes after 10.2 (the
+      shots from the barrel and the crosshair, the night's guards moved west); <b>11.2</b> a silenced pistol; <b>11.3</b>
+      bodies hidden (guards already find a dead guard they see, Phase 5: <code>GuardTactics</code>).</li>
+  </ul>
+  <div class="box ok" id="phase-11-1"><b>As built: 11.1 lights shot out (2026-12-17, branch <code>outpost-shots-guards</code>)</b>
+    <ol>
+      <li><b>What breaks</b>: the floodlights' and the searchlights' heads (14 in the base). The rooms' lamps not: their
+        panels are one model for the whole level (one can't go dark alone), and their light is the breaker's to cut.</li>
+      <li><b>The level builder</b> gives each head a box collider (a searchlight's on its pivot: a collider follows its own
+        entity's moves, and the pivot is what turns) and a script with its light, its lit and its unlit models: the
+        floodlights' a new <code>BreakableLight</code>, the searchlights' <code>Searchlight</code> (the pivot's) the same
+        fields. Both scenes built again.</li>
+      <li><b>Broken</b> (a player's bullet on the head): the light flickers a moment and goes out, the head shows unlit, sparks
+        and a bulb's pop with glass falling (<code>GenerateGameSounds.py</code>'s new <code>Glass_Break.wav</code>); a
+        noise the guards near hear and come to check. It stays out: the breaker thrown back (<code>Power.Restore</code>)
+        doesn't light it again. By day (the floodlights off) the same, but no light to put out.</li>
+      <li><b>The light meter and the guards' sight</b> take it as any light off (they already ask each light whether it is
+        on): a floodlit stretch shot out is as dark as the other lights leave it.</li>
+      <li><b>Checked</b>: a test shooting a floodlight's head from the yard: broken, its light off, the head unlit, the meter
+        in its pool darker, a guard near coming; the breaker cut and thrown back: still out; a searchlight hit while it
+        sweeps.</li>
+    </ol>
+    <p><b>Done</b> (2026-12-17): the level builder's new setting <code>BreakableLightScript</code>
+      (<code>Outpost.BreakableLight</code> in <code>Base.level.json</code>) puts a box collider round each pole's head
+      (0.6 by 0.68 m) with the tag <code>Metal</code> (a bullet's sparks and dent) and <code>BreakableLight</code> (new) with
+      its <code>Light</code>, <code>Lit</code> and <code>Unlit</code>; a searchlight's collider and tag on its pivot, the
+      three fields in <code>Searchlight</code>. Both scenes built again (the models as they were, the navmesh too: the
+      heads are 9 m up and on the towers' pedestals). Both scripts are <code>IBreakable</code> (the player's bullet:
+      <code>Player.OnFired</code>) and share <code>LightBreak</code>: the light flickers 0.3 s (bright and dim in quick turns,
+      weaker) and goes out, the lit head hidden and the unlit one shown, sparks falling and a bluish flash
+      (<code>WeaponEffects.BreakGlass</code>), <code>Glass_Break.wav</code> (new: the bulb's pop, a fizz, the glass, its
+      shards landing 1.3 s later), a noise heard 20 m off; <code>Power.MarkBroken</code>: the breaker thrown back leaves
+      it dark. A broken searchlight stops sweeping. From below, a searchlight's head shows 0.15 m over its tower's parapet:
+      it is shot from afar or from a roof. Checked (the test copy's <code>LightShotTest</code>, BaseNight): the Yard
+      floodlight shot from its pool: broken, its light off, the head unlit, the glass; the meter there 0.81 LIT to 0.35 DIM
+      (the Mess's and the HQ's floodlights reach it too); the yard guard 15 m off came (into a fight: it saw the player in the
+      light); the breaker cut and thrown back: it stays out, the Mess's back on; the SE searchlight shot from 45 m while it
+      swept: broken, not turning since.</p>
+  </div>
+  <div class="box" id="phase-11-2"><b>Planned: 11.2 a silenced pistol</b>
+    <ul>
+      <li>The pistol with a suppressor (its model's tube at the muzzle, made like the other weapons' parts): its shot a
+        muffled crack (a sound of its own), heard 8 m off (the pistol's 40), no flash; the night's player starts with it.
+        Guards hit and not killed still shout.</li>
+    </ul>
+  </div>
+  <div class="box" id="phase-11-3"><b>Planned: 11.3 bodies hidden</b>
+    <ul>
+      <li>A body seen by the light: a dead guard in the dark is found only near (the guards' sight of the player, Phase
+        10.2, for bodies too). The player can drag a body (hold Use on it: slow, the weapon away) into the dark or out of
+        sight.</li>
+    </ul>
   </div>
 </section>
 
@@ -3712,7 +3795,6 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li>More weapons: a shotgun, a sniper rifle with a scope, grenades (projectiles, explosions with physics)</li>
     <li>Ragdolls (Jolt has them) for deaths; bullets that knock props about</li>
     <li>Vents to crawl through, leaning around corners (ladders: Phase 4.2)</li>
-    <li>A silenced pistol and fuller stealth (bodies found, lights shot out)</li>
     <li>Co-op and versus multiplayer: networking in the engine, and the work in <a href="#multiplayer">keeping it
       possible</a></li>
     <li>Bots for CS-style rounds on the same maps (the guards' AI, on teams)</li>
