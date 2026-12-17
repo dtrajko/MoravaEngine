@@ -555,33 +555,35 @@ namespace Outpost
             UseHeld = command.UseHeld;
             if (command.Use && Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition) is IUsable usable)
                 usable.Use(this);
+            StepDrag(command); // (Phase 11.3: a body dragged while Use is held)
             arsenal.Step(command, dt);
             PlayerWeapon? weapon = arsenal.Current;
             // Aiming down the sights slows the walk and stops the sprint: Aim held wins over Shift (with a weapon that can
             // aim, not reloading, not switching). A scope: while its zoom is wanted (Aim pressed it), also during the bolt
-            bool aiming = weapon != null && !weapon.IsReloading && !arsenal.IsSwitching &&
+            bool aiming = weapon != null && !weapon.IsReloading && !arsenal.IsSwitching && dragged == null &&
                 (weapon.Data.HasScope ? weapon.Zoom > 0.0f || command.AimPressed : command.Aim && weapon.Data.CanAimDownSights);
             motor.AimSpeedScale = aiming ? weapon!.Data.AimSpeedScale : 1.0f;
-            motor.CarrySpeedScale = weapon?.Data.MoveSpeedScale ?? 1.0f;
+            motor.CarrySpeedScale = (weapon?.Data.MoveSpeedScale ?? 1.0f) * (dragged != null ? DragSpeedScale : 1.0f);
             // Fire stops the sprint (Fire held, a press waiting for the weapon to come up, just after a shot)
             bool canFire = weapon != null && !weapon.IsReloading && !arsenal.IsSwitching;
             if (!canFire)
                 firePending = false;
             sinceShot += dt;
-            motor.SprintBlocked = canFire && (command.Fire || command.FirePressed || firePending || sinceShot < SprintAfterShot);
+            motor.SprintBlocked = dragged != null || canFire && (command.Fire || command.FirePressed || firePending || sinceShot < SprintAfterShot);
             motor.Step(command, dt);
             lastCommand = command;
             sinceStep = 0.0f;
             // The weapon down while sprinting, and for RaiseSeconds after it, coming up
             raiseLeft = motor.IsWeaponLowered ? RaiseSeconds : MathF.Max(raiseLeft - dt, 0.0f);
-            bool lowered = motor.IsWeaponLowered || raiseLeft > 0.0f;
+            bool lowered = motor.IsWeaponLowered || raiseLeft > 0.0f || dragged != null || dragLower > 0.0f;
             if (weapon != null)
             {
                 Vector3 velocity = motor.Velocity;
                 // While a switch is under way the weapon doesn't fire (nor aims): no buttons for it
                 PlayerCommand forWeapon = command;
-                if (arsenal.IsSwitching)
+                if (arsenal.IsSwitching || dragged != null)
                 {
+                    firePending = false;
                     forWeapon.Fire = forWeapon.FirePressed = forWeapon.Reload = forWeapon.FireMode = forWeapon.Aim = forWeapon.AimPressed = false;
                     forWeapon.Zoom = 0.0f;
                 }
@@ -816,6 +818,7 @@ namespace Outpost
             Vector3 cameraPosition = view.Update(dt, eyes, yaw, pitch, this);
             lastEyes = eyes;
             lastCamera = cameraPosition;
+            UpdateDrag(dt); // (Phase 11.3: the body dragged after the feet)
             PlaceFlashlight(eyes, yaw, pitch);
             UseTarget = IsDead || Flying ? null : Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
             if (body != null)
@@ -883,7 +886,8 @@ namespace Outpost
                 return;
             Vector3 eye = Vector3.Lerp(data.ViewModelEye, data.AimEye, ads);
             Vector3 offset = Vector3.Lerp(data.ViewModelOffset, Vector3.Zero, ads);
-            float lowered = arsenal.Lowered;
+            // (switching, or dragging a body: Phase 11.3)
+            float lowered = MathF.Max(arsenal.Lowered, dragLower * dragLower * (3.0f - 2.0f * dragLower));
             lowered = lowered * lowered * (3.0f - 2.0f * lowered);
             offset.Y -= LoweredDrop * lowered;
             // (the roll about its own Z, the camera's forward: the camera rolls left about its back)
@@ -1278,6 +1282,7 @@ namespace Outpost
         // and its models hidden (dropping it is for later), the sights and the scope down
         void OnDied(DamageInfo damage)
         {
+            StopDrag("dead");
             Deaths++;
             deadSeconds = 0.0f;
             deathYaw = CommandSource != null ? lastCommand.Yaw : input.Yaw;
@@ -1355,6 +1360,7 @@ namespace Outpost
         /// </summary>
         public void Respawn()
         {
+            StopDrag("started again");
             EndDeathCam(keepKiller: false);
             health.Reset(StartArmor);
             foreach (PlayerWeapon weapon in arsenal.Weapons)
@@ -1395,6 +1401,7 @@ namespace Outpost
         /// </summary>
         public void Teleport(Vector3 feet, float yaw, float pitch)
         {
+            StopDrag("put elsewhere");
             if (climb.IsClimbing)
             {
                 climb.Cancel();

@@ -171,6 +171,7 @@ namespace Outpost
             lookBase = heading;
             all.Add(this);
             MapMarks.Add(this); // (the HUD's map: a guard's mark)
+            Usables.Add(this);  // (Phase 11.3: dead, its body is dragged: GuardBody.cs)
             ShowWeapon();
             StartBrain();
             StartFlashlight();

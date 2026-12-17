@@ -122,16 +122,21 @@ namespace Outpost
         }
 
         // The dead it sees (with its look at the player): within most of its sight, in the middle of its view, its rays
-        // reaching the body (or its hitboxes)
+        // reaching the body (or its hitboxes). By night (Phase 11.3) as lit as the body lies: in the dark only within
+        // BodyDarkSightDistance, lit as far as by day
         void LookForBodies(Vector3 eyes)
         {
+            float full = SightDistance * 0.6f;
             foreach (Guard g in All)
             {
                 if (!g.IsDead || ReferenceEquals(g, this) || knownBodies.Contains(g.Id))
                     continue;
                 Vector3 to = g.BodyCenter - eyes;
                 float distance = to.Length();
-                if (distance > SightDistance * 0.6f || distance < 0.01f || FlatAngle(Facing, to) > SightAngle)
+                if (distance > full || distance < 0.01f || FlatAngle(Facing, to) > SightAngle)
+                    continue;
+                if (target != null && target.ByNight && distance > BodyDarkSightDistance &&
+                    distance > BodyDarkSightDistance + (full - BodyDarkSightDistance) * g.BodyLightLevel(target))
                     continue;
                 if (Physics.Raycast(eyes, to / distance, distance, out RaycastHit hit, Hitbox.ShotLayers, this) &&
                     Hitbox.Resolve(hit.Entity, out _, out _).Id != g.Id)
