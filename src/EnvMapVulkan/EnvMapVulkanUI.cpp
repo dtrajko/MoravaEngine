@@ -96,7 +96,7 @@ void EnvMapVulkanUI::Reserve(RHI::BufferHandle& buffer, VkDeviceSize size, bool 
 	desc.ByteSize = capacity;
 	desc.IsVertexBuffer = !indices;
 	desc.IsIndexBuffer = indices;
-	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.CpuAccess = RHI::CpuAccess::Write;
 	desc.DebugName = indices ? "UI indices" : "UI vertices";
 	buffer = RHI::GetDevice()->CreateBuffer(desc);
 }

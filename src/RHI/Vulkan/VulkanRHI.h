@@ -24,6 +24,23 @@ namespace RHI::Vulkan
 	Device* CreateDevice(const DeviceDesc& desc);
 
 	VkFormat ConvertFormat(Format format);
+	Format ConvertFormat(VkFormat format); // UNKNOWN: not one of the RHI's formats
+
+	inline VkImage GetVkImage(Texture* texture)
+	{
+		return texture ? texture->GetNativeObject(ObjectType::VK_Image).As<VkImage>() : VK_NULL_HANDLE;
+	}
+
+	// A view of the texture, kept by it (made the first time it is asked for). Unknown dimension, UNKNOWN format: the
+	// texture's own; aspects 0: all of the format's (depth and stencil for an attachment; a sampled view of a depth-stencil
+	// texture takes VK_IMAGE_ASPECT_DEPTH_BIT alone)
+	VkImageView GetVkImageView(Texture* texture, TextureSubresourceRange subresources = AllSubresources,
+		TextureDimension dimension = TextureDimension::Unknown, Format format = Format::UNKNOWN, VkImageAspectFlags aspects = 0);
+
+	inline VkSampler GetVkSampler(Sampler* sampler)
+	{
+		return sampler ? sampler->GetNativeObject(ObjectType::VK_Sampler).As<VkSampler>() : VK_NULL_HANDLE;
+	}
 
 	inline VkBuffer GetVkBuffer(Buffer* buffer)
 	{

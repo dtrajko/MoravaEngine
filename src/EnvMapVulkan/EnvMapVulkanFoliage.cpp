@@ -517,7 +517,7 @@ namespace EnvMapVulkanFoliage
 		}
 		RHI::BufferDesc desc;
 		desc.IsVertexBuffer = true;
-		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.CpuAccess = RHI::CpuAccess::Write;
 		desc.DebugName = "Foliage main view instances";
 		const uint64_t bytes = s_MainTransforms.size() * sizeof(glm::mat4);
 		EnvMapVulkanUpload::Reserve(s_MainBuffer, desc, bytes, 1024 * sizeof(glm::mat4));

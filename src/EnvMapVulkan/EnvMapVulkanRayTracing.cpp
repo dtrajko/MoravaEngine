@@ -234,16 +234,11 @@ void EnvMapVulkanRayTracing::Create()
 	VkDevice device = vulkanDevice->GetVulkanDevice();
 
 	// The view image is shown pixel for pixel
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MinFilter = samplerDesc.MagFilter = samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Ray tracing";
+	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 	m_ViewImage.Create(ViewFormat, 1, 1, 1, 0.0f); // until the first ResizeView
 
 	if (!IsSupported())

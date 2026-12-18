@@ -185,10 +185,11 @@ private:
 	glm::vec4 m_WaveOffsets = glm::vec4(0.0f); // in normal map tiles: layer 1 in xy, layer 2 in zw
 
 	// The copy of the opaque scene (color, and depth in the depth format of the scene framebuffer)
+	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
 	struct CopyImage
 	{
+		RHI::TextureHandle Texture;
 		VkImage Image = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		VkImageView View = VK_NULL_HANDLE;
 		VkFormat Format = VK_FORMAT_UNDEFINED;
 	};
@@ -217,8 +218,8 @@ private:
 	// set, and this frame's push constants (see Update)
 	void CreateCaustics();
 	void DestroyCaustics();
+	RHI::TextureHandle m_CausticsTexture;
 	VkImage m_CausticsImage = VK_NULL_HANDLE;
-	VkDeviceMemory m_CausticsMemory = VK_NULL_HANDLE;
 	VkImageView m_CausticsView = VK_NULL_HANDLE;
 	VkSampler m_CausticsSampler = VK_NULL_HANDLE;
 	VkRenderPass m_CausticsRenderPass = VK_NULL_HANDLE;

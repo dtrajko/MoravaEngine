@@ -2494,9 +2494,8 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_SubmittedModels.clear();
 	s_GlassDraws.clear();
 	H2M::ModelH2M::ReleaseAllShared();
-	// Every RHI resource released so far freed (the GPU waited for); one released after this is left to the process's end
+	// (the RHI device goes with the Vulkan context: VulkanContextH2M's destructor)
 	EnvMapVulkanUpload::Shutdown();
-	RHI::DestroyDevice(RHI::GetDevice());
 
 	s_Framebuffer = {};
 	s_CompositeFramebuffer = {};

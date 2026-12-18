@@ -11,7 +11,7 @@
  * tracing's acceleration structures. Made by the Device from a description; immutable after (a texture's size changes by
  * making a new one, as a window's resize does now).
  *
- * No view objects: bindings and render targets name the part of a texture they use (TextureSubresourceSet, a format) and
+ * No view objects: bindings and render targets name the part of a texture they use (TextureSubresourceRange, a format) and
  * the backend keeps the views (Vulkan's image views, DirectX 12's descriptors) for them.
  */
 namespace RHI
@@ -44,7 +44,7 @@ namespace RHI
 	};
 
 	// A part of a texture: mips and array layers
-	struct TextureSubresourceSet
+	struct TextureSubresourceRange
 	{
 		static constexpr uint32_t AllMipLevels = ~0u;
 		static constexpr uint32_t AllArraySlices = ~0u;
@@ -54,16 +54,16 @@ namespace RHI
 		uint32_t BaseArraySlice = 0;
 		uint32_t NumArraySlices = 1;
 
-		TextureSubresourceSet() = default;
-		TextureSubresourceSet(uint32_t baseMip, uint32_t numMips, uint32_t baseSlice, uint32_t numSlices)
+		TextureSubresourceRange() = default;
+		TextureSubresourceRange(uint32_t baseMip, uint32_t numMips, uint32_t baseSlice, uint32_t numSlices)
 			: BaseMipLevel(baseMip), NumMipLevels(numMips), BaseArraySlice(baseSlice), NumArraySlices(numSlices) {}
 	};
 
 	// All of a texture
-	static const TextureSubresourceSet AllSubresources(0, TextureSubresourceSet::AllMipLevels, 0, TextureSubresourceSet::AllArraySlices);
+	static const TextureSubresourceRange AllSubresources(0, TextureSubresourceRange::AllMipLevels, 0, TextureSubresourceRange::AllArraySlices);
 
 	// A box of texels in one mip of one array slice (copies). ~0u for Width, Height or Depth: to the mip's end
-	struct TextureSlice
+	struct TextureRegion
 	{
 		uint32_t X = 0, Y = 0, Z = 0;
 		uint32_t Width = ~0u, Height = ~0u, Depth = ~0u;
@@ -104,7 +104,7 @@ namespace RHI
 		bool IsAccelStructBuildInput = false; // (Feature::RayQuery: the vertices and indices of acceleration structures)
 		bool IsAccelStructStorage = false;
 
-		CpuAccessMode CpuAccess = CpuAccessMode::None;
+		RHI::CpuAccess CpuAccess = RHI::CpuAccess::None;
 
 		ResourceStates InitialState = ResourceStates::Common;
 		bool KeepInitialState = false;

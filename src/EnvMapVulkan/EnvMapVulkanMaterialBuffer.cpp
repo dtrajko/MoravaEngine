@@ -30,14 +30,14 @@ void EnvMapVulkanMaterialBuffer::CreateBuffer(uint32_t capacity)
 	RHI::BufferDesc desc;
 	desc.ByteSize = (uint64_t)capacity * sizeof(GPUMaterial);
 	desc.IsStorageBuffer = true;
-	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.CpuAccess = RHI::CpuAccess::Write;
 	desc.DebugName = "Material buffer";
 	m_Buffer = RHI::GetDevice()->CreateBuffer(desc);
 	m_Capacity = capacity;
 
 	// Every entry has defined values, also the ones no material uses yet (written at once: no frame uses the new buffer yet)
 	std::vector<GPUMaterial> defaults(capacity);
-	memcpy(RHI::GetDevice()->MapBuffer(m_Buffer.Get(), RHI::CpuAccessMode::Write), defaults.data(), (size_t)desc.ByteSize);
+	memcpy(RHI::GetDevice()->MapBuffer(m_Buffer.Get(), RHI::CpuAccess::Write), defaults.data(), (size_t)desc.ByteSize);
 }
 
 void EnvMapVulkanMaterialBuffer::DestroyBuffer()

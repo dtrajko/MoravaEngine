@@ -6,6 +6,7 @@
 
 #include "VulkanShaderH2M.h"
 #include "VulkanFrameSyncH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "H2M/Core/AssertH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
@@ -148,39 +149,28 @@ namespace H2M
 		if (existing != s_SharedSamplers.end())
 			return existing->second;
 
-		VkSamplerCreateInfo info = {};
-		info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		info.maxAnisotropy = 1.0f;
-		info.minLod = 0.0f;
-		info.maxLod = VK_LOD_CLAMP_NONE;
-		info.compareOp = VK_COMPARE_OP_NEVER;
-		info.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+		RHI::SamplerDesc desc;
+		desc.MaxLod = 1000.0f; // all mips
+		desc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+		desc.DebugName = name;
 		if (name == "s_LinearRepeat") // material maps, environment cube maps, the BRDF LUT (as Texture2D_H2M / TextureCubeH2M)
 		{
-			info.magFilter = info.minFilter = VK_FILTER_LINEAR;
-			info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-			info.addressModeU = info.addressModeV = info.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
+			desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Wrap;
 		}
 		else if (name == "s_LinearClamp") // the probe atlases, the caustics map
 		{
-			info.magFilter = info.minFilter = VK_FILTER_LINEAR;
-			info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-			info.addressModeU = info.addressModeV = info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
 		}
 		else if (name == "s_NearestClamp") // single texels: the probes' data, the ambient occlusion and reflection images
 		{
-			info.magFilter = info.minFilter = VK_FILTER_NEAREST;
-			info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-			info.addressModeU = info.addressModeV = info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+			desc.MinFilter = desc.MagFilter = desc.MipFilter = false;
 		}
 		else if (name == "s_ShadowCompare") // the shadow maps (sampler2DArrayShadow...): 1 lit, 0 shadow; outside the map: lit
 		{
-			info.magFilter = info.minFilter = VK_FILTER_LINEAR;
-			info.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-			info.addressModeU = info.addressModeV = info.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-			info.compareEnable = VK_TRUE;
-			info.compareOp = VK_COMPARE_OP_LESS_OR_EQUAL; // lit when the fragment's depth <= the depth in the map
-			info.maxLod = 0.0f;
+			desc.MipFilter = false;
+			desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Border;
+			desc.ReductionType = RHI::SamplerReductionType::Comparison;
+			desc.ComparisonFunc = RHI::ComparisonFunc::LessOrEqual; // lit when the fragment's depth <= the depth in the map
+			desc.MaxLod = 0.0f;
 		}
 		else
 		{
@@ -188,45 +178,36 @@ namespace H2M
 			return VK_NULL_HANDLE;
 		}
 
-		VkSampler sampler = VK_NULL_HANDLE;
-		VK_CHECK_RESULT_H2M(vkCreateSampler(VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), &info, nullptr, &sampler));
+		const VkSampler sampler = GetSampler(desc);
 		s_SharedSamplers[name] = sampler;
 		return sampler;
 	}
 
-	// The samplers by their settings (GetSampler): every field of VkSamplerCreateInfo after pNext, as 32-bit words
+	// The samplers by their settings (GetSampler): every field of the description but its name, as 32-bit words
 	using SamplerKey = std::array<uint32_t, 16>;
-	static std::map<SamplerKey, VkSampler> s_SamplersBySettings;
+	static std::map<SamplerKey, RHI::SamplerHandle> s_SamplersBySettings;
 
-	VkSampler VulkanShaderH2M::GetSampler(const VkSamplerCreateInfo& info)
+	VkSampler VulkanShaderH2M::GetSampler(const RHI::SamplerDesc& desc)
 	{
-		H2M_CORE_ASSERT(info.pNext == nullptr, "VulkanShaderH2M::GetSampler: a sampler with an extension structure can't be shared");
 		const auto bits = [](float value) { uint32_t word; std::memcpy(&word, &value, sizeof(word)); return word; };
-		const SamplerKey key = { info.flags, (uint32_t)info.magFilter, (uint32_t)info.minFilter, (uint32_t)info.mipmapMode,
-			(uint32_t)info.addressModeU, (uint32_t)info.addressModeV, (uint32_t)info.addressModeW, bits(info.mipLodBias),
-			info.anisotropyEnable, bits(info.maxAnisotropy), info.compareEnable, (uint32_t)info.compareOp, bits(info.minLod),
-			bits(info.maxLod), (uint32_t)info.borderColor, info.unnormalizedCoordinates };
+		const SamplerKey key = { bits(desc.BorderColor.R), bits(desc.BorderColor.G), bits(desc.BorderColor.B), bits(desc.BorderColor.A),
+			bits(desc.MaxAnisotropy), bits(desc.MipBias), bits(desc.MinLod), bits(desc.MaxLod),
+			(uint32_t)desc.MinFilter | (uint32_t)desc.MagFilter << 1 | (uint32_t)desc.MipFilter << 2,
+			(uint32_t)desc.AddressU, (uint32_t)desc.AddressV, (uint32_t)desc.AddressW, (uint32_t)desc.ReductionType, (uint32_t)desc.ComparisonFunc, 0, 0 };
 		auto existing = s_SamplersBySettings.find(key);
 		if (existing != s_SamplersBySettings.end())
 		{
-			return existing->second;
+			return RHI::Vulkan::GetVkSampler(existing->second.Get());
 		}
-		VkSamplerCreateInfo create = info;
-		create.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		VkSampler sampler = VK_NULL_HANDLE;
-		VK_CHECK_RESULT_H2M(vkCreateSampler(VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), &create, nullptr, &sampler));
+		RHI::SamplerHandle sampler = RHI::GetDevice()->CreateSampler(desc);
 		s_SamplersBySettings[key] = sampler;
-		return sampler;
+		return RHI::Vulkan::GetVkSampler(sampler.Get());
 	}
 
 	void VulkanShaderH2M::DestroySharedSamplers()
 	{
-		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		for (auto& [name, sampler] : s_SharedSamplers)
-			vkDestroySampler(device, sampler, nullptr);
+		// (the RHI samplers are freed after the frames in flight that use them)
 		s_SharedSamplers.clear();
-		for (auto& [key, sampler] : s_SamplersBySettings)
-			vkDestroySampler(device, sampler, nullptr);
 		s_SamplersBySettings.clear();
 	}
 

@@ -263,10 +263,11 @@ public:
 	static float GetRoundHysteresis(uint32_t round, uint32_t propagationRounds, float settledHysteresis);
 
 private:
+	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
 	struct Image
 	{
+		RHI::TextureHandle Texture;
 		VkImage Handle = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		VkImageView View = VK_NULL_HANDLE; // all layers
 		uint32_t Width = 0, Height = 0;
 	};

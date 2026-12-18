@@ -103,7 +103,7 @@ namespace RHI
 	};
 
 	// Who reads or writes a buffer's memory besides the GPU (Vulkan: host visible memory; WebGPU: mappable)
-	enum class CpuAccessMode : uint8_t
+	enum class CpuAccess : uint8_t
 	{
 		None,  // the GPU only: filled by copies (CommandList::WriteBuffer)
 		Read,  // the GPU writes, the CPU reads (timings, the entity picking, readbacks)

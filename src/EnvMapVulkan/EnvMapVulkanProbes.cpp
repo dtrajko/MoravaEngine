@@ -6,7 +6,6 @@
 #include "EnvMapVulkanRayTracing.h"
 #include "EnvMapVulkanShadows.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
@@ -89,19 +88,14 @@ void EnvMapVulkanProbes::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffe
 
 	// Linear for the two atlases read per direction (the borders make it work up to a tile's edge), nearest for the
 	// probes' own values
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_LinearSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	m_NearestSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Probes linear";
+	m_LinearSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
+	samplerDesc.MinFilter = samplerDesc.MagFilter = false;
+	samplerDesc.DebugName = "Probes nearest";
+	m_NearestSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	m_FillPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("ProbeEnvFill"));
 	m_FillDescriptorSet = m_FillPipeline->GetShader()->CreateDescriptorSets();
@@ -131,46 +125,26 @@ void EnvMapVulkanProbes::Destroy()
 
 void EnvMapVulkanProbes::CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers, bool cube)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.flags = cube ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = format;
-	imageInfo.extent = { width, height, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = layers;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = usage;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageInfo, nullptr, &image.Handle));
-
-	VkMemoryRequirements requirements;
-	vkGetImageMemoryRequirements(device, image.Handle, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("Probes"));
-	allocator.Allocate(requirements, &image.Memory);
-	VK_CHECK_RESULT_H2M(vkBindImageMemory(device, image.Handle, image.Memory, 0));
-
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = image.Handle;
-	viewInfo.viewType = cube ? VK_IMAGE_VIEW_TYPE_CUBE_ARRAY : (layers > 1 ? VK_IMAGE_VIEW_TYPE_2D_ARRAY : VK_IMAGE_VIEW_TYPE_2D);
-	viewInfo.format = format;
-	viewInfo.subresourceRange = { (VkImageAspectFlags)(format == CaptureDepthFormat ? VK_IMAGE_ASPECT_DEPTH_BIT : VK_IMAGE_ASPECT_COLOR_BIT), 0, 1, 0, layers };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &image.View));
+	RHI::TextureDesc desc;
+	desc.Width = width;
+	desc.Height = height;
+	desc.ArraySize = layers;
+	desc.Dimension = cube ? RHI::TextureDimension::TextureCubeArray : (layers > 1 ? RHI::TextureDimension::Texture2DArray : RHI::TextureDimension::Texture2D);
+	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.IsShaderResource = (usage & VK_IMAGE_USAGE_SAMPLED_BIT) != 0;
+	desc.IsStorage = (usage & VK_IMAGE_USAGE_STORAGE_BIT) != 0;
+	desc.IsRenderTarget = (usage & (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)) != 0;
+	desc.DebugName = "Probes";
+	image.Texture = RHI::GetDevice()->CreateTexture(desc);
+	image.Handle = RHI::Vulkan::GetVkImage(image.Texture.Get());
+	image.View = RHI::Vulkan::GetVkImageView(image.Texture.Get());
 	image.Width = width;
 	image.Height = height;
 }
 
 void EnvMapVulkanProbes::DestroyImage(Image& image)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (image.View) vkDestroyImageView(device, image.View, nullptr);
-	if (image.Handle) vkDestroyImage(device, image.Handle, nullptr);
-	if (image.Memory) vkFreeMemory(device, image.Memory, nullptr);
-	image = Image();
+	image = Image(); // the RHI texture and its views: freed after the frames in flight
 }
 
 void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
@@ -190,10 +164,10 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 	{
 		RHI::BufferDesc desc;
 		desc.ByteSize = m_Placement.size() * sizeof(glm::vec4);
-		desc.CpuAccess = RHI::CpuAccessMode::Read;
+		desc.CpuAccess = RHI::CpuAccess::Read;
 		desc.DebugName = "Probe placement readback";
 		m_ReadbackBuffer = RHI::GetDevice()->CreateBuffer(desc);
-		m_ReadbackMapped = RHI::GetDevice()->MapBuffer(m_ReadbackBuffer.Get(), RHI::CpuAccessMode::Read);
+		m_ReadbackMapped = RHI::GetDevice()->MapBuffer(m_ReadbackBuffer.Get(), RHI::CpuAccess::Read);
 	}
 
 	// Into the layout they keep (see the class comment)
@@ -701,16 +675,11 @@ void EnvMapVulkanProbes::CreateCaptureResources()
 	for (uint32_t layer = 0; layer < layers; layer++)
 	{
 		const Image* cubes[2] = { &m_CaptureRadiance, &m_CaptureDistance };
-		const VkFormat formats[2] = { CaptureRadianceFormat, CaptureDistanceFormat };
 		for (uint32_t i = 0; i < 2; i++)
 		{
-			VkImageViewCreateInfo viewInfo = {};
-			viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-			viewInfo.image = cubes[i]->Handle;
-			viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-			viewInfo.format = formats[i];
-			viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, layer, 1 };
-			VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_CaptureLayerViews[i * layers + layer]));
+			// (kept by the texture)
+			m_CaptureLayerViews[i * layers + layer] = RHI::Vulkan::GetVkImageView(cubes[i]->Texture.Get(), RHI::TextureSubresourceRange(0, 1, layer, 1),
+				RHI::TextureDimension::Texture2D);
 		}
 		const VkImageView views[3] = { m_CaptureLayerViews[layer], m_CaptureLayerViews[layers + layer], m_CaptureDepth.View };
 		VkFramebufferCreateInfo framebufferInfo = {};
@@ -782,12 +751,8 @@ void EnvMapVulkanProbes::DestroyCaptureResources()
 	{
 		vkDestroyFramebuffer(device, framebuffer, nullptr);
 	}
-	for (VkImageView view : m_CaptureLayerViews)
-	{
-		vkDestroyImageView(device, view, nullptr);
-	}
 	m_CaptureFramebuffers.clear();
-	m_CaptureLayerViews.clear();
+	m_CaptureLayerViews.clear(); // (the textures' views: they go with the textures)
 	if (m_CaptureRenderPass) vkDestroyRenderPass(device, m_CaptureRenderPass, nullptr);
 	m_CaptureRenderPass = VK_NULL_HANDLE;
 	DestroyImage(m_CaptureRadiance);

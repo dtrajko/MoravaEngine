@@ -120,18 +120,11 @@ void EnvMapVulkanAntialiasing::Create(const H2M::RefH2M<H2M::VertexBufferH2M>& q
 	m_AreaTexture = CreateLookupTexture(areaTexBytes, AREATEX_WIDTH, AREATEX_HEIGHT, 2);
 	m_SearchTexture = CreateLookupTexture(searchTexBytes, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, 1);
 
-	VkSamplerCreateInfo sampler = {};
-	sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	sampler.magFilter = VK_FILTER_LINEAR;
-	sampler.minFilter = VK_FILTER_LINEAR;
-	sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	sampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	sampler.maxAnisotropy = 1.0f;
-	sampler.compareOp = VK_COMPARE_OP_NEVER;
-	sampler.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-	const VkSampler clampSampler = H2M::VulkanShaderH2M::GetSampler(sampler); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "SMAA lookup";
+	const VkSampler clampSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 	m_AreaInfo = m_AreaTexture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
 	m_AreaInfo.sampler = clampSampler;
 	m_SearchInfo = m_SearchTexture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();

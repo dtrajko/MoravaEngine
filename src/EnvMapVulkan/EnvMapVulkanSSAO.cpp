@@ -19,17 +19,11 @@ void EnvMapVulkanSSAO::Pass::Create(const char* shaderName)
 void EnvMapVulkanSSAO::Create()
 {
 	// Nearest, with the depth image's smaller levels: every pass reads single texels and weighs them itself
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxAnisotropy = 1.0f;
-	samplerInfo.maxLod = VK_LOD_CLAMP_NONE;
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MinFilter = samplerDesc.MagFilter = samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 1000.0f;
+	samplerDesc.DebugName = "SSAO";
+	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	m_White.Create(AOFormat, 1, 1);
 

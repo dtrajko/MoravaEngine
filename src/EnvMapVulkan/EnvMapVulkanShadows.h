@@ -134,8 +134,8 @@ private:
 	uint32_t m_LayerCount = 0;
 	bool m_CubeArray = false;
 	uint32_t m_Generation = 0;
+	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
 	VkImage m_Image = VK_NULL_HANDLE;
-	VmaAllocation m_Allocation = nullptr;
 	VkImageView m_ArrayView = VK_NULL_HANDLE;
 	VkImageView m_FlatArrayView = VK_NULL_HANDLE;
 	std::vector<VkImageView> m_LayerViews;
@@ -183,8 +183,8 @@ private:
 	bool m_FullSize = false;
 	uint32_t m_Resolution = 0;
 	uint32_t m_Generation = 0;
+	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
 	VkImage m_Image = VK_NULL_HANDLE;
-	VmaAllocation m_Allocation = nullptr;
 	VkImageView m_ArrayView = VK_NULL_HANDLE;
 	std::vector<VkImageView> m_LayerViews;
 	std::vector<VkImageView> m_DisplayViews;
@@ -237,8 +237,8 @@ public:
 
 private:
 	H2M::RefH2M<H2M::VulkanShaderH2M> m_Shader;
+	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
 	VkImage m_Image = VK_NULL_HANDLE;
-	VmaAllocation m_Allocation = nullptr;
 	VkImageView m_View = VK_NULL_HANDLE;
 	VkSampler m_Sampler = VK_NULL_HANDLE;
 	VkPipelineLayout m_Layout = VK_NULL_HANDLE;

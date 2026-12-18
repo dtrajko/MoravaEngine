@@ -35,16 +35,11 @@ void EnvMapVulkanGBuffer::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	CreateRenderPass();
 
 	// Nearest: the normals, roughness and motion are read per pixel (SSAO, the debug views), never blended
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MinFilter = samplerDesc.MagFilter = samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "G-buffer";
+	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	SetPreviousTransforms({}); // the buffer, for the first frame
 
@@ -145,36 +140,17 @@ void EnvMapVulkanGBuffer::CreateRenderPass()
 	VK_CHECK_RESULT_H2M(vkCreateRenderPass(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), &renderPassInfo, nullptr, &m_RenderPass));
 }
 
-void EnvMapVulkanGBuffer::CreateAttachment(Attachment& attachment, VkFormat format)
+void EnvMapVulkanGBuffer::CreateAttachment(Attachment& attachment, VkFormat format, const char* name)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = format;
-	imageInfo.extent = { m_Width, m_Height, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = 1;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageInfo, nullptr, &attachment.Image));
-
-	VkMemoryRequirements requirements;
-	vkGetImageMemoryRequirements(device, attachment.Image, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("GBuffer"));
-	allocator.Allocate(requirements, &attachment.Memory);
-	VK_CHECK_RESULT_H2M(vkBindImageMemory(device, attachment.Image, attachment.Memory, 0));
-
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = attachment.Image;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = format;
-	viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &attachment.View));
+	RHI::TextureDesc desc;
+	desc.Width = m_Width;
+	desc.Height = m_Height;
+	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.IsRenderTarget = true;
+	desc.DebugName = name;
+	attachment.Texture = RHI::GetDevice()->CreateTexture(desc);
+	attachment.Image = RHI::Vulkan::GetVkImage(attachment.Texture.Get());
+	attachment.View = RHI::Vulkan::GetVkImageView(attachment.Texture.Get());
 }
 
 void EnvMapVulkanGBuffer::DestroyTargets()
@@ -195,10 +171,7 @@ void EnvMapVulkanGBuffer::DestroyTargets()
 	}
 	for (Attachment* attachment : { &m_NormalRoughness, &m_Motion })
 	{
-		if (attachment->View) vkDestroyImageView(device, attachment->View, nullptr);
-		if (attachment->Image) vkDestroyImage(device, attachment->Image, nullptr);
-		if (attachment->Memory) vkFreeMemory(device, attachment->Memory, nullptr);
-		*attachment = Attachment();
+		*attachment = Attachment(); // (the RHI texture and its views are freed after the frames in flight)
 	}
 	m_SceneDepthImage = VK_NULL_HANDLE;
 }
@@ -220,8 +193,8 @@ void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	m_Height = height;
 	m_SceneDepthImage = sceneDepth;
 
-	CreateAttachment(m_NormalRoughness, NormalRoughnessFormat);
-	CreateAttachment(m_Motion, MotionFormat);
+	CreateAttachment(m_NormalRoughness, NormalRoughnessFormat, "G-buffer normals and roughness");
+	CreateAttachment(m_Motion, MotionFormat, "G-buffer motion");
 
 	// A view of the scene's depth image, like the scene framebuffer's own (an attachment view of a depth / stencil
 	// format covers both aspects)
@@ -253,7 +226,7 @@ void EnvMapVulkanGBuffer::SetPreviousTransforms(const std::vector<glm::mat4>& tr
 {
 	RHI::BufferDesc desc;
 	desc.IsVertexBuffer = true;
-	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.CpuAccess = RHI::CpuAccess::Write;
 	desc.DebugName = "G-buffer previous transforms";
 	const uint64_t bytes = transforms.size() * sizeof(glm::mat4);
 	// A larger one when they don't fit (the old one is freed after the frames in flight that draw with it)

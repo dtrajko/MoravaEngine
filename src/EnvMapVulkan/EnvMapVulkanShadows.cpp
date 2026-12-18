@@ -1,6 +1,6 @@
 #include "EnvMapVulkanShadows.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -183,42 +183,33 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
 	m_Framebuffers.assign(layerCount, VK_NULL_HANDLE);
 
-	// One depth image, a layer per shadow map (6 per cube)
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.flags = cubeArray ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = Format;
-	imageInfo.extent = { resolution, resolution, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = layerCount;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	H2M::VulkanAllocatorH2M allocator(std::string("ShadowMap"));
-	m_Allocation = allocator.AllocateImage(imageInfo, VMA_MEMORY_USAGE_GPU_ONLY, m_Image);
+	// One depth texture, a layer per shadow map (6 per cube)
+	RHI::TextureDesc desc;
+	desc.Width = desc.Height = resolution;
+	desc.ArraySize = layerCount;
+	desc.Dimension = cubeArray ? RHI::TextureDimension::TextureCubeArray : RHI::TextureDimension::Texture2DArray;
+	desc.Format = RHI::Vulkan::ConvertFormat(Format);
+	desc.IsRenderTarget = true;
+	desc.DebugName = cubeArray ? "Point light shadow maps" : "Shadow maps";
+	m_Texture = RHI::GetDevice()->CreateTexture(desc);
+	m_Image = RHI::Vulkan::GetVkImage(m_Texture.Get());
 
-	// Views: all layers (sampled by the PBR shaders) and one per layer (rendered into, and shown in the UI)
+	// Views (kept by the texture): all layers (sampled by the PBR shaders) and one per layer (rendered into)
+	m_ArrayView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
+	m_FlatArrayView = RHI::Vulkan::GetVkImageView(m_Texture.Get(), RHI::AllSubresources, RHI::TextureDimension::Texture2DArray);
 	VkImageViewCreateInfo viewInfo = {};
 	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 	viewInfo.image = m_Image;
-	viewInfo.viewType = cubeArray ? VK_IMAGE_VIEW_TYPE_CUBE_ARRAY : VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
 	viewInfo.format = Format;
-	viewInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, layerCount };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_ArrayView));
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D_ARRAY;
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_FlatArrayView));
 	for (uint32_t i = 0; i < layerCount; i++)
 	{
-		viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		m_LayerViews[i] = RHI::Vulkan::GetVkImageView(m_Texture.Get(), RHI::TextureSubresourceRange(0, 1, i, 1), RHI::TextureDimension::Texture2D);
+		// For the UI (made here: a swizzle): a depth image samples as (depth, 0, 0, 1); repeating red in green and blue shows
+		// it as gray
 		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, i, 1 };
-		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_LayerViews[i]));
-		// For the UI: a depth image samples as (depth, 0, 0, 1); repeating red in green and blue shows it as gray
 		viewInfo.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_ONE };
 		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
-		viewInfo.components = {};
 	}
 
 	// Depth-only render pass: cleared, written, then left ready for the PBR shaders to sample
@@ -278,26 +269,21 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 
 	// Comparison sampler (sampler2DArrayShadow): returns how much of the 2x2 texels around the lookup is lit, so even a
 	// single lookup has a slightly soft edge. Outside the map (border): lit.
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
-	samplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-	samplerInfo.compareEnable = VK_TRUE;
-	samplerInfo.compareOp = VK_COMPARE_OP_LESS_OR_EQUAL; // lit when the fragment's depth <= the depth in the map
-	samplerInfo.minLod = 0.0f;
-	samplerInfo.maxLod = 0.0f;
-	m_CompareSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Border;
+	samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+	samplerDesc.ReductionType = RHI::SamplerReductionType::Comparison;
+	samplerDesc.ComparisonFunc = RHI::ComparisonFunc::LessOrEqual; // lit when the fragment's depth <= the depth in the map
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Shadow compare";
+	m_CompareSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// Plain sampler for showing the depth layers in the UI
-	samplerInfo.compareEnable = VK_FALSE;
-	samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
-	samplerInfo.addressModeU = samplerInfo.addressModeV = samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	m_DisplaySampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	samplerDesc.ReductionType = RHI::SamplerReductionType::Standard;
+	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Clamp;
+	samplerDesc.DebugName = "Shadow display";
+	m_DisplaySampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// Start in the sampling layout, so the PBR shaders can bind the map before the first shadow pass (or with shadows off)
 	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
@@ -332,25 +318,20 @@ void EnvMapVulkanShadowMap::Destroy()
 	vkDestroyRenderPass(device, m_RenderPass, nullptr);
 	for (VkImageView& view : m_LayerViews)
 	{
-		vkDestroyImageView(device, view, nullptr);
-		view = VK_NULL_HANDLE;
+		view = VK_NULL_HANDLE; // (the texture's)
 	}
 	for (VkImageView& view : m_DisplayViews)
 	{
 		vkDestroyImageView(device, view, nullptr);
 		view = VK_NULL_HANDLE;
 	}
-	vkDestroyImageView(device, m_ArrayView, nullptr);
-	vkDestroyImageView(device, m_FlatArrayView, nullptr);
 	m_FlatArrayView = VK_NULL_HANDLE;
-	H2M::VulkanAllocatorH2M allocator(std::string("ShadowMap"));
-	allocator.DestroyImage(m_Image, m_Allocation);
+	m_Texture = nullptr; // freed after the frames in flight, its views with it
 
 	m_DisplaySampler = m_CompareSampler = VK_NULL_HANDLE;
 	m_RenderPass = VK_NULL_HANDLE;
 	m_ArrayView = VK_NULL_HANDLE;
 	m_Image = VK_NULL_HANDLE;
-	m_Allocation = nullptr;
 	m_Resolution = 0;
 	m_LayerCount = 0;
 	m_LayerViews.clear();
@@ -430,39 +411,32 @@ void EnvMapVulkanGlassShadowMap::Create(const EnvMapVulkanShadowMap& casters, Vk
 	m_Generation++;
 	m_NearestGlass.Create(m_Resolution, layerCount, cubeArray);
 
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.flags = cubeArray ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = Format;
-	imageInfo.extent = { m_Resolution, m_Resolution, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = layerCount;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	H2M::VulkanAllocatorH2M allocator(std::string("GlassShadowMap"));
-	m_Allocation = allocator.AllocateImage(imageInfo, VMA_MEMORY_USAGE_GPU_ONLY, m_Image);
+	RHI::TextureDesc desc;
+	desc.Width = desc.Height = m_Resolution;
+	desc.ArraySize = layerCount;
+	desc.Dimension = cubeArray ? RHI::TextureDimension::TextureCubeArray : RHI::TextureDimension::Texture2DArray;
+	desc.Format = RHI::Vulkan::ConvertFormat(Format);
+	desc.IsRenderTarget = true;
+	desc.DebugName = "Glass shadow maps";
+	m_Texture = RHI::GetDevice()->CreateTexture(desc);
+	m_Image = RHI::Vulkan::GetVkImage(m_Texture.Get());
 
+	// Views (kept by the texture): all layers, one per layer; and for the UI one per layer without its alpha (a swizzle:
+	// made here)
+	m_ArrayView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
+	m_LayerViews.assign(layerCount, VK_NULL_HANDLE);
+	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
 	VkImageViewCreateInfo viewInfo = {};
 	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 	viewInfo.image = m_Image;
-	viewInfo.viewType = cubeArray ? VK_IMAGE_VIEW_TYPE_CUBE_ARRAY : VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
 	viewInfo.format = Format;
-	viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, layerCount };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_ArrayView));
-	m_LayerViews.assign(layerCount, VK_NULL_HANDLE);
-	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
 	for (uint32_t i = 0; i < layerCount; i++)
 	{
-		viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
+		m_LayerViews[i] = RHI::Vulkan::GetVkImageView(m_Texture.Get(), RHI::TextureSubresourceRange(0, 1, i, 1), RHI::TextureDimension::Texture2D);
 		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, i, 1 };
-		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_LayerViews[i]));
 		viewInfo.components = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ONE };
 		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
-		viewInfo.components = {};
 	}
 
 	// The single texels are never drawn: the shaders don't read them, they only fill the descriptor sets
@@ -484,14 +458,11 @@ void EnvMapVulkanGlassShadowMap::Create(const EnvMapVulkanShadowMap& casters, Vk
 		}
 	}
 
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = samplerInfo.addressModeV = samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxLod = 0.0f;
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Shadow glass";
+	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// In the sampling layout from the start, as the shadow maps
 	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
@@ -520,24 +491,17 @@ void EnvMapVulkanGlassShadowMap::Destroy()
 	{
 		vkDestroyFramebuffer(device, framebuffer, nullptr);
 	}
-	for (VkImageView view : m_LayerViews)
-	{
-		vkDestroyImageView(device, view, nullptr);
-	}
 	for (VkImageView view : m_DisplayViews)
 	{
 		vkDestroyImageView(device, view, nullptr);
 	}
-	vkDestroyImageView(device, m_ArrayView, nullptr);
-	H2M::VulkanAllocatorH2M allocator(std::string("GlassShadowMap"));
-	allocator.DestroyImage(m_Image, m_Allocation);
+	m_Texture = nullptr; // freed after the frames in flight, its other views with it
 	m_NearestGlass.Destroy();
 	m_Framebuffers.clear();
 	m_LayerViews.clear();
 	m_DisplayViews.clear();
 	m_ArrayView = VK_NULL_HANDLE;
 	m_Image = VK_NULL_HANDLE;
-	m_Allocation = nullptr;
 	m_Sampler = VK_NULL_HANDLE;
 	m_RenderPass = VK_NULL_HANDLE;
 	m_FullSize = false;
@@ -703,34 +667,21 @@ void EnvMapVulkanShadowMapViewer::Create(H2M::RefH2M<H2M::VulkanShaderH2M> shade
 	m_Shader = shader;
 
 	// The output: written by the compute shader, sampled by ImGui
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = VK_FORMAT_R8G8B8A8_UNORM;
-	imageInfo.extent = { Width, Height, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = 1;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	H2M::VulkanAllocatorH2M allocator(std::string("ShadowMapViewer"));
-	m_Allocation = allocator.AllocateImage(imageInfo, VMA_MEMORY_USAGE_GPU_ONLY, m_Image);
+	RHI::TextureDesc desc;
+	desc.Width = Width;
+	desc.Height = Height;
+	desc.Format = RHI::Format::RGBA8_UNORM;
+	desc.IsStorage = true;
+	desc.DebugName = "Shadow map viewer";
+	m_Texture = RHI::GetDevice()->CreateTexture(desc);
+	m_Image = RHI::Vulkan::GetVkImage(m_Texture.Get());
+	m_View = RHI::Vulkan::GetVkImageView(m_Texture.Get());
 
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = m_Image;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = imageInfo.format;
-	viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_View));
-
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.addressModeU = samplerInfo.addressModeV = samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Shadow map viewer";
+	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// Compute pipeline, from the shader's reflection
 	std::vector<VkDescriptorSetLayout> setLayouts = shader->GetAllDescriptorSetLayouts();
@@ -763,13 +714,13 @@ void EnvMapVulkanShadowMapViewer::Create(H2M::RefH2M<H2M::VulkanShaderH2M> shade
 	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
 	barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	barrier.image = m_Image;
-	barrier.subresourceRange = viewInfo.subresourceRange;
+	barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
 	barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 	barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 	barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
 	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 	VkClearColorValue clearColor = { { 0.1f, 0.1f, 0.1f, 1.0f } };
-	vkCmdClearColorImage(commandBuffer, m_Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &viewInfo.subresourceRange);
+	vkCmdClearColorImage(commandBuffer, m_Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &barrier.subresourceRange);
 	barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 	barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 	barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
@@ -854,15 +805,12 @@ void EnvMapVulkanShadowMapViewer::Destroy()
 	m_DescriptorSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	vkDestroyPipeline(device, m_Pipeline, nullptr);
 	vkDestroyPipelineLayout(device, m_Layout, nullptr);
-	vkDestroyImageView(device, m_View, nullptr);
-	H2M::VulkanAllocatorH2M allocator(std::string("ShadowMapViewer"));
-	allocator.DestroyImage(m_Image, m_Allocation);
+	m_Texture = nullptr; // freed after the frames in flight, its view with it
 	m_Pipeline = VK_NULL_HANDLE;
 	m_Layout = VK_NULL_HANDLE;
 	m_Sampler = VK_NULL_HANDLE;
 	m_View = VK_NULL_HANDLE;
 	m_Image = VK_NULL_HANDLE;
-	m_Allocation = nullptr;
 	m_BoundMap = nullptr;
 	m_Shader = {};
 }

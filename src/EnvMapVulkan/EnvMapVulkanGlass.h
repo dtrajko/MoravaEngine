@@ -64,10 +64,11 @@ public:
 	uint32_t GetCopyLevels() const { return m_ColorLevels; }
 
 private:
+	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
 	struct CopyImage
 	{
+		RHI::TextureHandle Texture;
 		VkImage Image = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		VkImageView View = VK_NULL_HANDLE;
 	};
 	void CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect, uint32_t levels);

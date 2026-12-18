@@ -56,7 +56,7 @@ namespace H2M
 		RHI::BufferDesc desc;
 		desc.ByteSize = m_Size;
 		desc.IsIndexBuffer = true;
-		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.CpuAccess = RHI::CpuAccess::Write;
 		desc.DebugName = "Index buffer";
 		// With ray tracing every mesh can be put into an acceleration structure, and a ray hit (or the compute skinning)
 		// reads the buffer by its address or as a storage buffer
@@ -68,7 +68,7 @@ namespace H2M
 		m_Buffer = RHI::GetDevice()->CreateBuffer(desc);
 		if (m_Buffer)
 		{
-			memcpy(RHI::GetDevice()->MapBuffer(m_Buffer.Get(), RHI::CpuAccessMode::Write), m_LocalData.Data, m_Size);
+			memcpy(RHI::GetDevice()->MapBuffer(m_Buffer.Get(), RHI::CpuAccess::Write), m_LocalData.Data, m_Size);
 		}
 	}
 

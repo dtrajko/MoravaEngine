@@ -179,11 +179,11 @@ namespace EnvMapVulkanParticles
 		RHI::BufferDesc desc;
 		desc.ByteSize = size;
 		desc.IsStorageBuffer = true;
-		desc.CpuAccess = hostVisible ? RHI::CpuAccessMode::Write : RHI::CpuAccessMode::None;
+		desc.CpuAccess = hostVisible ? RHI::CpuAccess::Write : RHI::CpuAccess::None;
 		desc.DebugName = name;
 		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
 		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
-		buffer.Mapped = hostVisible ? RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccessMode::Write) : nullptr;
+		buffer.Mapped = hostVisible ? RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccess::Write) : nullptr;
 		buffer.Size = size;
 	}
 

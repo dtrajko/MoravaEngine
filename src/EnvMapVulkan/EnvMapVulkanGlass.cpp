@@ -1,6 +1,6 @@
 #include "EnvMapVulkanGlass.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanPipelineH2M.h"
@@ -80,22 +80,14 @@ void EnvMapVulkanGlass::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer
 		Log::GetLogger()->error("Glass: the scene color format {0} can't be blitted with linear filtering; rough glass won't be blurred", (int)m_ColorFormat);
 	}
 
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxLod = (float)MaxCopyLevels;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_ColorSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.maxLod = 0.0f;
-	m_DepthSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MaxLod = (float)MaxCopyLevels;
+	samplerDesc.DebugName = "Glass color";
+	m_ColorSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
+	samplerDesc.MinFilter = samplerDesc.MagFilter = samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Glass depth";
+	m_DepthSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	m_DescriptorSet = shader->CreateDescriptorSets(SceneCopySet);
 	Resize(framebuffer->GetWidth(), framebuffer->GetHeight());
@@ -119,47 +111,24 @@ void EnvMapVulkanGlass::Destroy()
 
 void EnvMapVulkanGlass::CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect, uint32_t levels)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = format;
-	imageInfo.extent = { m_Width, m_Height, 1 };
-	imageInfo.mipLevels = levels;
-	imageInfo.arrayLayers = 1;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	// The color's levels are filled by blits from the level above (a source and a destination)
-	imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | (levels > 1 ? VK_IMAGE_USAGE_TRANSFER_SRC_BIT : 0);
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageInfo, nullptr, &copy.Image));
-
-	VkMemoryRequirements requirements;
-	vkGetImageMemoryRequirements(device, copy.Image, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("GlassSceneCopy"));
-	allocator.Allocate(requirements, &copy.Memory);
-	VK_CHECK_RESULT_H2M(vkBindImageMemory(device, copy.Image, copy.Memory, 0));
-
+	// The color's levels are filled by blits from the level above; the copies are filled by copies (not drawn into)
+	RHI::TextureDesc desc;
+	desc.Width = m_Width;
+	desc.Height = m_Height;
+	desc.MipLevels = levels;
+	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.DebugName = aspect == VK_IMAGE_ASPECT_COLOR_BIT ? "Glass scene color copy" : "Glass scene depth copy";
+	copy.Texture = RHI::GetDevice()->CreateTexture(desc);
+	copy.Image = RHI::Vulkan::GetVkImage(copy.Texture.Get());
 	// A depth / stencil image is sampled through a depth-only view
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = copy.Image;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = format;
-	viewInfo.subresourceRange = { aspect, 0, levels, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &copy.View));
+	copy.View = RHI::Vulkan::GetVkImageView(copy.Texture.Get(), RHI::AllSubresources, RHI::TextureDimension::Unknown, RHI::Format::UNKNOWN, aspect);
 }
 
 void EnvMapVulkanGlass::DestroyCopyImages()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	for (CopyImage* copy : { &m_Color, &m_Depth })
 	{
-		if (copy->View) vkDestroyImageView(device, copy->View, nullptr);
-		if (copy->Image) vkDestroyImage(device, copy->Image, nullptr);
-		if (copy->Memory) vkFreeMemory(device, copy->Memory, nullptr);
-		*copy = CopyImage();
+		*copy = CopyImage(); // (the RHI texture and its views are freed after the frames in flight)
 	}
 }
 

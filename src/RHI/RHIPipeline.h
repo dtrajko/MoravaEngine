@@ -27,14 +27,14 @@ namespace RHI
 		bool IsInstanced = false;    // one element per instance, not per vertex
 	};
 
-	// The vertex attributes a pipeline reads, from which vertex buffers (Device::CreateInputLayout)
-	class InputLayout : public Resource
+	// The vertex attributes a pipeline reads, from which vertex buffers (Device::CreateVertexInputLayout)
+	class VertexInputLayout : public Resource
 	{
 	public:
 		virtual uint32_t GetNumAttributes() const = 0;
 		virtual const VertexAttributeDesc* GetAttributeDesc(uint32_t index) const = 0;
 	};
-	using InputLayoutHandle = RefCountPtr<InputLayout>;
+	using VertexInputLayoutHandle = RefCountPtr<VertexInputLayout>;
 
 	// ---- Render state
 
@@ -110,7 +110,7 @@ namespace RHI
 	struct GraphicsPipelineDesc
 	{
 		PrimitiveType PrimType = PrimitiveType::TriangleList;
-		InputLayoutHandle InputLayout;
+		VertexInputLayoutHandle VertexInputLayout;
 		ShaderHandle VS;
 		ShaderHandle FS;                 // null: depth only (the shadow maps, the prepass). (NVRHI: PS)
 		RHI::RenderState RenderState;

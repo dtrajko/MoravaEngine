@@ -622,37 +622,12 @@ namespace H2M {
 		// CREATE TEXTURE SAMPLER
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// Create a texture sampler
-		VkSamplerCreateInfo sampler{};
-		sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		sampler.maxAnisotropy = 1.0f;
-		sampler.magFilter = VK_FILTER_LINEAR;
-		sampler.minFilter = VK_FILTER_LINEAR;
-		sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-		sampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.mipLodBias = 0.0f;
-		sampler.compareOp = VK_COMPARE_OP_NEVER;
-		sampler.minLod = 0.0f;
-		sampler.maxLod = (float)mipCount;
-		// Enable anisotropic filtering
-		// This feature is optional, so we must check if it's supported on the device
-
-		// TODO:
-		/*if (vulkanDevice->features.samplerAnisotropy) {
-			// Use max. level of anisotropy for this example
-			sampler.maxAnisotropy = 1.0f;// vulkanDevice->properties.limits.maxSamplerAnisotropy;
-			sampler.anisotropyEnable = VK_TRUE;
-		}
-		else {
-			// The device does not support anisotropic filtering
-			sampler.maxAnisotropy = 1.0;
-			sampler.anisotropyEnable = VK_FALSE;
-		}*/
-		sampler.maxAnisotropy = 1.0;
-		sampler.anisotropyEnable = VK_FALSE;
-		sampler.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(sampler); // shared: not destroyed here
+		RHI::SamplerDesc samplerDesc;
+		samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Wrap;
+		samplerDesc.MaxLod = (float)mipCount;
+		samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+		samplerDesc.DebugName = "Texture";
+		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 		// Create image view
 		// Textures are not directly accessed by the shaders and
@@ -898,27 +873,12 @@ namespace H2M {
 		// CREATE TEXTURE SAMPLER
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// Create a texture sampler
-		VkSamplerCreateInfo sampler{};
-		sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-		sampler.maxAnisotropy = 1.0f;
-		sampler.magFilter = VK_FILTER_LINEAR;
-		sampler.minFilter = VK_FILTER_LINEAR;
-		sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-		sampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-		sampler.mipLodBias = 0.0f;
-		sampler.compareOp = VK_COMPARE_OP_NEVER;
-		sampler.minLod = 0.0f;
-		// Set max level-of-detail to mip level count of the texture
-		sampler.maxLod = (float)mipCount;
-		// Enable anisotropic filtering
-		// This feature is optional, so we must check if it's supported on the device
-
-		sampler.maxAnisotropy = 1.0;
-		sampler.anisotropyEnable = VK_FALSE;
-		sampler.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(sampler); // shared: not destroyed here
+		RHI::SamplerDesc samplerDesc;
+		samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Wrap;
+		samplerDesc.MaxLod = (float)mipCount; // all of the texture's mips
+		samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+		samplerDesc.DebugName = "Cube texture";
+		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 		// Create image view
 		// Textures are not directly accessed by the shaders and

@@ -19,7 +19,7 @@ namespace RHI
 	{
 		RayQuery,              // inline ray queries in shaders (Vulkan, DirectX 12 DXR 1.1)
 		RayTracingAccelStruct, // acceleration structures (with RayQuery)
-		BindlessResources,     // descriptor tables of textures indexed in shaders (Vulkan, DirectX 12; not WebGPU)
+		BindlessResources,     // bindless tables of textures indexed in shaders (Vulkan, DirectX 12; not WebGPU)
 		BufferDeviceAddress,   // (Vulkan: the one shader using buffer references)
 		TimerQueries,          // GPU pass times (WebGPU: an optional feature)
 		TextureCompressionBC,  // BC5, BC7 (desktop GPUs; not phones)
@@ -54,11 +54,11 @@ namespace RHI
 		uint32_t MaxComputeSharedMemorySize = 16384; // bytes of the thread group's shared memory
 	};
 
-	struct GpuInfo
+	struct DeviceInfo
 	{
 		std::string Name;          // the GPU
 		std::string Driver;
-		RHI::GraphicsAPI GraphicsAPI = GraphicsAPI::VULKAN;
+		RHI::GraphicsAPI GraphicsAPI = RHI::GraphicsAPI::VULKAN;
 		std::string NativeAPI;     // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own API otherwise
 		bool Discrete = true;
 	};
@@ -119,7 +119,7 @@ namespace RHI
 		virtual ~Device() = default;
 
 		virtual RHI::GraphicsAPI GetGraphicsAPI() const = 0;
-		virtual const GpuInfo& GetGpuInfo() const = 0;
+		virtual const DeviceInfo& GetDeviceInfo() const = 0;
 		virtual bool QueryFeatureSupport(Feature feature) const = 0;
 		virtual const RHI::Limits& GetLimits() const = 0;
 		virtual FormatSupport QueryFormatSupport(Format format) const = 0;
@@ -138,22 +138,22 @@ namespace RHI
 
 		// ---- Textures
 		virtual TextureHandle CreateTexture(const TextureDesc& desc) = 0;
-		virtual StagingTextureHandle CreateStagingTexture(const TextureDesc& desc, CpuAccessMode cpuAccess) = 0;
-		virtual void* MapStagingTexture(StagingTexture* texture, const TextureSlice& slice, CpuAccessMode cpuAccess, size_t* outRowPitch) = 0;
+		virtual StagingTextureHandle CreateStagingTexture(const TextureDesc& desc, CpuAccess cpuAccess) = 0;
+		virtual void* MapStagingTexture(StagingTexture* texture, const TextureRegion& region, CpuAccess cpuAccess, size_t* outRowPitch) = 0;
 		virtual void UnmapStagingTexture(StagingTexture* texture) = 0;
 
 		// ---- Buffers
 		virtual BufferHandle CreateBuffer(const BufferDesc& desc) = 0;
-		// A CpuAccessMode::Read or Write buffer's memory (Vulkan: mapped as long as it lives, unmapping does nothing;
+		// A CpuAccess::Read or Write buffer's memory (Vulkan: mapped as long as it lives, unmapping does nothing;
 		// WebGPU: mapped for a while). The CPU writes it directly only where no frame in flight reads it (a buffer per
 		// frame slot): else CommandList::WriteBuffer
-		virtual void* MapBuffer(Buffer* buffer, CpuAccessMode cpuAccess) = 0;
+		virtual void* MapBuffer(Buffer* buffer, CpuAccess cpuAccess) = 0;
 		virtual void UnmapBuffer(Buffer* buffer) = 0;
 
 		// ---- Shaders, samplers, vertex input
 		virtual ShaderHandle CreateShader(const ShaderDesc& desc, const void* binary, size_t binarySize) = 0;
 		virtual SamplerHandle CreateSampler(const SamplerDesc& desc) = 0;
-		virtual InputLayoutHandle CreateInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount, Shader* vertexShader) = 0;
+		virtual VertexInputLayoutHandle CreateVertexInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount, Shader* vertexShader) = 0;
 
 		// ---- Queries
 		virtual EventQueryHandle CreateEventQuery() = 0;
@@ -172,9 +172,9 @@ namespace RHI
 		virtual BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc& desc) = 0;
 		virtual BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc& desc) = 0;
 		virtual BindingSetHandle CreateBindingSet(const BindingSetDesc& desc, BindingLayout* layout) = 0;
-		virtual DescriptorTableHandle CreateDescriptorTable(BindingLayout* layout) = 0;
-		virtual void ResizeDescriptorTable(DescriptorTable* table, uint32_t newSize, bool keepContents = true) = 0;
-		virtual bool WriteDescriptorTable(DescriptorTable* table, const BindingSetItem& item) = 0;
+		virtual BindlessTableHandle CreateBindlessTable(BindingLayout* layout) = 0;
+		virtual void ResizeBindlessTable(BindlessTable* table, uint32_t newSize, bool keepContents = true) = 0;
+		virtual bool WriteBindlessTable(BindlessTable* table, const BindingSetItem& item) = 0;
 
 		// ---- Ray tracing (Feature::RayTracingAccelStruct)
 		virtual rt::AccelStructHandle CreateAccelStruct(const rt::AccelStructDesc& desc) = 0;

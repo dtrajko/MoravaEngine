@@ -98,9 +98,50 @@ namespace RHI::Vulkan
 		return index < s_FormatMap.size() ? s_FormatMap[index].Vk : VK_FORMAT_UNDEFINED;
 	}
 
+	Format ConvertFormat(VkFormat format)
+	{
+		for (const FormatMapping& mapping : s_FormatMap)
+		{
+			if (mapping.Vk == format)
+			{
+				return mapping.Rhi;
+			}
+		}
+		return Format::UNKNOWN;
+	}
+
+	// The backend's resources that own Vulkan objects: their last reference queues them for the garbage collection, which
+	// destroys the Vulkan objects (DestroyNative) and deletes them
+	class Destroyable
+	{
+	public:
+		virtual ~Destroyable() = default;
+		virtual void DestroyNative() = 0;
+	};
+
+	// Resource::OnLastRelease of a Destroyable: to the device's queue (after DestroyDevice: deleted, its Vulkan objects left
+	// to the process's end)
+	static void ReleaseToDevice(Resource* resource, Destroyable* destroyable);
+
+	static void SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, const std::string& name)
+	{
+		static PFN_vkSetDebugUtilsObjectNameEXT s_SetName = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetInstanceProcAddr(
+			H2M::VulkanContextH2M::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
+		if (!s_SetName || name.empty() || !handle)
+		{
+			return;
+		}
+		VkDebugUtilsObjectNameInfoEXT nameInfo = {};
+		nameInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT;
+		nameInfo.objectType = type;
+		nameInfo.objectHandle = handle;
+		nameInfo.pObjectName = name.c_str();
+		s_SetName(device, &nameInfo);
+	}
+
 	// ---- Buffers
 
-	class VulkanBuffer final : public Buffer
+	class VulkanBuffer final : public Buffer, public Destroyable
 	{
 	public:
 		VulkanBuffer(const BufferDesc& desc) : m_Desc(desc) {}
@@ -149,16 +190,16 @@ namespace RHI::Vulkan
 			VmaAllocationCreateInfo allocationInfo = {};
 			switch (m_Desc.CpuAccess)
 			{
-			case CpuAccessMode::None:
+			case CpuAccess::None:
 				allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
 				break;
-			case CpuAccessMode::Write:
+			case CpuAccess::Write:
 				// The first memory type that is host visible and coherent, as the engine's own allocations took it
 				allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
 				allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 				allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
 				break;
-			case CpuAccessMode::Read:
+			case CpuAccess::Read:
 				allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
 				allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
 				allocationInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
@@ -180,11 +221,11 @@ namespace RHI::Vulkan
 				addressInfo.buffer = m_Buffer;
 				m_Address = vkGetBufferDeviceAddress(device, &addressInfo);
 			}
-			SetName(device);
+			SetObjectName(device, VK_OBJECT_TYPE_BUFFER, (uint64_t)m_Buffer, m_Desc.DebugName);
 			return true;
 		}
 
-		void Destroy()
+		void DestroyNative() override
 		{
 			if (m_Buffer)
 			{
@@ -195,30 +236,300 @@ namespace RHI::Vulkan
 		}
 
 	protected:
-		void OnLastRelease() override;
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
 
 	private:
-		void SetName(VkDevice device)
-		{
-			static PFN_vkSetDebugUtilsObjectNameEXT s_SetName = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetInstanceProcAddr(
-				H2M::VulkanContextH2M::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
-			if (!s_SetName || m_Desc.DebugName.empty())
-			{
-				return;
-			}
-			VkDebugUtilsObjectNameInfoEXT nameInfo = {};
-			nameInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT;
-			nameInfo.objectType = VK_OBJECT_TYPE_BUFFER;
-			nameInfo.objectHandle = (uint64_t)m_Buffer;
-			nameInfo.pObjectName = m_Desc.DebugName.c_str();
-			s_SetName(device, &nameInfo);
-		}
-
 		BufferDesc m_Desc;
 		VkBuffer m_Buffer = VK_NULL_HANDLE;
 		VmaAllocation m_Allocation = nullptr;
 		VmaAllocationInfo m_AllocationInfo = {};
 		VkDeviceAddress m_Address = 0;
+	};
+
+	// ---- Textures
+
+	static VkImageAspectFlags GetAspects(Format format)
+	{
+		const FormatInfo& info = GetFormatInfo(format);
+		if (info.HasDepth || info.HasStencil)
+		{
+			return (info.HasDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : 0) | (info.HasStencil ? VK_IMAGE_ASPECT_STENCIL_BIT : 0);
+		}
+		return VK_IMAGE_ASPECT_COLOR_BIT;
+	}
+
+	static VkImageViewType GetViewType(TextureDimension dimension)
+	{
+		switch (dimension)
+		{
+		case TextureDimension::Texture1D: return VK_IMAGE_VIEW_TYPE_1D;
+		case TextureDimension::Texture2DArray: return VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+		case TextureDimension::TextureCube: return VK_IMAGE_VIEW_TYPE_CUBE;
+		case TextureDimension::TextureCubeArray: return VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
+		case TextureDimension::Texture3D: return VK_IMAGE_VIEW_TYPE_3D;
+		default: return VK_IMAGE_VIEW_TYPE_2D;
+		}
+	}
+
+	class VulkanTexture final : public Texture, public Destroyable
+	{
+	public:
+		VulkanTexture(const TextureDesc& desc) : m_Desc(desc) {}
+
+		const TextureDesc& GetDesc() const override { return m_Desc; }
+
+		NativeObject GetNativeObject(ObjectType type) override
+		{
+			switch (type)
+			{
+			case ObjectType::VK_Image: return NativeObject((uint64_t)m_Image);
+			case ObjectType::VK_ImageView: return NativeObject((uint64_t)GetView(AllSubresources, TextureDimension::Unknown, Format::UNKNOWN, 0));
+			default: return NativeObject();
+			}
+		}
+
+		bool Create(VkDevice device)
+		{
+			m_Device = device;
+			const FormatInfo& info = GetFormatInfo(m_Desc.Format);
+			VkImageCreateInfo imageInfo = {};
+			imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+			imageInfo.imageType = m_Desc.Dimension == TextureDimension::Texture1D ? VK_IMAGE_TYPE_1D :
+				m_Desc.Dimension == TextureDimension::Texture3D ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
+			imageInfo.format = ConvertFormat(m_Desc.Format);
+			imageInfo.extent = { m_Desc.Width, m_Desc.Height, m_Desc.Dimension == TextureDimension::Texture3D ? m_Desc.Depth : 1u };
+			imageInfo.mipLevels = m_Desc.MipLevels;
+			imageInfo.arrayLayers = m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize;
+			imageInfo.samples = (VkSampleCountFlagBits)m_Desc.SampleCount;
+			imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+			imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+			imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+			if (m_Desc.Dimension == TextureDimension::TextureCube || m_Desc.Dimension == TextureDimension::TextureCubeArray)
+			{
+				imageInfo.flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+			}
+			if (m_Desc.IsTypeless)
+			{
+				imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+			}
+			// Every texture can be copied to and from (as NVRHI's textures)
+			imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+			if (m_Desc.IsShaderResource) imageInfo.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
+			if (m_Desc.IsStorage) imageInfo.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
+			if (m_Desc.IsRenderTarget)
+			{
+				imageInfo.usage |= info.HasDepth || info.HasStencil ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+			}
+			if (imageInfo.format == VK_FORMAT_UNDEFINED)
+			{
+				Log::GetLogger()->error("RHI Vulkan: texture '{0}' has no format", m_Desc.DebugName);
+				return false;
+			}
+
+			VmaAllocationCreateInfo allocationInfo = {};
+			allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+			const VkResult result = vmaCreateImage(H2M::VulkanAllocatorH2M::GetVMAAllocator(), &imageInfo, &allocationInfo, &m_Image, &m_Allocation, nullptr);
+			if (result != VK_SUCCESS)
+			{
+				Log::GetLogger()->error("RHI Vulkan: texture '{0}' ({1} x {2}, {3}) not made: VkResult {4}", m_Desc.DebugName, m_Desc.Width, m_Desc.Height,
+					info.Name, (int)result);
+				return false;
+			}
+			SetObjectName(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)m_Image, m_Desc.DebugName);
+			return true;
+		}
+
+		// A view of a part of the texture, made the first time it is asked for and kept as long as the texture
+		VkImageView GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
+		{
+			if (!m_Image)
+			{
+				return VK_NULL_HANDLE;
+			}
+			if (subresources.NumMipLevels == TextureSubresourceRange::AllMipLevels)
+			{
+				subresources.NumMipLevels = m_Desc.MipLevels - subresources.BaseMipLevel;
+			}
+			if (subresources.NumArraySlices == TextureSubresourceRange::AllArraySlices)
+			{
+				subresources.NumArraySlices = (m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize) - subresources.BaseArraySlice;
+			}
+			if (dimension == TextureDimension::Unknown)
+			{
+				dimension = m_Desc.Dimension;
+			}
+			if (format == Format::UNKNOWN)
+			{
+				format = m_Desc.Format;
+			}
+			if (aspects == 0)
+			{
+				aspects = GetAspects(format);
+			}
+
+			std::lock_guard<std::mutex> lock(m_ViewsMutex);
+			for (const View& view : m_Views)
+			{
+				if (view.Subresources.BaseMipLevel == subresources.BaseMipLevel && view.Subresources.NumMipLevels == subresources.NumMipLevels &&
+					view.Subresources.BaseArraySlice == subresources.BaseArraySlice && view.Subresources.NumArraySlices == subresources.NumArraySlices &&
+					view.Dimension == dimension && view.Format == format && view.Aspects == aspects)
+				{
+					return view.Handle;
+				}
+			}
+			VkImageViewCreateInfo viewInfo = {};
+			viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+			viewInfo.image = m_Image;
+			viewInfo.viewType = GetViewType(dimension);
+			viewInfo.format = ConvertFormat(format);
+			viewInfo.subresourceRange = { aspects, subresources.BaseMipLevel, subresources.NumMipLevels, subresources.BaseArraySlice, subresources.NumArraySlices };
+			View view;
+			view.Subresources = subresources;
+			view.Dimension = dimension;
+			view.Format = format;
+			view.Aspects = aspects;
+			if (vkCreateImageView(m_Device, &viewInfo, nullptr, &view.Handle) != VK_SUCCESS)
+			{
+				Log::GetLogger()->error("RHI Vulkan: a view of texture '{0}' not made", m_Desc.DebugName);
+				return VK_NULL_HANDLE;
+			}
+			m_Views.push_back(view);
+			return view.Handle;
+		}
+
+		void DestroyNative() override
+		{
+			for (const View& view : m_Views)
+			{
+				vkDestroyImageView(m_Device, view.Handle, nullptr);
+			}
+			m_Views.clear();
+			if (m_Image)
+			{
+				vmaDestroyImage(H2M::VulkanAllocatorH2M::GetVMAAllocator(), m_Image, m_Allocation);
+				m_Image = VK_NULL_HANDLE;
+				m_Allocation = nullptr;
+			}
+		}
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		struct View
+		{
+			TextureSubresourceRange Subresources;
+			TextureDimension Dimension;
+			RHI::Format Format;
+			VkImageAspectFlags Aspects;
+			VkImageView Handle = VK_NULL_HANDLE;
+		};
+
+		TextureDesc m_Desc;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkImage m_Image = VK_NULL_HANDLE;
+		VmaAllocation m_Allocation = nullptr;
+		std::mutex m_ViewsMutex;
+		std::vector<View> m_Views;
+	};
+
+	VkImageView GetVkImageView(Texture* texture, TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
+	{
+		return texture ? static_cast<VulkanTexture*>(texture)->GetView(subresources, dimension, format, aspects) : VK_NULL_HANDLE;
+	}
+
+	// ---- Samplers
+
+	static VkSamplerAddressMode ConvertAddressMode(SamplerAddressMode mode)
+	{
+		switch (mode)
+		{
+		case SamplerAddressMode::Wrap: return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+		case SamplerAddressMode::Border: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER;
+		case SamplerAddressMode::Mirror: return VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT;
+		case SamplerAddressMode::MirrorOnce: return VK_SAMPLER_ADDRESS_MODE_MIRROR_CLAMP_TO_EDGE;
+		default: return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		}
+	}
+
+	static VkCompareOp ConvertComparisonFunc(ComparisonFunc func)
+	{
+		switch (func)
+		{
+		case ComparisonFunc::Never: return VK_COMPARE_OP_NEVER;
+		case ComparisonFunc::Less: return VK_COMPARE_OP_LESS;
+		case ComparisonFunc::Equal: return VK_COMPARE_OP_EQUAL;
+		case ComparisonFunc::LessOrEqual: return VK_COMPARE_OP_LESS_OR_EQUAL;
+		case ComparisonFunc::Greater: return VK_COMPARE_OP_GREATER;
+		case ComparisonFunc::NotEqual: return VK_COMPARE_OP_NOT_EQUAL;
+		case ComparisonFunc::GreaterOrEqual: return VK_COMPARE_OP_GREATER_OR_EQUAL;
+		default: return VK_COMPARE_OP_ALWAYS;
+		}
+	}
+
+	class VulkanSampler final : public Sampler, public Destroyable
+	{
+	public:
+		VulkanSampler(const SamplerDesc& desc) : m_Desc(desc) {}
+
+		const SamplerDesc& GetDesc() const override { return m_Desc; }
+
+		NativeObject GetNativeObject(ObjectType type) override
+		{
+			return type == ObjectType::VK_Sampler ? NativeObject((uint64_t)m_Sampler) : NativeObject();
+		}
+
+		bool Create(VkDevice device)
+		{
+			m_Device = device;
+			VkSamplerCreateInfo info = {};
+			info.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+			info.magFilter = m_Desc.MagFilter ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
+			info.minFilter = m_Desc.MinFilter ? VK_FILTER_LINEAR : VK_FILTER_NEAREST;
+			info.mipmapMode = m_Desc.MipFilter ? VK_SAMPLER_MIPMAP_MODE_LINEAR : VK_SAMPLER_MIPMAP_MODE_NEAREST;
+			info.addressModeU = ConvertAddressMode(m_Desc.AddressU);
+			info.addressModeV = ConvertAddressMode(m_Desc.AddressV);
+			info.addressModeW = ConvertAddressMode(m_Desc.AddressW);
+			info.mipLodBias = m_Desc.MipBias;
+			info.anisotropyEnable = m_Desc.MaxAnisotropy > 1.0f ? VK_TRUE : VK_FALSE;
+			info.maxAnisotropy = m_Desc.MaxAnisotropy;
+			info.compareEnable = m_Desc.ReductionType == SamplerReductionType::Comparison ? VK_TRUE : VK_FALSE;
+			info.compareOp = ConvertComparisonFunc(m_Desc.ComparisonFunc);
+			info.minLod = m_Desc.MinLod;
+			info.maxLod = m_Desc.MaxLod;
+			// Vulkan's border colors: transparent black, opaque black or opaque white, the nearest to the one asked for
+			const Color& border = m_Desc.BorderColor;
+			info.borderColor = border.A < 0.5f ? VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK :
+				border.R + border.G + border.B < 1.5f ? VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK : VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+			if (m_Desc.ReductionType == SamplerReductionType::Minimum || m_Desc.ReductionType == SamplerReductionType::Maximum)
+			{
+				NotYet("SamplerReductionType::Minimum and Maximum", "when a pass needs them");
+			}
+			if (vkCreateSampler(device, &info, nullptr, &m_Sampler) != VK_SUCCESS)
+			{
+				Log::GetLogger()->error("RHI Vulkan: sampler '{0}' not made", m_Desc.DebugName);
+				return false;
+			}
+			SetObjectName(device, VK_OBJECT_TYPE_SAMPLER, (uint64_t)m_Sampler, m_Desc.DebugName);
+			return true;
+		}
+
+		void DestroyNative() override
+		{
+			if (m_Sampler)
+			{
+				vkDestroySampler(m_Device, m_Sampler, nullptr);
+				m_Sampler = VK_NULL_HANDLE;
+			}
+		}
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		SamplerDesc m_Desc;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkSampler m_Sampler = VK_NULL_HANDLE;
 	};
 
 	// ---- Command lists
@@ -241,14 +552,14 @@ namespace RHI::Vulkan
 		void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) override;
 		void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) override;
 
-		void ClearTextureFloat(Texture*, TextureSubresourceSet, const Color&) override { NotYet("CommandList::ClearTextureFloat", "R1.2"); }
-		void ClearDepthStencilTexture(Texture*, TextureSubresourceSet, bool, float, bool, uint8_t) override { NotYet("CommandList::ClearDepthStencilTexture", "R1.2"); }
-		void ClearTextureUInt(Texture*, TextureSubresourceSet, uint32_t) override { NotYet("CommandList::ClearTextureUInt", "R1.2"); }
-		void CopyTexture(Texture*, const TextureSlice&, Texture*, const TextureSlice&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
-		void CopyTexture(StagingTexture*, const TextureSlice&, Texture*, const TextureSlice&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
-		void CopyTexture(Texture*, const TextureSlice&, StagingTexture*, const TextureSlice&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
+		void ClearTextureFloat(Texture*, TextureSubresourceRange, const Color&) override { NotYet("CommandList::ClearTextureFloat", "R1.2"); }
+		void ClearDepthStencilTexture(Texture*, TextureSubresourceRange, bool, float, bool, uint8_t) override { NotYet("CommandList::ClearDepthStencilTexture", "R1.2"); }
+		void ClearTextureUInt(Texture*, TextureSubresourceRange, uint32_t) override { NotYet("CommandList::ClearTextureUInt", "R1.2"); }
+		void CopyTexture(Texture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
+		void CopyTexture(StagingTexture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
+		void CopyTexture(Texture*, const TextureRegion&, StagingTexture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
 		void WriteTexture(Texture*, uint32_t, uint32_t, const void*, size_t, size_t) override { NotYet("CommandList::WriteTexture", "R1.2"); }
-		void ResolveTexture(Texture*, const TextureSubresourceSet&, Texture*, const TextureSubresourceSet&) override { NotYet("CommandList::ResolveTexture", "R1.2"); }
+		void ResolveTexture(Texture*, const TextureSubresourceRange&, Texture*, const TextureSubresourceRange&) override { NotYet("CommandList::ResolveTexture", "R1.2"); }
 		void GenerateMips(Texture*) override { NotYet("CommandList::GenerateMips", "R1.2"); }
 
 		void BuildBottomLevelAccelStruct(rt::AccelStruct*, const rt::GeometryDesc*, size_t, rt::AccelStructBuildFlags) override { NotYet("CommandList::BuildBottomLevelAccelStruct", "R4"); }
@@ -267,9 +578,9 @@ namespace RHI::Vulkan
 		void SetDrawConstants(const void*, size_t) override { NotYet("CommandList::SetDrawConstants", "R2"); }
 
 		void SetEnableAutomaticBarriers(bool enable) override { m_AutomaticBarriers = enable; }
-		void BeginTrackingTextureState(Texture*, TextureSubresourceSet, ResourceStates) override { NotYet("CommandList::BeginTrackingTextureState", "R2"); }
+		void BeginTrackingTextureState(Texture*, TextureSubresourceRange, ResourceStates) override { NotYet("CommandList::BeginTrackingTextureState", "R2"); }
 		void BeginTrackingBufferState(Buffer*, ResourceStates) override { NotYet("CommandList::BeginTrackingBufferState", "R2"); }
-		void SetTextureState(Texture*, TextureSubresourceSet, ResourceStates) override { NotYet("CommandList::SetTextureState", "R2"); }
+		void SetTextureState(Texture*, TextureSubresourceRange, ResourceStates) override { NotYet("CommandList::SetTextureState", "R2"); }
 		void SetBufferState(Buffer*, ResourceStates) override { NotYet("CommandList::SetBufferState", "R2"); }
 		void SetAccelStructState(rt::AccelStruct*, ResourceStates) override { NotYet("CommandList::SetAccelStructState", "R4"); }
 		void SetResourceStatesForBindingSet(BindingSet*) override { NotYet("CommandList::SetResourceStatesForBindingSet", "R2"); }
@@ -310,20 +621,20 @@ namespace RHI::Vulkan
 			m_RayTracing = desc.EnableRayTracing && m_H2MDevice->IsRayTracingSupported();
 
 			const VkPhysicalDeviceProperties& properties = m_H2MDevice->GetPhysicalDevice()->GetProperties();
-			m_GpuInfo.Name = properties.deviceName;
+			m_DeviceInfo.Name = properties.deviceName;
 			// The driver's version, as its maker encodes it (NVIDIA: 10.8.8.6 bits; the others: Vulkan's 10.10.12)
 			const uint32_t driver = properties.driverVersion;
 			if (properties.vendorID == 0x10DE)
 			{
-				m_GpuInfo.Driver = std::to_string((driver >> 22) & 0x3FF) + "." + std::to_string((driver >> 14) & 0xFF);
+				m_DeviceInfo.Driver = std::to_string((driver >> 22) & 0x3FF) + "." + std::to_string((driver >> 14) & 0xFF);
 			}
 			else
 			{
-				m_GpuInfo.Driver = std::to_string(driver >> 22) + "." + std::to_string((driver >> 12) & 0x3FF) + "." + std::to_string(driver & 0xFFF);
+				m_DeviceInfo.Driver = std::to_string(driver >> 22) + "." + std::to_string((driver >> 12) & 0x3FF) + "." + std::to_string(driver & 0xFFF);
 			}
-			m_GpuInfo.GraphicsAPI = GraphicsAPI::VULKAN;
-			m_GpuInfo.NativeAPI = "Vulkan";
-			m_GpuInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+			m_DeviceInfo.GraphicsAPI = GraphicsAPI::VULKAN;
+			m_DeviceInfo.NativeAPI = "Vulkan";
+			m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
 
 			const VkPhysicalDeviceLimits& limits = properties.limits;
 			m_Limits.MaxTextureDimension2D = limits.maxImageDimension2D;
@@ -352,7 +663,7 @@ namespace RHI::Vulkan
 			m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
 			m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
-			Log::GetLogger()->info("RHI: Vulkan device on {0} (driver {1}), ray tracing {2}", m_GpuInfo.Name, m_GpuInfo.Driver, m_RayTracing ? "on" : "off");
+			Log::GetLogger()->info("RHI: Vulkan device on {0} (driver {1}), ray tracing {2}", m_DeviceInfo.Name, m_DeviceInfo.Driver, m_RayTracing ? "on" : "off");
 		}
 
 		~VulkanDevice() override
@@ -369,7 +680,7 @@ namespace RHI::Vulkan
 		}
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::VULKAN; }
-		const GpuInfo& GetGpuInfo() const override { return m_GpuInfo; }
+		const DeviceInfo& GetDeviceInfo() const override { return m_DeviceInfo; }
 		const Limits& GetLimits() const override { return m_Limits; }
 
 		bool QueryFeatureSupport(Feature feature) const override
@@ -471,9 +782,20 @@ namespace RHI::Vulkan
 			m_Released.push_back({ resource, m_FrameNumber });
 		}
 
-		TextureHandle CreateTexture(const TextureDesc&) override { NotYet("Device::CreateTexture", "R1.2"); return nullptr; }
-		StagingTextureHandle CreateStagingTexture(const TextureDesc&, CpuAccessMode) override { NotYet("Device::CreateStagingTexture", "R1.2"); return nullptr; }
-		void* MapStagingTexture(StagingTexture*, const TextureSlice&, CpuAccessMode, size_t*) override { NotYet("Device::MapStagingTexture", "R1.2"); return nullptr; }
+		TextureHandle CreateTexture(const TextureDesc& desc) override
+		{
+			if (desc.Width == 0 || desc.Height == 0 || desc.MipLevels == 0 || desc.ArraySize == 0)
+			{
+				Log::GetLogger()->error("RHI Vulkan: texture '{0}' of {1} x {2}, {3} mips, {4} slices", desc.DebugName, desc.Width, desc.Height,
+					desc.MipLevels, desc.ArraySize);
+				return nullptr;
+			}
+			VulkanTexture* texture = new VulkanTexture(desc);
+			TextureHandle handle(texture);
+			return texture->Create(m_Device) ? handle : nullptr;
+		}
+		StagingTextureHandle CreateStagingTexture(const TextureDesc&, CpuAccess) override { NotYet("Device::CreateStagingTexture", "R1.2"); return nullptr; }
+		void* MapStagingTexture(StagingTexture*, const TextureRegion&, CpuAccess, size_t*) override { NotYet("Device::MapStagingTexture", "R1.2"); return nullptr; }
 		void UnmapStagingTexture(StagingTexture*) override {}
 
 		BufferHandle CreateBuffer(const BufferDesc& desc) override
@@ -492,9 +814,9 @@ namespace RHI::Vulkan
 			return handle;
 		}
 
-		void* MapBuffer(Buffer* buffer, CpuAccessMode cpuAccess) override
+		void* MapBuffer(Buffer* buffer, CpuAccess cpuAccess) override
 		{
-			if (!buffer || buffer->GetDesc().CpuAccess == CpuAccessMode::None || cpuAccess == CpuAccessMode::None)
+			if (!buffer || buffer->GetDesc().CpuAccess == CpuAccess::None || cpuAccess == CpuAccess::None)
 			{
 				Log::GetLogger()->error("RHI Vulkan: MapBuffer of a buffer the CPU has no access to ('{0}')", buffer ? buffer->GetDesc().DebugName : "");
 				return nullptr;
@@ -505,8 +827,13 @@ namespace RHI::Vulkan
 		void UnmapBuffer(Buffer*) override {} // (mapped as long as it lives)
 
 		ShaderHandle CreateShader(const ShaderDesc&, const void*, size_t) override { NotYet("Device::CreateShader", "R2"); return nullptr; }
-		SamplerHandle CreateSampler(const SamplerDesc&) override { NotYet("Device::CreateSampler", "R1.2"); return nullptr; }
-		InputLayoutHandle CreateInputLayout(const VertexAttributeDesc*, uint32_t, Shader*) override { NotYet("Device::CreateInputLayout", "R2"); return nullptr; }
+		SamplerHandle CreateSampler(const SamplerDesc& desc) override
+		{
+			VulkanSampler* sampler = new VulkanSampler(desc);
+			SamplerHandle handle(sampler);
+			return sampler->Create(m_Device) ? handle : nullptr;
+		}
+		VertexInputLayoutHandle CreateVertexInputLayout(const VertexAttributeDesc*, uint32_t, Shader*) override { NotYet("Device::CreateVertexInputLayout", "R2"); return nullptr; }
 
 		EventQueryHandle CreateEventQuery() override { NotYet("Device::CreateEventQuery", "R1.2"); return nullptr; }
 		void SetEventQuery(EventQuery*, CommandQueue) override {}
@@ -523,9 +850,9 @@ namespace RHI::Vulkan
 		BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc&) override { NotYet("Device::CreateBindingLayout", "R2"); return nullptr; }
 		BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc&) override { NotYet("Device::CreateBindlessLayout", "R3"); return nullptr; }
 		BindingSetHandle CreateBindingSet(const BindingSetDesc&, BindingLayout*) override { NotYet("Device::CreateBindingSet", "R2"); return nullptr; }
-		DescriptorTableHandle CreateDescriptorTable(BindingLayout*) override { NotYet("Device::CreateDescriptorTable", "R3"); return nullptr; }
-		void ResizeDescriptorTable(DescriptorTable*, uint32_t, bool) override {}
-		bool WriteDescriptorTable(DescriptorTable*, const BindingSetItem&) override { return false; }
+		BindlessTableHandle CreateBindlessTable(BindingLayout*) override { NotYet("Device::CreateBindlessTable", "R3"); return nullptr; }
+		void ResizeBindlessTable(BindlessTable*, uint32_t, bool) override {}
+		bool WriteBindlessTable(BindlessTable*, const BindingSetItem&) override { return false; }
 
 		rt::AccelStructHandle CreateAccelStruct(const rt::AccelStructDesc&) override { NotYet("Device::CreateAccelStruct", "R4"); return nullptr; }
 
@@ -575,10 +902,10 @@ namespace RHI::Vulkan
 		// The Vulkan objects of a released resource, and the resource (each kind the garbage collection gets)
 		static void Free(Resource* resource)
 		{
-			if (VulkanBuffer* buffer = dynamic_cast<VulkanBuffer*>(resource))
+			if (Destroyable* destroyable = dynamic_cast<Destroyable*>(resource))
 			{
-				buffer->Destroy();
-				delete buffer;
+				destroyable->DestroyNative();
+				delete destroyable;
 				return;
 			}
 			Log::GetLogger()->error("RHI Vulkan: a released resource of a kind the garbage collection doesn't know (left)");
@@ -588,7 +915,7 @@ namespace RHI::Vulkan
 		H2M::RefH2M<H2M::VulkanDeviceH2M> m_H2MDevice;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
-		GpuInfo m_GpuInfo;
+		DeviceInfo m_DeviceInfo;
 		Limits m_Limits;
 		bool m_RayTracing = false;
 		bool m_TimerQueries = false;
@@ -603,15 +930,15 @@ namespace RHI::Vulkan
 		std::vector<Released> m_Released;
 	};
 
-	void VulkanBuffer::OnLastRelease()
+	static void ReleaseToDevice(Resource* resource, Destroyable* destroyable)
 	{
 		if (s_Device)
 		{
-			s_Device->Release(this);
+			s_Device->Release(resource);
 		}
 		else
 		{
-			delete this; // after DestroyDevice: its Vulkan buffer is left to the process's end
+			delete destroyable; // after DestroyDevice: its Vulkan objects are left to the process's end
 		}
 	}
 
@@ -673,7 +1000,7 @@ namespace RHI::Vulkan
 				byteSize, buffer->GetDesc().ByteSize);
 			return;
 		}
-		if (buffer->GetDesc().CpuAccess == CpuAccessMode::Write)
+		if (buffer->GetDesc().CpuAccess == CpuAccess::Write)
 		{
 			// Into its memory when no frame in flight reads it any more: at Present (VulkanFrameSync; at once with one frame in
 			// flight)
@@ -685,7 +1012,7 @@ namespace RHI::Vulkan
 		// A GPU-only buffer: through a staging buffer and a copy
 		BufferDesc stagingDesc;
 		stagingDesc.ByteSize = byteSize;
-		stagingDesc.CpuAccess = CpuAccessMode::Write;
+		stagingDesc.CpuAccess = CpuAccess::Write;
 		stagingDesc.DebugName = "Staging for " + buffer->GetDesc().DebugName;
 		BufferHandle staging = s_Device->CreateBuffer(stagingDesc);
 		if (!staging)
