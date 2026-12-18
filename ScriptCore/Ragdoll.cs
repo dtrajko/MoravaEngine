@@ -20,6 +20,16 @@ namespace Morava
             return Interop.Game->Ragdoll_Start(model.Id, &impulse, &point) != 0;
         }
 
+        /// <summary>
+        /// Start, falling slower. gravity: of the world's (below 1: the whole fall slower, as in slow motion; it keeps it).
+        /// slump: seconds its joints hold the pose it had, at most muscle N m (a 75 kg body stands with about 250), fading
+        /// to nothing: the knees give way and it sags, rather than dropping as a sack. 0: limp at once.
+        /// </summary>
+        public static bool Start(Entity model, Vector3 impulse, Vector3 point, float gravity, float slump, float muscle)
+        {
+            return Interop.Game->Ragdoll_StartFalling(model.Id, &impulse, &point, gravity, slump, muscle) != 0;
+        }
+
         /// <summary>Gone: its animator poses the model again. False: it had none.</summary>
         public static bool Stop(Entity model) => Interop.Game->Ragdoll_Stop(model.Id) != 0;
 

@@ -217,6 +217,7 @@ namespace Morava
         public delegate* unmanaged<ulong, int> Ragdoll_IsActive;
         public delegate* unmanaged<ulong, int*, int> Ragdoll_IsResting;
         public delegate* unmanaged<ulong, char*, int, Vector3*, float, int> Ragdoll_Pull;
+        public delegate* unmanaged<ulong, Vector3*, Vector3*, float, float, float, int> Ragdoll_StartFalling;
     }
 
     [StructLayout(LayoutKind.Sequential)]

@@ -466,7 +466,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 	// Physics, after what moves kinematic bodies (the input test, the scripts), then its collisions and triggers to the
 	// scripts (still the fixed step: Input's edges are the step's), and what they destroyed (a pickup: gone in this frame)
 	m_Physics.Step(fixedStep);
-	m_Ragdolls.AfterStep();
+	m_Ragdolls.AfterStep(fixedStep);
 	stages.Next("Physics step");
 	m_Scripts.DispatchEvents(m_Physics.GetEvents());
 	ScriptBindings::DestroyQueued(m_ScriptContext);

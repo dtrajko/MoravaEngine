@@ -30,6 +30,10 @@
 
 namespace
 {
+	// How stiffly a slumping body's joint motors hold its pose (a spring's frequency, Hz; critically damped), while their
+	// torque lasts
+	constexpr float MuscleFrequency = 4.0f;
+
 	// How a part's joint to its parent bends, by its bone's name: a hinge (the knees, the elbows) bends up to Bend from
 	// straight; the others swing in a cone (Plane: forward and back, Normal: to the sides) and twist along the bone. Degrees
 	struct JointLimits
@@ -222,7 +226,7 @@ void SceneRagdolls::ExcludeCharacterBodies()
 	}
 }
 
-bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point)
+bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall)
 {
 	if (!m_Scene || !m_Physics || !m_Physics->GetWorld() || !m_Scene->Exists(entity))
 	{
@@ -366,6 +370,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 		settings.mRestitution = 0.0f;
 		settings.mLinearDamping = 0.1f;
 		settings.mAngularDamping = 0.6f;
+		settings.mGravityFactor = std::max(fall.Gravity, 0.0f);
 		settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
 		settings.mMassPropertiesOverride.mMass = limits.Mass;
 	}
@@ -401,6 +406,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 			hinge->mLimitsMin = -std::min(straight + glm::radians(3.0f), glm::pi<float>());
 			hinge->mLimitsMax = std::max(glm::radians(limits.Bend) - straight, 0.0f);
 			hinge->mMaxFrictionTorque = 1.0f;
+			hinge->mMotorSettings = JPH::MotorSettings(MuscleFrequency, 1.0f);
 			instance.Settings->mParts[p].mToParent = hinge;
 		}
 		else
@@ -420,6 +426,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 			swing->mTwistMinAngle = -glm::radians(limits.Twist);
 			swing->mTwistMaxAngle = glm::radians(limits.Twist);
 			swing->mMaxFrictionTorque = 1.0f;
+			swing->mSwingMotorSettings = swing->mTwistMotorSettings = JPH::MotorSettings(MuscleFrequency, 1.0f);
 			instance.Settings->mParts[p].mToParent = swing;
 		}
 	}
@@ -448,6 +455,13 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 		return false;
 	}
 	instance.Ragdoll->AddToPhysicsSystem(JPH::EActivation::Activate);
+	// Slumping: the joints were made in this pose, so it is where their motors aim (a hinge's angle 0, a swing-twist's
+	// rotation none)
+	instance.HowItFalls = fall;
+	if (fall.Slump > 0.0f && fall.Muscle > 0.0f)
+	{
+		SetMuscles(instance, fall.Muscle, true);
+	}
 
 	// Moving as its hitboxes moved, and pushed where it was hit (the nearest part)
 	std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>> external;
@@ -473,7 +487,8 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 	}
 	m_Physics->AddExternalBodies(external);
 	m_Animation->SetPoseOverride(entity, instance.Pose);
-	Log::GetLogger()->info("Ragdoll: '{0}' of {1} parts, pushed at '{2}'", name, instance.Parts.size(), nodes[instance.Parts[nearest].Node].Name);
+	Log::GetLogger()->info("Ragdoll: '{0}' of {1} parts, pushed at '{2}' (gravity {3:.2f}, slump {4:.2f} s, muscle {5:.0f} N m)", name,
+		instance.Parts.size(), nodes[instance.Parts[nearest].Node].Name, fall.Gravity, fall.Slump, fall.Muscle);
 	m_Ragdolls.emplace(entity, std::move(instance));
 	return true;
 }
@@ -530,7 +545,34 @@ bool SceneRagdolls::Pull(EnvMapVulkanEntityID entity, const std::string& bone, c
 	return true;
 }
 
-void SceneRagdolls::AfterStep()
+void SceneRagdolls::SetMuscles(Instance& instance, float torque, bool on)
+{
+	instance.Slumping = on;
+	const JPH::EMotorState state = on ? JPH::EMotorState::Position : JPH::EMotorState::Off;
+	for (int c = 0; c < (int)instance.Ragdoll->GetConstraintCount(); c++)
+	{
+		JPH::TwoBodyConstraint* constraint = instance.Ragdoll->GetConstraint(c);
+		// (Jolt is built without C++ RTTI: its own sub type, then static_cast)
+		if (constraint->GetSubType() == JPH::EConstraintSubType::Hinge)
+		{
+			JPH::HingeConstraint* hinge = static_cast<JPH::HingeConstraint*>(constraint);
+			hinge->GetMotorSettings().SetTorqueLimit(torque);
+			hinge->SetTargetAngle(0.0f);
+			hinge->SetMotorState(state);
+		}
+		else if (constraint->GetSubType() == JPH::EConstraintSubType::SwingTwist)
+		{
+			JPH::SwingTwistConstraint* swing = static_cast<JPH::SwingTwistConstraint*>(constraint);
+			swing->GetSwingMotorSettings().SetTorqueLimit(torque);
+			swing->GetTwistMotorSettings().SetTorqueLimit(torque);
+			swing->SetTargetOrientationCS(JPH::Quat::sIdentity());
+			swing->SetSwingMotorState(state);
+			swing->SetTwistMotorState(state);
+		}
+	}
+}
+
+void SceneRagdolls::AfterStep(float dt)
 {
 	if (!m_Physics || !m_Physics->GetWorld())
 	{
@@ -539,6 +581,13 @@ void SceneRagdolls::AfterStep()
 	const JPH::BodyInterface& bodies = m_Physics->GetWorld()->GetBodyInterface();
 	for (auto& [entity, instance] : m_Ragdolls)
 	{
+		instance.Time += dt;
+		if (instance.Slumping)
+		{
+			// Weaker each step, to nothing at the end of the slump (then off: limp, and it can come to rest)
+			const float left = 1.0f - instance.Time / instance.HowItFalls.Slump;
+			SetMuscles(instance, instance.HowItFalls.Muscle * std::max(left, 0.0f), left > 0.0f);
+		}
 		for (Part& part : instance.Parts)
 		{
 			JPH::RVec3 position;
