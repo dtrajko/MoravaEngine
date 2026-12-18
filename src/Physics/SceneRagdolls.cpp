@@ -2,6 +2,7 @@
 
 #include "PhysicsLayers.h"
 #include "PhysicsMath.h"
+#include "RagdollGroupFilter.h"
 #include "ScenePhysics.h"
 
 #include "Animation/SceneAnimation.h"
@@ -26,37 +27,6 @@
 #include <cmath>
 #include <unordered_map>
 
-
-/**
- * Who a ragdoll's parts collide with: not with their own ragdoll's parts next to them (each ragdoll's GroupFilterTable:
- * parent and child, and the parts that touched at the start), and never with the bodies in the Excluded group (every
- * character's capsule and hitboxes, ExcludeCharacterBodies); everything else as the layers say.
- */
-class RagdollGroupFilter final : public JPH::GroupFilter
-{
-public:
-	static constexpr JPH::CollisionGroup::GroupID Excluded = 0xFFFFFFF0u;
-
-	// Each ragdoll's table, by its group (changed only between the steps)
-	std::unordered_map<JPH::CollisionGroup::GroupID, JPH::Ref<JPH::GroupFilterTable>> Tables;
-
-	virtual bool CanCollide(const JPH::CollisionGroup& a, const JPH::CollisionGroup& b) const override
-	{
-		const JPH::CollisionGroup::GroupID first = a.GetGroupID(), second = b.GetGroupID();
-		const bool ragdollA = first != JPH::CollisionGroup::cInvalidGroup && first != Excluded;
-		const bool ragdollB = second != JPH::CollisionGroup::cInvalidGroup && second != Excluded;
-		if ((first == Excluded && ragdollB) || (second == Excluded && ragdollA))
-		{
-			return false;
-		}
-		if (ragdollA && first == second)
-		{
-			const auto table = Tables.find(first);
-			return table == Tables.end() || table->second->CanCollide(a, b);
-		}
-		return true;
-	}
-};
 
 namespace
 {
