@@ -4,161 +4,201 @@
 
 
 /**
- * Recording the GPU's work (DRAFT, phase R0; plan section 3.3). One CommandList records a frame's work (or a part of it,
- * for recording on several threads later), then the Queue submits it.
+ * Recording the GPU's work (NVRHI's names; plan section 3.3). A CommandList is opened, records (copies, uploads, render
+ * passes, dispatches, barriers), is closed and executed by the Device (ExecuteCommandList).
  *
- * Its shape is WebGPU's, which the other two fit: work is recorded in passes. Draws only between BeginRenderPass and
- * EndRenderPass, dispatches only between BeginComputePass and EndComputePass, and copies, barriers and acceleration
- * structure builds only outside both. The render pass says its attachments when it begins.
+ * Render passes are explicit (BeginRenderPass, EndRenderPass, with what each render target loads and stores: the GPU's
+ * tile memory, and WebGPU's passes): draws only inside one; copies, clears, barriers and dispatches only outside. Inside,
+ * the state for the draws is set as a whole (SetGraphicsState: the pipeline, binding sets, vertex and index buffers,
+ * viewport) and the backend sends only what changed.
  *
- * Barriers are explicit (Barrier): Vulkan and DirectX 12 need them, and the renderer knows best when a texture changes
- * from a render target to sampled; the WebGPU backend ignores them (it tracks the uses itself). A debug build checks each
- * use against the state its resource was last put in.
+ * Barriers: the command list knows the state each resource is in (BeginTrackingTextureState, or the state it was made
+ * in); SetTextureState and SetBufferState say the next one, CommitBarriers records the barriers for the changes (Vulkan
+ * and DirectX 12; WebGPU tracks the uses itself). Explicit, as the plan has it: automatic barriers stay off unless a
+ * command list asks for them (SetEnableAutomaticBarriers).
  */
 namespace RHI
 {
-	// ---- Render passes
-
-	struct ColorAttachment
+	enum class CommandQueue : uint8_t
 	{
-		TextureView* View = nullptr;
-		TextureView* ResolveTarget = nullptr; // (multisampled: resolved into this at the end)
-		LoadOp Load = LoadOp::Clear;
-		StoreOp Store = StoreOp::Store;
-		ClearColor Clear;
+		Graphics,
+		Compute,
+		Copy,
 	};
 
-	struct DepthStencilAttachment
+	struct CommandListParameters
 	{
-		TextureView* View = nullptr;
-		LoadOp DepthLoad = LoadOp::Clear;
-		StoreOp DepthStore = StoreOp::Store;
-		float DepthClear = 1.0f;
-		bool DepthReadOnly = false;  // tested, not written, and sampled in the same pass (ResourceState::DepthRead)
-		LoadOp StencilLoad = LoadOp::DontCare;
-		StoreOp StencilStore = StoreOp::Discard;
-		uint8_t StencilClear = 0;
-		bool StencilReadOnly = false;
+		CommandQueue QueueType = CommandQueue::Graphics;
+		uint64_t UploadChunkSize = 64 * 1024;   // the upload ring's pieces (WriteBuffer, WriteTexture)
+		std::string DebugName;
+	};
+
+	// ---- Render passes
+
+	// A texture (a mip and array slices of it) as a render target
+	struct FramebufferAttachment
+	{
+		RHI::Texture* Texture = nullptr;
+		TextureSubresourceSet Subresources = TextureSubresourceSet(0, 1, 0, 1);
+		RHI::Format Format = Format::UNKNOWN;  // UNKNOWN: the texture's own
+		bool IsReadOnly = false;               // a depth target tested, not written, and sampled in the same pass
+
+		bool Valid() const { return Texture != nullptr; }
 	};
 
 	struct RenderPassDesc
 	{
-		ColorAttachment Colors[MaxColorTargets];
-		uint32_t ColorCount = 0;
-		DepthStencilAttachment DepthStencil;  // View null: none
-		QuerySet* Timestamps = nullptr;       // when set: a timestamp at its beginning (index) and end (index + 1)
-		uint32_t TimestampIndex = 0;
-		const char* DebugName = "";
+		struct ColorTarget
+		{
+			FramebufferAttachment Attachment;
+			LoadOp Load = LoadOp::Clear;
+			StoreOp Store = StoreOp::Store;
+			Color ClearColor;
+			FramebufferAttachment Resolve;     // (a multisampled target: resolved into this at the end)
+		};
+
+		struct DepthTarget
+		{
+			FramebufferAttachment Attachment;  // Texture null: none
+			LoadOp DepthLoad = LoadOp::Clear;
+			StoreOp DepthStore = StoreOp::Store;
+			float ClearDepth = 1.0f;
+			LoadOp StencilLoad = LoadOp::DontCare;
+			StoreOp StencilStore = StoreOp::DontCare;
+			uint8_t ClearStencil = 0;
+		};
+
+		std::vector<ColorTarget> ColorTargets;   // at most MaxRenderTargets
+		DepthTarget Depth;
+		std::string DebugName;
 	};
 
-	struct ComputePassDesc
-	{
-		QuerySet* Timestamps = nullptr;
-		uint32_t TimestampIndex = 0;
-		const char* DebugName = "";
-	};
+	// ---- The state of draws and dispatches
 
-	// ---- Barriers
-
-	// A texture (its mips and layers, or all of it) or a buffer going from one state to the next. Before is the state it
-	// is in (Undefined: its contents can go), so the backend needs no tracking of its own
-	struct TextureBarrier
-	{
-		RHI::Texture* Texture = nullptr;
-		ResourceState Before = ResourceState::Undefined;
-		ResourceState After = ResourceState::ShaderRead;
-		uint32_t BaseMip = 0;
-		uint32_t MipCount = ~0u;
-		uint32_t BaseLayer = 0;
-		uint32_t LayerCount = ~0u;
-	};
-
-	struct BufferBarrier
+	struct VertexBufferBinding
 	{
 		RHI::Buffer* Buffer = nullptr;
-		ResourceState Before = ResourceState::Common;
-		ResourceState After = ResourceState::ShaderRead;
-	};
-
-	// ---- Copies
-
-	struct TextureCopyLocation
-	{
-		RHI::Texture* Texture = nullptr;
-		uint32_t Mip = 0;
-		Origin3D Origin;
-		TextureAspect Aspect = TextureAspect::All;
-	};
-
-	struct BufferTextureLayout
-	{
-		RHI::Buffer* Buffer = nullptr;
+		uint32_t Slot = 0;
 		uint64_t Offset = 0;
-		uint32_t BytesPerRow = 0;  // (WebGPU: a multiple of 256 for copies between a buffer and a texture)
-		uint32_t RowsPerImage = 0;
 	};
 
-	// ---- Indirect drawing (the GPU-culled instances, later)
+	struct IndexBufferBinding
+	{
+		RHI::Buffer* Buffer = nullptr;
+		RHI::Format Format = Format::R32_UINT;  // R16_UINT or R32_UINT
+		uint32_t Offset = 0;
+	};
+
+	struct ViewportState
+	{
+		std::vector<Viewport> Viewports;
+		std::vector<Rect> ScissorRects;          // (RasterState::ScissorEnable)
+	};
+
+	struct GraphicsState
+	{
+		GraphicsPipeline* Pipeline = nullptr;
+		std::vector<BindingSet*> Bindings;        // by register space, as the pipeline's binding layouts
+		std::vector<VertexBufferBinding> VertexBuffers;
+		IndexBufferBinding IndexBuffer;
+		ViewportState Viewport;
+		Color BlendConstantColor;
+		uint8_t DynamicStencilRefValue = 0;
+		RHI::Buffer* IndirectParams = nullptr;    // DrawIndirect's and DrawIndexedIndirect's arguments
+	};
+
+	struct ComputeState
+	{
+		ComputePipeline* Pipeline = nullptr;
+		std::vector<BindingSet*> Bindings;
+		RHI::Buffer* IndirectParams = nullptr;    // DispatchIndirect's arguments
+	};
+
+	struct DrawArguments
+	{
+		uint32_t VertexCount = 0;                 // vertices, or indices (DrawIndexed)
+		uint32_t InstanceCount = 1;
+		uint32_t StartIndexLocation = 0;
+		uint32_t StartVertexLocation = 0;
+		uint32_t StartInstanceLocation = 0;
+	};
+
+	// The indirect arguments, as the GPU reads them from a buffer (the GPU-culled instances, later)
+	struct DrawIndirectArguments
+	{
+		uint32_t VertexCount = 0;
+		uint32_t InstanceCount = 1;
+		uint32_t StartVertexLocation = 0;
+		uint32_t StartInstanceLocation = 0;
+	};
 
 	struct DrawIndexedIndirectArguments
 	{
-		uint32_t IndexCount;
-		uint32_t InstanceCount;
-		uint32_t FirstIndex;
-		int32_t BaseVertex;
-		uint32_t FirstInstance;
+		uint32_t IndexCount = 0;
+		uint32_t InstanceCount = 1;
+		uint32_t StartIndexLocation = 0;
+		int32_t BaseVertexLocation = 0;
+		uint32_t StartInstanceLocation = 0;
 	};
 
-	class CommandList : public Object
+	struct DispatchIndirectArguments
+	{
+		uint32_t GroupsX = 1;
+		uint32_t GroupsY = 1;
+		uint32_t GroupsZ = 1;
+	};
+
+	class CommandList : public Resource
 	{
 	public:
-		// ---- Outside the passes
-		virtual void Barrier(const TextureBarrier* textures, uint32_t textureCount, const BufferBarrier* buffers = nullptr, uint32_t bufferCount = 0) = 0;
-		void Barrier(const TextureBarrier& texture) { Barrier(&texture, 1); }
-		void Barrier(const BufferBarrier& buffer) { Barrier(nullptr, 0, &buffer, 1); }
+		virtual void Open() = 0;
+		virtual void Close() = 0;
+		virtual const CommandListParameters& GetDesc() const = 0;
 
-		virtual void CopyBufferToBuffer(Buffer* source, uint64_t sourceOffset, Buffer* destination, uint64_t destinationOffset, uint64_t size) = 0;
-		virtual void CopyBufferToTexture(const BufferTextureLayout& source, const TextureCopyLocation& destination, const Extent3D& size) = 0;
-		virtual void CopyTextureToBuffer(const TextureCopyLocation& source, const BufferTextureLayout& destination, const Extent3D& size) = 0;
-		virtual void CopyTextureToTexture(const TextureCopyLocation& source, const TextureCopyLocation& destination, const Extent3D& size) = 0;
-		virtual void ClearBuffer(Buffer* buffer, uint64_t offset = 0, uint64_t size = ~0ull) = 0;  // to zero
+		// ---- Outside render passes: clears, copies, uploads
+		virtual void ClearTextureFloat(Texture* texture, TextureSubresourceSet subresources, const Color& clearColor) = 0;
+		virtual void ClearDepthStencilTexture(Texture* texture, TextureSubresourceSet subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil) = 0;
+		virtual void ClearTextureUInt(Texture* texture, TextureSubresourceSet subresources, uint32_t clearColor) = 0;
+
+		virtual void CopyTexture(Texture* dest, const TextureSlice& destSlice, Texture* src, const TextureSlice& srcSlice) = 0;
+		virtual void CopyTexture(StagingTexture* dest, const TextureSlice& destSlice, Texture* src, const TextureSlice& srcSlice) = 0;
+		virtual void CopyTexture(Texture* dest, const TextureSlice& destSlice, StagingTexture* src, const TextureSlice& srcSlice) = 0;
+		// Texel data into a mip of an array slice, through the backend's upload ring
+		virtual void WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch = 0) = 0;
+		virtual void ResolveTexture(Texture* dest, const TextureSubresourceSet& destSubresources, Texture* src, const TextureSubresourceSet& srcSubresources) = 0;
 		// The mip chain made from mip 0 (Vulkan: blits; WebGPU and DirectX 12 have no blit: a compute pass the backend
-		// brings). The texture ends in ShaderRead
-		virtual void GenerateMips(Texture* texture, ResourceState before) = 0;
+		// brings). Not in NVRHI
+		virtual void GenerateMips(Texture* texture) = 0;
 
-		// Capabilities::RayQuery. Inputs in AccelerationStructureInput buffers; scratch from the backend
-		virtual void BuildBottomLevel(AccelerationStructure* structure, const AccelerationStructureTriangles* geometries, uint32_t count, bool update) = 0;
-		virtual void BuildTopLevel(AccelerationStructure* structure, const AccelerationStructureInstance* instances, uint32_t count, bool update) = 0;
+		// Data into a buffer: by the GPU before the work recorded after it (a GPU-only buffer: through the upload ring); a
+		// CpuAccessMode::Write buffer is written once no frame in flight reads it any more (frames in flight)
+		virtual void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes = 0) = 0;
+		virtual void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) = 0;
+		virtual void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) = 0;
 
-		// ---- Render passes
+		// Feature::RayQuery. Inputs in IsAccelStructBuildInput buffers; scratch from the backend
+		virtual void BuildBottomLevelAccelStruct(rt::AccelStruct* as, const rt::GeometryDesc* geometries, size_t numGeometries,
+			rt::AccelStructBuildFlags buildFlags = rt::AccelStructBuildFlags::None) = 0;
+		virtual void BuildTopLevelAccelStruct(rt::AccelStruct* as, const rt::InstanceDesc* instances, size_t numInstances,
+			rt::AccelStructBuildFlags buildFlags = rt::AccelStructBuildFlags::None) = 0;
+
+		// ---- Render passes and draws
 		virtual void BeginRenderPass(const RenderPassDesc& desc) = 0;
 		virtual void EndRenderPass() = 0;
 
-		virtual void SetRenderPipeline(RenderPipeline* pipeline) = 0;
-		virtual void SetViewport(const Viewport& viewport) = 0;
-		virtual void SetScissor(const ScissorRect& scissor) = 0;
-		virtual void SetStencilReference(uint32_t reference) = 0;
-		virtual void SetBlendConstant(const ClearColor& color) = 0;
-		virtual void SetVertexBuffer(uint32_t slot, Buffer* buffer, uint64_t offset = 0) = 0;
-		virtual void SetIndexBuffer(Buffer* buffer, IndexFormat format, uint64_t offset = 0) = 0;
+		virtual void SetGraphicsState(const GraphicsState& state) = 0;
+		virtual void Draw(const DrawArguments& args) = 0;
+		virtual void DrawIndexed(const DrawArguments& args) = 0;
+		virtual void DrawIndirect(uint32_t offsetBytes, uint32_t drawCount = 1) = 0;
+		virtual void DrawIndexedIndirect(uint32_t offsetBytes, uint32_t drawCount = 1) = 0;
 
-		virtual void Draw(uint32_t vertexCount, uint32_t instanceCount = 1, uint32_t firstVertex = 0, uint32_t firstInstance = 0) = 0;
-		virtual void DrawIndexed(uint32_t indexCount, uint32_t instanceCount = 1, uint32_t firstIndex = 0, int32_t baseVertex = 0, uint32_t firstInstance = 0) = 0;
-		virtual void DrawIndexedIndirect(Buffer* arguments, uint64_t offset) = 0;
-
-		// ---- Compute passes
-		virtual void BeginComputePass(const ComputePassDesc& desc = ComputePassDesc()) = 0;
-		virtual void EndComputePass() = 0;
-
-		virtual void SetComputePipeline(ComputePipeline* pipeline) = 0;
+		// ---- Dispatches (outside render passes)
+		virtual void SetComputeState(const ComputeState& state) = 0;
 		virtual void Dispatch(uint32_t groupsX, uint32_t groupsY = 1, uint32_t groupsZ = 1) = 0;
-		virtual void DispatchIndirect(Buffer* arguments, uint64_t offset) = 0;
+		virtual void DispatchIndirect(uint32_t offsetBytes) = 0;
 
-		// ---- In either kind of pass, after its pipeline is set
-		// The group at index, its dynamic offsets in the order of its layout's entries that have them
-		virtual void SetBindGroup(uint32_t index, BindGroup* group, const uint32_t* dynamicOffsets = nullptr, uint32_t dynamicOffsetCount = 0) = 0;
-		// The draw constants (PipelineLayoutDesc::DrawConstantsSize; plan section 3.2), for the draws or dispatches after
-		virtual void SetDrawConstants(const void* data, uint32_t size, uint32_t offset = 0) = 0;
+		// ---- The draw constants (the pipeline's DrawConstants item; plan section 3.2), for the draws or dispatches after
+		virtual void SetDrawConstants(const void* data, size_t byteSize) = 0;
 		template<typename T>
 		void SetDrawConstants(const T& constants)
 		{
@@ -166,13 +206,30 @@ namespace RHI
 			SetDrawConstants(&constants, sizeof(T));
 		}
 
+		// ---- Barriers (outside render passes)
+		virtual void SetEnableAutomaticBarriers(bool enable) = 0;
+		// The resource's state now, for one the command list hasn't seen
+		virtual void BeginTrackingTextureState(Texture* texture, TextureSubresourceSet subresources, ResourceStates stateBits) = 0;
+		virtual void BeginTrackingBufferState(Buffer* buffer, ResourceStates stateBits) = 0;
+		// The state for its next use
+		virtual void SetTextureState(Texture* texture, TextureSubresourceSet subresources, ResourceStates stateBits) = 0;
+		virtual void SetBufferState(Buffer* buffer, ResourceStates stateBits) = 0;
+		virtual void SetAccelStructState(rt::AccelStruct* as, ResourceStates stateBits) = 0;
+		// The states the binding set's resources need (its textures readable, its storage writable)
+		virtual void SetResourceStatesForBindingSet(BindingSet* bindingSet) = 0;
+		// The state it stays in from now on (a texture loaded once and only read after)
+		virtual void SetPermanentTextureState(Texture* texture, ResourceStates stateBits) = 0;
+		virtual void SetPermanentBufferState(Buffer* buffer, ResourceStates stateBits) = 0;
+		virtual void CommitBarriers() = 0;
+		virtual ResourceStates GetTextureSubresourceState(Texture* texture, uint32_t arraySlice, uint32_t mipLevel) = 0;
+		virtual ResourceStates GetBufferState(Buffer* buffer) = 0;
+
 		// ---- Anywhere
-		// Labels for RenderDoc, PIX and the validation messages
-		virtual void PushDebugGroup(const char* name) = 0;
-		virtual void PopDebugGroup() = 0;
-		// A timestamp outside a pass (Capabilities::TimestampQueries; WebGPU takes them only at passes' ends: there it is
-		// written at the next pass's beginning)
-		virtual void WriteTimestamp(QuerySet* set, uint32_t index) = 0;
-		virtual void ResolveTimestamps(QuerySet* set, uint32_t first, uint32_t count) = 0;
+		virtual void BeginTimerQuery(TimerQuery* query) = 0;
+		virtual void EndTimerQuery(TimerQuery* query) = 0;
+		// Labels for RenderDoc, PIX, Nsight and the validation messages
+		virtual void BeginMarker(const char* name) = 0;
+		virtual void EndMarker() = 0;
 	};
+	using CommandListHandle = RefCountPtr<CommandList>;
 }

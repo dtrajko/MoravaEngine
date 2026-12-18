@@ -4,29 +4,31 @@
 
 
 /**
- * The device: what the GPU can do, the objects made on it, the queue the work goes to, the window's swapchain and the
- * frames in flight (DRAFT, phase R0; plan sections 3.1, 3.3 and 3.4). One device per run, of the backend chosen at start
- * (--rhi vulkan, --rhi webgpu; Vulkan by default).
+ * The device: what the GPU can do, the resources made on it, the command lists it executes, the window's swapchain and
+ * the frames in flight (NVRHI's names; plan sections 3.1, 3.3 and 3.4). One device per run, of the graphics API chosen at
+ * start (--rhi vulkan, --rhi webgpu; Vulkan by default).
  *
- * A frame: BeginFrame (waits until the frame FramesInFlight ago is done on the GPU, then frees what was released since),
- * AcquireNextImage, record CommandLists, Queue::Submit, Present, EndFrame.
+ * A frame: Swapchain::BeginFrame (the next back buffer), record command lists, ExecuteCommandList, Swapchain::Present,
+ * RunGarbageCollection (frees what was released and no frame in flight uses any more).
  */
 namespace RHI
 {
-	// What the GPU and the backend can do, beyond what all of them can (plan section 3.4); the renderer and the quality
-	// tiers choose their passes by it
-	struct Capabilities
+	// What the GPU and the backend can do beyond what all of them can (plan section 3.4); the renderer and the quality
+	// tiers choose their passes by it (Device::QueryFeatureSupport)
+	enum class Feature : uint8_t
 	{
-		bool RayQuery = false;               // acceleration structures and inline ray queries (Vulkan, DirectX 12 DXR 1.1)
-		bool BindlessTextures = false;       // arrays of textures, indexed non-uniformly, partly bound (Vulkan, DirectX 12)
-		bool BufferDeviceAddress = false;    // (Vulkan: the one shader using buffer references)
-		bool TimestampQueries = false;       // GPU pass times (WebGPU: an optional feature)
-		bool TextureCompressionBC = false;   // BC5, BC7 (desktop GPUs; not phones)
-		bool Float32Filterable = false;      // linear filtering of 32-bit float textures
-		bool DepthClamp = false;             // (WebGPU: unclippedDepth)
-		bool WireframeFill = false;          // PolygonMode::Line (not WebGPU)
-		bool DrawConstantsNative = true;     // push constants or root constants or WebGPU immediates; false: the uniform ring
-		bool MultiDrawIndirect = false;
+		RayQuery,              // inline ray queries in shaders (Vulkan, DirectX 12 DXR 1.1)
+		RayTracingAccelStruct, // acceleration structures (with RayQuery)
+		BindlessResources,     // descriptor tables of textures indexed in shaders (Vulkan, DirectX 12; not WebGPU)
+		BufferDeviceAddress,   // (Vulkan: the one shader using buffer references)
+		TimerQueries,          // GPU pass times (WebGPU: an optional feature)
+		TextureCompressionBC,  // BC5, BC7 (desktop GPUs; not phones)
+		DepthClamp,            // RasterState::DepthClipEnable false (WebGPU: unclippedDepth)
+		WireframeFill,         // RasterFillMode::Wireframe (not WebGPU)
+		DrawConstants,         // native draw constants (push constants, root constants, WebGPU immediates); without: a volatile constant buffer
+		MultiDrawIndirect,
+		ComputeQueue,
+		CopyQueue,
 	};
 
 	// The limits the renderer must stay within (each backend's own; WebGPU's defaults are the lowest: plan section 8)
@@ -34,76 +36,56 @@ namespace RHI
 	{
 		uint32_t MaxTextureDimension2D = 8192;
 		uint32_t MaxTextureArrayLayers = 256;
-		uint32_t MaxBindGroups = 4;
+		uint32_t MaxBindingLayouts = 4;
 		uint32_t MaxSampledTexturesPerStage = 16;
 		uint32_t MaxSamplersPerStage = 16;
 		uint32_t MaxStorageBuffersPerStage = 8;
 		uint32_t MaxStorageTexturesPerStage = 4;
-		uint32_t MaxUniformBuffersPerStage = 12;
-		uint64_t MaxUniformBufferBindingSize = 65536;
+		uint32_t MaxConstantBuffersPerStage = 12;
+		uint64_t MaxConstantBufferBindingSize = 65536;
 		uint64_t MaxStorageBufferBindingSize = 134217728;
-		uint32_t MinUniformBufferOffsetAlignment = 256;
-		uint32_t MinStorageBufferOffsetAlignment = 256;
-		uint32_t MaxColorAttachments = 8;
-		uint32_t MaxComputeWorkgroupSizeX = 256;
-		uint32_t MaxComputeWorkgroupSizeY = 256;
-		uint32_t MaxComputeWorkgroupSizeZ = 64;
-		uint32_t MaxComputeInvocationsPerWorkgroup = 256;
-		uint32_t MaxComputeWorkgroupStorageSize = 16384;
+		uint32_t ConstantBufferOffsetAlignment = 256;
+		uint32_t StorageBufferOffsetAlignment = 256;
+		uint32_t MaxRenderTargets = 8;
+		uint32_t MaxComputeThreadGroupSizeX = 256;   // threads in a thread group
+		uint32_t MaxComputeThreadGroupSizeY = 256;
+		uint32_t MaxComputeThreadGroupSizeZ = 64;
+		uint32_t MaxComputeThreadsPerGroup = 256;
+		uint32_t MaxComputeSharedMemorySize = 16384; // bytes of the thread group's shared memory
 	};
 
-	struct AdapterInfo
+	struct GpuInfo
 	{
-		const char* Name = "";     // the GPU
-		const char* Driver = "";
-		RHI::Backend Backend = Backend::Vulkan;
-		const char* NativeApi = ""; // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own name otherwise
+		std::string Name;          // the GPU
+		std::string Driver;
+		RHI::GraphicsAPI GraphicsAPI = GraphicsAPI::VULKAN;
+		std::string NativeAPI;     // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own API otherwise
 		bool Discrete = true;
 	};
 
-	// ---- The window's images
-
-	enum class PresentMode : uint8_t
-	{
-		Fifo,       // vertical sync
-		Mailbox,    // no tearing, no waiting (where the GPU has it; otherwise Immediate)
-		Immediate,  // tearing (the frame rate tests)
-	};
+	// ---- The window's back buffers
 
 	struct SwapchainDesc
 	{
-		uint32_t Width = 0;
-		uint32_t Height = 0;
-		RHI::Format Format = Format::BGRA8Unorm;
-		PresentMode Present = PresentMode::Fifo;
+		uint32_t BackBufferWidth = 0;
+		uint32_t BackBufferHeight = 0;
+		RHI::Format BackBufferFormat = Format::BGRA8_UNORM;
+		uint32_t BackBufferCount = 3;
+		bool VSyncEnabled = true;  // false: no waiting, without tearing where the GPU can (mailbox), else with it
 	};
 
-	class Swapchain : public Object
+	class Swapchain : public Resource
 	{
 	public:
 		virtual const SwapchainDesc& GetDesc() const = 0;
 		// After the window's size changes (a minimized window, 0 x 0: no frames until it is back)
-		virtual void Resize(uint32_t width, uint32_t height) = 0;
-		// The frame's image to render into (ResourceState::Undefined at first; Present wants it in ResourceState::Present).
-		// Null: the swapchain was out of date and is being remade (skip the frame)
-		virtual Texture* AcquireNextImage() = 0;
+		virtual void ResizeSwapchain(uint32_t width, uint32_t height) = 0;
+		// The next back buffer to render into. False: the swapchain was out of date and is being remade (skip the frame)
+		virtual bool BeginFrame() = 0;
+		virtual Texture* GetBackBuffer(uint32_t index) = 0;
+		virtual uint32_t GetBackBufferCount() const = 0;
+		virtual uint32_t GetCurrentBackBufferIndex() const = 0;  // the back buffer wants ResourceStates::Present at Present
 		virtual void Present() = 0;
-	};
-
-	// ---- The queue
-
-	class Queue
-	{
-	public:
-		virtual ~Queue() = default;
-		virtual void Submit(CommandList* const* lists, uint32_t count) = 0;
-		void Submit(CommandList* list) { Submit(&list, 1); }
-		// Data to a buffer or a texture before the next submit's work, through the backend's staging ring (WebGPU:
-		// writeBuffer and writeTexture). The texture: in CopyDestination (Vulkan, DirectX 12)
-		virtual void WriteBuffer(Buffer* buffer, uint64_t offset, const void* data, uint64_t size) = 0;
-		virtual void WriteTexture(const TextureCopyLocation& destination, const void* data, uint64_t dataSize, uint32_t bytesPerRow, uint32_t rowsPerImage, const Extent3D& size) = 0;
-		// Every submitted work done (loading a scene, closing)
-		virtual void WaitIdle() = 0;
 	};
 
 	// ---- Dear ImGui (each backend brings ImGui's own backend for its API: Vulkan, WebGPU, DirectX 12)
@@ -113,22 +95,22 @@ namespace RHI
 	public:
 		virtual ~ImGuiRenderer() = default;
 		virtual void NewFrame() = 0;
-		// ImGui's draw data, recorded into list (inside a render pass the renderer began)
-		virtual void Render(CommandList* list) = 0;
-		// An RHI texture as ImGui's ImTextureID (the viewport, the debug views)
-		virtual void* GetTextureId(TextureView* view, Sampler* sampler = nullptr) = 0;
+		// ImGui's draw data, recorded into a command list (inside a render pass it began)
+		virtual void Render(CommandList* commandList) = 0;
+		// A texture as ImGui's ImTextureID (the viewport, the debug views)
+		virtual void* GetTextureId(Texture* texture, Sampler* sampler = nullptr) = 0;
 	};
 
 	// ---- The device
 
 	struct DeviceDesc
 	{
-		RHI::Backend Backend = Backend::Vulkan;
-		void* GlfwWindow = nullptr;     // the GLFWwindow* the swapchain is made for (null: no window, tests and tools)
+		RHI::GraphicsAPI GraphicsAPI = GraphicsAPI::VULKAN;
+		void* WindowHandle = nullptr;    // the GLFWwindow* the swapchain is made for (null: no window, tests and tools)
 		uint32_t FramesInFlight = 2;
-		bool Validation = false;        // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
+		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
-		bool RayTracing = true;         // false: as on a GPU without it (--no-ray-tracing)
+		bool EnableRayTracing = true;    // false: as on a GPU without it (--no-ray-tracing)
 	};
 
 	class Device
@@ -136,43 +118,85 @@ namespace RHI
 	public:
 		virtual ~Device() = default;
 
-		virtual const AdapterInfo& GetAdapterInfo() const = 0;
-		virtual const Capabilities& GetCapabilities() const = 0;
-		virtual const Limits& GetLimits() const = 0;
-		virtual FormatSupport GetFormatSupport(Format format) const = 0;
+		virtual RHI::GraphicsAPI GetGraphicsAPI() const = 0;
+		virtual const GpuInfo& GetGpuInfo() const = 0;
+		virtual bool QueryFeatureSupport(Feature feature) const = 0;
+		virtual const RHI::Limits& GetLimits() const = 0;
+		virtual FormatSupport QueryFormatSupport(Format format) const = 0;
+		// The device's own native objects (ObjectType::VK_Device, VK_PhysicalDevice, VK_Instance, VK_Queue)
+		virtual NativeObject GetNativeObject(ObjectType type) = 0;
 
-		virtual Queue& GetQueue() = 0;
 		virtual Swapchain* GetSwapchain() = 0;  // null without a window
 		virtual ImGuiRenderer* GetImGuiRenderer() = 0;
 
 		// ---- Frames in flight
-		virtual void BeginFrame() = 0;
-		virtual void EndFrame() = 0;
 		virtual uint32_t GetFramesInFlight() const = 0;
-		virtual uint32_t GetFrameIndex() const = 0;  // 0 .. FramesInFlight - 1: the frame's slot (its own rings, sets)
+		virtual uint32_t GetFrameIndex() const = 0;   // 0 .. FramesInFlight - 1: the frame's slot (its own rings, sets)
 		virtual uint64_t GetFrameNumber() const = 0;
+		// Once a frame: frees the resources released whose frames are done on the GPU
+		virtual void RunGarbageCollection() = 0;
 
-		// ---- Objects
-		virtual Ref<Buffer> CreateBuffer(const BufferDesc& desc, const void* initialData = nullptr) = 0;
-		virtual Ref<Texture> CreateTexture(const TextureDesc& desc) = 0;
-		virtual Ref<Sampler> CreateSampler(const SamplerDesc& desc) = 0;
-		virtual Ref<QuerySet> CreateQuerySet(const QuerySetDesc& desc) = 0;
-		virtual Ref<ShaderModule> CreateShaderModule(const ShaderModuleDesc& desc) = 0;
-		virtual Ref<BindGroupLayout> CreateBindGroupLayout(const BindGroupLayoutDesc& desc) = 0;
-		virtual Ref<BindGroup> CreateBindGroup(const BindGroupDesc& desc) = 0;
-		virtual Ref<PipelineLayout> CreatePipelineLayout(const PipelineLayoutDesc& desc) = 0;
-		virtual Ref<RenderPipeline> CreateRenderPipeline(const RenderPipelineDesc& desc) = 0;
-		virtual Ref<ComputePipeline> CreateComputePipeline(const ComputePipelineDesc& desc) = 0;
-		virtual Ref<AccelerationStructure> CreateAccelerationStructure(const AccelerationStructureDesc& desc) = 0;  // RayQuery
-		// A command list for this frame (recycled after the frames in flight)
-		virtual Ref<CommandList> CreateCommandList(const char* debugName = "") = 0;
+		// ---- Textures
+		virtual TextureHandle CreateTexture(const TextureDesc& desc) = 0;
+		virtual StagingTextureHandle CreateStagingTexture(const TextureDesc& desc, CpuAccessMode cpuAccess) = 0;
+		virtual void* MapStagingTexture(StagingTexture* texture, const TextureSlice& slice, CpuAccessMode cpuAccess, size_t* outRowPitch) = 0;
+		virtual void UnmapStagingTexture(StagingTexture* texture) = 0;
 
-		// ---- The native objects, for the port (phases R1 to R3 reach Vulkan's through it; removed by R4)
-		virtual void* GetNativeHandle(const char* what) = 0;
+		// ---- Buffers
+		virtual BufferHandle CreateBuffer(const BufferDesc& desc) = 0;
+		// A CpuAccessMode::Read or Write buffer's memory (Vulkan: mapped as long as it lives, unmapping does nothing;
+		// WebGPU: mapped for a while). The CPU writes it directly only where no frame in flight reads it (a buffer per
+		// frame slot): else CommandList::WriteBuffer
+		virtual void* MapBuffer(Buffer* buffer, CpuAccessMode cpuAccess) = 0;
+		virtual void UnmapBuffer(Buffer* buffer) = 0;
+
+		// ---- Shaders, samplers, vertex input
+		virtual ShaderHandle CreateShader(const ShaderDesc& desc, const void* binary, size_t binarySize) = 0;
+		virtual SamplerHandle CreateSampler(const SamplerDesc& desc) = 0;
+		virtual InputLayoutHandle CreateInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount, Shader* vertexShader) = 0;
+
+		// ---- Queries
+		virtual EventQueryHandle CreateEventQuery() = 0;
+		virtual void SetEventQuery(EventQuery* query, CommandQueue queue) = 0;
+		virtual bool PollEventQuery(EventQuery* query) = 0;
+		virtual void WaitEventQuery(EventQuery* query) = 0;
+		virtual void ResetEventQuery(EventQuery* query) = 0;
+		virtual TimerQueryHandle CreateTimerQuery() = 0;
+		virtual bool PollTimerQuery(TimerQuery* query) = 0;
+		virtual float GetTimerQueryTime(TimerQuery* query) = 0;   // seconds
+		virtual void ResetTimerQuery(TimerQuery* query) = 0;
+
+		// ---- Pipelines and binding
+		virtual GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc, const FramebufferInfo& framebufferInfo) = 0;
+		virtual ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) = 0;
+		virtual BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc& desc) = 0;
+		virtual BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc& desc) = 0;
+		virtual BindingSetHandle CreateBindingSet(const BindingSetDesc& desc, BindingLayout* layout) = 0;
+		virtual DescriptorTableHandle CreateDescriptorTable(BindingLayout* layout) = 0;
+		virtual void ResizeDescriptorTable(DescriptorTable* table, uint32_t newSize, bool keepContents = true) = 0;
+		virtual bool WriteDescriptorTable(DescriptorTable* table, const BindingSetItem& item) = 0;
+
+		// ---- Ray tracing (Feature::RayTracingAccelStruct)
+		virtual rt::AccelStructHandle CreateAccelStruct(const rt::AccelStructDesc& desc) = 0;
+
+		// ---- Command lists
+		virtual CommandListHandle CreateCommandList(const CommandListParameters& params = CommandListParameters()) = 0;
+		// The closed command lists' work to the queue (in order); returns its submission's number
+		virtual uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue = CommandQueue::Graphics) = 0;
+		uint64_t ExecuteCommandList(CommandList* commandList, CommandQueue executionQueue = CommandQueue::Graphics)
+		{
+			return ExecuteCommandLists(&commandList, 1, executionQueue);
+		}
+		// Every work executed done (loading a scene, closing)
+		virtual void WaitForIdle() = 0;
 	};
 
-	// The device of the backend desc asks for. Null: that backend isn't built in (MORAVA_WEBGPU off) or found no GPU (a
-	// log says why)
+	// The device of the graphics API desc asks for. Null: that API isn't built in (MORAVA_WEBGPU off) or found no GPU (a
+	// log says why). Phase R1: the Vulkan device is the one the window's context made (H2M's VulkanContextH2M, with its
+	// swapchain), the RHI's resources are made on it; the window and the swapchain move behind the RHI in R2
 	Device* CreateDevice(const DeviceDesc& desc);
+	// Every resource released before is freed (the GPU waited for); one released after it is left to the process's end
 	void DestroyDevice(Device* device);
+	// The run's device (one per run), null before CreateDevice and after DestroyDevice
+	Device* GetDevice();
 }

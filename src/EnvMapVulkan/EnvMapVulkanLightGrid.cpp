@@ -1,6 +1,5 @@
 #include "EnvMapVulkanLightGrid.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
@@ -13,16 +12,11 @@ static_assert(sizeof(glm::mat4) + sizeof(glm::vec4) == 80, "layout mismatch with
 void EnvMapVulkanLightGrid::Create(const VkDescriptorBufferInfo& lightsBuffer)
 {
 	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkBufferCreateInfo bufferInfo = {};
-	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	bufferInfo.size = (VkDeviceSize)CellCount * Stride * sizeof(uint32_t);
-	bufferInfo.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-	VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &m_Buffer));
-	VkMemoryRequirements requirements;
-	vkGetBufferMemoryRequirements(device, m_Buffer, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("LightGrid"));
-	allocator.Allocate(requirements, &m_Memory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-	VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, m_Buffer, m_Memory, 0));
+	RHI::BufferDesc desc;
+	desc.ByteSize = (uint64_t)CellCount * Stride * sizeof(uint32_t);
+	desc.IsStorageBuffer = true;
+	desc.DebugName = "Light grid";
+	m_Buffer = RHI::GetDevice()->CreateBuffer(desc);
 
 	m_Pipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("LightGrid"));
 	m_Set = m_Pipeline->GetShader()->CreateDescriptorSets(0);
@@ -41,11 +35,7 @@ void EnvMapVulkanLightGrid::Create(const VkDescriptorBufferInfo& lightsBuffer)
 
 void EnvMapVulkanLightGrid::Destroy()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (m_Buffer) vkDestroyBuffer(device, m_Buffer, nullptr);
-	if (m_Memory) vkFreeMemory(device, m_Memory, nullptr);
-	m_Buffer = VK_NULL_HANDLE;
-	m_Memory = VK_NULL_HANDLE;
+	m_Buffer = nullptr;
 	m_Pipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>();
 }
 

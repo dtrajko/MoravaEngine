@@ -1,8 +1,7 @@
 #include "EnvMapVulkanMeshInstancing.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "EnvMapVulkanUpload.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <algorithm>
 #include <string>
@@ -12,50 +11,31 @@ namespace EnvMapVulkanMeshInstancing
 {
 	static std::vector<EnvMapVulkanFoliage::Draw> s_Draws;
 	static std::vector<glm::mat4> s_Transforms; // this frame's, draw by draw
-	static VkBuffer s_Buffer = VK_NULL_HANDLE;
-	static VkDeviceMemory s_Memory = VK_NULL_HANDLE;
-	static uint32_t s_Capacity = 0; // transforms
+	static RHI::BufferHandle s_Buffer;
 	static Stats s_Stats;
 
 	static constexpr uint32_t MinCopies = 2;
 
 	static void DestroyBuffer()
 	{
-		VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		if (s_Buffer) vkDestroyBuffer(device, s_Buffer, nullptr);
-		if (s_Memory) vkFreeMemory(device, s_Memory, nullptr);
-		s_Buffer = VK_NULL_HANDLE;
-		s_Memory = VK_NULL_HANDLE;
-		s_Capacity = 0;
+		s_Buffer = nullptr; // freed after the frames in flight that draw with it
 	}
 
-	// This frame's transforms into the buffer (made larger when they don't fit: after the GPU is done with the old one)
+	// This frame's transforms into the buffer (a larger one when they don't fit)
 	static void WriteBuffer()
 	{
 		if (s_Transforms.empty())
 		{
 			return;
 		}
-		VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		if (s_Transforms.size() > s_Capacity)
-		{
-			vkDeviceWaitIdle(device); // the frames in flight may still read the old buffer
-			const uint32_t capacity = std::max({ (uint32_t)s_Transforms.size(), s_Capacity * 2, 1024u });
-			DestroyBuffer();
-			VkBufferCreateInfo bufferInfo = {};
-			bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-			bufferInfo.size = (VkDeviceSize)capacity * sizeof(glm::mat4);
-			bufferInfo.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-			VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &s_Buffer));
-			VkMemoryRequirements requirements;
-			vkGetBufferMemoryRequirements(device, s_Buffer, &requirements);
-			H2M::VulkanAllocatorH2M allocator(std::string("MeshInstancing"));
-			allocator.Allocate(requirements, &s_Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-			VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, s_Buffer, s_Memory, 0));
-			s_Capacity = capacity;
-		}
+		RHI::BufferDesc desc;
+		desc.IsVertexBuffer = true;
+		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.DebugName = "Mesh instancing transforms";
+		const uint64_t bytes = s_Transforms.size() * sizeof(glm::mat4);
+		EnvMapVulkanUpload::Reserve(s_Buffer, desc, bytes, 1024 * sizeof(glm::mat4));
 		// Written when the frame's slot is free (frames in flight: an earlier frame may still draw with the buffer)
-		H2M::VulkanFrameSync::WriteMemory(s_Memory, 0, s_Transforms.data(), s_Transforms.size() * sizeof(glm::mat4));
+		EnvMapVulkanUpload::WriteBuffer(s_Buffer.Get(), s_Transforms.data(), (size_t)bytes);
 	}
 
 	void Build(std::vector<Copy>& copies, bool tint, std::vector<uint32_t>& instanced)
@@ -110,7 +90,7 @@ namespace EnvMapVulkanMeshInstancing
 
 	VkBuffer GetInstanceBuffer()
 	{
-		return s_Draws.empty() ? VK_NULL_HANDLE : s_Buffer;
+		return s_Draws.empty() ? VK_NULL_HANDLE : RHI::Vulkan::GetVkBuffer(s_Buffer.Get());
 	}
 
 	const Stats& GetStats()

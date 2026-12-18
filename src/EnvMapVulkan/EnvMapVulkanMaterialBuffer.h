@@ -2,6 +2,7 @@
 
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanTextureTable.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <vulkan/vulkan.h>
 
@@ -73,7 +74,7 @@ public:
 	// elements there, the ones no material uses any more lose them.
 	bool Update(EnvMapVulkanTextureTable* textures = nullptr);
 
-	VkDescriptorBufferInfo GetDescriptorInfo() const { return { m_Buffer, 0, VK_WHOLE_SIZE }; }
+	VkDescriptorBufferInfo GetDescriptorInfo() const { return RHI::Vulkan::GetDescriptorInfo(m_Buffer.Get()); }
 	// What was uploaded last, by material index (for the editor)
 	const std::vector<GPUMaterial>& GetEntries() const { return m_Entries; }
 
@@ -84,8 +85,7 @@ private:
 	// The average of the map's pixels (color maps: of their linear colors), computed once per image file
 	glm::vec4 GetAverageColor(const H2M::RefH2M<H2M::Texture2D_H2M>& texture, bool srgb);
 
-	VkBuffer m_Buffer = VK_NULL_HANDLE;
-	VkDeviceMemory m_Memory = VK_NULL_HANDLE;
+	RHI::BufferHandle m_Buffer; // memory the CPU writes
 	uint32_t m_Capacity = 0; // entries
 	std::vector<GPUMaterial> m_Entries;
 	// What each material's entry was packed from (by material index): an unchanged material keeps its entry. Packing reads

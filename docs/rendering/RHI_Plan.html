@@ -135,8 +135,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
   the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
-  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 under way (2026-12-18, branch <code>rhi-r0</code>): the headers drafted, the shaders counted,
-  the spike run: Dawn confirmed, all 10 shader stages to WGSL; the headers' review next (<a href="#r0-built">R0 as built</a>).
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (merged, PR #194); R1.1 built (2026-12-18, branch <code>rhi-r1</code>): the headers renamed to
+  NVRHI's names, the Vulkan backend's device and buffers, all of the renderer's buffers made through the RHI
+  (<a href="#r1-built">R1.1 as built</a>); R1.2 (textures, samplers) next.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -172,7 +173,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>Vulkan first, with no visible change</b>: the Vulkan backend keeps everything it does now, ray tracing, the GI
       probes and glass shadows included, the same images and frame times within about 2 %. Only once Vulkan runs fully
       behind the RHI does WebGPU start: the interface is proven by a complete renderer before a second backend leans on it.</li>
-    <li><b>Explicit and thin</b>: the RHI is a modern explicit API (command lists, pipelines, bind groups, barriers), close
+    <li><b>Explicit and thin</b>: the RHI is a modern explicit API (command lists, pipelines, binding sets, barriers), close
       to the common ground of Vulkan, DirectX 12 and WebGPU. Not a scene renderer, not a render graph (one can come later on
       top of it).</li>
     <li><b>WebGPU runs natively first</b> (on the desktop, through a native WebGPU library); the browser is a later,
@@ -220,34 +221,45 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <h3 id="objects">3.1 Objects and their mapping</h3>
   <div class="table-wrap wide"><table>
     <tr><th>RHI</th><th>Vulkan</th><th>WebGPU</th><th>DirectX 12 (later)</th></tr>
-    <tr><td>Device, Queue</td><td>VkDevice, VkQueue</td><td>WGPUDevice, WGPUQueue</td><td>ID3D12Device, command queue</td></tr>
-    <tr><td>Surface / Swapchain</td><td>VkSurfaceKHR, VkSwapchainKHR</td><td>WGPUSurface (configured)</td><td>IDXGISwapChain4</td></tr>
+    <tr><td>Device (executes command lists)</td><td>VkDevice, VkQueue</td><td>WGPUDevice, WGPUQueue</td><td>ID3D12Device, command queue</td></tr>
+    <tr><td>Swapchain (back buffers)</td><td>VkSurfaceKHR, VkSwapchainKHR</td><td>WGPUSurface (configured)</td><td>IDXGISwapChain4</td></tr>
     <tr><td>Buffer</td><td>VkBuffer + VMA</td><td>WGPUBuffer</td><td>ID3D12Resource + D3D12MA</td></tr>
-    <tr><td>Texture, TextureView</td><td>VkImage, VkImageView</td><td>WGPUTexture, WGPUTextureView</td><td>resource + descriptors (SRV, UAV, RTV, DSV)</td></tr>
+    <tr><td>Texture, StagingTexture (no view objects: TextureSubresourceSet)</td><td>VkImage, image views kept by the backend</td><td>WGPUTexture, views kept by the backend</td><td>resource + descriptors (SRV, UAV, RTV, DSV)</td></tr>
     <tr><td>Sampler</td><td>VkSampler</td><td>WGPUSampler</td><td>sampler descriptor</td></tr>
-    <tr><td>ShaderModule</td><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
-    <tr><td>BindGroupLayout, BindGroup</td><td>descriptor set layout, descriptor set</td><td>bind group layout, bind group</td><td>descriptor table ranges in a heap</td></tr>
-    <tr><td>PipelineLayout</td><td>VkPipelineLayout</td><td>WGPUPipelineLayout</td><td>root signature</td></tr>
-    <tr><td>RenderPipeline, ComputePipeline</td><td>VkPipeline</td><td>WGPURenderPipeline, WGPUComputePipeline</td><td>pipeline state object</td></tr>
-    <tr><td>CommandList, RenderPass, ComputePass</td><td>command buffer, begin/end render pass</td><td>command encoder, pass encoders</td><td>command list, render targets set</td></tr>
-    <tr><td>Fence / frame</td><td>fences, semaphores</td><td>queue work done</td><td>ID3D12Fence</td></tr>
-    <tr><td>QuerySet (timestamps)</td><td>VkQueryPool</td><td>timestamp queries (a feature)</td><td>query heap</td></tr>
-    <tr><td>AccelerationStructure (a capability)</td><td>VK_KHR_acceleration_structure</td><td>none</td><td>DXR acceleration structure</td></tr>
+    <tr><td>Shader</td><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
+    <tr><td>BindingLayout, BindingSet, DescriptorTable (bindless)</td><td>descriptor set layout, descriptor set</td><td>bind group layout, bind group</td><td>root signature ranges, descriptor tables</td></tr>
+    <tr><td>InputLayout</td><td>vertex input state</td><td>vertex buffer layouts</td><td>input layout</td></tr>
+    <tr><td>GraphicsPipeline, ComputePipeline (their binding layouts)</td><td>VkPipeline, VkPipelineLayout</td><td>WGPURenderPipeline, WGPUComputePipeline</td><td>pipeline state object, root signature</td></tr>
+    <tr><td>CommandList, render passes, GraphicsState, ComputeState</td><td>command buffer, begin/end render pass</td><td>command encoder, pass encoders</td><td>command list, render targets set</td></tr>
+    <tr><td>EventQuery, TimerQuery</td><td>fences, VkQueryPool</td><td>queue work done, timestamp queries (a feature)</td><td>ID3D12Fence, query heap</td></tr>
+    <tr><td>rt::AccelStruct (Feature::RayQuery)</td><td>VK_KHR_acceleration_structure</td><td>none</td><td>DXR acceleration structure</td></tr>
   </table></div>
-  <p>The names follow WebGPU's where it has one (bind groups, passes): it is the newest of the three, and its model sits in
-  the middle. Objects are reference counted handles; the backends free them once the GPU is done (after the frames in
-  flight).</p>
+  <p><b>The names are NVRHI's</b> (NVIDIA's RHI; decided 2026-12-18): the hardware maker's words, as NVIDIA names a
+  concept, rather than Microsoft's, Khronos', the W3C's or Apple's. So the RHI has a <code>Device</code> that executes
+  <code>CommandList</code>s (no queue object), <code>BindingLayout</code>s and <code>BindingSet</code>s, a
+  <code>ConstantBuffer</code>, <code>ResourceStates</code>, <code>TextureSubresourceSet</code>s and
+  <code>TextureSlice</code>s instead of view objects, <code>CommandList::WriteBuffer</code> for uploads,
+  <code>TimerQuery</code> and <code>EventQuery</code>, <code>rt::AccelStruct</code>, <code>RefCountPtr</code> and
+  <code>BufferHandle</code>, and NVRHI's format names (<code>RGBA8_UNORM</code>, <code>D24S8</code>). Where NVRHI itself uses
+  one API's term the RHI has a neutral one: <b>Storage</b> for read-write resources (NVRHI's D3D "UAV":
+  <code>StorageTexture</code>, <code>StorageBuffer</code>, <code>ResourceStates::Storage</code>), <b>DrawConstants</b> for
+  the small per-draw block (NVRHI's Vulkan "push constants"), and <b>Fragment</b> for the stage after rasterization (NVRHI's
+  "Pixel": the one exception, by choice). Two things are not NVRHI's model: <b>render passes are explicit</b>
+  (<code>BeginRenderPass</code> with what each target loads and stores: the GPU's tile memory, and WebGPU's passes), and the
+  <b>swapchain</b> and <b>frames in flight</b> are the device's (NVRHI leaves them to its application framework). Resources
+  are reference counted; the backends free them once the GPU is done (<code>Device::RunGarbageCollection</code>, once a
+  frame).</p>
 
   <h3 id="binding">3.2 Binding resources</h3>
   <ul>
-    <li><b>At most 4 bind groups per pipeline</b> (WebGPU's limit), by how often they change: 0 the frame (camera, lights,
+    <li><b>At most 4 binding sets per pipeline</b> (WebGPU's limit), by how often they change: 0 the frame (camera, lights,
       shadows), 1 the pass, 2 the material, 3 the draw or the dispatch. Today's descriptor sets are mapped onto these;
       shaders using more sets are merged.</li>
     <li><b>Push constants become "draw constants"</b>: a small block (up to 128 bytes) the renderer sets per draw. Vulkan:
-      push constants, as now. WebGPU has none: a ring buffer of uniforms, bound with a dynamic offset in group 3. DX12: root
+      push constants, as now. WebGPU: immediates where the device has them, else a volatile constant buffer (a ring). DX12: root
       constants. In the shaders one macro block covers the three (section <a href="#shaders">4</a>).</li>
     <li><b>Bindless textures are a capability</b>: on Vulkan (and DX12) the material texture table stays one big array
-      indexed by the material; on WebGPU (no binding arrays in its core) each material gets its own bind group (group 2)
+      indexed by the material; on WebGPU (no binding arrays in its core) each material gets its own binding set (set 2)
       with its maps. The material system hides the difference.</li>
     <li><b>Layouts are declared, not only reflected</b>: SPIRV-Cross's reflection stays, as a check (and to fill in what a
       layout doesn't say). DX12's root signatures need layouts known up front.</li>
@@ -258,14 +270,16 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><b>Render passes say their attachments</b> (textures, load and store operations, clear values) when they begin,
       as WebGPU and Vulkan's dynamic rendering do; the Vulkan backend caches the <code>VkRenderPass</code> and framebuffer
       for each combination (or moves to dynamic rendering: MoltenVK has it).</li>
-    <li><b>Barriers are explicit</b>: the renderer says a texture or buffer goes into a state (render target, shader read,
-      storage write, copy, present). Vulkan and DX12 turn them into their barriers; the WebGPU backend ignores them (WebGPU
+    <li><b>Barriers are explicit</b>: the renderer says a texture or buffer goes into a state (render target, shader resource,
+      storage, copy, present: <code>SetTextureState</code>, <code>SetBufferState</code>, then <code>CommitBarriers</code>;
+      the command list knows the state before, as NVRHI's do). Vulkan and DX12 turn them into their barriers; the WebGPU backend ignores them (WebGPU
       tracks usage itself). Explicit barriers keep Vulkan's frame times as they are; in debug builds the RHI checks the
       states against the use.</li>
     <li><b>Frames in flight</b> (2, as now) are the RHI's: per-frame command lists, the upload and draw constant rings,
       and freeing what the GPU is done with.</li>
-    <li><b>Uploads</b>: a staging ring for buffers and textures (WebGPU: <code>writeBuffer</code>,
-      <code>writeTexture</code>, or mapped staging buffers).</li>
+    <li><b>Uploads</b>: <code>CommandList::WriteBuffer</code> and <code>WriteTexture</code>, through a staging ring
+      (WebGPU: <code>writeBuffer</code>, <code>writeTexture</code>); readbacks through CPU-read buffers and staging
+      textures.</li>
   </ul>
 
   <h3 id="caps">3.4 Capabilities and fallbacks</h3>
@@ -275,7 +289,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>RayQuery (acceleration structures, inline rays)</td><td>when the GPU has it</td><td>no</td><td>today's non-RT
       path: shadow maps, GTAO (not RT AO), probes from their raster capture, reflections from the probes and the sky, glass
       shadows off, no path tracer</td></tr>
-    <tr><td>BindlessTextures</td><td>yes</td><td>no</td><td>a bind group per material</td></tr>
+    <tr><td>BindlessTextures</td><td>yes</td><td>no</td><td>a binding set per material</td></tr>
     <tr><td>BufferDeviceAddress</td><td>yes</td><td>no</td><td>the one shader using it binds the buffer instead</td></tr>
     <tr><td>TimestampQueries</td><td>yes</td><td>an optional feature</td><td>the profiler shows CPU times only</td></tr>
     <tr><td>BC texture compression</td><td>yes</td><td>a feature (desktop yes, phones no)</td><td>uncompressed or ETC2/ASTC (later)</td></tr>
@@ -342,7 +356,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>The headers</b>, <code>src/RHI</code>, a draft nothing uses yet: <code>RHIObject.h</code> (reference
         counted objects, freed after the frames in flight), <code>RHITypes.h</code> (formats, usages, resource states,
         the pipelines' enums), <code>RHIResources.h</code> (buffers, textures, views, samplers, timestamp queries,
-        acceleration structures), <code>RHIBinding.h</code> (shader modules, bind group layouts and groups, pipeline
+        acceleration structures), <code>RHIBinding.h</code> (shaders, binding layouts and sets, pipeline
         layouts with the draw constants), <code>RHIPipeline.h</code>, <code>RHICommandList.h</code> (WebGPU's shape:
         render and compute passes; explicit barriers outside them), <code>RHIDevice.h</code> (capabilities, limits, the
         queue and its uploads, the swapchain, frames in flight, ImGui, <code>CreateDevice</code>). GCC and Clang
@@ -350,7 +364,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>The shaders counted</b> (<code>Tools/RHI/ShaderInventory.py</code>): 97 Vulkan shader files, 160 stages
         (63 vertex, 65 fragment, 32 compute). 83 use push constants; 52 still combined image samplers (110 of them), 33
         already separate textures and samplers; 26 storage images; 5 ray queries, bindless and buffer references (the
-        RT passes); no 64-bit types, no subgroups; at most set 3, so 4 bind groups suffice.</li>
+        RT passes); no 64-bit types, no subgroups; at most set 3, so 4 binding sets suffice.</li>
       <li><b>Finding: sampled textures per stage.</b> The material shaders (PBR, G-buffer, shadows with cutouts, probe
         capture, water, glass, particles, decals, trails) bind 18 to 26 sampled textures in the fragment stage: the
         environment, 9 shadow maps (with the glass ones), the probes, AO, reflections, the material's 6. WebGPU
@@ -388,17 +402,49 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         formats feature on the device (or another format).</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b>
+  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b> (two PRs)
     <ul>
-      <li>Device, queue, buffers, textures, views, samplers, uploads, frames in flight: the Vulkan backend (built on the H2M
-        wrappers, VMA as now).</li>
+      <li>Device, buffers, textures, samplers, uploads, frames in flight: the Vulkan backend (on H2M's Vulkan context, VMA as
+        now).</li>
       <li>The renderer creates its resources through the RHI; its passes still record Vulkan commands, reaching the native
-        handles through a temporary escape hatch (<code>GetNativeHandle</code>, gone by R4).</li>
+        objects through a temporary escape hatch (<code>Resource::GetNativeObject</code>, the helpers of
+        <code>RHI/Vulkan/VulkanRHI.h</code>; gone by R4).</li>
+      <li><b>R1.1</b>: the device, buffers, the garbage collection of released resources, uploads into buffers; the
+        renderer's buffers. <b>R1.2</b>: textures, staging textures, samplers; the renderer's images (G-buffer, shadow
+        maps, probes, the temporal filter's, glass and water copies, framebuffers, loaded textures) and samplers.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r1-built"><b>As built: R1.1 (2026-12-18, branch rhi-r1)</b>
+    <ul>
+      <li><b>The headers renamed and reshaped to NVRHI's</b> (section <a href="#objects">3.1</a>): no queue (the device
+        executes command lists; <code>CommandList::WriteBuffer</code> uploads), no view objects
+        (<code>TextureSubresourceSet</code>), no pipeline layout (a pipeline lists its binding layouts; the draw constants
+        are a binding layout item), <code>GraphicsState</code> and <code>ComputeState</code>, <code>ResourceStates</code>
+        flags with <code>SetTextureState</code> and <code>CommitBarriers</code>, timer and event queries,
+        <code>rt::AccelStruct</code>. <code>RHIObject.h</code> became <code>RHICommon.h</code>.</li>
+      <li><b>The Vulkan backend</b> (<code>src/RHI/Vulkan</code>): the device on the window's Vulkan context (its
+        capabilities, limits, format support from the GPU), buffers through VMA (CPU-written ones in the same memory
+        type as before, mapped for their lifetime; device addresses for ray tracing's inputs), the garbage collection
+        (a released resource is freed <code>FramesInFlight + 2</code> frames later: no more <code>vkDeviceWaitIdle</code>
+        before a buffer grows), command lists that upload (into a CPU-written buffer when no frame in flight reads it,
+        through the frame sync's writes at Present; into a GPU-only one through a staging buffer and a copy). What isn't
+        there yet logs the phase that brings it.</li>
+      <li><b>Ported</b>: the meshes' vertex and index buffers (H2M's wrappers hold RHI buffers; the old release queue,
+        <code>VulkanBufferReleaseH2M</code>, is gone), foliage and mesh instancing transforms, the G-buffer's previous
+        transforms, the material buffer, the light grid, the UI's vertices and indices, decals, trails, the debug draw's
+        lists, particles (the pool and the emitters), the probes' readback. <code>EnvMapVulkanUpload</code> writes the
+        per-frame data through one command list.</li>
+      <li><b>Not yet</b>: the shaders' uniform buffers (<code>VulkanShaderH2M</code>'s, and the water reflection's and the
+        texture views' own): constant buffers move with binding (R2). Ray tracing's own buffers (scratch, instances,
+        acceleration structures' storage): with <code>rt::AccelStruct</code> (R4).</li>
+      <li><b>Checked</b>: Outpost's menu in Play and its Base scene in the editor (ray tracing on: 711 acceleration structures
+        built from the RHI's vertex and index buffers), no validation messages, no RHI errors; GCC and Clang compile the
+        headers clean.</li>
     </ul>
   </div>
   <div class="box note" id="phase-r2"><b>R2 commands, pipelines and binding; the small passes</b>
     <ul>
-      <li>Command lists, render and compute passes, pipelines, bind groups, draw constants, explicit barriers, timestamps.</li>
+      <li>Command lists, render passes and dispatches, pipelines, binding sets, draw constants, explicit barriers, timer queries; the shaders' uniform buffers as constant buffers.</li>
       <li>The shaders' draw-constant macro and separate samplers (all of them, at once).</li>
       <li>Ported: present and composite, UI and ImGui, debug draw, bloom, FXAA, SMAA, TAA, tone mapping.</li>
     </ul>
@@ -407,7 +453,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li>Depth prepass, G-buffer, shadow cascades and spot shadows, PBR lighting, terrain, foliage and impostors,
         instancing, skinned meshes, decals, trails, particles, water, glass, the sky, editor overlays.</li>
-      <li>The material system's two binding ways (bindless table; a bind group per material), Vulkan still bindless.</li>
+      <li>The material system's two binding ways (bindless table; a binding set per material), Vulkan still bindless.</li>
     </ul>
   </div>
   <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>
@@ -431,7 +477,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
         load and look like Vulkan's without ray tracing.</li>
-      <li>Materials by bind group; the capabilities table drives the quality tiers.</li>
+      <li>Materials by binding set; the capabilities table drives the quality tiers.</li>
     </ul>
   </div>
   <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build</b>
@@ -453,7 +499,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box" id="phase-d1"><b>D1 when it is wanted</b>
     <ul>
       <li>The shader decision first (SPIRV-Cross to HLSL, or Slang).</li>
-      <li>The backend: D3D12MA for memory, descriptor heaps (bind groups as table ranges, bindless as a heap range), root
+      <li>The backend: D3D12MA for memory, descriptor heaps (binding sets as table ranges, bindless as a heap range), root
         signatures from the pipeline layouts, root constants for the draw constants, the barriers (enhanced barriers),
         DXR 1.1 inline ray queries for RayQuery, PIX markers.</li>
       <li>Its reasons (discussed 2026-12-17): Windows on ARM, driver quality on some GPUs, PIX, a second

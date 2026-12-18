@@ -6,157 +6,142 @@
 
 
 /**
- * Shaders and how resources are bound to them (DRAFT, phase R0; plan sections 3.2 and 4).
+ * Shaders and how resources are bound to them (NVRHI's names; plan sections 3.2 and 4).
  *
- * Bind groups: a pipeline has at most 4 (WebGPU's limit), by how often they change: 0 the frame (camera, lights,
- * shadows), 1 the pass, 2 the material, 3 the draw or the dispatch. A group is made once from its layout and its resources
- * (Vulkan: a descriptor set; WebGPU: a bind group; DirectX 12: a range of a descriptor heap) and bound as a whole.
+ * Binding sets: a pipeline has at most 4 binding layouts, by how often their sets change: 0 the frame (camera, lights,
+ * shadows), 1 the pass, 2 the material, 3 the draw or the dispatch (4: WebGPU's limit). A binding set is made once from
+ * its layout and its resources and bound as a whole (Vulkan: a descriptor set; WebGPU: a bind group; DirectX 12: a range
+ * of a descriptor heap). The bindless texture table is a descriptor table (Feature::BindlessResources).
  *
- * Draw constants: up to 128 bytes set per draw (Vulkan: push constants, as now; DirectX 12: root constants; WebGPU: its
- * immediates where the device has them, otherwise a ring buffer bound in group 3 with a dynamic offset). The shaders
- * declare them with one macro (DRAW_CONSTANTS) that each backend's compile defines.
+ * Draw constants: up to 128 bytes set per draw (CommandList::SetDrawConstants), declared as a DrawConstants item of a
+ * binding layout (Vulkan: push constants, as now; DirectX 12: root constants; WebGPU: immediates where the device has
+ * them, otherwise a volatile constant buffer). The shaders declare them with one macro (DRAW_CONSTANTS).
  */
 namespace RHI
 {
-	constexpr uint32_t MaxBindGroups = 4;
+	constexpr uint32_t MaxBindingLayouts = 4;
 	constexpr uint32_t MaxDrawConstantsSize = 128;
 
 	// ---- Shaders
 
-	// The shader code a backend runs, compiled before it gets here (GLSL -> SPIR-V by shaderc as now; SPIR-V -> WGSL by
+	// The shader binary a backend runs, compiled before it gets here (GLSL -> SPIR-V by shaderc as now; SPIR-V -> WGSL by
 	// Tint for WebGPU; later -> DXIL): the RHI doesn't compile shaders, the shader library does, and caches them
-	enum class ShaderLanguage : uint8_t
+	struct ShaderDesc
 	{
-		SPIRV,
-		WGSL,
-		DXIL,
+		RHI::ShaderType ShaderType = ShaderType::None;
+		std::string DebugName;
+		std::string EntryName = "main";
 	};
 
-	struct ShaderModuleDesc
-	{
-		ShaderStage Stage = ShaderStage::None;
-		ShaderLanguage Language = ShaderLanguage::SPIRV;
-		const void* Code = nullptr;  // SPIR-V or DXIL bytes, or WGSL text (not null-terminated)
-		size_t CodeSize = 0;         // bytes
-		const char* EntryPoint = "main";
-		const char* DebugName = "";
-	};
-
-	class ShaderModule : public Object
+	class Shader : public Resource
 	{
 	public:
-		virtual ShaderStage GetStage() const = 0;
+		virtual const ShaderDesc& GetDesc() const = 0;
 	};
+	using ShaderHandle = RefCountPtr<Shader>;
 
-	// ---- Bind group layouts
+	// ---- Binding layouts
 
-	enum class BindingType : uint8_t
+	enum class ResourceType : uint8_t
 	{
-		UniformBuffer,
-		StorageBuffer,          // read and written
-		ReadOnlyStorageBuffer,
-		SampledTexture,
-		StorageTexture,
+		None,
+		Texture,                // read by shaders, sampled or loaded (NVRHI: Texture_SRV)
+		StorageTexture,         // read and written (NVRHI: Texture_UAV)
+		Buffer,                 // an array of structures, read only (NVRHI: StructuredBuffer_SRV)
+		StorageBuffer,          // the same, read and written (NVRHI: StructuredBuffer_UAV)
+		ConstantBuffer,
+		VolatileConstantBuffer, // written each draw (CommandList::WriteBuffer), from the backend's ring
 		Sampler,
-		ComparisonSampler,
-		AccelerationStructure,  // (Capabilities::RayQuery)
+		AccelStruct,            // (Feature::RayQuery)
+		DrawConstants,          // (NVRHI: PushConstants)
 	};
 
-	// What a sampled texture holds, as WebGPU must know it up front (Vulkan and DirectX 12 don't mind)
-	enum class TextureSampleType : uint8_t
+	struct BindingLayoutItem
 	{
-		Float,               // filterable
-		UnfilterableFloat,   // read with texelFetch or a nearest sampler (WebGPU: 32-bit floats without float32-filterable)
-		Depth,
-		Sint,
-		Uint,
+		uint32_t Slot = 0;               // the shader's binding
+		RHI::ResourceType Type = ResourceType::None;
+		uint32_t Size = 1;               // array elements; DrawConstants: bytes (at most MaxDrawConstantsSize)
+
+		static BindingLayoutItem Make(RHI::ResourceType type, uint32_t slot, uint32_t size = 1) { BindingLayoutItem item; item.Slot = slot; item.Type = type; item.Size = size; return item; }
 	};
 
-	enum class StorageTextureAccess : uint8_t
+	struct BindingLayoutDesc
 	{
-		WriteOnly,
-		ReadOnly,
-		ReadWrite,  // (WebGPU: r32float, r32sint, r32uint only, unless the device has more)
+		ShaderType Visibility = ShaderType::All;
+		uint32_t RegisterSpace = 0;   // which of the 4: the shaders' set
+		std::vector<BindingLayoutItem> Bindings;
 	};
 
-	struct BindGroupLayoutEntry
-	{
-		uint32_t Binding = 0;
-		ShaderStage Visibility = ShaderStage::All;
-		BindingType Type = BindingType::UniformBuffer;
-		// Buffers
-		bool HasDynamicOffset = false;
-		uint64_t MinBindingSize = 0;
-		// Textures
-		TextureViewDimension ViewDimension = TextureViewDimension::Texture2D;
-		TextureSampleType SampleType = TextureSampleType::Float;
-		bool Multisampled = false;
-		Format StorageFormat = Format::Undefined;
-		StorageTextureAccess StorageAccess = StorageTextureAccess::WriteOnly;
-		// An array of them (1: one). Capabilities::BindlessTextures: Count is the most, and fewer may be bound
-		// (VARIABLE_DESCRIPTOR_COUNT, PARTIALLY_BOUND); without it every element must be bound
-		uint32_t Count = 1;
-		bool Bindless = false;
-	};
-
-	struct BindGroupLayoutDesc
-	{
-		std::vector<BindGroupLayoutEntry> Entries;
-		const char* DebugName = "";
-	};
-
-	class BindGroupLayout : public Object
+	class BindingLayout : public Resource
 	{
 	public:
-		virtual const BindGroupLayoutDesc& GetDesc() const = 0;
+		virtual const BindingLayoutDesc* GetDesc() const = 0;   // null for a bindless layout
+	};
+	using BindingLayoutHandle = RefCountPtr<BindingLayout>;
+
+	// A table of textures indexed by the shaders (Feature::BindlessResources; the material system's texture table)
+	struct BindlessLayoutDesc
+	{
+		ShaderType Visibility = ShaderType::All;
+		uint32_t FirstSlot = 0;
+		uint32_t MaxCapacity = 0;
+		uint32_t RegisterSpace = 0;
+		RHI::ResourceType Type = ResourceType::Texture;
 	};
 
-	// ---- Bind groups
+	// ---- Binding sets
 
-	struct BindGroupEntry
+	struct BindingSetItem
 	{
-		uint32_t Binding = 0;
+		Resource* ResourceHandle = nullptr;   // the Texture, Buffer, Sampler or rt::AccelStruct
+		uint32_t Slot = 0;
 		uint32_t ArrayElement = 0;
-		// One of these, as the layout's entry says
-		RHI::Buffer* Buffer = nullptr;
-		uint64_t Offset = 0;
-		uint64_t Size = ~0ull;                    // ~0: to the buffer's end
-		RHI::TextureView* TextureView = nullptr;
-		RHI::Sampler* Sampler = nullptr;
-		RHI::AccelerationStructure* AccelerationStructure = nullptr;
+		RHI::ResourceType Type = ResourceType::None;
+		TextureDimension Dimension = TextureDimension::Unknown;   // a texture seen as (Unknown: as it was made)
+		RHI::Format Format = Format::UNKNOWN;                    // a texture seen in (UNKNOWN: its own)
+		TextureSubresourceSet Subresources = AllSubresources;
+		BufferRange Range = EntireBuffer;
+		uint32_t DrawConstantsSize = 0;                           // (ResourceType::DrawConstants)
+
+		static BindingSetItem Texture(uint32_t slot, RHI::Texture* texture, TextureSubresourceSet subresources = AllSubresources)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::Texture; item.ResourceHandle = texture; item.Subresources = subresources; return item; }
+		static BindingSetItem StorageTexture(uint32_t slot, RHI::Texture* texture, TextureSubresourceSet subresources = TextureSubresourceSet(0, 1, 0, TextureSubresourceSet::AllArraySlices))
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::StorageTexture; item.ResourceHandle = texture; item.Subresources = subresources; return item; }
+		static BindingSetItem Buffer(uint32_t slot, RHI::Buffer* buffer, BufferRange range = EntireBuffer)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::Buffer; item.ResourceHandle = buffer; item.Range = range; return item; }
+		static BindingSetItem StorageBuffer(uint32_t slot, RHI::Buffer* buffer, BufferRange range = EntireBuffer)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::StorageBuffer; item.ResourceHandle = buffer; item.Range = range; return item; }
+		static BindingSetItem ConstantBuffer(uint32_t slot, RHI::Buffer* buffer, BufferRange range = EntireBuffer)
+		{ BindingSetItem item; item.Slot = slot; item.Type = buffer && buffer->GetDesc().IsVolatile ? ResourceType::VolatileConstantBuffer : ResourceType::ConstantBuffer; item.ResourceHandle = buffer; item.Range = range; return item; }
+		static BindingSetItem Sampler(uint32_t slot, RHI::Sampler* sampler)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::Sampler; item.ResourceHandle = sampler; return item; }
+		static BindingSetItem AccelStruct(uint32_t slot, rt::AccelStruct* accelStruct)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::AccelStruct; item.ResourceHandle = accelStruct; return item; }
+		static BindingSetItem DrawConstants(uint32_t slot, uint32_t size)
+		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::DrawConstants; item.DrawConstantsSize = size; return item; }
 	};
 
-	struct BindGroupDesc
+	struct BindingSetDesc
 	{
-		BindGroupLayout* Layout = nullptr;
-		std::vector<BindGroupEntry> Entries;
-		const char* DebugName = "";
+		std::vector<BindingSetItem> Bindings;
 	};
 
-	// Immutable once made: a material whose texture changes gets a new group (WebGPU's rule; on Vulkan the backend may
-	// reuse the set). Bindless tables are the exception: BindGroup::Update on a Bindless entry (Vulkan, DirectX 12)
-	class BindGroup : public Object
-	{
-	public:
-		virtual BindGroupLayout* GetLayout() const = 0;
-		// Bindless entries only (Capabilities::BindlessTextures): elements replaced while the GPU may still read the
-		// others (UPDATE_AFTER_BIND); the elements changed must not be in use by a frame in flight
-		virtual void Update(const BindGroupEntry* entries, uint32_t count) = 0;
-	};
-
-	// ---- Pipeline layouts
-
-	struct PipelineLayoutDesc
-	{
-		BindGroupLayout* BindGroups[MaxBindGroups] = {};  // null: the group is not used
-		uint32_t DrawConstantsSize = 0;                    // bytes, at most MaxDrawConstantsSize, a multiple of 4
-		ShaderStage DrawConstantsStages = ShaderStage::None;
-		const char* DebugName = "";
-	};
-
-	class PipelineLayout : public Object
+	// Immutable once made: a material whose texture changes gets a new set (as WebGPU and DirectX 12 need; on Vulkan the
+	// backend may reuse the descriptor set)
+	class BindingSet : public Resource
 	{
 	public:
-		virtual const PipelineLayoutDesc& GetDesc() const = 0;
+		virtual const BindingSetDesc* GetDesc() const = 0;   // null for a descriptor table
+		virtual BindingLayout* GetLayout() const = 0;
 	};
+	using BindingSetHandle = RefCountPtr<BindingSet>;
+
+	// A bindless table: its elements written one at a time (Device::WriteDescriptorTable) while the GPU may read the
+	// others; an element changed must not be in use by a frame in flight
+	class DescriptorTable : public BindingSet
+	{
+	public:
+		virtual uint32_t GetCapacity() const = 0;
+	};
+	using DescriptorTableHandle = RefCountPtr<DescriptorTable>;
 }

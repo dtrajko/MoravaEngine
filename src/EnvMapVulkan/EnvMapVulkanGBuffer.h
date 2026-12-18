@@ -3,6 +3,7 @@
 #include "H2M/Core/RefH2M.h"
 #include "H2M/Renderer/FramebufferH2M.h"
 #include "H2M/Renderer/PipelineH2M.h"
+#include "RHI/RHIDevice.h"
 
 #include <vulkan/vulkan.h>
 
@@ -107,8 +108,6 @@ private:
 	VkPipeline CreatePipeline(const std::string& shaderName, H2M::RefH2M<H2M::PipelineH2M> meshPipeline);
 	void CreateAttachment(Attachment& attachment, VkFormat format);
 	void DestroyTargets(); // the images, the depth view and the framebuffer (not the render pass or the sampler)
-	void CreatePreviousTransformBuffer(uint32_t capacity); // host visible, capacity matrices
-	void DestroyPreviousTransformBuffer();
 
 	Attachment m_NormalRoughness, m_Motion;
 	VkImage m_SceneDepthImage = VK_NULL_HANDLE; // the scene framebuffer's, not owned (a new one means a rebuild)
@@ -126,8 +125,6 @@ private:
 	VkPipeline m_InstancedPipeline = VK_NULL_HANDLE;
 	VkPipeline m_InstancedCutoutPipeline = VK_NULL_HANDLE;
 	// Vertex buffer binding 1 of the prepass pipelines (instance rate): a mat4 per draw
-	VkBuffer m_PreviousTransformBuffer = VK_NULL_HANDLE;
-	VkDeviceMemory m_PreviousTransformMemory = VK_NULL_HANDLE;
-	uint32_t m_PreviousTransformCapacity = 0;
+	RHI::BufferHandle m_PreviousTransformBuffer; // memory the CPU writes, grown when the draws don't fit
 	uint32_t m_Width = 0, m_Height = 0;
 };

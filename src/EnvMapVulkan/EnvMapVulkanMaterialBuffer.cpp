@@ -1,7 +1,6 @@
 #include "EnvMapVulkanMaterialBuffer.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "EnvMapVulkanUpload.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 
 #include <algorithm>
@@ -28,34 +27,22 @@ void EnvMapVulkanMaterialBuffer::Destroy()
 
 void EnvMapVulkanMaterialBuffer::CreateBuffer(uint32_t capacity)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkBufferCreateInfo bufferInfo = {};
-	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	bufferInfo.size = (VkDeviceSize)capacity * sizeof(GPUMaterial);
-	bufferInfo.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-	VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &m_Buffer));
-	VkMemoryRequirements requirements;
-	vkGetBufferMemoryRequirements(device, m_Buffer, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("MaterialBuffer"));
-	allocator.Allocate(requirements, &m_Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, m_Buffer, m_Memory, 0));
+	RHI::BufferDesc desc;
+	desc.ByteSize = (uint64_t)capacity * sizeof(GPUMaterial);
+	desc.IsStorageBuffer = true;
+	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.DebugName = "Material buffer";
+	m_Buffer = RHI::GetDevice()->CreateBuffer(desc);
 	m_Capacity = capacity;
 
-	// Every entry has defined values, also the ones no material uses yet
+	// Every entry has defined values, also the ones no material uses yet (written at once: no frame uses the new buffer yet)
 	std::vector<GPUMaterial> defaults(capacity);
-	void* mapped;
-	VK_CHECK_RESULT_H2M(vkMapMemory(device, m_Memory, 0, bufferInfo.size, 0, &mapped));
-	memcpy(mapped, defaults.data(), bufferInfo.size);
-	vkUnmapMemory(device, m_Memory);
+	memcpy(RHI::GetDevice()->MapBuffer(m_Buffer.Get(), RHI::CpuAccessMode::Write), defaults.data(), (size_t)desc.ByteSize);
 }
 
 void EnvMapVulkanMaterialBuffer::DestroyBuffer()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (m_Buffer) vkDestroyBuffer(device, m_Buffer, nullptr);
-	if (m_Memory) vkFreeMemory(device, m_Memory, nullptr);
-	m_Buffer = VK_NULL_HANDLE;
-	m_Memory = VK_NULL_HANDLE;
+	m_Buffer = nullptr; // freed after the frames in flight that read it
 	m_Capacity = 0;
 }
 
@@ -120,11 +107,9 @@ bool EnvMapVulkanMaterialBuffer::Update(EnvMapVulkanTextureTable* textures)
 		textures->EndUse();
 	}
 
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	bool replaced = false;
 	if (entries.size() > m_Capacity)
 	{
-		vkDeviceWaitIdle(device); // the last frame's command buffer may still read the old buffer
 		const uint32_t capacity = std::max((uint32_t)entries.size(), m_Capacity * 2);
 		DestroyBuffer();
 		CreateBuffer(capacity);
@@ -139,7 +124,7 @@ bool EnvMapVulkanMaterialBuffer::Update(EnvMapVulkanTextureTable* textures)
 		if (!entries.empty())
 		{
 			// Written when the last frame is done (frames in flight: it may still draw with the buffer)
-			H2M::VulkanFrameSync::WriteMemory(m_Memory, 0, entries.data(), entries.size() * sizeof(GPUMaterial));
+			EnvMapVulkanUpload::WriteBuffer(m_Buffer.Get(), entries.data(), entries.size() * sizeof(GPUMaterial));
 		}
 		m_Entries = std::move(entries);
 	}

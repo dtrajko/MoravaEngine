@@ -1,174 +1,250 @@
 #pragma once
 
-#include "RHIObject.h"
+#include "RHICommon.h"
 #include "RHITypes.h"
 
-#include <cstddef>
+#include <string>
 
 
 /**
- * The RHI's resources (DRAFT, phase R0; see RHIObject.h): buffers, textures, their views, samplers, timestamp queries
- * and ray tracing's acceleration structures. Made by the Device from a description; immutable after (a texture's size
- * changes by making a new one, as a window's resize does now).
+ * The RHI's resources (NVRHI's names; see RHICommon.h): buffers, textures, staging textures, samplers, queries and ray
+ * tracing's acceleration structures. Made by the Device from a description; immutable after (a texture's size changes by
+ * making a new one, as a window's resize does now).
+ *
+ * No view objects: bindings and render targets name the part of a texture they use (TextureSubresourceSet, a format) and
+ * the backend keeps the views (Vulkan's image views, DirectX 12's descriptors) for them.
  */
 namespace RHI
 {
-	// ---- Buffers
-
-	// Where a buffer lives: GPU only (filled by copies), or where the CPU writes it (each frame's constants) or reads it
-	enum class MemoryUsage : uint8_t
-	{
-		GpuOnly,
-		Upload,   // CPU writes, GPU reads (Vulkan: host visible, coherent; WebGPU: written by Queue::WriteBuffer)
-		Readback, // GPU writes, CPU reads (Vulkan: host cached; WebGPU: MapRead, mapped asynchronously)
-	};
-
-	struct BufferDesc
-	{
-		uint64_t Size = 0;
-		BufferUsage Usage = BufferUsage::None;
-		MemoryUsage Memory = MemoryUsage::GpuOnly;
-		const char* DebugName = "";
-	};
-
-	class Buffer : public Object
-	{
-	public:
-		virtual const BufferDesc& GetDesc() const = 0;
-		// Upload and Readback buffers: the CPU's pointer to it, mapped as long as it lives (null for GpuOnly ones and on
-		// WebGPU, which maps a buffer only for a while: write it with Queue::WriteBuffer there)
-		virtual void* GetMappedData() = 0;
-	};
-
 	// ---- Textures
 
 	struct TextureDesc
 	{
-		TextureDimension Dimension = TextureDimension::Texture2D;
-		RHI::Format Format = Format::RGBA8Unorm;
-		Extent3D Size;               // DepthOrLayers: a 3D texture's depth, or the layers (6 for a cube)
+		uint32_t Width = 1;
+		uint32_t Height = 1;
+		uint32_t Depth = 1;          // a 3D texture's
+		uint32_t ArraySize = 1;      // layers (6 a cube)
 		uint32_t MipLevels = 1;
 		uint32_t SampleCount = 1;
-		TextureUsage Usage = TextureUsage::Sampled;
-		bool CubeCompatible = false; // seen as a cube (Vulkan needs to know when it is made; WebGPU and D3D12 don't)
-		ClearColor OptimizedClear;   // (DirectX 12 clears faster to the value it was made for)
-		const char* DebugName = "";
+		RHI::Format Format = Format::UNKNOWN;
+		TextureDimension Dimension = TextureDimension::Texture2D;
+		std::string DebugName;
+
+		bool IsShaderResource = true;   // read by shaders (sampled or loaded)
+		bool IsRenderTarget = false;    // a color, depth or stencil target
+		bool IsStorage = false;         // read and written by shaders (NVRHI: isUAV)
+		bool IsTypeless = false;        // seen in other formats of the same size (an sRGB view of a linear texture)
+
+		Color ClearValue;               // (DirectX 12 clears faster to the value it was made for)
+		bool UseClearValue = false;
+
+		// The state it is in after it is made, kept between command lists (a texture the renderer doesn't track)
+		ResourceStates InitialState = ResourceStates::Unknown;
+		bool KeepInitialState = false;
 	};
 
-	struct TextureViewDesc
+	// A part of a texture: mips and array layers
+	struct TextureSubresourceSet
 	{
-		RHI::Format Format = Format::Undefined; // Undefined: the texture's own (another one only where the backend allows it: sRGB)
-		TextureViewDimension Dimension = TextureViewDimension::Texture2D;
-		TextureAspect Aspect = TextureAspect::All;
-		uint32_t BaseMip = 0;
-		uint32_t MipCount = ~0u;   // ~0u: the rest
-		uint32_t BaseLayer = 0;
-		uint32_t LayerCount = ~0u;
+		static constexpr uint32_t AllMipLevels = ~0u;
+		static constexpr uint32_t AllArraySlices = ~0u;
+
+		uint32_t BaseMipLevel = 0;
+		uint32_t NumMipLevels = 1;
+		uint32_t BaseArraySlice = 0;
+		uint32_t NumArraySlices = 1;
+
+		TextureSubresourceSet() = default;
+		TextureSubresourceSet(uint32_t baseMip, uint32_t numMips, uint32_t baseSlice, uint32_t numSlices)
+			: BaseMipLevel(baseMip), NumMipLevels(numMips), BaseArraySlice(baseSlice), NumArraySlices(numSlices) {}
 	};
 
-	class TextureView;
+	// All of a texture
+	static const TextureSubresourceSet AllSubresources(0, TextureSubresourceSet::AllMipLevels, 0, TextureSubresourceSet::AllArraySlices);
 
-	class Texture : public Object
+	// A box of texels in one mip of one array slice (copies). ~0u for Width, Height or Depth: to the mip's end
+	struct TextureSlice
+	{
+		uint32_t X = 0, Y = 0, Z = 0;
+		uint32_t Width = ~0u, Height = ~0u, Depth = ~0u;
+		uint32_t MipLevel = 0;
+		uint32_t ArraySlice = 0;
+	};
+
+	class Texture : public Resource
 	{
 	public:
 		virtual const TextureDesc& GetDesc() const = 0;
-		// The view of all of it, as its dimension and layers say (a cube's: a cube view)
-		virtual TextureView* GetDefaultView() = 0;
-		virtual Ref<TextureView> CreateView(const TextureViewDesc& desc) = 0;
 	};
+	using TextureHandle = RefCountPtr<Texture>;
 
-	class TextureView : public Object
+	// A texture the CPU writes or reads (uploads of texture data, readbacks of images): copied to and from textures by
+	// CommandList::CopyTexture, mapped by Device::MapStagingTexture
+	class StagingTexture : public Resource
 	{
 	public:
-		virtual const TextureViewDesc& GetDesc() const = 0;
-		virtual Texture* GetTexture() const = 0;
+		virtual const TextureDesc& GetDesc() const = 0;
 	};
+	using StagingTextureHandle = RefCountPtr<StagingTexture>;
+
+	// ---- Buffers
+
+	struct BufferDesc
+	{
+		uint64_t ByteSize = 0;
+		uint32_t StructStride = 0;     // the element's size of an array of structures (0: none)
+		std::string DebugName;
+
+		bool IsVertexBuffer = false;
+		bool IsIndexBuffer = false;
+		bool IsConstantBuffer = false;
+		bool IsVolatile = false;       // a constant buffer written each draw (from the backend's ring; WebGPU's draw constants)
+		bool IsStorageBuffer = false;  // read (and written) by shaders as an array (NVRHI: canHaveUAVs and structured buffers)
+		bool IsDrawIndirectArgs = false;
+		bool IsAccelStructBuildInput = false; // (Feature::RayQuery: the vertices and indices of acceleration structures)
+		bool IsAccelStructStorage = false;
+
+		CpuAccessMode CpuAccess = CpuAccessMode::None;
+
+		ResourceStates InitialState = ResourceStates::Common;
+		bool KeepInitialState = false;
+	};
+
+	// A range of a buffer (bindings)
+	struct BufferRange
+	{
+		uint64_t ByteOffset = 0;
+		uint64_t ByteSize = 0; // 0: to the buffer's end
+
+		BufferRange() = default;
+		BufferRange(uint64_t offset, uint64_t size) : ByteOffset(offset), ByteSize(size) {}
+	};
+
+	static const BufferRange EntireBuffer(0, 0);
+
+	class Buffer : public Resource
+	{
+	public:
+		virtual const BufferDesc& GetDesc() const = 0;
+	};
+	using BufferHandle = RefCountPtr<Buffer>;
 
 	// ---- Samplers
 
 	struct SamplerDesc
 	{
-		FilterMode MinFilter = FilterMode::Linear;
-		FilterMode MagFilter = FilterMode::Linear;
-		FilterMode MipFilter = FilterMode::Linear;
-		AddressMode AddressU = AddressMode::Repeat;
-		AddressMode AddressV = AddressMode::Repeat;
-		AddressMode AddressW = AddressMode::Repeat;
+		Color BorderColor = Color(1.0f, 1.0f, 1.0f, 1.0f);
+		float MaxAnisotropy = 1.0f;
+		float MipBias = 0.0f;          // (WebGPU has none: 0 there)
 		float MinLod = 0.0f;
 		float MaxLod = 1000.0f;
-		float LodBias = 0.0f;      // (WebGPU has none: 0 there)
-		uint16_t MaxAnisotropy = 1;
-		bool Compare = false;      // a comparison sampler (the shadow maps)
-		RHI::CompareFunction CompareFunction = CompareFunction::LessEqual;
-		const char* DebugName = "";
+
+		bool MinFilter = true;         // true: linear; false: nearest (point)
+		bool MagFilter = true;
+		bool MipFilter = true;
+		SamplerAddressMode AddressU = SamplerAddressMode::Clamp;
+		SamplerAddressMode AddressV = SamplerAddressMode::Clamp;
+		SamplerAddressMode AddressW = SamplerAddressMode::Clamp;
+		SamplerReductionType ReductionType = SamplerReductionType::Standard;
+		RHI::ComparisonFunc ComparisonFunc = ComparisonFunc::LessOrEqual; // (SamplerReductionType::Comparison)
+		std::string DebugName;
 	};
 
-	class Sampler : public Object
+	class Sampler : public Resource
 	{
 	public:
 		virtual const SamplerDesc& GetDesc() const = 0;
 	};
+	using SamplerHandle = RefCountPtr<Sampler>;
 
-	// ---- Queries: GPU timestamps (Capabilities::TimestampQueries), for the Renderer Stats panel's pass times
+	// ---- Queries
 
-	struct QuerySetDesc
+	// The GPU time between CommandList::BeginTimerQuery and EndTimerQuery (Feature::TimerQueries; the Renderer Stats
+	// panel's pass times). Device::PollTimerQuery, then GetTimerQueryTime
+	class TimerQuery : public Resource
 	{
-		uint32_t Count = 0;
-		const char* DebugName = "";
 	};
+	using TimerQueryHandle = RefCountPtr<TimerQuery>;
 
-	class QuerySet : public Object
+	// Whether the GPU has finished the work submitted before it (Device::SetEventQuery, PollEventQuery): readbacks
+	class EventQuery : public Resource
 	{
-	public:
-		virtual uint32_t GetCount() const = 0;
-		// The timestamps of a frame that is done (frames in flight ago), in nanoseconds. False: not yet available
-		virtual bool GetResults(uint32_t first, uint32_t count, uint64_t* nanoseconds) = 0;
 	};
+	using EventQueryHandle = RefCountPtr<EventQuery>;
 
-	// ---- Ray tracing (Capabilities::RayQuery: Vulkan's acceleration structures, DirectX 12's DXR; not WebGPU)
-
-	enum class AccelerationStructureType : uint8_t
+	// ---- Ray tracing (Feature::RayQuery: Vulkan's acceleration structures, DirectX 12's DXR; not WebGPU)
+	namespace rt
 	{
-		BottomLevel, // a mesh's triangles
-		TopLevel,    // the scene's instances of meshes
-	};
+		enum class AccelStructBuildFlags : uint8_t
+		{
+			None = 0,
+			AllowUpdate = 1 << 0,     // refitted each frame (the skinned meshes, the moving instances)
+			PreferFastTrace = 1 << 1,
+			PreferFastBuild = 1 << 2,
+			PerformUpdate = 1 << 3,   // this build refits the last one
+		};
 
-	struct AccelerationStructureTriangles
-	{
-		Buffer* Vertices = nullptr;
-		uint64_t VertexOffset = 0;
-		uint32_t VertexCount = 0;
-		uint32_t VertexStride = 0;
-		RHI::VertexFormat VertexFormat = VertexFormat::Float32x3;
-		Buffer* Indices = nullptr;
-		uint64_t IndexOffset = 0;
-		uint32_t IndexCount = 0;
-		RHI::IndexFormat IndexFormat = IndexFormat::Uint32;
-		bool Opaque = true;
-	};
+		enum class GeometryFlags : uint8_t
+		{
+			None = 0,
+			Opaque = 1 << 0,
+		};
 
-	class AccelerationStructure;
+		struct GeometryTriangles
+		{
+			Buffer* IndexBuffer = nullptr;
+			Buffer* VertexBuffer = nullptr;
+			RHI::Format IndexFormat = Format::R32_UINT;
+			RHI::Format VertexFormat = Format::RGB32_FLOAT;
+			uint64_t IndexOffset = 0;
+			uint64_t VertexOffset = 0;
+			uint32_t IndexCount = 0;
+			uint32_t VertexCount = 0;
+			uint32_t VertexStride = 0;
+		};
 
-	struct AccelerationStructureInstance
-	{
-		float Transform[3][4] = {};      // row-major 3x4, as both Vulkan and DXR take it
-		uint32_t CustomIndex = 0;        // 24 bits: the shaders' instance index (the material table's entry)
-		uint8_t Mask = 0xFF;
-		bool Opaque = true;
-		AccelerationStructure* BottomLevel = nullptr;
-	};
+		struct GeometryDesc
+		{
+			GeometryTriangles Triangles;
+			GeometryFlags Flags = GeometryFlags::Opaque;
+		};
 
-	struct AccelerationStructureDesc
-	{
-		AccelerationStructureType Type = AccelerationStructureType::BottomLevel;
-		uint32_t MaxCount = 0;           // triangles of a bottom level one; instances of a top level one
-		bool AllowUpdate = false;        // refitted each frame (the skinned meshes, the moving instances)
-		const char* DebugName = "";
-	};
+		class AccelStruct;
 
-	class AccelerationStructure : public Object
-	{
-	public:
-		virtual const AccelerationStructureDesc& GetDesc() const = 0;
-	};
+		enum class InstanceFlags : uint8_t
+		{
+			None = 0,
+			TriangleCullDisable = 1 << 0,
+			ForceOpaque = 1 << 1,
+		};
+
+		struct InstanceDesc
+		{
+			float Transform[12] = {};   // row-major 3x4, as Vulkan and DXR take it
+			uint32_t InstanceID = 0;    // 24 bits: the shaders' instance index (the material table's entry)
+			uint8_t InstanceMask = 0xFF;
+			InstanceFlags Flags = InstanceFlags::None;
+			AccelStruct* BottomLevelAS = nullptr;
+		};
+
+		struct AccelStructDesc
+		{
+			bool IsTopLevel = false;
+			uint32_t TopLevelMaxInstances = 0;      // a top level one's
+			uint64_t BottomLevelMaxTriangles = 0;   // a bottom level one's (its storage made for this many)
+			AccelStructBuildFlags BuildFlags = AccelStructBuildFlags::None;
+			std::string DebugName;
+		};
+
+		class AccelStruct : public Resource
+		{
+		public:
+			virtual const AccelStructDesc& GetDesc() const = 0;
+		};
+		using AccelStructHandle = RefCountPtr<AccelStruct>;
+
+		RHI_ENUM_FLAGS(AccelStructBuildFlags)
+		RHI_ENUM_FLAGS(GeometryFlags)
+		RHI_ENUM_FLAGS(InstanceFlags)
+	}
 }

@@ -1,5 +1,6 @@
 #include "EnvMapVulkanGBuffer.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "EnvMapVulkanUpload.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
@@ -45,7 +46,7 @@ void EnvMapVulkanGBuffer::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	samplerInfo.maxAnisotropy = 1.0f;
 	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
 
-	CreatePreviousTransformBuffer(InitialPreviousTransformCapacity);
+	SetPreviousTransforms({}); // the buffer, for the first frame
 
 	Resize(sceneFramebuffer);
 }
@@ -63,7 +64,7 @@ void EnvMapVulkanGBuffer::Destroy()
 		}
 	}
 	DestroyTargets();
-	DestroyPreviousTransformBuffer();
+	m_PreviousTransformBuffer = nullptr;
 	if (m_RenderPass)
 	{
 		vkDestroyRenderPass(device, m_RenderPass, nullptr);
@@ -248,49 +249,21 @@ void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	VK_CHECK_RESULT_H2M(vkCreateFramebuffer(device, &framebufferInfo, nullptr, &m_Framebuffer));
 }
 
-void EnvMapVulkanGBuffer::CreatePreviousTransformBuffer(uint32_t capacity)
-{
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkBufferCreateInfo bufferInfo = {};
-	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	bufferInfo.size = (VkDeviceSize)capacity * sizeof(glm::mat4);
-	bufferInfo.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-	VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &m_PreviousTransformBuffer));
-	VkMemoryRequirements requirements;
-	vkGetBufferMemoryRequirements(device, m_PreviousTransformBuffer, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("GBuffer"));
-	allocator.Allocate(requirements, &m_PreviousTransformMemory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, m_PreviousTransformBuffer, m_PreviousTransformMemory, 0));
-	m_PreviousTransformCapacity = capacity;
-}
-
-void EnvMapVulkanGBuffer::DestroyPreviousTransformBuffer()
-{
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (m_PreviousTransformBuffer) vkDestroyBuffer(device, m_PreviousTransformBuffer, nullptr);
-	if (m_PreviousTransformMemory) vkFreeMemory(device, m_PreviousTransformMemory, nullptr);
-	m_PreviousTransformBuffer = VK_NULL_HANDLE;
-	m_PreviousTransformMemory = VK_NULL_HANDLE;
-	m_PreviousTransformCapacity = 0;
-}
-
 void EnvMapVulkanGBuffer::SetPreviousTransforms(const std::vector<glm::mat4>& transforms)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (transforms.size() > m_PreviousTransformCapacity)
-	{
-		// The last frame's command buffer may still read the old buffer
-		vkDeviceWaitIdle(device);
-		uint32_t capacity = std::max((uint32_t)transforms.size(), m_PreviousTransformCapacity * 2);
-		DestroyPreviousTransformBuffer();
-		CreatePreviousTransformBuffer(capacity);
-	}
+	RHI::BufferDesc desc;
+	desc.IsVertexBuffer = true;
+	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.DebugName = "G-buffer previous transforms";
+	const uint64_t bytes = transforms.size() * sizeof(glm::mat4);
+	// A larger one when they don't fit (the old one is freed after the frames in flight that draw with it)
+	EnvMapVulkanUpload::Reserve(m_PreviousTransformBuffer, desc, bytes, InitialPreviousTransformCapacity * sizeof(glm::mat4));
 	if (transforms.empty())
 	{
 		return;
 	}
 	// Written when the last frame is done (frames in flight: it may still draw with the buffer)
-	H2M::VulkanFrameSync::WriteMemory(m_PreviousTransformMemory, 0, transforms.data(), transforms.size() * sizeof(glm::mat4));
+	EnvMapVulkanUpload::WriteBuffer(m_PreviousTransformBuffer.Get(), transforms.data(), (size_t)bytes);
 }
 
 void EnvMapVulkanGBuffer::BeginPass(VkCommandBuffer commandBuffer)
@@ -316,7 +289,8 @@ void EnvMapVulkanGBuffer::BeginPass(VkCommandBuffer commandBuffer)
 
 	// Stays bound for all draws of the pass: the meshes rebind only binding 0, their own vertices
 	VkDeviceSize offset = 0;
-	vkCmdBindVertexBuffers(commandBuffer, PreviousTransformBinding, 1, &m_PreviousTransformBuffer, &offset);
+	const VkBuffer previousTransforms = RHI::Vulkan::GetVkBuffer(m_PreviousTransformBuffer.Get());
+	vkCmdBindVertexBuffers(commandBuffer, PreviousTransformBinding, 1, &previousTransforms, &offset);
 }
 
 void EnvMapVulkanGBuffer::EndPass(VkCommandBuffer commandBuffer)
