@@ -291,20 +291,14 @@ void EnvMapVulkanWater::Create(H2M::RefH2M<H2M::FramebufferH2M> targetFramebuffe
 		Log::GetLogger()->error("Water: the depth format {0} can't be sampled; refraction depth will be wrong", (int)m_DepthFormat);
 	}
 
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxLod = 0.0f;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_ColorSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
-	samplerInfo.magFilter = VK_FILTER_NEAREST;
-	samplerInfo.minFilter = VK_FILTER_NEAREST;
-	m_DepthSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Water color";
+	m_ColorSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
+	samplerDesc.MinFilter = samplerDesc.MagFilter = false;
+	samplerDesc.DebugName = "Water depth";
+	m_DepthSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	CreateReflection();
 	CreateCaustics();
@@ -317,41 +311,20 @@ void EnvMapVulkanWater::CreateCaustics()
 	const VkFormat format = VK_FORMAT_R16_SFLOAT;
 
 	// The map: one channel, the light relative to a flat surface (drawn into, then sampled by the PBR shaders)
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = format;
-	imageInfo.extent = { CausticsResolution, CausticsResolution, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = 1;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageInfo, nullptr, &m_CausticsImage));
-	VkMemoryRequirements requirements;
-	vkGetImageMemoryRequirements(device, m_CausticsImage, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("WaterCaustics"));
-	allocator.Allocate(requirements, &m_CausticsMemory);
-	VK_CHECK_RESULT_H2M(vkBindImageMemory(device, m_CausticsImage, m_CausticsMemory, 0));
+	RHI::TextureDesc desc;
+	desc.Width = desc.Height = CausticsResolution;
+	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.IsRenderTarget = true;
+	desc.DebugName = "Water caustics";
+	m_CausticsTexture = RHI::GetDevice()->CreateTexture(desc);
+	m_CausticsImage = RHI::Vulkan::GetVkImage(m_CausticsTexture.Get());
+	m_CausticsView = RHI::Vulkan::GetVkImageView(m_CausticsTexture.Get());
 
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = m_CausticsImage;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = format;
-	viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_CausticsView));
-
-	VkSamplerCreateInfo samplerInfo = {};
-	samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	samplerInfo.magFilter = VK_FILTER_LINEAR;
-	samplerInfo.minFilter = VK_FILTER_LINEAR;
-	samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
-	samplerInfo.addressModeU = samplerInfo.addressModeV = samplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-	samplerInfo.maxLod = 0.0f;
-	samplerInfo.maxAnisotropy = 1.0f;
-	m_CausticsSampler = H2M::VulkanShaderH2M::GetSampler(samplerInfo); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MipFilter = false;
+	samplerDesc.MaxLod = 0.0f;
+	samplerDesc.DebugName = "Water caustics";
+	m_CausticsSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 	m_CausticsDescriptor = { m_CausticsSampler, m_CausticsView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 
 	// Cleared, drawn with additive blending, then left for the PBR shaders to sample
@@ -492,7 +465,8 @@ void EnvMapVulkanWater::CreateCaustics()
 		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
 	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
 	VkClearColorValue one = { { 1.0f, 1.0f, 1.0f, 1.0f } };
-	vkCmdClearColorImage(commandBuffer, m_CausticsImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &one, 1, &viewInfo.subresourceRange);
+	const VkImageSubresourceRange causticsRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+	vkCmdClearColorImage(commandBuffer, m_CausticsImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &one, 1, &causticsRange);
 	barrier = ImageBarrier(m_CausticsImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
 		VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
 	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
@@ -506,9 +480,7 @@ void EnvMapVulkanWater::DestroyCaustics()
 	if (m_CausticsLayout) vkDestroyPipelineLayout(device, m_CausticsLayout, nullptr);
 	if (m_CausticsFramebuffer) vkDestroyFramebuffer(device, m_CausticsFramebuffer, nullptr);
 	if (m_CausticsRenderPass) vkDestroyRenderPass(device, m_CausticsRenderPass, nullptr);
-	if (m_CausticsView) vkDestroyImageView(device, m_CausticsView, nullptr);
-	if (m_CausticsImage) vkDestroyImage(device, m_CausticsImage, nullptr);
-	if (m_CausticsMemory) vkFreeMemory(device, m_CausticsMemory, nullptr);
+	m_CausticsTexture = nullptr; // (freed after the frames in flight, its view with it)
 	m_CausticsPipeline = VK_NULL_HANDLE;
 	m_CausticsLayout = VK_NULL_HANDLE;
 	m_CausticsFramebuffer = VK_NULL_HANDLE;
@@ -516,7 +488,6 @@ void EnvMapVulkanWater::DestroyCaustics()
 	m_CausticsSampler = VK_NULL_HANDLE;
 	m_CausticsView = VK_NULL_HANDLE;
 	m_CausticsImage = VK_NULL_HANDLE;
-	m_CausticsMemory = VK_NULL_HANDLE;
 	m_CausticsDescriptor = {};
 	m_CausticsSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	m_CausticsActive = false;
@@ -630,47 +601,23 @@ void EnvMapVulkanWater::Destroy()
 
 void EnvMapVulkanWater::CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-	VkImageCreateInfo imageInfo = {};
-	imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-	imageInfo.imageType = VK_IMAGE_TYPE_2D;
-	imageInfo.format = format;
-	imageInfo.extent = { m_CopyWidth, m_CopyHeight, 1 };
-	imageInfo.mipLevels = 1;
-	imageInfo.arrayLayers = 1;
-	imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-	imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-	imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageInfo, nullptr, &copy.Image));
-
-	VkMemoryRequirements requirements;
-	vkGetImageMemoryRequirements(device, copy.Image, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("WaterSceneCopy"));
-	allocator.Allocate(requirements, &copy.Memory);
-	VK_CHECK_RESULT_H2M(vkBindImageMemory(device, copy.Image, copy.Memory, 0));
-
+	RHI::TextureDesc desc;
+	desc.Width = m_CopyWidth;
+	desc.Height = m_CopyHeight;
+	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.DebugName = aspect == VK_IMAGE_ASPECT_COLOR_BIT ? "Water scene color copy" : "Water scene depth copy";
+	copy.Texture = RHI::GetDevice()->CreateTexture(desc);
+	copy.Image = RHI::Vulkan::GetVkImage(copy.Texture.Get());
 	// A depth / stencil image is sampled through a depth-only view
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = copy.Image;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = format;
-	viewInfo.subresourceRange = { aspect, 0, 1, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &copy.View));
+	copy.View = RHI::Vulkan::GetVkImageView(copy.Texture.Get(), RHI::AllSubresources, RHI::TextureDimension::Unknown, RHI::Format::UNKNOWN, aspect);
 	copy.Format = format;
 }
 
 void EnvMapVulkanWater::DestroyCopyImages()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	for (CopyImage* copy : { &m_SceneColor, &m_SceneDepth })
 	{
-		if (copy->View) vkDestroyImageView(device, copy->View, nullptr);
-		if (copy->Image) vkDestroyImage(device, copy->Image, nullptr);
-		if (copy->Memory) vkFreeMemory(device, copy->Memory, nullptr);
-		*copy = CopyImage();
+		*copy = CopyImage(); // (the RHI texture and its views are freed after the frames in flight)
 	}
 }
 

@@ -8,7 +8,7 @@
 
 /**
  * Writes into the renderer's RHI buffers, through one command list (RHI::CommandList::WriteBuffer): a buffer the CPU
- * writes (CpuAccessMode::Write) gets its bytes when no frame in flight reads it any more (at Present, with two frames in
+ * writes (CpuAccess::Write) gets its bytes when no frame in flight reads it any more (at Present, with two frames in
  * flight); a GPU-only one through a staging buffer and a copy, done before this returns.
  *
  * Phase R1 (docs/rendering/RHI_Plan.html): the passes still record their own Vulkan command buffers, so the writes are

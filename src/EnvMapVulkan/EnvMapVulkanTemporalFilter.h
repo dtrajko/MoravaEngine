@@ -18,13 +18,13 @@
  */
 struct EnvMapVulkanComputeImage
 {
+	RHI::TextureHandle Texture;          // freed after the frames in flight that use it (its views with it)
 	VkImage Handle = VK_NULL_HANDLE;
-	VkDeviceMemory Memory = VK_NULL_HANDLE;
 	VkImageView View = VK_NULL_HANDLE;   // all levels: for sampling
 	std::vector<VkImageView> LevelViews; // one level each: for writing
 	uint32_t Width = 0, Height = 0;
 
-	// Waits for nothing: the caller makes sure the old image (if any) is no longer in use before Destroy
+	// Waits for nothing: Destroy lets go of the RHI texture, freed once no frame in flight uses it
 	void Create(VkFormat format, uint32_t width, uint32_t height, uint32_t levels = 1, float clearValue = 1.0f);
 	void Destroy();
 

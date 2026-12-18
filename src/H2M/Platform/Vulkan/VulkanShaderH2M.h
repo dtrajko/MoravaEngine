@@ -12,6 +12,7 @@
 #include "H2M/Renderer/TextureH2M.h"
 
 #include "VulkanH2M.h"
+#include "RHI/RHIResources.h"
 
 
 namespace H2M
@@ -168,8 +169,9 @@ namespace H2M
 		static VkSampler GetSharedSampler(const std::string& name);
 		// A sampler with these settings, made once and shared by everything that asks for the same ones (textures, images,
 		// framebuffers, the renderer's passes): the device allows few (MoltenVK: 96 on CI), and samplers never change. Its
-		// users don't destroy it: DestroySharedSamplers does, at shutdown. pNext must be null
-		static VkSampler GetSampler(const VkSamplerCreateInfo& info);
+		// users don't destroy it: DestroySharedSamplers does, at shutdown. An RHI sampler (docs/rendering/RHI_Plan.html, R1.2);
+		// its Vulkan sampler while the passes still record Vulkan commands
+		static VkSampler GetSampler(const RHI::SamplerDesc& desc);
 		static void DestroySharedSamplers();
 
 		// Vulkan-specific

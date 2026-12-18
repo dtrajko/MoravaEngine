@@ -5,6 +5,7 @@
  */
 
 #include "VulkanContextH2M.h"
+#include "RHI/RHIDevice.h"
 #include "Core/Application.h"
 #include "Project/Project.h"
 #include "Renderer/VulkanTarget.h"
@@ -33,6 +34,9 @@ namespace H2M
 
 	VulkanContextH2M::~VulkanContextH2M()
 	{
+		// The RHI's device first: every RHI resource released so far is freed (the GPU waited for); one released after it is
+		// left to the process's end
+		RHI::DestroyDevice(RHI::GetDevice());
 		m_Device->Destroy();
 
 		vkDestroyInstance(s_VulkanInstance, nullptr);

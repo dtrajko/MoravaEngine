@@ -11,7 +11,7 @@
  * Binding sets: a pipeline has at most 4 binding layouts, by how often their sets change: 0 the frame (camera, lights,
  * shadows), 1 the pass, 2 the material, 3 the draw or the dispatch (4: WebGPU's limit). A binding set is made once from
  * its layout and its resources and bound as a whole (Vulkan: a descriptor set; WebGPU: a bind group; DirectX 12: a range
- * of a descriptor heap). The bindless texture table is a descriptor table (Feature::BindlessResources).
+ * of a descriptor heap). The bindless texture table is a BindlessTable (Feature::BindlessResources).
  *
  * Draw constants: up to 128 bytes set per draw (CommandList::SetDrawConstants), declared as a DrawConstants item of a
  * binding layout (Vulkan: push constants, as now; DirectX 12: root constants; WebGPU: immediates where the device has
@@ -28,7 +28,7 @@ namespace RHI
 	// Tint for WebGPU; later -> DXIL): the RHI doesn't compile shaders, the shader library does, and caches them
 	struct ShaderDesc
 	{
-		RHI::ShaderType ShaderType = ShaderType::None;
+		RHI::ShaderType ShaderType = RHI::ShaderType::None;
 		std::string DebugName;
 		std::string EntryName = "main";
 	};
@@ -99,13 +99,13 @@ namespace RHI
 		RHI::ResourceType Type = ResourceType::None;
 		TextureDimension Dimension = TextureDimension::Unknown;   // a texture seen as (Unknown: as it was made)
 		RHI::Format Format = Format::UNKNOWN;                    // a texture seen in (UNKNOWN: its own)
-		TextureSubresourceSet Subresources = AllSubresources;
+		TextureSubresourceRange Subresources = AllSubresources;
 		BufferRange Range = EntireBuffer;
 		uint32_t DrawConstantsSize = 0;                           // (ResourceType::DrawConstants)
 
-		static BindingSetItem Texture(uint32_t slot, RHI::Texture* texture, TextureSubresourceSet subresources = AllSubresources)
+		static BindingSetItem Texture(uint32_t slot, RHI::Texture* texture, TextureSubresourceRange subresources = AllSubresources)
 		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::Texture; item.ResourceHandle = texture; item.Subresources = subresources; return item; }
-		static BindingSetItem StorageTexture(uint32_t slot, RHI::Texture* texture, TextureSubresourceSet subresources = TextureSubresourceSet(0, 1, 0, TextureSubresourceSet::AllArraySlices))
+		static BindingSetItem StorageTexture(uint32_t slot, RHI::Texture* texture, TextureSubresourceRange subresources = TextureSubresourceRange(0, 1, 0, TextureSubresourceRange::AllArraySlices))
 		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::StorageTexture; item.ResourceHandle = texture; item.Subresources = subresources; return item; }
 		static BindingSetItem Buffer(uint32_t slot, RHI::Buffer* buffer, BufferRange range = EntireBuffer)
 		{ BindingSetItem item; item.Slot = slot; item.Type = ResourceType::Buffer; item.ResourceHandle = buffer; item.Range = range; return item; }
@@ -131,17 +131,17 @@ namespace RHI
 	class BindingSet : public Resource
 	{
 	public:
-		virtual const BindingSetDesc* GetDesc() const = 0;   // null for a descriptor table
+		virtual const BindingSetDesc* GetDesc() const = 0;   // null for a bindless table
 		virtual BindingLayout* GetLayout() const = 0;
 	};
 	using BindingSetHandle = RefCountPtr<BindingSet>;
 
-	// A bindless table: its elements written one at a time (Device::WriteDescriptorTable) while the GPU may read the
+	// A bindless table: its elements written one at a time (Device::WriteBindlessTable) while the GPU may read the
 	// others; an element changed must not be in use by a frame in flight
-	class DescriptorTable : public BindingSet
+	class BindlessTable : public BindingSet
 	{
 	public:
 		virtual uint32_t GetCapacity() const = 0;
 	};
-	using DescriptorTableHandle = RefCountPtr<DescriptorTable>;
+	using BindlessTableHandle = RefCountPtr<BindlessTable>;
 }

@@ -30,7 +30,7 @@ namespace EnvMapVulkanMeshInstancing
 		}
 		RHI::BufferDesc desc;
 		desc.IsVertexBuffer = true;
-		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.CpuAccess = RHI::CpuAccess::Write;
 		desc.DebugName = "Mesh instancing transforms";
 		const uint64_t bytes = s_Transforms.size() * sizeof(glm::mat4);
 		EnvMapVulkanUpload::Reserve(s_Buffer, desc, bytes, 1024 * sizeof(glm::mat4));

@@ -98,15 +98,16 @@ public:
 	VkFormat GetDepthFormat() const { return m_DepthFormat; }
 
 private:
+	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
 	struct Attachment
 	{
+		RHI::TextureHandle Texture;
 		VkImage Image = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		VkImageView View = VK_NULL_HANDLE;
 	};
 	void CreateRenderPass();
 	VkPipeline CreatePipeline(const std::string& shaderName, H2M::RefH2M<H2M::PipelineH2M> meshPipeline);
-	void CreateAttachment(Attachment& attachment, VkFormat format);
+	void CreateAttachment(Attachment& attachment, VkFormat format, const char* name);
 	void DestroyTargets(); // the images, the depth view and the framebuffer (not the render pass or the sampler)
 
 	Attachment m_NormalRoughness, m_Motion;

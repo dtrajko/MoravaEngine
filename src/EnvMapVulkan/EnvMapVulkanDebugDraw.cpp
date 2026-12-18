@@ -137,11 +137,11 @@ namespace EnvMapVulkanDebugDraw
 		RHI::BufferDesc desc;
 		desc.ByteSize = size;
 		desc.IsStorageBuffer = true;
-		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.CpuAccess = RHI::CpuAccess::Write;
 		desc.DebugName = "Debug draw";
 		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
 		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
-		buffer.Mapped = RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccessMode::Write);
+		buffer.Mapped = RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccess::Write);
 		buffer.Size = size;
 	}
 

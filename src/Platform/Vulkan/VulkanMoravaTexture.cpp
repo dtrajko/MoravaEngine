@@ -349,38 +349,13 @@ void VulkanMoravaTexture::Invalidate()
 	// In Vulkan textures are accessed by samplers
 	// This separates all the sampling information from the texture data. This means you could have multiple sampler objects for the same texture with different settings
 	// Note: Similar to the samplers available with OpenGL 3.3
-	VkSamplerCreateInfo sampler{};
-	sampler.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-	sampler.maxAnisotropy = 1.0f;
-	sampler.magFilter = VK_FILTER_NEAREST;
-	sampler.minFilter = VK_FILTER_LINEAR;
-	sampler.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-	sampler.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-	sampler.addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-	sampler.addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT;
-	sampler.mipLodBias = 0.0f;
-	sampler.compareOp = VK_COMPARE_OP_NEVER;
-	sampler.minLod = 0.0f;
-	// Set max level-of-detail to mip level count of the texture
-	sampler.maxLod = 1.0f;
-	// Enable anisotropic filtering
-	// This feature is optional, so we must check if it's supported on the device
-
-	// TODO:
-	/*if (vulkanDevice->features.samplerAnisotropy) {
-		// Use max. level of anisotropy for this example
-		sampler.maxAnisotropy = 1.0f;// vulkanDevice->properties.limits.maxSamplerAnisotropy;
-		sampler.anisotropyEnable = VK_TRUE;
-	}
-	else {
-		// The device does not support anisotropic filtering
-		sampler.maxAnisotropy = 1.0;
-		sampler.anisotropyEnable = VK_FALSE;
-	}*/
-	sampler.maxAnisotropy = 1.0;
-	sampler.anisotropyEnable = VK_FALSE;
-	sampler.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-	m_DescriptorImageInfo.sampler = H2M::VulkanShaderH2M::GetSampler(sampler); // shared: not destroyed here
+	RHI::SamplerDesc samplerDesc;
+	samplerDesc.MagFilter = false;
+	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Wrap;
+	samplerDesc.MaxLod = 1.0f;
+	samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+	samplerDesc.DebugName = "Morava texture";
+	m_DescriptorImageInfo.sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// Create image view
 	// Textures are not directly accessed by the shaders and

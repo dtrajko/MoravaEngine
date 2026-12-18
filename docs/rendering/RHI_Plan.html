@@ -135,9 +135,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
   the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
-  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (merged, PR #194); R1.1 built (2026-12-18, branch <code>rhi-r1</code>): the headers renamed to
-  NVRHI's names, the Vulkan backend's device and buffers, all of the renderer's buffers made through the RHI
-  (<a href="#r1-built">R1.1 as built</a>); R1.2 (textures, samplers) next.
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195); R1.2 built (2026-12-18, branch <code>rhi-r1.2</code>): textures and
+  samplers in the Vulkan backend, every sampler and the renderer's own images made through the RHI
+  (<a href="#r12-built">R1.2 as built</a>); R1.3 (H2M's images: framebuffers, loaded textures) next.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -224,11 +224,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>Device (executes command lists)</td><td>VkDevice, VkQueue</td><td>WGPUDevice, WGPUQueue</td><td>ID3D12Device, command queue</td></tr>
     <tr><td>Swapchain (back buffers)</td><td>VkSurfaceKHR, VkSwapchainKHR</td><td>WGPUSurface (configured)</td><td>IDXGISwapChain4</td></tr>
     <tr><td>Buffer</td><td>VkBuffer + VMA</td><td>WGPUBuffer</td><td>ID3D12Resource + D3D12MA</td></tr>
-    <tr><td>Texture, StagingTexture (no view objects: TextureSubresourceSet)</td><td>VkImage, image views kept by the backend</td><td>WGPUTexture, views kept by the backend</td><td>resource + descriptors (SRV, UAV, RTV, DSV)</td></tr>
+    <tr><td>Texture, StagingTexture (no view objects: TextureSubresourceRange)</td><td>VkImage, image views kept by the backend</td><td>WGPUTexture, views kept by the backend</td><td>resource + descriptors (SRV, UAV, RTV, DSV)</td></tr>
     <tr><td>Sampler</td><td>VkSampler</td><td>WGPUSampler</td><td>sampler descriptor</td></tr>
     <tr><td>Shader</td><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
-    <tr><td>BindingLayout, BindingSet, DescriptorTable (bindless)</td><td>descriptor set layout, descriptor set</td><td>bind group layout, bind group</td><td>root signature ranges, descriptor tables</td></tr>
-    <tr><td>InputLayout</td><td>vertex input state</td><td>vertex buffer layouts</td><td>input layout</td></tr>
+    <tr><td>BindingLayout, BindingSet, BindlessTable</td><td>descriptor set layout, descriptor set</td><td>bind group layout, bind group</td><td>root signature ranges, descriptor tables</td></tr>
+    <tr><td>VertexInputLayout</td><td>vertex input state</td><td>vertex buffer layouts</td><td>input layout</td></tr>
     <tr><td>GraphicsPipeline, ComputePipeline (their binding layouts)</td><td>VkPipeline, VkPipelineLayout</td><td>WGPURenderPipeline, WGPUComputePipeline</td><td>pipeline state object, root signature</td></tr>
     <tr><td>CommandList, render passes, GraphicsState, ComputeState</td><td>command buffer, begin/end render pass</td><td>command encoder, pass encoders</td><td>command list, render targets set</td></tr>
     <tr><td>EventQuery, TimerQuery</td><td>fences, VkQueryPool</td><td>queue work done, timestamp queries (a feature)</td><td>ID3D12Fence, query heap</td></tr>
@@ -237,14 +237,17 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p><b>The names are NVRHI's</b> (NVIDIA's RHI; decided 2026-12-18): the hardware maker's words, as NVIDIA names a
   concept, rather than Microsoft's, Khronos', the W3C's or Apple's. So the RHI has a <code>Device</code> that executes
   <code>CommandList</code>s (no queue object), <code>BindingLayout</code>s and <code>BindingSet</code>s, a
-  <code>ConstantBuffer</code>, <code>ResourceStates</code>, <code>TextureSubresourceSet</code>s and
-  <code>TextureSlice</code>s instead of view objects, <code>CommandList::WriteBuffer</code> for uploads,
+  <code>ConstantBuffer</code>, <code>ResourceStates</code>, <code>TextureSubresourceRange</code>s and
+  <code>TextureRegion</code>s instead of view objects, <code>CommandList::WriteBuffer</code> for uploads,
   <code>TimerQuery</code> and <code>EventQuery</code>, <code>rt::AccelStruct</code>, <code>RefCountPtr</code> and
   <code>BufferHandle</code>, and NVRHI's format names (<code>RGBA8_UNORM</code>, <code>D24S8</code>). Where NVRHI itself uses
   one API's term the RHI has a neutral one: <b>Storage</b> for read-write resources (NVRHI's D3D "UAV":
   <code>StorageTexture</code>, <code>StorageBuffer</code>, <code>ResourceStates::Storage</code>), <b>DrawConstants</b> for
   the small per-draw block (NVRHI's Vulkan "push constants"), and <b>Fragment</b> for the stage after rasterization (NVRHI's
-  "Pixel": the one exception, by choice). Two things are not NVRHI's model: <b>render passes are explicit</b>
+  "Pixel", by choice). A few names are the RHI's own, chosen to be clearer (2026-12-18): <code>TextureSubresourceRange</code> and
+  <code>TextureRegion</code> (NVRHI's <code>TextureSubresourceSet</code>, <code>TextureSlice</code>), <code>CpuAccess</code>
+  (<code>CpuAccessMode</code>), <code>DeviceInfo</code>, <code>BindlessTable</code> (<code>DescriptorTable</code>),
+  <code>VertexInputLayout</code> (<code>InputLayout</code>). Two things are not NVRHI's model: <b>render passes are explicit</b>
   (<code>BeginRenderPass</code> with what each target loads and stores: the GPU's tile memory, and WebGPU's passes), and the
   <b>swapchain</b> and <b>frames in flight</b> are the device's (NVRHI leaves them to its application framework). Resources
   are reference counted; the backends free them once the GPU is done (<code>Device::RunGarbageCollection</code>, once a
@@ -402,7 +405,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         formats feature on the device (or another format).</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b> (two PRs)
+  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b> (three PRs)
     <ul>
       <li>Device, buffers, textures, samplers, uploads, frames in flight: the Vulkan backend (on H2M's Vulkan context, VMA as
         now).</li>
@@ -410,15 +413,40 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         objects through a temporary escape hatch (<code>Resource::GetNativeObject</code>, the helpers of
         <code>RHI/Vulkan/VulkanRHI.h</code>; gone by R4).</li>
       <li><b>R1.1</b>: the device, buffers, the garbage collection of released resources, uploads into buffers; the
-        renderer's buffers. <b>R1.2</b>: textures, staging textures, samplers; the renderer's images (G-buffer, shadow
-        maps, probes, the temporal filter's, glass and water copies, framebuffers, loaded textures) and samplers.</li>
+        renderer's buffers. <b>R1.2</b>: textures and samplers; every sampler and the renderer's own images (G-buffer,
+        shadow maps, probes, compute images, glass and water copies). <b>R1.3</b>: H2M's images (framebuffers,
+        <code>VulkanImage2D</code>, loaded textures through <code>WriteTexture</code>, staging textures) and the views
+        the renderer makes of them.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r12-built"><b>As built: R1.2 (2026-12-18, branch rhi-r1.2)</b>
+    <ul>
+      <li><b>Names</b> settled with the user: NVRHI's <code>ShaderType</code>, <code>ResourceType</code>,
+        <code>BindingLayoutItem</code>, <code>BindingSetItem</code>, <code>ComparisonFunc</code>; the RHI's own <code>TextureSubresourceRange</code>,
+        <code>TextureRegion</code>, <code>CpuAccess</code>, <code>DeviceInfo</code>, <code>BindlessTable</code>,
+        <code>VertexInputLayout</code> (section <a href="#objects">3.1</a>).</li>
+      <li><b>The Vulkan backend</b>: textures through VMA (every texture can be copied to and from, as NVRHI's), the views
+        a texture is asked for (subresources, dimension, format, aspects) made once and kept with it, samplers; both freed
+        by the garbage collection. The RHI device now goes with the Vulkan context (before <code>vkDestroyDevice</code>),
+        so what is released at shutdown is freed too.</li>
+      <li><b>Samplers</b>: all 27 places that made one describe it with <code>RHI::SamplerDesc</code> (each keeping its
+        old <code>maxLod</code>: 0 where it was left unset), and <code>VulkanShaderH2M</code>'s shared samplers and its
+        cache hold RHI samplers.</li>
+      <li><b>Images</b>: the G-buffer's attachments, glass's and water's scene copies, the caustics map, the compute
+        images (SSAO, reflections, the path tracer, ray tracing, the temporal filter), the probes' atlases and capture
+        cubes, the shadow maps (cascades, spot and point lights), the glass shadow maps, the shadow map viewer.</li>
+      <li><b>Not yet</b>: H2M's images and the views of them (the scene framebuffer's depth, the scene color the decals
+        and particles draw into): R1.3. The shadow maps' views for the UI (a swizzle that shows depth as gray) are still
+        made by the renderer itself.</li>
+      <li><b>Checked</b>: Outpost's Base scene in the editor (ray tracing, probes, shadows, glass, water, SSAO,
+        reflections), as before, no validation messages, no RHI errors.</li>
     </ul>
   </div>
   <div class="box ok" id="r1-built"><b>As built: R1.1 (2026-12-18, branch rhi-r1)</b>
     <ul>
       <li><b>The headers renamed and reshaped to NVRHI's</b> (section <a href="#objects">3.1</a>): no queue (the device
         executes command lists; <code>CommandList::WriteBuffer</code> uploads), no view objects
-        (<code>TextureSubresourceSet</code>), no pipeline layout (a pipeline lists its binding layouts; the draw constants
+        (<code>TextureSubresourceRange</code>), no pipeline layout (a pipeline lists its binding layouts; the draw constants
         are a binding layout item), <code>GraphicsState</code> and <code>ComputeState</code>, <code>ResourceStates</code>
         flags with <code>SetTextureState</code> and <code>CommitBarriers</code>, timer and event queries,
         <code>rt::AccelStruct</code>. <code>RHIObject.h</code> became <code>RHICommon.h</code>.</li>

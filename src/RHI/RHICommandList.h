@@ -39,7 +39,7 @@ namespace RHI
 	struct FramebufferAttachment
 	{
 		RHI::Texture* Texture = nullptr;
-		TextureSubresourceSet Subresources = TextureSubresourceSet(0, 1, 0, 1);
+		TextureSubresourceRange Subresources = TextureSubresourceRange(0, 1, 0, 1);
 		RHI::Format Format = Format::UNKNOWN;  // UNKNOWN: the texture's own
 		bool IsReadOnly = false;               // a depth target tested, not written, and sampled in the same pass
 
@@ -156,22 +156,22 @@ namespace RHI
 		virtual const CommandListParameters& GetDesc() const = 0;
 
 		// ---- Outside render passes: clears, copies, uploads
-		virtual void ClearTextureFloat(Texture* texture, TextureSubresourceSet subresources, const Color& clearColor) = 0;
-		virtual void ClearDepthStencilTexture(Texture* texture, TextureSubresourceSet subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil) = 0;
-		virtual void ClearTextureUInt(Texture* texture, TextureSubresourceSet subresources, uint32_t clearColor) = 0;
+		virtual void ClearTextureFloat(Texture* texture, TextureSubresourceRange subresources, const Color& clearColor) = 0;
+		virtual void ClearDepthStencilTexture(Texture* texture, TextureSubresourceRange subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil) = 0;
+		virtual void ClearTextureUInt(Texture* texture, TextureSubresourceRange subresources, uint32_t clearColor) = 0;
 
-		virtual void CopyTexture(Texture* dest, const TextureSlice& destSlice, Texture* src, const TextureSlice& srcSlice) = 0;
-		virtual void CopyTexture(StagingTexture* dest, const TextureSlice& destSlice, Texture* src, const TextureSlice& srcSlice) = 0;
-		virtual void CopyTexture(Texture* dest, const TextureSlice& destSlice, StagingTexture* src, const TextureSlice& srcSlice) = 0;
+		virtual void CopyTexture(Texture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) = 0;
+		virtual void CopyTexture(StagingTexture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) = 0;
+		virtual void CopyTexture(Texture* dest, const TextureRegion& destRegion, StagingTexture* src, const TextureRegion& srcRegion) = 0;
 		// Texel data into a mip of an array slice, through the backend's upload ring
 		virtual void WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch = 0) = 0;
-		virtual void ResolveTexture(Texture* dest, const TextureSubresourceSet& destSubresources, Texture* src, const TextureSubresourceSet& srcSubresources) = 0;
+		virtual void ResolveTexture(Texture* dest, const TextureSubresourceRange& destSubresources, Texture* src, const TextureSubresourceRange& srcSubresources) = 0;
 		// The mip chain made from mip 0 (Vulkan: blits; WebGPU and DirectX 12 have no blit: a compute pass the backend
 		// brings). Not in NVRHI
 		virtual void GenerateMips(Texture* texture) = 0;
 
 		// Data into a buffer: by the GPU before the work recorded after it (a GPU-only buffer: through the upload ring); a
-		// CpuAccessMode::Write buffer is written once no frame in flight reads it any more (frames in flight)
+		// CpuAccess::Write buffer is written once no frame in flight reads it any more (frames in flight)
 		virtual void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes = 0) = 0;
 		virtual void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) = 0;
 		virtual void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) = 0;
@@ -209,10 +209,10 @@ namespace RHI
 		// ---- Barriers (outside render passes)
 		virtual void SetEnableAutomaticBarriers(bool enable) = 0;
 		// The resource's state now, for one the command list hasn't seen
-		virtual void BeginTrackingTextureState(Texture* texture, TextureSubresourceSet subresources, ResourceStates stateBits) = 0;
+		virtual void BeginTrackingTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates stateBits) = 0;
 		virtual void BeginTrackingBufferState(Buffer* buffer, ResourceStates stateBits) = 0;
 		// The state for its next use
-		virtual void SetTextureState(Texture* texture, TextureSubresourceSet subresources, ResourceStates stateBits) = 0;
+		virtual void SetTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates stateBits) = 0;
 		virtual void SetBufferState(Buffer* buffer, ResourceStates stateBits) = 0;
 		virtual void SetAccelStructState(rt::AccelStruct* as, ResourceStates stateBits) = 0;
 		// The states the binding set's resources need (its textures readable, its storage writable)

@@ -205,21 +205,11 @@ namespace H2M
 					VK_CHECK_RESULT_H2M(vkCreateImageView(device, &colorImageViewCreateInfo, nullptr, &m_ColorAttachment.view));
 
 					// Create sampler to sample from the attachment in the fragment shader
-					VkSamplerCreateInfo samplerCreateInfo = {};
-					samplerCreateInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
-					samplerCreateInfo.maxAnisotropy = 1.0f;
-					samplerCreateInfo.magFilter = VK_FILTER_LINEAR;
-					samplerCreateInfo.minFilter = VK_FILTER_LINEAR;
-					samplerCreateInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-					samplerCreateInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-					samplerCreateInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-					samplerCreateInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-					samplerCreateInfo.mipLodBias = 0.0f;
-					samplerCreateInfo.maxAnisotropy = 1.0f;
-					samplerCreateInfo.minLod = 0.0f;
-					samplerCreateInfo.maxLod = 1.0f;
-					samplerCreateInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
-					m_ColorAttachmentSampler = VulkanShaderH2M::GetSampler(samplerCreateInfo); // shared: not destroyed here
+					RHI::SamplerDesc samplerDesc;
+					samplerDesc.MaxLod = 1.0f;
+					samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+					samplerDesc.DebugName = "Framebuffer color";
+					m_ColorAttachmentSampler = VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 					attachmentDescriptions[0].flags = 0;
 					attachmentDescriptions[0].format = COLOR_BUFFER_FORMAT;
