@@ -20,6 +20,16 @@ class RagdollGroupFilter;
 class SceneAnimation;
 class ScenePhysics;
 
+// How a ragdoll falls (SceneRagdolls::Create): Gravity, of the world's (below 1: slower, as in slow motion; it keeps it);
+// Slump seconds the joints' motors hold the pose it had when it started, at most Muscle N m, fading to nothing (0: limp at
+// once): the knees give way and the body sags, rather than dropping as a sack
+struct RagdollFall
+{
+	float Gravity = 1.0f;
+	float Slump = 0.0f;
+	float Muscle = 0.0f;
+};
+
 /**
  * A running game's ragdolls (Shooter Phase 12, docs/games/Shooter_Plan.html): a character's body gone limp, its bones where
  * physics throws them. A ragdoll is made from the skinned model's hitboxes (its children with a Bone Attachment, a Collider
@@ -49,10 +59,13 @@ public:
 	void Stop();
 	bool IsRunning() const { return m_Scene != nullptr; }
 
+	// (outside the class: GCC takes a default argument of a struct with member initializers only once the class is complete)
+	using Fall = RagdollFall;
+
 	// The model entity's ragdoll (it has one already: true, nothing changes), pushed by impulse (N s, 0: none) at point
-	// (in the world: the part nearest to it takes it). False: no game runs, the entity has no animated model, or fewer than
-	// two hitboxes on its bones
-	bool Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point);
+	// (in the world: the part nearest to it takes it), falling as fall says. False: no game runs, the entity has no
+	// animated model, or fewer than two hitboxes on its bones
+	bool Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall = Fall());
 	// Gone: the model animated again by its animator (false: it had no ragdoll)
 	bool Remove(EnvMapVulkanEntityID entity);
 	bool Has(EnvMapVulkanEntityID entity) const { return m_Ragdolls.count(entity) != 0; }
@@ -63,8 +76,9 @@ public:
 	// frame it is pulled; let go, it falls as it will. False: no ragdoll, or no such bone
 	bool Pull(EnvMapVulkanEntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed);
 
-	// After each physics step: where the parts are (and were, for drawing between the steps)
-	void AfterStep();
+	// After each physics step of dt seconds: where the parts are (and were, for drawing between the steps); the muscles
+	// that hold a slumping one weaker
+	void AfterStep(float dt);
 	// Each frame before the animators: the poses, alpha of the way from the previous step to the last one
 	void Update(float alpha);
 
@@ -90,7 +104,13 @@ private:
 		std::vector<int> NodePart;                     // each node's part (-1: none)
 		AnimationPose Pose;                            // the frame's (the bones between the parts: as at the start)
 		std::vector<glm::mat4> Model;                  // each node in the model's space, as the frame's pose has it
+		Fall HowItFalls;
+		float Time = 0.0f;                             // seconds since it started
+		bool Slumping = false;                         // the joints' motors still hold it
 	};
+
+	// Its joints' motors at most torque N m (holding the pose it started in), or off
+	static void SetMuscles(Instance& instance, float torque, bool on);
 
 	void Destroy(Instance& instance);
 	// The bodies the parts never collide with (every character's own bodies and capsules): in the filter's group for them

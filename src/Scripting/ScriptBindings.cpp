@@ -2241,6 +2241,16 @@ static int32_t RagdollStart(uint64_t entity, const glm::vec3* impulse, const glm
 	return ragdolls && ragdolls->Create(entity, *impulse, *point) ? 1 : 0;
 }
 
+static int32_t RagdollStartFalling(uint64_t entity, const glm::vec3* impulse, const glm::vec3* point, float gravity, float slump, float muscle)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	SceneRagdolls::Fall fall;
+	fall.Gravity = gravity;
+	fall.Slump = slump;
+	fall.Muscle = muscle;
+	return ragdolls && ragdolls->Create(entity, *impulse, *point, fall) ? 1 : 0;
+}
+
 static int32_t RagdollStop(uint64_t entity)
 {
 	SceneRagdolls* ragdolls = GetRagdolls();
@@ -2739,6 +2749,7 @@ namespace ScriptBindings
 		api.Ragdoll_IsActive = RagdollIsActive;
 		api.Ragdoll_IsResting = RagdollIsResting;
 		api.Ragdoll_Pull = RagdollPull;
+		api.Ragdoll_StartFalling = RagdollStartFalling;
 	}
 
 	void SetContext(ScriptContext* context)

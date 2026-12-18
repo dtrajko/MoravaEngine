@@ -20,6 +20,13 @@ namespace Outpost
         /// <summary>The push of the killing shot (N s) per point of its damage, at least and at most.</summary>
         public float RagdollPushPerDamage = 1.2f, RagdollPushLeast = 25.0f, RagdollPushMost = 110.0f;
 
+        /// <summary>
+        /// How fast it falls. RagdollGravity: of the world's (1: as a dropped body falls; below: slower, as in slow motion).
+        /// RagdollSlump: seconds its legs and back hold it up, giving way, at most RagdollMuscle N m (0 s: limp at once;
+        /// about 250 N m stands it up at first).
+        /// </summary>
+        public float RagdollGravity = 0.7f, RagdollSlump = 1.2f, RagdollMuscle = 250.0f;
+
         /// <summary>Seconds of the fall after which the gun is let go of at the latest (it is at once when the body rests).</summary>
         const float RagdollDropGunAfter = 2.0f;
 
@@ -44,7 +51,7 @@ namespace Outpost
             Vector3 way = damage.Direction.LengthSquared() > 1e-8f ? Vector3.Normalize(damage.Direction) : -Facing;
             float push = Math.Clamp(damage.Amount * RagdollPushPerDamage, RagdollPushLeast, RagdollPushMost);
             Vector3 at = damage.Point.LengthSquared() > 0.0f ? damage.Point : BodyCenter;
-            if (!Ragdoll.Start(Body, way * push, at))
+            if (!Ragdoll.Start(Body, way * push, at, RagdollGravity, RagdollSlump, RagdollMuscle))
             {
                 Log.Warn($"{Name}: no ragdoll (no hitboxes on its bones?): it falls the old way");
                 return false;

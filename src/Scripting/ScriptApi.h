@@ -590,6 +590,9 @@ struct ScriptNativeApi
 	int32_t (*Ragdoll_IsActive)(uint64_t entity);
 	int32_t (*Ragdoll_IsResting)(uint64_t entity, int32_t* resting);
 	int32_t (*Ragdoll_Pull)(uint64_t entity, const char16_t* bone, int length, const glm::vec3* target, float maxSpeed);
+	// Start, falling slower (SceneRagdolls::Fall): gravity of the world's; slump seconds the joints hold the pose, at most
+	// muscle N m, fading
+	int32_t (*Ragdoll_StartFalling)(uint64_t entity, const glm::vec3* impulse, const glm::vec3* point, float gravity, float slump, float muscle);
 };
 
 // What C++ calls in C#; Interop.Initialize fills it in. A script instance is a GCHandle of the C# object. The Invoke
