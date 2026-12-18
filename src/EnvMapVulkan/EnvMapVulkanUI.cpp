@@ -1,10 +1,10 @@
 #include "EnvMapVulkanUI.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "EnvMapVulkanUpload.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanProfiler.h"
 #include "UI/UILayout.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanPipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -17,7 +17,7 @@
 
 static_assert(sizeof(UIVertex) == 48, "UIVertex must match the vertex inputs of Resources/Shaders/UI.glsl");
 
-// A texture's descriptor set and a replaced buffer are freed this many frames after their last use: the GPU is done with
+// A texture's descriptor set is freed this many frames after their last use: the GPU is done with
 // them by then (the swapchain waits for the previous frame)
 static constexpr uint64_t RetireFrames = 3;
 
@@ -56,19 +56,10 @@ void EnvMapVulkanUI::Destroy()
 		vkDestroyDescriptorPool(device, set.Pool, nullptr);
 	}
 	m_TextureSets.clear();
-	FreeBuffer(m_Vertices);
-	FreeBuffer(m_Indices);
+	m_Vertices = nullptr;
+	m_Indices = nullptr;
 	m_White = {};
 	m_Pipeline = {};
-}
-
-void EnvMapVulkanUI::FreeBuffer(Buffer& buffer)
-{
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (buffer.Mapped) vkUnmapMemory(device, buffer.Memory);
-	if (buffer.Handle) vkDestroyBuffer(device, buffer.Handle, nullptr);
-	if (buffer.Memory) vkFreeMemory(device, buffer.Memory, nullptr);
-	buffer = Buffer();
 }
 
 void EnvMapVulkanUI::FreeRetired(bool all)
@@ -78,7 +69,6 @@ void EnvMapVulkanUI::FreeRetired(bool all)
 	{
 		if (all || m_Frame >= it->Frame + RetireFrames)
 		{
-			FreeBuffer(it->OldBuffer);
 			if (it->Pool) vkDestroyDescriptorPool(device, it->Pool, nullptr);
 			it = m_Retired.erase(it);
 		}
@@ -89,36 +79,26 @@ void EnvMapVulkanUI::FreeRetired(bool all)
 	}
 }
 
-// Room for size bytes: a new, larger buffer when it has less (twice the size, so a growing UI doesn't make one per frame)
-void EnvMapVulkanUI::Reserve(Buffer& buffer, VkDeviceSize size, VkBufferUsageFlags usage)
+// Room for size bytes: a new, larger buffer when it has less (twice the size, so a growing UI doesn't make one per frame).
+// The old one is freed after the frames in flight that read it
+void EnvMapVulkanUI::Reserve(RHI::BufferHandle& buffer, VkDeviceSize size, bool indices)
 {
-	if (buffer.Capacity >= size)
+	if (buffer && buffer->GetDesc().ByteSize >= size)
 	{
 		return;
-	}
-	if (buffer.Handle)
-	{
-		m_Retired.push_back({ buffer, VK_NULL_HANDLE, m_Frame });
-		buffer = Buffer();
 	}
 	VkDeviceSize capacity = 16 * 1024;
 	while (capacity < size)
 	{
 		capacity *= 2;
 	}
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkBufferCreateInfo bufferInfo = {};
-	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	bufferInfo.size = capacity;
-	bufferInfo.usage = usage;
-	VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &buffer.Handle));
-	VkMemoryRequirements requirements;
-	vkGetBufferMemoryRequirements(device, buffer.Handle, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("UIBuffer"));
-	allocator.Allocate(requirements, &buffer.Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, buffer.Handle, buffer.Memory, 0));
-	VK_CHECK_RESULT_H2M(vkMapMemory(device, buffer.Memory, 0, capacity, 0, &buffer.Mapped));
-	buffer.Capacity = capacity;
+	RHI::BufferDesc desc;
+	desc.ByteSize = capacity;
+	desc.IsVertexBuffer = !indices;
+	desc.IsIndexBuffer = indices;
+	desc.CpuAccess = RHI::CpuAccessMode::Write;
+	desc.DebugName = indices ? "UI indices" : "UI vertices";
+	buffer = RHI::GetDevice()->CreateBuffer(desc);
 }
 
 VkDescriptorSet EnvMapVulkanUI::GetTextureSet(const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
@@ -154,7 +134,7 @@ void EnvMapVulkanUI::Record(VkCommandBuffer commandBuffer, const UIDrawList& lis
 	{
 		if (it->second.Texture != m_White && m_Frame > it->second.LastFrame + RetireFrames)
 		{
-			m_Retired.push_back({ Buffer(), it->second.Pool, m_Frame });
+			m_Retired.push_back({ it->second.Pool, m_Frame });
 			it = m_TextureSets.erase(it);
 		}
 		else
@@ -169,18 +149,19 @@ void EnvMapVulkanUI::Record(VkCommandBuffer commandBuffer, const UIDrawList& lis
 
 	const VkDeviceSize vertexBytes = list.Vertices.size() * sizeof(UIVertex);
 	const VkDeviceSize indexBytes = list.Indices.size() * sizeof(uint32_t);
-	Reserve(m_Vertices, vertexBytes, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-	Reserve(m_Indices, indexBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+	Reserve(m_Vertices, vertexBytes, false);
+	Reserve(m_Indices, indexBytes, true);
 	// Written when the last frame is done (frames in flight: it may still draw with the buffers)
-	H2M::VulkanFrameSync::WriteMapped(m_Vertices.Memory, m_Vertices.Mapped, list.Vertices.data(), (size_t)vertexBytes);
-	H2M::VulkanFrameSync::WriteMapped(m_Indices.Memory, m_Indices.Mapped, list.Indices.data(), (size_t)indexBytes);
+	EnvMapVulkanUpload::WriteBuffer(m_Vertices.Get(), list.Vertices.data(), (size_t)vertexBytes);
+	EnvMapVulkanUpload::WriteBuffer(m_Indices.Get(), list.Indices.data(), (size_t)indexBytes);
 
 	H2M::RefH2M<H2M::VulkanPipelineH2M> pipeline = m_Pipeline.As<H2M::VulkanPipelineH2M>();
 	VkPipelineLayout layout = pipeline->GetVulkanPipelineLayout();
 	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->GetVulkanPipeline());
 	VkDeviceSize offset = 0;
-	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &m_Vertices.Handle, &offset);
-	vkCmdBindIndexBuffer(commandBuffer, m_Indices.Handle, 0, VK_INDEX_TYPE_UINT32);
+	const VkBuffer vertices = RHI::Vulkan::GetVkBuffer(m_Vertices.Get());
+	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertices, &offset);
+	vkCmdBindIndexBuffer(commandBuffer, RHI::Vulkan::GetVkBuffer(m_Indices.Get()), 0, VK_INDEX_TYPE_UINT32);
 	const glm::vec2 viewSize((float)width, (float)height);
 	vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::vec2), &viewSize);
 	const float tone[2] = { exposure, huePreservation }; // UI.glsl's Tone block, after the view's size

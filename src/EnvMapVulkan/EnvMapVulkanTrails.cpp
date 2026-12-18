@@ -1,4 +1,5 @@
 #include "EnvMapVulkanTrails.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanScene.h"
@@ -43,10 +44,11 @@ namespace EnvMapVulkanTrails
 	constexpr uint32_t FramesInFlight = H2M::VulkanFrameSync::MaxFramesInFlight;
 	constexpr uint32_t PointSet = 1, TextureSet = 2;
 
+	// A storage buffer the CPU writes through its mapping (one per frame slot: no frame in flight reads the one written)
 	struct Buffer
 	{
+		RHI::BufferHandle Rhi;
 		VkBuffer Handle = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		void* Mapped = nullptr;
 		VkDeviceSize Size = 0;
 	};
@@ -100,27 +102,20 @@ namespace EnvMapVulkanTrails
 
 	static void CreateBuffer(Buffer& buffer, VkDeviceSize size)
 	{
-		VkBufferCreateInfo bufferInfo = {};
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = size;
-		bufferInfo.usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(Device(), &bufferInfo, nullptr, &buffer.Handle));
-		VkMemoryRequirements requirements;
-		vkGetBufferMemoryRequirements(Device(), buffer.Handle, &requirements);
-		H2M::VulkanAllocatorH2M allocator(std::string("Trails"));
-		allocator.Allocate(requirements, &buffer.Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(Device(), buffer.Handle, buffer.Memory, 0));
-		VK_CHECK_RESULT_H2M(vkMapMemory(Device(), buffer.Memory, 0, VK_WHOLE_SIZE, 0, &buffer.Mapped));
+		RHI::BufferDesc desc;
+		desc.ByteSize = size;
+		desc.IsStorageBuffer = true;
+		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.DebugName = "Trails";
+		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
+		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
+		buffer.Mapped = RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccessMode::Write);
 		buffer.Size = size;
 	}
 
 	static void DestroyBuffer(Buffer& buffer)
 	{
-		if (buffer.Mapped) vkUnmapMemory(Device(), buffer.Memory);
-		if (buffer.Handle) vkDestroyBuffer(Device(), buffer.Handle, nullptr);
-		if (buffer.Memory) vkFreeMemory(Device(), buffer.Memory, nullptr);
-		buffer = Buffer();
+		buffer = Buffer(); // the RHI buffer is freed after the frames in flight that read it
 	}
 
 	static void FreeSet(H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
@@ -457,11 +452,7 @@ namespace EnvMapVulkanTrails
 		const VkDeviceSize size = s.FramePoints.size() * sizeof(GPUPoint);
 		if (buffer.Size < size)
 		{
-			if (buffer.Handle)
-			{
-				vkDeviceWaitIdle(Device()); // an earlier frame may still read it
-				DestroyBuffer(buffer);
-			}
+			DestroyBuffer(buffer); // (the old one is freed after the frames in flight that read it)
 			CreateBuffer(buffer, std::max<VkDeviceSize>(size * 2, 1024 * sizeof(GPUPoint)));
 		}
 		memcpy(buffer.Mapped, s.FramePoints.data(), (size_t)size);

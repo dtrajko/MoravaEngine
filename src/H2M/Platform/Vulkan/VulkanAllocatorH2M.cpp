@@ -160,6 +160,11 @@ namespace H2M
 		allocatorInfo.physicalDevice = device->GetPhysicalDevice()->GetVulkanPhysicalDevice();
 		allocatorInfo.device = device->GetVulkanDevice();
 		allocatorInfo.instance = VulkanContextH2M::GetInstance();
+		// The RHI's buffers that ray tracing reads by their address (vertices and indices, acceleration structures)
+		if (device->IsRayTracingSupported())
+		{
+			allocatorInfo.flags |= VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
+		}
 
 		vmaCreateAllocator(&allocatorInfo, &s_Data->Allocator);
 	}

@@ -11,6 +11,7 @@
 #include "H2M/Renderer/VertexBufferH2M.h"
 
 #include "VulkanAllocatorH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Core/BufferH2M.h"
 
 
@@ -34,15 +35,14 @@ namespace H2M
 		virtual unsigned int GetSize() const override { return m_Size; }
 		virtual uint32_t GetRendererID() const override { return 0; }
 
-		VkBuffer GetVulkanBuffer() { return m_VulkanBuffer; }
+		VkBuffer GetVulkanBuffer() { return RHI::Vulkan::GetVkBuffer(m_Buffer.Get()); }
+		RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
 
 	private:
 		uint32_t m_Size = 0;
 		BufferH2M m_LocalData;
 
-		VkBuffer m_VulkanBuffer = nullptr;
-		VkDeviceMemory m_DeviceMemory = nullptr;
-		VmaAllocation m_MemoryAllocation;
+		RHI::BufferHandle m_Buffer;
 
 		VertexBufferLayoutH2M m_Layout;
 	};

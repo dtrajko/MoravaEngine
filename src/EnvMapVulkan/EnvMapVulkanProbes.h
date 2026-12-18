@@ -4,6 +4,7 @@
 #include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/FramebufferH2M.h"
+#include "RHI/RHIDevice.h"
 
 #include <vulkan/vulkan.h>
 
@@ -298,8 +299,7 @@ private:
 	// The probe data as the CPU knows it (a probe's index: along x, then y, then z): as new atlases have it, then as read
 	// back after the frames that placed probes. The capture and the schedule need it.
 	std::vector<glm::vec4> m_Placement;
-	VkBuffer m_ReadbackBuffer = VK_NULL_HANDLE; // the probe data image is copied into it; always mapped
-	VkDeviceMemory m_ReadbackMemory = VK_NULL_HANDLE;
+	RHI::BufferHandle m_ReadbackBuffer;          // the probe data image is copied into it; always mapped
 	void* m_ReadbackMapped = nullptr;
 	uint32_t m_ReadbackFrames = 0;              // frames that still read it
 

@@ -1,4 +1,5 @@
 #include "EnvMapVulkanParticles.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanGBuffer.h"
 #include "EnvMapVulkanProfiler.h"
@@ -90,8 +91,8 @@ namespace EnvMapVulkanParticles
 
 	struct Buffer
 	{
+		RHI::BufferHandle Rhi;
 		VkBuffer Handle = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
 		void* Mapped = nullptr;
 		VkDeviceSize Size = 0;
 	};
@@ -171,33 +172,24 @@ namespace EnvMapVulkanParticles
 		return H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	}
 
-	static void CreateBuffer(Buffer& buffer, VkDeviceSize size, VkBufferUsageFlags usage, bool hostVisible)
+	// A storage buffer: GPU-only (the pool, written by the compute passes), or one the CPU writes through its mapping (the
+	// emitters: one per frame slot, so no frame in flight reads the one written)
+	static void CreateBuffer(Buffer& buffer, VkDeviceSize size, const char* name, bool hostVisible)
 	{
-		VkBufferCreateInfo bufferInfo = {};
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = size;
-		bufferInfo.usage = usage;
-		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(Device(), &bufferInfo, nullptr, &buffer.Handle));
-		VkMemoryRequirements requirements;
-		vkGetBufferMemoryRequirements(Device(), buffer.Handle, &requirements);
-		H2M::VulkanAllocatorH2M allocator(std::string("Particles"));
-		allocator.Allocate(requirements, &buffer.Memory, hostVisible ? VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT :
-			VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(Device(), buffer.Handle, buffer.Memory, 0));
-		if (hostVisible)
-		{
-			VK_CHECK_RESULT_H2M(vkMapMemory(Device(), buffer.Memory, 0, VK_WHOLE_SIZE, 0, &buffer.Mapped));
-		}
+		RHI::BufferDesc desc;
+		desc.ByteSize = size;
+		desc.IsStorageBuffer = true;
+		desc.CpuAccess = hostVisible ? RHI::CpuAccessMode::Write : RHI::CpuAccessMode::None;
+		desc.DebugName = name;
+		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
+		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
+		buffer.Mapped = hostVisible ? RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccessMode::Write) : nullptr;
 		buffer.Size = size;
 	}
 
 	static void DestroyBuffer(Buffer& buffer)
 	{
-		if (buffer.Mapped) vkUnmapMemory(Device(), buffer.Memory);
-		if (buffer.Handle) vkDestroyBuffer(Device(), buffer.Handle, nullptr);
-		if (buffer.Memory) vkFreeMemory(Device(), buffer.Memory, nullptr);
-		buffer = Buffer();
+		buffer = Buffer(); // the RHI buffer is freed after the frames in flight that use it
 	}
 
 	static void FreeSet(H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
@@ -533,12 +525,8 @@ namespace EnvMapVulkanParticles
 		const uint32_t capacity = std::max(first, 1u);
 		if (capacity != s.Capacity || !s.Pool.Handle)
 		{
-			if (s.Pool.Handle)
-			{
-				vkDeviceWaitIdle(Device()); // the frames in flight may still read the old pool
-				DestroyBuffer(s.Pool);
-			}
-			CreateBuffer(s.Pool, (VkDeviceSize)capacity * sizeof(GPUParticle), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, false);
+			DestroyBuffer(s.Pool); // (the old one is freed after the frames in flight that read it)
+			CreateBuffer(s.Pool, (VkDeviceSize)capacity * sizeof(GPUParticle), "Particle pool", false);
 			s.Capacity = capacity;
 			s.SetsWritten.fill(false);
 		}
@@ -714,12 +702,8 @@ namespace EnvMapVulkanParticles
 		const VkDeviceSize size = s.FrameEmitters.size() * sizeof(GPUEmitter);
 		if (buffer.Size < size)
 		{
-			if (buffer.Handle)
-			{
-				vkDeviceWaitIdle(Device());
-				DestroyBuffer(buffer);
-			}
-			CreateBuffer(buffer, std::max<VkDeviceSize>(size * 2, 16 * sizeof(GPUEmitter)), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true);
+			DestroyBuffer(buffer); // (the old one is freed after the frames in flight that read it)
+			CreateBuffer(buffer, std::max<VkDeviceSize>(size * 2, 16 * sizeof(GPUEmitter)), "Particle emitters", true);
 			s.SetsWritten[frameSlot % FramesInFlight] = false;
 		}
 		memcpy(buffer.Mapped, s.FrameEmitters.data(), (size_t)size);

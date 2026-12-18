@@ -5,6 +5,8 @@
 #include "H2M/Core/Events/ApplicationEventH2M.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #endif
 
 #include "Core/Application.h"
@@ -96,6 +98,14 @@ void GLFWWindow::Init()
 		m_SwapChain.Create(&width, &height, m_Specification.VSync);
 
 		H2M::VulkanAllocatorH2M::Init(context->GetDevice());
+
+		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1)
+		RHI::DeviceDesc deviceDesc;
+		deviceDesc.GraphicsAPI = RHI::GraphicsAPI::VULKAN;
+		deviceDesc.WindowHandle = m_GLFW_Window;
+		deviceDesc.FramesInFlight = H2M::VulkanFrameSync::GetFramesInFlight();
+		RHI::Vulkan::UseContextDevice(context->GetDevice().Raw());
+		RHI::CreateDevice(deviceDesc);
 	}
 #endif
 

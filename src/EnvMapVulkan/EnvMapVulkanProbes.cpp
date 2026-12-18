@@ -1,4 +1,5 @@
 #include "EnvMapVulkanProbes.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "Core/EnginePaths.h"
 
 #include "EnvMapVulkanProfiler.h"
@@ -187,19 +188,12 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 	m_Placement.assign((size_t)tilesX * tilesY, glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));
 	m_ReadbackFrames = 0;
 	{
-		VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		VkBufferCreateInfo bufferInfo = {};
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = m_Placement.size() * sizeof(glm::vec4);
-		bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &m_ReadbackBuffer));
-		VkMemoryRequirements requirements;
-		vkGetBufferMemoryRequirements(device, m_ReadbackBuffer, &requirements);
-		H2M::VulkanAllocatorH2M allocator(std::string("Probes"));
-		allocator.Allocate(requirements, &m_ReadbackMemory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, m_ReadbackBuffer, m_ReadbackMemory, 0));
-		VK_CHECK_RESULT_H2M(vkMapMemory(device, m_ReadbackMemory, 0, VK_WHOLE_SIZE, 0, &m_ReadbackMapped));
+		RHI::BufferDesc desc;
+		desc.ByteSize = m_Placement.size() * sizeof(glm::vec4);
+		desc.CpuAccess = RHI::CpuAccessMode::Read;
+		desc.DebugName = "Probe placement readback";
+		m_ReadbackBuffer = RHI::GetDevice()->CreateBuffer(desc);
+		m_ReadbackMapped = RHI::GetDevice()->MapBuffer(m_ReadbackBuffer.Get(), RHI::CpuAccessMode::Read);
 	}
 
 	// Into the layout they keep (see the class comment)
@@ -230,14 +224,10 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 
 void EnvMapVulkanProbes::DestroyAtlases()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	DestroyImage(m_Irradiance);
 	DestroyImage(m_Visibility);
 	DestroyImage(m_ProbeData);
-	if (m_ReadbackBuffer) vkDestroyBuffer(device, m_ReadbackBuffer, nullptr);
-	if (m_ReadbackMemory) vkFreeMemory(device, m_ReadbackMemory, nullptr); // unmaps it
-	m_ReadbackBuffer = VK_NULL_HANDLE;
-	m_ReadbackMemory = VK_NULL_HANDLE;
+	m_ReadbackBuffer = nullptr; // freed after the frames in flight
 	m_ReadbackMapped = nullptr;
 	m_ReadbackFrames = 0;
 	m_Placement.clear();
@@ -1137,7 +1127,7 @@ void EnvMapVulkanProbes::RecordBatch(VkCommandBuffer commandBuffer, VkDescriptor
 		VkBufferImageCopy region = {};
 		region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
 		region.imageExtent = { m_ProbeData.Width, m_ProbeData.Height, 1 };
-		vkCmdCopyImageToBuffer(commandBuffer, m_ProbeData.Handle, VK_IMAGE_LAYOUT_GENERAL, m_ReadbackBuffer, 1, &region);
+		vkCmdCopyImageToBuffer(commandBuffer, m_ProbeData.Handle, VK_IMAGE_LAYOUT_GENERAL, RHI::Vulkan::GetVkBuffer(m_ReadbackBuffer.Get()), 1, &region);
 		m_ReadbackFrames = 2;
 	}
 

@@ -1,12 +1,12 @@
 #include "EnvMapVulkanFoliage.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "EnvMapVulkanUpload.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanScene.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
@@ -73,11 +73,9 @@ namespace EnvMapVulkanFoliage
 	static std::vector<Draw> s_MainViewDraws;
 	static Stats s_Stats;
 
-	// The main view's instances, written each frame (CullMainView): host-visible, rewritten while the GPU is done with the
-	// last frame (the renderer keeps one frame in flight, as the G-buffer's previous transforms do)
-	static VkBuffer s_MainBuffer = VK_NULL_HANDLE;
-	static VkDeviceMemory s_MainMemory = VK_NULL_HANDLE;
-	static uint32_t s_MainCapacity = 0; // transforms
+	// The main view's instances, written each frame (CullMainView): memory the CPU writes, rewritten when no frame in flight
+	// reads it any more (RHI::CommandList::WriteBuffer)
+	static RHI::BufferHandle s_MainBuffer;
 	static uint32_t s_MainCount = 0;    // this frame's
 	static std::vector<glm::mat4> s_MainTransforms;
 	static void DestroyMainBuffer();
@@ -506,15 +504,10 @@ namespace EnvMapVulkanFoliage
 
 	static void DestroyMainBuffer()
 	{
-		VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		if (s_MainBuffer) vkDestroyBuffer(device, s_MainBuffer, nullptr);
-		if (s_MainMemory) vkFreeMemory(device, s_MainMemory, nullptr);
-		s_MainBuffer = VK_NULL_HANDLE;
-		s_MainMemory = VK_NULL_HANDLE;
-		s_MainCapacity = 0;
+		s_MainBuffer = nullptr; // freed after the frames in flight that draw with it
 	}
 
-	// This frame's main view instances into its buffer (made larger when they don't fit: after the GPU is done with it)
+	// This frame's main view instances into its buffer (a larger one when they don't fit)
 	static void WriteMainBuffer()
 	{
 		s_MainCount = (uint32_t)s_MainTransforms.size();
@@ -522,26 +515,14 @@ namespace EnvMapVulkanFoliage
 		{
 			return;
 		}
-		VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		if (s_MainTransforms.size() > s_MainCapacity)
-		{
-			vkDeviceWaitIdle(device); // the last frame's command buffer may still read the old buffer
-			const uint32_t capacity = std::max({ (uint32_t)s_MainTransforms.size(), s_MainCapacity * 2, 1024u });
-			DestroyMainBuffer();
-			VkBufferCreateInfo bufferInfo = {};
-			bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-			bufferInfo.size = (VkDeviceSize)capacity * sizeof(glm::mat4);
-			bufferInfo.usage = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-			VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &s_MainBuffer));
-			VkMemoryRequirements requirements;
-			vkGetBufferMemoryRequirements(device, s_MainBuffer, &requirements);
-			H2M::VulkanAllocatorH2M allocator(std::string("Foliage"));
-			allocator.Allocate(requirements, &s_MainMemory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-			VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, s_MainBuffer, s_MainMemory, 0));
-			s_MainCapacity = capacity;
-		}
+		RHI::BufferDesc desc;
+		desc.IsVertexBuffer = true;
+		desc.CpuAccess = RHI::CpuAccessMode::Write;
+		desc.DebugName = "Foliage main view instances";
+		const uint64_t bytes = s_MainTransforms.size() * sizeof(glm::mat4);
+		EnvMapVulkanUpload::Reserve(s_MainBuffer, desc, bytes, 1024 * sizeof(glm::mat4));
 		// Written when the last frame is done (frames in flight: it may still draw with the buffer)
-		H2M::VulkanFrameSync::WriteMemory(s_MainMemory, 0, s_MainTransforms.data(), s_MainTransforms.size() * sizeof(glm::mat4));
+		EnvMapVulkanUpload::WriteBuffer(s_MainBuffer.Get(), s_MainTransforms.data(), (size_t)bytes);
 	}
 
 	// A species' copies in the main view this frame: as its model, and as its impostor's cards
@@ -674,7 +655,7 @@ namespace EnvMapVulkanFoliage
 
 	VkBuffer GetMainViewInstanceBuffer()
 	{
-		return s_MainCount > 0 ? s_MainBuffer : VK_NULL_HANDLE;
+		return s_MainCount > 0 ? RHI::Vulkan::GetVkBuffer(s_MainBuffer.Get()) : VK_NULL_HANDLE;
 	}
 
 	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter, float lightRadius)

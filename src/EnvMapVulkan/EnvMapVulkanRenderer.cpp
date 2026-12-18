@@ -56,7 +56,8 @@
 #include "Core/ResourceManager.h"
 
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
-#include "H2M/Platform/Vulkan/VulkanBufferReleaseH2M.h"
+#include "EnvMapVulkanUpload.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
@@ -2493,7 +2494,9 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_SubmittedModels.clear();
 	s_GlassDraws.clear();
 	H2M::ModelH2M::ReleaseAllShared();
-	H2M::VulkanBufferReleaseH2M::Shutdown();
+	// Every RHI resource released so far freed (the GPU waited for); one released after this is left to the process's end
+	EnvMapVulkanUpload::Shutdown();
+	RHI::DestroyDevice(RHI::GetDevice());
 
 	s_Framebuffer = {};
 	s_CompositeFramebuffer = {};
@@ -5554,9 +5557,10 @@ static void RecordEmptyFrame()
 
 void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 {
-	// Before anything of this frame refers to them: a file the last scene left goes, and later its buffers
+	// Before anything of this frame refers to them: a file the last scene left goes, and later its buffers (the RHI's
+	// resources released, freed once no frame in flight uses them)
 	H2M::ModelH2M::OnFrame();
-	H2M::VulkanBufferReleaseH2M::OnFrame();
+	RHI::GetDevice()->RunGarbageCollection();
 	if (!s_Scene)
 	{
 		RecordEmptyFrame(); // no scene yet (see SetScene)

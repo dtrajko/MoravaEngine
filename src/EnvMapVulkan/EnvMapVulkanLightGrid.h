@@ -2,6 +2,7 @@
 
 #include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <vulkan/vulkan.h>
 
@@ -38,7 +39,7 @@ public:
 	void Create(const VkDescriptorBufferInfo& lightsBuffer);
 	void Destroy();
 
-	VkDescriptorBufferInfo GetDescriptorInfo() const { return { m_Buffer, 0, VK_WHOLE_SIZE }; }
+	VkDescriptorBufferInfo GetDescriptorInfo() const { return RHI::Vulkan::GetDescriptorInfo(m_Buffer.Get()); }
 
 	// The grid's camera into SceneData's LightGridView and LightGridParams: false (and the grid off, w = 0) for a camera
 	// that isn't a perspective one (an orthographic map's: its pixels loop over all the lights)
@@ -55,8 +56,7 @@ private:
 		glm::vec4 Params; // the projection's [0][0] and [1][1], the near and the far plane
 	};
 
-	VkBuffer m_Buffer = VK_NULL_HANDLE;
-	VkDeviceMemory m_Memory = VK_NULL_HANDLE;
+	RHI::BufferHandle m_Buffer;
 	H2M::RefH2M<H2M::VulkanComputePipelineH2M> m_Pipeline;
 	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_Set;
 };

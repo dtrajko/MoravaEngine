@@ -1,6 +1,7 @@
 #pragma once
 
 #include "H2M/Core/RefH2M.h"
+#include "RHI/RHIDevice.h"
 
 #include <vulkan/vulkan.h>
 
@@ -42,13 +43,6 @@ public:
 	uint32_t GetDescriptorSetCount() const { return (uint32_t)m_TextureSets.size(); }
 
 private:
-	struct Buffer
-	{
-		VkBuffer Handle = VK_NULL_HANDLE;
-		VkDeviceMemory Memory = VK_NULL_HANDLE;
-		void* Mapped = nullptr;
-		VkDeviceSize Capacity = 0;
-	};
 	struct TextureSet
 	{
 		H2M::RefH2M<H2M::Texture2D_H2M> Texture; // kept alive while its set may be read
@@ -58,20 +52,18 @@ private:
 	};
 	struct Retired
 	{
-		Buffer OldBuffer;
 		VkDescriptorPool Pool = VK_NULL_HANDLE;
 		uint64_t Frame = 0;
 	};
 
-	void Reserve(Buffer& buffer, VkDeviceSize size, VkBufferUsageFlags usage);
+	void Reserve(RHI::BufferHandle& buffer, VkDeviceSize size, bool indices);
 	VkDescriptorSet GetTextureSet(const H2M::RefH2M<H2M::Texture2D_H2M>& texture);
 	void FreeRetired(bool all);
-	static void FreeBuffer(Buffer& buffer);
 
 	H2M::RefH2M<H2M::PipelineH2M> m_Pipeline;
 	H2M::RefH2M<H2M::Texture2D_H2M> m_White;
-	Buffer m_Vertices;
-	Buffer m_Indices;
+	RHI::BufferHandle m_Vertices; // memory the CPU writes (RHI buffers: freed after the frames in flight that read them)
+	RHI::BufferHandle m_Indices;
 	std::unordered_map<const H2M::Texture2D_H2M*, TextureSet> m_TextureSets;
 	std::vector<Retired> m_Retired;
 	uint64_t m_Frame = 0;

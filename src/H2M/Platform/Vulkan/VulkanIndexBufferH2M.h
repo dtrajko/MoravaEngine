@@ -13,6 +13,7 @@
 #include "H2M/Core/BufferH2M.h"
 
 #include "VulkanAllocatorH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 
 namespace H2M
@@ -33,13 +34,13 @@ namespace H2M
 		virtual uint32_t GetSize() const override { return m_Size; }
 		virtual uint32_t GetRendererID() const override;
 
-		VkBuffer GetVulkanBuffer() { return m_VulkanBuffer; }
+		VkBuffer GetVulkanBuffer() { return RHI::Vulkan::GetVkBuffer(m_Buffer.Get()); }
+		RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
 	private:
 		uint32_t m_Size = 0;
 		BufferH2M m_LocalData;
 
-		VkBuffer m_VulkanBuffer = nullptr;
-		VkDeviceMemory m_DeviceMemory = nullptr;
+		RHI::BufferHandle m_Buffer;
 	};
 
 }
