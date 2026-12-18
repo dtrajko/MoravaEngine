@@ -135,7 +135,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
   the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
-  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: plan, nothing built.
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 under way (2026-12-18, branch <code>rhi-r0</code>): the headers drafted, the shaders counted,
+  the spike run: Dawn confirmed, all 10 shader stages to WGSL; the headers' review next (<a href="#r0-built">R0 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -334,6 +335,57 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Five representative shaders (a PBR mesh, the G-buffer prepass, particles' compute, GTAO, the UI) through
         SPIR-V to WGSL: what fails and why (combined samplers, push constants, formats).</li>
       <li>The RHI's headers drafted (<code>src/RHI</code>), reviewed before any port.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r0-built"><b>As built so far: R0 (2026-12-18, branch rhi-r0)</b>
+    <ul>
+      <li><b>The headers</b>, <code>src/RHI</code>, a draft nothing uses yet: <code>RHIObject.h</code> (reference
+        counted objects, freed after the frames in flight), <code>RHITypes.h</code> (formats, usages, resource states,
+        the pipelines' enums), <code>RHIResources.h</code> (buffers, textures, views, samplers, timestamp queries,
+        acceleration structures), <code>RHIBinding.h</code> (shader modules, bind group layouts and groups, pipeline
+        layouts with the draw constants), <code>RHIPipeline.h</code>, <code>RHICommandList.h</code> (WebGPU's shape:
+        render and compute passes; explicit barriers outside them), <code>RHIDevice.h</code> (capabilities, limits, the
+        queue and its uploads, the swapchain, frames in flight, ImGui, <code>CreateDevice</code>). GCC and Clang
+        compile them clean.</li>
+      <li><b>The shaders counted</b> (<code>Tools/RHI/ShaderInventory.py</code>): 97 Vulkan shader files, 160 stages
+        (63 vertex, 65 fragment, 32 compute). 83 use push constants; 52 still combined image samplers (110 of them), 33
+        already separate textures and samplers; 26 storage images; 5 ray queries, bindless and buffer references (the
+        RT passes); no 64-bit types, no subgroups; at most set 3, so 4 bind groups suffice.</li>
+      <li><b>Finding: sampled textures per stage.</b> The material shaders (PBR, G-buffer, shadows with cutouts, probe
+        capture, water, glass, particles, decals, trails) bind 18 to 26 sampled textures in the fragment stage: the
+        environment, 9 shadow maps (with the glass ones), the probes, AO, reflections, the material's 6. WebGPU
+        promises 16; Dawn gives 48 on this desktop (RTX 3070 Ti, Vulkan and D3D12), so the RHI asks for the adapter's
+        limit and the shaders stay as they are on desktops. Only a device under 26 (phones, the browser on weak GPUs)
+        would need the shadow maps packed: not planned.</li>
+      <li><b>Finding: storage formats.</b> GTAO, its denoise and upsample write <code>r8</code>, the probes'
+        visibility <code>rg16f</code>: not storage formats in WebGPU's core (r32float or rgba8 or rgba16float
+        instead, or the texture-formats feature).</li>
+      <li><b>The spike</b> (<code>D:\Workspace\Temp\RHI_Spike</code>: one triangle built against each library's
+        prebuilt release, the same <code>webgpu.h</code> code; <code>Run-Spike.ps1</code>):
+        <table>
+          <tr><th></th><th>Dawn (daily release)</th><th>wgpu-native 29.0.1.1</th></tr>
+          <tr><td>Build, size</td><td>3.8 s; a 10.2 MB executable (one static library)</td><td>1.7 s; 0.2 MB and an 8.7 MB DLL</td></tr>
+          <tr><td>Runs on</td><td>Vulkan 0.264 ms a frame, D3D12 0.479 ms (an empty triangle: overhead only)</td><td>Vulkan 0.225 ms</td></tr>
+          <tr><td>Limits</td><td>WebGPU's portable ones: 4 bind groups, 48 sampled textures, 16 samplers, 16 storage buffers, 8 storage textures per stage</td><td>the GPU's own (8 groups, 524,288 of each): what runs here may not run in a browser</td></tr>
+          <tr><td>Features</td><td colspan="2">both: timestamps, BC compression, float32 filtering and blending, depth clip control, rg11b10 render targets</td></tr>
+        </table>
+        <b>Dawn, as recommended:</b> its limits are the browser's (problems found on the desktop first), Tint is in it,
+        and it runs on Vulkan, D3D12 and Metal. It needs <code>vulkan-1.dll</code> and DXC's
+        <code>dxcompiler.dll</code> beside the executable (it looks only there).</li>
+      <li><b>The shaders through Tint</b> (5 shaders, 10 stages): the engine's SPIR-V (1.5, for Vulkan 1.2) is more
+        than Tint reads: compiled for Vulkan 1.1 (SPIR-V 1.3) for WebGPU, they need nothing more (all 10 valid). Then
+        7 of 10 became WGSL; the PBR, particles' and UI fragment stages failed on WGSL's uniformity rule
+        (<code>textureSample</code> in non-uniform control flow). With WGSL's
+        <code>diagnostic(off, derivative_uniformity)</code> (Tint's <code>--allow-non-uniform-derivatives</code>: valid
+        WGSL, the browsers take it) all 10 convert: the shader compile for WebGPU uses it, as GLSL on Vulkan allows the
+        same; a sample found wrong on WebGPU is moved out of its branch (or given an explicit level) then.</li>
+      <li><b>Push constants become WebGPU immediates</b> (<code>var&lt;immediate&gt;</code>): the draw constants'
+        native form on WebGPU too; the uniform ring stays the fallback where a device has no immediates.</li>
+      <li><b>Combined samplers: Tint splits them and renumbers the bindings</b> (GTAO's depth at 0, normals at 1, the
+        output at 2 became 0 to 4). So R2's step stands: the GLSL splits them itself (as 33 shaders already do), and
+        the bindings stay the same on every backend.</li>
+      <li><b>Storage formats:</b> GTAO's <code>r8unorm</code> storage image converts, and needs WebGPU's texture
+        formats feature on the device (or another format).</li>
     </ul>
   </div>
   <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b>
