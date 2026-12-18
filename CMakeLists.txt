@@ -457,6 +457,16 @@ foreach(tgt ${MORAVA_ENGINE_TARGETS})
     target_precompile_headers(${tgt} PRIVATE ${SRC_DIR}/PrecompiledHeader.h)
 endforeach()
 
+# The ragdolls' collision filter derives from a Jolt class, and Jolt is built without C++ RTTI: its file is compiled
+# without RTTI too, else GCC and Clang ask for the Jolt base class's type info, which is not there (MSVC does not).
+# Without the precompiled header, which was made with RTTI (src/Physics/RagdollGroupFilter.h)
+if(NOT MSVC)
+    set_source_files_properties(${SRC_DIR}/Physics/RagdollGroupFilter.cpp PROPERTIES
+        COMPILE_OPTIONS -fno-rtti
+        SKIP_PRECOMPILE_HEADERS ON
+    )
+endif()
+
 # The editor's sources draw with ImGui
 target_precompile_headers(${PROJECT_NAME} PRIVATE <imgui.h>)
 
