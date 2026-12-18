@@ -1292,6 +1292,13 @@ void ScenePhysics::FindOwnBodies()
 				character.Own.push_back(body.ID);
 			}
 		}
+		for (const auto& [id, entity] : m_ExternalBodies)
+		{
+			if (m_Scene->Exists(entity) && m_Scene->IsDescendantOf(entity, character.Entity))
+			{
+				character.Own.push_back(id);
+			}
+		}
 	}
 	// Every character's parts, its capsule out of the world (a dead guard) or not
 	m_BodyParts.clear();
@@ -1302,7 +1309,64 @@ void ScenePhysics::FindOwnBodies()
 			m_BodyParts.push_back(body.ID);
 		}
 	}
+	for (const auto& [id, entity] : m_ExternalBodies)
+	{
+		if (m_Scene->Exists(entity) && IsUnderCharacter(entity))
+		{
+			m_BodyParts.push_back(id);
+		}
+	}
 	std::sort(m_BodyParts.begin(), m_BodyParts.end());
+}
+
+void ScenePhysics::AddExternalBodies(const std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>>& bodies)
+{
+	if (!m_World || bodies.empty())
+	{
+		return;
+	}
+	for (const auto& [id, entity] : bodies)
+	{
+		m_ExternalBodies.emplace_back(id, entity);
+		m_BodyInfo[id.GetIndexAndSequenceNumber()] = { entity, false };
+	}
+	FindOwnBodies();
+}
+
+void ScenePhysics::RemoveExternalBodies(const std::vector<JPH::BodyID>& bodies)
+{
+	if (!m_World || bodies.empty())
+	{
+		return;
+	}
+	for (JPH::BodyID id : bodies)
+	{
+		m_BodyInfo.erase(id.GetIndexAndSequenceNumber());
+		m_ExternalBodies.erase(std::remove_if(m_ExternalBodies.begin(), m_ExternalBodies.end(),
+			[id](const std::pair<JPH::BodyID, EnvMapVulkanEntityID>& body) { return body.first == id; }), m_ExternalBodies.end());
+	}
+	FindOwnBodies();
+}
+
+JPH::BodyID ScenePhysics::GetEntityBody(EnvMapVulkanEntityID entity) const
+{
+	for (const Body& body : m_Bodies)
+	{
+		if (body.Entity == entity && !body.ID.IsInvalid())
+		{
+			return body.ID;
+		}
+	}
+	return JPH::BodyID();
+}
+
+void ScenePhysics::GetCharacterBodies(std::vector<JPH::BodyID>& bodies) const
+{
+	bodies = m_BodyParts;
+	for (const Character& character : m_Characters)
+	{
+		bodies.push_back(character.Controller->GetInnerBodyID());
+	}
 }
 
 void ScenePhysics::AddEntity(EnvMapVulkanEntityID entity, AddCounts& counts)
@@ -1406,6 +1470,7 @@ void ScenePhysics::Stop()
 	m_World.reset();
 	m_Listener.reset();   // after the world, which calls it
 	m_BodyInfo.clear();
+	m_ExternalBodies.clear();
 	m_Touching.clear();
 	m_Events.clear();
 	m_RecentEvents.clear();
@@ -2524,6 +2589,17 @@ void ScenePhysics::GetDebugLines(bool colliders, bool contacts, std::vector<Debu
 			const glm::mat4 centerOfMass = glm::translate(glm::mat4(1.0f), position) * glm::mat4_cast(rotation) *
 				glm::translate(glm::mat4(1.0f), ToGlm(shape->GetCenterOfMass()));
 			AddShapeLines(lines, *shape, centerOfMass, kind, triangleBudget);
+		}
+		// The bodies made outside (a ragdoll's parts), where their last step left them
+		for (const auto& [id, entity] : m_ExternalBodies)
+		{
+			JPH::RVec3 joltPosition;
+			JPH::Quat joltRotation;
+			bodies.GetPositionAndRotation(id, joltPosition, joltRotation);
+			const JPH::RefConst<JPH::Shape> shape = bodies.GetShape(id);
+			const glm::mat4 centerOfMass = glm::translate(glm::mat4(1.0f), ToGlm(joltPosition)) * glm::mat4_cast(ToGlm(joltRotation)) *
+				glm::translate(glm::mat4(1.0f), ToGlm(shape->GetCenterOfMass()));
+			AddShapeLines(lines, *shape, centerOfMass, bodies.IsActive(id) ? DebugLineKind::Active : DebugLineKind::Sleeping, triangleBudget);
 		}
 		for (const Character& character : m_Characters)
 		{

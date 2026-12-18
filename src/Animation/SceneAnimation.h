@@ -63,6 +63,13 @@ public:
 	// The same in the model's bind pose, without a running animation (the Inspector placing an attachment)
 	static bool GetBindNodeTransform(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const std::string& node, glm::mat4& world);
 
+	// A pose from outside (SceneRagdolls: a ragdoll's), shown instead of the states' until cleared: the states stand still
+	// and fire no events; the attachments and GetNodeTransform follow it. False: the entity has no animator
+	bool SetPoseOverride(EnvMapVulkanEntityID entity, const AnimationPose& pose);
+	void ClearPoseOverride(EnvMapVulkanEntityID entity);
+	// The pose an entity's animator shows (the last frame's; nullptr: no animator, or no pose yet)
+	const AnimationPose* GetPose(EnvMapVulkanEntityID entity) const;
+
 	// What a layer does now
 	struct LayerInfo
 	{
@@ -136,6 +143,7 @@ private:
 		std::vector<std::string> ParameterNames; // as bound: an edit is matched to them by name
 		std::vector<Machine> Machines; // the base, then the controller's layers in order
 		AnimationPose Pose;            // the frame's, every layer's
+		bool Overridden = false;       // Pose is SetPoseOverride's
 		uint64_t Transitions = 0;
 		uint64_t Events = 0;
 		std::string LastEvent;
@@ -159,7 +167,6 @@ private:
 	void FireEvents(Animator& animator, const AnimatorStateMachine& states, int state, float from, float to);
 	// The attachments' bones, where the frame's poses put them
 	void UpdateAttachments();
-	const AnimationPose* GetPose(EnvMapVulkanEntityID entity) const;
 
 	EnvMapVulkanScene* m_Scene = nullptr;
 	std::map<EnvMapVulkanEntityID, Animator> m_Animators;

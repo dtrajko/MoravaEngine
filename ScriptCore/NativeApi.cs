@@ -212,6 +212,11 @@ namespace Morava
         public delegate* unmanaged<Vector3*, uint, float, void> Debug_DrawDot;
         public delegate* unmanaged<Vector3*, Vector3*, Vector3*, uint, void> Debug_DrawTriangle;
         public delegate* unmanaged<uint*, void> Screen_GetSize;
+        public delegate* unmanaged<ulong, Vector3*, Vector3*, int> Ragdoll_Start;
+        public delegate* unmanaged<ulong, int> Ragdoll_Stop;
+        public delegate* unmanaged<ulong, int> Ragdoll_IsActive;
+        public delegate* unmanaged<ulong, int*, int> Ragdoll_IsResting;
+        public delegate* unmanaged<ulong, char*, int, Vector3*, float, int> Ragdoll_Pull;
     }
 
     [StructLayout(LayoutKind.Sequential)]

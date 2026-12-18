@@ -172,6 +172,7 @@ void GameSystems::Start(bool keepClock)
 	m_Scripts.Stop();
 	m_UI.Stop();
 	m_Navigation.Stop();
+	m_Ragdolls.Stop(); // (before the physics world its bodies are in)
 	m_Physics.Stop();
 	m_Audio.Stop();
 	m_Animation.Stop();
@@ -206,6 +207,7 @@ void GameSystems::Start(bool keepClock)
 	m_ScriptContext.Navigation = &m_Navigation;
 	m_ScriptContext.Audio = &m_Audio;
 	m_ScriptContext.Animation = &m_Animation;
+	m_ScriptContext.Ragdolls = &m_Ragdolls;
 	m_ScriptContext.Scripts = &m_Scripts;
 	m_ScriptContext.Input = m_Input;
 	m_ScriptContext.UI = &m_UI;
@@ -242,6 +244,7 @@ void GameSystems::Start(bool keepClock)
 
 		// The animators, in their entry states (in Simulate too: nothing sets their parameters there)
 		m_Animation.Start(*m_Scene);
+		m_Ragdolls.Start(*m_Scene, m_Physics, m_Animation);
 
 		// The sounds, mixed at the project's volumes, and the scripts after the bodies, the animators and the sounds:
 		// OnCreate may ask for its Rigidbody, set a parameter or play a sound (not in Simulate: no game logic there, and no
@@ -463,6 +466,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 	// Physics, after what moves kinematic bodies (the input test, the scripts), then its collisions and triggers to the
 	// scripts (still the fixed step: Input's edges are the step's), and what they destroyed (a pickup: gone in this frame)
 	m_Physics.Step(fixedStep);
+	m_Ragdolls.AfterStep();
 	stages.Next("Physics step");
 	m_Scripts.DispatchEvents(m_Physics.GetEvents());
 	ScriptBindings::DestroyQueued(m_ScriptContext);
@@ -544,7 +548,9 @@ void GameSystems::Update(float frameTime, float unscaledFrameTime, float alpha)
 	m_Scripts.RemoveDestroyed();
 
 	// The poses, from the parameters the scripts set (in OnUpdate, or in the fixed steps before it), then the events their
-	// clips passed to the scripts (a footstep's sound: where the frame left the entity), and what those destroyed
+	// clips passed to the scripts (a footstep's sound: where the frame left the entity), and what those destroyed. The
+	// ragdolls' poses first: their animators show them
+	m_Ragdolls.Update(alpha);
 	m_Animation.Update(frameTime);
 	m_Scripts.DispatchAnimationEvents(m_Animation.GetEvents());
 	ScriptBindings::DestroyQueued(m_ScriptContext);

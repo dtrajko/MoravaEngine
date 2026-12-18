@@ -605,6 +605,11 @@ void SceneAnimation::Update(float frameTime)
 			continue;
 		}
 		++it;
+		if (animator.Model && animator.Overridden)
+		{
+			animator.Model->SetPose(animator.Pose); // (a ragdoll's)
+			continue;
+		}
 		if (!animator.Model || !animator.Controller)
 		{
 			continue;
@@ -659,6 +664,27 @@ const AnimationPose* SceneAnimation::GetPose(EnvMapVulkanEntityID entity) const
 {
 	auto it = m_Animators.find(entity);
 	return it != m_Animators.end() && it->second.Model && !it->second.Pose.Nodes.empty() ? &it->second.Pose : nullptr;
+}
+
+bool SceneAnimation::SetPoseOverride(EnvMapVulkanEntityID entity, const AnimationPose& pose)
+{
+	auto it = m_Animators.find(entity);
+	if (it == m_Animators.end() || !it->second.Model)
+	{
+		return false;
+	}
+	it->second.Pose = pose;
+	it->second.Overridden = true;
+	return true;
+}
+
+void SceneAnimation::ClearPoseOverride(EnvMapVulkanEntityID entity)
+{
+	auto it = m_Animators.find(entity);
+	if (it != m_Animators.end())
+	{
+		it->second.Overridden = false; // (the next Update samples the states again)
+	}
 }
 
 void SceneAnimation::UpdateAttachments()

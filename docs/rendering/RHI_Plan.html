@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RHI Plan: Vulkan, WebGPU, DirectX 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: an engineering manual. One readable text column (48rem); diagrams, tables and code break out to the full 72rem width. */
+:root {
+  --bg: #f5f7fa; --surface: #ffffff; --ink: #1a2130; --muted: #5a6478; --line: #d6dce6; --code-bg: #eef1f6;
+  --accent: #2d5fc4; --accent-soft: #e6edfb; --warn: #b4581a; --warn-soft: #fbefe4; --ok: #24814f; --ok-soft: #e5f3ea;
+  /* diagram kinds */
+  --k-rp: #2d5fc4; --k-rp-bg: #eef3fd; --k-rp-hd: #dbe6fa;
+  --k-cs: #1f7d52; --k-cs-bg: #edf7f1; --k-cs-hd: #d6efe1;
+  --k-tr: #7553b8; --k-tr-bg: #f3effb; --k-tr-hd: #e5dcf6;
+  --k-img: #56637a; --k-img-bg: #f7f8fa; --k-img-hd: #e7ebf1;
+  --k-set: #a3378f; --k-set-bg: #fbeff8; --k-set-hd: #f4dcee;
+  --k-cpu: #6b7280; --k-cpu-bg: #f6f6f7; --k-cpu-hd: #e8e9ec;
+  --k-as: #8f6d0b; --k-as-bg: #fbf6e6; --k-as-hd: #f2e8c4;
+  --k-sh: #0d7884; --k-sh-bg: #ebf7f8; --k-sh-hd: #cfecef;
+  --k-key: #c2334f; --k-key-bg: #fdf0f2; --k-key-hd: #f8d9df;
+  --e-write: #d0481c; --e-read: #4d576b; --e-bind: #a3378f; --e-cpu: #7c8494; --e-copy: #7553b8; --e-inc: #0d7884;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11151c; --surface: #171c25; --ink: #dfe5ef; --muted: #98a2b5; --line: #2c3442; --code-bg: #1c222d;
+  --accent: #82a8ff; --accent-soft: #1b2640; --warn: #f0a160; --warn-soft: #2c2016; --ok: #6fd19c; --ok-soft: #15281e;
+  --k-rp: #82a8ff; --k-rp-bg: #161f33; --k-rp-hd: #1f2c4a;
+  --k-cs: #64cf98; --k-cs-bg: #13241b; --k-cs-hd: #1a3426;
+  --k-tr: #b9a0f2; --k-tr-bg: #1f1a2e; --k-tr-hd: #2b2342;
+  --k-img: #a7b4c9; --k-img-bg: #1a1f28; --k-img-hd: #242b37;
+  --k-set: #e98ad8; --k-set-bg: #2a1726; --k-set-hd: #3a1f35;
+  --k-cpu: #a3aab6; --k-cpu-bg: #1c1f25; --k-cpu-hd: #272b33;
+  --k-as: #e3c35e; --k-as-bg: #262012; --k-as-hd: #352d18;
+  --k-sh: #58c6d3; --k-sh-bg: #12262a; --k-sh-hd: #19353a;
+  --k-key: #ff8099; --k-key-bg: #2d171c; --k-key-hd: #422029;
+  --e-write: #ff8a5c; --e-read: #a4adbf; --e-bind: #e98ad8; --e-cpu: #8b93a3; --e-copy: #b9a0f2; --e-inc: #58c6d3;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11151c; --surface: #171c25; --ink: #dfe5ef; --muted: #98a2b5; --line: #2c3442; --code-bg: #1c222d;
+  --accent: #82a8ff; --accent-soft: #1b2640; --warn: #f0a160; --warn-soft: #2c2016; --ok: #6fd19c; --ok-soft: #15281e;
+  --k-rp: #82a8ff; --k-rp-bg: #161f33; --k-rp-hd: #1f2c4a;
+  --k-cs: #64cf98; --k-cs-bg: #13241b; --k-cs-hd: #1a3426;
+  --k-tr: #b9a0f2; --k-tr-bg: #1f1a2e; --k-tr-hd: #2b2342;
+  --k-img: #a7b4c9; --k-img-bg: #1a1f28; --k-img-hd: #242b37;
+  --k-set: #e98ad8; --k-set-bg: #2a1726; --k-set-hd: #3a1f35;
+  --k-cpu: #a3aab6; --k-cpu-bg: #1c1f25; --k-cpu-hd: #272b33;
+  --k-as: #e3c35e; --k-as-bg: #262012; --k-as-hd: #352d18;
+  --k-sh: #58c6d3; --k-sh-bg: #12262a; --k-sh-hd: #19353a;
+  --k-key: #ff8099; --k-key-bg: #2d171c; --k-key-hd: #422029;
+  --e-write: #ff8a5c; --e-read: #a4adbf; --e-bind: #e98ad8; --e-cpu: #8b93a3; --e-copy: #b9a0f2; --e-inc: #58c6d3;
+  color-scheme: dark; }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--f-body); }
+main { max-width: 72rem; margin: 0 auto; padding-inline: 20px; padding-block: 28px 64px; }
+main > section { padding-block: 26px 10px; border-top: 1px solid var(--line); }
+main > section > * { max-width: 48rem; }
+main > section > figure, main > section > .wide { max-width: none; }
+h1, h2, h3, h4 { font-family: var(--f-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 14px; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+h3 { font-size: 1.2rem; font-weight: 600; margin: 22px 0 8px; color: var(--accent); }
+h4 { font-size: 1.02rem; font-weight: 600; margin: 14px 0 4px; }
+p { margin: 0 0 10px; }
+ul, ol { margin: 0 0 12px; padding-left: 1.3rem; }
+li { margin-bottom: 4px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font: 0.86em var(--f-mono); background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+pre { font: 12.5px/1.5 var(--f-mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 6px 0 14px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.c { color: var(--muted); }
+.table-wrap { overflow-x: auto; margin: 6px 0 16px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); font-weight: 600; }
+td { background: var(--surface); }
+.box { border-radius: 6px; padding: 10px 14px; margin: 8px 0 14px; border: 1px solid var(--line); }
+.box > b:first-child { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 1.02rem; }
+.box ul { margin-bottom: 0; }
+.note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
+.warn > b:first-child { color: var(--warn); } .ok > b:first-child { color: var(--ok); } .note > b:first-child { color: var(--accent); }
+.tag { font: 600 0.8rem var(--f-mono); color: var(--surface); background: var(--accent); border-radius: 4px; padding: 2px 8px; position: relative; top: -3px; }
+.eq { text-align: center; font-size: 1.05rem; margin: 8px 0 12px; }
+
+header.hero { padding-block: 18px 26px; display: grid; gap: 14px; }
+.kicker { font: 600 0.78rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 48rem; }
+.meta { font-size: 0.86rem; color: var(--muted); max-width: 48rem; }
+nav.toc ol { columns: 2 18rem; column-gap: 32px; padding-left: 0; list-style: none; } /* no automatic numbers: each entry names its phase */
+nav.toc li { break-inside: avoid; }
+nav.toc li.sub { padding-left: 1.2rem; }
+nav.toc li.sub2 { padding-left: 2.4rem; font-size: 0.95em; }
+
+/* diagrams */
+figure { margin: 10px 0 22px; }
+figure .scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+figure svg { display: block; height: auto; max-width: 100%; }
+figcaption { font-size: 0.86rem; color: var(--muted); margin-top: 6px; max-width: 48rem; }
+svg .nb { stroke-width: 1.3; }
+svg .nt { font: 600 12px var(--f-body); fill: var(--ink); }
+svg .nl { font: 10.5px var(--f-mono); fill: var(--ink); }
+svg .nk { font: 600 8.5px var(--f-mono); letter-spacing: 0.06em; }
+svg .el { font: 10px var(--f-body); fill: var(--muted); }
+svg .elb { fill: var(--surface); }
+svg .e path { fill: none; }
+svg .e-w path { stroke: var(--e-write); stroke-width: 2; } svg .e-w polygon { fill: var(--e-write); }
+svg .e-r path { stroke: var(--e-read); stroke-width: 1.4; } svg .e-r polygon { fill: var(--e-read); }
+svg .e-b path { stroke: var(--e-bind); stroke-width: 1.4; stroke-dasharray: 5 3; } svg .e-b polygon { fill: var(--e-bind); }
+svg .e-c path { stroke: var(--e-cpu); stroke-width: 1.4; stroke-dasharray: 2 3; } svg .e-c polygon { fill: var(--e-cpu); }
+svg .e-x path { stroke: var(--e-copy); stroke-width: 2; } svg .e-x polygon { fill: var(--e-copy); }
+svg .e-i path { stroke: var(--e-inc); stroke-width: 1.4; stroke-dasharray: 1 3; stroke-linecap: round; } svg .e-i polygon { fill: var(--e-inc); }
+svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { fill: var(--e-read); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.84rem; margin: 8px 0 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 12px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.ln { width: 26px; height: 0; border-top: 2px solid; display: inline-block; }
+@media (max-width: 640px) { body { font-size: 14.5px; } h2 { font-size: 1.45rem; } pre { font-size: 11.5px; } }
+</style>
+</head>
+
+<body>
+
+<main>
+<header class="hero">
+  <div class="kicker">MoravaEngine · rendering architecture</div>
+  <h1>RHI: one renderer, several graphics APIs</h1>
+  <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
+  the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
+  Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: plan, nothing built.
+  Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#goals">1. Goals and decisions</a></li>
+    <li><a href="#today">2. Where we start</a></li>
+    <li><a href="#design">3. The RHI's design</a></li>
+    <li class="sub"><a href="#objects">3.1 Objects and their mapping</a></li>
+    <li class="sub"><a href="#binding">3.2 Binding resources</a></li>
+    <li class="sub"><a href="#sync">3.3 Passes, barriers and frames</a></li>
+    <li class="sub"><a href="#caps">3.4 Capabilities and fallbacks</a></li>
+    <li><a href="#shaders">4. Shaders</a></li>
+    <li><a href="#webgpu-lib">5. Which WebGPU</a></li>
+    <li><a href="#phases">6. Phases</a></li>
+    <li class="sub"><a href="#phase-r">R: the RHI, Vulkan behind it</a></li>
+    <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
+    <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
+    <li><a href="#checks">7. How each phase is checked</a></li>
+    <li><a href="#risks">8. Risks and open questions</a></li>
+  </ol>
+</nav>
+
+<section id="goals">
+  <h2>1. Goals and decisions</h2>
+  <ul>
+    <li><b>One interface, two backends now</b>: the RHI with a <b>Vulkan</b> backend (today's renderer, moved behind it)
+      and a new <b>WebGPU</b> backend. The renderer's passes (shadows, G-buffer, lighting, GI, post, UI) talk only to the
+      RHI: no <code>vk*</code> call, no <code>VkImage</code> outside the Vulkan backend.</li>
+    <li><b>DirectX 12 is a possible third backend later</b>: not built in this work, but every RHI decision is checked
+      against it (each section below says how DX12 would map), so adding it later doesn't mean reworking the interface.
+      Metal likewise stays possible.</li>
+    <li><b>Vulkan first, with no visible change</b>: the Vulkan backend keeps everything it does now, ray tracing, the GI
+      probes and glass shadows included, the same images and frame times within about 2 %. Only once Vulkan runs fully
+      behind the RHI does WebGPU start: the interface is proven by a complete renderer before a second backend leans on it.</li>
+    <li><b>Explicit and thin</b>: the RHI is a modern explicit API (command lists, pipelines, bind groups, barriers), close
+      to the common ground of Vulkan, DirectX 12 and WebGPU. Not a scene renderer, not a render graph (one can come later on
+      top of it).</li>
+    <li><b>WebGPU runs natively first</b> (on the desktop, through a native WebGPU library); the browser is a later,
+      separate step (section <a href="#phase-w">W4</a>).</li>
+  </ul>
+</section>
+
+<section id="today">
+  <h2>2. Where we start</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Part</th><th>What it is now</th><th>What the RHI work does with it</th></tr>
+    <tr><td>The renderer: <code>src/EnvMapVulkan</code></td><td>About 30,500 lines; 849 raw Vulkan calls, 272 of them in
+      <code>EnvMapVulkanRenderer.cpp</code> (6,800 lines); the most: push constants (75), descriptor set binds (67) and
+      updates (62), pipeline binds (50), barriers (34), render passes (25).</td><td>Ported pass by pass onto the RHI;
+      afterwards no Vulkan call is left in it.</td></tr>
+    <tr><td>Vulkan wrappers: <code>src/H2M/Platform/Vulkan</code></td><td>About 10,400 lines in 56 files (the Hazel
+      lineage): context, device, VMA allocator, swapchain, shaders with SPIRV-Cross reflection, pipelines, frame sync
+      (2 frames in flight), textures, framebuffers.</td><td>Becomes the Vulkan backend's base (reused, trimmed, renamed
+      into <code>src/RHI/Vulkan</code>).</td></tr>
+    <tr><td>Shaders: <code>Resources/Shaders</code></td><td>107 GLSL files (73 vertex, 75 fragment, 32 compute stages)
+      and 38 includes, compiled to SPIR-V at run time by shaderc and cached. 64 use push constants, 9 use ray queries,
+      1 a buffer reference, 1 non-uniform (bindless) indexing. No geometry nor tessellation shaders.</td><td>Stay GLSL;
+      a step turns SPIR-V into WGSL for WebGPU (section <a href="#shaders">4</a>).</td></tr>
+    <tr><td>Ray tracing</td><td>Inline ray queries (<code>VK_KHR_ray_query</code>) and acceleration structures; no ray
+      tracing pipelines. Used by the GI probes, reflections, ray traced AO, glass shadows, the path tracer and the RT
+      view.</td><td>A capability of the RHI (DX12: DXR 1.1 inline ray queries map one to one); WebGPU has none.</td></tr>
+    <tr><td>Without ray tracing</td><td>The renderer already runs on GPUs without it (<code>IsRayTracingSupported</code>),
+      with quality tiers (<code>EnvMapVulkanQuality</code>).</td><td>WebGPU uses that same path: the starting point for its
+      feature set.</td></tr>
+    <tr><td>Passes</td><td>Classic <code>VkRenderPass</code> and framebuffers (not dynamic rendering).</td><td>The RHI's
+      passes describe their attachments per pass; the Vulkan backend caches render passes and framebuffers.</td></tr>
+    <tr><td>Window, UI</td><td>GLFW without a client API; Dear ImGui with its Vulkan backend.</td><td>Each RHI backend
+      brings its ImGui backend (ImGui has WebGPU and DX12 ones).</td></tr>
+    <tr><td>Legacy</td><td>The H2M OpenGL backend, <code>src/Platform/DX11</code>, the LearnOpenGL scenes.</td><td>Left
+      out of the RHI (an open question: section <a href="#risks">8</a>).</td></tr>
+  </table></div>
+</section>
+
+<section id="design">
+  <h2>3. The RHI's design</h2>
+  <p>The RHI lives in <code>src/RHI</code>: the interface (abstract classes or handles, one header per object), and one
+  folder per backend (<code>src/RHI/Vulkan</code>, <code>src/RHI/WebGPU</code>, later <code>src/RHI/D3D12</code>). The
+  backend is chosen at start (<code>--rhi vulkan</code>, <code>--rhi webgpu</code>; the default Vulkan), one per run.</p>
+
+  <h3 id="objects">3.1 Objects and their mapping</h3>
+  <div class="table-wrap wide"><table>
+    <tr><th>RHI</th><th>Vulkan</th><th>WebGPU</th><th>DirectX 12 (later)</th></tr>
+    <tr><td>Device, Queue</td><td>VkDevice, VkQueue</td><td>WGPUDevice, WGPUQueue</td><td>ID3D12Device, command queue</td></tr>
+    <tr><td>Surface / Swapchain</td><td>VkSurfaceKHR, VkSwapchainKHR</td><td>WGPUSurface (configured)</td><td>IDXGISwapChain4</td></tr>
+    <tr><td>Buffer</td><td>VkBuffer + VMA</td><td>WGPUBuffer</td><td>ID3D12Resource + D3D12MA</td></tr>
+    <tr><td>Texture, TextureView</td><td>VkImage, VkImageView</td><td>WGPUTexture, WGPUTextureView</td><td>resource + descriptors (SRV, UAV, RTV, DSV)</td></tr>
+    <tr><td>Sampler</td><td>VkSampler</td><td>WGPUSampler</td><td>sampler descriptor</td></tr>
+    <tr><td>ShaderModule</td><td>SPIR-V</td><td>WGSL</td><td>DXIL</td></tr>
+    <tr><td>BindGroupLayout, BindGroup</td><td>descriptor set layout, descriptor set</td><td>bind group layout, bind group</td><td>descriptor table ranges in a heap</td></tr>
+    <tr><td>PipelineLayout</td><td>VkPipelineLayout</td><td>WGPUPipelineLayout</td><td>root signature</td></tr>
+    <tr><td>RenderPipeline, ComputePipeline</td><td>VkPipeline</td><td>WGPURenderPipeline, WGPUComputePipeline</td><td>pipeline state object</td></tr>
+    <tr><td>CommandList, RenderPass, ComputePass</td><td>command buffer, begin/end render pass</td><td>command encoder, pass encoders</td><td>command list, render targets set</td></tr>
+    <tr><td>Fence / frame</td><td>fences, semaphores</td><td>queue work done</td><td>ID3D12Fence</td></tr>
+    <tr><td>QuerySet (timestamps)</td><td>VkQueryPool</td><td>timestamp queries (a feature)</td><td>query heap</td></tr>
+    <tr><td>AccelerationStructure (a capability)</td><td>VK_KHR_acceleration_structure</td><td>none</td><td>DXR acceleration structure</td></tr>
+  </table></div>
+  <p>The names follow WebGPU's where it has one (bind groups, passes): it is the newest of the three, and its model sits in
+  the middle. Objects are reference counted handles; the backends free them once the GPU is done (after the frames in
+  flight).</p>
+
+  <h3 id="binding">3.2 Binding resources</h3>
+  <ul>
+    <li><b>At most 4 bind groups per pipeline</b> (WebGPU's limit), by how often they change: 0 the frame (camera, lights,
+      shadows), 1 the pass, 2 the material, 3 the draw or the dispatch. Today's descriptor sets are mapped onto these;
+      shaders using more sets are merged.</li>
+    <li><b>Push constants become "draw constants"</b>: a small block (up to 128 bytes) the renderer sets per draw. Vulkan:
+      push constants, as now. WebGPU has none: a ring buffer of uniforms, bound with a dynamic offset in group 3. DX12: root
+      constants. In the shaders one macro block covers the three (section <a href="#shaders">4</a>).</li>
+    <li><b>Bindless textures are a capability</b>: on Vulkan (and DX12) the material texture table stays one big array
+      indexed by the material; on WebGPU (no binding arrays in its core) each material gets its own bind group (group 2)
+      with its maps. The material system hides the difference.</li>
+    <li><b>Layouts are declared, not only reflected</b>: SPIRV-Cross's reflection stays, as a check (and to fill in what a
+      layout doesn't say). DX12's root signatures need layouts known up front.</li>
+  </ul>
+
+  <h3 id="sync">3.3 Passes, barriers and frames</h3>
+  <ul>
+    <li><b>Render passes say their attachments</b> (textures, load and store operations, clear values) when they begin,
+      as WebGPU and Vulkan's dynamic rendering do; the Vulkan backend caches the <code>VkRenderPass</code> and framebuffer
+      for each combination (or moves to dynamic rendering: MoltenVK has it).</li>
+    <li><b>Barriers are explicit</b>: the renderer says a texture or buffer goes into a state (render target, shader read,
+      storage write, copy, present). Vulkan and DX12 turn them into their barriers; the WebGPU backend ignores them (WebGPU
+      tracks usage itself). Explicit barriers keep Vulkan's frame times as they are; in debug builds the RHI checks the
+      states against the use.</li>
+    <li><b>Frames in flight</b> (2, as now) are the RHI's: per-frame command lists, the upload and draw constant rings,
+      and freeing what the GPU is done with.</li>
+    <li><b>Uploads</b>: a staging ring for buffers and textures (WebGPU: <code>writeBuffer</code>,
+      <code>writeTexture</code>, or mapped staging buffers).</li>
+  </ul>
+
+  <h3 id="caps">3.4 Capabilities and fallbacks</h3>
+  <p>The device reports what it can do, and the renderer (with the quality tiers) chooses its passes by it:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Capability</th><th>Vulkan</th><th>WebGPU</th><th>The renderer without it</th></tr>
+    <tr><td>RayQuery (acceleration structures, inline rays)</td><td>when the GPU has it</td><td>no</td><td>today's non-RT
+      path: shadow maps, GTAO (not RT AO), probes from their raster capture, reflections from the probes and the sky, glass
+      shadows off, no path tracer</td></tr>
+    <tr><td>BindlessTextures</td><td>yes</td><td>no</td><td>a bind group per material</td></tr>
+    <tr><td>BufferDeviceAddress</td><td>yes</td><td>no</td><td>the one shader using it binds the buffer instead</td></tr>
+    <tr><td>TimestampQueries</td><td>yes</td><td>an optional feature</td><td>the profiler shows CPU times only</td></tr>
+    <tr><td>BC texture compression</td><td>yes</td><td>a feature (desktop yes, phones no)</td><td>uncompressed or ETC2/ASTC (later)</td></tr>
+    <tr><td>Float32 filtering, storage texture formats</td><td>yes</td><td>limited</td><td>formats chosen per device (e.g. RGBA16F)</td></tr>
+  </table></div>
+</section>
+
+<section id="shaders">
+  <h2>4. Shaders</h2>
+  <p><b>Keep GLSL for now</b>: 107 shaders and 38 includes work and are tested. The pipeline grows one step per backend:</p>
+  <pre><code>GLSL --shaderc--&gt; SPIR-V --------------------------&gt; Vulkan          (as now)
+                  SPIR-V --Tint (or naga)----------&gt; WGSL  WebGPU    (new, cached like SPIR-V)
+                  SPIR-V --SPIRV-Cross-&gt; HLSL --DXC-&gt; DXIL DirectX 12 (later; or Slang, decided then)</code></pre>
+  <p>What the GLSL sources need for WebGPU (each a small, mechanical change, made in phase R so both backends share them):</p>
+  <ul>
+    <li><b>Draw constants</b>: the 64 <code>push_constant</code> blocks become one macro (<code>DRAW_CONSTANTS { ... }</code>)
+      that is a push constant block for Vulkan and a uniform block in group 3 for WebGPU.</li>
+    <li><b>Separate textures and samplers</b>: WGSL has no combined image samplers; the shaders sample with
+      <code>sampler2D(texture, sampler)</code>, or the converter splits them (to be tried first in the spike, R0).</li>
+    <li><b>Ray tracing and bindless</b> under <code>#if RHI_RAY_QUERY</code> and <code>#if RHI_BINDLESS</code>: each such
+      shader compiled in the variants the device can run (the non-RT variants exist in spirit already: the renderer has a
+      path without ray tracing).</li>
+    <li><b>WGSL's rules</b>: no 64-bit integers, storage textures only in some formats, uniform control flow for
+      derivatives (texture sampling inside non-uniform branches): found shader by shader by the converter's errors.</li>
+  </ul>
+  <p><b>Before DirectX 12</b>, choose between keeping GLSL (SPIR-V to HLSL by SPIRV-Cross, then DXC) and moving the sources
+  to Slang (one language that emits SPIR-V, DXIL, WGSL and Metal). Not needed for Vulkan and WebGPU.</p>
+</section>
+
+<section id="webgpu-lib">
+  <h2>5. Which WebGPU</h2>
+  <p>Both main implementations offer the same C header (<code>webgpu.h</code>), so the backend's code is the same for
+  either; the choice is about building and shaders:</p>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Dawn (Google, Chrome's)</th><th>wgpu-native (Rust, Firefox's)</th></tr>
+    <tr><td>Language, build</td><td>C++, CMake (large: its own dependencies; slow first build)</td><td>Rust; prebuilt
+      libraries to link</td></tr>
+    <tr><td>Shaders</td><td>Tint: WGSL, and SPIR-V in (native builds); SPIR-V to WGSL offline</td><td>naga: WGSL, SPIR-V,
+      GLSL in</td></tr>
+    <tr><td>Runs on</td><td>Vulkan, D3D12, Metal (and D3D11, GL)</td><td>Vulkan, D3D12, Metal, GL</td></tr>
+    <tr><td>Browser later</td><td>Emscripten's <code>emdawnwebgpu</code> (the same header)</td><td>the browser's own WebGPU</td></tr>
+  </table></div>
+  <p><b>Recommended: Dawn</b>, as prebuilt binaries (or built once, outside the engine's CMake), behind a CMake option
+  <code>MORAVA_WEBGPU</code>: it matches Chrome's behavior and errors (the browser later), and Tint converts the shaders.
+  The spike (R0) builds a triangle with both and confirms the choice. The CI builds stay as fast as now: WebGPU off there
+  until phase W2, then prebuilt.</p>
+</section>
+
+<section id="phases">
+  <h2>6. Phases</h2>
+  <p>Mid-sized PRs, each leaving the engine working. R phases change no image on Vulkan; W phases add WebGPU beside it.</p>
+
+  <h3 id="phase-r">R: the RHI, Vulkan behind it</h3>
+  <div class="box note" id="phase-r0"><b>R0 the spike and the interface's draft</b>
+    <ul>
+      <li>Dawn and wgpu-native: a triangle in a small test app (Windows; macOS too), the build time and size of each.</li>
+      <li>Five representative shaders (a PBR mesh, the G-buffer prepass, particles' compute, GTAO, the UI) through
+        SPIR-V to WGSL: what fails and why (combined samplers, push constants, formats).</li>
+      <li>The RHI's headers drafted (<code>src/RHI</code>), reviewed before any port.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b>
+    <ul>
+      <li>Device, queue, buffers, textures, views, samplers, uploads, frames in flight: the Vulkan backend (built on the H2M
+        wrappers, VMA as now).</li>
+      <li>The renderer creates its resources through the RHI; its passes still record Vulkan commands, reaching the native
+        handles through a temporary escape hatch (<code>GetNativeHandle</code>, gone by R4).</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-r2"><b>R2 commands, pipelines and binding; the small passes</b>
+    <ul>
+      <li>Command lists, render and compute passes, pipelines, bind groups, draw constants, explicit barriers, timestamps.</li>
+      <li>The shaders' draw-constant macro and separate samplers (all of them, at once).</li>
+      <li>Ported: present and composite, UI and ImGui, debug draw, bloom, FXAA, SMAA, TAA, tone mapping.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-r3"><b>R3 the scene's passes</b>
+    <ul>
+      <li>Depth prepass, G-buffer, shadow cascades and spot shadows, PBR lighting, terrain, foliage and impostors,
+        instancing, skinned meshes, decals, trails, particles, water, glass, the sky, editor overlays.</li>
+      <li>The material system's two binding ways (bindless table; a bind group per material), Vulkan still bindless.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>
+    <ul>
+      <li>Light culling, SSAO and GTAO, the GI probes (trace, blend, relocate), reflections, RT AO, glass shadows, the path
+        tracer; acceleration structures as the RayQuery capability.</li>
+      <li>The escape hatch removed: no <code>vk*</code> call and no Vulkan header in the renderer (a build check keeps it
+        so). <code>src/EnvMapVulkan</code> renamed (e.g. <code>src/SceneRenderer</code>).</li>
+    </ul>
+  </div>
+
+  <h3 id="phase-w">W: the WebGPU backend</h3>
+  <div class="box note" id="phase-w1"><b>W1 WebGPU starts</b>
+    <ul>
+      <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring.</li>
+      <li>Shaders: SPIR-V to WGSL by Tint, cached beside SPIR-V; the variants without ray tracing and bindless.</li>
+      <li>The editor starts with <code>--rhi webgpu</code>: ImGui (its WebGPU backend), the sky, simple meshes.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU</b>
+    <ul>
+      <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
+        load and look like Vulkan's without ray tracing.</li>
+      <li>Materials by bind group; the capabilities table drives the quality tiers.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build</b>
+    <ul>
+      <li>Light culling, GTAO, the probes from their raster capture, water, decals; frame time measured against Vulkan
+        (without RT) in the same scenes.</li>
+      <li>Build Game with WebGPU as the player's backend (a setting).</li>
+    </ul>
+  </div>
+  <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan)</b>
+    <ul>
+      <li>The player built with Emscripten: not only rendering. Jolt, miniaudio (Web Audio), files (the pack over HTTP),
+        input, and above all C# scripting (.NET's WebAssembly runtime next to the engine's) each need their own work.</li>
+      <li>Worth a feasibility study before it is promised.</li>
+    </ul>
+  </div>
+
+  <h3 id="phase-d">D: DirectX 12 (later, possible)</h3>
+  <div class="box" id="phase-d1"><b>D1 when it is wanted</b>
+    <ul>
+      <li>The shader decision first (SPIRV-Cross to HLSL, or Slang).</li>
+      <li>The backend: D3D12MA for memory, descriptor heaps (bind groups as table ranges, bindless as a heap range), root
+        signatures from the pipeline layouts, root constants for the draw constants, the barriers (enhanced barriers),
+        DXR 1.1 inline ray queries for RayQuery, PIX markers.</li>
+      <li>Its reasons (discussed 2026-12-17): Windows on ARM, driver quality on some GPUs, PIX, a second
+        explicit API proving the RHI. Xbox only with Microsoft's developer program.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="checks">
+  <h2>7. How each phase is checked</h2>
+  <ul>
+    <li><b>Images</b>: fixed views of the test scenes (Outpost by day and by night, a racing track, the Sponza-type rooms)
+      captured before the phase and after it (<code>Tools/Testing/Run-Engine.ps1 -Capture</code>), compared pixel by pixel:
+      R phases must match (TAA's jitter frozen for it); W phases compared with Vulkan without ray tracing, differences
+      explained.</li>
+    <li><b>Frame times</b>: the built game in the scenes measured before (the Outpost fight, the racing circuit), the
+      R phases within about 2 %.</li>
+    <li><b>Validation</b>: Vulkan's validation layers and Dawn's validation with no messages; the RHI's debug checks of
+      barrier states.</li>
+    <li><b>The games still play</b>: the existing script tests (doors, the shots, the lights) as a smoke test on each
+      backend.</li>
+    <li><b>The debug views stay</b> (the G-buffer, the probes, the light grid): on both backends where they can work.</li>
+  </ul>
+</section>
+
+<section id="risks">
+  <h2>8. Risks and open questions</h2>
+  <ul>
+    <li><b>The size of R</b>: about 30,000 lines of renderer to move. Each R phase leaves Vulkan working, so the port can
+      pause between phases.</li>
+    <li><b>Frame time on Vulkan</b>: extra indirection, per-pass render pass lookups, the draw constants. Measured per
+      phase; the hot paths (draw loops) stay free of virtual calls where it shows (handles, batched commands).</li>
+    <li><b>WebGPU's limits</b>: 4 bind groups, storage buffers per stage, no push constants nor bindless: some passes may
+      need to be split or simplified on WebGPU. Found in R0 and W1.</li>
+    <li><b>Build time</b>: Dawn is large to build; prebuilt binaries and a CMake option keep the CI fast.</li>
+    <li><b>Open: the legacy OpenGL and DirectX 11 code</b> (H2M's OpenGL backend, <code>src/Platform/DX11</code>, the
+      LearnOpenGL scenes). Recommended: left out of the RHI, as it is; retired later if nothing needs it. Yours to decide.</li>
+    <li><b>Open: the names</b> (<code>src/RHI</code>, the renamed renderer folder) and whether the backend can be switched
+      in the editor's settings (a restart) besides <code>--rhi</code>.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

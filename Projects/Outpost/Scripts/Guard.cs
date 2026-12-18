@@ -758,18 +758,24 @@ namespace Outpost
             agent.Stop();
             agent.IsControlled = false;
             LeaveCover();
-            animator?.Play("Death", 0.1f);
-            animator?.Play("Death", 0.1f, "UpperBody");
+            // Phase 12: limp (GuardRagdoll.cs), pushed by the shot; not on a lift's platform (too small to throw it about on)
+            bool limp = platform == null && StartRagdoll(damage);
+            if (!limp)
+            {
+                animator?.Play("Death", 0.1f);
+                animator?.Play("Death", 0.1f, "UpperBody");
+            }
             // Where it falls (Phase 5.3), found while its capsule and hitboxes still are its own to the rays; on a lift's
             // platform (Phase 7.2.2) inside its railings, and it rides with the lift
-            if (platform == null)
+            if (!limp && platform == null)
                 ChooseFall();
-            else
-                PlatformFall(platform);
+            else if (!limp)
+                PlatformFall(platform!);
             // Its capsule out of the world: nothing walks into where it stood (Phase 7.2.2: on a lift's platform too; the
             // capsule left standing there held the player up over the platform, the user: "can't get into the cabin")
             character.Enabled = false;
-            DropGun(platform);
+            if (!limp)
+                DropGun(platform); // (a limp one lets go of it as it lands: UpdateRagdoll)
         }
 
         // ------------------------------------------------------------------------------------------------- the fall
@@ -908,6 +914,11 @@ namespace Outpost
         // onto the floor's slope as it lands
         void UpdateFall(float dt)
         {
+            if (IsRagdoll)
+            {
+                UpdateRagdoll(dt);
+                return;
+            }
             // On a lift's platform: its feet where they lie on it, wherever the lift is, its gun too (a pickup's
             // trigger, not a body the platform would carry)
             if (deadLift != null && deadLift.IsAlive)

@@ -76,6 +76,16 @@ public:
 
 	PhysicsWorld* GetWorld() { return m_World.get(); }
 
+	// Bodies made outside the scene's components (SceneRagdolls' parts, Outpost's ragdolls): each one an entity's (a hitbox
+	// it stands in for) to the queries and the events, a character's own when under one (not in its way, nor its shots').
+	// Remove before the bodies go
+	void AddExternalBodies(const std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>>& bodies);
+	void RemoveExternalBodies(const std::vector<JPH::BodyID>& bodies);
+	// An entity's body (the first, of a Collider: invalid when it has none)
+	JPH::BodyID GetEntityBody(EnvMapVulkanEntityID entity) const;
+	// The characters' inner bodies (what pushes the dynamic bodies) and every character's own bodies (its hitboxes)
+	void GetCharacterBodies(std::vector<JPH::BodyID>& bodies) const;
+
 	// Characters. The game sets the velocity it wants before the steps (meters per second, in the world: the horizontal
 	// from its input, the vertical from its jumps and its gravity: the character applies none of its own); the character
 	// keeps it until the game sets another. The state is the one after the last step: Velocity is how it really moved
@@ -409,6 +419,7 @@ private:
 	std::vector<Body> m_Bodies;
 	std::vector<Character> m_Characters;
 	std::vector<JPH::BodyID> m_BodyParts; // every character's own bodies, sorted (FindOwnBodies)
+	std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>> m_ExternalBodies; // AddExternalBodies'
 	std::vector<Vehicle> m_Vehicles;
 
 	// What each body is: its entity, a trigger or not (by the body ID's index and sequence number)
