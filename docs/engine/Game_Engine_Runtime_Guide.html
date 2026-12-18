@@ -1073,6 +1073,14 @@ struct AudioListenerComponent { bool Active = true; };      <span class="c">// u
     <li><b>C#</b>: <code>Animator.Play(state, fade, layer)</code> (the old <code>Play(state, fade)</code> stays),
       <code>GetLayerState(layer)</code>, <code>GetBoneTransform(bone)</code> (a bone in the world as the frame's pose has it:
       a muzzle, a hit).</li>
+    <li><b>Ragdolls</b> (added with the shooter's Phase 12, <code>src/Physics/SceneRagdolls.h</code>): a model's body gone
+      limp. Its hitboxes (children with a Bone Attachment, a Collider and a Rigid Body) become dynamic bodies of their
+      shapes, joined at their bones with Jolt's ragdoll (hinges for the knees and elbows, cones and twists elsewhere, by
+      the bone's name), moving as the animation moved them plus a push. Each frame their bodies become the pose's bones
+      (<code>SceneAnimation::SetPoseOverride</code>), so the hitboxes and <code>GetBoneTransform</code> follow; a ray that
+      hits a part hits its hitbox's entity; characters walk through them. C#: <code>Ragdoll.Start(model, impulse,
+      point)</code>, <code>Stop</code>, <code>IsActive</code>, <code>IsResting</code>, <code>Pull(model, bone, target,
+      maxSpeed)</code> (a body dragged). The physics debug view draws the parts.</li>
     <li><b>Editor</b>: the Animator panel's <i>Layer</i> combo (the base, the layers with their current state while the
       game runs; <i>Add Layer</i>, <i>Delete Layer</i>, its name, mask, weight and weight parameter); a state's <i>Blend</i>
       checkbox turns its clip into a blend's first, with <i>By</i> (the parameter), a threshold per clip and <i>Add Clip</i>.

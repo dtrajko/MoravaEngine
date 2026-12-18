@@ -20,13 +20,15 @@ namespace Outpost
         /// <summary>
         /// Dead, down, and not on a lift's platform (it rides there, and the platform is too small to pull it about on).
         /// </summary>
-        public bool CanDrag => IsDead && fallTime >= DragAfter && deadLift == null;
+        public bool CanDrag => IsDead && (IsRagdoll ? RagdollTime >= DragAfter : fallTime >= DragAfter) && deadLift == null;
 
         /// <summary>The lying body's shoulders (where it is taken): from the feet along the body, a little over the floor.</summary>
         public Vector3 Grip
         {
             get
             {
+                if (IsRagdoll)
+                    return RagdollGrip;
                 float h = heading * MathF.PI / 180.0f;
                 float tilt = FallTilt * MathF.PI / 180.0f;
                 Vector3 back = new(MathF.Sin(h), 0.0f, MathF.Cos(h)); // (behind it: the way it lies from the feet)
@@ -49,6 +51,8 @@ namespace Outpost
         /// </summary>
         public bool DragTo(Vector3 grip, Vector3 trail)
         {
+            if (IsRagdoll)
+                return RagdollDragTo(grip); // (Phase 12: pulled by its shoulders, the rest trailing as it will)
             trail.Y = 0.0f;
             if (trail.LengthSquared() < 1e-6f)
                 return false;

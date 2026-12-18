@@ -15,6 +15,7 @@ class GameSettings;
 class InputSystem;
 class SceneAnimation;
 class SceneAudio;
+class SceneRagdolls;
 class ScenePhysics;
 class SceneNavigation;
 class ScriptRuntime;
@@ -64,6 +65,7 @@ struct ScriptContext
 	SceneNavigation* Navigation = nullptr; // the walking agents (E1.4: NavAgent)
 	SceneAudio* Audio = nullptr;
 	SceneAnimation* Animation = nullptr;
+	SceneRagdolls* Ragdolls = nullptr; // a body gone limp (Shooter Phase 12: C# Ragdoll)
 	ScriptRuntime* Scripts = nullptr;
 	InputSystem* Input = nullptr;   // nullptr: no input (Simulate, where scripts don't run)
 	SceneUI* UI = nullptr;          // the game UI's buttons and selection (7.3)

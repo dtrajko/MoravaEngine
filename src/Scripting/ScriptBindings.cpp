@@ -22,6 +22,7 @@
 #include "Navigation/SceneNavigation.h"
 
 #include "Physics/ScenePhysics.h"
+#include "Physics/SceneRagdolls.h"
 
 #include "Project/Project.h"
 
@@ -2227,6 +2228,49 @@ static void ScreenGetSize(uint32_t* out)
 	out[1] = EnvMapVulkanRenderer::GetViewportHeight();
 }
 
+// ---- Ragdolls (Shooter Phase 12)
+
+static SceneRagdolls* GetRagdolls()
+{
+	return s_Context && s_Context->Ragdolls && s_Context->Ragdolls->IsRunning() ? s_Context->Ragdolls : nullptr;
+}
+
+static int32_t RagdollStart(uint64_t entity, const glm::vec3* impulse, const glm::vec3* point)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	return ragdolls && ragdolls->Create(entity, *impulse, *point) ? 1 : 0;
+}
+
+static int32_t RagdollStop(uint64_t entity)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	return ragdolls && ragdolls->Remove(entity) ? 1 : 0;
+}
+
+static int32_t RagdollIsActive(uint64_t entity)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	return ragdolls && ragdolls->Has(entity) ? 1 : 0;
+}
+
+static int32_t RagdollIsResting(uint64_t entity, int32_t* resting)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	bool rests = false;
+	if (!ragdolls || !ragdolls->IsResting(entity, rests))
+	{
+		return 0;
+	}
+	*resting = rests ? 1 : 0;
+	return 1;
+}
+
+static int32_t RagdollPull(uint64_t entity, const char16_t* bone, int length, const glm::vec3* target, float maxSpeed)
+{
+	SceneRagdolls* ragdolls = GetRagdolls();
+	return ragdolls && ragdolls->Pull(entity, ToUtf8(bone, length), *target, maxSpeed) ? 1 : 0;
+}
+
 static void ApplicationGetResolution(uint32_t* out)
 {
 	const PlayerResolution resolution = s_Context ? s_Context->Resolution : PlayerResolution();
@@ -2690,6 +2734,11 @@ namespace ScriptBindings
 		api.Debug_DrawDot = DebugDrawDot;
 		api.Debug_DrawTriangle = DebugDrawTriangle;
 		api.Screen_GetSize = ScreenGetSize;
+		api.Ragdoll_Start = RagdollStart;
+		api.Ragdoll_Stop = RagdollStop;
+		api.Ragdoll_IsActive = RagdollIsActive;
+		api.Ragdoll_IsResting = RagdollIsResting;
+		api.Ragdoll_Pull = RagdollPull;
 	}
 
 	void SetContext(ScriptContext* context)

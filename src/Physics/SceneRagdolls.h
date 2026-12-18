@@ -1,0 +1,107 @@
+#pragma once
+
+#include "Animation/AnimationClip.h"
+
+#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+
+#include <Jolt/Jolt.h>
+#include <Jolt/Physics/Ragdoll/Ragdoll.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
+
+#include <map>
+#include <string>
+#include <vector>
+
+
+class EnvMapVulkanScene;
+class RagdollGroupFilter;
+class SceneAnimation;
+class ScenePhysics;
+
+/**
+ * A running game's ragdolls (Shooter Phase 12, docs/games/Shooter_Plan.html): a character's body gone limp, its bones where
+ * physics throws them. A ragdoll is made from the skinned model's hitboxes (its children with a Bone Attachment, a Collider
+ * and a Rigid Body: a guard's head, torso, pelvis, legs and arms), each one a dynamic body of its shape where it is, held to
+ * its parent's (the nearest hitbox up the skeleton) by a joint at its bone: a hinge at the knees and the elbows, a cone and
+ * a twist elsewhere, their limits from the bone's name (thigh, calf, upperarm, lowerarm, spine, head...). It starts moving
+ * as the hitboxes moved with the animation, plus a push where it was hit.
+ *
+ * Each frame the bodies (between the last two steps, as the other bodies are drawn) become the bones of the model's pose
+ * (SceneAnimation::SetPoseOverride: its states stand still), the bones between them (the neck, the hands, the feet) as the
+ * last animated frame had them. The hitboxes follow that pose; the parts stand in for them to the queries (a shot hits the
+ * part: its hitbox's entity), and neither collides with the other, nor with any character's own bodies or capsules (the
+ * player walks through a body; living guards don't kick it about). Parts of different ragdolls collide.
+ *
+ * GameSystems owns it, stepping with the physics (AfterStep) and posing before the animators (Update). The scripts start
+ * one (C# Ragdoll.Start), read whether it rests, and pull a bone of it (a body dragged by its shoulders).
+ */
+class SceneRagdolls
+{
+public:
+	SceneRagdolls();
+	~SceneRagdolls(); // (where the filter's type is known)
+	SceneRagdolls(const SceneRagdolls&) = delete;
+	SceneRagdolls& operator=(const SceneRagdolls&) = delete;
+
+	void Start(EnvMapVulkanScene& scene, ScenePhysics& physics, SceneAnimation& animation);
+	void Stop();
+	bool IsRunning() const { return m_Scene != nullptr; }
+
+	// The model entity's ragdoll (it has one already: true, nothing changes), pushed by impulse (N s, 0: none) at point
+	// (in the world: the part nearest to it takes it). False: no game runs, the entity has no animated model, or fewer than
+	// two hitboxes on its bones
+	bool Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point);
+	// Gone: the model animated again by its animator (false: it had no ragdoll)
+	bool Remove(EnvMapVulkanEntityID entity);
+	bool Has(EnvMapVulkanEntityID entity) const { return m_Ragdolls.count(entity) != 0; }
+	// Every part at rest (asleep). False: no ragdoll
+	bool IsResting(EnvMapVulkanEntityID entity, bool& resting) const;
+	// A bone of it (a part's, or a bone between parts: its part is the nearest one up the skeleton) toward target in the
+	// world: its part given the speed that takes the bone there in about a tenth of a second, at most maxSpeed (m/s). Each
+	// frame it is pulled; let go, it falls as it will. False: no ragdoll, or no such bone
+	bool Pull(EnvMapVulkanEntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed);
+
+	// After each physics step: where the parts are (and were, for drawing between the steps)
+	void AfterStep();
+	// Each frame before the animators: the poses, alpha of the way from the previous step to the last one
+	void Update(float alpha);
+
+	uint32_t GetCount() const { return (uint32_t)m_Ragdolls.size(); }
+
+private:
+	struct Part
+	{
+		int Node = -1;                                 // the skeleton's node it moves
+		EnvMapVulkanEntityID Hitbox = NoEntity;        // the hitbox it was made from (and stands in for)
+		JPH::BodyID Body;
+		glm::mat4 BodyToNode = glm::mat4(1.0f);        // the node in the body's space (its scale too)
+		glm::vec3 PreviousPosition = glm::vec3(0.0f), Position = glm::vec3(0.0f);
+		glm::quat PreviousRotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f), Rotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
+	};
+	struct Instance
+	{
+		EnvMapVulkanEntityID Entity = NoEntity;
+		uint32_t Group = 0;                            // its collision group
+		JPH::Ref<JPH::RagdollSettings> Settings;
+		JPH::Ref<JPH::Ragdoll> Ragdoll;
+		std::vector<Part> Parts;
+		std::vector<int> NodePart;                     // each node's part (-1: none)
+		AnimationPose Pose;                            // the frame's (the bones between the parts: as at the start)
+		std::vector<glm::mat4> Model;                  // each node in the model's space, as the frame's pose has it
+	};
+
+	void Destroy(Instance& instance);
+	// The bodies the parts never collide with (every character's own bodies and capsules): in the filter's group for them
+	void ExcludeCharacterBodies();
+	// The part that moves a node: its own, or the nearest one up the skeleton's (-1: none)
+	static int FindPart(const AnimationSkeleton& skeleton, const Instance& instance, int node);
+
+	EnvMapVulkanScene* m_Scene = nullptr;
+	ScenePhysics* m_Physics = nullptr;
+	SceneAnimation* m_Animation = nullptr;
+	JPH::Ref<RagdollGroupFilter> m_Filter;
+	std::map<EnvMapVulkanEntityID, Instance> m_Ragdolls;
+	uint32_t m_NextGroup = 1;
+};

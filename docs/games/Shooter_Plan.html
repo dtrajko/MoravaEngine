@@ -202,6 +202,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#phase-9">Phase 9: the budget and the game build</a></li>
       <li class="sub"><a href="#phase-10">Phase 10: a second mission</a></li>
       <li class="sub"><a href="#phase-11">Phase 11: fuller stealth</a></li>
+      <li class="sub"><a href="#phase-12">Phase 12: ragdolls</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -3820,13 +3821,47 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       walk 1.24 m/s (3.0), Fire didn't shoot, let go with Use; where it lay lit (0.79, the radio room's lights); in the
       dark (0.09) a guard 9 m off didn't find it, 4 m off did; in the yard's floodlight (0.83) one 15 m off did.</p>
   </div>
+
+  <h3 id="phase-12">Phase 12: ragdolls</h3>
+  <ul>
+    <li><b>Agreed 2026-12-17</b> (the user): ragdolls for the guards' deaths, the last Outpost PR. Easy to take back if the
+      look doesn't please: the death before them (the Death clip, the fall's place, 11.3's dragging) kept behind a switch,
+      the ragdoll's code in files of its own, all in one PR (a revert takes it out).</li>
+  </ul>
+  <div class="box ok" id="phase-12-1"><b>As built: 12 ragdolls (2026-12-18, branch <code>outpost-ragdolls</code>)</b>
+    <ul>
+      <li><b>The engine</b>: <code>src/Physics/SceneRagdolls.h/.cpp</code> (new). A ragdoll is made of the model's hitboxes
+        (E4: its children with a Bone Attachment, a Collider and a Rigid Body; a guard's 11: head, torso, pelvis, thighs,
+        calves, upper and lower arms), each a dynamic body of its shape where it is, joined to the next hitbox up the
+        skeleton at its bone with Jolt's ragdoll: hinges at the knees and the elbows, a cone and a twist elsewhere, their
+        limits and masses by the bone's name. It starts moving as the hitboxes moved with the animation, plus the push
+        where it was hit. Each frame its bodies (between the last two steps) become the bones of the model's pose
+        (<code>SceneAnimation::SetPoseOverride</code>: the animator stands still), the bones between them as last
+        animated. The hitboxes follow the pose; the parts stand in for them to the queries (<code>ScenePhysics::
+        AddExternalBodies</code>: a shot that hits a part hits its hitbox), and collide neither with them nor with any
+        character's capsule or hitboxes (the player walks through a body), with other ragdolls yes. The physics debug
+        view draws them. C#: <code>Ragdoll.Start</code>, <code>Stop</code>, <code>IsActive</code>, <code>IsResting</code>,
+        <code>Pull</code> (<code>ScriptCore/Ragdoll.cs</code>, new).</li>
+      <li><b>Outpost</b>: <code>GuardRagdoll.cs</code> (new). A killed guard goes limp, pushed the shot's way (1.2 N s a
+        point of damage, 25 to 110); its gun let go of beside it once it rests (2 s at most). The fall's fields follow the
+        body (its feet, its heading toward the head), so finding it, its light and its gun's place work as before;
+        dragged, it is pulled by its shoulders (<code>spine_03</code>, 0.45 m over the floor, 3 m/s at most), the rest
+        trailing. <b>The switch</b>: <code>Guard.Ragdolls</code> (on; off on the Guard prefab: every guard dies the old way).
+        A death on a lift's platform falls the old way.</li>
+    </ul>
+    <p><b>Checked</b> (the test copy's <code>RagdollTest</code>, Base): the south gate's guard shot in the chest from 5 m
+      went limp (11 parts) and lay down 0.9 m from where it stood, the hips 0.14 m and the head 0.18 m over the floor, at
+      rest after 3 s, its gun beside it; a shot down onto its chest hit <code>Hitbox_Torso</code>; dragged 4 s its
+      shoulders came 5.2 m, the hips along the floor; a guard with <code>Ragdolls</code> off played the Death clip and
+      fell the old way.</p>
+  </div>
 </section>
 
 <section id="later">
   <h2>Later</h2>
   <ul>
     <li>More weapons: a shotgun, a sniper rifle with a scope, grenades (projectiles, explosions with physics)</li>
-    <li>Ragdolls (Jolt has them) for deaths; bullets that knock props about</li>
+    <li>Bullets that knock props about (ragdolls: Phase 12)</li>
     <li>Vents to crawl through, leaning around corners (ladders: Phase 4.2)</li>
     <li>Co-op and versus multiplayer: networking in the engine, and the work in <a href="#multiplayer">keeping it
       possible</a></li>

@@ -12,6 +12,7 @@
 #include "Navigation/SceneNavigation.h"
 
 #include "Physics/ScenePhysics.h"
+#include "Physics/SceneRagdolls.h"
 
 #include "Scripting/ScriptBindings.h"
 #include "Scripting/ScriptRuntime.h"
@@ -99,6 +100,7 @@ public:
 	ScriptRuntime& GetScripts() { return m_Scripts; }
 	SceneAudio& GetAudio() { return m_Audio; }
 	SceneAnimation& GetAnimation() { return m_Animation; }
+	SceneRagdolls& GetRagdolls() { return m_Ragdolls; }
 	SceneUI& GetUI() { return m_UI; }
 	const ScriptContext& GetScriptContext() const { return m_ScriptContext; }
 	// Debug.Draw*'s drawings and whether they are shown (the editor's Script Drawings: Shooter Phase 5.2)
@@ -126,6 +128,7 @@ private:
 	ScriptRuntime m_Scripts;
 	SceneAudio m_Audio;
 	SceneAnimation m_Animation;
+	SceneRagdolls m_Ragdolls; // (its bodies in m_Physics' world: declared after it, gone before it)
 	SceneUI m_UI;
 	InputMap m_ProjectInputMap; // the input's map as the owner gave it, without the player's bindings (Input.ResetBindings)
 	GameSettings m_Settings{ GameSettings::SettingsSection };
