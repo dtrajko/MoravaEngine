@@ -74,6 +74,7 @@ public:
 	void Restart() { m_Samples = 0; }
 
 	VkDescriptorImageInfo GetImageInfo() const { return m_Image.GetSampledInfo(m_Sampler); }
+	RHI::Texture* GetImageTexture() const { return m_Image.Texture.Get(); } // (in GENERAL: RHI::ResourceStates::Storage)
 	// Paths per pixel in the image
 	uint32_t GetSamples() const { return m_Samples; }
 	uint32_t GetWidth() const { return m_Image.Width; }

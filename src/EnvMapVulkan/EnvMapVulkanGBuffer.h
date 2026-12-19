@@ -90,6 +90,10 @@ public:
 	// For descriptor sets that sample the G-buffer (nearest filtering, SHADER_READ_ONLY_OPTIMAL)
 	VkDescriptorImageInfo GetNormalRoughnessInfo() const { return { m_Sampler, m_NormalRoughness.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }; }
 	VkDescriptorImageInfo GetMotionInfo() const { return { m_Sampler, m_Motion.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }; }
+	// The same as RHI textures (the passes drawn through the RHI: the viewport composite)
+	RHI::Texture* GetNormalRoughnessTexture() const { return m_NormalRoughness.Texture.Get(); }
+	RHI::Texture* GetMotionTexture() const { return m_Motion.Texture.Get(); }
+	RHI::Texture* GetDepthTexture() const { return m_SceneDepth.Get(); }
 	// The scene's depth: readable only after MakeDepthReadable
 	VkDescriptorImageInfo GetDepthInfo() const { return { m_Sampler, m_DepthSampleView, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }; }
 	// The scene's depth as an attachment (all aspects of its format), for a render pass that tests against it read-only

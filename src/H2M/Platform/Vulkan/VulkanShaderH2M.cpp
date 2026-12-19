@@ -289,6 +289,7 @@ namespace H2M
 			LoadAndCreateShaders(shaderData);
 			ReflectAllShaderStages(shaderData);
 			CreateDescriptors();
+			m_SPIRV = std::move(shaderData);
 		}
 	}
 

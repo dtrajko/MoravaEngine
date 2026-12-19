@@ -37,6 +37,10 @@ namespace H2M {
 		bool IsRayTracingSupported() const { return m_RayTracingSupported; }
 		// Before the device is selected (the --no-ray-tracing command line option): as on a GPU without ray tracing
 		static void DisableRayTracing() { s_RayTracingDisabled = true; }
+		// Vulkan 1.2's features the RHI's Vulkan backend uses (every Vulkan 1.2 GPU has them): the timeline semaphore its
+		// submissions signal, and timer queries reset by the CPU
+		bool IsTimelineSemaphoreSupported() const { return m_TimelineSemaphoreSupported; }
+		bool IsHostQueryResetSupported() const { return m_HostQueryResetSupported; }
 		uint32_t GetMemoryTypeIndex(uint32_t typeBits, VkMemoryPropertyFlags properties) const;
 
 		VkPhysicalDevice GetVulkanPhysicalDevice() const { return m_PhysicalDevice; }
@@ -65,6 +69,8 @@ namespace H2M {
 
 		VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 		bool m_RayTracingSupported = false;
+		bool m_TimelineSemaphoreSupported = false;
+		bool m_HostQueryResetSupported = false;
 		static inline bool s_RayTracingDisabled = false;
 
 		std::vector<VkQueueFamilyProperties> m_QueueFamilyProperties;
@@ -96,6 +102,9 @@ namespace H2M {
 		VkDevice GetVulkanDevice() const { return m_LogicalDevice; }
 		// The ray tracing extensions and features are enabled (see VulkanPhysicalDeviceH2M::IsRayTracingSupported)
 		bool IsRayTracingSupported() const { return m_PhysicalDevice->IsRayTracingSupported(); }
+		// Enabled when the GPU has them (see VulkanPhysicalDeviceH2M::IsTimelineSemaphoreSupported)
+		bool IsTimelineSemaphoreEnabled() const { return m_PhysicalDevice->IsTimelineSemaphoreSupported(); }
+		bool IsHostQueryResetEnabled() const { return m_PhysicalDevice->IsHostQueryResetSupported(); }
 
 		/**** BEGIN Buffer Helper Functions (VulkanGameEngine by Brendan Galea) ****/
 

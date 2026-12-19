@@ -156,6 +156,14 @@ namespace H2M
 
 		static void ClearUniformBuffers();
 
+		// A stage's SPIR-V, as it was loaded (null: the shader has no such stage): for an RHI shader made of it
+		// (RHI::Device::CreateShader; docs/rendering/RHI_Plan.html, R2)
+		const std::vector<uint32_t>* GetSPIRV(VkShaderStageFlagBits stage) const
+		{
+			auto found = m_SPIRV.find(stage);
+			return found != m_SPIRV.end() ? &found->second : nullptr;
+		}
+
 		// GLSL to SPIR-V: the editor gives it (Assets/ShaderCompile). A player has none: it reads what a pack or the cache holds
 		using CompileFunction = bool(*)(const std::string& source, VkShaderStageFlagBits stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error);
 		static void SetCompiler(CompileFunction compiler);
@@ -214,6 +222,7 @@ namespace H2M
 		std::vector<VkPipelineShaderStageCreateInfo> m_PipelineShaderStageCreateInfos;
 		// std::unordered_map<VkShaderStageFlagBits, VkPipelineShaderStageCreateInfo> m_ShaderStages;
 		std::unordered_map<VkShaderStageFlagBits, std::string> m_ShaderSource;
+		std::unordered_map<VkShaderStageFlagBits, std::vector<uint32_t>> m_SPIRV;
 		std::string m_AssetPath;
 		std::string m_Name;
 

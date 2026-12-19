@@ -1,5 +1,7 @@
 // Viewport composite (Vulkan, SceneEnvMapVulkan): the linear HDR scene plus bloom, then exposure, ACES tonemapping (optionally hue-preserving)
 // and gamma. Same as SceneComposite.glsl (still used by SceneHazelVulkan), with the bloom inputs added.
+// Drawn through the RHI (docs/rendering/RHI_Plan.html, R2.1): its textures are read with the samplers of its own binding
+// set (bindings 10 to 12), and its uniforms are the RHI's draw constants.
 // The editor overlays (wireframe, bounding boxes) and the selection outline are added after tonemapping, so they keep
 // their exact colors: exposure, tonemapping and bloom don't apply to them.
 #type vertex
@@ -33,19 +35,24 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture;           // linear HDR scene
-layout (binding = 1) uniform sampler2D u_BloomTexture;      // bloom (already exposed, see BloomPass.glsl)
-layout (binding = 2) uniform sampler2D u_BloomDirtTexture;  // lens dirt, lit by the bloom
-layout (binding = 3) uniform sampler2D u_OverlayTexture;    // wireframe, bounding boxes, debug drawings (display colors premultiplied by the coverage, alpha = coverage)
-layout (binding = 4) uniform sampler2D u_SelectionMask;     // silhouette of the selected mesh/submesh: r = 1 all of it, g = 1 its part that isn't hidden
+layout (binding = 0) uniform texture2D u_Texture;           // linear HDR scene
+layout (binding = 1) uniform texture2D u_BloomTexture;      // bloom (already exposed, see BloomPass.glsl)
+layout (binding = 2) uniform texture2D u_BloomDirtTexture;  // lens dirt, lit by the bloom
+layout (binding = 3) uniform texture2D u_OverlayTexture;    // wireframe, bounding boxes, debug drawings (display colors premultiplied by the coverage, alpha = coverage)
+layout (binding = 4) uniform texture2D u_SelectionMask;     // silhouette of the selected mesh/submesh: r = 1 all of it, g = 1 its part that isn't hidden
 // The G-buffer (see EnvMapVulkanGBuffer), for the debug views
-layout (binding = 5) uniform sampler2D u_GBufferNormalRoughness; // xyz = world-space normal (0: no surface, the sky), w = roughness
-layout (binding = 6) uniform sampler2D u_GBufferMotion;          // screen-space motion in UV units
-layout (binding = 7) uniform sampler2D u_GBufferDepth;           // the scene's depth
+layout (binding = 5) uniform texture2D u_GBufferNormalRoughness; // xyz = world-space normal (0: no surface, the sky), w = roughness
+layout (binding = 6) uniform texture2D u_GBufferMotion;          // screen-space motion in UV units
+layout (binding = 7) uniform texture2D u_GBufferDepth;           // the scene's depth
 // The ray-traced debug views (see EnvMapVulkanRayTracing, RayTracingView.glsl): display colors
-layout (binding = 8) uniform sampler2D u_RayTracedView;
+layout (binding = 8) uniform texture2D u_RayTracedView;
 // The path tracer's image (see EnvMapVulkanPathTracer, PathTrace.glsl): linear HDR, as the scene
-layout (binding = 9) uniform sampler2D u_PathTracedImage;
+layout (binding = 9) uniform texture2D u_PathTracedImage;
+// The samplers: the images of the viewport's size filtered and clamped, the lens dirt repeated, the G-buffer and the
+// ray-traced images texel by texel (the samplers they had before, each with its texture)
+layout (binding = 10) uniform sampler s_LinearClamp;
+layout (binding = 11) uniform sampler s_LinearRepeat;
+layout (binding = 12) uniform sampler s_NearestClamp;
 
 layout(push_constant) uniform Uniforms
 {
@@ -79,9 +86,9 @@ float SelectionOutline()
 		return 0.0;
 	}
 
-	ivec2 size = textureSize(u_SelectionMask, 0);
+	ivec2 size = textureSize(sampler2D(u_SelectionMask, s_LinearClamp), 0);
 	ivec2 pixel = ivec2(Input.TexCoord * vec2(size));
-	vec2 here = texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).rg;
+	vec2 here = texelFetch(sampler2D(u_SelectionMask, s_LinearClamp), clamp(pixel, ivec2(0), size - 1), 0).rg;
 	if (here.g > 0.5)
 	{
 		return 0.0; // inside: the selected mesh stays visible
@@ -95,7 +102,7 @@ float SelectionOutline()
 		for (int x = -radius; x <= radius; x++)
 		{
 			ivec2 neighbor = clamp(pixel + ivec2(x, y), ivec2(0), size - 1);
-			vec2 mask = texelFetch(u_SelectionMask, neighbor, 0).rg;
+			vec2 mask = texelFetch(sampler2D(u_SelectionMask, s_LinearClamp), neighbor, 0).rg;
 			if (mask.r > 0.5)
 			{
 				// Round outline with a soft (anti-aliased) edge
@@ -120,9 +127,9 @@ vec3 GBufferView(int view)
 {
 	if (view == 5)
 	{
-		return texture(u_RayTracedView, Input.TexCoord).rgb;
+		return texture(sampler2D(u_RayTracedView, s_NearestClamp), Input.TexCoord).rgb;
 	}
-	vec4 normalRoughness = texture(u_GBufferNormalRoughness, Input.TexCoord);
+	vec4 normalRoughness = texture(sampler2D(u_GBufferNormalRoughness, s_NearestClamp), Input.TexCoord);
 	bool surface = dot(normalRoughness.xyz, normalRoughness.xyz) > 0.0;
 	if (view == 1)
 	{
@@ -136,12 +143,12 @@ vec3 GBufferView(int view)
 	if (view == 3)
 	{
 		// The distance along the camera's view direction, from the depth and the projection's two depth terms
-		float depth = texture(u_GBufferDepth, Input.TexCoord).r;
+		float depth = texture(sampler2D(u_GBufferDepth, s_NearestClamp), Input.TexCoord).r;
 		float distance = u_Uniforms.DebugParams.y / (depth + u_Uniforms.DebugParams.x);
 		return depth < 1.0 ? vec3(clamp(distance / max(u_Uniforms.DebugParams.z, 0.001), 0.0, 1.0)) : vec3(1.0);
 	}
 	// Motion since the previous frame, in pixels: mid gray = none, more red = to the right, more green = down
-	vec2 pixels = texture(u_GBufferMotion, Input.TexCoord).rg * vec2(textureSize(u_GBufferMotion, 0));
+	vec2 pixels = texture(sampler2D(u_GBufferMotion, s_NearestClamp), Input.TexCoord).rg * vec2(textureSize(sampler2D(u_GBufferMotion, s_NearestClamp), 0));
 	return vec3(clamp(0.5 + pixels * 0.5 / max(u_Uniforms.DebugParams.w, 0.001), 0.0, 1.0), 0.5);
 }
 
@@ -152,10 +159,10 @@ void main()
 	// The path tracer's image takes the scene's place: the same exposure, tonemapping and gamma, so the two can be
 	// compared. Without the bloom: that was made from the rasterized scene.
 	bool pathTraced = u_Uniforms.DebugView > 5.5;
-	vec3 color = (pathTraced ? texture(u_PathTracedImage, Input.TexCoord).rgb : texture(u_Texture, Input.TexCoord).rgb) * u_Uniforms.Exposure;
+	vec3 color = (pathTraced ? texture(sampler2D(u_PathTracedImage, s_NearestClamp), Input.TexCoord).rgb : texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb) * u_Uniforms.Exposure;
 
-	vec3 bloom = texture(u_BloomTexture, Input.TexCoord).rgb;
-	vec3 dirt = texture(u_BloomDirtTexture, Input.TexCoord).rgb;
+	vec3 bloom = texture(sampler2D(u_BloomTexture, s_LinearClamp), Input.TexCoord).rgb;
+	vec3 dirt = texture(sampler2D(u_BloomDirtTexture, s_LinearRepeat), Input.TexCoord).rgb;
 	if (!pathTraced)
 	{
 		color += bloom * u_Uniforms.BloomIntensity;
@@ -165,7 +172,7 @@ void main()
 	vec3 mappedColor = Tonemap(color, u_Uniforms.HuePreservation);
 	if (u_Uniforms.RawScene > 0.5 && !pathTraced)
 	{
-		mappedColor = clamp(texture(u_Texture, Input.TexCoord).rgb, 0.0, 1.0);
+		mappedColor = clamp(texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb, 0.0, 1.0);
 	}
 
 	vec3 displayColor = pow(mappedColor, vec3(1.0 / gamma));
@@ -174,7 +181,7 @@ void main()
 		displayColor = GBufferView(int(u_Uniforms.DebugView + 0.5));
 	}
 
-	vec4 overlay = texture(u_OverlayTexture, Input.TexCoord);
+	vec4 overlay = texture(sampler2D(u_OverlayTexture, s_LinearClamp), Input.TexCoord);
 	// Premultiplied: the overlay's pipelines blend into a cleared image (EnvMapVulkanRenderer's RecordEditorOverlayPasses,
 	// EnvMapVulkanDebugDraw), so its color is already times its coverage
 	displayColor = displayColor * (1.0 - overlay.a) + overlay.rgb;

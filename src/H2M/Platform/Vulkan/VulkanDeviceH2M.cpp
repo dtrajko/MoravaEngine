@@ -146,6 +146,21 @@ namespace H2M
 				(featuresSupported ? "turned off (--no-ray-tracing)" : "not supported"));
 		}
 
+		// The RHI's (see IsTimelineSemaphoreSupported)
+		if (m_Properties.apiVersion >= VK_API_VERSION_1_2)
+		{
+			VkPhysicalDeviceVulkan12Features vulkan12 = {};
+			vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+			VkPhysicalDeviceFeatures2 features2 = {};
+			features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+			features2.pNext = &vulkan12;
+			vkGetPhysicalDeviceFeatures2(m_PhysicalDevice, &features2);
+			m_TimelineSemaphoreSupported = vulkan12.timelineSemaphore == VK_TRUE;
+			m_HostQueryResetSupported = vulkan12.hostQueryReset == VK_TRUE;
+		}
+		MORAVA_CORE_INFO("Vulkan timeline semaphores: {0}, host query reset: {1}", m_TimelineSemaphoreSupported ? "yes" : "no",
+			m_HostQueryResetSupported ? "yes" : "no");
+
 		// Queue families
 		// Desired queues need to be requested upon logical device creation
 		// Due to differing queue family configurations of Vulkan implementations this can be a bit tricky, especially if the application
@@ -372,6 +387,8 @@ namespace H2M
 
 		// Ray tracing, when the GPU has all of it (feature structures in pNext may accompany pEnabledFeatures)
 		RayTracingFeaturesH2M rayTracingFeatures;
+		VkPhysicalDeviceVulkan12Features vulkan12 = {}; // without ray tracing: the RHI's Vulkan 1.2 features alone
+		vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
 		if (m_PhysicalDevice->IsRayTracingSupported())
 		{
 			for (const char* extension : s_RayTracingExtensions)
@@ -380,6 +397,13 @@ namespace H2M
 			}
 			rayTracingFeatures.EnableNeeded();
 			deviceCreateInfo.pNext = rayTracingFeatures.Chain();
+		}
+		VkPhysicalDeviceVulkan12Features& enabled12 = m_PhysicalDevice->IsRayTracingSupported() ? rayTracingFeatures.Vulkan12 : vulkan12;
+		enabled12.timelineSemaphore = m_PhysicalDevice->IsTimelineSemaphoreSupported() ? VK_TRUE : VK_FALSE;
+		enabled12.hostQueryReset = m_PhysicalDevice->IsHostQueryResetSupported() ? VK_TRUE : VK_FALSE;
+		if (!m_PhysicalDevice->IsRayTracingSupported() && (enabled12.timelineSemaphore || enabled12.hostQueryReset))
+		{
+			deviceCreateInfo.pNext = &vulkan12;
 		}
 
 		// The supported portability features, in front of whatever the chain already holds

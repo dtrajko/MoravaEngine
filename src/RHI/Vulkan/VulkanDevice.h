@@ -1,11 +1,13 @@
 #pragma once
 
 #include "RHI/Vulkan/VulkanBackend.h"
+#include "RHI/Vulkan/VulkanPipeline.h"
 
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
 #include <atomic>
+#include <deque>
 #include <mutex>
 #include <vector>
 
@@ -25,8 +27,8 @@ namespace RHI::Vulkan
 		FormatSupport QueryFormatSupport(Format format) const override;
 		NativeObject GetNativeObject(ObjectType type) override;
 
-		Swapchain* GetSwapchain() override { return nullptr; }          // (R2: the window's swapchain moves behind the RHI)
-		ImGuiRenderer* GetImGuiRenderer() override { return nullptr; }  // (R2)
+		Swapchain* GetSwapchain() override { return nullptr; }          // (R2.3: the window's swapchain moves behind the RHI)
+		ImGuiRenderer* GetImGuiRenderer() override { return nullptr; }  // (R2.3)
 
 		uint32_t GetFramesInFlight() const override { return H2M::VulkanFrameSync::GetFramesInFlight(); }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }
@@ -45,25 +47,25 @@ namespace RHI::Vulkan
 		void* MapBuffer(Buffer* buffer, CpuAccess cpuAccess) override;
 		void UnmapBuffer(Buffer*) override {} // (mapped as long as it lives)
 
-		ShaderHandle CreateShader(const ShaderDesc&, const void*, size_t) override { NotYet("Device::CreateShader", "R2"); return nullptr; }
+		ShaderHandle CreateShader(const ShaderDesc& desc, const void* binary, size_t binarySize) override;
 		SamplerHandle CreateSampler(const SamplerDesc& desc) override;
-		VertexInputLayoutHandle CreateVertexInputLayout(const VertexAttributeDesc*, uint32_t, Shader*) override { NotYet("Device::CreateVertexInputLayout", "R2"); return nullptr; }
+		VertexInputLayoutHandle CreateVertexInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount, Shader* vertexShader) override;
 
-		EventQueryHandle CreateEventQuery() override { NotYet("Device::CreateEventQuery", "R2"); return nullptr; }
-		void SetEventQuery(EventQuery*, CommandQueue) override {}
-		bool PollEventQuery(EventQuery*) override { return true; }
-		void WaitEventQuery(EventQuery*) override {}
-		void ResetEventQuery(EventQuery*) override {}
-		TimerQueryHandle CreateTimerQuery() override { NotYet("Device::CreateTimerQuery", "R2"); return nullptr; }
-		bool PollTimerQuery(TimerQuery*) override { return false; }
-		float GetTimerQueryTime(TimerQuery*) override { return 0.0f; }
-		void ResetTimerQuery(TimerQuery*) override {}
+		EventQueryHandle CreateEventQuery() override;
+		void SetEventQuery(EventQuery* query, CommandQueue queue) override;
+		bool PollEventQuery(EventQuery* query) override;
+		void WaitEventQuery(EventQuery* query) override;
+		void ResetEventQuery(EventQuery* query) override;
+		TimerQueryHandle CreateTimerQuery() override;
+		bool PollTimerQuery(TimerQuery* query) override;
+		float GetTimerQueryTime(TimerQuery* query) override;
+		void ResetTimerQuery(TimerQuery* query) override;
 
-		GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc&, const FramebufferInfo&) override { NotYet("Device::CreateGraphicsPipeline", "R2"); return nullptr; }
-		ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc&) override { NotYet("Device::CreateComputePipeline", "R2"); return nullptr; }
-		BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc&) override { NotYet("Device::CreateBindingLayout", "R2"); return nullptr; }
+		GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc, const FramebufferInfo& framebufferInfo) override;
+		ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) override;
+		BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc& desc) override;
 		BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc&) override { NotYet("Device::CreateBindlessLayout", "R3"); return nullptr; }
-		BindingSetHandle CreateBindingSet(const BindingSetDesc&, BindingLayout*) override { NotYet("Device::CreateBindingSet", "R2"); return nullptr; }
+		BindingSetHandle CreateBindingSet(const BindingSetDesc& desc, BindingLayout* layout) override;
 		BindlessTableHandle CreateBindlessTable(BindingLayout*) override { NotYet("Device::CreateBindlessTable", "R3"); return nullptr; }
 		void ResizeBindlessTable(BindlessTable*, uint32_t, bool) override {}
 		bool WriteBindlessTable(BindlessTable*, const BindingSetItem&) override { return false; }
@@ -72,21 +74,17 @@ namespace RHI::Vulkan
 
 		CommandListHandle CreateCommandList(const CommandListParameters& params) override;
 		uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue) override;
-		void WaitForIdle() override { vkDeviceWaitIdle(m_Device); }
+		void WaitForIdle() override;
 
-		// For the command lists
-		VkCommandBuffer BeginCommandBuffer() { return m_H2MDevice->GetCommandBuffer(true); }
-		// The stages a shader reads or writes a texture in (ray tracing is ray queries, in these stages: no ray tracing
-		// pipelines)
-		VkPipelineStageFlags GetShaderStages() const
-		{
-			return VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-		}
-		void FreeCommandBuffer(VkCommandBuffer commandBuffer)
-		{
-			// A list closed and never executed: its recording ended (FlushCommandBuffer frees the executed ones)
-			m_H2MDevice->FlushCommandBuffer(commandBuffer);
-		}
+		// ---- For the command lists
+		// A command buffer of the device's pool, begun
+		VkCommandBuffer AllocateCommandBuffer();
+		// A recording that was never executed: it runs now (submitted as ExecuteCommandLists would)
+		void Run(HeldResources held) { Submit(std::move(held)); }
+		// What a command list recording into the frame's command buffer used: kept for the frames in flight, as a released
+		// resource is (the frame's submit isn't the RHI's yet: R2.3)
+		void HoldForFrames(HeldResources held);
+		VulkanRenderPasses& GetRenderPasses() { return m_RenderPasses; }
 
 	private:
 		struct Released
@@ -94,6 +92,24 @@ namespace RHI::Vulkan
 			Resource* Object;
 			uint64_t FrameNumber;
 		};
+		// A submission the GPU may still be running: what it used, freed once the timeline semaphore has its number
+		struct Submission
+		{
+			uint64_t Number = 0;
+			HeldResources Held;
+		};
+		struct FrameHeld
+		{
+			uint64_t FrameNumber = 0;
+			HeldResources Held;
+		};
+
+		// The work to the graphics queue, signaling the timeline semaphore with the submission's number (no waiting)
+		uint64_t Submit(HeldResources held);
+		// Frees what the submissions the GPU has finished used (waitForOldest: the oldest is waited for first)
+		void RetireSubmissions(bool waitForOldest = false);
+		uint64_t GetCompletedSubmission() const;
+		void FreeHeld(HeldResources& held);
 
 		// The Vulkan objects of a released resource, and the resource (each kind the garbage collection gets)
 		static void Free(Resource* resource);
@@ -102,8 +118,10 @@ namespace RHI::Vulkan
 		H2M::RefH2M<H2M::VulkanDeviceH2M> m_H2MDevice;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
+		VkQueue m_Queue = VK_NULL_HANDLE;
 		DeviceInfo m_DeviceInfo;
 		Limits m_Limits;
+		float m_TimestampPeriod = 1.0f;  // nanoseconds a timestamp tick
 		bool m_RayTracing = false;
 		bool m_TimerQueries = false;
 		bool m_DepthClamp = false;
@@ -111,8 +129,19 @@ namespace RHI::Vulkan
 		bool m_MultiDrawIndirect = false;
 		bool m_CompressionBC = false;
 
+		VulkanRenderPasses m_RenderPasses;
+		VkDescriptorSetLayout m_EmptySetLayout = VK_NULL_HANDLE;  // a pipeline's register space no binding layout has
+
+		std::mutex m_CommandPoolMutex;
+		VkCommandPool m_CommandPool = VK_NULL_HANDLE;
+		VkSemaphore m_Timeline = VK_NULL_HANDLE;   // its value: the last submission the GPU has finished
+		std::recursive_mutex m_SubmitMutex;
+		uint64_t m_LastSubmission = 0;
+		std::deque<Submission> m_Submissions;
+		uint64_t m_PendingStagingBytes = 0;
+		std::vector<FrameHeld> m_FrameHeld;
+
 		std::atomic<uint64_t> m_FrameNumber{ 0 };
-		uint64_t m_SubmissionNumber = 0;
 		std::mutex m_ReleasedMutex;
 		std::vector<Released> m_Released;
 	};
