@@ -7,6 +7,7 @@
 // Descriptor sets: the water's (set 0 the per-frame set, set 1 the water's own), declared as in Water.glsl.
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position; // a triangle covering the screen (clip space)
 
@@ -20,6 +21,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout (location = 0) out vec4 color;
 
@@ -29,8 +31,8 @@ layout (location = 0) out vec4 color;
 void main()
 {
 	vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_SceneColor, 0));
-	vec3 sceneColor = texture(u_SceneColor, uv).rgb;
-	float depth = texture(u_SceneDepth, uv).r;
+	vec3 sceneColor = texture(sampler2D(u_SceneColor, s_LinearClamp), uv).rgb;
+	float depth = texture(sampler2D(u_SceneDepth, s_NearestClamp), uv).r;
 	if (u_ShadowDebug.x > 0.5)
 	{
 		color = vec4(sceneColor, 1.0); // Shadows Only: the shadow values as they are

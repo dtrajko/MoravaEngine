@@ -5,10 +5,12 @@
 // would otherwise drag the wall forward, and darken everything around it.
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/SSAO.glslh"
 
-layout (binding = 0) uniform sampler2D u_Depth;                         // the whole chain: the level above is read
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Depth;                         // the whole chain: the level above is read
 layout (binding = 1, r32f) restrict writeonly uniform image2D o_Depth;  // the level written
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 1) in;

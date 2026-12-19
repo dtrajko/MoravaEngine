@@ -8,7 +8,8 @@
 layout(location = 0) in vec3 a_Position;
 layout(location = 7) in mat4 a_InstanceTransform;
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_LightViewProjection; // the cascade's world -> shadow map clip space
 	mat4 u_Model;

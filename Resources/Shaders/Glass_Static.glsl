@@ -13,6 +13,7 @@
 
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec3 a_Normal;
@@ -22,7 +23,8 @@ layout(location = 4) in vec2 a_TexCoord;
 
 #include "Include/FrameCamera.glslh"
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_Transform;
 };
@@ -52,6 +54,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/PBRCommon.glslh"
 #include "Include/NormalMap.glslh"
@@ -60,10 +63,11 @@ void main()
 layout (location = 10) flat in mat4 v_ViewProjection;
 
 // Set 2: the scene as it was before the glass (color with a mip chain, depth)
-layout (set = 2, binding = 0) uniform sampler2D u_SceneColor;
-layout (set = 2, binding = 1) uniform sampler2D u_SceneDepth;
+layout (set = 2, binding = 0) uniform texture2D u_SceneColor;
+layout (set = 2, binding = 1) uniform texture2D u_SceneDepth;
 
-layout (push_constant) uniform GlassMaterial
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS GlassMaterial
 {
 	layout (offset = 64) vec3 TintColor; // the albedo color: the color of the light that passes through
 	float IOR;                // index of refraction
@@ -149,7 +153,7 @@ void main()
 		{
 			// How far behind the glass the scene is at this pixel (its depth, unprojected), at least past the glass
 			mat4 inverseViewProjection = inverse(v_ViewProjection);
-			float sceneDepth = texture(u_SceneDepth, screenUV).r;
+			float sceneDepth = texture(sampler2D(u_SceneDepth, s_NearestClamp), screenUV).r;
 			vec4 behindPoint = inverseViewProjection * vec4(screenUV * 2.0 - 1.0, sceneDepth, 1.0);
 			float behindDistance = sceneDepth < 1.0 ? length(behindPoint.xyz / behindPoint.w - Input.WorldPosition) : 20.0; // the sky: far
 			float travel = max(behindDistance - u_Glass.Thickness, 0.0);
@@ -170,7 +174,7 @@ void main()
 	// behind the glass): the screen has it at that pixel, but in front of the ray's path, not on it (a character
 	// standing before a glass block, its image would show inside the block)
 	bool seenThrough = all(greaterThanEqual(refractedUV, vec2(0.0))) && all(lessThanEqual(refractedUV, vec2(1.0)));
-	float refractedDepth = seenThrough ? texture(u_SceneDepth, refractedUV).r : 0.0;
+	float refractedDepth = seenThrough ? texture(sampler2D(u_SceneDepth, s_NearestClamp), refractedUV).r : 0.0;
 	seenThrough = seenThrough && refractedDepth >= gl_FragCoord.z;
 	if (seenThrough && rayTravel > 0.0 && refractedDepth < 1.0)
 	{
@@ -190,7 +194,7 @@ void main()
 	float footprint = max(length(dFdx(texel)), length(dFdy(texel)));
 	float aliasLevel = log2(max(footprint, 1.0));
 	float blurLevel = min(max(roughness * min(u_Glass.SceneCopyLevels - 1.0, 6.0), aliasLevel), u_Glass.SceneCopyLevels - 1.0);
-	vec3 behind = textureLod(u_SceneColor, refractedUV, blurLevel).rgb;
+	vec3 behind = textureLod(sampler2D(u_SceneColor, s_LinearClamp), refractedUV, blurLevel).rgb;
 	if (internalReflection)
 	{
 		int levels = textureQueryLevels(u_EnvRadianceTex);

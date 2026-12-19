@@ -16,7 +16,8 @@ layout (std430, binding = 1) readonly buffer ParticleEmitters
 	Emitter u_Emitters[];
 };
 
-layout (push_constant) uniform ParticleUpdatePush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ParticleUpdatePush
 {
 	float DeltaTime;
 	uint Count; // the pool's particles

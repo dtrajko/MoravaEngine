@@ -7,15 +7,18 @@
 // Written: rgb = the reflected light, a = how much of it the mesh shaders take in place of the environment's reflection.
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
-layout (binding = 0) uniform sampler2D u_Reflection;       // the pass's size: rgb = reflected light, a = weight
-layout (binding = 1) uniform sampler2D u_Depth;            // the pass's size, linear
-layout (binding = 2) uniform sampler2D u_SceneDepth;       // the depth buffer
-layout (binding = 3) uniform sampler2D u_NormalRoughness;  // the G-buffer
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Reflection;       // the pass's size: rgb = reflected light, a = weight
+layout (binding = 1) uniform texture2D u_Depth;            // the pass's size, linear
+layout (binding = 2) uniform texture2D u_SceneDepth;       // the depth buffer
+layout (binding = 3) uniform texture2D u_NormalRoughness;  // the G-buffer
 layout (binding = 4, rgba16f) restrict writeonly uniform image2D o_Reflection;
 
 // Must match EnvMapVulkanReflections::ResolvePush
-layout (push_constant) uniform ReflectionResolvePush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ReflectionResolvePush
 {
 	vec4 Params; // x = the max roughness, y = full-size pixels per pixel of the pass, z = 1: blur (0: the nearest traced
 	             // pixels only), w = 0

@@ -14,7 +14,8 @@ layout(location = 4) in vec2 a_TexCoord;
 #include "MeshInstance.glslh"
 #include "MeshVertexMotion.glslh"
 
-layout (push_constant) uniform Transform
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_Transform;
 };

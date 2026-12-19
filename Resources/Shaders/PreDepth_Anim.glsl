@@ -14,7 +14,8 @@ layout (std140, binding = 1) uniform ShadowData
 	mat4 u_ViewProjectionMatrix;
 };
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 Transform;
 } u_Renderer;

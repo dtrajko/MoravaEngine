@@ -73,7 +73,8 @@ layout (std430, set = 3, binding = 2) readonly buffer RayTracingMaterials
 {
 	GPUMaterial u_RayTracingMaterials[];
 };
-layout (set = 3, binding = 3) uniform sampler2D u_Textures[];
+#include "Samplers.glslh" // the samplers its textures are read with
+layout (set = 3, binding = 3) uniform texture2D u_Textures[];
 
 struct RayHit
 {
@@ -209,7 +210,7 @@ vec4 SampleRayTexture(uint index, vec2 texCoord, float coverage)
 {
 	vec2 size = vec2(textureSize(u_Textures[nonuniformEXT(index)], 0));
 	float lod = log2(max(coverage * sqrt(size.x * size.y), 1.0));
-	return textureLod(u_Textures[nonuniformEXT(index)], texCoord, lod);
+	return textureLod(sampler2D(u_Textures[nonuniformEXT(index)], s_LinearRepeat), texCoord, lod);
 }
 
 // footprint: how wide the ray is where it hits, in world units (for a camera ray: a pixel's width at that distance). The

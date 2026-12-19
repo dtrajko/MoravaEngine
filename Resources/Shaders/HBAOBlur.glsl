@@ -19,7 +19,8 @@ const float KERNEL_RADIUS = 5.0;
 
 layout(binding = 0) uniform sampler2D u_InputTex;
 
-layout(push_constant) uniform Info
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Info
 {
     vec2 InvResDirection;
     float Sharpness;

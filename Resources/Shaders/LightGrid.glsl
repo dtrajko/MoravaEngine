@@ -11,7 +11,8 @@ layout (std430, set = 0, binding = 28) writeonly buffer LightGrid
 	uint o_LightGrid[];
 };
 
-layout (push_constant) uniform LightGridPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS LightGridPush
 {
 	mat4 View;   // world -> view space (the camera looks down -z)
 	vec4 Params; // x, y = the projection's [0][0] and [1][1], z = the near plane, w = the far plane

@@ -16,7 +16,8 @@ layout(location = 3) in float a_Mode;        // 0: image, 1: text, 2: image of a
 layout(location = 4) in float a_DistancePixels;
 layout(location = 5) in vec2 a_Edge;         // text: pixels the edge moves out, pixels it fades over
 
-layout (push_constant) uniform View
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS View
 {
 	vec2 Size;                               // the view in pixels
 } u_View;
@@ -60,10 +61,12 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture; // an image, a font atlas or a white texel
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture; // an image, a font atlas or a white texel
 
 // The scene's exposure and tonemapping, for HDR images (after the vertex stage's View)
-layout (push_constant) uniform Tone
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Tone
 {
 	layout (offset = 16) float Exposure;
 	float HuePreservation;
@@ -88,7 +91,7 @@ void main()
 	if (Input.Mode > 0.5 && Input.Mode < 1.5)
 	{
 		// The atlas has mips (all textures do), but a distance field must be read at full resolution
-		vec3 distances = textureLod(u_Texture, Input.TexCoord, 0.0).rgb;
+		vec3 distances = textureLod(sampler2D(u_Texture, s_LinearRepeat), Input.TexCoord, 0.0).rgb;
 		float screenDistance = Input.DistancePixels * (Median(distances) - 0.5);
 		float coverage = clamp((screenDistance + Input.Edge.x) / max(Input.Edge.y, 1.0) + 0.5, 0.0, 1.0);
 		if (coverage <= 0.0)
@@ -99,7 +102,7 @@ void main()
 	}
 	else
 	{
-		vec4 texel = texture(u_Texture, Input.TexCoord);
+		vec4 texel = texture(sampler2D(u_Texture, s_LinearRepeat), Input.TexCoord);
 		if (Input.Mode > 2.5)
 		{
 			texel.rgb = pow(Tonemap(texel.rgb * u_Tone.Exposure, u_Tone.HuePreservation), vec3(1.0 / 2.2)); // as ViewportComposite.glsl

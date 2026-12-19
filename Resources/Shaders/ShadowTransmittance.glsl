@@ -11,7 +11,8 @@ layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec3 a_Normal;
 layout(location = 4) in vec2 a_TexCoord;
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_LightModelViewProjection;
 };
@@ -37,7 +38,8 @@ void main()
 #include "Include/FrameSet.glslh"
 #include "Include/GlassShadow.glslh"
 
-layout (push_constant) uniform Glass
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Glass
 {
 	layout (offset = 64) vec4 Light; // in the mesh's space: xyz = towards the light (w = 0), or its position (w = 1)
 	float MaterialIndex;             // the material's entry in u_Materials

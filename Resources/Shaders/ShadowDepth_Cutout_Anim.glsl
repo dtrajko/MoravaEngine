@@ -16,7 +16,8 @@ layout (std140, set = 2, binding = 0) uniform BoneTransforms
 	mat4 u_BoneTransforms[MAX_BONES];
 };
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_LightModelViewProjection;
 };

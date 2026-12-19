@@ -45,7 +45,8 @@ layout (scalar, binding = 2) writeonly buffer SkinnedVertices
 	SkinnedVertex o_SkinnedVertices[];
 };
 
-layout (push_constant) uniform SkinningPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS SkinningPush
 {
 	ivec4 Counts; // x = the vertices to move, y = the first one (a level of detail's meshes: not the other levels')
 } u_Skinning;

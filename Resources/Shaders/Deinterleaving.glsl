@@ -23,7 +23,8 @@ layout(std140, binding = 17) uniform ScreenData
     vec2 u_FullResolution;
 };
 
-layout(push_constant) uniform Info
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Info
 {
     vec2 UVOffset;
 } u_Info;

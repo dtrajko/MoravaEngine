@@ -1,0 +1,16 @@
+// The draw constants (docs/rendering/RHI_Plan.html, section 3.2): up to 128 bytes set for each draw or dispatch
+// (RHI::CommandList::SetDrawConstants; a binding layout's DrawConstants item). Declared with this macro, as a block:
+//
+//   DRAW_CONSTANTS Uniforms
+//   {
+//       float Exposure;
+//   } u_Uniforms;
+//
+// Vulkan: push constants. WebGPU (W1): the draw's immediates where the device has them, else a binding of a constant
+// buffer the backend writes for each draw. DirectX 12: root constants.
+#ifndef DRAW_CONSTANTS_GLSLH
+#define DRAW_CONSTANTS_GLSLH
+
+#define DRAW_CONSTANTS layout (push_constant) uniform
+
+#endif

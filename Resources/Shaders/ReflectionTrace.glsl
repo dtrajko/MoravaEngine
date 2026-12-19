@@ -20,11 +20,13 @@
 // Sets: 0 the per-frame set's contents, 1 the pass's own, 3 the ray tracing set.
 #type compute
 #version 460 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/RayTracing.glslh"
 
 // Must match EnvMapVulkanReflections::TracePush
-layout (push_constant) uniform ReflectionTracePush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ReflectionTracePush
 {
 	mat4 InverseViewProjection; // offset 0:   clip space to world space
 	vec4 CameraPosition;        // offset 64:  xyz; w = this frame's noise number
@@ -36,8 +38,8 @@ layout (push_constant) uniform ReflectionTracePush
 #define RAY_TRACED_SUN_SHADOWS (u_Trace.Params.z > 0.5)
 #include "Include/ShadeSurfaceRayTraced.glslh"
 
-layout (set = 1, binding = 0) uniform sampler2D u_SceneDepth;       // the depth buffer
-layout (set = 1, binding = 1) uniform sampler2D u_NormalRoughness;  // the G-buffer: xyz = world normal (0: no surface), w = roughness
+layout (set = 1, binding = 0) uniform texture2D u_SceneDepth;       // the depth buffer
+layout (set = 1, binding = 1) uniform texture2D u_NormalRoughness;  // the G-buffer: xyz = world normal (0: no surface), w = roughness
 layout (set = 1, binding = 2, rgba16f) restrict writeonly uniform image2D o_Reflection;
 layout (set = 1, binding = 3, r32f) restrict writeonly uniform image2D o_Depth;
 

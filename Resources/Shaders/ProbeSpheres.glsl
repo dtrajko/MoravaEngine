@@ -8,13 +8,15 @@
 // only, and its layout is the same in every shader).
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/FrameCamera.glslh"
 #include "Include/ProbeOctahedral.glslh"
 
-layout (set = 1, binding = 0) uniform sampler2D u_ProbePlacement; // a texel per probe: xyz = its offset from the grid
+layout (set = 1, binding = 0) uniform texture2D u_ProbePlacement; // a texel per probe: xyz = its offset from the grid
 
-layout (push_constant) uniform Probes
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Probes
 {
 	vec4 OriginRadius; // xyz: the position of probe (0, 0, 0); w: the balls' radius
 	vec4 Spacing;      // xyz: from a probe to its neighbors; w: what the balls show (0 the light, 1 how far the probe
@@ -59,6 +61,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 // The per-frame set 0 (with the probe atlases) and the probes' functions
 #include "Include/ShadeSurface.glslh"

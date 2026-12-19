@@ -33,9 +33,11 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture; // the texture camera's view: linear HDR
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture; // the texture camera's view: linear HDR
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float Exposure;
 	float HuePreservation; // 0: ACES per channel, 1: hue-preserving (see Tonemap)
@@ -46,6 +48,6 @@ layout(push_constant) uniform Uniforms
 void main()
 {
 	const float gamma = 2.2;
-	vec3 color = texture(u_Texture, Input.TexCoord).rgb * u_Uniforms.Exposure;
+	vec3 color = texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb * u_Uniforms.Exposure;
 	o_Color = vec4(pow(Tonemap(color, u_Uniforms.HuePreservation), vec3(1.0 / gamma)), 1.0);
 }

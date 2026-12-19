@@ -6,7 +6,8 @@ layout(location = 0) in vec3 a_Position; // a grid over the unit square in XZ (-
 #include "FrameCamera.glslh"
 #include "WaterSettings.glslh"
 
-layout (push_constant) uniform Transform
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_Transform; // the square -> the water rectangle (size, position, height)
 };

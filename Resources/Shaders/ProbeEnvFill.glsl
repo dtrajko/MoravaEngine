@@ -8,12 +8,14 @@
 
 #include "Include/ProbeOctahedral.glslh"
 
-layout (binding = 0) uniform samplerCube u_EnvIrradianceTex;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform textureCube u_EnvIrradianceTex;
 layout (binding = 1, rgba16f) restrict writeonly uniform image2D o_Irradiance; // per probe: 8 x 8 texels and a border
 layout (binding = 2, rg16f) restrict writeonly uniform image2D o_Visibility;   // per probe: 16 x 16 texels and a border
 layout (binding = 3, rgba32f) restrict writeonly uniform image2D o_ProbeData;  // per probe: 1 texel
 
-layout (push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	vec4 Params; // x = the environment's rotation (degrees around Y), y = the distance every probe sees, z = the irradiance
 	             // encoding gamma
@@ -41,7 +43,7 @@ void main()
 		const int tileSize = ProbeIrradianceTexels + 2;
 		ivec2 source = ProbeBorderSource(texel % tileSize, ProbeIrradianceTexels);
 		vec3 direction = ProbeTexelDirection(source, ProbeIrradianceTexels);
-		vec3 irradiance = texture(u_EnvIrradianceTex, RotateVectorAboutY(u_Uniforms.Params.x, direction)).rgb;
+		vec3 irradiance = texture(samplerCube(u_EnvIrradianceTex, s_LinearRepeat), RotateVectorAboutY(u_Uniforms.Params.x, direction)).rgb;
 		imageStore(o_Irradiance, texel, vec4(pow(max(irradiance, vec3(0.0)), vec3(1.0 / u_Uniforms.Params.z)), 1.0));
 	}
 

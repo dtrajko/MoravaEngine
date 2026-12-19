@@ -4,7 +4,8 @@
 #ifndef PROBE_CAPTURE_GLSLH
 #define PROBE_CAPTURE_GLSLH
 
-layout (push_constant) uniform Capture
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS Capture
 {
 	mat4 FaceViewProjection;    // world -> clip space of the cube face being drawn (a 90 degree view from the probe)
 	vec4 TransformRows[3];      // the mesh's transform

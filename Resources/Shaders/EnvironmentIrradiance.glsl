@@ -14,7 +14,8 @@ const uint NumSamples = 64 * 1024;
 const float InvNumSamples = 1.0 / float(NumSamples);
 
 layout(binding = 0, rgba32f) restrict writeonly uniform imageCube o_IrradianceMap;
-layout(binding = 1) uniform samplerCube u_RadianceMap;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout(binding = 1) uniform textureCube u_RadianceMap;
 
 // Compute Van der Corput radical inverse
 // See: http://holger.dammertz.org/stuff/notes_HammersleyOnHemisphere.html
@@ -95,7 +96,7 @@ void main(void)
 		float cosTheta = max(0.0, dot(Li, N));
 
 		// PIs here cancel out because of division by pdf.
-		irradiance += 2.0 * textureLod(u_RadianceMap, Li, 0).rgb * cosTheta;
+		irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, 0).rgb * cosTheta;
 	}
 	irradiance /= vec3(NumSamples);
 

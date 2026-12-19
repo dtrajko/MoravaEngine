@@ -36,9 +36,10 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture;
 
 void main()
 {
-	o_Color = texture(u_Texture, Input.TexCoord);
+	o_Color = texture(sampler2D(u_Texture, s_LinearRepeat), Input.TexCoord);
 }

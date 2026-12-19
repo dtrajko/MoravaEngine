@@ -16,7 +16,8 @@ layout (std430, binding = 1) readonly buffer ParticleEmitters
 	Emitter u_Emitters[];
 };
 
-layout (push_constant) uniform ParticleSpawnPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ParticleSpawnPush
 {
 	float DeltaTime;
 	uint Emitter; // its slot

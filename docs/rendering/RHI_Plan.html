@@ -138,8 +138,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195), R1.2 done; R1.3 done (PR #197):
   H2M's images (framebuffers, loaded textures, cube maps) made through the RHI, uploads by <code>WriteTexture</code>
   (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19, in three
-  PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) built 2026-12-19 on
-  branch <code>rhi-r2.1</code> (<a href="#r21-built">R2.1 as built</a>).
+  PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) done (PR #199,
+  <a href="#r21-built">R2.1 as built</a>); R2.2 (the shaders, the constant buffers) built 2026-12-19 on branch
+  <code>rhi-r2.2</code> (<a href="#r22-built">R2.2 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -419,6 +420,36 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         shadow maps, probes, compute images, glass and water copies). <b>R1.3</b>: H2M's images (framebuffers,
         <code>VulkanImage2D</code>, loaded textures through <code>WriteTexture</code>, staging textures) and the views
         the renderer makes of them.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r22-built"><b>As built: R2.2 (2026-12-19, branch rhi-r2.2)</b>
+    <ul>
+      <li><b>Separate samplers, in every shader the Vulkan renderer loads</b> (40 files): a texture is declared without
+        a sampler (<code>texture2D</code>, <code>textureCube</code>, <code>texture2DArray</code>,
+        <code>textureCubeArray</code>) and read with one of the four shared samplers of
+        <code>Include/Samplers.glslh</code> (set 0, bindings 18 to 21: linear repeat, linear clamp, nearest clamp, the
+        shadow comparison), the one its C++ descriptor write gave it before (the 27 samplers the engine made are these
+        four, but for limits on mip levels that their textures, of one level or read at level 0, never reach).
+        <code>texelFetch</code> and <code>textureSize</code> take the texture alone
+        (<code>GL_EXT_samplerless_texture_functions</code>: WebGPU's <code>textureLoad</code>), so a fetch needs no
+        sampler. SMAA's GLSL macros and the bloom filters take textures. The viewport composite uses the shared samplers
+        too (its RHI binding set: 18 to 20). Not converted: the shaders the Vulkan renderer doesn't load (the OpenGL scenes'
+        HBAO, light culling, jump flood, DOF, the old bloom).</li>
+      <li><b>The draw constants' macro</b>: <code>Include/DrawConstants.glslh</code>'s <code>DRAW_CONSTANTS</code> in all 64
+        shader files with push constants (WebGPU gives it another meaning in W1).</li>
+      <li><b>Checked shader by shader</b>: every stage compiles with glslc, and its reflected bindings are the same as
+        before but for the textures' types and the samplers at set 0, 18 to 21 (no binding taken twice, no shader with a
+        set 0 it didn't have).</li>
+      <li><b>Constant buffers</b>: <code>VulkanShaderH2M</code>'s uniform buffers, the texture views' and the water
+        reflection's are RHI buffers (<code>IsConstantBuffer</code>, <code>CpuAccess::Write</code>, mapped as long as they
+        live, freed after the frames in flight), made by one helper (<code>VulkanShaderH2M::CreateUniformBuffer</code>).
+        <code>VulkanFrameSync</code> keeps a uniform buffer's copy for Present by the address it goes to, not its memory
+        (an RHI buffer shares its memory block with others).</li>
+      <li><b>Not yet</b>: the C++ descriptor writes still pass their old samplers (ignored for a texture without one);
+        they go with the passes' ports (R3, R4).</li>
+      <li><b>Checked</b>: Outpost's Base scene (SMAA, ray tracing, probes, SSAO, reflections, decals, particles, the UI)
+        and the Sample's Level2 (water: reflection, refraction, caustics) in the editor with the validation layer: no
+        validation messages, the same pictures as before; GCC compiles the changed files clean.</li>
     </ul>
   </div>
   <div class="box ok" id="r21-built"><b>As built: R2.1 (2026-12-19, branch rhi-r2.1)</b>

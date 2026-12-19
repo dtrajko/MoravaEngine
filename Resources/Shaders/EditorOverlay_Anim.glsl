@@ -18,7 +18,8 @@ layout (std140, binding = 0) uniform BoneTransforms
 	mat4 u_BoneTransforms[MAX_BONES];
 };
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_MVP; // view projection * model
 };
@@ -44,7 +45,8 @@ void main()
 
 layout(location = 0) out vec4 o_Color;
 
-layout (push_constant) uniform Settings
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Settings
 {
 	layout (offset = 64) vec4 Color; // alpha 0 writes depth only
 } u_Settings;

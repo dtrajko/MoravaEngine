@@ -13,7 +13,8 @@
 #include "NormalMap.glslh"
 #include "FrameSet.glslh" // u_Materials: the flags (flip, display), the cutoff
 
-layout (push_constant) uniform Material
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS Material
 {
 	layout (offset = 64) vec3 AlbedoColor;
 	float Metalness;

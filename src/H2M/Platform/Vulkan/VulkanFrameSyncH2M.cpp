@@ -31,7 +31,7 @@ namespace H2M::VulkanFrameSync
 			std::vector<uint8_t> Bytes;
 			bool Pending = false;
 		};
-		std::unordered_map<VkDeviceMemory, UniformCopy> s_Uniforms;
+		std::unordered_map<void*, UniformCopy> s_Uniforms; // by the mapped memory they go to
 		struct Write
 		{
 			VkDeviceMemory Memory = VK_NULL_HANDLE;
@@ -127,10 +127,10 @@ namespace H2M::VulkanFrameSync
 		Wait(blockedMs);
 	}
 
-	void* BeginUniformWrite(VkDeviceMemory memory, VkDeviceSize size)
+	void* BeginUniformWrite(void* destination, VkDeviceSize size)
 	{
 		std::lock_guard<std::mutex> lock(s_WritesMutex);
-		UniformCopy& copy = s_Uniforms[memory];
+		UniformCopy& copy = s_Uniforms[destination];
 		if (copy.Bytes.size() != (size_t)size)
 		{
 			copy.Bytes.resize((size_t)size, 0);
@@ -138,10 +138,10 @@ namespace H2M::VulkanFrameSync
 		return copy.Bytes.data();
 	}
 
-	void EndUniformWrite(VkDeviceMemory memory)
+	void EndUniformWrite(void* destination)
 	{
 		std::lock_guard<std::mutex> lock(s_WritesMutex);
-		auto it = s_Uniforms.find(memory);
+		auto it = s_Uniforms.find(destination);
 		if (it != s_Uniforms.end())
 		{
 			it->second.Pending = true;
@@ -189,7 +189,6 @@ namespace H2M::VulkanFrameSync
 	void ForgetMemory(VkDeviceMemory memory)
 	{
 		std::lock_guard<std::mutex> lock(s_WritesMutex);
-		s_Uniforms.erase(memory);
 		s_Writes.erase(std::remove_if(s_Writes.begin(), s_Writes.end(), [memory](const Write& write) { return write.Memory == memory; }), s_Writes.end());
 	}
 
@@ -198,11 +197,11 @@ namespace H2M::VulkanFrameSync
 		WaitForGpu();
 		std::lock_guard<std::mutex> lock(s_WritesMutex);
 		uint64_t bytes = 0;
-		for (auto& [memory, copy] : s_Uniforms)
+		for (auto& [destination, copy] : s_Uniforms)
 		{
 			if (copy.Pending)
 			{
-				WriteNow(memory, 0, copy.Bytes.data(), copy.Bytes.size());
+				std::memcpy(destination, copy.Bytes.data(), copy.Bytes.size());
 				copy.Pending = false;
 				bytes += copy.Bytes.size();
 			}

@@ -38,9 +38,10 @@ namespace H2M::VulkanFrameSync
 	void WaitForLastFrame();
 
 	// A uniform buffer's contents, written by the CPU each frame (VulkanShaderH2M::MapUniformBuffer): a copy kept here,
-	// whole, copied into the memory at Present. Begin returns the copy to write into; End marks it to be copied
-	void* BeginUniformWrite(VkDeviceMemory memory, VkDeviceSize size);
-	void EndUniformWrite(VkDeviceMemory memory);
+	// whole, copied to the buffer's mapped memory (destination) at Present. Begin returns the copy to write into; End marks
+	// it to be copied
+	void* BeginUniformWrite(void* destination, VkDeviceSize size);
+	void EndUniformWrite(void* destination);
 	// Bytes for host-visible memory, mapped and written at Present (at once with one frame in flight)
 	void WriteMemory(VkDeviceMemory memory, VkDeviceSize offset, const void* data, size_t size);
 	// Bytes for memory the caller keeps mapped (destination: inside memory's mapping), written at Present

@@ -13,11 +13,13 @@
 // Written: 1 = open, 0 = closed in. Half the viewport's size.
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/SSAO.glslh"
 
-layout (binding = 0) uniform sampler2D u_Depth;            // linear depth, with its smaller levels
-layout (binding = 1) uniform sampler2D u_NormalRoughness;  // the G-buffer (full size): xyz = world normal, 0 = no surface
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Depth;            // linear depth, with its smaller levels
+layout (binding = 1) uniform texture2D u_NormalRoughness;  // the G-buffer (full size): xyz = world normal, 0 = no surface
 layout (binding = 2, r8) restrict writeonly uniform image2D o_AO;
 
 const float PI = 3.14159265359;
@@ -110,7 +112,7 @@ void main()
 			for (int side = 0; side < 2; side++)
 			{
 				vec2 sampleUV = uv + (side == 0 ? t : -t) * uvStep;
-				vec3 S = ViewPosition(sampleUV, textureLod(u_Depth, sampleUV, mip).r);
+				vec3 S = ViewPosition(sampleUV, textureLod(sampler2D(u_Depth, s_NearestClamp), sampleUV, mip).r);
 				vec3 toSample = S - P;
 				float distance = length(toSample);
 				float sampleCos = dot(toSample / max(distance, 0.00001), V);

@@ -23,11 +23,13 @@
 // set.
 #type compute
 #version 460 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/RayTracing.glslh"
 
 // Must match EnvMapVulkanPathTracer::Push
-layout (push_constant) uniform PathTracePush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS PathTracePush
 {
 	mat4 InverseViewProjection; // offset 0:  clip space to world space, of the camera the scene is drawn with
 	ivec4 Counts;               // offset 64: x = the samples the image holds (0: start over), y = samples to add now,

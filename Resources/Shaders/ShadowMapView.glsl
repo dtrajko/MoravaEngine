@@ -4,10 +4,12 @@
 #type compute
 #version 450 core
 
-layout(binding = 0) uniform sampler2DArray u_ShadowMap;               // every layer of the shadow map, no comparison
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout(binding = 0) uniform texture2DArray u_ShadowMap;               // every layer of the shadow map, no comparison
 layout(binding = 1, rgba8) restrict writeonly uniform image2D o_View; // 4:3, tiles of a third of its height
 
-layout(push_constant) uniform Settings
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Settings
 {
 	int Mode;      // 0: one layer (a spot light), a square on the left; 1: a cube, unfolded into a cross of 6 tiles
 	int BaseLayer; // the spot light's layer, or the cube's first face (+X)
@@ -68,7 +70,7 @@ void main()
 		layer = u_Settings.BaseLayer + face;
 	}
 
-	float depth = textureLod(u_ShadowMap, vec3(uv, float(layer)), 0.0).r;
+	float depth = textureLod(sampler2DArray(u_ShadowMap, s_LinearClamp), vec3(uv, float(layer)), 0.0).r;
 	// Perspective depth (perspectiveRH_ZO) -> distance along the view direction
 	float n = u_Settings.Near, f = u_Settings.Far;
 	float distance = n * f / (f - depth * (f - n));

@@ -17,7 +17,8 @@ layout(std140, binding = 0) uniform Camera
 	mat4 u_ViewMatrix;
 };
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 Transform;
 } u_Renderer;

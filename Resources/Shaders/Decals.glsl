@@ -10,6 +10,7 @@
 // Include/ShadeSurface.glslh). Set 1: the decals, the scene's depth and its G-buffer normals. Set 2: the decals' texture.
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/FrameCamera.glslh"
 
@@ -60,6 +61,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 // The per-frame set 0 (the camera, the haze) and the functions the haze needs
 #include "Include/ShadeSurface.glslh"
@@ -77,11 +79,12 @@ layout (std430, set = 1, binding = 0) readonly buffer Decals
 {
 	Decal u_Decals[];
 };
-layout (set = 1, binding = 1) uniform sampler2D u_SceneDepth;
-layout (set = 1, binding = 2) uniform sampler2D u_SceneNormals;
-layout (set = 2, binding = 0) uniform sampler2D u_Texture;
+layout (set = 1, binding = 1) uniform texture2D u_SceneDepth;
+layout (set = 1, binding = 2) uniform texture2D u_SceneNormals;
+layout (set = 2, binding = 0) uniform texture2D u_Texture;
 
-layout (push_constant) uniform DecalDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS DecalDrawPush
 {
 	mat4 InverseViewProjection; // the frame's, as drawn (the jitter too): a pixel and its depth back to the world
 	vec4 ViewSize;              // xy: the pixels across and down; zw: their inverses
@@ -130,7 +133,7 @@ void main()
 	vec4 color = decal.Color;
 	if (decal.Params.x > 0.5)
 	{
-		color *= texture(u_Texture, uv);
+		color *= texture(sampler2D(u_Texture, s_LinearRepeat), uv);
 	}
 	else
 	{
