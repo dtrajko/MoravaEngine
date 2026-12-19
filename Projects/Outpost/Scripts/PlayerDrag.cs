@@ -4,14 +4,14 @@ using Morava;
 
 namespace Outpost
 {
-    // Phase 11.3: a dead guard dragged by its shoulders (hold Use on it), into the dark or out of sight
+    // Phase 11.3: a dead guard dragged by its shoulders (Use on it; Use again lets it go), into the dark or out of sight
     public partial class Player
     {
         /// <summary>
         /// Dragging a body: the walk this much slower (no sprint), the weapon lowered (it doesn't fire nor aim); the body's
-        /// shoulders kept DragDistance meters from the feet (pulled, never pushed), its feet trailing the way it went. It
-        /// slips from the hands when it snags and the player gets DragSlipDistance from its shoulders, in the air, or when
-        /// Use is let go.
+        /// shoulders kept DragDistance meters from the feet (pulled, never pushed), its feet trailing the way it went. Let
+        /// go when Use is pressed again, or Aim or Fire (the weapon comes up: a Fire press fires once it is up); it slips
+        /// from the hands when it snags and the player gets DragSlipDistance from its shoulders, or in the air.
         /// </summary>
         public float DragSpeedScale = 0.45f, DragDistance = 0.8f, DragSlipDistance = 1.8f;
 
@@ -27,8 +27,16 @@ namespace Outpost
         /// <summary>Bodies taken (a test reads it).</summary>
         public int BodiesDragged { get; private set; }
 
-        /// <summary>Use pressed on a dead guard (Guard.Use): its shoulders taken.</summary>
-        internal void StartDrag(Guard body)
+        /// <summary>Use pressed on a dead guard (Guard.Use): its shoulders taken; on the one being dragged: let go.</summary>
+        internal void ToggleDrag(Guard body)
+        {
+            if (ReferenceEquals(dragged, body))
+                StopDrag("Use pressed again");
+            else
+                StartDrag(body);
+        }
+
+        void StartDrag(Guard body)
         {
             if (dragged != null || IsDead || climb.IsClimbing || !body.CanDrag || body.IsDragged)
                 return;
@@ -47,15 +55,15 @@ namespace Outpost
             dragged = null;
         }
 
-        // The fixed step, before the motor: let go when Use is, or the body can't come along
+        // The fixed step, before the motor: let go when the weapon is wanted (Aim, Fire), or the body can't come along
         void StepDrag(in PlayerCommand command)
         {
             if (dragged == null)
                 return;
             if (!dragged.IsAlive)
                 dragged = null;
-            else if (!command.UseHeld)
-                StopDrag("Use let go");
+            else if (command.AimPressed || command.FirePressed)
+                StopDrag(command.FirePressed ? "Fire" : "Aim");
             else if (IsDead || climb.IsClimbing)
                 StopDrag(IsDead ? "dead" : "climbing");
             else if (!motor.IsGrounded)

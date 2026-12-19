@@ -4,7 +4,8 @@ using Morava;
 
 namespace Outpost
 {
-    // Phase 11.3: bodies hidden. A dead guard is something the player can drag (hold Use on it: Player.StartDrag), and
+    // Phase 11.3: bodies hidden. A dead guard is something the player can drag (Use on it takes it, Use again lets it go:
+    // Player.ToggleDrag), and
     // how lit it lies counts for the other guards finding it by night (GuardTactics.LookForBodies)
     public partial class Guard : IUsable
     {
@@ -14,7 +15,7 @@ namespace Outpost
         /// <summary>Seconds after the death before the body can be taken (it is down by then).</summary>
         const float DragAfter = 1.3f;
 
-        /// <summary>A player is dragging it (Player.StartDrag, StopDrag).</summary>
+        /// <summary>A player is dragging it (Player.ToggleDrag).</summary>
         public bool IsDragged { get; internal set; }
 
         /// <summary>
@@ -36,12 +37,12 @@ namespace Outpost
             }
         }
 
-        // IUsable: a dead body, taken by its shoulders
+        // IUsable: a dead body, taken by its shoulders; while dragged, Use lets it go (the player's use target is the body)
         public Vector3 UsePoint(Vector3 eyes) => Grip;
         public float UseReach => 2.4f;
-        public string UseText => !IsDead ? "" : IsDragged ? "DRAGGING" : CanDrag ? "HOLD: DRAG" : "";
-        public bool CanUse => CanDrag && !IsDragged;
-        public void Use(Player player) => player.StartDrag(this);
+        public string UseText => !IsDead ? "" : IsDragged ? "DROP" : CanDrag ? "DRAG" : "";
+        public bool CanUse => CanDrag;
+        public void Use(Player player) => player.ToggleDrag(this);
 
         /// <summary>
         /// Dragged: the shoulders to grip (on the floor there), the feet trailing toward trail (flat, from the shoulders);
