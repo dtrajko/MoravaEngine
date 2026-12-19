@@ -11,7 +11,7 @@
 /**
  * What the Vulkan backend's files share (src/RHI/Vulkan only: the renderer includes VulkanRHI.h). The backend's classes
  * have their own headers: VulkanDevice.h, VulkanCommandList.h, VulkanTexture.h, VulkanPipeline.h (pipelines, render
- * passes), and VulkanResources.h for the small ones.
+ * passes), VulkanSwapchain.h (the window's swapchain), and VulkanResources.h for the small ones.
  *
  * Where it stands (docs/rendering/RHI_Plan.html): the device (on H2M's VulkanContextH2M), buffers, textures, samplers,
  * shaders, binding layouts and sets, graphics and compute pipelines, timer queries; command lists that upload, clear,

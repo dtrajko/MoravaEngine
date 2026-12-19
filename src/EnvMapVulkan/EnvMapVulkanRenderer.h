@@ -211,7 +211,7 @@ public:
 	static void RenderGrid(VkCommandBuffer commandBuffer);
 	static void GeometryPass();
 	static void CompositePass();
-	static void RecordUserInterface(VkCommandBufferInheritanceInfo& inheritanceInfo, std::vector<VkCommandBuffer>& commandBuffers);
+	static void RecordUserInterface(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height);
 
 	static int32_t& GetSelectedDrawCall();
 

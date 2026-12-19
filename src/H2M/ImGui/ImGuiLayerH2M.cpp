@@ -4,7 +4,6 @@
 #include "H2M/Platform/OpenGL/OpenGLImGuiLayerH2M.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanImGuiLayerH2M.h"
 #endif
 #include "H2M/Renderer/RendererAPI_H2M.h"
 
@@ -48,8 +47,6 @@ namespace H2M
 			case RendererAPITypeH2M::Vulkan:
 				switch (Application::Get()->GetSceneProperties().Name)
 				{
-					case SceneName::HAZEL_VULKAN:
-						return new VulkanImGuiLayerH2M("VulkanImGuiLayerH2M");
 					case SceneName::ENV_MAP_VULKAN:
 						return new EnvMapVulkanImGuiLayer("EnvMapVulkanImGuiLayer");
 					default: break;

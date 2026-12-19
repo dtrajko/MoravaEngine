@@ -4,7 +4,6 @@
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanImageH2M.h"
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
 #include "H2M/Renderer/ImageH2M.h"
 
 #include "Core/Log.h"

@@ -27,14 +27,15 @@ namespace H2M::VulkanFrameSync
 	uint32_t GetFramesInFlight();
 	bool IsDeferring(); // two frames in flight: the writes wait for Present
 
-	// The swapchain: the device, and the fence of the frame just submitted (not waited for yet)
+	// The RHI device (docs/rendering/RHI_Plan.html, R2.3a): the device, and the frame just submitted (not waited for yet):
+	// done when the timeline semaphore reaches value
 	void SetDevice(VkDevice device);
-	void SetInFlight(VkFence fence);
+	void SetInFlight(VkSemaphore timeline, uint64_t value);
 
 	// Waits until the GPU has finished the frame in flight, if there is one. Before anything that changes or destroys
 	// what that frame uses
 	void WaitForGpu();
-	// Present: the wait for the last frame before the next is submitted (not counted as a blocking wait)
+	// The frame's submission: the wait for the last frame before the next is submitted (not counted as a blocking wait)
 	void WaitForLastFrame();
 
 	// A uniform buffer's contents, written by the CPU each frame (VulkanShaderH2M::MapUniformBuffer): a copy kept here,

@@ -21,6 +21,7 @@
 
 #include "Core/Application.h"
 #include "Renderer/RendererBasic.h"
+#include "RHI/RHIDevice.h"
 
 
 namespace H2M
@@ -602,7 +603,8 @@ namespace H2M
 	uint32_t RendererH2M::GetCurrentFrameIndex()
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		return Application::Get()->GetWindow()->GetSwapChain().GetCurrentBufferIndex();
+		RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+		return swapchain ? swapchain->GetCurrentBackBufferIndex() : 0;
 #else
 		return uint32_t(); // frames in flight are Vulkan's
 #endif

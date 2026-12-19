@@ -23,11 +23,18 @@ namespace RHI::Vulkan
 
 	Device* CreateDevice(const DeviceDesc& desc);
 
-	// Phase R2.1 to R2.3: a command list that records into a command buffer of the frame's (the frame's submit is the
-	// window's until R2.3 moves the frame into the device), in Open's place. The renderer's own Vulkan commands go before
-	// and after its commands in the same command buffer (after them: CommandList::ClearState before its next state). Its
-	// Close doesn't end the command buffer and it isn't executed: what it used is kept for the frames in flight
-	void OpenWithCommandBuffer(CommandList* commandList, VkCommandBuffer commandBuffer);
+	// An open command list's command buffer, for the passes that still record Vulkan commands into it (the frame's list:
+	// the renderer's Vulkan commands and the RHI's in one command buffer; after Vulkan commands, CommandList::ClearState
+	// before the list's next state). Resources used by those commands are kept until the frame is done (the garbage
+	// collection frees a released resource after the submission of the frame it was released in)
+	inline VkCommandBuffer GetVkCommandBuffer(CommandList* commandList)
+	{
+		return commandList ? commandList->GetNativeObject(ObjectType::VK_CommandBuffer).As<VkCommandBuffer>() : VK_NULL_HANDLE;
+	}
+
+	// A render pass compatible with those of the RHI's render passes into these formats: for a pipeline made outside the
+	// RHI that draws in one (ImGui's, in the back buffer's)
+	VkRenderPass GetCompatibleRenderPass(const FramebufferInfo& info);
 
 	VkFormat ConvertFormat(Format format);
 	Format ConvertFormat(VkFormat format); // UNKNOWN: not one of the RHI's formats

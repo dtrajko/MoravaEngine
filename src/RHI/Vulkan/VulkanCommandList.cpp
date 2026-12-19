@@ -11,6 +11,7 @@
 #include "Core/Log.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 
@@ -157,18 +158,9 @@ namespace RHI::Vulkan
 		m_Open = true;
 	}
 
-	void VulkanCommandList::OpenWith(VkCommandBuffer commandBuffer)
+	NativeObject VulkanCommandList::GetNativeObject(ObjectType type)
 	{
-		Open();
-		m_FrameCommandBuffer = commandBuffer;
-	}
-
-	void OpenWithCommandBuffer(CommandList* commandList, VkCommandBuffer commandBuffer)
-	{
-		if (commandList && commandBuffer)
-		{
-			static_cast<VulkanCommandList*>(commandList)->OpenWith(commandBuffer);
-		}
+		return type == ObjectType::VK_CommandBuffer && m_Open ? NativeObject((void*)GetCommandBuffer()) : NativeObject();
 	}
 
 	void VulkanCommandList::Close()
@@ -232,14 +224,6 @@ namespace RHI::Vulkan
 		}
 		ClearState();
 		m_Open = false;
-
-		if (m_FrameCommandBuffer)
-		{
-			// The frame's submit runs it: what it used is kept as long as a released resource is (frames in flight)
-			m_FrameCommandBuffer = VK_NULL_HANDLE;
-			m_Kept.clear();
-			m_Device.HoldForFrames(std::exchange(m_Held, HeldResources()));
-		}
 	}
 
 	HeldResources VulkanCommandList::TakeRecording()
@@ -255,10 +239,6 @@ namespace RHI::Vulkan
 
 	VkCommandBuffer VulkanCommandList::GetCommandBuffer()
 	{
-		if (m_FrameCommandBuffer)
-		{
-			return m_FrameCommandBuffer;
-		}
 		if (!m_CommandBuffer)
 		{
 			m_CommandBuffer = m_Device.AllocateCommandBuffer();
@@ -1138,7 +1118,9 @@ namespace RHI::Vulkan
 			viewports.push_back({ v.MinX, v.MinY, v.MaxX - v.MinX, v.MaxY - v.MinY, v.MinZ, v.MaxZ });
 			if (!pipeline->GetDesc().RenderState.RasterState.ScissorEnable)
 			{
-				scissors.push_back({ { (int32_t)v.MinX, (int32_t)v.MinY }, { (uint32_t)(v.MaxX - v.MinX), (uint32_t)(v.MaxY - v.MinY) } });
+				// (A flipped viewport, MinY over MaxY: the same rectangle)
+				const float x0 = std::min(v.MinX, v.MaxX), y0 = std::min(v.MinY, v.MaxY);
+				scissors.push_back({ { (int32_t)x0, (int32_t)y0 }, { (uint32_t)std::abs(v.MaxX - v.MinX), (uint32_t)std::abs(v.MaxY - v.MinY) } });
 			}
 		}
 		if (pipeline->GetDesc().RenderState.RasterState.ScissorEnable)

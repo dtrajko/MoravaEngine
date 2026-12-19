@@ -247,7 +247,6 @@ The scenes:
 | `MORAVA_SCENE` (`SCENE_...` in `config.h`) | Scene class | Graphics API |
 |---|---|---|
 | `ENV_MAP_VULKAN` | SceneEnvMapVulkan (the Vulkan editor) | Vulkan |
-| `HAZEL_VULKAN` | SceneHazelVulkan | Vulkan |
 | `DX11` | SceneDX11 | DirectX 11 |
 | `COTTAGE` | SceneCottage | OpenGL |
 | `EIFFEL` | SceneEiffel | OpenGL |

@@ -172,11 +172,7 @@ namespace RHI::Vulkan
 	VulkanDevice::~VulkanDevice()
 	{
 		WaitForIdle();
-		for (FrameHeld& held : m_FrameHeld)
-		{
-			FreeHeld(held.Held);
-		}
-		m_FrameHeld.clear();
+		m_Swapchain = nullptr; // (its back buffers released: freed below)
 		// Freeing a resource may release others (a binding set's textures): until none is left
 		for (;;)
 		{
@@ -266,33 +262,31 @@ namespace RHI::Vulkan
 
 	void VulkanDevice::RunGarbageCollection()
 	{
-		m_FrameNumber++;
+		if (!m_Swapchain)
+		{
+			m_FrameNumber++; // (no window: a frame is a garbage collection; with one, Present ends the frame)
+		}
 		RetireSubmissions();
 
-		// Released this many frames ago: no frame in flight uses it (the frames' slots have all come round since). The frame's
-		// own command buffer is recorded and submitted outside the RHI until R2.3, so what it uses is kept by frames
-		const uint64_t framesToWait = (uint64_t)GetFramesInFlight() + 2;
+		// What was released since the last collection gets the last submission so far: the frame that may have used it
+		// (recorded before its release, raw Vulkan commands included) is submitted by now. Freed once the GPU is past it
+		const uint64_t completed = GetCompletedSubmission();
+		uint64_t last = 0;
 		{
-			std::vector<FrameHeld> done;
-			{
-				std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
-				auto end = std::stable_partition(m_FrameHeld.begin(), m_FrameHeld.end(),
-					[&](const FrameHeld& held) { return m_FrameNumber < held.FrameNumber + framesToWait; });
-				std::move(end, m_FrameHeld.end(), std::back_inserter(done));
-				m_FrameHeld.erase(end, m_FrameHeld.end());
-			}
-			for (FrameHeld& held : done)
-			{
-				FreeHeld(held.Held);
-			}
+			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+			last = m_LastSubmission;
 		}
 		std::vector<Resource*> freed;
 		{
 			std::lock_guard<std::mutex> lock(m_ReleasedMutex);
 			size_t kept = 0;
-			for (const Released& released : m_Released)
+			for (Released& released : m_Released)
 			{
-				if (m_FrameNumber >= released.FrameNumber + framesToWait)
+				if (released.Submission == Unassigned)
+				{
+					released.Submission = last;
+				}
+				if (released.Submission <= completed)
 				{
 					freed.push_back(released.Object);
 				}
@@ -312,17 +306,7 @@ namespace RHI::Vulkan
 	void VulkanDevice::Release(Resource* resource)
 	{
 		std::lock_guard<std::mutex> lock(m_ReleasedMutex);
-		m_Released.push_back({ resource, m_FrameNumber });
-	}
-
-	void VulkanDevice::HoldForFrames(HeldResources held)
-	{
-		if (held.Empty())
-		{
-			return;
-		}
-		std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
-		m_FrameHeld.push_back({ m_FrameNumber, std::move(held) });
+		m_Released.push_back({ resource, Unassigned });
 	}
 
 	void VulkanDevice::FreeHeld(HeldResources& held)
@@ -383,11 +367,6 @@ namespace RHI::Vulkan
 		for (size_t i = 0; i < numCommandLists; i++)
 		{
 			VulkanCommandList* list = static_cast<VulkanCommandList*>(commandLists[i]);
-			if (list->IsRecordingIntoFrame())
-			{
-				Log::GetLogger()->error("RHI Vulkan: command list '{0}' records into the frame's command buffer: the frame runs it", list->GetDesc().DebugName);
-				continue;
-			}
 			HeldResources held = list->TakeRecording();
 			all.CommandBuffers.insert(all.CommandBuffers.end(), held.CommandBuffers.begin(), held.CommandBuffers.end());
 			all.Staging.insert(all.Staging.end(), held.Staging.begin(), held.Staging.end());
@@ -403,6 +382,15 @@ namespace RHI::Vulkan
 		{
 			return m_LastSubmission; // (nothing for the GPU: what it used goes now; a frame in flight is kept by frames)
 		}
+		// The frame's submission (it uses the acquired back buffer): after the acquire. Frames in flight: the last frame done
+		// and the writes kept for it made first (the CPU wrote them while that frame was on the GPU)
+		const VkSemaphore acquire = m_Swapchain ? m_Swapchain->TakeAcquireWait(held) : VK_NULL_HANDLE;
+		const VkPipelineStageFlags acquireStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
+		if (acquire)
+		{
+			H2M::VulkanFrameSync::WaitForLastFrame();
+			H2M::VulkanFrameSync::FlushWrites();
+		}
 		const uint64_t number = ++m_LastSubmission;
 		VkTimelineSemaphoreSubmitInfo timelineInfo = {};
 		timelineInfo.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
@@ -412,6 +400,12 @@ namespace RHI::Vulkan
 		submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
 		submitInfo.commandBufferCount = (uint32_t)held.CommandBuffers.size();
 		submitInfo.pCommandBuffers = held.CommandBuffers.data();
+		if (acquire)
+		{
+			submitInfo.waitSemaphoreCount = 1;
+			submitInfo.pWaitSemaphores = &acquire;
+			submitInfo.pWaitDstStageMask = &acquireStages;
+		}
 		if (m_Timeline)
 		{
 			submitInfo.pNext = &timelineInfo;
@@ -490,6 +484,64 @@ namespace RHI::Vulkan
 	{
 		vkDeviceWaitIdle(m_Device);
 		RetireSubmissions();
+	}
+
+	uint32_t VulkanDevice::GetQueueFamily() const
+	{
+		return (uint32_t)m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+	}
+
+	void VulkanDevice::SubmitFrameEnd(VkSemaphore signal)
+	{
+		uint64_t number = 0;
+		{
+			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+			number = ++m_LastSubmission;
+			VkSemaphore semaphores[2] = { signal, m_Timeline };
+			const uint64_t values[2] = { 0, number };
+			VkTimelineSemaphoreSubmitInfo timelineInfo = {};
+			timelineInfo.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+			timelineInfo.signalSemaphoreValueCount = m_Timeline ? 2 : 1;
+			timelineInfo.pSignalSemaphoreValues = values;
+			VkSubmitInfo submitInfo = {};
+			submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+			submitInfo.pNext = m_Timeline ? &timelineInfo : nullptr;
+			submitInfo.signalSemaphoreCount = m_Timeline ? 2 : 1;
+			submitInfo.pSignalSemaphores = semaphores;
+			const VkResult result = vkQueueSubmit(m_Queue, 1, &submitInfo, VK_NULL_HANDLE);
+			if (result != VK_SUCCESS)
+			{
+				Log::GetLogger()->error("RHI Vulkan: the frame's end not submitted: VkResult {0}", (int)result);
+			}
+		}
+		// The frame in flight: the next one's submission waits for it (VulkanFrameSync: the writes kept for the next)
+		if (m_Timeline)
+		{
+			H2M::VulkanFrameSync::SetInFlight(m_Timeline, number);
+		}
+		else
+		{
+			vkQueueWaitIdle(m_Queue);
+		}
+		H2M::VulkanFrameSync::CountFrame();
+		m_FrameNumber++;
+		// One frame in flight: the CPU waits for each frame before the next (--frames-in-flight 1)
+		if (GetFramesInFlight() == 1)
+		{
+			H2M::VulkanFrameSync::WaitForLastFrame();
+		}
+	}
+
+	bool VulkanDevice::CreateSwapchain(void* window, const SwapchainDesc& desc)
+	{
+		H2M::VulkanFrameSync::SetDevice(m_Device);
+		RefCountPtr<VulkanSwapchain> swapchain(new VulkanSwapchain(*this, (GLFWwindow*)window, desc));
+		if (!swapchain->Create())
+		{
+			return false;
+		}
+		m_Swapchain = swapchain;
+		return true;
 	}
 
 	// ---- Resources
@@ -678,6 +730,11 @@ namespace RHI::Vulkan
 		return set->Create(m_Device) ? handle : nullptr;
 	}
 
+	VkRenderPass GetCompatibleRenderPass(const FramebufferInfo& info)
+	{
+		return s_Device ? s_Device->GetRenderPasses().GetCompatibleRenderPass(info) : VK_NULL_HANDLE;
+	}
+
 	// ---- Making the device
 
 	Device* CreateDevice(const DeviceDesc& desc)
@@ -691,6 +748,10 @@ namespace RHI::Vulkan
 		// later are left to the process's end)
 		VulkanDevice* device = new VulkanDevice(desc, s_ContextDevice);
 		s_Device = device;
+		if (desc.WindowHandle && !device->CreateSwapchain(desc.WindowHandle, desc.Swapchain))
+		{
+			Log::GetLogger()->error("RHI Vulkan: no swapchain for the window (the window shows nothing)");
+		}
 		return device;
 	}
 }

@@ -1,0 +1,64 @@
+#pragma once
+
+#include "RHI/Vulkan/VulkanBackend.h"
+
+#include <vector>
+
+struct GLFWwindow;
+
+
+namespace RHI::Vulkan
+{
+	class VulkanDevice;
+
+	/**
+	 * The window's swapchain (R2.3a: the RHI's, made by the device for DeviceDesc::WindowHandle). Its back buffers are RHI
+	 * textures (the images are the swapchain's). A frame: BeginFrame acquires the next image; the submission that uses its
+	 * back buffer waits for the acquire (Device::ExecuteCommandLists asks TakeAcquireWait); Present signals that the
+	 * frame is done with the image and presents it. An image out of date (a resize the window hasn't told yet, a monitor
+	 * change): the swapchain is made again at the surface's size.
+	 */
+	class VulkanSwapchain final : public Swapchain
+	{
+	public:
+		VulkanSwapchain(VulkanDevice& device, GLFWwindow* window, const SwapchainDesc& desc) : m_Device(device), m_Window(window), m_Desc(desc) {}
+		~VulkanSwapchain() override;
+
+		bool Create();
+
+		const SwapchainDesc& GetDesc() const override { return m_Desc; }
+		void ResizeSwapchain(uint32_t width, uint32_t height) override;
+		void SetVSync(bool enabled) override;
+		PresentMode GetPresentMode() const override { return m_PresentMode; }
+		bool BeginFrame() override;
+		Texture* GetBackBuffer(uint32_t index) override { return index < m_BackBuffers.size() ? m_BackBuffers[index].Get() : nullptr; }
+		uint32_t GetBackBufferCount() const override { return (uint32_t)m_BackBuffers.size(); }
+		uint32_t GetCurrentBackBufferIndex() const override { return m_Image; }
+		void Present() override;
+
+		// For the device's submissions: the acquired image's semaphore, once (VK_NULL_HANDLE: none waiting, or it was
+		// taken), when the submission uses the current back buffer
+		VkSemaphore TakeAcquireWait(const HeldResources& held);
+		bool IsFrameOpen() const { return m_FrameOpen; }
+
+	private:
+		bool CreateSwapchain();
+		void DestroyBackBuffers();
+
+		VulkanDevice& m_Device;
+		GLFWwindow* m_Window = nullptr;
+		SwapchainDesc m_Desc;
+		VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
+		VkSwapchainKHR m_Swapchain = VK_NULL_HANDLE;
+		VkFormat m_Format = VK_FORMAT_UNDEFINED;
+		VkColorSpaceKHR m_ColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
+		PresentMode m_PresentMode = PresentMode::VSync;
+		std::vector<TextureHandle> m_BackBuffers;
+		// Signaled when the acquired image can be drawn into: one per frame slot (a slot comes round once its last frame
+		// is done). Signaled when the frame is done with the image (waited for by its presentation): one per image
+		std::vector<VkSemaphore> m_AcquireSemaphores, m_RenderComplete;
+		uint32_t m_Image = 0;
+		bool m_FrameOpen = false;     // BeginFrame, not presented yet
+		bool m_AcquirePending = false; // the acquire semaphore not waited for by a submission yet
+	};
+}

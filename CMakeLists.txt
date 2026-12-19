@@ -32,7 +32,7 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 #   With no API switched on and no MORAVA_SCENE, Vulkan is compiled.
 # =========================================================
 
-set(MORAVA_SCENES_VULKAN ENV_MAP_VULKAN HAZEL_VULKAN)
+set(MORAVA_SCENES_VULKAN ENV_MAP_VULKAN)
 set(MORAVA_SCENES_DIRECTX11 DX11)
 set(MORAVA_SCENES_OPENGL
     COTTAGE EIFFEL SPONZA TERRAIN PBR LEARN_OPENGL JOLT INSTANCED ASTEROIDS NANOSUIT FRAMEBUFFERS CUBEMAPS PARTICLES
@@ -362,7 +362,6 @@ set(MORAVA_EDITOR_SOURCES
     "ImGuiLayer"                                  # the ImGui layers of every graphics API
     "TestLayer"                                   # the test scenes of Hazel Vulkan and DirectX 11
     "EditorLayer"
-    "^H2M/Platform/Vulkan/VulkanRendererH2M\\."   # the renderer of SCENE_HAZEL_VULKAN, with its ImGui windows
     "^Platform/DX11/DX11Renderer\\."              # the renderer of SCENE_DX11, with its ImGui windows
     "_ImGui\\.cpp$"                               # the ImGui windows of a core class (SceneRendererH2M_ImGui.cpp)
 )

@@ -32,7 +32,7 @@ namespace H2M
 
 		static SceneRendererOptionsH2M& GetOptions();
 
-		// The light of the Hazel Vulkan test scene (SCENE_HAZEL_VULKAN: its Light Direction, edited in VulkanRendererH2M's window)
+		// The light of the old Hazel Vulkan test scene (retired with RHI R2.3a: nothing edits it now)
 		static glm::vec3& GetLightDirection();
 private:
 		static void FlushDrawList();

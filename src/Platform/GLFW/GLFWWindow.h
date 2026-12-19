@@ -37,9 +37,6 @@ public:
 	virtual void SetTitle(std::string title) override;
 
 	virtual H2M::RefH2M<H2M::RendererContextH2M> GetRenderContext() override { return m_RendererContext; }
-#if defined(GRAPHICS_API_VULKAN)
-	virtual H2M::VulkanSwapChainH2M& GetSwapChain() override;
-#endif
 
 	void SetInputMode(bool cursorEnabled) override;
 
@@ -109,9 +106,6 @@ private:
 
 	WindowData m_Data;
 	H2M::RefH2M<H2M::RendererContextH2M> m_RendererContext;
-#if defined(GRAPHICS_API_VULKAN)
-	H2M::VulkanSwapChainH2M m_SwapChain;
-#endif
 
 	bool keys[1024];
 	bool buttons[32];

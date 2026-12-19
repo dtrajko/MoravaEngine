@@ -19,9 +19,10 @@ namespace H2M::VulkanFrameSync
 		std::atomic<uint32_t> s_FramesInFlight{ MaxFramesInFlight };
 		VkDevice s_Device = VK_NULL_HANDLE;
 
-		// The frame on the GPU that hasn't been waited for (VK_NULL_HANDLE: none)
+		// The frame on the GPU that hasn't been waited for: done when the timeline semaphore reaches the value (none: null)
 		std::mutex s_FenceMutex;
-		VkFence s_InFlight = VK_NULL_HANDLE;
+		VkSemaphore s_Timeline = VK_NULL_HANDLE;
+		uint64_t s_InFlight = 0;
 		std::atomic<bool> s_HasInFlight{ false };
 
 		// The kept writes, in the order they were made
@@ -55,19 +56,26 @@ namespace H2M::VulkanFrameSync
 				return false;
 			}
 			std::lock_guard<std::mutex> lock(s_FenceMutex);
-			if (s_InFlight == VK_NULL_HANDLE)
+			if (s_Timeline == VK_NULL_HANDLE)
 			{
 				return false;
 			}
 			bool blocked = false;
-			if (vkGetFenceStatus(s_Device, s_InFlight) == VK_NOT_READY)
+			uint64_t reached = 0;
+			vkGetSemaphoreCounterValue(s_Device, s_Timeline, &reached);
+			if (reached < s_InFlight)
 			{
 				const auto start = std::chrono::steady_clock::now();
-				vkWaitForFences(s_Device, 1, &s_InFlight, VK_TRUE, UINT64_MAX);
+				VkSemaphoreWaitInfo waitInfo = {};
+				waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+				waitInfo.semaphoreCount = 1;
+				waitInfo.pSemaphores = &s_Timeline;
+				waitInfo.pValues = &s_InFlight;
+				vkWaitSemaphores(s_Device, &waitInfo, UINT64_MAX);
 				blockedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 				blocked = true;
 			}
-			s_InFlight = VK_NULL_HANDLE;
+			s_Timeline = VK_NULL_HANDLE;
 			s_HasInFlight.store(false);
 			return blocked;
 		}
@@ -103,11 +111,12 @@ namespace H2M::VulkanFrameSync
 		s_Device = device;
 	}
 
-	void SetInFlight(VkFence fence)
+	void SetInFlight(VkSemaphore timeline, uint64_t value)
 	{
 		std::lock_guard<std::mutex> lock(s_FenceMutex);
-		s_InFlight = fence;
-		s_HasInFlight.store(fence != VK_NULL_HANDLE);
+		s_Timeline = timeline;
+		s_InFlight = value;
+		s_HasInFlight.store(timeline != VK_NULL_HANDLE);
 	}
 
 	void WaitForGpu()

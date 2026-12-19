@@ -20,6 +20,8 @@ namespace RHI::Vulkan
 		NativeObject GetNativeObject(ObjectType type) override;
 
 		bool Create(VkDevice device);
+		// An image made elsewhere (a swapchain's back buffer): its views are the texture's, the image isn't
+		void CreateForImage(VkDevice device, VkImage image);
 
 		// A view of a part of the texture, made the first time it is asked for and kept as long as the texture
 		VkImageView GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects);
@@ -57,6 +59,7 @@ namespace RHI::Vulkan
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkImage m_Image = VK_NULL_HANDLE;
 		VmaAllocation m_Allocation = nullptr;
+		bool m_OwnsImage = true;
 		std::mutex m_ViewsMutex;
 		std::vector<View> m_Views;
 		std::atomic<bool> m_InInitialState{ false };

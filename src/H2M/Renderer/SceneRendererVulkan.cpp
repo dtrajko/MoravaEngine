@@ -7,7 +7,7 @@
 #include "SceneRendererVulkan.h"
 
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
+#include "H2M/Renderer/SceneRendererVulkanH2M.h"
 #include "H2M/Renderer/FramebufferH2M.h"
 #include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
@@ -376,7 +376,7 @@ namespace H2M
 				1.0f
 			};
 
-			ub.lights.Direction = VulkanRendererH2M::GetLightDirectionTemp();
+			ub.lights.Direction = SceneRendererVulkanH2M::GetLightDirection();
 			ub.u_CameraPosition = cameraPosition;
 
 			ubPtr = shader->MapUniformBuffer(1, 0);

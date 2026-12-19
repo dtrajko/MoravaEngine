@@ -11,7 +11,6 @@
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanSwapChainH2M.h"
 
 #include "Core/Window.h"
 
@@ -40,7 +39,6 @@ namespace H2M
 		virtual void SwapBuffers() override;                             // TODO: remove the method
 		virtual void OnResize(uint32_t width, uint32_t height) override; // TODO: remove the method
 		virtual void BeginFrame() override;                              // TODO: remove the method
-		// VulkanSwapChainH2M& GetSwapChain() { return m_SwapChain; }    // TODO: remove the method
 
 	private:
 		Window* m_Window;
@@ -59,7 +57,6 @@ namespace H2M
 		uint32_t m_PendingWidth = 0, m_PendingHeight = 0;
 
 		VulkanAllocatorH2M m_Allocator;
-		// VulkanSwapChainH2M m_SwapChain;
 
 	};
 }

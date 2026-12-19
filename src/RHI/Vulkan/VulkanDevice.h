@@ -2,6 +2,7 @@
 
 #include "RHI/Vulkan/VulkanBackend.h"
 #include "RHI/Vulkan/VulkanPipeline.h"
+#include "RHI/Vulkan/VulkanSwapchain.h"
 
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
@@ -27,8 +28,8 @@ namespace RHI::Vulkan
 		FormatSupport QueryFormatSupport(Format format) const override;
 		NativeObject GetNativeObject(ObjectType type) override;
 
-		Swapchain* GetSwapchain() override { return nullptr; }          // (R2.3: the window's swapchain moves behind the RHI)
-		ImGuiRenderer* GetImGuiRenderer() override { return nullptr; }  // (R2.3)
+		Swapchain* GetSwapchain() override { return m_Swapchain.Get(); }
+		ImGuiRenderer* GetImGuiRenderer() override { return nullptr; }  // (ImGui draws in the back buffer's render pass: the escape hatch)
 
 		uint32_t GetFramesInFlight() const override { return H2M::VulkanFrameSync::GetFramesInFlight(); }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }
@@ -81,26 +82,33 @@ namespace RHI::Vulkan
 		VkCommandBuffer AllocateCommandBuffer();
 		// A recording that was never executed: it runs now (submitted as ExecuteCommandLists would)
 		void Run(HeldResources held) { Submit(std::move(held)); }
-		// What a command list recording into the frame's command buffer used: kept for the frames in flight, as a released
-		// resource is (the frame's submit isn't the RHI's yet: R2.3)
-		void HoldForFrames(HeldResources held);
 		VulkanRenderPasses& GetRenderPasses() { return m_RenderPasses; }
 
+		// ---- The window's swapchain (CreateDevice, with DeviceDesc::WindowHandle)
+		bool CreateSwapchain(void* window, const SwapchainDesc& desc);
+
+		// ---- For the swapchain
+		VkDevice GetVkDevice() const { return m_Device; }
+		VkPhysicalDevice GetVkPhysicalDevice() const { return m_PhysicalDevice; }
+		VkQueue GetQueue() const { return m_Queue; }
+		uint32_t GetQueueFamily() const;
+		// The frame's end: signal (a binary semaphore: its presentation waits for it) after everything submitted so far; the
+		// next frame in the next slot
+		void SubmitFrameEnd(VkSemaphore signal);
+
 	private:
+		// Freed once the GPU has finished the submission (Submission: the last one when the garbage collection after its
+		// release ran; the frame that may have used it was submitted by then)
 		struct Released
 		{
 			Resource* Object;
-			uint64_t FrameNumber;
+			uint64_t Submission;
 		};
+		static constexpr uint64_t Unassigned = ~0ull;
 		// A submission the GPU may still be running: what it used, freed once the timeline semaphore has its number
 		struct Submission
 		{
 			uint64_t Number = 0;
-			HeldResources Held;
-		};
-		struct FrameHeld
-		{
-			uint64_t FrameNumber = 0;
 			HeldResources Held;
 		};
 
@@ -139,7 +147,7 @@ namespace RHI::Vulkan
 		uint64_t m_LastSubmission = 0;
 		std::deque<Submission> m_Submissions;
 		uint64_t m_PendingStagingBytes = 0;
-		std::vector<FrameHeld> m_FrameHeld;
+		RefCountPtr<VulkanSwapchain> m_Swapchain;
 
 		std::atomic<uint64_t> m_FrameNumber{ 0 };
 		std::mutex m_ReleasedMutex;

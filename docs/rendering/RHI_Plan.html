@@ -139,8 +139,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   H2M's images (framebuffers, loaded textures, cube maps) made through the RHI, uploads by <code>WriteTexture</code>
   (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19, in three
   PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) done (PR #199,
-  <a href="#r21-built">R2.1 as built</a>); R2.2 (the shaders, the constant buffers) built 2026-12-19 on branch
-  <code>rhi-r2.2</code> (<a href="#r22-built">R2.2 as built</a>).
+  <a href="#r21-built">R2.1 as built</a>); R2.2 (the shaders, the constant buffers) done
+  (<a href="#r22-built">R2.2 as built</a>); R2.3a (the frame belongs to the device) built 2026-12-19 on branch
+  <code>rhi-r2.3</code> (<a href="#r23a-built">R2.3a as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -159,6 +160,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub"><a href="#phase-r">R: the RHI, Vulkan behind it</a></li>
     <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
+    <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -422,6 +424,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the renderer makes of them.</li>
     </ul>
   </div>
+  <div class="box ok" id="r23a-built"><b>As built: R2.3a (2026-12-19, branch rhi-r2.3)</b>
+    <ul>
+      <li><b>The Hazel Vulkan scene retired</b> (the user's choice: it drew into the old swapchain's own render pass and
+        command buffers): <code>SceneHazelVulkan</code>, <code>VulkanTestLayer</code>, <code>VulkanRendererH2M</code>,
+        <code>VulkanImGuiLayerH2M</code> gone, and <code>SCENE_HAZEL_VULKAN</code> with them; the editor's unused
+        <code>Renderer2D_H2M</code> too.</li>
+      <li><b>The swapchain is the device's</b>: <code>VulkanSwapchain</code> (made by <code>CreateDevice</code> for
+        <code>DeviceDesc::WindowHandle</code>, its size and VSync in <code>DeviceDesc::Swapchain</code>): the surface,
+        the format (RGBA8, else BGRA8), the present mode (VSync: FIFO; else mailbox, else immediate:
+        <code>Swapchain::GetPresentMode</code>, <code>SetVSync</code>), made again on a resize or an image out of date.
+        Its back buffers are RHI textures of its images (<code>KeepInitialState</code> in <code>Present</code>); no depth
+        image, no render pass of its own. <code>VulkanSwapChainH2M</code>, <code>VulkanRenderCommandBufferH2M</code> and
+        <code>Window::GetSwapChain</code> are gone.</li>
+      <li><b>The frame is an RHI command list</b>: the renderer opens it when the frame's recording starts; its Vulkan
+        passes record into its command buffer (<code>RHI::Vulkan::GetVkCommandBuffer</code>; <code>ClearState</code>
+        before the RHI's next state); the tone mapping and the window's image (Present.glsl, now through the RHI) are
+        recorded on it, ImGui inline in the window's render pass (its pipeline made for a render pass compatible with the
+        RHI's: <code>RHI::Vulkan::GetCompatibleRenderPass</code>); <code>CompositePass</code> executes it.
+        <code>OpenWithCommandBuffer</code> is gone, and so are the secondary command buffers.</li>
+      <li><b>Frames in flight in the device</b>: the submission that uses the acquired back buffer waits for the
+        acquire, and first for the last frame and the writes kept for this one (<code>VulkanFrameSync</code>, whose frame
+        in flight is now a value of the timeline semaphore, not a fence); <code>Present</code> submits the frame's end
+        (signaling the image's render-complete semaphore and the timeline) and presents. A frame nothing drew into is
+        cleared. One frame in flight: the CPU waits for it after Present.</li>
+      <li><b>Freeing by submission alone</b>: a released resource gets the last submission's number at the next garbage
+        collection (the frame that may have used it, Vulkan commands included, is submitted by then) and is freed once
+        the GPU is past it. The <code>FramesInFlight + 2</code> count is gone.</li>
+      <li><b>Checked</b>: Outpost's Base in the editor with the validation layer (2 frames in flight, mailbox; and 1 frame
+        in flight), the swapchain made again when the window was maximized; the player on the test copy with VSync on
+        (FIFO); no validation messages, the same pictures, the RHI self-test passes.</li>
+    </ul>
+  </div>
   <div class="box ok" id="r22-built"><b>As built: R2.2 (2026-12-19, branch rhi-r2.2)</b>
     <ul>
       <li><b>Separate samplers, in every shader the Vulkan renderer loads</b> (40 files): a texture is declared without
@@ -597,8 +631,13 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
           <li><b>R2.2, the shaders and constant buffers:</b> all the shaders at once (the draw-constant macro, separate
             samplers); <code>VulkanShaderH2M</code>'s uniform buffers, the water's and the texture views' as constant
             buffers.</li>
-          <li><b>R2.3, the small passes:</b> present and composite (the swapchain moves into the RHI device), UI and
-            ImGui, debug draw, bloom, FXAA, SMAA, TAA, the rest of tone mapping.</li>
+          <li><b>R2.3, in two</b> (agreed 2026-12-19: the frame's move into the device is a PR of its own):
+            <b>R2.3a, the frame belongs to the device:</b> <code>RHI::Swapchain</code> (the surface, acquire and present,
+            resize, VSync, a minimized window; the back buffers and the depth image as RHI textures), the frames in flight
+            in the device (the frame an RHI command list, submitted by <code>ExecuteCommandLists</code>; the timeline
+            semaphore for the frames' fences; freeing by submission alone), present and composite, ImGui
+            (<code>RHI::ImGuiRenderer</code>). <b>R2.3b, the small passes:</b> UI, debug draw, bloom, FXAA, SMAA, TAA,
+            the rest of tone mapping (the texture cameras' composite).</li>
         </ul></li>
       <li><b>The backend's files</b> (first, a pure move): a large class gets its own header and source file
         (<code>VulkanDevice</code>, <code>VulkanCommandList</code>, <code>VulkanTexture</code>; R2.1's <code>VulkanPipeline</code>:
@@ -663,6 +702,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         DXR 1.1 inline ray queries for RayQuery, PIX markers.</li>
       <li>Its reasons (discussed 2026-12-17): Windows on ARM, driver quality on some GPUs, PIX, a second
         explicit API proving the RHI. Xbox only with Microsoft's developer program.</li>
+    </ul>
+  </div>
+
+  <h3 id="goal-no-h2m">H: no H2M names (a goal added 2026-12-19)</h3>
+  <div class="box" id="phase-h"><b>H the H2M names removed</b>
+    <ul>
+      <li><b>The goal</b> (the user): the namespace <code>H2M</code> and the "H2M" in the names of classes, members,
+        methods, macros and files go (<code>VulkanShaderH2M</code> becomes <code>VulkanShader</code>,
+        <code>Texture2D_H2M</code> <code>Texture2D</code>, <code>H2M_CORE_ASSERT</code> <code>MORAVA_CORE_ASSERT</code>).
+        Where the name without it belongs to an older class, member or method of the engine already, the older one gets
+        the suffix <code>Legacy</code> first (<code>Renderer</code> becomes <code>RendererLegacy</code>, then
+        <code>RendererH2M</code> becomes <code>Renderer</code>).</li>
+      <li><b>The inventory</b>: <a href="../engine/H2M_Rename_Inventory.md">H2M_Rename_Inventory.md</a>, made by
+        <code>Tools/Refactoring/h2m_inventory.py</code> (run it again as the code changes). On 2026-12-19: 420 names (213
+        types, 161 macros, 45 functions, members and variables, the namespace) with 20,361 uses, 8,960
+        <code>H2M::</code> qualifications in 559 files, 190 files named with H2M; 56 new names declared already by an
+        older type or macro (the <code>Legacy</code> renames: <code>Renderer</code>, <code>Model</code>,
+        <code>Entity</code>, <code>Scene</code>, <code>Material</code>, <code>Mesh</code>, <code>Camera</code>,
+        <code>Log</code>...; some only nested types or C# classes: each reviewed first), 10 also RHI types in their own
+        namespace (<code>VulkanShaderH2M</code> and <code>RHI::Vulkan::VulkanShader</code>: no clash, easy to
+        confuse).</li>
+      <li><b>When</b> (proposed): after R4. R3 and R4 move H2M's Vulkan classes behind the RHI and remove many of them
+        (the swapchain, the command buffers and the Hazel Vulkan scene went in R2.3a), so fewer names are left to rename;
+        and a rename across hundreds of files is best done when no other branch is open. In a few PRs by area (the
+        <code>Legacy</code> renames first; then core and macros, renderer, scene and components, editor, platform),
+        each a mechanical rename, built on Windows, Linux and macOS.</li>
     </ul>
   </div>
 </section>

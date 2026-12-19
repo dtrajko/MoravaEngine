@@ -12,7 +12,7 @@
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 
-#include "H2M/Platform/Vulkan/VulkanSwapChainH2M.h"
+#include "RHI/RHIDevice.h"
 
 #include "Project/Project.h"
 
@@ -457,8 +457,11 @@ void PlayerLayer::OnUpdate(H2M::TimestepH2M ts)
 	GLFWwindow* window = Application::Get()->GetWindow()->GetHandle();
 	UpdateFullscreenKeys(window);
 	const bool focused = glfwGetWindowAttrib(window, GLFW_FOCUSED) == GLFW_TRUE;
-	H2M::VulkanSwapChainH2M& swapChain = Application::Get()->GetWindow()->GetSwapChain();
-	const glm::vec2 viewSize((float)swapChain.GetWidth(), (float)swapChain.GetHeight());
+	// The window's back buffers' size (the RHI swapchain's)
+	RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+	const uint32_t viewWidth = swapchain ? swapchain->GetDesc().BackBufferWidth : (uint32_t)Application::Get()->GetWindow()->GetWidth();
+	const uint32_t viewHeight = swapchain ? swapchain->GetDesc().BackBufferHeight : (uint32_t)Application::Get()->GetWindow()->GetHeight();
+	const glm::vec2 viewSize((float)viewWidth, (float)viewHeight);
 
 	// The game UI gets the mouse first: the buttons it holds are released for the game's actions
 	UIPointer pointer;
@@ -500,7 +503,7 @@ void PlayerLayer::OnUpdate(H2M::TimestepH2M ts)
 	}
 
 	// The view fills the window: the camera's aspect ratio follows it (the swapchain's size, in pixels)
-	EnvMapVulkanRenderer::SetViewportSize(swapChain.GetWidth(), swapChain.GetHeight());
+	EnvMapVulkanRenderer::SetViewportSize(viewWidth, viewHeight);
 
 	// The view of the primary game camera (a script may have switched it), with its lens
 	const EnvMapVulkanEntityID cameraEntity = EnvMapVulkanSceneData::FindPrimaryCamera(m_Scene);
