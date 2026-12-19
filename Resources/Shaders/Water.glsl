@@ -14,11 +14,13 @@
 // Include/FrameCamera.glslh and Include/FrameSet.glslh); set 1 is the water's own (Include/WaterCommon.glslh).
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/WaterVertex.glslh"
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 const float PI = 3.141592;
 const float Epsilon = 0.00001;
@@ -69,8 +71,8 @@ float ViewDepth(float depth)
 // the flat surface (the ripples ride on the swell).
 vec3 WaveNormal(vec2 restXZ)
 {
-	vec3 a = texture(u_WaterNormalMap, restXZ / u_WaveScale1 + u_WaveOffsets.xy).rbg * 2.0 - 1.0; // x, up, z
-	vec3 b = texture(u_WaterNormalMap, restXZ / u_WaveScale2 + u_WaveOffsets.zw).rbg * 2.0 - 1.0;
+	vec3 a = texture(sampler2D(u_WaterNormalMap, s_LinearRepeat), restXZ / u_WaveScale1 + u_WaveOffsets.xy).rbg * 2.0 - 1.0; // x, up, z
+	vec3 b = texture(sampler2D(u_WaterNormalMap, s_LinearRepeat), restXZ / u_WaveScale2 + u_WaveOffsets.zw).rbg * 2.0 - 1.0;
 	vec2 slope = (a.xz / max(a.y, 0.1) + b.xz / max(b.y, 0.1)) * u_WaveStrength + GerstnerTilt(restXZ);
 	return normalize(vec3(slope.x, 1.0, slope.y));
 }
@@ -103,7 +105,7 @@ void main()
 			float surfaceDepth = ViewDepth(gl_FragCoord.z);
 			vec2 reflectionBend = N.xz * u_ReflectionDistortion * 0.03 / max(surfaceDepth * 0.1, 1.0);
 			vec2 reflectionUV = clamp(vec2(belowUV.x, 1.0 - belowUV.y) + reflectionBend, vec2(0.001), vec2(0.999));
-			vec4 planar = texture(u_ReflectionTexture, reflectionUV);
+			vec4 planar = texture(sampler2D(u_ReflectionTexture, s_LinearClamp), reflectionUV);
 			mirror = mix(waterLight, planar.rgb, clamp(planar.a, 0.0, 1.0));
 		}
 		vec3 surfaceColor = mirror;
@@ -122,9 +124,9 @@ void main()
 			int levels = textureQueryLevels(u_EnvRadianceTex);
 			vec3 above = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, transmitted), roughness * levels).rgb;
 			vec2 bentUV = clamp(belowUV + N.xz * u_RefractionStrength * 0.04, vec2(0.0), vec2(1.0));
-			if (texture(u_SceneDepth, bentUV).r < 1.0)
+			if (texture(sampler2D(u_SceneDepth, s_NearestClamp), bentUV).r < 1.0)
 			{
-				above = texture(u_SceneColor, bentUV).rgb;
+				above = texture(sampler2D(u_SceneColor, s_LinearClamp), bentUV).rgb;
 			}
 			// Fresnel on the way out of the denser medium: Schlick with the angle on the air side, rising to 1 at the
 			// edge of the window
@@ -165,7 +167,7 @@ void main()
 	float surfaceDepth = ViewDepth(gl_FragCoord.z);
 	float surfaceDistance = length(u_CameraPosition - v_WorldPosition);
 	float pathPerDepth = surfaceDistance / max(surfaceDepth, Epsilon);
-	float sceneDepth = ViewDepth(texture(u_SceneDepth, screenUV).r);
+	float sceneDepth = ViewDepth(texture(sampler2D(u_SceneDepth, s_NearestClamp), screenUV).r);
 	float waterPath = max(sceneDepth - surfaceDepth, 0.0) * pathPerDepth;
 
 	// Refraction: the waves bend the view, more where there is more water (no shifted image at the shore), and less with
@@ -173,13 +175,13 @@ void main()
 	// pillar standing in it) would smear it into the water: there the unbent view is used.
 	vec2 bend = N.xz * u_RefractionStrength * 0.04 * clamp(waterPath, 0.0, 1.0) / max(surfaceDepth * 0.1, 1.0);
 	vec2 refractedUV = clamp(screenUV + bend, vec2(0.0), vec2(1.0));
-	float refractedDepth = ViewDepth(texture(u_SceneDepth, refractedUV).r);
+	float refractedDepth = ViewDepth(texture(sampler2D(u_SceneDepth, s_NearestClamp), refractedUV).r);
 	if (refractedDepth < surfaceDepth)
 	{
 		refractedUV = screenUV;
 		refractedDepth = sceneDepth;
 	}
-	vec3 refracted = texture(u_SceneColor, refractedUV).rgb;
+	vec3 refracted = texture(sampler2D(u_SceneColor, s_LinearClamp), refractedUV).rgb;
 	float refractedPath = max(refractedDepth - surfaceDepth, 0.0) * pathPerDepth;
 
 	// The sun: shadowed like any surface (with the flat surface normal: the waves don't move the shadow)
@@ -209,7 +211,7 @@ void main()
 	{
 		vec2 reflectionBend = N.xz * u_ReflectionDistortion * 0.03 / max(surfaceDepth * 0.1, 1.0);
 		vec2 reflectionUV = clamp(vec2(screenUV.x, 1.0 - screenUV.y) + reflectionBend, vec2(0.001), vec2(0.999));
-		vec4 planar = texture(u_ReflectionTexture, reflectionUV);
+		vec4 planar = texture(sampler2D(u_ReflectionTexture, s_LinearClamp), reflectionUV);
 		reflection = mix(reflection, planar.rgb, clamp(planar.a, 0.0, 1.0));
 	}
 	reflection *= u_ReflectionStrength;
@@ -237,7 +239,7 @@ void main()
 	if (u_FoamAmount > 0.0)
 	{
 		float shallow = 1.0 - clamp(verticalDepth / u_FoamWidth, 0.0, 1.0);
-		float pattern = texture(u_WaterNormalMap, v_RestXZ / (u_WaveScale2 * 0.5) + u_WaveOffsets.zw * 2.0).r;
+		float pattern = texture(sampler2D(u_WaterNormalMap, s_LinearRepeat), v_RestXZ / (u_WaveScale2 * 0.5) + u_WaveOffsets.zw * 2.0).r;
 		float foam = smoothstep(1.0 - shallow, 1.0 - shallow + 0.15, pattern) * shallow * u_FoamAmount;
 		surface = mix(surface, vec3(0.9) * incoming, clamp(foam, 0.0, 1.0));
 	}
@@ -247,7 +249,7 @@ void main()
 
 	// Edges: over the first EdgeSoftness of water the surface fades into the scene behind it (no hard line at the shore)
 	float edge = clamp(verticalDepth / u_EdgeSoftness, 0.0, 1.0);
-	color = vec4(mix(texture(u_SceneColor, screenUV).rgb, surface, edge), 1.0);
+	color = vec4(mix(texture(sampler2D(u_SceneColor, s_LinearClamp), screenUV).rgb, surface, edge), 1.0);
 
 	// Shadows Only (Lights panel): the sun's shadow on the water, gray for the other lights (they don't light the water yet)
 	if (u_ShadowDebug.x > 0.5)

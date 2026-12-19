@@ -15,6 +15,7 @@
 // ray tracing set. One thread per ray (x) and slot (y).
 #type compute
 #version 460 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/RayTracing.glslh"
 #include "Include/ProbeUpdate.glslh"

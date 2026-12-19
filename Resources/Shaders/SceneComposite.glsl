@@ -30,9 +30,11 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture;
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float Exposure;
 } u_Uniforms;
@@ -41,7 +43,7 @@ void main()
 {
 	const float gamma     = 2.2;
 
-	vec3 color = texture(u_Texture, Input.TexCoord).rgb * u_Uniforms.Exposure;
+	vec3 color = texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb * u_Uniforms.Exposure;
 
 	// ACES filmic tonemapping (Narkowicz fit, with its 0.6 pre-exposure). The previous Reinhard version used
 	// pureWhite = 1.0, which reduces to the identity: HDR values above 1.0 were simply clipped.

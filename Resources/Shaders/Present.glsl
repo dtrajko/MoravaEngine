@@ -31,9 +31,10 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture; // the viewport composite: exposed, tonemapped, gamma corrected
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture; // the viewport composite: exposed, tonemapped, gamma corrected
 
 void main()
 {
-	o_Color = vec4(texture(u_Texture, Input.TexCoord).rgb, 1.0);
+	o_Color = vec4(texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb, 1.0);
 }

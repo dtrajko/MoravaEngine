@@ -33,7 +33,8 @@ layout(std140, binding = 4) uniform PointLightData
 	PointLight u_PointLights[1024];
 };
 
-layout(push_constant) uniform ScreenData
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ScreenData
 {
 	ivec2 u_ScreenSize;
 } u_ScreenData;

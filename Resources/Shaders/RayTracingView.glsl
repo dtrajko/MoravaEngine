@@ -6,13 +6,15 @@
 // The viewport composite shows the image as it is (ViewportComposite.glsl).
 #type compute
 #version 460 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/RayTracing.glslh"
 
 layout (set = 0, binding = 0, rgba8) restrict writeonly uniform image2D o_View;
 
 // Must match EnvMapVulkanRayTracing::ViewPush
-layout (push_constant) uniform RayTracingViewPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS RayTracingViewPush
 {
 	mat4 InverseViewProjection; // offset 0:  clip space to world space, of the camera the scene is drawn with
 	ivec4 Params;               // offset 64: x = the view: 0 normals, 1 albedo, 2 instances; y = the ray mask

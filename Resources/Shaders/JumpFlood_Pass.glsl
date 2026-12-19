@@ -12,7 +12,8 @@ struct VertexOutput
 };
 layout (location = 0) out VertexOutput Output;
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
     vec2 TexelSize;
     int Step;

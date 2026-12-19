@@ -18,7 +18,8 @@ layout (std140, binding = 0) uniform BoneTransforms
 	mat4 u_BoneTransforms[MAX_BONES];
 };
 
-layout (push_constant) uniform Settings
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Settings
 {
 	mat4 u_ViewProjection;
 	vec4 u_Model0; // xyz: model matrix column 0; w: line length (world units)

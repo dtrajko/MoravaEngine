@@ -6,12 +6,14 @@
 // One thread per ray (x) and slot (y).
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/ProbeUpdate.glslh"
 
-layout (binding = 0) uniform samplerCubeArray u_CaptureRadiance; // a cube per slot: rgb = the light a surface sends to the probe
-layout (binding = 1) uniform samplerCubeArray u_CaptureDistance; // r = its distance from the probe (negative: its back), ProbeMissDistance: none
-layout (binding = 2) uniform samplerCube u_EnvRadianceTex;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform textureCubeArray u_CaptureRadiance; // a cube per slot: rgb = the light a surface sends to the probe
+layout (binding = 1) uniform textureCubeArray u_CaptureDistance; // r = its distance from the probe (negative: its back), ProbeMissDistance: none
+layout (binding = 2) uniform textureCube u_EnvRadianceTex;
 layout (binding = 3, rgba16f) restrict writeonly uniform image2D o_RayBuffer;
 
 // As in Include/ShadeSurface.glslh: the environment lookups are turned by the environment's rotation
@@ -34,7 +36,7 @@ void main()
 		return;
 	}
 	vec3 direction = ProbeRayDirection(ray);
-	float distance = textureLod(u_CaptureDistance, vec4(direction, float(slot)), 0.0).r;
+	float distance = textureLod(samplerCubeArray(u_CaptureDistance, s_NearestClamp), vec4(direction, float(slot)), 0.0).r;
 	vec3 radiance;
 	if (distance >= ProbeMissDistance * 0.5)
 	{
@@ -42,12 +44,12 @@ void main()
 		// about that large: a sharp lookup would make a small bright sun flicker in and out of the rays.
 		float faceTexels = float(textureSize(u_EnvRadianceTex, 0).x);
 		float lod = max(0.5 * log2(6.0 * faceTexels * faceTexels / float(u_Update.Batch.y)), 0.0);
-		radiance = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_Update.Params.w, direction), lod).rgb;
+		radiance = textureLod(samplerCube(u_EnvRadianceTex, s_LinearRepeat), RotateVectorAboutY(u_Update.Params.w, direction), lod).rgb;
 		distance = ProbeMissDistance;
 	}
 	else
 	{
-		radiance = textureLod(u_CaptureRadiance, vec4(direction, float(slot)), 0.0).rgb;
+		radiance = textureLod(samplerCubeArray(u_CaptureRadiance, s_NearestClamp), vec4(direction, float(slot)), 0.0).rgb;
 	}
 	imageStore(o_RayBuffer, ivec2(ray, slot), vec4(radiance, distance));
 }

@@ -193,7 +193,7 @@ namespace H2M
 			writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 			writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 			writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 			writeDescriptorSet.pImageInfo = &framebuffer->GetVulkanDescriptorInfo();
 			writeDescriptorSet.dstBinding = 0;
 
@@ -276,7 +276,7 @@ namespace H2M
 					writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 					writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 					writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-					writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+					writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 					writeDescriptorSet.pImageInfo = &vulkanFB->GetVulkanDescriptorInfo();
 					writeDescriptorSet.dstBinding = 0;
 
@@ -436,7 +436,7 @@ namespace H2M
 			writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 			writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 			writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 			writeDescriptorSet.pImageInfo = &framebuffer->GetVulkanDescriptorInfo();
 			writeDescriptorSet.dstBinding = 0;
 

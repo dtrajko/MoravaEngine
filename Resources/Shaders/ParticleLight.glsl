@@ -25,7 +25,8 @@ layout (std430, set = 1, binding = 1) readonly buffer ParticleEmitters
 	Emitter u_Emitters[];
 };
 
-layout (push_constant) uniform ParticleLightPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ParticleLightPush
 {
 	uint Count; // the pool's particles
 } u_Light;

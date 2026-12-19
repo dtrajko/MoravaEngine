@@ -19,6 +19,7 @@
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -65,40 +66,24 @@ static constexpr uint32_t WaterGridCells = 256;
 static constexpr uint32_t WaterSet = 1; // the water's own descriptor set (set 0 is the per-frame set)
 static constexpr uint32_t FrameSet = 0; // the per-frame set (the reflection's own, with the mirrored camera)
 
-// A host visible uniform buffer of the given size (like VulkanShaderH2M's own)
+// A uniform buffer of the given size (an RHI constant buffer: VulkanShaderH2M::CreateUniformBuffer), written at once
 static void CreateUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer, uint32_t size)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkBufferCreateInfo bufferInfo = {};
-	bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-	bufferInfo.size = size;
-	bufferInfo.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
-	VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &buffer.Buffer));
-	VkMemoryRequirements requirements;
-	vkGetBufferMemoryRequirements(device, buffer.Buffer, &requirements);
-	H2M::VulkanAllocatorH2M allocator(std::string("WaterReflection"));
-	allocator.Allocate(requirements, &buffer.Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-	VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, buffer.Buffer, buffer.Memory, 0));
-	buffer.Size = size;
-	buffer.Descriptor = { buffer.Buffer, 0, size };
+	H2M::VulkanShaderH2M::CreateUniformBuffer(buffer, size, "Water reflection uniforms");
 }
 
 static void WriteUniformBuffer(const H2M::VulkanShaderH2M::UniformBufferH2M& buffer, const void* data, uint32_t size)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	void* mapped;
-	VK_CHECK_RESULT_H2M(vkMapMemory(device, buffer.Memory, 0, size, 0, &mapped));
-	memcpy(mapped, data, size);
-	vkUnmapMemory(device, buffer.Memory);
+	if (buffer.Mapped)
+	{
+		std::memcpy(buffer.Mapped, data, std::min(size, buffer.Size));
+	}
 }
 
+// (Freed after the frames in flight that may read it)
 static void DestroyUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (buffer.Buffer) vkDestroyBuffer(device, buffer.Buffer, nullptr);
-	if (buffer.Memory) vkFreeMemory(device, buffer.Memory, nullptr);
-	buffer.Buffer = VK_NULL_HANDLE;
-	buffer.Memory = VK_NULL_HANDLE;
+	buffer = H2M::VulkanShaderH2M::UniformBufferH2M();
 }
 
 static bool HasStencil(VkFormat format)

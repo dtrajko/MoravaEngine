@@ -13,12 +13,13 @@
 // Sets: 0 the pass's own (as SSAOGTAO.glsl's), 3 the ray tracing set.
 #type compute
 #version 460 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/RayTracing.glslh"
 #include "Include/SSAO.glslh"
 
-layout (set = 0, binding = 0) uniform sampler2D u_Depth;            // linear depth, at the passes' size
-layout (set = 0, binding = 1) uniform sampler2D u_NormalRoughness;  // the G-buffer (full size): xyz = world normal, 0 = no surface
+layout (set = 0, binding = 0) uniform texture2D u_Depth;            // linear depth, at the passes' size
+layout (set = 0, binding = 1) uniform texture2D u_NormalRoughness;  // the G-buffer (full size): xyz = world normal, 0 = no surface
 layout (set = 0, binding = 2, r8) restrict writeonly uniform image2D o_AO;
 
 const float PI = 3.14159265359;

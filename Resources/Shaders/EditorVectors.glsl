@@ -11,7 +11,8 @@ layout(location = 2) in vec3 a_Tangent;
 layout(location = 3) in vec3 a_Binormal;
 layout(location = 4) in vec2 a_TexCoord;
 
-layout (push_constant) uniform Settings
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Settings
 {
 	mat4 u_ViewProjection;
 	vec4 u_Model0; // xyz: model matrix column 0; w: line length (world units)

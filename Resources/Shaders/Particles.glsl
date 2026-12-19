@@ -11,6 +11,7 @@
 // Include/ShadeSurface.glslh). Set 1: the pool, the emitters and the scene's depth. Set 2: the emitter's texture.
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/FrameCamera.glslh"
 #include "Include/Particles.glslh"
@@ -24,7 +25,8 @@ layout (std430, set = 1, binding = 1) readonly buffer ParticleEmitters
 	Emitter u_Emitters[];
 };
 
-layout (push_constant) uniform ParticleDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ParticleDrawPush
 {
 	vec4 CameraRight;   // xyz: the camera's right in the world
 	vec4 CameraUp;      // xyz: its up
@@ -95,16 +97,18 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 // The per-frame set 0 (lights, shadows, the environment, the probes) and the lighting's functions
 #include "Include/ShadeSurface.glslh"
 #include "Include/Haze.glslh"
 #include "Include/Particles.glslh"
 
-layout (set = 1, binding = 2) uniform sampler2D u_SceneDepth;
-layout (set = 2, binding = 0) uniform sampler2D u_Texture;
+layout (set = 1, binding = 2) uniform texture2D u_SceneDepth;
+layout (set = 2, binding = 0) uniform texture2D u_Texture;
 
-layout (push_constant) uniform ParticleDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS ParticleDrawPush
 {
 	vec4 CameraRight;
 	vec4 CameraUp;
@@ -136,7 +140,7 @@ void main()
 	vec4 color = v_Color;
 	if ((flags & EmitterTextured) != 0u)
 	{
-		color *= texture(u_Texture, vec2(uv.x, 1.0 - uv.y));
+		color *= texture(sampler2D(u_Texture, s_LinearRepeat), vec2(uv.x, 1.0 - uv.y));
 	}
 	else
 	{

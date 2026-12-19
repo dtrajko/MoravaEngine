@@ -6,7 +6,8 @@
 // The mesh vertex (ModelH2M's Vertex): only the position is read
 layout(location = 0) in vec3 a_Position;
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_LightViewProjection; // the cascade's world -> shadow map clip space
 	mat4 u_Model;

@@ -3,6 +3,7 @@
 // that edges get no bright or dark halos. Or, for the Environment panel's debug view, how far the history was pulled.
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec2 a_TexCoord;
@@ -14,12 +15,15 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 o_Color;
 
-layout (binding = 0) uniform sampler2D u_ColorTexture; // the resolve's result; alpha: how far the history was pulled
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_ColorTexture; // the resolve's result; alpha: how far the history was pulled
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float View; // 0: the picture, 3: the TAA Rejection debug view (EnvMapVulkanAntialiasing::Output)
 } u_Uniforms;

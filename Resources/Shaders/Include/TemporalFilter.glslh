@@ -12,16 +12,18 @@
 //   around the pixel in this frame, so it can't be far from what the frame says;
 // - a pixel with little history takes more of the new frame: it gets to its value in a few frames.
 
-layout (binding = 0) uniform sampler2D u_Current;      // this frame's image
-layout (binding = 1) uniform sampler2D u_CurrentDepth; // the distance from the camera along its view direction, the same size
-layout (binding = 2) uniform sampler2D u_Motion;       // the G-buffer's motion: this frame's screen position minus the previous one's, in UV
-layout (binding = 3) uniform sampler2D u_History;      // the result of the previous frame
-layout (binding = 4) uniform sampler2D u_HistoryInfo;  // with it: r = the depth it was made for, g = the frames in it
+#include "Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Current;      // this frame's image
+layout (binding = 1) uniform texture2D u_CurrentDepth; // the distance from the camera along its view direction, the same size
+layout (binding = 2) uniform texture2D u_Motion;       // the G-buffer's motion: this frame's screen position minus the previous one's, in UV
+layout (binding = 3) uniform texture2D u_History;      // the result of the previous frame
+layout (binding = 4) uniform texture2D u_HistoryInfo;  // with it: r = the depth it was made for, g = the frames in it
 layout (binding = 5, TEMPORAL_FORMAT) restrict writeonly uniform image2D o_History;
 layout (binding = 6, rg16f) restrict writeonly uniform image2D o_HistoryInfo;
 
 // Must match EnvMapVulkanTemporalFilter::Push
-layout (push_constant) uniform TemporalPush
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS TemporalPush
 {
 	vec4 Params; // x = the most frames a pixel's history counts (10: a new frame is a tenth of the result), y = how much
 	             // the history's depth may differ from the pixel's (a fraction of the depth), z = 1: no history (the
@@ -43,7 +45,7 @@ void main()
 
 	// Where the surface point was in the previous frame, and the four history texels around that place: each counts by
 	// how close it is, and only when it was made for this depth
-	vec2 previous = (uv - textureLod(u_Motion, uv, 0.0).rg) * vec2(size) - 0.5;
+	vec2 previous = (uv - textureLod(sampler2D(u_Motion, s_NearestClamp), uv, 0.0).rg) * vec2(size) - 0.5;
 	vec4 history = vec4(0.0);
 	float frames = 0.0, weights = 0.0;
 	if (u_Temporal.Params.z < 0.5 && all(greaterThanEqual(previous, vec2(-0.5))) && all(lessThanEqual(previous, vec2(size) - 0.5)))

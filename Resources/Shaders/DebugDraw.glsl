@@ -10,6 +10,7 @@
 // The output is premultiplied (the pipeline blends "over" that way, as the viewport composite reads the overlay).
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout (std430, set = 0, binding = 1) readonly buffer DebugPalette
 {
@@ -21,7 +22,8 @@ layout (std430, set = 1, binding = 0) readonly buffer DebugPrimitives
 	vec4 u_Primitives[];
 };
 
-layout (push_constant) uniform DebugDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS DebugDrawPush
 {
 	mat4 ViewProjection;
 	uvec4 Draw;     // x: the draw's first vec4, y: 0 triangles, 1 lines, 2 dots
@@ -138,10 +140,13 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
-layout (set = 0, binding = 0) uniform sampler2D u_SceneDepth;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (set = 0, binding = 0) uniform texture2D u_SceneDepth;
 
-layout (push_constant) uniform DebugDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS DebugDrawPush
 {
 	mat4 ViewProjection;
 	uvec4 Draw;

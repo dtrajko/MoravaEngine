@@ -3,10 +3,12 @@
 // the full-size pixel it stands for (not a mix of four: the normal read for it later is that pixel's too).
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/SSAO.glslh"
 
-layout (binding = 0) uniform sampler2D u_SceneDepth;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_SceneDepth;
 layout (binding = 1, r32f) restrict writeonly uniform image2D o_Depth;
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 1) in;

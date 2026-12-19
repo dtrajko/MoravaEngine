@@ -21,11 +21,14 @@ namespace H2M
 	class VulkanShaderH2M : public ShaderH2M
 	{
 	public:
+		// An RHI constant buffer the CPU writes (docs/rendering/RHI_Plan.html, R2.2), mapped as long as it lives, with its
+		// Vulkan buffer for the descriptor sets the passes still write
 		struct UniformBufferH2M
 		{
-			VkDeviceMemory Memory;
-			VkBuffer Buffer;
-			VkDescriptorBufferInfo Descriptor;
+			RHI::BufferHandle Handle;
+			VkBuffer Buffer = VK_NULL_HANDLE;
+			void* Mapped = nullptr;
+			VkDescriptorBufferInfo Descriptor = {};
 			uint32_t Size = 0;
 			uint32_t BindingPoint = 0;
 			uint32_t DescriptorSet = 0;
@@ -155,6 +158,10 @@ namespace H2M
 		const VkWriteDescriptorSet* GetDescriptorSet(const std::string& name, uint32_t set = 0) const;
 
 		static void ClearUniformBuffers();
+		// A uniform buffer of this size (the shaders' own; the texture views' and the water reflection's cameras). Written
+		// through Mapped by its owner, or by MapUniformBuffer for a shader's (kept for Present with frames in flight).
+		// Freed with its handle, after the frames in flight
+		static void CreateUniformBuffer(UniformBufferH2M& buffer, uint32_t size, const std::string& debugName);
 
 		// A stage's SPIR-V, as it was loaded (null: the shader has no such stage): for an RHI shader made of it
 		// (RHI::Device::CreateShader; docs/rendering/RHI_Plan.html, R2)

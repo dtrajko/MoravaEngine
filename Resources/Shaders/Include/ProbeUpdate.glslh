@@ -12,7 +12,8 @@
 #include "ProbeOctahedral.glslh"
 
 // 128 bytes: must match EnvMapVulkanProbes' ProbeUpdatePush
-layout (push_constant) uniform ProbeUpdate
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS ProbeUpdate
 {
 	vec4 RayRotation[3];  // xyz: the columns of the rotation this update's ray directions are turned by
 	ivec4 Counts;         // xyz = probes along each axis; w = the batch's first probe (its index, see BatchProbe)

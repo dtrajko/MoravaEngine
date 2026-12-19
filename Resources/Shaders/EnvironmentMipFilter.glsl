@@ -1,5 +1,6 @@
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 // Physically Based Rendering
 // Copyright (c) 2017-2018 Michał Siejak
 
@@ -15,9 +16,11 @@ const float InvNumSamples = 1.0 / float(NumSamples);
 
 const int NumMipLevels = 1;
 layout(binding = 0, rgba32f) restrict writeonly uniform imageCube outputTexture[NumMipLevels];
-layout(binding = 1) uniform samplerCube inputTexture;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout(binding = 1) uniform textureCube inputTexture;
 
-layout (push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float Roughness;
 } u_Uniforms;
@@ -151,7 +154,7 @@ void main(void)
 			// Mip level to sample from.
 			float mipLevel = max(0.5 * log2(ws / wt) + 1.0, 0.0);
 
-			color  += textureLod(inputTexture, Li, mipLevel).rgb * cosLi;
+			color  += textureLod(samplerCube(inputTexture, s_LinearRepeat), Li, mipLevel).rgb * cosLi;
 			weight += cosLi;
 		}
 	}

@@ -2,6 +2,7 @@
 
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec2 a_TexCoord;
@@ -24,13 +25,16 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 finalColor;
 // layout(location = 1) out vec4 o_Bloom;
 
-layout (binding = 1) uniform samplerCube u_Texture;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 1) uniform textureCube u_Texture;
 
-layout (push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float TextureLod;
 	float Rotation; // degrees around the vertical (Y) axis, same as EnvMapRotation in the PBR shaders
@@ -73,7 +77,7 @@ vec4 SampleBlurred(vec3 direction, float lod)
 		float weight = exp(-2.0 * r * r);
 
 		vec3 sampleDirection = normalize(direction + offset.x * tangent + offset.y * bitangent);
-		sum += textureLod(u_Texture, sampleDirection, lod) * weight;
+		sum += textureLod(samplerCube(u_Texture, s_LinearRepeat), sampleDirection, lod) * weight;
 		weightSum += weight;
 	}
 	return sum / weightSum;
@@ -82,7 +86,7 @@ vec4 SampleBlurred(vec3 direction, float lod)
 vec4 SampleSky(vec3 direction, float lod)
 {
 	// LOD 0 is the sharp environment: a single sample (the cone would only be a fraction of a pixel wide)
-	return lod > 0.0 ? SampleBlurred(direction, lod) : textureLod(u_Texture, direction, 0.0);
+	return lod > 0.0 ? SampleBlurred(direction, lod) : textureLod(samplerCube(u_Texture, s_LinearRepeat), direction, 0.0);
 }
 
 // The photo's glow around its sun (kloppenheim_02's moon: 40x the sky's average 1 degree away, 5x at 5, 2.4x at 10)
@@ -113,7 +117,7 @@ vec3 DrawSun(vec3 direction, vec3 color, float lod)
 	}
 	vec3 away = direction - sun * dot(direction, sun);
 	away = length(away) > 1e-6 ? normalize(away) : normalize(cross(sun, abs(sun.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-	vec3 sky = textureLod(u_Texture, FromSun(sun, away, GlowRadius), max(lod, SkyLod)).rgb;
+	vec3 sky = textureLod(samplerCube(u_Texture, s_LinearRepeat), FromSun(sun, away, GlowRadius), max(lod, SkyLod)).rgb;
 	vec3 photo = angle < CoreRadius ? SampleSky(FromSun(sun, away, CoreRadius), lod).rgb : color;
 	float glow = mix(u_Uniforms.SunGlow, 1.0, smoothstep(0.0, GlowRadius, angle));
 	color = max(sky + (photo - sky) * glow, vec3(0.0));

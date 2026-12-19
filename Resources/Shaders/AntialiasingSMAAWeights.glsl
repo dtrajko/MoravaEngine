@@ -2,6 +2,7 @@
 // neighbors each edge pixel takes, from the length and the shape of its edge (the area and search lookup textures).
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec2 a_TexCoord;
@@ -17,14 +18,16 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 o_Color;
 
 layout (location = 0) in vec2 v_TexCoord;
 
-layout (binding = 0) uniform sampler2D u_EdgesTexture;
-layout (binding = 1) uniform sampler2D u_AreaTexture;
-layout (binding = 2) uniform sampler2D u_SearchTexture;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_EdgesTexture;
+layout (binding = 1) uniform texture2D u_AreaTexture;
+layout (binding = 2) uniform texture2D u_SearchTexture;
 
 #include "Include/SMAACommon.glslh"
 

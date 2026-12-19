@@ -22,7 +22,8 @@
 #include "FrameSet.glslh"
 
 // The terrain's values (EnvMapVulkanTerrain::Uniforms), where a material's are (offset 64, 64 bytes)
-layout (push_constant) uniform TerrainUniforms
+#include "DrawConstants.glslh"
+DRAW_CONSTANTS TerrainUniforms
 {
 	layout (offset = 64) vec3 LayerMaterial; // each layer's entry in u_Materials (sand, grass, rock); negative: none
 	float MaterialIndex;                     // what MaterialBufferIndex reports (the grass's)

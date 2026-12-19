@@ -1,7 +1,7 @@
 // Viewport composite (Vulkan, SceneEnvMapVulkan): the linear HDR scene plus bloom, then exposure, ACES tonemapping (optionally hue-preserving)
 // and gamma. Same as SceneComposite.glsl (still used by SceneHazelVulkan), with the bloom inputs added.
 // Drawn through the RHI (docs/rendering/RHI_Plan.html, R2.1): its textures are read with the samplers of its own binding
-// set (bindings 10 to 12), and its uniforms are the RHI's draw constants.
+// set (Include/Samplers.glslh), and its uniforms are the RHI's draw constants.
 // The editor overlays (wireframe, bounding boxes) and the selection outline are added after tonemapping, so they keep
 // their exact colors: exposure, tonemapping and bloom don't apply to them.
 #type vertex
@@ -25,6 +25,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 o_Color;
 
@@ -48,13 +49,12 @@ layout (binding = 7) uniform texture2D u_GBufferDepth;           // the scene's 
 layout (binding = 8) uniform texture2D u_RayTracedView;
 // The path tracer's image (see EnvMapVulkanPathTracer, PathTrace.glsl): linear HDR, as the scene
 layout (binding = 9) uniform texture2D u_PathTracedImage;
-// The samplers: the images of the viewport's size filtered and clamped, the lens dirt repeated, the G-buffer and the
-// ray-traced images texel by texel (the samplers they had before, each with its texture)
-layout (binding = 10) uniform sampler s_LinearClamp;
-layout (binding = 11) uniform sampler s_LinearRepeat;
-layout (binding = 12) uniform sampler s_NearestClamp;
+// The samplers (the shared ones): the images of the viewport's size filtered and clamped, the lens dirt repeated, the
+// G-buffer and the ray-traced images texel by texel
+#include "Include/Samplers.glslh"
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	float Exposure;
 	float BloomIntensity;     // 0 when bloom is disabled
@@ -86,9 +86,9 @@ float SelectionOutline()
 		return 0.0;
 	}
 
-	ivec2 size = textureSize(sampler2D(u_SelectionMask, s_LinearClamp), 0);
+	ivec2 size = textureSize(u_SelectionMask, 0);
 	ivec2 pixel = ivec2(Input.TexCoord * vec2(size));
-	vec2 here = texelFetch(sampler2D(u_SelectionMask, s_LinearClamp), clamp(pixel, ivec2(0), size - 1), 0).rg;
+	vec2 here = texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).rg;
 	if (here.g > 0.5)
 	{
 		return 0.0; // inside: the selected mesh stays visible
@@ -102,7 +102,7 @@ float SelectionOutline()
 		for (int x = -radius; x <= radius; x++)
 		{
 			ivec2 neighbor = clamp(pixel + ivec2(x, y), ivec2(0), size - 1);
-			vec2 mask = texelFetch(sampler2D(u_SelectionMask, s_LinearClamp), neighbor, 0).rg;
+			vec2 mask = texelFetch(u_SelectionMask, neighbor, 0).rg;
 			if (mask.r > 0.5)
 			{
 				// Round outline with a soft (anti-aliased) edge
@@ -148,7 +148,7 @@ vec3 GBufferView(int view)
 		return depth < 1.0 ? vec3(clamp(distance / max(u_Uniforms.DebugParams.z, 0.001), 0.0, 1.0)) : vec3(1.0);
 	}
 	// Motion since the previous frame, in pixels: mid gray = none, more red = to the right, more green = down
-	vec2 pixels = texture(sampler2D(u_GBufferMotion, s_NearestClamp), Input.TexCoord).rg * vec2(textureSize(sampler2D(u_GBufferMotion, s_NearestClamp), 0));
+	vec2 pixels = texture(sampler2D(u_GBufferMotion, s_NearestClamp), Input.TexCoord).rg * vec2(textureSize(u_GBufferMotion, 0));
 	return vec3(clamp(0.5 + pixels * 0.5 / max(u_Uniforms.DebugParams.w, 0.001), 0.0, 1.0), 0.5);
 }
 

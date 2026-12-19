@@ -9,12 +9,14 @@
 #type vertex
 #version 450 core
 
-layout (set = 0, binding = 0) uniform sampler2D u_WaterNormalMap; // x in R, up in B, z in G (as in Water.glsl)
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (set = 0, binding = 0) uniform texture2D u_WaterNormalMap; // x in R, up in B, z in G (as in Water.glsl)
 // Binding 1: the water's settings (the same buffer as the water's), for the Gerstner waves
 #define WATER_SETTINGS_SET 0
 #include "Include/WaterSettings.glslh"
 
-layout (push_constant) uniform Caustics
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Caustics
 {
 	vec4 u_Region;      // the map: xy = its corner in the world (min x, min z), z = its size (square), w = its resolution (texels)
 	vec4 u_Grid;        // the grid: xy = its corner (the map's with a margin around it), z = the cell size, w = cells per side
@@ -32,8 +34,8 @@ const float WaterIndexOfRefraction = 1.33;
 // matches the grid. The swell moves the surface too; its focusing comes from its tilt, the small shift of the point is left out.
 vec3 WaveNormal(vec2 worldXZ)
 {
-	vec3 a = textureLod(u_WaterNormalMap, worldXZ / u_Ripples.x + u_RippleOffsets.xy, u_Lod.x).rbg * 2.0 - 1.0; // x, up, z
-	vec3 b = textureLod(u_WaterNormalMap, worldXZ / u_Ripples.y + u_RippleOffsets.zw, u_Lod.y).rbg * 2.0 - 1.0;
+	vec3 a = textureLod(sampler2D(u_WaterNormalMap, s_LinearRepeat), worldXZ / u_Ripples.x + u_RippleOffsets.xy, u_Lod.x).rbg * 2.0 - 1.0; // x, up, z
+	vec3 b = textureLod(sampler2D(u_WaterNormalMap, s_LinearRepeat), worldXZ / u_Ripples.y + u_RippleOffsets.zw, u_Lod.y).rbg * 2.0 - 1.0;
 	vec2 slope = (a.xz / max(a.y, 0.1) + b.xz / max(b.y, 0.1)) * u_Ripples.z + GerstnerTilt(worldXZ);
 	return normalize(vec3(slope.x, 1.0, slope.y));
 }

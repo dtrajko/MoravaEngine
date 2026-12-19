@@ -17,10 +17,10 @@ layout (std140, set = 1, binding = 0) uniform CaptureSun
 	vec4 u_CaptureSunParams;         // x = 1 when the map was drawn (0: the sun casts no shadows), y = the world size of
 	                                 // a texel, z = 1 / resolution, w = the normal bias (texels)
 };
-layout (set = 1, binding = 1) uniform sampler2DArrayShadow u_CaptureSunShadowMap; // one layer
+layout (set = 1, binding = 1) uniform texture2DArray u_CaptureSunShadowMap; // one layer
 // Tinted glass in that map (as u_ShadowGlassDepth and u_ShadowTransmittance in Include/FrameSet.glslh)
-layout (set = 1, binding = 2) uniform sampler2DArrayShadow u_CaptureGlassDepth;
-layout (set = 1, binding = 3) uniform sampler2DArray u_CaptureTransmittance;
+layout (set = 1, binding = 2) uniform texture2DArray u_CaptureGlassDepth;
+layout (set = 1, binding = 3) uniform texture2DArray u_CaptureTransmittance;
 
 // How much of the sun reaches the point: white lit, black in shadow, tinted behind glass (as SampleShadowCascade in Include/Shadows.glslh, with a
 // smaller filter: the probes blur it anyway)
@@ -46,14 +46,14 @@ vec3 CaptureSunShadow(vec3 worldPosition, vec3 geometryNormal)
 	{
 		for (int x = -1; x <= 1; x++)
 		{
-			lit += texture(u_CaptureSunShadowMap, vec4(uv + vec2(x, y) * u_CaptureSunParams.z, 0.0, shadowCoord.z));
+			lit += texture(sampler2DArrayShadow(u_CaptureSunShadowMap, s_ShadowCompare), vec4(uv + vec2(x, y) * u_CaptureSunParams.z, 0.0, shadowCoord.z));
 		}
 	}
 	lit /= 9.0;
 	if (u_GlassShadowParams.x > 0.5)
 	{
-		float inFront = texture(u_CaptureGlassDepth, vec4(uv, 0.0, shadowCoord.z));
-		return lit * mix(texture(u_CaptureTransmittance, vec3(uv, 0.0)).rgb, vec3(1.0), inFront);
+		float inFront = texture(sampler2DArrayShadow(u_CaptureGlassDepth, s_ShadowCompare), vec4(uv, 0.0, shadowCoord.z));
+		return lit * mix(texture(sampler2DArray(u_CaptureTransmittance, s_LinearClamp), vec3(uv, 0.0)).rgb, vec3(1.0), inFront);
 	}
 	return vec3(lit);
 }

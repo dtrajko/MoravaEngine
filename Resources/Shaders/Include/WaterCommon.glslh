@@ -7,13 +7,14 @@
 
 // Set 1: the water's own resources (see EnvMapVulkanWater); binding 1, the settings, in Include/WaterSettings.glslh
 #include "WaterSettings.glslh"
-layout (set = 1, binding = 0) uniform sampler2D u_WaterNormalMap; // x in R, up in B, z in G
+#include "Samplers.glslh" // the samplers its textures are read with
+layout (set = 1, binding = 0) uniform texture2D u_WaterNormalMap; // x in R, up in B, z in G
 // The opaque scene before the water (copied from the scene framebuffer every frame)
-layout (set = 1, binding = 2) uniform sampler2D u_SceneColor;
-layout (set = 1, binding = 3) uniform sampler2D u_SceneDepth;
+layout (set = 1, binding = 2) uniform texture2D u_SceneColor;
+layout (set = 1, binding = 3) uniform texture2D u_SceneDepth;
 // The planar reflection: the scene seen by the camera mirrored in the water plane, flipped vertically; transparent where
 // nothing was drawn (the sky: the environment map fills in)
-layout (set = 1, binding = 4) uniform sampler2D u_ReflectionTexture;
+layout (set = 1, binding = 4) uniform texture2D u_ReflectionTexture;
 
 vec3 RotateVectorAboutY(float angle, vec3 vec)
 {

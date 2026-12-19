@@ -24,7 +24,8 @@ layout (std430, set = 1, binding = 0) readonly buffer TrailPoints
 	TrailPoint u_Points[];
 };
 
-layout (push_constant) uniform TrailDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS TrailDrawPush
 {
 	uvec4 Trail;   // x: its first point; y: 1 textured
 	vec4 Texture;  // x: the meters along the ribbon a texture covers once
@@ -65,9 +66,10 @@ void main()
 #include "Include/ShadeSurface.glslh"
 #include "Include/Haze.glslh"
 
-layout (set = 2, binding = 0) uniform sampler2D u_Texture;
+layout (set = 2, binding = 0) uniform texture2D u_Texture;
 
-layout (push_constant) uniform TrailDrawPush
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS TrailDrawPush
 {
 	uvec4 Trail;
 	vec4 Texture;
@@ -84,7 +86,7 @@ void main()
 	vec4 color = v_Color;
 	if (u_Draw.Trail.y != 0u)
 	{
-		color *= texture(u_Texture, v_UV);
+		color *= texture(sampler2D(u_Texture, s_LinearRepeat), v_UV);
 	}
 	else
 	{

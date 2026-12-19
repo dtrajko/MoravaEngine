@@ -9,6 +9,7 @@
 // holds how far the history was pulled, for the TAA Rejection debug view.
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec2 a_TexCoord;
@@ -24,18 +25,21 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 o_Color;
 
 layout (location = 0) in vec2 v_TexCoord;
 
-layout (binding = 0) uniform sampler2D u_ColorTexture;   // the composite
-layout (binding = 1) uniform sampler2D u_HistoryTexture; // the previous frame's result
-layout (binding = 2) uniform sampler2D u_MotionTexture;  // the G-buffer's: this frame's position minus the previous one's, in UV
-layout (binding = 3) uniform sampler2D u_DepthTexture;   // the scene's depth, 1: no surface (the sky)
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_ColorTexture;   // the composite
+layout (binding = 1) uniform texture2D u_HistoryTexture; // the previous frame's result
+layout (binding = 2) uniform texture2D u_MotionTexture;  // the G-buffer's: this frame's position minus the previous one's, in UV
+layout (binding = 3) uniform texture2D u_DepthTexture;   // the scene's depth, 1: no surface (the sky)
 
 // Must match EnvMapVulkanAntialiasing::ResolvePush
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	mat4 CurrentToPrevious; // from this frame's clip space to the previous frame's, the camera alone and without the jitter
 	vec2 JitterMotion;      // what the jitter adds to the G-buffer's motion: the two frames' offsets differ
@@ -74,11 +78,11 @@ vec3 SampleHistory(vec2 uv)
 	vec2 tc12 = (center + w2 / w12) / size;
 	vec2 tc3 = (center + 2.0) / size;
 
-	vec3 sum = textureLod(u_HistoryTexture, vec2(tc12.x, tc0.y), 0.0).rgb * (w12.x * w0.y);
-	sum += textureLod(u_HistoryTexture, vec2(tc0.x, tc12.y), 0.0).rgb * (w0.x * w12.y);
-	sum += textureLod(u_HistoryTexture, tc12, 0.0).rgb * (w12.x * w12.y);
-	sum += textureLod(u_HistoryTexture, vec2(tc3.x, tc12.y), 0.0).rgb * (w3.x * w12.y);
-	sum += textureLod(u_HistoryTexture, vec2(tc12.x, tc3.y), 0.0).rgb * (w12.x * w3.y);
+	vec3 sum = textureLod(sampler2D(u_HistoryTexture, s_LinearClamp), vec2(tc12.x, tc0.y), 0.0).rgb * (w12.x * w0.y);
+	sum += textureLod(sampler2D(u_HistoryTexture, s_LinearClamp), vec2(tc0.x, tc12.y), 0.0).rgb * (w0.x * w12.y);
+	sum += textureLod(sampler2D(u_HistoryTexture, s_LinearClamp), tc12, 0.0).rgb * (w12.x * w12.y);
+	sum += textureLod(sampler2D(u_HistoryTexture, s_LinearClamp), vec2(tc3.x, tc12.y), 0.0).rgb * (w3.x * w12.y);
+	sum += textureLod(sampler2D(u_HistoryTexture, s_LinearClamp), vec2(tc12.x, tc3.y), 0.0).rgb * (w12.x * w3.y);
 	float weight = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
 	return max(sum / weight, vec3(0.0)); // its negative lobes can go below black
 }

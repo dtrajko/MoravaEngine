@@ -812,43 +812,21 @@ namespace H2M
 
 	void VulkanShaderH2M::AllocateUniformBuffer(UniformBufferH2M& dst)
 	{
-		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
+		CreateUniformBuffer(dst, dst.Size, m_Name + " " + dst.Name);
+	}
 
-		UniformBufferH2M& uniformBuffer = dst;
-
-		// Prepare and initialize an uniform buffer block containing shader uniforms
-		// Single uniforms like in OpenGL are no longer present in Vulkan. All Shader uniforms are passed via uniform buffer blocks
-
-		// Vertex shader uniform buffer block
-		VkBufferCreateInfo bufferInfo = {};
-		VkMemoryAllocateInfo allocInfo = {};
-
-		allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		allocInfo.pNext = nullptr;
-		allocInfo.allocationSize = 0;
-		allocInfo.memoryTypeIndex = 0;
-
-		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferInfo.size = uniformBuffer.Size;
-		// This buffer will be used as an uniform buffer
-		bufferInfo.usage = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
-
-		VulkanAllocatorH2M allocator(std::string("UniformBuffer"));
-
-		// Create a new buffer
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(device, &bufferInfo, nullptr, &uniformBuffer.Buffer));
-
-		VkMemoryRequirements memoryRequirements;
-		vkGetBufferMemoryRequirements(device, uniformBuffer.Buffer, &memoryRequirements);
-		allocInfo.allocationSize = memoryRequirements.size;
-
-		allocator.Allocate(memoryRequirements, &uniformBuffer.Memory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(device, uniformBuffer.Buffer, uniformBuffer.Memory, 0));
-
-		// Store information in the uniform's descriptor that is used by the descriptor set
-		uniformBuffer.Descriptor.buffer = uniformBuffer.Buffer;
-		uniformBuffer.Descriptor.offset = 0;
-		uniformBuffer.Descriptor.range = uniformBuffer.Size;
+	void VulkanShaderH2M::CreateUniformBuffer(UniformBufferH2M& buffer, uint32_t size, const std::string& debugName)
+	{
+		RHI::BufferDesc desc;
+		desc.ByteSize = size;
+		desc.IsConstantBuffer = true;
+		desc.CpuAccess = RHI::CpuAccess::Write;
+		desc.DebugName = debugName;
+		buffer.Handle = RHI::GetDevice()->CreateBuffer(desc);
+		buffer.Buffer = RHI::Vulkan::GetVkBuffer(buffer.Handle.Get());
+		buffer.Mapped = buffer.Handle ? RHI::GetDevice()->MapBuffer(buffer.Handle.Get(), RHI::CpuAccess::Write) : nullptr;
+		buffer.Size = size;
+		buffer.Descriptor = { buffer.Buffer, 0, size };
 	}
 
 	//	ShaderMaterialDescriptorSet VulkanShaderH2M::AllocateDescriptorSet(uint32_t set)
@@ -1282,20 +1260,16 @@ namespace H2M
 	void VulkanShaderH2M::AddShaderReloadedCallback(const ShaderReloadedCallback& callback) {}
 
 	// With two frames in flight (VulkanFrameSyncH2M.h) the last frame may still read the buffer: the CPU writes a copy
-	// of it, which Present copies into the buffer once that frame is done. With one, the buffer itself is mapped
+	// of it, which Present copies into the buffer once that frame is done. With one, into the buffer itself (mapped)
 	void* VulkanShaderH2M::MapUniformBuffer(uint32_t bindingPoint, uint32_t set)
 	{
 		H2M_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
 		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{
-			return VulkanFrameSync::BeginUniformWrite(buffer.Memory, buffer.Size);
+			return VulkanFrameSync::BeginUniformWrite(buffer.Mapped, buffer.Size);
 		}
-		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
-		uint8_t* pData;
-		VK_CHECK_RESULT_H2M(vkMapMemory(device, buffer.Memory, 0, buffer.Size, 0, (void**)&pData));
-		return pData;
+		return buffer.Mapped;
 	}
 
 	void VulkanShaderH2M::UnmapUniformBuffer(uint32_t bindingPoint, uint32_t set)
@@ -1304,11 +1278,8 @@ namespace H2M
 		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{
-			VulkanFrameSync::EndUniformWrite(buffer.Memory);
-			return;
+			VulkanFrameSync::EndUniformWrite(buffer.Mapped);
 		}
-		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		vkUnmapMemory(device, buffer.Memory);
 	}
 
 }

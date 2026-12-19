@@ -5,12 +5,14 @@
 // matches the pixel's own: at an object's edge the values of the surface behind it are left out, so the edge stays sharp.
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/SSAO.glslh"
 
-layout (binding = 0) uniform sampler2D u_AO;          // half size
-layout (binding = 1) uniform sampler2D u_Depth;       // half size, linear
-layout (binding = 2) uniform sampler2D u_SceneDepth;  // the depth buffer
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_AO;          // half size
+layout (binding = 1) uniform texture2D u_Depth;       // half size, linear
+layout (binding = 2) uniform texture2D u_SceneDepth;  // the depth buffer
 layout (binding = 3, r8) restrict writeonly uniform image2D o_AO;
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 1) in;

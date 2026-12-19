@@ -6,7 +6,8 @@
 const float PI = 3.141592;
 
 layout(binding = 0, rgba32f) restrict writeonly uniform imageCube o_CubeMap; // must match the cube map's format (RGBA32F)
-layout(binding = 1) uniform sampler2D u_EquirectangularTex;
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout(binding = 1) uniform texture2D u_EquirectangularTex;
 
 vec3 GetCubeMapTexCoord()
 {
@@ -34,6 +35,6 @@ void main()
 	float theta = acos(cubeTC.y);
     vec2 uv = vec2(phi / (2.0 * PI) + 0.5, theta / PI);
 
-	vec4 color = texture(u_EquirectangularTex, uv);
+	vec4 color = texture(sampler2D(u_EquirectangularTex, s_LinearRepeat), uv);
 	imageStore(o_CubeMap, ivec3(gl_GlobalInvocationID), color);
 }

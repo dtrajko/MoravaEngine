@@ -10,7 +10,8 @@
 layout(location = 0) in vec3 a_Position;
 layout(location = 4) in vec2 a_TexCoord;
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 u_LightModelViewProjection;
 };

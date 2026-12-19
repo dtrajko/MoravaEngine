@@ -19,7 +19,8 @@ layout (std140, binding = 0) uniform Camera
 	mat4 u_ViewProjection;
 };
 
-layout (push_constant) uniform Transform
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Transform
 {
 	mat4 Transform;
 } u_Renderer;
@@ -34,7 +35,8 @@ void main()
 
 layout(location = 0) out vec4 color;
 
-layout (push_constant) uniform Material
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Material
 {
 	layout (offset = 64) vec4 Color;
 } u_MaterialUniforms;

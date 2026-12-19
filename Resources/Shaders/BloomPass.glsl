@@ -6,6 +6,7 @@
 //   Upsample:   level i + tent-filtered (level i+1 upsampled so far) -> upsample level i
 #type vertex
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec2 a_TexCoord;
@@ -25,6 +26,7 @@ void main()
 
 #type fragment
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 layout(location = 0) out vec4 o_Color;
 
@@ -35,10 +37,12 @@ struct OutputBlock
 
 layout (location = 0) in OutputBlock Input;
 
-layout (binding = 0) uniform sampler2D u_Texture;      // prefilter/downsample: the level above; upsample: the same level
-layout (binding = 1) uniform sampler2D u_BloomTexture; // upsample: the smaller level (upsampled so far)
+#include "Include/Samplers.glslh" // the samplers its textures are read with
+layout (binding = 0) uniform texture2D u_Texture;      // prefilter/downsample: the level above; upsample: the same level
+layout (binding = 1) uniform texture2D u_BloomTexture; // upsample: the smaller level (upsampled so far)
 
-layout(push_constant) uniform Uniforms
+#include "Include/DrawConstants.glslh"
+DRAW_CONSTANTS Uniforms
 {
 	vec4 Params;         // (x) threshold, (y) threshold - knee, (z) knee * 2, (w) 0.25 / knee
 	float UpsampleScale; // tent filter radius, in texels of the smaller level
@@ -53,21 +57,21 @@ layout(push_constant) uniform Uniforms
 const float Epsilon = 1.0e-4;
 
 // 13 taps in a 4x4 texel area: five overlapping 2x2 boxes (weights 0.5 for the center box, 0.125 for each corner box)
-vec3 DownsampleBox13(sampler2D tex, vec2 uv, vec2 texelSize)
+vec3 DownsampleBox13(texture2D tex, vec2 uv, vec2 texelSize)
 {
-	vec3 A = texture(tex, uv + texelSize * vec2(-2.0,  2.0)).rgb;
-	vec3 B = texture(tex, uv + texelSize * vec2( 0.0,  2.0)).rgb;
-	vec3 C = texture(tex, uv + texelSize * vec2( 2.0,  2.0)).rgb;
-	vec3 D = texture(tex, uv + texelSize * vec2(-2.0,  0.0)).rgb;
-	vec3 E = texture(tex, uv).rgb;
-	vec3 F = texture(tex, uv + texelSize * vec2( 2.0,  0.0)).rgb;
-	vec3 G = texture(tex, uv + texelSize * vec2(-2.0, -2.0)).rgb;
-	vec3 H = texture(tex, uv + texelSize * vec2( 0.0, -2.0)).rgb;
-	vec3 I = texture(tex, uv + texelSize * vec2( 2.0, -2.0)).rgb;
-	vec3 J = texture(tex, uv + texelSize * vec2(-1.0,  1.0)).rgb;
-	vec3 K = texture(tex, uv + texelSize * vec2( 1.0,  1.0)).rgb;
-	vec3 L = texture(tex, uv + texelSize * vec2(-1.0, -1.0)).rgb;
-	vec3 M = texture(tex, uv + texelSize * vec2( 1.0, -1.0)).rgb;
+	vec3 A = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2(-2.0,  2.0)).rgb;
+	vec3 B = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 0.0,  2.0)).rgb;
+	vec3 C = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 2.0,  2.0)).rgb;
+	vec3 D = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2(-2.0,  0.0)).rgb;
+	vec3 E = texture(sampler2D(tex, s_LinearClamp), uv).rgb;
+	vec3 F = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 2.0,  0.0)).rgb;
+	vec3 G = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2(-2.0, -2.0)).rgb;
+	vec3 H = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 0.0, -2.0)).rgb;
+	vec3 I = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 2.0, -2.0)).rgb;
+	vec3 J = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2(-1.0,  1.0)).rgb;
+	vec3 K = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 1.0,  1.0)).rgb;
+	vec3 L = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2(-1.0, -1.0)).rgb;
+	vec3 M = texture(sampler2D(tex, s_LinearClamp), uv + texelSize * vec2( 1.0, -1.0)).rgb;
 
 	vec3 result = E * 0.125;
 	result += (A + C + G + I) * 0.03125;
@@ -86,22 +90,22 @@ vec3 QuadraticThreshold(vec3 color, float threshold, vec3 curve)
 }
 
 // 3x3 tent filter (weights 1 2 1 / 2 4 2 / 1 2 1)
-vec3 UpsampleTent9(sampler2D tex, vec2 uv, vec2 texelSize, float radius)
+vec3 UpsampleTent9(texture2D tex, vec2 uv, vec2 texelSize, float radius)
 {
 	vec4 offset = texelSize.xyxy * vec4(1.0, 1.0, -1.0, 0.0) * radius;
 
-	vec3 result = texture(tex, uv).rgb * 4.0;
+	vec3 result = texture(sampler2D(tex, s_LinearClamp), uv).rgb * 4.0;
 
-	result += texture(tex, uv - offset.xy).rgb;
-	result += texture(tex, uv - offset.wy).rgb * 2.0;
-	result += texture(tex, uv - offset.zy).rgb;
+	result += texture(sampler2D(tex, s_LinearClamp), uv - offset.xy).rgb;
+	result += texture(sampler2D(tex, s_LinearClamp), uv - offset.wy).rgb * 2.0;
+	result += texture(sampler2D(tex, s_LinearClamp), uv - offset.zy).rgb;
 
-	result += texture(tex, uv + offset.zw).rgb * 2.0;
-	result += texture(tex, uv + offset.xw).rgb * 2.0;
+	result += texture(sampler2D(tex, s_LinearClamp), uv + offset.zw).rgb * 2.0;
+	result += texture(sampler2D(tex, s_LinearClamp), uv + offset.xw).rgb * 2.0;
 
-	result += texture(tex, uv + offset.zy).rgb;
-	result += texture(tex, uv + offset.wy).rgb * 2.0;
-	result += texture(tex, uv + offset.xy).rgb;
+	result += texture(sampler2D(tex, s_LinearClamp), uv + offset.zy).rgb;
+	result += texture(sampler2D(tex, s_LinearClamp), uv + offset.wy).rgb * 2.0;
+	result += texture(sampler2D(tex, s_LinearClamp), uv + offset.xy).rgb;
 
 	return result * (1.0 / 16.0);
 }
@@ -126,7 +130,7 @@ void main()
 	else // MODE_UPSAMPLE
 	{
 		vec2 texelSize = 1.0 / vec2(textureSize(u_BloomTexture, 0));
-		color = texture(u_Texture, uv).rgb + UpsampleTent9(u_BloomTexture, uv, texelSize, u_Uniforms.UpsampleScale);
+		color = texture(sampler2D(u_Texture, s_LinearClamp), uv).rgb + UpsampleTent9(u_BloomTexture, uv, texelSize, u_Uniforms.UpsampleScale);
 	}
 
 	o_Color = vec4(color, 1.0);

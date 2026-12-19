@@ -130,7 +130,7 @@ static H2M::RefH2M<H2M::FramebufferH2M> s_ViewportCompositeFramebuffer;
 // command buffer
 struct ViewportCompositeRHI
 {
-	static constexpr uint32_t TextureCount = 10; // bindings 0 to 9 (the samplers: 10 to 12)
+	static constexpr uint32_t TextureCount = 10; // bindings 0 to 9 (the samplers: Include/Samplers.glslh's)
 	RHI::ShaderHandle VertexShader, FragmentShader;
 	RHI::VertexInputLayoutHandle VertexInput;
 	RHI::BindingLayoutHandle BindingLayout;
@@ -1861,7 +1861,7 @@ void EnvMapVulkanRenderer::OnResize(uint32_t width, uint32_t height)
 		writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 		writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 		writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-		writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 		writeDescriptorSet.pImageInfo = &framebuffer->GetVulkanDescriptorInfo();
 		writeDescriptorSet.dstBinding = 0;
 
@@ -2043,7 +2043,7 @@ void EnvMapVulkanRenderer::Init()
 				writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 				writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 				writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-				writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+				writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 				writeDescriptorSet.pImageInfo = &vulkanFB->GetVulkanDescriptorInfo();
 				writeDescriptorSet.dstBinding = 0;
 
@@ -2323,7 +2323,7 @@ void EnvMapVulkanRenderer::Init()
 		writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
 		writeDescriptorSet.dstSet = *s_Data.QuadDescriptorSet.DescriptorSets.data();
 		writeDescriptorSet.descriptorCount = (uint32_t)s_Data.QuadDescriptorSet.DescriptorSets.size();
-		writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+		writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE; // SceneComposite.glsl's u_Texture: a texture without a sampler
 		writeDescriptorSet.pImageInfo = &framebuffer->GetVulkanDescriptorInfo();
 		writeDescriptorSet.dstBinding = 0;
 
@@ -5181,6 +5181,9 @@ static AntialiasingMode GetViewAntialiasing()
 	return s_ViewOptions.DebugView == DebugViewOff ? s_RenderSettings.Antialiasing : AntialiasingMode::Off;
 }
 
+// The bindings of Include/Samplers.glslh's shared samplers (set 0 of the shaders that read textures)
+static constexpr uint32_t SamplerLinearRepeat = 18, SamplerLinearClamp = 19, SamplerNearestClamp = 20;
+
 // The composite's RHI objects (s_CompositeRHI): its shaders from the shader library's SPIR-V, its binding layout, samplers,
 // and the command list
 static void CreateViewportCompositeRHI()
@@ -5218,7 +5221,7 @@ static void CreateViewportCompositeRHI()
 	{
 		layoutDesc.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, slot));
 	}
-	for (uint32_t slot = 10; slot <= 12; slot++)
+	for (uint32_t slot : { SamplerLinearRepeat, SamplerLinearClamp, SamplerNearestClamp })
 	{
 		layoutDesc.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Sampler, slot));
 	}
@@ -5305,9 +5308,9 @@ static RHI::BindingSet* GetViewportCompositeBindingSet(const std::array<RHI::Tex
 	{
 		desc.Bindings.push_back(RHI::BindingSetItem::Texture(slot, textures[slot]));
 	}
-	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(10, s_CompositeRHI.LinearClamp.Get()));
-	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(11, s_CompositeRHI.LinearRepeat.Get()));
-	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(12, s_CompositeRHI.NearestClamp.Get()));
+	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(SamplerLinearRepeat, s_CompositeRHI.LinearRepeat.Get()));
+	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(SamplerLinearClamp, s_CompositeRHI.LinearClamp.Get()));
+	desc.Bindings.push_back(RHI::BindingSetItem::Sampler(SamplerNearestClamp, s_CompositeRHI.NearestClamp.Get()));
 	desc.Bindings.push_back(RHI::BindingSetItem::DrawConstants(0, 64));
 	s_CompositeRHI.BindingSet = RHI::GetDevice()->CreateBindingSet(desc, s_CompositeRHI.BindingLayout.Get());
 	s_CompositeRHI.SetTextures = textures;
