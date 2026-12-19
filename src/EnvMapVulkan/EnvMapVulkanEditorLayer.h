@@ -111,7 +111,6 @@ private:
 	H2M::RefH2M<EnvMapVulkanSceneRenderer> m_ViewportRenderer;
 	H2M::RefH2M<EnvMapVulkanSceneRenderer> m_SecondViewportRenderer;
 	H2M::RefH2M<EnvMapVulkanSceneRenderer> m_FocusedRenderer;
-	H2M::RefH2M<H2M::Renderer2D_H2M> m_Renderer2D;
 	std::string m_SceneFilePath;
 
 	H2M::EditorCameraH2M m_EditorCamera;

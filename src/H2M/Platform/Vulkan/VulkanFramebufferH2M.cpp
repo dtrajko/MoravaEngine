@@ -7,7 +7,6 @@
 #include "VulkanFramebufferH2M.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanSwapChainH2M.h"
 #include "H2M/Platform/Vulkan/VulkanImageH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "RHI/RHIDevice.h"
@@ -54,11 +53,8 @@ namespace H2M
 		}
 		else
 		{
-			VulkanSwapChainH2M& swapChain = Application::Get()->GetWindow()->GetSwapChain();
-			m_RenderPass = swapChain.GetRenderPass();
-
-			m_ClearValues.clear();
-			m_ClearValues.emplace_back().color = { 0.0f, 0.0f, 0.0f, 1.0f };
+			// (The window's back buffers are the RHI swapchain's, drawn into through the RHI: R2.3a)
+			Log::GetLogger()->error("VulkanFramebufferH2M '{0}': SwapChainTarget isn't supported on Vulkan any more", m_Specification.DebugName);
 		}
 
 		for (auto& callback : m_ResizeCallbacks)
@@ -297,11 +293,6 @@ namespace H2M
 				m_DescriptorImageInfo.imageView = attachments[0];
 				m_DescriptorImageInfo.sampler = m_ColorAttachmentSampler;
 			}
-		}
-		else
-		{
-			VulkanSwapChainH2M& swapChain = Application::Get()->GetWindow()->GetSwapChain();
-			m_RenderPass = swapChain.GetRenderPass();
 		}
 
 		for (auto& callback : m_ResizeCallbacks)

@@ -82,6 +82,14 @@ namespace RHI::Vulkan
 		return true;
 	}
 
+	void VulkanTexture::CreateForImage(VkDevice device, VkImage image)
+	{
+		m_Device = device;
+		m_Image = image;
+		m_OwnsImage = false;
+		SetObjectName(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)m_Image, m_Desc.DebugName);
+	}
+
 	VkImageView VulkanTexture::GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
 	{
 		if (!m_Image)
@@ -150,7 +158,7 @@ namespace RHI::Vulkan
 			vkDestroyImageView(m_Device, view.Handle, nullptr);
 		}
 		m_Views.clear();
-		if (m_Image)
+		if (m_Image && m_OwnsImage)
 		{
 			vmaDestroyImage(H2M::VulkanAllocatorH2M::GetVMAAllocator(), m_Image, m_Allocation);
 			m_Image = VK_NULL_HANDLE;

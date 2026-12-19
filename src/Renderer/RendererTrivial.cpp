@@ -1,7 +1,6 @@
 #include "RendererTrivial.h"
 
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
 #endif
 
 #if defined(GRAPHICS_API_DIRECTX11)

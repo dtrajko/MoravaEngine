@@ -9,8 +9,8 @@
 #include "Core/EnginePaths.h"
 
 #include "VulkanContextH2M.h"
+#include "VulkanUtilsH2M.h"
 #include "VulkanImageH2M.h"
-#include "VulkanRendererH2M.h"
 #include "VulkanUIImagesH2M.h"
 
 #include "Assets/TextureCook.h"
@@ -663,7 +663,7 @@ namespace H2M {
 
 	uint32_t VulkanTextureCubeH2M::GetMipLevelCount() const
 	{
-		return VulkanRendererH2M::s_MipMapsEnabled ? Utils::MipCount(m_Width, m_Height) : 1;
+		return Utils::MipCount(m_Width, m_Height);
 	}
 
 	VkImageView VulkanTextureCubeH2M::CreateImageViewSingleMip(uint32_t mip)

@@ -158,9 +158,6 @@ namespace H2M
 			pipelineCreateInfo.layout = m_PipelineLayout;
 
 			// Renderpass this pipeline is attached to
-			/**** BEGIN Non-composite ****
-			pipelineCreateInfo.renderPass = VulkanContextH2M::Get()->GetSwapChain().GetRenderPass();
-			 **** END Non-composite ****/
 			/**** BEGIN Composite ****/
 			pipelineCreateInfo.renderPass = framebuffer->GetRenderPass();
 			/**** END Composite ****/

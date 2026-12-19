@@ -6,7 +6,6 @@
 
 #include "Editor/Editor.h"
 
-#include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
 
@@ -63,13 +62,10 @@ void EnvMapVulkanEditorLayer::OnAttach()
 
 	////////////////////////////////////////////////////////
 
-	m_Renderer2D = H2M::RefH2M<H2M::Renderer2D_H2M>::Create();
-
 	m_ViewportRenderer = H2M::RefH2M<EnvMapVulkanSceneRenderer>::Create(m_CurrentScene);
 	m_SecondViewportRenderer = H2M::RefH2M<EnvMapVulkanSceneRenderer>::Create(m_CurrentScene);
 	m_FocusedRenderer = m_ViewportRenderer;
 
-	m_Renderer2D->SetLineWidth(m_LineWidth);
 	m_ViewportRenderer->SetLineWidth(m_LineWidth);
 	UpdateSceneRendererSettings();
 

@@ -90,19 +90,15 @@ void GLFWWindow::Init()
 	{
 		H2M::RefH2M<H2M::VulkanContextH2M> context = m_RendererContext.As<H2M::VulkanContextH2M>();
 
-		m_SwapChain.Init(context->GetInstance(), context->GetDevice());
-		m_SwapChain.InitSurface(m_GLFW_Window);
-
-		uint32_t width = GetWidth();
-		uint32_t height = GetHeight();
-		m_SwapChain.Create(&width, &height, m_Specification.VSync);
-
 		H2M::VulkanAllocatorH2M::Init(context->GetDevice());
 
-		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1)
+		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1), with the window's swapchain (R2.3a)
 		RHI::DeviceDesc deviceDesc;
 		deviceDesc.GraphicsAPI = RHI::GraphicsAPI::VULKAN;
 		deviceDesc.WindowHandle = m_GLFW_Window;
+		deviceDesc.Swapchain.BackBufferWidth = GetWidth();
+		deviceDesc.Swapchain.BackBufferHeight = GetHeight();
+		deviceDesc.Swapchain.VSyncEnabled = m_Specification.VSync;
 		deviceDesc.FramesInFlight = H2M::VulkanFrameSync::GetFramesInFlight();
 		RHI::Vulkan::UseContextDevice(context->GetDevice().Raw());
 		RHI::CreateDevice(deviceDesc);
@@ -268,7 +264,10 @@ void GLFWWindow::SetVSync(bool enabled)
 #if defined(GRAPHICS_API_VULKAN)
 	else if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan && m_Data.VSync != enabled)
 	{
-		m_SwapChain.SetVSync(enabled); // the present mode is the swapchain's: it is made again
+		if (RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr)
+		{
+			swapchain->SetVSync(enabled); // the present mode is the swapchain's: it is made again
+		}
 	}
 #endif
 
@@ -471,12 +470,6 @@ void GLFWWindow::SetShouldClose(bool shouldClose)
 	glfwSetWindowShouldClose(m_GLFW_Window, shouldClose);
 }
 
-#if defined(GRAPHICS_API_VULKAN)
-H2M::VulkanSwapChainH2M& GLFWWindow::GetSwapChain()
-{
-	return m_SwapChain;
-}
-#endif
 
 void GLFWWindow::SetInputMode(bool cursorEnabled)
 {

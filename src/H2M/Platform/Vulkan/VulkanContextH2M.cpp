@@ -209,19 +209,33 @@ namespace H2M
 		m_PendingHeight = height;
 	}
 
+	// The window's frame: the RHI swapchain's (docs/rendering/RHI_Plan.html, R2.3a)
+	static RHI::Swapchain* GetSwapchain()
+	{
+		return RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+	}
+
 	void VulkanContextH2M::BeginFrame()
 	{
+		RHI::Swapchain* swapchain = GetSwapchain();
+		if (!swapchain)
+		{
+			return;
+		}
 		if (m_ResizePending)
 		{
 			m_ResizePending = false;
-			m_Window->GetSwapChain().OnResize(m_PendingWidth, m_PendingHeight);
+			swapchain->ResizeSwapchain(m_PendingWidth, m_PendingHeight);
 		}
-		m_Window->GetSwapChain().BeginFrame();
+		swapchain->BeginFrame();
 	}
 
 	void VulkanContextH2M::SwapBuffers()
 	{
-		m_Window->GetSwapChain().Present();
+		if (RHI::Swapchain* swapchain = GetSwapchain())
+		{
+			swapchain->Present();
+		}
 	}
 
 }

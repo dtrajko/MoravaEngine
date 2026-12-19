@@ -23,9 +23,9 @@ namespace RHI::Vulkan
 		void Close() override;
 		const CommandListParameters& GetDesc() const override { return m_Params; }
 
-		// Recording into a command buffer of the frame's (VulkanRHI.h: OpenWithCommandBuffer)
-		void OpenWith(VkCommandBuffer commandBuffer);
-		bool IsRecordingIntoFrame() const { return m_FrameCommandBuffer != VK_NULL_HANDLE; }
+		// The command buffer it records into (begun now if it isn't yet): VulkanRHI.h's GetVkCommandBuffer, for the passes that
+		// still record Vulkan commands themselves
+		NativeObject GetNativeObject(ObjectType type) override;
 
 		// Device::ExecuteCommandLists: the recorded work, ended, and what it used (kept until the GPU has run it)
 		HeldResources TakeRecording();
@@ -113,7 +113,6 @@ namespace RHI::Vulkan
 		VulkanDevice& m_Device;
 		CommandListParameters m_Params;
 		VkCommandBuffer m_CommandBuffer = VK_NULL_HANDLE;
-		VkCommandBuffer m_FrameCommandBuffer = VK_NULL_HANDLE;  // OpenWith: the frame's
 		HeldResources m_Held;                  // what this recording used
 		std::unordered_set<Resource*> m_Kept;  // (m_Held.References' resources, once each)
 		std::vector<TrackedTexture> m_Textures;

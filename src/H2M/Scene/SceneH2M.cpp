@@ -9,7 +9,6 @@
 
 #include "H2M/Core/BaseH2M.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
 #endif
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"

@@ -74,12 +74,24 @@ namespace RHI
 		bool VSyncEnabled = true;  // false: no waiting, without tearing where the GPU can (mailbox), else with it
 	};
 
+	// How the back buffers go to the screen (what the device gave for SwapchainDesc::VSyncEnabled)
+	enum class PresentMode : uint8_t
+	{
+		VSync,         // waits for the display's refresh (always there)
+		VSyncRelaxed,  // waits, unless a frame is late: then at once, tearing
+		Mailbox,       // no waiting, no tearing: the newest frame at the refresh
+		Immediate,     // no waiting: may tear
+	};
+
 	class Swapchain : public Resource
 	{
 	public:
 		virtual const SwapchainDesc& GetDesc() const = 0;
 		// After the window's size changes (a minimized window, 0 x 0: no frames until it is back)
 		virtual void ResizeSwapchain(uint32_t width, uint32_t height) = 0;
+		// VSync on or off: the swapchain is made again
+		virtual void SetVSync(bool enabled) = 0;
+		virtual RHI::PresentMode GetPresentMode() const = 0;
 		// The next back buffer to render into. False: the swapchain was out of date and is being remade (skip the frame)
 		virtual bool BeginFrame() = 0;
 		virtual Texture* GetBackBuffer(uint32_t index) = 0;
@@ -107,6 +119,7 @@ namespace RHI
 	{
 		RHI::GraphicsAPI GraphicsAPI = GraphicsAPI::VULKAN;
 		void* WindowHandle = nullptr;    // the GLFWwindow* the swapchain is made for (null: no window, tests and tools)
+		SwapchainDesc Swapchain;         // its size and VSync (the format and the count: the backend's choice)
 		uint32_t FramesInFlight = 2;
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
@@ -192,8 +205,8 @@ namespace RHI
 	};
 
 	// The device of the graphics API desc asks for. Null: that API isn't built in (MORAVA_WEBGPU off) or found no GPU (a
-	// log says why). Phase R1: the Vulkan device is the one the window's context made (H2M's VulkanContextH2M, with its
-	// swapchain), the RHI's resources are made on it; the window and the swapchain move behind the RHI in R2
+	// log says why). Vulkan: the device is the one the window's context made (H2M's VulkanContextH2M); the swapchain is
+	// the RHI's (R2.3a), made for desc.WindowHandle
 	Device* CreateDevice(const DeviceDesc& desc);
 	// Every resource released before is freed (the GPU waited for); one released after it is left to the process's end
 	void DestroyDevice(Device* device);

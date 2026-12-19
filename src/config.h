@@ -10,7 +10,7 @@
 // The scene that runs is chosen below, one per graphics API, by default the first scene of its row in the list. The first
 // compiled API in the order Vulkan, OpenGL, DirectX 11 runs its scene. CMake's MORAVA_SCENE setting chooses the scene
 // instead, when set (cmake -DMORAVA_SCENE=EDITOR build; cmake -DMORAVA_SCENE= build goes back to this choice).
-//   Vulkan:      SCENE_ENV_MAP_VULKAN, SCENE_HAZEL_VULKAN
+//   Vulkan:      SCENE_ENV_MAP_VULKAN
 //   OpenGL:      SCENE_COTTAGE, SCENE_EIFFEL, SCENE_SPONZA, SCENE_TERRAIN, SCENE_PBR, SCENE_LEARN_OPENGL, SCENE_JOLT,
 //                SCENE_INSTANCED, SCENE_ASTEROIDS, SCENE_NANOSUIT, SCENE_FRAMEBUFFERS, SCENE_CUBEMAPS, SCENE_PARTICLES,
 //                SCENE_OMNI_SHADOWS, SCENE_VOXEL_TERRAIN, SCENE_PROCEDURAL_LANDMASS, SCENE_VOXEL_TERRAIN_SL,
@@ -46,7 +46,7 @@ enum class GraphicsAPI
 };
 
 // The graphics API of the scene, which has to be compiled
-#if defined(SCENE_ENV_MAP_VULKAN) || defined(SCENE_HAZEL_VULKAN)
+#if defined(SCENE_ENV_MAP_VULKAN)
 	constexpr GraphicsAPI CurrentGraphicsAPI = GraphicsAPI::Vulkan;
 	#if !defined(GRAPHICS_API_VULKAN)
 		#error The scene chosen in config.h is a Vulkan scene, but Vulkan is not compiled: choose a scene of a compiled API, or build with -DMORAVA_VULKAN=ON
@@ -95,7 +95,6 @@ enum class SceneName
 	EDITOR_IMGUIZMO,
 	ANIM_PBR,
 	HAZEL_ENV_MAP,
-	HAZEL_VULKAN,
 	DX11,
 	ENV_MAP_VULKAN
 };

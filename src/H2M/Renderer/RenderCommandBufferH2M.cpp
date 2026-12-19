@@ -7,7 +7,6 @@
 #include "RenderCommandBufferH2M.h"
 
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanRenderCommandBufferH2M.h"
 #endif
 
 #include "H2M/Renderer/RendererAPI_H2M.h"
@@ -22,7 +21,10 @@ namespace H2M
 		{
 			case RendererAPITypeH2M::None:    return RefH2M<RenderCommandBufferH2M>();
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan:  return RefH2M<VulkanRenderCommandBufferH2M>::Create(count, debugName);
+			case RendererAPITypeH2M::Vulkan:
+				// (Vulkan records into RHI command lists: docs/rendering/RHI_Plan.html, R2.3a)
+				Log::GetLogger()->error("RenderCommandBufferH2M '{0}': not on Vulkan (its command lists are the RHI's)", debugName);
+				return RefH2M<RenderCommandBufferH2M>();
 #endif
 			default: break;
 		}
@@ -38,7 +40,9 @@ namespace H2M
 		{
 			case RendererAPITypeH2M::None:    return RefH2M<RenderCommandBufferH2M>();
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan:  return RefH2M<VulkanRenderCommandBufferH2M>::Create(debugName, true);
+			case RendererAPITypeH2M::Vulkan:
+				Log::GetLogger()->error("RenderCommandBufferH2M '{0}': not on Vulkan (the frame is the RHI's)", debugName);
+				return RefH2M<RenderCommandBufferH2M>();
 #endif
 			default: break;
 		}

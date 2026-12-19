@@ -10,7 +10,7 @@
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
-#include "H2M/Platform/Vulkan/VulkanSwapChainH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanUIImagesH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
@@ -27,6 +27,8 @@
 #include "backends/imgui_impl_vulkan.h"
 
 #include <GLFW/glfw3.h>
+
+#include <algorithm>
 
 
 static void check_vk_result(VkResult err)
@@ -135,10 +137,15 @@ void EnvMapVulkanImGuiLayer::OnAttach()
 	init_info.PipelineCache = nullptr;
 	init_info.DescriptorPool = m_DescriptorPool;
 	init_info.Allocator = nullptr;
-	init_info.MinImageCount = 2; // vulkanContext->GetSwapChain().GetImageCount();
-	init_info.ImageCount = app->GetWindow()->GetSwapChain().GetImageCount();
+	// ImGui draws in the window's back buffer, in the RHI's render pass there (EnvMapVulkanRenderer::CompositePass): its
+	// pipeline is made for a render pass compatible with it (the back buffer's format, no depth)
+	RHI::Swapchain* swapchain = RHI::GetDevice()->GetSwapchain();
+	RHI::FramebufferInfo backBuffer;
+	backBuffer.ColorFormats = { swapchain ? swapchain->GetDesc().BackBufferFormat : RHI::Format::RGBA8_UNORM };
+	init_info.MinImageCount = 2;
+	init_info.ImageCount = swapchain ? std::max(swapchain->GetBackBufferCount(), 2u) : 2u;
 	init_info.CheckVkResultFn = check_vk_result;
-	init_info.PipelineInfoMain.RenderPass = app->GetWindow()->GetSwapChain().GetRenderPass();
+	init_info.PipelineInfoMain.RenderPass = RHI::Vulkan::GetCompatibleRenderPass(backBuffer);
 	ImGui_ImplVulkan_Init(&init_info);
 
 	// The images of ImGui::Image (textures, the viewport, shadow maps) are registered with ImGui's Vulkan backend

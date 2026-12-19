@@ -8,8 +8,6 @@
 #include "H2M/Platform/OpenGL/OpenGLRendererH2M.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
-#include "H2M/Platform/Vulkan/VulkanTestLayer.h"
 
 #include "EnvMapVulkan/EnvMapVulkanEditorLayer.h"
 #include "EnvMapVulkan/EnvMapVulkanRenderer.h"
@@ -102,11 +100,6 @@
 #elif defined(SCENE_DX11)
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Scene/SceneDX11.h"
-#endif
-#include "Renderer/RendererTrivial.h"
-#elif defined(SCENE_HAZEL_VULKAN)
-#if defined(GRAPHICS_API_VULKAN)
-#include "Scene/SceneHazelVulkan.h"
 #endif
 #include "Renderer/RendererTrivial.h"
 #elif defined(SCENE_ENV_MAP_VULKAN)
@@ -228,11 +221,7 @@ SceneProperties EditorApplication::CreateScene()
 #elif defined(SCENE_DX11)
 	sceneProperties.Scene = new SceneDX11();
 	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererTrivial());
-	sceneProperties.Name = SceneName::HAZEL_VULKAN;
-#elif defined(SCENE_HAZEL_VULKAN)
-	sceneProperties.Scene = new SceneHazelVulkan();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererTrivial());
-	sceneProperties.Name = SceneName::HAZEL_VULKAN;
+	sceneProperties.Name = SceneName::DX11;
 #elif defined(SCENE_ENV_MAP_VULKAN)
 	sceneProperties.Scene = new SceneEnvMapVulkan();
 	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererECS());
@@ -258,7 +247,6 @@ H2M::RendererAPI_H2M* EditorApplication::CreateRendererAPI()
 		case H2M::RendererAPITypeH2M::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
-				case SceneName::HAZEL_VULKAN: return new H2M::VulkanRendererH2M();
 				case SceneName::ENV_MAP_VULKAN: return new EnvMapVulkanRenderer();
 				default: break;
 			}
@@ -285,9 +273,6 @@ void EditorApplication::PushLayers(Application& application)
 		case H2M::RendererAPITypeH2M::Vulkan:
 			switch (application.GetSceneProperties().Name)
 			{
-				case SceneName::HAZEL_VULKAN:
-					application.PushLayer(new H2M::VulkanTestLayer("VulkanTestLayer")); // to be removed
-					break;
 				case SceneName::ENV_MAP_VULKAN:
 					// The navmesh's bake (Recast) is the editor's: its self-test runs here, not with the renderer's (the player's too)
 					NavMeshBuilder::SelfTest();
@@ -316,9 +301,6 @@ void EditorApplication::Draw()
 		case H2M::RendererAPITypeH2M::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
-				case SceneName::HAZEL_VULKAN:
-					H2M::VulkanRendererH2M::Draw(scene->GetCamera());
-					break;
 				case SceneName::ENV_MAP_VULKAN:
 					EnvMapVulkanRenderer::Draw(scene->GetCamera()); // the editor's camera
 					break;

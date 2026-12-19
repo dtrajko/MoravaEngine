@@ -9,7 +9,6 @@
 #include "H2M/Platform/OpenGL/OpenGLTextureH2M.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanRendererH2M.h"
 #endif
 #include "H2M/Renderer/ShaderH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
@@ -669,9 +668,6 @@ void EnvMapSceneRenderer::OnImGuiRender()
         H2M::UI::Property("Show Light Complexity", s_RendererDataUB.ShowLightComplexity);
         H2M::UI::Property("Show Shadow Cascades", s_RendererDataUB.ShowCascades);
         static int maxDrawCall = 1000;
-#if defined(GRAPHICS_API_VULKAN)
-        H2M::UI::PropertySlider("Selected Draw", H2M::VulkanRendererH2M::GetSelectedDrawCall(), -1, maxDrawCall);
-#endif
         H2M::UI::Property("Max Draw Call", maxDrawCall);
         H2M::UI::EndPropertyGrid();
         H2M::UI::EndTreeNode();
