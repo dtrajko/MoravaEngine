@@ -31,6 +31,13 @@ namespace RHI::Vulkan
 		bool IsInInitialState() const { return m_InInitialState.load(); }
 		void SetInInitialState() { m_InInitialState = true; }
 
+		// The state it is in between command lists after SetPermanentTextureState (Unknown: none)
+		ResourceStates GetPermanentState() const { return m_PermanentState.load(); }
+		void SetPermanentState(ResourceStates state) { m_PermanentState = state; }
+
+		// A command list used it in a state it didn't know: true the first time (logged once)
+		bool NoteUntracked() { return !m_UntrackedNoted.exchange(true); }
+
 		void DestroyNative() override;
 
 	protected:
@@ -53,5 +60,7 @@ namespace RHI::Vulkan
 		std::mutex m_ViewsMutex;
 		std::vector<View> m_Views;
 		std::atomic<bool> m_InInitialState{ false };
+		std::atomic<ResourceStates> m_PermanentState{ ResourceStates::Unknown };
+		std::atomic<bool> m_UntrackedNoted{ false };
 	};
 }

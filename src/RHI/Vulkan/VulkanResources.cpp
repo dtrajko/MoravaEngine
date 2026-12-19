@@ -1,8 +1,12 @@
 #include "RHI/Vulkan/VulkanResources.h"
+#include "RHI/Vulkan/VulkanTexture.h"
 
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 
 #include "Core/Log.h"
+
+#include <algorithm>
+#include <map>
 
 
 namespace RHI::Vulkan
@@ -105,7 +109,7 @@ namespace RHI::Vulkan
 		}
 	}
 
-	static VkCompareOp ConvertComparisonFunc(ComparisonFunc func)
+	VkCompareOp ConvertComparisonFunc(ComparisonFunc func)
 	{
 		switch (func)
 		{
@@ -167,5 +171,329 @@ namespace RHI::Vulkan
 			vkDestroySampler(m_Device, m_Sampler, nullptr);
 			m_Sampler = VK_NULL_HANDLE;
 		}
+	}
+
+	VkShaderStageFlags ConvertShaderType(ShaderType type)
+	{
+		VkShaderStageFlags stages = 0;
+		if (Any(type & ShaderType::Vertex)) stages |= VK_SHADER_STAGE_VERTEX_BIT;
+		if (Any(type & ShaderType::Fragment)) stages |= VK_SHADER_STAGE_FRAGMENT_BIT;
+		if (Any(type & ShaderType::Compute)) stages |= VK_SHADER_STAGE_COMPUTE_BIT;
+		return stages;
+	}
+
+	// ---- Shaders
+
+	bool VulkanShader::Create(VkDevice device, const void* binary, size_t binarySize)
+	{
+		m_Device = device;
+		if (!binary || binarySize == 0 || binarySize % 4 != 0)
+		{
+			Log::GetLogger()->error("RHI Vulkan: shader '{0}' isn't SPIR-V ({1} bytes)", m_Desc.DebugName, binarySize);
+			return false;
+		}
+		VkShaderModuleCreateInfo info = {};
+		info.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+		info.codeSize = binarySize;
+		info.pCode = (const uint32_t*)binary;
+		if (vkCreateShaderModule(device, &info, nullptr, &m_Module) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: shader '{0}' not made", m_Desc.DebugName);
+			return false;
+		}
+		SetObjectName(device, VK_OBJECT_TYPE_SHADER_MODULE, (uint64_t)m_Module, m_Desc.DebugName);
+		return true;
+	}
+
+	void VulkanShader::DestroyNative()
+	{
+		if (m_Module)
+		{
+			vkDestroyShaderModule(m_Device, m_Module, nullptr);
+			m_Module = VK_NULL_HANDLE;
+		}
+	}
+
+	// ---- Vertex input layouts
+
+	VulkanVertexInputLayout::VulkanVertexInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount)
+		: m_Attributes(attributes, attributes + attributeCount)
+	{
+		uint32_t location = 0;
+		for (const VertexAttributeDesc& attribute : m_Attributes)
+		{
+			auto binding = std::find_if(m_Bindings.begin(), m_Bindings.end(),
+				[&](const VkVertexInputBindingDescription& b) { return b.binding == attribute.BufferIndex; });
+			if (binding == m_Bindings.end())
+			{
+				VkVertexInputBindingDescription description = {};
+				description.binding = attribute.BufferIndex;
+				description.stride = attribute.ElementStride;
+				description.inputRate = attribute.IsInstanced ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
+				m_Bindings.push_back(description);
+			}
+			const uint32_t elementSize = GetFormatInfo(attribute.Format).BytesPerBlock;
+			for (uint32_t element = 0; element < std::max(attribute.ArraySize, 1u); element++)
+			{
+				VkVertexInputAttributeDescription description = {};
+				description.location = location++;
+				description.binding = attribute.BufferIndex;
+				description.format = ConvertFormat(attribute.Format);
+				description.offset = attribute.Offset + element * elementSize;
+				m_VkAttributes.push_back(description);
+			}
+		}
+	}
+
+	// ---- Timer queries
+
+	bool VulkanTimerQuery::Create(VkDevice device)
+	{
+		m_Device = device;
+		VkQueryPoolCreateInfo info = {};
+		info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+		info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+		info.queryCount = 2;
+		if (vkCreateQueryPool(device, &info, nullptr, &m_Pool) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a timer query not made");
+			return false;
+		}
+		Reset();
+		return true;
+	}
+
+	void VulkanTimerQuery::Reset()
+	{
+		vkResetQueryPool(m_Device, m_Pool, 0, 2);
+		Started = Ended = Resolved = false;
+		Seconds = 0.0f;
+	}
+
+	void VulkanTimerQuery::DestroyNative()
+	{
+		if (m_Pool)
+		{
+			vkDestroyQueryPool(m_Device, m_Pool, nullptr);
+			m_Pool = VK_NULL_HANDLE;
+		}
+	}
+
+	// ---- Binding layouts
+
+	static VkDescriptorType GetDescriptorType(ResourceType type)
+	{
+		switch (type)
+		{
+		case ResourceType::Texture: return VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+		case ResourceType::StorageTexture: return VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+		case ResourceType::Buffer:
+		case ResourceType::StorageBuffer: return VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+		case ResourceType::ConstantBuffer: return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+		case ResourceType::Sampler: return VK_DESCRIPTOR_TYPE_SAMPLER;
+		case ResourceType::AccelStruct: return VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR;
+		default: return VK_DESCRIPTOR_TYPE_MAX_ENUM;
+		}
+	}
+
+	NativeObject VulkanBindingLayout::GetNativeObject(ObjectType type)
+	{
+		return type == ObjectType::VK_DescriptorSetLayout ? NativeObject((uint64_t)m_SetLayout) : NativeObject();
+	}
+
+	bool VulkanBindingLayout::Create(VkDevice device, bool rayTracing)
+	{
+		m_Device = device;
+		m_Stages = ConvertShaderType(m_Desc.Visibility);
+		std::vector<VkDescriptorSetLayoutBinding> bindings;
+		for (const BindingLayoutItem& item : m_Desc.Bindings)
+		{
+			if (item.Type == ResourceType::DrawConstants)
+			{
+				if (item.Size > MaxDrawConstantsSize || item.Size % 4 != 0)
+				{
+					Log::GetLogger()->error("RHI Vulkan: draw constants of {0} bytes (at most {1}, a multiple of 4)", item.Size, MaxDrawConstantsSize);
+					return false;
+				}
+				m_DrawConstantsSize = item.Size;
+				continue;
+			}
+			if (item.Type == ResourceType::VolatileConstantBuffer)
+			{
+				NotYet("ResourceType::VolatileConstantBuffer", "R2.2");
+				return false;
+			}
+			if (item.Type == ResourceType::AccelStruct && !rayTracing)
+			{
+				Log::GetLogger()->error("RHI Vulkan: an acceleration structure binding without ray tracing");
+				return false;
+			}
+			const VkDescriptorType descriptorType = GetDescriptorType(item.Type);
+			if (descriptorType == VK_DESCRIPTOR_TYPE_MAX_ENUM)
+			{
+				Log::GetLogger()->error("RHI Vulkan: a binding of no type (slot {0})", item.Slot);
+				return false;
+			}
+			VkDescriptorSetLayoutBinding binding = {};
+			binding.binding = item.Slot;
+			binding.descriptorType = descriptorType;
+			binding.descriptorCount = std::max(item.Size, 1u);
+			binding.stageFlags = m_Stages;
+			bindings.push_back(binding);
+		}
+		VkDescriptorSetLayoutCreateInfo info = {};
+		info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+		info.bindingCount = (uint32_t)bindings.size();
+		info.pBindings = bindings.data();
+		if (vkCreateDescriptorSetLayout(device, &info, nullptr, &m_SetLayout) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a binding layout not made");
+			return false;
+		}
+		return true;
+	}
+
+	void VulkanBindingLayout::DestroyNative()
+	{
+		if (m_SetLayout)
+		{
+			vkDestroyDescriptorSetLayout(m_Device, m_SetLayout, nullptr);
+			m_SetLayout = VK_NULL_HANDLE;
+		}
+	}
+
+	// ---- Binding sets
+
+	NativeObject VulkanBindingSet::GetNativeObject(ObjectType type)
+	{
+		return type == ObjectType::VK_DescriptorSet ? NativeObject((uint64_t)m_Set) : NativeObject();
+	}
+
+	bool VulkanBindingSet::Create(VkDevice device)
+	{
+		m_Device = device;
+		VulkanBindingLayout* layout = static_cast<VulkanBindingLayout*>(m_Layout.Get());
+		if (!layout || !layout->GetSetLayout())
+		{
+			Log::GetLogger()->error("RHI Vulkan: a binding set without its layout");
+			return false;
+		}
+
+		// A pool of its own, for exactly its descriptors
+		std::map<VkDescriptorType, uint32_t> counts;
+		for (const BindingLayoutItem& item : layout->GetDesc()->Bindings)
+		{
+			const VkDescriptorType type = GetDescriptorType(item.Type);
+			if (type != VK_DESCRIPTOR_TYPE_MAX_ENUM)
+			{
+				counts[type] += std::max(item.Size, 1u);
+			}
+		}
+		std::vector<VkDescriptorPoolSize> sizes;
+		for (const auto& [type, count] : counts)
+		{
+			sizes.push_back({ type, count });
+		}
+		VkDescriptorPoolCreateInfo poolInfo = {};
+		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		poolInfo.maxSets = 1;
+		poolInfo.poolSizeCount = (uint32_t)sizes.size();
+		poolInfo.pPoolSizes = sizes.data();
+		if (!sizes.empty() && vkCreateDescriptorPool(device, &poolInfo, nullptr, &m_Pool) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a binding set's pool not made");
+			return false;
+		}
+		if (!m_Pool)
+		{
+			return true; // only draw constants: nothing to bind
+		}
+		VkDescriptorSetLayout setLayout = layout->GetSetLayout();
+		VkDescriptorSetAllocateInfo allocateInfo = {};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocateInfo.descriptorPool = m_Pool;
+		allocateInfo.descriptorSetCount = 1;
+		allocateInfo.pSetLayouts = &setLayout;
+		if (vkAllocateDescriptorSets(device, &allocateInfo, &m_Set) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a binding set not made");
+			return false;
+		}
+
+		// The writes (their image and buffer infos kept until vkUpdateDescriptorSets)
+		std::vector<VkWriteDescriptorSet> writes;
+		std::vector<VkDescriptorImageInfo> images;
+		std::vector<VkDescriptorBufferInfo> buffers;
+		images.reserve(m_Desc.Bindings.size());
+		buffers.reserve(m_Desc.Bindings.size());
+		for (const BindingSetItem& item : m_Desc.Bindings)
+		{
+			if (item.Type == ResourceType::DrawConstants)
+			{
+				continue;
+			}
+			if (!item.ResourceHandle)
+			{
+				Log::GetLogger()->error("RHI Vulkan: binding set item at slot {0} has no resource", item.Slot);
+				return false;
+			}
+			m_Resources.push_back(ResourceHandle(item.ResourceHandle));
+			VkWriteDescriptorSet write = {};
+			write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			write.dstSet = m_Set;
+			write.dstBinding = item.Slot;
+			write.dstArrayElement = item.ArrayElement;
+			write.descriptorCount = 1;
+			write.descriptorType = GetDescriptorType(item.Type);
+			switch (item.Type)
+			{
+			case ResourceType::Texture:
+			case ResourceType::StorageTexture:
+			{
+				Texture* texture = static_cast<Texture*>(item.ResourceHandle);
+				const Format format = item.Format == Format::UNKNOWN ? texture->GetDesc().Format : item.Format;
+				// A depth-stencil texture is read by its depth
+				const VkImageAspectFlags aspects = GetFormatInfo(format).HasDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : GetAspects(format);
+				const ResourceStates state = item.Type == ResourceType::Texture ? ResourceStates::ShaderResource : ResourceStates::Storage;
+				images.push_back({ VK_NULL_HANDLE, static_cast<VulkanTexture*>(texture)->GetView(item.Subresources, item.Dimension, item.Format, aspects),
+					ConvertTextureState(state, texture->GetDesc().Format).Layout });
+				write.pImageInfo = &images.back();
+				break;
+			}
+			case ResourceType::Sampler:
+				images.push_back({ GetVkSampler(static_cast<Sampler*>(item.ResourceHandle)), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED });
+				write.pImageInfo = &images.back();
+				break;
+			case ResourceType::Buffer:
+			case ResourceType::StorageBuffer:
+			case ResourceType::ConstantBuffer:
+			{
+				Buffer* buffer = static_cast<Buffer*>(item.ResourceHandle);
+				buffers.push_back({ GetVkBuffer(buffer), item.Range.ByteOffset, item.Range.ByteSize ? item.Range.ByteSize : VK_WHOLE_SIZE });
+				write.pBufferInfo = &buffers.back();
+				break;
+			}
+			case ResourceType::AccelStruct:
+				NotYet("BindingSetItem::AccelStruct", "R4");
+				return false;
+			default:
+				NotYet("a binding set item of this type", "R2.2");
+				return false;
+			}
+			writes.push_back(write);
+		}
+		vkUpdateDescriptorSets(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
+		return true;
+	}
+
+	void VulkanBindingSet::DestroyNative()
+	{
+		if (m_Pool)
+		{
+			vkDestroyDescriptorPool(m_Device, m_Pool, nullptr); // (its set with it)
+			m_Pool = VK_NULL_HANDLE;
+			m_Set = VK_NULL_HANDLE;
+		}
+		m_Resources.clear();
 	}
 }

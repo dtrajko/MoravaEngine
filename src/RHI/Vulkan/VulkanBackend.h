@@ -2,18 +2,22 @@
 
 #include "RHI/Vulkan/VulkanRHI.h"
 
+#include "VulkanMemoryAllocator/vk_mem_alloc.h"
+
 #include <string>
+#include <vector>
 
 
 /**
  * What the Vulkan backend's files share (src/RHI/Vulkan only: the renderer includes VulkanRHI.h). The backend's classes
- * have their own headers: VulkanDevice.h, VulkanCommandList.h, VulkanTexture.h, and VulkanResources.h for the small ones.
+ * have their own headers: VulkanDevice.h, VulkanCommandList.h, VulkanTexture.h, VulkanPipeline.h (pipelines, render
+ * passes), and VulkanResources.h for the small ones.
  *
- * Where it stands (docs/rendering/RHI_Plan.html): the device (on H2M's VulkanContextH2M), buffers, textures and samplers,
- * the garbage collection of released resources, and command lists that upload (into buffers and textures, and make a
- * texture's mip levels). Pipelines, binding, render passes, draws and the explicit barriers come in R2; queries and
- * acceleration structures with the passes that use them (R2, R4). A call that isn't there yet logs which phase brings
- * it, once, and does nothing.
+ * Where it stands (docs/rendering/RHI_Plan.html): the device (on H2M's VulkanContextH2M), buffers, textures, samplers,
+ * shaders, binding layouts and sets, graphics and compute pipelines, timer queries; command lists that upload, clear,
+ * copy, set states (barriers), and draw and dispatch in render passes; submissions that don't wait, freed by a timeline
+ * semaphore. Acceleration structures come in R4, bindless tables in R3, volatile constant buffers in R2.2. A call that
+ * isn't there yet logs which phase brings it, once, and does nothing.
  */
 namespace RHI::Vulkan
 {
@@ -43,4 +47,46 @@ namespace RHI::Vulkan
 
 	// The aspects of an image of the format: depth and / or stencil, else color (VulkanFormats.cpp)
 	VkImageAspectFlags GetAspects(Format format);
+
+	// An upload's staging buffer: written by the CPU, read by a copy; destroyed once the GPU has run the copy
+	struct StagingBuffer
+	{
+		VkBuffer Buffer = VK_NULL_HANDLE;
+		VmaAllocation Allocation = nullptr;
+		uint64_t ByteSize = 0;
+	};
+	void DestroyStaging(const StagingBuffer& staging);
+
+	// What a command list's recording used, kept until the GPU has run it: its command buffer, its staging buffers, a
+	// reference to each resource it recorded (so none is released while the GPU may still use it)
+	struct HeldResources
+	{
+		std::vector<VkCommandBuffer> CommandBuffers;
+		std::vector<StagingBuffer> Staging;
+		std::vector<ResourceHandle> References;
+
+		bool Empty() const { return CommandBuffers.empty() && Staging.empty() && References.empty(); }
+	};
+
+	// The stages shaders run in: ray tracing is ray queries in these stages (no ray tracing pipelines)
+	constexpr VkPipelineStageFlags ShaderStages = VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
+		VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+
+	// A resource state as Vulkan sees it: the image layout (textures), and the accesses and stages that wait on it or for it
+	// (VulkanCommandList.cpp)
+	struct VulkanState
+	{
+		VkImageLayout Layout = VK_IMAGE_LAYOUT_UNDEFINED;
+		VkAccessFlags Access = 0;
+		VkPipelineStageFlags Stages = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+	};
+	// A texture of the format in the state. A depth or stencil texture that shaders read is in DEPTH_STENCIL_READ_ONLY:
+	// sampled and tested at once, without a change of layout between
+	VulkanState ConvertTextureState(ResourceStates state, Format format);
+	VulkanState ConvertBufferState(ResourceStates state);
+	// States that write: a change from one to the same one still waits (two passes drawing into one target)
+	bool IsWriteState(ResourceStates state);
+
+	VkShaderStageFlags ConvertShaderType(ShaderType type);
+	VkCompareOp ConvertComparisonFunc(ComparisonFunc func); // (VulkanResources.cpp)
 }

@@ -199,4 +199,9 @@ namespace RHI
 	void DestroyDevice(Device* device);
 	// The run's device (one per run), null before CreateDevice and after DestroyDevice
 	Device* GetDevice();
+
+	// Checks what the renderer's passes don't use yet on the run's device (RHISelfTest.cpp): a compute dispatch with draw
+	// constants, buffer clears, writes and copies read back by the CPU, texture clears and copies, an event query, a timer
+	// query. Logs "RHI self-test failed: ..." (false) or what it checked; true without a device
+	bool SelfTest();
 }

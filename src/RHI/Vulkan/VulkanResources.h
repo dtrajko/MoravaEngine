@@ -2,12 +2,12 @@
 
 #include "RHI/Vulkan/VulkanBackend.h"
 
-#include "VulkanMemoryAllocator/vk_mem_alloc.h"
+#include <atomic>
 
 
 /**
- * The backend's small resource classes: buffers and samplers (R2 adds shaders, queries, binding layouts and sets). A
- * class that grows large moves to its own header, as the texture did (VulkanTexture.h).
+ * The backend's small resource classes: buffers, samplers, shaders, vertex input layouts, timer queries, binding layouts
+ * and sets. A class that grows large moves to its own header, as the texture did (VulkanTexture.h).
  */
 namespace RHI::Vulkan
 {
@@ -23,6 +23,11 @@ namespace RHI::Vulkan
 
 		// Its memory: the key of the writes kept for Present (VulkanFrameSync)
 		VkDeviceMemory GetMemory() const { return m_AllocationInfo.deviceMemory; }
+		VkBuffer GetHandle() const { return m_Buffer; }
+
+		// The state it is in between command lists after SetPermanentBufferState (Unknown: none)
+		ResourceStates GetPermanentState() const { return m_PermanentState.load(); }
+		void SetPermanentState(ResourceStates state) { m_PermanentState = state; }
 
 		bool Create(VkDevice device, bool deviceAddress);
 		void DestroyNative() override;
@@ -36,6 +41,7 @@ namespace RHI::Vulkan
 		VmaAllocation m_Allocation = nullptr;
 		VmaAllocationInfo m_AllocationInfo = {};
 		VkDeviceAddress m_Address = 0;
+		std::atomic<ResourceStates> m_PermanentState{ ResourceStates::Unknown };
 	};
 
 	class VulkanSampler final : public Sampler, public Destroyable
@@ -56,5 +62,128 @@ namespace RHI::Vulkan
 		SamplerDesc m_Desc;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkSampler m_Sampler = VK_NULL_HANDLE;
+	};
+
+	// A shader module (SPIR-V)
+	class VulkanShader final : public Shader, public Destroyable
+	{
+	public:
+		VulkanShader(const ShaderDesc& desc) : m_Desc(desc) {}
+
+		const ShaderDesc& GetDesc() const override { return m_Desc; }
+
+		bool Create(VkDevice device, const void* binary, size_t binarySize);
+		VkShaderModule GetModule() const { return m_Module; }
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		ShaderDesc m_Desc;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkShaderModule m_Module = VK_NULL_HANDLE;
+	};
+
+	// The attributes, as Vulkan's pipelines take them: an attribute's elements at consecutive locations from 0 in the
+	// order given, its buffer slot a binding
+	class VulkanVertexInputLayout final : public VertexInputLayout
+	{
+	public:
+		VulkanVertexInputLayout(const VertexAttributeDesc* attributes, uint32_t attributeCount);
+
+		uint32_t GetNumAttributes() const override { return (uint32_t)m_Attributes.size(); }
+		const VertexAttributeDesc* GetAttributeDesc(uint32_t index) const override { return index < m_Attributes.size() ? &m_Attributes[index] : nullptr; }
+
+		const std::vector<VkVertexInputBindingDescription>& GetBindings() const { return m_Bindings; }
+		const std::vector<VkVertexInputAttributeDescription>& GetVkAttributes() const { return m_VkAttributes; }
+
+	private:
+		std::vector<VertexAttributeDesc> m_Attributes;
+		std::vector<VkVertexInputBindingDescription> m_Bindings;
+		std::vector<VkVertexInputAttributeDescription> m_VkAttributes;
+	};
+
+	// Whether the GPU has finished a submission (Device::SetEventQuery: the last one so far)
+	class VulkanEventQuery final : public EventQuery
+	{
+	public:
+		uint64_t Submission = 0;
+	};
+
+	// Two timestamps (a query pool of its own); reset by the CPU (Vulkan 1.2's hostQueryReset)
+	class VulkanTimerQuery final : public TimerQuery, public Destroyable
+	{
+	public:
+		bool Create(VkDevice device);
+		VkQueryPool GetPool() const { return m_Pool; }
+
+		// Begun and ended in a command list, then polled until its time is there
+		bool Started = false;
+		bool Ended = false;
+		bool Resolved = false;
+		float Seconds = 0.0f;
+
+		void Reset();
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkQueryPool m_Pool = VK_NULL_HANDLE;
+	};
+
+	// A descriptor set layout, and the draw constants' push constant range (a DrawConstants item)
+	class VulkanBindingLayout final : public BindingLayout, public Destroyable
+	{
+	public:
+		VulkanBindingLayout(const BindingLayoutDesc& desc) : m_Desc(desc) {}
+
+		const BindingLayoutDesc* GetDesc() const override { return &m_Desc; }
+		NativeObject GetNativeObject(ObjectType type) override;
+
+		bool Create(VkDevice device, bool rayTracing);
+		VkDescriptorSetLayout GetSetLayout() const { return m_SetLayout; }
+		uint32_t GetDrawConstantsSize() const { return m_DrawConstantsSize; }
+		VkShaderStageFlags GetStages() const { return m_Stages; }
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		BindingLayoutDesc m_Desc;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkDescriptorSetLayout m_SetLayout = VK_NULL_HANDLE;
+		VkShaderStageFlags m_Stages = 0;
+		uint32_t m_DrawConstantsSize = 0;
+	};
+
+	// A descriptor set of its own pool, written once; it keeps its resources
+	class VulkanBindingSet final : public BindingSet, public Destroyable
+	{
+	public:
+		VulkanBindingSet(const BindingSetDesc& desc, BindingLayout* layout) : m_Desc(desc), m_Layout(layout) {}
+
+		const BindingSetDesc* GetDesc() const override { return &m_Desc; }
+		BindingLayout* GetLayout() const override { return m_Layout.Get(); }
+		NativeObject GetNativeObject(ObjectType type) override;
+
+		bool Create(VkDevice device);
+		VkDescriptorSet GetSet() const { return m_Set; }
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		BindingSetDesc m_Desc;
+		BindingLayoutHandle m_Layout;
+		std::vector<ResourceHandle> m_Resources;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkDescriptorPool m_Pool = VK_NULL_HANDLE;
+		VkDescriptorSet m_Set = VK_NULL_HANDLE;
 	};
 }

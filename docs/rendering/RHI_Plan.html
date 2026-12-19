@@ -137,8 +137,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
   <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195), R1.2 done; R1.3 done (PR #197):
   H2M's images (framebuffers, loaded textures, cube maps) made through the RHI, uploads by <code>WriteTexture</code>
-  (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19 on
-  branch <code>rhi-r2</code>: the backend's files split first.
+  (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19, in three
+  PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) built 2026-12-19 on
+  branch <code>rhi-r2.1</code> (<a href="#r21-built">R2.1 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -420,6 +421,50 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the renderer makes of them.</li>
     </ul>
   </div>
+  <div class="box ok" id="r21-built"><b>As built: R2.1 (2026-12-19, branch rhi-r2.1)</b>
+    <ul>
+      <li><b>Submissions that don't wait</b>: the device enables Vulkan 1.2's <code>timelineSemaphore</code> (and
+        <code>hostQueryReset</code>, for the timer queries); its command lists have a command pool of their own; each
+        <code>ExecuteCommandLists</code> is one submit that signals its number on the timeline semaphore, and the CPU goes
+        on. What a recording used (its command buffer, its staging buffers, a reference to every resource it recorded)
+        is freed once the GPU has passed its number, checked without waiting at every execute and garbage collection;
+        past 256 MB of staging the CPU waits for the oldest (a level loading many textures). An executed list begins with
+        a memory barrier after all earlier work (the frames in flight may still read what it writes).</li>
+      <li><b>The frame count stays for the frame</b>: the frame's own command buffer is recorded and submitted by the
+        window's swapchain until R2.3, so a released resource still waits <code>FramesInFlight + 2</code> frames, and so
+        does what a command list recording into the frame's command buffer used
+        (<code>RHI::Vulkan::OpenWithCommandBuffer</code>, the escape hatch for passes ported one at a time). R2.3 makes
+        the frame a submission of the device and the frame count goes.</li>
+      <li><b>Drawing</b>: render passes from <code>BeginRenderPass</code>'s description (their <code>VkRenderPass</code>
+        and <code>VkFramebuffer</code> made once and kept; a texture's framebuffers go with it), shaders (SPIR-V), vertex
+        input layouts, binding layouts (a <code>DrawConstants</code> item is the push constant range) and binding sets (a
+        pool each), graphics and compute pipelines (a register space no layout has gets an empty set layout),
+        <code>SetGraphicsState</code>, <code>SetComputeState</code> (only what changed is bound),
+        <code>SetDrawConstants</code>, draws, dispatches, indirect ones; <code>ClearState</code> (NVRHI's), after
+        commands recorded around the RHI. Clears, texture copies and resolves, markers, event queries, timer queries.</li>
+      <li><b>Barriers</b>: textures per mip level and array slice, buffers whole; <code>BeginTracking*State</code>,
+        <code>Set*State</code>, <code>SetPermanent*State</code>, <code>SetResourceStatesForBindingSet</code>,
+        <code>CommitBarriers</code> (a range in one state: one barrier). A render target that is cleared changes layout
+        from UNDEFINED (after the work before it). A depth texture that shaders read is in
+        DEPTH_STENCIL_READ_ONLY (sampled and tested at once). Copies into a CPU readable buffer are made visible to the
+        CPU at <code>Close</code>.</li>
+      <li><b>Ported, the proof</b>: the viewport composite's tone mapping (<code>ViewportComposite.glsl</code>: textures
+        without samplers and three samplers in its binding set, its uniforms the draw constants) is drawn through the
+        RHI: its render pass, pipeline (one per target format), binding set (made again when one of its ten textures is
+        another), states and draw, recorded into the frame's command buffer. The UI after it still draws in the
+        framebuffer's own render passes (its pipelines are made for them: Vulkan's render pass compatibility counts the
+        subpass dependencies, which the RHI's render passes don't have), now in the framebuffer's continue render pass
+        when there is no antialiasing.</li>
+      <li><b>Self-test</b> (<code>RHI::SelfTest</code>, at startup with the others): a compute dispatch with draw
+        constants, buffer clears, writes and copies read back by the CPU, texture clears and copies, an event query and a
+        timer query, on the RHI's interface only.</li>
+      <li><b>Not yet</b>: volatile constant buffers and the shaders' uniform buffers (R2.2), bindless tables (R3),
+        acceleration structures (R4).</li>
+      <li><b>Checked</b>: Outpost's Base scene in the editor with the validation layer, with SMAA and with a debug view
+        (no antialiasing, the ray-traced image read through the binding set): no validation messages, no RHI errors, the
+        same picture as before; the self-test passes; GCC compiles the changed files clean.</li>
+    </ul>
+  </div>
   <div class="box ok" id="r13-built"><b>As built: R1.3 (2026-12-19, branch rhi-r1.3)</b>
     <ul>
       <li><b>The Vulkan backend</b>: <code>CommandList::WriteTexture</code> (a level of a slice, through a staging buffer;
@@ -511,9 +556,23 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         Present, and can't cover uploads that go in with the frame's own submission instead of being waited for.
         Upload staging buffers then wait for their submission too (R1.3 frees them right after a synchronous
         submit).</li>
+      <li><b>In three PRs</b> (after the files' split, PR #198):
+        <ul>
+          <li><b>R2.1, the backend draws:</b> submissions that don't wait (an upload goes into the queue and the CPU goes
+            on), the timeline semaphore and freeing by submission; render passes, shaders, graphics and compute
+            pipelines, binding layouts and sets, draw constants; the explicit barriers (<code>SetTextureState</code>,
+            <code>SetBufferState</code>) and timer queries. The proof: tone mapping (the viewport composite's draw)
+            through the RHI, from its render pass to its draw.</li>
+          <li><b>R2.2, the shaders and constant buffers:</b> all the shaders at once (the draw-constant macro, separate
+            samplers); <code>VulkanShaderH2M</code>'s uniform buffers, the water's and the texture views' as constant
+            buffers.</li>
+          <li><b>R2.3, the small passes:</b> present and composite (the swapchain moves into the RHI device), UI and
+            ImGui, debug draw, bloom, FXAA, SMAA, TAA, the rest of tone mapping.</li>
+        </ul></li>
       <li><b>The backend's files</b> (first, a pure move): a large class gets its own header and source file
-        (<code>VulkanDevice</code>, <code>VulkanCommandList</code>, <code>VulkanTexture</code>); small ones are grouped
-        by topic (<code>VulkanResources</code>: buffers, samplers, later shaders, queries, binding layouts and sets);
+        (<code>VulkanDevice</code>, <code>VulkanCommandList</code>, <code>VulkanTexture</code>; R2.1's <code>VulkanPipeline</code>:
+        pipelines and render passes); small ones are grouped by topic (<code>VulkanResources</code>: buffers, samplers,
+        shaders, queries, binding layouts and sets);
         the formats in <code>VulkanFormats.cpp</code>; what they share in a private <code>VulkanBackend.h</code>.
         <code>VulkanRHI.h</code> stays the renderer's only header of the backend (the escape hatch).</li>
     </ul>

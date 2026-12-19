@@ -225,6 +225,9 @@ namespace RHI
 		virtual ResourceStates GetBufferState(Buffer* buffer) = 0;
 
 		// ---- Anywhere
+		// Forgets the state set (pipeline, binding sets, vertex and index buffers): the next SetGraphicsState or
+		// SetComputeState sets all of it. After commands recorded around the RHI (the escape hatch, VulkanRHI.h)
+		virtual void ClearState() = 0;
 		virtual void BeginTimerQuery(TimerQuery* query) = 0;
 		virtual void EndTimerQuery(TimerQuery* query) = 0;
 		// Labels for RenderDoc, PIX, Nsight and the validation messages

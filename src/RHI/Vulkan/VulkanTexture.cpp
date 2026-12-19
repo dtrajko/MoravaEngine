@@ -1,4 +1,5 @@
 #include "RHI/Vulkan/VulkanTexture.h"
+#include "RHI/Vulkan/VulkanDevice.h"
 
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 
@@ -140,6 +141,10 @@ namespace RHI::Vulkan
 
 	void VulkanTexture::DestroyNative()
 	{
+		if (VulkanDevice* device = GetBackendDevice())
+		{
+			device->GetRenderPasses().ForgetTexture(this); // the framebuffers of its views
+		}
 		for (const View& view : m_Views)
 		{
 			vkDestroyImageView(m_Device, view.Handle, nullptr);

@@ -127,6 +127,7 @@ public:
 	// After Record: a ray per pixel from the camera into the view image
 	void RecordView(VkCommandBuffer commandBuffer, View view, const glm::mat4& viewProjection);
 	VkDescriptorImageInfo GetViewInfo() const { return m_ViewImage.GetSampledInfo(m_Sampler); }
+	RHI::Texture* GetViewTexture() const { return m_ViewImage.Texture.Get(); } // (in GENERAL: RHI::ResourceStates::Storage)
 
 	const Stats& GetStats() const { return m_Stats; }
 
