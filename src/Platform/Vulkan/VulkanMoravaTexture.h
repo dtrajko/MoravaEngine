@@ -7,6 +7,7 @@
 
 #include "Texture/MoravaTexture.h"
 #include "Core/CommonValues.h"
+#include "RHI/RHIResources.h"
 
 #include <string>
 
@@ -84,10 +85,9 @@ protected:
 	H2M::BufferH2M m_ImageData;
 
 	H2M::RefH2M<H2M::Image2D_H2M> m_Image;
-	VkImage m_VulkanImage;
+	RHI::TextureHandle m_Texture;
 
 	H2M::TexturePropertiesH2M m_Properties;
-	VkDeviceMemory m_DeviceMemory;
 	VkDescriptorImageInfo m_DescriptorImageInfo = {};
 
 };

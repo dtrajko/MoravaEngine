@@ -16,10 +16,11 @@
 
 
 /**
- * The Vulkan backend, phase R1: the device (on H2M's VulkanContextH2M), buffers, the garbage collection of released
- * resources, and command lists that upload into buffers. Textures, samplers and staging textures come in R1.2; pipelines,
- * binding, render passes and draws in R2; queries and acceleration structures with the passes that use them (R2, R4).
- * A call that isn't there yet logs which phase brings it, once, and does nothing.
+ * The Vulkan backend, phase R1: the device (on H2M's VulkanContextH2M), buffers, textures and samplers, the garbage
+ * collection of released resources, and command lists that upload (into buffers and textures, and make a texture's mip
+ * levels). Pipelines, binding, render passes, draws and the explicit barriers come in R2; queries and acceleration
+ * structures with the passes that use them (R2, R4). A call that isn't there yet logs which phase brings it, once, and
+ * does nothing.
  */
 namespace RHI::Vulkan
 {
@@ -397,6 +398,13 @@ namespace RHI::Vulkan
 			return view.Handle;
 		}
 
+		VkImage GetImage() const { return m_Image; }
+
+		// A KeepInitialState texture is in its initial state between command lists once a list has put it there (before
+		// that, Vulkan's UNDEFINED: its contents don't matter yet)
+		bool IsInInitialState() const { return m_InInitialState.load(); }
+		void SetInInitialState() { m_InInitialState = true; }
+
 		void DestroyNative() override
 		{
 			for (const View& view : m_Views)
@@ -431,7 +439,58 @@ namespace RHI::Vulkan
 		VmaAllocation m_Allocation = nullptr;
 		std::mutex m_ViewsMutex;
 		std::vector<View> m_Views;
+		std::atomic<bool> m_InInitialState{ false };
 	};
+
+	// A texture state as Vulkan sees it: the image layout, and the accesses and stages that wait on (or for) it
+	struct VulkanState
+	{
+		VkImageLayout Layout = VK_IMAGE_LAYOUT_UNDEFINED;
+		VkAccessFlags Access = 0;
+		VkPipelineStageFlags Stages = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+	};
+
+	// (One state at a time: the states a command list asks a texture for here are single ones)
+	static VulkanState ConvertTextureState(ResourceStates state, VkPipelineStageFlags shaderStages)
+	{
+		const VkPipelineStageFlags depthTests = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
+		switch (state)
+		{
+		case ResourceStates::Unknown: return {};
+		case ResourceStates::FragmentShaderResource:
+			return { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT };
+		case ResourceStates::NonFragmentShaderResource:
+			return { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, shaderStages & ~VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT };
+		case ResourceStates::ShaderResource:
+			return { VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, shaderStages };
+		case ResourceStates::Storage:
+			return { VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT, shaderStages };
+		case ResourceStates::RenderTarget:
+			return { VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+				VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT };
+		case ResourceStates::DepthWrite:
+			return { VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+				VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT, depthTests };
+		case ResourceStates::DepthRead:
+			return { VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL, VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT, depthTests };
+		case ResourceStates::CopyDest:
+		case ResourceStates::ResolveDest:
+			return { VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT };
+		case ResourceStates::CopySource:
+		case ResourceStates::ResolveSource:
+			return { VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT };
+		case ResourceStates::Present:
+			return { VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 0, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT };
+		default:
+			return { VK_IMAGE_LAYOUT_GENERAL, VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT };
+		}
+	}
+
+	static bool IsWriteState(ResourceStates state)
+	{
+		return state == ResourceStates::Storage || state == ResourceStates::RenderTarget || state == ResourceStates::DepthWrite ||
+			state == ResourceStates::CopyDest || state == ResourceStates::ResolveDest;
+	}
 
 	VkImageView GetVkImageView(Texture* texture, TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
 	{
@@ -544,23 +603,23 @@ namespace RHI::Vulkan
 		void Close() override;
 		const CommandListParameters& GetDesc() const override { return m_Params; }
 
-		// The recorded work, and the staging buffers it reads: Device::ExecuteCommandLists
+		// The recorded work: Device::ExecuteCommandLists. After it has run, the staging buffers it read go at once
 		VkCommandBuffer TakeCommandBuffer() { return std::exchange(m_CommandBuffer, VK_NULL_HANDLE); }
-		void ReleaseStaging() { m_Staging.clear(); }
+		void ReleaseStaging();
 
 		void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes) override;
 		void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) override;
 		void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) override;
 
-		void ClearTextureFloat(Texture*, TextureSubresourceRange, const Color&) override { NotYet("CommandList::ClearTextureFloat", "R1.2"); }
-		void ClearDepthStencilTexture(Texture*, TextureSubresourceRange, bool, float, bool, uint8_t) override { NotYet("CommandList::ClearDepthStencilTexture", "R1.2"); }
-		void ClearTextureUInt(Texture*, TextureSubresourceRange, uint32_t) override { NotYet("CommandList::ClearTextureUInt", "R1.2"); }
-		void CopyTexture(Texture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
-		void CopyTexture(StagingTexture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
-		void CopyTexture(Texture*, const TextureRegion&, StagingTexture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R1.2"); }
-		void WriteTexture(Texture*, uint32_t, uint32_t, const void*, size_t, size_t) override { NotYet("CommandList::WriteTexture", "R1.2"); }
-		void ResolveTexture(Texture*, const TextureSubresourceRange&, Texture*, const TextureSubresourceRange&) override { NotYet("CommandList::ResolveTexture", "R1.2"); }
-		void GenerateMips(Texture*) override { NotYet("CommandList::GenerateMips", "R1.2"); }
+		void ClearTextureFloat(Texture*, TextureSubresourceRange, const Color&) override { NotYet("CommandList::ClearTextureFloat", "R2"); }
+		void ClearDepthStencilTexture(Texture*, TextureSubresourceRange, bool, float, bool, uint8_t) override { NotYet("CommandList::ClearDepthStencilTexture", "R2"); }
+		void ClearTextureUInt(Texture*, TextureSubresourceRange, uint32_t) override { NotYet("CommandList::ClearTextureUInt", "R2"); }
+		void CopyTexture(Texture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture", "R2"); }
+		void CopyTexture(StagingTexture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture (staging)", "when a texture is read back"); }
+		void CopyTexture(Texture*, const TextureRegion&, StagingTexture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture (staging)", "when a texture is read back"); }
+		void WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch) override;
+		void ResolveTexture(Texture*, const TextureSubresourceRange&, Texture*, const TextureSubresourceRange&) override { NotYet("CommandList::ResolveTexture", "R2"); }
+		void GenerateMips(Texture* texture) override;
 
 		void BuildBottomLevelAccelStruct(rt::AccelStruct*, const rt::GeometryDesc*, size_t, rt::AccelStructBuildFlags) override { NotYet("CommandList::BuildBottomLevelAccelStruct", "R4"); }
 		void BuildTopLevelAccelStruct(rt::AccelStruct*, const rt::InstanceDesc*, size_t, rt::AccelStructBuildFlags) override { NotYet("CommandList::BuildTopLevelAccelStruct", "R4"); }
@@ -586,8 +645,8 @@ namespace RHI::Vulkan
 		void SetResourceStatesForBindingSet(BindingSet*) override { NotYet("CommandList::SetResourceStatesForBindingSet", "R2"); }
 		void SetPermanentTextureState(Texture*, ResourceStates) override { NotYet("CommandList::SetPermanentTextureState", "R2"); }
 		void SetPermanentBufferState(Buffer*, ResourceStates) override { NotYet("CommandList::SetPermanentBufferState", "R2"); }
-		void CommitBarriers() override {}
-		ResourceStates GetTextureSubresourceState(Texture*, uint32_t, uint32_t) override { return ResourceStates::Unknown; }
+		void CommitBarriers() override;
+		ResourceStates GetTextureSubresourceState(Texture* texture, uint32_t arraySlice, uint32_t mipLevel) override;
 		ResourceStates GetBufferState(Buffer*) override { return ResourceStates::Unknown; }
 
 		void BeginTimerQuery(TimerQuery*) override { NotYet("CommandList::BeginTimerQuery", "R2"); }
@@ -599,10 +658,34 @@ namespace RHI::Vulkan
 		// The command buffer, begun at the first command that needs one (a list of writes into CPU visible buffers has none)
 		VkCommandBuffer GetCommandBuffer();
 
+		// An upload's staging buffer: written by the CPU, read by a copy in this list; destroyed once the list has run
+		// (executing waits for the GPU now; R2's submits with the frame will hand them to the garbage collection)
+		struct Staging
+		{
+			VkBuffer Buffer = VK_NULL_HANDLE;
+			VmaAllocation Allocation = nullptr;
+		};
+		VkBuffer CreateStaging(size_t byteSize, void** mapped);
+
+		// The states of the textures this list uses, a state per subresource (mip level, array slice). A texture the list
+		// hasn't used yet starts in its initial state (KeepInitialState; R2 brings BeginTrackingTextureState), and goes back
+		// to it at Close
+		struct TrackedTexture
+		{
+			TextureHandle Texture;
+			std::vector<ResourceStates> States; // [mip level * array slices + array slice]
+		};
+		TrackedTexture* Track(Texture* texture);
+		void RequireTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates state);
+
 		VulkanDevice& m_Device;
 		CommandListParameters m_Params;
 		VkCommandBuffer m_CommandBuffer = VK_NULL_HANDLE;
-		std::vector<BufferHandle> m_Staging;  // the uploads' staging buffers, until the list has executed
+		std::vector<Staging> m_Staging;        // the uploads' staging buffers, until the list has executed
+		std::vector<TrackedTexture> m_Textures;
+		std::vector<VkImageMemoryBarrier> m_Barriers; // waiting for CommitBarriers
+		VkPipelineStageFlags m_BarrierSrcStages = 0;
+		VkPipelineStageFlags m_BarrierDstStages = 0;
 		bool m_Open = false;
 		bool m_Copied = false;                 // copies recorded: a barrier at Close makes them visible to later work
 		bool m_AutomaticBarriers = false;
@@ -794,8 +877,8 @@ namespace RHI::Vulkan
 			TextureHandle handle(texture);
 			return texture->Create(m_Device) ? handle : nullptr;
 		}
-		StagingTextureHandle CreateStagingTexture(const TextureDesc&, CpuAccess) override { NotYet("Device::CreateStagingTexture", "R1.2"); return nullptr; }
-		void* MapStagingTexture(StagingTexture*, const TextureRegion&, CpuAccess, size_t*) override { NotYet("Device::MapStagingTexture", "R1.2"); return nullptr; }
+		StagingTextureHandle CreateStagingTexture(const TextureDesc&, CpuAccess) override { NotYet("Device::CreateStagingTexture", "when a texture is read back"); return nullptr; }
+		void* MapStagingTexture(StagingTexture*, const TextureRegion&, CpuAccess, size_t*) override { NotYet("Device::MapStagingTexture", "when a texture is read back"); return nullptr; }
 		void UnmapStagingTexture(StagingTexture*) override {}
 
 		BufferHandle CreateBuffer(const BufferDesc& desc) override
@@ -835,7 +918,7 @@ namespace RHI::Vulkan
 		}
 		VertexInputLayoutHandle CreateVertexInputLayout(const VertexAttributeDesc*, uint32_t, Shader*) override { NotYet("Device::CreateVertexInputLayout", "R2"); return nullptr; }
 
-		EventQueryHandle CreateEventQuery() override { NotYet("Device::CreateEventQuery", "R1.2"); return nullptr; }
+		EventQueryHandle CreateEventQuery() override { NotYet("Device::CreateEventQuery", "R2"); return nullptr; }
 		void SetEventQuery(EventQuery*, CommandQueue) override {}
 		bool PollEventQuery(EventQuery*) override { return true; }
 		void WaitEventQuery(EventQuery*) override {}
@@ -886,6 +969,12 @@ namespace RHI::Vulkan
 
 		// For the command lists
 		VkCommandBuffer BeginCommandBuffer() { return m_H2MDevice->GetCommandBuffer(true); }
+		// The stages a shader reads or writes a texture in (ray tracing is ray queries, in these stages: no ray tracing
+		// pipelines)
+		VkPipelineStageFlags GetShaderStages() const
+		{
+			return VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
+		}
 		void FreeCommandBuffer(VkCommandBuffer commandBuffer)
 		{
 			// A list closed and never executed: its recording ended (FlushCommandBuffer frees the executed ones)
@@ -946,10 +1035,15 @@ namespace RHI::Vulkan
 
 	VulkanCommandList::~VulkanCommandList()
 	{
-		if (m_CommandBuffer && s_Device)
+		if (!s_Device)
+		{
+			return; // (after DestroyDevice: left to the process's end)
+		}
+		if (m_CommandBuffer)
 		{
 			m_Device.FreeCommandBuffer(m_CommandBuffer);
 		}
+		ReleaseStaging();
 	}
 
 	void VulkanCommandList::Open()
@@ -959,13 +1053,44 @@ namespace RHI::Vulkan
 			// Opened again without being executed: its last recording runs now
 			m_Device.FreeCommandBuffer(TakeCommandBuffer());
 		}
-		m_Staging.clear();
+		ReleaseStaging();
+		m_Textures.clear();
+		m_Barriers.clear();
+		m_BarrierSrcStages = m_BarrierDstStages = 0;
 		m_Copied = false;
 		m_Open = true;
 	}
 
+	void VulkanCommandList::ReleaseStaging()
+	{
+		for (const Staging& staging : m_Staging)
+		{
+			vmaDestroyBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), staging.Buffer, staging.Allocation);
+		}
+		m_Staging.clear();
+	}
+
 	void VulkanCommandList::Close()
 	{
+		// The textures back to their initial states, for whatever uses them after this list
+		for (TrackedTexture& tracked : m_Textures)
+		{
+			const TextureDesc& desc = tracked.Texture->GetDesc();
+			if (desc.KeepInitialState && desc.InitialState != ResourceStates::Unknown)
+			{
+				RequireTextureState(tracked.Texture.Get(), AllSubresources, desc.InitialState);
+			}
+		}
+		CommitBarriers();
+		for (TrackedTexture& tracked : m_Textures)
+		{
+			if (tracked.Texture->GetDesc().KeepInitialState)
+			{
+				static_cast<VulkanTexture*>(tracked.Texture.Get())->SetInInitialState();
+			}
+		}
+		m_Textures.clear();
+
 		if (m_CommandBuffer && m_Copied)
 		{
 			// The copies' writes before whatever reads the buffers after (the frame's work, submitted later)
@@ -1010,18 +1135,237 @@ namespace RHI::Vulkan
 		}
 
 		// A GPU-only buffer: through a staging buffer and a copy
-		BufferDesc stagingDesc;
-		stagingDesc.ByteSize = byteSize;
-		stagingDesc.CpuAccess = CpuAccess::Write;
-		stagingDesc.DebugName = "Staging for " + buffer->GetDesc().DebugName;
-		BufferHandle staging = s_Device->CreateBuffer(stagingDesc);
+		void* mapped = nullptr;
+		const VkBuffer staging = CreateStaging(byteSize, &mapped);
 		if (!staging)
 		{
 			return;
 		}
-		std::memcpy(static_cast<VulkanBuffer*>(staging.Get())->GetMapped(), data, byteSize);
-		CopyBuffer(buffer, destOffsetBytes, staging.Get(), 0, byteSize);
+		std::memcpy(mapped, data, byteSize);
+		VkBufferCopy region = {};
+		region.dstOffset = destOffsetBytes;
+		region.size = byteSize;
+		vkCmdCopyBuffer(GetCommandBuffer(), staging, GetVkBuffer(buffer), 1, &region);
+		m_Copied = true;
+	}
+
+	VkBuffer VulkanCommandList::CreateStaging(size_t byteSize, void** mapped)
+	{
+		VkBufferCreateInfo bufferInfo = {};
+		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+		bufferInfo.size = byteSize;
+		bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		VmaAllocationCreateInfo allocationInfo = {};
+		allocationInfo.usage = VMA_MEMORY_USAGE_CPU_ONLY;
+		allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
+		Staging staging;
+		VmaAllocationInfo allocated = {};
+		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), &bufferInfo, &allocationInfo, &staging.Buffer,
+			&staging.Allocation, &allocated);
+		if (result != VK_SUCCESS || !allocated.pMappedData)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a staging buffer of {0} bytes not made: VkResult {1}", byteSize, (int)result);
+			if (result == VK_SUCCESS)
+			{
+				vmaDestroyBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), staging.Buffer, staging.Allocation);
+			}
+			return VK_NULL_HANDLE;
+		}
 		m_Staging.push_back(staging);
+		*mapped = allocated.pMappedData;
+		return staging.Buffer;
+	}
+
+	// ---- Texture states (the part of R2's state tracking the uploads need)
+
+	VulkanCommandList::TrackedTexture* VulkanCommandList::Track(Texture* texture)
+	{
+		for (TrackedTexture& tracked : m_Textures)
+		{
+			if (tracked.Texture.Get() == texture)
+			{
+				return &tracked;
+			}
+		}
+		const TextureDesc& desc = texture->GetDesc();
+		const uint32_t slices = desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize;
+		ResourceStates state = ResourceStates::Unknown;
+		if (!desc.KeepInitialState)
+		{
+			NotYet("CommandList::BeginTrackingTextureState (a texture without KeepInitialState)", "R2");
+		}
+		else if (static_cast<VulkanTexture*>(texture)->IsInInitialState())
+		{
+			state = desc.InitialState;
+		}
+		TrackedTexture& tracked = m_Textures.emplace_back();
+		tracked.Texture = texture;
+		tracked.States.assign((size_t)desc.MipLevels * slices, state);
+		return &tracked;
+	}
+
+	void VulkanCommandList::RequireTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates state)
+	{
+		TrackedTexture* tracked = Track(texture);
+		const TextureDesc& desc = texture->GetDesc();
+		const uint32_t slices = desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize;
+		if (subresources.NumMipLevels == TextureSubresourceRange::AllMipLevels)
+		{
+			subresources.NumMipLevels = desc.MipLevels - subresources.BaseMipLevel;
+		}
+		if (subresources.NumArraySlices == TextureSubresourceRange::AllArraySlices)
+		{
+			subresources.NumArraySlices = slices - subresources.BaseArraySlice;
+		}
+		const VkPipelineStageFlags shaderStages = m_Device.GetShaderStages();
+		const VulkanState after = ConvertTextureState(state, shaderStages);
+		const VkImageAspectFlags aspects = GetAspects(desc.Format);
+		for (uint32_t mip = subresources.BaseMipLevel; mip < subresources.BaseMipLevel + subresources.NumMipLevels && mip < desc.MipLevels; mip++)
+		{
+			for (uint32_t slice = subresources.BaseArraySlice; slice < subresources.BaseArraySlice + subresources.NumArraySlices && slice < slices; slice++)
+			{
+				ResourceStates& current = tracked->States[(size_t)mip * slices + slice];
+				// A write after a write waits too (two uploads into one level)
+				if (current == state && !IsWriteState(state))
+				{
+					continue;
+				}
+				const VulkanState before = ConvertTextureState(current, shaderStages);
+				VkImageMemoryBarrier barrier = {};
+				barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+				barrier.srcAccessMask = before.Access;
+				barrier.dstAccessMask = after.Access;
+				barrier.oldLayout = before.Layout;
+				barrier.newLayout = after.Layout;
+				barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+				barrier.image = static_cast<VulkanTexture*>(texture)->GetImage();
+				barrier.subresourceRange = { aspects, mip, 1, slice, 1 };
+				m_Barriers.push_back(barrier);
+				m_BarrierSrcStages |= before.Stages;
+				m_BarrierDstStages |= after.Stages;
+				current = state;
+			}
+		}
+	}
+
+	void VulkanCommandList::CommitBarriers()
+	{
+		if (m_Barriers.empty())
+		{
+			return;
+		}
+		vkCmdPipelineBarrier(GetCommandBuffer(), m_BarrierSrcStages, m_BarrierDstStages, 0, 0, nullptr, 0, nullptr, (uint32_t)m_Barriers.size(),
+			m_Barriers.data());
+		m_Barriers.clear();
+		m_BarrierSrcStages = m_BarrierDstStages = 0;
+	}
+
+	ResourceStates VulkanCommandList::GetTextureSubresourceState(Texture* texture, uint32_t arraySlice, uint32_t mipLevel)
+	{
+		for (const TrackedTexture& tracked : m_Textures)
+		{
+			if (tracked.Texture.Get() == texture)
+			{
+				const TextureDesc& desc = texture->GetDesc();
+				const uint32_t slices = desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize;
+				const size_t index = (size_t)mipLevel * slices + arraySlice;
+				return index < tracked.States.size() ? tracked.States[index] : ResourceStates::Unknown;
+			}
+		}
+		return ResourceStates::Unknown;
+	}
+
+	// ---- Uploads into textures
+
+	void VulkanCommandList::WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch)
+	{
+		if (!dest || !data)
+		{
+			return;
+		}
+		const TextureDesc& desc = dest->GetDesc();
+		const FormatInfo& info = GetFormatInfo(desc.Format);
+		if (mipLevel >= desc.MipLevels || arraySlice >= (desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize) || info.HasDepth ||
+			info.HasStencil)
+		{
+			Log::GetLogger()->error("RHI Vulkan: WriteTexture into '{0}' (mip level {1}, array slice {2}) can't be done", desc.DebugName, mipLevel,
+				arraySlice);
+			return;
+		}
+		// The level's size in texels, and in the format's blocks (compressed formats: 4 x 4 texels a block)
+		const uint32_t width = std::max(desc.Width >> mipLevel, 1u);
+		const uint32_t height = std::max(desc.Height >> mipLevel, 1u);
+		const uint32_t depth = desc.Dimension == TextureDimension::Texture3D ? std::max(desc.Depth >> mipLevel, 1u) : 1u;
+		const uint32_t blockSize = std::max<uint32_t>(info.BlockSize, 1u);
+		const uint32_t blockRows = (height + blockSize - 1) / blockSize;
+		const size_t rowBytes = (size_t)((width + blockSize - 1) / blockSize) * info.BytesPerBlock;
+		const size_t byteSize = rowBytes * blockRows * depth;
+
+		// Into the staging buffer, the rows packed (the source's rows may be further apart)
+		void* mapped = nullptr;
+		const VkBuffer staging = CreateStaging(byteSize, &mapped);
+		if (!staging)
+		{
+			return;
+		}
+		uint8_t* destination = (uint8_t*)mapped;
+		const uint8_t* source = (const uint8_t*)data;
+		if (rowPitch == rowBytes && (depth == 1 || depthPitch == rowBytes * blockRows))
+		{
+			std::memcpy(destination, source, byteSize);
+		}
+		else
+		{
+			for (uint32_t z = 0; z < depth; z++)
+			{
+				for (uint32_t row = 0; row < blockRows; row++)
+				{
+					std::memcpy(destination + (z * blockRows + row) * rowBytes, source + z * depthPitch + row * rowPitch, rowBytes);
+				}
+			}
+		}
+
+		RequireTextureState(dest, TextureSubresourceRange(mipLevel, 1, arraySlice, 1), ResourceStates::CopyDest);
+		CommitBarriers();
+		VkBufferImageCopy region = {};
+		region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, mipLevel, arraySlice, 1 };
+		region.imageExtent = { width, height, depth };
+		vkCmdCopyBufferToImage(GetCommandBuffer(), staging, static_cast<VulkanTexture*>(dest)->GetImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+			&region);
+	}
+
+	void VulkanCommandList::GenerateMips(Texture* texture)
+	{
+		if (!texture)
+		{
+			return;
+		}
+		const TextureDesc& desc = texture->GetDesc();
+		const FormatInfo& info = GetFormatInfo(desc.Format);
+		if (info.BlockSize > 1 || info.HasDepth || info.HasStencil || desc.Dimension == TextureDimension::Texture3D)
+		{
+			Log::GetLogger()->error("RHI Vulkan: GenerateMips of '{0}' ({1}): only for uncompressed color textures", desc.DebugName, info.Name);
+			return;
+		}
+		// Each level made from the one before it, filtered (a blit)
+		const VkImage image = static_cast<VulkanTexture*>(texture)->GetImage();
+		RequireTextureState(texture, TextureSubresourceRange(0, 1, 0, TextureSubresourceRange::AllArraySlices), ResourceStates::CopySource);
+		for (uint32_t mip = 1; mip < desc.MipLevels; mip++)
+		{
+			RequireTextureState(texture, TextureSubresourceRange(mip, 1, 0, TextureSubresourceRange::AllArraySlices), ResourceStates::CopyDest);
+			CommitBarriers();
+			VkImageBlit blit = {};
+			blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, mip - 1, 0, desc.ArraySize };
+			blit.srcOffsets[1] = { (int32_t)std::max(desc.Width >> (mip - 1), 1u), (int32_t)std::max(desc.Height >> (mip - 1), 1u), 1 };
+			blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, mip, 0, desc.ArraySize };
+			blit.dstOffsets[1] = { (int32_t)std::max(desc.Width >> mip, 1u), (int32_t)std::max(desc.Height >> mip, 1u), 1 };
+			vkCmdBlitImage(GetCommandBuffer(), image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit,
+				VK_FILTER_LINEAR);
+			RequireTextureState(texture, TextureSubresourceRange(mip, 1, 0, TextureSubresourceRange::AllArraySlices), ResourceStates::CopySource);
+		}
+		CommitBarriers();
 	}
 
 	void VulkanCommandList::ClearBufferUInt(Buffer* buffer, uint32_t clearValue)

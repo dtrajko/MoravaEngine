@@ -135,9 +135,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
   the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
-  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195); R1.2 built (2026-12-18, branch <code>rhi-r1.2</code>): textures and
-  samplers in the Vulkan backend, every sampler and the renderer's own images made through the RHI
-  (<a href="#r12-built">R1.2 as built</a>); R1.3 (H2M's images: framebuffers, loaded textures) next.
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195), R1.2 done; R1.3 built (2026-12-19, branch <code>rhi-r1.3</code>):
+  H2M's images (framebuffers, loaded textures, cube maps) made through the RHI, uploads by <code>WriteTexture</code>
+  (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) next.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -417,6 +417,32 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         shadow maps, probes, compute images, glass and water copies). <b>R1.3</b>: H2M's images (framebuffers,
         <code>VulkanImage2D</code>, loaded textures through <code>WriteTexture</code>, staging textures) and the views
         the renderer makes of them.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r13-built"><b>As built: R1.3 (2026-12-19, branch rhi-r1.3)</b>
+    <ul>
+      <li><b>The Vulkan backend</b>: <code>CommandList::WriteTexture</code> (a level of a slice, through a staging buffer;
+        compressed formats by their blocks) and <code>GenerateMips</code> (each level blitted from the one before).
+        The part of the state tracking uploads need: a command list follows the states of the textures it uses, per mip
+        level and array slice; a <code>KeepInitialState</code> texture starts there (or, the first time, with contents
+        that don't matter) and goes back to it at <code>Close</code>. The rest (<code>SetTextureState</code>,
+        <code>BeginTrackingTextureState</code>, buffers) comes with R2. The uploads' staging buffers are destroyed as soon
+        as their list has run (executing still waits for the GPU), not after the frames in flight: a level loading
+        hundreds of textures no longer holds their staging memory.</li>
+      <li><b>Ported</b>: the framebuffers' color and depth attachments (<code>VulkanFramebufferH2M</code>);
+        <code>VulkanImage2D_H2M</code>, now the description of an RHI texture its owner gives it (it never made an
+        image of its own); loaded textures (from files, from pixels: the first level by <code>WriteTexture</code>, the
+        rest by <code>GenerateMips</code>; cooked BC5 and BC7 textures: every level by <code>WriteTexture</code>); the
+        environment's cube maps (never freed before) and their single-level views (made again on every call before);
+        the old <code>VulkanMoravaTexture</code>. The renderer's views of these images are the textures' own: the
+        G-buffer's two views of the scene depth, the scene color the decals and particles draw into.
+        <code>VulkanDeviceH2M</code>'s unused image helpers are gone.</li>
+      <li><b>Not yet</b>: staging textures (nothing reads a texture back yet: they come with the first thing that does);
+        the swapchain's depth image (it is made before the RHI device, and the swapchain becomes the device's in R2);
+        the shadow maps' swizzled views for the UI.</li>
+      <li><b>Checked</b>: Outpost's Base scene in the editor (cooked textures, ray tracing with its 711 acceleration
+        structures, probes, shadows, glass, water, decals; the viewport resized twice), as before, no validation messages,
+        no RHI errors, a clean shutdown; GCC compiles the changed files clean.</li>
     </ul>
   </div>
   <div class="box ok" id="r12-built"><b>As built: R1.2 (2026-12-18, branch rhi-r1.2)</b>

@@ -4625,7 +4625,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		{
 			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
 			const H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
-			EnvMapVulkanDecals::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorVulkanImage(),
+			EnvMapVulkanDecals::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorTexture(),
 				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
 				swapChain.GetCurrentFrameSlot());
 		}
@@ -4634,7 +4634,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		if (EnvMapVulkanParticles::HasEmitters())
 		{
 			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
-			EnvMapVulkanParticles::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorVulkanImage(),
+			EnvMapVulkanParticles::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorTexture(),
 				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(),
 				s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), swapChain.GetCurrentFrameSlot());
 		}

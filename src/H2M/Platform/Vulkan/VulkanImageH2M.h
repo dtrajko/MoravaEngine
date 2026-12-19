@@ -10,22 +10,17 @@
 
 #include "H2M/Renderer/ImageH2M.h"
 
+#include "RHI/RHIResources.h"
+
 #include "vulkan/vulkan.h"
 
-#include <map>
 
 
 namespace H2M
 {
 
-	struct VulkanImageInfoH2M
-	{
-		VkImage Image;
-		VkImageView ImageView;
-		VkSampler Sampler;
-		VkDeviceMemory Memory;
-	};
-
+	// An image's description (format, size); the RHI texture that holds its pixels is its owner's (a framebuffer's
+	// attachment, a texture's image), given with SetTexture
 	class VulkanImage2D_H2M : public Image2D_H2M
 	{
 	public:
@@ -45,23 +40,14 @@ namespace H2M
 		virtual BufferH2M GetBuffer() const override { return m_ImageData; }
 		virtual BufferH2M& GetBuffer() override { return m_ImageData; }
 
-		virtual uint64_t GetHash() const override { return (uint64_t)m_Info.Image; }
+		virtual uint64_t GetHash() const override { return (uint64_t)m_Texture.Get(); }
 
-		virtual VkImageView GetLayerImageView(uint32_t layer)
-		{
-			H2M_CORE_ASSERT(layer < m_PerLayerImageViews.size());
-			return m_PerLayerImageViews[layer];
-		}
+		void SetTexture(RHI::TextureHandle texture) { m_Texture = texture; }
+		RHI::Texture* GetTexture() const { return m_Texture.Get(); }
 
-		VkImageView GetMipImageView(uint32_t mip);
-		VkImageView RT_GetMipImageView(uint32_t mip);
-
-		VulkanImageInfoH2M& GetImageInfo() { return m_Info; }
-		const VulkanImageInfoH2M& GetImageInfo() const { return m_Info; }
-
-		const VkDescriptorImageInfo& GetDescriptor() { return m_DescriptorImageInfo; }
-
-		void UpdateDescriptor();
+		VkImage GetVulkanImage() const;
+		VkImageView GetLayerImageView(uint32_t layer) const;
+		VkImageView GetMipImageView(uint32_t mip) const;
 
 	private:
 		ImageSpecificationH2M m_Specification;
@@ -71,12 +57,7 @@ namespace H2M
 
 		BufferH2M m_ImageData;
 
-		VulkanImageInfoH2M m_Info;
-
-		std::vector<VkImageView> m_PerLayerImageViews;
-		std::map<uint32_t, VkImageView> m_MipImageViews;
-		VkDescriptorImageInfo m_DescriptorImageInfo = {};
-
+		RHI::TextureHandle m_Texture;
 	};
 
 	namespace Utils {
