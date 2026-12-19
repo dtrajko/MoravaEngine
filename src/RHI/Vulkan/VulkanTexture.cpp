@@ -1,0 +1,160 @@
+#include "RHI/Vulkan/VulkanTexture.h"
+
+#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
+
+#include "Core/Log.h"
+
+
+namespace RHI::Vulkan
+{
+	static VkImageViewType GetViewType(TextureDimension dimension)
+	{
+		switch (dimension)
+		{
+		case TextureDimension::Texture1D: return VK_IMAGE_VIEW_TYPE_1D;
+		case TextureDimension::Texture2DArray: return VK_IMAGE_VIEW_TYPE_2D_ARRAY;
+		case TextureDimension::TextureCube: return VK_IMAGE_VIEW_TYPE_CUBE;
+		case TextureDimension::TextureCubeArray: return VK_IMAGE_VIEW_TYPE_CUBE_ARRAY;
+		case TextureDimension::Texture3D: return VK_IMAGE_VIEW_TYPE_3D;
+		default: return VK_IMAGE_VIEW_TYPE_2D;
+		}
+	}
+
+	NativeObject VulkanTexture::GetNativeObject(ObjectType type)
+	{
+		switch (type)
+		{
+		case ObjectType::VK_Image: return NativeObject((uint64_t)m_Image);
+		case ObjectType::VK_ImageView: return NativeObject((uint64_t)GetView(AllSubresources, TextureDimension::Unknown, Format::UNKNOWN, 0));
+		default: return NativeObject();
+		}
+	}
+
+	bool VulkanTexture::Create(VkDevice device)
+	{
+		m_Device = device;
+		const FormatInfo& info = GetFormatInfo(m_Desc.Format);
+		VkImageCreateInfo imageInfo = {};
+		imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+		imageInfo.imageType = m_Desc.Dimension == TextureDimension::Texture1D ? VK_IMAGE_TYPE_1D :
+			m_Desc.Dimension == TextureDimension::Texture3D ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
+		imageInfo.format = ConvertFormat(m_Desc.Format);
+		imageInfo.extent = { m_Desc.Width, m_Desc.Height, m_Desc.Dimension == TextureDimension::Texture3D ? m_Desc.Depth : 1u };
+		imageInfo.mipLevels = m_Desc.MipLevels;
+		imageInfo.arrayLayers = m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize;
+		imageInfo.samples = (VkSampleCountFlagBits)m_Desc.SampleCount;
+		imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+		imageInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+		imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+		if (m_Desc.Dimension == TextureDimension::TextureCube || m_Desc.Dimension == TextureDimension::TextureCubeArray)
+		{
+			imageInfo.flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+		}
+		if (m_Desc.IsTypeless)
+		{
+			imageInfo.flags |= VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT;
+		}
+		// Every texture can be copied to and from (as NVRHI's textures)
+		imageInfo.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+		if (m_Desc.IsShaderResource) imageInfo.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
+		if (m_Desc.IsStorage) imageInfo.usage |= VK_IMAGE_USAGE_STORAGE_BIT;
+		if (m_Desc.IsRenderTarget)
+		{
+			imageInfo.usage |= info.HasDepth || info.HasStencil ? VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT : VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+		}
+		if (imageInfo.format == VK_FORMAT_UNDEFINED)
+		{
+			Log::GetLogger()->error("RHI Vulkan: texture '{0}' has no format", m_Desc.DebugName);
+			return false;
+		}
+
+		VmaAllocationCreateInfo allocationInfo = {};
+		allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+		const VkResult result = vmaCreateImage(H2M::VulkanAllocatorH2M::GetVMAAllocator(), &imageInfo, &allocationInfo, &m_Image, &m_Allocation, nullptr);
+		if (result != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: texture '{0}' ({1} x {2}, {3}) not made: VkResult {4}", m_Desc.DebugName, m_Desc.Width, m_Desc.Height,
+				info.Name, (int)result);
+			return false;
+		}
+		SetObjectName(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)m_Image, m_Desc.DebugName);
+		return true;
+	}
+
+	VkImageView VulkanTexture::GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
+	{
+		if (!m_Image)
+		{
+			return VK_NULL_HANDLE;
+		}
+		if (subresources.NumMipLevels == TextureSubresourceRange::AllMipLevels)
+		{
+			subresources.NumMipLevels = m_Desc.MipLevels - subresources.BaseMipLevel;
+		}
+		if (subresources.NumArraySlices == TextureSubresourceRange::AllArraySlices)
+		{
+			subresources.NumArraySlices = (m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize) - subresources.BaseArraySlice;
+		}
+		if (dimension == TextureDimension::Unknown)
+		{
+			dimension = m_Desc.Dimension;
+		}
+		if (format == Format::UNKNOWN)
+		{
+			format = m_Desc.Format;
+		}
+		if (aspects == 0)
+		{
+			aspects = GetAspects(format);
+		}
+
+		std::lock_guard<std::mutex> lock(m_ViewsMutex);
+		for (const View& view : m_Views)
+		{
+			if (view.Subresources.BaseMipLevel == subresources.BaseMipLevel && view.Subresources.NumMipLevels == subresources.NumMipLevels &&
+				view.Subresources.BaseArraySlice == subresources.BaseArraySlice && view.Subresources.NumArraySlices == subresources.NumArraySlices &&
+				view.Dimension == dimension && view.Format == format && view.Aspects == aspects)
+			{
+				return view.Handle;
+			}
+		}
+		VkImageViewCreateInfo viewInfo = {};
+		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
+		viewInfo.image = m_Image;
+		viewInfo.viewType = GetViewType(dimension);
+		viewInfo.format = ConvertFormat(format);
+		viewInfo.subresourceRange = { aspects, subresources.BaseMipLevel, subresources.NumMipLevels, subresources.BaseArraySlice, subresources.NumArraySlices };
+		View view;
+		view.Subresources = subresources;
+		view.Dimension = dimension;
+		view.Format = format;
+		view.Aspects = aspects;
+		if (vkCreateImageView(m_Device, &viewInfo, nullptr, &view.Handle) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a view of texture '{0}' not made", m_Desc.DebugName);
+			return VK_NULL_HANDLE;
+		}
+		m_Views.push_back(view);
+		return view.Handle;
+	}
+
+	void VulkanTexture::DestroyNative()
+	{
+		for (const View& view : m_Views)
+		{
+			vkDestroyImageView(m_Device, view.Handle, nullptr);
+		}
+		m_Views.clear();
+		if (m_Image)
+		{
+			vmaDestroyImage(H2M::VulkanAllocatorH2M::GetVMAAllocator(), m_Image, m_Allocation);
+			m_Image = VK_NULL_HANDLE;
+			m_Allocation = nullptr;
+		}
+	}
+
+	VkImageView GetVkImageView(Texture* texture, TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
+	{
+		return texture ? static_cast<VulkanTexture*>(texture)->GetView(subresources, dimension, format, aspects) : VK_NULL_HANDLE;
+	}
+}

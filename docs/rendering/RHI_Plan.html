@@ -135,9 +135,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p class="lede">An implementation plan for a render hardware interface (RHI): one thin, explicit graphics interface that
   the renderer talks to, with the existing Vulkan code moved behind it, a new WebGPU backend, and room for DirectX 12 (and
   Metal) later. The renderer's look, features and frame times on Vulkan stay as they are.</p>
-  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195), R1.2 done; R1.3 built (2026-12-19, branch <code>rhi-r1.3</code>):
+  <p class="meta">Agreed 2026-12-17 (after the Outpost shooter's last phase, its ragdolls). Status: R0 done (PR #194), R1.1 done (PR #195), R1.2 done; R1.3 done (PR #197):
   H2M's images (framebuffers, loaded textures, cube maps) made through the RHI, uploads by <code>WriteTexture</code>
-  (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) next.
+  (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19 on
+  branch <code>rhi-r2</code>: the backend's files split first.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -501,6 +502,20 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Command lists, render passes and dispatches, pipelines, binding sets, draw constants, explicit barriers, timer queries; the shaders' uniform buffers as constant buffers.</li>
       <li>The shaders' draw-constant macro and separate samplers (all of them, at once).</li>
       <li>Ported: present and composite, UI and ImGui, debug draw, bloom, FXAA, SMAA, TAA, tone mapping.</li>
+      <li><b>Freeing by submission, not by frame count.</b> Every <code>ExecuteCommandLists</code> gets a submission
+        number, signaled by a timeline semaphore (core in Vulkan 1.2, which every 1.2 device supports; the device doesn't
+        enable <code>timelineSemaphore</code> yet: R2 does). A command list records the resources it uses, and when it
+        is executed they take its number. A released resource waits for the GPU to finish its last submission, which the
+        garbage collection checks without blocking (<code>vkGetSemaphoreCounterValue</code>). This replaces R1's
+        <code>FramesInFlight + 2</code> frame count, which is only right because every frame waits for its fence at
+        Present, and can't cover uploads that go in with the frame's own submission instead of being waited for.
+        Upload staging buffers then wait for their submission too (R1.3 frees them right after a synchronous
+        submit).</li>
+      <li><b>The backend's files</b> (first, a pure move): a large class gets its own header and source file
+        (<code>VulkanDevice</code>, <code>VulkanCommandList</code>, <code>VulkanTexture</code>); small ones are grouped
+        by topic (<code>VulkanResources</code>: buffers, samplers, later shaders, queries, binding layouts and sets);
+        the formats in <code>VulkanFormats.cpp</code>; what they share in a private <code>VulkanBackend.h</code>.
+        <code>VulkanRHI.h</code> stays the renderer's only header of the backend (the escape hatch).</li>
     </ul>
   </div>
   <div class="box note" id="phase-r3"><b>R3 the scene's passes</b>
