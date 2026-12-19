@@ -12,6 +12,8 @@
 #include "VulkanH2M.h"
 #include "VulkanImageH2M.h"
 
+#include "RHI/RHIResources.h"
+
 
 namespace TextureCook { struct CookedTexture; }
 
@@ -58,8 +60,10 @@ namespace H2M
 		virtual uint64_t GetHash() const override { return (uint64_t)m_Image; }
 
 		const VkDescriptorImageInfo& GetVulkanDescriptorInfo() const { return m_DescriptorImageInfo; }
-		// The image of the textures made from a file or from pixels (all its mip levels: SHADER_READ_ONLY_OPTIMAL)
-		VkImage GetVulkanImage() const { return m_VkImage; }
+		// The texture made from a file or from pixels (between command lists all its mip levels are sampled:
+		// SHADER_READ_ONLY_OPTIMAL)
+		RHI::Texture* GetTexture() const { return m_Texture.Get(); }
+		VkImage GetVulkanImage() const;
 
 		// virtual RendererID GetRendererID() const override { return 0; } // Removed in Hazel Live 18.03.2021 #2
 
@@ -88,8 +92,7 @@ namespace H2M
 
 		BufferH2M m_ImageData;
 
-		VkDeviceMemory m_DeviceMemory;
-		VkImage m_VkImage;
+		RHI::TextureHandle m_Texture;
 
 		RefH2M<Image2D_H2M> m_Image;
 
@@ -131,6 +134,7 @@ namespace H2M
 
 		const VkDescriptorImageInfo& GetVulkanDescriptorInfo() const { return m_DescriptorImageInfo; }
 
+		// A view of one mip level of all six faces (kept with the texture)
 		VkImageView CreateImageViewSingleMip(uint32_t mip);
 
 		void GenerateMips(bool readonly = false);
@@ -153,8 +157,8 @@ namespace H2M
 		bool m_MipsGenerated = false;
 
 		BufferH2M m_LocalStorage;
-		VkDeviceMemory m_DeviceMemory;
-		VkImage m_Image;
+		RHI::TextureHandle m_Texture;
+		VkImage m_Image = VK_NULL_HANDLE; // (the texture's)
 		VkDescriptorImageInfo m_DescriptorImageInfo = {};
 
 	};

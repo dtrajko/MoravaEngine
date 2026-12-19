@@ -111,9 +111,10 @@ private:
 	void DestroyTargets(); // the images, the depth view and the framebuffer (not the render pass or the sampler)
 
 	Attachment m_NormalRoughness, m_Motion;
-	VkImage m_SceneDepthImage = VK_NULL_HANDLE; // the scene framebuffer's, not owned (a new one means a rebuild)
-	VkImageView m_DepthView = VK_NULL_HANDLE;       // the attachment: all aspects of the format
-	VkImageView m_DepthSampleView = VK_NULL_HANDLE; // for shaders: the depth aspect only
+	RHI::TextureHandle m_SceneDepth;            // the scene framebuffer's (a new one means a rebuild)
+	VkImage m_SceneDepthImage = VK_NULL_HANDLE;
+	VkImageView m_DepthView = VK_NULL_HANDLE;       // the attachment: all aspects of the format (the texture's view)
+	VkImageView m_DepthSampleView = VK_NULL_HANDLE; // for shaders: the depth aspect only (the texture's view)
 	VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 	VkRenderPass m_RenderPass = VK_NULL_HANDLE;
 	VkFramebuffer m_Framebuffer = VK_NULL_HANDLE;

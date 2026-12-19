@@ -14,6 +14,8 @@
 #include "VulkanUIImagesH2M.h"
 
 #include "Assets/TextureCook.h"
+#include "RHI/RHIDevice.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "stb_image.h"
 
@@ -47,6 +49,31 @@ namespace H2M {
 			return (uint32_t)std::floor(std::log2(glm::min(width, height))) + 1;
 		}
 
+	}
+
+	// A texture loaded from pixels: sampled (its resting state between command lists), its pixels uploaded by a command list
+	static RHI::TextureHandle CreateLoadedTexture(VkFormat format, uint32_t width, uint32_t height, uint32_t mipCount, const std::string& name)
+	{
+		RHI::TextureDesc desc;
+		desc.Width = width;
+		desc.Height = height;
+		desc.MipLevels = mipCount;
+		desc.Format = RHI::Vulkan::ConvertFormat(format);
+		desc.InitialState = RHI::ResourceStates::ShaderResource;
+		desc.KeepInitialState = true;
+		desc.DebugName = name;
+		return RHI::GetDevice()->CreateTexture(desc);
+	}
+
+	// The upload's commands in a command list, run at once (submitted and waited for, as the engine's uploads are until R2)
+	template<typename Record>
+	static void Upload(const Record& record)
+	{
+		RHI::CommandListHandle commandList = RHI::GetDevice()->CreateCommandList();
+		commandList->Open();
+		record(commandList.Get());
+		commandList->Close();
+		RHI::GetDevice()->ExecuteCommandList(commandList.Get());
 	}
 
 	static void SetImageLayout(
@@ -258,6 +285,7 @@ namespace H2M {
 		{
 			Invalidate();
 		}
+		m_Image.As<VulkanImage2D_H2M>()->SetTexture(m_Texture);
 	}
 
 	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, bool srgb, TextureWrapH2M wrap)
@@ -356,81 +384,30 @@ namespace H2M {
 		m_CookedMipCount = (uint32_t)cooked.Levels.size();
 		m_CookedAverage = cooked.Average;
 
-		auto device = VulkanContextH2M::GetCurrentDevice();
-		auto vulkanDevice = device->GetVulkanDevice();
+		// Every level from the cooked blocks (rows of 4 x 4 texel blocks, 16 bytes each in BC5 and BC7)
 		const VkFormat format = Utils::TextureFormatToVkFormat(m_Format);
-		VulkanAllocatorH2M allocator(std::string("Texture2D"));
-
-		VkBufferCreateInfo bufferCreateInfo{};
-		bufferCreateInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferCreateInfo.size = cooked.Bytes.size();
-		bufferCreateInfo.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-		bufferCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VkBuffer stagingBuffer;
-		VkDeviceMemory stagingMemory;
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(vulkanDevice, &bufferCreateInfo, nullptr, &stagingBuffer));
-		VkMemoryRequirements memoryRequirements = {};
-		vkGetBufferMemoryRequirements(vulkanDevice, stagingBuffer, &memoryRequirements);
-		allocator.Allocate(memoryRequirements, &stagingMemory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(vulkanDevice, stagingBuffer, stagingMemory, 0));
-		uint8_t* destData;
-		VK_CHECK_RESULT_H2M(vkMapMemory(vulkanDevice, stagingMemory, 0, memoryRequirements.size, 0, (void**)&destData));
-		memcpy(destData, cooked.Bytes.data(), cooked.Bytes.size());
-		vkUnmapMemory(vulkanDevice, stagingMemory);
-
-		VkImageCreateInfo imageCreateInfo{};
-		imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		imageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
-		imageCreateInfo.format = format;
-		imageCreateInfo.mipLevels = m_CookedMipCount;
-		imageCreateInfo.arrayLayers = 1;
-		imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-		imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-		imageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		imageCreateInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		imageCreateInfo.extent = { m_Width, m_Height, 1 };
-		imageCreateInfo.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-		VK_CHECK_RESULT_H2M(vkCreateImage(vulkanDevice, &imageCreateInfo, nullptr, &m_VkImage));
-		vkGetImageMemoryRequirements(vulkanDevice, m_VkImage, &memoryRequirements);
-		allocator.Allocate(memoryRequirements, &m_DeviceMemory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		VK_CHECK_RESULT_H2M(vkBindImageMemory(vulkanDevice, m_VkImage, m_DeviceMemory, 0));
-
-		std::vector<VkBufferImageCopy> regions(m_CookedMipCount);
-		for (uint32_t i = 0; i < m_CookedMipCount; i++)
+		m_Texture = CreateLoadedTexture(format, m_Width, m_Height, m_CookedMipCount, path);
+		if (!m_Texture)
 		{
-			const TextureCook::CookedLevel& level = cooked.Levels[i];
-			regions[i] = {};
-			regions[i].bufferOffset = level.Offset;
-			regions[i].imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			regions[i].imageSubresource.mipLevel = i;
-			regions[i].imageSubresource.layerCount = 1;
-			regions[i].imageExtent = { level.Width, level.Height, 1 };
+			return;
 		}
-
-		VkImageSubresourceRange allLevels = {};
-		allLevels.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		allLevels.levelCount = m_CookedMipCount;
-		allLevels.layerCount = 1;
-
-		VkCommandBuffer copyCmd = device->GetCommandBuffer(true);
-		Utils::InsertImageMemoryBarrier(copyCmd, m_VkImage,
-			0, VK_ACCESS_TRANSFER_WRITE_BIT,
-			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-			VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-			allLevels);
-		vkCmdCopyBufferToImage(copyCmd, stagingBuffer, m_VkImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, (uint32_t)regions.size(), regions.data());
-		Utils::InsertImageMemoryBarrier(copyCmd, m_VkImage,
-			VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-			VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-			allLevels);
-		device->FlushCommandBuffer(copyCmd);
-
-		vkFreeMemory(vulkanDevice, stagingMemory, nullptr);
-		vkDestroyBuffer(vulkanDevice, stagingBuffer, nullptr);
+		const uint32_t bytesPerBlock = RHI::GetFormatInfo(m_Texture->GetDesc().Format).BytesPerBlock;
+		Upload([&](RHI::CommandList* commandList)
+		{
+			for (uint32_t i = 0; i < m_CookedMipCount; i++)
+			{
+				const TextureCook::CookedLevel& level = cooked.Levels[i];
+				commandList->WriteTexture(m_Texture.Get(), 0, i, cooked.Bytes.data() + level.Offset, (size_t)((level.Width + 3) / 4) * bytesPerBlock, 0);
+			}
+		});
 
 		CreateSamplerAndView(format, m_CookedMipCount);
 		m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	}
+
+	VkImage VulkanTexture2D_H2M::GetVulkanImage() const
+	{
+		return RHI::Vulkan::GetVkImage(m_Texture.Get());
 	}
 
 	bool VulkanTexture2D_H2M::GetCookedAverageColor(glm::vec4& average) const
@@ -448,14 +425,10 @@ namespace H2M {
 		// Ref<VulkanTexture2D_H2M> instance = this;
 		// HazelRenderer::Submit([instance]() {});
 		{
-			auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
 			// Only while the user interface's backend is alive (it frees all its images on shutdown)
 			VulkanUIImagesH2M::Remove(m_UIImageID);
 
-			vkDestroyImageView(vulkanDevice, m_DescriptorImageInfo.imageView, nullptr);
-			vkDestroyImage(vulkanDevice, m_VkImage, nullptr);
-			vkFreeMemory(vulkanDevice, m_DeviceMemory, nullptr);
+			// (the RHI texture and its view are freed after the frames in flight)
 		}
 	}
 
@@ -499,116 +472,29 @@ namespace H2M {
 
 	void VulkanTexture2D_H2M::Invalidate()
 	{
-		auto device = VulkanContextH2M::GetCurrentDevice();
-		auto vulkanDevice = device->GetVulkanDevice();
-
-		VkDeviceSize size = m_ImageData.Size;
-
-		VkFormat format = Utils::TextureFormatToVkFormat(m_Format);
-		uint32_t mipCount = GetMipLevelCount();
-
-		VkMemoryAllocateInfo memAllocInfo{};
-		memAllocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		// VkMemoryRequirements memoryRequirements = {};
-		// memoryRequirements.size = size;
-
-		VkBuffer stagingBuffer;
-		VkDeviceMemory stagingMemory;
-
-		VulkanAllocatorH2M allocator(std::string("Texture2D"));
-
-		VkBufferCreateInfo bufferCreateInfo{};
-		bufferCreateInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-		bufferCreateInfo.size = size;
-		// This buffer is used as a transfer source for the buffer copy
-		bufferCreateInfo.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-		bufferCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		VK_CHECK_RESULT_H2M(vkCreateBuffer(vulkanDevice, &bufferCreateInfo, nullptr, &stagingBuffer));
-
-		VkMemoryRequirements memoryRequirements = {};
-		vkGetBufferMemoryRequirements(vulkanDevice, stagingBuffer, &memoryRequirements);
-		allocator.Allocate(memoryRequirements, &stagingMemory, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
-		VK_CHECK_RESULT_H2M(vkBindBufferMemory(vulkanDevice, stagingBuffer, stagingMemory, 0));
-
-		// Copy texture data into host local staging buffer
-		uint8_t* destData;
-		VK_CHECK_RESULT_H2M(vkMapMemory(vulkanDevice, stagingMemory, 0, memoryRequirements.size, 0, (void**)&destData));
-		memcpy(destData, m_ImageData.Data, size);
-		vkUnmapMemory(vulkanDevice, stagingMemory);
-
-		// Create optimal tiled target image on the device
-		VkImageCreateInfo imageCreateInfo{};
-		imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		imageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
-		imageCreateInfo.format = format;
-		imageCreateInfo.mipLevels = mipCount;
-		imageCreateInfo.arrayLayers = 1;
-		imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-		imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-		imageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		imageCreateInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		imageCreateInfo.extent = { m_Width, m_Height, 1 };
-		imageCreateInfo.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-		VK_CHECK_RESULT_H2M(vkCreateImage(vulkanDevice, &imageCreateInfo, nullptr, &m_VkImage));
-
-		vkGetImageMemoryRequirements(vulkanDevice, m_VkImage, &memoryRequirements);
-		allocator.Allocate(memoryRequirements, &m_DeviceMemory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		VK_CHECK_RESULT_H2M(vkBindImageMemory(vulkanDevice, m_VkImage, m_DeviceMemory, 0));
-
-		VkCommandBuffer copyCmd = device->GetCommandBuffer(true);
-
-		// Image memory barriers for the texture image
-
-		// The sub resource range describes the regions of the image that will be transitioned using the memory barriers below
-		VkImageSubresourceRange subresourceRange = {};
-		// Image only contains color data
-		subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		// Start at first mip level
-		subresourceRange.baseMipLevel = 0;
-		subresourceRange.levelCount = 1;
-		subresourceRange.layerCount = 1;
-
-		// Transition the texture image layout to transfer target, so we can safely copy our buffer data to it.
-		Utils::InsertImageMemoryBarrier(copyCmd, m_VkImage,
-			0, VK_ACCESS_TRANSFER_WRITE_BIT,
-			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-			VK_PIPELINE_STAGE_HOST_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-			subresourceRange);
-
-		VkBufferImageCopy bufferCopyRegion = {};
-		bufferCopyRegion.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		bufferCopyRegion.imageSubresource.mipLevel = 0;
-		bufferCopyRegion.imageSubresource.baseArrayLayer = 0;
-		bufferCopyRegion.imageSubresource.layerCount = 1;
-		bufferCopyRegion.imageExtent.width = m_Width;
-		bufferCopyRegion.imageExtent.height = m_Height;
-		bufferCopyRegion.imageExtent.depth = 1;
-		bufferCopyRegion.bufferOffset = 0;
-
-		// Copy mip levels from staging buffer
-		vkCmdCopyBufferToImage(
-			copyCmd,
-			stagingBuffer,
-			m_VkImage,
-			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-			1,
-			&bufferCopyRegion);
-
-		Utils::InsertImageMemoryBarrier(copyCmd, m_VkImage,
-			VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-			VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-			VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-			subresourceRange);
-
-		device->FlushCommandBuffer(copyCmd);
-
-		// Clean up staging resources
-		vkFreeMemory(vulkanDevice, stagingMemory, nullptr);
-		vkDestroyBuffer(vulkanDevice, stagingBuffer, nullptr);
+		// The pixels into the first level, the smaller levels made from it
+		const VkFormat format = Utils::TextureFormatToVkFormat(m_Format);
+		const uint32_t mipCount = GetMipLevelCount();
+		m_Texture = CreateLoadedTexture(format, m_Width, m_Height, mipCount, m_Path.empty() ? std::string("Texture") : m_Path);
+		if (!m_Texture)
+		{
+			return;
+		}
+		const size_t rowPitch = (size_t)m_Width * RHI::GetFormatInfo(m_Texture->GetDesc().Format).BytesPerBlock;
+		if ((size_t)m_ImageData.Size < rowPitch * m_Height)
+		{
+			Log::GetLogger()->error("VulkanTexture2D_H2M: '{0}' has {1} bytes of pixels, {2} x {3} need {4}", m_Path, m_ImageData.Size, m_Width, m_Height,
+				rowPitch * m_Height);
+			return;
+		}
+		Upload([&](RHI::CommandList* commandList)
+		{
+			commandList->WriteTexture(m_Texture.Get(), 0, 0, m_ImageData.Data, rowPitch, 0);
+			commandList->GenerateMips(m_Texture.Get());
+		});
+		m_MipsGenerated = true;
 
 		CreateSamplerAndView(format, mipCount);
-
-		GenerateMips();
 
 		// Store current layout for later reuse
 		m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
@@ -616,8 +502,6 @@ namespace H2M {
 
 	void VulkanTexture2D_H2M::CreateSamplerAndView(VkFormat format, uint32_t mipCount)
 	{
-		auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// CREATE TEXTURE SAMPLER
 		////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -629,24 +513,8 @@ namespace H2M {
 		samplerDesc.DebugName = "Texture";
 		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
-		// Create image view
-		// Textures are not directly accessed by the shaders and
-		// are abstracted by image views containing additional
-		// information and sub resource ranges
-		VkImageViewCreateInfo view{};
-		view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		view.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		view.format = format;
-		view.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B, VK_COMPONENT_SWIZZLE_A };
-		// The subresource range describes the set of mip levels (and array layers) that can be accessed through this image view
-		// It's possible to create multiple image views for a single image referring to different (and/or overlapping) ranges of the image
-		view.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		view.subresourceRange.baseMipLevel = 0;
-		view.subresourceRange.baseArrayLayer = 0;
-		view.subresourceRange.layerCount = 1;
-		view.subresourceRange.levelCount = mipCount;
-		view.image = m_VkImage;
-		VK_CHECK_RESULT_H2M(vkCreateImageView(vulkanDevice, &view, nullptr, &m_DescriptorImageInfo.imageView));
+		// The view of all its levels
+		m_DescriptorImageInfo.imageView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
 	}
 
 	void VulkanTexture2D_H2M::Bind(uint32_t slot) const
@@ -699,86 +567,12 @@ namespace H2M {
 
 	void VulkanTexture2D_H2M::GenerateMips()
 	{
-		auto device = VulkanContextH2M::GetCurrentDevice();
-		auto vulkanDevice = device->GetVulkanDevice();
-
-		VkCommandBuffer blitCmd = VulkanContextH2M::GetCurrentDevice()->GetCommandBuffer(true);
-
-		// Base image barrier
-		VkImageMemoryBarrier barrier = {};
-		barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		barrier.image = m_VkImage;
-		barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-
-		// Copy down mips from n-1 to n
-		int32_t mipLevels = GetMipLevelCount();
-		for (int32_t i = 1; i < mipLevels; i++)
+		// Each level made again from the first (it rests sampled: the command list puts it back)
+		if (!m_Texture || m_CookedMipCount > 0)
 		{
-			VkImageBlit imageBlit{};
-
-			// Source
-			imageBlit.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			imageBlit.srcSubresource.layerCount = 1;
-			imageBlit.srcSubresource.mipLevel = i - 1;
-			imageBlit.srcOffsets[1].x = int32_t(m_Width >> (i - 1));
-			imageBlit.srcOffsets[1].y = int32_t(m_Height >> (i - 1));
-			imageBlit.srcOffsets[1].z = 1;
-
-			// Destination
-			imageBlit.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			imageBlit.dstSubresource.layerCount = 1;
-			imageBlit.dstSubresource.mipLevel = i;
-			imageBlit.dstOffsets[1].x = int32_t(m_Width >> i);
-			imageBlit.dstOffsets[1].y = int32_t(m_Height >> i);
-			imageBlit.dstOffsets[1].z = 1;
-
-			VkImageSubresourceRange mipSubRange = {};
-			mipSubRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-			mipSubRange.baseMipLevel = i;
-			mipSubRange.levelCount = 1;
-			mipSubRange.layerCount = 1;
-
-			// Prepare current mip level as image blit destination
-			Utils::InsertImageMemoryBarrier(blitCmd, m_VkImage,
-				0, VK_ACCESS_TRANSFER_WRITE_BIT,
-				VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-				VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-				mipSubRange);
-
-			// Blit from previous level
-			vkCmdBlitImage(
-				blitCmd,
-				m_VkImage,
-				VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-				m_VkImage,
-				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-				1,
-				&imageBlit,
-				VK_FILTER_LINEAR);
-
-			// Prepare current mip level as image blit source for next level
-			Utils::InsertImageMemoryBarrier(blitCmd, m_VkImage,
-				VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT,
-				VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-				VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
-				mipSubRange);
+			return;
 		}
-
-		// After the loop, all mip layers are in TRANSFER_SRC layout, so transition all to SHADER_READ
-		VkImageSubresourceRange subresourceRange = {};
-		subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		subresourceRange.layerCount = 1;
-		subresourceRange.levelCount = mipLevels;
-
-		Utils::InsertImageMemoryBarrier(blitCmd, m_VkImage,
-			VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
-			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-			VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-			subresourceRange);
-
-		VulkanContextH2M::GetCurrentDevice()->FlushCommandBuffer(blitCmd);
-
+		Upload([&](RHI::CommandList* commandList) { commandList->GenerateMips(m_Texture.Get()); });
 		m_MipsGenerated = true;
 	}
 
@@ -813,39 +607,22 @@ namespace H2M {
 	void VulkanTextureCubeH2M::Invalidate()
 	{
 		auto device = VulkanContextH2M::GetCurrentDevice();
-		auto vulkanDevice = device->GetVulkanDevice();
-
-		// VkDeviceSize size = m_Width * m_Height * 4 * 2;
 
 		VkFormat format = Utils::TextureFormatToVkFormat(m_Format);
 		uint32_t mipCount = GetMipLevelCount();
 
-		VkMemoryAllocateInfo memAllocInfo{};
-		memAllocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
-		// VkMemoryRequirements memoryRequirements = {};
-		// memoryRequirements.size = size;
-
-		VulkanAllocatorH2M allocator(std::string("TextureCube"));
-
-		// Create optimal tiled target image on the device
-		VkImageCreateInfo imageCreateInfo{};
-		imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-		imageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
-		imageCreateInfo.format = format;
-		imageCreateInfo.mipLevels = mipCount; // TODO
-		imageCreateInfo.arrayLayers = 6;
-		imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-		imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-		imageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
-		imageCreateInfo.extent = { m_Width, m_Height, 1 };
-		imageCreateInfo.usage = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT;
-		imageCreateInfo.flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
-		VK_CHECK_RESULT_H2M(vkCreateImage(vulkanDevice, &imageCreateInfo, nullptr, &m_Image));
-
-		VkMemoryRequirements memoryRequirements = {};
-		vkGetImageMemoryRequirements(vulkanDevice, m_Image, &memoryRequirements);
-		allocator.Allocate(memoryRequirements, &m_DeviceMemory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-		VK_CHECK_RESULT_H2M(vkBindImageMemory(vulkanDevice, m_Image, m_DeviceMemory, 0));
+		// Written by compute shaders (storage), sampled, its levels made by blits
+		RHI::TextureDesc desc;
+		desc.Width = m_Width;
+		desc.Height = m_Height;
+		desc.ArraySize = 6;
+		desc.MipLevels = mipCount;
+		desc.Dimension = RHI::TextureDimension::TextureCube;
+		desc.Format = RHI::Vulkan::ConvertFormat(format);
+		desc.IsStorage = true;
+		desc.DebugName = "Cube texture";
+		m_Texture = RHI::GetDevice()->CreateTexture(desc);
+		m_Image = RHI::Vulkan::GetVkImage(m_Texture.Get());
 
 		// Cube maps start in GENERAL: compute shaders write them as storage images (which requires GENERAL)
 		// and they are sampled afterwards (allowed in GENERAL). GenerateMips(true) moves them to SHADER_READ_ONLY_OPTIMAL.
@@ -880,24 +657,8 @@ namespace H2M {
 		samplerDesc.DebugName = "Cube texture";
 		m_DescriptorImageInfo.sampler = VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
-		// Create image view
-		// Textures are not directly accessed by the shaders and
-		// are abstracted by image views containing additional
-		// information and sub resource ranges
-		VkImageViewCreateInfo view{};
-		view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		view.viewType = VK_IMAGE_VIEW_TYPE_CUBE;
-		view.format = format;
-		view.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B, VK_COMPONENT_SWIZZLE_A };
-		// The subresource range describes the set of mip levels (and array layers) that can be accessed through this image view
-		// It's possible to create multiple image views for a single image referring to different (and/or overlapping) ranges of the image
-		view.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		view.subresourceRange.baseMipLevel = 0;
-		view.subresourceRange.baseArrayLayer = 0;
-		view.subresourceRange.layerCount = 6;
-		view.subresourceRange.levelCount = mipCount;
-		view.image = m_Image;
-		VK_CHECK_RESULT_H2M(vkCreateImageView(vulkanDevice, &view, nullptr, &m_DescriptorImageInfo.imageView));
+		// The cube's view of all its levels
+		m_DescriptorImageInfo.imageView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
 	}
 
 	uint32_t VulkanTextureCubeH2M::GetMipLevelCount() const
@@ -907,28 +668,8 @@ namespace H2M {
 
 	VkImageView VulkanTextureCubeH2M::CreateImageViewSingleMip(uint32_t mip)
 	{
-		// TODO: assert to check mip count
-
-		auto device = VulkanContextH2M::GetCurrentDevice();
-		auto vulkanDevice = device->GetVulkanDevice();
-
-		VkFormat format = Utils::VulkanImageFormat(m_Format);
-
-		VkImageViewCreateInfo view{};
-		view.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		view.viewType = VK_IMAGE_VIEW_TYPE_CUBE;
-		view.format = format;
-		view.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_G, VK_COMPONENT_SWIZZLE_B, VK_COMPONENT_SWIZZLE_A };
-		view.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		view.subresourceRange.baseMipLevel = mip;
-		view.subresourceRange.baseArrayLayer = 0;
-		view.subresourceRange.layerCount = 6;
-		view.subresourceRange.levelCount = 1;
-		view.image = m_Image;
-
-		VkImageView result;
-		VK_CHECK_RESULT_H2M(vkCreateImageView(vulkanDevice, &view, nullptr, &result));
-		return result;
+		// (made once, kept with the texture)
+		return RHI::Vulkan::GetVkImageView(m_Texture.Get(), RHI::TextureSubresourceRange(mip, 1, 0, 6), RHI::TextureDimension::TextureCube);
 	}
 
 	void VulkanTextureCubeH2M::TransitionToGeneralLayout()

@@ -76,8 +76,8 @@ namespace EnvMapVulkanDecals
 		VkFormat ColorFormat = VK_FORMAT_UNDEFINED, DepthFormat = VK_FORMAT_UNDEFINED;
 
 		VkFramebuffer Framebuffer = VK_NULL_HANDLE;
-		VkImageView ColorView = VK_NULL_HANDLE;
-		VkImage FramebufferColor = VK_NULL_HANDLE;
+		VkImageView ColorView = VK_NULL_HANDLE;     // (the scene color texture's view)
+		RHI::TextureHandle FramebufferColor;        // the scene color (kept: a new texture can't take its place unseen)
 		VkImageView FramebufferDepth = VK_NULL_HANDLE;
 		uint32_t Width = 0, Height = 0;
 
@@ -295,10 +295,9 @@ namespace EnvMapVulkanDecals
 	static void DestroyFramebuffer()
 	{
 		if (s.Framebuffer) vkDestroyFramebuffer(Device(), s.Framebuffer, nullptr);
-		if (s.ColorView) vkDestroyImageView(Device(), s.ColorView, nullptr);
 		s.Framebuffer = VK_NULL_HANDLE;
 		s.ColorView = VK_NULL_HANDLE;
-		s.FramebufferColor = VK_NULL_HANDLE;
+		s.FramebufferColor = nullptr;
 		s.FramebufferDepth = VK_NULL_HANDLE;
 	}
 
@@ -313,9 +312,9 @@ namespace EnvMapVulkanDecals
 		s.ColorFormat = s.DepthFormat = VK_FORMAT_UNDEFINED;
 	}
 
-	static void UpdateFramebuffer(VkImage colorImage, VkImageView depthView, uint32_t width, uint32_t height)
+	static void UpdateFramebuffer(RHI::Texture* colorTexture, VkImageView depthView, uint32_t width, uint32_t height)
 	{
-		if (s.Framebuffer && s.FramebufferColor == colorImage && s.FramebufferDepth == depthView && s.Width == width && s.Height == height)
+		if (s.Framebuffer && s.FramebufferColor.Get() == colorTexture && s.FramebufferDepth == depthView && s.Width == width && s.Height == height)
 		{
 			return;
 		}
@@ -324,13 +323,7 @@ namespace EnvMapVulkanDecals
 			vkDeviceWaitIdle(Device()); // an earlier frame may still draw into the old one
 		}
 		DestroyFramebuffer();
-		VkImageViewCreateInfo viewInfo = {};
-		viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-		viewInfo.image = colorImage;
-		viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-		viewInfo.format = s.ColorFormat;
-		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-		VK_CHECK_RESULT_H2M(vkCreateImageView(Device(), &viewInfo, nullptr, &s.ColorView));
+		s.ColorView = RHI::Vulkan::GetVkImageView(colorTexture);
 
 		const VkImageView views[2] = { s.ColorView, depthView };
 		VkFramebufferCreateInfo framebufferInfo = {};
@@ -342,7 +335,7 @@ namespace EnvMapVulkanDecals
 		framebufferInfo.height = height;
 		framebufferInfo.layers = 1;
 		VK_CHECK_RESULT_H2M(vkCreateFramebuffer(Device(), &framebufferInfo, nullptr, &s.Framebuffer));
-		s.FramebufferColor = colorImage;
+		s.FramebufferColor = colorTexture;
 		s.FramebufferDepth = depthView;
 		s.Width = width;
 		s.Height = height;
@@ -484,7 +477,7 @@ namespace EnvMapVulkanDecals
 		s.SetsNormals[frameSlot] = normals.imageView;
 	}
 
-	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, VkImage colorImage, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
+	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, RHI::Texture* colorTexture, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
 		uint32_t width, uint32_t height, const glm::mat4& viewProjection, uint32_t frameSlot)
 	{
 		if (s.FrameDecals.empty() || !gbuffer.IsValid() || width == 0 || height == 0)
@@ -502,7 +495,7 @@ namespace EnvMapVulkanDecals
 			}
 			CreatePipeline(colorFormat, gbuffer.GetDepthFormat());
 		}
-		UpdateFramebuffer(colorImage, gbuffer.GetDepthAttachmentView(), width, height);
+		UpdateFramebuffer(colorTexture, gbuffer.GetDepthAttachmentView(), width, height);
 		if (!s.SetsWritten[frameSlot] || s.SetsDepth[frameSlot] != gbuffer.GetDepthInfo().imageView ||
 			s.SetsNormals[frameSlot] != gbuffer.GetNormalRoughnessInfo().imageView)
 		{

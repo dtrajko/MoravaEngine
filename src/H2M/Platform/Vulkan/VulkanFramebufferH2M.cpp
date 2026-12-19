@@ -6,10 +6,12 @@
 
 #include "VulkanFramebufferH2M.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanSwapChainH2M.h"
+#include "H2M/Platform/Vulkan/VulkanImageH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
+#include "RHI/RHIDevice.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "Core/Application.h"
 
@@ -131,13 +133,9 @@ namespace H2M
 					vkDestroyFramebuffer(device, m_Framebuffer, nullptr);
 					m_Framebuffer = nullptr;
 
-					vkDestroyImageView(device, m_ColorAttachment.view, nullptr);
-					vkDestroyImage(device, m_ColorAttachment.image, nullptr);
-					vkFreeMemory(device, m_ColorAttachment.mem, nullptr);
-
-					vkDestroyImageView(device, m_DepthAttachment.view, nullptr);
-					vkDestroyImage(device, m_DepthAttachment.image, nullptr);
-					vkFreeMemory(device, m_DepthAttachment.mem, nullptr);
+					// (the attachments' RHI textures, and their views, are freed after the frames in flight)
+					m_ColorTexture = nullptr;
+					m_DepthTexture = nullptr;
 
 					vkDestroyRenderPass(device, m_RenderPass, nullptr);
 					m_RenderPass = nullptr;
@@ -154,8 +152,6 @@ namespace H2M
 					}
 				}
 
-				VulkanAllocatorH2M allocator(std::string("Framebuffer"));
-
 				std::array<VkAttachmentDescription, 2> attachmentDescriptions;
 
 				// COLOR ATTACHMENT
@@ -164,45 +160,15 @@ namespace H2M
 					const VkFormat COLOR_BUFFER_FORMAT = GetColorAttachmentFormat(m_Specification);
 					m_ColorFormat = COLOR_BUFFER_FORMAT;
 
-					VkImageCreateInfo imageCreateInfo = {};
-					imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-					imageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
-					imageCreateInfo.format = COLOR_BUFFER_FORMAT;
-					imageCreateInfo.extent.width = width;
-					imageCreateInfo.extent.height = height;
-					imageCreateInfo.extent.depth = 1;
-					imageCreateInfo.mipLevels = 1;
-					imageCreateInfo.arrayLayers = 1;
-					imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-					imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-					// We will sample directly from the color attachment
-					imageCreateInfo.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-					if (m_Specification.CopySource)
-					{
-						imageCreateInfo.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-					}
-
-					VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageCreateInfo, nullptr, &m_ColorAttachment.image));
-
-					VkMemoryRequirements memoryRequirements;
-					vkGetImageMemoryRequirements(device, m_ColorAttachment.image, &memoryRequirements);
-
-					allocator.Allocate(memoryRequirements, &m_ColorAttachment.mem);
-
-					VK_CHECK_RESULT_H2M(vkBindImageMemory(device, m_ColorAttachment.image, m_ColorAttachment.mem, 0));
-
-					VkImageViewCreateInfo colorImageViewCreateInfo = {};
-					colorImageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-					colorImageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-					colorImageViewCreateInfo.format = COLOR_BUFFER_FORMAT;
-					colorImageViewCreateInfo.subresourceRange = {};
-					colorImageViewCreateInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-					colorImageViewCreateInfo.subresourceRange.baseMipLevel = 0;
-					colorImageViewCreateInfo.subresourceRange.levelCount = 1;
-					colorImageViewCreateInfo.subresourceRange.baseArrayLayer = 0;
-					colorImageViewCreateInfo.subresourceRange.layerCount = 1;
-					colorImageViewCreateInfo.image = m_ColorAttachment.image;
-					VK_CHECK_RESULT_H2M(vkCreateImageView(device, &colorImageViewCreateInfo, nullptr, &m_ColorAttachment.view));
+					// Sampled (the composite pass reads it), and copied from (every RHI texture can be)
+					RHI::TextureDesc colorDesc;
+					colorDesc.Width = width;
+					colorDesc.Height = height;
+					colorDesc.Format = RHI::Vulkan::ConvertFormat(COLOR_BUFFER_FORMAT);
+					colorDesc.IsRenderTarget = true;
+					colorDesc.DebugName = "Framebuffer color";
+					m_ColorTexture = RHI::GetDevice()->CreateTexture(colorDesc);
+					m_Attachments[0].As<VulkanImage2D_H2M>()->SetTexture(m_ColorTexture);
 
 					// Create sampler to sample from the attachment in the fragment shader
 					RHI::SamplerDesc samplerDesc;
@@ -227,45 +193,17 @@ namespace H2M
 					VkFormat depthFormat = VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
 					m_DepthFormat = depthFormat;
 
-					VkImageCreateInfo imageCreateInfo = {};
-					imageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-					imageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
-					imageCreateInfo.format = depthFormat;
-					imageCreateInfo.extent.width = width;
-					imageCreateInfo.extent.height = height;
-					imageCreateInfo.extent.depth = 1;
-					imageCreateInfo.mipLevels = 1;
-					imageCreateInfo.arrayLayers = 1;
-					imageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
-					imageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
-					// We will sample directly from the depth attachment
-					imageCreateInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
-					if (m_Specification.CopySource)
-					{
-						// Copied between render passes, and sampled after them (EnvMapVulkanGBuffer::MakeDepthReadable)
-						imageCreateInfo.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-					}
-
-					VK_CHECK_RESULT_H2M(vkCreateImage(device, &imageCreateInfo, nullptr, &m_DepthAttachment.image));
-					VkMemoryRequirements memoryRequirements;
-					vkGetImageMemoryRequirements(device, m_DepthAttachment.image, &memoryRequirements);
-					allocator.Allocate(memoryRequirements, &m_DepthAttachment.mem);
-
-					VK_CHECK_RESULT_H2M(vkBindImageMemory(device, m_DepthAttachment.image, m_DepthAttachment.mem, 0));
-
-					VkImageViewCreateInfo depthStencilImageViewCreateInfo = {};
-					depthStencilImageViewCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-					depthStencilImageViewCreateInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-					depthStencilImageViewCreateInfo.format = depthFormat;
-					depthStencilImageViewCreateInfo.flags = 0;
-					depthStencilImageViewCreateInfo.subresourceRange = {};
-					depthStencilImageViewCreateInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-					depthStencilImageViewCreateInfo.subresourceRange.baseMipLevel = 0;
-					depthStencilImageViewCreateInfo.subresourceRange.levelCount = 1;
-					depthStencilImageViewCreateInfo.subresourceRange.baseArrayLayer = 0;
-					depthStencilImageViewCreateInfo.subresourceRange.layerCount = 1;
-					depthStencilImageViewCreateInfo.image = m_DepthAttachment.image;
-					VK_CHECK_RESULT_H2M(vkCreateImageView(device, &depthStencilImageViewCreateInfo, nullptr, &m_DepthAttachment.view));
+					// Copied between render passes and sampled after them (Specification.CopySource:
+					// EnvMapVulkanGBuffer::MakeDepthReadable); the view of an attachment covers depth and stencil
+					RHI::TextureDesc depthDesc;
+					depthDesc.Width = width;
+					depthDesc.Height = height;
+					depthDesc.Format = RHI::Vulkan::ConvertFormat(depthFormat);
+					depthDesc.IsRenderTarget = true;
+					depthDesc.IsShaderResource = m_Specification.CopySource;
+					depthDesc.DebugName = "Framebuffer depth";
+					m_DepthTexture = RHI::GetDevice()->CreateTexture(depthDesc);
+					m_Attachments[1].As<VulkanImage2D_H2M>()->SetTexture(m_DepthTexture);
 
 					// Depth attachment
 					attachmentDescriptions[1].flags = 0;
@@ -322,8 +260,8 @@ namespace H2M
 				VK_CHECK_RESULT_H2M(vkCreateRenderPass(device, &renderPassInfo, nullptr, &m_RenderPass));
 
 				VkImageView attachments[2];
-				attachments[0] = m_ColorAttachment.view;
-				attachments[1] = m_DepthAttachment.view;
+				attachments[0] = RHI::Vulkan::GetVkImageView(m_ColorTexture.Get());
+				attachments[1] = RHI::Vulkan::GetVkImageView(m_DepthTexture.Get());
 
 				VkFramebufferCreateInfo framebufferCreateInfo = {};
 				framebufferCreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -356,7 +294,7 @@ namespace H2M
 
 				// Fill a descriptor for later use in a descriptor set
 				m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-				m_DescriptorImageInfo.imageView = m_ColorAttachment.view;
+				m_DescriptorImageInfo.imageView = attachments[0];
 				m_DescriptorImageInfo.sampler = m_ColorAttachmentSampler;
 			}
 		}
@@ -370,6 +308,16 @@ namespace H2M
 		{
 			callback(this);
 		}
+	}
+
+	VkImage VulkanFramebufferH2M::GetColorVulkanImage() const
+	{
+		return RHI::Vulkan::GetVkImage(m_ColorTexture.Get());
+	}
+
+	VkImage VulkanFramebufferH2M::GetDepthVulkanImage() const
+	{
+		return RHI::Vulkan::GetVkImage(m_DepthTexture.Get());
 	}
 
 	int VulkanFramebufferH2M::ReadPixel(uint32_t attachmentIndex, int x, int y)

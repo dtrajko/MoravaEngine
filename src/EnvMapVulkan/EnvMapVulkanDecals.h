@@ -9,6 +9,8 @@
 #include <cstdint>
 
 
+namespace RHI { class Texture; }
+
 class EnvMapVulkanScene;
 class EnvMapVulkanGBuffer;
 
@@ -36,7 +38,7 @@ namespace EnvMapVulkanDecals
 	// After the scene's render pass ended and the depth was made readable (EnvMapVulkanGBuffer::MakeDepthReadable with the
 	// fragment stage among the readers): the decals multiplied into the scene's color. frameSet: set 0 (per frame);
 	// viewProjection: the main view's as drawn
-	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, VkImage colorImage, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
+	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, RHI::Texture* colorTexture, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
 		uint32_t width, uint32_t height, const glm::mat4& viewProjection, uint32_t frameSlot);
 
 	// The scene's color and depth images were made again (the viewport's size changed)

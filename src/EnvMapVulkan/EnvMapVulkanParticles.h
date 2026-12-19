@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <vector>
 
+namespace RHI { class Texture; }
+
 
 class EnvMapVulkanScene;
 class EnvMapVulkanGBuffer;
@@ -48,7 +50,7 @@ namespace EnvMapVulkanParticles
 	// After the scene's render pass ended and the depth was made readable (EnvMapVulkanGBuffer::MakeDepthReadable with the
 	// fragment tests among the readers): the particles moved, the new ones started, all drawn into the scene's color.
 	// frameSet: set 0 (per frame); view and projection: the main view's (the projection as drawn)
-	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, VkImage colorImage, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
+	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, RHI::Texture* colorTexture, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
 		uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot);
 
 	// The scene's color and depth images were made again (the viewport's size changed): the framebuffer and the depth's

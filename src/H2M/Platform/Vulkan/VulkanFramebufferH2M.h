@@ -8,6 +8,7 @@
 
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Renderer/FramebufferH2M.h"
+#include "RHI/RHIResources.h"
 
 
 namespace H2M {
@@ -47,8 +48,10 @@ namespace H2M {
 		// framebuffer) that loads them instead of clearing, to continue drawing after the copy. The continue render pass is
 		// compatible with GetRenderPass(), so the same pipelines draw in both. It expects the color attachment in
 		// SHADER_READ_ONLY_OPTIMAL and depth in DEPTH_STENCIL_ATTACHMENT_OPTIMAL (the layouts GetRenderPass() leaves them in).
-		VkImage GetColorVulkanImage() const { return m_ColorAttachment.image; }
-		VkImage GetDepthVulkanImage() const { return m_DepthAttachment.image; }
+		RHI::Texture* GetColorTexture() const { return m_ColorTexture.Get(); }
+		RHI::Texture* GetDepthTexture() const { return m_DepthTexture.Get(); }
+		VkImage GetColorVulkanImage() const;
+		VkImage GetDepthVulkanImage() const;
 		VkFormat GetColorVulkanFormat() const { return m_ColorFormat; }
 		VkFormat GetDepthVulkanFormat() const { return m_DepthFormat; }
 		VkRenderPass GetContinueRenderPass() const { return m_ContinueRenderPass; }
@@ -76,14 +79,8 @@ namespace H2M {
 		std::vector<VkClearValue> m_ClearValues;
 
 
-		struct FrameBufferAttachment
-		{
-			VkImage image;
-			VkDeviceMemory mem;
-			VkImageView view;
-		};
-
-		FrameBufferAttachment m_ColorAttachment, m_DepthAttachment;
+		// The attachments (m_Attachments describe them to H2M)
+		RHI::TextureHandle m_ColorTexture, m_DepthTexture;
 		VkSampler m_ColorAttachmentSampler;
 		VkRenderPass m_RenderPass = nullptr;
 		VkFramebuffer m_Framebuffer = nullptr;

@@ -161,18 +161,12 @@ void EnvMapVulkanGBuffer::DestroyTargets()
 		vkDestroyFramebuffer(device, m_Framebuffer, nullptr);
 		m_Framebuffer = VK_NULL_HANDLE;
 	}
-	for (VkImageView* view : { &m_DepthView, &m_DepthSampleView })
-	{
-		if (*view)
-		{
-			vkDestroyImageView(device, *view, nullptr);
-			*view = VK_NULL_HANDLE;
-		}
-	}
+	m_DepthView = m_DepthSampleView = VK_NULL_HANDLE; // (the scene depth texture's own)
 	for (Attachment* attachment : { &m_NormalRoughness, &m_Motion })
 	{
 		*attachment = Attachment(); // (the RHI texture and its views are freed after the frames in flight)
 	}
+	m_SceneDepth = nullptr;
 	m_SceneDepthImage = VK_NULL_HANDLE;
 }
 
@@ -180,9 +174,9 @@ void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 {
 	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = sceneFramebuffer.As<H2M::VulkanFramebufferH2M>();
 	const uint32_t width = framebuffer->GetWidth(), height = framebuffer->GetHeight();
-	VkImage sceneDepth = framebuffer->GetDepthVulkanImage();
-	if (width == 0 || height == 0 || sceneDepth == VK_NULL_HANDLE ||
-		(width == m_Width && height == m_Height && sceneDepth == m_SceneDepthImage && m_Framebuffer))
+	RHI::Texture* sceneDepth = framebuffer->GetDepthTexture();
+	if (width == 0 || height == 0 || !sceneDepth ||
+		(width == m_Width && height == m_Height && sceneDepth == m_SceneDepth.Get() && m_Framebuffer))
 	{
 		return;
 	}
@@ -191,24 +185,17 @@ void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	DestroyTargets();
 	m_Width = width;
 	m_Height = height;
-	m_SceneDepthImage = sceneDepth;
+	m_SceneDepth = sceneDepth; // (kept: a new texture can't take its place unseen)
+	m_SceneDepthImage = RHI::Vulkan::GetVkImage(sceneDepth);
 
 	CreateAttachment(m_NormalRoughness, NormalRoughnessFormat, "G-buffer normals and roughness");
 	CreateAttachment(m_Motion, MotionFormat, "G-buffer motion");
 
-	// A view of the scene's depth image, like the scene framebuffer's own (an attachment view of a depth / stencil
-	// format covers both aspects)
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = m_SceneDepthImage;
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = m_DepthFormat;
-	viewInfo.subresourceRange = { (VkImageAspectFlags)(HasStencil(m_DepthFormat) ? VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT : VK_IMAGE_ASPECT_DEPTH_BIT),
-		0, 1, 0, 1 };
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DepthView));
-	// and one of the depth alone: a sampled view takes a single aspect
-	viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
-	VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DepthSampleView));
+	// The scene depth's view for the attachment, like the scene framebuffer's own (all aspects of the format), and one of
+	// the depth alone: a sampled view takes a single aspect
+	m_DepthView = RHI::Vulkan::GetVkImageView(sceneDepth);
+	m_DepthSampleView = RHI::Vulkan::GetVkImageView(sceneDepth, RHI::AllSubresources, RHI::TextureDimension::Unknown, RHI::Format::UNKNOWN,
+		VK_IMAGE_ASPECT_DEPTH_BIT);
 
 	std::array<VkImageView, 3> views = { m_NormalRoughness.View, m_Motion.View, m_DepthView };
 	VkFramebufferCreateInfo framebufferInfo = {};
