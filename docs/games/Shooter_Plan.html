@@ -3814,7 +3814,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       pushed), the feet trailing the way it came (<code>Guard.DragTo</code>: of a few turns of that way, the nearest with the
       floor under the feet, the hips and the shoulders, no steeper than stairs, no wall between the shoulders and the feet;
       none: it snags). It slips from the hands when it snagged and the player is 1.8 m from its shoulders, in the air,
-      climbing, dead, or when Use is let go. By night a guard finds a body within <code>BodyDarkSightDistance</code> (5 m)
+      climbing, dead, or when Use is let go (a toggle since 2026-12-19: <a href="#phase-12-2">Use again</a>). By night a guard finds a body within <code>BodyDarkSightDistance</code> (5 m)
       in the dark, lit up to its finding distance by day (24 m): <code>Guard.BodyLightLevel</code>, the light at the body as
       the player's is measured (the base's lights, the guards' flashlights, the moon), every 0.3 s. Checked (the test copy's
       <code>BodyTest</code>, BaseNight): the radio room's guard killed, taken and pulled back 4 s: it came 5.2 m, the
@@ -3854,6 +3854,26 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       rest after 3 s, its gun beside it; a shot down onto its chest hit <code>Hitbox_Torso</code>; dragged 4 s its
       shoulders came 5.2 m, the hips along the floor; a guard with <code>Ragdolls</code> off played the Death clip and
       fell the old way.</p>
+  </div>
+  <div class="box ok" id="phase-12-2"><b>Changed: dragging and the arms (2026-12-19, branch <code>outpost-drag-toggle</code>)</b>
+    <ul>
+      <li><b>Dragging is a toggle</b> (the user: no holding E all the way): Use on a body takes it, Use again lets it go
+        (<code>Player.ToggleDrag</code>; while dragging, the body is the Use target, whatever is looked at: the prompt says
+        "E DROP", and E doesn't open a door instead). Aim or Fire let it go too (the weapon comes up; a Fire press fires
+        once it is up). The rest as before: it slips when it snags, in the air, climbing, dead.</li>
+      <li><b>The arms were in the chest</b> (the user saw them so when dragging). Two causes, measured: the right forearm
+        touched the chest at the death (the rifle held at the chest), and the parts touching at the start never collided
+        again (Jolt's <code>DisableParentChildCollisions</code> with the start pose: no push apart in the first step); and
+        the hitboxes, slimmer than the clothed model, let an arm rest against the torso's hitbox inside the vest. Now:
+        those pairs collide again 0.3 s after the start (<code>SceneRagdolls::Instance::Untangle</code>: pushed apart
+        while it falls), and the ragdoll's parts are the hitboxes' capsules and spheres 3 cm fuller
+        (<code>RagdollFall::Padding</code>; the hitboxes for the shots stay as they are).</li>
+      <li><b>Checked</b> (<code>RagdollTest</code>, Base; arm bones' distances from the torso's axis, a forearm in the
+        chest closer than about 0.22 m): lying, the right hand from 0.06 m (in the chest) to 0.30 m, both arms out from the
+        body; dragged, the nearest elbow or hand from 0.21 to 0.26 m, the arms hanging from the lifted shoulders beside the
+        torso. Toggling: taken with one press, the prompt "DROP", let go by a second press, and by Fire; all 18 checks
+        pass. <code>BodyTest</code> takes and lets go with presses.</li>
+    </ul>
   </div>
 </section>
 

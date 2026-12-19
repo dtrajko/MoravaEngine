@@ -8,7 +8,7 @@
 
 /**
  * Who a ragdoll's parts collide with: not with their own ragdoll's parts next to them (each ragdoll's GroupFilterTable:
- * parent and child, and the parts that touched at the start), and never with the bodies in the Excluded group (every
+ * parent and child, and for a moment the parts that touched at the start: SceneRagdolls::Instance::Untangle), and never with the bodies in the Excluded group (every
  * character's capsule and hitboxes, ExcludeCharacterBodies); everything else as the layers say.
  *
  * CanCollide is defined in RagdollGroupFilter.cpp, so the class's vtable and C++ type info are made there alone. That

@@ -13,6 +13,9 @@
 
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Collision/GroupFilterTable.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
+#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/Constraints/SwingTwistConstraint.h>
 #include <Jolt/Skeleton/Skeleton.h>
@@ -33,6 +36,9 @@ namespace
 	// How stiffly a slumping body's joint motors hold its pose (a spring's frequency, Hz; critically damped), while their
 	// torque lasts
 	constexpr float MuscleFrequency = 4.0f;
+
+	// Seconds after the start when the parts that touched then (an arm against the chest) collide again
+	constexpr float UntangleAfter = 0.3f;
 
 	// How a part's joint to its parent bends, by its bone's name: a hinge (the knees, the elbows) bends up to Bend from
 	// straight; the others swing in a cone (Plane: forward and back, Normal: to the sides) and twist along the bone. Degrees
@@ -96,6 +102,33 @@ namespace
 			limits.Mass = 12.0f;
 		}
 		return limits;
+	}
+
+	// A hitbox's shape padding meters fuller: a capsule's or a sphere's radius (also inside an offset: a collider's
+	// RotatedTranslatedShape); other shapes as they are. (By sub type: Jolt is built without C++ RTTI)
+	JPH::RefConst<JPH::Shape> Pad(const JPH::Shape* shape, float padding)
+	{
+		if (padding <= 0.0f)
+		{
+			return shape;
+		}
+		switch (shape->GetSubType())
+		{
+		case JPH::EShapeSubType::RotatedTranslated:
+		{
+			const JPH::RotatedTranslatedShape* moved = static_cast<const JPH::RotatedTranslatedShape*>(shape);
+			return new JPH::RotatedTranslatedShape(moved->GetPosition(), moved->GetRotation(), Pad(moved->GetInnerShape(), padding));
+		}
+		case JPH::EShapeSubType::Capsule:
+		{
+			const JPH::CapsuleShape* capsule = static_cast<const JPH::CapsuleShape*>(shape);
+			return new JPH::CapsuleShape(capsule->GetHalfHeightOfCylinder(), capsule->GetRadius() + padding);
+		}
+		case JPH::EShapeSubType::Sphere:
+			return new JPH::SphereShape(static_cast<const JPH::SphereShape*>(shape)->GetRadius() + padding);
+		default:
+			return shape;
+		}
 	}
 
 	AnimationTransform Decompose(const glm::mat4& matrix)
@@ -360,7 +393,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 
 		const JointLimits limits = GetLimits(nodes[part.Node].Name);
 		JPH::RagdollSettings::Part& settings = instance.Settings->mParts[p];
-		settings.SetShape(shape);
+		settings.SetShape(Pad(shape, fall.Padding));
 		settings.mPosition = ToJolt(position);
 		settings.mRotation = ToJolt(rotation);
 		settings.mMotionType = JPH::EMotionType::Dynamic;
@@ -433,6 +466,26 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 	instance.Settings->Stabilize();
 	// Not with its neighbors, nor with the parts it touches now (an arm against the chest: no push apart at the start)
 	instance.Settings->DisableParentChildCollisions(bodyMatrices.data(), 0.02f);
+	// Of those, the pairs that only touched (not neighbors): to collide again a moment later (Instance::Untangle)
+	if (const JPH::GroupFilterTable* table = static_cast<const JPH::GroupFilterTable*>(instance.Settings->mParts[0].mCollisionGroup.GetGroupFilter()))
+	{
+		std::string names;
+		for (uint32_t i = 0; i < (uint32_t)instance.Parts.size(); i++)
+		{
+			for (uint32_t j = i + 1; j < (uint32_t)instance.Parts.size(); j++)
+			{
+				if (parentParts[j] != (int)i && parentParts[i] != (int)j && !table->IsCollisionEnabled(i, j))
+				{
+					instance.Untangle.push_back({ i, j });
+					names += " " + nodes[instance.Parts[i].Node].Name + "/" + nodes[instance.Parts[j].Node].Name;
+				}
+			}
+		}
+		if (!names.empty())
+		{
+			Log::GetLogger()->info("Ragdoll: '{0}': touching at the start, colliding after {1} s:{2}", name, UntangleAfter, names);
+		}
+	}
 	instance.Settings->CalculateBodyIndexToConstraintIndex();
 	instance.Settings->CalculateConstraintIndexToBodyIdxPair();
 	instance.Group = m_NextGroup++;
@@ -582,6 +635,19 @@ void SceneRagdolls::AfterStep(float dt)
 	for (auto& [entity, instance] : m_Ragdolls)
 	{
 		instance.Time += dt;
+		if (!instance.Untangle.empty() && instance.Time >= UntangleAfter)
+		{
+			// (Between the steps: the table isn't read now)
+			auto table = m_Filter->Tables.find(instance.Group);
+			for (const auto& [a, b] : instance.Untangle)
+			{
+				if (table != m_Filter->Tables.end())
+				{
+					table->second->EnableCollision(a, b);
+				}
+			}
+			instance.Untangle.clear();
+		}
 		if (instance.Slumping)
 		{
 			// Weaker each step, to nothing at the end of the slump (then off: limp, and it can come to rest)

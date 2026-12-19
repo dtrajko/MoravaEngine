@@ -22,12 +22,15 @@ class ScenePhysics;
 
 // How a ragdoll falls (SceneRagdolls::Create): Gravity, of the world's (below 1: slower, as in slow motion; it keeps it);
 // Slump seconds the joints' motors hold the pose it had when it started, at most Muscle N m, fading to nothing (0: limp at
-// once): the knees give way and the body sags, rather than dropping as a sack
+// once): the knees give way and the body sags, rather than dropping as a sack. Padding: meters added to the radius of its
+// parts' capsules and spheres over the hitboxes' (hitboxes are slimmer than the clothed model they stand for: without it a
+// limb rests against the torso's hitbox inside the model's chest, the vest)
 struct RagdollFall
 {
 	float Gravity = 1.0f;
 	float Slump = 0.0f;
 	float Muscle = 0.0f;
+	float Padding = 0.03f;
 };
 
 /**
@@ -107,6 +110,10 @@ private:
 		Fall HowItFalls;
 		float Time = 0.0f;                             // seconds since it started
 		bool Slumping = false;                         // the joints' motors still hold it
+		// The parts that touched at the start, not neighbors (an arm against the chest, a hand on the rifle at the
+		// chest): not colliding at first (no push apart in the first step), colliding again after UntangleAfter (pushed
+		// apart gently while it falls), so a limb doesn't stay in the torso
+		std::vector<std::pair<uint32_t, uint32_t>> Untangle;
 	};
 
 	// Its joints' motors at most torque N m (holding the pose it started in), or off

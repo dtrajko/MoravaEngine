@@ -551,11 +551,12 @@ namespace Outpost
                 sinceStep = 0.0f;
                 return;
             }
-            // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1); held: a Station's work (7.2)
+            // Use: the door (or whatever can be used) looked at within its reach (Phase 4.1); held: a Station's work (7.2).
+            // Dragging a body: Use lets it go, whatever is looked at (Phase 11.3)
             UseHeld = command.UseHeld;
-            if (command.Use && Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition) is IUsable usable)
+            if (command.Use && ((IUsable?)dragged ?? Usables.Find(lastEyes, PlayerWeapon.LookDirection(command.Yaw, command.Pitch), WorldPosition)) is IUsable usable)
                 usable.Use(this);
-            StepDrag(command); // (Phase 11.3: a body dragged while Use is held)
+            StepDrag(command); // (Phase 11.3: let go when the weapon is wanted or the body can't come along)
             arsenal.Step(command, dt);
             PlayerWeapon? weapon = arsenal.Current;
             // Aiming down the sights slows the walk and stops the sprint: Aim held wins over Shift (with a weapon that can
@@ -820,7 +821,8 @@ namespace Outpost
             lastCamera = cameraPosition;
             UpdateDrag(dt); // (Phase 11.3: the body dragged after the feet)
             PlaceFlashlight(eyes, yaw, pitch);
-            UseTarget = IsDead || Flying ? null : Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
+            // (Dragging a body: it is what Use is for, the HUD's prompt says so)
+            UseTarget = IsDead || Flying ? null : (IUsable?)dragged ?? Usables.Find(eyes, PlayerWeapon.LookDirection(yaw, pitch), WorldPosition);
             if (body != null)
                 body.HiddenInMainView = view.HidesBody;
             UpdateHand(weapon);
