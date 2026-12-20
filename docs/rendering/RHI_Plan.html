@@ -144,8 +144,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r23a-built">R2.3a as built</a>); R2.3b (the small passes) done (<a href="#r23b-built">R2.3b as built</a>): R2 is
   complete. R3 (the scene's passes) started 2026-12-20, in four PRs (<a href="#phase-r3">R3</a>): R3.1 (the shared binding
   sets) done (<a href="#r31-built">R3.1 as built</a>); R3.2 (shadows) done (<a href="#r32-built">R3.2 as built</a>); R3.3 in three PRs: R3.3a
-  (the G-buffer prepass) done (<a href="#r33a-built">R3.3a as built</a>); R3.3b (the scene pass) built 2026-12-20 on branch
-  <code>rhi-r3.3b</code> (<a href="#r33b-built">R3.3b as built</a>).
+  (the G-buffer prepass) done (<a href="#r33a-built">R3.3a as built</a>); R3.3b (the scene pass) done
+  (<a href="#r33b-built">R3.3b as built</a>); R3.3c (the water's reflection, the render textures) built 2026-12-20 on branch
+  <code>rhi-r3.3c</code> (<a href="#r33c-built">R3.3c as built</a>): the mesh passes no longer record Vulkan commands.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -858,6 +859,29 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         Racing test copy playing (the trails, the terrain, the foliage), the player on the Outpost test copy. Base against
         R3.3a: the ground 0.008 of 765 apart, the buildings 0.18 (the corrugated texture's sub-pixel noise); Level2: the same
         100 draws. The scene pass against the prepass in GPU time: 1.47 and 1.62 (R3.3a: 1.41), within the runs' spread.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r33c-built"><b>As built: R3.3c (2026-12-20, branch rhi-r3.3c)</b>
+    <ul>
+      <li><b>One scene pass for three uses</b> (<code>EnvMapVulkanScenePass::Begin</code> with a <code>Target</code>): the main
+        view's (its depth the prepass's, kept), the water's planar reflection and each render texture's view (their depth
+        cleared). The glass pauses and continues any of them (<code>RecordGlass</code>).</li>
+      <li><b>The mesh pipelines where there is no prepass</b> (depth tested and written: static, skinned, both cutout,
+        terrain, terrain whole with depth clamping) are the scene pass's RHI pipelines. <code>RecordModel</code> draws every
+        mesh pass; <code>RenderModelVulkan</code>, the H2M mesh and skybox pipelines and an unused legacy geometry pipeline are
+        gone.</li>
+      <li><b>The water</b>: its reflection's color and depth, its scene copies and the caustics map are RHI textures (sampled
+        between command lists: <code>KeepInitialState</code>; no more GPU waits when they are made again); the caustics are
+        an RHI pass and pipeline. Its set of the normal map is made once the map has its texture.</li>
+      <li><b>The render textures' views</b>: their scene color, depth and picture are RHI textures; the skybox's set per frame
+        slot an RHI set; the copy into the render texture <code>CopyTexture</code> and <code>GenerateMips</code>. An HDR
+        texture's picture is the composite in a pass-through mode (<code>RenderTextureComposite.glsl</code>: the texel as
+        it is, into 32-bit floats) instead of a blit that converted the formats (the RHI has no blit: DirectX 12 and
+        WebGPU have none). The glass has its RHI path only.</li>
+      <li><b>Checked</b> with the validation layer, 0 messages: Sample's Level2 (the reflection, the caustics, the glass),
+        Level1 (two render texture cameras; one of its textures switched to HDR for a run), the player on the Outpost test
+        copy (the minimap, the view models), Outpost's Base in the editor. Base against R3.3b: 0.008 of 765; Level2's water
+        3.05 (two earlier runs: 8.0, the waves move).</li>
     </ul>
   </div>
   <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>

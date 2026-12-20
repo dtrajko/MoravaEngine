@@ -96,6 +96,8 @@ struct Project
 	std::string GetWindowTitle() const;
 	std::string GetProductName() const; // Build.ProductName, or the name
 	std::string GetIconPath() const;    // empty: the project has no icon
+	// The file is in the project's folder (a scene of the project, not one opened from elsewhere)
+	bool Contains(const std::string& filepath) const;
 	// The scenes of Build.Scenes as kept paths, found by their IDs. Asks the open project and the registry: this project must be open
 	std::vector<std::string> GetBuildScenes() const;
 

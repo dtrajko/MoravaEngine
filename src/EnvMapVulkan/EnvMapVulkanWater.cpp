@@ -1,17 +1,11 @@
 #include "EnvMapVulkanWater.h"
 #include "EnvMapVulkanRHIPass.h"
+#include "EnvMapVulkanUpload.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanPipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
-#include "H2M/Renderer/FramebufferH2M.h"
-#include "H2M/Renderer/PipelineH2M.h"
-#include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -87,37 +81,6 @@ static void DestroyUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer)
 	buffer = H2M::VulkanShaderH2M::UniformBufferH2M();
 }
 
-static bool HasStencil(VkFormat format)
-{
-	return format == VK_FORMAT_D32_SFLOAT_S8_UINT || format == VK_FORMAT_D24_UNORM_S8_UINT || format == VK_FORMAT_D16_UNORM_S8_UINT;
-}
-
-// The aspects a layout transition of the image covers (both of a depth / stencil image)
-static VkImageAspectFlags TransitionAspects(VkFormat format, bool depth)
-{
-	if (!depth)
-	{
-		return VK_IMAGE_ASPECT_COLOR_BIT;
-	}
-	return HasStencil(format) ? (VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT) : VK_IMAGE_ASPECT_DEPTH_BIT;
-}
-
-static VkImageMemoryBarrier ImageBarrier(VkImage image, VkImageAspectFlags aspects, VkImageLayout oldLayout, VkImageLayout newLayout,
-	VkAccessFlags srcAccess, VkAccessFlags dstAccess)
-{
-	VkImageMemoryBarrier barrier = {};
-	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-	barrier.srcAccessMask = srcAccess;
-	barrier.dstAccessMask = dstAccess;
-	barrier.oldLayout = oldLayout;
-	barrier.newLayout = newLayout;
-	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	barrier.image = image;
-	barrier.subresourceRange = { aspects, 0, 1, 0, 1 };
-	return barrier;
-}
-
 // Beer-Lambert: Transmittance is left after Clarity meters, so the absorption per meter is -ln(Transmittance) / Clarity
 static glm::vec3 GetAbsorption(const EnvMapVulkanWaterSettings& settings)
 {
@@ -186,7 +149,7 @@ glm::vec2 EnvMapVulkanWaterSettings::GetWorldHalfExtents() const
 	return glm::vec2(c * Size.x + s * Size.y, s * Size.x + c * Size.y) * 0.5f;
 }
 
-void EnvMapVulkanWater::Create(H2M::RefH2M<H2M::FramebufferH2M> targetFramebuffer, const RHI::FramebufferInfo& target)
+void EnvMapVulkanWater::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t height)
 {
 	m_Shader = H2M::RendererH2M::GetShaderLibrary()->Get("Water").As<H2M::VulkanShaderH2M>();
 
@@ -270,221 +233,73 @@ void EnvMapVulkanWater::Create(H2M::RefH2M<H2M::FramebufferH2M> targetFramebuffe
 	// Linear data (the slopes of the waves), not sRGB color
 	m_NormalMap = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/water/waterNormal.png", false);
 
-	// The scene copies: the same formats as the scene framebuffer (vkCmdCopyImage copies between equal formats)
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = targetFramebuffer.As<H2M::VulkanFramebufferH2M>();
-	H2M_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The water needs a scene framebuffer created with CopySource");
-	m_ColorFormat = framebuffer->GetColorVulkanFormat();
-	m_DepthFormat = framebuffer->GetDepthVulkanFormat();
-
-	VkFormatProperties depthProperties;
-	vkGetPhysicalDeviceFormatProperties(H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetVulkanPhysicalDevice(), m_DepthFormat, &depthProperties);
-	if (!(depthProperties.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))
-	{
-		Log::GetLogger()->error("Water: the depth format {0} can't be sampled; refraction depth will be wrong", (int)m_DepthFormat);
-	}
+	// The scene copies and the reflection: the scene's formats (a copy is between equal formats)
+	m_ColorFormat = target.ColorFormats.empty() ? RHI::Format::UNKNOWN : target.ColorFormats[0];
+	m_DepthFormat = target.DepthFormat;
 
 	CreateReflection();
 	CreateCaustics();
-	Resize(targetFramebuffer->GetWidth(), targetFramebuffer->GetHeight());
+	Resize(width, height);
 }
 
 void EnvMapVulkanWater::CreateCaustics()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	const VkFormat format = VK_FORMAT_R16_SFLOAT;
+	RHI::Device* device = RHI::GetDevice();
 
-	// The map: one channel, the light relative to a flat surface (drawn into, then sampled by the PBR shaders)
+	// The map: one channel, the light relative to a flat surface (drawn into, then sampled by the PBR shaders); 1 (the light
+	// of a flat surface) before the first caustics pass
 	RHI::TextureDesc desc;
 	desc.Width = desc.Height = CausticsResolution;
-	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.Format = RHI::Format::R16_FLOAT;
 	desc.IsRenderTarget = true;
+	desc.InitialState = RHI::ResourceStates::ShaderResource;
+	desc.KeepInitialState = true;
 	desc.DebugName = "Water caustics";
-	m_CausticsTexture = RHI::GetDevice()->CreateTexture(desc);
-	m_CausticsImage = RHI::Vulkan::GetVkImage(m_CausticsTexture.Get());
-	m_CausticsView = RHI::Vulkan::GetVkImageView(m_CausticsTexture.Get());
+	m_CausticsTexture = device->CreateTexture(desc);
+	EnvMapVulkanUpload::ClearTextures({ m_CausticsTexture.Get() }, 1.0f);
 
-	RHI::SamplerDesc samplerDesc;
-	samplerDesc.MipFilter = false;
-	samplerDesc.MaxLod = 0.0f;
-	samplerDesc.DebugName = "Water caustics";
-	m_CausticsSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
-
-	// Cleared, drawn with additive blending, then left for the PBR shaders to sample
-	VkAttachmentDescription attachment = {};
-	attachment.format = format;
-	attachment.samples = VK_SAMPLE_COUNT_1_BIT;
-	attachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-	attachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-	attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-	attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-	attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // the previous frame's map is never needed
-	attachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	VkAttachmentReference colorReference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
-	VkSubpassDescription subpass = {};
-	subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-	subpass.colorAttachmentCount = 1;
-	subpass.pColorAttachments = &colorReference;
-	std::array<VkSubpassDependency, 2> dependencies = {};
-	// The previous frame's shaders must be done reading the map before it is cleared and drawn again
-	dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
-	dependencies[0].dstSubpass = 0;
-	dependencies[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-	dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-	dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-	dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-	// The map must be written before the meshes' fragment shaders sample it
-	dependencies[1].srcSubpass = 0;
-	dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
-	dependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-	dependencies[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-	dependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-	dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-	VkRenderPassCreateInfo renderPassInfo = {};
-	renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-	renderPassInfo.attachmentCount = 1;
-	renderPassInfo.pAttachments = &attachment;
-	renderPassInfo.subpassCount = 1;
-	renderPassInfo.pSubpasses = &subpass;
-	renderPassInfo.dependencyCount = (uint32_t)dependencies.size();
-	renderPassInfo.pDependencies = dependencies.data();
-	VK_CHECK_RESULT_H2M(vkCreateRenderPass(device, &renderPassInfo, nullptr, &m_CausticsRenderPass));
-
-	VkFramebufferCreateInfo framebufferInfo = {};
-	framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-	framebufferInfo.renderPass = m_CausticsRenderPass;
-	framebufferInfo.attachmentCount = 1;
-	framebufferInfo.pAttachments = &m_CausticsView;
-	framebufferInfo.width = CausticsResolution;
-	framebufferInfo.height = CausticsResolution;
-	framebufferInfo.layers = 1;
-	VK_CHECK_RESULT_H2M(vkCreateFramebuffer(device, &framebufferInfo, nullptr, &m_CausticsFramebuffer));
+	// Set 0: the normal map and the settings (for the swell), the water's own; the shared samplers
+	using EnvMapVulkanRHI::SharedSampler;
+	RHI::BindingLayoutDesc layout;
+	layout.Visibility = RHI::ShaderType::All;
+	layout.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::ConstantBuffer, 1) };
+	EnvMapVulkanRHI::AddSamplers(layout, { SharedSampler::LinearRepeat, SharedSampler::LinearClamp, SharedSampler::NearestClamp, SharedSampler::ShadowCompare });
+	m_CausticsLayout = device->CreateBindingLayout(layout); // (its set: RecordCaustics, once the normal map has its texture)
 
 	// The pipeline: no vertex buffer (the grid comes from the vertex index), no culling (the waves can fold a triangle
-	// over), additive blending (the light of all the triangles that land on a texel adds up)
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("WaterCaustics").As<H2M::VulkanShaderH2M>();
-	std::vector<VkDescriptorSetLayout> setLayouts = shader->GetAllDescriptorSetLayouts();
-	std::vector<VkPushConstantRange> pushConstantRanges;
-	for (const auto& range : shader->GetPushConstantRanges())
+	// over), no depth, additive blending (the light of all the triangles that land on a texel adds up)
+	RHI::GraphicsPipelineDesc pipeline;
+	if (!EnvMapVulkanRHI::LoadShaders("WaterCaustics", pipeline))
 	{
-		pushConstantRanges.push_back({ (VkShaderStageFlags)range.ShaderStage, range.Offset, range.Size });
+		return;
 	}
-	VkPipelineLayoutCreateInfo layoutInfo = {};
-	layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	layoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-	layoutInfo.pSetLayouts = setLayouts.data();
-	layoutInfo.pushConstantRangeCount = (uint32_t)pushConstantRanges.size();
-	layoutInfo.pPushConstantRanges = pushConstantRanges.data();
-	VK_CHECK_RESULT_H2M(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &m_CausticsLayout));
-
-	VkPipelineVertexInputStateCreateInfo vertexInput = {};
-	vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-	VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
-	inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-	inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-	VkViewport viewport = { 0.0f, 0.0f, (float)CausticsResolution, (float)CausticsResolution, 0.0f, 1.0f };
-	VkRect2D scissor = { { 0, 0 }, { CausticsResolution, CausticsResolution } };
-	VkPipelineViewportStateCreateInfo viewportState = {};
-	viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-	viewportState.viewportCount = 1;
-	viewportState.pViewports = &viewport;
-	viewportState.scissorCount = 1;
-	viewportState.pScissors = &scissor;
-	VkPipelineRasterizationStateCreateInfo rasterization = {};
-	rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-	rasterization.polygonMode = VK_POLYGON_MODE_FILL;
-	rasterization.cullMode = VK_CULL_MODE_NONE;
-	rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-	rasterization.lineWidth = 1.0f;
-	VkPipelineMultisampleStateCreateInfo multisample = {};
-	multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-	VkPipelineDepthStencilStateCreateInfo depthStencil = {};
-	depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-	VkPipelineColorBlendAttachmentState blend = {};
-	blend.blendEnable = VK_TRUE;
-	blend.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
-	blend.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
-	blend.colorBlendOp = VK_BLEND_OP_ADD;
-	blend.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-	blend.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-	blend.alphaBlendOp = VK_BLEND_OP_ADD;
-	blend.colorWriteMask = VK_COLOR_COMPONENT_R_BIT;
-	VkPipelineColorBlendStateCreateInfo colorBlend = {};
-	colorBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-	colorBlend.attachmentCount = 1;
-	colorBlend.pAttachments = &blend;
-	const std::vector<VkPipelineShaderStageCreateInfo>& stages = shader->GetPipelineShaderStageCreateInfos();
-	VkGraphicsPipelineCreateInfo pipelineInfo = {};
-	pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	pipelineInfo.stageCount = (uint32_t)stages.size();
-	pipelineInfo.pStages = stages.data();
-	pipelineInfo.pVertexInputState = &vertexInput;
-	pipelineInfo.pInputAssemblyState = &inputAssembly;
-	pipelineInfo.pViewportState = &viewportState;
-	pipelineInfo.pRasterizationState = &rasterization;
-	pipelineInfo.pMultisampleState = &multisample;
-	pipelineInfo.pDepthStencilState = &depthStencil;
-	pipelineInfo.pColorBlendState = &colorBlend;
-	pipelineInfo.layout = m_CausticsLayout;
-	pipelineInfo.renderPass = m_CausticsRenderPass;
-	pipelineInfo.subpass = 0;
-	VK_CHECK_RESULT_H2M(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_CausticsPipeline));
-
-	// The normal map and the settings (for the swell): the water's own
-	m_CausticsSet = shader->CreateDescriptorSets(0);
-	H2M::RefH2M<H2M::VulkanShaderH2M> waterShader = m_Shader;
-	std::array<VkWriteDescriptorSet, 2> writes = { *shader->GetDescriptorSet("u_WaterNormalMap", 0), *shader->GetDescriptorSet("WaterSettings", 0) };
-	writes[0].dstSet = writes[1].dstSet = m_CausticsSet.DescriptorSets[0];
-	writes[0].descriptorCount = writes[1].descriptorCount = 1;
-	writes[0].pImageInfo = &m_NormalMap.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-	writes[1].pBufferInfo = &waterShader->GetUniformBuffer(1, WaterSet).Descriptor;
-	vkUpdateDescriptorSets(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
-
-	// Valid to sample before the first caustics pass: cleared to 1 (the light of a flat surface)
-	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
-	VkCommandBuffer commandBuffer = vulkanDevice->GetCommandBuffer(true);
-	VkImageMemoryBarrier barrier = ImageBarrier(m_CausticsImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-		VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT);
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-	VkClearColorValue one = { { 1.0f, 1.0f, 1.0f, 1.0f } };
-	const VkImageSubresourceRange causticsRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-	vkCmdClearColorImage(commandBuffer, m_CausticsImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &one, 1, &causticsRange);
-	barrier = ImageBarrier(m_CausticsImage, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-		VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT);
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-	vulkanDevice->FlushCommandBuffer(commandBuffer);
+	pipeline.BindingLayouts = { m_CausticsLayout, EnvMapVulkanBindings::GetDrawLayout() };
+	pipeline.RenderState.RasterState.CullMode = RHI::RasterCullMode::None;
+	pipeline.RenderState.DepthStencilState.DepthTestEnable = false;
+	pipeline.RenderState.DepthStencilState.DepthWriteEnable = false;
+	RHI::BlendState::RenderTarget& blend = pipeline.RenderState.BlendState.Targets[0];
+	blend.BlendEnable = true;
+	blend.SrcBlend = blend.DestBlend = blend.SrcBlendAlpha = blend.DestBlendAlpha = RHI::BlendFactor::One;
+	blend.ColorWriteMask = RHI::ColorMask::Red;
+	RHI::FramebufferInfo target;
+	target.ColorFormats = { desc.Format };
+	m_CausticsPipeline = EnvMapVulkanRHI::CreatePipeline(pipeline, target, "WaterCaustics");
 }
 
 void EnvMapVulkanWater::DestroyCaustics()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	if (m_CausticsPipeline) vkDestroyPipeline(device, m_CausticsPipeline, nullptr);
-	if (m_CausticsLayout) vkDestroyPipelineLayout(device, m_CausticsLayout, nullptr);
-	if (m_CausticsFramebuffer) vkDestroyFramebuffer(device, m_CausticsFramebuffer, nullptr);
-	if (m_CausticsRenderPass) vkDestroyRenderPass(device, m_CausticsRenderPass, nullptr);
-	m_CausticsTexture = nullptr; // (freed after the frames in flight, its view with it)
-	m_CausticsPipeline = VK_NULL_HANDLE;
-	m_CausticsLayout = VK_NULL_HANDLE;
-	m_CausticsFramebuffer = VK_NULL_HANDLE;
-	m_CausticsRenderPass = VK_NULL_HANDLE;
-	m_CausticsSampler = VK_NULL_HANDLE;
-	m_CausticsView = VK_NULL_HANDLE;
-	m_CausticsImage = VK_NULL_HANDLE;
-	m_CausticsSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	// (freed after the frames in flight that use them)
+	m_CausticsPipeline = nullptr;
+	m_CausticsSet = nullptr;
+	m_CausticsLayout = nullptr;
+	m_CausticsTexture = nullptr;
 	m_CausticsActive = false;
 }
 
 void EnvMapVulkanWater::CreateReflection()
 {
-	H2M::FramebufferSpecificationH2M spec;
-	spec.Attachments = { H2M::ImageFormatH2M::RGBA16F, H2M::ImageFormatH2M::Depth }; // as the scene framebuffer (compatible render pass)
-	spec.Width = 64; // sized in ResizeReflection
-	spec.Height = 64;
-	spec.DebugName = "WaterReflection";
-	m_ReflectionFramebuffer = H2M::FramebufferH2M::Create(spec);
-
 	// Set 0 of the reflection: its own Camera and SceneData (the mirrored camera); the rest as in the main per-frame set
-	// (see UpdateReflectionFrameSet)
+	// (see UpdateReflectionFrameSet). Its images: ResizeReflection
 	CreateUniformBuffer(m_ReflectionCamera, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
 	CreateUniformBuffer(m_ReflectionSceneData, sizeof(EnvMapVulkanSceneDataGPU));
 }
@@ -506,64 +321,61 @@ void EnvMapVulkanWater::UpdateReflectionFrameSet(const EnvMapVulkanBindings::Fra
 
 void EnvMapVulkanWater::ResizeReflection()
 {
-	if (!m_ReflectionFramebuffer || m_CopyWidth == 0 || m_CopyHeight == 0)
+	if (m_CopyWidth == 0 || m_CopyHeight == 0)
 	{
 		return;
 	}
-	uint32_t divisor = std::max(m_ReflectionDivisor, 1u);
-	m_ReflectionFramebuffer->Resize(std::max(m_CopyWidth / divisor, 1u), std::max(m_CopyHeight / divisor, 1u)); // waits for the device
-	PrepareReflectionImage();
-}
-
-void EnvMapVulkanWater::PrepareReflectionImage()
-{
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = m_ReflectionFramebuffer.As<H2M::VulkanFramebufferH2M>();
-
-	// A new image is in an undefined layout until its first render pass: make it valid to sample (the water reads it even
-	// in frames that don't draw the reflection; their settings tell the shader to ignore it)
-	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
-	VkCommandBuffer commandBuffer = vulkanDevice->GetCommandBuffer(true);
-	VkImageMemoryBarrier barrier = ImageBarrier(framebuffer->GetColorVulkanImage(), VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT);
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr, 1, &barrier);
-	vulkanDevice->FlushCommandBuffer(commandBuffer);
+	const uint32_t divisor = std::max(m_ReflectionDivisor, 1u);
+	RHI::TextureDesc desc;
+	desc.Width = std::max(m_CopyWidth / divisor, 1u);
+	desc.Height = std::max(m_CopyHeight / divisor, 1u);
+	desc.IsRenderTarget = true;
+	// The color: sampled by the water between command lists, also in the frames that don't draw the reflection (their
+	// settings tell the shader to ignore it)
+	desc.Format = m_ColorFormat;
+	desc.InitialState = RHI::ResourceStates::ShaderResource;
+	desc.KeepInitialState = true;
+	desc.DebugName = "Water reflection";
+	m_ReflectionColor = RHI::GetDevice()->CreateTexture(desc);
+	EnvMapVulkanUpload::InitializeTextures({ m_ReflectionColor.Get() });
+	// The depth: only its pass's (cleared there)
+	desc.Format = m_DepthFormat;
+	desc.InitialState = RHI::ResourceStates::Unknown;
+	desc.KeepInitialState = false;
+	desc.DebugName = "Water reflection depth";
+	m_ReflectionDepth = RHI::GetDevice()->CreateTexture(desc);
 	m_Set = nullptr; // (made again with the new image)
 }
 
 RHI::BindingSet* EnvMapVulkanWater::GetSet()
 {
-	RHI::Texture* reflection = m_ReflectionFramebuffer ? m_ReflectionFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture() : nullptr;
+	RHI::Texture* reflection = m_ReflectionColor.Get();
 	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
-	if (m_Set && m_SetReflection != reflection)
-	{
-		m_Set = nullptr;
-	}
-	if (!m_Set && m_SetLayout && m_Shader && m_SceneColor.Texture && m_SceneDepth.Texture && reflection && normalMap)
+	if (!m_Set && m_SetLayout && m_Shader && m_SceneColor && m_SceneDepth && reflection && normalMap)
 	{
 		RHI::BindingSetDesc desc;
 		desc.Bindings = {
 			RHI::BindingSetItem::Texture(0, normalMap),
 			RHI::BindingSetItem::ConstantBuffer(1, m_Shader->GetUniformBuffer(1, WaterSet).Handle.Get()),
-			RHI::BindingSetItem::Texture(2, m_SceneColor.Texture.Get()),
-			RHI::BindingSetItem::Texture(3, m_SceneDepth.Texture.Get()),
+			RHI::BindingSetItem::Texture(2, m_SceneColor.Get()),
+			RHI::BindingSetItem::Texture(3, m_SceneDepth.Get()),
 			RHI::BindingSetItem::Texture(4, reflection),
 		};
 		m_Set = RHI::GetDevice()->CreateBindingSet(desc, m_SetLayout.Get());
-		m_SetReflection = reflection;
 	}
 	return m_Set.Get();
 }
 
 void EnvMapVulkanWater::Destroy()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	DestroyCopyImages();
+	// (the RHI's textures, buffers, sets and pipelines are freed after the frames in flight that use them)
+	m_SceneColor = m_SceneDepth = nullptr;
 	DestroyCaustics();
 	DestroyUniformBuffer(m_ReflectionCamera);
 	DestroyUniformBuffer(m_ReflectionSceneData);
 	m_ReflectionFrameSet.Reset();
-	m_ReflectionFramebuffer = H2M::RefH2M<H2M::FramebufferH2M>();
-	m_Pipeline = m_VolumePipeline = m_WireframePipeline = nullptr; // (freed after the frames in flight that use them)
+	m_ReflectionColor = m_ReflectionDepth = nullptr;
+	m_Pipeline = m_VolumePipeline = m_WireframePipeline = nullptr;
 	m_Set = nullptr;
 	m_SetLayout = nullptr;
 	m_Shader = H2M::RefH2M<H2M::VulkanShaderH2M>();
@@ -571,55 +383,31 @@ void EnvMapVulkanWater::Destroy()
 	m_VertexBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
 	m_IndexBuffer = H2M::RefH2M<H2M::IndexBufferH2M>();
 	m_NormalMap = H2M::RefH2M<H2M::Texture2D_H2M>();
-}
-
-void EnvMapVulkanWater::CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect)
-{
-	RHI::TextureDesc desc;
-	desc.Width = m_CopyWidth;
-	desc.Height = m_CopyHeight;
-	desc.Format = RHI::Vulkan::ConvertFormat(format);
-	desc.DebugName = aspect == VK_IMAGE_ASPECT_COLOR_BIT ? "Water scene color copy" : "Water scene depth copy";
-	copy.Texture = RHI::GetDevice()->CreateTexture(desc);
-	copy.Image = RHI::Vulkan::GetVkImage(copy.Texture.Get());
-	// A depth / stencil image is sampled through a depth-only view
-	copy.View = RHI::Vulkan::GetVkImageView(copy.Texture.Get(), RHI::AllSubresources, RHI::TextureDimension::Unknown, RHI::Format::UNKNOWN, aspect);
-	copy.Format = format;
-}
-
-void EnvMapVulkanWater::DestroyCopyImages()
-{
-	for (CopyImage* copy : { &m_SceneColor, &m_SceneDepth })
-	{
-		*copy = CopyImage(); // (the RHI texture and its views are freed after the frames in flight)
-	}
-	m_Set = nullptr; // (made again with the new copies)
+	m_CopyWidth = m_CopyHeight = 0;
 }
 
 void EnvMapVulkanWater::Resize(uint32_t width, uint32_t height)
 {
-	if (width == 0 || height == 0 || (width == m_CopyWidth && height == m_CopyHeight && m_SceneColor.Image))
+	if (width == 0 || height == 0 || (width == m_CopyWidth && height == m_CopyHeight && m_SceneColor))
 	{
 		return;
 	}
-	// The old copies may still be read by a frame in flight, and the descriptor set is rewritten below
-	vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
-	DestroyCopyImages();
 	m_CopyWidth = width;
 	m_CopyHeight = height;
-	CreateCopyImage(m_SceneColor, m_ColorFormat, VK_IMAGE_ASPECT_COLOR_BIT);
-	CreateCopyImage(m_SceneDepth, m_DepthFormat, VK_IMAGE_ASPECT_DEPTH_BIT);
-
-	// Into the layout the water samples them in, so the descriptors are valid before the first copy
-	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
-	VkCommandBuffer commandBuffer = vulkanDevice->GetCommandBuffer(true);
-	std::array<VkImageMemoryBarrier, 2> barriers = {
-		ImageBarrier(m_SceneColor.Image, TransitionAspects(m_ColorFormat, false), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT),
-		ImageBarrier(m_SceneDepth.Image, TransitionAspects(m_DepthFormat, true), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0, VK_ACCESS_SHADER_READ_BIT) };
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, 0, 0, nullptr, 0, nullptr,
-		(uint32_t)barriers.size(), barriers.data());
-	vulkanDevice->FlushCommandBuffer(commandBuffer);
-
+	// Sampled between command lists (KeepInitialState): CopyScene fills them, the water reads them
+	RHI::TextureDesc desc;
+	desc.Width = width;
+	desc.Height = height;
+	desc.InitialState = RHI::ResourceStates::ShaderResource;
+	desc.KeepInitialState = true;
+	desc.Format = m_ColorFormat;
+	desc.DebugName = "Water scene color copy";
+	m_SceneColor = RHI::GetDevice()->CreateTexture(desc);
+	desc.Format = m_DepthFormat;
+	desc.DebugName = "Water scene depth copy";
+	m_SceneDepth = RHI::GetDevice()->CreateTexture(desc);
+	EnvMapVulkanUpload::InitializeTextures({ m_SceneColor.Get(), m_SceneDepth.Get() });
+	m_Set = nullptr; // (made again with the new copies)
 	ResizeReflection();
 }
 
@@ -776,81 +564,55 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 	}
 }
 
-void EnvMapVulkanWater::RecordCaustics(VkCommandBuffer commandBuffer)
+void EnvMapVulkanWater::RecordCaustics(RHI::CommandList* commandList)
 {
-	if (!m_CausticsActive || !m_CausticsPipeline)
+	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+	if (!m_CausticsSet && m_CausticsLayout && normalMap && m_Shader)
+	{
+		using EnvMapVulkanRHI::SharedSampler;
+		RHI::BindingSetDesc set;
+		set.Bindings = { RHI::BindingSetItem::Texture(0, normalMap), RHI::BindingSetItem::ConstantBuffer(1, m_Shader->GetUniformBuffer(1, WaterSet).Handle.Get()) };
+		EnvMapVulkanRHI::AddSamplers(set, { SharedSampler::LinearRepeat, SharedSampler::LinearClamp, SharedSampler::NearestClamp, SharedSampler::ShadowCompare });
+		m_CausticsSet = RHI::GetDevice()->CreateBindingSet(set, m_CausticsLayout.Get());
+	}
+	if (!m_CausticsActive || !m_CausticsPipeline || !m_CausticsSet)
 	{
 		return;
 	}
-	VkClearValue clearValue = {};
-	clearValue.color = { { 0.0f, 0.0f, 0.0f, 0.0f } }; // no light until the triangles bring it
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = m_CausticsRenderPass;
-	beginInfo.framebuffer = m_CausticsFramebuffer;
-	beginInfo.renderArea.extent = { CausticsResolution, CausticsResolution };
-	beginInfo.clearValueCount = 1;
-	beginInfo.pClearValues = &clearValue;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	EnvMapVulkanProfiler::CountRenderPass(beginInfo.renderArea.extent.width, beginInfo.renderArea.extent.height);
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_CausticsPipeline);
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_CausticsLayout, 0, 1, &m_CausticsSet.DescriptorSets[0], 0, nullptr);
-	vkCmdPushConstants(commandBuffer, m_CausticsLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(CausticsPushConstants), &m_CausticsConstants);
-	vkCmdDraw(commandBuffer, m_CausticsGridVertices, 1, 0, 0);
-	EnvMapVulkanProfiler::CountDraw(m_CausticsGridVertices / 3);
-	vkCmdEndRenderPass(commandBuffer);
+	// Cleared to no light until the triangles bring it (the previous frame's map is never needed)
+	EnvMapVulkanRHI::BeginRenderPass(commandList, m_CausticsTexture.Get(), RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Water caustics");
+	EnvMapVulkanProfiler::CountRenderPass(CausticsResolution, CausticsResolution);
+	EnvMapVulkanRHI::DrawState state;
+	state.CommandList = commandList;
+	state.Reset(CausticsResolution, CausticsResolution);
+	if (state.Set(m_CausticsPipeline.Get(), { m_CausticsSet.Get() }, nullptr, nullptr))
+	{
+		commandList->SetDrawConstants(&m_CausticsConstants, sizeof(m_CausticsConstants));
+		RHI::DrawArguments draw;
+		draw.VertexCount = m_CausticsGridVertices;
+		commandList->Draw(draw);
+		EnvMapVulkanProfiler::CountDraw(m_CausticsGridVertices / 3);
+	}
+	commandList->EndRenderPass();
+	commandList->SetTextureState(m_CausticsTexture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }
 
 void EnvMapVulkanWater::CopyScene(RHI::CommandList* commandList, RHI::Texture* sceneColor, RHI::Texture* sceneDepth)
 {
-	if (!m_SceneColor.Texture || !m_SceneDepth.Texture)
+	if (!m_SceneColor || !m_SceneDepth)
 	{
 		return;
 	}
-	// The copies as the last frame's water left them (sampled): said so, the copy waits for those reads
-	commandList->BeginTrackingTextureState(m_SceneColor.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->BeginTrackingTextureState(m_SceneDepth.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 	RHI::TextureRegion region;
 	region.Width = std::min(m_CopyWidth, sceneColor->GetDesc().Width);
 	region.Height = std::min(m_CopyHeight, sceneColor->GetDesc().Height);
 	region.Depth = 1;
-	commandList->CopyTexture(m_SceneColor.Texture.Get(), region, sceneColor, region);
-	commandList->CopyTexture(m_SceneDepth.Texture.Get(), region, sceneDepth, region);
-	commandList->SetTextureState(m_SceneColor.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->SetTextureState(m_SceneDepth.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CopyTexture(m_SceneColor.Get(), region, sceneColor, region);
+	commandList->CopyTexture(m_SceneDepth.Get(), region, sceneDepth, region);
+	commandList->SetTextureState(m_SceneColor.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->SetTextureState(m_SceneDepth.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 	commandList->CommitBarriers();
-}
-
-VkDescriptorSet EnvMapVulkanWater::BeginReflectionPass(VkCommandBuffer commandBuffer)
-{
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = m_ReflectionFramebuffer.As<H2M::VulkanFramebufferH2M>();
-	uint32_t width = framebuffer->GetWidth(), height = framebuffer->GetHeight();
-
-	// Cleared to transparent: where nothing is drawn (the sky), the water uses the environment map
-	VkClearValue clearValues[2];
-	clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-	clearValues[1].depthStencil = { 1.0f, 0 };
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = framebuffer->GetRenderPass();
-	beginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-	beginInfo.renderArea.extent = { width, height };
-	beginInfo.clearValueCount = 2;
-	beginInfo.pClearValues = clearValues;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	EnvMapVulkanProfiler::CountRenderPass(beginInfo.renderArea.extent.width, beginInfo.renderArea.extent.height);
-
-	VkViewport viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-	vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-	VkRect2D scissor = { { 0, 0 }, { width, height } };
-	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-
-	return m_ReflectionFrameSet.GetVk();
-}
-
-void EnvMapVulkanWater::EndReflectionPass(VkCommandBuffer commandBuffer)
-{
-	vkCmdEndRenderPass(commandBuffer); // leaves the image in SHADER_READ_ONLY, for the water
 }
 
 void EnvMapVulkanWater::RecordVolume(EnvMapVulkanRHI::DrawState& state, RHI::BindingSet* frameSet)

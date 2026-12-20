@@ -1,6 +1,5 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
@@ -11,7 +10,6 @@
 #include "EnvMapVulkanRenderTexture.h"
 
 #include <glm/glm.hpp>
-#include <vulkan/vulkan.h>
 
 #include <array>
 #include <functional>
@@ -20,14 +18,6 @@
 #include <string>
 #include <vector>
 
-
-namespace H2M
-{
-	class FramebufferH2M;
-	class PipelineH2M;
-	class VertexBufferH2M;
-	class IndexBufferH2M;
-}
 
 class EnvMapVulkanScene;
 struct EnvMapVulkanWaterSettings;
@@ -52,6 +42,9 @@ struct EnvMapVulkanWaterSettings;
  * the linear light as it is (exposed by the view that shows it). Then the texture's smaller mip levels are made again.
  * A Color texture's camera may choose antialiasing (CameraComponent::Antialiasing): it runs on the composite, before the copy.
  *
+ * Through the RHI (R3.3c): a view is a scene pass (EnvMapVulkanScenePass, the renderer's drawScene) into its own color and
+ * depth, its composite a pass of the RHI, its copy into the texture CopyTexture and GenerateMips.
+ *
  * Each frame: Update finds the cameras and prepares their views, Record draws them. A view whose camera is gone is
  * destroyed. Its sets and uniform buffers are one per frame in flight (FrameInputs::FrameSlot): this frame's are written
  * while the GPU may still draw the last frame with the other's (written in use, the driver waited for the GPU, about 5 ms
@@ -71,8 +64,10 @@ public:
 		const EnvMapVulkanBindings::FrameContents* MainFrame = nullptr; // what the main view's set 0 holds this frame
 		RHI::Texture* WhiteAmbientOcclusion = nullptr;    // u_AOImage: no occlusion
 		RHI::Texture* NoReflections = nullptr;            // u_ReflectionImage: no ray-traced reflections
-		VkDescriptorImageInfo SkyboxCube = {};            // the skybox's cube map (the unfiltered environment)
-		uint32_t EnvironmentVersion = 0;                  // changes with the environment's cube maps
+		RHI::Texture* SkyboxCube = nullptr;               // the skybox's cube map (the unfiltered environment)
+		// The skybox's set 0 with a view's camera buffer and SkyboxCube (EnvMapVulkanScenePass::CreateSkyboxSet)
+		std::function<RHI::BindingSetHandle(RHI::Buffer* camera)> CreateSkyboxSet;
+		const RHI::FramebufferInfo* SceneTarget = nullptr; // the scene passes' formats (the views' color and depth, the glass)
 		float EnvMapRotation = 0.0f;
 		const EnvMapVulkanWaterSettings* Water = nullptr; // the scene's (Enabled or not): the light under it (the water itself isn't drawn)
 		glm::vec3 SunDirection = glm::vec3(0.0f, -1.0f, 0.0f);
@@ -85,25 +80,22 @@ public:
 	// anything of the frame is recorded: a view that changed size may wait for the GPU.
 	void Update(const EnvMapVulkanScene& scene, const FrameInputs& inputs);
 
-	// What drawScene gets to draw a view: inside the view's render pass (viewport and scissor set), with these sets. The
-	// glass ends that pass and goes on in the framebuffer's continue render pass (BeginInfo, Viewport, Scissor), which
-	// drawScene leaves begun
+	// What drawScene gets to draw a view: its scene pass's targets (the color cleared to black, the depth cleared; the color
+	// left sampled at its end) and sets
 	struct ViewDraw
 	{
-		VkDescriptorSet FrameSet = VK_NULL_HANDLE;  // set 0 of the mesh pipelines
-		VkDescriptorSet SkyboxSet = VK_NULL_HANDLE; // the skybox shader's set (its camera, the cube map)
+		RHI::BindingSet* FrameSet = nullptr;  // set 0 of the mesh pipelines
+		RHI::BindingSet* SkyboxSet = nullptr; // the skybox shader's set (its camera, the cube map)
 		glm::mat4 ViewProjection = glm::mat4(1.0f);
 		glm::vec3 Position = glm::vec3(0.0f);
-		const VkRenderPassBeginInfo* BeginInfo = nullptr; // the view's render pass, as begun
-		VkViewport Viewport = {};
-		VkRect2D Scissor = {};
-		H2M::RefH2M<H2M::FramebufferH2M> SceneFramebuffer;
-		EnvMapVulkanGlass* Glass = nullptr;               // the view's copy of its scene for the glass
-		bool CutTerrain = true;                           // its camera's (CameraComponent::CutTerrain): false, the terrain drawn whole
+		RHI::Texture* Color = nullptr;        // linear HDR
+		RHI::Texture* Depth = nullptr;
+		EnvMapVulkanGlass* Glass = nullptr;   // the view's copy of its scene for the glass
+		bool CutTerrain = true;               // its camera's (CameraComponent::CutTerrain): false, the terrain drawn whole
 	};
-	// The views into their render textures: each view's pass (drawScene draws the meshes and the skybox), its composite and
-	// the copy into the texture
-	void Record(RHI::CommandList* commandList, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene);
+	// The views into their render textures: each view's scene pass (drawScene: the meshes, the skybox, the glass), its
+	// composite and the copy into the texture
+	void Record(RHI::CommandList* commandList, const std::function<void(RHI::CommandList*, const ViewDraw&)>& drawScene);
 
 	// The number of views drawn this frame
 	uint32_t GetViewCount() const { return m_ActiveViews; }
@@ -121,7 +113,8 @@ private:
 		std::shared_ptr<EnvMapVulkanRenderTexture> RenderTexture; // nullptr: it can't be loaded (not tried again for this file)
 		bool Active = false;                                     // drawn this frame
 		bool Enabled = true;                                     // its camera's (CameraComponent::Enabled): kept while off
-		uint32_t Width = 0, Height = 0;                          // of its framebuffers
+		uint32_t Width = 0, Height = 0;                          // of its targets
+		RenderTextureFormat Format = RenderTextureFormat::Color; // its texture's, as its picture was made for
 		// Draw Every: the frames it waits before it draws again, whether it has drawn yet, and its place among the views
 		// made (which frame of the N it draws in)
 		uint32_t FramesUntilDraw = 0;
@@ -129,8 +122,10 @@ private:
 		uint32_t Stagger = 0;
 		ViewDraw Draw;
 
-		H2M::RefH2M<H2M::FramebufferH2M> SceneFramebuffer;     // linear HDR color and depth
-		H2M::RefH2M<H2M::FramebufferH2M> CompositeFramebuffer; // Color textures: the tonemapped picture (8 bits, gamma encoded)
+		RHI::TextureHandle SceneColor, SceneDepth;             // its scene pass's: linear HDR color (sampled between lists), depth
+		// What is copied into the texture, in its format: a Color texture's tonemapped picture (8 bits, gamma encoded), an
+		// HDR one's linear light as it is (32-bit floats). Sampled between command lists
+		RHI::TextureHandle Picture;
 		AntialiasingMode Antialiasing = AntialiasingMode::Off; // its camera's, this frame (Color textures)
 		EnvMapVulkanAntialiasing::Target AntialiasingTarget;   // with antialiasing, the composite draws into this first
 		std::unique_ptr<EnvMapVulkanGlass> Glass;              // the glass pipeline and the copy of the scene it looks through
@@ -140,19 +135,19 @@ private:
 			EnvMapVulkanBindings::FrameSet FrameSet;                     // set 0 of the PBR shaders
 			H2M::VulkanShaderH2M::UniformBufferH2M CameraBuffer;         // binding 0: Camera
 			H2M::VulkanShaderH2M::UniformBufferH2M SceneDataBuffer;      // binding 1: SceneData
-			H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet SkyboxSet; // the skybox shader's set
+			RHI::BindingSetHandle SkyboxSet;                             // the skybox shader's set
 			H2M::VulkanShaderH2M::UniformBufferH2M SkyboxCameraBuffer;   // its binding 0: Camera
-			uint32_t SkyboxEnvironmentVersion = 0;                       // the cube map its set points to (0: none yet; the renderer's start at 1)
+			RHI::Texture* SkyboxSetCube = nullptr;                       // the cube map its set holds
 		};
 		std::array<Slot, H2M::VulkanFrameSync::MaxFramesInFlight> Slots;
 		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
-		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene framebuffer's color
+		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene's color
 	};
 
 	void CreateView(View& view);
-	void ResizeView(View& view, uint32_t width, uint32_t height);
+	void ResizeView(View& view, uint32_t width, uint32_t height, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget);
 	void DestroyView(View& view);
-	void RecordCopy(VkCommandBuffer commandBuffer, View& view);
+	void RecordCopy(RHI::CommandList* commandList, View& view);
 
 	EnvMapVulkanRHIPass m_CompositePass; // RenderTextureComposite.glsl
 	EnvMapVulkanAntialiasing* m_Antialiasing = nullptr;

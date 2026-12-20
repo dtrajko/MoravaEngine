@@ -17,6 +17,18 @@
 
 static std::unique_ptr<Project> s_OpenProject;
 
+bool Project::Contains(const std::string& filepath) const
+{
+	if (filepath.empty())
+	{
+		return false;
+	}
+	std::error_code error;
+	const std::filesystem::path file = std::filesystem::weakly_canonical(filepath, error);
+	const std::filesystem::path relative = (error ? std::filesystem::path(filepath) : file).lexically_relative(GetDirectory());
+	return !relative.empty() && *relative.begin() != "..";
+}
+
 std::string Project::GetDirectory() const
 {
 	std::error_code error;

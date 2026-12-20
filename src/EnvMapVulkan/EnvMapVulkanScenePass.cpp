@@ -19,7 +19,7 @@ bool EnvMapVulkanScenePass::Create(RHI::Format colorFormat, RHI::Format depthFor
 	RHI::RenderState meshState = EnvMapVulkanRHI::BlendedRenderState();
 	meshState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::Equal;
 	meshState.DepthStencilState.DepthWriteEnable = false;
-	auto meshPipeline = [&](const char* shader, MeshVertex vertex, bool instanced) -> RHI::GraphicsPipelineHandle
+	auto meshPipeline = [&](const char* shader, MeshVertex vertex, bool instanced, const RHI::RenderState& state = {}) -> RHI::GraphicsPipelineHandle
 	{
 		RHI::GraphicsPipelineDesc desc;
 		if (!EnvMapVulkanRHI::LoadShaders(shader, desc))
@@ -33,13 +33,25 @@ bool EnvMapVulkanScenePass::Create(RHI::Format colorFormat, RHI::Format depthFor
 			desc.BindingLayouts.push_back(EnvMapVulkanBindings::GetObjectLayout()); // the bones
 		}
 		desc.BindingLayouts.push_back(EnvMapVulkanBindings::GetDrawLayout());
-		desc.RenderState = meshState;
+		desc.RenderState = state;
 		return EnvMapVulkanRHI::CreatePipeline(desc, m_Target, shader);
 	};
-	m_StaticPipeline = meshPipeline("HazelPBR_Static", MeshVertex::Static, false);
-	m_SkinnedPipeline = meshPipeline("HazelPBR_Anim", MeshVertex::Skinned, false);
-	m_TerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false);
-	m_InstancedPipeline = meshPipeline("HazelPBR_Instanced", MeshVertex::Static, true); // a transform per instance in slot 1
+	m_StaticPipeline = meshPipeline("HazelPBR_Static", MeshVertex::Static, false, meshState);
+	m_SkinnedPipeline = meshPipeline("HazelPBR_Anim", MeshVertex::Skinned, false, meshState);
+	m_TerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false, meshState);
+	m_InstancedPipeline = meshPipeline("HazelPBR_Instanced", MeshVertex::Static, true, meshState); // a transform per instance in slot 1
+
+	// Where there is no prepass: tested and written (less or equal). A cutout material's pixels are discarded by its own
+	// shaders; the terrain whole is depth clamped, where the GPU can (Feature::DepthClamp)
+	const RHI::RenderState testedState = EnvMapVulkanRHI::BlendedRenderState();
+	m_TestedStaticPipeline = meshPipeline("HazelPBR_Static", MeshVertex::Static, false, testedState);
+	m_TestedSkinnedPipeline = meshPipeline("HazelPBR_Anim", MeshVertex::Skinned, false, testedState);
+	m_TestedStaticCutoutPipeline = meshPipeline("HazelPBR_Cutout_Static", MeshVertex::Static, false, testedState);
+	m_TestedSkinnedCutoutPipeline = meshPipeline("HazelPBR_Cutout_Anim", MeshVertex::Skinned, false, testedState);
+	m_TestedTerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false, testedState);
+	RHI::RenderState wholeState = testedState;
+	wholeState.RasterState.DepthClipEnable = !device->QueryFeatureSupport(RHI::Feature::DepthClamp);
+	m_WholeTerrainPipeline = meshPipeline("HazelPBR_Terrain", MeshVertex::Static, false, wholeState);
 
 	// The skybox's cube and the grid's quad: a position and a texture coordinate a vertex
 	RHI::VertexAttributeDesc attributes[2];
@@ -90,46 +102,65 @@ bool EnvMapVulkanScenePass::Create(RHI::Format colorFormat, RHI::Format depthFor
 			m_GridPipeline = EnvMapVulkanRHI::CreatePipeline(desc, m_Target, "Grid");
 		}
 	}
-	return m_StaticPipeline && m_SkinnedPipeline && m_TerrainPipeline && m_InstancedPipeline && m_SkyboxPipeline && m_GridPipeline;
+	return m_StaticPipeline && m_SkinnedPipeline && m_TerrainPipeline && m_InstancedPipeline && m_TestedStaticPipeline && m_TestedSkinnedPipeline &&
+		m_TestedStaticCutoutPipeline && m_TestedSkinnedCutoutPipeline && m_TestedTerrainPipeline && m_WholeTerrainPipeline && m_SkyboxPipeline &&
+		m_GridPipeline;
+}
+
+RHI::GraphicsPipeline* EnvMapVulkanScenePass::GetDepthTestedPipeline(bool skinned, bool cutout) const
+{
+	if (cutout)
+	{
+		return (skinned ? m_TestedSkinnedCutoutPipeline : m_TestedStaticCutoutPipeline).Get();
+	}
+	return (skinned ? m_TestedSkinnedPipeline : m_TestedStaticPipeline).Get();
 }
 
 void EnvMapVulkanScenePass::Destroy()
 {
 	// (freed after the frames in flight that use them)
-	m_StaticPipeline = m_SkinnedPipeline = m_TerrainPipeline = m_InstancedPipeline = m_SkyboxPipeline = m_GridPipeline = nullptr;
-	m_SkyboxSet = m_GridSet = nullptr;
+	for (RHI::GraphicsPipelineHandle* pipeline : { &m_StaticPipeline, &m_SkinnedPipeline, &m_TerrainPipeline, &m_InstancedPipeline, &m_TestedStaticPipeline,
+		&m_TestedSkinnedPipeline, &m_TestedStaticCutoutPipeline, &m_TestedSkinnedCutoutPipeline, &m_TestedTerrainPipeline, &m_WholeTerrainPipeline,
+		&m_SkyboxPipeline, &m_GridPipeline })
+	{
+		*pipeline = nullptr;
+	}
+	m_GridSet = nullptr;
 	m_SkyboxLayout = m_GridLayout = nullptr;
 	m_PositionTexCoord = nullptr;
-	m_SkyboxSetCamera = m_GridSetCamera = nullptr;
-	m_SkyboxSetCube = nullptr;
-	m_Color = m_Depth = nullptr;
+	m_GridSetCamera = nullptr;
+	m_Pass = Target();
 }
 
 void EnvMapVulkanScenePass::BeginRenderPass(EnvMapVulkanRHI::DrawState& state, bool clear)
 {
 	RHI::RenderPassDesc pass;
 	RHI::RenderPassDesc::ColorTarget target;
-	target.Attachment.Texture = m_Color;
+	target.Attachment.Texture = m_Pass.Color;
 	target.Load = clear ? RHI::LoadOp::Clear : RHI::LoadOp::Load;
-	target.ClearColor = RHI::Color(0.1f, 0.1f, 0.1f, 1.0f); // (the skybox covers what no mesh does)
+	target.ClearColor = m_Pass.ClearColor;
 	pass.ColorTargets.push_back(target);
-	pass.Depth.Attachment.Texture = m_Depth;
-	pass.Depth.DepthLoad = RHI::LoadOp::Load; // the prepass's
-	pass.DebugName = clear ? "Scene" : "Scene (continued)";
+	pass.Depth.Attachment.Texture = m_Pass.Depth;
+	pass.Depth.DepthLoad = clear && !m_Pass.KeepDepth ? RHI::LoadOp::Clear : RHI::LoadOp::Load;
+	pass.DebugName = m_Pass.Name;
 	state.CommandList->BeginRenderPass(pass);
 	state.CommandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
-	const uint32_t width = m_Color->GetDesc().Width, height = m_Color->GetDesc().Height;
+	const uint32_t width = m_Pass.Color->GetDesc().Width, height = m_Pass.Color->GetDesc().Height;
 	state.Reset(width, height);
 	EnvMapVulkanProfiler::CountRenderPass(width, height);
 }
 
-void EnvMapVulkanScenePass::Begin(EnvMapVulkanRHI::DrawState& state, RHI::Texture* color, RHI::Texture* depth)
+void EnvMapVulkanScenePass::Begin(EnvMapVulkanRHI::DrawState& state, const Target& target)
 {
-	m_Color = color;
-	m_Depth = depth;
+	m_Pass = target;
 	// The previous frame left the color sampled (End); said so, the clear waits for those reads (an unknown state waits for
-	// nothing). The depth is tracked from the prepass on (DepthWrite)
-	state.CommandList->BeginTrackingTextureState(color, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	// nothing). A depth cleared here: as the last pass into it left it (its old contents aren't kept). The main view's is
+	// tracked from the prepass on
+	state.CommandList->BeginTrackingTextureState(target.Color, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	if (!target.KeepDepth)
+	{
+		state.CommandList->BeginTrackingTextureState(target.Depth, RHI::AllSubresources, RHI::ResourceStates::DepthWrite);
+	}
 	BeginRenderPass(state, true);
 }
 
@@ -146,30 +177,29 @@ void EnvMapVulkanScenePass::Continue(EnvMapVulkanRHI::DrawState& state)
 void EnvMapVulkanScenePass::End(EnvMapVulkanRHI::DrawState& state)
 {
 	state.CommandList->EndRenderPass();
-	state.CommandList->SetTextureState(m_Color, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	state.CommandList->SetTextureState(m_Pass.Color, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 	state.CommandList->CommitBarriers();
-	m_Color = m_Depth = nullptr;
+	m_Pass = Target();
 }
 
-void EnvMapVulkanScenePass::DrawSkybox(EnvMapVulkanRHI::DrawState& state, RHI::Buffer* camera, RHI::Texture* cube, RHI::Buffer* vertices,
-	RHI::Buffer* indices, uint32_t indexCount, const SkyboxConstants& constants)
+RHI::BindingSetHandle EnvMapVulkanScenePass::CreateSkyboxSet(RHI::Buffer* camera, RHI::Texture* cube) const
+{
+	if (!m_SkyboxLayout || !camera || !cube)
+	{
+		return nullptr;
+	}
+	using EnvMapVulkanRHI::SharedSampler;
+	RHI::BindingSetDesc desc;
+	desc.Bindings = { RHI::BindingSetItem::ConstantBuffer(0, camera), RHI::BindingSetItem::Texture(1, cube) };
+	EnvMapVulkanRHI::AddSamplers(desc, { SharedSampler::LinearRepeat, SharedSampler::LinearClamp, SharedSampler::NearestClamp, SharedSampler::ShadowCompare });
+	return RHI::GetDevice()->CreateBindingSet(desc, m_SkyboxLayout.Get());
+}
+
+void EnvMapVulkanScenePass::DrawSkybox(EnvMapVulkanRHI::DrawState& state, RHI::BindingSet* set, RHI::Buffer* vertices, RHI::Buffer* indices,
+	uint32_t indexCount, const SkyboxConstants& constants)
 {
 	static_assert(sizeof(SkyboxConstants) == 48, "layout mismatch with the Uniforms block of Skybox.glsl");
-	if (!m_SkyboxPipeline || !camera || !cube)
-	{
-		return;
-	}
-	if (!m_SkyboxSet || m_SkyboxSetCamera != camera || m_SkyboxSetCube != cube)
-	{
-		using EnvMapVulkanRHI::SharedSampler;
-		RHI::BindingSetDesc desc;
-		desc.Bindings = { RHI::BindingSetItem::ConstantBuffer(0, camera), RHI::BindingSetItem::Texture(1, cube) };
-		EnvMapVulkanRHI::AddSamplers(desc, { SharedSampler::LinearRepeat, SharedSampler::LinearClamp, SharedSampler::NearestClamp, SharedSampler::ShadowCompare });
-		m_SkyboxSet = RHI::GetDevice()->CreateBindingSet(desc, m_SkyboxLayout.Get());
-		m_SkyboxSetCamera = camera;
-		m_SkyboxSetCube = cube;
-	}
-	if (!m_SkyboxSet || !state.Set(m_SkyboxPipeline.Get(), { m_SkyboxSet.Get() }, vertices, indices))
+	if (!set || !state.Set(m_SkyboxPipeline.Get(), { set }, vertices, indices))
 	{
 		return;
 	}

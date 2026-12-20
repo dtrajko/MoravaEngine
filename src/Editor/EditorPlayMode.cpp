@@ -819,13 +819,18 @@ void UpdateDebugOverlay()
 	}
 	float scaleX = 1.0f, scaleY = 1.0f;
 	glfwGetWindowContentScale(s_GameWindow ? s_GameWindow : Application::Get()->GetWindow()->GetHandle(), &scaleX, &scaleY);
+	// The open project's name, when the scene belongs to it: a new scene (not saved yet) does, a scene file from outside its
+	// folder doesn't (a scene on its own)
+	const Project* project = Project::GetOpen();
+	const std::string scenePath = GetPlayedScenePath();
+	const std::string projectName = project && (scenePath.empty() || project->Contains(scenePath)) ? project->Name : std::string();
 	if (!IsPlaying())
 	{
-		EnvMapVulkanRenderer::SetDebugOverlay(true, nullptr, scaleY, s_SceneName);
+		EnvMapVulkanRenderer::SetDebugOverlay(true, nullptr, scaleY, s_SceneName, projectName);
 		return;
 	}
 	const DebugOverlayGame game = DebugOverlayGame::Gather(s_GameLoop, s_GameSystems, s_Scene, GetPlayedSceneName());
-	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY);
+	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY, "", projectName);
 }
 
 // The toolbar's icons, drawn in a button's square

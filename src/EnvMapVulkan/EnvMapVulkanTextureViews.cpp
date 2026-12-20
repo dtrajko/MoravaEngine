@@ -1,24 +1,14 @@
 #include "EnvMapVulkanTextureViews.h"
 
 #include "RHI/Vulkan/VulkanRHI.h"
-
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanPipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
-#include "H2M/Renderer/FramebufferH2M.h"
-#include "H2M/Renderer/PipelineH2M.h"
-#include "H2M/Renderer/RenderPassH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
 
 #include "Camera/Camera.h"
 #include "Core/Log.h"
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanScene.h"
 #include "EnvMapVulkanSceneData.h"
+#include "EnvMapVulkanUpload.h"
 #include "EnvMapVulkanWater.h"
 
 #include <algorithm>
@@ -49,40 +39,8 @@ static void DestroyUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer)
 	buffer = H2M::VulkanShaderH2M::UniformBufferH2M();
 }
 
-static VkImageMemoryBarrier ImageBarrier(VkImage image, uint32_t baseMip, uint32_t mipCount, VkImageLayout oldLayout, VkImageLayout newLayout,
-	VkAccessFlags srcAccess, VkAccessFlags dstAccess)
-{
-	VkImageMemoryBarrier barrier = {};
-	barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-	barrier.srcAccessMask = srcAccess;
-	barrier.dstAccessMask = dstAccess;
-	barrier.oldLayout = oldLayout;
-	barrier.newLayout = newLayout;
-	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-	barrier.image = image;
-	barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, baseMip, mipCount, 0, 1 };
-	return barrier;
-}
-
-static H2M::RefH2M<H2M::VulkanShaderH2M> GetShader(const char* name)
-{
-	return H2M::RendererH2M::GetShaderLibrary()->Get(name).As<H2M::VulkanShaderH2M>();
-}
-
-static H2M::RefH2M<H2M::FramebufferH2M> CreateFramebuffer(H2M::ImageFormatH2M colorFormat, uint32_t width, uint32_t height, const char* name)
-{
-	H2M::FramebufferSpecificationH2M spec;
-	// The scene's: as the main view's framebuffer (a compatible render pass for the mesh and skybox pipelines)
-	spec.Attachments = { colorFormat, H2M::ImageFormatH2M::Depth };
-	spec.Width = width;
-	spec.Height = height;
-	spec.CopySource = true; // copied into the render texture
-	spec.DebugName = name;
-	return H2M::FramebufferH2M::Create(spec);
-}
-
-static constexpr uint32_t CompositeConstantsSize = 16; // RenderTextureComposite.glsl's Uniforms: exposure, hue preservation
+// RenderTextureComposite.glsl's Uniforms: exposure, hue preservation, pass-through (an HDR texture: the light as it is)
+static constexpr uint32_t CompositeConstantsSize = 16;
 
 void EnvMapVulkanTextureViews::Create(EnvMapVulkanAntialiasing* antialiasing)
 {
@@ -111,7 +69,6 @@ void EnvMapVulkanTextureViews::CreateView(View& view)
 {
 	// Set 0: the frame set (EnvMapVulkanBindings). Camera and SceneData are the view's own; no ambient occlusion and no
 	// ray-traced reflections (those images belong to the main view's pixels); the rest as in the main set (Update)
-	H2M::RefH2M<H2M::VulkanShaderH2M> skyboxShader = GetShader("Skybox");
 	// The Shadows block (binding 7, 704 bytes) of a camera without shadows: zeros (u_ShadowsEnabled 0, no local shadow maps)
 	static constexpr uint32_t ShadowsBlockSize = 704;
 	CreateUniformBuffer(view.NoShadowsBuffer, ShadowsBlockSize);
@@ -120,57 +77,69 @@ void EnvMapVulkanTextureViews::CreateView(View& view)
 	for (View::Slot& slot : view.Slots)
 	{
 		CreateUniformBuffer(slot.CameraBuffer, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
+		// The skybox's own camera (the skybox shader's buffer is the main view's); its set: Update
 		CreateUniformBuffer(slot.SceneDataBuffer, sizeof(EnvMapVulkanSceneDataGPU));
-
-		// The skybox's set: its own camera (the skybox shader's buffer is the main view's); the cube map is written in Update
-		slot.SkyboxSet = skyboxShader->CreateDescriptorSets();
 		CreateUniformBuffer(slot.SkyboxCameraBuffer, 2 * sizeof(glm::mat4)); // view-projection, its inverse
-		VkWriteDescriptorSet skyboxWrite = *skyboxShader->GetDescriptorSet("Camera");
-		skyboxWrite.dstSet = slot.SkyboxSet.DescriptorSets[0];
-		skyboxWrite.descriptorCount = 1;
-		skyboxWrite.pBufferInfo = &slot.SkyboxCameraBuffer.Descriptor;
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &skyboxWrite, 0, nullptr);
-		slot.SkyboxEnvironmentVersion = 0;
 	}
 }
 
-void EnvMapVulkanTextureViews::ResizeView(View& view, uint32_t width, uint32_t height)
+void EnvMapVulkanTextureViews::ResizeView(View& view, uint32_t width, uint32_t height, RenderTextureFormat format, const RHI::FramebufferInfo& sceneTarget)
 {
-	if (view.SceneFramebuffer)
+	// The old textures are freed after the frames in flight that use them
+	RHI::Device* device = RHI::GetDevice();
+	RHI::TextureDesc desc;
+	desc.Width = width;
+	desc.Height = height;
+	desc.IsRenderTarget = true;
+	// The scene's color: sampled by the composite between command lists
+	desc.Format = sceneTarget.ColorFormats.empty() ? RHI::Format::RGBA16_FLOAT : sceneTarget.ColorFormats[0];
+	desc.InitialState = RHI::ResourceStates::ShaderResource;
+	desc.KeepInitialState = true;
+	desc.DebugName = "Texture view";
+	view.SceneColor = device->CreateTexture(desc);
+	// The picture, in the texture's format (copied into it bit for bit)
+	desc.Format = format == RenderTextureFormat::HDR ? RHI::Format::RGBA32_FLOAT : RHI::Format::RGBA8_UNORM;
+	desc.DebugName = "Texture view picture";
+	view.Picture = device->CreateTexture(desc);
+	EnvMapVulkanUpload::InitializeTextures({ view.SceneColor.Get(), view.Picture.Get() });
+	// The depth: only its scene pass's (cleared there)
+	desc.Format = sceneTarget.DepthFormat;
+	desc.InitialState = RHI::ResourceStates::Unknown;
+	desc.KeepInitialState = false;
+	desc.DebugName = "Texture view depth";
+	view.SceneDepth = device->CreateTexture(desc);
+
+	if (!view.Glass)
 	{
-		view.SceneFramebuffer->Resize(width, height); // waits for the device
-		view.CompositeFramebuffer->Resize(width, height);
-	}
-	else
-	{
-		view.SceneFramebuffer = CreateFramebuffer(H2M::ImageFormatH2M::RGBA16F, width, height, "TextureView");
-		view.CompositeFramebuffer = CreateFramebuffer(H2M::ImageFormatH2M::RGBA, width, height, "TextureViewComposite");
 		view.Glass = std::make_unique<EnvMapVulkanGlass>();
-		view.Glass->Create(view.SceneFramebuffer);
+		view.Glass->Create(sceneTarget, width, height);
 	}
 	view.Glass->Resize(width, height);
 	view.Width = width;
 	view.Height = height;
-	view.Draw.SceneFramebuffer = view.SceneFramebuffer;
+	view.Format = format;
+	view.Draw.Color = view.SceneColor.Get();
+	view.Draw.Depth = view.SceneDepth.Get();
 	view.Draw.Glass = view.Glass.get();
 
-	// The composite reads the scene framebuffer's new image
+	// The composite reads the new scene color
 	RHI::BindingSetDesc compositeDesc;
-	compositeDesc.Bindings = { RHI::BindingSetItem::Texture(0, view.SceneFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture()),
-		RHI::BindingSetItem::DrawConstants(0, CompositeConstantsSize) };
+	compositeDesc.Bindings = { RHI::BindingSetItem::Texture(0, view.SceneColor.Get()), RHI::BindingSetItem::DrawConstants(0, CompositeConstantsSize) };
 	EnvMapVulkanRHI::AddSamplers(compositeDesc, { EnvMapVulkanRHI::SharedSampler::LinearClamp });
 	view.CompositeSet = m_CompositePass.CreateBindingSet(compositeDesc);
 }
 
 void EnvMapVulkanTextureViews::DestroyView(View& view)
 {
+	// (the RHI's textures and sets, and the buffers, are freed after the frames in flight that use them)
 	for (View::Slot& slot : view.Slots)
 	{
 		DestroyUniformBuffer(slot.CameraBuffer);
 		DestroyUniformBuffer(slot.SceneDataBuffer);
 		DestroyUniformBuffer(slot.SkyboxCameraBuffer);
 		slot.FrameSet.Reset();
-		slot.SkyboxSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+		slot.SkyboxSet = nullptr;
+		slot.SkyboxSetCube = nullptr;
 	}
 	DestroyUniformBuffer(view.NoShadowsBuffer);
 	view.CompositeSet = nullptr;
@@ -181,8 +150,7 @@ void EnvMapVulkanTextureViews::DestroyView(View& view)
 	}
 	view.Draw = ViewDraw();
 	m_Antialiasing->Release(view.AntialiasingTarget);
-	view.SceneFramebuffer = {};
-	view.CompositeFramebuffer = {};
+	view.SceneColor = view.SceneDepth = view.Picture = nullptr;
 	view.RenderTexture = nullptr;
 }
 
@@ -216,7 +184,7 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 			view.RenderTexture = EnvMapVulkanRenderTexture::Get(lens.Target);
 		}
 		view.Enabled = lens.Enabled;
-		if (!view.RenderTexture || !view.RenderTexture->GetTexture())
+		if (!view.RenderTexture || !view.RenderTexture->GetTexture() || !inputs.SceneTarget)
 		{
 			return;
 		}
@@ -226,9 +194,9 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 			return;
 		}
 		const RenderTextureSettings& settings = view.RenderTexture->GetSettings();
-		if (settings.Width != view.Width || settings.Height != view.Height)
+		if (settings.Width != view.Width || settings.Height != view.Height || settings.Format != view.Format || !view.SceneColor)
 		{
-			ResizeView(view, settings.Width, settings.Height);
+			ResizeView(view, settings.Width, settings.Height, settings.Format, *inputs.SceneTarget);
 			view.FramesUntilDraw = 0; // a new texture: its picture at once
 		}
 		// Not TAA: a texture view has no G-buffer and no history
@@ -247,7 +215,6 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 		view.FramesUntilDraw = (drawEvery - 1) + (view.Drawn ? 0 : view.Stagger % drawEvery);
 		view.Drawn = true;
 		View::Slot& slot = view.Slots[inputs.FrameSlot % view.Slots.size()];
-		view.Draw.SkyboxSet = slot.SkyboxSet.DescriptorSets[0];
 
 		// The camera as the game camera is placed (PlaceGameCamera), with the texture's aspect ratio
 		Camera camera;
@@ -298,18 +265,15 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 			}
 			slot.FrameSet.Update(frame);
 		}
-		view.Draw.FrameSet = slot.FrameSet.GetVk();
+		view.Draw.FrameSet = slot.FrameSet.Get();
 
-		// The skybox's cube map, when the environment has new cube maps
-		if (slot.SkyboxEnvironmentVersion != inputs.EnvironmentVersion)
+		// The skybox's set: its camera and the environment's cube (made again when the environment has a new one)
+		if ((!slot.SkyboxSet || slot.SkyboxSetCube != inputs.SkyboxCube) && inputs.CreateSkyboxSet)
 		{
-			VkWriteDescriptorSet write = *GetShader("Skybox")->GetDescriptorSet("u_Texture");
-			write.dstSet = slot.SkyboxSet.DescriptorSets[0];
-			write.descriptorCount = 1;
-			write.pImageInfo = &inputs.SkyboxCube;
-			vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-			slot.SkyboxEnvironmentVersion = inputs.EnvironmentVersion;
+			slot.SkyboxSet = inputs.CreateSkyboxSet(slot.SkyboxCameraBuffer.Handle.Get());
+			slot.SkyboxSetCube = inputs.SkyboxCube;
 		}
+		view.Draw.SkyboxSet = slot.SkyboxSet.Get();
 
 		view.Active = true;
 		m_ActiveViews++;
@@ -321,7 +285,6 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 		const CameraComponent* lens = scene.TryGet<CameraComponent>(it->first);
 		if (!lens || lens->Target.empty())
 		{
-			vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
 			DestroyView(it->second);
 			it = m_Views.erase(it);
 		}
@@ -351,9 +314,9 @@ std::string EnvMapVulkanTextureViews::GetCameraLabel(EnvMapVulkanEntityID camera
 	return "Camera #" + (id.size() > 6 ? id.substr(id.size() - 6) : id);
 }
 
-void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene)
+void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::function<void(RHI::CommandList*, const ViewDraw&)>& drawScene)
 {
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the scene's Vulkan passes, the copy, the profiler)
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's scopes)
 	for (auto& [entity, view] : m_Views)
 	{
 		if (!view.Active)
@@ -365,134 +328,58 @@ void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::
 		EnvMapVulkanProfiler::Scope cameraScope(commandBuffer, GetCameraLabel(entity), "One camera that draws into a render texture "
 			"(the last digits of its entity ID): its view, composite and copy into the texture.");
 
-		// The scene: cleared to black (the skybox covers what no mesh does)
-		H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = view.SceneFramebuffer.As<H2M::VulkanFramebufferH2M>();
-		VkClearValue clearValues[2];
-		clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 1.0f } };
-		clearValues[1].depthStencil = { 1.0f, 0 };
-		VkRenderPassBeginInfo beginInfo = {};
-		beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		beginInfo.renderPass = framebuffer->GetRenderPass();
-		beginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-		beginInfo.renderArea.extent = { view.Width, view.Height };
-		beginInfo.clearValueCount = 2;
-		beginInfo.pClearValues = clearValues;
-		vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
+		// The scene: its pass leaves the color sampled
+		drawScene(commandList, view.Draw);
+
+		// Into the picture: a Color texture's exposed and tonemapped, an HDR one's light as it is
+		const bool color = view.Format == RenderTextureFormat::Color;
+		RHI::Texture* picture = view.Picture.Get();
+		const bool antialiased = color && view.Antialiasing != AntialiasingMode::Off && view.AntialiasingTarget.Input;
+		RHI::Texture* target = antialiased ? view.AntialiasingTarget.Input.Get() : picture;
+		RHI::GraphicsPipeline* pipeline = m_CompositePass.GetPipeline(target->GetDesc().Format);
+		commandList->SetResourceStatesForBindingSet(view.CompositeSet.Get());
+		commandList->CommitBarriers();
+		EnvMapVulkanRHI::BeginRenderPass(commandList, target, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view composite");
 		EnvMapVulkanProfiler::CountRenderPass(view.Width, view.Height);
-		const VkViewport viewport = { 0.0f, 0.0f, (float)view.Width, (float)view.Height, 0.0f, 1.0f };
-		vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-		const VkRect2D scissor = { { 0, 0 }, { view.Width, view.Height } };
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-		view.Draw.BeginInfo = &beginInfo;
-		view.Draw.Viewport = viewport;
-		view.Draw.Scissor = scissor;
-		drawScene(commandBuffer, view.Draw);
-		view.Draw.BeginInfo = nullptr;
-		vkCmdEndRenderPass(commandBuffer); // leaves the color image in SHADER_READ_ONLY (the continue render pass too)
-
-		// A Color texture: exposed and tonemapped into the composite framebuffer, through the RHI (R2.3b)
-		if (view.RenderTexture->GetSettings().Format == RenderTextureFormat::Color)
+		const float uniforms[4] = { m_Exposure, m_HuePreservation, color ? 0.0f : 1.0f, 0.0f };
+		EnvMapVulkanRHI::DrawQuad(commandList, pipeline, { view.CompositeSet.Get() }, view.Width, view.Height, uniforms, sizeof(uniforms));
+		EnvMapVulkanProfiler::CountDraw(2);
+		commandList->EndRenderPass();
+		if (antialiased)
 		{
-			RHI::Texture* sceneColor = framebuffer->GetColorTexture();
-			RHI::Texture* pictureColor = view.CompositeFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
-			const bool antialiased = view.Antialiasing != AntialiasingMode::Off && view.AntialiasingTarget.Input;
-			RHI::Texture* target = antialiased ? view.AntialiasingTarget.Input.Get() : pictureColor;
-			RHI::GraphicsPipeline* pipeline = m_CompositePass.GetPipeline(target->GetDesc().Format);
-			// The scene as its render pass leaves it; the picture as the last copy left it (cleared: only the copy waited for)
-			commandList->BeginTrackingTextureState(sceneColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-			commandList->BeginTrackingTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::CopySource);
-			commandList->SetResourceStatesForBindingSet(view.CompositeSet.Get());
+			commandList->SetTextureState(target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 			commandList->CommitBarriers();
-
-			EnvMapVulkanRHI::BeginRenderPass(commandList, target, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view composite");
+			m_Antialiasing->RecordPrepasses(commandList, view.AntialiasingTarget, view.Antialiasing);
+			m_Antialiasing->PrepareResolve(commandList, view.AntialiasingTarget, view.Antialiasing);
+			EnvMapVulkanRHI::BeginRenderPass(commandList, picture, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view antialiasing");
 			EnvMapVulkanProfiler::CountRenderPass(view.Width, view.Height);
-			const float uniforms[4] = { m_Exposure, m_HuePreservation, 0.0f, 0.0f };
-			EnvMapVulkanRHI::DrawQuad(commandList, pipeline, { view.CompositeSet.Get() }, view.Width, view.Height, uniforms, sizeof(uniforms));
-			EnvMapVulkanProfiler::CountDraw(2);
+			m_Antialiasing->RecordResolve(commandList, view.AntialiasingTarget, view.Antialiasing, picture->GetDesc().Format, view.Width, view.Height);
 			commandList->EndRenderPass();
-			if (antialiased)
-			{
-				commandList->SetTextureState(target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-				commandList->CommitBarriers();
-				m_Antialiasing->RecordPrepasses(commandList, view.AntialiasingTarget, view.Antialiasing);
-				m_Antialiasing->PrepareResolve(commandList, view.AntialiasingTarget, view.Antialiasing);
-				EnvMapVulkanRHI::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view antialiasing");
-				EnvMapVulkanProfiler::CountRenderPass(view.Width, view.Height);
-				m_Antialiasing->RecordResolve(commandList, view.AntialiasingTarget, view.Antialiasing, pictureColor->GetDesc().Format, view.Width, view.Height);
-				commandList->EndRenderPass();
-			}
-			// SHADER_READ_ONLY, as RecordCopy expects its source
-			commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-			commandList->CommitBarriers();
 		}
 
-		RecordCopy(commandBuffer, view);
+		RecordCopy(commandList, view);
 	}
 }
 
-// The view's picture into the render texture's first mip level, then the smaller levels made from it again (as
-// VulkanTexture2D_H2M::GenerateMips does): what showed the texture before reads it again from the fragment and compute
-// shaders (the materials, ray tracing, the UI)
-void EnvMapVulkanTextureViews::RecordCopy(VkCommandBuffer commandBuffer, View& view)
+// The view's picture into the render texture's first mip level, then the smaller levels made from it again: what showed
+// the texture before reads it again from the fragment and compute shaders (the materials, ray tracing, the UI). A Color
+// picture's gamma encoded 8-bit values go into the sRGB texture as they are (sampled, they are decoded to linear light)
+void EnvMapVulkanTextureViews::RecordCopy(RHI::CommandList* commandList, View& view)
 {
-	H2M::RefH2M<H2M::VulkanTexture2D_H2M> texture = view.RenderTexture->GetTexture().As<H2M::VulkanTexture2D_H2M>();
-	const VkImage image = texture->GetVulkanImage();
-	const uint32_t mipCount = std::max(texture->GetMipLevelCount(), 1u);
-	const bool color = view.RenderTexture->GetSettings().Format == RenderTextureFormat::Color;
-	const VkImage source = (color ? view.CompositeFramebuffer : view.SceneFramebuffer).As<H2M::VulkanFramebufferH2M>()->GetColorVulkanImage();
-
-	// The source from its render pass (SHADER_READ_ONLY), the texture from what read it (every level SHADER_READ_ONLY)
-	const VkImageMemoryBarrier toTransfer[2] = {
-		ImageBarrier(source, 0, 1, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-			VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT),
-		ImageBarrier(image, 0, mipCount, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-			VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_WRITE_BIT) };
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-		VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 2, toTransfer);
-
-	if (color)
+	RHI::Texture* texture = view.RenderTexture->GetTexture().As<H2M::VulkanTexture2D_H2M>()->GetTexture();
+	if (!texture)
 	{
-		// Gamma encoded 8-bit values into the sRGB texture as they are: sampled, they are decoded to linear light
-		VkImageCopy region = {};
-		region.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-		region.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-		region.extent = { view.Width, view.Height, 1 };
-		vkCmdCopyImage(commandBuffer, source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+		return;
 	}
-	else
+	RHI::TextureRegion region;
+	region.Width = view.Width;
+	region.Height = view.Height;
+	region.Depth = 1;
+	commandList->CopyTexture(texture, region, view.Picture.Get(), region);
+	if (texture->GetDesc().MipLevels > 1)
 	{
-		// Half floats into the texture's floats: a blit converts them (the same size: nothing is filtered)
-		VkImageBlit region = {};
-		region.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-		region.srcOffsets[1] = { (int32_t)view.Width, (int32_t)view.Height, 1 };
-		region.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-		region.dstOffsets[1] = { (int32_t)view.Width, (int32_t)view.Height, 1 };
-		vkCmdBlitImage(commandBuffer, source, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_NEAREST);
+		commandList->GenerateMips(texture);
 	}
-
-	// Each smaller level from the one before it
-	for (uint32_t level = 1; level < mipCount; level++)
-	{
-		const VkImageMemoryBarrier previous = ImageBarrier(image, level - 1, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-			VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_TRANSFER_READ_BIT);
-		vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, nullptr, 0, nullptr, 1, &previous);
-		VkImageBlit region = {};
-		region.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level - 1, 0, 1 };
-		region.srcOffsets[1] = { (int32_t)std::max(view.Width >> (level - 1), 1u), (int32_t)std::max(view.Height >> (level - 1), 1u), 1 };
-		region.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 };
-		region.dstOffsets[1] = { (int32_t)std::max(view.Width >> level, 1u), (int32_t)std::max(view.Height >> level, 1u), 1 };
-		vkCmdBlitImage(commandBuffer, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, VK_FILTER_LINEAR);
-	}
-
-	// Every level back to SHADER_READ_ONLY: the last from TRANSFER_DST, the others from TRANSFER_SRC
-	std::vector<VkImageMemoryBarrier> toRead;
-	if (mipCount > 1)
-	{
-		toRead.push_back(ImageBarrier(image, 0, mipCount - 1, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-			VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT));
-	}
-	toRead.push_back(ImageBarrier(image, mipCount - 1, 1, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-		VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT));
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-		0, 0, nullptr, 0, nullptr, (uint32_t)toRead.size(), toRead.data());
+	commandList->SetTextureState(texture, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }
