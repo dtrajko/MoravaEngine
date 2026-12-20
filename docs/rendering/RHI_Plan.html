@@ -140,8 +140,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r13-built">R1.3 as built</a>): R1 is complete. R2 (commands, pipelines, binding) started 2026-12-19, in three
   PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) done (PR #199,
   <a href="#r21-built">R2.1 as built</a>); R2.2 (the shaders, the constant buffers) done
-  (<a href="#r22-built">R2.2 as built</a>); R2.3a (the frame belongs to the device) built 2026-12-19 on branch
-  <code>rhi-r2.3</code> (<a href="#r23a-built">R2.3a as built</a>).
+  (<a href="#r22-built">R2.2 as built</a>); R2.3a (the frame belongs to the device) done
+  (<a href="#r23a-built">R2.3a as built</a>); R2.3b (the small passes) built 2026-12-19 on branch <code>rhi-r2.3b</code>
+  (<a href="#r23b-built">R2.3b as built</a>): R2 done when it is merged.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -422,6 +423,42 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         shadow maps, probes, compute images, glass and water copies). <b>R1.3</b>: H2M's images (framebuffers,
         <code>VulkanImage2D</code>, loaded textures through <code>WriteTexture</code>, staging textures) and the views
         the renderer makes of them.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r23b-built"><b>As built: R2.3b (2026-12-19, branch rhi-r2.3b)</b>
+    <ul>
+      <li><b>What the passes share</b> (<code>EnvMapVulkanRHIPass.h</code>): the shaders of the shader library as RHI
+        shaders, the shared samplers of <code>Include/Samplers.glslh</code> as RHI samplers (made once), the fullscreen
+        quad and its vertex input layout, a render pass into one color texture, and <code>EnvMapVulkanRHIPass</code>: a
+        pass's shaders, binding layouts and its pipelines, one for each target format, made the first time.</li>
+      <li><b>Bloom</b>: its chain is RHI textures (no H2M framebuffers, no depth attachments): eleven RHI render passes
+        on the frame's command list, each level back in ShaderResource for the next pass and the composite
+        (<code>KeepInitialState</code>). A resize makes new textures; the old ones are freed after the frames that use
+        them (no <code>vkDeviceWaitIdle</code>, the same for a new lens dirt texture).</li>
+      <li><b>FXAA, SMAA, TAA</b> (<code>EnvMapVulkanAntialiasing</code>): their images are RHI textures, their sets RHI
+        binding sets, their passes RHI render passes; the SMAA lookup textures are read with the shared linear clamp
+        sampler. The resolve draws in the render pass of the picture's target, which <code>PrepareResolve</code> readies
+        first. TAA reads the G-buffer's motion and depth as RHI textures.</li>
+      <li><b>The viewport composite is one RHI render pass</b>: the tone mapping, then (with antialiasing, after the
+        prepasses, in a second pass) the resolve, then the UI: the H2M framebuffer's own and continue render passes aren't
+        used anymore; the composite has no depth attachment.</li>
+      <li><b>The UI</b> (<code>EnvMapVulkanUI</code>): an RHI pipeline (blended, its alpha kept), a binding set per
+        texture, let go a few frames after its last use; <code>Prepare</code> (the buffers written, the textures' states)
+        before the render pass, <code>Record</code> inside it.</li>
+      <li><b>Debug draw</b> (<code>EnvMapVulkanDebugDraw</code>): its own RHI render pass over the editor overlay
+        (loaded) after the overlay's Vulkan pass, its storage buffers as RHI buffers in binding sets (set 0: the depth
+        and the palette; set 1: a list's primitives), the draw constants as before; no Vulkan pipeline of its own
+        anymore, and no frame counting to free a replaced list.</li>
+      <li><b>The texture cameras' composite</b> (<code>EnvMapVulkanTextureViews</code>): RenderTextureComposite.glsl
+        through the RHI into the view's picture (or the antialiasing's input), then its antialiasing; the copy into the
+        render texture stays Vulkan (R3).</li>
+      <li><b>States the Vulkan passes still leave</b> (until R3 and R4 move them): what their render passes write is
+        tracked from ShaderResource, the G-buffer's depth from DepthRead, a texture view's picture from CopySource (where
+        its copy leaves it).</li>
+      <li><b>Checked</b>: Outpost's Base in the editor with the validation layer (SMAA; TAA through the TAA Rejection
+        view; the navmesh and a test path drawn); its picture against R2.3a's: 0.16 of 765 apart on average (the
+        antialiasing's noise), the HUD 0.02; the player on the test copy, the minimap (a texture camera) and the HUD:
+        no validation messages.</li>
     </ul>
   </div>
   <div class="box ok" id="r23a-built"><b>As built: R2.3a (2026-12-19, branch rhi-r2.3)</b>

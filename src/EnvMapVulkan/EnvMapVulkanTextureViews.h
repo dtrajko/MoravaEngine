@@ -59,10 +59,9 @@ struct EnvMapVulkanWaterSettings;
 class EnvMapVulkanTextureViews
 {
 public:
-	// The pipelines and the full-screen quad the composite draws with (the renderer's: position, texture coordinate), and
-	// the renderer's antialiasing passes (they outlive this object's views)
-	void Create(const H2M::RefH2M<H2M::VertexBufferH2M>& quadVertexBuffer, const H2M::RefH2M<H2M::IndexBufferH2M>& quadIndexBuffer,
-		EnvMapVulkanAntialiasing* antialiasing);
+	// The composite's pass (through the RHI: EnvMapVulkanRHI::Init first, the quad it draws), and the renderer's
+	// antialiasing passes (they outlive this object's views)
+	void Create(EnvMapVulkanAntialiasing* antialiasing);
 	void Destroy();
 
 	// What a view's camera draws with this frame, besides the scene: from the renderer
@@ -103,7 +102,7 @@ public:
 	};
 	// The views into their render textures: each view's pass (drawScene draws the meshes and the skybox), its composite and
 	// the copy into the texture
-	void Record(VkCommandBuffer commandBuffer, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene);
+	void Record(RHI::CommandList* commandList, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene);
 
 	// The number of views drawn this frame
 	uint32_t GetViewCount() const { return m_ActiveViews; }
@@ -146,7 +145,7 @@ private:
 		};
 		std::array<Slot, H2M::VulkanFrameSync::MaxFramesInFlight> Slots;
 		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet CompositeSet; // the composite's: the scene framebuffer's color
+		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene framebuffer's color
 	};
 
 	void CreateView(View& view, const FrameInputs& inputs);
@@ -154,9 +153,7 @@ private:
 	void DestroyView(View& view);
 	void RecordCopy(VkCommandBuffer commandBuffer, View& view);
 
-	H2M::RefH2M<H2M::VertexBufferH2M> m_QuadVertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> m_QuadIndexBuffer;
-	H2M::RefH2M<H2M::PipelineH2M> m_CompositePipeline;
+	EnvMapVulkanRHIPass m_CompositePass; // RenderTextureComposite.glsl
 	EnvMapVulkanAntialiasing* m_Antialiasing = nullptr;
 	// A view per camera entity with a target
 	std::map<EnvMapVulkanEntityID, View> m_Views;

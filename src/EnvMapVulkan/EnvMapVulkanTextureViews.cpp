@@ -1,5 +1,7 @@
 #include "EnvMapVulkanTextureViews.h"
 
+#include "RHI/Vulkan/VulkanRHI.h"
+
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
@@ -82,25 +84,19 @@ static H2M::RefH2M<H2M::FramebufferH2M> CreateFramebuffer(H2M::ImageFormatH2M co
 	return H2M::FramebufferH2M::Create(spec);
 }
 
-void EnvMapVulkanTextureViews::Create(const H2M::RefH2M<H2M::VertexBufferH2M>& quadVertexBuffer, const H2M::RefH2M<H2M::IndexBufferH2M>& quadIndexBuffer,
-	EnvMapVulkanAntialiasing* antialiasing)
+static constexpr uint32_t CompositeConstantsSize = 16; // RenderTextureComposite.glsl's Uniforms: exposure, hue preservation
+
+void EnvMapVulkanTextureViews::Create(EnvMapVulkanAntialiasing* antialiasing)
 {
 	m_Antialiasing = antialiasing;
-	m_QuadVertexBuffer = quadVertexBuffer;
-	m_QuadIndexBuffer = quadIndexBuffer;
 
-	// The composite's pipeline, for every view's composite framebuffer (all of the same formats)
-	H2M::PipelineSpecificationH2M pipelineSpecification;
-	pipelineSpecification.Layout = {
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-		{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-	};
-	pipelineSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get("RenderTextureComposite");
-	H2M::RenderPassSpecificationH2M renderPassSpec;
-	renderPassSpec.TargetFramebuffer = CreateFramebuffer(H2M::ImageFormatH2M::RGBA, 16, 16, "RenderTextureComposite");
-	pipelineSpecification.RenderPass = H2M::RenderPassH2M::Create(renderPassSpec);
-	pipelineSpecification.DebugName = "RenderTextureComposite";
-	m_CompositePipeline = H2M::PipelineH2M::Create(pipelineSpecification);
+	// The composite's pass, for every view's composite target (a pipeline for each format, made the first time)
+	RHI::BindingLayoutDesc layoutDesc;
+	layoutDesc.Visibility = RHI::ShaderType::Fragment;
+	layoutDesc.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0),
+		RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, CompositeConstantsSize) };
+	EnvMapVulkanRHI::AddSamplers(layoutDesc, { EnvMapVulkanRHI::SharedSampler::LinearClamp });
+	m_CompositePass.Create("RenderTextureComposite", { layoutDesc }, EnvMapVulkanRHI::QuadRenderState());
 }
 
 void EnvMapVulkanTextureViews::Destroy()
@@ -110,9 +106,7 @@ void EnvMapVulkanTextureViews::Destroy()
 		DestroyView(view);
 	}
 	m_Views.clear();
-	m_CompositePipeline = {};
-	m_QuadVertexBuffer = {};
-	m_QuadIndexBuffer = {};
+	m_CompositePass.Destroy();
 }
 
 void EnvMapVulkanTextureViews::CreateView(View& view, const FrameInputs& inputs)
@@ -155,8 +149,6 @@ void EnvMapVulkanTextureViews::CreateView(View& view, const FrameInputs& inputs)
 		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &skyboxWrite, 0, nullptr);
 		slot.SkyboxEnvironmentVersion = 0;
 	}
-
-	view.CompositeSet = m_CompositePipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
 }
 
 void EnvMapVulkanTextureViews::ResizeView(View& view, uint32_t width, uint32_t height)
@@ -180,12 +172,11 @@ void EnvMapVulkanTextureViews::ResizeView(View& view, uint32_t width, uint32_t h
 	view.Draw.Glass = view.Glass.get();
 
 	// The composite reads the scene framebuffer's new image
-	H2M::RefH2M<H2M::VulkanShaderH2M> compositeShader = m_CompositePipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>();
-	VkWriteDescriptorSet write = *compositeShader->GetDescriptorSet("u_Texture");
-	write.dstSet = view.CompositeSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &view.SceneFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetVulkanDescriptorInfo();
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
+	RHI::BindingSetDesc compositeDesc;
+	compositeDesc.Bindings = { RHI::BindingSetItem::Texture(0, view.SceneFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture()),
+		RHI::BindingSetItem::DrawConstants(0, CompositeConstantsSize) };
+	EnvMapVulkanRHI::AddSamplers(compositeDesc, { EnvMapVulkanRHI::SharedSampler::LinearClamp });
+	view.CompositeSet = m_CompositePass.CreateBindingSet(compositeDesc);
 }
 
 void EnvMapVulkanTextureViews::DestroyView(View& view)
@@ -199,7 +190,7 @@ void EnvMapVulkanTextureViews::DestroyView(View& view)
 		slot.SkyboxSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	}
 	DestroyUniformBuffer(view.NoShadowsBuffer);
-	view.CompositeSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	view.CompositeSet = nullptr;
 	if (view.Glass)
 	{
 		view.Glass->Destroy();
@@ -387,8 +378,9 @@ std::string EnvMapVulkanTextureViews::GetCameraLabel(EnvMapVulkanEntityID camera
 	return "Camera #" + (id.size() > 6 ? id.substr(id.size() - 6) : id);
 }
 
-void EnvMapVulkanTextureViews::Record(VkCommandBuffer commandBuffer, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene)
+void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::function<void(VkCommandBuffer, const ViewDraw&)>& drawScene)
 {
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the scene's Vulkan passes, the copy, the profiler)
 	for (auto& [entity, view] : m_Views)
 	{
 		if (!view.Active)
@@ -425,44 +417,40 @@ void EnvMapVulkanTextureViews::Record(VkCommandBuffer commandBuffer, const std::
 		view.Draw.BeginInfo = nullptr;
 		vkCmdEndRenderPass(commandBuffer); // leaves the color image in SHADER_READ_ONLY (the continue render pass too)
 
-		// A Color texture: exposed and tonemapped into the composite framebuffer
+		// A Color texture: exposed and tonemapped into the composite framebuffer, through the RHI (R2.3b)
 		if (view.RenderTexture->GetSettings().Format == RenderTextureFormat::Color)
 		{
-			H2M::RefH2M<H2M::VulkanFramebufferH2M> composite = view.CompositeFramebuffer.As<H2M::VulkanFramebufferH2M>();
-			H2M::RefH2M<H2M::VulkanPipelineH2M> pipeline = m_CompositePipeline.As<H2M::VulkanPipelineH2M>();
-			VkRenderPassBeginInfo compositeBeginInfo = beginInfo;
-			const bool antialiased = view.Antialiasing != AntialiasingMode::Off;
-			H2M::RefH2M<H2M::VulkanFramebufferH2M> compositeTarget = antialiased ? view.AntialiasingTarget.Input.As<H2M::VulkanFramebufferH2M>() : composite;
-			compositeBeginInfo.renderPass = compositeTarget->GetRenderPass();
-			compositeBeginInfo.framebuffer = compositeTarget->GetVulkanFramebuffer();
-			vkCmdBeginRenderPass(commandBuffer, &compositeBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+			RHI::Texture* sceneColor = framebuffer->GetColorTexture();
+			RHI::Texture* pictureColor = view.CompositeFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
+			const bool antialiased = view.Antialiasing != AntialiasingMode::Off && view.AntialiasingTarget.Input;
+			RHI::Texture* target = antialiased ? view.AntialiasingTarget.Input.Get() : pictureColor;
+			RHI::GraphicsPipeline* pipeline = m_CompositePass.GetPipeline(target->GetDesc().Format);
+			// The scene as its render pass leaves it; the picture as the last copy left it (cleared: only the copy waited for)
+			commandList->BeginTrackingTextureState(sceneColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			commandList->BeginTrackingTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::CopySource);
+			commandList->SetResourceStatesForBindingSet(view.CompositeSet.Get());
+			commandList->CommitBarriers();
+
+			EnvMapVulkanRHI::BeginRenderPass(commandList, target, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view composite");
 			EnvMapVulkanProfiler::CountRenderPass(view.Width, view.Height);
-			vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-			vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-			VkBuffer vertexBuffer = m_QuadVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offset = 0;
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
-			vkCmdBindIndexBuffer(commandBuffer, m_QuadIndexBuffer.As<H2M::VulkanIndexBufferH2M>()->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->GetVulkanPipeline());
-			VkPipelineLayout layout = pipeline->GetVulkanPipelineLayout();
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, view.CompositeSet.DescriptorSets.data(), 0, nullptr);
-			const float uniforms[2] = { m_Exposure, m_HuePreservation };
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(uniforms), uniforms);
-			vkCmdDrawIndexed(commandBuffer, m_QuadIndexBuffer->GetCount(), 1, 0, 0, 0);
-			EnvMapVulkanProfiler::CountDraw(m_QuadIndexBuffer->GetCount() / 3);
+			const float uniforms[4] = { m_Exposure, m_HuePreservation, 0.0f, 0.0f };
+			EnvMapVulkanRHI::DrawQuad(commandList, pipeline, { view.CompositeSet.Get() }, view.Width, view.Height, uniforms, sizeof(uniforms));
+			EnvMapVulkanProfiler::CountDraw(2);
+			commandList->EndRenderPass();
 			if (antialiased)
 			{
-				vkCmdEndRenderPass(commandBuffer);
-				m_Antialiasing->RecordPrepasses(commandBuffer, view.AntialiasingTarget, view.Antialiasing);
-				compositeBeginInfo.renderPass = composite->GetRenderPass();
-				compositeBeginInfo.framebuffer = composite->GetVulkanFramebuffer();
-				vkCmdBeginRenderPass(commandBuffer, &compositeBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+				commandList->SetTextureState(target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+				commandList->CommitBarriers();
+				m_Antialiasing->RecordPrepasses(commandList, view.AntialiasingTarget, view.Antialiasing);
+				m_Antialiasing->PrepareResolve(commandList, view.AntialiasingTarget, view.Antialiasing);
+				EnvMapVulkanRHI::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Texture view antialiasing");
 				EnvMapVulkanProfiler::CountRenderPass(view.Width, view.Height);
-				vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-				vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-				m_Antialiasing->RecordResolve(commandBuffer, view.AntialiasingTarget, view.Antialiasing);
+				m_Antialiasing->RecordResolve(commandList, view.AntialiasingTarget, view.Antialiasing, pictureColor->GetDesc().Format, view.Width, view.Height);
+				commandList->EndRenderPass();
 			}
-			vkCmdEndRenderPass(commandBuffer);
+			// SHADER_READ_ONLY, as RecordCopy expects its source
+			commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			commandList->CommitBarriers();
 		}
 
 		RecordCopy(commandBuffer, view);

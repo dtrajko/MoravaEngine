@@ -1,16 +1,9 @@
 #include "EnvMapVulkanAntialiasing.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanPipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
-#include "H2M/Renderer/FramebufferH2M.h"
-#include "H2M/Renderer/PipelineH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/TextureH2M.h"
+
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanProfiler.h"
 
@@ -21,21 +14,20 @@
 #include <vector>
 
 
-static VkDevice GetDevice()
-{
-	return H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-}
+using EnvMapVulkanRHI::SharedSampler;
 
-static H2M::RefH2M<H2M::FramebufferH2M> CreateFramebuffer(uint32_t width, uint32_t height, const char* name, H2M::ImageFormatH2M format = H2M::ImageFormatH2M::RGBA)
+// Between its passes each image is read: in ShaderResource, kept there between command lists
+static RHI::TextureHandle CreateTexture(uint32_t width, uint32_t height, const char* name, RHI::Format format = RHI::Format::RGBA8_UNORM)
 {
-	H2M::FramebufferSpecificationH2M spec;
-	spec.Attachments = { format, H2M::ImageFormatH2M::Depth }; // RGBA8: as the viewport composite's
-	spec.Samples = 1;
-	spec.ClearColor = { 0.0f, 0.0f, 0.0f, 0.0f };
-	spec.Width = width;
-	spec.Height = height;
-	spec.DebugName = name;
-	return H2M::FramebufferH2M::Create(spec);
+	RHI::TextureDesc desc;
+	desc.Width = width;
+	desc.Height = height;
+	desc.Format = format;
+	desc.IsRenderTarget = true;
+	desc.InitialState = RHI::ResourceStates::ShaderResource;
+	desc.KeepInitialState = true;
+	desc.DebugName = name;
+	return RHI::GetDevice()->CreateTexture(desc);
 }
 
 // The lookup textures have 1 and 2 channels; the renderer's textures here 4
@@ -52,13 +44,46 @@ static H2M::RefH2M<H2M::Texture2D_H2M> CreateLookupTexture(const unsigned char* 
 	return H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA, width, height, pixels.data());
 }
 
-static void FreeSet(H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
+// A pass's binding layout: its textures (bindings 0 on), the linear clamp sampler, its draw constants (bytes; 0: none)
+static RHI::BindingLayoutDesc PassLayout(uint32_t textureCount, uint32_t constantsSize = 0)
 {
-	if (set.Pool)
+	RHI::BindingLayoutDesc desc;
+	desc.Visibility = RHI::ShaderType::Fragment;
+	for (uint32_t slot = 0; slot < textureCount; slot++)
 	{
-		vkDestroyDescriptorPool(GetDevice(), set.Pool, nullptr);
+		desc.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, slot));
 	}
-	set = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	EnvMapVulkanRHI::AddSamplers(desc, { SharedSampler::LinearClamp });
+	if (constantsSize > 0)
+	{
+		desc.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, constantsSize));
+	}
+	return desc;
+}
+
+// The binding set of a pass made by PassLayout
+static RHI::BindingSetHandle PassSet(const EnvMapVulkanRHIPass& pass, std::initializer_list<RHI::Texture*> textures, uint32_t constantsSize = 0)
+{
+	RHI::BindingSetDesc desc;
+	uint32_t slot = 0;
+	for (RHI::Texture* texture : textures)
+	{
+		desc.Bindings.push_back(RHI::BindingSetItem::Texture(slot++, texture));
+	}
+	EnvMapVulkanRHI::AddSamplers(desc, { SharedSampler::LinearClamp });
+	if (constantsSize > 0)
+	{
+		desc.Bindings.push_back(RHI::BindingSetItem::DrawConstants(0, constantsSize));
+	}
+	return pass.CreateBindingSet(desc);
+}
+
+static constexpr uint32_t ViewConstantsSize = 16;    // SMAA blend, TAA sharpen: the output (a float)
+static constexpr uint32_t ResolveConstantsSize = 80; // TAA resolve: ResolvePush
+
+static RHI::Texture* GetTexture(const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+{
+	return texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture();
 }
 
 // The radical inverse in a base: 0.5, 0.25, 0.75... for base 2
@@ -82,96 +107,51 @@ glm::vec2 EnvMapVulkanAntialiasing::GetJitter(uint64_t frame, uint32_t width, ui
 	return pixels * 2.0f / glm::vec2((float)std::max(width, 1u), (float)std::max(height, 1u)); // clip space is 2 wide
 }
 
-void EnvMapVulkanAntialiasing::Create(const H2M::RefH2M<H2M::VertexBufferH2M>& quadVertexBuffer, const H2M::RefH2M<H2M::IndexBufferH2M>& quadIndexBuffer)
+void EnvMapVulkanAntialiasing::Create()
 {
-	m_QuadVertexBuffer = quadVertexBuffer;
-	m_QuadIndexBuffer = quadIndexBuffer;
+	const RHI::RenderState state = EnvMapVulkanRHI::QuadRenderState(); // no blending: the weights' alpha is data
+	m_EdgesPass.Create("AntialiasingSMAAEdges", { PassLayout(1) }, state);
+	m_WeightsPass.Create("AntialiasingSMAAWeights", { PassLayout(3) }, state);
+	m_BlendPass.Create("AntialiasingSMAABlend", { PassLayout(3, ViewConstantsSize) }, state);
+	m_FXAAPass.Create("AntialiasingFXAA", { PassLayout(1) }, state);
+	m_TAAResolvePass.Create("AntialiasingTAAResolve", { PassLayout(4, ResolveConstantsSize) }, state);
+	m_TAASharpenPass.Create("AntialiasingTAASharpen", { PassLayout(1, ViewConstantsSize) }, state);
 
-	H2M::RenderPassSpecificationH2M renderPassSpec;
-	renderPassSpec.TargetFramebuffer = CreateFramebuffer(16, 16, "Antialiasing");
-	H2M::RefH2M<H2M::RenderPassH2M> renderPass = H2M::RenderPassH2M::Create(renderPassSpec);
-
-	H2M::RenderPassSpecificationH2M historyPassSpec;
-	historyPassSpec.TargetFramebuffer = CreateFramebuffer(16, 16, "AntialiasingHistory", H2M::ImageFormatH2M::RGBA16F);
-	H2M::RefH2M<H2M::RenderPassH2M> historyPass = H2M::RenderPassH2M::Create(historyPassSpec);
-
-	auto createPipeline = [&](const char* shader, const H2M::RefH2M<H2M::RenderPassH2M>& pass)
-	{
-		H2M::PipelineSpecificationH2M specification;
-		specification.Layout = {
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-			{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-		};
-		specification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get(shader);
-		specification.RenderPass = pass;
-		specification.DepthTest = false;
-		specification.DepthWrite = false;
-		specification.Blend = false; // the weights' alpha is data
-		specification.DebugName = shader;
-		return H2M::PipelineH2M::Create(specification);
-	};
-	m_EdgesPipeline = createPipeline("AntialiasingSMAAEdges", renderPass);
-	m_WeightsPipeline = createPipeline("AntialiasingSMAAWeights", renderPass);
-	m_BlendPipeline = createPipeline("AntialiasingSMAABlend", renderPass);
-	m_FXAAPipeline = createPipeline("AntialiasingFXAA", renderPass);
-	m_TAAResolvePipeline = createPipeline("AntialiasingTAAResolve", historyPass);
-	m_TAASharpenPipeline = createPipeline("AntialiasingTAASharpen", renderPass);
-
+	// (Read with the shared linear clamp sampler: one level each)
 	m_AreaTexture = CreateLookupTexture(areaTexBytes, AREATEX_WIDTH, AREATEX_HEIGHT, 2);
 	m_SearchTexture = CreateLookupTexture(searchTexBytes, SEARCHTEX_WIDTH, SEARCHTEX_HEIGHT, 1);
-
-	RHI::SamplerDesc samplerDesc;
-	samplerDesc.MipFilter = false;
-	samplerDesc.MaxLod = 0.0f;
-	samplerDesc.DebugName = "SMAA lookup";
-	const VkSampler clampSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
-	m_AreaInfo = m_AreaTexture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-	m_AreaInfo.sampler = clampSampler;
-	m_SearchInfo = m_SearchTexture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-	m_SearchInfo.sampler = clampSampler;
 }
 
 void EnvMapVulkanAntialiasing::Destroy()
 {
-	m_EdgesPipeline = {};
-	m_WeightsPipeline = {};
-	m_BlendPipeline = {};
-	m_FXAAPipeline = {};
-	m_TAAResolvePipeline = {};
-	m_TAASharpenPipeline = {};
+	for (EnvMapVulkanRHIPass* pass : { &m_EdgesPass, &m_WeightsPass, &m_BlendPass, &m_FXAAPass, &m_TAAResolvePass, &m_TAASharpenPass })
+	{
+		pass->Destroy();
+	}
 	m_AreaTexture = {};
 	m_SearchTexture = {};
-	m_QuadVertexBuffer = {};
-	m_QuadIndexBuffer = {};
 }
 
+// (Released images and sets are freed after the frames that use them)
 void EnvMapVulkanAntialiasing::Release(Target& target)
 {
-	if (!target.Input)
-	{
-		return;
-	}
-	vkDeviceWaitIdle(GetDevice());
-	FreeSet(target.EdgesSet);
-	FreeSet(target.WeightsSet);
-	FreeSet(target.BlendSet);
-	FreeSet(target.FXAASet);
 	ReleaseTemporal(target);
-	target.Input = {};
-	target.Edges = {};
-	target.Weights = {};
+	target.Input = nullptr;
+	target.Edges = nullptr;
+	target.Weights = nullptr;
+	target.EdgesSet = target.WeightsSet = target.BlendSet = target.FXAASet = nullptr;
 }
 
 void EnvMapVulkanAntialiasing::ReleaseTemporal(Target& target)
 {
 	for (uint32_t i = 0; i < 2; i++)
 	{
-		FreeSet(target.ResolveSet[i]);
-		FreeSet(target.SharpenSet[i]);
-		target.History[i] = {};
+		target.ResolveSet[i] = nullptr;
+		target.SharpenSet[i] = nullptr;
+		target.History[i] = nullptr;
 	}
-	target.MotionView = VK_NULL_HANDLE;
-	target.DepthView = VK_NULL_HANDLE;
+	target.Motion = nullptr;
+	target.Depth = nullptr;
 	target.HasHistory = false;
 }
 
@@ -184,199 +164,104 @@ void EnvMapVulkanAntialiasing::Prepare(Target& target, AntialiasingMode mode, ui
 	}
 
 	const bool smaa = mode == AntialiasingMode::SMAA;
-	const bool resize = target.Input && (target.Input->GetWidth() != width || target.Input->GetHeight() != height);
-	const bool taa = mode == AntialiasingMode::TAA;
+	const bool taa = mode == AntialiasingMode::TAA && temporal;
+	const bool resize = target.Input && (target.Input->GetDesc().Width != width || target.Input->GetDesc().Height != height);
 	if (target.Input && !resize && smaa == (bool)target.Edges && taa == (bool)target.History[0])
 	{
-		if (taa && (target.MotionView != temporal->Motion.imageView || target.DepthView != temporal->Depth.imageView))
+		if (taa && (target.Motion != temporal->Motion || target.Depth != temporal->Depth))
 		{
-			vkDeviceWaitIdle(GetDevice()); // the G-buffer was rebuilt
-			WriteTemporalSets(target, *temporal);
+			CreateTemporalSets(target, *temporal); // the G-buffer was made again
 		}
 		return;
 	}
 
-	vkDeviceWaitIdle(GetDevice());
-	if (target.Input)
+	if (resize || !target.Input)
 	{
-		target.Input->Resize(width, height);
+		target.Input = CreateTexture(width, height, "AntialiasingInput");
 	}
-	else
+	if (smaa && (resize || !target.Edges))
 	{
-		target.Input = CreateFramebuffer(width, height, "AntialiasingInput");
-		target.FXAASet = m_FXAAPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
+		target.Edges = CreateTexture(width, height, "SMAAEdges");
+		target.Weights = CreateTexture(width, height, "SMAAWeights");
 	}
-	if (smaa && !target.Edges)
+	else if (!smaa)
 	{
-		target.Edges = CreateFramebuffer(width, height, "SMAAEdges");
-		target.Weights = CreateFramebuffer(width, height, "SMAAWeights");
-		target.EdgesSet = m_EdgesPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
-		target.WeightsSet = m_WeightsPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
-		target.BlendSet = m_BlendPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
+		target.Edges = nullptr;
+		target.Weights = nullptr;
 	}
-	else if (!smaa && target.Edges)
+	if (taa && (resize || !target.History[0]))
 	{
-		FreeSet(target.EdgesSet);
-		FreeSet(target.WeightsSet);
-		FreeSet(target.BlendSet);
-		target.Edges = {};
-		target.Weights = {};
-	}
-	else if (target.Edges)
-	{
-		target.Edges->Resize(width, height);
-		target.Weights->Resize(width, height);
-	}
-	if (taa && !target.History[0])
-	{
-		for (uint32_t i = 0; i < 2; i++)
-		{
-			target.History[i] = CreateFramebuffer(width, height, "TAAHistory", H2M::ImageFormatH2M::RGBA16F);
-			target.ResolveSet[i] = m_TAAResolvePipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
-			target.SharpenSet[i] = m_TAASharpenPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets();
-		}
+		target.History[0] = CreateTexture(width, height, "TAAHistory0", RHI::Format::RGBA16_FLOAT);
+		target.History[1] = CreateTexture(width, height, "TAAHistory1", RHI::Format::RGBA16_FLOAT);
 	}
 	else if (!taa && target.History[0])
 	{
 		ReleaseTemporal(target);
 	}
-	else if (taa)
-	{
-		target.History[0]->Resize(width, height);
-		target.History[1]->Resize(width, height);
-	}
-	WriteSets(target);
+	CreateSets(target);
 	if (taa)
 	{
-		WriteTemporalSets(target, *temporal);
+		CreateTemporalSets(target, *temporal);
 		target.HasHistory = false; // new images hold nothing yet
 	}
 }
 
-void EnvMapVulkanAntialiasing::WriteSets(Target& target)
+void EnvMapVulkanAntialiasing::CreateSets(Target& target)
 {
-	auto info = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer)
-	{
-		return &framebuffer.As<H2M::VulkanFramebufferH2M>()->GetVulkanDescriptorInfo();
-	};
-	std::vector<VkWriteDescriptorSet> writes;
-	auto add = [&](const H2M::RefH2M<H2M::PipelineH2M>& pipeline, const H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set, const char* name,
-		const VkDescriptorImageInfo* image)
-	{
-		VkWriteDescriptorSet write = *pipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->GetDescriptorSet(name);
-		write.dstSet = set.DescriptorSets[0];
-		write.descriptorCount = 1;
-		write.pImageInfo = image;
-		writes.push_back(write);
-	};
-
-	add(m_FXAAPipeline, target.FXAASet, "u_ColorTexture", info(target.Input));
+	target.FXAASet = PassSet(m_FXAAPass, { target.Input.Get() });
 	if (target.Edges)
 	{
-		add(m_EdgesPipeline, target.EdgesSet, "u_ColorTexture", info(target.Input));
-		add(m_WeightsPipeline, target.WeightsSet, "u_EdgesTexture", info(target.Edges));
-		add(m_WeightsPipeline, target.WeightsSet, "u_AreaTexture", &m_AreaInfo);
-		add(m_WeightsPipeline, target.WeightsSet, "u_SearchTexture", &m_SearchInfo);
-		add(m_BlendPipeline, target.BlendSet, "u_ColorTexture", info(target.Input));
-		add(m_BlendPipeline, target.BlendSet, "u_WeightsTexture", info(target.Weights));
-		add(m_BlendPipeline, target.BlendSet, "u_EdgesTexture", info(target.Edges));
+		target.EdgesSet = PassSet(m_EdgesPass, { target.Input.Get() });
+		target.WeightsSet = PassSet(m_WeightsPass, { target.Edges.Get(), GetTexture(m_AreaTexture), GetTexture(m_SearchTexture) });
+		target.BlendSet = PassSet(m_BlendPass, { target.Input.Get(), target.Weights.Get(), target.Edges.Get() }, ViewConstantsSize);
 	}
-	vkUpdateDescriptorSets(GetDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
+	else
+	{
+		target.EdgesSet = target.WeightsSet = target.BlendSet = nullptr;
+	}
 }
 
-void EnvMapVulkanAntialiasing::WriteTemporalSets(Target& target, const TemporalImages& temporal)
+void EnvMapVulkanAntialiasing::CreateTemporalSets(Target& target, const TemporalImages& temporal)
 {
-	auto info = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer)
-	{
-		return &framebuffer.As<H2M::VulkanFramebufferH2M>()->GetVulkanDescriptorInfo();
-	};
-	std::vector<VkWriteDescriptorSet> writes;
-	auto add = [&](const H2M::RefH2M<H2M::PipelineH2M>& pipeline, const H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set, const char* name,
-		const VkDescriptorImageInfo* image)
-	{
-		VkWriteDescriptorSet write = *pipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>()->GetDescriptorSet(name);
-		write.dstSet = set.DescriptorSets[0];
-		write.descriptorCount = 1;
-		write.pImageInfo = image;
-		writes.push_back(write);
-	};
 	for (uint32_t i = 0; i < 2; i++)
 	{
 		// Writes History[i], so it reads the other one
-		add(m_TAAResolvePipeline, target.ResolveSet[i], "u_ColorTexture", info(target.Input));
-		add(m_TAAResolvePipeline, target.ResolveSet[i], "u_HistoryTexture", info(target.History[1 - i]));
-		add(m_TAAResolvePipeline, target.ResolveSet[i], "u_MotionTexture", &temporal.Motion);
-		add(m_TAAResolvePipeline, target.ResolveSet[i], "u_DepthTexture", &temporal.Depth);
-		add(m_TAASharpenPipeline, target.SharpenSet[i], "u_ColorTexture", info(target.History[i]));
+		target.ResolveSet[i] = PassSet(m_TAAResolvePass, { target.Input.Get(), target.History[1 - i].Get(), temporal.Motion, temporal.Depth },
+			ResolveConstantsSize);
+		target.SharpenSet[i] = PassSet(m_TAASharpenPass, { target.History[i].Get() }, ViewConstantsSize);
 	}
-	vkUpdateDescriptorSets(GetDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
-	target.MotionView = temporal.Motion.imageView;
-	target.DepthView = temporal.Depth.imageView;
+	target.Motion = temporal.Motion;
+	target.Depth = temporal.Depth;
 }
 
-void EnvMapVulkanAntialiasing::DrawQuad(VkCommandBuffer commandBuffer, const H2M::RefH2M<H2M::PipelineH2M>& pipeline,
-	const H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
+void EnvMapVulkanAntialiasing::RecordPass(RHI::CommandList* commandList, RHI::Texture* texture, EnvMapVulkanRHIPass& pass, RHI::BindingSet* set,
+	const void* constants, size_t constantsSize)
 {
-	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = pipeline.As<H2M::VulkanPipelineH2M>();
-	VkBuffer vertexBuffer = m_QuadVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-	VkDeviceSize offset = 0;
-	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
-	vkCmdBindIndexBuffer(commandBuffer, m_QuadIndexBuffer.As<H2M::VulkanIndexBufferH2M>()->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipelineLayout(), 0, 1, set.DescriptorSets.data(), 0, nullptr);
-	vkCmdDrawIndexed(commandBuffer, m_QuadIndexBuffer->GetCount(), 1, 0, 0, 0);
-	EnvMapVulkanProfiler::CountDraw(m_QuadIndexBuffer->GetCount() / 3);
+	const RHI::TextureDesc& desc = texture->GetDesc();
+	RHI::GraphicsPipeline* pipeline = pass.GetPipeline(desc.Format);
+	if (!pipeline || !set)
+	{
+		return;
+	}
+	commandList->SetResourceStatesForBindingSet(set);
+	EnvMapVulkanRHI::BeginRenderPass(commandList, texture, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 0.0f), nullptr, "Antialiasing");
+	EnvMapVulkanProfiler::CountRenderPass(desc.Width, desc.Height);
+	EnvMapVulkanRHI::DrawQuad(commandList, pipeline, { set }, desc.Width, desc.Height, constants, constantsSize);
+	EnvMapVulkanProfiler::CountDraw(2);
+	commandList->EndRenderPass();
+	commandList->SetTextureState(texture, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }
 
-void EnvMapVulkanAntialiasing::RecordPass(VkCommandBuffer commandBuffer, const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer,
-	const H2M::RefH2M<H2M::PipelineH2M>& pipeline, const H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
+void EnvMapVulkanAntialiasing::RecordPrepasses(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, const TemporalFrame* temporal)
 {
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> vulkanFramebuffer = framebuffer.As<H2M::VulkanFramebufferH2M>();
-	const uint32_t width = vulkanFramebuffer->GetWidth();
-	const uint32_t height = vulkanFramebuffer->GetHeight();
-
-	VkClearValue clearValues[2];
-	clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-	clearValues[1].depthStencil = { 1.0f, 0 };
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = vulkanFramebuffer->GetRenderPass();
-	beginInfo.framebuffer = vulkanFramebuffer->GetVulkanFramebuffer();
-	beginInfo.renderArea.extent = { width, height };
-	beginInfo.clearValueCount = 2;
-	beginInfo.pClearValues = clearValues;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	EnvMapVulkanProfiler::CountRenderPass(width, height);
-
-	const VkViewport viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-	vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-	const VkRect2D scissor = { { 0, 0 }, { width, height } };
-	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-	DrawQuad(commandBuffer, pipeline, set);
-	vkCmdEndRenderPass(commandBuffer);
-}
-
-void EnvMapVulkanAntialiasing::RecordClear(VkCommandBuffer commandBuffer, const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer)
-{
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> vulkanFramebuffer = framebuffer.As<H2M::VulkanFramebufferH2M>();
-	VkClearValue clearValues[2];
-	clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-	clearValues[1].depthStencil = { 1.0f, 0 };
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = vulkanFramebuffer->GetRenderPass();
-	beginInfo.framebuffer = vulkanFramebuffer->GetVulkanFramebuffer();
-	beginInfo.renderArea.extent = { vulkanFramebuffer->GetWidth(), vulkanFramebuffer->GetHeight() };
-	beginInfo.clearValueCount = 2;
-	beginInfo.pClearValues = clearValues;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	vkCmdEndRenderPass(commandBuffer);
-}
-
-void EnvMapVulkanAntialiasing::RecordPrepasses(VkCommandBuffer commandBuffer, Target& target, AntialiasingMode mode, const TemporalFrame* temporal)
-{
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's timestamps)
 	if (mode == AntialiasingMode::TAA)
 	{
+		if (!target.History[0] || !temporal)
+		{
+			return;
+		}
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "TAA Resolve", "Antialiasing over the frames: this frame's picture mixed with "
 			"the result of the frames before, read where each surface point was in the previous frame (the G-buffer's motion), and "
 			"limited to the colors around the pixel in this frame, so that what changed leaves no ghost.");
@@ -388,58 +273,66 @@ void EnvMapVulkanAntialiasing::RecordPrepasses(VkCommandBuffer commandBuffer, Ta
 			float HasHistory;
 			float Padding;
 		} push = { temporal->CurrentToPrevious, temporal->JitterMotion, target.HasHistory ? 1.0f : 0.0f, 0.0f };
-		static_assert(sizeof(ResolvePush) == 80, "layout mismatch with the Uniforms block of AntialiasingTAAResolve.glsl");
+		static_assert(sizeof(ResolvePush) == ResolveConstantsSize, "layout mismatch with the Uniforms block of AntialiasingTAAResolve.glsl");
+		// (Without a history the shader doesn't read it: its texture, cleared or not, is only bound)
 		const uint32_t written = 1 - target.HistoryWritten;
-		if (!target.HasHistory)
-		{
-			// The shader doesn't read the history in this frame, but its descriptor must still be readable: the pass only clears it
-			RecordClear(commandBuffer, target.History[1 - written]);
-		}
-		// RecordPass binds the pipeline; push constants only need its layout, and stay set through it
-		vkCmdPushConstants(commandBuffer, m_TAAResolvePipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-		RecordPass(commandBuffer, target.History[written], m_TAAResolvePipeline, target.ResolveSet[written]);
+		RecordPass(commandList, target.History[written].Get(), m_TAAResolvePass, target.ResolveSet[written].Get(), &push, sizeof(push));
 		target.HistoryWritten = written;
 		target.HasHistory = true;
 		return;
 	}
-	if (mode != AntialiasingMode::SMAA)
+	if (mode != AntialiasingMode::SMAA || !target.Edges)
 	{
 		return;
 	}
 	{
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Edges", "Antialiasing, first pass: finds the edges in the finished "
 			"picture, from the color differences between neighboring pixels.");
-		RecordPass(commandBuffer, target.Edges, m_EdgesPipeline, target.EdgesSet);
+		RecordPass(commandList, target.Edges.Get(), m_EdgesPass, target.EdgesSet.Get());
 	}
 	{
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Weights", "Antialiasing, second pass: for each edge pixel, how much of "
 			"its neighbors it takes, from the length and the shape of its edge. The longer an edge, the more it costs.");
-		RecordPass(commandBuffer, target.Weights, m_WeightsPipeline, target.WeightsSet);
+		RecordPass(commandList, target.Weights.Get(), m_WeightsPass, target.WeightsSet.Get());
 	}
 }
 
-void EnvMapVulkanAntialiasing::RecordResolve(VkCommandBuffer commandBuffer, Target& target, AntialiasingMode mode, Output output)
+void EnvMapVulkanAntialiasing::PrepareResolve(RHI::CommandList* commandList, Target& target, AntialiasingMode mode)
 {
-	if (mode == AntialiasingMode::SMAA)
+	RHI::BindingSet* set = mode == AntialiasingMode::SMAA ? target.BlendSet.Get() : mode == AntialiasingMode::TAA ?
+		target.SharpenSet[target.HistoryWritten].Get() : mode == AntialiasingMode::FXAA ? target.FXAASet.Get() : nullptr;
+	if (set)
+	{
+		commandList->SetResourceStatesForBindingSet(set);
+		commandList->CommitBarriers();
+	}
+}
+
+void EnvMapVulkanAntialiasing::RecordResolve(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, RHI::Format format, uint32_t width,
+	uint32_t height, Output output)
+{
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
+	const float view[4] = { (float)output, 0.0f, 0.0f, 0.0f };
+	if (mode == AntialiasingMode::SMAA && target.BlendSet)
 	{
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Blend", "Antialiasing, last pass: each pixel mixed with its neighbors "
 			"by the weights.");
-		const float view = (float)output;
-		vkCmdPushConstants(commandBuffer, m_BlendPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(view), &view);
-		DrawQuad(commandBuffer, m_BlendPipeline, target.BlendSet);
+		EnvMapVulkanRHI::DrawQuad(commandList, m_BlendPass.GetPipeline(format), { target.BlendSet.Get() }, width, height, view, sizeof(view));
+		EnvMapVulkanProfiler::CountDraw(2);
 	}
-	else if (mode == AntialiasingMode::TAA)
+	else if (mode == AntialiasingMode::TAA && target.SharpenSet[target.HistoryWritten])
 	{
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "TAA Sharpen", "Antialiasing over the frames, last pass: the result a little "
 			"sharper, since averaging softens it, without going past the colors of the pixel's neighbors.");
-		const float view = (float)output;
-		vkCmdPushConstants(commandBuffer, m_TAASharpenPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(view), &view);
-		DrawQuad(commandBuffer, m_TAASharpenPipeline, target.SharpenSet[target.HistoryWritten]);
+		EnvMapVulkanRHI::DrawQuad(commandList, m_TAASharpenPass.GetPipeline(format), { target.SharpenSet[target.HistoryWritten].Get() }, width, height,
+			view, sizeof(view));
+		EnvMapVulkanProfiler::CountDraw(2);
 	}
-	else if (mode == AntialiasingMode::FXAA)
+	else if (mode == AntialiasingMode::FXAA && target.FXAASet)
 	{
 		EnvMapVulkanProfiler::Scope scope(commandBuffer, "FXAA", "Antialiasing in one pass: each pixel on a contrast edge samples the "
 			"picture a little across that edge. Cheaper and softer than SMAA.");
-		DrawQuad(commandBuffer, m_FXAAPipeline, target.FXAASet);
+		EnvMapVulkanRHI::DrawQuad(commandList, m_FXAAPass.GetPipeline(format), { target.FXAASet.Get() }, width, height);
+		EnvMapVulkanProfiler::CountDraw(2);
 	}
 }

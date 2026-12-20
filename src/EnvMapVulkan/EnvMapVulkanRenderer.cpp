@@ -7,6 +7,7 @@
 #include "EnvMapVulkanAntialiasing.h"
 #include "Assets/AssetFiles.h"
 #include "EnvMapVulkanRenderer.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "Core/CpuStats.h"
 #include "Core/EnginePaths.h"
 #include "Core/FrameLimiter.h"
@@ -171,18 +172,23 @@ static float s_GameTimeScale = 1.0f;
 
 // Bloom (Resources/Shaders/BloomPass.glsl), with the settings of SceneHazelEnvMap's "Bloom Settings" panel
 static const uint32_t s_BloomLevelCount = 6; // level i is 1/2^(i+1) of the viewport size
-static H2M::RefH2M<H2M::FramebufferH2M> s_BloomDownFramebuffers[s_BloomLevelCount];
-static H2M::RefH2M<H2M::FramebufferH2M> s_BloomUpFramebuffers[s_BloomLevelCount - 1]; // the result is s_BloomUpFramebuffers[0]
-static H2M::RefH2M<H2M::PipelineH2M> s_BloomPipeline;
-static H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet s_BloomDescriptorSets; // one per pass: prefilter, downsamples, upsamples
+// Its chain, through the RHI (R2.3b): RHI textures the passes draw into and the composite samples
+struct BloomRHI
+{
+	RHI::TextureHandle Down[s_BloomLevelCount];
+	RHI::TextureHandle Up[s_BloomLevelCount - 1]; // the result is Up[0]
+	EnvMapVulkanRHIPass Pass;
+	std::vector<RHI::BindingSetHandle> Sets; // one per pass: prefilter, downsamples, upsamples
+	RHI::Texture* SetsScene = nullptr;       // the scene's texture the sets read (made again for another one)
+};
+static BloomRHI s_Bloom;
 static bool s_BloomChainRendered = false; // the composite samples the chain, so it is rendered at least once even when disabled
 static H2M::RefH2M<H2M::Texture2D_H2M> s_BloomDirtTexture;
 static std::string s_PendingBloomDirtFilename; // requested from the UI, loaded at the start of the next Draw
 
 static void CreateBloomResources();
 static void ResizeBloomResources();
-static void WriteBloomDescriptorSets();
-static void RecordBloomPasses(VkCommandBuffer commandBuffer);
+static void RecordBloomPasses();
 
 // Editor grid on the ground plane (Resources/Shaders/Grid.glsl), as in SceneHazelEnvMap
 static H2M::RefH2M<H2M::PipelineH2M> s_GridPipeline;
@@ -1642,27 +1648,22 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 				EnvMapVulkanProfiler::CountDraw(0);
 			}
 		}
-		// The debug views' drawings (the Navigation view), hidden by the scene: they test against its depth themselves
-		if (EnvMapVulkanDebugDraw::HasDrawings() && s_GBuffer.IsValid())
-		{
-			H2M::RefH2M<H2M::VulkanFramebufferH2M> overlay = s_OverlayFramebuffer.As<H2M::VulkanFramebufferH2M>();
-			EnvMapVulkanDebugDraw::RecordInfo info;
-			info.RenderPass = overlay->GetRenderPass();
-			info.SceneDepth = s_GBuffer.GetDepthInfo();
-			info.ViewProjection = s_DrawnViewProjection;
-			info.Projection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix();
-			info.CameraPosition = s_Data.SceneData.SceneCamera.Camera.GetPosition();
-			info.Width = overlay->GetWidth();
-			info.Height = overlay->GetHeight();
-			info.FrameSlot = FrameSlot();
-			EnvMapVulkanDebugDraw::Record(commandBuffer, info);
-		}
-		else
-		{
-			EnvMapVulkanDebugDraw::Record(commandBuffer, EnvMapVulkanDebugDraw::RecordInfo()); // lets go of what wasn't set for this frame
-		}
 	}
 	vkCmdEndRenderPass(commandBuffer);
+
+	// The debug views' drawings (the Navigation view) over it, through the RHI, hidden by the scene: they test against its
+	// depth themselves
+	EnvMapVulkanDebugDraw::RecordInfo debugDrawInfo; // (none: lets go of what wasn't set for this frame)
+	if (EnvMapVulkanDebugDraw::HasDrawings() && s_GBuffer.IsValid())
+	{
+		debugDrawInfo.Target = s_OverlayFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
+		debugDrawInfo.SceneDepth = s_GBuffer.GetDepthTexture();
+		debugDrawInfo.ViewProjection = s_DrawnViewProjection;
+		debugDrawInfo.Projection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix();
+		debugDrawInfo.CameraPosition = s_Data.SceneData.SceneCamera.Camera.GetPosition();
+		debugDrawInfo.FrameSlot = FrameSlot();
+	}
+	EnvMapVulkanDebugDraw::Record(s_FrameList.Get(), debugDrawInfo);
 
 	// Silhouette of the selection: the selected mesh, or the whole model when no mesh is selected. Red: all of it, also
 	// where something is in front of it (the outline shows where a hidden model is); green: the part that isn't hidden.
@@ -2126,7 +2127,7 @@ void EnvMapVulkanRenderer::Init()
 		framebufferSpec.Samples = 1;
 		framebufferSpec.ClearColor = { 0.1f, 0.1f, 0.1f, 1.0f };
 		framebufferSpec.DebugName = "ViewportComposite";
-		framebufferSpec.CopySource = true; // its continue render pass: the UI drawn over the RHI's tone mapping (ViewportCompositePass)
+		framebufferSpec.CopySource = true;
 		framebufferSpec.Width = s_ViewportWidth;
 		framebufferSpec.Height = s_ViewportHeight;
 		s_ViewportCompositeFramebuffer = H2M::FramebufferH2M::Create(framebufferSpec);
@@ -2140,7 +2141,6 @@ void EnvMapVulkanRenderer::Init()
 
 		CreateEditorOverlayResources(); // before CreateBloomResources: the composite samples the overlay and selection mask images
 		CreateBloomResources();
-		s_UI.Create(s_ViewportCompositeFramebuffer);
 	}
 
 	// Editor grid: drawn into the scene framebuffer after the meshes (see RenderGrid)
@@ -2246,8 +2246,11 @@ void EnvMapVulkanRenderer::Init()
 	s_Data.QuadVertexBuffer = H2M::VertexBufferH2M::Create(data, 4 * sizeof(QuadVertex));
 	uint32_t indices[6] = { 0, 1, 2, 2, 3, 0 };
 	s_Data.QuadIndexBuffer = H2M::IndexBufferH2M::Create(indices, 6 * sizeof(uint32_t));
-	s_Antialiasing.Create(s_Data.QuadVertexBuffer, s_Data.QuadIndexBuffer);
-	s_TextureViews.Create(s_Data.QuadVertexBuffer, s_Data.QuadIndexBuffer, &s_Antialiasing); // their composite draws the quad
+	EnvMapVulkanRHI::Init(s_Data.QuadVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetBuffer(), s_Data.QuadIndexBuffer.As<H2M::VulkanIndexBufferH2M>()->GetBuffer(),
+		s_Data.QuadIndexBuffer->GetCount()); // the passes drawn through the RHI share it
+	s_Antialiasing.Create();
+	s_UI.Create();
+	s_TextureViews.Create(&s_Antialiasing); // their composite draws the quad
 
 
 	// s_Data.EnvironmentMap = H2M::RendererH2M::CreateEnvironmentMap("Textures/HDR/pink_sunrise_4k.hdr");
@@ -2429,9 +2432,8 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_CompositeRHI = ViewportCompositeRHI();
 	s_PresentRHI = PresentRHI();
 	s_FrameList = nullptr;
-	for (auto& framebuffer : s_BloomDownFramebuffers) framebuffer = {};
-	for (auto& framebuffer : s_BloomUpFramebuffers) framebuffer = {};
-	s_BloomPipeline = {};
+	EnvMapVulkanRHI::Shutdown();
+	s_Bloom = BloomRHI();
 	s_BloomDirtTexture = {};
 	s_GridPipeline = {};
 	s_OverlayFramebuffer = {};
@@ -4269,7 +4271,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"depth test (no prepass, ambient occlusion, ray-traced reflections, bloom or water), the skybox, the glass (a copy "
 				"of the view for it), then tonemapped (Color textures) and copied into the texture with its smaller mip levels. "
 				"Cameras with Draw Every above 1 skip frames.");
-			s_TextureViews.Record(drawCommandBuffer, [](VkCommandBuffer commandBuffer, const EnvMapVulkanTextureViews::ViewDraw& view)
+			s_TextureViews.Record(s_FrameList.Get(), [](VkCommandBuffer commandBuffer, const EnvMapVulkanTextureViews::ViewDraw& view)
 			{
 				// The meshes first (the skybox is drawn only where they left the depth cleared), culled by model against the
 				// view's frustum (a skinned model by its looser box, ComputeShadowCasterBounds), then by mesh (RenderModelVulkan)
@@ -4556,7 +4558,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			EnvMapVulkanProfiler::Scope bloomScope(drawCommandBuffer, "Bloom", "The glow around bright light: the brightest parts of the "
 				"scene are blurred by shrinking them step by step to small images and growing them back (a mip chain), one "
 				"full-screen quad per step.");
-			RecordBloomPasses(drawCommandBuffer);
+			RecordBloomPasses();
 		}
 		{
 			EnvMapVulkanProfiler::Scope overlayScope(drawCommandBuffer, "Editor Overlay", "Editor drawings that aren't part of the scene: "
@@ -4632,42 +4634,41 @@ static uint32_t BloomLevelSize(uint32_t viewportSize, uint32_t level)
 	return std::max<uint32_t>(viewportSize >> (level + 1), 1);
 }
 
-static void CreateBloomResources()
+static void CreateBloomTextures()
 {
 	for (uint32_t i = 0; i < s_BloomLevelCount; i++)
 	{
-		H2M::FramebufferSpecificationH2M framebufferSpec;
-		framebufferSpec.Attachments = { H2M::ImageFormatH2M::RGBA16F, H2M::ImageFormatH2M::Depth }; // VulkanFramebufferH2M always has a depth attachment
-		framebufferSpec.Samples = 1;
-		framebufferSpec.ClearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
-		framebufferSpec.Width = BloomLevelSize(s_ViewportWidth, i);
-		framebufferSpec.Height = BloomLevelSize(s_ViewportHeight, i);
-
-		framebufferSpec.DebugName = "BloomDown" + std::to_string(i);
-		s_BloomDownFramebuffers[i] = H2M::FramebufferH2M::Create(framebufferSpec);
-
+		RHI::TextureDesc desc;
+		desc.Width = BloomLevelSize(s_ViewportWidth, i);
+		desc.Height = BloomLevelSize(s_ViewportHeight, i);
+		desc.Format = RHI::Format::RGBA16_FLOAT;
+		desc.IsRenderTarget = true;
+		// Between its passes, read by the next pass and the composite
+		desc.InitialState = RHI::ResourceStates::ShaderResource;
+		desc.KeepInitialState = true;
+		desc.DebugName = "BloomDown" + std::to_string(i);
+		s_Bloom.Down[i] = RHI::GetDevice()->CreateTexture(desc);
 		if (i < s_BloomLevelCount - 1)
 		{
-			framebufferSpec.DebugName = "BloomUp" + std::to_string(i);
-			s_BloomUpFramebuffers[i] = H2M::FramebufferH2M::Create(framebufferSpec);
+			desc.DebugName = "BloomUp" + std::to_string(i);
+			s_Bloom.Up[i] = RHI::GetDevice()->CreateTexture(desc);
 		}
 	}
+	s_Bloom.Sets.clear();
+	s_BloomChainRendered = false; // new images: no content until the chain is rendered
+}
 
-	// All levels have the same formats, so their render passes are compatible and one pipeline draws into any of them
-	H2M::PipelineSpecificationH2M pipelineSpecification;
-	pipelineSpecification.Layout = {
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-		{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-	};
-	pipelineSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get("BloomPass");
-	H2M::RenderPassSpecificationH2M renderPassSpec;
-	renderPassSpec.TargetFramebuffer = s_BloomDownFramebuffers[0];
-	pipelineSpecification.RenderPass = H2M::RenderPassH2M::Create(renderPassSpec);
-	pipelineSpecification.DebugName = "Bloom";
-	s_BloomPipeline = H2M::PipelineH2M::Create(pipelineSpecification);
+static void CreateBloomResources()
+{
+	CreateBloomTextures();
 
-	uint32_t passCount = 2 * s_BloomLevelCount - 1;
-	s_BloomDescriptorSets = pipelineSpecification.Shader.As<H2M::VulkanShaderH2M>()->CreateDescriptorSets(0, passCount);
+	// Its textures (binding 0, and 1 the upsample's smaller level), its sampler, the draw constants
+	RHI::BindingLayoutDesc layoutDesc;
+	layoutDesc.Visibility = RHI::ShaderType::Fragment;
+	layoutDesc.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 1),
+		RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, 32) };
+	EnvMapVulkanRHI::AddSamplers(layoutDesc, { EnvMapVulkanRHI::SharedSampler::LinearClamp });
+	s_Bloom.Pass.Create("BloomPass", { layoutDesc }, EnvMapVulkanRHI::QuadRenderState());
 
 	try
 	{
@@ -4681,89 +4682,60 @@ static void CreateBloomResources()
 	{
 		s_BloomDirtTexture = H2M::RendererH2M::GetWhiteTexture();
 	}
-
-	WriteBloomDescriptorSets();
 }
 
-// Called after the viewport framebuffers were resized
+// Called after the viewport framebuffers were resized: new textures (the old ones are freed after the frames that use them)
 static void ResizeBloomResources()
 {
-	for (uint32_t i = 0; i < s_BloomLevelCount; i++)
-	{
-		uint32_t width = BloomLevelSize(s_ViewportWidth, i);
-		uint32_t height = BloomLevelSize(s_ViewportHeight, i);
-		s_BloomDownFramebuffers[i]->Resize(width, height);
-		if (i < s_BloomLevelCount - 1)
-		{
-			s_BloomUpFramebuffers[i]->Resize(width, height);
-		}
-	}
-
-	// The descriptor sets may be used by frames in flight
-	vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
-	WriteBloomDescriptorSets();
-	s_BloomChainRendered = false; // new images: no content (and no valid layout) until the chain is rendered
+	CreateBloomTextures();
 }
 
-// Which image every bloom pass reads (the composite's and the window's: their RHI binding sets,
-// GetViewportCompositeBindingSet, GetPresentBindingSet)
-static void WriteBloomDescriptorSets()
+// Which textures every bloom pass reads, in the order RecordBloomPasses draws them
+static void CreateBloomBindingSets(RHI::Texture* scene)
 {
-	auto imageInfo = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer) -> const VkDescriptorImageInfo*
+	s_Bloom.Sets.clear();
+	auto addPass = [&](RHI::Texture* texture, RHI::Texture* bloomTexture)
 	{
-		return &framebuffer.As<H2M::VulkanFramebufferH2M>()->GetVulkanDescriptorInfo();
+		RHI::BindingSetDesc desc;
+		desc.Bindings = { RHI::BindingSetItem::Texture(0, texture), RHI::BindingSetItem::Texture(1, bloomTexture),
+			RHI::BindingSetItem::DrawConstants(0, 32) };
+		EnvMapVulkanRHI::AddSamplers(desc, { EnvMapVulkanRHI::SharedSampler::LinearClamp });
+		s_Bloom.Sets.push_back(s_Bloom.Pass.CreateBindingSet(desc));
 	};
-
-	std::vector<VkWriteDescriptorSet> writes;
-
-	H2M::RefH2M<H2M::VulkanShaderH2M> bloomShader = s_BloomPipeline->GetSpecification().Shader.As<H2M::VulkanShaderH2M>();
-	const VkWriteDescriptorSet* textureBinding = bloomShader->GetDescriptorSet("u_Texture");
-	const VkWriteDescriptorSet* bloomTextureBinding = bloomShader->GetDescriptorSet("u_BloomTexture");
-
-	auto addPass = [&](uint32_t pass, const VkDescriptorImageInfo* texture, const VkDescriptorImageInfo* bloomTexture)
-	{
-		VkWriteDescriptorSet write = *textureBinding;
-		write.dstSet = s_BloomDescriptorSets.DescriptorSets[pass];
-		write.descriptorCount = 1;
-		write.pImageInfo = texture;
-		writes.push_back(write);
-
-		write = *bloomTextureBinding;
-		write.dstSet = s_BloomDescriptorSets.DescriptorSets[pass];
-		write.descriptorCount = 1;
-		write.pImageInfo = bloomTexture; // only read by the upsample passes, but every binding needs a valid image
-		writes.push_back(write);
-	};
-
-	uint32_t pass = 0;
-	addPass(pass++, imageInfo(s_Framebuffer), imageInfo(s_Framebuffer)); // prefilter: scene -> down 0
+	addPass(scene, scene); // prefilter: scene -> down 0 (binding 1 only read by the upsample passes, but every binding needs a texture)
 	for (uint32_t i = 1; i < s_BloomLevelCount; i++)
 	{
-		addPass(pass++, imageInfo(s_BloomDownFramebuffers[i - 1]), imageInfo(s_BloomDownFramebuffers[i - 1])); // down i-1 -> down i
+		addPass(s_Bloom.Down[i - 1].Get(), s_Bloom.Down[i - 1].Get()); // down i-1 -> down i
 	}
 	for (int i = (int)s_BloomLevelCount - 2; i >= 0; i--)
 	{
 		// up i = down i + (the smallest level, or up i+1) upsampled
-		const VkDescriptorImageInfo* smaller = i == (int)s_BloomLevelCount - 2 ? imageInfo(s_BloomDownFramebuffers[i + 1]) : imageInfo(s_BloomUpFramebuffers[i + 1]);
-		addPass(pass++, imageInfo(s_BloomDownFramebuffers[i]), smaller);
+		addPass(s_Bloom.Down[i].Get(), i == (int)s_BloomLevelCount - 2 ? s_Bloom.Down[i + 1].Get() : s_Bloom.Up[i + 1].Get());
 	}
-
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
+	s_Bloom.SetsScene = scene;
 }
 
-// Prefilter, downsample and upsample passes (BloomPass.glsl), each a fullscreen quad drawn into one level of the chain.
-// Every render pass ends with its image in SHADER_READ_ONLY layout, ready for the next pass to sample.
-static void RecordBloomPasses(VkCommandBuffer commandBuffer)
+// Prefilter, downsample and upsample passes (BloomPass.glsl), each a fullscreen quad drawn into one level of the chain,
+// recorded on the frame's command list. Each level is back in ShaderResource after its pass, for the next pass to sample
+static void RecordBloomPasses()
 {
 	if (!s_RenderSettings.Bloom.Enabled && s_BloomChainRendered)
 	{
 		return; // the composite multiplies the (old) bloom by 0
 	}
-
-	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BloomPipeline.As<H2M::VulkanPipelineH2M>();
-	VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-	VkBuffer vertexBuffer = s_Data.QuadVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-	VkBuffer indexBuffer = s_Data.QuadIndexBuffer.As<H2M::VulkanIndexBufferH2M>()->GetVulkanBuffer();
+	RHI::CommandList* commandList = s_FrameList.Get();
+	RHI::Texture* scene = s_Framebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
+	RHI::GraphicsPipeline* pipeline = scene ? s_Bloom.Pass.GetPipeline(RHI::Format::RGBA16_FLOAT) : nullptr;
+	if (!pipeline)
+	{
+		return; // (logged where it failed)
+	}
+	if (s_Bloom.Sets.empty() || s_Bloom.SetsScene != scene)
+	{
+		CreateBloomBindingSets(scene);
+	}
+	// As the scene's Vulkan render passes leave it (R3 moves them into the RHI)
+	commandList->BeginTrackingTextureState(scene, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 
 	struct BloomUniforms
 	{
@@ -4771,66 +4743,42 @@ static void RecordBloomPasses(VkCommandBuffer commandBuffer)
 		float UpsampleScale;
 		float Exposure;
 		int Mode;
+		float Padding;
 	} uniforms;
+	static_assert(sizeof(BloomUniforms) == 32, "layout mismatch with the Uniforms block of BloomPass.glsl");
 	float knee = std::max(s_RenderSettings.Bloom.Knee, 1.0e-4f);
 	float threshold = s_RenderSettings.Bloom.Threshold;
 	uniforms.Params = { threshold, threshold - knee, knee * 2.0f, 0.25f / knee };
 	uniforms.UpsampleScale = s_RenderSettings.Bloom.UpsampleScale;
 	uniforms.Exposure = GetViewExposure();
-
+	uniforms.Padding = 0.0f;
 	enum { ModePrefilter = 0, ModeDownsample = 1, ModeUpsample = 2 };
 
-	auto drawPass = [&](const H2M::RefH2M<H2M::FramebufferH2M>& target, uint32_t pass, int mode)
-	{
-		H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = target.As<H2M::VulkanFramebufferH2M>();
-		uint32_t width = framebuffer->GetWidth();
-		uint32_t height = framebuffer->GetHeight();
-
-		VkClearValue clearValues[2];
-		clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 1.0f } };
-		clearValues[1].depthStencil = { 1.0f, 0 };
-
-		VkRenderPassBeginInfo renderPassBeginInfo = {};
-		renderPassBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		renderPassBeginInfo.renderPass = framebuffer->GetRenderPass();
-		renderPassBeginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-		renderPassBeginInfo.renderArea.extent.width = width;
-		renderPassBeginInfo.renderArea.extent.height = height;
-		renderPassBeginInfo.clearValueCount = 2; // Color + depth
-		renderPassBeginInfo.pClearValues = clearValues;
-		vkCmdBeginRenderPass(commandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
-		EnvMapVulkanProfiler::CountRenderPass(renderPassBeginInfo.renderArea.extent.width, renderPassBeginInfo.renderArea.extent.height);
-
-		VkViewport viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-		vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-		VkRect2D scissor = { { 0, 0 }, { width, height } };
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-
-		VkDeviceSize offsets[1] = { 0 };
-		vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-		vkCmdBindIndexBuffer(commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
-		vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-
-		uniforms.Mode = mode;
-		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(BloomUniforms), &uniforms);
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &s_BloomDescriptorSets.DescriptorSets[pass], 0, nullptr);
-
-		vkCmdDrawIndexed(commandBuffer, s_Data.QuadIndexBuffer->GetCount(), 1, 0, 0, 0);
-		EnvMapVulkanProfiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
-		vkCmdEndRenderPass(commandBuffer);
-	};
-
-	// Same pass order as in WriteBloomDescriptorSets
 	uint32_t pass = 0;
-	drawPass(s_BloomDownFramebuffers[0], pass++, ModePrefilter);
+	auto drawPass = [&](RHI::Texture* target, int mode)
+	{
+		RHI::BindingSet* set = s_Bloom.Sets[pass++].Get();
+		const uint32_t width = target->GetDesc().Width;
+		const uint32_t height = target->GetDesc().Height;
+		commandList->SetResourceStatesForBindingSet(set);
+		EnvMapVulkanRHI::BeginRenderPass(commandList, target, RHI::LoadOp::Clear, RHI::Color(0.0f, 0.0f, 0.0f, 1.0f), nullptr, "Bloom");
+		EnvMapVulkanProfiler::CountRenderPass(width, height);
+		uniforms.Mode = mode;
+		EnvMapVulkanRHI::DrawQuad(commandList, pipeline, { set }, width, height, &uniforms, sizeof(uniforms));
+		EnvMapVulkanProfiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
+		commandList->EndRenderPass();
+		commandList->SetTextureState(target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	};
+	drawPass(s_Bloom.Down[0].Get(), ModePrefilter);
 	for (uint32_t i = 1; i < s_BloomLevelCount; i++)
 	{
-		drawPass(s_BloomDownFramebuffers[i], pass++, ModeDownsample);
+		drawPass(s_Bloom.Down[i].Get(), ModeDownsample);
 	}
 	for (int i = (int)s_BloomLevelCount - 2; i >= 0; i--)
 	{
-		drawPass(s_BloomUpFramebuffers[i], pass++, ModeUpsample);
+		drawPass(s_Bloom.Up[i].Get(), ModeUpsample);
 	}
+	commandList->CommitBarriers();
 
 	s_BloomChainRendered = true;
 }
@@ -5177,7 +5125,7 @@ static std::array<RHI::Texture*, ViewportCompositeRHI::TextureCount> GetViewport
 	const bool gbuffer = s_GBuffer.IsValid();
 	return {
 		color(s_Framebuffer),
-		color(s_BloomUpFramebuffers[0]),
+		s_Bloom.Up[0].Get(),
 		orWhite(s_BloomDirtTexture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()),
 		color(s_OverlayFramebuffer),
 		color(s_SelectionMaskFramebuffer),
@@ -5212,23 +5160,60 @@ static RHI::BindingSet* GetViewportCompositeBindingSet(const std::array<RHI::Tex
 
 void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 {
+	// All through the RHI (R2.1 the tone mapping, R2.3b the antialiasing and the UI), on the frame's command list
+	// (commandBuffer is its command buffer: the profiler's timestamps)
+	RHI::CommandList* commandList = s_FrameList.Get();
 	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = s_ViewportCompositeFramebuffer.As<H2M::VulkanFramebufferH2M>();
-	uint32_t width = framebuffer->GetWidth();
-	uint32_t height = framebuffer->GetHeight();
-	const AntialiasingMode antialiasing = GetViewAntialiasing();
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> compositeTarget = antialiasing != AntialiasingMode::Off ? s_AntialiasingTarget.Input.As<H2M::VulkanFramebufferH2M>() : framebuffer;
-	RHI::Texture* targetColor = compositeTarget->GetColorTexture();
-	RHI::Texture* targetDepth = compositeTarget->GetDepthTexture();
+	const uint32_t width = framebuffer->GetWidth();
+	const uint32_t height = framebuffer->GetHeight();
+	const AntialiasingMode antialiasing = s_AntialiasingTarget.Input ? GetViewAntialiasing() : AntialiasingMode::Off;
+	RHI::Texture* pictureColor = framebuffer->GetColorTexture();
+	RHI::Texture* targetColor = antialiasing != AntialiasingMode::Off ? s_AntialiasingTarget.Input.Get() : pictureColor;
 
-	// The tone mapping, through the RHI (R2.1), recorded into the frame's command buffer
+	// The tone mapping's textures, its binding set and pipeline
 	const std::array<RHI::Texture*, ViewportCompositeRHI::TextureCount> textures = GetViewportCompositeTextures();
 	RHI::BindingSet* bindings = GetViewportCompositeBindingSet(textures);
-	RHI::GraphicsPipeline* pipeline = bindings ? GetViewportCompositePipeline(targetColor, targetDepth) : nullptr;
-	RHI::CommandList* commandList = s_FrameList.Get(); // (the frame's: commandBuffer is its command buffer)
+	RHI::GraphicsPipeline* pipeline = bindings ? GetViewportCompositePipeline(targetColor, nullptr) : nullptr;
 	if (!pipeline)
 	{
 		return; // (logged where it failed)
 	}
+
+	// The game UI and the debug overlay over it (one list: the UI's buffers are written once a frame), built first: its
+	// textures' states are set before the render pass it is drawn in
+	s_UIDrawList.Clear();
+	const bool gameUI = s_Scene && s_ViewOptions.UI;
+	if (gameUI || s_DebugOverlayShown)
+	{
+		const glm::vec2 viewSize((float)width, (float)height);
+		if (gameUI)
+		{
+			UILayout::Build(*s_Scene, viewSize, s_UIDrawList);
+			if (s_ViewOptions.UIOutlinesInGame)
+			{
+				UILayout::AddInteractionOverlay(s_UIDrawList, s_ViewOptions.UIHovered, s_ViewOptions.UISelected);
+			}
+			else if (s_ViewOptions.UIOutlines && s_ViewOptions.PrimarySelection != NoEntity)
+			{
+				UILayout::AddSelectionOverlay(s_UIDrawList, s_ViewOptions.PrimarySelection);
+			}
+		}
+		if (s_DebugOverlayShown)
+		{
+			DebugOverlayFrame frame = GatherDebugOverlayFrame();
+			// The view's pixels (the editor's viewport, the player's window), the window's after them when they differ
+			int windowWidth = 0, windowHeight = 0;
+			glfwGetFramebufferSize(Application::Get()->GetWindow()->GetHandle(), &windowWidth, &windowHeight);
+			frame.Resolution = std::to_string(width) + " x " + std::to_string(height);
+			if ((windowWidth != (int)width || windowHeight != (int)height) && windowWidth > 0 && windowHeight > 0)
+			{
+				frame.Resolution += "  (window " + std::to_string(windowWidth) + " x " + std::to_string(windowHeight) + ")";
+			}
+			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, frame,
+				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName);
+		}
+	}
+
 	// The states the frame's Vulkan passes left the inputs in (their render passes end in SHADER_READ_ONLY, the G-buffer's
 	// depth is readable after MakeDepthReadable, the ray-traced images stay in GENERAL); the lens dirt is a loaded texture
 	// the RHI keeps in its initial state. R3 and R4 move those passes, and this bookkeeping, into the RHI
@@ -5244,25 +5229,15 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 			commandList->BeginTrackingTextureState(textures[i], RHI::AllSubresources, inputStates[i]);
 		}
 	}
-	// (The target is cleared: from whatever state it was in)
-	commandList->BeginTrackingTextureState(targetColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->BeginTrackingTextureState(targetDepth, RHI::AllSubresources, RHI::ResourceStates::DepthWrite);
+	// (The picture's target is cleared: from whatever state it was in. A Vulkan pass of the frame may have read it: the
+	// Viewport panel's image, sampled by ImGui in the frame before)
+	commandList->BeginTrackingTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
 	commandList->SetResourceStatesForBindingSet(bindings);
 	commandList->CommitBarriers();
+	s_UI.Prepare(commandList, s_UIDrawList);
 
-	RHI::RenderPassDesc renderPass;
-	RHI::RenderPassDesc::ColorTarget colorTarget;
-	colorTarget.Attachment.Texture = targetColor;
-	colorTarget.ClearColor = RHI::Color(0.1f, 0.1f, 0.1f, 1.0f);
-	renderPass.ColorTargets.push_back(colorTarget);
-	// (And the depth: the framebuffer's continue render pass after it loads it as an attachment)
-	renderPass.Depth.Attachment.Texture = targetDepth;
-	renderPass.Depth.DepthStore = RHI::StoreOp::DontCare;
-	renderPass.DebugName = "Viewport composite";
-	commandList->BeginRenderPass(renderPass);
+	EnvMapVulkanRHI::BeginRenderPass(commandList, targetColor, RHI::LoadOp::Clear, RHI::Color(0.1f, 0.1f, 0.1f, 1.0f), nullptr, "Viewport composite");
 	EnvMapVulkanProfiler::CountRenderPass(width, height);
-
-	commandList->ClearState(); // (the frame's Vulkan commands bound their own)
 	RHI::GraphicsState state;
 	state.Pipeline = pipeline;
 	state.Bindings = { bindings };
@@ -5320,91 +5295,37 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 	commandList->DrawIndexed(draw);
 	EnvMapVulkanProfiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
 
-	// The target sampled after it (the antialiasing, the window's copy, the Viewport panel), the ray-traced images back in
-	// GENERAL for their passes
-	commandList->EndRenderPass();
-	commandList->SetTextureState(targetColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->SetTextureState(textures[8], RHI::AllSubresources, RHI::ResourceStates::Storage);
-	commandList->SetTextureState(textures[9], RHI::AllSubresources, RHI::ResourceStates::Storage);
-	commandList->CommitBarriers();
-
-	// The UI's Vulkan commands: in the framebuffer's render passes, the ones its pipelines are made for (until R2.3 ports
-	// the UI): the picture smoothed into it first, or the tone mapped one continued (loaded)
-	VkViewport vkViewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-	VkRect2D scissor = { { 0, 0 }, { width, height } };
-	VkClearValue clearValues[2];
-	clearValues[0].color = { {0.1f, 0.1f, 0.1f, 1.0f} };
-	clearValues[1].depthStencil = { 1.0f, 0 };
-	VkRenderPassBeginInfo renderPassBeginInfo = {};
-	renderPassBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	renderPassBeginInfo.renderArea.extent.width = width;
-	renderPassBeginInfo.renderArea.extent.height = height;
-	renderPassBeginInfo.clearValueCount = 2; // Color + depth
-	renderPassBeginInfo.pClearValues = clearValues;
-	if (antialiasing == AntialiasingMode::Off)
+	if (antialiasing != AntialiasingMode::Off)
 	{
-		renderPassBeginInfo.renderPass = framebuffer->GetContinueRenderPass();
-		renderPassBeginInfo.framebuffer = framebuffer->GetContinueVulkanFramebuffer();
-		vkCmdBeginRenderPass(commandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+		// The picture smoothed into the composite's target, where the UI goes on
+		commandList->EndRenderPass();
+		commandList->SetTextureState(targetColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+		commandList->CommitBarriers();
+		s_Antialiasing.RecordPrepasses(commandList, s_AntialiasingTarget, antialiasing, &s_TemporalFrame);
+		s_Antialiasing.PrepareResolve(commandList, s_AntialiasingTarget, antialiasing);
+		EnvMapVulkanRHI::BeginRenderPass(commandList, pictureColor, RHI::LoadOp::Clear, RHI::Color(0.1f, 0.1f, 0.1f, 1.0f), nullptr, "Antialiasing");
 		EnvMapVulkanProfiler::CountRenderPass(width, height);
-		vkCmdSetViewport(commandBuffer, 0, 1, &vkViewport);
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-	}
-	else
-	{
-		// The picture smoothed, in the framebuffer the UI goes on in
-		s_Antialiasing.RecordPrepasses(commandBuffer, s_AntialiasingTarget, antialiasing, &s_TemporalFrame);
-		renderPassBeginInfo.renderPass = framebuffer->GetRenderPass();
-		renderPassBeginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-		vkCmdBeginRenderPass(commandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
-		EnvMapVulkanProfiler::CountRenderPass(width, height);
-		vkCmdSetViewport(commandBuffer, 0, 1, &vkViewport);
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-		s_Antialiasing.RecordResolve(commandBuffer, s_AntialiasingTarget, antialiasing,
+		s_Antialiasing.RecordResolve(commandList, s_AntialiasingTarget, antialiasing, pictureColor->GetDesc().Format, width, height,
 			s_ViewOptions.DebugView == DebugViewSMAAEdges ? EnvMapVulkanAntialiasing::Output::Edges :
 			s_ViewOptions.DebugView == DebugViewSMAAWeights ? EnvMapVulkanAntialiasing::Output::Weights :
 			s_ViewOptions.DebugView == DebugViewTAARejection ? EnvMapVulkanAntialiasing::Output::TAARejection : EnvMapVulkanAntialiasing::Output::Picture);
 	}
 
-	// The game UI, over the tonemapped image, then the debug overlay over it (one list: the UI's buffers are written once a frame)
-	s_UIDrawList.Clear();
-	const bool gameUI = s_Scene && s_ViewOptions.UI;
-	if (gameUI || s_DebugOverlayShown)
+	if (!s_UIDrawList.IsEmpty())
 	{
 		EnvMapVulkanProfiler::Scope uiScope(commandBuffer, "UI", "The game UI: the canvases' images and text as quads, over the "
 			"finished image (after tonemapping, so their colors are the colors given). Text is read from signed distance field "
 			"font atlases, sharp at any size. The debug overlay (F3) is drawn with it.");
-		const glm::vec2 viewSize((float)width, (float)height);
-		if (gameUI)
-		{
-			UILayout::Build(*s_Scene, viewSize, s_UIDrawList);
-			if (s_ViewOptions.UIOutlinesInGame)
-			{
-				UILayout::AddInteractionOverlay(s_UIDrawList, s_ViewOptions.UIHovered, s_ViewOptions.UISelected);
-			}
-			else if (s_ViewOptions.UIOutlines && s_ViewOptions.PrimarySelection != NoEntity)
-			{
-				UILayout::AddSelectionOverlay(s_UIDrawList, s_ViewOptions.PrimarySelection);
-			}
-		}
-		if (s_DebugOverlayShown)
-		{
-			DebugOverlayFrame frame = GatherDebugOverlayFrame();
-			// The view's pixels (the editor's viewport, the player's window), the window's after them when they differ
-			int windowWidth = 0, windowHeight = 0;
-			glfwGetFramebufferSize(Application::Get()->GetWindow()->GetHandle(), &windowWidth, &windowHeight);
-			frame.Resolution = std::to_string(width) + " x " + std::to_string(height);
-			if ((windowWidth != (int)width || windowHeight != (int)height) && windowWidth > 0 && windowHeight > 0)
-			{
-				frame.Resolution += "  (window " + std::to_string(windowWidth) + " x " + std::to_string(windowHeight) + ")";
-			}
-			DebugOverlay::Build(s_UIDrawList, viewSize, s_DebugOverlayScale, frame,
-				s_DebugOverlayHasGame ? &s_DebugOverlayGame : nullptr, s_DebugOverlaySceneName);
-		}
-		s_UI.Record(commandBuffer, s_UIDrawList, width, height, uniforms.Exposure, s_TonemapHuePreservation);
+		s_UI.Record(commandList, s_UIDrawList, pictureColor->GetDesc().Format, width, height, uniforms.Exposure, s_TonemapHuePreservation);
 	}
 
-	vkCmdEndRenderPass(commandBuffer);
+	// The picture sampled after it (the window's image, the Viewport panel, a copy), the ray-traced images back in GENERAL
+	// for their passes
+	commandList->EndRenderPass();
+	commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->SetTextureState(textures[8], RHI::AllSubresources, RHI::ResourceStates::Storage);
+	commandList->SetTextureState(textures[9], RHI::AllSubresources, RHI::ResourceStates::Storage);
+	commandList->CommitBarriers();
 }
 
 // The window's image (Present.glsl) through the RHI: its shaders, binding layout and sampler (CreatePresentRHI); the
@@ -5638,9 +5559,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		try
 		{
 			H2M::RefH2M<H2M::Texture2D_H2M> texture = H2M::Texture2D_H2M::Create(filepath, true);
-			vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice()); // the composite descriptor set may be in use
-			s_BloomDirtTexture = texture;
-			WriteBloomDescriptorSets();
+			s_BloomDirtTexture = texture; // (the composite's binding set is made again for it; the old one is freed after the frames using it)
 		}
 		catch (...)
 		{
@@ -5883,8 +5802,8 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	}
 
 	EnvMapVulkanAntialiasing::TemporalImages temporalImages;
-	temporalImages.Motion = s_GBuffer.GetMotionInfo();
-	temporalImages.Depth = s_GBuffer.GetDepthInfo();
+	temporalImages.Motion = s_GBuffer.GetMotionTexture();
+	temporalImages.Depth = s_GBuffer.GetDepthTexture();
 	s_Antialiasing.Prepare(s_AntialiasingTarget, GetViewAntialiasing(), s_ViewportCompositeFramebuffer->GetWidth(), s_ViewportCompositeFramebuffer->GetHeight(), &temporalImages);
 
 	// The cameras that draw into render textures: their views' set 0 gets what the per-frame set holds (as it is now, after
