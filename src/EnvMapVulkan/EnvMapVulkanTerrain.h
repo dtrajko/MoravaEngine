@@ -4,6 +4,8 @@
 
 #include <vulkan/vulkan.h>
 
+namespace RHI { class BindingSet; }
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -65,7 +67,7 @@ namespace EnvMapVulkanTerrain
 	static_assert(sizeof(Uniforms) == 64, "the terrain block of Include/TerrainMaterial.glslh is 64 bytes");
 
 	// The terrain a model is (the chunks of one): its set and values for this frame. False: the model isn't a terrain's
-	bool Find(const H2M::ModelH2M* model, VkDescriptorSet& descriptorSet, Uniforms& uniforms);
+	bool Find(const H2M::ModelH2M* model, RHI::BindingSet*& set, Uniforms& uniforms);
 
 	// Levels of detail (TerrainLods): a chunk farther from the camera is drawn with fewer of its heights. The levels are
 	// chosen from the main view's camera in every pass (the shadow maps too), so the passes see the same ground

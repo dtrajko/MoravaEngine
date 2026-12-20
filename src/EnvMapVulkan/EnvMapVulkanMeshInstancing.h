@@ -4,6 +4,8 @@
 
 #include <vulkan/vulkan.h>
 
+namespace RHI { class Buffer; }
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -60,7 +62,7 @@ namespace EnvMapVulkanMeshInstancing
 
 	// The draws (EnvMapVulkanFoliage's kind: a mesh and material for a range of the instance buffer) and the buffer
 	const std::vector<EnvMapVulkanFoliage::Draw>& GetDraws();
-	VkBuffer GetInstanceBuffer(); // VK_NULL_HANDLE: no draws
+	RHI::Buffer* GetInstanceBuffer(); // null: no draws
 	const Stats& GetStats();
 
 	void Shutdown();

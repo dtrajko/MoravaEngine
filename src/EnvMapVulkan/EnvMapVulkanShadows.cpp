@@ -380,26 +380,6 @@ void EnvMapVulkanGlassShadowMap::EndTransmittancePass(RHI::CommandList* commandL
 
 // ---- The pipelines
 
-// The mesh vertices (ModelH2M's Vertex and AnimatedVertex), as in the PBR pipelines: a location per attribute
-struct MeshAttribute
-{
-	const char* Name;
-	RHI::Format Format;
-	uint32_t Offset;
-};
-static constexpr MeshAttribute MeshAttributes[] = {
-	{ "a_Position",    RHI::Format::RGB32_FLOAT,  0 },
-	{ "a_Normal",      RHI::Format::RGB32_FLOAT,  12 },
-	{ "a_Tangent",     RHI::Format::RGB32_FLOAT,  24 },
-	{ "a_Binormal",    RHI::Format::RGB32_FLOAT,  36 },
-	{ "a_TexCoord",    RHI::Format::RG32_FLOAT,   48 },
-	{ "a_BoneIndices", RHI::Format::RGBA32_SINT,  56 }, // (skinned only)
-	{ "a_BoneWeights", RHI::Format::RGBA32_FLOAT, 72 },
-};
-static constexpr uint32_t StaticVertexStride = 56;
-static constexpr uint32_t SkinnedVertexStride = 88;
-static constexpr uint32_t InstanceTransformLocation = 7; // Include/MeshInstance.glslh
-
 bool EnvMapVulkanShadowPipeline::Create(const std::string& shaderName, Vertex vertex, const std::vector<uint32_t>& usedLocations,
 	const std::vector<RHI::BindingLayout*>& layouts, bool transmittance, bool instanced)
 {
@@ -418,39 +398,9 @@ bool EnvMapVulkanShadowPipeline::Create(const std::string& shaderName, Vertex ve
 		m_Layouts.push_back(layout);
 	}
 
-	// The model's full vertex (its stride), only the attributes the shader reads, each at its own location
-	const uint32_t stride = vertex == Vertex::Skinned ? SkinnedVertexStride : StaticVertexStride;
-	std::vector<RHI::VertexAttributeDesc> attributes;
-	for (uint32_t location : usedLocations)
-	{
-		const uint32_t count = vertex == Vertex::Skinned ? 7 : 5;
-		if (location >= count)
-		{
-			Log::GetLogger()->error("{0}: vertex location {1} isn't in the mesh vertex", shaderName, location);
-			continue;
-		}
-		RHI::VertexAttributeDesc attribute;
-		attribute.Name = MeshAttributes[location].Name;
-		attribute.Format = MeshAttributes[location].Format;
-		attribute.Offset = MeshAttributes[location].Offset;
-		attribute.ElementStride = stride;
-		attribute.Location = location;
-		attributes.push_back(attribute);
-	}
-	// Instanced (the foliage: Include/MeshInstance.glslh): each copy's transform, a mat4 per instance at locations 7 to 10
-	if (instanced)
-	{
-		RHI::VertexAttributeDesc transform;
-		transform.Name = "a_InstanceTransform";
-		transform.Format = RHI::Format::RGBA32_FLOAT;
-		transform.ArraySize = 4;
-		transform.BufferIndex = 1;
-		transform.ElementStride = (uint32_t)sizeof(glm::mat4);
-		transform.IsInstanced = true;
-		transform.Location = InstanceTransformLocation;
-		attributes.push_back(transform);
-	}
-	m_VertexInput = RHI::GetDevice()->CreateVertexInputLayout(attributes.data(), (uint32_t)attributes.size(), m_VertexShader.Get());
+	// The model's full vertex (its stride), only the attributes the shader reads; instanced (the foliage): each copy's
+	// transform from slot 1
+	m_VertexInput = EnvMapVulkanRHI::CreateMeshInputLayout(vertex, usedLocations, instanced, m_VertexShader.Get());
 	return m_VertexInput != nullptr;
 }
 
