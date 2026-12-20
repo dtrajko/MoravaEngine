@@ -5,6 +5,7 @@
  */
 
 #include "EnvMapVulkanAntialiasing.h"
+#include "EnvMapVulkanBindings.h"
 #include "Assets/AssetFiles.h"
 #include "EnvMapVulkanRenderer.h"
 #include "EnvMapVulkanRHIPass.h"
@@ -325,9 +326,13 @@ struct VulkanRendererData
 {
 	VkCommandBuffer ActiveCommandBuffer = nullptr;
 	H2M::RefH2M<H2M::Texture2D_H2M> BRDFLut;
-	// Per-frame descriptor set of the mesh shaders (set 0, H2M::VulkanShaderH2M::FrameDescriptorSet): camera, scene data,
-	// environment maps and BRDF LUT. Allocated once, bound once per frame for all meshes (see GeometryPass).
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet FrameDescriptorSet;
+	// Per-frame set of the mesh shaders (set 0, EnvMapVulkanBindings): camera, scene data, environment maps, BRDF LUT,
+	// lights, shadows, probes... An RHI binding set, made again when what it holds changed (UpdateFrameSet, every frame
+	// before anything is recorded); bound once per frame for all meshes (see GeometryPass)
+	EnvMapVulkanBindings::FrameSet FrameSet;
+	EnvMapVulkanBindings::FrameContents FrameContents; // what it holds this frame (the water's reflection and the texture views start from it)
+	H2M::RefH2M<H2M::EnvironmentH2M> FrameEnvironment;  // its environment maps (SetSceneEnvironment)
+	VkDescriptorSet FrameDescriptor = VK_NULL_HANDLE;   // its Vulkan descriptor set, for the passes that still bind sets themselves
 	// std::unordered_map<SceneRenderer*, std::vector<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet>> RendererDescriptorSet;
 
 	H2M::RefH2M<H2M::VertexBufferH2M> QuadVertexBuffer;
@@ -634,7 +639,6 @@ static void GetShadowSlotsPerLight(std::vector<int>& pointSlots, std::vector<int
 
 static std::array<EnvMapVulkanShadowCascade, ShadowCascadeCount> s_ShadowCascades; // this frame's, see RecordShadowPasses
 static bool s_ShadowsRendered = false; // the shadow map holds this frame's cascades
-static void WriteShadowMapDescriptor();
 static void CreateGlassShadowMaps();
 static float s_EnvMapRotation = 0.0f; // degrees, applied to the PBR environment lookups (as in SceneHazelEnvMap)
 static uint32_t s_EnvironmentVersion = 0; // changes whenever the environment's cube maps get new contents (CreateEnvironmentMap)
@@ -878,59 +882,51 @@ static uint64_t HashBytes(uint64_t hash, const void* data, size_t size)
 // The lights as packed for the shaders in the last frame (UpdateFrameUniforms), and whether the sun casts shadows
 static uint64_t s_LightsVersion = 0;
 
-// Points the per-frame set's probe atlas bindings to the atlases (at startup, and when the probe counts changed)
-static void WriteProbeDescriptors()
+// The per-frame set (set 0) of what the renderer holds now: made again when any of it changed since the last frame (a
+// resize, new probe atlases, a bigger material buffer, new shadow maps, another environment). Every frame, after
+// everything that may replace one of its resources and before anything is recorded. Its uniform buffers are the PBR
+// shader's (written in UpdateFrameUniforms and WriteShadowUniforms)
+static void UpdateFrameSet()
 {
+	namespace Bind = EnvMapVulkanBindings;
 	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	const VkDescriptorImageInfo imageInfos[3] = { s_Probes.GetIrradianceInfo(), s_Probes.GetVisibilityInfo(), s_Probes.GetProbeDataInfo() };
-	const char* names[3] = { "u_ProbeIrradiance", "u_ProbeVisibility", "u_ProbeData" };
-	std::array<VkWriteDescriptorSet, 3> writes;
-	for (size_t i = 0; i < writes.size(); i++)
+	auto uniformBuffer = [&pbrShader](uint32_t binding) { return pbrShader->GetUniformBuffer(binding, Bind::FrameSetIndex).Handle.Get(); };
+	auto cube = [](const H2M::RefH2M<H2M::TextureCubeH2M>& map) { return map ? map.As<H2M::VulkanTextureCubeH2M>()->GetTexture() : nullptr; };
+
+	Bind::FrameContents frame;
+	frame.Set(Bind::Camera, uniformBuffer(Bind::Camera));
+	frame.Set(Bind::SceneData, uniformBuffer(Bind::SceneData));
+	frame.Set(Bind::Lights, uniformBuffer(Bind::Lights));
+	frame.Set(Bind::Shadows, uniformBuffer(Bind::Shadows));
+	frame.Set(Bind::ProbeVolume, uniformBuffer(Bind::ProbeVolume));
+	if (s_Data.FrameEnvironment)
 	{
-		writes[i] = *pbrShader->GetDescriptorSet(names[i], H2M::VulkanShaderH2M::FrameDescriptorSet);
-		writes[i].dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-		writes[i].descriptorCount = 1;
-		writes[i].pImageInfo = &imageInfos[i];
+		frame.Set(Bind::EnvironmentRadiance, cube(s_Data.FrameEnvironment->RadianceMap));
+		frame.Set(Bind::EnvironmentIrradiance, cube(s_Data.FrameEnvironment->IrradianceMap));
 	}
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
+	frame.Set(Bind::BRDFLUT, s_Data.BRDFLut ? s_Data.BRDFLut.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr);
+	frame.Set(Bind::ShadowMap, s_ShadowMap.GetTexture());
+	frame.Set(Bind::SpotShadowMaps, s_SpotShadowMaps.GetTexture());
+	frame.Set(Bind::PointShadowMaps, s_PointShadowMaps.GetTexture());
+	frame.Set(Bind::ShadowGlassDepth, s_ShadowGlass.GetNearestGlass().GetTexture());
+	frame.Set(Bind::ShadowTransmittance, s_ShadowGlass.GetTexture());
+	frame.Set(Bind::SpotGlassDepth, s_SpotGlass.GetNearestGlass().GetTexture());
+	frame.Set(Bind::SpotTransmittance, s_SpotGlass.GetTexture());
+	frame.Set(Bind::PointGlassDepth, s_PointGlass.GetNearestGlass().GetTexture());
+	frame.Set(Bind::PointTransmittance, s_PointGlass.GetTexture());
+	frame.Set(Bind::Caustics, s_Water.GetCausticsTexture());
+	frame.Set(Bind::ProbeIrradiance, s_Probes.GetIrradianceTexture());
+	frame.Set(Bind::ProbeVisibility, s_Probes.GetVisibilityTexture());
+	frame.Set(Bind::ProbeData, s_Probes.GetProbeDataTexture());
+	frame.Set(Bind::AmbientOcclusion, s_SSAO.GetAOTexture());
+	frame.Set(Bind::Reflections, s_Reflections.GetReflectionTexture());
+	frame.Set(Bind::Materials, s_MaterialBuffer.GetBuffer());
+	frame.Set(Bind::LightGrid, s_LightGrid.GetBuffer());
+	s_Data.FrameContents = frame;
+	s_Data.FrameSet.Update(frame);
+	s_Data.FrameDescriptor = s_Data.FrameSet.GetVk();
 }
 
-// Points the per-frame set's ambient occlusion binding to the AO image (at startup, and when the viewport was resized)
-static void WriteAmbientOcclusionDescriptor()
-{
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	const VkDescriptorImageInfo imageInfo = s_SSAO.GetAOInfo();
-	VkWriteDescriptorSet write = *pbrShader->GetDescriptorSet("u_AOImage", H2M::VulkanShaderH2M::FrameDescriptorSet);
-	write.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &imageInfo;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-}
-
-// Points the per-frame set's reflection binding to the reflection image (at startup, and when the viewport was resized)
-static void WriteReflectionDescriptor()
-{
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	const VkDescriptorImageInfo imageInfo = s_Reflections.GetReflectionInfo();
-	VkWriteDescriptorSet write = *pbrShader->GetDescriptorSet("u_ReflectionImage", H2M::VulkanShaderH2M::FrameDescriptorSet);
-	write.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &imageInfo;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-}
-
-// Points the per-frame set's material buffer binding to the buffer (at startup, and when a bigger buffer replaced it)
-static void WriteMaterialBufferDescriptor()
-{
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	const VkDescriptorBufferInfo bufferInfo = s_MaterialBuffer.GetDescriptorInfo();
-	VkWriteDescriptorSet write = *pbrShader->GetDescriptorSet("Materials", H2M::VulkanShaderH2M::FrameDescriptorSet);
-	write.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pBufferInfo = &bufferInfo;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-	s_RayTracing.SetMaterialBuffer(bufferInfo); // the ray tracing set has the same buffer
-}
 struct GlassDraw
 {
 	H2M::RefH2M<H2M::ModelH2M> Model; // keeps the buffers alive until the draw is recorded
@@ -1245,8 +1241,8 @@ static void DrawModelOverlay(VkCommandBuffer commandBuffer, EnvMapVulkanEntityID
 {
 	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
 	bool skinned = model->IsSkinned();
-	// EditorOverlay_Anim.glsl declares the bone matrices exactly like set 2 of HazelPBR_Anim.glsl (one uniform buffer at
-	// binding 0, vertex stage), only as its set 0: the set layouts are identical, so the model's per-object set is bound directly
+	// EditorOverlay_Anim.glsl declares the bone matrices as set 2, as HazelPBR_Anim.glsl does: the model's object set is bound
+	// directly
 	VkDescriptorSet boneDescriptorSet = skinned ? model->GetObjectDescriptorSet() : VK_NULL_HANDLE;
 	if (skinned && !boneDescriptorSet)
 	{
@@ -1266,7 +1262,7 @@ static void DrawModelOverlay(VkCommandBuffer commandBuffer, EnvMapVulkanEntityID
 	}
 	if (skinned)
 	{
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &boneDescriptorSet, 0, nullptr);
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &boneDescriptorSet, 0, nullptr);
 	}
 	vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
 
@@ -1309,7 +1305,7 @@ static void DrawModelVectors(VkCommandBuffer commandBuffer, EnvMapVulkanEntityID
 	vkCmdSetLineWidth(commandBuffer, lineWidth);
 	if (skinned)
 	{
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &boneDescriptorSet, 0, nullptr);
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &boneDescriptorSet, 0, nullptr);
 	}
 
 	struct VectorsPushConstants
@@ -1874,7 +1870,7 @@ void EnvMapVulkanRenderer::OnResize(uint32_t width, uint32_t height)
 // The sun's shadow map and its pipelines (the pipelines are built for the shadow map's render pass, so they are recreated
 // with it). writeDescriptor: point set 0 of the PBR shaders at the new map (at startup set 0 doesn't exist yet). Nothing in
 // flight may still use the old shadow map.
-static void CreateShadowMap(uint32_t resolution, bool writeDescriptor)
+static void CreateShadowMap(uint32_t resolution, bool withGlass)
 {
 	s_ShadowPipelineInstancedCutout.Destroy();
 	s_ShadowPipelineInstanced.Destroy();
@@ -1912,16 +1908,15 @@ static void CreateShadowMap(uint32_t resolution, bool writeDescriptor)
 		s_ShadowPipelineInstancedCutout.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Cutout_Instanced").As<H2M::VulkanShaderH2M>(), staticLayout,
 			{ 0, 4 }, s_ShadowMap.GetRenderPass(), s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), false, true);
 	}
-	if (writeDescriptor)
+	if (withGlass)
 	{
-		CreateGlassShadowMaps();
-		WriteShadowMapDescriptor();
+		CreateGlassShadowMaps(); // (the per-frame set takes the new maps: UpdateFrameSet)
 	}
 	Log::GetLogger()->info("Shadow map: {0} cascades of {1} x {1}", ShadowCascadeCount, resolution);
 }
 
 // The glass maps beside the shadow maps (their framebuffers use the shadow maps' layers: recreated with them). Nothing in
-// flight may still use the old ones. The probes' set is written here; set 0 by WriteShadowMapDescriptor.
+// flight may still use the old ones. The probes' set is written here; set 0 takes them in UpdateFrameSet.
 static void CreateGlassShadowMaps()
 {
 	if (s_GlassShadowRenderPass == VK_NULL_HANDLE)
@@ -1948,8 +1943,8 @@ static void CreateGlassShadowMaps()
 	}
 	if (s_ProbeSunShadowMap.IsValid())
 	{
-		s_Probes.SetCaptureSunShadowMap({ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunShadowMap.GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
-			{ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunGlass.GetNearestGlass().GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL },
+		s_Probes.SetCaptureSunShadowMap({ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunShadowMap.GetArrayView(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
+			{ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunGlass.GetNearestGlass().GetArrayView(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
 			{ s_ProbeSunGlass.GetSampler(), s_ProbeSunGlass.GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
 	}
 }
@@ -1971,6 +1966,11 @@ static void CreateLocalShadowMaps()
 	Log::GetLogger()->info("Local light shadow maps: {0} spot lights at {1} x {1}, {2} point lights at {3} x {3} per cube face",
 		MaxShadowedSpotLights, s_RenderSettings.LocalShadows.SpotResolution, s_PointShadowMaps.IsValid() ? MaxShadowedPointLights : 0,
 		s_RenderSettings.LocalShadows.PointResolution);
+}
+
+EnvMapVulkanRenderer::EnvMapVulkanRenderer()
+{
+	EnvMapVulkanBindings::Declare(); // the layouts the shaders' sets 0, 1 and 2 use (see VulkanShaderH2M::DeclareSetLayout)
 }
 
 void EnvMapVulkanRenderer::Init()
@@ -2268,71 +2268,35 @@ void EnvMapVulkanRenderer::Init()
 
 	s_Data.BRDFLut = H2M::Texture2D_H2M::Create(ASSETS_DIR "/textures/BRDF_LUT.tga", false);
 
-	CreateShadowMap(s_RenderSettings.Shadows.Resolution, false); // the descriptor is written with the rest of set 0, below
+	CreateShadowMap(s_RenderSettings.Shadows.Resolution, false); // the glass maps below, with the rest
 	CreateLocalShadowMaps();
 	s_ShadowMapViewer.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowMapView").As<H2M::VulkanShaderH2M>());
 
-	// H2M::RendererH2M::Submit([environment]() mutable {});
+	// What the per-frame set (set 0) holds: made in UpdateFrameSet, every frame, from what is made here. It is shared by
+	// all the mesh pipelines: their set 0 has the layout EnvMapVulkanBindings declares
 	{
-		// The per-frame set (set 0) is shared by the static and the skinned mesh pipelines: set 0 is declared identically in
-		// HazelPBR_Static.glsl and HazelPBR_Anim.glsl, so a set allocated with one shader's layout is valid for both
-		auto shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
-		H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = shader.As<H2M::VulkanShaderH2M>();
-		const uint32_t frameSet = H2M::VulkanShaderH2M::FrameDescriptorSet;
-		s_Data.FrameDescriptorSet = pbrShader->CreateDescriptorSets(frameSet);
-
-		// Camera, SceneData and Lights uniform buffers (written every frame, see UpdateFrameUniforms); the environment maps
-		// are written in SetSceneEnvironment
-		const char* bufferNames[] = { "Camera", "SceneData", "Lights", "Shadows", "ProbeVolume" };
-		const uint32_t bufferBindings[] = { 0, 1, 5, 7, 13 };
-		std::array<VkWriteDescriptorSet, 5> writes;
-		for (size_t i = 0; i < writes.size(); i++)
+		H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
+		if (pbrShader->GetDeclaredLayout(EnvMapVulkanBindings::FrameSetIndex) != EnvMapVulkanBindings::GetFrameLayout())
 		{
-			writes[i] = *pbrShader->GetDescriptorSet(bufferNames[i], frameSet);
-			writes[i].dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-			writes[i].descriptorCount = 1;
-			writes[i].pBufferInfo = &pbrShader->GetUniformBuffer(bufferBindings[i], frameSet).Descriptor;
+			Log::GetLogger()->error("HazelPBR_Static's set 0 isn't the declared frame set (Include/FrameSet.glslh and EnvMapVulkanBindings differ)");
 		}
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
 
 		// binding 28: the light grid, built from the Lights buffer (binding 5)
-		s_LightGrid.Create(pbrShader->GetUniformBuffer(5, frameSet).Descriptor);
-		{
-			const VkDescriptorBufferInfo gridInfo = s_LightGrid.GetDescriptorInfo();
-			VkWriteDescriptorSet gridWrite = *pbrShader->GetDescriptorSet("LightGrid", frameSet);
-			gridWrite.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-			gridWrite.descriptorCount = 1;
-			gridWrite.pBufferInfo = &gridInfo;
-			vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &gridWrite, 0, nullptr);
-		}
+		s_LightGrid.Create(pbrShader->GetUniformBuffer(EnvMapVulkanBindings::Lights, EnvMapVulkanBindings::FrameSetIndex).Descriptor);
 
-		// binding 17: the material buffer
+		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
-		WriteMaterialBufferDescriptor();
+		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetDescriptorInfo());
 
-		// bindings 11, 12, 14: the probe volume's atlases (binding 13, its uniform buffer, is written above)
+		// bindings 11, 12, 14: the probe volume's atlases (binding 13, its uniform buffer, the PBR shader's)
 		s_Probes.Create(s_Framebuffer);
-		WriteProbeDescriptors();
 		// The probes' own shadow map of the sun, in the capture's descriptor set
 		s_ProbeSunShadowMap.Create(ProbeSunShadowResolution, 1);
-		// The glass maps beside all the shadow maps, and bindings 6, 8, 9 and 22 to 27 of set 0
+		// The glass maps beside all the shadow maps (bindings 6, 8, 9 and 22 to 27 of set 0)
 		CreateGlassShadowMaps();
-		WriteShadowMapDescriptor();
-
-		// binding 15: the ambient occlusion image (the water's reflection pass has none: a white texel)
-		WriteAmbientOcclusionDescriptor();
-		s_Water.SetReflectionAmbientOcclusion(s_SSAO.GetWhiteInfo());
-
-		// binding 16: the ray-traced reflection image (the water's reflection pass has none: an empty texel)
-		WriteReflectionDescriptor();
-		s_Water.SetReflectionRayTracedReflections(s_Reflections.GetNoneInfo());
-
-		// binding 10: the water's caustics map (it exists from s_Water.Create on, with or without water on the scene)
-		VkWriteDescriptorSet causticsWrite = *pbrShader->GetDescriptorSet("u_CausticsMap", frameSet);
-		causticsWrite.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-		causticsWrite.descriptorCount = 1;
-		causticsWrite.pImageInfo = &s_Water.GetCausticsDescriptorInfo();
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &causticsWrite, 0, nullptr);
+		// binding 15: the ambient occlusion image, 16: the ray-traced reflection image (the water's reflection pass and the
+		// texture views have neither: a white texel, an empty one), 10: the water's caustics map (it exists from
+		// s_Water.Create on, with or without water on the scene)
 	}
 
 	H2M::RendererH2M::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::RefH2M<H2M::Image2D_H2M>());
@@ -2426,6 +2390,11 @@ void EnvMapVulkanRenderer::Shutdown()
 	H2M::ModelH2M::ReleaseAllShared();
 	// (the RHI device goes with the Vulkan context: VulkanContextH2M's destructor)
 	EnvMapVulkanUpload::Shutdown();
+	s_Data.FrameSet.Reset();
+	s_Data.FrameContents = EnvMapVulkanBindings::FrameContents();
+	s_Data.FrameEnvironment = {};
+	s_Data.FrameDescriptor = VK_NULL_HANDLE;
+	EnvMapVulkanBindings::Shutdown();
 
 	s_Framebuffer = {};
 	s_ViewportCompositeFramebuffer = {};
@@ -2818,44 +2787,6 @@ static void WriteShadowUniforms()
 	shader->UnmapUniformBuffer(7, H2M::VulkanShaderH2M::FrameDescriptorSet);
 }
 
-// The shadow maps in the per-frame set of the PBR shaders (set 0): all cascades, with the comparison sampler, and the
-// glass beside them. Written at startup and whenever a map is recreated (resolution change, the first tinted glass).
-static void WriteShadowMapDescriptor()
-{
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	// The sun's cascades, the spot light maps and the point light cubes (bindings 6, 8, 9)
-	const EnvMapVulkanShadowMap* maps[3] = { &s_ShadowMap, &s_SpotShadowMaps, &s_PointShadowMaps };
-	const EnvMapVulkanGlassShadowMap* glass[3] = { &s_ShadowGlass, &s_SpotGlass, &s_PointGlass };
-	const char* names[3] = { "u_ShadowMap", "u_SpotShadowMaps", "u_PointShadowMaps" };
-	const char* glassDepthNames[3] = { "u_ShadowGlassDepth", "u_SpotGlassDepth", "u_PointGlassDepth" };
-	const char* transmittanceNames[3] = { "u_ShadowTransmittance", "u_SpotTransmittance", "u_PointTransmittance" };
-	std::array<VkDescriptorImageInfo, 9> imageInfos;
-	std::vector<VkWriteDescriptorSet> writes;
-	const auto addWrite = [&](const char* name, const VkDescriptorImageInfo& info, size_t slot)
-	{
-		imageInfos[slot] = info;
-		VkWriteDescriptorSet write = *shader->GetDescriptorSet(name, H2M::VulkanShaderH2M::FrameDescriptorSet);
-		write.dstSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-		write.descriptorCount = 1;
-		write.pImageInfo = &imageInfos[slot];
-		writes.push_back(write);
-	};
-	for (int i = 0; i < 3; i++)
-	{
-		if (!maps[i]->IsValid())
-		{
-			continue;
-		}
-		addWrite(names[i], { maps[i]->GetCompareSampler(), maps[i]->GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }, i * 3);
-		if (glass[i]->IsValid())
-		{
-			addWrite(glassDepthNames[i], { maps[i]->GetCompareSampler(), glass[i]->GetNearestGlass().GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }, i * 3 + 1);
-			addWrite(transmittanceNames[i], { glass[i]->GetSampler(), glass[i]->GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }, i * 3 + 2);
-		}
-	}
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
-}
-
 // The six planes of a view-projection's clip volume (Gribb and Hartmann: from the rows of the matrix), as (normal,
 // distance) with the normals inwards: a point p is inside where dot(normal, p) + distance >= 0 for all six. The near plane
 // is the one of a -1..1 depth range (the camera's projection); for a 0..1 one (the shadow maps') it lies a little further
@@ -3018,7 +2949,7 @@ static void DrawFoliageShadowCasters(VkCommandBuffer commandBuffer, const glm::m
 			if (cutout)
 			{
 				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-					&s_Data.FrameDescriptorSet.DescriptorSets[0], 0, nullptr);
+					&s_Data.FrameDescriptor, 0, nullptr);
 			}
 			boundPipeline = &pipeline;
 		}
@@ -3116,12 +3047,12 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 				if (cutout)
 				{
 					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-						&s_Data.FrameDescriptorSet.DescriptorSets[0], 0, nullptr);
+						&s_Data.FrameDescriptor, 0, nullptr);
 				}
 				if (skinned)
 				{
-					const uint32_t boneSet = cutout ? H2M::VulkanShaderH2M::ObjectDescriptorSet : 0;
-					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, boneSet, 1, &boneDescriptorSet, 0, nullptr);
+					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1,
+						&boneDescriptorSet, 0, nullptr);
 				}
 				boundPipeline = &pipeline;
 			}
@@ -3167,7 +3098,7 @@ static void DrawTintedGlass(VkCommandBuffer commandBuffer, const glm::mat4& view
 	if (transmittance)
 	{
 		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-			&s_Data.FrameDescriptorSet.DescriptorSets[0], 0, nullptr);
+			&s_Data.FrameDescriptor, 0, nullptr);
 	}
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
@@ -3627,7 +3558,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 			"to the lights; then the rays are mixed into the probe's stored light and into how far it sees. No draw calls: "
 			"the cost is rays, so many more probes fit into a frame than with cube maps.");
 		const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
-		s_Probes.RecordTraced(commandBuffer, s_RayTracing.GetDescriptorSet(), sunShadows);
+		s_Probes.RecordTraced(s_FrameList.Get(), s_RayTracing.GetDescriptorSet(), sunShadows);
 		return;
 	}
 
@@ -3730,7 +3661,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		EnvMapVulkanProfiler::Scope captureScope(commandBuffer, "Probe Capture", "What each probe of this frame's batch sees: the meshes drawn "
 			"into a small cube map around it (6 render passes of 32 x 32 pixels per probe), lit as matte surfaces by the "
 			"lights and by the probes' own stored light. The cost is mostly draw calls: every mesh a face can see, per face.");
-		const VkDescriptorSet sets[2] = { s_Data.FrameDescriptorSet.DescriptorSets[0], s_Probes.GetCaptureSet() };
+		const VkDescriptorSet sets[2] = { s_Data.FrameDescriptor, s_Probes.GetCaptureSet() };
 		for (uint32_t slot = 0; slot < s_Probes.GetCaptureCount(); slot++)
 		{
 			if (!s_Probes.IsCaptureSlotUsed(slot))
@@ -3799,7 +3730,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 	EnvMapVulkanProfiler::Scope blendScope(commandBuffer, "Probe Blend", "Compute passes: each probe's cube map is read in the directions of "
 		"its rays, and the rays are mixed into the probe's stored light and into how far it sees (keeping part of the old "
 		"values, so the light stays calm). No draw calls.");
-	s_Probes.RecordBlend(commandBuffer);
+	s_Probes.RecordBlend(s_FrameList.Get());
 }
 
 void EnvMapVulkanRenderer::RenderSkybox(VkCommandBuffer commandBuffer)
@@ -3988,37 +3919,8 @@ void EnvMapVulkanRenderer::EndRenderPass()
 
 void EnvMapVulkanRenderer::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M> environment, H2M::RefH2M<H2M::Image2D_H2M> shadow)
 {
-	// H2M::RendererH2M::Submit([environment]() mutable {});
-	{
-		auto shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
-		H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = shader.As<H2M::VulkanShaderH2M>();
-
-		std::array<VkWriteDescriptorSet, 3> writeDescriptors;
-
-		H2M::RefH2M<H2M::VulkanTextureCubeH2M> radianceMap = environment->RadianceMap.As<H2M::VulkanTextureCubeH2M>();
-		H2M::RefH2M<H2M::VulkanTextureCubeH2M> irradianceMap = environment->IrradianceMap.As<H2M::VulkanTextureCubeH2M>();
-
-		writeDescriptors[0] = *pbrShader->GetDescriptorSet("u_EnvRadianceTex", H2M::VulkanShaderH2M::FrameDescriptorSet);
-		writeDescriptors[0].dstSet = *s_Data.FrameDescriptorSet.DescriptorSets.data();
-		writeDescriptors[0].descriptorCount = (uint32_t)s_Data.FrameDescriptorSet.DescriptorSets.size();
-		auto& radianceMapImageInfo = radianceMap->GetVulkanDescriptorInfo();
-		writeDescriptors[0].pImageInfo = &radianceMapImageInfo;
-
-		writeDescriptors[1] = *pbrShader->GetDescriptorSet("u_EnvIrradianceTex", H2M::VulkanShaderH2M::FrameDescriptorSet);
-		writeDescriptors[1].dstSet = *s_Data.FrameDescriptorSet.DescriptorSets.data();
-		writeDescriptors[1].descriptorCount = (uint32_t)s_Data.FrameDescriptorSet.DescriptorSets.size();
-		auto& irradianceMapImageInfo = irradianceMap->GetVulkanDescriptorInfo();
-		writeDescriptors[1].pImageInfo = &irradianceMapImageInfo;
-
-		writeDescriptors[2] = *pbrShader->GetDescriptorSet("u_BRDFLUTTexture", H2M::VulkanShaderH2M::FrameDescriptorSet);
-		writeDescriptors[2].dstSet = *s_Data.FrameDescriptorSet.DescriptorSets.data();
-		writeDescriptors[2].descriptorCount = (uint32_t)s_Data.FrameDescriptorSet.DescriptorSets.size();
-		auto& brdfLutImageInfo = s_Data.BRDFLut.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-		writeDescriptors[2].pImageInfo = &brdfLutImageInfo;
-
-		auto vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-		vkUpdateDescriptorSets(vulkanDevice, (uint32_t)writeDescriptors.size(), writeDescriptors.data(), 0, nullptr);
-	}
+	// Its cube maps in the per-frame set (bindings 2 and 3), from the next UpdateFrameSet on
+	s_Data.FrameEnvironment = environment;
 }
 
 // The glass meshes of the submitted models seen from cameraPosition, sorted back to front into draws (s_GlassDraws: the
@@ -4322,7 +4224,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			EnvMapVulkanProfiler::CountRenderPass(s_GBuffer.GetWidth(), s_GBuffer.GetHeight());
 			VkPipelineLayout prepassLayout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
 			vkCmdBindDescriptorSets(drawCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, prepassLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-				s_Data.FrameDescriptorSet.DescriptorSets.data(), 0, nullptr);
+				&s_Data.FrameDescriptor, 0, nullptr);
 			// The nearest first, the view models before all: what is behind them fails the depth test and isn't shaded
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)
 			{
@@ -4355,7 +4257,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			const EnvMapVulkanSSAO::Stage stage = s_ViewOptions.DebugView == DebugViewAORaw ? EnvMapVulkanSSAO::Stage::Raw :
 				(s_ViewOptions.DebugView == DebugViewAODenoised ? EnvMapVulkanSSAO::Stage::Denoised : EnvMapVulkanSSAO::Stage::Final);
 			// Traced when rays can be traced this frame (the scene for them was built above)
-			s_SSAO.Record(drawCommandBuffer, s_RenderSettings.AmbientOcclusion, s_GBuffer, occlusionCamera.GetViewMatrix(), occlusionCamera.GetProjectionMatrix(), stage,
+			s_SSAO.Record(s_FrameList.Get(), s_RenderSettings.AmbientOcclusion, s_GBuffer, occlusionCamera.GetViewMatrix(), occlusionCamera.GetProjectionMatrix(), stage,
 				IsRayTracingActive() ? s_RayTracing.GetDescriptorSet() : VK_NULL_HANDLE);
 		}
 
@@ -4372,7 +4274,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			}
 			H2M::CameraH2M& reflectionCamera = s_Data.SceneData.SceneCamera.Camera;
 			const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
-			s_Reflections.Record(drawCommandBuffer, s_RenderSettings.Reflections, s_GBuffer, reflectionCamera.GetViewProjection(), reflectionCamera.GetProjectionMatrix(),
+			s_Reflections.Record(s_FrameList.Get(), s_RenderSettings.Reflections, s_GBuffer, reflectionCamera.GetViewProjection(), reflectionCamera.GetProjectionMatrix(),
 				reflectionCamera.GetPosition(), s_ViewOptions.DebugView == DebugViewReflectionsRaw ? EnvMapVulkanReflections::Stage::Raw : EnvMapVulkanReflections::Stage::Final,
 				ReflectionsTraceRays() ? s_RayTracing.GetDescriptorSet() : VK_NULL_HANDLE, sunShadows);
 		}
@@ -4432,7 +4334,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// Set 0 (per frame: camera, scene data, environment maps) is bound once, for all meshes
 		VkPipelineLayout meshPipelineLayout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
 		vkCmdBindDescriptorSets(drawCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, meshPipelineLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-			s_Data.FrameDescriptorSet.DescriptorSets.data(), 0, nullptr);
+			&s_Data.FrameDescriptor, 0, nullptr);
 
 		{
 			EnvMapVulkanProfiler::Scope meshesScope(drawCommandBuffer, "Opaque Meshes", "Every mesh in the camera's view (the others are "
@@ -4456,14 +4358,14 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// The trails' marks on the opaque surfaces (the water and the glass, next, see them)
 		if (EnvMapVulkanTrails::HasPoints())
 		{
-			EnvMapVulkanTrails::Record(drawCommandBuffer, renderPassBeginInfo.renderPass, s_Data.FrameDescriptorSet.DescriptorSets[0],
+			EnvMapVulkanTrails::Record(drawCommandBuffer, renderPassBeginInfo.renderPass, s_Data.FrameDescriptor,
 				FrameSlot());
 		}
 		if (s_Probes.ShowsSpheres())
 		{
 			EnvMapVulkanProfiler::Scope probesScope(drawCommandBuffer, "Probe Balls", "The probe volume's probes shown as balls (Show Probes): "
 				"one camera-facing square per probe, cut to a ball and lit by its probe in the fragment shader.");
-			s_Probes.RecordSpheres(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], s_Data.SceneData.SceneCamera.Camera.GetViewMatrix());
+			s_Probes.RecordSpheres(drawCommandBuffer, s_Data.FrameDescriptor, s_Data.SceneData.SceneCamera.Camera.GetViewMatrix());
 		}
 		CollectGlassDraws(s_Data.SceneData.SceneCamera.Camera.GetPosition(), nullptr, s_GlassDraws);
 
@@ -4496,7 +4398,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 			EnvMapVulkanProfiler::BeginScope(drawCommandBuffer, "Water Volume", "Underwater fog and the water seen from the side: a full-screen "
 				"triangle that rewrites every pixel from the scene copy, darkening what's under the water by its depth.");
-			s_Water.RecordVolume(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0]); // underwater fog, the water seen from the side
+			s_Water.RecordVolume(drawCommandBuffer, s_Data.FrameDescriptor); // underwater fog, the water seen from the side
 			EnvMapVulkanProfiler::EndScope(drawCommandBuffer);
 			// The water's wireframe: its own toggle (Water panel), or the editor's (Environment panel, Wireframe: All, or
 			// Selected while the water is selected), with the editor's line width
@@ -4507,7 +4409,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			EnvMapVulkanProfiler::Scope surfaceScope(drawCommandBuffer, "Water Surface", "The water's mesh, moved by the swell: refraction from "
 				"the scene copy, the planar reflection, foam and the sun's highlight, mixed by the Fresnel factor. Transparent "
 				"without blending: it computes what's behind it.");
-			s_Water.Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], waterDrawSettings,
+			s_Water.Record(drawCommandBuffer, s_Data.FrameDescriptor, waterDrawSettings,
 				glm::clamp(s_ViewOptions.Overlays.LineWidth, 1.0f, maxLineWidth));
 		}
 
@@ -4515,7 +4417,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		if (!s_GlassDraws.empty())
 		{
 			RecordGlassPass(drawCommandBuffer, renderPassBeginInfo, viewport, scissor, s_Framebuffer, s_Glass,
-				s_Data.FrameDescriptorSet.DescriptorSets[0], s_GlassDraws);
+				s_Data.FrameDescriptor, s_GlassDraws);
 		}
 
 		passes.Next("Scene pass, water, glass");
@@ -4539,7 +4441,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		{
 			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
 			const H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
-			EnvMapVulkanDecals::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorTexture(),
+			EnvMapVulkanDecals::Record(drawCommandBuffer, s_Data.FrameDescriptor, sceneTarget->GetColorTexture(),
 				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
 				FrameSlot());
 		}
@@ -4548,7 +4450,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		if (EnvMapVulkanParticles::HasEmitters())
 		{
 			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
-			EnvMapVulkanParticles::Record(drawCommandBuffer, s_Data.FrameDescriptorSet.DescriptorSets[0], sceneTarget->GetColorTexture(),
+			EnvMapVulkanParticles::Record(drawCommandBuffer, s_Data.FrameDescriptor, sceneTarget->GetColorTexture(),
 				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(),
 				s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), FrameSlot());
 		}
@@ -5534,8 +5436,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	{
 		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
 		CreateLocalShadowMaps();
-		CreateGlassShadowMaps();
-		WriteShadowMapDescriptor();
+		CreateGlassShadowMaps(); // (the per-frame set takes the new maps: UpdateFrameSet)
 	}
 	// The first tinted glass: the glass maps grow from a texel per layer to the shadow maps' size, once
 	if (s_TintedGlassWanted && !s_TintedGlassSeen)
@@ -5543,7 +5444,6 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
 		s_TintedGlassSeen = true;
 		CreateGlassShadowMaps();
-		WriteShadowMapDescriptor();
 		Log::GetLogger()->info("Tinted glass: its shadow maps are in use");
 	}
 
@@ -5731,7 +5631,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// (with ray tracing, the maps they use get their elements in the array of all textures)
 	if (s_MaterialBuffer.Update(s_RayTracing.GetTextureTable()))
 	{
-		WriteMaterialBufferDescriptor(); // a bigger buffer: Update waited for the GPU
+		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetDescriptorInfo()); // a bigger buffer (in the per-frame set: UpdateFrameSet)
 	}
 	s_RayTracing.UpdateTextures();
 	// The probe volume: atlases for its probe counts, filled from the environment while new, and this frame's batch of
@@ -5747,12 +5647,12 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		probeSceneVersion = HashBytes(probeSceneVersion, &waterHeight, sizeof(waterHeight));
 	}
 	s_PathTracerSceneVersion = HashBytes(probeSceneVersion, &probeAnimationVersion, sizeof(probeAnimationVersion));
-	if (s_Data.irradianceMap && s_Data.envFiltered &&
+	// (New atlases: the per-frame set takes them in UpdateFrameSet)
+	if (s_Data.irradianceMap && s_Data.envFiltered)
+	{
 		s_Probes.Update(s_ProbeVolumeSettings, s_Data.irradianceMap.As<H2M::VulkanTextureCubeH2M>()->GetVulkanDescriptorInfo(),
 			s_Data.envFiltered.As<H2M::VulkanTextureCubeH2M>()->GetVulkanDescriptorInfo(), s_EnvMapRotation, s_EnvironmentVersion, probeSceneVersion,
-			probeGeometryVersion, probeAnimationVersion, IsRayTracingActive()))
-	{
-		WriteProbeDescriptors(); // new atlases: Update waited for the GPU
+			probeGeometryVersion, probeAnimationVersion, IsRayTracingActive());
 	}
 	stages.Next("Material buffer, probe update");
 	UpdateFrameUniforms();
@@ -5760,7 +5660,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	{
 		H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
 		s_Water.Update(s_WaterSettings, deltaTime, sceneCamera.GetViewMatrix(), sceneCamera.GetProjectionMatrix(), sceneCamera.GetPosition(),
-			s_EnvMapRotation, GetWaterSunDirection(), s_Data.FrameDescriptorSet.DescriptorSets[0], GetDisplayTone(), s_HazeParams);
+			s_EnvMapRotation, GetWaterSunDirection(), GetDisplayTone(), s_HazeParams);
 	}
 
 	if (s_ViewportFBNeedsResize)
@@ -5772,9 +5672,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		EnvMapVulkanParticles::OnViewportResized(); // its framebuffer of the scene's color and depth goes
 		EnvMapVulkanDecals::OnViewportResized();
 		s_SSAO.Resize(s_GBuffer, s_RenderSettings.AmbientOcclusion.HalfResolution); // after the G-buffer: it reads its images
-		WriteAmbientOcclusionDescriptor();
 		s_Reflections.Resize(s_GBuffer, s_RenderSettings.Reflections.HalfResolution);
-		WriteReflectionDescriptor();
 		s_RayTracing.ResizeView(s_GBuffer.GetWidth(), s_GBuffer.GetHeight()); // (the composite's binding set is made again: new textures)
 		s_PathTracer.Resize(s_GBuffer.GetWidth(), s_GBuffer.GetHeight());     // the same
 		s_ViewportCompositeFramebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
@@ -5786,13 +5684,11 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	if (s_SSAO.IsHalfResolution() != s_RenderSettings.AmbientOcclusion.HalfResolution)
 	{
 		s_SSAO.Resize(s_GBuffer, s_RenderSettings.AmbientOcclusion.HalfResolution); // the setting changed (the panel, a scene opened)
-		WriteAmbientOcclusionDescriptor();
 	}
 
 	if (s_Reflections.IsHalfResolution() != s_RenderSettings.Reflections.HalfResolution)
 	{
 		s_Reflections.Resize(s_GBuffer, s_RenderSettings.Reflections.HalfResolution); // the setting changed (the panel, a scene opened)
-		WriteReflectionDescriptor();
 	}
 
 	// A ray-traced debug view needs rays (the editor tells why it isn't shown)
@@ -5806,13 +5702,18 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	temporalImages.Depth = s_GBuffer.GetDepthTexture();
 	s_Antialiasing.Prepare(s_AntialiasingTarget, GetViewAntialiasing(), s_ViewportCompositeFramebuffer->GetWidth(), s_ViewportCompositeFramebuffer->GetHeight(), &temporalImages);
 
-	// The cameras that draw into render textures: their views' set 0 gets what the per-frame set holds (as it is now, after
-	// everything above that may have rewritten it), their cameras this frame's places
+	// The per-frame set of what the renderer holds now (after everything above that may have replaced a part of it), and
+	// the water reflection's
+	UpdateFrameSet();
+	s_Water.UpdateReflectionFrameSet(s_Data.FrameContents, s_SSAO.GetWhiteTexture(), s_Reflections.GetNoneTexture());
+
+	// The cameras that draw into render textures: their views' set 0 holds what the per-frame set does, their cameras this
+	// frame's places
 	{
 		EnvMapVulkanTextureViews::FrameInputs inputs;
-		inputs.MainFrameSet = s_Data.FrameDescriptorSet.DescriptorSets[0];
-		inputs.WhiteAmbientOcclusion = s_SSAO.GetWhiteInfo();
-		inputs.NoReflections = s_Reflections.GetNoneInfo();
+		inputs.MainFrame = &s_Data.FrameContents;
+		inputs.WhiteAmbientOcclusion = s_SSAO.GetWhiteTexture();
+		inputs.NoReflections = s_Reflections.GetNoneTexture();
 		if (s_Data.envUnfiltered)
 		{
 			inputs.SkyboxCube = s_Data.envUnfiltered.As<H2M::VulkanTextureCubeH2M>()->GetVulkanDescriptorInfo();
@@ -5830,16 +5731,16 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 
 	// With ray tracing the probes' update traces rays: its set 0 gets what the per-frame set holds (as it is now, after
 	// everything above that may have rewritten it)
-	s_Probes.PrepareTrace(s_Data.FrameDescriptorSet.DescriptorSets[0]);
+	s_Probes.PrepareTrace(s_Data.FrameDescriptor);
 	// The same for the reflections' trace
 	if (ReflectionsTraceRays())
 	{
-		s_Reflections.Prepare(s_Data.FrameDescriptorSet.DescriptorSets[0]);
+		s_Reflections.Prepare(s_Data.FrameDescriptor);
 	}
 	// And for the path tracer
 	if (IsRayTracingActive() && s_ViewOptions.DebugView == DebugViewPathTraced)
 	{
-		s_PathTracer.Prepare(s_Data.FrameDescriptorSet.DescriptorSets[0]);
+		s_PathTracer.Prepare(s_Data.FrameDescriptor);
 	}
 
 	stages.Next("Frame uniforms, water, render textures");
@@ -5940,8 +5841,10 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 	}
 	mipFilterLevels = (uint32_t)s_EnvMapCompute.MipImageInfos.size();
 
-	// After a previous load these cubemaps are in SHADER_READ_ONLY (GenerateMips(true)); compute shaders write them in GENERAL
+	// After a previous load these cubemaps are in SHADER_READ_ONLY (GenerateMips(true), TransitionToShaderReadOnlyLayout);
+	// compute shaders write them in GENERAL
 	envUnfilteredCubemap->TransitionToGeneralLayout();
+	envFilteredCubemap->TransitionToGeneralLayout();
 	irradianceCubemap->TransitionToGeneralLayout();
 
 	// Convert equirectangular to cubemap
@@ -5999,6 +5902,8 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 		}
 		s_EnvMapCompute.MipFilterPipeline->End();
 		vkQueueWaitIdle(computeQueue);
+		// Only read from here on (the irradiance below, the per-frame set reads it in ShaderResource)
+		envFilteredCubemap->TransitionToShaderReadOnlyLayout();
 	}
 
 	// Irradiance map (diffuse lighting)
@@ -6062,7 +5967,7 @@ void EnvMapVulkanRenderer::RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2
 
 			// Bind descriptor sets describing shader binding points: set 0 per frame, set 1 the material's own set
 			std::array<VkDescriptorSet, 2> descriptorSets = {
-				s_Data.FrameDescriptorSet.DescriptorSets[0],
+				s_Data.FrameDescriptor,
 				material->GetDescriptorSet().DescriptorSets[0],
 			};
 			vkCmdBindDescriptorSets(s_Data.ActiveCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, (uint32_t)descriptorSets.size(), descriptorSets.data(), 0, nullptr);
@@ -6337,7 +6242,7 @@ uint64_t EnvMapVulkanRenderer::GetShadowCascadeImage(uint32_t cascade)
 		{
 			H2M::VulkanUIImagesH2M::Remove(s_ShadowMapTextureIDs[i]);
 			s_ShadowMapTextureIDs[i] = H2M::VulkanUIImagesH2M::Add(s_ShadowMap.GetDisplaySampler(), s_ShadowMap.GetDisplayView(i),
-				VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+				VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL);
 		}
 		s_ShadowMapTexturesGeneration = s_ShadowMap.GetGeneration();
 	}

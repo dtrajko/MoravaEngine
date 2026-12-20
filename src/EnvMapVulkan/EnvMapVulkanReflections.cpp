@@ -4,6 +4,7 @@
 #include "EnvMapVulkanGBuffer.h"
 #include "EnvMapVulkanRayTracing.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include <algorithm>
@@ -23,7 +24,7 @@ void EnvMapVulkanReflections::Create()
 	samplerDesc.DebugName = "Reflections";
 	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
-	m_None.Create(Format, 1, 1, 1, 0.0f);
+	m_None.Create(Format, 1, 1, 1, 0.0f, EnvMapVulkanComputeImage::Kept::ShaderResource);
 
 	// Without ray tracing there is nothing to trace with: the reflection image stays empty
 	if (!H2M::VulkanContextH2M::GetCurrentDevice()->IsRayTracingSupported())
@@ -61,10 +62,6 @@ void EnvMapVulkanReflections::Destroy()
 	m_Width = m_Height = m_FullWidth = m_FullHeight = 0;
 }
 
-VkDescriptorImageInfo EnvMapVulkanReflections::GetReflectionInfo() const
-{
-	return m_Reflection.Handle ? m_Reflection.GetSampledInfo(m_Sampler) : GetNoneInfo();
-}
 
 void EnvMapVulkanReflections::Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResolution)
 {
@@ -86,7 +83,7 @@ void EnvMapVulkanReflections::Resize(const EnvMapVulkanGBuffer& gbuffer, bool ha
 
 	m_Raw.Create(Format, m_Width, m_Height, 1, 0.0f);
 	m_Depth.Create(DepthFormat, m_Width, m_Height);
-	m_Reflection.Create(Format, m_FullWidth, m_FullHeight, 1, 0.0f);
+	m_Reflection.Create(Format, m_FullWidth, m_FullHeight, 1, 0.0f, EnvMapVulkanComputeImage::Kept::ShaderResource);
 	m_IsEmpty = true;
 	m_TemporalFilter.Resize(m_Width, m_Height);
 	WriteDescriptors(gbuffer);
@@ -139,7 +136,7 @@ void EnvMapVulkanReflections::Prepare(VkDescriptorSet frameDescriptorSet)
 	}
 }
 
-void EnvMapVulkanReflections::Record(VkCommandBuffer commandBuffer, const EnvMapVulkanReflectionSettings& settings, EnvMapVulkanGBuffer& gbuffer,
+void EnvMapVulkanReflections::Record(RHI::CommandList* commandList, const EnvMapVulkanReflectionSettings& settings, EnvMapVulkanGBuffer& gbuffer,
 	const glm::mat4& viewProjection, const glm::mat4& projection, const glm::vec3& cameraPosition, Stage stage,
 	VkDescriptorSet rayTracingSet, bool sunShadows)
 {
@@ -148,6 +145,8 @@ void EnvMapVulkanReflections::Record(VkCommandBuffer commandBuffer, const EnvMap
 	{
 		return;
 	}
+	const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
+	const EnvMapVulkanStorageScope storage(commandList, { m_Reflection.Texture.Get() }); // written below (ShaderResource again at the end)
 	auto barrier = [commandBuffer](VkPipelineStageFlags sourceStages, VkAccessFlags sourceAccess, VkPipelineStageFlags destinationStages, VkAccessFlags destinationAccess)
 	{
 		VkMemoryBarrier memoryBarrier = {};

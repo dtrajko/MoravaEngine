@@ -17,7 +17,8 @@
  * A material of the Vulkan Material Library (SceneEnvMapVulkan). It exists independently of any model and can be used by
  * any number of meshes of any models:
  * - values (albedo color, metalness, roughness, toggles...): the uniform storage of a VulkanMaterialH2M, pushed as push constants
- * - texture maps: the material's own descriptor set, set 1 of the mesh shaders (VulkanShaderH2M::MaterialDescriptorSet)
+ * - texture maps: the material's own binding set, set 1 of the mesh shaders (VulkanShaderH2M::MaterialDescriptorSet), of
+ *   the layout EnvMapVulkanBindings declares; made again when a map changed (binding sets are immutable)
  */
 class EnvMapVulkanMaterial : public H2M::RefCountedH2M
 {
@@ -46,13 +47,16 @@ public:
 	T& Get(const std::string& name) { return m_Values->Get<T>(name); }
 	H2M::BufferH2M GetUniformStorageBuffer() { return m_Values->GetUniformStorageBuffer(); }
 
+	// The material set of its maps (white placeholders where none), made when a map changed since the last call; the
+	// set before is freed after the frames in flight that use it. GetDescriptorSet: its Vulkan descriptor set, for the
+	// passes that still bind sets themselves
+	RHI::BindingSet* GetBindingSet();
 	VkDescriptorSet GetDescriptorSet();
 
 	// A map is "present" when a texture is bound to its slot; whether the shader samples it is the slot's toggle value
 	bool HasMap(uint32_t slot) const { return slot < MapCount && m_Maps[slot]; }
 	H2M::RefH2M<H2M::Texture2D_H2M> GetMap(uint32_t slot) const { return slot < MapCount ? m_Maps[slot] : H2M::RefH2M<H2M::Texture2D_H2M>(); }
-	// Binds a texture to the slot and turns its toggle on. The descriptor set may be in use by frames in flight:
-	// call these between frames (the renderer applies them at the start of Draw)
+	// Binds a texture to the slot and turns its toggle on (the next GetBindingSet makes a new set)
 	void SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture);
 	// Binds the white placeholder and turns the toggle off: the shader uses the material's value instead
 	void RemoveMap(uint32_t slot);
@@ -151,7 +155,7 @@ public:
 	uint32_t GetOverrideCount() const;
 
 private:
-	void WriteMapDescriptor(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture);
+
 	// Remembers the current values as the resolved ones: a later difference is an edit (see ResolveVariants)
 	void TakeResolvedSnapshot();
 
@@ -183,8 +187,9 @@ private:
 	std::string m_FilePath;
 	uint64_t m_SavedHash = 0; // ComputeContentHash when saved or loaded
 	std::string m_Name;
-	H2M::RefH2M<H2M::VulkanMaterialH2M> m_Values; // created with the shared HazelPBR_Static shader; also owns the material descriptor set
+	H2M::RefH2M<H2M::VulkanMaterialH2M> m_Values; // created with the shared HazelPBR_Static shader: the values
 	std::array<H2M::RefH2M<H2M::Texture2D_H2M>, MapCount> m_Maps; // keeps the bound images alive (null: placeholder bound)
+	RHI::BindingSetHandle m_BindingSet; // of m_Maps; null: to be made (a map changed)
 	Surface m_Surface = Surface::Opaque;
 	std::array<float, GlassValueCount> m_GlassValues = { 1.5f, 0.2f, 2.0f, 1.0f }; // see GlassValue. New glass: a tinted shadow
 	float m_Cutoff = 0.5f;

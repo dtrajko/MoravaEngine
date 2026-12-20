@@ -34,6 +34,9 @@ struct DebugOverlayGame;
 class EnvMapVulkanRenderer : public H2M::RendererAPI_H2M
 {
 public:
+	// Made before the shaders are loaded (RendererH2M::Init): declares the shared binding layouts (EnvMapVulkanBindings)
+	EnvMapVulkanRenderer();
+
 	virtual void Init() override;
 	virtual void Shutdown() override;
 

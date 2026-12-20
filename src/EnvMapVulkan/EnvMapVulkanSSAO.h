@@ -44,7 +44,7 @@ struct EnvMapVulkanSSAOSettings
  * (GTAO). The probe volume can't know that: its probes stand meters apart.
  *
  * The result is the AO image: one value per pixel of the viewport (R8: 1 = open, 0 = closed in), bound in the mesh
- * shaders' set 0 at binding 15 (u_AOImage, GetAOInfo) and used on the indirect light only. A later ray-traced occlusion
+ * shaders' set 0 at binding 15 (u_AOImage, GetAOTexture) and used on the indirect light only. A later ray-traced occlusion
  * writes the same image.
  *
  * Record, between the G-buffer prepass and the scene pass, in the frame's command buffer. Compute passes, all but the
@@ -60,8 +60,9 @@ struct EnvMapVulkanSSAOSettings
  * With ray tracing (Record's rayTracingSet; Phase H.2 of the guide) steps 2 and 3 are replaced by SSAORayTraced.glsl: a
  * few short rays per pixel against the scene's acceleration structures, into the same raw AO image. The rest is the same.
  *
- * Owns its images (all in VK_IMAGE_LAYOUT_GENERAL, see EnvMapVulkanComputeImage), pipelines and descriptor sets, and a
- * white 1 x 1 image for set 0s that have no ambient occlusion (the water's reflection pass: GetWhiteInfo).
+ * Owns its images (in VK_IMAGE_LAYOUT_GENERAL, see EnvMapVulkanComputeImage; the AO image and the white one kept in
+ * ShaderResource for set 0, in Storage only while Record writes them), pipelines and descriptor sets, and a white 1 x 1
+ * image for set 0s that have no ambient occlusion (the water's reflection pass: GetWhiteTexture).
  */
 class EnvMapVulkanSSAO
 {
@@ -87,20 +88,21 @@ public:
 	void Destroy();
 	// Follows the G-buffer: call after it was created or resized, and when the Half Resolution setting changed
 	// (IsHalfResolution). Waits for the GPU. The AO image is a new one then: the sets that hold it must be written again
-	// (GetAOInfo).
+	// (GetAOTexture).
 	void Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResolution);
 	bool IsHalfResolution() const { return m_Scale == 2; }
 	// After the G-buffer prepass, before the scene pass. Off: the AO image is cleared to white (once).
 	// rayTracingSet: set 3 of the ray tracing shaders when rays can be traced this frame (EnvMapVulkanRayTracing, after
 	// its Record); with it and the Ray Traced setting the occlusion is traced. Null: from the depth buffer (GTAO).
-	void Record(VkCommandBuffer commandBuffer, const EnvMapVulkanSSAOSettings& settings, EnvMapVulkanGBuffer& gbuffer,
+	// Recorded into the frame's command list, its Vulkan commands into the list's command buffer
+	void Record(RHI::CommandList* commandList, const EnvMapVulkanSSAOSettings& settings, EnvMapVulkanGBuffer& gbuffer,
 		const glm::mat4& view, const glm::mat4& projection, Stage stage, VkDescriptorSet rayTracingSet = VK_NULL_HANDLE);
 	// The last Record traced rays
 	bool IsRayTraced() const { return m_RayTraced; }
 
-	// For the mesh shaders' set 0. Before the first Resize: the white image.
-	VkDescriptorImageInfo GetAOInfo() const;
-	VkDescriptorImageInfo GetWhiteInfo() const { return m_White.GetSampledInfo(m_Sampler); }
+	// For the mesh shaders' set 0, in ShaderResource. Before the first Resize: the white image.
+	RHI::Texture* GetAOTexture() const { return m_AO.Texture ? m_AO.Texture.Get() : m_White.Texture.Get(); }
+	RHI::Texture* GetWhiteTexture() const { return m_White.Texture.Get(); }
 
 	uint32_t GetWidth() const { return m_Width; }   // of the passes
 	uint32_t GetHeight() const { return m_Height; }

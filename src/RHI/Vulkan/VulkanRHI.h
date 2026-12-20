@@ -65,6 +65,22 @@ namespace RHI::Vulkan
 		return buffer ? buffer->GetNativeObject(ObjectType::VK_DeviceAddress).Integer : 0;
 	}
 
+	// A binding layout's descriptor set layout: for the pipelines made outside the RHI whose sets are RHI binding sets
+	// (VulkanShaderH2M's declared layouts, phase R3)
+	inline VkDescriptorSetLayout GetVkDescriptorSetLayout(BindingLayout* layout)
+	{
+		return layout ? layout->GetNativeObject(ObjectType::VK_DescriptorSetLayout).As<VkDescriptorSetLayout>() : VK_NULL_HANDLE;
+	}
+
+	// A binding set's descriptor set, bound by the passes that still record Vulkan commands (until R3.4 and R4 move them)
+	inline VkDescriptorSet GetVkDescriptorSet(BindingSet* set)
+	{
+		return set ? set->GetNativeObject(ObjectType::VK_DescriptorSet).As<VkDescriptorSet>() : VK_NULL_HANDLE;
+	}
+
+	// The descriptor type of a binding layout's item (VK_DESCRIPTOR_TYPE_MAX_ENUM: none, as for draw constants)
+	VkDescriptorType GetDescriptorType(ResourceType type);
+
 	// All of the buffer, as a descriptor set write takes it
 	inline VkDescriptorBufferInfo GetDescriptorInfo(Buffer* buffer)
 	{

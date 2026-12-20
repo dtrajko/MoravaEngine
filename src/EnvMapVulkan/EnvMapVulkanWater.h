@@ -1,6 +1,7 @@
 #pragma once
 
 #include "H2M/Core/RefH2M.h"
+#include "EnvMapVulkanBindings.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include <glm/glm.hpp>
@@ -135,23 +136,21 @@ public:
 	void Resize(uint32_t width, uint32_t height);
 
 	// Moves the waves and writes the settings, the mirrored camera and the caustics for this frame. view, projection and
-	// cameraPosition: the camera's; sunDirection: toward the sun (pointing down when the sun is off); frameDescriptorSet:
-	// the main per-frame set (set 0), whose environment, light, shadow and caustics bindings the reflection's set 0 shares;
-	// displayTone: the main view's exposure and hue preservation (EnvMapVulkanSceneDataGPU::DisplayTone); hazeParams: the
-	// distance haze (EnvMapVulkanSceneDataGPU::HazeParams)
+	// cameraPosition: the camera's; sunDirection: toward the sun (pointing down when the sun is off); displayTone: the main
+	// view's exposure and hue preservation (EnvMapVulkanSceneDataGPU::DisplayTone); hazeParams: the distance haze
+	// (EnvMapVulkanSceneDataGPU::HazeParams)
 	void Update(const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
-		const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, VkDescriptorSet frameDescriptorSet,
-		const glm::vec4& displayTone, const glm::vec4& hazeParams);
+		const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, const glm::vec4& displayTone, const glm::vec4& hazeParams);
+	// After Update, once the main per-frame set is up to date: the reflection's set 0 holds what the main one does (frame)
+	// but its own camera and scene data (the mirrored camera), no ambient occlusion (whiteAmbientOcclusion: that image
+	// belongs to the viewport's pixels) and no ray-traced reflections (noReflections)
+	void UpdateReflectionFrameSet(const EnvMapVulkanBindings::FrameContents& frame, RHI::Texture* whiteAmbientOcclusion, RHI::Texture* noReflections);
 
 	// This frame draws the planar reflection (it is enabled; from above the water or from under it)
 	bool IsReflectionActive() const { return m_ReflectionActive; }
 	// Begins the reflection render pass (outside any render pass) and returns the reflection's per-frame set (set 0)
 	VkDescriptorSet BeginReflectionPass(VkCommandBuffer commandBuffer);
-	// The reflection's set 0 has no ambient occlusion (that image belongs to the viewport's pixels): its u_AOImage gets
-	// this image, a white texel. Once, after Create.
-	void SetReflectionAmbientOcclusion(const VkDescriptorImageInfo& white);
-	// The same for the ray-traced reflections (u_ReflectionImage): the reflection pass has none, so an empty texel
-	void SetReflectionRayTracedReflections(const VkDescriptorImageInfo& none);
+
 	void EndReflectionPass(VkCommandBuffer commandBuffer);
 	// Outside a render pass: copies the scene framebuffer's color and depth into the textures the water samples, and leaves
 	// the framebuffer's attachments in the layouts its continue render pass expects
@@ -169,7 +168,7 @@ public:
 	// Outside a render pass, before the passes that draw the meshes: renders this frame's caustics map
 	void RecordCaustics(VkCommandBuffer commandBuffer);
 	// The caustics map, for the per-frame set (set 0, binding 10); valid from Create on, whether the water exists or not
-	const VkDescriptorImageInfo& GetCausticsDescriptorInfo() const { return m_CausticsDescriptor; }
+	RHI::Texture* GetCausticsTexture() const { return m_CausticsTexture.Get(); }
 
 private:
 	H2M::RefH2M<H2M::PipelineH2M> m_Pipeline;
@@ -209,7 +208,7 @@ private:
 	void WriteReflectionDescriptor();
 	H2M::RefH2M<H2M::FramebufferH2M> m_ReflectionFramebuffer;
 	uint32_t m_ReflectionDivisor = 2;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_ReflectionFrameSet;
+	EnvMapVulkanBindings::FrameSet m_ReflectionFrameSet;
 	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionCamera;    // binding 0: the mirrored view projection
 	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionSceneData; // binding 1: the mirrored camera position
 	bool m_ReflectionActive = false;
@@ -226,7 +225,7 @@ private:
 	VkFramebuffer m_CausticsFramebuffer = VK_NULL_HANDLE;
 	VkPipelineLayout m_CausticsLayout = VK_NULL_HANDLE;
 	VkPipeline m_CausticsPipeline = VK_NULL_HANDLE;
-	VkDescriptorImageInfo m_CausticsDescriptor = {};
+
 	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_CausticsSet;
 	struct CausticsPushConstants
 	{

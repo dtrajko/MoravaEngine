@@ -29,8 +29,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 
-static constexpr uint32_t FrameSet = 0; // the PBR shaders' per-frame set
-
 // A uniform buffer of the given size (an RHI constant buffer: VulkanShaderH2M::CreateUniformBuffer), written at once
 static void CreateUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer, uint32_t size)
 {
@@ -109,11 +107,10 @@ void EnvMapVulkanTextureViews::Destroy()
 	m_CompositePass.Destroy();
 }
 
-void EnvMapVulkanTextureViews::CreateView(View& view, const FrameInputs& inputs)
+void EnvMapVulkanTextureViews::CreateView(View& view)
 {
-	// Set 0: the PBR shaders' per-frame layout. Camera and SceneData are the view's own; no ambient occlusion and no
-	// ray-traced reflections (those images belong to the main view's pixels); the rest is copied from the main set (Update)
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = GetShader("HazelPBR_Static");
+	// Set 0: the frame set (EnvMapVulkanBindings). Camera and SceneData are the view's own; no ambient occlusion and no
+	// ray-traced reflections (those images belong to the main view's pixels); the rest as in the main set (Update)
 	H2M::RefH2M<H2M::VulkanShaderH2M> skyboxShader = GetShader("Skybox");
 	// The Shadows block (binding 7, 704 bytes) of a camera without shadows: zeros (u_ShadowsEnabled 0, no local shadow maps)
 	static constexpr uint32_t ShadowsBlockSize = 704;
@@ -122,22 +119,8 @@ void EnvMapVulkanTextureViews::CreateView(View& view, const FrameInputs& inputs)
 	WriteUniformBuffer(view.NoShadowsBuffer, zeros.data(), ShadowsBlockSize);
 	for (View::Slot& slot : view.Slots)
 	{
-		slot.FrameSet = pbrShader->CreateDescriptorSets(FrameSet);
 		CreateUniformBuffer(slot.CameraBuffer, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
 		CreateUniformBuffer(slot.SceneDataBuffer, sizeof(EnvMapVulkanSceneDataGPU));
-		std::array<VkWriteDescriptorSet, 4> writes;
-		const char* names[4] = { "Camera", "SceneData", "u_AOImage", "u_ReflectionImage" };
-		for (size_t i = 0; i < writes.size(); i++)
-		{
-			writes[i] = *pbrShader->GetDescriptorSet(names[i], FrameSet);
-			writes[i].dstSet = slot.FrameSet.DescriptorSets[0];
-			writes[i].descriptorCount = 1;
-		}
-		writes[0].pBufferInfo = &slot.CameraBuffer.Descriptor;
-		writes[1].pBufferInfo = &slot.SceneDataBuffer.Descriptor;
-		writes[2].pImageInfo = &inputs.WhiteAmbientOcclusion;
-		writes[3].pImageInfo = &inputs.NoReflections;
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
 
 		// The skybox's set: its own camera (the skybox shader's buffer is the main view's); the cube map is written in Update
 		slot.SkyboxSet = skyboxShader->CreateDescriptorSets();
@@ -186,7 +169,7 @@ void EnvMapVulkanTextureViews::DestroyView(View& view)
 		DestroyUniformBuffer(slot.CameraBuffer);
 		DestroyUniformBuffer(slot.SceneDataBuffer);
 		DestroyUniformBuffer(slot.SkyboxCameraBuffer);
-		slot.FrameSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+		slot.FrameSet.Reset();
 		slot.SkyboxSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	}
 	DestroyUniformBuffer(view.NoShadowsBuffer);
@@ -223,7 +206,7 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 		View& view = it->second;
 		if (created)
 		{
-			CreateView(view, inputs);
+			CreateView(view);
 			view.Stagger = m_ViewsCreated++;
 		}
 		if (created || view.TargetFile != lens.Target)
@@ -264,7 +247,6 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 		view.FramesUntilDraw = (drawEvery - 1) + (view.Drawn ? 0 : view.Stagger % drawEvery);
 		view.Drawn = true;
 		View::Slot& slot = view.Slots[inputs.FrameSlot % view.Slots.size()];
-		view.Draw.FrameSet = slot.FrameSet.DescriptorSets[0];
 		view.Draw.SkyboxSet = slot.SkyboxSet.DescriptorSets[0];
 
 		// The camera as the game camera is placed (PlaceGameCamera), with the texture's aspect ratio
@@ -301,31 +283,22 @@ void EnvMapVulkanTextureViews::Update(const EnvMapVulkanScene& scene, const Fram
 		}
 		WriteUniformBuffer(slot.SceneDataBuffer, &sceneData, sizeof(sceneData));
 
-		// The rest of set 0 as in the main per-frame set (environment maps, BRDF LUT, lights, shadows, caustics: bindings 2
-		// to 10, the probe volume: 11 to 14, and the material buffer: 17), as the water's reflection does
-		const uint32_t copiedBindings[] = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 22, 23, 24, 25, 26, 27, 28 }; // 22 to 27: tinted glass, 28: the light grid (unused here: LightGridParams.w is 0)
-		std::array<VkCopyDescriptorSet, 21> copies;
-		for (uint32_t i = 0; i < (uint32_t)copies.size(); i++)
+		// The rest of set 0 as in the main per-frame set, as the water's reflection does (the light grid, 28, stays the main
+		// view's: unused here, LightGridParams.w is 0). Made again only when that changed
+		if (inputs.MainFrame)
 		{
-			VkCopyDescriptorSet& copy = copies[i];
-			copy = {};
-			copy.sType = VK_STRUCTURE_TYPE_COPY_DESCRIPTOR_SET;
-			copy.srcSet = inputs.MainFrameSet;
-			copy.srcBinding = copiedBindings[i];
-			copy.dstSet = slot.FrameSet.DescriptorSets[0];
-			copy.dstBinding = copiedBindings[i];
-			copy.descriptorCount = 1;
+			EnvMapVulkanBindings::FrameContents frame = *inputs.MainFrame;
+			frame.Set(EnvMapVulkanBindings::Camera, slot.CameraBuffer.Handle.Get());
+			frame.Set(EnvMapVulkanBindings::SceneData, slot.SceneDataBuffer.Handle.Get());
+			frame.Set(EnvMapVulkanBindings::AmbientOcclusion, inputs.WhiteAmbientOcclusion);
+			frame.Set(EnvMapVulkanBindings::Reflections, inputs.NoReflections);
+			if (!lens.Shadows)
+			{
+				frame.Set(EnvMapVulkanBindings::Shadows, view.NoShadowsBuffer.Handle.Get()); // a Shadows block of zeros
+			}
+			slot.FrameSet.Update(frame);
 		}
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 0, nullptr, (uint32_t)copies.size(), copies.data());
-		if (!lens.Shadows)
-		{
-			// The Shadows block of zeros in place of the main view's (after the copies: a write in the same call goes first)
-			VkWriteDescriptorSet write = *GetShader("HazelPBR_Static")->GetDescriptorSet("Shadows", FrameSet);
-			write.dstSet = slot.FrameSet.DescriptorSets[0];
-			write.descriptorCount = 1;
-			write.pBufferInfo = &view.NoShadowsBuffer.Descriptor;
-			vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-		}
+		view.Draw.FrameSet = slot.FrameSet.GetVk();
 
 		// The skybox's cube map, when the environment has new cube maps
 		if (slot.SkyboxEnvironmentVersion != inputs.EnvironmentVersion)

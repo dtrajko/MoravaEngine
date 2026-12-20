@@ -212,7 +212,8 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
 	}
 
-	// Depth-only render pass: cleared, written, then left ready for the PBR shaders to sample
+	// Depth-only render pass: cleared, written, then left ready for the PBR shaders to sample, in the layout of the RHI's
+	// ShaderResource state for depth (the per-frame set is an RHI binding set: docs/rendering/RHI_Plan.html, R3.1)
 	VkAttachmentDescription attachment = {};
 	attachment.format = Format;
 	attachment.samples = VK_SAMPLE_COUNT_1_BIT;
@@ -221,7 +222,7 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 	attachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 	attachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
 	attachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // the previous contents are never needed
-	attachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	attachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
 
 	VkAttachmentReference depthReference = { 0, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
 	VkSubpassDescription subpass = {};
@@ -293,7 +294,7 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 	barrier.srcAccessMask = 0;
 	barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
 	barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-	barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	barrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
 	barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 	barrier.image = m_Image;
@@ -358,8 +359,8 @@ VkRenderPass EnvMapVulkanGlassShadowMap::CreateRenderPass()
 	attachments[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
 	attachments[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 	attachments[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-	attachments[1].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	attachments[1].finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	attachments[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+	attachments[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
 
 	VkAttachmentReference colorReference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
 	VkAttachmentReference depthReference = { 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
@@ -742,7 +743,7 @@ void EnvMapVulkanShadowMapViewer::Record(VkCommandBuffer commandBuffer, const En
 	// frame is finished (one frame in flight), and the set is bound below, after the update.
 	if (m_BoundMap != &shadowMap || m_BoundGeneration != shadowMap.GetGeneration())
 	{
-		VkDescriptorImageInfo input = { shadowMap.GetDisplaySampler(), shadowMap.GetFlatArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
+		VkDescriptorImageInfo input = { shadowMap.GetDisplaySampler(), shadowMap.GetFlatArrayView(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
 		VkDescriptorImageInfo output = { VK_NULL_HANDLE, m_View, VK_IMAGE_LAYOUT_GENERAL };
 		std::array<VkWriteDescriptorSet, 2> writes = { *m_Shader->GetDescriptorSet("u_ShadowMap"), *m_Shader->GetDescriptorSet("o_View") };
 		writes[0].dstSet = writes[1].dstSet = m_DescriptorSet.DescriptorSets[0];

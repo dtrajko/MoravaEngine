@@ -3,6 +3,7 @@
 
 #include "EnvMapVulkanGBuffer.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include <algorithm>
@@ -25,7 +26,7 @@ void EnvMapVulkanSSAO::Create()
 	samplerDesc.DebugName = "SSAO";
 	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
-	m_White.Create(AOFormat, 1, 1);
+	m_White.Create(AOFormat, 1, 1, 1, 1.0f, EnvMapVulkanComputeImage::Kept::ShaderResource);
 
 	m_DepthPass.Create("SSAODepth");
 	m_DepthMipPass.Create("SSAODepthMip");
@@ -72,10 +73,6 @@ void EnvMapVulkanSSAO::Destroy()
 	m_Width = m_Height = m_FullWidth = m_FullHeight = 0;
 }
 
-VkDescriptorImageInfo EnvMapVulkanSSAO::GetAOInfo() const
-{
-	return m_AO.Handle ? m_AO.GetSampledInfo(m_Sampler) : GetWhiteInfo();
-}
 
 void EnvMapVulkanSSAO::Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResolution)
 {
@@ -103,7 +100,7 @@ void EnvMapVulkanSSAO::Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResol
 	m_Depth.Create(DepthFormat, m_Width, m_Height, m_DepthLevels);
 	m_Raw.Create(AOFormat, m_Width, m_Height);
 	m_Denoised.Create(AOFormat, m_Width, m_Height);
-	m_AO.Create(AOFormat, m_FullWidth, m_FullHeight);
+	m_AO.Create(AOFormat, m_FullWidth, m_FullHeight, 1, 1.0f, EnvMapVulkanComputeImage::Kept::ShaderResource);
 	m_AOIsWhite = true;
 	m_TemporalFilter.Resize(m_Width, m_Height);
 	WriteDescriptors(gbuffer);
@@ -169,13 +166,15 @@ void EnvMapVulkanSSAO::WriteDescriptors(const EnvMapVulkanGBuffer& gbuffer)
 	m_TemporalFilter.SetInputs(denoised, depth, gbuffer.GetMotionInfo());
 }
 
-void EnvMapVulkanSSAO::Record(VkCommandBuffer commandBuffer, const EnvMapVulkanSSAOSettings& settings, EnvMapVulkanGBuffer& gbuffer,
+void EnvMapVulkanSSAO::Record(RHI::CommandList* commandList, const EnvMapVulkanSSAOSettings& settings, EnvMapVulkanGBuffer& gbuffer,
 	const glm::mat4& view, const glm::mat4& projection, Stage stage, VkDescriptorSet rayTracingSet)
 {
 	if (!m_AO.Handle)
 	{
 		return;
 	}
+	const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
+	const EnvMapVulkanStorageScope storage(commandList, { m_AO.Texture.Get() }); // written below (ShaderResource again at the end)
 	m_RayTraced = settings.Enabled && settings.RayTraced && rayTracingSet != VK_NULL_HANDLE && m_RayTracedPass.Pipeline;
 	auto barrier = [commandBuffer](VkPipelineStageFlags sourceStages, VkAccessFlags sourceAccess, VkPipelineStageFlags destinationStages, VkAccessFlags destinationAccess)
 	{

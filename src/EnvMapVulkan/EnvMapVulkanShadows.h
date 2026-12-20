@@ -123,6 +123,9 @@ public:
 	VkImageView GetArrayView() const { return m_ArrayView; } // all layers: 2D array or cube array
 	VkImageView GetFlatArrayView() const { return m_FlatArrayView; } // all layers as a 2D array (also a cube array's faces)
 	VkImageView GetLayerView(uint32_t layer) const { return m_LayerViews[layer]; }
+	// For the per-frame set: as made (2D array or cube array), sampled in VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL (the
+	// RHI's ShaderResource for depth), the layout its render pass leaves it in. Null: not valid
+	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
 	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // depth shown as gray (r, r, r)
 	VkSampler GetCompareSampler() const { return m_CompareSampler; }
 	VkSampler GetDisplaySampler() const { return m_DisplaySampler; }
@@ -170,6 +173,8 @@ public:
 	uint32_t GetGeneration() const { return m_Generation; }
 	uint32_t GetResolution() const { return m_Resolution; }
 	const EnvMapVulkanShadowMap& GetNearestGlass() const { return m_NearestGlass; }
+	// The transmittance, for the per-frame set (as made: 2D array or cube array). Null: not valid
+	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
 	VkRenderPass GetRenderPass() const { return m_RenderPass; }
 	VkFramebuffer GetFramebuffer(uint32_t layer) const { return m_Framebuffers[layer]; }
 	VkImageView GetArrayView() const { return m_ArrayView; }

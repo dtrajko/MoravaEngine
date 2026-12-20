@@ -64,7 +64,7 @@ static constexpr float SwellAngles[SwellWaveCount] = { 0.0f, 32.0f, -41.0f, 67.0
 static constexpr uint32_t WaterGridCells = 256;
 
 static constexpr uint32_t WaterSet = 1; // the water's own descriptor set (set 0 is the per-frame set)
-static constexpr uint32_t FrameSet = 0; // the per-frame set (the reflection's own, with the mirrored camera)
+
 
 // A uniform buffer of the given size (an RHI constant buffer: VulkanShaderH2M::CreateUniformBuffer), written at once
 static void CreateUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer, uint32_t size)
@@ -310,7 +310,6 @@ void EnvMapVulkanWater::CreateCaustics()
 	samplerDesc.MaxLod = 0.0f;
 	samplerDesc.DebugName = "Water caustics";
 	m_CausticsSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
-	m_CausticsDescriptor = { m_CausticsSampler, m_CausticsView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 
 	// Cleared, drawn with additive blending, then left for the PBR shaders to sample
 	VkAttachmentDescription attachment = {};
@@ -473,7 +472,6 @@ void EnvMapVulkanWater::DestroyCaustics()
 	m_CausticsSampler = VK_NULL_HANDLE;
 	m_CausticsView = VK_NULL_HANDLE;
 	m_CausticsImage = VK_NULL_HANDLE;
-	m_CausticsDescriptor = {};
 	m_CausticsSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	m_CausticsActive = false;
 }
@@ -487,42 +485,25 @@ void EnvMapVulkanWater::CreateReflection()
 	spec.DebugName = "WaterReflection";
 	m_ReflectionFramebuffer = H2M::FramebufferH2M::Create(spec);
 
-	// Set 0 of the reflection: the PBR shader's per-frame layout. Camera and SceneData are its own (the mirrored camera);
-	// the other bindings are copied from the main per-frame set every frame (see Update).
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	m_ReflectionFrameSet = pbrShader->CreateDescriptorSets(FrameSet);
+	// Set 0 of the reflection: its own Camera and SceneData (the mirrored camera); the rest as in the main per-frame set
+	// (see UpdateReflectionFrameSet)
 	CreateUniformBuffer(m_ReflectionCamera, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
 	CreateUniformBuffer(m_ReflectionSceneData, sizeof(EnvMapVulkanSceneDataGPU));
-	std::array<VkWriteDescriptorSet, 2> writes;
-	writes[0] = *pbrShader->GetDescriptorSet("Camera", FrameSet);
-	writes[0].dstSet = m_ReflectionFrameSet.DescriptorSets[0];
-	writes[0].descriptorCount = 1;
-	writes[0].pBufferInfo = &m_ReflectionCamera.Descriptor;
-	writes[1] = *pbrShader->GetDescriptorSet("SceneData", FrameSet);
-	writes[1].dstSet = m_ReflectionFrameSet.DescriptorSets[0];
-	writes[1].descriptorCount = 1;
-	writes[1].pBufferInfo = &m_ReflectionSceneData.Descriptor;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
 }
 
-void EnvMapVulkanWater::SetReflectionAmbientOcclusion(const VkDescriptorImageInfo& white)
+void EnvMapVulkanWater::UpdateReflectionFrameSet(const EnvMapVulkanBindings::FrameContents& frame, RHI::Texture* whiteAmbientOcclusion, RHI::Texture* noReflections)
 {
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	VkWriteDescriptorSet write = *pbrShader->GetDescriptorSet("u_AOImage", FrameSet);
-	write.dstSet = m_ReflectionFrameSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &white;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-}
-
-void EnvMapVulkanWater::SetReflectionRayTracedReflections(const VkDescriptorImageInfo& none)
-{
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	VkWriteDescriptorSet write = *pbrShader->GetDescriptorSet("u_ReflectionImage", FrameSet);
-	write.dstSet = m_ReflectionFrameSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &none;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
+	if (!m_ReflectionActive)
+	{
+		return;
+	}
+	// The light grid (28) stays the main view's: unused here (SceneData's LightGridParams.w is 0)
+	EnvMapVulkanBindings::FrameContents reflection = frame;
+	reflection.Set(EnvMapVulkanBindings::Camera, m_ReflectionCamera.Handle.Get());
+	reflection.Set(EnvMapVulkanBindings::SceneData, m_ReflectionSceneData.Handle.Get());
+	reflection.Set(EnvMapVulkanBindings::AmbientOcclusion, whiteAmbientOcclusion);
+	reflection.Set(EnvMapVulkanBindings::Reflections, noReflections);
+	m_ReflectionFrameSet.Update(reflection);
 }
 
 void EnvMapVulkanWater::ResizeReflection()
@@ -564,7 +545,7 @@ void EnvMapVulkanWater::Destroy()
 	DestroyCaustics();
 	DestroyUniformBuffer(m_ReflectionCamera);
 	DestroyUniformBuffer(m_ReflectionSceneData);
-	m_ReflectionFrameSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	m_ReflectionFrameSet.Reset();
 	m_ReflectionFramebuffer = H2M::RefH2M<H2M::FramebufferH2M>();
 	if (m_ColorSampler)
 	{
@@ -652,8 +633,7 @@ void EnvMapVulkanWater::WriteSceneCopyDescriptors()
 }
 
 void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
-	const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, VkDescriptorSet frameDescriptorSet,
-	const glm::vec4& displayTone, const glm::vec4& hazeParams)
+	const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, const glm::vec4& displayTone, const glm::vec4& hazeParams)
 {
 	// Planar reflection: from above the water what is above the surface; from under the water what is under it (the
 	// surface is a mirror there outside Snell's window)
@@ -714,24 +694,6 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 			sceneData.WaterVolumeParams.y = 1.0f;
 		}
 		WriteUniformBuffer(m_ReflectionSceneData, &sceneData, sizeof(sceneData));
-
-		// The rest of set 0 (environment maps, BRDF LUT, lights, shadows, caustics: bindings 2 to 10, the probe volume: 11
-		// to 14, and the material buffer) as in the main per-frame set. Not binding 15, the ambient occlusion: see
-		// SetReflectionAmbientOcclusion
-		const uint32_t copiedBindings[] = { 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 22, 23, 24, 25, 26, 27, 28 }; // 22 to 27: tinted glass, 28: the light grid (unused here: LightGridParams.w is 0)
-		std::array<VkCopyDescriptorSet, 21> copies;
-		for (uint32_t i = 0; i < (uint32_t)copies.size(); i++)
-		{
-			VkCopyDescriptorSet& copy = copies[i];
-			copy = {};
-			copy.sType = VK_STRUCTURE_TYPE_COPY_DESCRIPTOR_SET;
-			copy.srcSet = frameDescriptorSet;
-			copy.srcBinding = copiedBindings[i];
-			copy.dstSet = m_ReflectionFrameSet.DescriptorSets[0];
-			copy.dstBinding = copiedBindings[i];
-			copy.descriptorCount = 1;
-		}
-		vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 0, nullptr, (uint32_t)copies.size(), copies.data());
 	}
 
 	// Each layer scrolls at WaveSpeed world units per second (the ripples a bit slower), in its own direction; the
@@ -922,7 +884,7 @@ VkDescriptorSet EnvMapVulkanWater::BeginReflectionPass(VkCommandBuffer commandBu
 	VkRect2D scissor = { { 0, 0 }, { width, height } };
 	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-	return m_ReflectionFrameSet.DescriptorSets[0];
+	return m_ReflectionFrameSet.GetVk();
 }
 
 void EnvMapVulkanWater::EndReflectionPass(VkCommandBuffer commandBuffer)

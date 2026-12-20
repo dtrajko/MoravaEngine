@@ -1,5 +1,6 @@
 #include "EnvMapVulkanTerrain.h"
 
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanScene.h"
 #include "EnvMapVulkanSceneData.h"
@@ -11,6 +12,7 @@
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -29,8 +31,8 @@ namespace EnvMapVulkanTerrain
 
 	struct TerrainGPU
 	{
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet DescriptorSet;
-		std::array<H2M::RefH2M<H2M::Texture2D_H2M>, BindingCount> Bound; // what each binding has (null: not written yet)
+		RHI::BindingSetHandle Set; // a material set (EnvMapVulkanBindings) of the layers' maps: made again when one changed
+		std::array<H2M::RefH2M<H2M::Texture2D_H2M>, BindingCount> Bound; // what each binding has (keeps the textures alive)
 		const H2M::ModelH2M* Model = nullptr;
 		std::shared_ptr<const TerrainLods> Lods;
 		float LodTolerance = 1.0f;
@@ -42,10 +44,7 @@ namespace EnvMapVulkanTerrain
 	static glm::vec3 s_ViewPosition = glm::vec3(0.0f);
 	static float s_DetailZoom = 1.0f; // the main view's distances' scale (SetViewPosition)
 
-	static H2M::RefH2M<H2M::VulkanShaderH2M> GetMaterialShader()
-	{
-		return H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	}
+	static_assert(BindingCount == EnvMapVulkanBindings::MaterialMapCount, "a terrain's layers fill the material set's maps");
 
 	// The material a layer names: the one in the library with its ID, or the one its file holds
 	static void ResolveLayer(TerrainComponent::LayerMaterial& layer, const std::string& terrainName, uint32_t index)
@@ -265,7 +264,6 @@ namespace EnvMapVulkanTerrain
 		}
 		s_ByModel.clear();
 
-		bool waited = false;
 		scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, TerrainComponent& terrain)
 		{
 			const std::string& name = scene.Get<NameComponent>(entity).Name;
@@ -285,14 +283,10 @@ namespace EnvMapVulkanTerrain
 			gpu.Lods = terrain.Lods;
 			gpu.LodTolerance = terrain.Settings.LodTolerance;
 			s_ByModel[gpu.Model] = entity;
-			if (gpu.DescriptorSet.DescriptorSets.empty())
-			{
-				gpu.DescriptorSet = GetMaterialShader()->CreateDescriptorSets(H2M::VulkanShaderH2M::MaterialDescriptorSet);
-			}
-
-			// The layers' maps into the set (a binding that changed: the GPU may still read the set, so it waits first)
+			// The layers' maps in the set (a map that changed: a new set; the one before is freed after the frames in flight)
 			Uniforms& values = gpu.Values;
 			uint32_t toggles = 0;
+			bool changed = !gpu.Set;
 			for (uint32_t layer = 0; layer < TerrainComponent::LayerCount; layer++)
 			{
 				const H2M::RefH2M<EnvMapVulkanMaterial>& material = terrain.Layers[layer].Material;
@@ -307,28 +301,21 @@ namespace EnvMapVulkanTerrain
 						toggles |= 1u << (layer * 2 + map);
 					}
 					const uint32_t binding = layer * 2 + map;
-					if (gpu.Bound[binding] == texture || gpu.DescriptorSet.DescriptorSets.empty())
+					if (gpu.Bound[binding] != texture)
 					{
-						continue;
+						gpu.Bound[binding] = texture;
+						changed = true;
 					}
-					const VkWriteDescriptorSet* declared = GetMaterialShader()->GetDescriptorSet(EnvMapVulkanMaterial::GetMapTextureName(binding),
-						H2M::VulkanShaderH2M::MaterialDescriptorSet);
-					if (!declared)
-					{
-						continue;
-					}
-					if (!waited && gpu.Bound[binding])
-					{
-						vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
-						waited = true;
-					}
-					VkWriteDescriptorSet write = *declared;
-					write.dstSet = gpu.DescriptorSet.DescriptorSets[0];
-					write.descriptorCount = 1;
-					write.pImageInfo = &texture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-					vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
-					gpu.Bound[binding] = texture;
 				}
+			}
+			if (changed)
+			{
+				std::array<RHI::Texture*, EnvMapVulkanBindings::MaterialMapCount> maps = {};
+				for (uint32_t binding = 0; binding < BindingCount; binding++)
+				{
+					maps[binding] = gpu.Bound[binding] ? gpu.Bound[binding].As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+				}
+				gpu.Set = EnvMapVulkanBindings::CreateMaterialSet(maps);
 			}
 			values.MapToggles = (float)toggles;
 			values.LodTint = -1.0f;
@@ -403,11 +390,11 @@ namespace EnvMapVulkanTerrain
 			return false;
 		}
 		auto gpu = s_Terrains.find(entity->second);
-		if (gpu == s_Terrains.end() || gpu->second.DescriptorSet.DescriptorSets.empty())
+		if (gpu == s_Terrains.end() || !gpu->second.Set)
 		{
 			return false;
 		}
-		descriptorSet = gpu->second.DescriptorSet.DescriptorSets[0];
+		descriptorSet = RHI::Vulkan::GetVkDescriptorSet(gpu->second.Set.Get());
 		uniforms = gpu->second.Values;
 		return true;
 	}

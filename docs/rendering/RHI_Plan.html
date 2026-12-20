@@ -141,8 +141,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   PRs: the backend's files split first (PR #198); R2.1 (the backend draws; tone mapping ported) done (PR #199,
   <a href="#r21-built">R2.1 as built</a>); R2.2 (the shaders, the constant buffers) done
   (<a href="#r22-built">R2.2 as built</a>); R2.3a (the frame belongs to the device) done
-  (<a href="#r23a-built">R2.3a as built</a>); R2.3b (the small passes) built 2026-12-19 on branch <code>rhi-r2.3b</code>
-  (<a href="#r23b-built">R2.3b as built</a>): R2 done when it is merged.
+  (<a href="#r23a-built">R2.3a as built</a>); R2.3b (the small passes) done (<a href="#r23b-built">R2.3b as built</a>): R2 is
+  complete. R3 (the scene's passes) started 2026-12-20, in four PRs (<a href="#phase-r3">R3</a>): R3.1 (the shared binding
+  sets) built 2026-12-20 on branch <code>rhi-r3.1</code> (<a href="#r31-built">R3.1 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -689,12 +690,81 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Depth prepass, G-buffer, shadow cascades and spot shadows, PBR lighting, terrain, foliage and impostors,
         instancing, skinned meshes, decals, trails, particles, water, glass, the sky, editor overlays.</li>
       <li>The material system's two binding ways (bindless table; a binding set per material), Vulkan still bindless.</li>
+      <li><b>In four PRs</b> (agreed 2026-12-20). A render pass moves as a whole (RHI pipelines can't draw inside H2M's
+        render passes, R2.1), and one function draws the meshes of four passes (<code>RenderModelVulkan</code>: the
+        G-buffer prepass, the scene pass, the water's reflection, the texture views), so those move together:
+        <ul>
+          <li><b>R3.1 the shared binding sets</b>: the frame set (set 0), the material sets (set 1, a terrain's too)
+            and the bone sets (set 2) as RHI binding layouts and sets; the passes stay Vulkan and bind them through the
+            escape hatch. No visible change.</li>
+          <li><b>R3.2 shadows</b>: the sun's cascades, the spot and point light maps, the tinted glass maps, the foliage's
+            shadow casters.</li>
+          <li><b>R3.3 the mesh passes</b>: <code>RenderModelVulkan</code> on an RHI command list (instancing, foliage,
+            impostors, terrain chunks): the G-buffer prepass, the scene pass (the sky, the meshes, trails, probe balls,
+            the water volume, glass, the grid), the water's reflection, the texture views' meshes.</li>
+          <li><b>R3.4 after the scene pass</b>: decals, particles, the editor overlays. No graphics pass left on Vulkan
+            commands.</li>
+        </ul></li>
+      <li><b>Not in R3</b>: the sets renumbered to section 3.2's order (0 the frame, 1 the pass, 2 the material, 3 the
+        draw): today's (0 the frame, 1 the material, 2 the object) fits WebGPU's four already; W2 renumbers only if it
+        must. The ray tracing texture array (<code>u_Textures[]</code>) as a <code>BindlessTable</code>: it shares set 3
+        with the acceleration structure, so it moves with the ray tracing set in R4.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r31-built"><b>As built: R3.1 (2026-12-20, branch rhi-r3.1)</b>
+    <ul>
+      <li><b>Declared layouts</b> (<code>EnvMapVulkanBindings</code>): the frame set (29 bindings:
+        <code>Include/FrameSet.glslh</code>, <code>FrameCamera.glslh</code>, <code>Lights.glslh</code> and the shared
+        samplers), the material set (six maps) and the object set (the bone matrices), visible to every stage. Made in the
+        renderer's constructor, before the shaders load, and declared to <code>VulkanShaderH2M</code>
+        (<code>DeclareSetLayout</code>): a shader whose reflected set has exactly a declared layout's bindings (slots,
+        descriptor types, counts) puts that layout in its pipeline layout; reflection is the check. So the RHI's sets
+        bind to the pipelines the Vulkan passes still make (<code>RHI::Vulkan::GetVkDescriptorSet</code>,
+        <code>GetVkDescriptorSetLayout</code>).</li>
+      <li><b>The frame set</b> (<code>EnvMapVulkanBindings::FrameSet</code>): what it holds is a list of resources, one a
+        binding (<code>FrameContents</code>), gathered every frame after everything that may replace one
+        (<code>UpdateFrameSet</code> in <code>Draw</code>); the set is made again only when that list changed (a resize,
+        new probe atlases, a bigger material buffer, new shadow maps, another environment): three times in a run of
+        Outpost's Base. The water's reflection and each texture view take the main list and change a few bindings (their
+        camera and scene data, a white AO and no reflections, a view without shadows its zero Shadows block): the
+        descriptor copies every frame are gone, and with them <code>Write*Descriptor</code>. The point light maps may be
+        missing (a GPU without cube map arrays): left unwritten, as before.</li>
+      <li><b>Material and object sets</b>: a material's set is made when it is first drawn and again after a map changed
+        (sets are immutable; the old one is freed after the frames in flight that use it: no wait for the GPU). A terrain's
+        layers fill a material set the same way. A skinned model's bone set is made with the layout its shader's set 2
+        declares (<code>GetDeclaredLayout</code>). <code>ShadowDepth_Anim</code>, <code>EditorOverlay_Anim</code> and
+        <code>EditorVectors_Anim</code> declared the bones as set 0 and were given the model's set there (the reflected
+        layouts were the same); they declare them as set 2 now, as every other skinned shader does.</li>
+      <li><b>States of what the frame set reads</b>: the RHI reads a texture in <code>ShaderResource</code>, so
+        <ul>
+          <li>the five images compute passes write (the ambient occlusion, the ray-traced reflections, the probes'
+            irradiance, visibility and data atlases) and the white and empty stand-ins are kept in
+            <code>ShaderResource</code> between command lists (<code>KeepInitialState</code>; made and cleared through
+            the RHI: <code>EnvMapVulkanUpload::InitializeTextures</code>, <code>ClearTextures</code>). Their writers put
+            them into <code>Storage</code> on the frame's command list while they write
+            (<code>EnvMapVulkanStorageScope</code>: the SSAO's and the reflections' <code>Record</code>, the probes' blend
+            after the trace, their fill from the environment on a command list of its own) and back after; their own
+            Vulkan barriers stay valid inside;</li>
+          <li>the shadow maps (and the glass's nearest depth) are left by their render passes in
+            <code>DEPTH_STENCIL_READ_ONLY_OPTIMAL</code>, the RHI's <code>ShaderResource</code> for depth (before:
+            <code>SHADER_READ_ONLY_OPTIMAL</code>);</li>
+          <li>the prefiltered environment (<code>envFiltered</code>) goes to <code>SHADER_READ_ONLY_OPTIMAL</code> once the
+            mip filter wrote it (<code>TransitionToShaderReadOnlyLayout</code>), as the other two cube maps did already.</li>
+        </ul></li>
+      <li><b>The backend</b>: a new binding set is written without waiting for the GPU (nothing in flight uses it; the
+        sync shim's form waited), the write still counted for the sets copied from it.</li>
+      <li><b>Checked</b>: Outpost's Base in the editor with the validation layer (also with a skinned guard selected:
+        <code>EditorOverlay_Anim</code>), Sample's Level2 (the water's reflection), the pool scene, the player on the
+        Outpost test copy (the minimap, skinned shadows): 0 validation messages. Base's picture against master's:
+        0.46 of 765 apart on average, two runs of master 0.48 apart (the ray-traced noise).</li>
     </ul>
   </div>
   <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>
     <ul>
       <li>Light culling, SSAO and GTAO, the GI probes (trace, blend, relocate), reflections, RT AO, glass shadows, the path
         tracer; acceleration structures as the RayQuery capability.</li>
+      <li>The ray tracing set (set 3): the acceleration structure and its buffers through the RHI, the texture array
+        (<code>u_Textures[]</code>) as a <code>BindlessTable</code> of its own set (moved here from R3.1, 2026-12-20).</li>
       <li>The escape hatch removed: no <code>vk*</code> call and no Vulkan header in the renderer (a build check keeps it
         so). <code>src/EnvMapVulkan</code> renamed (e.g. <code>src/SceneRenderer</code>).</li>
     </ul>

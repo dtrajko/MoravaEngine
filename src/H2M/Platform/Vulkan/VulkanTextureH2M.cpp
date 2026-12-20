@@ -701,6 +701,35 @@ namespace H2M {
 		m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
 	}
 
+	void VulkanTextureCubeH2M::TransitionToShaderReadOnlyLayout()
+	{
+		VkImageLayout currentLayout = m_DescriptorImageInfo.imageLayout;
+		if (currentLayout == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+		{
+			return;
+		}
+
+		VkCommandBuffer cmd = VulkanContextH2M::GetCurrentDevice()->GetCommandBuffer(true);
+
+		VkImageSubresourceRange subresourceRange = {};
+		subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+		subresourceRange.baseMipLevel = 0;
+		subresourceRange.levelCount = GetMipLevelCount();
+		subresourceRange.baseArrayLayer = 0;
+		subresourceRange.layerCount = 6;
+
+		// Written by compute shaders; from here on only read
+		Utils::InsertImageMemoryBarrier(cmd, m_Image,
+			VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+			currentLayout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+			VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+			subresourceRange);
+
+		VulkanContextH2M::GetCurrentDevice()->FlushCommandBuffer(cmd);
+
+		m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	}
+
 	void VulkanTextureCubeH2M::GenerateMips(bool readonly)
 	{
 		auto device = VulkanContextH2M::GetCurrentDevice();

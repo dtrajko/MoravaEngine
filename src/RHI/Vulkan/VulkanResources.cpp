@@ -2,6 +2,7 @@
 #include "RHI/Vulkan/VulkanTexture.h"
 
 #include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
+#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
 #include "Core/Log.h"
 
@@ -281,7 +282,7 @@ namespace RHI::Vulkan
 
 	// ---- Binding layouts
 
-	static VkDescriptorType GetDescriptorType(ResourceType type)
+	VkDescriptorType GetDescriptorType(ResourceType type)
 	{
 		switch (type)
 		{
@@ -482,7 +483,11 @@ namespace RHI::Vulkan
 			}
 			writes.push_back(write);
 		}
-		vkUpdateDescriptorSets(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
+		// A new set, which no frame in flight uses: written without waiting for the GPU (the sync shim's form waits). Counted
+		// as the shim counts: the passes that copy descriptors from a set (CopyFrameSet) copy again after any write, and a new
+		// set may get the handle of one freed before
+		(vkUpdateDescriptorSets)(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
+		H2M::VulkanFrameSync::CountDescriptorUpdate();
 		return true;
 	}
 

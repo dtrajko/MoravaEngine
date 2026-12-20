@@ -37,7 +37,7 @@ struct EnvMapVulkanReflectionSettings
  *
  * The result is the reflection image: per pixel of the viewport rgb = the reflected light, a = how much of it replaces
  * the environment's reflection (0 where no reflection was traced: surfaces above the max roughness, and everything while
- * the effect is off). It is bound in the mesh shaders' set 0 at binding 16 (u_ReflectionImage, GetReflectionInfo) and
+ * the effect is off). It is bound in the mesh shaders' set 0 at binding 16 (u_ReflectionImage, GetReflectionTexture) and
  * read by the opaque meshes (IndirectLight in Include/PBRCommon.glslh).
  *
  * Record, between the G-buffer prepass and the scene pass, in the frame's command buffer, after the scene's acceleration
@@ -53,8 +53,9 @@ struct EnvMapVulkanReflectionSettings
  * The trace lights what it hits with the per-frame set's contents (lights, probes, environment): a compute pipeline
  * can't use the mesh shaders' set 0, so it has its own, filled in Prepare.
  *
- * Owns its images (all in VK_IMAGE_LAYOUT_GENERAL, see EnvMapVulkanComputeImage), pipelines and descriptor sets, and an
- * empty 1 x 1 image for set 0s that have no reflections (the water's reflection pass: GetNoneInfo).
+ * Owns its images (in VK_IMAGE_LAYOUT_GENERAL, see EnvMapVulkanComputeImage; the reflection image and the empty one kept
+ * in ShaderResource for set 0, in Storage only while Record writes them), pipelines and descriptor sets, and an empty
+ * 1 x 1 image for set 0s that have no reflections (the water's reflection pass: GetNoneTexture).
  */
 class EnvMapVulkanReflections
 {
@@ -84,7 +85,7 @@ public:
 	void Destroy();
 	// Follows the G-buffer: call after it was created or resized, and when the Half Resolution setting changed
 	// (IsHalfResolution). Waits for the GPU. The reflection image is a new one then: the sets that hold it must be
-	// written again (GetReflectionInfo).
+	// written again (GetReflectionTexture).
 	void Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResolution);
 	bool IsHalfResolution() const { return m_Scale == 2; }
 
@@ -93,15 +94,16 @@ public:
 	// After the G-buffer prepass, before the scene pass. rayTracingSet: set 3 of the ray tracing shaders when rays can be
 	// traced this frame (after EnvMapVulkanRayTracing::Record); null, or the setting off: the image is emptied (once).
 	// sunShadows: the sun casts shadows.
-	void Record(VkCommandBuffer commandBuffer, const EnvMapVulkanReflectionSettings& settings, EnvMapVulkanGBuffer& gbuffer,
+	// Recorded into the frame's command list, its Vulkan commands into the list's command buffer
+	void Record(RHI::CommandList* commandList, const EnvMapVulkanReflectionSettings& settings, EnvMapVulkanGBuffer& gbuffer,
 		const glm::mat4& viewProjection, const glm::mat4& projection, const glm::vec3& cameraPosition, Stage stage,
 		VkDescriptorSet rayTracingSet, bool sunShadows);
 	// The last Record traced reflections
 	bool IsTraced() const { return m_Traced; }
 
-	// For the mesh shaders' set 0. Before the first Resize: the empty image.
-	VkDescriptorImageInfo GetReflectionInfo() const;
-	VkDescriptorImageInfo GetNoneInfo() const { return m_None.GetSampledInfo(m_Sampler); }
+	// For the mesh shaders' set 0, in ShaderResource. Before the first Resize: the empty image.
+	RHI::Texture* GetReflectionTexture() const { return m_Reflection.Texture ? m_Reflection.Texture.Get() : m_None.Texture.Get(); }
+	RHI::Texture* GetNoneTexture() const { return m_None.Texture.Get(); }
 
 	uint32_t GetWidth() const { return m_Width; }   // of the trace
 	uint32_t GetHeight() const { return m_Height; }

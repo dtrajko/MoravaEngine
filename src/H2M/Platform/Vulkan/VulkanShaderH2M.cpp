@@ -211,6 +211,62 @@ namespace H2M
 		s_SamplersBySettings.clear();
 	}
 
+	// The declared layouts by set number (DeclareSetLayout)
+	static std::unordered_map<uint32_t, std::vector<RHI::BindingLayoutHandle>> s_DeclaredLayouts;
+
+	void VulkanShaderH2M::DeclareSetLayout(uint32_t set, RHI::BindingLayout* layout)
+	{
+		if (layout && layout->GetDesc())
+		{
+			s_DeclaredLayouts[set].push_back(RHI::BindingLayoutHandle(layout));
+		}
+	}
+
+	void VulkanShaderH2M::ClearDeclaredLayouts()
+	{
+		s_DeclaredLayouts.clear(); // (the shaders keep theirs until they go)
+	}
+
+	RHI::BindingLayout* VulkanShaderH2M::GetDeclaredLayout(uint32_t set) const
+	{
+		auto found = m_DeclaredLayouts.find(set);
+		return found != m_DeclaredLayouts.end() ? found->second.Get() : nullptr;
+	}
+
+	// A declared layout of the set with exactly the reflected bindings (their slots, descriptor types and counts), or null.
+	// Stage flags aren't compared: a declared layout's are those of every stage that may read it
+	static RHI::BindingLayout* FindDeclaredLayout(uint32_t set, const std::vector<VkDescriptorSetLayoutBinding>& bindings, bool updateAfterBind)
+	{
+		auto declared = s_DeclaredLayouts.find(set);
+		if (declared == s_DeclaredLayouts.end() || updateAfterBind)
+		{
+			return nullptr;
+		}
+		for (const RHI::BindingLayoutHandle& layout : declared->second)
+		{
+			std::map<uint32_t, std::pair<VkDescriptorType, uint32_t>> expected;
+			for (const RHI::BindingLayoutItem& item : layout->GetDesc()->Bindings)
+			{
+				const VkDescriptorType type = RHI::Vulkan::GetDescriptorType(item.Type);
+				if (type != VK_DESCRIPTOR_TYPE_MAX_ENUM)
+				{
+					expected[item.Slot] = { type, std::max(item.Size, 1u) };
+				}
+			}
+			bool same = expected.size() == bindings.size();
+			for (size_t i = 0; i < bindings.size() && same; i++)
+			{
+				auto found = expected.find(bindings[i].binding);
+				same = found != expected.end() && found->second.first == bindings[i].descriptorType && found->second.second == bindings[i].descriptorCount;
+			}
+			if (same)
+			{
+				return layout.Get();
+			}
+		}
+		return nullptr;
+	}
+
 	static std::unordered_map<uint32_t, std::unordered_map<uint32_t, VulkanShaderH2M::UniformBufferH2M*>> s_UniformBuffers; // set -> binding point -> buffer
 
 	// Very temporary attribute in Vulkan Week Day 5 Part 1
@@ -806,6 +862,14 @@ namespace H2M
 				shaderDescriptorSet.ImageSamplers.size(),
 				shaderDescriptorSet.StorageImages.size());
 
+			// A declared layout with the same bindings takes the reflected one's place (see DeclareSetLayout)
+			m_DeclaredLayouts.erase(set);
+			if (RHI::BindingLayout* declaredLayout = FindDeclaredLayout(set, layoutBindings, shaderDescriptorSet.UpdateAfterBind))
+			{
+				m_DeclaredLayouts[set] = RHI::BindingLayoutHandle(declaredLayout);
+				m_DescriptorSetLayouts[set] = RHI::Vulkan::GetVkDescriptorSetLayout(declaredLayout);
+				continue;
+			}
 			VK_CHECK_RESULT_H2M(vkCreateDescriptorSetLayout(device, &descriptorLayout, nullptr, &m_DescriptorSetLayouts[set]));
 		}
 	}

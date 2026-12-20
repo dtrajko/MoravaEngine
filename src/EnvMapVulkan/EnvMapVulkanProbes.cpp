@@ -5,6 +5,8 @@
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanRayTracing.h"
 #include "EnvMapVulkanShadows.h"
+#include "EnvMapVulkanTemporalFilter.h"
+#include "EnvMapVulkanUpload.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
@@ -21,6 +23,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
+
 #include <vector>
 
 
@@ -123,7 +126,8 @@ void EnvMapVulkanProbes::Destroy()
 	m_FillDescriptorSet = m_SphereSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 }
 
-void EnvMapVulkanProbes::CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers, bool cube)
+void EnvMapVulkanProbes::CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers, bool cube,
+	bool keptInShaderResource)
 {
 	RHI::TextureDesc desc;
 	desc.Width = width;
@@ -135,6 +139,11 @@ void EnvMapVulkanProbes::CreateImage(Image& image, VkFormat format, uint32_t wid
 	desc.IsStorage = (usage & VK_IMAGE_USAGE_STORAGE_BIT) != 0;
 	desc.IsRenderTarget = (usage & (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT)) != 0;
 	desc.DebugName = "Probes";
+	if (keptInShaderResource)
+	{
+		desc.InitialState = RHI::ResourceStates::ShaderResource;
+		desc.KeepInitialState = true;
+	}
 	image.Texture = RHI::GetDevice()->CreateTexture(desc);
 	image.Handle = RHI::Vulkan::GetVkImage(image.Texture.Get());
 	image.View = RHI::Vulkan::GetVkImageView(image.Texture.Get());
@@ -153,9 +162,9 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 	const uint32_t tilesX = (uint32_t)(counts.x * counts.y), tilesY = (uint32_t)counts.z;
 	// Written by compute passes, sampled by the mesh shaders
 	const VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-	CreateImage(m_Irradiance, IrradianceFormat, tilesX * (IrradianceTexels + 2), tilesY * (IrradianceTexels + 2), usage);
-	CreateImage(m_Visibility, VisibilityFormat, tilesX * (VisibilityTexels + 2), tilesY * (VisibilityTexels + 2), usage);
-	CreateImage(m_ProbeData, ProbeDataFormat, tilesX, tilesY, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+	CreateImage(m_Irradiance, IrradianceFormat, tilesX * (IrradianceTexels + 2), tilesY * (IrradianceTexels + 2), usage, 1, false, true);
+	CreateImage(m_Visibility, VisibilityFormat, tilesX * (VisibilityTexels + 2), tilesY * (VisibilityTexels + 2), usage, 1, false, true);
+	CreateImage(m_ProbeData, ProbeDataFormat, tilesX, tilesY, usage | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, 1, false, true);
 
 	// The probe data for the CPU: what the fill gives every probe (on the grid, in use), and the buffer the image is
 	// copied into after probes were placed
@@ -170,25 +179,8 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 		m_ReadbackMapped = RHI::GetDevice()->MapBuffer(m_ReadbackBuffer.Get(), RHI::CpuAccess::Read);
 	}
 
-	// Into the layout they keep (see the class comment)
-	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
-	VkCommandBuffer commandBuffer = vulkanDevice->GetCommandBuffer(true);
-	std::array<VkImageMemoryBarrier, 3> barriers = {};
-	const VkImage images[3] = { m_Irradiance.Handle, m_Visibility.Handle, m_ProbeData.Handle };
-	for (size_t i = 0; i < barriers.size(); i++)
-	{
-		barriers[i].sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		barriers[i].dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-		barriers[i].oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-		barriers[i].newLayout = VK_IMAGE_LAYOUT_GENERAL;
-		barriers[i].srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barriers[i].dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		barriers[i].image = images[i];
-		barriers[i].subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-	}
-	vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
-		0, 0, nullptr, 0, nullptr, (uint32_t)barriers.size(), barriers.data());
-	vulkanDevice->FlushCommandBuffer(commandBuffer);
+	// Into the state they keep between command lists (their contents: the fill's, before the first frame reads them)
+	EnvMapVulkanUpload::InitializeTextures({ m_Irradiance.Texture.Get(), m_Visibility.Texture.Get(), m_ProbeData.Texture.Get() });
 
 	m_Filled = false;
 	m_UpdateSetsWritten = false;
@@ -912,7 +904,8 @@ void EnvMapVulkanProbes::WriteSphereDescriptor()
 		return;
 	}
 	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("ProbeSpheres").As<H2M::VulkanShaderH2M>();
-	const VkDescriptorImageInfo probeData = GetProbeDataInfo();
+	// Drawn in the scene pass: the probe data in ShaderResource
+	const VkDescriptorImageInfo probeData = { m_NearestSampler, m_ProbeData.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
 	VkWriteDescriptorSet write = *shader->GetDescriptorSet("u_ProbePlacement", SphereDescriptorSet);
 	write.dstSet = m_SphereSet.DescriptorSets[0];
 	write.descriptorCount = 1;
@@ -998,7 +991,7 @@ void EnvMapVulkanProbes::PrepareTrace(VkDescriptorSet frameDescriptorSet)
 	EnvMapVulkanRayTracing::CopyFrameSet(frameDescriptorSet, m_TraceFrameSet.DescriptorSets[0]);
 }
 
-void EnvMapVulkanProbes::RecordTraced(VkCommandBuffer commandBuffer, VkDescriptorSet rayTracingSet, bool sunShadows)
+void EnvMapVulkanProbes::RecordTraced(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows)
 {
 	if (!TracesRays() || rayTracingSet == VK_NULL_HANDLE)
 	{
@@ -1008,16 +1001,17 @@ void EnvMapVulkanProbes::RecordTraced(VkCommandBuffer commandBuffer, VkDescripto
 	for (const Batch& batch : m_Batches)
 	{
 		SetCurrentBatch(batch);
-		RecordBatch(commandBuffer, rayTracingSet, sunShadows);
+		RecordBatch(commandList, rayTracingSet, sunShadows);
 	}
 }
 
-void EnvMapVulkanProbes::RecordBatch(VkCommandBuffer commandBuffer, VkDescriptorSet rayTracingSet, bool sunShadows)
+void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows)
 {
 	if (!HasCapture())
 	{
 		return;
 	}
+	const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
 	const uint32_t rays = (uint32_t)m_Settings.GetRaysPerProbe();
 
 	ProbeUpdatePush push;
@@ -1073,7 +1067,9 @@ void EnvMapVulkanProbes::RecordBatch(VkCommandBuffer commandBuffer, VkDescriptor
 		dispatch(m_ResamplePipeline, m_ResampleSet, (rays + 63) / 64, m_BatchCount);
 	}
 
-	// The rays into the tiles: after the ray buffer is written, and after the capture's fragment shaders read the atlases
+	// The rays into the tiles: after the ray buffer is written, and after the capture's fragment shaders (and the trace) read
+	// the atlases, which are in Storage from here to the end (ShaderResource again for the passes that light the scene)
+	const EnvMapVulkanStorageScope atlases(commandList, { m_Irradiance.Texture.Get(), m_Visibility.Texture.Get(), m_ProbeData.Texture.Get() });
 	barrier(shading, readWrite, compute, readWrite);
 	dispatch(m_BlendIrradiancePipeline, m_BlendIrradianceSet, m_BatchCount, 1);
 	dispatch(m_BlendVisibilityPipeline, m_BlendVisibilitySet, m_BatchCount, 4); // a tile's four quarters
@@ -1130,12 +1126,18 @@ void EnvMapVulkanProbes::FillFromEnvironment(const VkDescriptorImageInfo& enviro
 	const float seenDistance = 1.5f * glm::length(m_Settings.GetSpacing());
 	const glm::vec4 params(environmentRotation, seenDistance, IrradianceGamma, 0.0f);
 
-	// One thread per texel of the largest atlas, in groups of 8 x 8 (see ProbeEnvFill.glsl)
-	m_FillPipeline->Begin();
-	m_FillPipeline->SetPushConstants(&params, sizeof(params));
-	m_FillPipeline->Dispatch(m_FillDescriptorSet.DescriptorSets[0], (m_Visibility.Width + 7) / 8, (m_Visibility.Height + 7) / 8, 1);
-	m_FillPipeline->End();
-	vkQueueWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetComputeQueue());
+	// One thread per texel of the largest atlas, in groups of 8 x 8 (see ProbeEnvFill.glsl), on a command list of its own
+	// before the frame's: the atlases in Storage while it writes them
+	EnvMapVulkanUpload::Execute([&](RHI::CommandList* commandList)
+	{
+		const EnvMapVulkanStorageScope atlases(commandList, { m_Irradiance.Texture.Get(), m_Visibility.Texture.Get(), m_ProbeData.Texture.Get() });
+		const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
+		const VkPipelineLayout layout = m_FillPipeline->GetVulkanPipelineLayout();
+		vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_FillPipeline->GetVulkanPipeline());
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, m_FillDescriptorSet.DescriptorSets.data(), 0, nullptr);
+		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(params), &params);
+		vkCmdDispatch(commandBuffer, (m_Visibility.Width + 7) / 8, (m_Visibility.Height + 7) / 8, 1);
+	});
 }
 
 EnvMapVulkanProbes::ProbeVolumeUB EnvMapVulkanProbes::GetUniforms() const
