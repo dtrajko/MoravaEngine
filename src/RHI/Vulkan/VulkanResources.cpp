@@ -233,6 +233,10 @@ namespace RHI::Vulkan
 				description.inputRate = attribute.IsInstanced ? VK_VERTEX_INPUT_RATE_INSTANCE : VK_VERTEX_INPUT_RATE_VERTEX;
 				m_Bindings.push_back(description);
 			}
+			if (attribute.Location != VertexAttributeDesc::AutoLocation)
+			{
+				location = attribute.Location;
+			}
 			const uint32_t elementSize = GetFormatInfo(attribute.Format).BytesPerBlock;
 			for (uint32_t element = 0; element < std::max(attribute.ArraySize, 1u); element++)
 			{

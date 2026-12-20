@@ -86,7 +86,7 @@ namespace RHI::Vulkan
 	};
 
 	// The attributes, as Vulkan's pipelines take them: an attribute's elements at consecutive locations from 0 in the
-	// order given, its buffer slot a binding
+	// order given (or from its Location), its buffer slot a binding
 	class VulkanVertexInputLayout final : public VertexInputLayout
 	{
 	public:

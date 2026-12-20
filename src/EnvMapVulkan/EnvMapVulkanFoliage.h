@@ -6,6 +6,8 @@
 
 #include <vulkan/vulkan.h>
 
+namespace RHI { class Buffer; }
+
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -78,7 +80,7 @@ namespace EnvMapVulkanFoliage
 	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter = nullptr,
 		float lightRadius = 0.0f);
 
-	VkBuffer GetInstanceBuffer(); // every copy as its model, for the shadow maps (VK_NULL_HANDLE: no copies)
+	RHI::Buffer* GetInstanceBuffer(); // every copy as its model, for the shadow maps (null: no copies)
 	bool HasCopies();
 
 	// The cells for the debug view Show Foliage Cells: each one's box in the world, and whether the main view draws it

@@ -1001,6 +1001,7 @@ namespace RHI::Vulkan
 		info.pClearValues = clearValues.data();
 		vkCmdBeginRenderPass(GetCommandBuffer(), &info, VK_SUBPASS_CONTENTS_INLINE);
 		m_InRenderPass = true;
+		m_ViewportSet = false; // (another render area)
 	}
 
 	void VulkanCommandList::EndRenderPass()
@@ -1027,6 +1028,7 @@ namespace RHI::Vulkan
 		m_ComputeBindings.clear();
 		m_VertexBuffers.clear();
 		m_IndexBuffer = IndexBufferBinding();
+		m_ViewportSet = false;
 		m_IndirectParams = nullptr;
 		m_ComputeIndirectParams = nullptr;
 	}
@@ -1063,6 +1065,7 @@ namespace RHI::Vulkan
 			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->GetPipeline());
 			m_GraphicsPipeline = pipeline;
 			m_GraphicsBindings.clear(); // (another layout: bound again)
+			m_ViewportSet = false;      // (its scissor may differ)
 		}
 		m_DrawConstantsLayout = layout;
 		m_DrawConstantsStages = pipeline->GetLayout().DrawConstantsStages;
@@ -1111,10 +1114,49 @@ namespace RHI::Vulkan
 			m_IndexBuffer = state.IndexBuffer;
 		}
 
+		// The viewports and scissors only when they changed (a pass of many draws sets the same ones for each)
+		auto sameViewport = [&]()
+		{
+			const ViewportState& a = state.Viewport;
+			const ViewportState& b = m_Viewport;
+			if (a.Viewports.size() != b.Viewports.size() || a.ScissorRects.size() != b.ScissorRects.size())
+			{
+				return false;
+			}
+			for (size_t i = 0; i < a.Viewports.size(); i++)
+			{
+				const Viewport& x = a.Viewports[i];
+				const Viewport& y = b.Viewports[i];
+				if (x.MinX != y.MinX || x.MaxX != y.MaxX || x.MinY != y.MinY || x.MaxY != y.MaxY || x.MinZ != y.MinZ || x.MaxZ != y.MaxZ)
+				{
+					return false;
+				}
+			}
+			for (size_t i = 0; i < a.ScissorRects.size(); i++)
+			{
+				const Rect& x = a.ScissorRects[i];
+				const Rect& y = b.ScissorRects[i];
+				if (x.MinX != y.MinX || x.MaxX != y.MaxX || x.MinY != y.MinY || x.MaxY != y.MaxY)
+				{
+					return false;
+				}
+			}
+			return true;
+		};
+		const bool viewportChanged = !m_ViewportSet || !sameViewport();
+		if (viewportChanged)
+		{
+			m_Viewport = state.Viewport;
+			m_ViewportSet = true;
+		}
 		std::vector<VkViewport> viewports;
 		std::vector<VkRect2D> scissors;
 		for (const Viewport& v : state.Viewport.Viewports)
 		{
+			if (!viewportChanged)
+			{
+				break;
+			}
 			viewports.push_back({ v.MinX, v.MinY, v.MaxX - v.MinX, v.MaxY - v.MinY, v.MinZ, v.MaxZ });
 			if (!pipeline->GetDesc().RenderState.RasterState.ScissorEnable)
 			{
@@ -1123,7 +1165,7 @@ namespace RHI::Vulkan
 				scissors.push_back({ { (int32_t)x0, (int32_t)y0 }, { (uint32_t)std::abs(v.MaxX - v.MinX), (uint32_t)std::abs(v.MaxY - v.MinY) } });
 			}
 		}
-		if (pipeline->GetDesc().RenderState.RasterState.ScissorEnable)
+		if (viewportChanged && pipeline->GetDesc().RenderState.RasterState.ScissorEnable)
 		{
 			for (const Rect& r : state.Viewport.ScissorRects)
 			{

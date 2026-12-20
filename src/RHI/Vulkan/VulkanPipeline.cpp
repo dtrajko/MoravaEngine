@@ -363,8 +363,8 @@ namespace RHI::Vulkan
 			raster.CullMode == RasterCullMode::Front ? VK_CULL_MODE_FRONT_BIT : VK_CULL_MODE_NONE;
 		rasterization.frontFace = raster.FrontCounterClockwise ? VK_FRONT_FACE_COUNTER_CLOCKWISE : VK_FRONT_FACE_CLOCKWISE;
 		rasterization.depthClampEnable = raster.DepthClipEnable ? VK_FALSE : VK_TRUE;
-		rasterization.depthBiasEnable = raster.DepthBias != 0 || raster.SlopeScaledDepthBias != 0.0f ? VK_TRUE : VK_FALSE;
-		rasterization.depthBiasConstantFactor = (float)raster.DepthBias;
+		rasterization.depthBiasEnable = raster.DepthBias != 0.0f || raster.SlopeScaledDepthBias != 0.0f ? VK_TRUE : VK_FALSE;
+		rasterization.depthBiasConstantFactor = raster.DepthBias;
 		rasterization.depthBiasClamp = raster.DepthBiasClamp;
 		rasterization.depthBiasSlopeFactor = raster.SlopeScaledDepthBias;
 		rasterization.lineWidth = 1.0f;

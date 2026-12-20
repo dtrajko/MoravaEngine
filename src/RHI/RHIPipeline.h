@@ -25,6 +25,12 @@ namespace RHI
 		uint32_t Offset = 0;
 		uint32_t ElementStride = 0;  // the vertex buffer's stride
 		bool IsInstanced = false;    // one element per instance, not per vertex
+		// The shader's location of its first element (Vulkan, WebGPU; DirectX 12 goes by Name). AutoLocation: the one after
+		// the previous attribute's. Not in NVRHI: a pipeline that reads only some of a mesh vertex's attributes keeps them at
+		// their places (the shadow passes)
+		uint32_t Location = AutoLocation;
+
+		static constexpr uint32_t AutoLocation = ~0u;
 	};
 
 	// The vertex attributes a pipeline reads, from which vertex buffers (Device::CreateVertexInputLayout)
@@ -63,7 +69,7 @@ namespace RHI
 		bool FrontCounterClockwise = true;
 		bool DepthClipEnable = true;    // false: the shadow cascades' casters behind the near plane (Feature::DepthClamp)
 		bool ScissorEnable = false;
-		int32_t DepthBias = 0;          // (the shadow maps)
+		float DepthBias = 0.0f;         // (the shadow maps) Vulkan takes it as it is; DirectX 12 and WebGPU whole units (rounded). NVRHI: int
 		float DepthBiasClamp = 0.0f;
 		float SlopeScaledDepthBias = 0.0f;
 	};
