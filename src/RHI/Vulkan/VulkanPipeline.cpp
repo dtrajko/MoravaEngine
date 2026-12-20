@@ -415,6 +415,11 @@ namespace RHI::Vulkan
 		{
 			dynamicStates.push_back(VK_DYNAMIC_STATE_STENCIL_REFERENCE);
 		}
+		m_DrawsLines = raster.FillMode == RasterFillMode::Wireframe || m_Desc.PrimType == PrimitiveType::LineList || m_Desc.PrimType == PrimitiveType::LineStrip;
+		if (m_DrawsLines)
+		{
+			dynamicStates.push_back(VK_DYNAMIC_STATE_LINE_WIDTH);
+		}
 		VkPipelineDynamicStateCreateInfo dynamic = {};
 		dynamic.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
 		dynamic.dynamicStateCount = (uint32_t)dynamicStates.size();

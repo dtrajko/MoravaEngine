@@ -1,14 +1,18 @@
 #pragma once
 
 #include "EnvMapVulkanComponents.h"
-
-#include <vulkan/vulkan.h>
+#include "RHI/RHIDevice.h"
 
 #include <cstdint>
 #include <vector>
 
 
 class EnvMapVulkanScene;
+
+namespace EnvMapVulkanRHI
+{
+	struct DrawState;
+}
 
 /**
  * The trails of the scene in the renderer (TrailComponent, World/Trails.h; docs/engine/Game_Engine_Runtime_Guide.html, 12.2):
@@ -38,9 +42,9 @@ namespace EnvMapVulkanTrails
 	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
 		uint32_t frameSlot);
 
-	// Inside the scene's render pass (renderPass: its own, the pipeline is made for it), after the opaque meshes: the marks,
-	// over them. frameSet: set 0 (per frame)
-	void Record(VkCommandBuffer commandBuffer, VkRenderPass renderPass, VkDescriptorSet frameSet, uint32_t frameSlot);
+	// Inside the scene pass (target: its formats, the pipeline is made for them), after the opaque meshes: the marks, over
+	// them. frameSet: set 0 (per frame)
+	void Record(EnvMapVulkanRHI::DrawState& state, const RHI::FramebufferInfo& target, RHI::BindingSet* frameSet, uint32_t frameSlot);
 
 	bool HasPoints();
 

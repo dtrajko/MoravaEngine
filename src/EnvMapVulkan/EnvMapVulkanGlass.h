@@ -4,6 +4,7 @@
 #include "H2M/Renderer/FramebufferH2M.h"
 #include "H2M/Renderer/PipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "RHI/RHIDevice.h"
 
 #include <glm/glm.hpp>
 
@@ -41,8 +42,12 @@ static_assert(sizeof(GlassPushConstants) == 60, "GlassPushConstants must match t
  * (sorted back to front by the renderer) and what comes after it. A shader can't read the image it is drawing into,
  * hence the copy.
  *
- * Owns: the glass pipeline (the scene framebuffer's render pass, depth test and write, back faces culled), the copy
- * images and their samplers, and the descriptor set of the copy (set 2 of Glass_Static.glsl).
+ * Owns: the glass pipeline (depth test and write, no culling, blended by its alpha), the copy images and their samplers,
+ * and the set of the copy (set 2 of Glass_Static.glsl).
+ *
+ * Two paths until R3.3c (docs/rendering/RHI_Plan.html): the main view's scene pass draws through the RHI (CreatePipelineRHI,
+ * CopyScene with a command list, GetPipelineRHI, GetSceneCopyBindingSet); the render textures' views still record Vulkan
+ * commands into their framebuffers (Create's H2M pipeline, CopyScene with a command buffer, GetSceneCopySet).
  */
 class EnvMapVulkanGlass
 {
@@ -63,6 +68,15 @@ public:
 	VkDescriptorSet GetSceneCopySet() const { return m_DescriptorSet.DescriptorSets.empty() ? VK_NULL_HANDLE : m_DescriptorSet.DescriptorSets[0]; }
 	uint32_t GetCopyLevels() const { return m_ColorLevels; }
 
+	// Through the RHI: the pipeline for the scene pass's target (EnvMapVulkanScenePass::GetFramebufferInfo)
+	bool CreatePipelineRHI(const RHI::FramebufferInfo& target);
+	// Outside a render pass, as the other CopyScene: the scene's color (then its mip chain) and depth into the copies, which
+	// are left sampled (ShaderResource)
+	void CopyScene(RHI::CommandList* commandList, RHI::Texture* sceneColor, RHI::Texture* sceneDepth);
+	RHI::GraphicsPipeline* GetPipelineRHI() const { return m_PipelineRHI.Get(); }
+	// Set 2: the copies (made again after a resize)
+	RHI::BindingSet* GetSceneCopyBindingSet();
+
 private:
 	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
 	struct CopyImage
@@ -77,6 +91,9 @@ private:
 
 	H2M::RefH2M<H2M::PipelineH2M> m_Pipeline;
 	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_DescriptorSet;
+	RHI::GraphicsPipelineHandle m_PipelineRHI;
+	RHI::BindingLayoutHandle m_CopyLayout;
+	RHI::BindingSetHandle m_CopySet;
 	CopyImage m_Color, m_Depth;
 	uint32_t m_Width = 0, m_Height = 0;
 	uint32_t m_ColorLevels = 1;

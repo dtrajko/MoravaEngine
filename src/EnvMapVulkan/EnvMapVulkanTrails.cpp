@@ -1,17 +1,14 @@
 #include "EnvMapVulkanTrails.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanProfiler.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanScene.h"
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
 
 #include <algorithm>
 #include <array>
@@ -48,9 +45,8 @@ namespace EnvMapVulkanTrails
 	struct Buffer
 	{
 		RHI::BufferHandle Rhi;
-		VkBuffer Handle = VK_NULL_HANDLE;
 		void* Mapped = nullptr;
-		VkDeviceSize Size = 0;
+		uint64_t Size = 0;
 	};
 
 	// A trail's draw this frame
@@ -64,43 +60,33 @@ namespace EnvMapVulkanTrails
 	struct TextureEntry
 	{
 		H2M::RefH2M<H2M::Texture2D_H2M> Texture;
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet Set;
+		RHI::BindingSetHandle Set;
 		bool Failed = false;
 	};
 
 	struct State
 	{
-		VkPipelineLayout Layout = VK_NULL_HANDLE;
-		VkPipeline Pipeline = VK_NULL_HANDLE;
-		VkRenderPass PipelineRenderPass = VK_NULL_HANDLE; // the render pass the pipeline was made for
+		RHI::GraphicsPipelineHandle Pipeline;
+		RHI::FramebufferInfo PipelineTarget;             // the formats the pipeline was made for
+		RHI::BindingLayoutHandle PointLayout, TextureLayout;
 
 		std::array<Buffer, FramesInFlight> Points;       // host visible, one per frame in flight
-		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> PointSets;
-		std::array<VkBuffer, FramesInFlight> SetBuffer = {}; // the buffer each set points at
+		std::array<RHI::BindingSetHandle, FramesInFlight> PointSets;
+		std::array<RHI::Buffer*, FramesInFlight> SetBuffer = {}; // the buffer each set holds
 
 		std::vector<GPUPoint> FramePoints;
 		std::vector<Draw> Draws;
 		double Clock = 0.0;
 
 		H2M::RefH2M<H2M::Texture2D_H2M> White;
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet WhiteSet;
+		RHI::BindingSetHandle WhiteSet;
 		std::map<std::string, TextureEntry> Textures;
 
 		Stats FrameStats;
 	};
 	static State s;
 
-	static VkDevice Device()
-	{
-		return H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	}
-
-	static H2M::RefH2M<H2M::VulkanShaderH2M> Shader()
-	{
-		return H2M::RendererH2M::GetShaderLibrary()->Get("Trails").As<H2M::VulkanShaderH2M>();
-	}
-
-	static void CreateBuffer(Buffer& buffer, VkDeviceSize size)
+	static void CreateBuffer(Buffer& buffer, uint64_t size)
 	{
 		RHI::BufferDesc desc;
 		desc.ByteSize = size;
@@ -108,7 +94,6 @@ namespace EnvMapVulkanTrails
 		desc.CpuAccess = RHI::CpuAccess::Write;
 		desc.DebugName = "Trails";
 		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
-		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
 		buffer.Mapped = RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccess::Write);
 		buffer.Size = size;
 	}
@@ -118,138 +103,83 @@ namespace EnvMapVulkanTrails
 		buffer = Buffer(); // the RHI buffer is freed after the frames in flight that read it
 	}
 
-	static void FreeSet(H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
-	{
-		if (set.Pool)
-		{
-			vkDestroyDescriptorPool(Device(), set.Pool, nullptr);
-		}
-		set = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
-	}
-
 	// ---- The pipeline
 
-	static void DestroyPipeline()
+	static bool SameTarget(const RHI::FramebufferInfo& a, const RHI::FramebufferInfo& b)
 	{
-		if (s.Pipeline) vkDestroyPipeline(Device(), s.Pipeline, nullptr);
-		if (s.Layout) vkDestroyPipelineLayout(Device(), s.Layout, nullptr);
-		s.Pipeline = VK_NULL_HANDLE;
-		s.Layout = VK_NULL_HANDLE;
-		s.PipelineRenderPass = VK_NULL_HANDLE;
+		return a.ColorFormats == b.ColorFormats && a.DepthFormat == b.DepthFormat && a.SampleCount == b.SampleCount;
 	}
 
-	static void CreatePipeline(VkRenderPass renderPass)
+	static void CreatePipeline(const RHI::FramebufferInfo& target)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = Shader();
+		RHI::Device* device = RHI::GetDevice();
 		// Set 0 (declared as the PBR shaders do: the per-frame set fits), set 1 (the points), set 2 (the texture)
-		std::vector<VkDescriptorSetLayout> setLayouts = shader->GetAllDescriptorSetLayouts();
-		VkPushConstantRange pushRange = { VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, (uint32_t)sizeof(DrawPush) };
-		VkPipelineLayoutCreateInfo layoutInfo = {};
-		layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-		layoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-		layoutInfo.pSetLayouts = setLayouts.data();
-		layoutInfo.pushConstantRangeCount = 1;
-		layoutInfo.pPushConstantRanges = &pushRange;
-		VK_CHECK_RESULT_H2M(vkCreatePipelineLayout(Device(), &layoutInfo, nullptr, &s.Layout));
+		if (!s.PointLayout)
+		{
+			RHI::BindingLayoutDesc points;
+			points.Visibility = RHI::ShaderType::All;
+			points.RegisterSpace = PointSet;
+			points.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 0) };
+			s.PointLayout = device->CreateBindingLayout(points);
+			RHI::BindingLayoutDesc texture;
+			texture.Visibility = RHI::ShaderType::All;
+			texture.RegisterSpace = TextureSet;
+			texture.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0) };
+			s.TextureLayout = device->CreateBindingLayout(texture);
+		}
 
-		const std::vector<VkPipelineShaderStageCreateInfo>& stages = shader->GetPipelineShaderStageCreateInfos();
+		RHI::GraphicsPipelineDesc desc;
+		s.PipelineTarget = target;
+		if (!EnvMapVulkanRHI::LoadShaders("Trails", desc))
+		{
+			s.Pipeline = nullptr;
+			return;
+		}
 		// No vertex buffers: the vertex stage makes the ribbon from the points
-		VkPipelineVertexInputStateCreateInfo vertexInput = {};
-		vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-		VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
-		inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-		inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-		VkPipelineViewportStateCreateInfo viewportState = {};
-		viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-		viewportState.viewportCount = 1;
-		viewportState.scissorCount = 1;
+		desc.BindingLayouts = { EnvMapVulkanBindings::GetFrameLayout(), s.PointLayout, s.TextureLayout, EnvMapVulkanBindings::GetDrawLayout() };
 		// Seen from either side; pulled toward the camera a little (on top of the lift) so the road doesn't show through
-		VkPipelineRasterizationStateCreateInfo rasterization = {};
-		rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-		rasterization.polygonMode = VK_POLYGON_MODE_FILL;
-		rasterization.cullMode = VK_CULL_MODE_NONE;
-		rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-		rasterization.lineWidth = 1.0f;
-		rasterization.depthBiasEnable = VK_TRUE;
-		rasterization.depthBiasConstantFactor = -1.0f;
-		rasterization.depthBiasSlopeFactor = -1.0f;
-		VkPipelineMultisampleStateCreateInfo multisample = {};
-		multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-		multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-		VkPipelineDepthStencilStateCreateInfo depthStencil = {};
-		depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-		depthStencil.depthTestEnable = VK_TRUE;
-		depthStencil.depthWriteEnable = VK_FALSE;
-		depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-
+		RHI::RenderState& state = desc.RenderState;
+		state.RasterState.CullMode = RHI::RasterCullMode::None;
+		state.RasterState.DepthBias = -1.0f;
+		state.RasterState.SlopeScaledDepthBias = -1.0f;
+		state.DepthStencilState.DepthWriteEnable = false;
+		state.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
 		// Multiplied: the scene's color times the shader's (1 where there's no mark). The scene's alpha stays
-		VkPipelineColorBlendAttachmentState blendAttachment = {};
-		blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
-		blendAttachment.blendEnable = VK_TRUE;
-		blendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
-		blendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR;
-		blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-		blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-		blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-		VkPipelineColorBlendStateCreateInfo colorBlend = {};
-		colorBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-		colorBlend.attachmentCount = 1;
-		colorBlend.pAttachments = &blendAttachment;
-
-		std::array<VkDynamicState, 2> dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-		VkPipelineDynamicStateCreateInfo dynamicState = {};
-		dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-		dynamicState.dynamicStateCount = (uint32_t)dynamicStates.size();
-		dynamicState.pDynamicStates = dynamicStates.data();
-
-		VkGraphicsPipelineCreateInfo pipelineInfo = {};
-		pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-		pipelineInfo.stageCount = (uint32_t)stages.size();
-		pipelineInfo.pStages = stages.data();
-		pipelineInfo.pVertexInputState = &vertexInput;
-		pipelineInfo.pInputAssemblyState = &inputAssembly;
-		pipelineInfo.pViewportState = &viewportState;
-		pipelineInfo.pRasterizationState = &rasterization;
-		pipelineInfo.pMultisampleState = &multisample;
-		pipelineInfo.pDepthStencilState = &depthStencil;
-		pipelineInfo.pColorBlendState = &colorBlend;
-		pipelineInfo.pDynamicState = &dynamicState;
-		pipelineInfo.layout = s.Layout;
-		pipelineInfo.renderPass = renderPass;
-		pipelineInfo.subpass = 0;
-		VK_CHECK_RESULT_H2M(vkCreateGraphicsPipelines(Device(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &s.Pipeline));
-		s.PipelineRenderPass = renderPass;
+		RHI::BlendState::RenderTarget& blend = state.BlendState.Targets[0];
+		blend.BlendEnable = true;
+		blend.SrcBlend = RHI::BlendFactor::Zero;
+		blend.DestBlend = RHI::BlendFactor::SrcColor;
+		blend.SrcBlendAlpha = RHI::BlendFactor::Zero;
+		blend.DestBlendAlpha = RHI::BlendFactor::One;
+		blend.ColorWriteMask = RHI::ColorMask::Red | RHI::ColorMask::Green | RHI::ColorMask::Blue;
+		s.Pipeline = EnvMapVulkanRHI::CreatePipeline(desc, target, "Trails");
 	}
 
 	// ---- The trails' texture sets
 
-	static VkDescriptorSet GetTextureSet(const std::string& path)
+	static RHI::BindingSet* GetTextureSet(const std::string& path)
 	{
-		auto writeSet = [](H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set, const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
 		{
-			set = Shader()->CreateDescriptorSets(TextureSet);
-			VkWriteDescriptorSet write = *Shader()->GetDescriptorSet("u_Texture", TextureSet);
-			write.dstSet = set.DescriptorSets[0];
-			write.descriptorCount = 1;
-			write.pImageInfo = &texture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-			vkUpdateDescriptorSets(Device(), 1, &write, 0, nullptr);
+			RHI::BindingSetDesc desc;
+			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) };
+			return RHI::GetDevice()->CreateBindingSet(desc, s.TextureLayout.Get());
 		};
 		if (path.empty())
 		{
-			if (s.WhiteSet.DescriptorSets.empty())
+			if (!s.WhiteSet)
 			{
 				if (!s.White)
 				{
 					const uint32_t white = 0xFFFFFFFF;
 					s.White = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA, 1, 1, &white);
 				}
-				writeSet(s.WhiteSet, s.White);
+				s.WhiteSet = makeSet(s.White);
 			}
-			return s.WhiteSet.DescriptorSets[0];
+			return s.WhiteSet.Get();
 		}
 		TextureEntry& entry = s.Textures[path];
-		if (entry.Set.DescriptorSets.empty() && !entry.Failed)
+		if (!entry.Set && !entry.Failed)
 		{
 			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
 			if (!entry.Texture || !entry.Texture->Loaded())
@@ -260,10 +190,10 @@ namespace EnvMapVulkanTrails
 			}
 			else
 			{
-				writeSet(entry.Set, entry.Texture);
+				entry.Set = makeSet(entry.Texture);
 			}
 		}
-		return entry.Failed ? GetTextureSet("") : entry.Set.DescriptorSets[0];
+		return entry.Failed ? GetTextureSet("") : entry.Set.Get();
 	}
 
 	// ---- Each frame
@@ -449,63 +379,54 @@ namespace EnvMapVulkanTrails
 		// The frame's points into its buffer (grown when there are more)
 		frameSlot %= FramesInFlight;
 		Buffer& buffer = s.Points[frameSlot];
-		const VkDeviceSize size = s.FramePoints.size() * sizeof(GPUPoint);
+		const uint64_t size = s.FramePoints.size() * sizeof(GPUPoint);
 		if (buffer.Size < size)
 		{
 			DestroyBuffer(buffer); // (the old one is freed after the frames in flight that read it)
-			CreateBuffer(buffer, std::max<VkDeviceSize>(size * 2, 1024 * sizeof(GPUPoint)));
+			CreateBuffer(buffer, std::max<uint64_t>(size * 2, 1024 * sizeof(GPUPoint)));
 		}
 		memcpy(buffer.Mapped, s.FramePoints.data(), (size_t)size);
 	}
 
-	void Record(VkCommandBuffer commandBuffer, VkRenderPass renderPass, VkDescriptorSet frameSet, uint32_t frameSlot)
+	void Record(EnvMapVulkanRHI::DrawState& state, const RHI::FramebufferInfo& target, RHI::BindingSet* frameSet, uint32_t frameSlot)
 	{
-		if (s.Draws.empty() || renderPass == VK_NULL_HANDLE)
+		if (s.Draws.empty())
 		{
 			return;
 		}
 		frameSlot %= FramesInFlight;
-		if (s.PipelineRenderPass != renderPass)
+		if (!s.Pipeline || !SameTarget(s.PipelineTarget, target))
 		{
-			if (s.Pipeline)
-			{
-				vkDeviceWaitIdle(Device());
-				DestroyPipeline();
-			}
-			CreatePipeline(renderPass);
+			CreatePipeline(target); // (the old one is freed after the frames in flight that use it)
 		}
-		// The frame slot's set points at its buffer (written again when the buffer grew: the slot's last frame is done
-		// with it, Update waited)
-		if (s.SetBuffer[frameSlot] != s.Points[frameSlot].Handle)
+		if (!s.Pipeline)
 		{
-			if (s.PointSets[frameSlot].DescriptorSets.empty())
-			{
-				s.PointSets[frameSlot] = Shader()->CreateDescriptorSets(PointSet);
-			}
-			const VkDescriptorBufferInfo info = { s.Points[frameSlot].Handle, 0, VK_WHOLE_SIZE };
-			VkWriteDescriptorSet write = *Shader()->GetDescriptorSet("TrailPoints", PointSet);
-			write.dstSet = s.PointSets[frameSlot].DescriptorSets[0];
-			write.descriptorCount = 1;
-			write.pBufferInfo = &info;
-			vkUpdateDescriptorSets(Device(), 1, &write, 0, nullptr);
-			s.SetBuffer[frameSlot] = s.Points[frameSlot].Handle;
+			return;
+		}
+		// The frame slot's set holds its buffer (made again when the buffer grew)
+		RHI::Buffer* points = s.Points[frameSlot].Rhi.Get();
+		if (s.SetBuffer[frameSlot] != points || !s.PointSets[frameSlot])
+		{
+			RHI::BindingSetDesc desc;
+			desc.Bindings = { RHI::BindingSetItem::Buffer(0, points) };
+			s.PointSets[frameSlot] = RHI::GetDevice()->CreateBindingSet(desc, s.PointLayout.Get());
+			s.SetBuffer[frameSlot] = points;
 		}
 
-		EnvMapVulkanProfiler::Scope trailsScope(commandBuffer, "Trails", "The trails' marks (skid marks): one draw per trail, two "
-			"triangles per piece of ribbon, made from its points in the vertex shader. Multiplied over the opaque meshes: the mark "
-			"darkens the lit road under it. Tested against the depth, not written.");
-		vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s.Pipeline);
-		const VkDescriptorSet sets[2] = { frameSet, s.PointSets[frameSlot].DescriptorSets[0] };
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 2, sets, 0, nullptr);
 		for (const Draw& draw : s.Draws)
 		{
-			VkDescriptorSet textureSet = GetTextureSet(draw.Texture);
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s.Layout, TextureSet, 1, &textureSet, 0, nullptr);
+			RHI::BindingSet* textureSet = GetTextureSet(draw.Texture);
+			if (!textureSet || !state.Set(s.Pipeline.Get(), { frameSet, s.PointSets[frameSlot].Get(), textureSet }, nullptr, nullptr))
+			{
+				continue;
+			}
 			DrawPush push;
 			push.Trail = glm::uvec4(draw.First, draw.Texture.empty() ? 0u : 1u, 0u, 0u);
 			push.Texture = glm::vec4(draw.TileLength, 0.0f, 0.0f, 0.0f);
-			vkCmdPushConstants(commandBuffer, s.Layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-			vkCmdDraw(commandBuffer, (draw.Count - 1) * 6, 1, 0, 0);
+			state.CommandList->SetDrawConstants(&push, sizeof(push));
+			RHI::DrawArguments args;
+			args.VertexCount = (draw.Count - 1) * 6;
+			state.CommandList->Draw(args);
 			EnvMapVulkanProfiler::CountDraw(2 * (draw.Count - 1));
 		}
 	}
@@ -522,25 +443,10 @@ namespace EnvMapVulkanTrails
 
 	void Shutdown()
 	{
-		if (!H2M::VulkanContextH2M::GetCurrentDevice())
+		if (!RHI::GetDevice())
 		{
 			return;
 		}
-		vkDeviceWaitIdle(Device());
-		DestroyPipeline();
-		for (Buffer& buffer : s.Points)
-		{
-			DestroyBuffer(buffer);
-		}
-		for (auto& set : s.PointSets)
-		{
-			FreeSet(set);
-		}
-		for (auto& [path, entry] : s.Textures)
-		{
-			FreeSet(entry.Set);
-		}
-		FreeSet(s.WhiteSet);
-		s = State();
+		s = State(); // (the RHI's pipeline, buffers and sets are freed after the frames in flight that use them)
 	}
 }

@@ -41,6 +41,10 @@ namespace EnvMapVulkanRHI
 	RHI::ShaderHandle LoadShader(const std::string& name, RHI::ShaderType stage);
 
 	RHI::VertexInputLayout* GetQuadInputLayout();
+	// The quad's buffers (a pass that draws it with its own state: the scene pass's grid)
+	RHI::Buffer* GetQuadVertices();
+	RHI::Buffer* GetQuadIndices();
+	uint32_t GetQuadIndexCount();
 	// A render state for a quad over the target: no culling, no depth test (blending as given)
 	RHI::RenderState QuadRenderState();
 
@@ -52,7 +56,17 @@ namespace EnvMapVulkanRHI
 	void BeginRenderPass(RHI::CommandList* commandList, RHI::Texture* color, RHI::LoadOp load, const RHI::Color& clearColor = RHI::Color(),
 		RHI::Texture* depth = nullptr, const char* name = "");
 
-	// ---- Meshes (the shadow passes, the G-buffer prepass; the scene pass in R3.3b)
+	// The vertex and fragment stages of a library shader into desc (VS, FS). False: one is missing (logged)
+	bool LoadShaders(const std::string& name, RHI::GraphicsPipelineDesc& desc);
+	// A pipeline for the target's formats. Null: not made (logged, with the name)
+	RHI::GraphicsPipelineHandle CreatePipeline(const RHI::GraphicsPipelineDesc& desc, const RHI::FramebufferInfo& target, const std::string& name);
+
+	// The state the scene pass's draws had as H2M pipelines (kept by their RHI pipelines, R3.3b): no culling (front faces
+	// counter-clockwise, for gl_FrontFacing), the depth tested and written (less or equal), the color blended by its alpha
+	// (source alpha, one minus source alpha) and the alpha written as it comes
+	RHI::RenderState BlendedRenderState();
+
+	// ---- Meshes (the shadow passes, the G-buffer prepass, the scene pass)
 
 	// The mesh vertices: ModelH2M's Vertex (locations 0 to 4: position, normal, tangent, binormal, texture coordinate) and
 	// AnimatedVertex (and 5, 6: the bone indices and weights)
@@ -79,7 +93,9 @@ namespace EnvMapVulkanRHI
 
 		// After the render pass began: no state yet, the viewport over width x height
 		void Reset(uint32_t width, uint32_t height);
-		// The state for the next draws (slot1: a second vertex buffer, per instance). False without a pipeline (skip the draw)
+		// The state for the next draws (slot1: a second vertex buffer, per instance; vertices null: none, the vertex stage
+		// makes its vertices; indices null: Draw, not DrawIndexed). False without a pipeline (skip the draw). State.LineWidth
+		// is the caller's to set, for a pipeline that draws lines (it isn't compared: set it with the pipeline)
 		bool Set(RHI::GraphicsPipeline* pipeline, std::initializer_list<RHI::BindingSet*> sets, RHI::Buffer* vertices, RHI::Buffer* indices,
 			RHI::Buffer* slot1 = nullptr);
 	};

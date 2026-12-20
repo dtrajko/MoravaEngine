@@ -2,7 +2,9 @@
 #include "RHI/Vulkan/VulkanRHI.h"
 #include "Core/EnginePaths.h"
 
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanProfiler.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanRayTracing.h"
 #include "EnvMapVulkanShadows.h"
 #include "EnvMapVulkanTemporalFilter.h"
@@ -85,7 +87,7 @@ struct ProbeSpheresPush
 	glm::vec4 CameraUp;
 };
 
-void EnvMapVulkanProbes::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
+void EnvMapVulkanProbes::Create(const RHI::FramebufferInfo& sceneTarget)
 {
 	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 
@@ -103,7 +105,7 @@ void EnvMapVulkanProbes::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffe
 	m_FillPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("ProbeEnvFill"));
 	m_FillDescriptorSet = m_FillPipeline->GetShader()->CreateDescriptorSets();
 
-	CreateSpherePipeline(sceneFramebuffer);
+	CreateSpherePipeline(sceneTarget);
 
 	// The mesh shaders' set 0 always has the atlases, also in a scene without a probe volume: the smallest ones then
 	CreateAtlases(glm::ivec3(EnvMapVulkanProbeVolumeSettings::MinCount));
@@ -113,17 +115,15 @@ void EnvMapVulkanProbes::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffe
 
 void EnvMapVulkanProbes::Destroy()
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	DestroyCaptureResources();
 	DestroyAtlases();
-	if (m_SpherePipeline) vkDestroyPipeline(device, m_SpherePipeline, nullptr);
-	if (m_SpherePipelineLayout) vkDestroyPipelineLayout(device, m_SpherePipelineLayout, nullptr);
-	m_SpherePipeline = VK_NULL_HANDLE;
-	m_SpherePipelineLayout = VK_NULL_HANDLE;
+	m_SpherePipeline = nullptr; // (freed after the frames in flight that use it)
+	m_SphereSet = nullptr;
+	m_SphereLayout = nullptr;
 	m_LinearSampler = VK_NULL_HANDLE;
 	m_NearestSampler = VK_NULL_HANDLE;
 	m_FillPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>();
-	m_FillDescriptorSet = m_SphereSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	m_FillDescriptorSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 }
 
 void EnvMapVulkanProbes::CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers, bool cube,
@@ -185,7 +185,7 @@ void EnvMapVulkanProbes::CreateAtlases(const glm::ivec3& counts)
 	m_Filled = false;
 	m_UpdateSetsWritten = false;
 	m_Cursor = 0;
-	WriteSphereDescriptor();
+	CreateSphereSet();
 }
 
 void EnvMapVulkanProbes::DestroyAtlases()
@@ -897,20 +897,16 @@ void EnvMapVulkanProbes::WriteUpdateDescriptors(const VkDescriptorImageInfo& env
 	vkUpdateDescriptorSets(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
 }
 
-void EnvMapVulkanProbes::WriteSphereDescriptor()
+void EnvMapVulkanProbes::CreateSphereSet()
 {
-	if (m_SphereSet.DescriptorSets.empty())
+	if (!m_SphereLayout || !m_ProbeData.Texture)
 	{
 		return;
 	}
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("ProbeSpheres").As<H2M::VulkanShaderH2M>();
 	// Drawn in the scene pass: the probe data in ShaderResource
-	const VkDescriptorImageInfo probeData = { m_NearestSampler, m_ProbeData.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL };
-	VkWriteDescriptorSet write = *shader->GetDescriptorSet("u_ProbePlacement", SphereDescriptorSet);
-	write.dstSet = m_SphereSet.DescriptorSets[0];
-	write.descriptorCount = 1;
-	write.pImageInfo = &probeData;
-	vkUpdateDescriptorSets(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &write, 0, nullptr);
+	RHI::BindingSetDesc desc;
+	desc.Bindings = { RHI::BindingSetItem::Texture(0, m_ProbeData.Texture.Get()) }; // u_ProbePlacement
+	m_SphereSet = RHI::GetDevice()->CreateBindingSet(desc, m_SphereLayout.Get());
 }
 
 void EnvMapVulkanProbes::SetCaptureSunShadowMap(const VkDescriptorImageInfo& shadowMap, const VkDescriptorImageInfo& glassDepth, const VkDescriptorImageInfo& transmittance)
@@ -1151,91 +1147,32 @@ EnvMapVulkanProbes::ProbeVolumeUB EnvMapVulkanProbes::GetUniforms() const
 	return ub;
 }
 
-void EnvMapVulkanProbes::CreateSpherePipeline(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
+void EnvMapVulkanProbes::CreateSpherePipeline(const RHI::FramebufferInfo& sceneTarget)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("ProbeSpheres").As<H2M::VulkanShaderH2M>();
-	const std::vector<VkPipelineShaderStageCreateInfo>& stages = shader->GetPipelineShaderStageCreateInfos();
-
 	// Set 0 (the shader declares it as the PBR shaders do, so the per-frame set fits), set 1 (the probe data for the
-	// vertex stage, written in WriteSphereDescriptor), and the vertex stage's push constants
-	std::vector<VkDescriptorSetLayout> setLayouts = shader->GetAllDescriptorSetLayouts();
-	m_SphereSet = shader->CreateDescriptorSets(SphereDescriptorSet);
-	VkPushConstantRange pushRange = { VK_SHADER_STAGE_VERTEX_BIT, 0, (uint32_t)sizeof(ProbeSpheresPush) };
-	VkPipelineLayoutCreateInfo layoutInfo = {};
-	layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-	layoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-	layoutInfo.pSetLayouts = setLayouts.data();
-	layoutInfo.pushConstantRangeCount = 1;
-	layoutInfo.pPushConstantRanges = &pushRange;
-	VK_CHECK_RESULT_H2M(vkCreatePipelineLayout(device, &layoutInfo, nullptr, &m_SpherePipelineLayout));
+	// vertex stage, CreateSphereSet), and the vertex stage's draw constants
+	RHI::BindingLayoutDesc sphere;
+	sphere.Visibility = RHI::ShaderType::All;
+	sphere.RegisterSpace = SphereDescriptorSet;
+	sphere.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0) };
+	m_SphereLayout = RHI::GetDevice()->CreateBindingLayout(sphere);
 
+	RHI::GraphicsPipelineDesc desc;
+	if (!EnvMapVulkanRHI::LoadShaders("ProbeSpheres", desc))
+	{
+		return;
+	}
 	// No vertex buffers: the vertex stage makes the squares from the vertex and instance index
-	VkPipelineVertexInputStateCreateInfo vertexInput = {};
-	vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-
-	VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
-	inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-	inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-
-	VkPipelineViewportStateCreateInfo viewportState = {};
-	viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-	viewportState.viewportCount = 1;
-	viewportState.scissorCount = 1;
-
-	VkPipelineRasterizationStateCreateInfo rasterization = {};
-	rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-	rasterization.polygonMode = VK_POLYGON_MODE_FILL;
-	rasterization.cullMode = VK_CULL_MODE_NONE;
-	rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-	rasterization.lineWidth = 1.0f;
-
-	VkPipelineMultisampleStateCreateInfo multisample = {};
-	multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-	multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-
+	desc.BindingLayouts = { EnvMapVulkanBindings::GetFrameLayout(), m_SphereLayout, EnvMapVulkanBindings::GetDrawLayout() };
 	// Solid balls: tested against the scene's depth and written into it (the fragment stage gives the ball's depth)
-	VkPipelineDepthStencilStateCreateInfo depthStencil = {};
-	depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-	depthStencil.depthTestEnable = VK_TRUE;
-	depthStencil.depthWriteEnable = VK_TRUE;
-	depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-
-	VkPipelineColorBlendAttachmentState blendAttachment = {};
-	blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
-	VkPipelineColorBlendStateCreateInfo colorBlend = {};
-	colorBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-	colorBlend.attachmentCount = 1;
-	colorBlend.pAttachments = &blendAttachment;
-
-	std::array<VkDynamicState, 2> dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-	VkPipelineDynamicStateCreateInfo dynamicState = {};
-	dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-	dynamicState.dynamicStateCount = (uint32_t)dynamicStates.size();
-	dynamicState.pDynamicStates = dynamicStates.data();
-
-	VkGraphicsPipelineCreateInfo pipelineInfo = {};
-	pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-	pipelineInfo.stageCount = (uint32_t)stages.size();
-	pipelineInfo.pStages = stages.data();
-	pipelineInfo.pVertexInputState = &vertexInput;
-	pipelineInfo.pInputAssemblyState = &inputAssembly;
-	pipelineInfo.pViewportState = &viewportState;
-	pipelineInfo.pRasterizationState = &rasterization;
-	pipelineInfo.pMultisampleState = &multisample;
-	pipelineInfo.pDepthStencilState = &depthStencil;
-	pipelineInfo.pColorBlendState = &colorBlend;
-	pipelineInfo.pDynamicState = &dynamicState;
-	pipelineInfo.layout = m_SpherePipelineLayout;
-	// The scene framebuffer's render pass (its continue render pass, used after the water's scene copy, is compatible)
-	pipelineInfo.renderPass = sceneFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetRenderPass();
-	pipelineInfo.subpass = 0;
-	VK_CHECK_RESULT_H2M(vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &m_SpherePipeline));
+	desc.RenderState.RasterState.CullMode = RHI::RasterCullMode::None;
+	desc.RenderState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+	m_SpherePipeline = EnvMapVulkanRHI::CreatePipeline(desc, sceneTarget, "ProbeSpheres");
 }
 
-void EnvMapVulkanProbes::RecordSpheres(VkCommandBuffer commandBuffer, VkDescriptorSet frameDescriptorSet, const glm::mat4& cameraView)
+void EnvMapVulkanProbes::RecordSpheres(EnvMapVulkanRHI::DrawState& state, RHI::BindingSet* frameSet, const glm::mat4& cameraView)
 {
-	if (!ShowsSpheres())
+	if (!ShowsSpheres() || !m_SphereSet || !state.Set(m_SpherePipeline.Get(), { frameSet, m_SphereSet.Get() }, nullptr, nullptr))
 	{
 		return;
 	}
@@ -1246,12 +1183,10 @@ void EnvMapVulkanProbes::RecordSpheres(VkCommandBuffer commandBuffer, VkDescript
 	push.Counts = glm::ivec4(m_Counts, 0);
 	push.CameraRight = glm::vec4(cameraView[0][0], cameraView[1][0], cameraView[2][0], 0.0f);
 	push.CameraUp = glm::vec4(cameraView[0][1], cameraView[1][1], cameraView[2][1], 0.0f);
-
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_SpherePipeline);
-	const VkDescriptorSet sets[2] = { frameDescriptorSet, m_SphereSet.DescriptorSets[0] };
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_SpherePipelineLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 2,
-		sets, 0, nullptr);
-	vkCmdPushConstants(commandBuffer, m_SpherePipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(push), &push);
-	vkCmdDraw(commandBuffer, 6, GetProbeCount(), 0, 0);
+	state.CommandList->SetDrawConstants(&push, sizeof(push));
+	RHI::DrawArguments draw;
+	draw.VertexCount = 6;
+	draw.InstanceCount = GetProbeCount();
+	state.CommandList->Draw(draw);
 	EnvMapVulkanProfiler::CountDraw(2 * GetProbeCount());
 }

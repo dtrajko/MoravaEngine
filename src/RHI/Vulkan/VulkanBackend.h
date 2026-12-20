@@ -80,9 +80,10 @@ namespace RHI::Vulkan
 		VkAccessFlags Access = 0;
 		VkPipelineStageFlags Stages = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
 	};
-	// A texture of the format in the state. A depth or stencil texture that shaders read is in DEPTH_STENCIL_READ_ONLY:
-	// sampled and tested at once, without a change of layout between
-	VulkanState ConvertTextureState(ResourceStates state, Format format);
+	// A texture of the format in the state. A depth or stencil texture drawn into (depthTarget: IsRenderTarget) that shaders
+	// read is in DEPTH_STENCIL_READ_ONLY: sampled and tested at once, without a change of layout between. One that is only
+	// copied into and sampled (a copy of the scene's depth) is read in SHADER_READ_ONLY (that layout needs no attachment)
+	VulkanState ConvertTextureState(ResourceStates state, Format format, bool depthTarget = true);
 	VulkanState ConvertBufferState(ResourceStates state);
 	// States that write: a change from one to the same one still waits (two passes drawing into one target)
 	bool IsWriteState(ResourceStates state);

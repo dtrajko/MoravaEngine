@@ -25,6 +25,7 @@ namespace RHI
 		TextureCompressionBC,  // BC5, BC7 (desktop GPUs; not phones)
 		DepthClamp,            // RasterState::DepthClipEnable false (WebGPU: unclippedDepth)
 		WireframeFill,         // RasterFillMode::Wireframe (not WebGPU)
+		WideLines,             // GraphicsState::LineWidth above 1 (Vulkan's wideLines; not DirectX 12, WebGPU or MoltenVK)
 		DrawConstants,         // native draw constants (push constants, root constants, WebGPU immediates); without: a volatile constant buffer
 		MultiDrawIndirect,
 		ComputeQueue,
@@ -52,6 +53,7 @@ namespace RHI
 		uint32_t MaxComputeThreadGroupSizeZ = 64;
 		uint32_t MaxComputeThreadsPerGroup = 256;
 		uint32_t MaxComputeSharedMemorySize = 16384; // bytes of the thread group's shared memory
+		float MaxLineWidth = 1.0f;                   // pixels (Feature::WideLines)
 	};
 
 	struct DeviceInfo

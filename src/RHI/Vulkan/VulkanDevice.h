@@ -134,6 +134,7 @@ namespace RHI::Vulkan
 		bool m_TimerQueries = false;
 		bool m_DepthClamp = false;
 		bool m_Wireframe = false;
+		bool m_WideLines = false;
 		bool m_MultiDrawIndirect = false;
 		bool m_CompressionBC = false;
 
