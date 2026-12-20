@@ -75,6 +75,7 @@ public:
 	bool Update(EnvMapVulkanTextureTable* textures = nullptr);
 
 	VkDescriptorBufferInfo GetDescriptorInfo() const { return RHI::Vulkan::GetDescriptorInfo(m_Buffer.Get()); }
+	RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); } // a new one when it grew (Update returned true)
 	// What was uploaded last, by material index (for the editor)
 	const std::vector<GPUMaterial>& GetEntries() const { return m_Entries; }
 

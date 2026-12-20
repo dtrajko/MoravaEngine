@@ -26,6 +26,9 @@
 
 #include "H2M/Scene/EntityH2M.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
+#if defined(GRAPHICS_API_VULKAN)
+#include "RHI/Vulkan/VulkanRHI.h"
+#endif
 #include "H2M/Renderer/RendererH2M.h"
 
 // TEMPORARY VULKAN INCLUDES
@@ -1073,17 +1076,27 @@ namespace H2M
 			RefH2M<VulkanShaderH2M> vulkanShader = m_MeshShader.As<VulkanShaderH2M>();
 			if (vulkanShader->HasDescriptorSet(VulkanShaderH2M::ObjectDescriptorSet))
 			{
-				m_ObjectDescriptorSet = vulkanShader->CreateDescriptorSets(VulkanShaderH2M::ObjectDescriptorSet);
-
-				VkWriteDescriptorSet writeDescriptorSet = *vulkanShader->GetDescriptorSet("BoneTransforms", VulkanShaderH2M::ObjectDescriptorSet);
-				writeDescriptorSet.dstSet = m_ObjectDescriptorSet.DescriptorSets[0];
-				writeDescriptorSet.descriptorCount = 1;
-				writeDescriptorSet.pBufferInfo = &vulkanShader->GetUniformBuffer(0, VulkanShaderH2M::ObjectDescriptorSet).Descriptor;
-				vkUpdateDescriptorSets(VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 1, &writeDescriptorSet, 0, nullptr);
+				// A binding set of the layout declared for set 2 (the shader's set 2 has its bindings: EnvMapVulkanBindings)
+				RHI::BindingLayout* layout = vulkanShader->GetDeclaredLayout(VulkanShaderH2M::ObjectDescriptorSet);
+				if (!layout)
+				{
+					Log::GetLogger()->error("ModelH2M: the set 2 of '{0}' isn't the declared object set: no bone matrices", vulkanShader->GetName());
+					return;
+				}
+				RHI::BindingSetDesc desc;
+				desc.Bindings.push_back(RHI::BindingSetItem::ConstantBuffer(0, vulkanShader->GetUniformBuffer(0, VulkanShaderH2M::ObjectDescriptorSet).Handle.Get()));
+				m_ObjectBindingSet = RHI::GetDevice()->CreateBindingSet(desc, layout);
 			}
 		}
 #endif
 	}
+
+#if defined(GRAPHICS_API_VULKAN)
+	VkDescriptorSet ModelH2M::GetObjectDescriptorSet() const
+	{
+		return RHI::Vulkan::GetVkDescriptorSet(m_ObjectBindingSet.Get());
+	}
+#endif
 
 	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, RefH2M<Texture2D_H2M> texture)
 	{

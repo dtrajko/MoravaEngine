@@ -228,10 +228,13 @@ namespace H2M
 		// VkDescriptorSet& GetDescriptorSet();
 		void* GetDescriptorSet();
 
-		// Per-object descriptor set (set 2, VulkanShaderH2M::ObjectDescriptorSet) of a skinned model: its bone matrices
-		// (the BoneTransforms uniform buffer of this model's shader). VK_NULL_HANDLE for static models.
+		// Per-object binding set (set 2, VulkanShaderH2M::ObjectDescriptorSet) of a skinned model: its bone matrices (the
+		// BoneTransforms uniform buffer of this model's shader), with the layout the renderer declares for set 2
+		// (EnvMapVulkanBindings). Null for static models; GetObjectDescriptorSet: its Vulkan descriptor set, for the passes
+		// that still bind sets themselves (VK_NULL_HANDLE for static models)
 #if defined(GRAPHICS_API_VULKAN)
-		VkDescriptorSet GetObjectDescriptorSet() const { return m_ObjectDescriptorSet.DescriptorSets.empty() ? VK_NULL_HANDLE : m_ObjectDescriptorSet.DescriptorSets[0]; }
+		RHI::BindingSet* GetObjectBindingSet() const { return m_ObjectBindingSet.Get(); }
+		VkDescriptorSet GetObjectDescriptorSet() const;
 #endif
 
 		// Vulkan only (nothing happens in a build for another graphics API)
@@ -349,7 +352,7 @@ namespace H2M
 
 #if defined(GRAPHICS_API_VULKAN)
 		std::vector<MaterialDescriptor> m_MaterialDescriptors;
-		VulkanShaderH2M::ShaderMaterialDescriptorSet m_ObjectDescriptorSet; // skinned models: bone matrices (set 2)
+		RHI::BindingSetHandle m_ObjectBindingSet; // skinned models: bone matrices (set 2)
 #endif
 
 		// Animation

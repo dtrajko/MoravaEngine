@@ -12,6 +12,7 @@
 #include "H2M/Renderer/TextureH2M.h"
 
 #include "VulkanH2M.h"
+#include "RHI/RHIBinding.h"
 #include "RHI/RHIResources.h"
 
 
@@ -146,6 +147,16 @@ namespace H2M
 		// single-set shaders (skybox, composite, ...)
 		uint32_t GetMaterialDescriptorSetIndex() const;
 
+		// Declared layouts (docs/rendering/RHI_Plan.html, R3.1): the renderer's RHI binding layouts of the sets shared by
+		// many shaders (the frame, a material, an object). A shader whose reflected set has exactly the bindings of a layout
+		// declared for that set number (the same slots, descriptor types and counts) uses the declared layout in its pipeline
+		// layout, so the renderer's RHI binding sets bind to its pipelines; reflection stays as the check. Declared before the
+		// shaders are loaded (the renderer's constructor); a set that differs keeps its own reflected layout
+		static void DeclareSetLayout(uint32_t set, RHI::BindingLayout* layout);
+		static void ClearDeclaredLayouts(); // at shutdown
+		// The declared layout this shader's set uses (null: the set's own, reflected layout)
+		RHI::BindingLayout* GetDeclaredLayout(uint32_t set) const;
+
 		struct ShaderMaterialDescriptorSet
 		{
 			VkDescriptorPool Pool = nullptr;
@@ -253,6 +264,7 @@ namespace H2M
 		std::vector<PushConstantRangeH2M> m_PushConstantRanges;
 
 		std::unordered_map<uint32_t, VkDescriptorSetLayout> m_DescriptorSetLayouts; // added in Hazel Live 19.02.2021
+		std::unordered_map<uint32_t, RHI::BindingLayoutHandle> m_DeclaredLayouts;     // the sets using a declared layout (kept alive)
 		VkDescriptorSetLayout m_DescriptorSetLayout;
 		VkDescriptorSet m_DescriptorSet;
 		VkDescriptorPool m_DescriptorPool;

@@ -6,7 +6,10 @@
 
 #include <vulkan/vulkan.h>
 
+#include "RHI/RHICommandList.h"
+
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -15,6 +18,11 @@
  * An image a compute pass writes and a later pass samples (SceneEnvMapVulkan: the ambient occlusion's images, the
  * temporal filter's history). It stays in VK_IMAGE_LAYOUT_GENERAL from Create on, so the passes are kept in order by
  * memory barriers alone, and is cleared to one value in all channels and levels.
+ *
+ * Or, made with Kept::ShaderResource (the images of the frame set, docs/rendering/RHI_Plan.html R3.1: the ambient
+ * occlusion, the reflections, their white and empty stand-ins): it is in RHI::ResourceStates::ShaderResource between
+ * command lists (KeepInitialState), and its writer puts it into Storage on the frame's command list for its passes
+ * (SetTextureState), then back.
  */
 struct EnvMapVulkanComputeImage
 {
@@ -24,12 +32,37 @@ struct EnvMapVulkanComputeImage
 	std::vector<VkImageView> LevelViews; // one level each: for writing
 	uint32_t Width = 0, Height = 0;
 
+	enum class Kept { General, ShaderResource };
 	// Waits for nothing: Destroy lets go of the RHI texture, freed once no frame in flight uses it
-	void Create(VkFormat format, uint32_t width, uint32_t height, uint32_t levels = 1, float clearValue = 1.0f);
+	void Create(VkFormat format, uint32_t width, uint32_t height, uint32_t levels = 1, float clearValue = 1.0f, Kept kept = Kept::General);
+	Kept KeptState = Kept::General;
 	void Destroy();
 
+	// Sampled by a compute pass that writes it, or reads it in Storage (in GENERAL: a Kept::ShaderResource image only inside
+	// its writer's SetTextureState(Storage))
 	VkDescriptorImageInfo GetSampledInfo(VkSampler sampler) const { return { sampler, View, VK_IMAGE_LAYOUT_GENERAL }; }
 	VkDescriptorImageInfo GetStorageInfo(uint32_t level = 0) const { return { VK_NULL_HANDLE, LevelViews[level], VK_IMAGE_LAYOUT_GENERAL }; }
+};
+
+/**
+ * The passes that write images kept in ShaderResource (EnvMapVulkanComputeImage::Kept::ShaderResource, the probe atlases)
+ * with Vulkan commands of their own: the images are in Storage (VK_IMAGE_LAYOUT_GENERAL) on the command list while the
+ * scope lives, and back in ShaderResource when it goes (docs/rendering/RHI_Plan.html, R3.1; R4 moves the passes
+ * themselves onto the RHI). The Vulkan barriers between the passes stay as they were: inside the scope the images are
+ * where those barriers expect them.
+ */
+class EnvMapVulkanStorageScope
+{
+public:
+	EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures);
+	~EnvMapVulkanStorageScope();
+	EnvMapVulkanStorageScope(const EnvMapVulkanStorageScope&) = delete;
+	EnvMapVulkanStorageScope& operator=(const EnvMapVulkanStorageScope&) = delete;
+
+private:
+	void SetState(RHI::ResourceStates state);
+	RHI::CommandList* m_CommandList;
+	std::vector<RHI::Texture*> m_Textures;
 };
 
 /**

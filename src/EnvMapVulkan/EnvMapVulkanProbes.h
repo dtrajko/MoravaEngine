@@ -171,10 +171,11 @@ public:
 
 	// What the shaders need of the volume (of the settings given to Update)
 	ProbeVolumeUB GetUniforms() const;
-	// For descriptor sets that sample the atlases
-	VkDescriptorImageInfo GetIrradianceInfo() const { return { m_LinearSampler, m_Irradiance.View, VK_IMAGE_LAYOUT_GENERAL }; }
-	VkDescriptorImageInfo GetVisibilityInfo() const { return { m_LinearSampler, m_Visibility.View, VK_IMAGE_LAYOUT_GENERAL }; }
-	VkDescriptorImageInfo GetProbeDataInfo() const { return { m_NearestSampler, m_ProbeData.View, VK_IMAGE_LAYOUT_GENERAL }; }
+	// The atlases, for the per-frame set: in ShaderResource between command lists (KeepInitialState), in Storage only while
+	// the probes' passes write them (RecordBatch, the fill)
+	RHI::Texture* GetIrradianceTexture() const { return m_Irradiance.Texture.Get(); }
+	RHI::Texture* GetVisibilityTexture() const { return m_Visibility.Texture.Get(); }
+	RHI::Texture* GetProbeDataTexture() const { return m_ProbeData.Texture.Get(); }
 
 	// The probe balls (ShowProbes), inside the scene's render pass after the opaque meshes. frameDescriptorSet: the
 	// per-frame set 0; cameraView: the camera's view matrix (the balls' squares face the camera).
@@ -197,7 +198,7 @@ public:
 	void PrepareTrace(VkDescriptorSet frameDescriptorSet);
 	// Every batch of the frame: its rays traced, blended into the atlases, its probes placed. rayTracingSet: set 3 of the
 	// ray tracing shaders (EnvMapVulkanRayTracing, after its Record); sunShadows: the sun casts shadows.
-	void RecordTraced(VkCommandBuffer commandBuffer, VkDescriptorSet rayTracingSet, bool sunShadows);
+	void RecordTraced(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows);
 	uint32_t GetCaptureCount() const { return m_BatchCount; }
 	bool IsCaptureSlotUsed(uint32_t slot) const { return ((m_BatchMask >> slot) & 1u) != 0; }
 	glm::vec3 GetCaptureProbePosition(uint32_t slot) const;
@@ -232,7 +233,7 @@ public:
 	glm::mat4 BeginCaptureFace(VkCommandBuffer commandBuffer, uint32_t slot, uint32_t face);
 	void EndCaptureFace(VkCommandBuffer commandBuffer);
 	// After the captures: the compute passes that turn the cubes into rays and blend them into the atlases
-	void RecordBlend(VkCommandBuffer commandBuffer) { RecordBatch(commandBuffer, VK_NULL_HANDLE, false); }
+	void RecordBlend(RHI::CommandList* commandList) { RecordBatch(commandList, VK_NULL_HANDLE, false); }
 
 	// ---- For the editor
 	// Updates every probe BakeRounds times, at the most probes per frame, starting with the next frame
@@ -272,7 +273,9 @@ private:
 		uint32_t Width = 0, Height = 0;
 	};
 	// layers > 1 with cube: a cube map array (6 layers per cube). The view is of all layers.
-	void CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers = 1, bool cube = false);
+	// keptInShaderResource: the atlases (see GetIrradianceTexture); the others are left to their passes' Vulkan barriers
+	void CreateImage(Image& image, VkFormat format, uint32_t width, uint32_t height, VkImageUsageFlags usage, uint32_t layers = 1, bool cube = false,
+		bool keptInShaderResource = false);
 	void DestroyImage(Image& image);
 	void CreateAtlases(const glm::ivec3& counts);
 	void DestroyAtlases();
@@ -289,7 +292,8 @@ private:
 	void ScheduleUpdate(uint64_t sceneVersion, uint64_t geometryVersion, uint64_t animationVersion, bool restarted);
 	// The current batch's rays into the ray buffer (rayTracingSet: traced; null: from the capture cubes), then blended
 	// into the atlases, then its probes placed
-	void RecordBatch(VkCommandBuffer commandBuffer, VkDescriptorSet rayTracingSet, bool sunShadows);
+	// The atlases are in ShaderResource on the frame's command list but while the batch's blend passes write them (Storage)
+	void RecordBatch(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows);
 
 	EnvMapVulkanProbeVolumeSettings m_Settings;
 	glm::ivec3 m_Counts = glm::ivec3(0); // of the atlases

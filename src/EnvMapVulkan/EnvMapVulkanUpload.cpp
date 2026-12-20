@@ -7,6 +7,24 @@ namespace EnvMapVulkanUpload
 {
 	static RHI::CommandListHandle s_CommandList;
 
+	static RHI::CommandList* OpenList()
+	{
+		if (!s_CommandList)
+		{
+			RHI::CommandListParameters params;
+			params.DebugName = "Renderer uploads";
+			s_CommandList = RHI::GetDevice()->CreateCommandList(params);
+		}
+		s_CommandList->Open();
+		return s_CommandList.Get();
+	}
+
+	static void ExecuteList()
+	{
+		s_CommandList->Close();
+		RHI::GetDevice()->ExecuteCommandList(s_CommandList.Get());
+	}
+
 	bool Reserve(RHI::BufferHandle& buffer, const RHI::BufferDesc& desc, uint64_t byteSize, uint64_t minimumSize)
 	{
 		const uint64_t capacity = buffer ? buffer->GetDesc().ByteSize : 0;
@@ -26,17 +44,41 @@ namespace EnvMapVulkanUpload
 		{
 			return;
 		}
-		RHI::Device* device = RHI::GetDevice();
-		if (!s_CommandList)
+		OpenList()->WriteBuffer(buffer, data, byteSize, destOffsetBytes);
+		ExecuteList();
+	}
+
+	void InitializeTextures(std::initializer_list<RHI::Texture*> textures)
+	{
+		RHI::CommandList* list = OpenList();
+		for (RHI::Texture* texture : textures)
 		{
-			RHI::CommandListParameters params;
-			params.DebugName = "Renderer uploads";
-			s_CommandList = device->CreateCommandList(params);
+			if (texture)
+			{
+				list->SetTextureState(texture, RHI::AllSubresources, texture->GetDesc().InitialState);
+			}
 		}
-		s_CommandList->Open();
-		s_CommandList->WriteBuffer(buffer, data, byteSize, destOffsetBytes);
-		s_CommandList->Close();
-		device->ExecuteCommandList(s_CommandList.Get());
+		list->CommitBarriers();
+		ExecuteList(); // (closing it leaves them in their initial state, known as such)
+	}
+
+	void ClearTextures(std::initializer_list<RHI::Texture*> textures, float clearValue)
+	{
+		RHI::CommandList* list = OpenList();
+		for (RHI::Texture* texture : textures)
+		{
+			if (texture)
+			{
+				list->ClearTextureFloat(texture, RHI::AllSubresources, RHI::Color(clearValue, clearValue, clearValue, clearValue));
+			}
+		}
+		ExecuteList(); // (closing it returns them to their initial state)
+	}
+
+	void Execute(const std::function<void(RHI::CommandList*)>& record)
+	{
+		record(OpenList());
+		ExecuteList();
 	}
 
 	void Shutdown()

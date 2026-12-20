@@ -1,4 +1,5 @@
 #include "EnvMapVulkanTemporalFilter.h"
+#include "EnvMapVulkanUpload.h"
 
 #include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
@@ -10,7 +11,7 @@
 
 static constexpr VkFormat HistoryInfoFormat = VK_FORMAT_R16G16_SFLOAT;
 
-void EnvMapVulkanComputeImage::Create(VkFormat format, uint32_t width, uint32_t height, uint32_t levels, float clearValue)
+void EnvMapVulkanComputeImage::Create(VkFormat format, uint32_t width, uint32_t height, uint32_t levels, float clearValue, Kept kept)
 {
 	H2M::RefH2M<H2M::VulkanDeviceH2M> vulkanDevice = H2M::VulkanContextH2M::GetCurrentDevice();
 	Width = width;
@@ -23,6 +24,12 @@ void EnvMapVulkanComputeImage::Create(VkFormat format, uint32_t width, uint32_t 
 	desc.Format = RHI::Vulkan::ConvertFormat(format);
 	desc.IsStorage = true;
 	desc.DebugName = "Compute image";
+	if (kept == Kept::ShaderResource)
+	{
+		desc.InitialState = RHI::ResourceStates::ShaderResource;
+		desc.KeepInitialState = true;
+	}
+	KeptState = kept;
 	Texture = RHI::GetDevice()->CreateTexture(desc);
 	Handle = RHI::Vulkan::GetVkImage(Texture.Get());
 	View = RHI::Vulkan::GetVkImageView(Texture.Get());
@@ -30,6 +37,13 @@ void EnvMapVulkanComputeImage::Create(VkFormat format, uint32_t width, uint32_t 
 	for (uint32_t level = 0; level < levels; level++)
 	{
 		LevelViews[level] = RHI::Vulkan::GetVkImageView(Texture.Get(), RHI::TextureSubresourceRange(level, 1, 0, 1));
+	}
+
+	// Cleared, into the state it keeps between command lists
+	if (kept == Kept::ShaderResource)
+	{
+		EnvMapVulkanUpload::ClearTextures({ Texture.Get() }, clearValue);
+		return;
 	}
 
 	// Into the layout it keeps, cleared
@@ -47,6 +61,37 @@ void EnvMapVulkanComputeImage::Create(VkFormat format, uint32_t width, uint32_t 
 	const VkClearColorValue clearColor = { { clearValue, clearValue, clearValue, clearValue } };
 	vkCmdClearColorImage(commandBuffer, Handle, VK_IMAGE_LAYOUT_GENERAL, &clearColor, 1, &barrier.subresourceRange);
 	vulkanDevice->FlushCommandBuffer(commandBuffer);
+}
+
+EnvMapVulkanStorageScope::EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures)
+	: m_CommandList(commandList)
+{
+	for (RHI::Texture* texture : textures)
+	{
+		if (texture)
+		{
+			m_Textures.push_back(texture);
+		}
+	}
+	SetState(RHI::ResourceStates::Storage);
+}
+
+EnvMapVulkanStorageScope::~EnvMapVulkanStorageScope()
+{
+	SetState(RHI::ResourceStates::ShaderResource);
+}
+
+void EnvMapVulkanStorageScope::SetState(RHI::ResourceStates state)
+{
+	if (!m_CommandList || m_Textures.empty())
+	{
+		return;
+	}
+	for (RHI::Texture* texture : m_Textures)
+	{
+		m_CommandList->SetTextureState(texture, RHI::AllSubresources, state);
+	}
+	m_CommandList->CommitBarriers();
 }
 
 void EnvMapVulkanComputeImage::Destroy()

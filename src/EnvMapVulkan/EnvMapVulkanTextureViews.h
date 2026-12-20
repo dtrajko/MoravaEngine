@@ -5,6 +5,7 @@
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "EnvMapVulkanAntialiasing.h"
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanComponents.h"
 #include "EnvMapVulkanGlass.h"
 #include "EnvMapVulkanRenderTexture.h"
@@ -67,9 +68,9 @@ public:
 	// What a view's camera draws with this frame, besides the scene: from the renderer
 	struct FrameInputs
 	{
-		VkDescriptorSet MainFrameSet = VK_NULL_HANDLE; // the main view's set 0, as written for this frame
-		VkDescriptorImageInfo WhiteAmbientOcclusion = {}; // u_AOImage: no occlusion
-		VkDescriptorImageInfo NoReflections = {};         // u_ReflectionImage: no ray-traced reflections
+		const EnvMapVulkanBindings::FrameContents* MainFrame = nullptr; // what the main view's set 0 holds this frame
+		RHI::Texture* WhiteAmbientOcclusion = nullptr;    // u_AOImage: no occlusion
+		RHI::Texture* NoReflections = nullptr;            // u_ReflectionImage: no ray-traced reflections
 		VkDescriptorImageInfo SkyboxCube = {};            // the skybox's cube map (the unfiltered environment)
 		uint32_t EnvironmentVersion = 0;                  // changes with the environment's cube maps
 		float EnvMapRotation = 0.0f;
@@ -136,7 +137,7 @@ private:
 		// What a frame in flight draws with (written in Update while the GPU may still draw with the other slot's)
 		struct Slot
 		{
-			H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet FrameSet;  // set 0 of the PBR shaders
+			EnvMapVulkanBindings::FrameSet FrameSet;                     // set 0 of the PBR shaders
 			H2M::VulkanShaderH2M::UniformBufferH2M CameraBuffer;         // binding 0: Camera
 			H2M::VulkanShaderH2M::UniformBufferH2M SceneDataBuffer;      // binding 1: SceneData
 			H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet SkyboxSet; // the skybox shader's set
@@ -148,7 +149,7 @@ private:
 		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene framebuffer's color
 	};
 
-	void CreateView(View& view, const FrameInputs& inputs);
+	void CreateView(View& view);
 	void ResizeView(View& view, uint32_t width, uint32_t height);
 	void DestroyView(View& view);
 	void RecordCopy(VkCommandBuffer commandBuffer, View& view);

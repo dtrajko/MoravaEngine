@@ -40,6 +40,7 @@ public:
 	void Destroy();
 
 	VkDescriptorBufferInfo GetDescriptorInfo() const { return RHI::Vulkan::GetDescriptorInfo(m_Buffer.Get()); }
+	RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
 
 	// The grid's camera into SceneData's LightGridView and LightGridParams: false (and the grid off, w = 0) for a camera
 	// that isn't a perspective one (an orthographic map's: its pixels loop over all the lights)

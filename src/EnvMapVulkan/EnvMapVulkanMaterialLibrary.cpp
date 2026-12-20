@@ -1,5 +1,7 @@
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "Assets/AssetFiles.h"
+#include "EnvMapVulkanBindings.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -94,37 +96,31 @@ EnvMapVulkanMaterial::EnvMapVulkanMaterial(const std::string& name)
 	Get<float>("u_MaterialUniforms.Roughness") = 0.5f;
 	Get<float>("u_MaterialUniforms.TilingFactor") = 1.0f;
 	Get<float>("u_MaterialUniforms.EmissiveIntensity") = 1.0f;
+}
 
-	// Every binding of the set must be written before the set is used
-	for (uint32_t slot = 0; slot < MapCount; slot++)
+RHI::BindingSet* EnvMapVulkanMaterial::GetBindingSet()
+{
+	if (!m_BindingSet)
 	{
-		WriteMapDescriptor(slot, H2M::RendererH2M::GetWhiteTexture());
+		std::array<RHI::Texture*, EnvMapVulkanBindings::MaterialMapCount> maps = {};
+		H2M::RefH2M<H2M::Texture2D_H2M> white = H2M::RendererH2M::GetWhiteTexture();
+		for (uint32_t slot = 0; slot < MapCount; slot++)
+		{
+			const H2M::RefH2M<H2M::Texture2D_H2M>& texture = m_Maps[slot] ? m_Maps[slot] : white;
+			maps[slot] = texture ? texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+		}
+		m_BindingSet = EnvMapVulkanBindings::CreateMaterialSet(maps);
+		if (!m_BindingSet)
+		{
+			Log::GetLogger()->error("Material '{0}': no material set (a map without its texture)", m_Name);
+		}
 	}
+	return m_BindingSet.Get();
 }
 
 VkDescriptorSet EnvMapVulkanMaterial::GetDescriptorSet()
 {
-	const auto& descriptorSets = m_Values->GetDescriptorSet().DescriptorSets;
-	return descriptorSets.empty() ? VK_NULL_HANDLE : descriptorSets[0];
-}
-
-void EnvMapVulkanMaterial::WriteMapDescriptor(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture)
-{
-	VkDescriptorSet descriptorSet = GetDescriptorSet();
-	const VkWriteDescriptorSet* binding = GetMaterialShader()->GetDescriptorSet(s_MapTextureNames[slot], H2M::VulkanShaderH2M::MaterialDescriptorSet);
-	if (descriptorSet == VK_NULL_HANDLE || !binding)
-	{
-		Log::GetLogger()->error("Material '{0}': '{1}' could not be written (no material descriptor set or binding).", m_Name, s_MapTextureNames[slot]);
-		return;
-	}
-
-	VkWriteDescriptorSet write = *binding;
-	write.dstSet = descriptorSet;
-	write.descriptorCount = 1;
-	write.pImageInfo = &texture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	vkUpdateDescriptorSets(device, 1, &write, 0, nullptr);
+	return RHI::Vulkan::GetVkDescriptorSet(GetBindingSet());
 }
 
 void EnvMapVulkanMaterial::SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture)
@@ -133,8 +129,8 @@ void EnvMapVulkanMaterial::SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M>
 	{
 		return;
 	}
-	WriteMapDescriptor(slot, texture);
 	m_Maps[slot] = texture;
+	m_BindingSet = nullptr; // made again with the new map (the old set: freed after the frames in flight)
 	Get<float>(s_MapToggleNames[slot]) = 1.0f;
 }
 
@@ -144,8 +140,8 @@ void EnvMapVulkanMaterial::RemoveMap(uint32_t slot)
 	{
 		return;
 	}
-	WriteMapDescriptor(slot, H2M::RendererH2M::GetWhiteTexture());
 	m_Maps[slot] = H2M::RefH2M<H2M::Texture2D_H2M>();
+	m_BindingSet = nullptr;
 	Get<float>(s_MapToggleNames[slot]) = 0.0f;
 }
 

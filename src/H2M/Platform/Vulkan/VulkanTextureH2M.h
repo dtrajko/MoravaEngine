@@ -133,6 +133,7 @@ namespace H2M
 		virtual uint64_t GetHash() const override { return (uint64_t)m_Image; }
 
 		const VkDescriptorImageInfo& GetVulkanDescriptorInfo() const { return m_DescriptorImageInfo; }
+		RHI::Texture* GetTexture() const { return m_Texture.Get(); }
 
 		// A view of one mip level of all six faces (kept with the texture)
 		VkImageView CreateImageViewSingleMip(uint32_t mip);
@@ -140,6 +141,9 @@ namespace H2M
 		void GenerateMips(bool readonly = false);
 		// Moves all mip levels back to GENERAL (e.g. after GenerateMips(true)) so compute shaders can write the cubemap again
 		void TransitionToGeneralLayout();
+		// Into SHADER_READ_ONLY_OPTIMAL (the RHI's ShaderResource), after compute shaders wrote it: the layout the per-frame
+		// set reads it in (EnvMapVulkanBindings)
+		void TransitionToShaderReadOnlyLayout();
 
 		// abstract methods in TextureH2M
 		virtual uint32_t GetID() const override { return uint32_t(); /* Not implemented */ }
