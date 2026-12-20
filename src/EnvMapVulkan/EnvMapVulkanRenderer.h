@@ -80,13 +80,8 @@ public:
 	// Which pipelines draw a model's opaque meshes (all with the same layouts, so the same descriptor sets and push constants):
 	// Scene: the PBR shaders, depth EQUAL against the G-buffer prepass; WaterReflection and TextureView (a camera that draws
 	// into a render texture, 7.5): the PBR shaders with their own depth test (no prepass there, nor the main view's culling);
-	// GBuffer: the prepass shaders. The main view's passes (Scene, GBuffer) through the RHI (the renderer's RecordModel, not
-	// RenderModelVulkan: R3.3a, R3.3b); the others with Vulkan commands until R3.3c
+	// GBuffer: the prepass shaders. All through the RHI (the renderer's RecordModel: R3.3)
 	enum class MeshPass { Scene, WaterReflection, TextureView, GBuffer };
-	static void RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
-		MeshPass pass, uint32_t firstDraw = 0, bool viewModel = false, const glm::vec4* cullPlanes = nullptr); // firstDraw: the model's
-	// first mesh among the frame's meshes (previous transforms, culling); viewModel: drawn with the view models' camera (the main
-	// view's passes only); cullPlanes: a view's six frustum planes, its meshes outside them left out (a render texture's camera)
 
 	static void RenderSkybox(EnvMapVulkanRHI::DrawState& state); // the main view's, in its scene pass
 
@@ -100,7 +95,8 @@ public:
 	static void SetUserInterface(const std::function<void(VkCommandBuffer)>& recordUserInterface);
 	// The debug overlay (7.4, UI/DebugOverlay) over the view, after the game UI, from the next frame on: shown or not, the
 	// running game's numbers (nullptr: no game runs, only the frame's) and the display's content scale. Copied
-	static void SetDebugOverlay(bool shown, const DebugOverlayGame* game = nullptr, float scale = 1.0f, const std::string& sceneName = "");
+	static void SetDebugOverlay(bool shown, const DebugOverlayGame* game = nullptr, float scale = 1.0f, const std::string& sceneName = "",
+		const std::string& projectName = ""); // projectName: the scene's project (empty: none)
 	// The quality tier the scene's settings are drawn with (EnvMapVulkanQuality), from the next frame on. High (the start):
 	// the scene as it was made, as the editor shows it
 	static void SetQualityTier(QualityTier tier);

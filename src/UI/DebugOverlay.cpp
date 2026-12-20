@@ -150,9 +150,14 @@ namespace
 		return glm::vec4(0.95f, 0.3f, 0.25f, 0.9f);
 	}
 
-	std::vector<Row> MakeRows(const DebugOverlayFrame& frame, const DebugOverlayGame* game, const std::string& sceneName)
+	std::vector<Row> MakeRows(const DebugOverlayFrame& frame, const DebugOverlayGame* game, const std::string& sceneName, const std::string& projectName)
 	{
 		std::vector<Row> rows;
+		// The scene's project (none: a scene on its own, without a project or from outside the open one's folder)
+		if (!projectName.empty())
+		{
+			AddRow(rows, "Project", projectName, HeaderColor);
+		}
 		const std::string& scene = game && !game->SceneName.empty() ? game->SceneName : sceneName;
 		AddRow(rows, "Scene", scene.empty() ? "(unsaved)" : scene, scene.empty() ? DimColor : HeaderColor);
 		// The build's configuration (CMake's): a Debug or RelWithDebInfo build's frame rate is not the game's, so any but
@@ -308,7 +313,7 @@ namespace
 }
 
 void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
-	const std::string& sceneName)
+	const std::string& sceneName, const std::string& projectName)
 {
 	const std::shared_ptr<UIFont> font = UIFont::Get("");
 	if (!font || viewSize.x <= 0.0f || viewSize.y <= 0.0f)
@@ -333,7 +338,7 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 	built = now;
 	if (rows.empty() || shownAgain || hadGame != (game != nullptr) || std::chrono::duration<double>(now - taken).count() >= RefreshSeconds)
 	{
-		rows = MakeRows(frame, game, sceneName);
+		rows = MakeRows(frame, game, sceneName, projectName);
 		taken = now;
 		hadGame = game != nullptr;
 	}

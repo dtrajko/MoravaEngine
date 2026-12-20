@@ -536,7 +536,8 @@ void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
 	float scaleX = 1.0f, scaleY = 1.0f;
 	glfwGetWindowContentScale(window, &scaleX, &scaleY);
 	const DebugOverlayGame game = DebugOverlayGame::Gather(m_GameLoop, m_Systems, m_Scene, m_SceneName);
-	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY);
+	const Project* project = Project::GetOpen(); // (a game's scenes are its project's)
+	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY, "", project ? project->Name : std::string());
 }
 
 void PlayerLayer::LoadScene(const std::string& path)

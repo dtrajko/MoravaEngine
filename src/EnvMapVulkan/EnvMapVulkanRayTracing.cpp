@@ -428,7 +428,7 @@ void EnvMapVulkanRayTracing::Submit(const H2M::RefH2M<H2M::ModelH2M>& modelRef, 
 	}
 	H2M::RefH2M<H2M::ModelH2M> model = modelRef;
 	const bool skinned = model->IsSkinned();
-	// What the mesh passes can't draw has no instance either (see EnvMapVulkanRenderer::RenderModelVulkan)
+	// What the mesh passes can't draw has no instance either (see the renderer's CollectModelDraws)
 	if (skinned && model->GetObjectDescriptorSet() == VK_NULL_HANDLE)
 	{
 		return;

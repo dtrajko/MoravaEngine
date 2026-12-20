@@ -6,7 +6,6 @@
 #include "RHI/RHIDevice.h"
 
 #include <glm/glm.hpp>
-#include <vulkan/vulkan.h>
 
 
 namespace EnvMapVulkanRHI
@@ -16,8 +15,6 @@ namespace EnvMapVulkanRHI
 
 namespace H2M
 {
-	class FramebufferH2M;
-	class PipelineH2M;
 	class VertexBufferH2M;
 	class IndexBufferH2M;
 	class Texture2D_H2M;
@@ -123,9 +120,9 @@ struct EnvMapVulkanWaterSettings
  * CopyScene copies its color and depth, the pass continues and Record draws the water. The water reads the copies: the
  * scene through the surface (refraction) and how much water is in front of it (absorption, edges, foam).
  *
- * Planar reflection, before the scene pass: BeginReflectionPass starts the reflection framebuffer's render pass and returns
- * its per-frame descriptor set (set 0 with the mirrored camera); the caller binds it and draws the meshes with the usual
- * pipelines; EndReflectionPass ends it. The mirrored view is also flipped vertically: a mirror reverses the winding of
+ * Planar reflection, before the scene pass: a scene pass of its own (EnvMapVulkanScenePass) into the reflection's color and
+ * depth, the meshes drawn with the depth-tested mesh pipelines and the reflection's set 0 (the mirrored camera). The
+ * mirrored view is also flipped vertically: a mirror reverses the winding of
  * the triangles, the flip turns it back, so back-face culling keeps working (the water samples the image flipped).
  * From above the water it holds what is above the surface; from under the water what is under it (the mirror the
  * surface is outside Snell's window), with the water between the surface and each mesh applied by the PBR shaders.
@@ -133,13 +130,13 @@ struct EnvMapVulkanWaterSettings
 class EnvMapVulkanWater
 {
 public:
-	// targetFramebuffer: the HDR scene framebuffer the water is drawn into (after the opaque meshes); target: the scene
-	// pass's formats (EnvMapVulkanScenePass::GetFramebufferInfo)
-	void Create(H2M::RefH2M<H2M::FramebufferH2M> targetFramebuffer, const RHI::FramebufferInfo& target);
+	// target: the scene pass's formats (EnvMapVulkanScenePass::GetFramebufferInfo), its size width x height
+	void Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t height);
 	void Destroy();
 	bool IsValid() const { return (bool)m_Pipeline; }
 
-	// Recreates the scene copies and the reflection image for a new size of the scene framebuffer (call after resizing it)
+	// Recreates the scene copies and the reflection images for a new size of the scene (the old ones are freed after the
+	// frames in flight that read them)
 	void Resize(uint32_t width, uint32_t height);
 
 	// Moves the waves and writes the settings, the mirrored camera and the caustics for this frame. view, projection and
@@ -155,10 +152,10 @@ public:
 
 	// This frame draws the planar reflection (it is enabled; from above the water or from under it)
 	bool IsReflectionActive() const { return m_ReflectionActive; }
-	// Begins the reflection render pass (outside any render pass) and returns the reflection's per-frame set (set 0)
-	VkDescriptorSet BeginReflectionPass(VkCommandBuffer commandBuffer);
-
-	void EndReflectionPass(VkCommandBuffer commandBuffer);
+	// The reflection's scene pass targets (its color sampled by the water between command lists) and its set 0
+	RHI::Texture* GetReflectionColor() const { return m_ReflectionColor.Get(); }
+	RHI::Texture* GetReflectionDepth() const { return m_ReflectionDepth.Get(); }
+	RHI::BindingSet* GetReflectionFrameSet() { return m_ReflectionFrameSet.Get(); }
 	// Outside a render pass: copies the scene's color and depth into the textures the water samples (left sampled)
 	void CopyScene(RHI::CommandList* commandList, RHI::Texture* sceneColor, RHI::Texture* sceneDepth);
 	// Inside the scene pass (continued after the copy), before Record: the water volume over the scene (a full-screen pass,
@@ -172,7 +169,7 @@ public:
 	// This frame draws the caustics (they are enabled and the sun is up)
 	bool IsCausticsActive() const { return m_CausticsActive; }
 	// Outside a render pass, before the passes that draw the meshes: renders this frame's caustics map
-	void RecordCaustics(VkCommandBuffer commandBuffer);
+	void RecordCaustics(RHI::CommandList* commandList);
 	// The caustics map, for the per-frame set (set 0, binding 10); valid from Create on, whether the water exists or not
 	RHI::Texture* GetCausticsTexture() const { return m_CausticsTexture.Get(); }
 
@@ -191,50 +188,32 @@ private:
 	RHI::BindingSet* GetSet();
 	RHI::BindingLayoutHandle m_SetLayout;
 	RHI::BindingSetHandle m_Set;
-	RHI::Texture* m_SetReflection = nullptr; // the reflection image m_Set holds (the framebuffer makes a new one when resized)
 	glm::vec4 m_WaveOffsets = glm::vec4(0.0f); // in normal map tiles: layer 1 in xy, layer 2 in zw
 
-	// The copy of the opaque scene (color, and depth in the depth format of the scene framebuffer)
-	// An RHI texture, and its Vulkan image and view for the passes that still record Vulkan commands
-	struct CopyImage
-	{
-		RHI::TextureHandle Texture;
-		VkImage Image = VK_NULL_HANDLE;
-		VkImageView View = VK_NULL_HANDLE;
-		VkFormat Format = VK_FORMAT_UNDEFINED;
-	};
-	void CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect);
-	void DestroyCopyImages();
-	CopyImage m_SceneColor, m_SceneDepth;
+	// The copy of the opaque scene (the scene's color and depth formats), sampled between command lists (KeepInitialState)
+	RHI::TextureHandle m_SceneColor, m_SceneDepth;
 	uint32_t m_CopyWidth = 0, m_CopyHeight = 0;
-	VkFormat m_ColorFormat = VK_FORMAT_UNDEFINED, m_DepthFormat = VK_FORMAT_UNDEFINED;
+	RHI::Format m_ColorFormat = RHI::Format::UNKNOWN, m_DepthFormat = RHI::Format::UNKNOWN;
 
-	// Planar reflection: its framebuffer (the scene framebuffer's formats, so the mesh pipelines draw into it), its
-	// per-frame set 0 (allocated with the PBR shader's layout) and the two buffers that differ from the main set's
+	// Planar reflection: its color and depth (the scene's formats, so the mesh pipelines draw into them; the color sampled
+	// between command lists), its per-frame set 0 and the two buffers that differ from the main set's
 	void CreateReflection();
 	void ResizeReflection();
-	void PrepareReflectionImage();
-	H2M::RefH2M<H2M::FramebufferH2M> m_ReflectionFramebuffer;
+	RHI::TextureHandle m_ReflectionColor, m_ReflectionDepth;
 	uint32_t m_ReflectionDivisor = 2;
 	EnvMapVulkanBindings::FrameSet m_ReflectionFrameSet;
 	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionCamera;    // binding 0: the mirrored view projection
 	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionSceneData; // binding 1: the mirrored camera position
 	bool m_ReflectionActive = false;
 
-	// Caustics (WaterCaustics.glsl): the map (R16F, additive), its render pass, framebuffer and pipeline, the normal map's
-	// set, and this frame's push constants (see Update)
+	// Caustics (WaterCaustics.glsl): the map (R16F, additive; sampled between command lists), its pipeline and set (the
+	// normal map, the settings), and this frame's draw constants (see Update)
 	void CreateCaustics();
 	void DestroyCaustics();
 	RHI::TextureHandle m_CausticsTexture;
-	VkImage m_CausticsImage = VK_NULL_HANDLE;
-	VkImageView m_CausticsView = VK_NULL_HANDLE;
-	VkSampler m_CausticsSampler = VK_NULL_HANDLE;
-	VkRenderPass m_CausticsRenderPass = VK_NULL_HANDLE;
-	VkFramebuffer m_CausticsFramebuffer = VK_NULL_HANDLE;
-	VkPipelineLayout m_CausticsLayout = VK_NULL_HANDLE;
-	VkPipeline m_CausticsPipeline = VK_NULL_HANDLE;
-
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_CausticsSet;
+	RHI::GraphicsPipelineHandle m_CausticsPipeline;
+	RHI::BindingLayoutHandle m_CausticsLayout;
+	RHI::BindingSetHandle m_CausticsSet;
 	struct CausticsPushConstants
 	{
 		glm::vec4 Region;      // corner x, corner z, size, resolution
