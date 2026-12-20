@@ -2145,7 +2145,6 @@ void EnvMapVulkanRenderer::Init()
 	s_Water.Create(s_Framebuffer);
 	s_Glass.Create(s_Framebuffer);
 	s_GBuffer.Create(s_Framebuffer);
-	s_GBuffer.CreatePipelines(s_MeshPipeline, s_MeshPipelineAnim);
 	s_SSAO.Create();
 	s_SSAO.Resize(s_GBuffer, s_RenderSettings.AmbientOcclusion.HalfResolution);
 	s_Reflections.Create();
@@ -2433,22 +2432,22 @@ static void BindInstancedModel(VkCommandBuffer commandBuffer, const H2M::ModelH2
 	bound = draw.Model;
 }
 
-// Instanced draws in the main view, in the G-buffer prepass or the scene pass: the foliage's copies (EnvMapVulkanFoliage::
-// CullMainView: a draw per mesh of a species for each run of its cells in view) and the repeated static meshes
-// (EnvMapVulkanMeshInstancing), the copies' transforms from the instance buffer at binding 1 (in the prepass that is where the
-// other meshes' previous transforms were: drawn after them). The set 0 of the pass is bound
-static void DrawInstancedMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRenderer::MeshPass pass, const std::vector<EnvMapVulkanFoliage::Draw>& draws,
-	VkBuffer instances)
+// Instanced draws in the main view's scene pass: the foliage's copies (EnvMapVulkanFoliage::CullMainView: a draw per mesh of
+// a species for each run of its cells in view) and the repeated static meshes (EnvMapVulkanMeshInstancing), the copies'
+// transforms from the instance buffer at binding 1. The set 0 of the pass is bound. (A Vulkan pass until R3.3b; the
+// prepass's: RecordInstancedGBuffer)
+static void DrawInstancedMainView(VkCommandBuffer commandBuffer, const std::vector<EnvMapVulkanFoliage::Draw>& draws, RHI::Buffer* instanceBuffer)
 {
-	if (draws.empty() || instances == VK_NULL_HANDLE)
+	if (draws.empty() || !instanceBuffer)
 	{
 		return;
 	}
 	const VkPipelineLayout layout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
 	VkDeviceSize offset = 0;
+	const VkBuffer instances = RHI::Vulkan::GetVkBuffer(instanceBuffer);
 	vkCmdBindVertexBuffers(commandBuffer, EnvMapVulkanGBuffer::InstanceBinding, 1, &instances, &offset);
+	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s_MeshPipelineInstancedDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline());
 	const H2M::ModelH2M* boundModel = nullptr;
-	VkPipeline boundPipeline = VK_NULL_HANDLE;
 	const glm::mat4 unused(1.0f); // the vertex push constants: the instanced shaders read the instance's transform
 	for (const EnvMapVulkanFoliage::Draw& draw : draws)
 	{
@@ -2456,13 +2455,6 @@ static void DrawInstancedMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRen
 		if (materialSet == VK_NULL_HANDLE)
 		{
 			continue;
-		}
-		const VkPipeline pipeline = pass == EnvMapVulkanRenderer::MeshPass::GBuffer ? s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()) :
-			s_MeshPipelineInstancedDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
-		if (pipeline != boundPipeline)
-		{
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-			boundPipeline = pipeline;
 		}
 		BindInstancedModel(commandBuffer, boundModel, draw);
 		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
@@ -2475,12 +2467,66 @@ static void DrawInstancedMainView(VkCommandBuffer commandBuffer, EnvMapVulkanRen
 	}
 }
 
+// The same copies in the G-buffer prepass, through the RHI: the instance buffer in slot 1, where the other draws have their
+// previous transforms. Drawn last
+static void RecordInstancedGBuffer(EnvMapVulkanRHI::DrawState& state, const std::vector<EnvMapVulkanFoliage::Draw>& draws, RHI::Buffer* instances)
+{
+	if (draws.empty() || !instances)
+	{
+		return;
+	}
+	const glm::mat4 unused(1.0f); // the vertex stage's transform: the instanced shaders read the instance's
+	for (const EnvMapVulkanFoliage::Draw& draw : draws)
+	{
+		RHI::BindingSet* materialSet = draw.Material->GetBindingSet();
+		H2M::ModelH2M* model = const_cast<H2M::ModelH2M*>(draw.Model);
+		if (!materialSet || !state.Set(s_GBuffer.GetInstancedPipeline(draw.Material->IsCutout()), { s_Data.FrameSet.Get(), materialSet },
+			model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer(), H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer(),
+			instances))
+		{
+			continue;
+		}
+		const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
+		EnvMapVulkanRHI::SetMeshDrawConstants(state.CommandList, unused, values.Data, values.Size);
+		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
+		EnvMapVulkanRHI::DrawMesh(state.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
+	}
+}
+
 static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB_H2M& box); // (below)
 
-void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
-	MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes)
+// What a mesh pass draws of a model (CollectModelDraws), the pass's recorder binds and draws it: through the RHI
+// (RecordModelGBuffer) or with Vulkan commands (RenderModelVulkan, until R3.3b and R3.3c)
+struct ModelMeshDraw
 {
-	// A model whose meshes are all outside the camera's frustum, or drawn instanced, binds nothing (see CullMainView): in the
+	const H2M::MeshH2M* Mesh = nullptr;
+	RHI::BindingSet* MaterialSet = nullptr;  // the material's maps (a terrain's layers)
+	bool Cutout = false;                     // drawn with the pass's cutout pipeline
+	glm::mat4 Transform = glm::mat4(1.0f);   // the vertex stage's (a view model's marked)
+	std::array<uint8_t, 64> Values = {};     // the fragment stage's (from byte 64 of the draw constants): the material's, a terrain's
+	uint32_t ValuesSize = 0;
+	bool Lod = false;                        // a terrain's chunk at its level of detail (Chunk)
+	EnvMapVulkanTerrain::ChunkDraw Chunk;
+	uint32_t FirstInstance = 0;              // the prepass: the draw's previous transform
+};
+
+struct ModelDraws
+{
+	bool Skinned = false;
+	bool Terrain = false;
+	RHI::BindingSet* Bones = nullptr;
+	RHI::Buffer* Vertices = nullptr;
+	RHI::Buffer* Indices = nullptr;
+	std::vector<ModelMeshDraw> Meshes;
+};
+
+// The meshes of a model a mesh pass draws, as RenderModelVulkan's parameters say. False: none (all culled, no bones)
+static bool CollectModelDraws(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials,
+	EnvMapVulkanRenderer::MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes, ModelDraws& out)
+{
+	using MeshPass = EnvMapVulkanRenderer::MeshPass;
+	out.Meshes.clear();
+	// A model whose meshes are all outside the camera's frustum, or drawn instanced, draws nothing (see CullMainView): in the
 	// main view's passes
 	const bool mainView = pass == MeshPass::Scene || pass == MeshPass::GBuffer;
 	auto drawnHere = [&](size_t draw) { return draw >= s_MeshInView.size() || (s_MeshInView[draw] && !(draw < s_MeshInstanced.size() && s_MeshInstanced[draw])); };
@@ -2494,81 +2540,31 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		}
 		if (!any)
 		{
-			return;
+			return false;
 		}
 	}
 
-
-	/**** BEGIN Non-composite ****
-	H2M::RefH2M<VulkanPipeline> vulkanPipeline = mesh->GetPipeline().As<VulkanPipeline>();
-	 **** END Non-composite ****/
-	/**** BEGIN Composite ****/
-	// Skinned models have a different vertex layout (bone IDs and weights) and shader
-	bool skinned = model->IsSkinned();
-	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = (skinned ? s_MeshPipelineAnim : s_MeshPipeline).As<H2M::VulkanPipelineH2M>(); // to be removed from VulkanRenderer
-	/**** END Composite ****/
-
-	VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-
-	auto vulkanMeshVB = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>();
-	VkBuffer vbMeshBuffer = vulkanMeshVB->GetVulkanBuffer();
-	VkDeviceSize offsets[1] = { 0 };
-	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vbMeshBuffer, offsets);
-
-	auto vulkanMeshIB = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer());
-	VkBuffer ibBuffer = vulkanMeshIB->GetVulkanBuffer();
-	vkCmdBindIndexBuffer(commandBuffer, ibBuffer, 0, VK_INDEX_TYPE_UINT32);
-
-	// The pipelines of all passes have the PBR pipelines' layouts: everything bound below is valid for each of them. A mesh
-	// with a cutout material is drawn with the pass's cutout pipeline, which discards the pixels the material cuts away;
-	// the scene pass needs none (depth EQUAL: only what the prepass kept)
-	VkPipeline pipeline = vulkanPipeline->GetVulkanPipeline(); // MeshPass::WaterReflection, MeshPass::TextureView
-	VkPipeline cutoutPipeline = (skinned ? s_MeshPipelineAnimCutout : s_MeshPipelineCutout).As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
-	if (pass == MeshPass::GBuffer)
+	// Skinned models have a different vertex layout (bone IDs and weights) and shaders; their bones are the object set
+	out.Skinned = model->IsSkinned();
+	out.Bones = out.Skinned ? model->GetObjectBindingSet() : nullptr;
+	if (out.Skinned && !out.Bones)
 	{
-		pipeline = s_GBuffer.GetPipeline(skinned);
-		cutoutPipeline = s_GBuffer.GetPipeline(skinned, true);
+		return false; // no bone buffer: the skinned vertices can't be placed
 	}
-	else if (pass == MeshPass::Scene)
-	{
-		pipeline = (skinned ? s_MeshPipelineAnimDepthEqual : s_MeshPipelineDepthEqual).As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
-		cutoutPipeline = pipeline;
-	}
-	VkPipeline boundPipeline = VK_NULL_HANDLE; // bound per mesh: by its material
+	out.Vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+	out.Indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
 
 	// A terrain's chunks: the terrain pipelines, its layers' set and values in place of the material's (EnvMapVulkanTerrain)
-	VkDescriptorSet terrainDescriptorSet = VK_NULL_HANDLE;
+	RHI::BindingSet* terrainSet = nullptr;
 	EnvMapVulkanTerrain::Uniforms terrainUniforms;
-	const bool terrain = !skinned && EnvMapVulkanTerrain::Find(model.Raw(), terrainDescriptorSet, terrainUniforms);
-	if (terrain)
-	{
-		const bool whole = pass == MeshPass::TextureView && !s_TextureViewCutTerrain;
-		pipeline = pass == MeshPass::GBuffer ? s_GBuffer.GetTerrainPipeline() : pass == MeshPass::Scene ?
-			s_MeshPipelineTerrainDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : whole ?
-			s_MeshPipelineTerrainWhole.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : s_MeshPipelineTerrain.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
-		cutoutPipeline = pipeline;
-	}
-
-	// Set 0 (per frame) was bound once for all meshes in GeometryPass. It stays bound across the static and skinned
-	// pipelines: their layouts declare set 0 and the push constants identically ("compatible for set 0").
-
-	// Set 2 (per object): the bone matrices of a skinned model
-	if (skinned)
-	{
-		VkDescriptorSet objectDescriptorSet = model->GetObjectDescriptorSet();
-		if (objectDescriptorSet == VK_NULL_HANDLE)
-		{
-			return; // no bone buffer: the skinned vertices can't be placed
-		}
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &objectDescriptorSet, 0, nullptr);
-	}
+	out.Terrain = !out.Skinned && EnvMapVulkanTerrain::Find(model.Raw(), terrainSet, terrainUniforms);
 
 	auto& meshes = model->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
 	{
 		H2M::RefH2M<H2M::MeshH2M> mesh = meshes[s];
 		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
-		if (material->IsGlass() && !skinned && !terrain)
+		if (material->IsGlass() && !out.Skinned && !out.Terrain)
 		{
 			continue; // drawn after the opaque meshes and the water (see RecordGlassPass)
 		}
@@ -2576,68 +2572,150 @@ void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, c
 		{
 			continue; // outside the camera's frustum (see CullMainView), or drawn instanced (DrawInstancedMainView)
 		}
-		glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
-		if (cullPlanes && !skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(cullPlanes, meshTransform, mesh->BoundingBox))
+		ModelMeshDraw draw;
+		draw.Mesh = mesh.Raw();
+		draw.Transform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
+		if (cullPlanes && !out.Skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(cullPlanes, draw.Transform, mesh->BoundingBox))
 		{
 			continue; // outside the render texture camera's frustum (the minimap's 44 m sees few of a building's meshes)
 		}
-		H2M::BufferH2M uniformStorageBuffer = material->GetUniformStorageBuffer();
-
 		// Set 1 (per material): the texture maps of the mesh's library material
-		VkDescriptorSet materialDescriptorSet = terrain ? terrainDescriptorSet : material->GetDescriptorSet();
-		if (materialDescriptorSet == VK_NULL_HANDLE)
+		draw.MaterialSet = out.Terrain ? terrainSet : material->GetBindingSet();
+		if (!draw.MaterialSet)
 		{
-			continue; // drawing with a missing descriptor set is undefined behavior in Vulkan
+			continue; // (a draw without its set is undefined behavior in Vulkan)
 		}
-		const VkPipeline meshPipeline = material->IsCutout() ? cutoutPipeline : pipeline;
+		draw.Cutout = material->IsCutout();
+		// A terrain's chunk: its level of detail for its distance from the camera (see EnvMapVulkanTerrain::ChooseChunk)
+		draw.Lod = out.Terrain && s_ViewOptions.TerrainLod && EnvMapVulkanTerrain::ChooseChunk(model.Raw(), s, draw.Transform, draw.Chunk);
+		if (viewModel)
+		{
+			draw.Transform[0][3] = 1.0f; // the view models' camera (the mark in Include/FrameCamera.glslh: 0 in every affine transform)
+		}
+		const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+		if (out.Terrain)
+		{
+			terrainUniforms.LodTint = draw.Lod && s_ViewOptions.ShowTerrainLod ? (float)draw.Chunk.Level : -1.0f;
+			draw.ValuesSize = (uint32_t)sizeof(terrainUniforms);
+			std::memcpy(draw.Values.data(), &terrainUniforms, sizeof(terrainUniforms));
+		}
+		else
+		{
+			draw.ValuesSize = std::min((uint32_t)values.Size, (uint32_t)draw.Values.size());
+			std::memcpy(draw.Values.data(), values.Data, draw.ValuesSize);
+			if (pass == MeshPass::Scene && s_ViewOptions.ShowModelLod && model->GetDrawLod() > 0 && draw.ValuesSize >= 28)
+			{
+				// Show Model LOD: the material's values with a plain albedo (Include/MeshMaterial.glslh: AlbedoColor first, at the
+				// block's offset 64, AlbedoTexToggle 24 bytes after it): yellow, orange, red by level
+				static const glm::vec3 lodColors[H2M::ModelH2M::MaxLods] = { glm::vec3(1.0f), glm::vec3(1.0f, 0.85f, 0.0f), glm::vec3(1.0f, 0.4f, 0.0f), glm::vec3(0.9f, 0.0f, 0.0f) };
+				const float noTexture = 0.0f;
+				std::memcpy(draw.Values.data(), &lodColors[std::min(model->GetDrawLod(), H2M::ModelH2M::MaxLods - 1)], sizeof(glm::vec3));
+				std::memcpy(draw.Values.data() + 24, &noTexture, sizeof(float));
+			}
+		}
+		// The prepass reads the mesh's previous transform per instance: the instance index picks it (see EnvMapVulkanGBuffer)
+		draw.FirstInstance = pass == MeshPass::GBuffer ? firstDraw + (uint32_t)s : 0;
+		out.Meshes.push_back(draw);
+	}
+	return !out.Meshes.empty();
+}
+
+// A model into the G-buffer prepass, through the RHI (the frame set, the material's, the bones; the previous transforms in
+// slot 1)
+static void RecordModelGBuffer(EnvMapVulkanRHI::DrawState& state, const SubmittedModel& submitted, bool viewModel = false)
+{
+	static ModelDraws draws; // (its vector reused)
+	if (!CollectModelDraws(submitted.Model, submitted.Transform, submitted.Materials, EnvMapVulkanRenderer::MeshPass::GBuffer, submitted.FirstDraw, viewModel,
+		nullptr, draws))
+	{
+		return;
+	}
+	RHI::Buffer* previousTransforms = s_GBuffer.GetPreviousTransformBuffer();
+	for (const ModelMeshDraw& draw : draws.Meshes)
+	{
+		RHI::GraphicsPipeline* pipeline = draws.Terrain ? s_GBuffer.GetTerrainPipeline() : s_GBuffer.GetPipeline(draws.Skinned, draw.Cutout);
+		const bool set = draws.Skinned ? state.Set(pipeline, { s_Data.FrameSet.Get(), draw.MaterialSet, draws.Bones }, draws.Vertices, draws.Indices, previousTransforms) :
+			state.Set(pipeline, { s_Data.FrameSet.Get(), draw.MaterialSet }, draws.Vertices, draws.Indices, previousTransforms);
+		if (!set)
+		{
+			continue;
+		}
+		EnvMapVulkanRHI::SetMeshDrawConstants(state.CommandList, draw.Transform, draw.Values.data(), draw.ValuesSize);
+		if (draw.Lod)
+		{
+			EnvMapVulkanRHI::DrawMesh(state.CommandList, draw.Chunk.Surface.IndexCount, draw.Chunk.Surface.BaseIndex, draw.Mesh->BaseVertex, 1, draw.FirstInstance);
+			if (draw.Chunk.Skirt.IndexCount > 0)
+			{
+				EnvMapVulkanRHI::DrawMesh(state.CommandList, draw.Chunk.Skirt.IndexCount, draw.Chunk.Skirt.BaseIndex, draw.Mesh->BaseVertex, 1, draw.FirstInstance);
+			}
+			continue;
+		}
+		EnvMapVulkanRHI::DrawMesh(state.CommandList, draw.Mesh->IndexCount, draw.Mesh->BaseIndex, draw.Mesh->BaseVertex, 1, draw.FirstInstance);
+	}
+}
+
+void EnvMapVulkanRenderer::RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
+	MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes)
+{
+	static ModelDraws draws; // (its vector reused)
+	if (!CollectModelDraws(model, transform, materials, pass, firstDraw, viewModel, cullPlanes, draws))
+	{
+		return;
+	}
+
+	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = (draws.Skinned ? s_MeshPipelineAnim : s_MeshPipeline).As<H2M::VulkanPipelineH2M>();
+	VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
+	VkBuffer vertexBuffer = RHI::Vulkan::GetVkBuffer(draws.Vertices);
+	VkDeviceSize offset = 0;
+	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
+	vkCmdBindIndexBuffer(commandBuffer, RHI::Vulkan::GetVkBuffer(draws.Indices), 0, VK_INDEX_TYPE_UINT32);
+
+	// The pipelines of these passes have the PBR pipelines' layouts: everything bound below is valid for each of them. A mesh
+	// with a cutout material is drawn with the pass's cutout pipeline, which discards the pixels the material cuts away;
+	// the scene pass needs none (depth EQUAL: only what the prepass kept). (The G-buffer prepass: RecordModelGBuffer)
+	VkPipeline pipeline = vulkanPipeline->GetVulkanPipeline(); // MeshPass::WaterReflection, MeshPass::TextureView
+	VkPipeline cutoutPipeline = (draws.Skinned ? s_MeshPipelineAnimCutout : s_MeshPipelineCutout).As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
+	if (pass == MeshPass::Scene)
+	{
+		pipeline = (draws.Skinned ? s_MeshPipelineAnimDepthEqual : s_MeshPipelineDepthEqual).As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
+		cutoutPipeline = pipeline;
+	}
+	if (draws.Terrain)
+	{
+		const bool whole = pass == MeshPass::TextureView && !s_TextureViewCutTerrain;
+		pipeline = pass == MeshPass::Scene ? s_MeshPipelineTerrainDepthEqual.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : whole ?
+			s_MeshPipelineTerrainWhole.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline() : s_MeshPipelineTerrain.As<H2M::VulkanPipelineH2M>()->GetVulkanPipeline();
+		cutoutPipeline = pipeline;
+	}
+	VkPipeline boundPipeline = VK_NULL_HANDLE; // bound per mesh: by its material
+
+	// Set 0 (per frame) was bound once for all meshes by the pass. It stays bound across the static and skinned pipelines:
+	// their layouts declare set 0 and the push constants identically ("compatible for set 0"). Set 2 (per object): the bones
+	if (draws.Skinned)
+	{
+		const VkDescriptorSet bones = RHI::Vulkan::GetVkDescriptorSet(draws.Bones);
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &bones, 0, nullptr);
+	}
+	for (const ModelMeshDraw& draw : draws.Meshes)
+	{
+		const VkPipeline meshPipeline = draw.Cutout ? cutoutPipeline : pipeline;
 		if (meshPipeline != boundPipeline)
 		{
 			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, meshPipeline);
 			boundPipeline = meshPipeline;
 		}
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1,
-			&materialDescriptorSet, 0, nullptr);
-
-		// Push Constants
-		// glm::vec4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
-		// vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-		if (viewModel)
+		// Set 1 (per material)
+		const VkDescriptorSet materialSet = RHI::Vulkan::GetVkDescriptorSet(draw.MaterialSet);
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
+		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &draw.Transform);
+		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), draw.ValuesSize, draw.Values.data());
+		if (draw.Lod)
 		{
-			meshTransform[0][3] = 1.0f; // the view models' camera (the mark in Include/FrameCamera.glslh: 0 in every affine transform)
-		}
-		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &meshTransform);
-		// A terrain's chunk: its level of detail for its distance from the camera (see EnvMapVulkanTerrain::ChooseChunk)
-		EnvMapVulkanTerrain::ChunkDraw chunk;
-		const bool lod = terrain && s_ViewOptions.TerrainLod && EnvMapVulkanTerrain::ChooseChunk(model.Raw(), s, meshTransform, chunk);
-		if (terrain)
-		{
-			terrainUniforms.LodTint = lod && s_ViewOptions.ShowTerrainLod ? (float)chunk.Level : -1.0f;
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(terrainUniforms), &terrainUniforms);
-		}
-		else if (pass == MeshPass::Scene && s_ViewOptions.ShowModelLod && model->GetDrawLod() > 0 && uniformStorageBuffer.Size >= 28)
-		{
-			// Show Model LOD: the material's values with a plain albedo (Include/MeshMaterial.glslh: AlbedoColor first, at the
-			// block's offset 64, AlbedoTexToggle 24 bytes after it): yellow, orange, red by level
-			static const glm::vec3 lodColors[H2M::ModelH2M::MaxLods] = { glm::vec3(1.0f), glm::vec3(1.0f, 0.85f, 0.0f), glm::vec3(1.0f, 0.4f, 0.0f), glm::vec3(0.9f, 0.0f, 0.0f) };
-			std::vector<uint8_t> values((const uint8_t*)uniformStorageBuffer.Data, (const uint8_t*)uniformStorageBuffer.Data + uniformStorageBuffer.Size);
-			const float noTexture = 0.0f;
-			memcpy(values.data(), &lodColors[std::min(model->GetDrawLod(), H2M::ModelH2M::MaxLods - 1)], sizeof(glm::vec3));
-			memcpy(values.data() + 24, &noTexture, sizeof(float));
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), (uint32_t)values.size(), values.data());
-		}
-		else
-		{
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), uniformStorageBuffer.Size, uniformStorageBuffer.Data);
-		}
-		// The prepass reads the mesh's previous transform per instance: the instance index picks it (see EnvMapVulkanGBuffer)
-		uint32_t firstInstance = pass == MeshPass::GBuffer ? firstDraw + (uint32_t)s : 0;
-		if (lod)
-		{
-			DrawTerrainChunk(commandBuffer, chunk, mesh->BaseVertex, firstInstance);
+			DrawTerrainChunk(commandBuffer, draw.Chunk, draw.Mesh->BaseVertex, draw.FirstInstance);
 			continue;
 		}
-		vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, 1, mesh->BaseIndex, mesh->BaseVertex, firstInstance);
-		EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3);
+		vkCmdDrawIndexed(commandBuffer, draw.Mesh->IndexCount, 1, draw.Mesh->BaseIndex, draw.Mesh->BaseVertex, draw.FirstInstance);
+		EnvMapVulkanProfiler::CountDraw(draw.Mesh->IndexCount / 3);
 	}
 }
 
@@ -2840,89 +2918,27 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 	s_TintedGlassWanted = s_TintedGlassWanted || s_FrameHasTintedGlass;
 }
 
-// A shadow pass's draws, through the RHI (docs/rendering/RHI_Plan.html, R3.2): the command list, the depth bias of the
-// pass's pipelines, and the state of the draws (the viewport over the map's layer; the pipeline, sets and buffers set for
-// each draw: the command list sends what changed)
-struct ShadowPass
+// A shadow pass's draws, through the RHI (docs/rendering/RHI_Plan.html, R3.2): the depth bias of the pass's pipelines,
+// and the draws' state (EnvMapVulkanRHI::DrawState)
+struct ShadowPass : EnvMapVulkanRHI::DrawState
 {
-	RHI::CommandList* CommandList = nullptr;
 	float DepthBias = 0.0f;
 	float SlopeBias = 0.0f;
-	RHI::GraphicsState State;
 
 	// The viewport over a map's layer of this resolution
 	void Reset(uint32_t resolution, float depthBias, float slopeBias)
 	{
+		DrawState::Reset(resolution, resolution);
 		DepthBias = depthBias;
 		SlopeBias = slopeBias;
-		State = RHI::GraphicsState();
-		RHI::Viewport viewport;
-		viewport.MaxX = viewport.MaxY = (float)resolution;
-		State.Viewport.Viewports = { viewport };
 	}
 
-	// The state for the next draws: false when the pipeline couldn't be made (the draws are skipped). The meshes of a model
-	// mostly have the state of the one before: then nothing is set
 	bool Set(EnvMapVulkanShadowPipeline& pipeline, std::initializer_list<RHI::BindingSet*> sets, RHI::Buffer* vertices, RHI::Buffer* indices,
 		RHI::Buffer* instances = nullptr)
 	{
-		RHI::GraphicsPipeline* biased = pipeline.Get(DepthBias, SlopeBias);
-		if (!biased)
-		{
-			return false;
-		}
-		const size_t vertexBuffers = instances ? 2 : 1;
-		if (biased == State.Pipeline && std::equal(sets.begin(), sets.end(), State.Bindings.begin(), State.Bindings.end()) &&
-			State.VertexBuffers.size() == vertexBuffers && State.VertexBuffers[0].Buffer == vertices &&
-			(!instances || State.VertexBuffers[1].Buffer == instances) && State.IndexBuffer.Buffer == indices)
-		{
-			return true;
-		}
-		State.Pipeline = biased;
-		State.Bindings.assign(sets);
-		State.VertexBuffers.clear();
-		State.VertexBuffers.push_back({ vertices, 0, 0 });
-		if (instances)
-		{
-			State.VertexBuffers.push_back({ instances, 1, 0 });
-		}
-		State.IndexBuffer = { indices, RHI::Format::R32_UINT, 0 };
-		CommandList->SetGraphicsState(State);
-		return true;
+		return DrawState::Set(pipeline.Get(DepthBias, SlopeBias), sets, vertices, indices, instances);
 	}
 };
-
-// The draw constants of the shadow shaders (128 bytes, Include/DrawConstants.glslh): the vertex stage's matrices, or a
-// matrix and the fragment stage's values from byte 64 on (a cutout material's, a glass's)
-struct ShadowDrawConstants
-{
-	glm::mat4 Transform;
-	uint8_t Second[64];
-};
-static_assert(sizeof(ShadowDrawConstants) == RHI::MaxDrawConstantsSize, "the shadow shaders' draw constants are 128 bytes");
-
-static void SetShadowDrawConstants(RHI::CommandList* commandList, const glm::mat4& transform, const void* second, size_t secondSize)
-{
-	ShadowDrawConstants constants;
-	constants.Transform = transform;
-	secondSize = std::min(secondSize, sizeof(constants.Second));
-	std::memcpy(constants.Second, second, secondSize);
-	commandList->SetDrawConstants(&constants, (sizeof(glm::mat4) + secondSize + 3) & ~size_t(3));
-}
-
-// A mesh of the bound buffers
-static void DrawShadowMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount = 1,
-	uint32_t firstInstance = 0)
-{
-	RHI::DrawArguments args;
-	args.VertexCount = indexCount;
-	args.InstanceCount = instanceCount;
-	args.StartIndexLocation = baseIndex;
-	args.StartVertexLocation = baseVertex;
-	args.StartInstanceLocation = firstInstance;
-	commandList->DrawIndexed(args);
-	EnvMapVulkanProfiler::CountDraw(indexCount / 3 * instanceCount);
-}
 
 // Starts a depth-only pass into one layer of a shadow map (cleared to the far plane), its draws with this depth bias
 static void BeginShadowPass(ShadowPass& pass, const EnvMapVulkanShadowMap& shadowMap, uint32_t layer, float depthBias, float slopeBias)
@@ -2983,15 +2999,15 @@ static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProj
 		if (cutout)
 		{
 			const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
-			SetShadowDrawConstants(pass.CommandList, viewProjection, values.Data, values.Size);
+			EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, values.Data, values.Size);
 		}
 		else
 		{
 			const glm::mat4 identity(1.0f);
-			SetShadowDrawConstants(pass.CommandList, viewProjection, &identity, sizeof(identity));
+			EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, &identity, sizeof(identity));
 		}
 		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
-		DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
+		EnvMapVulkanRHI::DrawMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
 	}
 }
 
@@ -3076,24 +3092,24 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 			if (cutout)
 			{
 				const H2M::BufferH2M values = material->GetUniformStorageBuffer();
-				SetShadowDrawConstants(pass.CommandList, viewProjection * meshTransform, values.Data, values.Size);
+				EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection * meshTransform, values.Data, values.Size);
 			}
 			else
 			{
-				SetShadowDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
+				EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
 			}
 			// A terrain's chunk: the level the camera's view has, so the shadows fall on the ground that is drawn
 			EnvMapVulkanTerrain::ChunkDraw chunk;
 			if (!skinned && s_ViewOptions.TerrainLod && EnvMapVulkanTerrain::ChooseChunk(model.Raw(), s, meshTransform, chunk))
 			{
-				DrawShadowMesh(pass.CommandList, chunk.Surface.IndexCount, chunk.Surface.BaseIndex, mesh->BaseVertex);
+				EnvMapVulkanRHI::DrawMesh(pass.CommandList, chunk.Surface.IndexCount, chunk.Surface.BaseIndex, mesh->BaseVertex);
 				if (chunk.Skirt.IndexCount > 0)
 				{
-					DrawShadowMesh(pass.CommandList, chunk.Skirt.IndexCount, chunk.Skirt.BaseIndex, mesh->BaseVertex);
+					EnvMapVulkanRHI::DrawMesh(pass.CommandList, chunk.Skirt.IndexCount, chunk.Skirt.BaseIndex, mesh->BaseVertex);
 				}
 				continue;
 			}
-			DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
+			EnvMapVulkanRHI::DrawMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 		}
 		drawn++;
 	}
@@ -3157,13 +3173,13 @@ static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, c
 					float MaterialIndex;
 					float AlbedoMap;
 				} glass = { glm::inverse(meshTransform) * light, material->Get<float>("u_MaterialUniforms.MaterialIndex"), material->Get<float>("u_MaterialUniforms.AlbedoTexToggle") };
-				SetShadowDrawConstants(pass.CommandList, viewProjection * meshTransform, &glass, sizeof(glass));
+				EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection * meshTransform, &glass, sizeof(glass));
 			}
 			else
 			{
-				SetShadowDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
+				EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
 			}
-			DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
+			EnvMapVulkanRHI::DrawMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 		}
 	}
 }
@@ -3387,7 +3403,7 @@ static void InstanceStaticMeshes()
 	for (const SubmittedModel& submitted : s_SubmittedModels)
 	{
 		const H2M::ModelH2M* model = submitted.Model.Raw();
-		VkDescriptorSet terrainSet = VK_NULL_HANDLE;
+		RHI::BindingSet* terrainSet = nullptr;
 		EnvMapVulkanTerrain::Uniforms terrainUniforms;
 		if (submitted.HiddenInMainView || submitted.Model->IsSkinned() || EnvMapVulkanTerrain::Find(model, terrainSet, terrainUniforms))
 		{
@@ -3434,7 +3450,7 @@ static void SortNearestFirst(const glm::vec3& cameraPosition)
 			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
 			distance = glm::length(glm::clamp(cameraPosition, boundsMin, boundsMax) - cameraPosition);
 		}
-		VkDescriptorSet terrainSet = VK_NULL_HANDLE;
+		RHI::BindingSet* terrainSet = nullptr;
 		EnvMapVulkanTerrain::Uniforms terrainUniforms;
 		if (!s_SubmittedModels[m].Model->IsSkinned() && EnvMapVulkanTerrain::Find(s_SubmittedModels[m].Model.Raw(), terrainSet, terrainUniforms))
 		{
@@ -4222,29 +4238,29 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"roughness, motion, depth) for the effects that need it before or after the lighting, such as ambient occlusion: "
 				"the opaque meshes drawn once more, with a cheap shader that only reads their normal and roughness maps.");
 			s_GBuffer.SetPreviousTransforms(s_PreviousDrawTransforms);
-			s_GBuffer.BeginPass(drawCommandBuffer);
+			// Through the RHI (R3.3a): its own render pass, the frame set bound with each mesh's sets
+			EnvMapVulkanRHI::DrawState prepass;
+			prepass.CommandList = s_FrameList.Get();
+			s_GBuffer.BeginPass(prepass.CommandList);
+			prepass.Reset(s_GBuffer.GetWidth(), s_GBuffer.GetHeight());
 			EnvMapVulkanProfiler::CountRenderPass(s_GBuffer.GetWidth(), s_GBuffer.GetHeight());
-			VkPipelineLayout prepassLayout = s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout();
-			vkCmdBindDescriptorSets(drawCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, prepassLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-				&s_Data.FrameDescriptor, 0, nullptr);
 			// The nearest first, the view models before all: what is behind them fails the depth test and isn't shaded
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)
 			{
-				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw, true);
+				RecordModelGBuffer(prepass, submitted, true);
 			}
 			SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());
 			for (const auto& [distance, index] : s_NearestFirst)
 			{
-				const SubmittedModel& submitted = s_SubmittedModels[index];
-				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::GBuffer, submitted.FirstDraw);
+				RecordModelGBuffer(prepass, s_SubmittedModels[index]);
 			}
 			// Last: they bind their instance buffers where the previous transforms were
-			DrawInstancedMainView(drawCommandBuffer, MeshPass::GBuffer, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
+			RecordInstancedGBuffer(prepass, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
 			if (s_ViewOptions.Foliage)
 			{
-				DrawInstancedMainView(drawCommandBuffer, MeshPass::GBuffer, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
+				RecordInstancedGBuffer(prepass, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
 			}
-			s_GBuffer.EndPass(drawCommandBuffer);
+			s_GBuffer.EndPass(prepass.CommandList);
 		}
 
 		passes.Next("Culling, G-buffer prepass");
@@ -4346,10 +4362,10 @@ void EnvMapVulkanRenderer::GeometryPass()
 			{
 				RenderModelVulkan(submitted.Model, submitted.Transform, submitted.Materials, drawCommandBuffer, MeshPass::Scene, submitted.FirstDraw);
 			}
-			DrawInstancedMainView(drawCommandBuffer, MeshPass::Scene, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
+			DrawInstancedMainView(drawCommandBuffer, EnvMapVulkanMeshInstancing::GetDraws(), EnvMapVulkanMeshInstancing::GetInstanceBuffer());
 			if (s_ViewOptions.Foliage)
 			{
-				DrawInstancedMainView(drawCommandBuffer, MeshPass::Scene, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
+				DrawInstancedMainView(drawCommandBuffer, EnvMapVulkanFoliage::GetMainViewDraws(), EnvMapVulkanFoliage::GetMainViewInstanceBuffer());
 			}
 			// The view models last (Shooter E2): their own camera, in front of everything
 			for (const SubmittedModel& submitted : s_SubmittedViewModels)

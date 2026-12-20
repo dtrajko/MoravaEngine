@@ -75,7 +75,7 @@ public:
 	// Which pipelines draw a model's opaque meshes (all with the same layouts, so the same descriptor sets and push constants):
 	// Scene: the PBR shaders, depth EQUAL against the G-buffer prepass; WaterReflection and TextureView (a camera that draws
 	// into a render texture, 7.5): the PBR shaders with their own depth test (no prepass there, nor the main view's culling);
-	// GBuffer: the prepass shaders
+	// GBuffer: the prepass shaders, through the RHI (the renderer's RecordModelGBuffer, not RenderModelVulkan: R3.3a)
 	enum class MeshPass { Scene, WaterReflection, TextureView, GBuffer };
 	static void RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
 		MeshPass pass, uint32_t firstDraw = 0, bool viewModel = false, const glm::vec4* cullPlanes = nullptr); // firstDraw: the model's

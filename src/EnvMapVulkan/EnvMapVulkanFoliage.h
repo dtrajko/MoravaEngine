@@ -74,7 +74,7 @@ namespace EnvMapVulkanFoliage
 	void CullMainView(const glm::vec4 planes[6], const glm::vec3& viewPosition, bool culling, LodMode lod = LodMode::Distance, bool tint = false,
 		float detailZoom = 1.0f);
 	const std::vector<Draw>& GetMainViewDraws();
-	VkBuffer GetMainViewInstanceBuffer(); // the main view's draws' instances (VK_NULL_HANDLE: none this frame)
+	RHI::Buffer* GetMainViewInstanceBuffer(); // the main view's draws' instances (null: none this frame)
 	// A shadow map's view: the cells in its frustum within the shadow distance of the camera (and within lightRadius of
 	// lightCenter, a spot or point light's)
 	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter = nullptr,

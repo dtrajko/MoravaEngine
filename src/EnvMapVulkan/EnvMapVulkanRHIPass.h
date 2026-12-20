@@ -2,6 +2,8 @@
 
 #include "RHI/RHIDevice.h"
 
+#include <glm/glm.hpp>
+
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -49,6 +51,46 @@ namespace EnvMapVulkanRHI
 	// A render pass into a color texture (and a depth texture when given): cleared, or what it holds kept (LoadOp::Load)
 	void BeginRenderPass(RHI::CommandList* commandList, RHI::Texture* color, RHI::LoadOp load, const RHI::Color& clearColor = RHI::Color(),
 		RHI::Texture* depth = nullptr, const char* name = "");
+
+	// ---- Meshes (the shadow passes, the G-buffer prepass; the scene pass in R3.3b)
+
+	// The mesh vertices: ModelH2M's Vertex (locations 0 to 4: position, normal, tangent, binormal, texture coordinate) and
+	// AnimatedVertex (and 5, 6: the bone indices and weights)
+	enum class MeshVertex
+	{
+		Static,
+		Skinned,
+	};
+	constexpr uint32_t MeshInstanceLocation = 7; // Include/MeshInstance.glslh, Include/MeshVertexMotion.glslh: a mat4 at 7 to 10
+
+	// The vertex input of a mesh pipeline: the model's whole vertex (its stride), of it the attributes at usedLocations
+	// (empty: all of them), each at its location; instanceTransform: a mat4 per instance from vertex buffer slot 1 at
+	// MeshInstanceLocation (an instanced copy's transform, or the G-buffer prepass's previous transform of the draw)
+	RHI::VertexInputLayoutHandle CreateMeshInputLayout(MeshVertex vertex, const std::vector<uint32_t>& usedLocations, bool instanceTransform,
+		RHI::Shader* vertexShader = nullptr);
+
+	// The state of a pass's draws (a pass of many meshes): the viewport over its target; the pipeline, the sets and the
+	// vertex and index buffers set for each draw, and sent only when they differ from the draw before's (the meshes of a
+	// model mostly share them)
+	struct DrawState
+	{
+		RHI::CommandList* CommandList = nullptr;
+		RHI::GraphicsState State;
+
+		// After the render pass began: no state yet, the viewport over width x height
+		void Reset(uint32_t width, uint32_t height);
+		// The state for the next draws (slot1: a second vertex buffer, per instance). False without a pipeline (skip the draw)
+		bool Set(RHI::GraphicsPipeline* pipeline, std::initializer_list<RHI::BindingSet*> sets, RHI::Buffer* vertices, RHI::Buffer* indices,
+			RHI::Buffer* slot1 = nullptr);
+	};
+
+	// The mesh shaders' draw constants (128 bytes, Include/DrawConstants.glslh): a matrix for the vertex stage, then from byte
+	// 64 on the fragment stage's values (a material's, a terrain's, a glass's), at most 64 bytes
+	void SetMeshDrawConstants(RHI::CommandList* commandList, const glm::mat4& transform, const void* values, size_t valuesSize);
+
+	// A mesh of the bound buffers (counted by the profiler)
+	void DrawMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount = 1,
+		uint32_t firstInstance = 0);
 }
 
 // A pass's shaders, binding layouts (by register space) and graphics pipelines (one per target's formats, made the first

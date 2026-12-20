@@ -88,9 +88,9 @@ namespace EnvMapVulkanMeshInstancing
 		return s_Draws;
 	}
 
-	VkBuffer GetInstanceBuffer()
+	RHI::Buffer* GetInstanceBuffer()
 	{
-		return s_Draws.empty() ? VK_NULL_HANDLE : RHI::Vulkan::GetVkBuffer(s_Buffer.Get());
+		return s_Draws.empty() ? nullptr : s_Buffer.Get();
 	}
 
 	const Stats& GetStats()

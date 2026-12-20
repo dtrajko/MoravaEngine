@@ -653,9 +653,9 @@ namespace EnvMapVulkanFoliage
 		return s_MainViewDraws;
 	}
 
-	VkBuffer GetMainViewInstanceBuffer()
+	RHI::Buffer* GetMainViewInstanceBuffer()
 	{
-		return s_MainCount > 0 ? RHI::Vulkan::GetVkBuffer(s_MainBuffer.Get()) : VK_NULL_HANDLE;
+		return s_MainCount > 0 ? s_MainBuffer.Get() : nullptr;
 	}
 
 	void CollectShadowDraws(const glm::vec4 planes[6], const glm::vec3& viewPosition, std::vector<Draw>& draws, const glm::vec3* lightCenter, float lightRadius)

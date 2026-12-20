@@ -143,8 +143,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r22-built">R2.2 as built</a>); R2.3a (the frame belongs to the device) done
   (<a href="#r23a-built">R2.3a as built</a>); R2.3b (the small passes) done (<a href="#r23b-built">R2.3b as built</a>): R2 is
   complete. R3 (the scene's passes) started 2026-12-20, in four PRs (<a href="#phase-r3">R3</a>): R3.1 (the shared binding
-  sets) done (<a href="#r31-built">R3.1 as built</a>); R3.2 (shadows) built 2026-12-20 on branch <code>rhi-r3.2</code>
-  (<a href="#r32-built">R3.2 as built</a>).
+  sets) done (<a href="#r31-built">R3.1 as built</a>); R3.2 (shadows) done (<a href="#r32-built">R3.2 as built</a>); R3.3 in three PRs: R3.3a
+  (the G-buffer prepass) built 2026-12-20 on branch <code>rhi-r3.3</code> (<a href="#r33a-built">R3.3a as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -702,7 +702,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
             shadow casters.</li>
           <li><b>R3.3 the mesh passes</b>: <code>RenderModelVulkan</code> on an RHI command list (instancing, foliage,
             impostors, terrain chunks): the G-buffer prepass, the scene pass (the sky, the meshes, trails, probe balls,
-            the water volume, glass, the grid), the water's reflection, the texture views' meshes.</li>
+            the water volume, glass, the grid), the water's reflection, the texture views' meshes. A render pass moves
+            whole (an H2M pipeline can't draw in an RHI render pass, nor the other way: R2.1), so in three PRs
+            (2026-12-20): <b>R3.3a</b> the G-buffer prepass and what the mesh passes share; <b>R3.3b</b> the scene pass
+            (the sky, the depth-equal meshes, the view models, trails, probe balls, then the water and glass's pass and the
+            grid); <b>R3.3c</b> the water's reflection and the render textures' views.</li>
           <li><b>R3.4 after the scene pass</b>: decals, particles, the editor overlays. No graphics pass left on Vulkan
             commands.</li>
         </ul></li>
@@ -798,6 +802,34 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         master: the same draws (689) and GPU time (1.23 ms against 1.22 ms for the sun); the picture 0.16 of 765 apart on
         average, two runs of this branch 0.25 apart. The shadows' CPU recording in Debug: 16.9 ms a frame against 15.2 ms
         (the RHI's calls per draw).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r33a-built"><b>As built: R3.3a (2026-12-20, branch rhi-r3.3)</b>
+    <ul>
+      <li><b>The G-buffer prepass</b> is an RHI render pass (<code>EnvMapVulkanGBuffer::BeginPass</code>,
+        <code>EndPass</code>): the normal and motion textures cleared, then left in <code>ShaderResource</code> (kept there
+        between command lists: <code>KeepInitialState</code>), the scene's depth cleared and left in <code>DepthWrite</code>
+        for the scene pass, still a Vulkan render pass that loads it. The previous frame leaves the depth readable; the
+        prepass says so (<code>BeginTrackingTextureState</code>), so its clear waits for those reads (an untracked texture's
+        barrier waits for nothing). The G-buffer's own render pass, framebuffer and the GPU wait of its resize are gone.</li>
+      <li><b>Its seven pipelines</b> (static, skinned, both cutout, terrain, both instanced) are RHI pipelines with the
+        declared layouts: the frame and material sets, the object set for the skinned ones, the draw constants. Before, they
+        borrowed the PBR pipelines' layouts.</li>
+      <li><b>What the mesh passes share</b> (<code>EnvMapVulkanRHI</code>): <code>CreateMeshInputLayout</code> (a mesh
+        vertex's attributes at their locations, a mat4 per instance in slot 1: the shadows' copies, the prepass's previous
+        transforms or copies), <code>DrawState</code> (a pass's draw state, sent only when it changed: R3.2's shadow pass
+        now builds on it), <code>SetMeshDrawConstants</code>, <code>DrawMesh</code>.</li>
+      <li><b>RenderModelVulkan split</b>: what a pass draws of a model (<code>CollectModelDraws</code>: the culling, the glass
+        left out, the material's or terrain's set and values, Show Model LOD, a terrain chunk's level, the prepass's
+        instance index) is collected once; the prepass records it through the RHI (<code>RecordModelGBuffer</code>,
+        <code>RecordInstancedGBuffer</code>), the scene pass, the water's reflection and the texture views still with Vulkan
+        commands (<code>RenderModelVulkan</code>) until R3.3b and R3.3c. <code>EnvMapVulkanTerrain::Find</code> gives the
+        RHI set, the instancing's and the foliage's instance buffers are RHI buffers.</li>
+      <li><b>Checked</b> with the validation layer, 0 messages: Outpost's Base in the editor (terrain, foliage, instanced
+        and cutout meshes, skinned guards), the player on the Outpost test copy (the view models, the minimap's texture
+        view), Sample's Level2 (the water's reflection). Base against R3.2: the same draws; the picture 0.013 of 765 apart
+        (two R3.2 runs: 0.007), the ray-traced noise aside. The GPU stayed at its idle clock in these runs (Debug at 2
+        frames a second): the prepass's time measured against the scene pass's, 0.66 as on R3.2's 0.75.</li>
     </ul>
   </div>
   <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>

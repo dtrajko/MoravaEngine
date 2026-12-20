@@ -1,6 +1,7 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#include "EnvMapVulkanRHIPass.h"
 #include "RHI/RHIDevice.h"
 
 #include <vulkan/vulkan.h>
@@ -201,11 +202,7 @@ private:
 class EnvMapVulkanShadowPipeline
 {
 public:
-	enum class Vertex
-	{
-		Static,  // ModelH2M's Vertex
-		Skinned, // its AnimatedVertex
-	};
+	using Vertex = EnvMapVulkanRHI::MeshVertex;
 
 	// usedLocations: the mesh vertex's attributes the shader reads (only these are described, at their locations).
 	// transmittance: into EnvMapVulkanGlassShadowMap's transmittance: colors multiply, the depth is only tested.

@@ -1,9 +1,13 @@
 #include "EnvMapVulkanRHIPass.h"
+#include "EnvMapVulkanProfiler.h"
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
+
+#include <algorithm>
+#include <cstring>
 
 
 namespace EnvMapVulkanRHI
@@ -162,6 +166,139 @@ namespace EnvMapVulkanRHI
 		desc.DebugName = name;
 		commandList->BeginRenderPass(desc);
 		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	}
+
+	// ---- Meshes
+
+	namespace
+	{
+		struct MeshAttribute
+		{
+			const char* Name;
+			RHI::Format Format;
+			uint32_t Offset;
+		};
+		constexpr MeshAttribute MeshAttributes[] = {
+			{ "a_Position",    RHI::Format::RGB32_FLOAT,  0 },
+			{ "a_Normal",      RHI::Format::RGB32_FLOAT,  12 },
+			{ "a_Tangent",     RHI::Format::RGB32_FLOAT,  24 },
+			{ "a_Binormal",    RHI::Format::RGB32_FLOAT,  36 },
+			{ "a_TexCoord",    RHI::Format::RG32_FLOAT,   48 },
+			{ "a_BoneIndices", RHI::Format::RGBA32_SINT,  56 }, // (skinned only)
+			{ "a_BoneWeights", RHI::Format::RGBA32_FLOAT, 72 },
+		};
+		constexpr uint32_t StaticAttributeCount = 5, SkinnedAttributeCount = 7;
+		constexpr uint32_t StaticVertexStride = 56, SkinnedVertexStride = 88;
+	}
+
+	RHI::VertexInputLayoutHandle CreateMeshInputLayout(MeshVertex vertex, const std::vector<uint32_t>& usedLocations, bool instanceTransform,
+		RHI::Shader* vertexShader)
+	{
+		const bool skinned = vertex == MeshVertex::Skinned;
+		const uint32_t count = skinned ? SkinnedAttributeCount : StaticAttributeCount;
+		std::vector<uint32_t> locations = usedLocations;
+		if (locations.empty())
+		{
+			for (uint32_t location = 0; location < count; location++)
+			{
+				locations.push_back(location);
+			}
+		}
+		std::vector<RHI::VertexAttributeDesc> attributes;
+		for (uint32_t location : locations)
+		{
+			if (location >= count)
+			{
+				Log::GetLogger()->error("Mesh vertex input: location {0} isn't in the {1} vertex", location, skinned ? "skinned" : "static");
+				continue;
+			}
+			RHI::VertexAttributeDesc attribute;
+			attribute.Name = MeshAttributes[location].Name;
+			attribute.Format = MeshAttributes[location].Format;
+			attribute.Offset = MeshAttributes[location].Offset;
+			attribute.ElementStride = skinned ? SkinnedVertexStride : StaticVertexStride;
+			attribute.Location = location;
+			attributes.push_back(attribute);
+		}
+		if (instanceTransform)
+		{
+			RHI::VertexAttributeDesc transform;
+			transform.Name = "a_InstanceTransform";
+			transform.Format = RHI::Format::RGBA32_FLOAT;
+			transform.ArraySize = 4;
+			transform.BufferIndex = 1;
+			transform.ElementStride = (uint32_t)sizeof(glm::mat4);
+			transform.IsInstanced = true;
+			transform.Location = MeshInstanceLocation;
+			attributes.push_back(transform);
+		}
+		return RHI::GetDevice()->CreateVertexInputLayout(attributes.data(), (uint32_t)attributes.size(), vertexShader);
+	}
+
+	void DrawState::Reset(uint32_t width, uint32_t height)
+	{
+		State = RHI::GraphicsState();
+		RHI::Viewport viewport;
+		viewport.MaxX = (float)width;
+		viewport.MaxY = (float)height;
+		State.Viewport.Viewports = { viewport };
+	}
+
+	bool DrawState::Set(RHI::GraphicsPipeline* pipeline, std::initializer_list<RHI::BindingSet*> sets, RHI::Buffer* vertices, RHI::Buffer* indices,
+		RHI::Buffer* slot1)
+	{
+		if (!pipeline)
+		{
+			return false;
+		}
+		const size_t vertexBuffers = slot1 ? 2 : 1;
+		if (pipeline == State.Pipeline && std::equal(sets.begin(), sets.end(), State.Bindings.begin(), State.Bindings.end()) &&
+			State.VertexBuffers.size() == vertexBuffers && State.VertexBuffers[0].Buffer == vertices &&
+			(!slot1 || State.VertexBuffers[1].Buffer == slot1) && State.IndexBuffer.Buffer == indices)
+		{
+			return true;
+		}
+		State.Pipeline = pipeline;
+		State.Bindings.assign(sets);
+		State.VertexBuffers.clear();
+		State.VertexBuffers.push_back({ vertices, 0, 0 });
+		if (slot1)
+		{
+			State.VertexBuffers.push_back({ slot1, 1, 0 });
+		}
+		State.IndexBuffer = { indices, RHI::Format::R32_UINT, 0 };
+		CommandList->SetGraphicsState(State);
+		return true;
+	}
+
+	void SetMeshDrawConstants(RHI::CommandList* commandList, const glm::mat4& transform, const void* values, size_t valuesSize)
+	{
+		struct Constants
+		{
+			glm::mat4 Transform;
+			uint8_t Values[64];
+		} constants;
+		static_assert(sizeof(Constants) == RHI::MaxDrawConstantsSize, "the mesh shaders' draw constants are 128 bytes");
+		constants.Transform = transform;
+		valuesSize = std::min(valuesSize, sizeof(constants.Values));
+		if (valuesSize > 0)
+		{
+			std::memcpy(constants.Values, values, valuesSize);
+		}
+		commandList->SetDrawConstants(&constants, (sizeof(glm::mat4) + valuesSize + 3) & ~size_t(3));
+	}
+
+	void DrawMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount,
+		uint32_t firstInstance)
+	{
+		RHI::DrawArguments args;
+		args.VertexCount = indexCount;
+		args.InstanceCount = instanceCount;
+		args.StartIndexLocation = baseIndex;
+		args.StartVertexLocation = baseVertex;
+		args.StartInstanceLocation = firstInstance;
+		commandList->DrawIndexed(args);
+		EnvMapVulkanProfiler::CountDraw(indexCount / 3 * instanceCount);
 	}
 }
 

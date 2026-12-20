@@ -382,7 +382,7 @@ namespace EnvMapVulkanTerrain
 		return true;
 	}
 
-	bool Find(const H2M::ModelH2M* model, VkDescriptorSet& descriptorSet, Uniforms& uniforms)
+	bool Find(const H2M::ModelH2M* model, RHI::BindingSet*& set, Uniforms& uniforms)
 	{
 		auto entity = s_ByModel.find(model);
 		if (entity == s_ByModel.end())
@@ -394,7 +394,7 @@ namespace EnvMapVulkanTerrain
 		{
 			return false;
 		}
-		descriptorSet = RHI::Vulkan::GetVkDescriptorSet(gpu->second.Set.Get());
+		set = gpu->second.Set.Get();
 		uniforms = gpu->second.Values;
 		return true;
 	}
