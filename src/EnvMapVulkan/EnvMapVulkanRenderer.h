@@ -31,6 +31,11 @@
 
 struct DebugOverlayGame;
 
+namespace EnvMapVulkanRHI
+{
+	struct DrawState;
+}
+
 class EnvMapVulkanRenderer : public H2M::RendererAPI_H2M
 {
 public:
@@ -75,14 +80,15 @@ public:
 	// Which pipelines draw a model's opaque meshes (all with the same layouts, so the same descriptor sets and push constants):
 	// Scene: the PBR shaders, depth EQUAL against the G-buffer prepass; WaterReflection and TextureView (a camera that draws
 	// into a render texture, 7.5): the PBR shaders with their own depth test (no prepass there, nor the main view's culling);
-	// GBuffer: the prepass shaders, through the RHI (the renderer's RecordModelGBuffer, not RenderModelVulkan: R3.3a)
+	// GBuffer: the prepass shaders. The main view's passes (Scene, GBuffer) through the RHI (the renderer's RecordModel, not
+	// RenderModelVulkan: R3.3a, R3.3b); the others with Vulkan commands until R3.3c
 	enum class MeshPass { Scene, WaterReflection, TextureView, GBuffer };
 	static void RenderModelVulkan(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, VkCommandBuffer commandBuffer,
 		MeshPass pass, uint32_t firstDraw = 0, bool viewModel = false, const glm::vec4* cullPlanes = nullptr); // firstDraw: the model's
 	// first mesh among the frame's meshes (previous transforms, culling); viewModel: drawn with the view models' camera (the main
 	// view's passes only); cullPlanes: a view's six frustum planes, its meshes outside them left out (a render texture's camera)
 
-	static void RenderSkybox(VkCommandBuffer commandBuffer);
+	static void RenderSkybox(EnvMapVulkanRHI::DrawState& state); // the main view's, in its scene pass
 
 	static void Draw(H2M::CameraH2M* camera); // TODO: there should be no parameters
 
@@ -211,7 +217,7 @@ public:
 	// The environment map (HDR) loaded at startup: set by the scene before Init (SceneEnvMapVulkan, from its user preferences)
 	static void SetEnvironmentMapFile(const std::string& filepath);
 	static void ViewportCompositePass(VkCommandBuffer commandBuffer);
-	static void RenderGrid(VkCommandBuffer commandBuffer);
+	static void RenderGrid(EnvMapVulkanRHI::DrawState& state); // in the main view's scene pass
 	static void GeometryPass();
 	static void CompositePass();
 	static void RecordUserInterface(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height);

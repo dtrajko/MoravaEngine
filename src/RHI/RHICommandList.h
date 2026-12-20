@@ -104,6 +104,7 @@ namespace RHI
 		ViewportState Viewport;
 		Color BlendConstantColor;
 		uint8_t DynamicStencilRefValue = 0;
+		float LineWidth = 1.0f;                   // pixels, of a pipeline that draws lines (a line list or strip, a wireframe): clamped to Limits::MaxLineWidth
 		RHI::Buffer* IndirectParams = nullptr;    // DrawIndirect's and DrawIndexedIndirect's arguments
 	};
 

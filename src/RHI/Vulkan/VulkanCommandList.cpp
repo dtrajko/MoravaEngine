@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 {
 	// ---- States
 
-	VulkanState ConvertTextureState(ResourceStates state, Format format)
+	VulkanState ConvertTextureState(ResourceStates state, Format format, bool depthTarget)
 	{
 		if (state == ResourceStates::Unknown)
 		{
@@ -71,7 +71,7 @@ namespace RHI::Vulkan
 		if (has(ResourceStates::Storage | ResourceStates::Common)) result.Layout = VK_IMAGE_LAYOUT_GENERAL;
 		else if (has(ResourceStates::RenderTarget)) result.Layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 		else if (has(ResourceStates::DepthWrite)) result.Layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-		else if (has(ResourceStates::DepthRead) || (depthFormat && has(ResourceStates::ShaderResource))) result.Layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+		else if (has(ResourceStates::DepthRead) || (depthFormat && depthTarget && has(ResourceStates::ShaderResource))) result.Layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
 		else if (has(ResourceStates::ShaderResource)) result.Layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 		else if (has(ResourceStates::CopyDest | ResourceStates::ResolveDest)) result.Layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 		else if (has(ResourceStates::CopySource | ResourceStates::ResolveSource)) result.Layout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
@@ -451,7 +451,7 @@ namespace RHI::Vulkan
 		const TextureDesc& desc = texture->GetDesc();
 		const uint32_t slices = desc.Dimension == TextureDimension::Texture3D ? 1u : desc.ArraySize;
 		subresources = Resolve(subresources, desc);
-		const VulkanState after = ConvertTextureState(state, desc.Format);
+		const VulkanState after = ConvertTextureState(state, desc.Format, desc.IsRenderTarget);
 		const VkImageAspectFlags aspects = GetAspects(desc.Format);
 		const VkImage image = static_cast<VulkanTexture*>(texture)->GetImage();
 		const uint32_t endMip = std::min(subresources.BaseMipLevel + subresources.NumMipLevels, desc.MipLevels);
@@ -459,7 +459,7 @@ namespace RHI::Vulkan
 
 		auto addBarrier = [&](ResourceStates current, const VkImageSubresourceRange& range)
 		{
-			VulkanState before = ConvertTextureState(current, desc.Format);
+			VulkanState before = ConvertTextureState(current, desc.Format, desc.IsRenderTarget);
 			if (discard)
 			{
 				before.Layout = VK_IMAGE_LAYOUT_UNDEFINED; // (after the work before it: its stages and accesses stay)
@@ -1188,6 +1188,10 @@ namespace RHI::Vulkan
 		if (pipeline->GetDesc().RenderState.DepthStencilState.DynamicStencilRef)
 		{
 			vkCmdSetStencilReference(commandBuffer, VK_STENCIL_FACE_FRONT_AND_BACK, state.DynamicStencilRefValue);
+		}
+		if (pipeline->DrawsLines())
+		{
+			vkCmdSetLineWidth(commandBuffer, std::clamp(state.LineWidth, 1.0f, m_Device.GetLimits().MaxLineWidth));
 		}
 		m_IndirectParams = state.IndirectParams;
 		Keep(state.IndirectParams);

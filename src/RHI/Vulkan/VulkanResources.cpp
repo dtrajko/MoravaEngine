@@ -461,7 +461,7 @@ namespace RHI::Vulkan
 				const VkImageAspectFlags aspects = GetFormatInfo(format).HasDepth ? VK_IMAGE_ASPECT_DEPTH_BIT : GetAspects(format);
 				const ResourceStates state = item.Type == ResourceType::Texture ? ResourceStates::ShaderResource : ResourceStates::Storage;
 				images.push_back({ VK_NULL_HANDLE, static_cast<VulkanTexture*>(texture)->GetView(item.Subresources, item.Dimension, item.Format, aspects),
-					ConvertTextureState(state, texture->GetDesc().Format).Layout });
+					ConvertTextureState(state, texture->GetDesc().Format, texture->GetDesc().IsRenderTarget).Layout });
 				write.pImageInfo = &images.back();
 				break;
 			}

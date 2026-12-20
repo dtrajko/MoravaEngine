@@ -1,4 +1,6 @@
 #include "EnvMapVulkanGlass.h"
+#include "EnvMapVulkanBindings.h"
+#include "EnvMapVulkanRHIPass.h"
 
 #include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
@@ -107,6 +109,64 @@ void EnvMapVulkanGlass::Destroy()
 	}
 	m_Pipeline = H2M::RefH2M<H2M::PipelineH2M>();
 	m_DescriptorSet = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
+	m_PipelineRHI = nullptr; // (freed after the frames in flight that use it)
+	m_CopySet = nullptr;
+	m_CopyLayout = nullptr;
+}
+
+bool EnvMapVulkanGlass::CreatePipelineRHI(const RHI::FramebufferInfo& target)
+{
+	RHI::BindingLayoutDesc copy;
+	copy.Visibility = RHI::ShaderType::All;
+	copy.RegisterSpace = SceneCopySet;
+	copy.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 1) };
+	m_CopyLayout = RHI::GetDevice()->CreateBindingLayout(copy);
+	m_CopySet = nullptr;
+
+	RHI::GraphicsPipelineDesc desc;
+	if (!EnvMapVulkanRHI::LoadShaders("Glass_Static", desc))
+	{
+		return false;
+	}
+	desc.VertexInputLayout = EnvMapVulkanRHI::CreateMeshInputLayout(EnvMapVulkanRHI::MeshVertex::Static, {}, false, desc.VS.Get());
+	desc.BindingLayouts = { EnvMapVulkanBindings::GetFrameLayout(), EnvMapVulkanBindings::GetMaterialLayout(), m_CopyLayout,
+		EnvMapVulkanBindings::GetDrawLayout() };
+	desc.RenderState = EnvMapVulkanRHI::BlendedRenderState();
+	m_PipelineRHI = EnvMapVulkanRHI::CreatePipeline(desc, target, "Glass_Static");
+	return (bool)m_PipelineRHI;
+}
+
+RHI::BindingSet* EnvMapVulkanGlass::GetSceneCopyBindingSet()
+{
+	if (!m_CopySet && m_CopyLayout && m_Color.Texture && m_Depth.Texture)
+	{
+		RHI::BindingSetDesc desc;
+		desc.Bindings = { RHI::BindingSetItem::Texture(0, m_Color.Texture.Get()), RHI::BindingSetItem::Texture(1, m_Depth.Texture.Get()) };
+		m_CopySet = RHI::GetDevice()->CreateBindingSet(desc, m_CopyLayout.Get());
+	}
+	return m_CopySet.Get();
+}
+
+void EnvMapVulkanGlass::CopyScene(RHI::CommandList* commandList, RHI::Texture* sceneColor, RHI::Texture* sceneDepth)
+{
+	if (!m_Color.Texture || !m_Depth.Texture)
+	{
+		return;
+	}
+	// The copies as the last frame's glass left them (sampled): said so, the copy waits for those reads
+	commandList->BeginTrackingTextureState(m_Color.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->BeginTrackingTextureState(m_Depth.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	RHI::TextureRegion region;
+	region.Width = std::min(m_Width, sceneColor->GetDesc().Width);
+	region.Height = std::min(m_Height, sceneColor->GetDesc().Height);
+	region.Depth = 1;
+	commandList->CopyTexture(m_Color.Texture.Get(), region, sceneColor, region);
+	commandList->CopyTexture(m_Depth.Texture.Get(), region, sceneDepth, region);
+	// The color's mip chain: each level a half-size linear blit of the one above it
+	commandList->GenerateMips(m_Color.Texture.Get());
+	commandList->SetTextureState(m_Color.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->SetTextureState(m_Depth.Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }
 
 void EnvMapVulkanGlass::CreateCopyImage(CopyImage& copy, VkFormat format, VkImageAspectFlags aspect, uint32_t levels)
@@ -130,6 +190,7 @@ void EnvMapVulkanGlass::DestroyCopyImages()
 	{
 		*copy = CopyImage(); // (the RHI texture and its views are freed after the frames in flight)
 	}
+	m_CopySet = nullptr; // (made again with the new copies)
 }
 
 void EnvMapVulkanGlass::Resize(uint32_t width, uint32_t height)

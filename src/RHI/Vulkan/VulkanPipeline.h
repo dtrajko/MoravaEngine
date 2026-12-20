@@ -93,6 +93,7 @@ namespace RHI::Vulkan
 		VkPipeline GetPipeline() const { return m_Pipeline; }
 		const VulkanPipelineLayout& GetLayout() const { return m_Layout; }
 		bool HasDynamicBlendConstants() const { return m_DynamicBlendConstants; }
+		bool DrawsLines() const { return m_DrawsLines; } // its line width is dynamic (GraphicsState::LineWidth)
 		void DestroyNative() override;
 
 	protected:
@@ -105,6 +106,7 @@ namespace RHI::Vulkan
 		VulkanPipelineLayout m_Layout;
 		VkPipeline m_Pipeline = VK_NULL_HANDLE;
 		bool m_DynamicBlendConstants = false;
+		bool m_DrawsLines = false;
 	};
 
 	class VulkanComputePipeline final : public ComputePipeline, public Destroyable

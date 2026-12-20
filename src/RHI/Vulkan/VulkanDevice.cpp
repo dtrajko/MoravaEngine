@@ -132,6 +132,8 @@ namespace RHI::Vulkan
 		const VkPhysicalDeviceFeatures& enabled = m_H2MDevice->GetEnabledFeatures();
 		m_DepthClamp = enabled.depthClamp == VK_TRUE;
 		m_Wireframe = enabled.fillModeNonSolid == VK_TRUE;
+		m_WideLines = enabled.wideLines == VK_TRUE;
+		m_Limits.MaxLineWidth = m_WideLines ? std::max(limits.lineWidthRange[1], 1.0f) : 1.0f;
 		m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
@@ -214,6 +216,7 @@ namespace RHI::Vulkan
 		case Feature::TextureCompressionBC: return m_CompressionBC;
 		case Feature::DepthClamp: return m_DepthClamp;
 		case Feature::WireframeFill: return m_Wireframe;
+		case Feature::WideLines: return m_WideLines;
 		case Feature::DrawConstants: return true;
 		case Feature::MultiDrawIndirect: return m_MultiDrawIndirect;
 		default: return false;

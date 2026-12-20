@@ -15,6 +15,11 @@
 #include <vector>
 
 
+namespace EnvMapVulkanRHI
+{
+	struct DrawState;
+}
+
 /**
  * The probe volume of a frame: what the renderer reads from the scene's probe volume entity (see ProbeVolumeComponent).
  * A box of the world with a grid of probes in it, the first and the last of each axis on the box's sides.
@@ -150,8 +155,8 @@ public:
 		glm::vec4 AtlasSizes; // xy irradiance, zw visibility
 	};
 
-	// sceneFramebuffer: the probe balls are drawn into its render pass
-	void Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer);
+	// sceneTarget: the scene pass's formats, the probe balls are drawn into it (EnvMapVulkanScenePass::GetFramebufferInfo)
+	void Create(const RHI::FramebufferInfo& sceneTarget);
 	void Destroy();
 
 	// Call at the start of a frame, before anything is recorded. Makes the atlases fit the volume's probe counts and fills
@@ -177,9 +182,9 @@ public:
 	RHI::Texture* GetVisibilityTexture() const { return m_Visibility.Texture.Get(); }
 	RHI::Texture* GetProbeDataTexture() const { return m_ProbeData.Texture.Get(); }
 
-	// The probe balls (ShowProbes), inside the scene's render pass after the opaque meshes. frameDescriptorSet: the
-	// per-frame set 0; cameraView: the camera's view matrix (the balls' squares face the camera).
-	void RecordSpheres(VkCommandBuffer commandBuffer, VkDescriptorSet frameDescriptorSet, const glm::mat4& cameraView);
+	// The probe balls (ShowProbes), inside the scene pass after the opaque meshes. frameSet: the per-frame set 0;
+	// cameraView: the camera's view matrix (the balls' squares face the camera).
+	void RecordSpheres(EnvMapVulkanRHI::DrawState& state, RHI::BindingSet* frameSet, const glm::mat4& cameraView);
 	bool ShowsSpheres() const { return m_Settings.Exists && m_Settings.ShowProbes; }
 	uint32_t GetProbeCount() const { return (uint32_t)(m_Counts.x * m_Counts.y * m_Counts.z); }
 	// For the editor's lines from the grid to the moved probes: false for a probe (its index: along x, then y, then z)
@@ -280,9 +285,9 @@ private:
 	void CreateAtlases(const glm::ivec3& counts);
 	void DestroyAtlases();
 	void FillFromEnvironment(const VkDescriptorImageInfo& environmentIrradiance, float environmentRotation);
-	void CreateSpherePipeline(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer);
-	// Points the balls' own set to the probe data
-	void WriteSphereDescriptor();
+	void CreateSpherePipeline(const RHI::FramebufferInfo& sceneTarget);
+	// The balls' own set: the probe data (made again with new atlases)
+	void CreateSphereSet();
 	void CreateCaptureResources();
 	void DestroyCaptureResources();
 	void CreateCapturePipeline(bool skinned);
@@ -316,9 +321,9 @@ private:
 	float m_FilledRotation = 0.0f;
 	uint32_t m_FilledEnvironmentVersion = 0;
 
-	VkPipelineLayout m_SpherePipelineLayout = VK_NULL_HANDLE;
-	VkPipeline m_SpherePipeline = VK_NULL_HANDLE;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_SphereSet; // set 1 of the balls' pipeline
+	RHI::GraphicsPipelineHandle m_SpherePipeline;
+	RHI::BindingLayoutHandle m_SphereLayout;
+	RHI::BindingSetHandle m_SphereSet; // set 1 of the balls' pipeline
 
 	// ---- The updates
 	bool m_CaptureSupported = false; // cube map arrays (the imageCubeArray device feature)

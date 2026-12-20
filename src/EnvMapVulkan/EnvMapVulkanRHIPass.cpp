@@ -113,6 +113,21 @@ namespace EnvMapVulkanRHI
 		return s_QuadInput.Get();
 	}
 
+	RHI::Buffer* GetQuadVertices()
+	{
+		return s_QuadVertices.Get();
+	}
+
+	RHI::Buffer* GetQuadIndices()
+	{
+		return s_QuadIndices.Get();
+	}
+
+	uint32_t GetQuadIndexCount()
+	{
+		return s_QuadIndexCount;
+	}
+
 	RHI::RenderState QuadRenderState()
 	{
 		RHI::RenderState state;
@@ -166,6 +181,40 @@ namespace EnvMapVulkanRHI
 		desc.DebugName = name;
 		commandList->BeginRenderPass(desc);
 		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	}
+
+	bool LoadShaders(const std::string& name, RHI::GraphicsPipelineDesc& desc)
+	{
+		desc.VS = LoadShader(name, RHI::ShaderType::Vertex);
+		desc.FS = LoadShader(name, RHI::ShaderType::Fragment);
+		return desc.VS && desc.FS;
+	}
+
+	RHI::GraphicsPipelineHandle CreatePipeline(const RHI::GraphicsPipelineDesc& desc, const RHI::FramebufferInfo& target, const std::string& name)
+	{
+		RHI::GraphicsPipelineHandle pipeline = desc.VS ? RHI::GetDevice()->CreateGraphicsPipeline(desc, target) : nullptr;
+		if (!pipeline)
+		{
+			Log::GetLogger()->error("{0}: no RHI pipeline", name);
+		}
+		return pipeline;
+	}
+
+	RHI::RenderState BlendedRenderState()
+	{
+		RHI::RenderState state;
+		state.RasterState.CullMode = RHI::RasterCullMode::None;
+		state.RasterState.FrontCounterClockwise = true;
+		state.DepthStencilState.DepthTestEnable = true;
+		state.DepthStencilState.DepthWriteEnable = true;
+		state.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+		RHI::BlendState::RenderTarget& target = state.BlendState.Targets[0];
+		target.BlendEnable = true;
+		target.SrcBlend = RHI::BlendFactor::SrcAlpha;
+		target.DestBlend = RHI::BlendFactor::InvSrcAlpha;
+		target.SrcBlendAlpha = RHI::BlendFactor::One;
+		target.DestBlendAlpha = RHI::BlendFactor::Zero;
+		return state;
 	}
 
 	// ---- Meshes
@@ -251,20 +300,23 @@ namespace EnvMapVulkanRHI
 		{
 			return false;
 		}
-		const size_t vertexBuffers = slot1 ? 2 : 1;
+		const size_t vertexBuffers = vertices ? (slot1 ? 2 : 1) : 0;
 		if (pipeline == State.Pipeline && std::equal(sets.begin(), sets.end(), State.Bindings.begin(), State.Bindings.end()) &&
-			State.VertexBuffers.size() == vertexBuffers && State.VertexBuffers[0].Buffer == vertices &&
-			(!slot1 || State.VertexBuffers[1].Buffer == slot1) && State.IndexBuffer.Buffer == indices)
+			State.VertexBuffers.size() == vertexBuffers && (!vertices || State.VertexBuffers[0].Buffer == vertices) &&
+			(!vertices || !slot1 || State.VertexBuffers[1].Buffer == slot1) && State.IndexBuffer.Buffer == indices)
 		{
 			return true;
 		}
 		State.Pipeline = pipeline;
 		State.Bindings.assign(sets);
 		State.VertexBuffers.clear();
-		State.VertexBuffers.push_back({ vertices, 0, 0 });
-		if (slot1)
+		if (vertices)
 		{
-			State.VertexBuffers.push_back({ slot1, 1, 0 });
+			State.VertexBuffers.push_back({ vertices, 0, 0 });
+			if (slot1)
+			{
+				State.VertexBuffers.push_back({ slot1, 1, 0 });
+			}
 		}
 		State.IndexBuffer = { indices, RHI::Format::R32_UINT, 0 };
 		CommandList->SetGraphicsState(State);
