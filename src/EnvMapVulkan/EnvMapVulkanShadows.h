@@ -1,12 +1,13 @@
 #pragma once
 
 #include <glm/glm.hpp>
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Renderer/VertexBufferH2M.h"
-#include "VulkanMemoryAllocator/vk_mem_alloc.h"
+#include "RHI/RHIDevice.h"
+
+#include <vulkan/vulkan.h>
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 
@@ -96,36 +97,37 @@ std::array<glm::mat4, 6> ComputeCubeFaceViewProjections(const glm::vec3& positio
 float PointShadowDepth(const glm::vec3& offset, float range);
 
 /**
- * A depth image with a layer per shadow map (sun cascades, spot lights) or 6 layers per cube (point lights), 32-bit float.
- * - rendering: a depth-only render pass and a framebuffer per layer
- * - sampling: a view of all layers (2D array: sampler2DArrayShadow; cube array: samplerCubeArrayShadow) with a comparison
- *   sampler, and a plain sampler for showing the layers in the UI
- * Between shadow passes the image is in VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL (also right after Create).
+ * A depth texture with a layer per shadow map (sun cascades, spot lights) or 6 layers per cube (point lights), 32-bit float.
+ * - rendering: an RHI render pass into one layer (BeginPass): cleared, the casters drawn
+ * - sampling: all layers (2D array: sampler2DArrayShadow; cube array: samplerCubeArrayShadow), with a comparison sampler,
+ *   and a plain sampler for showing the layers in the UI
+ * Between shadow passes the texture is in the RHI's ShaderResource state (VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL),
+ * also right after Create and at the end of every command list (KeepInitialState).
  */
 class EnvMapVulkanShadowMap
 {
 public:
 	// (Re)creates the resources. layerCount: a multiple of 6 for a cube array (needs the imageCubeArray device feature).
-	// Nothing in flight may still use the old ones.
+	// The old texture is freed after the frames in flight that use it.
 	void Create(uint32_t resolution, uint32_t layerCount, bool cubeArray = false);
 	// Called explicitly (renderer Shutdown), not by a destructor: a static shadow map would be destroyed after the device
 	void Destroy();
 
-	bool IsValid() const { return m_Image != VK_NULL_HANDLE; }
+	bool IsValid() const { return m_Texture != nullptr; }
 	// Increases with every Create: tells users of the views (the UI) to refresh them. Not the view handles: Vulkan may
 	// give a new view the handle of a destroyed one.
 	uint32_t GetGeneration() const { return m_Generation; }
 	uint32_t GetResolution() const { return m_Resolution; }
 	uint32_t GetLayerCount() const { return m_LayerCount; }
 	bool IsCubeArray() const { return m_CubeArray; }
-	VkRenderPass GetRenderPass() const { return m_RenderPass; }
-	VkFramebuffer GetFramebuffer(uint32_t layer) const { return m_Framebuffers[layer]; }
-	VkImageView GetArrayView() const { return m_ArrayView; } // all layers: 2D array or cube array
-	VkImageView GetFlatArrayView() const { return m_FlatArrayView; } // all layers as a 2D array (also a cube array's faces)
-	VkImageView GetLayerView(uint32_t layer) const { return m_LayerViews[layer]; }
-	// For the per-frame set: as made (2D array or cube array), sampled in VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL (the
-	// RHI's ShaderResource for depth), the layout its render pass leaves it in. Null: not valid
+	// A depth-only render pass into one layer, cleared to the far plane (the layer's barrier first; the command list's state
+	// cleared: the caller sets its pipeline next). EndPass leaves the layer in ShaderResource again, for the shaders
+	void BeginPass(RHI::CommandList* commandList, uint32_t layer) const;
+	void EndPass(RHI::CommandList* commandList, uint32_t layer) const;
+	// For the per-frame set: as made (2D array or cube array), sampled in ShaderResource. Null: not valid
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
+	// All layers as made, for the probes' capture (still a Vulkan pass: R3.3), in DEPTH_STENCIL_READ_ONLY_OPTIMAL
+	VkImageView GetArrayView() const { return m_ArrayView; }
 	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // depth shown as gray (r, r, r)
 	VkSampler GetCompareSampler() const { return m_CompareSampler; }
 	VkSampler GetDisplaySampler() const { return m_DisplaySampler; }
@@ -138,13 +140,8 @@ private:
 	bool m_CubeArray = false;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImage m_Image = VK_NULL_HANDLE;
 	VkImageView m_ArrayView = VK_NULL_HANDLE;
-	VkImageView m_FlatArrayView = VK_NULL_HANDLE;
-	std::vector<VkImageView> m_LayerViews;
 	std::vector<VkImageView> m_DisplayViews;
-	VkRenderPass m_RenderPass = VK_NULL_HANDLE;
-	std::vector<VkFramebuffer> m_Framebuffers;
 	VkSampler m_CompareSampler = VK_NULL_HANDLE;
 	VkSampler m_DisplaySampler = VK_NULL_HANDLE;
 };
@@ -155,28 +152,27 @@ private:
  * - the transmittance: RGBA8, white where nothing is in the way. rgb: what passes through, multiplied surface by surface,
  *   tested against the casters' depth (glass behind an opaque mesh doesn't count); a: the most frosted surface.
  * Until a scene has tinted glass both are a single texel per layer: they cost memory only in the scenes that use them.
- * Between passes they are in VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, like the shadow maps.
+ * Between passes they are in ShaderResource, like the shadow maps.
  */
 class EnvMapVulkanGlassShadowMap
 {
 public:
-	// The render pass of the transmittance (one color attachment, the casters' depth read only). One for all maps.
-	static VkRenderPass CreateRenderPass();
-
-	// casters: the shadow map it is beside; the framebuffers use its layers, so it is recreated whenever they are.
-	// fullSize: false for the single texels. Nothing in flight may still use the old ones.
-	void Create(const EnvMapVulkanShadowMap& casters, VkRenderPass renderPass, bool fullSize);
+	// casters: the shadow map it is beside (its layers are the transmittance passes' depth, so it is made again whenever
+	// they are). fullSize: false for the single texels.
+	void Create(const EnvMapVulkanShadowMap& casters, bool fullSize);
 	void Destroy();
 
-	bool IsValid() const { return m_Image != VK_NULL_HANDLE; }
+	bool IsValid() const { return m_Texture != nullptr; }
 	bool IsFullSize() const { return m_FullSize; }
 	uint32_t GetGeneration() const { return m_Generation; }
 	uint32_t GetResolution() const { return m_Resolution; }
 	const EnvMapVulkanShadowMap& GetNearestGlass() const { return m_NearestGlass; }
+	// The transmittance's render pass into one layer: cleared to white, the casters' layer as a read-only depth (tested,
+	// not written; the state cleared). EndTransmittancePass leaves both layers in ShaderResource again
+	void BeginTransmittancePass(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& casters, uint32_t layer) const;
+	void EndTransmittancePass(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& casters, uint32_t layer) const;
 	// The transmittance, for the per-frame set (as made: 2D array or cube array). Null: not valid
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
-	VkRenderPass GetRenderPass() const { return m_RenderPass; }
-	VkFramebuffer GetFramebuffer(uint32_t layer) const { return m_Framebuffers[layer]; }
 	VkImageView GetArrayView() const { return m_ArrayView; }
 	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // one layer, shown without its alpha
 	VkSampler GetSampler() const { return m_Sampler; }
@@ -189,40 +185,56 @@ private:
 	uint32_t m_Resolution = 0;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImage m_Image = VK_NULL_HANDLE;
 	VkImageView m_ArrayView = VK_NULL_HANDLE;
-	std::vector<VkImageView> m_LayerViews;
 	std::vector<VkImageView> m_DisplayViews;
-	VkRenderPass m_RenderPass = VK_NULL_HANDLE; // not owned
-	std::vector<VkFramebuffer> m_Framebuffers;
 	VkSampler m_Sampler = VK_NULL_HANDLE;
 };
 
 /**
- * A depth-only pipeline for the shadow pass (ShadowDepth.glsl, ShadowDepth_Anim.glsl), built directly for the shadow map's
- * render pass. No culling (thin and open models cast shadows too); depth bias is dynamic (vkCmdSetDepthBias), so the
- * settings apply immediately.
+ * A pipeline of the shadow passes, through the RHI (ShadowDepth*.glsl, ShadowTransmittance.glsl): no culling (thin and open
+ * models cast shadows too), the depth bias in the pipeline (as DirectX 12 and WebGPU have it): one pipeline for each bias
+ * asked for, made the first time (a few kept: the sun's, the local lights', none for the transmittance).
+ * The binding layouts by register space (EnvMapVulkanBindings): the frame and material sets for the cutout and glass
+ * variants (a mesh's material set binds as in the scene pass), the object set (the bones) for the skinned ones, and the
+ * draw constants for all.
  */
-struct EnvMapVulkanShadowPipeline
+class EnvMapVulkanShadowPipeline
 {
-	VkPipeline Pipeline = VK_NULL_HANDLE;
-	VkPipelineLayout Layout = VK_NULL_HANDLE;
-	bool OwnsLayout = true;
+public:
+	enum class Vertex
+	{
+		Static,  // ModelH2M's Vertex
+		Skinned, // its AnimatedVertex
+	};
 
-	// usedLocations: the vertex attributes the shader reads (only these are described, the others are skipped).
-	// layout: another pipeline's layout to draw with (the cutout variants: the PBR pipelines', so a mesh's material sets
-	// bind as in the scene pass); it must outlive this pipeline. None: one made from the shader.
-	// transmittance: for the render pass of EnvMapVulkanGlassShadowMap: colors multiply, the depth is only tested.
-	// instanced: a second vertex buffer (binding 1) with a transform per instance, at locations 7 to 10 (the foliage)
-	void Create(H2M::RefH2M<H2M::VulkanShaderH2M> shader, const H2M::VertexBufferLayoutH2M& vertexLayout, const std::vector<uint32_t>& usedLocations,
-		VkRenderPass renderPass, VkPipelineLayout layout = VK_NULL_HANDLE, bool transmittance = false, bool instanced = false);
+	// usedLocations: the mesh vertex's attributes the shader reads (only these are described, at their locations).
+	// transmittance: into EnvMapVulkanGlassShadowMap's transmittance: colors multiply, the depth is only tested.
+	// instanced: a second vertex buffer (slot 1) with a transform per instance, at locations 7 to 10 (the foliage)
+	bool Create(const std::string& shaderName, Vertex vertex, const std::vector<uint32_t>& usedLocations, const std::vector<RHI::BindingLayout*>& layouts,
+		bool transmittance = false, bool instanced = false);
 	void Destroy();
+	bool IsValid() const { return m_VertexShader != nullptr; }
+
+	// The pipeline with this depth bias (Vulkan's units: constant, slope)
+	RHI::GraphicsPipeline* Get(float depthBias, float slopeBias);
+
+private:
+	RHI::ShaderHandle m_VertexShader, m_FragmentShader;
+	RHI::VertexInputLayoutHandle m_VertexInput;
+	std::vector<RHI::BindingLayoutHandle> m_Layouts;
+	bool m_Transmittance = false;
+	struct Biased
+	{
+		float DepthBias = 0.0f, SlopeBias = 0.0f;
+		RHI::GraphicsPipelineHandle Pipeline;
+	};
+	std::vector<Biased> m_Pipelines; // the last asked for at the back
 };
 
 /**
  * Draws a spot light's shadow map, or a point light's cube unfolded into a cross, into a color image for the UI
- * (ShadowMapView.glsl), with the depth converted back to the distance from the light so the image is readable. Recorded
- * into the frame's command buffer after the shadow passes, only while a viewer is shown.
+ * (ShadowMapView.glsl, an RHI compute pass), with the depth converted back to the distance from the light so the image is
+ * readable. Recorded into the frame's command list after the shadow passes, only while a viewer is shown.
  */
 class EnvMapVulkanShadowMapViewer
 {
@@ -230,25 +242,24 @@ public:
 	static constexpr uint32_t Width = 1024; // 4:3, the cross is 4 x 3 tiles of 256
 	static constexpr uint32_t Height = 768;
 
-	void Create(H2M::RefH2M<H2M::VulkanShaderH2M> shader);
+	void Create();
 	void Destroy();
-	bool IsValid() const { return m_Pipeline != VK_NULL_HANDLE; }
+	bool IsValid() const { return m_Pipeline != nullptr; }
 
 	// cube: the 6 faces from baseLayer as a cross; otherwise layer baseLayer as a square in the left Height x Height
-	void Record(VkCommandBuffer commandBuffer, const EnvMapVulkanShadowMap& shadowMap, bool cube, uint32_t baseLayer, float nearPlane, float farPlane);
+	void Record(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& shadowMap, bool cube, uint32_t baseLayer, float nearPlane, float farPlane);
 
+	// For ImGui: in ShaderResource (SHADER_READ_ONLY_OPTIMAL) between frames
 	VkImageView GetView() const { return m_View; }
 	VkSampler GetSampler() const { return m_Sampler; }
 
 private:
-	H2M::RefH2M<H2M::VulkanShaderH2M> m_Shader;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImage m_Image = VK_NULL_HANDLE;
 	VkImageView m_View = VK_NULL_HANDLE;
 	VkSampler m_Sampler = VK_NULL_HANDLE;
-	VkPipelineLayout m_Layout = VK_NULL_HANDLE;
-	VkPipeline m_Pipeline = VK_NULL_HANDLE;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_DescriptorSet;
-	const EnvMapVulkanShadowMap* m_BoundMap = nullptr; // the shadow map the descriptor set points to
+	RHI::BindingLayoutHandle m_Layout;
+	RHI::ComputePipelineHandle m_Pipeline;
+	RHI::BindingSetHandle m_Set;
+	const EnvMapVulkanShadowMap* m_BoundMap = nullptr; // the shadow map the set reads
 	uint32_t m_BoundGeneration = 0;
 };

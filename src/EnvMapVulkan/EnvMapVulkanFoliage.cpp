@@ -674,9 +674,9 @@ namespace EnvMapVulkanFoliage
 		});
 	}
 
-	VkBuffer GetInstanceBuffer()
+	RHI::Buffer* GetInstanceBuffer()
 	{
-		return s_InstanceBuffer ? s_InstanceBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer() : VK_NULL_HANDLE;
+		return s_InstanceBuffer ? s_InstanceBuffer.As<H2M::VulkanVertexBufferH2M>()->GetBuffer() : nullptr;
 	}
 
 	bool HasCopies()

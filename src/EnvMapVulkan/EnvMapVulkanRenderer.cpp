@@ -497,9 +497,11 @@ static void LoadEnvironmentMap(const std::string& filepath)
 static EnvMapVulkanLightEnvironment s_Lights;
 // Cascaded shadow maps of the sun (see EnvMapVulkanShadows.h)
 static EnvMapVulkanShadowMap s_ShadowMap;
+// The shadow passes' pipelines, through the RHI (made once, CreateShadowPipelines): a pipeline per depth bias asked for
 static EnvMapVulkanShadowPipeline s_ShadowPipeline;     // ShadowDepth.glsl (static models)
 static EnvMapVulkanShadowPipeline s_ShadowPipelineAnim; // ShadowDepth_Anim.glsl (skinned models)
-// Meshes with a cutout material (ShadowDepth_Cutout*.glsl): the holes let the light through. On the PBR pipelines' layouts
+// Meshes with a cutout material (ShadowDepth_Cutout*.glsl): the holes let the light through. With the frame and material
+// sets, as the scene pass binds them
 static EnvMapVulkanShadowPipeline s_ShadowPipelineCutout;
 static EnvMapVulkanShadowPipeline s_ShadowPipelineAnimCutout;
 // The foliage's copies (ShadowDepth_Instanced.glsl, ShadowDepth_Cutout_Instanced.glsl): their transforms from the instance buffer
@@ -514,8 +516,7 @@ static EnvMapVulkanGlassShadowMap s_ShadowGlass;
 static EnvMapVulkanGlassShadowMap s_SpotGlass;
 static EnvMapVulkanGlassShadowMap s_PointGlass;
 static EnvMapVulkanGlassShadowMap s_ProbeSunGlass;
-static VkRenderPass s_GlassShadowRenderPass = VK_NULL_HANDLE;
-static EnvMapVulkanShadowPipeline s_GlassTransmittancePipeline; // ShadowTransmittance.glsl, on the PBR pipeline's layout
+static EnvMapVulkanShadowPipeline s_GlassTransmittancePipeline; // ShadowTransmittance.glsl, with the frame and material sets
 static bool s_FrameHasTintedGlass = false; // a submitted model has tinted glass this frame (ComputeShadowCasterBounds)
 static bool s_TintedGlassSeen = false;     // since then the maps are full size: they cost memory only in the scenes that use them
 
@@ -1867,78 +1868,57 @@ void EnvMapVulkanRenderer::OnResize(uint32_t width, uint32_t height)
 }
 /**** END to be removed from VulkanRenderer ****/
 
-// The sun's shadow map and its pipelines (the pipelines are built for the shadow map's render pass, so they are recreated
-// with it). writeDescriptor: point set 0 of the PBR shaders at the new map (at startup set 0 doesn't exist yet). Nothing in
-// flight may still use the old shadow map.
+// The shadow passes' pipelines, through the RHI (made once: they don't depend on the maps). The binding layouts by register
+// space: the frame and material sets where a cutout or glass material is read, the object set (the bones) for the skinned
+// models, the draw constants for all
+static void CreateShadowPipelines()
+{
+	using Vertex = EnvMapVulkanShadowPipeline::Vertex;
+	RHI::BindingLayout* frame = EnvMapVulkanBindings::GetFrameLayout();
+	RHI::BindingLayout* material = EnvMapVulkanBindings::GetMaterialLayout();
+	RHI::BindingLayout* object = EnvMapVulkanBindings::GetObjectLayout();
+	RHI::BindingLayout* draw = EnvMapVulkanBindings::GetDrawLayout();
+	s_ShadowPipeline.Create("ShadowDepth", Vertex::Static, { 0 }, { draw });
+	s_ShadowPipelineAnim.Create("ShadowDepth_Anim", Vertex::Skinned, { 0, 5, 6 }, { object, draw });
+	s_ShadowPipelineCutout.Create("ShadowDepth_Cutout", Vertex::Static, { 0, 4 }, { frame, material, draw });
+	s_ShadowPipelineAnimCutout.Create("ShadowDepth_Cutout_Anim", Vertex::Skinned, { 0, 4, 5, 6 }, { frame, material, object, draw });
+	s_ShadowPipelineInstanced.Create("ShadowDepth_Instanced", Vertex::Static, { 0 }, { draw }, false, true);
+	s_ShadowPipelineInstancedCutout.Create("ShadowDepth_Cutout_Instanced", Vertex::Static, { 0, 4 }, { frame, material, draw }, false, true);
+	s_GlassTransmittancePipeline.Create("ShadowTransmittance", Vertex::Static, { 0, 1, 4 }, { frame, material, draw }, true);
+}
+
+static void DestroyShadowPipelines()
+{
+	for (EnvMapVulkanShadowPipeline* pipeline : { &s_ShadowPipeline, &s_ShadowPipelineAnim, &s_ShadowPipelineCutout, &s_ShadowPipelineAnimCutout,
+		&s_ShadowPipelineInstanced, &s_ShadowPipelineInstancedCutout, &s_GlassTransmittancePipeline })
+	{
+		pipeline->Destroy();
+	}
+}
+
+// The sun's shadow map (and with withGlass the glass maps beside every shadow map: the per-frame set takes the new maps in
+// UpdateFrameSet). The old ones are freed after the frames in flight that use them.
 static void CreateShadowMap(uint32_t resolution, bool withGlass)
 {
-	s_ShadowPipelineInstancedCutout.Destroy();
-	s_ShadowPipelineInstanced.Destroy();
-	s_ShadowPipelineAnimCutout.Destroy();
-	s_ShadowPipelineCutout.Destroy();
-	s_ShadowPipelineAnim.Destroy();
-	s_ShadowPipeline.Destroy();
 	s_ShadowMap.Create(resolution, ShadowCascadeCount);
-	{
-		// The mesh vertex layouts (ModelH2M's Vertex and AnimatedVertex), as in the PBR pipelines
-		H2M::VertexBufferLayoutH2M staticLayout = {
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Normal" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Tangent" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Binormal" },
-			{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-		};
-		H2M::VertexBufferLayoutH2M animLayout = {
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Normal" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Tangent" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Binormal" },
-			{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-			{ H2M::ShaderDataTypeH2M::Int4,   "a_BoneIndices" },
-			{ H2M::ShaderDataTypeH2M::Float4, "a_BoneWeights" },
-		};
-		s_ShadowPipeline.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth").As<H2M::VulkanShaderH2M>(), staticLayout, { 0 }, s_ShadowMap.GetRenderPass());
-		s_ShadowPipelineAnim.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Anim").As<H2M::VulkanShaderH2M>(), animLayout, { 0, 5, 6 }, s_ShadowMap.GetRenderPass());
-		s_ShadowPipelineCutout.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Cutout").As<H2M::VulkanShaderH2M>(), staticLayout, { 0, 4 },
-			s_ShadowMap.GetRenderPass(), s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout());
-		s_ShadowPipelineAnimCutout.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Cutout_Anim").As<H2M::VulkanShaderH2M>(), animLayout, { 0, 4, 5, 6 },
-			s_ShadowMap.GetRenderPass(), s_MeshPipelineAnim.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout());
-		s_ShadowPipelineInstanced.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Instanced").As<H2M::VulkanShaderH2M>(), staticLayout, { 0 },
-			s_ShadowMap.GetRenderPass(), VK_NULL_HANDLE, false, true);
-		s_ShadowPipelineInstancedCutout.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowDepth_Cutout_Instanced").As<H2M::VulkanShaderH2M>(), staticLayout,
-			{ 0, 4 }, s_ShadowMap.GetRenderPass(), s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), false, true);
-	}
 	if (withGlass)
 	{
-		CreateGlassShadowMaps(); // (the per-frame set takes the new maps: UpdateFrameSet)
+		CreateGlassShadowMaps();
 	}
 	Log::GetLogger()->info("Shadow map: {0} cascades of {1} x {1}", ShadowCascadeCount, resolution);
 }
 
-// The glass maps beside the shadow maps (their framebuffers use the shadow maps' layers: recreated with them). Nothing in
-// flight may still use the old ones. The probes' set is written here; set 0 takes them in UpdateFrameSet.
+// The glass maps beside the shadow maps (the transmittance passes test the shadow maps' layers: made again with them). The
+// probes' set is written here; set 0 takes them in UpdateFrameSet.
 static void CreateGlassShadowMaps()
 {
-	if (s_GlassShadowRenderPass == VK_NULL_HANDLE)
-	{
-		s_GlassShadowRenderPass = EnvMapVulkanGlassShadowMap::CreateRenderPass();
-		const H2M::VertexBufferLayoutH2M staticLayout = {
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Normal" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Tangent" },
-			{ H2M::ShaderDataTypeH2M::Float3, "a_Binormal" },
-			{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-		};
-		s_GlassTransmittancePipeline.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowTransmittance").As<H2M::VulkanShaderH2M>(), staticLayout, { 0, 1, 4 },
-			s_GlassShadowRenderPass, s_MeshPipeline.As<H2M::VulkanPipelineH2M>()->GetVulkanPipelineLayout(), true);
-	}
 	const std::pair<EnvMapVulkanGlassShadowMap*, const EnvMapVulkanShadowMap*> maps[] = {
 		{ &s_ShadowGlass, &s_ShadowMap }, { &s_SpotGlass, &s_SpotShadowMaps }, { &s_PointGlass, &s_PointShadowMaps }, { &s_ProbeSunGlass, &s_ProbeSunShadowMap } };
 	for (const auto& [glass, casters] : maps)
 	{
 		if (casters->IsValid())
 		{
-			glass->Create(*casters, s_GlassShadowRenderPass, s_TintedGlassSeen);
+			glass->Create(*casters, s_TintedGlassSeen);
 		}
 	}
 	if (s_ProbeSunShadowMap.IsValid())
@@ -2268,9 +2248,10 @@ void EnvMapVulkanRenderer::Init()
 
 	s_Data.BRDFLut = H2M::Texture2D_H2M::Create(ASSETS_DIR "/textures/BRDF_LUT.tga", false);
 
+	CreateShadowPipelines();
 	CreateShadowMap(s_RenderSettings.Shadows.Resolution, false); // the glass maps below, with the rest
 	CreateLocalShadowMaps();
-	s_ShadowMapViewer.Create(H2M::RendererH2M::GetShaderLibrary()->Get("ShadowMapView").As<H2M::VulkanShaderH2M>());
+	s_ShadowMapViewer.Create();
 
 	// What the per-frame set (set 0) holds: made in UpdateFrameSet, every frame, from what is made here. It is shared by
 	// all the mesh pipelines: their set 0 has the layout EnvMapVulkanBindings declares
@@ -2333,22 +2314,11 @@ void EnvMapVulkanRenderer::SetEnvironmentMapFile(const std::string& filepath)
 
 void EnvMapVulkanRenderer::Shutdown()
 {
-	s_GlassTransmittancePipeline.Destroy();
+	DestroyShadowPipelines();
 	s_ShadowGlass.Destroy();
 	s_SpotGlass.Destroy();
 	s_PointGlass.Destroy();
 	s_ProbeSunGlass.Destroy();
-	if (s_GlassShadowRenderPass != VK_NULL_HANDLE)
-	{
-		vkDestroyRenderPass(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), s_GlassShadowRenderPass, nullptr);
-		s_GlassShadowRenderPass = VK_NULL_HANDLE;
-	}
-	s_ShadowPipelineInstancedCutout.Destroy();
-	s_ShadowPipelineInstanced.Destroy();
-	s_ShadowPipelineAnimCutout.Destroy();
-	s_ShadowPipelineCutout.Destroy();
-	s_ShadowPipelineAnim.Destroy();
-	s_ShadowPipeline.Destroy();
 	s_ShadowMap.Destroy();
 	s_SpotShadowMaps.Destroy();
 	s_PointShadowMaps.Destroy();
@@ -2870,27 +2840,95 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 	s_TintedGlassWanted = s_TintedGlassWanted || s_FrameHasTintedGlass;
 }
 
-// Starts a depth-only pass into one layer of a shadow map (cleared to the far plane)
-static void BeginShadowPass(VkCommandBuffer commandBuffer, const EnvMapVulkanShadowMap& shadowMap, uint32_t layer, float depthBias, float slopeBias)
+// A shadow pass's draws, through the RHI (docs/rendering/RHI_Plan.html, R3.2): the command list, the depth bias of the
+// pass's pipelines, and the state of the draws (the viewport over the map's layer; the pipeline, sets and buffers set for
+// each draw: the command list sends what changed)
+struct ShadowPass
 {
-	const uint32_t resolution = shadowMap.GetResolution();
-	VkClearValue clearValue = {};
-	clearValue.depthStencil = { 1.0f, 0 };
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = shadowMap.GetRenderPass();
-	beginInfo.framebuffer = shadowMap.GetFramebuffer(layer);
-	beginInfo.renderArea.extent = { resolution, resolution };
-	beginInfo.clearValueCount = 1;
-	beginInfo.pClearValues = &clearValue;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	EnvMapVulkanProfiler::CountRenderPass(beginInfo.renderArea.extent.width, beginInfo.renderArea.extent.height);
+	RHI::CommandList* CommandList = nullptr;
+	float DepthBias = 0.0f;
+	float SlopeBias = 0.0f;
+	RHI::GraphicsState State;
 
-	VkViewport viewport = { 0.0f, 0.0f, (float)resolution, (float)resolution, 0.0f, 1.0f };
-	vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-	VkRect2D scissor = { { 0, 0 }, { resolution, resolution } };
-	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-	vkCmdSetDepthBias(commandBuffer, depthBias, 0.0f, slopeBias);
+	// The viewport over a map's layer of this resolution
+	void Reset(uint32_t resolution, float depthBias, float slopeBias)
+	{
+		DepthBias = depthBias;
+		SlopeBias = slopeBias;
+		State = RHI::GraphicsState();
+		RHI::Viewport viewport;
+		viewport.MaxX = viewport.MaxY = (float)resolution;
+		State.Viewport.Viewports = { viewport };
+	}
+
+	// The state for the next draws: false when the pipeline couldn't be made (the draws are skipped). The meshes of a model
+	// mostly have the state of the one before: then nothing is set
+	bool Set(EnvMapVulkanShadowPipeline& pipeline, std::initializer_list<RHI::BindingSet*> sets, RHI::Buffer* vertices, RHI::Buffer* indices,
+		RHI::Buffer* instances = nullptr)
+	{
+		RHI::GraphicsPipeline* biased = pipeline.Get(DepthBias, SlopeBias);
+		if (!biased)
+		{
+			return false;
+		}
+		const size_t vertexBuffers = instances ? 2 : 1;
+		if (biased == State.Pipeline && std::equal(sets.begin(), sets.end(), State.Bindings.begin(), State.Bindings.end()) &&
+			State.VertexBuffers.size() == vertexBuffers && State.VertexBuffers[0].Buffer == vertices &&
+			(!instances || State.VertexBuffers[1].Buffer == instances) && State.IndexBuffer.Buffer == indices)
+		{
+			return true;
+		}
+		State.Pipeline = biased;
+		State.Bindings.assign(sets);
+		State.VertexBuffers.clear();
+		State.VertexBuffers.push_back({ vertices, 0, 0 });
+		if (instances)
+		{
+			State.VertexBuffers.push_back({ instances, 1, 0 });
+		}
+		State.IndexBuffer = { indices, RHI::Format::R32_UINT, 0 };
+		CommandList->SetGraphicsState(State);
+		return true;
+	}
+};
+
+// The draw constants of the shadow shaders (128 bytes, Include/DrawConstants.glslh): the vertex stage's matrices, or a
+// matrix and the fragment stage's values from byte 64 on (a cutout material's, a glass's)
+struct ShadowDrawConstants
+{
+	glm::mat4 Transform;
+	uint8_t Second[64];
+};
+static_assert(sizeof(ShadowDrawConstants) == RHI::MaxDrawConstantsSize, "the shadow shaders' draw constants are 128 bytes");
+
+static void SetShadowDrawConstants(RHI::CommandList* commandList, const glm::mat4& transform, const void* second, size_t secondSize)
+{
+	ShadowDrawConstants constants;
+	constants.Transform = transform;
+	secondSize = std::min(secondSize, sizeof(constants.Second));
+	std::memcpy(constants.Second, second, secondSize);
+	commandList->SetDrawConstants(&constants, (sizeof(glm::mat4) + secondSize + 3) & ~size_t(3));
+}
+
+// A mesh of the bound buffers
+static void DrawShadowMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount = 1,
+	uint32_t firstInstance = 0)
+{
+	RHI::DrawArguments args;
+	args.VertexCount = indexCount;
+	args.InstanceCount = instanceCount;
+	args.StartIndexLocation = baseIndex;
+	args.StartVertexLocation = baseVertex;
+	args.StartInstanceLocation = firstInstance;
+	commandList->DrawIndexed(args);
+	EnvMapVulkanProfiler::CountDraw(indexCount / 3 * instanceCount);
+}
+
+// Starts a depth-only pass into one layer of a shadow map (cleared to the far plane), its draws with this depth bias
+static void BeginShadowPass(ShadowPass& pass, const EnvMapVulkanShadowMap& shadowMap, uint32_t layer, float depthBias, float slopeBias)
+{
+	shadowMap.BeginPass(pass.CommandList, layer);
+	pass.Reset(shadowMap.GetResolution(), depthBias, slopeBias);
 }
 
 // Whether a mesh's box, turned with the mesh into the world, is outside a frustum: the box's center moved with the mesh,
@@ -2916,65 +2954,50 @@ static float GetMeshRadius(const glm::mat4& transform, const H2M::AABB_H2M& box)
 // the meshes whose boxes are (as for the main view, see CullMainView: a terrain is one model of many chunks, and a
 // cascade sees few of them; the sun's cascades reach back behind every caster, so a caster outside the camera's view
 // still casts into it). With a light sphere (center, radius), only the models whose bounds reach into it: a spot or point
-// light can't shadow anything beyond its range. The shadow pipelines were built for the sun's render pass; the spot and
-// point light passes are compatible with it (one depth attachment of the same format). Returns the number of models drawn.
+// light can't shadow anything beyond its range. Returns the number of models drawn.
 // The foliage's copies into a shadow map (EnvMapVulkanFoliage::CollectShadowDraws: the cells in its view, within the
 // foliage's shadow distance of the camera), instanced as in the main view: the leaves' holes let the light through
-static void DrawFoliageShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4& viewProjection, const glm::vec4 planes[6], const glm::vec3* lightCenter,
+static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProjection, const glm::vec4 planes[6], const glm::vec3* lightCenter,
 	float lightRadius)
 {
-	VkBuffer instances = EnvMapVulkanFoliage::GetInstanceBuffer();
-	if (!s_ViewOptions.Foliage || !EnvMapVulkanFoliage::HasCopies() || instances == VK_NULL_HANDLE || s_ShadowPipelineInstanced.Pipeline == VK_NULL_HANDLE)
+	RHI::Buffer* instances = EnvMapVulkanFoliage::GetInstanceBuffer();
+	if (!s_ViewOptions.Foliage || !EnvMapVulkanFoliage::HasCopies() || !instances || !s_ShadowPipelineInstanced.IsValid())
 	{
 		return;
 	}
 	static std::vector<EnvMapVulkanFoliage::Draw> draws;
 	EnvMapVulkanFoliage::CollectShadowDraws(planes, s_Data.SceneData.SceneCamera.Camera.GetPosition(), draws, lightCenter, lightRadius);
-	if (draws.empty())
-	{
-		return;
-	}
-	VkDeviceSize offset = 0;
-	vkCmdBindVertexBuffers(commandBuffer, 1, 1, &instances, &offset);
-	const H2M::ModelH2M* boundModel = nullptr;
-	const EnvMapVulkanShadowPipeline* boundPipeline = nullptr;
 	for (const EnvMapVulkanFoliage::Draw& draw : draws)
 	{
-		const VkDescriptorSet materialSet = draw.Material->IsCutout() ? draw.Material->GetDescriptorSet() : VK_NULL_HANDLE;
-		const bool cutout = materialSet != VK_NULL_HANDLE && s_ShadowPipelineInstancedCutout.Pipeline != VK_NULL_HANDLE;
-		const EnvMapVulkanShadowPipeline& pipeline = cutout ? s_ShadowPipelineInstancedCutout : s_ShadowPipelineInstanced;
-		if (&pipeline != boundPipeline)
+		RHI::BindingSet* materialSet = draw.Material->IsCutout() ? draw.Material->GetBindingSet() : nullptr;
+		const bool cutout = materialSet && s_ShadowPipelineInstancedCutout.IsValid();
+		H2M::ModelH2M* model = const_cast<H2M::ModelH2M*>(draw.Model);
+		RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+		RHI::Buffer* indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
+		const bool set = cutout ? pass.Set(s_ShadowPipelineInstancedCutout, { s_Data.FrameSet.Get(), materialSet }, vertices, indices, instances) :
+			pass.Set(s_ShadowPipelineInstanced, {}, vertices, indices, instances);
+		if (!set)
 		{
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Pipeline);
-			if (cutout)
-			{
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-					&s_Data.FrameDescriptor, 0, nullptr);
-			}
-			boundPipeline = &pipeline;
+			continue;
 		}
-		BindInstancedModel(commandBuffer, boundModel, draw);
 		if (cutout)
 		{
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
 			const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
-			vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &viewProjection);
-			vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), values.Size, values.Data);
+			SetShadowDrawConstants(pass.CommandList, viewProjection, values.Data, values.Size);
 		}
 		else
 		{
-			const glm::mat4 matrices[2] = { viewProjection, glm::mat4(1.0f) };
-			vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(matrices), matrices);
+			const glm::mat4 identity(1.0f);
+			SetShadowDrawConstants(pass.CommandList, viewProjection, &identity, sizeof(identity));
 		}
 		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
-		vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, draw.InstanceCount, mesh->BaseIndex, mesh->BaseVertex, draw.FirstInstance);
-		EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3 * draw.InstanceCount);
+		DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
 	}
 }
 
 // leastLod: the models at this level of detail at least; smallest: the meshes whose box's half diagonal is under it (meters)
 // left out
-static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4& viewProjection, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f,
+static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProjection, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f,
 	uint32_t leastLod = 0, float smallest = 0.0f)
 {
 	glm::vec4 planes[6];
@@ -3003,23 +3026,19 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 				continue;
 			}
 		}
-		const EnvMapVulkanShadowPipeline& opaquePipeline = skinned ? s_ShadowPipelineAnim : s_ShadowPipeline;
-		const EnvMapVulkanShadowPipeline& cutoutPipeline = skinned ? s_ShadowPipelineAnimCutout : s_ShadowPipelineCutout;
-		const VkDescriptorSet boneDescriptorSet = skinned ? model->GetObjectDescriptorSet() : VK_NULL_HANDLE;
-		if (skinned && boneDescriptorSet == VK_NULL_HANDLE)
+		EnvMapVulkanShadowPipeline& opaquePipeline = skinned ? s_ShadowPipelineAnim : s_ShadowPipeline;
+		EnvMapVulkanShadowPipeline& cutoutPipeline = skinned ? s_ShadowPipelineAnimCutout : s_ShadowPipelineCutout;
+		RHI::BindingSet* bones = skinned ? model->GetObjectBindingSet() : nullptr;
+		if (skinned && !bones)
 		{
 			continue; // no bone buffer: the skinned vertices can't be placed
 		}
-
-		VkBuffer vertexBuffer = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-		VkDeviceSize offset = 0;
-		vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
-		vkCmdBindIndexBuffer(commandBuffer, H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
+		RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+		RHI::Buffer* indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
 
 		const CoarserLod coarser(s_SubmittedModels[m], leastLod);
 		const auto& meshes = model->GetDrawMeshes();
 		const auto& materials = coarser.GetMaterials();
-		const EnvMapVulkanShadowPipeline* boundPipeline = nullptr; // per mesh: by its material
 		for (size_t s = 0; s < meshes.size(); s++)
 		{
 			const H2M::RefH2M<H2M::MeshH2M>& mesh = meshes[s];
@@ -3035,71 +3054,61 @@ static uint32_t DrawShadowCasters(VkCommandBuffer commandBuffer, const glm::mat4
 			{
 				continue;
 			}
-			// A cutout material: its holes let the light through. Its pipeline has the PBR layout: the per-frame set (the
-			// material entries, the samplers), the bones as set 2, the material's maps and values as in the scene pass
+			// A cutout material: its holes let the light through. Its pipeline has the frame set (the material entries,
+			// the samplers), the material's maps and values as in the scene pass, and the bones as set 2
 			H2M::RefH2M<EnvMapVulkanMaterial> material = s < materials.size() ? materials[s] : H2M::RefH2M<EnvMapVulkanMaterial>();
-			const VkDescriptorSet materialDescriptorSet = material && material->IsCutout() ? material->GetDescriptorSet() : VK_NULL_HANDLE;
-			const bool cutout = materialDescriptorSet != VK_NULL_HANDLE && cutoutPipeline.Pipeline != VK_NULL_HANDLE;
-			const EnvMapVulkanShadowPipeline& pipeline = cutout ? cutoutPipeline : opaquePipeline;
-			if (&pipeline != boundPipeline)
-			{
-				vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Pipeline);
-				if (cutout)
-				{
-					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-						&s_Data.FrameDescriptor, 0, nullptr);
-				}
-				if (skinned)
-				{
-					vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1,
-						&boneDescriptorSet, 0, nullptr);
-				}
-				boundPipeline = &pipeline;
-			}
+			RHI::BindingSet* materialSet = material && material->IsCutout() ? material->GetBindingSet() : nullptr;
+			const bool cutout = materialSet && cutoutPipeline.IsValid();
+			bool set = false;
 			if (cutout)
 			{
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1,
-					&materialDescriptorSet, 0, nullptr);
-				const glm::mat4 lightTransform = viewProjection * meshTransform;
-				H2M::BufferH2M values = material->GetUniformStorageBuffer();
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(lightTransform), &lightTransform);
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), values.Size, values.Data);
+				set = skinned ? pass.Set(cutoutPipeline, { s_Data.FrameSet.Get(), materialSet, bones }, vertices, indices) :
+					pass.Set(cutoutPipeline, { s_Data.FrameSet.Get(), materialSet }, vertices, indices);
 			}
 			else
 			{
-				glm::mat4 matrices[2] = { viewProjection, meshTransform };
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(matrices), matrices);
+				set = skinned ? pass.Set(opaquePipeline, { bones }, vertices, indices) : pass.Set(opaquePipeline, {}, vertices, indices);
+			}
+			if (!set)
+			{
+				continue;
+			}
+			if (cutout)
+			{
+				const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+				SetShadowDrawConstants(pass.CommandList, viewProjection * meshTransform, values.Data, values.Size);
+			}
+			else
+			{
+				SetShadowDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
 			}
 			// A terrain's chunk: the level the camera's view has, so the shadows fall on the ground that is drawn
 			EnvMapVulkanTerrain::ChunkDraw chunk;
 			if (!skinned && s_ViewOptions.TerrainLod && EnvMapVulkanTerrain::ChooseChunk(model.Raw(), s, meshTransform, chunk))
 			{
-				DrawTerrainChunk(commandBuffer, chunk, mesh->BaseVertex, 0);
+				DrawShadowMesh(pass.CommandList, chunk.Surface.IndexCount, chunk.Surface.BaseIndex, mesh->BaseVertex);
+				if (chunk.Skirt.IndexCount > 0)
+				{
+					DrawShadowMesh(pass.CommandList, chunk.Skirt.IndexCount, chunk.Skirt.BaseIndex, mesh->BaseVertex);
+				}
 				continue;
 			}
-			vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, 1, mesh->BaseIndex, mesh->BaseVertex, 0);
-			EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3);
+			DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 		}
 		drawn++;
 	}
-	DrawFoliageShadowCasters(commandBuffer, viewProjection, planes, lightCenter, lightRadius);
+	DrawFoliageShadowCasters(pass, viewProjection, planes, lightCenter, lightRadius);
 	return drawn;
 }
 
 // Draws the tinted glass into the current pass of a glass map: its nearest depth, or its transmittance (light: towards the
 // light, w = 0, or its position, w = 1). Culled as DrawShadowCasters does.
-static void DrawTintedGlass(VkCommandBuffer commandBuffer, const glm::mat4& viewProjection, const glm::vec4& light, bool transmittance,
+static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, const glm::vec4& light, bool transmittance,
 	const glm::vec3* lightCenter, float lightRadius)
 {
 	glm::vec4 planes[6];
 	GetFrustumPlanes(viewProjection, planes);
-	const EnvMapVulkanShadowPipeline& pipeline = transmittance ? s_GlassTransmittancePipeline : s_ShadowPipeline;
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Pipeline);
-	if (transmittance)
-	{
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::FrameDescriptorSet, 1,
-			&s_Data.FrameDescriptor, 0, nullptr);
-	}
+	EnvMapVulkanShadowPipeline& pipeline = transmittance ? s_GlassTransmittancePipeline : s_ShadowPipeline;
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
 		H2M::RefH2M<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
@@ -3118,7 +3127,6 @@ static void DrawTintedGlass(VkCommandBuffer commandBuffer, const glm::mat4& view
 		}
 		const auto& meshes = model->GetDrawMeshes();
 		const auto& materials = s_SubmittedModels[m].Materials;
-		bool buffersBound = false;
 		for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
 		{
 			H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
@@ -3126,77 +3134,59 @@ static void DrawTintedGlass(VkCommandBuffer commandBuffer, const glm::mat4& view
 			{
 				continue;
 			}
-			const VkDescriptorSet materialSet = transmittance ? material->GetDescriptorSet() : VK_NULL_HANDLE;
-			if (transmittance && materialSet == VK_NULL_HANDLE)
+			RHI::BindingSet* materialSet = transmittance ? material->GetBindingSet() : nullptr;
+			if (transmittance && !materialSet)
 			{
 				continue;
 			}
-			if (!buffersBound)
+			RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+			RHI::Buffer* indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
+			const bool set = transmittance ? pass.Set(pipeline, { s_Data.FrameSet.Get(), materialSet }, vertices, indices) :
+				pass.Set(pipeline, {}, vertices, indices);
+			if (!set)
 			{
-				VkBuffer vertexBuffer = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-				VkDeviceSize offset = 0;
-				vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
-				vkCmdBindIndexBuffer(commandBuffer, H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
-				buffersBound = true;
+				continue;
 			}
 			const H2M::RefH2M<H2M::MeshH2M>& mesh = meshes[s];
 			const glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, s_SubmittedModels[m].Transform);
 			if (transmittance)
 			{
-				struct GlassPush
+				struct GlassConstants
 				{
 					glm::vec4 Light;
 					float MaterialIndex;
 					float AlbedoMap;
 				} glass = { glm::inverse(meshTransform) * light, material->Get<float>("u_MaterialUniforms.MaterialIndex"), material->Get<float>("u_MaterialUniforms.AlbedoTexToggle") };
-				const glm::mat4 lightTransform = viewProjection * meshTransform;
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.Layout, H2M::VulkanShaderH2M::MaterialDescriptorSet, 1, &materialSet, 0, nullptr);
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(lightTransform), &lightTransform);
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glass), &glass);
+				SetShadowDrawConstants(pass.CommandList, viewProjection * meshTransform, &glass, sizeof(glass));
 			}
 			else
 			{
-				const glm::mat4 matrices[2] = { viewProjection, meshTransform };
-				vkCmdPushConstants(commandBuffer, pipeline.Layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(matrices), matrices);
+				SetShadowDrawConstants(pass.CommandList, viewProjection, &meshTransform, sizeof(meshTransform));
 			}
-			vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, 1, mesh->BaseIndex, mesh->BaseVertex, 0);
-			EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3);
+			DrawShadowMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 		}
 	}
 }
 
-// One layer of a glass map, after the layer of the shadow map beside it: two render passes, only in a frame with tinted glass
-static void RecordGlassShadowLayer(VkCommandBuffer commandBuffer, const EnvMapVulkanGlassShadowMap& map, uint32_t layer, const glm::mat4& viewProjection,
-	const glm::vec4& light, float depthBias, float slopeBias, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f)
+// One layer of a glass map, after the layer of the shadow map beside it (casters): two render passes, only in a frame with
+// tinted glass
+static void RecordGlassShadowLayer(ShadowPass& pass, const EnvMapVulkanGlassShadowMap& map, const EnvMapVulkanShadowMap& casters, uint32_t layer,
+	const glm::mat4& viewProjection, const glm::vec4& light, float depthBias, float slopeBias, const glm::vec3* lightCenter = nullptr, float lightRadius = 0.0f)
 {
-	if (!s_FrameHasTintedGlass || !map.IsFullSize() || !s_GlassTransmittancePipeline.Pipeline)
+	if (!s_FrameHasTintedGlass || !map.IsFullSize() || !s_GlassTransmittancePipeline.IsValid())
 	{
 		return;
 	}
 	// The nearest glass, with the same bias as the casters: a pane doesn't tint itself
-	BeginShadowPass(commandBuffer, map.GetNearestGlass(), layer, depthBias, slopeBias);
-	DrawTintedGlass(commandBuffer, viewProjection, light, false, lightCenter, lightRadius);
-	vkCmdEndRenderPass(commandBuffer);
+	BeginShadowPass(pass, map.GetNearestGlass(), layer, depthBias, slopeBias);
+	DrawTintedGlass(pass, viewProjection, light, false, lightCenter, lightRadius);
+	map.GetNearestGlass().EndPass(pass.CommandList, layer);
 
-	const uint32_t resolution = map.GetResolution();
-	VkClearValue clearValue = {};
-	clearValue.color = { { 1.0f, 1.0f, 1.0f, 0.0f } };
-	VkRenderPassBeginInfo beginInfo = {};
-	beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-	beginInfo.renderPass = map.GetRenderPass();
-	beginInfo.framebuffer = map.GetFramebuffer(layer);
-	beginInfo.renderArea.extent = { resolution, resolution };
-	beginInfo.clearValueCount = 1;
-	beginInfo.pClearValues = &clearValue;
-	vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
-	EnvMapVulkanProfiler::CountRenderPass(resolution, resolution);
-	VkViewport viewport = { 0.0f, 0.0f, (float)resolution, (float)resolution, 0.0f, 1.0f };
-	vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-	VkRect2D scissor = { { 0, 0 }, { resolution, resolution } };
-	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-	vkCmdSetDepthBias(commandBuffer, 0.0f, 0.0f, 0.0f);
-	DrawTintedGlass(commandBuffer, viewProjection, light, true, lightCenter, lightRadius);
-	vkCmdEndRenderPass(commandBuffer);
+	// The transmittance, tested against the casters' depth (no bias: it isn't written)
+	map.BeginTransmittancePass(pass.CommandList, casters, layer);
+	pass.Reset(map.GetResolution(), 0.0f, 0.0f);
+	DrawTintedGlass(pass, viewProjection, light, true, lightCenter, lightRadius);
+	map.EndTransmittancePass(pass.CommandList, casters, layer);
 }
 
 // The shadow map cascades of the sun (see EnvMapVulkanShadows.h), recorded at the start of the frame, before the geometry
@@ -3228,11 +3218,11 @@ static bool KeepFarCascade(const EnvMapVulkanShadowCascade& fresh, const glm::ve
 	return std::abs(inKept.x) < FarCascadeDrift && std::abs(inKept.y) < FarCascadeDrift;
 }
 
-static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& boundsMin, const glm::vec3& boundsMax)
+static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& boundsMin, const glm::vec3& boundsMax)
 {
 	s_ShadowsRendered = false;
 	if (!s_ShadowMap.IsValid() || !s_Lights.Sun.Enabled || !s_Lights.Sun.CastShadows || s_Lights.Sun.Intensity <= 0.0f ||
-		!s_ShadowPipeline.Pipeline || !s_ShadowPipelineAnim.Pipeline)
+		!s_ShadowPipeline.IsValid() || !s_ShadowPipelineAnim.IsValid())
 	{
 		s_FarCascadeDrawn = false;
 		WriteShadowUniforms(); // shadows off
@@ -3269,9 +3259,13 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 		s_ShadowCascades[farCascade] = s_FarCascade; // its layer as it was drawn (the shaders read this matrix)
 	}
 
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's queries)
 	EnvMapVulkanProfiler::Scope sunScope(commandBuffer, "Sun Shadows", "The sun's shadow map: the scene's depth seen from the sun, one cascade "
 		"at a time (each covers a farther part of the view, at a lower density). Depth only, no color: the meshes' "
 		"fragment shaders do almost nothing, so the cost is mostly vertices.");
+	ShadowPass pass;
+	pass.CommandList = commandList;
+	const float depthBias = s_RenderSettings.Shadows.DepthBias, slopeBias = s_RenderSettings.Shadows.SlopeBias;
 	for (uint32_t cascade = 0; cascade < ShadowCascadeCount; cascade++)
 	{
 		if (cascade == farCascade && keepFar)
@@ -3280,12 +3274,12 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 		}
 		EnvMapVulkanProfiler::Scope cascadeScope(commandBuffer, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
 			"shadow caster in the cascade's view drawn from the sun into it, with the cascade's light view and projection.");
-		BeginShadowPass(commandBuffer, s_ShadowMap, cascade, s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
-		DrawShadowCasters(commandBuffer, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade],
+		BeginShadowPass(pass, s_ShadowMap, cascade, depthBias, slopeBias);
+		DrawShadowCasters(pass, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade],
 			s_ShadowCascades[cascade].TexelWorldSize * LeastCasterTexels);
-		vkCmdEndRenderPass(commandBuffer);
-		RecordGlassShadowLayer(commandBuffer, s_ShadowGlass, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
-			s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
+		s_ShadowMap.EndPass(commandList, cascade);
+		RecordGlassShadowLayer(pass, s_ShadowGlass, s_ShadowMap, cascade, s_ShadowCascades[cascade].ViewProjection, glm::vec4(s_Lights.Sun.GetDirection(), 0.0f),
+			depthBias, slopeBias);
 	}
 	s_FarCascadeDrawn = !keepFar;
 	if (!keepFar)
@@ -3300,16 +3294,19 @@ static void RecordShadowPasses(VkCommandBuffer commandBuffer, const glm::vec3& b
 }
 
 // The shadow maps of the spot lights (one pass each) and point lights (6 passes each, one per cube face), after the sun's
-static void RecordLocalShadowPasses(VkCommandBuffer commandBuffer)
+static void RecordLocalShadowPasses(RHI::CommandList* commandList)
 {
 	// The slots were assigned when the Lights buffer was packed (UpdateFrameUniforms)
 	LocalShadowSlots& slots = s_LocalShadowSlots;
 	slots.ModelsDrawn = 0;
-	if (!s_ShadowPipeline.Pipeline || !s_ShadowPipelineAnim.Pipeline)
+	if (!s_ShadowPipeline.IsValid() || !s_ShadowPipelineAnim.IsValid())
 	{
 		return;
 	}
 	const EnvMapVulkanLocalShadowSettings& settings = s_RenderSettings.LocalShadows;
+	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's queries)
+	ShadowPass pass;
+	pass.CommandList = commandList;
 
 	if (slots.SpotCount > 0)
 	{
@@ -3320,11 +3317,11 @@ static void RecordLocalShadowPasses(VkCommandBuffer commandBuffer)
 			const EnvMapVulkanSpotLight& light = s_Lights.SpotLights[slots.SpotLight[slot]];
 			EnvMapVulkanProfiler::Scope lightScope(commandBuffer, light.Name.empty() ? "Spot Light " + std::to_string(slot) : light.Name,
 				"One spot light's shadow map (one render pass).");
-			BeginShadowPass(commandBuffer, s_SpotShadowMaps, slot, settings.DepthBias, settings.SlopeBias);
-			slots.ModelsDrawn += DrawShadowCasters(commandBuffer, slots.SpotViewProjection[slot], &light.Position, light.Range);
-			vkCmdEndRenderPass(commandBuffer);
-			RecordGlassShadowLayer(commandBuffer, s_SpotGlass, slot, slots.SpotViewProjection[slot], glm::vec4(light.Position, 1.0f), settings.DepthBias, settings.SlopeBias,
-				&light.Position, light.Range);
+			BeginShadowPass(pass, s_SpotShadowMaps, slot, settings.DepthBias, settings.SlopeBias);
+			slots.ModelsDrawn += DrawShadowCasters(pass, slots.SpotViewProjection[slot], &light.Position, light.Range);
+			s_SpotShadowMaps.EndPass(commandList, slot);
+			RecordGlassShadowLayer(pass, s_SpotGlass, s_SpotShadowMaps, slot, slots.SpotViewProjection[slot], glm::vec4(light.Position, 1.0f), settings.DepthBias,
+				settings.SlopeBias, &light.Position, light.Range);
 		}
 	}
 
@@ -3340,11 +3337,12 @@ static void RecordLocalShadowPasses(VkCommandBuffer commandBuffer)
 				"One point light's cube shadow map: 6 render passes, one per face.");
 			for (uint32_t face = 0; face < 6; face++)
 			{
-				BeginShadowPass(commandBuffer, s_PointShadowMaps, slot * 6 + face, settings.DepthBias, settings.SlopeBias);
-				slots.ModelsDrawn += DrawShadowCasters(commandBuffer, slots.PointFaceViewProjection[slot][face], &light.Position, light.Range);
-				vkCmdEndRenderPass(commandBuffer);
-				RecordGlassShadowLayer(commandBuffer, s_PointGlass, slot * 6 + face, slots.PointFaceViewProjection[slot][face], glm::vec4(light.Position, 1.0f), settings.DepthBias,
-					settings.SlopeBias, &light.Position, light.Range);
+				const uint32_t layer = slot * 6 + face;
+				BeginShadowPass(pass, s_PointShadowMaps, layer, settings.DepthBias, settings.SlopeBias);
+				slots.ModelsDrawn += DrawShadowCasters(pass, slots.PointFaceViewProjection[slot][face], &light.Position, light.Range);
+				s_PointShadowMaps.EndPass(commandList, layer);
+				RecordGlassShadowLayer(pass, s_PointGlass, s_PointShadowMaps, layer, slots.PointFaceViewProjection[slot][face], glm::vec4(light.Position, 1.0f),
+					settings.DepthBias, settings.SlopeBias, &light.Position, light.Range);
 			}
 		}
 	}
@@ -3565,7 +3563,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 	// The sun's shadow map of the whole volume: an orthographic view from the sun, as wide as a sphere around the volume
 	// (so its size doesn't depend on the sun's direction) and deep enough for every shadow caster of the scene
 	const bool sunShadows = s_ProbeSunShadowMap.IsValid() && s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f &&
-		s_ShadowPipeline.Pipeline && s_ShadowPipelineAnim.Pipeline && !s_SubmittedModels.empty();
+		s_ShadowPipeline.IsValid() && s_ShadowPipelineAnim.IsValid() && !s_SubmittedModels.empty();
 	glm::mat4 sunViewProjection(1.0f);
 	float sunTexelWorldSize = 0.0f;
 	if (sunShadows)
@@ -3592,10 +3590,14 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		EnvMapVulkanProfiler::Scope sunScope(commandBuffer, "Probe Sun Shadow", "The sun's shadow map of the whole probe volume: every shadow "
 			"caster drawn once from the sun. The scene's own cascades only cover what the camera sees, and a probe also sees "
 			"what is behind the camera.");
-		BeginShadowPass(commandBuffer, s_ProbeSunShadowMap, 0, s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
-		DrawShadowCasters(commandBuffer, sunViewProjection);
-		vkCmdEndRenderPass(commandBuffer);
-		RecordGlassShadowLayer(commandBuffer, s_ProbeSunGlass, 0, sunViewProjection, glm::vec4(towardsSun, 0.0f), s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
+		ShadowPass pass;
+		pass.CommandList = s_FrameList.Get();
+		BeginShadowPass(pass, s_ProbeSunShadowMap, 0, s_RenderSettings.Shadows.DepthBias, s_RenderSettings.Shadows.SlopeBias);
+		DrawShadowCasters(pass, sunViewProjection);
+		s_ProbeSunShadowMap.EndPass(pass.CommandList, 0);
+		RecordGlassShadowLayer(pass, s_ProbeSunGlass, s_ProbeSunShadowMap, 0, sunViewProjection, glm::vec4(towardsSun, 0.0f), s_RenderSettings.Shadows.DepthBias,
+			s_RenderSettings.Shadows.SlopeBias);
+		pass.CommandList->ClearState(); // (the capture's Vulkan commands next bind their own)
 	}
 	s_Probes.SetCaptureSun(sunViewProjection, sunShadows, sunTexelWorldSize, ProbeSunShadowResolution, s_RenderSettings.Shadows.NormalBias);
 
@@ -4066,15 +4068,15 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// The shadow maps first (the sun's, then the spot and point lights'): the geometry pass below samples them
 		glm::vec3 casterBoundsMin, casterBoundsMax;
 		ComputeShadowCasterBounds(casterBoundsMin, casterBoundsMax);
-		RecordShadowPasses(drawCommandBuffer, casterBoundsMin, casterBoundsMax);
-		RecordLocalShadowPasses(drawCommandBuffer);
+		RecordShadowPasses(s_FrameList.Get(), casterBoundsMin, casterBoundsMax);
+		RecordLocalShadowPasses(s_FrameList.Get());
 		passes.Next("Shadow maps");
 		if (s_ShadowMapViewerRequest.Active)
 		{
 			const EnvMapVulkanShadowMap& map = s_ShadowMapViewerRequest.Cube ? s_PointShadowMaps : s_SpotShadowMaps;
 			EnvMapVulkanProfiler::Scope viewerScope(drawCommandBuffer, "Shadow Map Viewer", "The Lights panel's preview of a spot or point "
 				"light's shadow map, turned into a visible image (only while the preview is shown).");
-			s_ShadowMapViewer.Record(drawCommandBuffer, map, s_ShadowMapViewerRequest.Cube, s_ShadowMapViewerRequest.BaseLayer,
+			s_ShadowMapViewer.Record(s_FrameList.Get(), map, s_ShadowMapViewerRequest.Cube, s_ShadowMapViewerRequest.BaseLayer,
 				s_ShadowMapViewerRequest.Near, s_ShadowMapViewerRequest.Far);
 			s_ShadowMapViewerRequest.Active = false; // requested again by the panel while it shows the viewer
 		}

@@ -136,6 +136,8 @@ namespace RHI::Vulkan
 		std::vector<BindingSet*> m_GraphicsBindings, m_ComputeBindings;
 		std::vector<VertexBufferBinding> m_VertexBuffers;
 		IndexBufferBinding m_IndexBuffer;
+		ViewportState m_Viewport;           // as last set (m_ViewportSet: since the pipeline was bound)
+		bool m_ViewportSet = false;
 		Buffer* m_IndirectParams = nullptr;
 		Buffer* m_ComputeIndirectParams = nullptr;
 	};

@@ -10,7 +10,7 @@
 
 namespace EnvMapVulkanBindings
 {
-	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout;
+	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout, s_DrawLayout;
 
 	// The type of each frame binding (None: a slot of no binding, or a shared sampler's)
 	static RHI::ResourceType GetFrameBindingType(uint32_t binding)
@@ -78,6 +78,12 @@ namespace EnvMapVulkanBindings
 		object.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::ConstantBuffer, 0));
 		s_ObjectLayout = device->CreateBindingLayout(object);
 
+		RHI::BindingLayoutDesc draw;
+		draw.Visibility = RHI::ShaderType::All;
+		draw.RegisterSpace = DrawSetIndex;
+		draw.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, RHI::MaxDrawConstantsSize));
+		s_DrawLayout = device->CreateBindingLayout(draw);
+
 		H2M::VulkanShaderH2M::DeclareSetLayout(FrameSetIndex, s_FrameLayout.Get());
 		H2M::VulkanShaderH2M::DeclareSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
 		H2M::VulkanShaderH2M::DeclareSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
@@ -86,12 +92,13 @@ namespace EnvMapVulkanBindings
 	void Shutdown()
 	{
 		H2M::VulkanShaderH2M::ClearDeclaredLayouts();
-		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = nullptr;
+		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = s_DrawLayout = nullptr;
 	}
 
 	RHI::BindingLayout* GetFrameLayout() { return s_FrameLayout.Get(); }
 	RHI::BindingLayout* GetMaterialLayout() { return s_MaterialLayout.Get(); }
 	RHI::BindingLayout* GetObjectLayout() { return s_ObjectLayout.Get(); }
+	RHI::BindingLayout* GetDrawLayout() { return s_DrawLayout.Get(); }
 
 	RHI::BindingSet* FrameSet::Update(const FrameContents& contents)
 	{

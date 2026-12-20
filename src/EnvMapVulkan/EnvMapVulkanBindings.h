@@ -29,6 +29,7 @@ namespace EnvMapVulkanBindings
 	constexpr uint32_t FrameSetIndex = 0;
 	constexpr uint32_t MaterialSetIndex = 1;
 	constexpr uint32_t ObjectSetIndex = 2;
+	constexpr uint32_t DrawSetIndex = 3;   // no resources: the draw constants (the pipelines made through the RHI, R3.2 on)
 
 	// The frame set's bindings (the shared samplers, 18 to 21, are added by the set itself)
 	enum FrameBinding : uint32_t
@@ -72,6 +73,10 @@ namespace EnvMapVulkanBindings
 	RHI::BindingLayout* GetFrameLayout();
 	RHI::BindingLayout* GetMaterialLayout();
 	RHI::BindingLayout* GetObjectLayout();
+	// The draw constants (Include/DrawConstants.glslh: up to 128 bytes, every stage), a layout of their own in register
+	// space 3 with no resources: a pipeline made through the RHI takes it beside the sets it binds. Not declared to
+	// VulkanShaderH2M (the H2M pipelines make their push constant ranges from the shaders)
+	RHI::BindingLayout* GetDrawLayout();
 
 	// What a frame set holds: a resource per binding (all of them; textures as made: their own dimension and format, read in
 	// ShaderResource). Copied and changed in a few bindings for a pass of another camera (the water's reflection, a
