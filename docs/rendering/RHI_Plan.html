@@ -148,7 +148,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r33b-built">R3.3b as built</a>); R3.3c (the water's reflection, the render textures) done
   (<a href="#r33c-built">R3.3c as built</a>): the mesh passes no longer record Vulkan commands. R3.4 (the decals, the
   particles' draws, the editor's overlays) built 2026-12-21 on branch <code>rhi-r3.4</code>
-  (<a href="#r34-built">R3.4 as built</a>): of the graphics passes only the probes' capture records Vulkan commands (R4).
+  (<a href="#r34-built">R3.4 as built</a>), merged: of the graphics passes only the probes' capture records Vulkan commands
+  (R4). R4.1 (the light grid and the particles' compute passes; with it decals that paint) built 2026-12-21 on branch
+  <code>rhi-r4.1</code> (<a href="#r41-built">R4.1 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -929,6 +931,31 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (<code>u_Textures[]</code>) as a <code>BindlessTable</code> of its own set (moved here from R3.1, 2026-12-20).</li>
       <li>The escape hatch removed: no <code>vk*</code> call and no Vulkan header in the renderer (a build check keeps it
         so). <code>src/EnvMapVulkan</code> renamed (e.g. <code>src/SceneRenderer</code>).</li>
+      <li><b>In four PRs</b> (proposed 2026-12-21): <b>R4.1</b> the compute passes without rays: the light grid, the
+        particles; <b>R4.2</b> the ray tracing scene (acceleration structures, set 3, the texture table), the ambient
+        occlusion with its temporal filter, the reflections (then <code>MakeDepthReadable</code> and
+        <code>MakeDepthWritable</code> go); <b>R4.3</b> the probes, their capture too; <b>R4.4</b> the path tracer, the
+        ray-traced views, the profiler, the escape hatch and the folder's name.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r41-built"><b>As built: R4.1 (2026-12-21, branch rhi-r4.1)</b>
+    <ul>
+      <li><b>The light grid</b> (<code>EnvMapVulkanLightGrid</code>) and <b>the particles' compute passes</b> (move, start,
+        light) are RHI compute pipelines with declared layouts (<code>EnvMapVulkanRHI::CreateComputePipeline</code>: the
+        library's shader, the sets' layouts, the draw constants). No barrier is written by hand: the grid and the particle
+        pool are buffers in <code>ShaderResource</code> between command lists (<code>KeepInitialState</code>), and each
+        pass's binding set asks for <code>Storage</code>.</li>
+      <li><b>The particles' light pass binds the frame set itself.</b> The H2M pipeline's set 0 had its own reflected
+        layout, so the frame's descriptors were copied into a set of its own whenever one changed: gone, with the wait for
+        the GPU at shutdown.</li>
+      <li><b>The RHI</b>: <code>ClearBufferUInt</code> takes a range (one emitter's slice of the pool, a script's Clear).</li>
+      <li><b>Decals that paint</b> (asked for by the user, 2026-12-21; not part of the port): a second blend, lit in the
+        shader, see the runtime guide's <a href="../engine/Game_Engine_Runtime_Guide.html#decals">12.4</a>. The decals'
+        pass moved before the water and the glass: the scene pass pauses for it.</li>
+      <li><b>Checked</b> with the validation layer, 0 messages: the stove corner with six decals (both blends, behind
+        glass, across the water's surface) and two emitters, also in the Light Grid debug view; Old_Stove_Corner without
+        ray tracing; Bob_Lamp_Gladiator; the player on the Outpost test copy (the sidearms' section), and a scene with a
+        script that paints, bursts and clears one of two emitters. By eye, not pixel by pixel against master.</li>
     </ul>
   </div>
 

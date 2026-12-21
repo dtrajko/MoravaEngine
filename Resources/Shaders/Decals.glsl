@@ -1,8 +1,12 @@
 // Decals, drawn (SceneEnvMapVulkan, see EnvMapVulkanDecals; Shooter E6): bullet holes, scorch marks, posters. Each decal is
 // its box (a unit cube from -0.5 to 0.5 placed by its transform), drawn by its back faces without a depth test (so it shows
 // with the camera inside it too); each pixel takes the scene's surface there (the depth, back to the world), and when that
-// is inside the box, the texture at its place across the box (x and z) is multiplied into the scene's color (the
-// pipeline's blend: 1 leaves it, the decal's color darkens it as a darker surface would be: the light on it stays).
+// is inside the box, draws the texture at its place across the box (x and z), in one of two ways (Params.y, each with a
+// pipeline of its own: the blend):
+// - Darken: multiplied into the scene's color: 1 leaves it, the decal's color darkens it as a darker surface would be
+//   (the light on it stays): bullet holes, scorch marks, stains;
+// - Paint: a matte surface of the decal's color, lit here by the scene's lights, over the scene's color by its alpha: it
+//   can be lighter than what is under it (white paint on a dark wall, a poster).
 // Surfaces turned away from the box's up fade out (no smear down a wall's side), and so do the box's ends along its up.
 // The sky and the first person's view models (their depth pressed toward the eye) get none.
 //
@@ -19,7 +23,7 @@ struct Decal
 	mat4 World;    // the box: a unit cube placed
 	mat4 Inverse;  // the world into the box's space
 	vec4 Color;    // rgb: times the texture; a: how much it covers (its fade too)
-	vec4 Params;   // x: 1 textured (0: a soft round spot)
+	vec4 Params;   // x: 1 textured (0: a soft round spot); y: 1 Paint (0: Darken)
 };
 
 layout (std430, set = 1, binding = 0) readonly buffer Decals
@@ -63,7 +67,7 @@ void main()
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
-// The per-frame set 0 (the camera, the haze) and the functions the haze needs
+// The per-frame set 0 (the camera, the lights, the haze) and the light at a point of the scene
 #include "Include/ShadeSurface.glslh"
 #include "Include/Haze.glslh"
 
@@ -97,6 +101,40 @@ layout (location = 0) out vec4 o_Color;
 
 // The view models' depth is pressed under this (Include/SSAO.glslh's ViewModelDepthMax)
 const float ViewModelDepthMax = 0.1;
+
+// The light arriving at a painted surface point (as ShadeSurfaceDiffuse adds it up, with the PBR shaders' light grid: only
+// the lights that reach the pixel's cell; the indirect light dimmed by the pixel's ambient occlusion)
+vec3 LightOnPaint(vec3 P, vec3 N)
+{
+	vec3 arriving = vec3(0.0);
+	vec3 L, radiance;
+	if (SunLightAt(P, N, N, L, radiance))
+	{
+		arriving += radiance * dot(N, L);
+	}
+	uint base;
+	const bool grid = LightGridCell(P, base);
+	const uint header = grid ? u_LightGrid[base] : 0u;
+	const uint points = grid ? header & 0xFFFFu : uint(min(u_PointLightCount, MaxPointLights));
+	const uint spots = grid ? header >> 16 : uint(min(u_SpotLightCount, MaxSpotLights));
+	for (uint k = 0u; k < points; k++)
+	{
+		if (PointLightAt(int(grid ? u_LightGrid[base + 1u + k] : k), P, N, N, L, radiance))
+		{
+			arriving += radiance * dot(N, L);
+		}
+	}
+	for (uint k = 0u; k < spots; k++)
+	{
+		if (SpotLightAt(int(grid ? u_LightGrid[base + 1u + points + k] : k), P, N, N, L, radiance))
+		{
+			arriving += radiance * dot(N, L);
+		}
+	}
+	const float occlusion = textureLod(u_AOImage, gl_FragCoord.xy / vec2(textureSize(u_AOImage, 0)), 0.0).r;
+	const vec3 V = normalize(u_CameraPosition - P);
+	return arriving + IndirectDiffuse(P, N, V) * WaterSkylightAt(P) * occlusion;
+}
 
 void main()
 {
@@ -142,10 +180,24 @@ void main()
 		float spot = clamp(1.0 - dot(offset, offset), 0.0, 1.0);
 		color.a *= spot * spot;
 	}
-	color.a *= fade * (1.0 - HazeAmount(u_CameraPosition, worldPosition));
+	color.a *= fade;
+	const bool paint = decal.Params.y > 0.5;
+	if (!paint)
+	{
+		color.a *= 1.0 - HazeAmount(u_CameraPosition, worldPosition); // (the haze in front of the mark isn't darkened)
+	}
 	if (color.a <= 0.002)
 	{
 		discard;
 	}
-	o_Color = vec4(mix(vec3(1.0), color.rgb, clamp(color.a, 0.0, 1.0)), 1.0);
+	color.a = clamp(color.a, 0.0, 1.0);
+	if (paint)
+	{
+		const vec3 N = dot(normal, normal) > 1e-6 ? normalize(normal) : up;
+		o_Color = vec4(ApplyHaze(color.rgb * LightOnPaint(worldPosition, N), u_CameraPosition, worldPosition), color.a);
+	}
+	else
+	{
+		o_Color = vec4(mix(vec3(1.0), color.rgb, color.a), 1.0);
+	}
 }

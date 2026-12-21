@@ -1825,7 +1825,7 @@ void EnvMapVulkanRenderer::Init()
 		}
 
 		// binding 28: the light grid, built from the Lights buffer (binding 5)
-		s_LightGrid.Create(pbrShader->GetUniformBuffer(EnvMapVulkanBindings::Lights, EnvMapVulkanBindings::FrameSetIndex).Descriptor);
+		s_LightGrid.Create(pbrShader->GetUniformBuffer(EnvMapVulkanBindings::Lights, EnvMapVulkanBindings::FrameSetIndex).Handle.Get());
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
@@ -3528,7 +3528,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"24 x 14 x 32 cells, each listing the point and spot lights that reach into it (a compute pass, a thread per cell "
 				"against every light). A pixel then lights itself with its cell's lights only.");
 			H2M::CameraH2M& gridCamera = s_Data.SceneData.SceneCamera.Camera;
-			s_LightGrid.Record(drawCommandBuffer, gridCamera.GetViewMatrix(), gridCamera.GetProjectionMatrix());
+			s_LightGrid.Record(s_FrameList.Get(), gridCamera.GetViewMatrix(), gridCamera.GetProjectionMatrix());
 		}
 
 		// The water's caustics: the meshes under the water (in the reflection and the scene pass) are lit through them
@@ -3749,6 +3749,22 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"darkens the lit road under it. Tested against the depth, not written.");
 			EnvMapVulkanTrails::Record(scene, s_ScenePass.GetFramebufferInfo(), frameSet, FrameSlot());
 		}
+		// The decals on the opaque surfaces, before the water and the glass too: paint behind a window or under the water is
+		// seen through them. They sample the depth, so the pass pauses for theirs
+		auto makeDepthReadable = [&]()
+		{
+			s_FrameList->SetTextureState(sceneDepth, RHI::AllSubresources, RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource);
+			s_FrameList->CommitBarriers();
+		};
+		if (EnvMapVulkanDecals::HasDecals())
+		{
+			const H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
+			s_ScenePass.Pause(scene);
+			makeDepthReadable();
+			EnvMapVulkanDecals::Record(s_FrameList.Get(), frameSet, sceneColor, s_GBuffer, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
+				FrameSlot());
+			s_ScenePass.Continue(scene);
+		}
 		if (s_Probes.ShowsSpheres())
 		{
 			EnvMapVulkanProfiler::Scope probesScope(drawCommandBuffer, "Probe Balls", "The probe volume's probes shown as balls (Show Probes): "
@@ -3807,23 +3823,14 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		s_ScenePass.End(scene);
 		EnvMapVulkanProfiler::EndScope(drawCommandBuffer); // Scene
-		// Read from here on: the decals and the particles test against it read-only and sample it, the viewport composite
-		// samples it (the Linear Depth debug view), the debug drawings test against it in their shader
-		s_FrameList->SetTextureState(sceneDepth, RHI::AllSubresources, RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource);
-		s_FrameList->CommitBarriers();
-
-		// The decals, multiplied into the surfaces under them (seen through the water and the glass too), under the particles
-		if (EnvMapVulkanDecals::HasDecals())
-		{
-			const H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
-			EnvMapVulkanDecals::Record(s_FrameList.Get(), frameSet, sceneColor, s_GBuffer, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
-				FrameSlot());
-		}
+		// Read from here on: the particles test against it read-only and sample it, the viewport composite samples it (the
+		// Linear Depth debug view), the debug drawings test against it in their shader
+		makeDepthReadable();
 
 		// The particles, over everything drawn so far (the water and the glass too)
 		if (EnvMapVulkanParticles::HasEmitters())
 		{
-			EnvMapVulkanParticles::Record(s_FrameList.Get(), s_Data.FrameDescriptor, frameSet, sceneColor, s_GBuffer,
+			EnvMapVulkanParticles::Record(s_FrameList.Get(), frameSet, sceneColor, s_GBuffer,
 				s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(), s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), FrameSlot());
 		}
 
@@ -4841,7 +4848,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// The particles: how many each emitter starts this frame, into this frame's emitter buffer (recorded after the scene pass)
 	EnvMapVulkanParticles::Update(*s_Scene, deltaTime, s_GameRunning, s_GameRunning ? s_GameTimeScale : 1.0f, s_ViewOptions.Selection,
 		s_RenderSettings.ParticleScale, FrameSlot());
-	// The decals: the scene's and the game's, into this frame's buffer (drawn after the scene pass)
+	// The decals: the scene's and the game's, into this frame's buffer (drawn after the opaque meshes)
 	EnvMapVulkanDecals::Update(*s_Scene, FrameSlot());
 	// The trails: their new points, all into this frame's buffer (drawn after the opaque meshes)
 	EnvMapVulkanTrails::Update(*s_Scene, deltaTime, s_GameRunning, s_GameRunning ? s_GameTimeScale : 1.0f, s_ViewOptions.Selection,

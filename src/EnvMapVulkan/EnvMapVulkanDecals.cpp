@@ -58,9 +58,12 @@ namespace EnvMapVulkanDecals
 		bool Failed = false;
 	};
 
-	// A run of the frame's decals with one texture: one instanced draw
+	using BlendMode = DecalSettings::BlendMode;
+
+	// A run of the frame's decals with one blend and one texture: one instanced draw
 	struct Group
 	{
+		BlendMode Blend = BlendMode::Darken;
 		std::string Texture;
 		uint32_t First = 0, Count = 0;
 	};
@@ -77,8 +80,8 @@ namespace EnvMapVulkanDecals
 	struct State
 	{
 		RHI::BindingLayoutHandle DrawLayout, TextureLayout;
-		RHI::GraphicsPipelineHandle Pipeline;
-		RHI::FramebufferInfo PipelineTarget;           // the formats the pipeline was made for
+		RHI::GraphicsPipelineHandle DarkenPipeline, PaintPipeline;
+		RHI::FramebufferInfo PipelineTarget;           // the formats the pipelines were made for
 
 		std::array<Buffer, FramesInFlight> Instances;  // host visible, one per frame in flight
 		std::array<DrawSetEntry, FramesInFlight> Sets;
@@ -106,15 +109,16 @@ namespace EnvMapVulkanDecals
 		buffer.Size = size;
 	}
 
-	// ---- The pipeline
+	// ---- The pipelines
 
 	static bool SameTarget(const RHI::FramebufferInfo& a, const RHI::FramebufferInfo& b)
 	{
 		return a.ColorFormats == b.ColorFormats && a.DepthFormat == b.DepthFormat && a.SampleCount == b.SampleCount;
 	}
 
-	// Drawn into the scene's color, its depth read-only (EnvMapVulkanRHI::BeginAfterScenePass, as the particles)
-	static void CreatePipeline(const RHI::FramebufferInfo& target)
+	// Drawn into the scene's color, its depth read-only (EnvMapVulkanRHI::BeginAfterScenePass, as the particles). The two
+	// blends: the same shaders, the way the color goes into the scene's
+	static void CreatePipelines(const RHI::FramebufferInfo& target)
 	{
 		RHI::Device* device = RHI::GetDevice();
 		// Set 0 (declared as the PBR shaders do: the per-frame set fits), set 1 (the decals, the depth, the normals), set 2
@@ -138,7 +142,8 @@ namespace EnvMapVulkanDecals
 		s.PipelineTarget = target;
 		if (!EnvMapVulkanRHI::LoadShaders("Decals", desc))
 		{
-			s.Pipeline = nullptr;
+			s.DarkenPipeline = nullptr;
+			s.PaintPipeline = nullptr;
 			return;
 		}
 		// No vertex buffers: the vertex stage makes the boxes from the vertex and instance index
@@ -150,7 +155,7 @@ namespace EnvMapVulkanDecals
 		// No depth test: the shader reads the surface behind the box's back face itself
 		state.DepthStencilState.DepthTestEnable = false;
 		state.DepthStencilState.DepthWriteEnable = false;
-		// Multiplied into the scene's color (the scene's alpha stays)
+		// Darken: multiplied into the scene's color (the scene's alpha stays)
 		RHI::BlendState::RenderTarget& blend = state.BlendState.Targets[0];
 		blend.BlendEnable = true;
 		blend.SrcBlend = RHI::BlendFactor::DstColor;
@@ -160,7 +165,11 @@ namespace EnvMapVulkanDecals
 		blend.DestBlendAlpha = RHI::BlendFactor::One;
 		blend.BlendOpAlpha = RHI::BlendOp::Add;
 		blend.ColorWriteMask = RHI::ColorMask::Red | RHI::ColorMask::Green | RHI::ColorMask::Blue;
-		s.Pipeline = EnvMapVulkanRHI::CreatePipeline(desc, target, "Decals");
+		s.DarkenPipeline = EnvMapVulkanRHI::CreatePipeline(desc, target, "Decals");
+		// Paint: over the scene's color by the decal's alpha
+		blend.SrcBlend = RHI::BlendFactor::SrcAlpha;
+		blend.DestBlend = RHI::BlendFactor::InvSrcAlpha;
+		s.PaintPipeline = EnvMapVulkanRHI::CreatePipeline(desc, target, "Decals (paint)");
 	}
 
 	// ---- The textures' sets
@@ -212,49 +221,56 @@ namespace EnvMapVulkanDecals
 		s.FrameDecals.clear();
 		s.FrameGroups.clear();
 
-		// The decals with their textures, grouped by texture (the order in a group doesn't matter: multiplying)
+		// The decals with their blends and textures: the painted ones first (the holes and stains mark them), grouped by
+		// texture
 		struct Item
 		{
+			BlendMode Blend;
 			const std::string* Texture;
 			GPUDecal Decal;
 		};
 		std::vector<Item> items;
-		auto add = [&items](const std::string& texture, const glm::mat4& world, const glm::vec4& color)
+		auto add = [&items](const DecalSettings& settings, const glm::mat4& world, const glm::vec4& color)
 		{
 			if (color.a <= 0.0f || std::abs(glm::determinant(glm::mat3(world))) < 1e-12f)
 			{
 				return; // nothing to see, or a flat box
 			}
 			Item item;
-			item.Texture = &texture;
+			item.Blend = settings.Blend;
+			item.Texture = &settings.Texture;
 			item.Decal.World = world;
 			item.Decal.Inverse = glm::inverse(world);
 			item.Decal.Color = color;
-			item.Decal.Params = glm::vec4(texture.empty() ? 0.0f : 1.0f, 0.0f, 0.0f, 0.0f);
+			item.Decal.Params = glm::vec4(settings.Texture.empty() ? 0.0f : 1.0f, settings.Blend == BlendMode::Paint ? 1.0f : 0.0f, 0.0f, 0.0f);
 			items.push_back(item);
 		};
 		scene.Each<DecalComponent>([&](EnvMapVulkanEntityID entity, DecalComponent& decal)
 		{
 			s.FrameStats.Placed++;
-			add(decal.Settings.Texture, scene.GetWorldTransform(entity), decal.Settings.Color);
+			add(decal.Settings, scene.GetWorldTransform(entity), decal.Settings.Color);
 		});
 		for (const SpawnedDecal& decal : scene.GetEffects().Decals)
 		{
 			s.FrameStats.Spawned++;
 			glm::vec4 color = decal.Settings.Color;
 			color.a *= decal.Opacity();
-			add(decal.Settings.Texture, decal.Transform, color);
+			add(decal.Settings, decal.Transform, color);
 		}
 		if (items.empty())
 		{
 			return;
 		}
-		std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return *a.Texture < *b.Texture; });
+		std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b)
+		{
+			return a.Blend != b.Blend ? a.Blend == BlendMode::Paint : *a.Texture < *b.Texture;
+		});
 		for (const Item& item : items)
 		{
-			if (s.FrameGroups.empty() || s.FrameGroups.back().Texture != *item.Texture)
+			if (s.FrameGroups.empty() || s.FrameGroups.back().Blend != item.Blend || s.FrameGroups.back().Texture != *item.Texture)
 			{
 				Group group;
+				group.Blend = item.Blend;
 				group.Texture = *item.Texture;
 				group.First = (uint32_t)s.FrameDecals.size();
 				s.FrameGroups.push_back(group);
@@ -289,11 +305,11 @@ namespace EnvMapVulkanDecals
 		RHI::FramebufferInfo target;
 		target.ColorFormats = { color->GetDesc().Format };
 		target.DepthFormat = depth->GetDesc().Format;
-		if (!s.Pipeline || !SameTarget(s.PipelineTarget, target))
+		if (!s.DarkenPipeline || !SameTarget(s.PipelineTarget, target))
 		{
-			CreatePipeline(target); // (the old one is freed after the frames in flight that use it)
+			CreatePipelines(target); // (the old ones are freed after the frames in flight that use them)
 		}
-		if (!s.Pipeline)
+		if (!s.DarkenPipeline || !s.PaintPipeline)
 		{
 			return;
 		}
@@ -314,9 +330,9 @@ namespace EnvMapVulkanDecals
 			return;
 		}
 
-		EnvMapVulkanProfiler::Scope decalsScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Decals", "The decals (bullet holes, stains): "
+		EnvMapVulkanProfiler::Scope decalsScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Decals", "The decals (bullet holes, stains, paint): "
 			"one instanced draw of boxes per texture; each pixel reads the scene's depth back to the world and, inside a box, "
-			"multiplies the decal into the color.");
+			"multiplies the decal into the color, or lights it and paints it over.");
 		commandList->SetResourceStatesForBindingSet(entry.Set.Get());
 		EnvMapVulkanRHI::BeginAfterScenePass(commandList, color, depth, "Decals");
 		const uint32_t width = color->GetDesc().Width, height = color->GetDesc().Height;
@@ -331,7 +347,8 @@ namespace EnvMapVulkanDecals
 		for (const Group& group : s.FrameGroups)
 		{
 			RHI::BindingSet* textureSet = GetTextureSet(group.Texture);
-			if (!textureSet || !state.Set(s.Pipeline.Get(), { frameSet, entry.Set.Get(), textureSet }, nullptr, nullptr))
+			RHI::GraphicsPipeline* pipeline = group.Blend == BlendMode::Paint ? s.PaintPipeline.Get() : s.DarkenPipeline.Get();
+			if (!textureSet || !state.Set(pipeline, { frameSet, entry.Set.Get(), textureSet }, nullptr, nullptr))
 			{
 				continue;
 			}

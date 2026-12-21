@@ -893,6 +893,21 @@ namespace Morava
                 if (Interop.Game->Decal_SetColor(Entity.Id, &value) == 0) throw Missing("decal");
             }
         }
+
+        /// <summary>How it is drawn over the surface: darkening it, or painted on it.</summary>
+        public DecalBlend Blend
+        {
+            get
+            {
+                int blend;
+                if (Interop.Game->Decal_GetBlend(Entity.Id, &blend) == 0) throw Missing("decal");
+                return (DecalBlend)blend;
+            }
+            set
+            {
+                if (Interop.Game->Decal_SetBlend(Entity.Id, (int)value) == 0) throw Missing("decal");
+            }
+        }
     }
 
     /// <summary>A model (an entity with a model file, Inspector: Models and Meshes).</summary>

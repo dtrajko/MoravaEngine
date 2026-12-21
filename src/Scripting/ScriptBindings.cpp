@@ -1423,7 +1423,37 @@ static int32_t DecalSetColor(uint64_t entity, const glm::vec4* value)
 	return 1;
 }
 
-static int32_t DecalsSpawn(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime)
+// A script's blend (ScriptCore's DecalBlend), an unknown one as Darken
+static DecalSettings::BlendMode ToDecalBlend(int32_t value)
+{
+	return value == (int32_t)DecalSettings::BlendMode::Paint ? DecalSettings::BlendMode::Paint : DecalSettings::BlendMode::Darken;
+}
+
+static int32_t DecalGetBlend(uint64_t entity, int32_t* out)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	const DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
+	if (!decal || !out)
+	{
+		return 0;
+	}
+	*out = (int32_t)decal->Settings.Blend;
+	return 1;
+}
+
+static int32_t DecalSetBlend(uint64_t entity, int32_t value)
+{
+	EnvMapVulkanScene* scene = GetScene();
+	DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
+	if (!decal)
+	{
+		return 0;
+	}
+	decal->Settings.Blend = ToDecalBlend(value);
+	return 1;
+}
+
+static int32_t DecalsSpawn(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime, int32_t blend)
 {
 	EnvMapVulkanScene* scene = GetScene();
 	if (!scene || !transform || !color)
@@ -1438,6 +1468,7 @@ static int32_t DecalsSpawn(const char16_t* texture, int length, const glm::mat4*
 	}
 	decal.Transform = *transform;
 	decal.Settings.Color = glm::max(*color, glm::vec4(0.0f));
+	decal.Settings.Blend = ToDecalBlend(blend);
 	decal.Lifetime = std::max(lifetime, 0.0f);
 	scene->GetEffects().SpawnDecal(decal);
 	return 1;
@@ -2730,6 +2761,8 @@ namespace ScriptBindings
 		api.Lights_Flash = LightsFlash;
 		api.Decal_GetColor = DecalGetColor;
 		api.Decal_SetColor = DecalSetColor;
+		api.Decal_GetBlend = DecalGetBlend;
+		api.Decal_SetBlend = DecalSetBlend;
 		api.Decals_Spawn = DecalsSpawn;
 		api.Decals_Clear = DecalsClear;
 		api.Route_Get = RouteGet;

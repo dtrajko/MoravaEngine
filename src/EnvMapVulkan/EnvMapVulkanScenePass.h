@@ -10,7 +10,7 @@
  * reflection and the views of the cameras that draw into a render texture. Each draws into an HDR color and a depth target
  * of the same formats (GetFramebufferInfo). A pass is begun with its color cleared (and its depth: the main view's keeps
  * the prepass's), paused for a copy of the scene (the water's, the glass's: a shader can't read the image it draws into)
- * and continued with what it holds kept, then ended with its color sampled (ShaderResource). One pass at a time.
+ * or for the decals (they sample the depth), and continued with what it holds kept, then ended with its color sampled (ShaderResource). One pass at a time.
  *
  * Owns the pipelines of the passes' own draws: the opaque meshes (the PBR shaders: in the main view depth EQUAL against
  * the prepass and not written, so the fragment shader runs once per pixel; where there is no prepass, depth tested and
@@ -38,10 +38,10 @@ public:
 	};
 	// Begins the pass; the draws' state reset to the target's size
 	void Begin(EnvMapVulkanRHI::DrawState& state, const Target& target);
-	// Ends it for a copy of the scene (outside the pass: GetColor, GetDepth); Continue begins it again, what it holds kept
+	// Ends it for a copy of the scene or the decals (outside the pass: GetColor, GetDepth); Continue begins it again, what it holds kept
 	void Pause(EnvMapVulkanRHI::DrawState& state);
 	void Continue(EnvMapVulkanRHI::DrawState& state);
-	// Ends it: the color readable for what samples it next (the decals, the particles, bloom and the composite; the water;
+	// Ends it: the color readable for what samples it next (the particles, bloom and the composite; the water;
 	// a view's composite). The depth stays in DepthWrite (the renderer makes the main view's read-only after it)
 	void End(EnvMapVulkanRHI::DrawState& state);
 	RHI::Texture* GetColor() const { return m_Pass.Color; }

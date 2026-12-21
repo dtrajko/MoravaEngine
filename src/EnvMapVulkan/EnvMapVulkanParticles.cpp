@@ -1,5 +1,4 @@
 #include "EnvMapVulkanParticles.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanGBuffer.h"
@@ -9,13 +8,9 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -94,9 +89,8 @@ namespace EnvMapVulkanParticles
 	struct Buffer
 	{
 		RHI::BufferHandle Rhi;
-		VkBuffer Handle = VK_NULL_HANDLE;
 		void* Mapped = nullptr;
-		VkDeviceSize Size = 0;
+		size_t Size = 0;
 	};
 
 	// An emitter's slice of the pool and what the CPU knows of it between frames
@@ -135,16 +129,22 @@ namespace EnvMapVulkanParticles
 		RHI::TextureHandle Depth;
 	};
 
+	// A frame slot's compute sets (the pool, its emitter buffer): the update's and spawn's set 0, the light pass's set 1
+	struct ComputeSetEntry
+	{
+		RHI::BindingSetHandle Simulate, Light;
+		RHI::Buffer* Pool = nullptr;
+		RHI::Buffer* Emitters = nullptr;
+	};
+
 	struct State
 	{
-		bool Created = false;
-		H2M::RefH2M<H2M::VulkanComputePipelineH2M> UpdatePipeline, SpawnPipeline, LightPipeline;
-		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> UpdateSets, SpawnSets;
-		// The light pass's: set 0 (a copy of the frame's lighting descriptors) and set 1 (the pool, the emitters)
-		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> LightFrameSets, LightSets;
-		std::array<VkDescriptorSet, FramesInFlight> LightFrameCopiedFrom = {}; // the frame set copied, and its update count then
-		std::array<uint64_t, FramesInFlight> LightFrameCopiedAt = {};
-		// The draws (through the RHI, R3.4): set 1 (the pool, the emitters, the depth), set 2 (the texture)
+		// The compute passes: the update's and the spawn's set 0 (the pool, the emitters), the light pass's set 1 (the same;
+		// its set 0 is the frame set)
+		RHI::BindingLayoutHandle SimulateLayout, LightLayout;
+		RHI::ComputePipelineHandle UpdatePipeline, SpawnPipeline, LightPipeline;
+		std::array<ComputeSetEntry, FramesInFlight> ComputeSets;
+		// The draws: set 1 (the pool, the emitters, the depth), set 2 (the texture)
 		RHI::BindingLayoutHandle DrawLayout, TextureLayout;
 		RHI::GraphicsPipelineHandle AlphaPipeline, AdditivePipeline;
 		RHI::FramebufferInfo PipelineTarget;             // the formats the pipelines were made for
@@ -153,7 +153,6 @@ namespace EnvMapVulkanParticles
 		Buffer Pool;                                     // device local
 		bool PoolCleared = false;                        // zeroed since it was made (all dead)
 		std::array<Buffer, FramesInFlight> Emitters;     // host visible, one per frame in flight
-		std::array<bool, FramesInFlight> SetsWritten = {};  // the compute sets point at the current pool and emitter buffers
 
 		std::vector<Slot> Slots;
 		std::unordered_map<EnvMapVulkanEntityID, uint32_t> SlotOf;
@@ -173,56 +172,43 @@ namespace EnvMapVulkanParticles
 	};
 	static State s;
 
-	static VkDevice Device()
-	{
-		return H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	}
-
 	// A storage buffer: GPU-only (the pool, written by the compute passes), or one the CPU writes through its mapping (the
 	// emitters: one per frame slot, so no frame in flight reads the one written)
-	static void CreateBuffer(Buffer& buffer, VkDeviceSize size, const char* name, bool hostVisible)
+	static void CreateBuffer(Buffer& buffer, size_t size, const char* name, bool hostVisible)
 	{
 		RHI::BufferDesc desc;
 		desc.ByteSize = size;
 		desc.IsStorageBuffer = true;
 		desc.CpuAccess = hostVisible ? RHI::CpuAccess::Write : RHI::CpuAccess::None;
+		if (!hostVisible)
+		{
+			desc.InitialState = RHI::ResourceStates::ShaderResource; // between command lists: as the draws read it
+			desc.KeepInitialState = true;
+		}
 		desc.DebugName = name;
 		buffer.Rhi = RHI::GetDevice()->CreateBuffer(desc);
-		buffer.Handle = RHI::Vulkan::GetVkBuffer(buffer.Rhi.Get());
 		buffer.Mapped = hostVisible ? RHI::GetDevice()->MapBuffer(buffer.Rhi.Get(), RHI::CpuAccess::Write) : nullptr;
 		buffer.Size = size;
 	}
 
-	static void DestroyBuffer(Buffer& buffer)
-	{
-		buffer = Buffer(); // the RHI buffer is freed after the frames in flight that use it
-	}
-
-	static void FreeSet(H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set)
-	{
-		if (set.Pool)
-		{
-			vkDestroyDescriptorPool(Device(), set.Pool, nullptr);
-		}
-		set = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
-	}
-
 	// ---- The pipelines
 
-	static void CreateComputePipelines()
+	static bool CreateComputePipelines()
 	{
-		s.UpdatePipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("ParticleUpdate"));
-		s.SpawnPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("ParticleSpawn"));
-		s.LightPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("ParticleLight"));
-		for (uint32_t slot = 0; slot < FramesInFlight; slot++)
+		auto makeLayout = [](uint32_t space)
 		{
-			s.UpdateSets[slot] = s.UpdatePipeline->GetShader()->CreateDescriptorSets();
-			s.SpawnSets[slot] = s.SpawnPipeline->GetShader()->CreateDescriptorSets();
-			s.LightFrameSets[slot] = s.LightPipeline->GetShader()->CreateDescriptorSets(0);
-			s.LightSets[slot] = s.LightPipeline->GetShader()->CreateDescriptorSets(1);
-		}
-		const uint32_t white = 0xFFFFFFFF;
-		s.White = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA, 1, 1, &white);
+			RHI::BindingLayoutDesc desc;
+			desc.Visibility = RHI::ShaderType::Compute;
+			desc.RegisterSpace = space;
+			desc.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::StorageBuffer, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 1) };
+			return RHI::GetDevice()->CreateBindingLayout(desc);
+		};
+		s.SimulateLayout = makeLayout(0);
+		s.LightLayout = makeLayout(1);
+		s.UpdatePipeline = EnvMapVulkanRHI::CreateComputePipeline("ParticleUpdate", { s.SimulateLayout });
+		s.SpawnPipeline = EnvMapVulkanRHI::CreateComputePipeline("ParticleSpawn", { s.SimulateLayout });
+		s.LightPipeline = EnvMapVulkanRHI::CreateComputePipeline("ParticleLight", { EnvMapVulkanBindings::GetFrameLayout(), s.LightLayout });
+		return s.UpdatePipeline && s.SpawnPipeline && s.LightPipeline;
 	}
 
 	static bool SameTarget(const RHI::FramebufferInfo& a, const RHI::FramebufferInfo& b)
@@ -299,6 +285,8 @@ namespace EnvMapVulkanParticles
 		{
 			if (!s.WhiteSet)
 			{
+				const uint32_t white = 0xFFFFFFFF;
+				s.White = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA, 1, 1, &white);
 				s.WhiteSet = makeSet(s.White);
 			}
 			return s.WhiteSet.Get();
@@ -370,12 +358,11 @@ namespace EnvMapVulkanParticles
 		}
 
 		const uint32_t capacity = std::max(first, 1u);
-		if (capacity != s.Capacity || !s.Pool.Handle)
+		if (capacity != s.Capacity || !s.Pool.Rhi)
 		{
-			DestroyBuffer(s.Pool); // (the old one is freed after the frames in flight that read it)
-			CreateBuffer(s.Pool, (VkDeviceSize)capacity * sizeof(GPUParticle), "Particle pool", false);
+			// (the old one is freed after the frames in flight that read it)
+			CreateBuffer(s.Pool, (size_t)capacity * sizeof(GPUParticle), "Particle pool", false);
 			s.Capacity = capacity;
-			s.SetsWritten.fill(false);
 		}
 		s.PoolCleared = false; // all dead: the slices hold other emitters' particles now
 	}
@@ -546,69 +533,114 @@ namespace EnvMapVulkanParticles
 
 		// This frame's emitters into its buffer (grown when there are more)
 		Buffer& buffer = s.Emitters[frameSlot % FramesInFlight];
-		const VkDeviceSize size = s.FrameEmitters.size() * sizeof(GPUEmitter);
+		const size_t size = s.FrameEmitters.size() * sizeof(GPUEmitter);
 		if (buffer.Size < size)
 		{
-			DestroyBuffer(buffer); // (the old one is freed after the frames in flight that read it)
-			CreateBuffer(buffer, std::max<VkDeviceSize>(size * 2, 16 * sizeof(GPUEmitter)), "Particle emitters", true);
-			s.SetsWritten[frameSlot % FramesInFlight] = false;
+			// (the old one is freed after the frames in flight that read it)
+			CreateBuffer(buffer, std::max<size_t>(size * 2, 16 * sizeof(GPUEmitter)), "Particle emitters", true);
 		}
-		memcpy(buffer.Mapped, s.FrameEmitters.data(), (size_t)size);
+		memcpy(buffer.Mapped, s.FrameEmitters.data(), size);
 	}
 
-	// The frame slot's compute sets: the pool, its emitter buffer
-	static void WriteSets(uint32_t frameSlot)
+	// The frame slot's compute sets (made again when the pool or its emitter buffer is new). False: not made
+	static bool UpdateComputeSets(uint32_t frameSlot)
 	{
-		const VkDescriptorBufferInfo pool = { s.Pool.Handle, 0, VK_WHOLE_SIZE };
-		const VkDescriptorBufferInfo emitters = { s.Emitters[frameSlot].Handle, 0, VK_WHOLE_SIZE };
-		std::vector<VkWriteDescriptorSet> writes;
-		auto addBuffer = [&writes](const H2M::RefH2M<H2M::VulkanShaderH2M>& shader, VkDescriptorSet set, uint32_t setIndex, const char* name, const VkDescriptorBufferInfo* info)
+		ComputeSetEntry& entry = s.ComputeSets[frameSlot];
+		RHI::Buffer* pool = s.Pool.Rhi.Get();
+		RHI::Buffer* emitters = s.Emitters[frameSlot].Rhi.Get();
+		if (!entry.Simulate || !entry.Light || entry.Pool != pool || entry.Emitters != emitters)
 		{
-			VkWriteDescriptorSet write = *shader->GetDescriptorSet(name, setIndex);
-			write.dstSet = set;
-			write.descriptorCount = 1;
-			write.pBufferInfo = info;
-			writes.push_back(write);
+			RHI::BindingSetDesc desc;
+			desc.Bindings = { RHI::BindingSetItem::StorageBuffer(0, pool), RHI::BindingSetItem::Buffer(1, emitters) };
+			entry.Simulate = RHI::GetDevice()->CreateBindingSet(desc, s.SimulateLayout.Get());
+			entry.Light = RHI::GetDevice()->CreateBindingSet(desc, s.LightLayout.Get());
+			entry.Pool = pool;
+			entry.Emitters = emitters;
+		}
+		return entry.Simulate && entry.Light;
+	}
+
+	// The compute passes: the pool zeroed where it must be, every particle a frame older, the new ones started, the lit ones
+	// lit. The pool's state (Storage in each SetComputeState) puts a barrier between them
+	static void RecordCompute(RHI::CommandList* commandList, RHI::BindingSet* frameSet, uint32_t frameSlot, bool lit)
+	{
+		RHI::Buffer* pool = s.Pool.Rhi.Get();
+		// All dead: a new layout, a script's Clear
+		if (!s.PoolCleared)
+		{
+			commandList->ClearBufferUInt(pool, 0);
+			s.PoolCleared = true;
+		}
+		for (Slot& slot : s.Slots)
+		{
+			if (slot.ClearPending)
+			{
+				commandList->ClearBufferUInt(pool, 0, RHI::BufferRange((uint64_t)slot.First * sizeof(GPUParticle), (uint64_t)slot.Count * sizeof(GPUParticle)));
+				slot.ClearPending = false;
+			}
+		}
+
+		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+		const ComputeSetEntry& sets = s.ComputeSets[frameSlot];
+		auto setState = [commandList](RHI::ComputePipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings)
+		{
+			RHI::ComputeState state;
+			state.Pipeline = pipeline;
+			state.Bindings = bindings;
+			commandList->SetComputeState(state);
 		};
-		addBuffer(s.UpdatePipeline->GetShader(), s.UpdateSets[frameSlot].DescriptorSets[0], 0, "ParticlePool", &pool);
-		addBuffer(s.UpdatePipeline->GetShader(), s.UpdateSets[frameSlot].DescriptorSets[0], 0, "ParticleEmitters", &emitters);
-		addBuffer(s.SpawnPipeline->GetShader(), s.SpawnSets[frameSlot].DescriptorSets[0], 0, "ParticlePool", &pool);
-		addBuffer(s.SpawnPipeline->GetShader(), s.SpawnSets[frameSlot].DescriptorSets[0], 0, "ParticleEmitters", &emitters);
-		addBuffer(s.LightPipeline->GetShader(), s.LightSets[frameSlot].DescriptorSets[0], 1, "ParticlePool", &pool);
-		addBuffer(s.LightPipeline->GetShader(), s.LightSets[frameSlot].DescriptorSets[0], 1, "ParticleEmitters", &emitters);
-		vkUpdateDescriptorSets(Device(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
-		s.SetsWritten[frameSlot] = true;
+
+		// Every particle a frame older, then the new ones
+		if (s.DeltaTime > 0.0f)
+		{
+			UpdatePush push;
+			push.DeltaTime = s.DeltaTime;
+			push.Count = s.Capacity;
+			setState(s.UpdatePipeline.Get(), { sets.Simulate.Get() });
+			commandList->SetDrawConstants(push);
+			commandList->Dispatch((s.Capacity + 63) / 64);
+		}
+		// (no barrier between the emitters' dispatches: each starts other particles)
+		bool spawning = false;
+		auto spawn = [&](uint32_t emitter, uint32_t count, float deltaTime, uint32_t seed)
+		{
+			if (!spawning)
+			{
+				setState(s.SpawnPipeline.Get(), { sets.Simulate.Get() });
+				spawning = true;
+			}
+			SpawnPush push;
+			push.DeltaTime = deltaTime;
+			push.Emitter = emitter;
+			push.Seed = seed;
+			commandList->SetDrawConstants(push);
+			commandList->Dispatch((count + 63) / 64);
+		};
+		for (uint32_t i = 0; i < (uint32_t)s.Slots.size(); i++)
+		{
+			if (s.Slots[i].Spawn > 0)
+			{
+				spawn(i, s.Slots[i].Spawn, s.DeltaTime, s.Seed ^ (i * 2654435761u));
+			}
+		}
+		// The placed bursts (each its own entry; their particles go to their slots' rings, past the slots' own new ones):
+		// started now (where the script put them), not spread over the frame
+		for (const auto& [entry, count] : s.BurstSpawns)
+		{
+			spawn(entry, count, 0.0f, s.Seed ^ (entry * 2654435761u) ^ 0x9E3779B9u);
+		}
+		// The light of the lit emitters' particles: the old ones' and the new ones' (after both)
+		if (lit)
+		{
+			LightPush push;
+			push.Count = s.Capacity;
+			setState(s.LightPipeline.Get(), { frameSet, sets.Light.Get() });
+			commandList->SetDrawConstants(push);
+			commandList->Dispatch((s.Capacity + 63) / 64);
+		}
 	}
 
-	// The frame's lighting descriptors into the light pass's set 0 (its layout is the compute shader's own, so the frame's
-	// set can't be bound): the bindings of Include/FrameSet.glslh but the camera's and the samplers' (the set has its own).
-	// Again only when a descriptor was written since. Each frame slot has its set, last used by the frame two before, which
-	// the GPU has finished: so the copy needs no wait, and goes around the sync shim (its form waits and counts, and the two
-	// slots' copies would then set each other off every frame)
-	static void CopyFrameSet(VkDescriptorSet frameSet, uint32_t frameSlot)
-	{
-		const uint64_t updates = H2M::VulkanFrameSync::GetDescriptorUpdateCount();
-		if (s.LightFrameCopiedFrom[frameSlot] == frameSet && s.LightFrameCopiedAt[frameSlot] == updates)
-		{
-			return;
-		}
-		static constexpr uint32_t bindings[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 22, 23, 24, 25, 26, 27 };
-		std::array<VkCopyDescriptorSet, sizeof(bindings) / sizeof(bindings[0])> copies = {};
-		for (size_t i = 0; i < copies.size(); i++)
-		{
-			copies[i].sType = VK_STRUCTURE_TYPE_COPY_DESCRIPTOR_SET;
-			copies[i].srcSet = frameSet;
-			copies[i].srcBinding = bindings[i];
-			copies[i].dstSet = s.LightFrameSets[frameSlot].DescriptorSets[0];
-			copies[i].dstBinding = bindings[i];
-			copies[i].descriptorCount = 1;
-		}
-		(vkUpdateDescriptorSets)(Device(), 0, nullptr, (uint32_t)copies.size(), copies.data());
-		s.LightFrameCopiedFrom[frameSlot] = frameSet;
-		s.LightFrameCopiedAt[frameSlot] = H2M::VulkanFrameSync::GetDescriptorUpdateCount();
-	}
-
-	void Record(RHI::CommandList* commandList, VkDescriptorSet frameDescriptor, RHI::BindingSet* frameSet, RHI::Texture* color,
+	void Record(RHI::CommandList* commandList, RHI::BindingSet* frameSet, RHI::Texture* color,
 		const EnvMapVulkanGBuffer& gbuffer, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot)
 	{
 		RHI::Texture* depth = gbuffer.GetDepthTexture();
@@ -617,10 +649,9 @@ namespace EnvMapVulkanParticles
 			return;
 		}
 		frameSlot %= FramesInFlight;
-		if (!s.Created)
+		if (!s.LightPipeline && !CreateComputePipelines())
 		{
-			CreateComputePipelines();
-			s.Created = true;
+			return;
 		}
 		RHI::FramebufferInfo target;
 		target.ColorFormats = { color->GetDesc().Format };
@@ -633,9 +664,9 @@ namespace EnvMapVulkanParticles
 		{
 			return;
 		}
-		if (!s.SetsWritten[frameSlot])
+		if (!UpdateComputeSets(frameSlot))
 		{
-			WriteSets(frameSlot);
+			return;
 		}
 		// The frame slot's draw set (made again when the pool, its emitter buffer or the depth is new)
 		DrawSetEntry& drawSet = s.DrawSets[frameSlot];
@@ -659,118 +690,13 @@ namespace EnvMapVulkanParticles
 		{
 			lit |= ((uint32_t)(emitter.SizeSoftFlags.w + 0.5f) & FlagLit) != 0;
 		}
-		if (lit)
-		{
-			CopyFrameSet(frameDescriptor, frameSlot);
-		}
-		// The compute passes record Vulkan commands until R4
-		const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
 
-		EnvMapVulkanProfiler::Scope particlesScope(commandBuffer, "Particles", "The particle emitters' particles: two compute passes move "
+		EnvMapVulkanProfiler::Scope particlesScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Particles", "The particle emitters' particles: two compute passes move "
 			"and age every particle and start the frame's new ones (on the GPU only), a third lights each particle of the lit emitters "
-		"once (the sun through its shadow, the sky), then one instanced draw per emitter of camera-facing "
+			"once (the sun through its shadow, the sky), then one instanced draw per emitter of camera-facing "
 			"squares, blended over the scene, tested against its depth without writing it, and faded where they meet a surface.");
 
-		auto barrier = [commandBuffer](VkPipelineStageFlags sourceStages, VkAccessFlags sourceAccess, VkPipelineStageFlags destinationStages, VkAccessFlags destinationAccess)
-		{
-			VkMemoryBarrier memoryBarrier = {};
-			memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-			memoryBarrier.srcAccessMask = sourceAccess;
-			memoryBarrier.dstAccessMask = destinationAccess;
-			vkCmdPipelineBarrier(commandBuffer, sourceStages, destinationStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
-		};
-		const VkPipelineStageFlags compute = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-		const VkAccessFlags readWrite = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-
-		// After the last frame's draws read the pool: zeroed where it must be (a new layout, a script's Clear)
-		barrier(VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | compute, readWrite, VK_PIPELINE_STAGE_TRANSFER_BIT | compute, VK_ACCESS_TRANSFER_WRITE_BIT | readWrite);
-		bool filled = false;
-		if (!s.PoolCleared)
-		{
-			vkCmdFillBuffer(commandBuffer, s.Pool.Handle, 0, VK_WHOLE_SIZE, 0);
-			s.PoolCleared = true;
-			filled = true;
-		}
-		for (Slot& slot : s.Slots)
-		{
-			if (slot.ClearPending)
-			{
-				vkCmdFillBuffer(commandBuffer, s.Pool.Handle, (VkDeviceSize)slot.First * sizeof(GPUParticle), (VkDeviceSize)slot.Count * sizeof(GPUParticle), 0);
-				slot.ClearPending = false;
-				filled = true;
-			}
-		}
-		if (filled)
-		{
-			barrier(VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT, compute, readWrite);
-		}
-
-		// Every particle a frame older, then the new ones
-		if (s.DeltaTime > 0.0f)
-		{
-			UpdatePush push;
-			push.DeltaTime = s.DeltaTime;
-			push.Count = s.Capacity;
-			VkPipelineLayout layout = s.UpdatePipeline->GetVulkanPipelineLayout();
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.UpdatePipeline->GetVulkanPipeline());
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, s.UpdateSets[frameSlot].DescriptorSets.data(), 0, nullptr);
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-			vkCmdDispatch(commandBuffer, (s.Capacity + 63) / 64, 1, 1);
-			barrier(compute, VK_ACCESS_SHADER_WRITE_BIT, compute, readWrite);
-		}
-		bool spawned = false;
-		for (uint32_t i = 0; i < (uint32_t)s.Slots.size(); i++)
-		{
-			if (s.Slots[i].Spawn == 0)
-			{
-				continue;
-			}
-			if (!spawned)
-			{
-				vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.SpawnPipeline->GetVulkanPipeline());
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.SpawnPipeline->GetVulkanPipelineLayout(), 0, 1,
-					s.SpawnSets[frameSlot].DescriptorSets.data(), 0, nullptr);
-				spawned = true;
-			}
-			SpawnPush push;
-			push.DeltaTime = s.DeltaTime;
-			push.Emitter = i;
-			push.Seed = s.Seed ^ (i * 2654435761u);
-			vkCmdPushConstants(commandBuffer, s.SpawnPipeline->GetVulkanPipelineLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-			vkCmdDispatch(commandBuffer, (s.Slots[i].Spawn + 63) / 64, 1, 1);
-		}
-		// The placed bursts (each its own entry; their particles go to their slots' rings, past the slots' own new ones)
-		for (const auto& [entry, count] : s.BurstSpawns)
-		{
-			if (!spawned)
-			{
-				vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.SpawnPipeline->GetVulkanPipeline());
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.SpawnPipeline->GetVulkanPipelineLayout(), 0, 1,
-					s.SpawnSets[frameSlot].DescriptorSets.data(), 0, nullptr);
-				spawned = true;
-			}
-			SpawnPush push;
-			push.DeltaTime = 0.0f; // started now (where the script put them), not spread over the frame
-			push.Emitter = entry;
-			push.Seed = s.Seed ^ (entry * 2654435761u) ^ 0x9E3779B9u;
-			vkCmdPushConstants(commandBuffer, s.SpawnPipeline->GetVulkanPipelineLayout(), VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-			vkCmdDispatch(commandBuffer, (count + 63) / 64, 1, 1);
-		}
-		// The light of the lit emitters' particles: the old ones' and the new ones' (after both)
-		if (lit)
-		{
-			barrier(compute, VK_ACCESS_SHADER_WRITE_BIT, compute, readWrite);
-			LightPush push;
-			push.Count = s.Capacity;
-			VkPipelineLayout layout = s.LightPipeline->GetVulkanPipelineLayout();
-			const VkDescriptorSet sets[2] = { s.LightFrameSets[frameSlot].DescriptorSets[0], s.LightSets[frameSlot].DescriptorSets[0] };
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, s.LightPipeline->GetVulkanPipeline());
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 2, sets, 0, nullptr);
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-			vkCmdDispatch(commandBuffer, (s.Capacity + 63) / 64, 1, 1);
-		}
-		barrier(compute | VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT,
-			VK_ACCESS_SHADER_READ_BIT);
+		RecordCompute(commandList, frameSet, frameSlot, lit);
 
 		// The draws: the emitters far to near
 		const glm::mat4 cameraWorld = glm::inverse(view);
@@ -833,23 +759,10 @@ namespace EnvMapVulkanParticles
 
 	void Shutdown()
 	{
-		if (!H2M::VulkanContextH2M::GetCurrentDevice())
+		if (!RHI::GetDevice())
 		{
 			return;
 		}
-		vkDeviceWaitIdle(Device());
-		DestroyBuffer(s.Pool);
-		for (Buffer& buffer : s.Emitters)
-		{
-			DestroyBuffer(buffer);
-		}
-		for (uint32_t slot = 0; slot < FramesInFlight; slot++)
-		{
-			FreeSet(s.UpdateSets[slot]);
-			FreeSet(s.SpawnSets[slot]);
-			FreeSet(s.LightFrameSets[slot]);
-			FreeSet(s.LightSets[slot]);
-		}
-		s = State(); // (the RHI's pipelines and sets are freed after the frames in flight that use them)
+		s = State(); // (the RHI's pipelines, buffers and sets are freed after the frames in flight that use them)
 	}
 }

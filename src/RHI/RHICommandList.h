@@ -174,7 +174,8 @@ namespace RHI
 		// Data into a buffer: by the GPU before the work recorded after it (a GPU-only buffer: through the upload ring); a
 		// CpuAccess::Write buffer is written once no frame in flight reads it any more (frames in flight)
 		virtual void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes = 0) = 0;
-		virtual void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) = 0;
+		// (range: not in NVRHI; its offset and size are multiples of 4)
+		virtual void ClearBufferUInt(Buffer* buffer, uint32_t clearValue, BufferRange range = EntireBuffer) = 0;
 		virtual void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) = 0;
 
 		// Feature::RayQuery. Inputs in IsAccelStructBuildInput buffers; scratch from the backend

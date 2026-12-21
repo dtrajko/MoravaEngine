@@ -221,24 +221,6 @@ vec3 ShadowDebugValue()
 	return notReached;
 }
 
-// The light grid's cell of a point (Include/Lights.glslh): its first number in u_LightGrid. False when this pass has no
-// grid (another camera's: u_LightGridParams.w = 0)
-bool LightGridCell(vec3 P, out uint base)
-{
-	base = 0u;
-	if (u_LightGridParams.w < 0.5)
-	{
-		return false;
-	}
-	vec3 view = (u_LightGridView * vec4(P, 1.0)).xyz;
-	float depth = max(-view.z, 1e-4);
-	vec2 ndc = vec2(u_LightGridParams.x * view.x, u_LightGridParams.y * view.y) / depth;
-	ivec2 tile = clamp(ivec2(floor((ndc * 0.5 + 0.5) * vec2(LightGridX, LightGridY))), ivec2(0), ivec2(LightGridX - 1, LightGridY - 1));
-	int cell = (LightGridSlice(depth) * LightGridY + tile.y) * LightGridX + tile.x;
-	base = uint(cell * LightGridStride);
-	return true;
-}
-
 // Direct light from the sun, the point lights and the spot lights (lists packed by EnvMapVulkanLightEnvironment::Pack):
 // the BRDF of what arrives from each (Include/ShadeSurface.glslh). The point and spot lights of the pixel's light grid
 // cell, or all of them in a pass without the grid.

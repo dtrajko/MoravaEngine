@@ -56,7 +56,7 @@ namespace EnvMapVulkanRHI
 	void BeginRenderPass(RHI::CommandList* commandList, RHI::Texture* color, RHI::LoadOp load, const RHI::Color& clearColor = RHI::Color(),
 		RHI::Texture* depth = nullptr, const char* name = "");
 
-	// A render pass after the scene pass (the decals, the particles): into the scene's color, what it holds kept, with its depth
+	// A render pass after the scene pass (the particles) or while it is paused (the decals): into the scene's color, what it holds kept, with its depth
 	// tested read-only and sampled (DepthRead | ShaderResource: set before, by the renderer). At its end (EndAfterScenePass)
 	// the color is left in ShaderResource, as the scene pass leaves it
 	void BeginAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color, RHI::Texture* depth, const char* name);
@@ -66,6 +66,10 @@ namespace EnvMapVulkanRHI
 	bool LoadShaders(const std::string& name, RHI::GraphicsPipelineDesc& desc);
 	// A pipeline for the target's formats. Null: not made (logged, with the name)
 	RHI::GraphicsPipelineHandle CreatePipeline(const RHI::GraphicsPipelineDesc& desc, const RHI::FramebufferInfo& target, const std::string& name);
+
+	// A library shader's compute pipeline (R4) with the binding layouts of the sets it binds; the draw constants' layout
+	// (EnvMapVulkanBindings::GetDrawLayout) is added. Null: not made (logged)
+	RHI::ComputePipelineHandle CreateComputePipeline(const std::string& shaderName, std::vector<RHI::BindingLayoutHandle> layouts);
 
 	// The state the scene pass's draws had as H2M pipelines (kept by their RHI pipelines, R3.3b): no culling (front faces
 	// counter-clockwise, for gl_FrontFacing), the depth tested and written (less or equal), the color blended by its alpha

@@ -360,14 +360,14 @@ namespace RHI::Vulkan
 		return staging.Buffer;
 	}
 
-	void VulkanCommandList::ClearBufferUInt(Buffer* buffer, uint32_t clearValue)
+	void VulkanCommandList::ClearBufferUInt(Buffer* buffer, uint32_t clearValue, BufferRange range)
 	{
 		if (!buffer || !CheckOutsideRenderPass("ClearBufferUInt"))
 		{
 			return;
 		}
 		PrepareBufferCopy(buffer, ResourceStates::CopyDest);
-		vkCmdFillBuffer(GetCommandBuffer(), GetVkBuffer(buffer), 0, VK_WHOLE_SIZE, clearValue);
+		vkCmdFillBuffer(GetCommandBuffer(), GetVkBuffer(buffer), range.ByteOffset, range.ByteSize > 0 ? range.ByteSize : VK_WHOLE_SIZE, clearValue);
 	}
 
 	void VulkanCommandList::CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes)

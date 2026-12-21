@@ -1,42 +1,44 @@
 #include "EnvMapVulkanLightGrid.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "EnvMapVulkanBindings.h"
+#include "EnvMapVulkanRHIPass.h"
 
 #include <cmath>
-#include <string>
 
 
 static_assert(sizeof(glm::mat4) + sizeof(glm::vec4) == 80, "layout mismatch with the LightGridPush block in LightGrid.glsl");
 
-void EnvMapVulkanLightGrid::Create(const VkDescriptorBufferInfo& lightsBuffer)
+void EnvMapVulkanLightGrid::Create(RHI::Buffer* lightsBuffer)
 {
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
+	RHI::Device* device = RHI::GetDevice();
 	RHI::BufferDesc desc;
 	desc.ByteSize = (uint64_t)CellCount * Stride * sizeof(uint32_t);
 	desc.IsStorageBuffer = true;
+	desc.InitialState = RHI::ResourceStates::ShaderResource; // between command lists: read by the frame set's shaders
+	desc.KeepInitialState = true;
 	desc.DebugName = "Light grid";
-	m_Buffer = RHI::GetDevice()->CreateBuffer(desc);
+	m_Buffer = device->CreateBuffer(desc);
 
-	m_Pipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("LightGrid"));
-	m_Set = m_Pipeline->GetShader()->CreateDescriptorSets(0);
-	const VkDescriptorBufferInfo gridBuffer = GetDescriptorInfo();
-	VkWriteDescriptorSet writes[2];
-	writes[0] = *m_Pipeline->GetShader()->GetDescriptorSet("Lights", 0);
-	writes[0].dstSet = m_Set.DescriptorSets[0];
-	writes[0].descriptorCount = 1;
-	writes[0].pBufferInfo = &lightsBuffer;
-	writes[1] = *m_Pipeline->GetShader()->GetDescriptorSet("LightGrid", 0);
-	writes[1].dstSet = m_Set.DescriptorSets[0];
-	writes[1].descriptorCount = 1;
-	writes[1].pBufferInfo = &gridBuffer;
-	vkUpdateDescriptorSets(device, 2, writes, 0, nullptr);
+	// LightGrid.glsl: the lights and the grid at their bindings of the frame set, here written
+	RHI::BindingLayoutDesc layout;
+	layout.Visibility = RHI::ShaderType::Compute;
+	layout.Bindings = {
+		RHI::BindingLayoutItem::Make(RHI::ResourceType::ConstantBuffer, EnvMapVulkanBindings::Lights),
+		RHI::BindingLayoutItem::Make(RHI::ResourceType::StorageBuffer, EnvMapVulkanBindings::LightGrid),
+	};
+	const RHI::BindingLayoutHandle setLayout = device->CreateBindingLayout(layout);
+	m_Pipeline = EnvMapVulkanRHI::CreateComputePipeline("LightGrid", { setLayout });
+	RHI::BindingSetDesc set;
+	set.Bindings = { RHI::BindingSetItem::ConstantBuffer(EnvMapVulkanBindings::Lights, lightsBuffer),
+		RHI::BindingSetItem::StorageBuffer(EnvMapVulkanBindings::LightGrid, m_Buffer.Get()) };
+	m_Set = device->CreateBindingSet(set, setLayout.Get());
 }
 
 void EnvMapVulkanLightGrid::Destroy()
 {
+	m_Set = nullptr;
+	m_Pipeline = nullptr;
 	m_Buffer = nullptr;
-	m_Pipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>();
 }
 
 bool EnvMapVulkanLightGrid::GetParams(const glm::mat4& view, const glm::mat4& projection, glm::mat4& gridView, glm::vec4& gridParams)
@@ -59,11 +61,11 @@ bool EnvMapVulkanLightGrid::GetParams(const glm::mat4& view, const glm::mat4& pr
 	return true;
 }
 
-void EnvMapVulkanLightGrid::Record(VkCommandBuffer commandBuffer, const glm::mat4& view, const glm::mat4& projection)
+void EnvMapVulkanLightGrid::Record(RHI::CommandList* commandList, const glm::mat4& view, const glm::mat4& projection)
 {
 	glm::mat4 gridView;
 	glm::vec4 gridParams;
-	if (!m_Pipeline || !GetParams(view, projection, gridView, gridParams))
+	if (!m_Pipeline || !m_Set || !GetParams(view, projection, gridView, gridParams))
 	{
 		return;
 	}
@@ -72,24 +74,14 @@ void EnvMapVulkanLightGrid::Record(VkCommandBuffer commandBuffer, const glm::mat
 	// The near plane at 0: the first slice's box reaches to the camera (a little larger than it needs to be, never smaller)
 	push.Params = glm::vec4(gridParams.x, gridParams.y, 0.0f, gridParams.z);
 
-	auto barrier = [commandBuffer](VkPipelineStageFlags sourceStages, VkAccessFlags sourceAccess, VkPipelineStageFlags destinationStages, VkAccessFlags destinationAccess)
-	{
-		VkMemoryBarrier memoryBarrier = {};
-		memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-		memoryBarrier.srcAccessMask = sourceAccess;
-		memoryBarrier.dstAccessMask = destinationAccess;
-		vkCmdPipelineBarrier(commandBuffer, sourceStages, destinationStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr);
-	};
-	const VkPipelineStageFlags compute = VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT;
-	const VkPipelineStageFlags fragment = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-
-	// After the last frame's fragment shaders read the grid (and its own dispatch wrote it)
-	barrier(fragment | compute, VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT, compute, VK_ACCESS_SHADER_WRITE_BIT);
-	const VkPipelineLayout layout = m_Pipeline->GetVulkanPipelineLayout();
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_Pipeline->GetVulkanPipeline());
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &m_Set.DescriptorSets[0], 0, nullptr);
-	vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
-	vkCmdDispatch(commandBuffer, (CellCount + 63) / 64, 1, 1);
-	// Before this frame's fragment shaders read it
-	barrier(compute, VK_ACCESS_SHADER_WRITE_BIT, fragment, VK_ACCESS_SHADER_READ_BIT);
+	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	RHI::ComputeState state;
+	state.Pipeline = m_Pipeline.Get();
+	state.Bindings = { m_Set.Get() };
+	commandList->SetComputeState(state);
+	commandList->SetDrawConstants(push);
+	commandList->Dispatch((CellCount + 63) / 64);
+	// Read by the fragment shaders of this frame's passes, through the frame set
+	commandList->SetBufferState(m_Buffer.Get(), RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }

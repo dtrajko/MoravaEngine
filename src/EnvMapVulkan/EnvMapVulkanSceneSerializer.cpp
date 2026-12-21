@@ -355,6 +355,10 @@ namespace EnvMapVulkanSceneSerializer
 			out << YAML::Key << "Decal" << YAML::Value << YAML::BeginMap;
 			AssetReference::Write(out, "Texture", decal->Settings.Texture);
 			WriteVec4(out, "Color", decal->Settings.Color);
+			if (decal->Settings.Blend != DecalSettings::BlendMode::Darken)
+			{
+				out << YAML::Key << "Blend" << YAML::Value << DecalSettings::GetBlendName(decal->Settings.Blend);
+			}
 			out << YAML::EndMap;
 		}
 		if (const TrailComponent* trail = scene.TryGet<TrailComponent>(entity))
@@ -1236,6 +1240,7 @@ namespace EnvMapVulkanSceneSerializer
 			DecalSettings& p = scene.Add<DecalComponent>(entity).Settings;
 			p.Texture = AssetReference::Read(decalNode, "Texture");
 			ReadVec4(decalNode["Color"], p.Color);
+			DecalSettings::FindBlend(decalNode["Blend"].as<std::string>("Darken"), p.Blend);
 		}
 		if (YAML::Node trailNode = node["Trail"]; trailNode && trailNode.IsMap())
 		{

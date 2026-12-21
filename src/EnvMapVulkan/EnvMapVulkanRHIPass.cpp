@@ -1,4 +1,5 @@
 #include "EnvMapVulkanRHIPass.h"
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanProfiler.h"
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -220,6 +221,20 @@ namespace EnvMapVulkanRHI
 		if (!pipeline)
 		{
 			Log::GetLogger()->error("{0}: no RHI pipeline", name);
+		}
+		return pipeline;
+	}
+
+	RHI::ComputePipelineHandle CreateComputePipeline(const std::string& shaderName, std::vector<RHI::BindingLayoutHandle> layouts)
+	{
+		RHI::ComputePipelineDesc desc;
+		desc.CS = LoadShader(shaderName, RHI::ShaderType::Compute);
+		desc.BindingLayouts = std::move(layouts);
+		desc.BindingLayouts.push_back(EnvMapVulkanBindings::GetDrawLayout());
+		RHI::ComputePipelineHandle pipeline = desc.CS ? RHI::GetDevice()->CreateComputePipeline(desc) : nullptr;
+		if (!pipeline)
+		{
+			Log::GetLogger()->error("{0}: no RHI compute pipeline", shaderName);
 		}
 		return pipeline;
 	}

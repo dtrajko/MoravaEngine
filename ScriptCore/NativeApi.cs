@@ -198,7 +198,9 @@ namespace Morava
         public delegate* unmanaged<Vector3*, Vector3*, float, float, float, int> Lights_Flash;
         public delegate* unmanaged<ulong, Vector4*, int> Decal_GetColor;
         public delegate* unmanaged<ulong, Vector4*, int> Decal_SetColor;
-        public delegate* unmanaged<char*, int, Matrix4x4*, Vector4*, float, int> Decals_Spawn;
+        public delegate* unmanaged<ulong, int*, int> Decal_GetBlend;
+        public delegate* unmanaged<ulong, int, int> Decal_SetBlend;
+        public delegate* unmanaged<char*, int, Matrix4x4*, Vector4*, float, int, int> Decals_Spawn;
         public delegate* unmanaged<void> Decals_Clear;
         public delegate* unmanaged<ulong, int*, int*, int> Route_Get;
         public delegate* unmanaged<ulong, int, Vector3*, float*, int> Route_GetPoint;

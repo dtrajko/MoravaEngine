@@ -2,8 +2,6 @@
 
 #include "EnvMapVulkanComponents.h"
 
-#include <vulkan/vulkan.h>
-
 #include <glm/glm.hpp>
 
 #include <cstdint>
@@ -19,14 +17,14 @@ class EnvMapVulkanGBuffer;
  * The particles of the scene in the renderer (ParticleEmitterComponent, World/Particles.h; docs/engine/Game_Engine_Runtime_Guide.html,
  * 12.1). The particles live on the GPU only: one pool (a storage buffer) where each emitter has a slice of its own, MaxParticles
  * long, used as a ring: a new particle takes the place of the oldest. The CPU decides each frame how many particles each emitter
- * starts and from where (Update); the GPU moves and ages them all, then starts the new ones (two compute passes), and draws
- * them (Record).
+ * starts and from where (Update); the GPU moves and ages them all, starts the new ones and lights those of the lit emitters
+ * (three compute passes), and draws them (Record).
  *
  * Time: a running game's (its time scale: still while it is paused, slow in slow motion). Without a running game (the editor's
  * Edit) only the selected emitters emit, on real time: a preview. The particles alive keep moving either way.
  *
  * Drawn after the scene's render pass (the opaque meshes, the water, the glass), in an RHI render pass of their own
- * (docs/rendering/RHI_Plan.html, R3.4; the compute passes record Vulkan commands until R4): the scene's color, and its depth
+ * (docs/rendering/RHI_Plan.html, R3.4; the compute passes, R4.1): the scene's color, and its depth
  * read-only (DepthRead | ShaderResource: tested against, not written, and sampled for the soft fade where a particle meets a
  * surface). Each emitter is one instanced draw of its slice (squares facing the camera; a dead
  * particle's square is outside the view), the emitters far to near; the particles within an emitter aren't sorted. Lit ones
@@ -49,10 +47,10 @@ namespace EnvMapVulkanParticles
 		float rateScale, uint32_t frameSlot);
 
 	// After the scene's render pass ended and its depth went to DepthRead | ShaderResource (tested read-only, sampled): the
-	// particles moved, the new ones started, all drawn into the scene's color (left in ShaderResource). frameDescriptor: set 0
-	// as a Vulkan set (the light pass copies from it); frameSet: set 0 (per frame); view and projection: the main view's (the
+	// particles moved, the new ones started, all drawn into the scene's color (left in ShaderResource). frameSet: set 0
+	// (per frame: the light pass's too); view and projection: the main view's (the
 	// projection as drawn)
-	void Record(RHI::CommandList* commandList, VkDescriptorSet frameDescriptor, RHI::BindingSet* frameSet, RHI::Texture* color,
+	void Record(RHI::CommandList* commandList, RHI::BindingSet* frameSet, RHI::Texture* color,
 		const EnvMapVulkanGBuffer& gbuffer, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot);
 
 	bool HasEmitters();

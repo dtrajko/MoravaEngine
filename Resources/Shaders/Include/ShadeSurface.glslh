@@ -7,6 +7,7 @@
 // - IndirectDiffuse: the light arriving from everywhere else: from the probe volume where there is one (Include/Probes.glslh),
 //   from the environment elsewhere.
 // - ShadeSurfaceDiffuse: the light a surface point sends back, as a matte surface (no reflections).
+// - LightGridCell: the main view's lights near a point (the PBR shaders, the painted decals).
 // Needs set 0 (Include/FrameSet.glslh): the lights, the shadow maps, the environment, the probes and the material buffer.
 #ifndef SHADE_SURFACE_GLSLH
 #define SHADE_SURFACE_GLSLH
@@ -141,6 +142,24 @@ bool SpotLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec
 #endif
 	}
 	radiance = u_SpotLights[i].Color * u_SpotLights[i].Intensity * attenuation * cone;
+	return true;
+}
+
+// The light grid's cell of a point (Include/Lights.glslh): its first number in u_LightGrid. False when this pass has no
+// grid (another camera's: u_LightGridParams.w = 0)
+bool LightGridCell(vec3 P, out uint base)
+{
+	base = 0u;
+	if (u_LightGridParams.w < 0.5)
+	{
+		return false;
+	}
+	vec3 view = (u_LightGridView * vec4(P, 1.0)).xyz;
+	float depth = max(-view.z, 1e-4);
+	vec2 ndc = vec2(u_LightGridParams.x * view.x, u_LightGridParams.y * view.y) / depth;
+	ivec2 tile = clamp(ivec2(floor((ndc * 0.5 + 0.5) * vec2(LightGridX, LightGridY))), ivec2(0), ivec2(LightGridX - 1, LightGridY - 1));
+	int cell = (LightGridSlice(depth) * LightGridY + tile.y) * LightGridX + tile.x;
+	base = uint(cell * LightGridStride);
 	return true;
 }
 

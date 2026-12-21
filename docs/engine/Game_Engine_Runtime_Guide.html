@@ -1969,19 +1969,26 @@ Build:
   <ul>
     <li><b>A Decal component</b> (<code>DecalComponent</code>, its settings in <code>src/World/Effects.h</code>): a box, the
       entity's transform scaling a unit cube, whose texture is projected along the entity's -Y onto the opaque surfaces
-      inside it. Texture (none: a soft round spot) and Color (alpha: how much it covers). The Inspector's Decal (on an
-      empty entity), the scene file's <code>Decal:</code>, copy and paste, C#: <code>GetComponent&lt;Decal&gt;()</code>
-      (Color).</li>
+      inside it. Texture (none: a soft round spot), Color (alpha: how much it covers) and Blend. The Inspector's Decal (on
+      an empty entity), the scene file's <code>Decal:</code>, copy and paste, C#: <code>GetComponent&lt;Decal&gt;()</code>
+      (Color, Blend).</li>
+    <li><b>Blend</b> (2026-12-21): <b>Darken</b> (the default) multiplies the decal into the lit surface: bullet holes,
+      scorch marks, stains; white changes nothing. <b>Paint</b> lays a matte surface of the decal's color over what is
+      there, lit by the scene's lights: it can be lighter than the surface (white paint on a dark wall, a poster).
+      Painted ones are drawn first, so a bullet hole marks a poster.</li>
     <li><b>Spawned decals</b> (bullet holes) aren't entities: <code>Decals.Spawn(texture, position, normal, size, depth,
-      angle, color, lifetime)</code> (or with a transform) puts one in the scene's pool (<code>SceneEffects</code>, kept with
+      angle, color, lifetime, blend)</code> (or with a transform) puts one in the scene's pool (<code>SceneEffects</code>, kept with
       the running scene, not saved, not copied: Play starts without any). 512 at once: past that the oldest fade out over
       half a second; a lifetime fades one at its end. <code>Decals.Clear()</code>.</li>
-    <li><b>Drawn</b> (<code>src/EnvMapVulkan/EnvMapVulkanDecals.h/.cpp</code>, <code>Decals.glsl</code>) after the scene's
-      render pass and before the particles, in a render pass of their own (the scene's color, its depth read-only): all
-      decals of the frame in one buffer of the frame in flight, one instanced draw of boxes per texture. Each pixel of a
+    <li><b>Drawn</b> (<code>src/EnvMapVulkan/EnvMapVulkanDecals.h/.cpp</code>, <code>Decals.glsl</code>) over the opaque
+      meshes and the trails, before the water and the glass (paint behind a window or under water is seen through them;
+      until 2026-12-21 after them), in a render pass of their own (the scene's color, its depth read-only): all
+      decals of the frame in one buffer of the frame in flight, one instanced draw of boxes per blend and texture. Each pixel of a
       box's back faces (decided in the vertex stage from the camera: right also with the camera inside a box; no depth
-      test) reads the scene's depth back to the world; inside the box, the texture is <b>multiplied into the lit color</b>,
-      as the trails are: a decal darkens what is under it and keeps its light (white or alpha 0: nothing). Surfaces turned
+      test) reads the scene's depth back to the world; inside the box, a darkening one is <b>multiplied into the lit color</b>,
+      as the trails are: it keeps the surface's light. A painted one is <b>lit in the shader</b>: the sun, the point and
+      spot lights of the pixel's light grid cell with their shadows, the indirect light (the probes) with the ambient
+      occlusion, then blended over by its alpha; only its own pixels cost that. Surfaces turned
       more than 70 degrees from the box's up fade out (no smear down a wall's side), the box's ends too; the sky and the
       first person's view models (their pressed depth) get none; the distance haze fades it.</li>
     <li><b>Lights in C#</b>: <code>GetComponent&lt;PointLight&gt;()</code> and <code>GetComponent&lt;SpotLight&gt;()</code>:
@@ -1994,8 +2001,8 @@ Build:
     <li><b>Checked</b> in the shooter's test copy (the editor's Play and the player): the holes on the warehouse's wall,
       the flash's light on the wall and the hands, a frozen frame (time scale 0) holding the flash, the tracer, the chips
       and the dust; the GCC check, no validation messages.</li>
-    <li><b>Not in yet:</b> the water's reflection, render textures and the probes' capture; decals that brighten (paint on
-      a dark wall: a blended mode comes with the levels' posters if they need it); characters aren't spared (a decal is drawn
+    <li><b>Not in yet:</b> the water's reflection, render textures and the probes' capture; reflections on painted ones (they are matte), an order
+      among overlapping painted ones (by their textures' names); characters aren't spared (a decal is drawn
       on whatever is inside its box: keep spawned ones thin); the editor draws no outline of a decal's box (its transform's
       scale is its size).</li>
   </ul></div>
