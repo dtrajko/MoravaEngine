@@ -14,15 +14,25 @@
  * transform: a unit cube from -0.5 to 0.5, scaled; or a spawned one's), and its texture is projected along the box's -Y onto
  * the opaque surfaces inside it: bullet holes, scorch marks, stains, posters.
  *
- * It darkens what is under it, as the trails do: the surface's lit color times the texture's color times Color, by the
- * texture's alpha times Color's alpha (the light the surface gets stays on the mark). Surfaces turned away from the box's up
- * fade out (no long smears down a wall's side), and so do the box's ends along its up. Characters and the first person's arms
- * aren't spared: a decal is drawn on whatever is inside its box (keep spawned ones thin).
+ * Its color is the texture's times Color, by the texture's alpha times Color's alpha, blended in one of two ways:
+ * - Darken: the surface's lit color times the decal's, as the trails do (the light the surface gets stays on the mark):
+ *   bullet holes, scorch marks, stains. White changes nothing.
+ * - Paint: the decal's color as a matte surface over what is there, lit by the scene's lights: it can be lighter than the
+ *   surface (white paint on a dark wall, a poster). Drawn before the darkening ones, so a hole marks the poster.
+ * Surfaces turned away from the box's up fade out (no long smears down a wall's side), and so do the box's ends along its up.
+ * Characters aren't spared: a decal is drawn on whatever is inside its box (keep spawned ones thin).
  */
 struct DecalSettings
 {
+	enum class BlendMode : int { Darken = 0, Paint = 1 };
+
 	std::string Texture;             // absolute here; in the scene file an asset reference. Empty: a soft round spot
 	glm::vec4 Color = glm::vec4(1.0f); // times the texture; alpha: how much it covers
+	BlendMode Blend = BlendMode::Darken;
+
+	// The blend's name in the scene file
+	static const char* GetBlendName(BlendMode mode);
+	static bool FindBlend(const std::string& name, BlendMode& mode); // false: no such name (mode is left as it is)
 };
 
 // A short light (a muzzle flash, an explosion): a point light that fades out over its seconds (Lights.Flash)

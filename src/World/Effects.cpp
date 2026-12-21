@@ -3,6 +3,24 @@
 #include <algorithm>
 
 
+const char* DecalSettings::GetBlendName(BlendMode mode)
+{
+	return mode == BlendMode::Paint ? "Paint" : "Darken";
+}
+
+bool DecalSettings::FindBlend(const std::string& name, BlendMode& mode)
+{
+	for (BlendMode candidate : { BlendMode::Darken, BlendMode::Paint })
+	{
+		if (name == GetBlendName(candidate))
+		{
+			mode = candidate;
+			return true;
+		}
+	}
+	return false;
+}
+
 float FlashLight::CurrentIntensity() const
 {
 	if (Seconds <= 0.0f || Age >= Seconds)

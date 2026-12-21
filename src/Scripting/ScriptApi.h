@@ -553,12 +553,14 @@ struct ScriptNativeApi
 	int32_t (*Light_GetSettings)(uint64_t entity, int32_t kind, ScriptLightSettings* out);
 	int32_t (*Light_SetSettings)(uint64_t entity, int32_t kind, const ScriptLightSettings* value);
 	int32_t (*Lights_Flash)(const glm::vec3* position, const glm::vec3* color, float intensity, float range, float seconds);
-	// Decals (E6): a DecalComponent's color (0: the entity has none); Spawn: a decal of the scene's pool (World/Effects.h:
-	// SpawnedDecal; texture: an asset path, empty a soft spot; transform: its box), 0 without a running game; Clear: the
-	// pool's go
+	// Decals (E6): a DecalComponent's color and blend (DecalSettings::BlendMode; 0: the entity has none); Spawn: a decal of
+	// the scene's pool (World/Effects.h: SpawnedDecal; texture: an asset path, empty a soft spot; transform: its box), 0
+	// without a running game; Clear: the pool's go
 	int32_t (*Decal_GetColor)(uint64_t entity, glm::vec4* out);
 	int32_t (*Decal_SetColor)(uint64_t entity, const glm::vec4* value);
-	int32_t (*Decals_Spawn)(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime);
+	int32_t (*Decal_GetBlend)(uint64_t entity, int32_t* out);
+	int32_t (*Decal_SetBlend)(uint64_t entity, int32_t value);
+	int32_t (*Decals_Spawn)(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime, int32_t blend);
 	void (*Decals_Clear)();
 	// Route (Shooter Phase 5.1): RouteComponent, 0 when the entity has none. GetPoint: a point in the world (as the entity is
 	// now) and its wait in seconds; -1 when index is out of range

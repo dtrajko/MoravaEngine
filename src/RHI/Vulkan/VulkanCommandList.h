@@ -31,7 +31,7 @@ namespace RHI::Vulkan
 		HeldResources TakeRecording();
 
 		void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes) override;
-		void ClearBufferUInt(Buffer* buffer, uint32_t clearValue) override;
+		void ClearBufferUInt(Buffer* buffer, uint32_t clearValue, BufferRange range = EntireBuffer) override;
 		void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) override;
 
 		void ClearTextureFloat(Texture* texture, TextureSubresourceRange subresources, const Color& clearColor) override;
