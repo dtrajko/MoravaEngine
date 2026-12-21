@@ -37,6 +37,7 @@
 #include "EnvMapVulkanDecals.h"
 #include "EnvMapVulkanTrails.h"
 #include "EnvMapVulkanDebugDrawPass.h"
+#include "EnvMapVulkanOverlayPass.h"
 #include "EnvMapVulkanTerrain.h"
 #include "EnvMapVulkanTextureViews.h"
 #include "EnvMapVulkanUI.h"
@@ -199,29 +200,13 @@ static EnvMapVulkanViewOptions s_ViewOptions;
 
 static H2M::RefH2M<H2M::FramebufferH2M> s_OverlayFramebuffer;
 static H2M::RefH2M<H2M::FramebufferH2M> s_SelectionMaskFramebuffer;
-static H2M::RefH2M<H2M::PipelineH2M> s_OverlayDepthPipeline;        // meshes with color alpha 0: depth only, hides the wireframe behind them
-static H2M::RefH2M<H2M::PipelineH2M> s_OverlayDepthPipelineAnim;
-static H2M::RefH2M<H2M::PipelineH2M> s_WireframePipeline;
-static H2M::RefH2M<H2M::PipelineH2M> s_WireframePipelineAnim;
-static H2M::RefH2M<H2M::PipelineH2M> s_BoundingBoxPipeline;         // line list: unit cube edges (s_BoundingBoxVertexBuffer)
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskPipeline;
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskPipelineAnim;
-// The selection mask's second channel, the part of the selection that isn't hidden: the depth of what can hide it first
-// (the models and the water's surface), then the selection again, depth tested
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskDepthPipeline;
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskDepthPipelineAnim;
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskVisiblePipeline;
-static H2M::RefH2M<H2M::PipelineH2M> s_SelectionMaskVisiblePipelineAnim;
-static H2M::RefH2M<H2M::VertexBufferH2M> s_SelectionMaskWaterVertexBuffer; // the water's unit square (two triangles)
-static H2M::RefH2M<H2M::PipelineH2M> s_VectorsPipeline;             // line per vertex, instanced: the model's vertex buffer is per-instance data
-static H2M::RefH2M<H2M::PipelineH2M> s_VectorsPipelineAnim;
-static H2M::RefH2M<H2M::VertexBufferH2M> s_BoundingBoxVertexBuffer;
-static const uint32_t s_BoundingBoxVertexCount = 24; // 12 edges
+// The overlay's and the selection mask's pipelines and their passes (R3.4: through the RHI)
+static EnvMapVulkanOverlayPass s_OverlayPass;
 
 static void CreateEditorOverlayResources();
 // The view-projection the scene is drawn with this frame (with TAA's jitter): the debug drawings test against its depth
 static glm::mat4 s_DrawnViewProjection(1.0f);
-static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer);
+static void RecordEditorOverlayPasses(RHI::CommandList* commandList);
 static uint64_t s_ViewportImageID = 0;                // the viewport image's ID in the user interface (GetViewportImage)
 static bool s_ViewportTextureNeedsUpdate = false;     // the viewport framebuffer was recreated (resize)
 
@@ -1097,7 +1082,7 @@ static void UpdateObjectUniforms(const H2M::RefH2M<H2M::ModelH2M>& model, const 
 	}
 }
 
-// Framebuffers, pipelines and the bounding box vertex buffer of the editor overlays (see EnvMapVulkanOverlaySettings)
+// The framebuffers of the editor overlays (see EnvMapVulkanOverlaySettings)
 static void CreateEditorOverlayResources()
 {
 	H2M::FramebufferSpecificationH2M framebufferSpec;
@@ -1111,209 +1096,7 @@ static void CreateEditorOverlayResources()
 	framebufferSpec.DebugName = "SelectionMask";
 	s_SelectionMaskFramebuffer = H2M::FramebufferH2M::Create(framebufferSpec);
 
-	// Vertex layouts of ModelH2M's Vertex and AnimatedVertex (the overlay shaders read the position, and the bones)
-	H2M::VertexBufferLayoutH2M staticLayout = {
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Normal" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Tangent" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Binormal" },
-		{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-	};
-	H2M::VertexBufferLayoutH2M animLayout = {
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Position" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Normal" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Tangent" },
-		{ H2M::ShaderDataTypeH2M::Float3, "a_Binormal" },
-		{ H2M::ShaderDataTypeH2M::Float2, "a_TexCoord" },
-		{ H2M::ShaderDataTypeH2M::Int4,   "a_BoneIndices" },
-		{ H2M::ShaderDataTypeH2M::Float4, "a_BoneWeights" },
-	};
-
-	auto createPipeline = [](const char* debugName, bool anim, const H2M::VertexBufferLayoutH2M& layout, const H2M::RefH2M<H2M::FramebufferH2M>& target,
-		H2M::PrimitiveTopologyH2M topology, bool wireframe, bool depthTest, bool depthWrite)
-	{
-		H2M::PipelineSpecificationH2M pipelineSpecification;
-		pipelineSpecification.Layout = layout;
-		pipelineSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get(anim ? "EditorOverlay_Anim" : "EditorOverlay");
-		pipelineSpecification.Topology = topology;
-		pipelineSpecification.Wireframe = wireframe;
-		pipelineSpecification.BackfaceCulling = false; // the whole silhouette / all edges, also of open or single-sided meshes
-		pipelineSpecification.DepthTest = depthTest;
-		pipelineSpecification.DepthWrite = depthWrite;
-		pipelineSpecification.DebugName = debugName;
-		H2M::RenderPassSpecificationH2M renderPassSpec;
-		renderPassSpec.TargetFramebuffer = target;
-		pipelineSpecification.RenderPass = H2M::RenderPassH2M::Create(renderPassSpec);
-		return H2M::PipelineH2M::Create(pipelineSpecification);
-	};
-
-	const auto triangles = H2M::PrimitiveTopologyH2M::Triangles;
-	s_OverlayDepthPipeline      = createPipeline("OverlayDepth",      false, staticLayout, s_OverlayFramebuffer, triangles, false, true, true);
-	s_OverlayDepthPipelineAnim  = createPipeline("OverlayDepth-Anim", true,  animLayout,   s_OverlayFramebuffer, triangles, false, true, true);
-	s_WireframePipeline         = createPipeline("Wireframe",         false, staticLayout, s_OverlayFramebuffer, triangles, true,  true, false);
-	s_WireframePipelineAnim     = createPipeline("Wireframe-Anim",    true,  animLayout,   s_OverlayFramebuffer, triangles, true,  true, false);
-	s_BoundingBoxPipeline       = createPipeline("BoundingBox",       false, staticLayout, s_OverlayFramebuffer, H2M::PrimitiveTopologyH2M::Lines, false, false, false);
-	s_SelectionMaskPipeline     = createPipeline("SelectionMask",      false, staticLayout, s_SelectionMaskFramebuffer, triangles, false, false, false);
-	s_SelectionMaskPipelineAnim = createPipeline("SelectionMask-Anim", true,  animLayout,   s_SelectionMaskFramebuffer, triangles, false, false, false);
-	s_SelectionMaskDepthPipeline       = createPipeline("SelectionMaskDepth",        false, staticLayout, s_SelectionMaskFramebuffer, triangles, false, true, true);
-	s_SelectionMaskDepthPipelineAnim   = createPipeline("SelectionMaskDepth-Anim",   true,  animLayout,   s_SelectionMaskFramebuffer, triangles, false, true, true);
-	s_SelectionMaskVisiblePipeline     = createPipeline("SelectionMaskVisible",      false, staticLayout, s_SelectionMaskFramebuffer, triangles, false, true, false);
-	s_SelectionMaskVisiblePipelineAnim = createPipeline("SelectionMaskVisible-Anim", true,  animLayout,   s_SelectionMaskFramebuffer, triangles, false, true, false);
-
-	// Normal, tangent and bitangent lines: no per-vertex input; the mesh vertex layout is the per-instance input (binding 1),
-	// so one instance is one mesh vertex and its two line vertices come from gl_VertexIndex (see EditorVectors.glsl)
-	auto createVectorsPipeline = [](const char* debugName, const char* shaderName, const H2M::VertexBufferLayoutH2M& meshLayout)
-	{
-		H2M::PipelineSpecificationH2M pipelineSpecification;
-		pipelineSpecification.InstanceLayout = meshLayout;
-		pipelineSpecification.Shader = H2M::RendererH2M::GetShaderLibrary()->Get(shaderName);
-		pipelineSpecification.Topology = H2M::PrimitiveTopologyH2M::Lines;
-		pipelineSpecification.BackfaceCulling = false;
-		pipelineSpecification.DepthTest = true; // hidden behind meshes (the depth pass of RecordEditorOverlayPasses)
-		pipelineSpecification.DepthWrite = false;
-		pipelineSpecification.DebugName = debugName;
-		H2M::RenderPassSpecificationH2M renderPassSpec;
-		renderPassSpec.TargetFramebuffer = s_OverlayFramebuffer;
-		pipelineSpecification.RenderPass = H2M::RenderPassH2M::Create(renderPassSpec);
-		return H2M::PipelineH2M::Create(pipelineSpecification);
-	};
-	s_VectorsPipeline     = createVectorsPipeline("Vectors",      "EditorVectors",      staticLayout);
-	s_VectorsPipelineAnim = createVectorsPipeline("Vectors-Anim", "EditorVectors_Anim", animLayout);
-
-	// Edges of the unit cube (0..1), scaled to each bounding box. The vertices have the static mesh layout (only the position
-	// is set), so the bounding box pipeline uses the same shader and vertex inputs as the others.
-	struct LineVertex
-	{
-		glm::vec3 Position;
-		glm::vec3 Unused[3]; // normal, tangent, binormal
-		glm::vec2 TexCoord;
-	};
-	glm::vec3 corners[8];
-	for (uint32_t i = 0; i < 8; i++)
-	{
-		corners[i] = glm::vec3((float)(i & 1), (float)((i >> 1) & 1), (float)((i >> 2) & 1));
-	}
-	const uint32_t edges[s_BoundingBoxVertexCount] = { 0,1, 2,3, 4,5, 6,7,  0,2, 1,3, 4,6, 5,7,  0,4, 1,5, 2,6, 3,7 };
-	LineVertex lines[s_BoundingBoxVertexCount] = {};
-	for (uint32_t i = 0; i < s_BoundingBoxVertexCount; i++)
-	{
-		lines[i].Position = corners[edges[i]];
-	}
-	s_BoundingBoxVertexBuffer = H2M::VertexBufferH2M::Create(lines, (uint32_t)sizeof(lines));
-
-	// The water's unit square (see EnvMapVulkanWaterSettings::GetTransform), as two triangles in the same layout
-	const glm::vec3 square[6] = { { -0.5f, 0.0f, -0.5f }, { 0.5f, 0.0f, -0.5f }, { 0.5f, 0.0f, 0.5f }, { -0.5f, 0.0f, -0.5f }, { 0.5f, 0.0f, 0.5f }, { -0.5f, 0.0f, 0.5f } };
-	LineVertex water[6] = {};
-	for (uint32_t i = 0; i < 6; i++)
-	{
-		water[i].Position = square[i];
-	}
-	s_SelectionMaskWaterVertexBuffer = H2M::VertexBufferH2M::Create(water, (uint32_t)sizeof(water));
-}
-
-// Draws a loaded model (all meshes, or only mesh onlyMesh) in one color with an overlay pipeline.
-// lineWidth: for the wireframe pipelines (dynamic state), 0 for the others.
-static void DrawModelOverlay(VkCommandBuffer commandBuffer, EnvMapVulkanEntityID entry, int onlyMesh, const H2M::RefH2M<H2M::PipelineH2M>& staticPipeline,
-	const H2M::RefH2M<H2M::PipelineH2M>& animPipeline, const glm::vec4& color, const glm::mat4& viewProjection, float lineWidth = 0.0f)
-{
-	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
-	bool skinned = model->IsSkinned();
-	// EditorOverlay_Anim.glsl declares the bone matrices as set 2, as HazelPBR_Anim.glsl does: the model's object set is bound
-	// directly
-	VkDescriptorSet boneDescriptorSet = skinned ? model->GetObjectDescriptorSet() : VK_NULL_HANDLE;
-	if (skinned && !boneDescriptorSet)
-	{
-		return; // no bone buffer (the model isn't drawn by the mesh passes either: CollectModelDraws)
-	}
-	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = (skinned ? animPipeline : staticPipeline).As<H2M::VulkanPipelineH2M>();
-	VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-
-	VkBuffer vertexBuffer = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-	VkDeviceSize offsets[1] = { 0 };
-	vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-	vkCmdBindIndexBuffer(commandBuffer, model->GetIndexBuffer().As<H2M::VulkanIndexBufferH2M>()->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-	if (lineWidth > 0.0f)
-	{
-		vkCmdSetLineWidth(commandBuffer, lineWidth);
-	}
-	if (skinned)
-	{
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &boneDescriptorSet, 0, nullptr);
-	}
-	vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-
-	glm::mat4 transform = s_Scene->GetWorldTransform(entry);
-	auto& meshes = model->GetMeshes();
-	for (int s = 0; s < (int)meshes.size(); s++)
-	{
-		if (onlyMesh >= 0 && s != onlyMesh)
-		{
-			continue;
-		}
-		glm::mat4 mvp = viewProjection * EnvMapVulkanSceneData::GetMeshTransform(model, meshes[s], transform);
-		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-		vkCmdDrawIndexed(commandBuffer, meshes[s]->IndexCount, 1, meshes[s]->BaseIndex, meshes[s]->BaseVertex, 0);
-		EnvMapVulkanProfiler::CountDraw(meshes[s]->IndexCount / 3);
-	}
-}
-
-// Draws a loaded model's normal, tangent or bitangent lines (vectorIndex 0, 1, 2): one line per vertex of every mesh (or
-// only of mesh onlyMesh), lineLength long in world units
-static void DrawModelVectors(VkCommandBuffer commandBuffer, EnvMapVulkanEntityID entry, int onlyMesh, uint32_t vectorIndex, float lineLength,
-	int colorMode, const glm::mat4& viewProjection, float lineWidth)
-{
-	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
-	bool skinned = model->IsSkinned();
-	VkDescriptorSet boneDescriptorSet = skinned ? model->GetObjectDescriptorSet() : VK_NULL_HANDLE;
-	if (skinned && !boneDescriptorSet)
-	{
-		return;
-	}
-	H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = (skinned ? s_VectorsPipelineAnim : s_VectorsPipeline).As<H2M::VulkanPipelineH2M>();
-	VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-
-	// The model's vertex buffer as the per-instance input (binding 1); binding 0 has no attributes, the same buffer is bound there
-	VkBuffer vertexBuffer = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-	VkBuffer buffers[2] = { vertexBuffer, vertexBuffer };
-	VkDeviceSize offsets[2] = { 0, 0 };
-	vkCmdBindVertexBuffers(commandBuffer, 0, 2, buffers, offsets);
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-	vkCmdSetLineWidth(commandBuffer, lineWidth);
-	if (skinned)
-	{
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1, &boneDescriptorSet, 0, nullptr);
-	}
-
-	struct VectorsPushConstants
-	{
-		glm::mat4 ViewProjection;
-		glm::vec4 Model[4]; // model matrix columns; w: length, vector, color mode, unused (see EditorVectors.glsl)
-	} pushConstants;
-	pushConstants.ViewProjection = viewProjection;
-
-	glm::mat4 transform = s_Scene->GetWorldTransform(entry);
-	auto& meshes = model->GetMeshes();
-	for (int s = 0; s < (int)meshes.size(); s++)
-	{
-		if ((onlyMesh >= 0 && s != onlyMesh) || meshes[s]->VertexCount == 0)
-		{
-			continue;
-		}
-		glm::mat4 meshMatrix = EnvMapVulkanSceneData::GetMeshTransform(model, meshes[s], transform);
-		for (int c = 0; c < 4; c++)
-		{
-			pushConstants.Model[c] = glm::vec4(glm::vec3(meshMatrix[c]), 0.0f);
-		}
-		pushConstants.Model[0].w = lineLength;
-		pushConstants.Model[1].w = (float)vectorIndex;
-		pushConstants.Model[2].w = (float)colorMode;
-		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pushConstants), &pushConstants);
-
-		// Two vertices per line, one instance per mesh vertex: firstInstance selects the mesh's vertices in the buffer
-		vkCmdDraw(commandBuffer, 2, meshes[s]->VertexCount, 0, meshes[s]->BaseVertex);
-		EnvMapVulkanProfiler::CountDraw(0);
-	}
+	// (Their pipelines: s_OverlayPass, made for their formats the first time they are drawn into)
 }
 
 // Size of a loaded model as placed in the scene: the diagonal of the bounding box of all its mesh boxes (world space)
@@ -1340,7 +1123,7 @@ static float GetModelWorldSize(EnvMapVulkanEntityID entry)
 
 // Draws the editor overlays into s_OverlayFramebuffer and s_SelectionMaskFramebuffer. Both are rendered every frame (cleared
 // when there is nothing to show): the viewport composite samples them, so they always need valid content.
-static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
+static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 {
 	const glm::mat4 viewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
 	// The models, when an overlay draws them (the player's view draws none: no walk through the scene each frame)
@@ -1365,36 +1148,22 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 	};
 	const EnvMapVulkanOverlaySettings& settings = s_ViewOptions.Overlays;
 
-	// Wide lines are limited by the GPU (at least 8 px is guaranteed)
-	const float maxLineWidth = H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetProperties().limits.lineWidthRange[1];
-	const float lineWidth = glm::clamp(settings.LineWidth, 1.0f, maxLineWidth);
-
-	auto beginPass = [commandBuffer](const H2M::RefH2M<H2M::FramebufferH2M>& target)
+	// Wide lines are limited by the GPU (at least 8 px is guaranteed: the RHI clamps them)
+	s_OverlayPass.SetLineWidth(std::max(settings.LineWidth, 1.0f));
+	using Kind = EnvMapVulkanOverlayPass::Kind;
+	auto drawModel = [](EnvMapVulkanEntityID entry, int onlyMesh, Kind kind, const glm::vec4& color, const glm::mat4& viewProjection)
 	{
-		H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = target.As<H2M::VulkanFramebufferH2M>();
-		uint32_t width = framebuffer->GetWidth();
-		uint32_t height = framebuffer->GetHeight();
-
-		VkClearValue clearValues[2];
-		clearValues[0].color = { { 0.0f, 0.0f, 0.0f, 0.0f } };
-		clearValues[1].depthStencil = { 1.0f, 0 };
-
-		VkRenderPassBeginInfo renderPassBeginInfo = {};
-		renderPassBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		renderPassBeginInfo.renderPass = framebuffer->GetRenderPass();
-		renderPassBeginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-		renderPassBeginInfo.renderArea.extent.width = width;
-		renderPassBeginInfo.renderArea.extent.height = height;
-		renderPassBeginInfo.clearValueCount = 2; // Color + depth
-		renderPassBeginInfo.pClearValues = clearValues;
-		vkCmdBeginRenderPass(commandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
-		EnvMapVulkanProfiler::CountRenderPass(renderPassBeginInfo.renderArea.extent.width, renderPassBeginInfo.renderArea.extent.height);
-
-		VkViewport viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-		vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-		VkRect2D scissor = { { 0, 0 }, { width, height } };
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+		s_OverlayPass.DrawModel(EnvMapVulkanSceneData::GetModel(*s_Scene, entry), s_Scene->GetWorldTransform(entry), onlyMesh, kind, color, viewProjection);
 	};
+	auto target = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer, RHI::Texture*& color, RHI::Texture*& depth)
+	{
+		H2M::RefH2M<H2M::VulkanFramebufferH2M> vulkan = framebuffer.As<H2M::VulkanFramebufferH2M>();
+		color = vulkan->GetColorTexture();
+		depth = vulkan->GetDepthTexture();
+	};
+	RHI::Texture* overlayColor = nullptr;
+	RHI::Texture* overlayDepth = nullptr;
+	target(s_OverlayFramebuffer, overlayColor, overlayDepth);
 	auto inScope = [&getSelectedMeshes](int scope, EnvMapVulkanEntityID model)
 	{
 		return scope == OverlayScopeAll || (scope == OverlayScopeSelected && !getSelectedMeshes(model).empty());
@@ -1406,7 +1175,7 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 	};
 
 	// Wireframe and bounding boxes
-	beginPass(s_OverlayFramebuffer);
+	if (s_OverlayPass.Begin(commandList, overlayColor, overlayDepth, "Editor overlay"))
 	{
 		const bool showVectors = settings.Vectors != OverlayScopeOff && (settings.ShowNormals || settings.ShowTangents || settings.ShowBitangents);
 
@@ -1420,7 +1189,7 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 			// Depth of every mesh first (color alpha 0 leaves the image unchanged), so lines hidden behind a mesh are hidden
 			for (EnvMapVulkanEntityID entry : models)
 			{
-				DrawModelOverlay(commandBuffer, entry, -1, s_OverlayDepthPipeline, s_OverlayDepthPipelineAnim, glm::vec4(0.0f), viewProjection);
+				drawModel(entry, -1, Kind::Depth, glm::vec4(0.0f), viewProjection);
 			}
 		}
 
@@ -1433,8 +1202,7 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 					// "Selected": the selected meshes, or the whole model when it is selected (like the selection outline)
 					for (int onlyMesh : meshesInScope(settings.Wireframe, m))
 					{
-						DrawModelOverlay(commandBuffer, m, onlyMesh, s_WireframePipeline, s_WireframePipelineAnim, settings.WireframeColor,
-							depthBias * viewProjection, lineWidth);
+						drawModel(m, onlyMesh, Kind::Wireframe, settings.WireframeColor, depthBias * viewProjection);
 					}
 				}
 			}
@@ -1457,7 +1225,8 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 					{
 						if (show[v])
 						{
-							DrawModelVectors(commandBuffer, m, onlyMesh, v, length, settings.VectorColorMode, depthBias * viewProjection, lineWidth);
+							s_OverlayPass.DrawVectors(EnvMapVulkanSceneData::GetModel(*s_Scene, m), s_Scene->GetWorldTransform(m), onlyMesh, v, length,
+								settings.VectorColorMode, depthBias * viewProjection);
 						}
 					}
 				}
@@ -1466,14 +1235,6 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 
 		if (settings.BoundingBoxes != OverlayScopeOff)
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BoundingBoxPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_BoundingBoxVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-			vkCmdSetLineWidth(commandBuffer, lineWidth);
-
 			for (EnvMapVulkanEntityID m : models)
 			{
 				if (!inScope(settings.BoundingBoxes, m))
@@ -1502,10 +1263,7 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 
 					glm::vec4 color = selected ? settings.SelectedBoundingBoxColor : settings.BoundingBoxColor;
 
-					vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-					vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-					vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-					EnvMapVulkanProfiler::CountDraw(0);
+					s_OverlayPass.DrawBox(mvp, color);
 				}
 			}
 		}
@@ -1514,22 +1272,11 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 		// overlay has its own depth, so the outline shows through the scene.
 		if (s_ProbeVolumeSettings.Exists && s_ProbeVolumeEntity != NoEntity && s_ViewOptions.PrimarySelection == s_ProbeVolumeEntity)
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BoundingBoxPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_BoundingBoxVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-			vkCmdSetLineWidth(commandBuffer, lineWidth);
-
 			// The pipeline's box is the unit cube from 0 to 1
 			const glm::mat4 mvp = viewProjection * glm::translate(glm::mat4(1.0f), s_ProbeVolumeSettings.GetOrigin()) *
 				glm::scale(glm::mat4(1.0f), s_ProbeVolumeSettings.Size);
 			const glm::vec4 color(0.75f, 0.51f, 1.0f, 1.0f); // the probe volume's color in the Scene Hierarchy
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-			vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-			EnvMapVulkanProfiler::CountDraw(0);
+			s_OverlayPass.DrawBox(mvp, color);
 		}
 
 		// The probes' moves, while their balls show their state (Show Probes, Show = State): a line from each moved
@@ -1537,14 +1284,6 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 		// a probe that was moved out of a wall is inside that wall.
 		if (s_Probes.ShowsSpheres() && s_ProbeVolumeSettings.Show == EnvMapVulkanProbeVolumeSettings::ShowState)
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BoundingBoxPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_BoundingBoxVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-			vkCmdSetLineWidth(commandBuffer, lineWidth);
-
 			for (uint32_t probe = 0; probe < s_Probes.GetProbeCount(); probe++)
 			{
 				glm::vec3 onGrid, position;
@@ -1560,10 +1299,7 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 				line[3] = glm::vec4(onGrid, 1.0f);
 				const glm::mat4 mvp = viewProjection * line;
 				const glm::vec4 color = inUse ? glm::vec4(1.0f, 0.72f, 0.1f, 1.0f) : glm::vec4(0.8f, 0.08f, 0.08f, 1.0f); // as the balls
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-				vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-				EnvMapVulkanProfiler::CountDraw(0);
+				s_OverlayPass.DrawBox(mvp, color);
 			}
 		}
 
@@ -1571,22 +1307,11 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 		// is frozen (the camera's own frustum is the view's edge: nothing to see)
 		if (s_ViewOptions.ShowCulled && (!s_CulledBoxes.empty() || s_CullingFrozen))
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BoundingBoxPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_BoundingBoxVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-			vkCmdSetLineWidth(commandBuffer, lineWidth);
-
 			const glm::vec4 culledColor(1.0f, 0.2f, 0.25f, 1.0f);
 			for (const glm::mat4& box : s_CulledBoxes)
 			{
 				const glm::mat4 mvp = viewProjection * box;
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &culledColor);
-				vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-				EnvMapVulkanProfiler::CountDraw(0);
+				s_OverlayPass.DrawBox(mvp, culledColor);
 			}
 			if (s_CullingFrozen)
 			{
@@ -1594,55 +1319,44 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 				const glm::mat4 mvp = viewProjection * glm::inverse(s_CullingViewProjection) * glm::translate(glm::mat4(1.0f), glm::vec3(-1.0f)) *
 					glm::scale(glm::mat4(1.0f), glm::vec3(2.0f));
 				const glm::vec4 frustumColor(1.0f, 0.85f, 0.2f, 1.0f);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &frustumColor);
-				vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-				EnvMapVulkanProfiler::CountDraw(0);
+				s_OverlayPass.DrawBox(mvp, frustumColor);
 			}
 		}
 
 		// The foliage's cells (Show Foliage Cells): green drawn by the main view, gray culled or beyond the draw distance
 		if (s_ViewOptions.ShowFoliageCells && !EnvMapVulkanFoliage::GetCellBoxes().empty())
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = s_BoundingBoxPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_BoundingBoxVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vulkanPipeline->GetVulkanPipeline());
-			vkCmdSetLineWidth(commandBuffer, lineWidth);
 			const glm::vec4 drawnColor(0.3f, 0.95f, 0.4f, 1.0f), skippedColor(0.55f, 0.55f, 0.6f, 1.0f);
 			for (const EnvMapVulkanFoliage::CellBox& cell : EnvMapVulkanFoliage::GetCellBoxes())
 			{
 				const glm::mat4 mvp = viewProjection * glm::translate(glm::mat4(1.0f), cell.Min) * glm::scale(glm::mat4(1.0f), cell.Max - cell.Min);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-				vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), cell.Drawn ? &drawnColor : &skippedColor);
-				vkCmdDraw(commandBuffer, s_BoundingBoxVertexCount, 1, 0, 0);
-				EnvMapVulkanProfiler::CountDraw(0);
+				s_OverlayPass.DrawBox(mvp, cell.Drawn ? drawnColor : skippedColor);
 			}
 		}
 	}
-	vkCmdEndRenderPass(commandBuffer);
+	s_OverlayPass.End();
 
 	// The debug views' drawings (the Navigation view) over it, through the RHI, hidden by the scene: they test against its
 	// depth themselves
 	EnvMapVulkanDebugDraw::RecordInfo debugDrawInfo; // (none: lets go of what wasn't set for this frame)
 	if (EnvMapVulkanDebugDraw::HasDrawings() && s_GBuffer.IsValid())
 	{
-		debugDrawInfo.Target = s_OverlayFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
+		debugDrawInfo.Target = overlayColor;
 		debugDrawInfo.SceneDepth = s_GBuffer.GetDepthTexture();
 		debugDrawInfo.ViewProjection = s_DrawnViewProjection;
 		debugDrawInfo.Projection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix();
 		debugDrawInfo.CameraPosition = s_Data.SceneData.SceneCamera.Camera.GetPosition();
 		debugDrawInfo.FrameSlot = FrameSlot();
 	}
-	EnvMapVulkanDebugDraw::Record(s_FrameList.Get(), debugDrawInfo);
+	EnvMapVulkanDebugDraw::Record(commandList, debugDrawInfo);
 
 	// Silhouette of the selection: the selected mesh, or the whole model when no mesh is selected. Red: all of it, also
 	// where something is in front of it (the outline shows where a hidden model is); green: the part that isn't hidden.
 	// The composite draws the outline of the hidden part faintly (see SelectionOutline in ViewportComposite.glsl).
-	beginPass(s_SelectionMaskFramebuffer);
-	if (settings.Outline && !selectedMeshes.empty())
+	RHI::Texture* maskColor = nullptr;
+	RHI::Texture* maskDepth = nullptr;
+	target(s_SelectionMaskFramebuffer, maskColor, maskDepth);
+	if (s_OverlayPass.Begin(commandList, maskColor, maskDepth, "Selection mask") && settings.Outline && !selectedMeshes.empty())
 	{
 		// The depth of what can hide the selection (color alpha 0 leaves the image unchanged): every model, without its
 		// glass (it shows what is behind it), and the water's surface, flat (without its waves and swell): what is under
@@ -1659,49 +1373,38 @@ static void RecordEditorOverlayPasses(VkCommandBuffer commandBuffer)
 			}
 			if (!hasGlass)
 			{
-				DrawModelOverlay(commandBuffer, entry, -1, s_SelectionMaskDepthPipeline, s_SelectionMaskDepthPipelineAnim, glm::vec4(0.0f), viewProjection);
+				drawModel(entry, -1, Kind::Depth, glm::vec4(0.0f), viewProjection);
 				continue;
 			}
 			for (int s = 0; s < meshCount; s++)
 			{
 				if (s >= (int)materials.size() || !materials[s] || !materials[s]->IsGlass())
 				{
-					DrawModelOverlay(commandBuffer, entry, s, s_SelectionMaskDepthPipeline, s_SelectionMaskDepthPipelineAnim, glm::vec4(0.0f), viewProjection);
+					drawModel(entry, s, Kind::Depth, glm::vec4(0.0f), viewProjection);
 				}
 			}
 		}
 		if (s_WaterSettings.Enabled)
 		{
-			H2M::RefH2M<H2M::VulkanPipelineH2M> pipeline = s_SelectionMaskDepthPipeline.As<H2M::VulkanPipelineH2M>();
-			VkPipelineLayout layout = pipeline->GetVulkanPipelineLayout();
-			VkBuffer vertexBuffer = s_SelectionMaskWaterVertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-			VkDeviceSize offsets[1] = { 0 };
-			const glm::mat4 mvp = viewProjection * s_WaterSettings.GetTransform();
-			const glm::vec4 color(0.0f);
-			vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, offsets);
-			vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline->GetVulkanPipeline());
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &mvp);
-			vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), sizeof(glm::vec4), &color);
-			vkCmdDraw(commandBuffer, 6, 1, 0, 0);
-			EnvMapVulkanProfiler::CountDraw(2);
+			s_OverlayPass.DrawWaterSquare(viewProjection * s_WaterSettings.GetTransform(), Kind::Depth, glm::vec4(0.0f));
 		}
 		// All of the selection, then (over it) its part that passes the depth test
 		for (const auto& [model, meshes] : selectedMeshes)
 		{
 			for (int mesh : meshes)
 			{
-				DrawModelOverlay(commandBuffer, model, mesh, s_SelectionMaskPipeline, s_SelectionMaskPipelineAnim, glm::vec4(1.0f, 0.0f, 0.0f, 1.0f), viewProjection);
+				drawModel(model, mesh, Kind::Silhouette, glm::vec4(1.0f, 0.0f, 0.0f, 1.0f), viewProjection);
 			}
 		}
 		for (const auto& [model, meshes] : selectedMeshes)
 		{
 			for (int mesh : meshes)
 			{
-				DrawModelOverlay(commandBuffer, model, mesh, s_SelectionMaskVisiblePipeline, s_SelectionMaskVisiblePipelineAnim, glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), viewProjection);
+				drawModel(model, mesh, Kind::Visible, glm::vec4(1.0f, 1.0f, 0.0f, 1.0f), viewProjection);
 			}
 		}
 	}
-	vkCmdEndRenderPass(commandBuffer);
+	s_OverlayPass.End();
 }
 
 // The level of detail a model is drawn at this frame (see LodDistances); 0 for a model without levels
@@ -2221,21 +1924,7 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_BloomDirtTexture = {};
 	s_OverlayFramebuffer = {};
 	s_SelectionMaskFramebuffer = {};
-	s_OverlayDepthPipeline = {};
-	s_OverlayDepthPipelineAnim = {};
-	s_WireframePipeline = {};
-	s_WireframePipelineAnim = {};
-	s_BoundingBoxPipeline = {};
-	s_SelectionMaskPipeline = {};
-	s_SelectionMaskPipelineAnim = {};
-	s_SelectionMaskDepthPipeline = {};
-	s_SelectionMaskDepthPipelineAnim = {};
-	s_SelectionMaskVisiblePipeline = {};
-	s_SelectionMaskVisiblePipelineAnim = {};
-	s_SelectionMaskWaterVertexBuffer = {};
-	s_VectorsPipeline = {};
-	s_VectorsPipelineAnim = {};
-	s_BoundingBoxVertexBuffer = {};
+	s_OverlayPass.Destroy();
 	s_EnvMapCompute = EnvMapComputeResources();
 	s_Data = VulkanRendererData();
 }
@@ -4118,27 +3807,24 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		s_ScenePass.End(scene);
 		EnvMapVulkanProfiler::EndScope(drawCommandBuffer); // Scene
-		// The viewport composite samples it (the Linear Depth debug view), the particles test against it read-only and sample it
-		s_GBuffer.MakeDepthReadable(drawCommandBuffer, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-			VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT);
+		// Read from here on: the decals and the particles test against it read-only and sample it, the viewport composite
+		// samples it (the Linear Depth debug view), the debug drawings test against it in their shader
+		s_FrameList->SetTextureState(sceneDepth, RHI::AllSubresources, RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource);
+		s_FrameList->CommitBarriers();
 
 		// The decals, multiplied into the surfaces under them (seen through the water and the glass too), under the particles
 		if (EnvMapVulkanDecals::HasDecals())
 		{
-			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
 			const H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
-			EnvMapVulkanDecals::Record(drawCommandBuffer, s_Data.FrameDescriptor, sceneTarget->GetColorTexture(),
-				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
+			EnvMapVulkanDecals::Record(s_FrameList.Get(), frameSet, sceneColor, s_GBuffer, sceneCamera.GetProjectionMatrix() * sceneCamera.GetViewMatrix(),
 				FrameSlot());
 		}
 
 		// The particles, over everything drawn so far (the water and the glass too)
 		if (EnvMapVulkanParticles::HasEmitters())
 		{
-			H2M::RefH2M<H2M::VulkanFramebufferH2M> sceneTarget = s_Framebuffer.As<H2M::VulkanFramebufferH2M>();
-			EnvMapVulkanParticles::Record(drawCommandBuffer, s_Data.FrameDescriptor, sceneTarget->GetColorTexture(),
-				sceneTarget->GetColorVulkanFormat(), s_GBuffer, width, height, s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(),
-				s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), FrameSlot());
+			EnvMapVulkanParticles::Record(s_FrameList.Get(), s_Data.FrameDescriptor, frameSet, sceneColor, s_GBuffer,
+				s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(), s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), FrameSlot());
 		}
 
 		if (s_RenderSettings.Bloom.Enabled || !s_BloomChainRendered)
@@ -4151,7 +3837,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		{
 			EnvMapVulkanProfiler::Scope overlayScope(drawCommandBuffer, "Editor Overlay", "Editor drawings that aren't part of the scene: "
 				"wireframes, normals, bounding boxes, and the selection's silhouette (a mask the composite turns into the outline).");
-			RecordEditorOverlayPasses(drawCommandBuffer);
+			RecordEditorOverlayPasses(s_FrameList.Get());
 		}
 		{
 			EnvMapVulkanProfiler::Scope compositeScope(drawCommandBuffer, "Viewport Composite", "The HDR scene becomes the image you see: "
@@ -4770,13 +4456,14 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 		}
 	}
 
-	// The states the frame's Vulkan passes left the inputs in (their render passes end in SHADER_READ_ONLY, the G-buffer's
-	// depth is readable after MakeDepthReadable, the ray-traced images stay in GENERAL); the lens dirt is a loaded texture
-	// the RHI keeps in its initial state. R3 and R4 move those passes, and this bookkeeping, into the RHI
+	// The states the frame's passes left the inputs in (the scene pass, the overlays and the G-buffer's in ShaderResource,
+	// the G-buffer's depth read-only and sampled since the scene pass ended, the ray-traced images in GENERAL: Vulkan passes
+	// until R4); said again here, for a frame that drew no scene; the lens dirt is a loaded texture the RHI keeps in its
+	// initial state. R4 moves the last of this bookkeeping into the RHI
 	const RHI::ResourceStates inputStates[ViewportCompositeRHI::TextureCount] = {
 		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Unknown, RHI::ResourceStates::ShaderResource,
-		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::DepthRead,
-		RHI::ResourceStates::Storage, RHI::ResourceStates::Storage,
+		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource,
+		RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Storage, RHI::ResourceStates::Storage,
 	};
 	for (uint32_t i = 0; i < ViewportCompositeRHI::TextureCount; i++)
 	{
@@ -5323,8 +5010,6 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		s_Water.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
 		s_Glass.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
 		s_GBuffer.Resize(s_Framebuffer); // after s_Framebuffer: it shares its depth image
-		EnvMapVulkanParticles::OnViewportResized(); // its framebuffer of the scene's color and depth goes
-		EnvMapVulkanDecals::OnViewportResized();
 		s_SSAO.Resize(s_GBuffer, s_RenderSettings.AmbientOcclusion.HalfResolution); // after the G-buffer: it reads its images
 		s_Reflections.Resize(s_GBuffer, s_RenderSettings.Reflections.HalfResolution);
 		s_RayTracing.ResizeView(s_GBuffer.GetWidth(), s_GBuffer.GetHeight()); // (the composite's binding set is made again: new textures)

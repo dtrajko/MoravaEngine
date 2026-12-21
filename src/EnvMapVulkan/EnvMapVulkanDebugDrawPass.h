@@ -20,7 +20,7 @@ namespace EnvMapVulkanDebugDraw
 	struct RecordInfo
 	{
 		RHI::Texture* Target = nullptr;          // the overlay's color: drawn over (loaded), left in ShaderResource
-		RHI::Texture* SceneDepth = nullptr;      // the G-buffer's depth, readable (EnvMapVulkanGBuffer::MakeDepthReadable)
+		RHI::Texture* SceneDepth = nullptr;      // the G-buffer's depth, readable (DepthRead | ShaderResource after the scene pass)
 		glm::mat4 ViewProjection = glm::mat4(1.0f); // as the scene was drawn (with TAA's jitter), so the depths match
 		glm::mat4 Projection = glm::mat4(1.0f);     // its depth terms turn depths into distances
 		glm::vec3 CameraPosition = glm::vec3(0.0f);

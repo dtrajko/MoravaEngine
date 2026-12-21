@@ -315,9 +315,7 @@ namespace EnvMapVulkanDebugDraw
 		EnvMapVulkanProfiler::Scope debugScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Debug Drawings", "The debug views' drawings in "
 			"the world (the Navigation view's navmesh, paths and agents): triangles, and lines and dots made of two triangles each in the "
 			"vertex shader, tested against the scene's depth in the fragment shader (what the scene hides is drawn faintly).");
-		// The overlay as its render pass leaves it, the depth as MakeDepthReadable leaves it (R3 moves those passes into the RHI)
-		commandList->BeginTrackingTextureState(info.Target, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-		commandList->BeginTrackingTextureState(info.SceneDepth, RHI::AllSubresources, RHI::ResourceStates::DepthRead);
+		// (The overlay's color sampled, as its RHI pass leaves it; the depth read-only and sampled since the scene pass ended)
 		commandList->SetResourceStatesForBindingSet(s.FrameSets[slot].Get());
 		commandList->SetResourceStatesForBindingSet(s.PrimitiveSets[slot].Get());
 		if (persistent)

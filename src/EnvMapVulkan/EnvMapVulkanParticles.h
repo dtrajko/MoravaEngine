@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace RHI { class Texture; }
+namespace RHI { class BindingSet; class CommandList; class Texture; }
 
 
 class EnvMapVulkanScene;
@@ -25,9 +25,10 @@ class EnvMapVulkanGBuffer;
  * Time: a running game's (its time scale: still while it is paused, slow in slow motion). Without a running game (the editor's
  * Edit) only the selected emitters emit, on real time: a preview. The particles alive keep moving either way.
  *
- * Drawn after the scene's render pass (the opaque meshes, the water, the glass), in a render pass of their own: the scene's
- * color, and its depth read-only (DEPTH_STENCIL_READ_ONLY_OPTIMAL: tested against, not written, and sampled for the soft
- * fade where a particle meets a surface). Each emitter is one instanced draw of its slice (squares facing the camera; a dead
+ * Drawn after the scene's render pass (the opaque meshes, the water, the glass), in an RHI render pass of their own
+ * (docs/rendering/RHI_Plan.html, R3.4; the compute passes record Vulkan commands until R4): the scene's color, and its depth
+ * read-only (DepthRead | ShaderResource: tested against, not written, and sampled for the soft fade where a particle meets a
+ * surface). Each emitter is one instanced draw of its slice (squares facing the camera; a dead
  * particle's square is outside the view), the emitters far to near; the particles within an emitter aren't sorted. Lit ones
  * get the sun (through its shadow) and the ambient light; the distance haze like the meshes.
  *
@@ -35,7 +36,7 @@ class EnvMapVulkanGBuffer;
  * on lit particles; motion vectors (TAA reprojects them as the surface behind them: right for smoke that stays where it
  * started, smeared for fast particles).
  *
- * Owns: the pool, the emitters' per-frame buffers, the compute and graphics pipelines, the render pass and its framebuffer.
+ * Owns: the pool, the emitters' per-frame buffers, the compute and graphics pipelines and their sets.
  */
 namespace EnvMapVulkanParticles
 {
@@ -47,15 +48,12 @@ namespace EnvMapVulkanParticles
 	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
 		float rateScale, uint32_t frameSlot);
 
-	// After the scene's render pass ended and the depth was made readable (EnvMapVulkanGBuffer::MakeDepthReadable with the
-	// fragment tests among the readers): the particles moved, the new ones started, all drawn into the scene's color.
-	// frameSet: set 0 (per frame); view and projection: the main view's (the projection as drawn)
-	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, RHI::Texture* colorTexture, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
-		uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot);
-
-	// The scene's color and depth images were made again (the viewport's size changed): the framebuffer and the depth's
-	// descriptors that refer to them go. Their handles can't tell: a new image may get the old one's handle
-	void OnViewportResized();
+	// After the scene's render pass ended and its depth went to DepthRead | ShaderResource (tested read-only, sampled): the
+	// particles moved, the new ones started, all drawn into the scene's color (left in ShaderResource). frameDescriptor: set 0
+	// as a Vulkan set (the light pass copies from it); frameSet: set 0 (per frame); view and projection: the main view's (the
+	// projection as drawn)
+	void Record(RHI::CommandList* commandList, VkDescriptorSet frameDescriptor, RHI::BindingSet* frameSet, RHI::Texture* color,
+		const EnvMapVulkanGBuffer& gbuffer, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot);
 
 	bool HasEmitters();
 

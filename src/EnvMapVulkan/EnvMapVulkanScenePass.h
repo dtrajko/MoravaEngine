@@ -42,7 +42,7 @@ public:
 	void Pause(EnvMapVulkanRHI::DrawState& state);
 	void Continue(EnvMapVulkanRHI::DrawState& state);
 	// Ends it: the color readable for what samples it next (the decals, the particles, bloom and the composite; the water;
-	// a view's composite). The depth stays in DepthWrite (the main view's: EnvMapVulkanGBuffer::MakeDepthReadable)
+	// a view's composite). The depth stays in DepthWrite (the renderer makes the main view's read-only after it)
 	void End(EnvMapVulkanRHI::DrawState& state);
 	RHI::Texture* GetColor() const { return m_Pass.Color; }
 	RHI::Texture* GetDepth() const { return m_Pass.Depth; }

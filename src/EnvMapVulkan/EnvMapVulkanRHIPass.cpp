@@ -183,6 +183,30 @@ namespace EnvMapVulkanRHI
 		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
 	}
 
+	void BeginAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color, RHI::Texture* depth, const char* name)
+	{
+		RHI::RenderPassDesc desc;
+		RHI::RenderPassDesc::ColorTarget target;
+		target.Attachment.Texture = color;
+		target.Load = RHI::LoadOp::Load;
+		desc.ColorTargets.push_back(target);
+		desc.Depth.Attachment.Texture = depth;
+		desc.Depth.Attachment.IsReadOnly = true;
+		desc.Depth.DepthLoad = RHI::LoadOp::Load;
+		desc.Depth.StencilLoad = RHI::LoadOp::Load;
+		desc.Depth.StencilStore = RHI::StoreOp::Store;
+		desc.DebugName = name;
+		commandList->BeginRenderPass(desc);
+		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	}
+
+	void EndAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color)
+	{
+		commandList->EndRenderPass();
+		commandList->SetTextureState(color, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+		commandList->CommitBarriers();
+	}
+
 	bool LoadShaders(const std::string& name, RHI::GraphicsPipelineDesc& desc)
 	{
 		desc.VS = LoadShader(name, RHI::ShaderType::Vertex);
@@ -280,6 +304,26 @@ namespace EnvMapVulkanRHI
 			transform.IsInstanced = true;
 			transform.Location = MeshInstanceLocation;
 			attributes.push_back(transform);
+		}
+		return RHI::GetDevice()->CreateVertexInputLayout(attributes.data(), (uint32_t)attributes.size(), vertexShader);
+	}
+
+	RHI::VertexInputLayoutHandle CreateMeshInstanceInputLayout(MeshVertex vertex, RHI::Shader* vertexShader)
+	{
+		const bool skinned = vertex == MeshVertex::Skinned;
+		const uint32_t count = skinned ? SkinnedAttributeCount : StaticAttributeCount;
+		std::vector<RHI::VertexAttributeDesc> attributes;
+		for (uint32_t location = 0; location < count; location++)
+		{
+			RHI::VertexAttributeDesc attribute;
+			attribute.Name = MeshAttributes[location].Name;
+			attribute.Format = MeshAttributes[location].Format;
+			attribute.Offset = MeshAttributes[location].Offset;
+			attribute.ElementStride = skinned ? SkinnedVertexStride : StaticVertexStride;
+			attribute.BufferIndex = 1;
+			attribute.IsInstanced = true;
+			attribute.Location = location;
+			attributes.push_back(attribute);
 		}
 		return RHI::GetDevice()->CreateVertexInputLayout(attributes.data(), (uint32_t)attributes.size(), vertexShader);
 	}

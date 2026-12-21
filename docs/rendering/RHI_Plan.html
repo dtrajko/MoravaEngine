@@ -145,8 +145,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   complete. R3 (the scene's passes) started 2026-12-20, in four PRs (<a href="#phase-r3">R3</a>): R3.1 (the shared binding
   sets) done (<a href="#r31-built">R3.1 as built</a>); R3.2 (shadows) done (<a href="#r32-built">R3.2 as built</a>); R3.3 in three PRs: R3.3a
   (the G-buffer prepass) done (<a href="#r33a-built">R3.3a as built</a>); R3.3b (the scene pass) done
-  (<a href="#r33b-built">R3.3b as built</a>); R3.3c (the water's reflection, the render textures) built 2026-12-20 on branch
-  <code>rhi-r3.3c</code> (<a href="#r33c-built">R3.3c as built</a>): the mesh passes no longer record Vulkan commands.
+  (<a href="#r33b-built">R3.3b as built</a>); R3.3c (the water's reflection, the render textures) done
+  (<a href="#r33c-built">R3.3c as built</a>): the mesh passes no longer record Vulkan commands. R3.4 (the decals, the
+  particles' draws, the editor's overlays) built 2026-12-21 on branch <code>rhi-r3.4</code>
+  (<a href="#r34-built">R3.4 as built</a>): of the graphics passes only the probes' capture records Vulkan commands (R4).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -710,7 +712,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
             (the sky, the depth-equal meshes, the view models, trails, probe balls, then the water and glass's pass and the
             grid); <b>R3.3c</b> the water's reflection and the render textures' views.</li>
           <li><b>R3.4 after the scene pass</b>: decals, particles, the editor overlays. No graphics pass left on Vulkan
-            commands.</li>
+            commands but the probes' capture: it moves with the probes' compute passes in R4 (2026-12-21: its set and its
+            cube maps are theirs too, so alone it would need barriers kept by hand between the RHI and the Vulkan
+            passes).</li>
         </ul></li>
       <li><b>Not in R3</b>: the sets renumbered to section 3.2's order (0 the frame, 1 the pass, 2 the material, 3 the
         draw): today's (0 the frame, 1 the material, 2 the object) fits WebGPU's four already; W2 renumbers only if it
@@ -884,10 +888,43 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         3.05 (two earlier runs: 8.0, the waves move).</li>
     </ul>
   </div>
+  <div class="box ok" id="r34-built"><b>As built: R3.4 (2026-12-21, branch rhi-r3.4)</b>
+    <ul>
+      <li><b>The decals and the particles' draws</b> are RHI render passes after the scene pass
+        (<code>EnvMapVulkanRHI::BeginAfterScenePass</code>, <code>EndAfterScenePass</code>): into the scene's color (loaded),
+        the depth a read-only target that their shaders also sample, the color left in <code>ShaderResource</code>. Their
+        pipelines (the particles' alpha blended and additive) are made for the target's formats, their sets 1 and 2 are RHI
+        sets made again when a buffer or texture they hold is new: the render passes, the framebuffers, the waits for the
+        GPU on a resize and <code>OnViewportResized</code> are gone. The particles' compute passes (move, start, light)
+        still record Vulkan commands, on the frame's command buffer before the draw pass, until R4.</li>
+      <li><b>The scene's depth after the scene pass</b>: the renderer puts it in <code>DepthRead | ShaderResource</code>
+        on the frame's command list (no longer <code>MakeDepthReadable</code>'s Vulkan barrier), for the decals, the
+        particles, the debug drawings and the composite. <code>MakeDepthReadable</code> and <code>MakeDepthWritable</code>
+        remain for SSAO and the reflections (Vulkan compute passes between the prepass and the scene pass: R4).</li>
+      <li><b>The RHI</b>: a read that the texture's state covers already (its bits, in the same layout) needs no barrier
+        and keeps that state. A depth target tested read-only and sampled stays in <code>DepthRead | ShaderResource</code>
+        when a binding set asks for <code>ShaderResource</code>; before, each pass narrowed it and the next widened it
+        again, a barrier each time.</li>
+      <li><b>The editor's overlays</b> (<code>EnvMapVulkanOverlayPass</code>): the overlay and the selection mask are RHI
+        render passes into their framebuffers' textures, cleared, left sampled. One set of pipelines serves both (their
+        formats are the same; the H2M pipelines needed one per render pass): by what they draw (the depth, the wireframe,
+        the silhouette, its visible part) static and skinned (the bones the model's RHI object set), the vectors (the mesh
+        vertex as a per-instance input: <code>EnvMapVulkanRHI::CreateMeshInstanceInputLayout</code>), the boxes' lines.
+        The H2M pipelines' draw state is kept (no culling, blended by the alpha, a color of alpha 0 writes only the
+        depth). The unit cube's edges and the water's square are RHI vertex buffers. The debug drawings no longer guess
+        the overlay's and the depth's states: the frame's command list knows them.</li>
+      <li><b>Checked</b> with the validation layer, 0 messages: a test scene (the stove corner with two decals, one
+        textured, and a lit particle emitter; selected: the emitter, then the stove), Bob_Lamp_Gladiator with the
+        gladiator selected and the overlays switched on for the run (the wireframe, the normals, all bounding boxes, 2
+        pixel lines: the skinned pipelines), the player on the Outpost test copy (the shots' decals, the minimap). Not
+        compared with master pixel by pixel: the particles move, the overlays were checked by eye.</li>
+    </ul>
+  </div>
   <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>
     <ul>
-      <li>Light culling, SSAO and GTAO, the GI probes (trace, blend, relocate), reflections, RT AO, glass shadows, the path
-        tracer; acceleration structures as the RayQuery capability.</li>
+      <li>Light culling, SSAO and GTAO, the GI probes (their raster capture, trace, blend, relocate; the capture moved here
+        from R3.4), reflections, RT AO, glass shadows, the path tracer, the particles' compute passes; acceleration
+        structures as the RayQuery capability.</li>
       <li>The ray tracing set (set 3): the acceleration structure and its buffers through the RHI, the texture array
         (<code>u_Textures[]</code>) as a <code>BindlessTable</code> of its own set (moved here from R3.1, 2026-12-20).</li>
       <li>The escape hatch removed: no <code>vk*</code> call and no Vulkan header in the renderer (a build check keeps it
@@ -960,8 +997,42 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         and a rename across hundreds of files is best done when no other branch is open. In a few PRs by area (the
         <code>Legacy</code> renames first; then core and macros, renderer, scene and components, editor, platform),
         each a mechanical rename, built on Windows, Linux and macOS.</li>
+      <li><b>Names by what a class does today</b> (the user, 2026-12-20; it refines the first point): the H2M names and the
+        <code>EnvMap</code> / <code>EnvMapVulkan</code> names (<code>EnvMapVulkanScenePass</code> becomes
+        <code>ScenePass</code>) are one campaign with one table. A plain name (<code>Renderer</code>, <code>Scene</code>,
+        <code>Material</code>, <code>Model</code>) goes to the class that does that job in the engine in use (the Vulkan
+        renderer, the RHI, the games and the editor), whichever campaign it comes from. A class that kept a plain name
+        only by its lineage gets a name for what it still does, or <code>Legacy</code> when only the old OpenGL and
+        DirectX 11 paths use it (or it goes, when nothing does). The names of the classes in use are reviewed with the
+        user; the legacy ones' aren't.</li>
     </ul>
   </div>
+  <div class="table-wrap" id="h-names-table"><table>
+    <tr><th>Class today</th><th>What it does (2026-12-20)</th><th>Its name</th></tr>
+    <tr><td><code>EnvMapVulkanRenderer</code></td><td>The renderer</td><td><code>Renderer</code></td></tr>
+    <tr><td><code>RendererH2M</code></td><td>The shader library, the render command queue (<code>Submit</code>), the default
+      textures, the configuration and capabilities</td><td><code>RenderResources</code> or <code>RenderServices</code>
+      (open)</td></tr>
+    <tr><td><code>Renderer</code> (<code>src/Renderer</code>)</td><td>The old OpenGL scenes' base renderer</td>
+      <td><code>RendererLegacy</code></td></tr>
+    <tr><td><code>EnvMapVulkanScene</code></td><td>The scene (its EnTT registry, the components)</td><td><code>Scene</code></td></tr>
+    <tr><td><code>SceneH2M</code></td><td>Hazel's scene: the OpenGL, DirectX 11 and HazelVulkan paths only</td>
+      <td><code>SceneLegacy</code></td></tr>
+    <tr><td><code>Scene</code> (<code>src/Scene</code>)</td><td>The base of the application's modes (<code>SceneEnvMapVulkan</code>...)</td>
+      <td><code>AppScene</code> (the user)</td></tr>
+    <tr><td><code>EnvMapVulkanMaterial</code></td><td>The material (<code>.mmat</code>)</td><td><code>Material</code></td></tr>
+    <tr><td><code>MaterialH2M</code></td><td>Hazel's material of named shader values; the old OpenGL material's base</td>
+      <td><code>ShaderMaterial</code> or <code>MaterialLegacy</code> (the user: either)</td></tr>
+    <tr><td><code>Material</code> (<code>src/Material</code>)</td><td>The OpenGL material</td><td><code>MaterialLegacy</code></td></tr>
+    <tr><td><code>ModelH2M</code></td><td>The model (meshes, levels of detail, skeleton, animation)</td><td><code>Model</code></td></tr>
+    <tr><td><code>Model</code> (<code>src/Mesh</code>)</td><td>The OpenGL model</td><td><code>ModelLegacy</code></td></tr>
+    <tr><td><code>MeshH2M</code></td><td>A part of a model (as <code>MeshPartComponent</code>)</td><td><code>MeshPart</code> (the user)</td></tr>
+  </table></div>
+  <p>The rest of the table (the other collisions of the <a href="../engine/H2M_Rename_Inventory.md">inventory</a> and
+    about 80 <code>EnvMap</code> types: most lose the prefix, a few need a real name, such as <code>EnvMapVulkanRHI</code>,
+    <code>EnvMapVulkanUI</code>, <code>EnvMapVulkanSharedData</code>, <code>EnvMapVulkanStorageScope</code>) is written
+    when the campaign starts, after R4. To check then: <code>src/EnvMapVulkan/EnvMapVulkanEditorLayer</code> is still
+    compiled and holds <code>SceneH2M</code> and <code>MaterialH2M</code> members: maybe unused.</p>
 </section>
 
 <section id="checks">
