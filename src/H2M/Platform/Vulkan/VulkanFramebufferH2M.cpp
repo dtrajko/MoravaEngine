@@ -190,7 +190,7 @@ namespace H2M
 					m_DepthFormat = depthFormat;
 
 					// Copied between render passes and sampled after them (Specification.CopySource:
-					// EnvMapVulkanGBuffer::MakeDepthReadable); the view of an attachment covers depth and stencil
+					// EnvMapVulkanGBuffer, the ambient occlusion...); the view of an attachment covers depth and stencil
 					RHI::TextureDesc depthDesc;
 					depthDesc.Width = width;
 					depthDesc.Height = height;

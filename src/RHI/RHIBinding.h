@@ -136,8 +136,9 @@ namespace RHI
 	};
 	using BindingSetHandle = RefCountPtr<BindingSet>;
 
-	// A bindless table: its elements written one at a time (Device::WriteBindlessTable) while the GPU may read the
-	// others; an element changed must not be in use by a frame in flight
+	// A bindless table: its elements written one at a time (Device::WriteBindlessTable: the item's Slot is the element) while
+	// the GPU may read the others; an element changed must not be in use by a frame in flight. It keeps no reference to
+	// what is written into it (as NVRHI's descriptor tables): its user does, for as long as a shader may read the element
 	class BindlessTable : public BindingSet
 	{
 	public:

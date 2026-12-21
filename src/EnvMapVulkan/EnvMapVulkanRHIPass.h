@@ -68,8 +68,43 @@ namespace EnvMapVulkanRHI
 	RHI::GraphicsPipelineHandle CreatePipeline(const RHI::GraphicsPipelineDesc& desc, const RHI::FramebufferInfo& target, const std::string& name);
 
 	// A library shader's compute pipeline (R4) with the binding layouts of the sets it binds; the draw constants' layout
-	// (EnvMapVulkanBindings::GetDrawLayout) is added. Null: not made (logged)
+	// (EnvMapVulkanBindings::GetDrawLayout) is added, unless one of them is in its register space (the ray tracing set's,
+	// which has the draw constants too). Null: not made (logged)
 	RHI::ComputePipelineHandle CreateComputePipeline(const std::string& shaderName, std::vector<RHI::BindingLayoutHandle> layouts);
+
+	// A texture compute passes write and later passes sample (the ambient occlusion's, the reflections', the temporal
+	// filter's history): in ShaderResource between command lists (KeepInitialState), cleared to clearValue in all channels
+	// and mips
+	RHI::TextureHandle CreateComputeTexture(RHI::Format format, uint32_t width, uint32_t height, const char* name, uint32_t mipLevels = 1, float clearValue = 1.0f);
+
+	// A texture in a compute pass's set: all its mips, or one
+	struct ComputeTexture
+	{
+		static constexpr uint32_t AllMips = ~0u;
+		RHI::Texture* Texture = nullptr;
+		uint32_t Mip = AllMips;
+		ComputeTexture(RHI::Texture* texture, uint32_t mip = AllMips) : Texture(texture), Mip(mip) {}
+		ComputeTexture(const RHI::TextureHandle& texture, uint32_t mip = AllMips) : Texture(texture.Get()), Mip(mip) {}
+	};
+
+	// The binding layout most compute passes' own set has: the textures it reads (bindings 0, 1, ...), then the storage
+	// textures it writes, and the shared samplers it reads with (in register space 0: Include/Samplers.glslh)
+	struct ComputeLayout
+	{
+		RHI::BindingLayoutHandle Layout;
+		uint32_t TextureCount = 0;
+		std::vector<SharedSampler> Samplers;
+
+		static ComputeLayout Create(uint32_t registerSpace, uint32_t textures, uint32_t storageTextures, std::initializer_list<SharedSampler> samplers = {});
+		// (A storage texture without a mip: its first)
+		RHI::BindingSetHandle CreateSet(const std::vector<ComputeTexture>& textures, const std::vector<ComputeTexture>& storageTextures) const;
+	};
+
+	// A dispatch of 8 x 8 thread groups over width x height texels. Automatic barriers (the renderer's command lists ask for
+	// them) put the sets' textures into the states they need; what a pass writes last, for shaders outside the compute
+	// passes, it puts into ShaderResource itself. After commands recorded around the RHI: CommandList::ClearState first
+	void DispatchOver(RHI::CommandList* commandList, RHI::ComputePipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings,
+		const void* constants, size_t constantsSize, uint32_t width, uint32_t height);
 
 	// The state the scene pass's draws had as H2M pipelines (kept by their RHI pipelines, R3.3b): no culling (front faces
 	// counter-clockwise, for gl_FrontFacing), the depth tested and written (less or equal), the color blended by its alpha
@@ -122,6 +157,26 @@ namespace EnvMapVulkanRHI
 	void DrawMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount = 1,
 		uint32_t firstInstance = 0);
 }
+
+/**
+ * The passes that write textures kept in ShaderResource with Vulkan commands of their own (the probe atlases, until R4.3):
+ * the textures are in Storage (VK_IMAGE_LAYOUT_GENERAL) on the command list while the scope lives, and back in
+ * ShaderResource when it goes. The Vulkan barriers between the passes stay as they were: inside the scope the textures are
+ * where those barriers expect them.
+ */
+class EnvMapVulkanStorageScope
+{
+public:
+	EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures);
+	~EnvMapVulkanStorageScope();
+	EnvMapVulkanStorageScope(const EnvMapVulkanStorageScope&) = delete;
+	EnvMapVulkanStorageScope& operator=(const EnvMapVulkanStorageScope&) = delete;
+
+private:
+	void SetState(RHI::ResourceStates state);
+	RHI::CommandList* m_CommandList;
+	std::vector<RHI::Texture*> m_Textures;
+};
 
 // A pass's shaders, binding layouts (by register space) and graphics pipelines (one per target's formats, made the first
 // time they are asked for)

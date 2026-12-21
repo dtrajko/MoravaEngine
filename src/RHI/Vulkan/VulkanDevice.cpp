@@ -137,6 +137,25 @@ namespace RHI::Vulkan
 		m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
+		m_StoreOpNone = m_H2MDevice->IsStoreOpNoneEnabled();
+		if (m_RayTracing)
+		{
+			VkPhysicalDeviceAccelerationStructurePropertiesKHR structureProperties = {};
+			structureProperties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR;
+			VkPhysicalDeviceProperties2 properties2 = {};
+			properties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+			properties2.pNext = &structureProperties;
+			vkGetPhysicalDeviceProperties2(m_PhysicalDevice, &properties2);
+			m_ScratchAlignment = std::max<uint64_t>(structureProperties.minAccelerationStructureScratchOffsetAlignment, 1);
+			if (!LoadAccelStructFunctions(m_Device))
+			{
+				Log::GetLogger()->error("RHI Vulkan: the device has the ray tracing extensions but not their functions. Ray tracing stays off.");
+				m_RayTracing = false;
+			}
+		}
+		// (A compaction asks for a structure's size with a query the CPU resets)
+		m_Compactions.Init(m_Device, m_RayTracing && m_H2MDevice->IsHostQueryResetEnabled());
+
 		m_RenderPasses.Init(m_Device);
 
 		VkDescriptorSetLayoutCreateInfo emptyLayout = {};
@@ -174,6 +193,7 @@ namespace RHI::Vulkan
 	VulkanDevice::~VulkanDevice()
 	{
 		WaitForIdle();
+		m_Compactions.Clear();
 		m_Swapchain = nullptr; // (its back buffers released: freed below)
 		// Freeing a resource may release others (a binding set's textures): until none is left
 		for (;;)
@@ -731,6 +751,50 @@ namespace RHI::Vulkan
 		VulkanBindingSet* set = new VulkanBindingSet(desc, layout);
 		BindingSetHandle handle(set);
 		return set->Create(m_Device) ? handle : nullptr;
+	}
+
+	BindingLayoutHandle VulkanDevice::CreateBindlessLayout(const BindlessLayoutDesc& desc)
+	{
+		if (!QueryFeatureSupport(Feature::BindlessResources))
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless layout without Feature::BindlessResources");
+			return nullptr;
+		}
+		VulkanBindingLayout* layout = new VulkanBindingLayout(desc);
+		BindingLayoutHandle handle(layout);
+		return layout->Create(m_Device, m_RayTracing) ? handle : nullptr;
+	}
+
+	BindlessTableHandle VulkanDevice::CreateBindlessTable(BindingLayout* layout)
+	{
+		VulkanBindlessTable* table = new VulkanBindlessTable(layout);
+		BindlessTableHandle handle(table);
+		return table->Create(m_Device) ? handle : nullptr;
+	}
+
+	void VulkanDevice::ResizeBindlessTable(BindlessTable* table, uint32_t newSize, bool)
+	{
+		if (table && newSize > table->GetCapacity())
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless table of {0} resized to {1}: its layout's MaxCapacity is its size", table->GetCapacity(), newSize);
+		}
+	}
+
+	bool VulkanDevice::WriteBindlessTable(BindlessTable* table, const BindingSetItem& item)
+	{
+		return table && static_cast<VulkanBindlessTable*>(table)->Write(item);
+	}
+
+	rt::AccelStructHandle VulkanDevice::CreateAccelStruct(const rt::AccelStructDesc& desc)
+	{
+		if (!m_RayTracing)
+		{
+			Log::GetLogger()->error("RHI Vulkan: acceleration structure '{0}' without Feature::RayTracingAccelStruct", desc.DebugName);
+			return nullptr;
+		}
+		VulkanAccelStruct* as = new VulkanAccelStruct(desc);
+		rt::AccelStructHandle handle(as);
+		return as->Create(m_Device) ? handle : nullptr;
 	}
 
 	VkRenderPass GetCompatibleRenderPass(const FramebufferInfo& info)

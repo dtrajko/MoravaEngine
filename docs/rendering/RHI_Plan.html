@@ -150,7 +150,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   particles' draws, the editor's overlays) built 2026-12-21 on branch <code>rhi-r3.4</code>
   (<a href="#r34-built">R3.4 as built</a>), merged: of the graphics passes only the probes' capture records Vulkan commands
   (R4). R4.1 (the light grid and the particles' compute passes; with it decals that paint) built 2026-12-21 on branch
-  <code>rhi-r4.1</code> (<a href="#r41-built">R4.1 as built</a>).
+  <code>rhi-r4.1</code> (<a href="#r41-built">R4.1 as built</a>), merged. R4.2 (the ray tracing scene, the ambient occlusion,
+  the reflections, the path tracer; with it R4.1's missing barriers) built 2026-12-21 on branch <code>rhi-r4.2</code>
+  (<a href="#r42-built">R4.2 as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -935,7 +937,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         particles; <b>R4.2</b> the ray tracing scene (acceleration structures, set 3, the texture table), the ambient
         occlusion with its temporal filter, the reflections (then <code>MakeDepthReadable</code> and
         <code>MakeDepthWritable</code> go); <b>R4.3</b> the probes, their capture too; <b>R4.4</b> the path tracer, the
-        ray-traced views, the profiler, the escape hatch and the folder's name.</li>
+        ray-traced views, the profiler, the escape hatch and the folder's name. As built, R4.2 took the path tracer and
+        the ray-traced views too (one dispatch each, on the sets R4.2 made): R4.4 is left the profiler, the escape hatch
+        and the folder's name.</li>
     </ul>
   </div>
   <div class="box ok" id="r41-built"><b>As built: R4.1 (2026-12-21, branch rhi-r4.1)</b>
@@ -956,6 +960,55 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         glass, across the water's surface) and two emitters, also in the Light Grid debug view; Old_Stove_Corner without
         ray tracing; Bob_Lamp_Gladiator; the player on the Outpost test copy (the sidearms' section), and a scene with a
         script that paints, bursts and clears one of two emitters. By eye, not pixel by pixel against master.</li>
+      <li><b>Corrected in R4.2:</b> "each pass's binding set asks for <code>Storage</code>" was true of the sets, but no
+        command list asked for automatic barriers (<code>SetEnableAutomaticBarriers</code> was off everywhere), so the
+        grid's and the pool's passes ran without barriers between them and their readers. The validation layer's usual
+        checks don't see that; its synchronization checks do (<code>--validation-sync</code>, R4.2), and found it.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r42-built"><b>As built: R4.2 (2026-12-21, branch rhi-r4.2)</b>
+    <ul>
+      <li><b>Barriers for the dispatches</b>: the frame's command list and the uploads' list ask for automatic barriers,
+        so <code>SetComputeState</code> puts each binding set's resources into the states the set needs (R4.1's light
+        grid and particles had none: see above). A buffer only the CPU writes (the uniform buffers, the material buffer)
+        gets none: its submission is its barrier.</li>
+      <li><b>Acceleration structures in the RHI</b> (<code>RHI/Vulkan/VulkanAccelStruct.*</code>):
+        <code>CreateAccelStruct</code> (a bottom level one's size from its geometry: <code>BottomLevelGeometries</code>,
+        as NVRHI's), <code>BuildBottomLevelAccelStructs</code> (many at once, which the GPU may build side by side; not
+        in NVRHI, where one call builds one), <code>BuildTopLevelAccelStruct</code> (the instances copied into memory of
+        the recording's own), <code>CompactBottomLevelAccelStructs</code>, <code>SetAccelStructState</code>, binding
+        set items of a top level structure, <code>Buffer::GetGpuVirtualAddress</code> (a hit reads the vertices by
+        address). Scratch memory from the command list, kept from one recording to the next. A structure's state is a
+        memory barrier (its memory is another one after a compaction).</li>
+      <li><b>No more waiting for the GPU</b> when meshes are loaded: their structures are built in the frame's list and
+        compacted a few frames later, once a query says the GPU has built them (it waited twice before, per batch of new
+        meshes). Nor when the TLAS grows, the view image or the effects' textures follow the viewport, or the scratch
+        grows: what the frames in flight use is freed after them.</li>
+      <li><b>The bindless table</b> (<code>CreateBindlessLayout</code>, <code>CreateBindlessTable</code>,
+        <code>WriteBindlessTable</code>): the array of all textures is set 2 of the ray tracing shaders
+        (<code>Include/RayTracing.glslh</code>), the scene set 3 (the TLAS, the instance table, the material buffer, and
+        the draw constants in the same register space). A texture table element given up is given out again only after
+        four frames (the frames in flight may read it); the table keeps no references (its user does).</li>
+      <li><b>Through the RHI</b>: the ray tracing scene (the skinning pass, the builds, the debug views), the ambient
+        occlusion (GTAO and ray-traced) with its temporal filter, the reflections, the path tracer. They bind the frame
+        set itself (no more copied set 0s), and their textures are RHI textures kept in <code>ShaderResource</code>
+        (<code>EnvMapVulkanRHI::CreateComputeTexture</code>; <code>EnvMapVulkanComputeImage</code> is gone).
+        <code>MakeDepthReadable</code> and <code>MakeDepthWritable</code> are gone: the frame's list puts the depth
+        into the state each pass needs. The probes' trace (Vulkan commands until R4.3) binds the RHI's sets 2 and 3: their
+        layouts are those its shader's reflection makes (the compute stage, the same binding flags).</li>
+      <li><b>Small fixes found by the synchronization checks</b>: the decals' and the particles' passes "stored" the
+        read-only depth, a write the later readers didn't wait for (<code>VK_ATTACHMENT_STORE_OP_NONE</code> where the
+        GPU has <code>VK_EXT_load_store_op_none</code>); the environment cubes are in a state the RHI knows
+        (<code>SetPermanentTextureState</code> after they are made); the probe update's copy of the probe data
+        lacked two barriers.</li>
+      <li><b>Checked</b> with the validation layer and its synchronization checks (<code>--validation-sync</code>):
+        Old_Stove_Corner (the scene, the Ray Traced Normals view, the Path Traced view, Reflections, without ray tracing),
+        Bob_Lamp_Gladiator (the skinned models' refits; the Ray Traced Instances view), Sample's Level2, the particles'
+        test playing: 0 messages. The player on the Outpost test copy (the sidearms' section: 18 passed, 0 failed): 9
+        messages, one kind, of the particles' spawn dispatches, which write their own parts of the pool on purpose
+        without a barrier between them (the layer can't know the parts don't overlap). On master the same runs had
+        30 (the particles) and 10 (the gladiator: the light grid). By eye, not pixel by pixel; not measured in a Release
+        build.</li>
     </ul>
   </div>
 

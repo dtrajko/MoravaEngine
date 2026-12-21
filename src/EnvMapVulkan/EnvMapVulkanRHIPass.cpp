@@ -1,6 +1,7 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanProfiler.h"
+#include "EnvMapVulkanUpload.h"
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -38,7 +39,12 @@ namespace EnvMapVulkanRHI
 		attributes[1].ElementStride = 5 * sizeof(float);
 		s_QuadInput = device->CreateVertexInputLayout(attributes, 2, nullptr);
 
-		// As VulkanShaderH2M::GetSharedSampler makes them for the passes that still bind them themselves
+	}
+
+	// As VulkanShaderH2M::GetSharedSampler makes them for the passes that still bind them themselves
+	static void CreateSamplers()
+	{
+		RHI::Device* device = RHI::GetDevice();
 		RHI::SamplerDesc desc;
 		desc.MaxLod = 1000.0f;
 		desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Wrap;
@@ -73,6 +79,10 @@ namespace EnvMapVulkanRHI
 
 	RHI::Sampler* GetSampler(SharedSampler sampler)
 	{
+		if (!s_Samplers[0])
+		{
+			CreateSamplers(); // (the first pass that needs one may be made before Init)
+		}
 		return s_Samplers[(uint32_t)sampler - (uint32_t)SharedSampler::LinearRepeat].Get();
 	}
 
@@ -230,13 +240,89 @@ namespace EnvMapVulkanRHI
 		RHI::ComputePipelineDesc desc;
 		desc.CS = LoadShader(shaderName, RHI::ShaderType::Compute);
 		desc.BindingLayouts = std::move(layouts);
-		desc.BindingLayouts.push_back(EnvMapVulkanBindings::GetDrawLayout());
+		const bool drawSpaceTaken = std::any_of(desc.BindingLayouts.begin(), desc.BindingLayouts.end(), [](const RHI::BindingLayoutHandle& layout)
+		{
+			return layout && layout->GetDesc() && layout->GetDesc()->RegisterSpace == EnvMapVulkanBindings::DrawSetIndex;
+		});
+		if (!drawSpaceTaken)
+		{
+			desc.BindingLayouts.push_back(EnvMapVulkanBindings::GetDrawLayout());
+		}
 		RHI::ComputePipelineHandle pipeline = desc.CS ? RHI::GetDevice()->CreateComputePipeline(desc) : nullptr;
 		if (!pipeline)
 		{
 			Log::GetLogger()->error("{0}: no RHI compute pipeline", shaderName);
 		}
 		return pipeline;
+	}
+
+	RHI::TextureHandle CreateComputeTexture(RHI::Format format, uint32_t width, uint32_t height, const char* name, uint32_t mipLevels, float clearValue)
+	{
+		RHI::TextureDesc desc;
+		desc.Width = width;
+		desc.Height = height;
+		desc.MipLevels = mipLevels;
+		desc.Format = format;
+		desc.IsStorage = true;
+		desc.InitialState = RHI::ResourceStates::ShaderResource;
+		desc.KeepInitialState = true;
+		desc.DebugName = name;
+		const RHI::TextureHandle texture = RHI::GetDevice()->CreateTexture(desc);
+		EnvMapVulkanUpload::ClearTextures({ texture.Get() }, clearValue);
+		return texture;
+	}
+
+	ComputeLayout ComputeLayout::Create(uint32_t registerSpace, uint32_t textures, uint32_t storageTextures, std::initializer_list<SharedSampler> samplers)
+	{
+		ComputeLayout result;
+		result.TextureCount = textures;
+		result.Samplers = samplers;
+		RHI::BindingLayoutDesc desc;
+		desc.Visibility = RHI::ShaderType::Compute;
+		desc.RegisterSpace = registerSpace;
+		for (uint32_t slot = 0; slot < textures + storageTextures; slot++)
+		{
+			desc.Bindings.push_back(RHI::BindingLayoutItem::Make(slot < textures ? RHI::ResourceType::Texture : RHI::ResourceType::StorageTexture, slot));
+		}
+		AddSamplers(desc, samplers);
+		result.Layout = RHI::GetDevice()->CreateBindingLayout(desc);
+		return result;
+	}
+
+	RHI::BindingSetHandle ComputeLayout::CreateSet(const std::vector<ComputeTexture>& textures, const std::vector<ComputeTexture>& storageTextures) const
+	{
+		RHI::BindingSetDesc desc;
+		uint32_t slot = 0;
+		for (const ComputeTexture& texture : textures)
+		{
+			desc.Bindings.push_back(RHI::BindingSetItem::Texture(slot++, texture.Texture, texture.Mip == ComputeTexture::AllMips ? RHI::AllSubresources :
+				RHI::TextureSubresourceRange(texture.Mip, 1, 0, 1)));
+		}
+		for (const ComputeTexture& texture : storageTextures)
+		{
+			desc.Bindings.push_back(RHI::BindingSetItem::StorageTexture(slot++, texture.Texture,
+				RHI::TextureSubresourceRange(texture.Mip == ComputeTexture::AllMips ? 0 : texture.Mip, 1, 0, 1)));
+		}
+		for (SharedSampler sampler : Samplers)
+		{
+			AddSamplers(desc, { sampler });
+		}
+		return RHI::GetDevice()->CreateBindingSet(desc, Layout.Get());
+	}
+
+	void DispatchOver(RHI::CommandList* commandList, RHI::ComputePipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings,
+		const void* constants, size_t constantsSize, uint32_t width, uint32_t height)
+	{
+		if (!pipeline)
+		{
+			return;
+		}
+		RHI::ComputeState state;
+		state.Pipeline = pipeline;
+		state.Bindings = bindings;
+		commandList->SetComputeState(state);
+		commandList->SetDrawConstants(constants, constantsSize);
+		commandList->Dispatch((width + 7) / 8, (height + 7) / 8);
 	}
 
 	RHI::RenderState BlendedRenderState()
@@ -473,4 +559,37 @@ RHI::BindingSetHandle EnvMapVulkanRHIPass::CreateBindingSet(const RHI::BindingSe
 {
 	RHI::BindingLayout* bindingLayout = GetLayout(layout);
 	return bindingLayout ? RHI::GetDevice()->CreateBindingSet(desc, bindingLayout) : nullptr;
+}
+
+// ---- The passes that still record Vulkan commands
+
+EnvMapVulkanStorageScope::EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures)
+	: m_CommandList(commandList)
+{
+	for (RHI::Texture* texture : textures)
+	{
+		if (texture)
+		{
+			m_Textures.push_back(texture);
+		}
+	}
+	SetState(RHI::ResourceStates::Storage);
+}
+
+EnvMapVulkanStorageScope::~EnvMapVulkanStorageScope()
+{
+	SetState(RHI::ResourceStates::ShaderResource);
+}
+
+void EnvMapVulkanStorageScope::SetState(RHI::ResourceStates state)
+{
+	if (!m_CommandList || m_Textures.empty())
+	{
+		return;
+	}
+	for (RHI::Texture* texture : m_Textures)
+	{
+		m_CommandList->SetTextureState(texture, RHI::AllSubresources, state);
+	}
+	m_CommandList->CommitBarriers();
 }

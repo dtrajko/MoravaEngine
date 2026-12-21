@@ -4,6 +4,7 @@
 #include "RHITypes.h"
 
 #include <string>
+#include <vector>
 
 
 /**
@@ -126,6 +127,10 @@ namespace RHI
 	{
 	public:
 		virtual const BufferDesc& GetDesc() const = 0;
+		// Where the GPU has it (Feature::BufferDeviceAddress, an IsAccelStructBuildInput or IsAccelStructStorage buffer; else 0):
+		// for the shaders that read buffers by their address (a ray hit's vertices and indices). It says nothing of the
+		// buffer's life or state: both are its user's care
+		virtual uint64_t GetGpuVirtualAddress() const = 0;
 	};
 	using BufferHandle = RefCountPtr<Buffer>;
 
@@ -179,9 +184,10 @@ namespace RHI
 		{
 			None = 0,
 			AllowUpdate = 1 << 0,     // refitted each frame (the skinned meshes, the moving instances)
-			PreferFastTrace = 1 << 1,
-			PreferFastBuild = 1 << 2,
-			PerformUpdate = 1 << 3,   // this build refits the last one
+			AllowCompaction = 1 << 1, // a bottom level one built once: made as small as it gets (CommandList::CompactBottomLevelAccelStructs)
+			PreferFastTrace = 1 << 2,
+			PreferFastBuild = 1 << 3,
+			PerformUpdate = 1 << 4,   // this build refits the last one (a build's flag, not a description's)
 		};
 
 		enum class GeometryFlags : uint8_t
@@ -231,8 +237,8 @@ namespace RHI
 		{
 			bool IsTopLevel = false;
 			uint32_t TopLevelMaxInstances = 0;      // a top level one's
-			uint64_t BottomLevelMaxTriangles = 0;   // a bottom level one's (its storage made for this many)
-			AccelStructBuildFlags BuildFlags = AccelStructBuildFlags::None;
+			std::vector<GeometryDesc> BottomLevelGeometries; // a bottom level one's: the counts, formats and strides its storage is made for (the buffers aren't kept)
+			AccelStructBuildFlags BuildFlags = AccelStructBuildFlags::None; // of all its builds
 			std::string DebugName;
 		};
 
@@ -240,8 +246,19 @@ namespace RHI
 		{
 		public:
 			virtual const AccelStructDesc& GetDesc() const = 0;
+			virtual bool IsCompacted() const = 0;
+			// Its memory now (for statistics; not in NVRHI)
+			virtual uint64_t GetByteSize() const = 0;
 		};
 		using AccelStructHandle = RefCountPtr<AccelStruct>;
+
+		// One build of CommandList::BuildBottomLevelAccelStructs
+		struct BottomLevelBuildDesc
+		{
+			AccelStruct* Structure = nullptr;
+			GeometryDesc Geometry;
+			AccelStructBuildFlags BuildFlags = AccelStructBuildFlags::None; // PerformUpdate: refit the last build
+		};
 
 		RHI_ENUM_FLAGS(AccelStructBuildFlags)
 		RHI_ENUM_FLAGS(GeometryFlags)

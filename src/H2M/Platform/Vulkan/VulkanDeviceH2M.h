@@ -105,6 +105,8 @@ namespace H2M {
 		// Enabled when the GPU has them (see VulkanPhysicalDeviceH2M::IsTimelineSemaphoreSupported)
 		bool IsTimelineSemaphoreEnabled() const { return m_PhysicalDevice->IsTimelineSemaphoreSupported(); }
 		bool IsHostQueryResetEnabled() const { return m_PhysicalDevice->IsHostQueryResetSupported(); }
+		// Render passes whose read-only depth isn't stored (VK_EXT_load_store_op_none, enabled when the GPU has it)
+		bool IsStoreOpNoneEnabled() const { return m_PhysicalDevice->IsExtensionSupported(VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME); }
 
 		/**** BEGIN Buffer Helper Functions (VulkanGameEngine by Brendan Galea) ****/
 

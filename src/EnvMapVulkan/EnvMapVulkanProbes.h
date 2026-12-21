@@ -1,5 +1,7 @@
 #pragma once
 
+#include "EnvMapVulkanBindings.h"
+
 #include "H2M/Core/RefH2M.h"
 #include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -201,9 +203,9 @@ public:
 	// frameDescriptorSet: the per-frame set 0, whose contents (lights, environment, probes, materials) the trace's own
 	// set 0 gets (a compute pipeline can't use the mesh shaders' set: its layout names other stages)
 	void PrepareTrace(VkDescriptorSet frameDescriptorSet);
-	// Every batch of the frame: its rays traced, blended into the atlases, its probes placed. rayTracingSet: set 3 of the
-	// ray tracing shaders (EnvMapVulkanRayTracing, after its Record); sunShadows: the sun casts shadows.
-	void RecordTraced(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows);
+	// Every batch of the frame: its rays traced, blended into the atlases, its probes placed. rayTracing: the
+	// ray tracing sets (EnvMapVulkanRayTracing::GetSets, after its Record); sunShadows: the sun casts shadows.
+	void RecordTraced(RHI::CommandList* commandList, const EnvMapVulkanBindings::RayTracingSets* rayTracing, bool sunShadows);
 	uint32_t GetCaptureCount() const { return m_BatchCount; }
 	bool IsCaptureSlotUsed(uint32_t slot) const { return ((m_BatchMask >> slot) & 1u) != 0; }
 	glm::vec3 GetCaptureProbePosition(uint32_t slot) const;
@@ -238,7 +240,7 @@ public:
 	glm::mat4 BeginCaptureFace(VkCommandBuffer commandBuffer, uint32_t slot, uint32_t face);
 	void EndCaptureFace(VkCommandBuffer commandBuffer);
 	// After the captures: the compute passes that turn the cubes into rays and blend them into the atlases
-	void RecordBlend(RHI::CommandList* commandList) { RecordBatch(commandList, VK_NULL_HANDLE, false); }
+	void RecordBlend(RHI::CommandList* commandList) { RecordBatch(commandList, nullptr, false); }
 
 	// ---- For the editor
 	// Updates every probe BakeRounds times, at the most probes per frame, starting with the next frame
@@ -295,10 +297,10 @@ private:
 	void WriteUpdateDescriptors(const VkDescriptorImageInfo& environmentRadiance);
 	// Decides this frame's batches. restarted: the atlases were just filled from the environment.
 	void ScheduleUpdate(uint64_t sceneVersion, uint64_t geometryVersion, uint64_t animationVersion, bool restarted);
-	// The current batch's rays into the ray buffer (rayTracingSet: traced; null: from the capture cubes), then blended
+	// The current batch's rays into the ray buffer (rayTracing: traced; null: from the capture cubes), then blended
 	// into the atlases, then its probes placed
 	// The atlases are in ShaderResource on the frame's command list but while the batch's blend passes write them (Storage)
-	void RecordBatch(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows);
+	void RecordBatch(RHI::CommandList* commandList, const EnvMapVulkanBindings::RayTracingSets* rayTracing, bool sunShadows);
 
 	EnvMapVulkanProbeVolumeSettings m_Settings;
 	glm::ivec3 m_Counts = glm::ivec3(0); // of the atlases

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "RHI/Vulkan/VulkanAccelStruct.h"
 #include "RHI/Vulkan/VulkanBackend.h"
 #include "RHI/Vulkan/VulkanPipeline.h"
 #include "RHI/Vulkan/VulkanSwapchain.h"
@@ -65,13 +66,13 @@ namespace RHI::Vulkan
 		GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc, const FramebufferInfo& framebufferInfo) override;
 		ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) override;
 		BindingLayoutHandle CreateBindingLayout(const BindingLayoutDesc& desc) override;
-		BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc&) override { NotYet("Device::CreateBindlessLayout", "R3"); return nullptr; }
+		BindingLayoutHandle CreateBindlessLayout(const BindlessLayoutDesc& desc) override;
 		BindingSetHandle CreateBindingSet(const BindingSetDesc& desc, BindingLayout* layout) override;
-		BindlessTableHandle CreateBindlessTable(BindingLayout*) override { NotYet("Device::CreateBindlessTable", "R3"); return nullptr; }
-		void ResizeBindlessTable(BindlessTable*, uint32_t, bool) override {}
-		bool WriteBindlessTable(BindlessTable*, const BindingSetItem&) override { return false; }
+		BindlessTableHandle CreateBindlessTable(BindingLayout* layout) override;
+		void ResizeBindlessTable(BindlessTable* table, uint32_t newSize, bool keepContents) override; // (made for its layout's MaxCapacity already)
+		bool WriteBindlessTable(BindlessTable* table, const BindingSetItem& item) override;
 
-		rt::AccelStructHandle CreateAccelStruct(const rt::AccelStructDesc&) override { NotYet("Device::CreateAccelStruct", "R4"); return nullptr; }
+		rt::AccelStructHandle CreateAccelStruct(const rt::AccelStructDesc& desc) override;
 
 		CommandListHandle CreateCommandList(const CommandListParameters& params) override;
 		uint64_t ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue executionQueue) override;
@@ -83,6 +84,11 @@ namespace RHI::Vulkan
 		// A recording that was never executed: it runs now (submitted as ExecuteCommandLists would)
 		void Run(HeldResources held) { Submit(std::move(held)); }
 		VulkanRenderPasses& GetRenderPasses() { return m_RenderPasses; }
+		// Attachments that aren't stored, nor count as written (VK_EXT_load_store_op_none)
+		bool HasStoreOpNone() const { return m_StoreOpNone; }
+		// The structures to compact once their builds are done (VulkanAccelStruct.h)
+		VulkanCompactions& GetCompactions() { return m_Compactions; }
+		uint64_t GetScratchAlignment() const { return m_ScratchAlignment; }
 
 		// ---- The window's swapchain (CreateDevice, with DeviceDesc::WindowHandle)
 		bool CreateSwapchain(void* window, const SwapchainDesc& desc);
@@ -137,8 +143,11 @@ namespace RHI::Vulkan
 		bool m_WideLines = false;
 		bool m_MultiDrawIndirect = false;
 		bool m_CompressionBC = false;
+		bool m_StoreOpNone = false;
+		uint64_t m_ScratchAlignment = 1;  // of an acceleration structure build's working memory
 
 		VulkanRenderPasses m_RenderPasses;
+		VulkanCompactions m_Compactions;
 		VkDescriptorSetLayout m_EmptySetLayout = VK_NULL_HANDLE;  // a pipeline's register space no binding layout has
 
 		std::mutex m_CommandPoolMutex;

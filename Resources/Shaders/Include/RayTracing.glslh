@@ -3,11 +3,11 @@
 // needs it. Include this file first, right after "#version 460 core" (ray queries need GLSL 4.60, and the file turns
 // on extensions).
 //
-// Set 3 holds the scene as rays see it:
+// Sets 2 and 3 hold the scene as rays see it (EnvMapVulkanBindings::GetTextureTableLayout, GetRayTracingLayout). Set 3:
 //   0  u_TLAS                  the top-level acceleration structure: every mesh of every model, where it is this frame
 //   1  u_RayTracingInstances   a mesh's vertices, indices and material, by the instance number a hit returns
 //   2  u_RayTracingMaterials   the material buffer (the same buffer as u_Materials in Include/FrameSet.glslh)
-//   3  u_Textures              every texture the materials use, by the map indices in a material's entry
+// Set 2: 0  u_Textures         every texture the materials use, by the map indices in a material's entry
 //
 // TraceRay finds the hit; GetRaySurface turns it into the surface point (position, normals, texture coordinate), as the
 // mesh shaders' vertex stage does for a pixel; GetRayMaterial reads the material there, as Include/MeshMaterial.glslh
@@ -74,7 +74,7 @@ layout (std430, set = 3, binding = 2) readonly buffer RayTracingMaterials
 	GPUMaterial u_RayTracingMaterials[];
 };
 #include "Samplers.glslh" // the samplers its textures are read with
-layout (set = 3, binding = 3) uniform texture2D u_Textures[];
+layout (set = 2, binding = 0) uniform texture2D u_Textures[];
 
 struct RayHit
 {

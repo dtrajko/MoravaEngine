@@ -85,11 +85,19 @@ namespace H2M
 			instanceExtensions.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
 		}
 
-		VkValidationFeatureEnableEXT enables[] = { VK_VALIDATION_FEATURE_ENABLE_BEST_PRACTICES_EXT };
-		VkValidationFeaturesEXT features = {};
-		features.sType = VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT;
-		features.enabledValidationFeatureCount = 1;
-		features.pEnabledValidationFeatures = enables;
+		// --validation-sync: also what the layer finds about barriers (a pass that reads what another still writes), the buffers
+		// and images shaders reach through their sets included; off by default, it is slow
+#ifdef VK_EXT_layer_settings
+		const VkBool32 settingOn = VK_TRUE;
+		const VkLayerSettingEXT layerSettings[] = {
+			{ "VK_LAYER_KHRONOS_validation", "validate_sync", VK_LAYER_SETTING_TYPE_BOOL32_EXT, 1, &settingOn },
+			{ "VK_LAYER_KHRONOS_validation", "syncval_shader_accesses_heuristic", VK_LAYER_SETTING_TYPE_BOOL32_EXT, 1, &settingOn },
+		};
+		VkLayerSettingsCreateInfoEXT layerSettingsInfo = {};
+		layerSettingsInfo.sType = VK_STRUCTURE_TYPE_LAYER_SETTINGS_CREATE_INFO_EXT;
+		layerSettingsInfo.settingCount = 2;
+		layerSettingsInfo.pSettings = layerSettings;
+#endif
 
 		// Portability drivers (MoltenVK on macOS: Vulkan on Metal, not fully conformant) are listed by the loader only when the
 		// instance asks for them with this extension and flag; elsewhere the loader doesn't have the extension
@@ -141,6 +149,18 @@ namespace H2M
 			{
 				instanceCreateInfo.ppEnabledLayerNames = &validationLayerName;
 				instanceCreateInfo.enabledLayerCount = 1;
+				if (commandLine.ValidationSync)
+				{
+#ifdef VK_EXT_layer_settings
+					instanceExtensions.push_back(VK_EXT_LAYER_SETTINGS_EXTENSION_NAME); // (the layer's own extension)
+					instanceCreateInfo.enabledExtensionCount = (uint32_t)instanceExtensions.size();
+					instanceCreateInfo.ppEnabledExtensionNames = instanceExtensions.data();
+					instanceCreateInfo.pNext = &layerSettingsInfo;
+					MORAVA_CORE_INFO("Vulkan synchronization validation on (--validation-sync)");
+#else
+					MORAVA_CORE_WARN("--validation-sync needs a newer Vulkan SDK (VK_EXT_layer_settings): only the usual validation");
+#endif
+				}
 			}
 			else
 			{

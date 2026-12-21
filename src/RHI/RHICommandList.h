@@ -14,8 +14,10 @@
  *
  * Barriers: the command list knows the state each resource is in (BeginTrackingTextureState, or the state it was made
  * in); SetTextureState and SetBufferState say the next one, CommitBarriers records the barriers for the changes (Vulkan
- * and DirectX 12; WebGPU tracks the uses itself). Explicit, as the plan has it: automatic barriers stay off unless a
- * command list asks for them (SetEnableAutomaticBarriers).
+ * and DirectX 12; WebGPU tracks the uses itself). For dispatches a command list can ask for automatic barriers
+ * (SetEnableAutomaticBarriers, as the renderer's lists do): SetComputeState then puts its binding sets' resources into the
+ * states the sets need. Draws have none: a render pass takes no barriers, so what its shaders read is put into its state
+ * before the pass begins.
  */
 namespace RHI
 {
@@ -178,9 +180,16 @@ namespace RHI
 		virtual void ClearBufferUInt(Buffer* buffer, uint32_t clearValue, BufferRange range = EntireBuffer) = 0;
 		virtual void CopyBuffer(Buffer* dest, uint64_t destOffsetBytes, Buffer* src, uint64_t srcOffsetBytes, uint64_t dataSizeBytes) = 0;
 
-		// Feature::RayQuery. Inputs in IsAccelStructBuildInput buffers; scratch from the backend
-		virtual void BuildBottomLevelAccelStruct(rt::AccelStruct* as, const rt::GeometryDesc* geometries, size_t numGeometries,
-			rt::AccelStructBuildFlags buildFlags = rt::AccelStructBuildFlags::None) = 0;
+		// Feature::RayTracingAccelStruct. Inputs in IsAccelStructBuildInput buffers (the caller puts one a shader wrote into
+		// AccelStructBuildInput); scratch from the backend. A structure is in AccelStructRead between command lists: a build
+		// puts it in AccelStructWrite; a top level build puts its instances' structures back in AccelStructRead, and so does
+		// the binding set of a dispatch that traces against it (automatic barriers).
+		// Many at once, which the GPU may build side by side (not in NVRHI, where a call builds one)
+		virtual void BuildBottomLevelAccelStructs(const rt::BottomLevelBuildDesc* builds, size_t numBuilds) = 0;
+		// The AllowCompaction structures whose builds the GPU has finished: each copied into memory of the size it needs. Once
+		// a frame, before the frame's top level build (their addresses change; no waiting)
+		virtual void CompactBottomLevelAccelStructs() = 0;
+		// (The instances are copied; one without a BottomLevelAS is never hit)
 		virtual void BuildTopLevelAccelStruct(rt::AccelStruct* as, const rt::InstanceDesc* instances, size_t numInstances,
 			rt::AccelStructBuildFlags buildFlags = rt::AccelStructBuildFlags::None) = 0;
 

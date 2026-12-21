@@ -309,6 +309,10 @@ namespace RHI::Vulkan
 	bool VulkanBindingLayout::Create(VkDevice device, bool rayTracing)
 	{
 		m_Device = device;
+		if (m_Bindless)
+		{
+			return CreateBindless();
+		}
 		m_Stages = ConvertShaderType(m_Desc.Visibility);
 		std::vector<VkDescriptorSetLayoutBinding> bindings;
 		for (const BindingLayoutItem& item : m_Desc.Bindings)
@@ -358,6 +362,40 @@ namespace RHI::Vulkan
 		return true;
 	}
 
+	bool VulkanBindingLayout::CreateBindless()
+	{
+		m_Stages = ConvertShaderType(m_BindlessDesc.Visibility);
+		if (m_BindlessDesc.Type != ResourceType::Texture || m_BindlessDesc.MaxCapacity == 0)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless layout of something else than textures, or of none");
+			return false;
+		}
+		VkDescriptorSetLayoutBinding binding = {};
+		binding.binding = m_BindlessDesc.FirstSlot;
+		binding.descriptorType = GetDescriptorType(m_BindlessDesc.Type);
+		binding.descriptorCount = m_BindlessDesc.MaxCapacity;
+		binding.stageFlags = m_Stages;
+		// Only the elements a shader reads must hold a texture, and the others may be written while the set is in use
+		const VkDescriptorBindingFlags flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT |
+			VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
+		VkDescriptorSetLayoutBindingFlagsCreateInfo flagsInfo = {};
+		flagsInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO;
+		flagsInfo.bindingCount = 1;
+		flagsInfo.pBindingFlags = &flags;
+		VkDescriptorSetLayoutCreateInfo info = {};
+		info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+		info.pNext = &flagsInfo;
+		info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
+		info.bindingCount = 1;
+		info.pBindings = &binding;
+		if (vkCreateDescriptorSetLayout(m_Device, &info, nullptr, &m_SetLayout) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless layout not made");
+			return false;
+		}
+		return true;
+	}
+
 	void VulkanBindingLayout::DestroyNative()
 	{
 		if (m_SetLayout)
@@ -378,9 +416,9 @@ namespace RHI::Vulkan
 	{
 		m_Device = device;
 		VulkanBindingLayout* layout = static_cast<VulkanBindingLayout*>(m_Layout.Get());
-		if (!layout || !layout->GetSetLayout())
+		if (!layout || !layout->GetSetLayout() || !layout->GetDesc())
 		{
-			Log::GetLogger()->error("RHI Vulkan: a binding set without its layout");
+			Log::GetLogger()->error("RHI Vulkan: a binding set without its layout (a bindless one makes a table: CreateBindlessTable)");
 			return false;
 		}
 
@@ -429,6 +467,10 @@ namespace RHI::Vulkan
 		std::vector<VkWriteDescriptorSet> writes;
 		std::vector<VkDescriptorImageInfo> images;
 		std::vector<VkDescriptorBufferInfo> buffers;
+		std::vector<VkAccelerationStructureKHR> structures;
+		std::vector<VkWriteDescriptorSetAccelerationStructureKHR> structureInfos;
+		structures.reserve(m_Desc.Bindings.size());
+		structureInfos.reserve(m_Desc.Bindings.size());
 		images.reserve(m_Desc.Bindings.size());
 		buffers.reserve(m_Desc.Bindings.size());
 		for (const BindingSetItem& item : m_Desc.Bindings)
@@ -479,8 +521,17 @@ namespace RHI::Vulkan
 				break;
 			}
 			case ResourceType::AccelStruct:
-				NotYet("BindingSetItem::AccelStruct", "R4");
-				return false;
+			{
+				// (A top level one: never compacted, so its Vulkan structure stays the one written here)
+				structures.push_back(item.ResourceHandle->GetNativeObject(ObjectType::VK_AccelerationStructure).As<VkAccelerationStructureKHR>());
+				VkWriteDescriptorSetAccelerationStructureKHR& structureInfo = structureInfos.emplace_back();
+				structureInfo = {};
+				structureInfo.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR;
+				structureInfo.accelerationStructureCount = 1;
+				structureInfo.pAccelerationStructures = &structures.back();
+				write.pNext = &structureInfo;
+				break;
+			}
 			default:
 				NotYet("a binding set item of this type", "R2.2");
 				return false;
@@ -488,7 +539,7 @@ namespace RHI::Vulkan
 			writes.push_back(write);
 		}
 		// A new set, which no frame in flight uses: written without waiting for the GPU (the sync shim's form waits). Counted
-		// as the shim counts: the passes that copy descriptors from a set (CopyFrameSet) copy again after any write, and a new
+		// as the shim counts: the pass that copies descriptors from a set (the probes CopyFrameSet) copies again after any write, and a new
 		// set may get the handle of one freed before
 		(vkUpdateDescriptorSets)(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
 		H2M::VulkanFrameSync::CountDescriptorUpdate();
@@ -504,5 +555,88 @@ namespace RHI::Vulkan
 			m_Set = VK_NULL_HANDLE;
 		}
 		m_Resources.clear();
+	}
+
+	// ---- Bindless tables
+
+	NativeObject VulkanBindlessTable::GetNativeObject(ObjectType type)
+	{
+		return type == ObjectType::VK_DescriptorSet ? NativeObject((uint64_t)m_Set) : NativeObject();
+	}
+
+	uint32_t VulkanBindlessTable::GetCapacity() const
+	{
+		return static_cast<VulkanBindingLayout*>(m_Layout.Get())->GetBindlessDesc()->MaxCapacity;
+	}
+
+	bool VulkanBindlessTable::Create(VkDevice device)
+	{
+		m_Device = device;
+		const VulkanBindingLayout* layout = static_cast<const VulkanBindingLayout*>(m_Layout.Get());
+		if (!layout || !layout->GetBindlessDesc() || !layout->GetSetLayout())
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless table without its bindless layout");
+			return false;
+		}
+		const VkDescriptorPoolSize size = { GetDescriptorType(layout->GetBindlessDesc()->Type), layout->GetBindlessDesc()->MaxCapacity };
+		VkDescriptorPoolCreateInfo poolInfo = {};
+		poolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+		poolInfo.flags = VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT;
+		poolInfo.maxSets = 1;
+		poolInfo.poolSizeCount = 1;
+		poolInfo.pPoolSizes = &size;
+		if (vkCreateDescriptorPool(device, &poolInfo, nullptr, &m_Pool) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless table's pool not made");
+			return false;
+		}
+		const VkDescriptorSetLayout setLayout = layout->GetSetLayout();
+		VkDescriptorSetAllocateInfo allocateInfo = {};
+		allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+		allocateInfo.descriptorPool = m_Pool;
+		allocateInfo.descriptorSetCount = 1;
+		allocateInfo.pSetLayouts = &setLayout;
+		if (vkAllocateDescriptorSets(device, &allocateInfo, &m_Set) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a bindless table not made");
+			return false;
+		}
+		return true;
+	}
+
+	bool VulkanBindlessTable::Write(const BindingSetItem& item)
+	{
+		if (!item.ResourceHandle || item.Type != ResourceType::Texture || item.Slot >= GetCapacity())
+		{
+			Log::GetLogger()->error("RHI Vulkan: element {0} of a bindless table of {1} textures: past its end, or no texture", item.Slot, GetCapacity());
+			return false;
+		}
+		VulkanTexture* texture = static_cast<VulkanTexture*>(static_cast<Texture*>(item.ResourceHandle));
+		const Format format = item.Format == Format::UNKNOWN ? texture->GetDesc().Format : item.Format;
+		VkDescriptorImageInfo image = {};
+		image.imageView = texture->GetView(item.Subresources, item.Dimension, item.Format,
+			GetFormatInfo(format).HasDepth ? (VkImageAspectFlags)VK_IMAGE_ASPECT_DEPTH_BIT : GetAspects(format));
+		image.imageLayout = ConvertTextureState(ResourceStates::ShaderResource, texture->GetDesc().Format, texture->GetDesc().IsRenderTarget).Layout;
+		VkWriteDescriptorSet write = {};
+		write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+		write.dstSet = m_Set;
+		write.dstBinding = static_cast<VulkanBindingLayout*>(m_Layout.Get())->GetBindlessDesc()->FirstSlot;
+		write.dstArrayElement = item.Slot;
+		write.descriptorCount = 1;
+		write.descriptorType = GetDescriptorType(item.Type);
+		write.pImageInfo = &image;
+		// (Not the sync shim's form, which waits for the GPU: no frame in flight reads this element)
+		(vkUpdateDescriptorSets)(m_Device, 1, &write, 0, nullptr);
+		return true;
+	}
+
+	void VulkanBindlessTable::DestroyNative()
+	{
+		if (m_Pool)
+		{
+			vkDestroyDescriptorPool(m_Device, m_Pool, nullptr); // (its set with it)
+			m_Pool = VK_NULL_HANDLE;
+			m_Set = VK_NULL_HANDLE;
+		}
 	}
 }

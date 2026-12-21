@@ -58,17 +58,8 @@ public:
 	void BeginPass(RHI::CommandList* commandList);
 	// The normal and motion textures to ShaderResource for the passes that read them
 	void EndPass(RHI::CommandList* commandList);
-	// For the compute passes between the prepass and the scene pass that sample the depth (SSAO, the reflections: Vulkan
-	// passes until R4): the depth into DEPTH_STENCIL_READ_ONLY_OPTIMAL (GetDepthInfo), and back with MakeDepthWritable.
-	// Vulkan barriers the frame's command list doesn't see: they leave the depth as they found it. (After the scene pass the
-	// renderer puts it in DepthRead | ShaderResource through the RHI, for the rest of the frame.) readers: the pipeline
-	// stages of the shaders that sample it.
-	void MakeDepthReadable(VkCommandBuffer commandBuffer, VkPipelineStageFlags readers = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-	// And back to DEPTH_STENCIL_ATTACHMENT_OPTIMAL, for passes between the prepass and the scene pass that sample the
-	// depth (the ambient occlusion): the scene's render pass expects the attachment layout.
-	void MakeDepthWritable(VkCommandBuffer commandBuffer, VkPipelineStageFlags readers);
 
-	bool IsValid() const { return m_NormalRoughness.Texture != nullptr; }
+	bool IsValid() const { return m_NormalRoughness != nullptr; }
 
 	// The prepass pipelines. cutout: for a mesh whose material is Surface::Cutout (it discards the pixels the material
 	// cuts away)
@@ -84,34 +75,21 @@ public:
 	RHI::Buffer* GetPreviousTransformBuffer() const { return m_PreviousTransformBuffer.Get(); }
 	uint32_t GetWidth() const { return m_Width; }
 	uint32_t GetHeight() const { return m_Height; }
-	// For descriptor sets that sample the G-buffer (nearest filtering, SHADER_READ_ONLY_OPTIMAL)
-	VkDescriptorImageInfo GetNormalRoughnessInfo() const { return { m_Sampler, m_NormalRoughness.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }; }
-	VkDescriptorImageInfo GetMotionInfo() const { return { m_Sampler, m_Motion.View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL }; }
-	// The same as RHI textures (the passes drawn through the RHI: the viewport composite)
-	RHI::Texture* GetNormalRoughnessTexture() const { return m_NormalRoughness.Texture.Get(); }
-	RHI::Texture* GetMotionTexture() const { return m_Motion.Texture.Get(); }
+	// Read per texel (nearest). The depth: the frame's command list tracks its state (sampled by the compute passes between
+	// the prepass and the scene pass, then the scene pass's depth target again)
+	RHI::Texture* GetNormalRoughnessTexture() const { return m_NormalRoughness.Get(); }
+	RHI::Texture* GetMotionTexture() const { return m_Motion.Get(); }
 	RHI::Texture* GetDepthTexture() const { return m_SceneDepth.Get(); }
-	// The scene's depth for the Vulkan compute passes: readable only after MakeDepthReadable
-	VkDescriptorImageInfo GetDepthInfo() const { return { m_Sampler, m_DepthSampleView, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }; }
 
 private:
-	// An RHI texture, and its Vulkan view for the passes that still record Vulkan commands
-	struct Attachment
-	{
-		RHI::TextureHandle Texture;
-		VkImageView View = VK_NULL_HANDLE;
-	};
 	void CreatePipelines();
 	RHI::GraphicsPipelineHandle CreatePipeline(const std::string& shaderName, bool skinned);
-	void CreateAttachment(Attachment& attachment, VkFormat format, const char* name);
-	void DestroyTargets(); // the textures and the depth views (not the pipelines or the sampler)
+	RHI::TextureHandle CreateTarget(VkFormat format, const char* name);
+	void DestroyTargets(); // the textures (not the pipelines)
 
-	Attachment m_NormalRoughness, m_Motion;
+	RHI::TextureHandle m_NormalRoughness, m_Motion;
 	RHI::TextureHandle m_SceneDepth;            // the scene framebuffer's (a new one means a rebuild)
-	VkImage m_SceneDepthImage = VK_NULL_HANDLE;
-	VkImageView m_DepthSampleView = VK_NULL_HANDLE; // for shaders: the depth aspect only (the texture's view)
 	VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
-	VkSampler m_Sampler = VK_NULL_HANDLE;
 	RHI::GraphicsPipelineHandle m_StaticPipeline, m_SkinnedPipeline, m_StaticCutoutPipeline, m_SkinnedCutoutPipeline, m_TerrainPipeline,
 		m_InstancedPipeline, m_InstancedCutoutPipeline;
 	// Vertex buffer slot 1 of the prepass pipelines (instance rate): a mat4 per draw

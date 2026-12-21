@@ -127,6 +127,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--build-pack <file.mproject>`, `--pack-output <folder>` | The editor builds the project's pack and exits, without a window (not through `-Extra`: run it directly) |
 | `--build-game <file.mproject>`, `--build-output <folder>` | The editor builds the project's game to ship and exits, without a window (File > Build Game runs the same; not through `-Extra`) |
 | `--validation` | A shipped game with Vulkan's validation layer, which it otherwise doesn't load |
+| `--validation-sync` | `--validation`, and the layer's synchronization checks: missing barriers (a pass reading what another still writes), the buffers and images shaders reach through their sets included. Slow; the usual checks don't see these. Known message: the particles' spawn dispatches (`WRITE_AFTER_WRITE` on the particle pool: they write their own parts without a barrier between them, on purpose) |
 | `--verbose` | A shipped game logs everything (its log starts at the info level) |
 | `--crash-test <kind>` | The player crashes, to check what is left behind: `start` (before its window), `abort`, `terminate`, `overflow`, `frame` (in its first frame) |
 | `--quality <tier>` | The player draws with this quality tier (`Low`, `Medium`, `High`, `Ultra`; `Auto`: the GPU's), whatever the player chose; the choice in the settings file stays |

@@ -1,12 +1,8 @@
 #pragma once
 
+#include "EnvMapVulkanBindings.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanTemporalFilter.h"
-
-#include "H2M/Core/RefH2M.h"
-#include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-
-#include <vulkan/vulkan.h>
 
 #include <glm/glm.hpp>
 
@@ -40,7 +36,7 @@ struct EnvMapVulkanReflectionSettings
  * the effect is off). It is bound in the mesh shaders' set 0 at binding 16 (u_ReflectionImage, GetReflectionTexture) and
  * read by the opaque meshes (IndirectLight in Include/PBRCommon.glslh).
  *
- * Record, between the G-buffer prepass and the scene pass, in the frame's command buffer, after the scene's acceleration
+ * Record, between the G-buffer prepass and the scene pass, in the frame's command list, after the scene's acceleration
  * structures were built. Compute passes, the first two at half the viewport's size (or at its full size: a setting):
  *   1. ReflectionTrace    a ray per pixel in the reflection's direction, what it hits lit as ShadeSurfaceDiffuse does
  *                         (shadow rays, the probes' light) -> the raw reflection (noisy on rough surfaces), and the
@@ -50,18 +46,17 @@ struct EnvMapVulkanReflectionSettings
  *                         pixel from the traced pixels of its own surface around it
  * Without ray tracing nothing is recorded and the image stays empty: the environment's reflection everywhere, as before.
  *
- * The trace lights what it hits with the per-frame set's contents (lights, probes, environment): a compute pipeline
- * can't use the mesh shaders' set 0, so it has its own, filled in Prepare.
+ * The trace lights what it hits with the per-frame set (lights, probes, environment): it binds the mesh shaders' set 0.
  *
- * Owns its images (in VK_IMAGE_LAYOUT_GENERAL, see EnvMapVulkanComputeImage; the reflection image and the empty one kept
- * in ShaderResource for set 0, in Storage only while Record writes them), pipelines and descriptor sets, and an empty
- * 1 x 1 image for set 0s that have no reflections (the water's reflection pass: GetNoneTexture).
+ * Owns its textures (in ShaderResource between command lists: EnvMapVulkanRHI::CreateComputeTexture), pipelines and
+ * binding sets, and an empty 1 x 1 texture for set 0s that have no reflections (the water's reflection pass:
+ * GetNoneTexture).
  */
 class EnvMapVulkanReflections
 {
 public:
-	static constexpr VkFormat Format = VK_FORMAT_R16G16B16A16_SFLOAT;
-	static constexpr VkFormat DepthFormat = VK_FORMAT_R32_SFLOAT;
+	static constexpr RHI::Format Format = RHI::Format::RGBA16_FLOAT;
+	static constexpr RHI::Format DepthFormat = RHI::Format::R32_FLOAT;
 
 	// What the reflection image shows (the Debug View's steps; the scene is lit with what is shown)
 	enum class Stage { Final, Raw };
@@ -84,47 +79,43 @@ public:
 	void Create();
 	void Destroy();
 	// Follows the G-buffer: call after it was created or resized, and when the Half Resolution setting changed
-	// (IsHalfResolution). Waits for the GPU. The reflection image is a new one then: the sets that hold it must be
-	// written again (GetReflectionTexture).
+	// (IsHalfResolution). The reflection image is a new one then: the sets that hold it are made again
+	// (GetReflectionTexture).
 	void Resize(const EnvMapVulkanGBuffer& gbuffer, bool halfResolution);
 	bool IsHalfResolution() const { return m_Scale == 2; }
 
-	// Before anything is recorded, in a frame that traces reflections: the per-frame set's contents for the trace
-	void Prepare(VkDescriptorSet frameDescriptorSet);
-	// After the G-buffer prepass, before the scene pass. rayTracingSet: set 3 of the ray tracing shaders when rays can be
-	// traced this frame (after EnvMapVulkanRayTracing::Record); null, or the setting off: the image is emptied (once).
-	// sunShadows: the sun casts shadows.
-	// Recorded into the frame's command list, its Vulkan commands into the list's command buffer
+	// After the G-buffer prepass, before the scene pass. frameSet: the per-frame set 0. rayTracing: the ray tracing sets when
+	// rays can be traced this frame (EnvMapVulkanRayTracing::GetSets, after its Record); null, or the setting off: the image
+	// is emptied (once). sunShadows: the sun casts shadows.
 	void Record(RHI::CommandList* commandList, const EnvMapVulkanReflectionSettings& settings, EnvMapVulkanGBuffer& gbuffer,
 		const glm::mat4& viewProjection, const glm::mat4& projection, const glm::vec3& cameraPosition, Stage stage,
-		VkDescriptorSet rayTracingSet, bool sunShadows);
+		RHI::BindingSet* frameSet, const EnvMapVulkanBindings::RayTracingSets* rayTracing, bool sunShadows);
 	// The last Record traced reflections
 	bool IsTraced() const { return m_Traced; }
 
 	// For the mesh shaders' set 0, in ShaderResource. Before the first Resize: the empty image.
-	RHI::Texture* GetReflectionTexture() const { return m_Reflection.Texture ? m_Reflection.Texture.Get() : m_None.Texture.Get(); }
-	RHI::Texture* GetNoneTexture() const { return m_None.Texture.Get(); }
+	RHI::Texture* GetReflectionTexture() const { return m_Reflection ? m_Reflection.Get() : m_None.Get(); }
+	RHI::Texture* GetNoneTexture() const { return m_None.Get(); }
 
 	uint32_t GetWidth() const { return m_Width; }   // of the trace
 	uint32_t GetHeight() const { return m_Height; }
 
 private:
-	void WriteDescriptors(const EnvMapVulkanGBuffer& gbuffer);
+	void CreateBindingSets(const EnvMapVulkanGBuffer& gbuffer);
 
-	H2M::RefH2M<H2M::VulkanComputePipelineH2M> m_TracePipeline;   // on a device with ray tracing
-	H2M::RefH2M<H2M::VulkanComputePipelineH2M> m_ResolvePipeline;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_TraceFrameSet; // the trace's set 0: the per-frame set's contents
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_TraceSet;      // its set 1: the G-buffer, the raw reflection, the depth
+	EnvMapVulkanRHI::ComputeLayout m_TraceLayout, m_ResolveLayout;
+	RHI::ComputePipelineHandle m_TracePipeline;   // on a device with ray tracing
+	RHI::ComputePipelineHandle m_ResolvePipeline;
+	RHI::BindingSetHandle m_TraceSet;             // its set 1: the G-buffer, the raw reflection, the depth
 	// What the resolve reads: the raw reflection, the temporal filter's two history images
 	enum { ResolveRaw = 0, ResolveHistory0, ResolveHistory1, ResolveSetCount };
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet m_ResolveSets[ResolveSetCount];
+	RHI::BindingSetHandle m_ResolveSets[ResolveSetCount];
 	EnvMapVulkanTemporalFilter m_TemporalFilter;
 
-	EnvMapVulkanComputeImage m_Raw;        // the trace's size
-	EnvMapVulkanComputeImage m_Depth;      // the trace's size, linear
-	EnvMapVulkanComputeImage m_Reflection; // the viewport's size
-	EnvMapVulkanComputeImage m_None;       // 1 x 1, empty
-	VkSampler m_Sampler = VK_NULL_HANDLE;  // nearest
+	RHI::TextureHandle m_Raw;        // the trace's size
+	RHI::TextureHandle m_Depth;      // the trace's size, linear
+	RHI::TextureHandle m_Reflection; // the viewport's size
+	RHI::TextureHandle m_None;       // 1 x 1, empty
 	uint32_t m_Width = 0, m_Height = 0;
 	uint32_t m_FullWidth = 0, m_FullHeight = 0;
 	uint32_t m_Scale = 2; // full-size pixels per pixel of the trace, along an axis
