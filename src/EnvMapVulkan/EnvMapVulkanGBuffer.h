@@ -58,10 +58,11 @@ public:
 	void BeginPass(RHI::CommandList* commandList);
 	// The normal and motion textures to ShaderResource for the passes that read them
 	void EndPass(RHI::CommandList* commandList);
-	// After the scene's render passes of the frame (they leave the depth in DEPTH_STENCIL_ATTACHMENT_OPTIMAL): the depth
-	// into DEPTH_STENCIL_READ_ONLY_OPTIMAL, for the shaders that sample it until the frame ends (GetDepthInfo). The next
-	// frame's prepass clears it, whatever its layout. (Vulkan barriers: the scene's passes are Vulkan passes until R3.3b)
-	// readers: the pipeline stages of the shaders that sample it.
+	// For the compute passes between the prepass and the scene pass that sample the depth (SSAO, the reflections: Vulkan
+	// passes until R4): the depth into DEPTH_STENCIL_READ_ONLY_OPTIMAL (GetDepthInfo), and back with MakeDepthWritable.
+	// Vulkan barriers the frame's command list doesn't see: they leave the depth as they found it. (After the scene pass the
+	// renderer puts it in DepthRead | ShaderResource through the RHI, for the rest of the frame.) readers: the pipeline
+	// stages of the shaders that sample it.
 	void MakeDepthReadable(VkCommandBuffer commandBuffer, VkPipelineStageFlags readers = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
 	// And back to DEPTH_STENCIL_ATTACHMENT_OPTIMAL, for passes between the prepass and the scene pass that sample the
 	// depth (the ambient occlusion): the scene's render pass expects the attachment layout.
@@ -90,12 +91,8 @@ public:
 	RHI::Texture* GetNormalRoughnessTexture() const { return m_NormalRoughness.Texture.Get(); }
 	RHI::Texture* GetMotionTexture() const { return m_Motion.Texture.Get(); }
 	RHI::Texture* GetDepthTexture() const { return m_SceneDepth.Get(); }
-	// The scene's depth: readable only after MakeDepthReadable
+	// The scene's depth for the Vulkan compute passes: readable only after MakeDepthReadable
 	VkDescriptorImageInfo GetDepthInfo() const { return { m_Sampler, m_DepthSampleView, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL }; }
-	// The scene's depth as an attachment (all aspects of its format), for a render pass that tests against it read-only
-	// after MakeDepthReadable (the particles); a new one when the size changed
-	VkImageView GetDepthAttachmentView() const { return m_DepthView; }
-	VkFormat GetDepthFormat() const { return m_DepthFormat; }
 
 private:
 	// An RHI texture, and its Vulkan view for the passes that still record Vulkan commands
@@ -112,7 +109,6 @@ private:
 	Attachment m_NormalRoughness, m_Motion;
 	RHI::TextureHandle m_SceneDepth;            // the scene framebuffer's (a new one means a rebuild)
 	VkImage m_SceneDepthImage = VK_NULL_HANDLE;
-	VkImageView m_DepthView = VK_NULL_HANDLE;       // the attachment: all aspects of the format (the texture's view)
 	VkImageView m_DepthSampleView = VK_NULL_HANDLE; // for shaders: the depth aspect only (the texture's view)
 	VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 	VkSampler m_Sampler = VK_NULL_HANDLE;

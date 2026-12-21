@@ -478,7 +478,14 @@ namespace RHI::Vulkan
 			m_BarrierSrcStages |= before.Stages;
 			m_BarrierDstStages |= after.Stages;
 		};
-		auto needed = [&](ResourceStates current) { return discard || current != state || IsWriteState(state); };
+		// A read the current state covers already (its bits, in the same layout) needs no barrier and keeps that state: a depth
+		// target tested read-only and sampled (DepthRead | ShaderResource) stays so when a binding set asks for ShaderResource
+		auto covered = [&](ResourceStates current)
+		{
+			return !discard && !IsWriteState(state) && (current & state) == state &&
+				ConvertTextureState(current, desc.Format, desc.IsRenderTarget).Layout == after.Layout;
+		};
+		auto needed = [&](ResourceStates current) { return !covered(current) && (discard || current != state || IsWriteState(state)); };
 
 		// All of the range in one state: one barrier
 		const ResourceStates first = tracked->States[(size_t)subresources.BaseMipLevel * slices + subresources.BaseArraySlice];
@@ -520,7 +527,8 @@ namespace RHI::Vulkan
 		{
 			for (uint32_t slice = subresources.BaseArraySlice; slice < endSlice; slice++)
 			{
-				tracked->States[(size_t)mip * slices + slice] = state;
+				ResourceStates& current = tracked->States[(size_t)mip * slices + slice];
+				current = covered(current) ? current : state;
 			}
 		}
 	}

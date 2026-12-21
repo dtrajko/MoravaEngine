@@ -68,7 +68,7 @@ void EnvMapVulkanGBuffer::CreateAttachment(Attachment& attachment, VkFormat form
 
 void EnvMapVulkanGBuffer::DestroyTargets()
 {
-	m_DepthView = m_DepthSampleView = VK_NULL_HANDLE; // (the scene depth texture's own)
+	m_DepthSampleView = VK_NULL_HANDLE; // (the scene depth texture's own)
 	for (Attachment* attachment : { &m_NormalRoughness, &m_Motion })
 	{
 		*attachment = Attachment(); // (the RHI texture and its views are freed after the frames in flight)
@@ -97,9 +97,7 @@ void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 	CreateAttachment(m_Motion, MotionFormat, "G-buffer motion");
 	EnvMapVulkanUpload::InitializeTextures({ m_NormalRoughness.Texture.Get(), m_Motion.Texture.Get() });
 
-	// The scene depth's view as the scene framebuffer has it (all aspects of the format), and one of the depth alone: a
-	// sampled view takes a single aspect
-	m_DepthView = RHI::Vulkan::GetVkImageView(sceneDepth);
+	// A view of the depth alone, for the Vulkan compute passes: a sampled view takes a single aspect
 	m_DepthSampleView = RHI::Vulkan::GetVkImageView(sceneDepth, RHI::AllSubresources, RHI::TextureDimension::Unknown, RHI::Format::UNKNOWN,
 		VK_IMAGE_ASPECT_DEPTH_BIT);
 }

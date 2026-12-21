@@ -1,8 +1,10 @@
 #include "EnvMapVulkanParticles.h"
 #include "RHI/Vulkan/VulkanRHI.h"
 
+#include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanGBuffer.h"
 #include "EnvMapVulkanProfiler.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanScene.h"
 
 #include "Core/Log.h"
@@ -119,35 +121,39 @@ namespace EnvMapVulkanParticles
 	struct TextureEntry
 	{
 		H2M::RefH2M<H2M::Texture2D_H2M> Texture;
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet Set;
+		RHI::BindingSetHandle Set;
 		bool Failed = false;
+	};
+
+	// A frame slot's draw set (the pool, its emitter buffer, the scene's depth) and what it holds (held: a new texture
+	// can't take the place of one gone unseen)
+	struct DrawSetEntry
+	{
+		RHI::BindingSetHandle Set;
+		RHI::Buffer* Pool = nullptr;
+		RHI::Buffer* Emitters = nullptr;
+		RHI::TextureHandle Depth;
 	};
 
 	struct State
 	{
 		bool Created = false;
 		H2M::RefH2M<H2M::VulkanComputePipelineH2M> UpdatePipeline, SpawnPipeline, LightPipeline;
-		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> UpdateSets, SpawnSets, DrawSets;
+		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> UpdateSets, SpawnSets;
 		// The light pass's: set 0 (a copy of the frame's lighting descriptors) and set 1 (the pool, the emitters)
 		std::array<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet, FramesInFlight> LightFrameSets, LightSets;
 		std::array<VkDescriptorSet, FramesInFlight> LightFrameCopiedFrom = {}; // the frame set copied, and its update count then
 		std::array<uint64_t, FramesInFlight> LightFrameCopiedAt = {};
-		VkPipelineLayout DrawLayout = VK_NULL_HANDLE;
-		VkPipeline AlphaPipeline = VK_NULL_HANDLE, AdditivePipeline = VK_NULL_HANDLE;
-		VkRenderPass RenderPass = VK_NULL_HANDLE;
-		VkFormat ColorFormat = VK_FORMAT_UNDEFINED, DepthFormat = VK_FORMAT_UNDEFINED;
-
-		VkFramebuffer Framebuffer = VK_NULL_HANDLE;
-		VkImageView ColorView = VK_NULL_HANDLE;     // (the scene color texture's view)
-		RHI::TextureHandle FramebufferColor;        // the scene color (kept: a new texture can't take its place unseen)
-		VkImageView FramebufferDepth = VK_NULL_HANDLE;
-		uint32_t Width = 0, Height = 0;
+		// The draws (through the RHI, R3.4): set 1 (the pool, the emitters, the depth), set 2 (the texture)
+		RHI::BindingLayoutHandle DrawLayout, TextureLayout;
+		RHI::GraphicsPipelineHandle AlphaPipeline, AdditivePipeline;
+		RHI::FramebufferInfo PipelineTarget;             // the formats the pipelines were made for
+		std::array<DrawSetEntry, FramesInFlight> DrawSets;
 
 		Buffer Pool;                                     // device local
 		bool PoolCleared = false;                        // zeroed since it was made (all dead)
 		std::array<Buffer, FramesInFlight> Emitters;     // host visible, one per frame in flight
-		std::array<bool, FramesInFlight> SetsWritten = {};  // the sets point at the current pool and emitter buffers
-		std::array<VkImageView, FramesInFlight> SetsDepth = {}; // and at this depth view
+		std::array<bool, FramesInFlight> SetsWritten = {};  // the compute sets point at the current pool and emitter buffers
 
 		std::vector<Slot> Slots;
 		std::unordered_map<EnvMapVulkanEntityID, uint32_t> SlotOf;
@@ -160,7 +166,7 @@ namespace EnvMapVulkanParticles
 		bool Warned = false;
 
 		H2M::RefH2M<H2M::Texture2D_H2M> White;
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet WhiteSet;
+		RHI::BindingSetHandle WhiteSet;
 		std::map<std::string, TextureEntry> Textures;
 
 		Stats FrameStats;
@@ -201,11 +207,6 @@ namespace EnvMapVulkanParticles
 		set = H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet();
 	}
 
-	static H2M::RefH2M<H2M::VulkanShaderH2M> DrawShader()
-	{
-		return H2M::RendererH2M::GetShaderLibrary()->Get("Particles").As<H2M::VulkanShaderH2M>();
-	}
-
 	// ---- The pipelines
 
 	static void CreateComputePipelines()
@@ -217,7 +218,6 @@ namespace EnvMapVulkanParticles
 		{
 			s.UpdateSets[slot] = s.UpdatePipeline->GetShader()->CreateDescriptorSets();
 			s.SpawnSets[slot] = s.SpawnPipeline->GetShader()->CreateDescriptorSets();
-			s.DrawSets[slot] = DrawShader()->CreateDescriptorSets(DrawSet);
 			s.LightFrameSets[slot] = s.LightPipeline->GetShader()->CreateDescriptorSets(0);
 			s.LightSets[slot] = s.LightPipeline->GetShader()->CreateDescriptorSets(1);
 		}
@@ -225,235 +225,89 @@ namespace EnvMapVulkanParticles
 		s.White = H2M::Texture2D_H2M::Create(H2M::ImageFormatH2M::RGBA, 1, 1, &white);
 	}
 
-	// The render pass: the scene's color (kept, left for the passes that sample it) and its depth, read-only
-	static void CreateRenderPass(VkFormat colorFormat, VkFormat depthFormat)
+	static bool SameTarget(const RHI::FramebufferInfo& a, const RHI::FramebufferInfo& b)
 	{
-		std::array<VkAttachmentDescription, 2> attachments = {};
-		attachments[0].format = colorFormat;
-		attachments[0].samples = VK_SAMPLE_COUNT_1_BIT;
-		attachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-		attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-		attachments[0].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-		attachments[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-		attachments[0].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL; // as the scene's render pass leaves it
-		attachments[0].finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-		attachments[1].format = depthFormat;
-		attachments[1].samples = VK_SAMPLE_COUNT_1_BIT;
-		attachments[1].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-		attachments[1].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-		attachments[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-		attachments[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
-		attachments[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL; // EnvMapVulkanGBuffer::MakeDepthReadable
-		attachments[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
-
-		VkAttachmentReference colorReference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
-		VkAttachmentReference depthReference = { 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL };
-		VkSubpassDescription subpass = {};
-		subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-		subpass.colorAttachmentCount = 1;
-		subpass.pColorAttachments = &colorReference;
-		subpass.pDepthStencilAttachment = &depthReference;
-
-		std::array<VkSubpassDependency, 2> dependencies = {};
-		// After the scene's passes wrote the color (and the depth became readable)
-		dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
-		dependencies[0].dstSubpass = 0;
-		dependencies[0].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-		dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT |
-			VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-		dependencies[0].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-		dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT |
-			VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT | VK_ACCESS_SHADER_READ_BIT;
-		// Before the passes after it read the color (bloom, the composite)
-		dependencies[1].srcSubpass = 0;
-		dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
-		dependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-		dependencies[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
-		dependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-		dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT;
-
-		VkRenderPassCreateInfo renderPassInfo = {};
-		renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-		renderPassInfo.attachmentCount = (uint32_t)attachments.size();
-		renderPassInfo.pAttachments = attachments.data();
-		renderPassInfo.subpassCount = 1;
-		renderPassInfo.pSubpasses = &subpass;
-		renderPassInfo.dependencyCount = (uint32_t)dependencies.size();
-		renderPassInfo.pDependencies = dependencies.data();
-		VK_CHECK_RESULT_H2M(vkCreateRenderPass(Device(), &renderPassInfo, nullptr, &s.RenderPass));
-		s.ColorFormat = colorFormat;
-		s.DepthFormat = depthFormat;
+		return a.ColorFormats == b.ColorFormats && a.DepthFormat == b.DepthFormat && a.SampleCount == b.SampleCount;
 	}
 
-	static VkPipeline CreateDrawPipeline(bool additive)
+	// The draw pipelines, alpha blended and additive: drawn into the scene's color, its depth read-only
+	// (EnvMapVulkanRHI::BeginAfterScenePass, as the decals)
+	static void CreateDrawPipelines(const RHI::FramebufferInfo& target)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = DrawShader();
-		const std::vector<VkPipelineShaderStageCreateInfo>& stages = shader->GetPipelineShaderStageCreateInfos();
-
-		// No vertex buffers: the vertex stage makes the squares from the vertex and instance index
-		VkPipelineVertexInputStateCreateInfo vertexInput = {};
-		vertexInput.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
-		VkPipelineInputAssemblyStateCreateInfo inputAssembly = {};
-		inputAssembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-		inputAssembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-		VkPipelineViewportStateCreateInfo viewportState = {};
-		viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
-		viewportState.viewportCount = 1;
-		viewportState.scissorCount = 1;
-		VkPipelineRasterizationStateCreateInfo rasterization = {};
-		rasterization.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
-		rasterization.polygonMode = VK_POLYGON_MODE_FILL;
-		rasterization.cullMode = VK_CULL_MODE_NONE;
-		rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
-		rasterization.lineWidth = 1.0f;
-		VkPipelineMultisampleStateCreateInfo multisample = {};
-		multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-		multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
-		// Hidden behind the scene's surfaces, but not hiding each other: the depth is tested, never written
-		VkPipelineDepthStencilStateCreateInfo depthStencil = {};
-		depthStencil.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
-		depthStencil.depthTestEnable = VK_TRUE;
-		depthStencil.depthWriteEnable = VK_FALSE;
-		depthStencil.depthCompareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
-
-		// Alpha: over the scene by the particle's alpha; additive: added (the shader multiplies by the alpha). The scene's
-		// alpha stays
-		VkPipelineColorBlendAttachmentState blendAttachment = {};
-		blendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT;
-		blendAttachment.blendEnable = VK_TRUE;
-		blendAttachment.srcColorBlendFactor = additive ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_SRC_ALPHA;
-		blendAttachment.dstColorBlendFactor = additive ? VK_BLEND_FACTOR_ONE : VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-		blendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-		blendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-		blendAttachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-		blendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
-		VkPipelineColorBlendStateCreateInfo colorBlend = {};
-		colorBlend.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
-		colorBlend.attachmentCount = 1;
-		colorBlend.pAttachments = &blendAttachment;
-
-		std::array<VkDynamicState, 2> dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
-		VkPipelineDynamicStateCreateInfo dynamicState = {};
-		dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-		dynamicState.dynamicStateCount = (uint32_t)dynamicStates.size();
-		dynamicState.pDynamicStates = dynamicStates.data();
-
-		VkGraphicsPipelineCreateInfo pipelineInfo = {};
-		pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
-		pipelineInfo.stageCount = (uint32_t)stages.size();
-		pipelineInfo.pStages = stages.data();
-		pipelineInfo.pVertexInputState = &vertexInput;
-		pipelineInfo.pInputAssemblyState = &inputAssembly;
-		pipelineInfo.pViewportState = &viewportState;
-		pipelineInfo.pRasterizationState = &rasterization;
-		pipelineInfo.pMultisampleState = &multisample;
-		pipelineInfo.pDepthStencilState = &depthStencil;
-		pipelineInfo.pColorBlendState = &colorBlend;
-		pipelineInfo.pDynamicState = &dynamicState;
-		pipelineInfo.layout = s.DrawLayout;
-		pipelineInfo.renderPass = s.RenderPass;
-		pipelineInfo.subpass = 0;
-		VkPipeline pipeline = VK_NULL_HANDLE;
-		VK_CHECK_RESULT_H2M(vkCreateGraphicsPipelines(Device(), VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline));
-		return pipeline;
-	}
-
-	static void CreateDrawPipelines(VkFormat colorFormat, VkFormat depthFormat)
-	{
-		CreateRenderPass(colorFormat, depthFormat);
+		RHI::Device* device = RHI::GetDevice();
 		// Set 0 (declared as the PBR shaders do: the per-frame set fits), set 1 (the pool, the emitters, the depth), set 2
-		// (the texture), and the push constants of both stages
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = DrawShader();
-		std::vector<VkDescriptorSetLayout> setLayouts = shader->GetAllDescriptorSetLayouts();
-		VkPushConstantRange pushRange = { VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, (uint32_t)sizeof(DrawPush) };
-		VkPipelineLayoutCreateInfo layoutInfo = {};
-		layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-		layoutInfo.setLayoutCount = (uint32_t)setLayouts.size();
-		layoutInfo.pSetLayouts = setLayouts.data();
-		layoutInfo.pushConstantRangeCount = 1;
-		layoutInfo.pPushConstantRanges = &pushRange;
-		VK_CHECK_RESULT_H2M(vkCreatePipelineLayout(Device(), &layoutInfo, nullptr, &s.DrawLayout));
-		s.AlphaPipeline = CreateDrawPipeline(false);
-		s.AdditivePipeline = CreateDrawPipeline(true);
-	}
-
-	static void DestroyFramebuffer()
-	{
-		if (s.Framebuffer) vkDestroyFramebuffer(Device(), s.Framebuffer, nullptr);
-		s.Framebuffer = VK_NULL_HANDLE;
-		s.ColorView = VK_NULL_HANDLE;
-		s.FramebufferColor = nullptr;
-		s.FramebufferDepth = VK_NULL_HANDLE;
-	}
-
-	static void DestroyDrawPipelines()
-	{
-		if (s.AlphaPipeline) vkDestroyPipeline(Device(), s.AlphaPipeline, nullptr);
-		if (s.AdditivePipeline) vkDestroyPipeline(Device(), s.AdditivePipeline, nullptr);
-		if (s.DrawLayout) vkDestroyPipelineLayout(Device(), s.DrawLayout, nullptr);
-		if (s.RenderPass) vkDestroyRenderPass(Device(), s.RenderPass, nullptr);
-		s.AlphaPipeline = s.AdditivePipeline = VK_NULL_HANDLE;
-		s.DrawLayout = VK_NULL_HANDLE;
-		s.RenderPass = VK_NULL_HANDLE;
-		s.ColorFormat = s.DepthFormat = VK_FORMAT_UNDEFINED;
-	}
-
-	// The framebuffer of the scene's color image and the depth view (made again when either is new: a resize)
-	static void UpdateFramebuffer(RHI::Texture* colorTexture, VkImageView depthView, uint32_t width, uint32_t height)
-	{
-		if (s.Framebuffer && s.FramebufferColor.Get() == colorTexture && s.FramebufferDepth == depthView && s.Width == width && s.Height == height)
+		// (the texture), and the draw constants of both stages
+		if (!s.DrawLayout)
 		{
-			return;
+			RHI::BindingLayoutDesc draw;
+			draw.Visibility = RHI::ShaderType::All;
+			draw.RegisterSpace = DrawSet;
+			draw.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 1),
+				RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 2) };
+			s.DrawLayout = device->CreateBindingLayout(draw);
+			RHI::BindingLayoutDesc texture;
+			texture.Visibility = RHI::ShaderType::All;
+			texture.RegisterSpace = TextureSet;
+			texture.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0) };
+			s.TextureLayout = device->CreateBindingLayout(texture);
 		}
-		if (s.Framebuffer)
+		s.PipelineTarget = target;
+		auto create = [&target](bool additive) -> RHI::GraphicsPipelineHandle
 		{
-			vkDeviceWaitIdle(Device()); // an earlier frame may still draw into the old one
-		}
-		DestroyFramebuffer();
-		s.ColorView = RHI::Vulkan::GetVkImageView(colorTexture);
-
-		const VkImageView views[2] = { s.ColorView, depthView };
-		VkFramebufferCreateInfo framebufferInfo = {};
-		framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-		framebufferInfo.renderPass = s.RenderPass;
-		framebufferInfo.attachmentCount = 2;
-		framebufferInfo.pAttachments = views;
-		framebufferInfo.width = width;
-		framebufferInfo.height = height;
-		framebufferInfo.layers = 1;
-		VK_CHECK_RESULT_H2M(vkCreateFramebuffer(Device(), &framebufferInfo, nullptr, &s.Framebuffer));
-		s.FramebufferColor = colorTexture;
-		s.FramebufferDepth = depthView;
-		s.Width = width;
-		s.Height = height;
+			RHI::GraphicsPipelineDesc desc;
+			if (!EnvMapVulkanRHI::LoadShaders("Particles", desc))
+			{
+				return nullptr;
+			}
+			// No vertex buffers: the vertex stage makes the squares from the vertex and instance index
+			desc.BindingLayouts = { EnvMapVulkanBindings::GetFrameLayout(), s.DrawLayout, s.TextureLayout, EnvMapVulkanBindings::GetDrawLayout() };
+			RHI::RenderState& state = desc.RenderState;
+			state.RasterState.CullMode = RHI::RasterCullMode::None;
+			state.RasterState.FrontCounterClockwise = true;
+			// Hidden behind the scene's surfaces, but not hiding each other: the depth is tested, never written
+			state.DepthStencilState.DepthTestEnable = true;
+			state.DepthStencilState.DepthWriteEnable = false;
+			state.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+			// Alpha: over the scene by the particle's alpha; additive: added (the shader multiplies by the alpha). The scene's
+			// alpha stays
+			RHI::BlendState::RenderTarget& blend = state.BlendState.Targets[0];
+			blend.BlendEnable = true;
+			blend.SrcBlend = additive ? RHI::BlendFactor::One : RHI::BlendFactor::SrcAlpha;
+			blend.DestBlend = additive ? RHI::BlendFactor::One : RHI::BlendFactor::InvSrcAlpha;
+			blend.BlendOp = RHI::BlendOp::Add;
+			blend.SrcBlendAlpha = RHI::BlendFactor::Zero;
+			blend.DestBlendAlpha = RHI::BlendFactor::One;
+			blend.BlendOpAlpha = RHI::BlendOp::Add;
+			blend.ColorWriteMask = RHI::ColorMask::Red | RHI::ColorMask::Green | RHI::ColorMask::Blue;
+			return EnvMapVulkanRHI::CreatePipeline(desc, target, additive ? "Particles (additive)" : "Particles");
+		};
+		s.AlphaPipeline = create(false); // (the old ones are freed after the frames in flight that use them)
+		s.AdditivePipeline = create(true);
 	}
 
 	// ---- The emitters' texture sets
 
-	static VkDescriptorSet GetTextureSet(const std::string& path)
+	static RHI::BindingSet* GetTextureSet(const std::string& path)
 	{
-		auto writeSet = [](H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& set, const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
 		{
-			set = DrawShader()->CreateDescriptorSets(TextureSet);
-			VkWriteDescriptorSet write = *DrawShader()->GetDescriptorSet("u_Texture", TextureSet);
-			write.dstSet = set.DescriptorSets[0];
-			write.descriptorCount = 1;
-			write.pImageInfo = &texture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-			vkUpdateDescriptorSets(Device(), 1, &write, 0, nullptr);
+			RHI::BindingSetDesc desc;
+			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) };
+			return RHI::GetDevice()->CreateBindingSet(desc, s.TextureLayout.Get());
 		};
 		if (path.empty())
 		{
-			if (s.WhiteSet.DescriptorSets.empty())
+			if (!s.WhiteSet)
 			{
-				writeSet(s.WhiteSet, s.White);
+				s.WhiteSet = makeSet(s.White);
 			}
-			return s.WhiteSet.DescriptorSets[0];
+			return s.WhiteSet.Get();
 		}
 		TextureEntry& entry = s.Textures[path];
-		if (entry.Set.DescriptorSets.empty() && !entry.Failed)
+		if (!entry.Set && !entry.Failed)
 		{
 			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
-			if (!entry.Texture || !entry.Texture->Loaded())
+			if (!entry.Texture || !entry.Texture->Loaded() || !entry.Texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture())
 			{
 				Log::GetLogger()->error("Particles: can't read the texture '{}' (a round puff instead)", path);
 				entry.Failed = true;
@@ -461,10 +315,10 @@ namespace EnvMapVulkanParticles
 			}
 			else
 			{
-				writeSet(entry.Set, entry.Texture);
+				entry.Set = makeSet(entry.Texture);
 			}
 		}
-		return entry.Failed ? GetTextureSet("") : entry.Set.DescriptorSets[0];
+		return entry.Failed ? GetTextureSet("") : entry.Set.Get();
 	}
 
 	// ---- Each frame
@@ -702,8 +556,8 @@ namespace EnvMapVulkanParticles
 		memcpy(buffer.Mapped, s.FrameEmitters.data(), (size_t)size);
 	}
 
-	// The frame slot's sets: the pool, its emitter buffer, the depth
-	static void WriteSets(uint32_t frameSlot, const VkDescriptorImageInfo& depthInfo)
+	// The frame slot's compute sets: the pool, its emitter buffer
+	static void WriteSets(uint32_t frameSlot)
 	{
 		const VkDescriptorBufferInfo pool = { s.Pool.Handle, 0, VK_WHOLE_SIZE };
 		const VkDescriptorBufferInfo emitters = { s.Emitters[frameSlot].Handle, 0, VK_WHOLE_SIZE };
@@ -722,16 +576,8 @@ namespace EnvMapVulkanParticles
 		addBuffer(s.SpawnPipeline->GetShader(), s.SpawnSets[frameSlot].DescriptorSets[0], 0, "ParticleEmitters", &emitters);
 		addBuffer(s.LightPipeline->GetShader(), s.LightSets[frameSlot].DescriptorSets[0], 1, "ParticlePool", &pool);
 		addBuffer(s.LightPipeline->GetShader(), s.LightSets[frameSlot].DescriptorSets[0], 1, "ParticleEmitters", &emitters);
-		addBuffer(DrawShader(), s.DrawSets[frameSlot].DescriptorSets[0], DrawSet, "ParticlePool", &pool);
-		addBuffer(DrawShader(), s.DrawSets[frameSlot].DescriptorSets[0], DrawSet, "ParticleEmitters", &emitters);
-		VkWriteDescriptorSet depth = *DrawShader()->GetDescriptorSet("u_SceneDepth", DrawSet);
-		depth.dstSet = s.DrawSets[frameSlot].DescriptorSets[0];
-		depth.descriptorCount = 1;
-		depth.pImageInfo = &depthInfo;
-		writes.push_back(depth);
 		vkUpdateDescriptorSets(Device(), (uint32_t)writes.size(), writes.data(), 0, nullptr);
 		s.SetsWritten[frameSlot] = true;
-		s.SetsDepth[frameSlot] = depthInfo.imageView;
 	}
 
 	// The frame's lighting descriptors into the light pass's set 0 (its layout is the compute shader's own, so the frame's
@@ -762,10 +608,11 @@ namespace EnvMapVulkanParticles
 		s.LightFrameCopiedAt[frameSlot] = H2M::VulkanFrameSync::GetDescriptorUpdateCount();
 	}
 
-	void Record(VkCommandBuffer commandBuffer, VkDescriptorSet frameSet, RHI::Texture* colorTexture, VkFormat colorFormat, const EnvMapVulkanGBuffer& gbuffer,
-		uint32_t width, uint32_t height, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot)
+	void Record(RHI::CommandList* commandList, VkDescriptorSet frameDescriptor, RHI::BindingSet* frameSet, RHI::Texture* color,
+		const EnvMapVulkanGBuffer& gbuffer, const glm::mat4& view, const glm::mat4& projection, uint32_t frameSlot)
 	{
-		if (s.Slots.empty() || !gbuffer.IsValid() || width == 0 || height == 0)
+		RHI::Texture* depth = gbuffer.GetDepthTexture();
+		if (s.Slots.empty() || !gbuffer.IsValid() || !color || !depth || !frameSet)
 		{
 			return;
 		}
@@ -775,25 +622,37 @@ namespace EnvMapVulkanParticles
 			CreateComputePipelines();
 			s.Created = true;
 		}
-		if (!s.RenderPass || s.ColorFormat != colorFormat || s.DepthFormat != gbuffer.GetDepthFormat())
+		RHI::FramebufferInfo target;
+		target.ColorFormats = { color->GetDesc().Format };
+		target.DepthFormat = depth->GetDesc().Format;
+		if (!s.AlphaPipeline || !SameTarget(s.PipelineTarget, target))
 		{
-			if (s.RenderPass)
-			{
-				vkDeviceWaitIdle(Device());
-				DestroyFramebuffer();
-				DestroyDrawPipelines();
-			}
-			CreateDrawPipelines(colorFormat, gbuffer.GetDepthFormat());
+			CreateDrawPipelines(target);
 		}
-		UpdateFramebuffer(colorTexture, gbuffer.GetDepthAttachmentView(), width, height);
-		const VkDescriptorImageInfo depthInfo = gbuffer.GetDepthInfo();
-		if (!s.SetsWritten[frameSlot] || s.SetsDepth[frameSlot] != depthInfo.imageView)
+		if (!s.AlphaPipeline || !s.AdditivePipeline)
 		{
-			if (s.SetsWritten[frameSlot])
-			{
-				vkDeviceWaitIdle(Device()); // a set an earlier frame may still read
-			}
-			WriteSets(frameSlot, depthInfo);
+			return;
+		}
+		if (!s.SetsWritten[frameSlot])
+		{
+			WriteSets(frameSlot);
+		}
+		// The frame slot's draw set (made again when the pool, its emitter buffer or the depth is new)
+		DrawSetEntry& drawSet = s.DrawSets[frameSlot];
+		RHI::Buffer* pool = s.Pool.Rhi.Get();
+		RHI::Buffer* emitters = s.Emitters[frameSlot].Rhi.Get();
+		if (!drawSet.Set || drawSet.Pool != pool || drawSet.Emitters != emitters || drawSet.Depth.Get() != depth)
+		{
+			RHI::BindingSetDesc desc;
+			desc.Bindings = { RHI::BindingSetItem::Buffer(0, pool), RHI::BindingSetItem::Buffer(1, emitters), RHI::BindingSetItem::Texture(2, depth) };
+			drawSet.Set = RHI::GetDevice()->CreateBindingSet(desc, s.DrawLayout.Get());
+			drawSet.Pool = pool;
+			drawSet.Emitters = emitters;
+			drawSet.Depth = depth;
+		}
+		if (!drawSet.Set)
+		{
+			return;
 		}
 		bool lit = false;
 		for (const GPUEmitter& emitter : s.FrameEmitters)
@@ -802,8 +661,10 @@ namespace EnvMapVulkanParticles
 		}
 		if (lit)
 		{
-			CopyFrameSet(frameSet, frameSlot);
+			CopyFrameSet(frameDescriptor, frameSlot);
 		}
+		// The compute passes record Vulkan commands until R4
+		const VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
 
 		EnvMapVulkanProfiler::Scope particlesScope(commandBuffer, "Particles", "The particle emitters' particles: two compute passes move "
 			"and age every particle and start the frame's new ones (on the GPU only), a third lights each particle of the lit emitters "
@@ -922,26 +783,19 @@ namespace EnvMapVulkanParticles
 		}
 		std::sort(order.begin(), order.end(), [](uint32_t a, uint32_t b) { return s.Slots[a].Distance > s.Slots[b].Distance; });
 
-		VkRenderPassBeginInfo beginInfo = {};
-		beginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		beginInfo.renderPass = s.RenderPass;
-		beginInfo.framebuffer = s.Framebuffer;
-		beginInfo.renderArea.extent = { width, height };
-		vkCmdBeginRenderPass(commandBuffer, &beginInfo, VK_SUBPASS_CONTENTS_INLINE);
+		commandList->SetResourceStatesForBindingSet(drawSet.Set.Get());
+		EnvMapVulkanRHI::BeginAfterScenePass(commandList, color, depth, "Particles");
+		const uint32_t width = color->GetDesc().Width, height = color->GetDesc().Height;
 		EnvMapVulkanProfiler::CountRenderPass(width, height);
-		VkViewport viewport = { 0.0f, 0.0f, (float)width, (float)height, 0.0f, 1.0f };
-		VkRect2D scissor = { { 0, 0 }, { width, height } };
-		vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-		vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
+		EnvMapVulkanRHI::DrawState state;
+		state.CommandList = commandList;
+		state.Reset(width, height);
 
 		DrawPush push;
 		push.CameraRight = glm::vec4(view[0][0], view[1][0], view[2][0], 0.0f);
 		push.CameraUp = glm::vec4(view[0][1], view[1][1], view[2][1], 0.0f);
 		push.CameraForward = glm::vec4(-view[0][2], -view[1][2], -view[2][2], 0.0f);
 		push.DepthParams = glm::vec4(projection[2][2], projection[3][2], projection[2][3], 0.0f);
-		const VkDescriptorSet sets[2] = { frameSet, s.DrawSets[frameSlot].DescriptorSets[0] };
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s.DrawLayout, H2M::VulkanShaderH2M::FrameDescriptorSet, 2, sets, 0, nullptr);
-		VkPipeline bound = VK_NULL_HANDLE;
 		for (uint32_t i : order)
 		{
 			const Slot& slot = s.Slots[i];
@@ -949,31 +803,22 @@ namespace EnvMapVulkanParticles
 			{
 				continue; // nothing alive in it
 			}
-			VkPipeline pipeline = slot.Additive ? s.AdditivePipeline : s.AlphaPipeline;
-			if (pipeline != bound)
+			RHI::GraphicsPipeline* pipeline = slot.Additive ? s.AdditivePipeline.Get() : s.AlphaPipeline.Get();
+			RHI::BindingSet* textureSet = GetTextureSet(slot.Texture);
+			if (!textureSet || !state.Set(pipeline, { frameSet, drawSet.Set.Get(), textureSet }, nullptr, nullptr))
 			{
-				vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-				bound = pipeline;
+				continue;
 			}
-			VkDescriptorSet textureSet = GetTextureSet(slot.Texture);
-			vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s.DrawLayout, TextureSet, 1, &textureSet, 0, nullptr);
 			push.Emitter = glm::uvec4(i, 0, 0, 0);
-			vkCmdPushConstants(commandBuffer, s.DrawLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
-			vkCmdDraw(commandBuffer, 6, slot.Count, 0, slot.First);
+			commandList->SetDrawConstants(&push, sizeof(push));
+			RHI::DrawArguments args;
+			args.VertexCount = 6;
+			args.InstanceCount = slot.Count;
+			args.StartInstanceLocation = slot.First;
+			commandList->Draw(args);
 			EnvMapVulkanProfiler::CountDraw(2 * slot.Count);
 		}
-		vkCmdEndRenderPass(commandBuffer);
-	}
-
-	void OnViewportResized()
-	{
-		if (!s.Framebuffer && !s.SetsWritten[0] && !s.SetsWritten[1 % FramesInFlight])
-		{
-			return;
-		}
-		vkDeviceWaitIdle(Device()); // the frames in flight may still draw with them
-		DestroyFramebuffer();
-		s.SetsWritten.fill(false);
+		EnvMapVulkanRHI::EndAfterScenePass(commandList, color);
 	}
 
 	bool HasEmitters()
@@ -993,8 +838,6 @@ namespace EnvMapVulkanParticles
 			return;
 		}
 		vkDeviceWaitIdle(Device());
-		DestroyFramebuffer();
-		DestroyDrawPipelines();
 		DestroyBuffer(s.Pool);
 		for (Buffer& buffer : s.Emitters)
 		{
@@ -1004,15 +847,9 @@ namespace EnvMapVulkanParticles
 		{
 			FreeSet(s.UpdateSets[slot]);
 			FreeSet(s.SpawnSets[slot]);
-			FreeSet(s.DrawSets[slot]);
 			FreeSet(s.LightFrameSets[slot]);
 			FreeSet(s.LightSets[slot]);
 		}
-		for (auto& [path, entry] : s.Textures)
-		{
-			FreeSet(entry.Set);
-		}
-		FreeSet(s.WhiteSet);
-		s = State();
+		s = State(); // (the RHI's pipelines and sets are freed after the frames in flight that use them)
 	}
 }

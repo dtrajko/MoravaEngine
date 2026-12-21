@@ -56,6 +56,12 @@ namespace EnvMapVulkanRHI
 	void BeginRenderPass(RHI::CommandList* commandList, RHI::Texture* color, RHI::LoadOp load, const RHI::Color& clearColor = RHI::Color(),
 		RHI::Texture* depth = nullptr, const char* name = "");
 
+	// A render pass after the scene pass (the decals, the particles): into the scene's color, what it holds kept, with its depth
+	// tested read-only and sampled (DepthRead | ShaderResource: set before, by the renderer). At its end (EndAfterScenePass)
+	// the color is left in ShaderResource, as the scene pass leaves it
+	void BeginAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color, RHI::Texture* depth, const char* name);
+	void EndAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color);
+
 	// The vertex and fragment stages of a library shader into desc (VS, FS). False: one is missing (logged)
 	bool LoadShaders(const std::string& name, RHI::GraphicsPipelineDesc& desc);
 	// A pipeline for the target's formats. Null: not made (logged, with the name)
@@ -82,6 +88,10 @@ namespace EnvMapVulkanRHI
 	// MeshInstanceLocation (an instanced copy's transform, or the G-buffer prepass's previous transform of the draw)
 	RHI::VertexInputLayoutHandle CreateMeshInputLayout(MeshVertex vertex, const std::vector<uint32_t>& usedLocations, bool instanceTransform,
 		RHI::Shader* vertexShader = nullptr);
+
+	// The whole mesh vertex as a per-instance input from vertex buffer slot 1, each attribute at its location (the editor's
+	// vectors: one instance a mesh vertex, its line's two vertices made in the vertex stage)
+	RHI::VertexInputLayoutHandle CreateMeshInstanceInputLayout(MeshVertex vertex, RHI::Shader* vertexShader = nullptr);
 
 	// The state of a pass's draws (a pass of many meshes): the viewport over its target; the pipeline, the sets and the
 	// vertex and index buffers set for each draw, and sent only when they differ from the draw before's (the meshes of a
