@@ -2,7 +2,6 @@
 
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanRHIPass.h"
-#include "EnvMapVulkanTemporalFilter.h"
 #include "EnvMapVulkanUpload.h"
 
 #include "RHI/Vulkan/VulkanRHI.h"

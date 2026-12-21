@@ -57,7 +57,23 @@ namespace RHI::Vulkan
 		if (has(ResourceStates::CopyDest | ResourceStates::ResolveDest)) { result.Access |= VK_ACCESS_TRANSFER_WRITE_BIT; result.Stages |= VK_PIPELINE_STAGE_TRANSFER_BIT; }
 		if (has(ResourceStates::CopySource | ResourceStates::ResolveSource)) { result.Access |= VK_ACCESS_TRANSFER_READ_BIT; result.Stages |= VK_PIPELINE_STAGE_TRANSFER_BIT; }
 		if (has(ResourceStates::Present)) { result.Stages |= VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT; }
-		if (has(ResourceStates::Common | ResourceStates::AccelStructRead | ResourceStates::AccelStructWrite | ResourceStates::AccelStructBuildInput))
+		// (Structures are traced against by the compute and fragment stages)
+		if (has(ResourceStates::AccelStructRead))
+		{
+			result.Access |= VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
+			result.Stages |= VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+		}
+		if (has(ResourceStates::AccelStructWrite))
+		{
+			result.Access |= VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
+			result.Stages |= VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR;
+		}
+		if (has(ResourceStates::AccelStructBuildInput))
+		{
+			result.Access |= VK_ACCESS_SHADER_READ_BIT;
+			result.Stages |= VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR;
+		}
+		if (has(ResourceStates::Common))
 		{
 			result.Access |= VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
 			result.Stages |= VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
@@ -150,6 +166,9 @@ namespace RHI::Vulkan
 		m_Buffers.clear();
 		m_ImageBarriers.clear();
 		m_BufferBarriers.clear();
+		m_AccelStructs.clear();
+		m_MemorySrcAccess = m_MemoryDstAccess = 0;
+		m_ScratchUsed = 0;
 		m_BarrierSrcStages = m_BarrierDstStages = 0;
 		m_Copied = false;
 		m_HostReads = false;
@@ -191,6 +210,10 @@ namespace RHI::Vulkan
 				RequireBufferState(tracked.Buffer.Get(), desc.InitialState);
 			}
 		}
+		for (const auto& [as, state] : m_AccelStructs)
+		{
+			RequireAccelStructState(as, ResourceStates::AccelStructRead);
+		}
 		CommitBarriers();
 		for (TrackedTexture& tracked : m_Textures)
 		{
@@ -201,6 +224,7 @@ namespace RHI::Vulkan
 		}
 		m_Textures.clear();
 		m_Buffers.clear();
+		m_AccelStructs.clear();
 
 		if (m_Copied)
 		{
@@ -331,12 +355,12 @@ namespace RHI::Vulkan
 		vkCmdCopyBuffer(GetCommandBuffer(), staging, vulkanBuffer->GetHandle(), 1, &region);
 	}
 
-	VkBuffer VulkanCommandList::CreateStaging(size_t byteSize, void** mapped)
+	VkBuffer VulkanCommandList::CreateStaging(size_t byteSize, void** mapped, VkBufferUsageFlags usage)
 	{
 		VkBufferCreateInfo bufferInfo = {};
 		bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
 		bufferInfo.size = byteSize;
-		bufferInfo.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+		bufferInfo.usage = usage;
 		bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 		VmaAllocationCreateInfo allocationInfo = {};
 		allocationInfo.usage = VMA_MEMORY_USAGE_CPU_ONLY;
@@ -539,6 +563,12 @@ namespace RHI::Vulkan
 		{
 			return;
 		}
+		if (buffer->GetDesc().CpuAccess == CpuAccess::Write && !IsWriteState(state) && !Track(buffer, false))
+		{
+			// Only the CPU writes it, before the submission that reads it: the submission is its barrier (the uniform buffers)
+			Keep(buffer);
+			return;
+		}
 		TrackedBuffer* tracked = Track(buffer);
 		if (tracked->State == state && !IsWriteState(state))
 		{
@@ -632,6 +662,7 @@ namespace RHI::Vulkan
 			case ResourceType::Buffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::ShaderResource); break;
 			case ResourceType::StorageBuffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::Storage); break;
 			case ResourceType::ConstantBuffer: RequireBufferState(static_cast<Buffer*>(item.ResourceHandle), ResourceStates::ConstantBuffer); break;
+			case ResourceType::AccelStruct: RequireAccelStructState(static_cast<rt::AccelStruct*>(item.ResourceHandle), ResourceStates::AccelStructRead); break;
 			default: break;
 			}
 		}
@@ -657,7 +688,8 @@ namespace RHI::Vulkan
 
 	void VulkanCommandList::CommitBarriers()
 	{
-		if (m_ImageBarriers.empty() && m_BufferBarriers.empty())
+		const bool memory = m_MemorySrcAccess != 0 || m_MemoryDstAccess != 0;
+		if (m_ImageBarriers.empty() && m_BufferBarriers.empty() && !memory)
 		{
 			return;
 		}
@@ -665,8 +697,13 @@ namespace RHI::Vulkan
 		{
 			return;
 		}
-		vkCmdPipelineBarrier(GetCommandBuffer(), m_BarrierSrcStages, m_BarrierDstStages, 0, 0, nullptr, (uint32_t)m_BufferBarriers.size(),
-			m_BufferBarriers.data(), (uint32_t)m_ImageBarriers.size(), m_ImageBarriers.data());
+		VkMemoryBarrier memoryBarrier = {};
+		memoryBarrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+		memoryBarrier.srcAccessMask = m_MemorySrcAccess;
+		memoryBarrier.dstAccessMask = m_MemoryDstAccess;
+		vkCmdPipelineBarrier(GetCommandBuffer(), m_BarrierSrcStages, m_BarrierDstStages, 0, memory ? 1 : 0, &memoryBarrier,
+			(uint32_t)m_BufferBarriers.size(), m_BufferBarriers.data(), (uint32_t)m_ImageBarriers.size(), m_ImageBarriers.data());
+		m_MemorySrcAccess = m_MemoryDstAccess = 0;
 		m_ImageBarriers.clear();
 		m_BufferBarriers.clear();
 		m_BarrierSrcStages = m_BarrierDstStages = 0;
@@ -981,6 +1018,13 @@ namespace RHI::Vulkan
 			key.Depth.Store = ConvertStoreOp(desc.Depth.DepthStore);
 			key.Depth.StencilLoad = info.HasStencil ? ConvertLoadOp(desc.Depth.StencilLoad) : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
 			key.Depth.StencilStore = info.HasStencil ? ConvertStoreOp(desc.Depth.StencilStore) : VK_ATTACHMENT_STORE_OP_DONT_CARE;
+			if (depth.IsReadOnly && m_Device.HasStoreOpNone())
+			{
+				// Nothing is written: storing would count as a write, which the shaders that read the depth meanwhile and after
+				// would have to wait for
+				key.Depth.StencilLoad = info.HasStencil ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+				key.Depth.Store = key.Depth.StencilStore = VK_ATTACHMENT_STORE_OP_NONE_EXT;
+			}
 			key.Depth.Layout = depth.IsReadOnly ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 			VkClearValue clear = {};
 			clear.depthStencil = { desc.Depth.ClearDepth, desc.Depth.ClearStencil };
@@ -1045,14 +1089,14 @@ namespace RHI::Vulkan
 	{
 		for (BindingSet* bindingSet : bindings)
 		{
-			VulkanBindingSet* set = static_cast<VulkanBindingSet*>(bindingSet);
-			if (!set || !set->GetSet())
+			const VkDescriptorSet descriptorSet = GetVkDescriptorSet(bindingSet); // (a binding set's or a bindless table's)
+			if (!descriptorSet)
 			{
 				continue; // (draw constants only)
 			}
-			Keep(set);
-			const VkDescriptorSet descriptorSet = set->GetSet();
-			vkCmdBindDescriptorSets(GetCommandBuffer(), bindPoint, layout, set->GetLayout()->GetDesc()->RegisterSpace, 1, &descriptorSet, 0, nullptr);
+			Keep(bindingSet);
+			vkCmdBindDescriptorSets(GetCommandBuffer(), bindPoint, layout, static_cast<VulkanBindingLayout*>(bindingSet->GetLayout())->GetRegisterSpace(),
+				1, &descriptorSet, 0, nullptr);
 		}
 	}
 

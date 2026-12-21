@@ -1639,6 +1639,7 @@ void EnvMapVulkanRenderer::Init()
 		RHI::CommandListParameters params;
 		params.DebugName = "Frame";
 		s_FrameList = RHI::GetDevice()->CreateCommandList(params);
+		s_FrameList->SetEnableAutomaticBarriers(true); // the compute passes' (a dispatch's sets say what it reads and writes)
 	}
 	EnvMapVulkanProfiler::Init();
 	/**** END: to be removed from VulkanRenderer ****/
@@ -1829,7 +1830,7 @@ void EnvMapVulkanRenderer::Init()
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
-		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetDescriptorInfo());
+		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetBuffer());
 
 		// bindings 11, 12, 14: the probe volume's atlases (binding 13, its uniform buffer, the PBR shader's)
 		s_Probes.Create(s_ScenePass.GetFramebufferInfo());
@@ -3018,7 +3019,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 			"to the lights; then the rays are mixed into the probe's stored light and into how far it sees. No draw calls: "
 			"the cost is rays, so many more probes fit into a frame than with cube maps.");
 		const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
-		s_Probes.RecordTraced(s_FrameList.Get(), s_RayTracing.GetDescriptorSet(), sunShadows);
+		s_Probes.RecordTraced(s_FrameList.Get(), s_RayTracing.GetSets(), sunShadows);
 		return;
 	}
 
@@ -3498,7 +3499,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 					}
 					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials); // at the level it is drawn at
 				}
-				s_RayTracing.Record(drawCommandBuffer);
+				s_RayTracing.Record(s_FrameList.Get());
 			}
 		}
 		if (IsRayTracingActive() && IsRayTracedDebugView(s_ViewOptions.DebugView))
@@ -3507,7 +3508,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"ray per pixel from the camera (a ray query) and writes what it hit as a color.");
 			const EnvMapVulkanRayTracing::View view = s_ViewOptions.DebugView == DebugViewRayTracedAlbedo ? EnvMapVulkanRayTracing::View::Albedo :
 				(s_ViewOptions.DebugView == DebugViewRayTracedInstances ? EnvMapVulkanRayTracing::View::Instances : EnvMapVulkanRayTracing::View::Normals);
-			s_RayTracing.RecordView(drawCommandBuffer, view, s_Data.SceneData.SceneCamera.Camera.GetViewProjection());
+			s_RayTracing.RecordView(s_FrameList.Get(), view, s_Data.SceneData.SceneCamera.Camera.GetViewProjection());
 		}
 		if (IsRayTracingActive() && s_ViewOptions.DebugView == DebugViewPathTraced)
 		{
@@ -3516,8 +3517,8 @@ void EnvMapVulkanRenderer::GeometryPass()
 				"hit) and adds them to the average of the paths so far. Nothing once the image has its Max Samples.");
 			H2M::CameraH2M& pathCamera = s_Data.SceneData.SceneCamera.Camera;
 			const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
-			s_PathTracer.Record(drawCommandBuffer, s_ViewOptions.PathTracer, pathCamera.GetViewProjection(), pathCamera.GetProjectionMatrix(),
-				s_PathTracerSceneVersion, s_Data.SceneData.SkyboxLod, s_RayTracing.GetDescriptorSet(), sunShadows);
+			s_PathTracer.Record(s_FrameList.Get(), s_ViewOptions.PathTracer, pathCamera.GetViewProjection(), pathCamera.GetProjectionMatrix(),
+				s_PathTracerSceneVersion, s_Data.SceneData.SkyboxLod, s_Data.FrameSet.Get(), s_RayTracing.GetSets(), sunShadows);
 		}
 
 		passes.Next("Ray tracing scene, debug views");
@@ -3674,7 +3675,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				(s_ViewOptions.DebugView == DebugViewAODenoised ? EnvMapVulkanSSAO::Stage::Denoised : EnvMapVulkanSSAO::Stage::Final);
 			// Traced when rays can be traced this frame (the scene for them was built above)
 			s_SSAO.Record(s_FrameList.Get(), s_RenderSettings.AmbientOcclusion, s_GBuffer, occlusionCamera.GetViewMatrix(), occlusionCamera.GetProjectionMatrix(), stage,
-				IsRayTracingActive() ? s_RayTracing.GetDescriptorSet() : VK_NULL_HANDLE);
+				IsRayTracingActive() ? s_RayTracing.GetSets() : nullptr);
 		}
 
 		// The ray-traced reflections, from the G-buffer too, for the scene pass's mesh shaders. Without ray tracing (or
@@ -3692,7 +3693,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
 			s_Reflections.Record(s_FrameList.Get(), s_RenderSettings.Reflections, s_GBuffer, reflectionCamera.GetViewProjection(), reflectionCamera.GetProjectionMatrix(),
 				reflectionCamera.GetPosition(), s_ViewOptions.DebugView == DebugViewReflectionsRaw ? EnvMapVulkanReflections::Stage::Raw : EnvMapVulkanReflections::Stage::Final,
-				ReflectionsTraceRays() ? s_RayTracing.GetDescriptorSet() : VK_NULL_HANDLE, sunShadows);
+				s_Data.FrameSet.Get(), ReflectionsTraceRays() ? s_RayTracing.GetSets() : nullptr, sunShadows);
 		}
 
 		passes.Next("Ambient occlusion, reflections");
@@ -4464,13 +4465,12 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 	}
 
 	// The states the frame's passes left the inputs in (the scene pass, the overlays and the G-buffer's in ShaderResource,
-	// the G-buffer's depth read-only and sampled since the scene pass ended, the ray-traced images in GENERAL: Vulkan passes
-	// until R4); said again here, for a frame that drew no scene; the lens dirt is a loaded texture the RHI keeps in its
-	// initial state. R4 moves the last of this bookkeeping into the RHI
+	// the G-buffer's depth read-only and sampled since the scene pass ended); said again here, for a frame that drew no
+	// scene; the lens dirt and the ray-traced images are kept in their initial state by the RHI
 	const RHI::ResourceStates inputStates[ViewportCompositeRHI::TextureCount] = {
 		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Unknown, RHI::ResourceStates::ShaderResource,
 		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource,
-		RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Storage, RHI::ResourceStates::Storage,
+		RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Unknown, RHI::ResourceStates::Unknown,
 	};
 	for (uint32_t i = 0; i < ViewportCompositeRHI::TextureCount; i++)
 	{
@@ -4569,12 +4569,9 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 		s_UI.Record(commandList, s_UIDrawList, pictureColor->GetDesc().Format, width, height, uniforms.Exposure, s_TonemapHuePreservation);
 	}
 
-	// The picture sampled after it (the window's image, the Viewport panel, a copy), the ray-traced images back in GENERAL
-	// for their passes
+	// The picture sampled after it (the window's image, the Viewport panel, a copy)
 	commandList->EndRenderPass();
 	commandList->SetTextureState(pictureColor, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
-	commandList->SetTextureState(textures[8], RHI::AllSubresources, RHI::ResourceStates::Storage);
-	commandList->SetTextureState(textures[9], RHI::AllSubresources, RHI::ResourceStates::Storage);
 	commandList->CommitBarriers();
 }
 
@@ -4979,7 +4976,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// (with ray tracing, the maps they use get their elements in the array of all textures)
 	if (s_MaterialBuffer.Update(s_RayTracing.GetTextureTable()))
 	{
-		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetDescriptorInfo()); // a bigger buffer (in the per-frame set: UpdateFrameSet)
+		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetBuffer()); // a bigger buffer (in the per-frame set: UpdateFrameSet)
 	}
 	s_RayTracing.UpdateTextures();
 	// The probe volume: atlases for its probe counts, filled from the environment while new, and this frame's batch of
@@ -5079,16 +5076,6 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// With ray tracing the probes' update traces rays: its set 0 gets what the per-frame set holds (as it is now, after
 	// everything above that may have rewritten it)
 	s_Probes.PrepareTrace(s_Data.FrameDescriptor);
-	// The same for the reflections' trace
-	if (ReflectionsTraceRays())
-	{
-		s_Reflections.Prepare(s_Data.FrameDescriptor);
-	}
-	// And for the path tracer
-	if (IsRayTracingActive() && s_ViewOptions.DebugView == DebugViewPathTraced)
-	{
-		s_PathTracer.Prepare(s_Data.FrameDescriptor);
-	}
 
 	stages.Next("Frame uniforms, water, render textures");
 	GeometryPass();
@@ -5276,6 +5263,17 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 
 		irradianceCubemap->GenerateMips(true);
 	}
+
+	// The cubes are in the RHI's ShaderResource now (their Vulkan barriers above put them there) and stay in it: said to the
+	// RHI, for the passes whose automatic barriers ask (the frame set of a dispatch)
+	EnvMapVulkanUpload::Execute([&](RHI::CommandList* commandList)
+	{
+		for (RHI::Texture* cube : { envUnfilteredCubemap->GetTexture(), envFilteredCubemap->GetTexture(), irradianceCubemap->GetTexture() })
+		{
+			commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			commandList->SetPermanentTextureState(cube, RHI::ResourceStates::ShaderResource);
+		}
+	});
 
 	s_EnvironmentVersion++; // what was made from the old maps (the probe volume's fill) is out of date
 	return { s_Data.envFiltered, s_Data.irradianceMap };

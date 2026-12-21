@@ -10,7 +10,8 @@
 
 namespace EnvMapVulkanBindings
 {
-	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout, s_DrawLayout;
+	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout, s_DrawLayout, s_TextureTableLayout, s_RayTracingLayout;
+	static_assert(TextureTableCapacity == H2M::VulkanShaderH2M::BindlessArraySize, "the probes' trace has the reflected layout of set 2 until R4.3");
 
 	// The type of each frame binding (None: a slot of no binding, or a shared sampler's)
 	static RHI::ResourceType GetFrameBindingType(uint32_t binding)
@@ -84,6 +85,27 @@ namespace EnvMapVulkanBindings
 		draw.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, RHI::MaxDrawConstantsSize));
 		s_DrawLayout = device->CreateBindingLayout(draw);
 
+		if (device->QueryFeatureSupport(RHI::Feature::RayQuery) && device->QueryFeatureSupport(RHI::Feature::BindlessResources))
+		{
+			// (The compute stage alone, as reflected from the shaders: the probes' trace, a Vulkan pass until R4.3, binds them too)
+			RHI::BindlessLayoutDesc textures;
+			textures.Visibility = RHI::ShaderType::Compute;
+			textures.RegisterSpace = TextureTableSetIndex;
+			textures.MaxCapacity = TextureTableCapacity;
+			s_TextureTableLayout = device->CreateBindlessLayout(textures);
+
+			RHI::BindingLayoutDesc rayTracing;
+			rayTracing.Visibility = RHI::ShaderType::Compute;
+			rayTracing.RegisterSpace = RayTracingSetIndex;
+			rayTracing.Bindings = {
+				RHI::BindingLayoutItem::Make(RHI::ResourceType::AccelStruct, 0),
+				RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 1),
+				RHI::BindingLayoutItem::Make(RHI::ResourceType::Buffer, 2),
+				RHI::BindingLayoutItem::Make(RHI::ResourceType::DrawConstants, 0, RHI::MaxDrawConstantsSize),
+			};
+			s_RayTracingLayout = device->CreateBindingLayout(rayTracing);
+		}
+
 		H2M::VulkanShaderH2M::DeclareSetLayout(FrameSetIndex, s_FrameLayout.Get());
 		H2M::VulkanShaderH2M::DeclareSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
 		H2M::VulkanShaderH2M::DeclareSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
@@ -92,13 +114,15 @@ namespace EnvMapVulkanBindings
 	void Shutdown()
 	{
 		H2M::VulkanShaderH2M::ClearDeclaredLayouts();
-		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = s_DrawLayout = nullptr;
+		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = s_DrawLayout = s_TextureTableLayout = s_RayTracingLayout = nullptr;
 	}
 
 	RHI::BindingLayout* GetFrameLayout() { return s_FrameLayout.Get(); }
 	RHI::BindingLayout* GetMaterialLayout() { return s_MaterialLayout.Get(); }
 	RHI::BindingLayout* GetObjectLayout() { return s_ObjectLayout.Get(); }
 	RHI::BindingLayout* GetDrawLayout() { return s_DrawLayout.Get(); }
+	RHI::BindingLayout* GetTextureTableLayout() { return s_TextureTableLayout.Get(); }
+	RHI::BindingLayout* GetRayTracingLayout() { return s_RayTracingLayout.Get(); }
 
 	RHI::BindingSet* FrameSet::Update(const FrameContents& contents)
 	{

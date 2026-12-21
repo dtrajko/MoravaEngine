@@ -5,12 +5,11 @@
 #include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanRHIPass.h"
-#include "EnvMapVulkanRayTracing.h"
 #include "EnvMapVulkanShadows.h"
-#include "EnvMapVulkanTemporalFilter.h"
 #include "EnvMapVulkanUpload.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -25,7 +24,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstring>
-
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 
@@ -978,18 +978,55 @@ void EnvMapVulkanProbes::EndCaptureFace(VkCommandBuffer commandBuffer)
 	vkCmdEndRenderPass(commandBuffer);
 }
 
+// The trace's compute shader lights what a ray hit (Include/ShadeSurfaceRayTraced.glslh) with what the per-frame set 0 holds.
+// As an H2M pipeline (until R4.3) it can't use that set: its reflected layout names the compute stage alone. So it has a set
+// 0 of its own, which this fills with the per-frame set's descriptors (all that Include/FrameSet.glslh declares). Before
+// anything is recorded, in every frame the shader runs: the per-frame set's textures change (a resize, a new environment).
+static void CopyFrameSet(VkDescriptorSet frameDescriptorSet, VkDescriptorSet computeSet)
+{
+	// Again only when a descriptor set was written since this set's last copy: the probes' tracer asks every frame, and
+	// a copy into a set the last frame (still on the GPU) uses waits for it (frames in flight)
+	static std::unordered_map<VkDescriptorSet, std::pair<VkDescriptorSet, uint64_t>> s_Copied; // to: from, the update count then
+	const uint64_t updates = H2M::VulkanFrameSync::GetDescriptorUpdateCount();
+	auto copied = s_Copied.find(computeSet);
+	if (copied != s_Copied.end() && copied->second.first == frameDescriptorSet && copied->second.second == updates)
+	{
+		return;
+	}
+
+	// The bindings of Include/FrameSet.glslh: all of set 0 but the camera, which is the vertex stage's
+	static constexpr uint32_t bindings[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+	static constexpr uint32_t count = (uint32_t)(sizeof(bindings) / sizeof(bindings[0]));
+	VkCopyDescriptorSet copies[count];
+	for (uint32_t i = 0; i < count; i++)
+	{
+		copies[i] = {};
+		copies[i].sType = VK_STRUCTURE_TYPE_COPY_DESCRIPTOR_SET;
+		copies[i].srcSet = frameDescriptorSet;
+		copies[i].srcBinding = bindings[i];
+		copies[i].dstSet = computeSet;
+		copies[i].dstBinding = bindings[i];
+		copies[i].descriptorCount = 1;
+	}
+	// Waits for the GPU as the shim's form does, without counting: two sets copied in turn would otherwise copy each other
+	// every frame
+	H2M::VulkanFrameSync::WaitForGpu();
+	(vkUpdateDescriptorSets)(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice(), 0, nullptr, count, copies);
+	s_Copied[computeSet] = { frameDescriptorSet, updates };
+}
+
 void EnvMapVulkanProbes::PrepareTrace(VkDescriptorSet frameDescriptorSet)
 {
 	if (!TracesRays() || !HasCapture())
 	{
 		return;
 	}
-	EnvMapVulkanRayTracing::CopyFrameSet(frameDescriptorSet, m_TraceFrameSet.DescriptorSets[0]);
+	CopyFrameSet(frameDescriptorSet, m_TraceFrameSet.DescriptorSets[0]);
 }
 
-void EnvMapVulkanProbes::RecordTraced(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows)
+void EnvMapVulkanProbes::RecordTraced(RHI::CommandList* commandList, const EnvMapVulkanBindings::RayTracingSets* rayTracing, bool sunShadows)
 {
-	if (!TracesRays() || rayTracingSet == VK_NULL_HANDLE)
+	if (!TracesRays() || !rayTracing)
 	{
 		return;
 	}
@@ -997,11 +1034,11 @@ void EnvMapVulkanProbes::RecordTraced(RHI::CommandList* commandList, VkDescripto
 	for (const Batch& batch : m_Batches)
 	{
 		SetCurrentBatch(batch);
-		RecordBatch(commandList, rayTracingSet, sunShadows);
+		RecordBatch(commandList, rayTracing, sunShadows);
 	}
 }
 
-void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, VkDescriptorSet rayTracingSet, bool sunShadows)
+void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, const EnvMapVulkanBindings::RayTracingSets* rayTracing, bool sunShadows)
 {
 	if (!HasCapture())
 	{
@@ -1046,14 +1083,14 @@ void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, VkDescriptor
 
 	// The rays into the ray buffer (after whatever read it last): a thread per ray, 64 per group, a row of groups per slot
 	barrier(compute, readWrite, compute, readWrite);
-	if (rayTracingSet != VK_NULL_HANDLE)
+	if (rayTracing)
 	{
-		// Traced against the scene: the per-frame set's contents, the ray buffer, the ray tracing set
+		// Traced against the scene: the per-frame set's contents, the ray buffer, the array of all textures, the ray tracing set
 		const VkPipelineLayout layout = m_TracePipeline->GetVulkanPipelineLayout();
 		vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_TracePipeline->GetVulkanPipeline());
-		const VkDescriptorSet sets[2] = { m_TraceFrameSet.DescriptorSets[0], m_TraceRayBufferSet.DescriptorSets[0] };
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 2, sets, 0, nullptr);
-		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 3, 1, &rayTracingSet, 0, nullptr);
+		const VkDescriptorSet sets[4] = { m_TraceFrameSet.DescriptorSets[0], m_TraceRayBufferSet.DescriptorSets[0],
+			RHI::Vulkan::GetVkDescriptorSet(rayTracing->Textures), RHI::Vulkan::GetVkDescriptorSet(rayTracing->Scene) };
+		vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 4, sets, 0, nullptr);
 		vkCmdPushConstants(commandBuffer, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
 		vkCmdDispatch(commandBuffer, (rays + 63) / 64, m_BatchCount, 1);
 	}
@@ -1080,7 +1117,8 @@ void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, VkDescriptor
 	{
 		barrier(shading, readWrite, compute, readWrite);
 		dispatch(m_RelocatePipeline, m_RelocateSet, 1, 1);
-		barrier(compute, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT);
+		barrier(compute | VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT, // (after the batch before it copied into the buffer)
+			VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT);
 		VkBufferImageCopy region = {};
 		region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
 		region.imageExtent = { m_ProbeData.Width, m_ProbeData.Height, 1 };
@@ -1088,8 +1126,8 @@ void EnvMapVulkanProbes::RecordBatch(RHI::CommandList* commandList, VkDescriptor
 		m_ReadbackFrames = 2;
 	}
 
-	// And the atlases are ready for the shaders that light the scene
-	barrier(compute, VK_ACCESS_SHADER_WRITE_BIT, shading, VK_ACCESS_SHADER_READ_BIT);
+	// And the atlases are ready for the shaders that light the scene (after the copy too: the scope changes their layout)
+	barrier(compute | VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_SHADER_WRITE_BIT, shading, VK_ACCESS_SHADER_READ_BIT);
 }
 
 void EnvMapVulkanProbes::FillFromEnvironment(const VkDescriptorImageInfo& environmentIrradiance, float environmentRotation)

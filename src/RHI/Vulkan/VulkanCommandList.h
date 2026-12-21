@@ -2,6 +2,7 @@
 
 #include "RHI/Vulkan/VulkanBackend.h"
 
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -44,8 +45,10 @@ namespace RHI::Vulkan
 		void ResolveTexture(Texture* dest, const TextureSubresourceRange& destSubresources, Texture* src, const TextureSubresourceRange& srcSubresources) override;
 		void GenerateMips(Texture* texture) override;
 
-		void BuildBottomLevelAccelStruct(rt::AccelStruct*, const rt::GeometryDesc*, size_t, rt::AccelStructBuildFlags) override { NotYet("CommandList::BuildBottomLevelAccelStruct", "R4"); }
-		void BuildTopLevelAccelStruct(rt::AccelStruct*, const rt::InstanceDesc*, size_t, rt::AccelStructBuildFlags) override { NotYet("CommandList::BuildTopLevelAccelStruct", "R4"); }
+		// (VulkanAccelStruct.cpp)
+		void BuildBottomLevelAccelStructs(const rt::BottomLevelBuildDesc* builds, size_t numBuilds) override;
+		void CompactBottomLevelAccelStructs() override;
+		void BuildTopLevelAccelStruct(rt::AccelStruct* as, const rt::InstanceDesc* instances, size_t numInstances, rt::AccelStructBuildFlags buildFlags) override;
 
 		void BeginRenderPass(const RenderPassDesc& desc) override;
 		void EndRenderPass() override;
@@ -64,7 +67,7 @@ namespace RHI::Vulkan
 		void BeginTrackingBufferState(Buffer* buffer, ResourceStates stateBits) override;
 		void SetTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates stateBits) override;
 		void SetBufferState(Buffer* buffer, ResourceStates stateBits) override;
-		void SetAccelStructState(rt::AccelStruct*, ResourceStates) override { NotYet("CommandList::SetAccelStructState", "R4"); }
+		void SetAccelStructState(rt::AccelStruct* as, ResourceStates stateBits) override;
 		void SetResourceStatesForBindingSet(BindingSet* bindingSet) override;
 		void SetPermanentTextureState(Texture* texture, ResourceStates stateBits) override;
 		void SetPermanentBufferState(Buffer* buffer, ResourceStates stateBits) override;
@@ -84,7 +87,7 @@ namespace RHI::Vulkan
 		// A reference kept until the GPU has run this list
 		void Keep(Resource* resource);
 
-		VkBuffer CreateStaging(size_t byteSize, void** mapped);
+		VkBuffer CreateStaging(size_t byteSize, void** mapped, VkBufferUsageFlags usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT);
 
 		// The states of the textures and buffers this list uses, a texture's per subresource (mip level, array slice). One
 		// the list hasn't seen starts in its initial state (KeepInitialState), its permanent state, or the state
@@ -104,6 +107,11 @@ namespace RHI::Vulkan
 		// discard: its contents don't matter (a render target cleared): from UNDEFINED, after the work before it is done
 		void RequireTextureState(Texture* texture, TextureSubresourceRange subresources, ResourceStates state, bool discard = false);
 		void RequireBufferState(Buffer* buffer, ResourceStates state);
+		// A structure's state: AccelStructRead when the list hasn't seen it. The barrier is a memory barrier (its memory may be
+		// another one after a compaction)
+		void RequireAccelStructState(rt::AccelStruct* as, ResourceStates state);
+		// Working memory for a build, aligned as builds need it; not used again by this recording. 0: not made
+		VkDeviceAddress GetScratch(uint64_t byteSize);
 		// A copy into or out of a buffer: its state when it is tracked; else the copies are made visible at Close
 		void PrepareBufferCopy(Buffer* buffer, ResourceStates state);
 
@@ -117,8 +125,13 @@ namespace RHI::Vulkan
 		std::unordered_set<Resource*> m_Kept;  // (m_Held.References' resources, once each)
 		std::vector<TrackedTexture> m_Textures;
 		std::vector<TrackedBuffer> m_Buffers;
+		std::unordered_map<rt::AccelStruct*, ResourceStates> m_AccelStructs; // (kept by m_Held)
+		BufferHandle m_Scratch;                // kept from one recording to the next: a list begins with a barrier after all before it
+		uint64_t m_ScratchUsed = 0;            // by this recording
 		std::vector<VkImageMemoryBarrier> m_ImageBarriers; // waiting for CommitBarriers
 		std::vector<VkBufferMemoryBarrier> m_BufferBarriers;
+		VkAccessFlags m_MemorySrcAccess = 0;   // the acceleration structures' (both 0: none)
+		VkAccessFlags m_MemoryDstAccess = 0;
 		VkPipelineStageFlags m_BarrierSrcStages = 0;
 		VkPipelineStageFlags m_BarrierDstStages = 0;
 		bool m_Open = false;

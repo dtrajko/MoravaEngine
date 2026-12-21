@@ -14,6 +14,7 @@ namespace EnvMapVulkanUpload
 			RHI::CommandListParameters params;
 			params.DebugName = "Renderer uploads";
 			s_CommandList = RHI::GetDevice()->CreateCommandList(params);
+			s_CommandList->SetEnableAutomaticBarriers(true);
 		}
 		s_CommandList->Open();
 		return s_CommandList.Get();

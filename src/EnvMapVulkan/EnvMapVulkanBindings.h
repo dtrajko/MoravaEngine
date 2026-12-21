@@ -30,6 +30,10 @@ namespace EnvMapVulkanBindings
 	constexpr uint32_t MaterialSetIndex = 1;
 	constexpr uint32_t ObjectSetIndex = 2;
 	constexpr uint32_t DrawSetIndex = 3;   // no resources: the draw constants (the pipelines made through the RHI, R3.2 on)
+	// The compute passes that trace rays (Include/RayTracing.glslh; R4.2)
+	constexpr uint32_t TextureTableSetIndex = 2; // the array of all textures (a bindless table)
+	constexpr uint32_t RayTracingSetIndex = 3;   // the scene for the rays: the top level structure, the instance table, the material buffer
+	constexpr uint32_t TextureTableCapacity = 2048;
 
 	// The frame set's bindings (the shared samplers, 18 to 21, are added by the set itself)
 	enum FrameBinding : uint32_t
@@ -77,6 +81,17 @@ namespace EnvMapVulkanBindings
 	// space 3 with no resources: a pipeline made through the RHI takes it beside the sets it binds. Not declared to
 	// VulkanShaderH2M (the H2M pipelines make their push constant ranges from the shaders)
 	RHI::BindingLayout* GetDrawLayout();
+	// The ray tracing passes' sets (compute stage): the array of all textures, and the scene for the rays, whose layout has
+	// the draw constants too (its register space is theirs). Null without ray tracing (RHI::Feature::RayQuery)
+	RHI::BindingLayout* GetTextureTableLayout();
+	RHI::BindingLayout* GetRayTracingLayout();
+
+	// Those two sets, as the passes that trace rays bind them (EnvMapVulkanRayTracing::GetSets)
+	struct RayTracingSets
+	{
+		RHI::BindingSet* Textures = nullptr;
+		RHI::BindingSet* Scene = nullptr;
+	};
 
 	// What a frame set holds: a resource per binding (all of them; textures as made: their own dimension and format, read in
 	// ShaderResource). Copied and changed in a few bindings for a pass of another camera (the water's reflection, a

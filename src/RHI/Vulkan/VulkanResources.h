@@ -18,6 +18,7 @@ namespace RHI::Vulkan
 
 		const BufferDesc& GetDesc() const override { return m_Desc; }
 		NativeObject GetNativeObject(ObjectType type) override;
+		uint64_t GetGpuVirtualAddress() const override { return m_Address; }
 
 		void* GetMapped() const { return m_AllocationInfo.pMappedData; }
 
@@ -135,13 +136,17 @@ namespace RHI::Vulkan
 		VkQueryPool m_Pool = VK_NULL_HANDLE;
 	};
 
-	// A descriptor set layout, and the draw constants' push constant range (a DrawConstants item)
+	// A descriptor set layout, and the draw constants' push constant range (a DrawConstants item); or a bindless table's: one
+	// array of textures
 	class VulkanBindingLayout final : public BindingLayout, public Destroyable
 	{
 	public:
 		VulkanBindingLayout(const BindingLayoutDesc& desc) : m_Desc(desc) {}
+		VulkanBindingLayout(const BindlessLayoutDesc& desc) : m_BindlessDesc(desc), m_Bindless(true) {}
 
-		const BindingLayoutDesc* GetDesc() const override { return &m_Desc; }
+		const BindingLayoutDesc* GetDesc() const override { return m_Bindless ? nullptr : &m_Desc; }
+		const BindlessLayoutDesc* GetBindlessDesc() const { return m_Bindless ? &m_BindlessDesc : nullptr; }
+		uint32_t GetRegisterSpace() const { return m_Bindless ? m_BindlessDesc.RegisterSpace : m_Desc.RegisterSpace; }
 		NativeObject GetNativeObject(ObjectType type) override;
 
 		bool Create(VkDevice device, bool rayTracing);
@@ -154,7 +159,11 @@ namespace RHI::Vulkan
 		void OnLastRelease() override { ReleaseToDevice(this, this); }
 
 	private:
+		bool CreateBindless();
+
 		BindingLayoutDesc m_Desc;
+		BindlessLayoutDesc m_BindlessDesc;
+		bool m_Bindless = false;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkDescriptorSetLayout m_SetLayout = VK_NULL_HANDLE;
 		VkShaderStageFlags m_Stages = 0;
@@ -182,6 +191,31 @@ namespace RHI::Vulkan
 		BindingSetDesc m_Desc;
 		BindingLayoutHandle m_Layout;
 		std::vector<ResourceHandle> m_Resources;
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkDescriptorPool m_Pool = VK_NULL_HANDLE;
+		VkDescriptorSet m_Set = VK_NULL_HANDLE;
+	};
+
+	// A descriptor set of one array of textures (descriptor indexing: partially bound, elements written while others are read)
+	class VulkanBindlessTable final : public BindlessTable, public Destroyable
+	{
+	public:
+		VulkanBindlessTable(BindingLayout* layout) : m_Layout(layout) {}
+
+		const BindingSetDesc* GetDesc() const override { return nullptr; }
+		BindingLayout* GetLayout() const override { return m_Layout.Get(); }
+		uint32_t GetCapacity() const override;
+		NativeObject GetNativeObject(ObjectType type) override;
+
+		bool Create(VkDevice device);
+		bool Write(const BindingSetItem& item);
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		BindingLayoutHandle m_Layout;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkDescriptorPool m_Pool = VK_NULL_HANDLE;
 		VkDescriptorSet m_Set = VK_NULL_HANDLE;

@@ -176,12 +176,12 @@ namespace RHI::Vulkan
 		for (const BindingLayoutHandle& handle : bindingLayouts)
 		{
 			const VulkanBindingLayout* layout = static_cast<const VulkanBindingLayout*>(handle.Get());
-			if (!layout || !layout->GetDesc())
+			if (!layout)
 			{
-				Log::GetLogger()->error("RHI Vulkan: a pipeline with a binding layout missing (or a bindless one: R3)");
+				Log::GetLogger()->error("RHI Vulkan: a pipeline with a binding layout missing");
 				return false;
 			}
-			const uint32_t space = layout->GetDesc()->RegisterSpace;
+			const uint32_t space = layout->GetRegisterSpace();
 			if (space >= MaxBindingLayouts)
 			{
 				Log::GetLogger()->error("RHI Vulkan: a binding layout in register space {0} (at most {1})", space, MaxBindingLayouts - 1);

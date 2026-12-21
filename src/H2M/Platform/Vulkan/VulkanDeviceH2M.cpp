@@ -385,6 +385,11 @@ namespace H2M
 			m_EnableDebugMarkers = true;
 		}
 
+		if (IsStoreOpNoneEnabled())
+		{
+			deviceExtensions.push_back(VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME);
+		}
+
 		// Ray tracing, when the GPU has all of it (feature structures in pNext may accompany pEnabledFeatures)
 		RayTracingFeaturesH2M rayTracingFeatures;
 		VkPhysicalDeviceVulkan12Features vulkan12 = {}; // without ray tracing: the RHI's Vulkan 1.2 features alone

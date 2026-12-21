@@ -13,6 +13,20 @@ void EnvMapVulkanTextureTable::BeginUse()
 	{
 		slot.Used = false;
 	}
+	// The elements given up long enough ago: no frame in flight reads them any more
+	size_t kept = 0;
+	for (auto& [index, passes] : m_RetiredSlots)
+	{
+		if (--passes == 0)
+		{
+			m_FreeSlots.push_back(index);
+		}
+		else
+		{
+			m_RetiredSlots[kept++] = { index, passes };
+		}
+	}
+	m_RetiredSlots.resize(kept);
 }
 
 uint32_t EnvMapVulkanTextureTable::GetSlot(const H2M::RefH2M<H2M::Texture2D_H2M>& textureRef)
@@ -49,7 +63,7 @@ uint32_t EnvMapVulkanTextureTable::GetSlot(const H2M::RefH2M<H2M::Texture2D_H2M>
 	m_Slots[index].Texture = texture;
 	m_Slots[index].Used = true;
 	m_Index[texture.Raw()] = index;
-	m_Writes.push_back({ index, texture.As<H2M::VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo() });
+	m_Writes.push_back({ index, RHI::TextureHandle(texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) });
 	return index;
 }
 
@@ -60,10 +74,10 @@ void EnvMapVulkanTextureTable::EndUse()
 		Slot& slot = m_Slots[index];
 		if (!slot.Used && slot.Texture)
 		{
-			// No material's entry has this element any more, so no ray hit reads it: the descriptor may stay as it is
+			// No material's entry has this element any more, so no later frame's ray hit reads it: it may stay as it is
 			m_Index.erase(slot.Texture.Raw());
 			slot.Texture = H2M::RefH2M<H2M::Texture2D_H2M>();
-			m_FreeSlots.push_back(index);
+			m_RetiredSlots.push_back({ index, ReuseAfter });
 			// A write still waiting for this element would write an image that may be gone
 			m_Writes.erase(std::remove_if(m_Writes.begin(), m_Writes.end(), [index](const Write& write) { return write.Slot == index; }), m_Writes.end());
 		}
@@ -81,6 +95,7 @@ void EnvMapVulkanTextureTable::Clear()
 {
 	m_Slots.clear();
 	m_FreeSlots.clear();
+	m_RetiredSlots.clear();
 	m_Index.clear();
 	m_Writes.clear();
 }
