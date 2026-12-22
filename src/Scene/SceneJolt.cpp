@@ -64,7 +64,7 @@ SceneJolt::SceneJolt()
 
 void SceneJolt::SetLightManager()
 {
-	Scene::SetLightManager();
+	AppScene::SetLightManager();
 
 	LightManager::pointLights[0].SetAmbientIntensity(2.0f);
 	LightManager::pointLights[0].SetDiffuseIntensity(1.0f);
@@ -210,7 +210,7 @@ void SceneJolt::FixedUpdate(float fixedStep)
 
 void SceneJolt::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 
 	// `timestep` is the absolute time since startup, not the frame time: the frame time is the difference to the previous
 	// frame's (the game loop makes fixed steps of it, and counts a long one, after a hitch or a breakpoint, as 0.25 s)

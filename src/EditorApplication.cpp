@@ -1,7 +1,6 @@
 #include "EditorApplication.h"
 
 #include "H2M/ImGui/ImGuiLayerH2M.h"
-#include "H2M/Project/UserPreferencesH2M.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
 #include "Navigation/NavMeshBuilder.h"
 #if defined(GRAPHICS_API_OPENGL)
@@ -21,16 +20,16 @@
 // The scene chosen in config.h (or by CMake's MORAVA_SCENE), and its renderer
 #if defined(SCENE_COTTAGE)
 #include "Scene/SceneCottage.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #elif defined(SCENE_EIFFEL)
 #include "Scene/SceneEiffel.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #elif defined(SCENE_SPONZA)
 #include "Scene/SceneSponza.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #elif defined(SCENE_TERRAIN)
 #include "Scene/SceneTerrain.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #elif defined(SCENE_PBR)
 #include "Scene/ScenePBR.h"
 #include "Renderer/RendererPBR.h"
@@ -39,7 +38,7 @@
 #include "Renderer/RendererTrivial.h"
 #elif defined(SCENE_JOLT)
 #include "Scene/SceneJolt.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #elif defined(SCENE_INSTANCED)
 #include "Scene/SceneInstanced.h"
 #include "Renderer/RendererTrivial.h"
@@ -104,7 +103,7 @@
 #include "Renderer/RendererTrivial.h"
 #elif defined(SCENE_ENV_MAP_VULKAN)
 #if defined(GRAPHICS_API_VULKAN)
-#include "Scene/SceneEnvMapVulkan.h"
+#include "Scene/EditorAppScene.h"
 #endif
 #include "Renderer/RendererECS.h"
 #endif
@@ -116,19 +115,19 @@ SceneProperties EditorApplication::CreateScene()
 
 #if defined(SCENE_COTTAGE)
 	sceneProperties.Scene = new SceneCottage();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new Renderer());
+	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererLegacy());
 	sceneProperties.Name = SceneName::COTTAGE;
 #elif defined(SCENE_EIFFEL)
 	sceneProperties.Scene = new SceneEiffel();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new Renderer());
+	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererLegacy());
 	sceneProperties.Name = SceneName::EIFFEL;
 #elif defined(SCENE_SPONZA)
 	sceneProperties.Scene = new SceneSponza();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new Renderer());
+	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererLegacy());
 	sceneProperties.Name = SceneName::SPONZA;
 #elif defined(SCENE_TERRAIN)
 	sceneProperties.Scene = new SceneTerrain();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new Renderer());
+	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererLegacy());
 	sceneProperties.Name = SceneName::TERRAIN;
 #elif defined(SCENE_PBR)
 	sceneProperties.Scene = new ScenePBR();
@@ -140,7 +139,7 @@ SceneProperties EditorApplication::CreateScene()
 	sceneProperties.Name = SceneName::LEARN_OPENGL;
 #elif defined(SCENE_JOLT)
 	sceneProperties.Scene = new SceneJolt();
-	sceneProperties.Renderer = static_cast<RendererBasic*>(new Renderer());
+	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererLegacy());
 	sceneProperties.Name = SceneName::JOLT;
 #elif defined(SCENE_INSTANCED)
 	sceneProperties.Scene = new SceneInstanced();
@@ -223,7 +222,7 @@ SceneProperties EditorApplication::CreateScene()
 	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererTrivial());
 	sceneProperties.Name = SceneName::DX11;
 #elif defined(SCENE_ENV_MAP_VULKAN)
-	sceneProperties.Scene = new SceneEnvMapVulkan();
+	sceneProperties.Scene = new EditorAppScene();
 	sceneProperties.Renderer = static_cast<RendererBasic*>(new RendererECS());
 	sceneProperties.Name = SceneName::ENV_MAP_VULKAN;
 #else
@@ -276,7 +275,7 @@ void EditorApplication::PushLayers(Application& application)
 				case SceneName::ENV_MAP_VULKAN:
 					// The navmesh's bake (Recast) is the editor's: its self-test runs here, not with the renderer's (the player's too)
 					NavMeshBuilder::SelfTest();
-					application.PushLayer(new EnvMapVulkanEditorLayer(H2M::RefH2M<H2M::UserPreferencesH2M>::Create())); // the editor (src/Editor)
+					application.PushLayer(new EnvMapVulkanEditorLayer()); // the editor (src/Editor)
 					break;
 				default:
 					break;
@@ -294,7 +293,7 @@ void EditorApplication::PushLayers(Application& application)
 
 void EditorApplication::Draw()
 {
-	Scene* scene = Application::Get()->GetScene();
+	AppScene* scene = Application::Get()->GetScene();
 	switch (H2M::RendererAPI_H2M::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)

@@ -14,17 +14,17 @@ public:
 	RendererDeferredOGL();
 	~RendererDeferredOGL();
 
-	virtual void Init(Scene* scene) override;
+	virtual void Init(AppScene* scene) override;
 
 	virtual void BeginFrame() override;
-	virtual void WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix) override;
+	virtual void WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix) override;
 
-	void ForwardPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
+	void ForwardPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
 
 	virtual void SetShaders() override;
 
-	void GeometryPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void LightPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
+	void GeometryPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void LightPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
 
 private:
 	void SetupTextures();

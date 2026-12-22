@@ -13,7 +13,7 @@
 #include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
 #include "H2M/Renderer/RendererCapabilitiesH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 
 #include "Core/Window.h"
 
@@ -211,7 +211,7 @@ public:
 		std::string Driver;
 	};
 	static GPUInfo GetGPUInfo();
-	// The environment map (HDR) loaded at startup: set by the scene before Init (SceneEnvMapVulkan, from its user preferences)
+	// The environment map (HDR) loaded at startup: set by the scene before Init (EditorAppScene, from its user preferences)
 	static void SetEnvironmentMapFile(const std::string& filepath);
 	static void ViewportCompositePass(RHI::CommandList* commandList);
 	static void RenderGrid(EnvMapVulkanRHI::DrawState& state); // in the main view's scene pass

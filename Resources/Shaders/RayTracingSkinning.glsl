@@ -1,4 +1,4 @@
-// Compute skinning for ray tracing (SceneEnvMapVulkan, see EnvMapVulkanRayTracing): a skinned model's vertices, moved by
+// Compute skinning for ray tracing (see EnvMapVulkanRayTracing): a skinned model's vertices, moved by
 // its bones, written into a buffer. The mesh shaders skin in their vertex stage, so the moved vertices exist nowhere
 // in memory; an acceleration structure is built from vertices in a buffer, and a ray hit reads them there.
 // One dispatch per skinned model and frame, before the model's acceleration structures are refitted to the new pose.

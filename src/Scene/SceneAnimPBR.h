@@ -5,7 +5,7 @@
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Material/MaterialWorkflowPBR.h"
 #include "Mesh/CubeSkybox.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Texture/TextureCubemap.h"
 
 #include <map>
@@ -14,7 +14,7 @@
 
 const int MAX_LIGHTS = 4 + 4; // (4 x point lights) + (4 x spot lights)
 
-class SceneAnimPBR : public Scene
+class SceneAnimPBR : public AppScene
 {
 
 public:
@@ -71,9 +71,9 @@ private:
 	H2M::RefH2M<H2M::ModelH2M> m_MeshAnimPBR_BobLamp;
 	H2M::RefH2M<H2M::ModelH2M> m_MeshAnimPBR_AnimBoy;
 
-	H2M::RefH2M<Material> m_BaseMaterial_M1911;
-	H2M::RefH2M<Material> m_BaseMaterial_BobLamp;
-	H2M::RefH2M<Material> m_BaseMaterial_AnimBoy;
+	H2M::RefH2M<MaterialLegacy> m_BaseMaterial_M1911;
+	H2M::RefH2M<MaterialLegacy> m_BaseMaterial_BobLamp;
+	H2M::RefH2M<MaterialLegacy> m_BaseMaterial_AnimBoy;
 
 	struct Entity {
 		struct Transform {

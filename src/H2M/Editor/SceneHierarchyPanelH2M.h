@@ -9,7 +9,7 @@
 #include "pch.h"
 
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 #include "H2M/Scene/EntityH2M.h"
 
 // ImGui
@@ -29,14 +29,14 @@ namespace H2M
 	{
 	public:
 		SceneHierarchyPanelH2M() = default;
-		SceneHierarchyPanelH2M(RefH2M<SceneH2M> scene);
+		SceneHierarchyPanelH2M(RefH2M<SceneLegacy> scene);
 		~SceneHierarchyPanelH2M();
 
 		static void Init();
 		static void Shutdown();
 
-		void SetContext(RefH2M<SceneH2M> scene);
-		RefH2M<SceneH2M> GetContext() { return m_Context; };
+		void SetContext(RefH2M<SceneLegacy> scene);
+		RefH2M<SceneLegacy> GetContext() { return m_Context; };
 		void SetSelected(EntityH2M entity);
 		void SetSelectionChangedCallback(const std::function<void(EntityH2M)>& func) { m_SelectionChangedCallback = func; }
 		void SetEntityDeletedCallback(const std::function<void(EntityH2M)>& func) { m_EntityDeletedCallback = func; }
@@ -56,7 +56,7 @@ namespace H2M
 		void DrawEntitySubmeshes(EntityH2M entity);
 
 	private:
-		RefH2M<SceneH2M> m_Context;
+		RefH2M<SceneLegacy> m_Context;
 		EntityH2M m_SelectionContext;
 
 		std::function<void(EntityH2M)> m_SelectionChangedCallback;

@@ -1,4 +1,4 @@
-// FXAA (Vulkan, SceneEnvMapVulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): the cheaper one-pass antialiasing,
+// FXAA (Vulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): the cheaper one-pass antialiasing,
 // after Timothy Lottes's FXAA: a pixel on a contrast edge moves its sample across the edge, by how far it is from the
 // edge's nearer end, and by the local contrast for details smaller than a pixel. Softer than SMAA.
 #type vertex

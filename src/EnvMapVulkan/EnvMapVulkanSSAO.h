@@ -36,7 +36,7 @@ struct EnvMapVulkanSSAOSettings
 };
 
 /**
- * Screen-space ambient occlusion (SceneEnvMapVulkan, Phase F of docs/rendering/SSAO_GI_RayTracing_Guide.html): how much
+ * Screen-space ambient occlusion (EditorAppScene, Phase F of docs/rendering/SSAO_GI_RayTracing_Guide.html): how much
  * of the light from all around reaches each pixel's surface point past the geometry close to it, from the G-buffer
  * (GTAO). The probe volume can't know that: its probes stand meters apart.
  *

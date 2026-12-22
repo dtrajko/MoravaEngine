@@ -1,10 +1,10 @@
 #pragma once
 
 #include "LearnOpenGL/ModelJoey.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
-class SceneAsteroids : public Scene
+class SceneAsteroids : public AppScene
 {
 
 public:

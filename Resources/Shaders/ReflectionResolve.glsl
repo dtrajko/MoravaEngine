@@ -1,4 +1,4 @@
-// Ray-traced reflections, the last step (SceneEnvMapVulkan, see EnvMapVulkanReflections): the traced reflections (one
+// Ray-traced reflections, the last step (see EnvMapVulkanReflections): the traced reflections (one
 // ray per pixel of the pass, averaged over the frames) to the viewport's size, into the image the mesh shaders read
 // (u_ReflectionImage in set 0).
 // A full-size pixel takes the traced pixels around it that belong to its surface: close in depth, with a similar

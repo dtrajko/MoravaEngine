@@ -65,14 +65,14 @@ public:
 	static void SubmitMesh(RenderObject renderObject);
 	static void RenderMesh(RenderObject renderObject);
 	static void RenderMeshDX11(RenderObject renderObject, const std::vector<H2M::RefH2M<DX11Material>>& listMaterials);
-	static void RenderMeshesECS(); // the code is taken from EnvMapSceneRenderer::GeometryPass()
+	static void RenderMeshesECS(); // the code is taken from EnvMapSceneRendererLegacy::GeometryPass()
 
 	static void RenderImGui();
 	static void UpdateImGuizmo();
 	static void DrawEntityNode(const std::string name); // similar to SceneHierarchyPanel::DrawEntityNode
 	static void DrawComponent(const std::string name); // similar to DrawComponent in SceneHierarchyPanel
 	static void ShowExampleAppDockSpace(bool* p_open); // ImGui docking
-	// from EnvMapEditorLayer, previously in SceneHazelEnvMap
+	// from EditorLayerLegacy, previously in SceneHazelEnvMap
 	static void SetupRenderFramebuffer();
 	static void ResizeViewport(glm::vec2 viewportPanelSize, H2M::RefH2M<MoravaFramebuffer> renderFramebuffer);
 	static void DisplaySubmeshMaterialSelector(bool* p_open);

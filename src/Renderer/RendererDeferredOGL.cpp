@@ -18,7 +18,7 @@ RendererDeferredOGL::~RendererDeferredOGL()
 {
 }
 
-void RendererDeferredOGL::Init(Scene* scene)
+void RendererDeferredOGL::Init(AppScene* scene)
 {
 	CreateBuffers();
 }
@@ -68,7 +68,7 @@ void RendererDeferredOGL::SetupMeshes()
 	m_MeshBlock = H2M::RefH2M<Block>::Create(glm::vec3(1.0f, 1.0f, 1.0f));
 }
 
-void RendererDeferredOGL::ForwardPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererDeferredOGL::ForwardPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	m_ShaderForwardBasic->Bind();
 
@@ -87,7 +87,7 @@ void RendererDeferredOGL::ForwardPass(Window* mainWindow, Scene* scene, glm::mat
 	m_ShaderForwardBasic->Unbind();
 }
 
-void RendererDeferredOGL::GeometryPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererDeferredOGL::GeometryPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	m_gbuffer.BindForWriting();
 
@@ -108,7 +108,7 @@ void RendererDeferredOGL::GeometryPass(Window* mainWindow, Scene* scene, glm::ma
 	m_ShaderGeometryPass->Unbind();
 }
 
-void RendererDeferredOGL::LightPass(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererDeferredOGL::LightPass(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -151,7 +151,7 @@ void RendererDeferredOGL::BeginFrame()
 {
 }
 
-void RendererDeferredOGL::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererDeferredOGL::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	RendererBasic::UpdateProjectionMatrix(&projectionMatrix, scene);
 

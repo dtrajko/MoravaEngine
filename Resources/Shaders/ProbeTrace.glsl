@@ -1,4 +1,4 @@
-// Probe update with ray tracing (SceneEnvMapVulkan, see EnvMapVulkanProbes and Phase H.1 of
+// Probe update with ray tracing (see EnvMapVulkanProbes and Phase H.1 of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): fills the ray buffer by tracing each probe's rays against the scene.
 // It replaces the cube map capture and ProbeResample.glsl, and writes exactly what they write, so the passes that blend
 // the rays into the atlases and place the probes don't change.

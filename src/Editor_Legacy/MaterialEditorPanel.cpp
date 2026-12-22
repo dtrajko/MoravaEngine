@@ -1,7 +1,7 @@
 #include "MaterialEditorPanel.h"
 #include "Core/EnginePaths.h"
 
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 
 #include "imgui.h"
 
@@ -20,9 +20,9 @@ void MaterialEditorPanel::OnImGuiRender(bool* p_open)
 	ImGui::Begin("Material Editor", p_open);
 
 	unsigned int materialIndex = 0;
-	for (auto material_it = MaterialLibrary::s_EnvMapMaterials.begin(); material_it != MaterialLibrary::s_EnvMapMaterials.end();)
+	for (auto material_it = MaterialLibraryLegacy::s_EnvMapMaterials.begin(); material_it != MaterialLibraryLegacy::s_EnvMapMaterials.end();)
 	{
-		H2M::RefH2M<EnvMapMaterial> material = material_it->second;
+		H2M::RefH2M<PBRMaterialLegacy> material = material_it->second;
 		std::string materialName = material->GetName();
 		MaterialUUID materialUUID = material->GetUUID();
 
@@ -56,13 +56,13 @@ void MaterialEditorPanel::OnImGuiRender(bool* p_open)
 		}
 
 		if (materialClone) {
-			auto envMapMaterialSrc = MaterialLibrary::s_EnvMapMaterials.at(materialUUID);
-			H2M::RefH2M<EnvMapMaterial> envMapMaterialDst = H2M::RefH2M<EnvMapMaterial>::Create(MaterialLibrary::NewMaterialName(), envMapMaterialSrc);
-			MaterialLibrary::AddEnvMapMaterial(envMapMaterialDst->GetUUID(), envMapMaterialDst);
+			auto envMapMaterialSrc = MaterialLibraryLegacy::s_EnvMapMaterials.at(materialUUID);
+			H2M::RefH2M<PBRMaterialLegacy> envMapMaterialDst = H2M::RefH2M<PBRMaterialLegacy>::Create(MaterialLibraryLegacy::NewMaterialName(), envMapMaterialSrc);
+			MaterialLibraryLegacy::AddEnvMapMaterial(envMapMaterialDst->GetUUID(), envMapMaterialDst);
 		}
 
 		if (materialDelete) {
-			material_it = MaterialLibrary::s_EnvMapMaterials.erase(material_it++);
+			material_it = MaterialLibraryLegacy::s_EnvMapMaterials.erase(material_it++);
 		}
 		else {
 			++material_it;
@@ -74,7 +74,7 @@ void MaterialEditorPanel::OnImGuiRender(bool* p_open)
 	{
 		if (ImGui::MenuItem("Create a Material"))
 		{
-			MaterialLibrary::AddNewMaterial("");
+			MaterialLibraryLegacy::AddNewMaterial("");
 		}
 		ImGui::EndPopup();
 	}

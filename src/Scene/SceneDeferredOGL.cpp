@@ -27,7 +27,7 @@ SceneDeferredOGL::~SceneDeferredOGL()
 
 void SceneDeferredOGL::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 }
 
 void SceneDeferredOGL::UpdateImGui(float timestep, Window* mainWindow)

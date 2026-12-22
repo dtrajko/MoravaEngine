@@ -3,7 +3,7 @@
 
 std::map<std::string, unsigned int> EnvMapSharedData::s_SamplerSlots;
 
-Scene* EnvMapSharedData::s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
+AppScene* EnvMapSharedData::s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
 
 H2M::RefH2M<CubeSkybox> EnvMapSharedData::s_SkyboxCube;
 H2M::RefH2M<Quad> EnvMapSharedData::s_Quad;

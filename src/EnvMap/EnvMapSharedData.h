@@ -6,7 +6,7 @@
 #include "Mesh/CubeSkybox.h"
 #include "Mesh/Quad.h"
 
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 
 class EnvMapSharedData
@@ -14,7 +14,7 @@ class EnvMapSharedData
 public:
 	static std::map<std::string, unsigned int> s_SamplerSlots;
 
-	static Scene* s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
+	static AppScene* s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
 
 	static H2M::RefH2M<CubeSkybox>s_SkyboxCube;
 	static H2M::RefH2M<Quad> s_Quad;

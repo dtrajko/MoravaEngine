@@ -16,7 +16,7 @@ RendererTrivial::~RendererTrivial()
 {
 }
 
-void RendererTrivial::Init(Scene* scene)
+void RendererTrivial::Init(AppScene* scene)
 {
 	SetShaders();
 }
@@ -25,15 +25,15 @@ void RendererTrivial::SetShaders()
 {
 }
 
-void RendererTrivial::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererTrivial::RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 }
 
-void RendererTrivial::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererTrivial::RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 }
 
-void RendererTrivial::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererTrivial::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, (GLsizei)mainWindow->GetWidth(), (GLsizei)mainWindow->GetHeight());
 
@@ -51,7 +51,7 @@ void RendererTrivial::BeginFrame()
 {
 }
 
-void RendererTrivial::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererTrivial::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	// In Hazel: s_Data.m_CommandQueue.Execute()
 

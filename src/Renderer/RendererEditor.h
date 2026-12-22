@@ -10,23 +10,23 @@ public:
 	RendererEditor();
 	~RendererEditor();
 
-	virtual void Init(Scene* scene) override;
+	virtual void Init(AppScene* scene) override;
 
 	virtual void BeginFrame() override;
-	virtual void WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix) override;
+	virtual void WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix) override;
 
 	virtual void SetUniforms() override;
 	virtual void SetShaders() override;
-	void RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderWaterEffects(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderPassWaterReflection(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
-	void RenderPassWaterRefraction(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
+	void RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderPassShadow(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderWaterEffects(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderPassWaterReflection(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
+	void RenderPassWaterRefraction(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
 
 private:
-	void RenderStageSetUniforms(Scene* scene, glm::mat4* projectionMatrix);
+	void RenderStageSetUniforms(AppScene* scene, glm::mat4* projectionMatrix);
 
 private:
 	std::map<std::string, int> m_OmniShadowTxSlots;

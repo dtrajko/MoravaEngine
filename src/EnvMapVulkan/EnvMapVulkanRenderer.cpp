@@ -61,7 +61,6 @@
 #include "EnvMapVulkanUpload.h"
 #include "H2M/Renderer/RendererH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
 
 
 #include "Platform/Vulkan/VulkanSkyboxCube.h"
@@ -1648,7 +1647,6 @@ void EnvMapVulkanRenderer::Init()
 	// The shaders used here (EquirectangularToCubeMap, EnvironmentMipFilter, EnvironmentIrradiance, HazelPBR_Static,
 	// Skybox, Texture, SceneComposite, Grid, Outline) are already loaded by H2M::RendererH2M::Init()
 
-	H2M::SceneRendererH2M::Init();
 
 	// Renderer2D::Init();
 
@@ -1772,8 +1770,8 @@ void EnvMapVulkanRenderer::Init()
 	// s_Data.EnvironmentMap = H2M::RendererH2M::CreateEnvironmentMap("Textures/HDR/umhlanga_sunrise_4k.hdr");
 	// s_Data.EnvironmentMap = H2M::RendererH2M::CreateEnvironmentMap("Textures/HDR/venice_dawn_1_4k.hdr");
 	// s_EnvMapFilename = "Textures/HDR/newport_loft.hdr";
-	// The scene's choice (SetEnvironmentMapFile, from SceneEnvMapVulkan's user preferences); without one, an outdoor map
-	// with a real sun, as the editor's default (SceneEnvMapVulkan). A real sun is extracted and the sun light aligned to it at
+	// The scene's choice (SetEnvironmentMapFile, from EditorAppScene's user preferences); without one, an outdoor map
+	// with a real sun, as the editor's default (EditorAppScene). A real sun is extracted and the sun light aligned to it at
 	// startup (see Draw).
 	if (s_EnvMapFilename.empty())
 	{

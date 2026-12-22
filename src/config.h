@@ -100,12 +100,12 @@ enum class SceneName
 };
 
 
-class Scene;
+class AppScene;
 class RendererBasic;
 
 struct SceneProperties
 {
-	::Scene* Scene;
+	::AppScene* Scene;
 	RendererBasic* Renderer;
 	SceneName Name;
 	// H2M::RendererAPITypeH2M RendererAPI;

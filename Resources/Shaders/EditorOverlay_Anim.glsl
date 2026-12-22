@@ -1,4 +1,4 @@
-// Editor overlays for skinned meshes (Vulkan, SceneEnvMapVulkan): same as EditorOverlay.glsl, with the vertices
+// Editor overlays for skinned meshes (Vulkan): same as EditorOverlay.glsl, with the vertices
 // moved by the bone matrices of the current animation frame (the mesh's own bone buffer, see HazelPBR_Anim.glsl)
 #type vertex
 #version 450 core

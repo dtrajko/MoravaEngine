@@ -5,7 +5,7 @@
 
 #include "ImGui/ImGuiWrapper.h"
 #include "Mesh/Sphere.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #include "Shader/ShaderMain.h"
 #include "Shader/ShaderPBR.h"
 #include "Terrain/TerrainHeightMap.h"
@@ -124,7 +124,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoRustedIron.roughness = TEXTURES_DIR "/PBR/rusted_iron/roughness.png";
 	textureInfoRustedIron.ao        = TEXTURES_DIR "/PBR/rusted_iron/ao.png";
 	textureInfoRustedIron.emissive  = TEXTURES_DIR "/PBR/rusted_iron/emissive.png";
-	materials.insert(std::make_pair("rusted_iron", new Material(textureInfoRustedIron, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("rusted_iron", new MaterialLegacy(textureInfoRustedIron, m_MaterialSpecular, m_MaterialShininess)));
 
 	// gold
 	TextureInfo textureInfoGold = {};
@@ -133,7 +133,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoGold.metallic  = TEXTURES_DIR "/PBR/gold/metallic.png";
 	textureInfoGold.roughness = TEXTURES_DIR "/PBR/gold/roughness.png";
 	textureInfoGold.ao        = TEXTURES_DIR "/PBR/gold/ao.png";
-	materials.insert(std::make_pair("gold", new Material(textureInfoGold, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("gold", new MaterialLegacy(textureInfoGold, m_MaterialSpecular, m_MaterialShininess)));
 
 	// silver
 	TextureInfo textureInfoSilver = {};
@@ -142,7 +142,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoSilver.metallic  = TEXTURES_DIR "/PBR/silver/metallic.png";
 	textureInfoSilver.roughness = TEXTURES_DIR "/PBR/silver/roughness.png";
 	textureInfoSilver.ao        = TEXTURES_DIR "/PBR/silver/ao.png";
-	materials.insert(std::make_pair("silver", new Material(textureInfoSilver, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("silver", new MaterialLegacy(textureInfoSilver, m_MaterialSpecular, m_MaterialShininess)));
 
 	// grass
 	TextureInfo textureInfoGrass = {};
@@ -151,7 +151,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoGrass.metallic  = TEXTURES_DIR "/PBR/metalness.png";
 	textureInfoGrass.roughness = TEXTURES_DIR "/PBR/grass/roughness.png";
 	textureInfoGrass.ao        = TEXTURES_DIR "/PBR/grass/ao.png";
-	materials.insert(std::make_pair("grass", new Material(textureInfoGrass, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("grass", new MaterialLegacy(textureInfoGrass, m_MaterialSpecular, m_MaterialShininess)));
 
 	// plastic
 	TextureInfo textureInfoPlastic = {};
@@ -160,7 +160,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoPlastic.metallic  = TEXTURES_DIR "/PBR/plastic/metallic.png";
 	textureInfoPlastic.roughness = TEXTURES_DIR "/PBR/plastic/roughness.png";
 	textureInfoPlastic.ao        = TEXTURES_DIR "/PBR/plastic/ao.png";
-	materials.insert(std::make_pair("plastic", new Material(textureInfoPlastic, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("plastic", new MaterialLegacy(textureInfoPlastic, m_MaterialSpecular, m_MaterialShininess)));
 
 	// wall
 	TextureInfo textureInfoWall = {};
@@ -169,7 +169,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoWall.metallic  = TEXTURES_DIR "/PBR/metalness.png";
 	textureInfoWall.roughness = TEXTURES_DIR "/PBR/wall/roughness.png";
 	textureInfoWall.ao        = TEXTURES_DIR "/PBR/wall/ao.png";
-	materials.insert(std::make_pair("wall", new Material(textureInfoWall, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("wall", new MaterialLegacy(textureInfoWall, m_MaterialSpecular, m_MaterialShininess)));
 
 	// Cerberus model PBR textures
 	TextureInfo textureInfoCerberus = {};
@@ -178,7 +178,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoCerberus.metallic  = MODELS_DIR "/Cerberus/Textures/Cerberus_M.tga";
 	textureInfoCerberus.roughness = MODELS_DIR "/Cerberus/Textures/Cerberus_R.tga";
 	textureInfoCerberus.ao        = MODELS_DIR "/Cerberus/Textures/Cerberus_AO.tga";
-	materials.insert(std::make_pair("cerberus", new Material(textureInfoCerberus, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("cerberus", new MaterialLegacy(textureInfoCerberus, m_MaterialSpecular, m_MaterialShininess)));
 
 	// Khronos DamagedHelmet model PBR textures
 	TextureInfo textureInfoDamagedHelmet = {};
@@ -187,7 +187,7 @@ void SceneJoey::SetupMaterials()
 	textureInfoDamagedHelmet.metallic  = TEXTURES_DIR "/PBR/DamagedHelmet/Default_metalRoughness.jpg";
 	textureInfoDamagedHelmet.roughness = TEXTURES_DIR "/PBR/DamagedHelmet/Default_emissive.jpg";
 	textureInfoDamagedHelmet.ao        = TEXTURES_DIR "/PBR/DamagedHelmet/Default_AO.jpg";
-	materials.insert(std::make_pair("damaged_helmet", new Material(textureInfoDamagedHelmet, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("damaged_helmet", new MaterialLegacy(textureInfoDamagedHelmet, m_MaterialSpecular, m_MaterialShininess)));
 
 	// Khronos SciFiHelmet model PBR textures
 	TextureInfo textureInfoSFHelmet = {};
@@ -196,18 +196,18 @@ void SceneJoey::SetupMaterials()
 	textureInfoSFHelmet.metallic  = TEXTURES_DIR "/PBR/SciFiHelmet/SciFiHelmet_MetallicRoughness.png";
 	textureInfoSFHelmet.roughness = TEXTURES_DIR "/PBR/SciFiHelmet/SciFiHelmet_Emissive.png";
 	textureInfoSFHelmet.ao        = TEXTURES_DIR "/PBR/SciFiHelmet/SciFiHelmet_AmbientOcclusion.png";
-	materials.insert(std::make_pair("sf_helmet", new Material(textureInfoSFHelmet, m_MaterialSpecular, m_MaterialShininess)));
+	materials.insert(std::make_pair("sf_helmet", new MaterialLegacy(textureInfoSFHelmet, m_MaterialSpecular, m_MaterialShininess)));
 }
 
 void SceneJoey::SetupModels()
 {
-	Model* cerberus = new Model(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
+	ModelLegacy* cerberus = new ModelLegacy(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
 	models.insert(std::make_pair("cerberus", cerberus));
 
-	Model* damagedHelmet = new Model(MODELS_DIR "/DamagedHelmet.gltf", TEXTURES_DIR "/PBR/DamagedHelmet");
+	ModelLegacy* damagedHelmet = new ModelLegacy(MODELS_DIR "/DamagedHelmet.gltf", TEXTURES_DIR "/PBR/DamagedHelmet");
 	models.insert(std::make_pair("damagedHelmet", damagedHelmet));
 
-	Model* sfHelmet = new Model(MODELS_DIR "/SciFiHelmet.gltf", TEXTURES_DIR "/PBR/SciFiHelmet");
+	ModelLegacy* sfHelmet = new ModelLegacy(MODELS_DIR "/SciFiHelmet.gltf", TEXTURES_DIR "/PBR/SciFiHelmet");
 	models.insert(std::make_pair("sfHelmet", sfHelmet));
 }
 
@@ -250,7 +250,7 @@ void SceneJoey::SetupLights()
 
 void SceneJoey::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 
 	if (m_HDRI_Edit != m_HDRI_Edit_Prev || m_BlurLevel != m_BlurLevelPrev)
 	{

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Material/MaterialWorkflowPBR.h"
 #include "Mesh/Grid.h"
@@ -8,7 +8,7 @@
 #include "Texture/TextureCubemapFaces.h"
 
 
-class SceneParticles : public Scene
+class SceneParticles : public AppScene
 {
 
 public:

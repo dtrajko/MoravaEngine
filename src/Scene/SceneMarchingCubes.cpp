@@ -534,7 +534,7 @@ void SceneMarchingCubes::UpdateImGui(float timestep, Window* mainWindow)
 
 void SceneMarchingCubes::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     MousePicker::Get()->GetPointOnRay(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(), MousePicker::Get()->m_RayRange);
 

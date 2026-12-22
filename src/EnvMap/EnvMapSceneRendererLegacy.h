@@ -10,10 +10,10 @@
 #include "H2M/Renderer/RenderCommandQueueH2M.h"
 #include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/SceneEnvironmentH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 
 #include "Camera/Camera.h"
-#include "EnvMap/EnvMapEditorLayer.h"
+#include "EnvMap/EditorLayerLegacy.h"
 #include "EnvMap/EnvMapSharedData.h"
 #include "Mesh/HazelFullscreenQuad.h"
 
@@ -50,14 +50,14 @@ struct BloomSettings
 };
 
 
-class EnvMapSceneRenderer
+class EnvMapSceneRendererLegacy
 {
 public:
-	static void Init(std::string filepath, H2M::SceneH2M* scene, EnvMapEditorLayer* editorLayer);
+	static void Init(std::string filepath, H2M::SceneLegacy* scene, EditorLayerLegacy* editorLayer);
 
 	static void SetViewportSize(uint32_t width, uint32_t height);
 
-	static void BeginScene(H2M::SceneH2M* scene, const H2M::SceneRendererCameraH2M& camera);
+	static void BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera);
 	static void EndScene();
 
 	static void SubmitMesh(RefH2M<Mesh> mesh, const glm::mat4& transform = glm::mat4(1.0f), RefH2M<H2M::MaterialH2M> overrideMaterial = nullptr);
@@ -73,7 +73,7 @@ public:
 
 	static H2M::SceneRendererOptionsH2M& GetOptions();
 
-	// Temporary methods from EnvMapEditorLayer
+	// Temporary methods from EditorLayerLegacy
 	static H2M::RefH2M<H2M::TextureCubeH2M> GetRadianceMap();
 	static H2M::RefH2M<H2M::TextureCubeH2M> GetIrradianceMap();
 	static H2M::RefH2M<H2M::Texture2D_H2M> GetBRDFLUT();
@@ -99,7 +99,7 @@ public:
 
 	static void OnImGuiRender();
 
-	// Moved from EnvMapEditorLayer back to EnvMapSceneRenderer
+	// Moved from EditorLayerLegacy back to EnvMapSceneRendererLegacy
 	static void FlushDrawList();
 	static void GeometryPass();
 	static void CompositePass();
@@ -110,10 +110,10 @@ private:
 	static void RenderSkybox();
 	static void RenderHazelGrid();
 	static void RenderOutline(H2M::RefH2M<MoravaShader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::RefH2M<H2M::MeshH2M> submesh);
-	static void UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shaderHazelPBR, H2M::RefH2M<EnvMapMaterial> envMapMaterial);
+	static void UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shaderHazelPBR, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial);
 
 public:
-	static EnvMapEditorLayer* s_EditorLayer;
+	static EditorLayerLegacy* s_EditorLayer;
 
 	// From EnvironmentMap
 	static H2M::RefH2M<MoravaShader> s_ShaderEquirectangularConversion;

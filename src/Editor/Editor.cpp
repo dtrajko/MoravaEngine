@@ -15,7 +15,7 @@
 #include "Core/Util.h"
 #include "H2M/Core/Math/RayH2M.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 #include "Project/Project.h"
 
@@ -572,7 +572,7 @@ void ExtractProbeVolume()
 void Editor::Init()
 {
 	RegisterEditorSettings(); // the code editor and Build on Save, from imgui.ini
-	Scene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE; // as in SceneHazelEnvMap (keys 1/2/3/4 switch the mode)
+	AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE; // as in SceneHazelEnvMap (keys 1/2/3/4 switch the mode)
 
 	// The startup scene: the environment with the map the renderer loaded, a sun and a camera
 	CreateEnvironmentEntity();

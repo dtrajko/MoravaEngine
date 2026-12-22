@@ -1,4 +1,4 @@
-// Particles, drawn (SceneEnvMapVulkan, see EnvMapVulkanParticles): one square per particle of an emitter's slice, facing
+// Particles, drawn (see EnvMapVulkanParticles): one square per particle of an emitter's slice, facing
 // the camera, sized and colored by the particle's age, turned by its spin. A dead particle's square is put outside the view.
 // A stretched emitter's particles are streaks along their motion (tracers, sparks); a view model emitter's are drawn with
 // the view models' camera (the first person's muzzle flash: their field of view, their depth pressed toward the eye).

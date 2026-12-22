@@ -16,8 +16,8 @@
 #include "H2M/Renderer/TextureH2M.h"
 
 #include "Core/Log.h"
-#include "EnvMap/EnvMapMaterial.h"
-#include "Material/Material.h"
+#include "EnvMap/PBRMaterialLegacy.h"
+#include "Material/MaterialLegacy.h"
 #include "Mesh/Mesh.h"
 #include "Shader/MoravaShader.h"
 #include "Texture/MoravaTexture.h"
@@ -87,7 +87,7 @@ namespace H2M
 	{
 	public:
 		void Render(RefH2M<ModelH2M> parentModel, RefH2M<MoravaShader> shader, const glm::mat4& entityTransform, uint32_t samplerSlot,
-			const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene = false, bool wireframeEnabledModel = false);
+			const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene = false, bool wireframeEnabledModel = false);
 		void RenderOutline(RefH2M<ModelH2M> parentModel, RefH2M<MoravaShader> shader, const glm::mat4& entityTransform, EntityH2M entity);
 
 	public:
@@ -152,8 +152,8 @@ namespace H2M
 		void OnImGuiRender(uint32_t id = 0, bool* p_open = (bool*)0);
 		void DumpVertexBuffer();
 
-		void Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials);
-		void RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials, EntityH2M entity);
+		void Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials);
+		void RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity);
 
 		// Getters
 		std::vector<RefH2M<MeshH2M>>& GetMeshes() { return m_Meshes; }
@@ -249,7 +249,7 @@ namespace H2M
 		bool HasAnimations() const;
 		const std::vector<glm::mat4>& GetBoneTransforms() { return m_BoneTransforms; }
 
-		// Animation playback (Models and Meshes panel in SceneEnvMapVulkan). Times are in animation ticks.
+		// Animation playback (Models and Meshes panel in EditorAppScene). Times are in animation ticks.
 		// True if the vertex buffer has bone IDs and weights (the model was loaded with animations)
 		bool IsSkinned() const { return !GetFileModel().m_AnimatedVertices.empty(); }
 		uint32_t GetBoneCount() const { return m_BoneCount; }

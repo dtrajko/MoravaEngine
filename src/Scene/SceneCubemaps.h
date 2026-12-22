@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Core/Raycast.h"
 #include "LearnOpenGL/ModelJoey.h"
@@ -9,7 +9,7 @@
 #include "Texture/TextureCubemapFaces.h"
 
 
-class SceneCubemaps : public Scene
+class SceneCubemaps : public AppScene
 {
 
 public:

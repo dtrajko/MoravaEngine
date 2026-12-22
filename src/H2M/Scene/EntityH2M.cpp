@@ -7,7 +7,7 @@
 #include "EntityH2M.h"
 
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 
 namespace H2M {
@@ -20,7 +20,7 @@ namespace H2M {
 		m_Scene = nullptr;
 	}
 
-	EntityH2M::EntityH2M(entt::entity handle, SceneH2M* scene)
+	EntityH2M::EntityH2M(entt::entity handle, SceneLegacy* scene)
 		: m_EntityHandle(handle), m_Scene(scene)
 	{
 	}

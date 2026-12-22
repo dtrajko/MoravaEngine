@@ -22,7 +22,7 @@ namespace H2M {
 	{
 		struct SceneRendererData
 		{
-			const SceneH2M* ActiveScene = nullptr;
+			const SceneLegacy* ActiveScene = nullptr;
 			struct SceneInfo
 			{
 				SceneRendererCameraH2M SceneCamera;
@@ -214,7 +214,7 @@ namespace H2M {
 		s_Data.NeedsResize = true;
 	}
 
-	void SceneRendererVulkanH2M::BeginScene(const SceneH2M* scene, const SceneRendererCameraH2M& camera)
+	void SceneRendererVulkanH2M::BeginScene(const SceneLegacy* scene, const SceneRendererCameraH2M& camera)
 	{
 		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 

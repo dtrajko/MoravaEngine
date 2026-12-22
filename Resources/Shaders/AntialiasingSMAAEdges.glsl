@@ -1,4 +1,4 @@
-// SMAA, first pass (Vulkan, SceneEnvMapVulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): where the finished
+// SMAA, first pass (Vulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): where the finished
 // picture has edges, from the color differences to the left and top neighbors. r: an edge at the left, g: at the top.
 #type vertex
 #version 450 core

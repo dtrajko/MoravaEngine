@@ -1,4 +1,4 @@
-// Glass (SceneEnvMapVulkan): a material with Surface = Glass (see EnvMapVulkanMaterial::Surface). Light passes through it:
+// Glass : a material with Surface = Glass (see EnvMapVulkanMaterial::Surface). Light passes through it:
 // what's behind is read from a copy of the scene made right before the glass is drawn (EnvMapVulkanGlass::CopyScene), at
 // the place the refraction moves it to; the copy's smaller mip levels give rough glass its blur (frosted glass). On top:
 // the environment's reflection and the lights' highlights, weighted by the Fresnel factor of the glass's index of

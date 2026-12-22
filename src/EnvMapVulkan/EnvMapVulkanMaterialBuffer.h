@@ -14,7 +14,7 @@
 
 
 /**
- * The materials of the Material Library in one GPU buffer (SceneEnvMapVulkan), one entry per material in the library's
+ * The materials of the Material Library in one GPU buffer (EditorAppScene), one entry per material in the library's
  * order (Phase B of docs/rendering/SSAO_GI_RayTracing_Guide.html). A draw knows its material through the material's
  * descriptor set (set 1: the maps) and push constants (the values); a shader that lights a point it didn't draw, such as
  * what a probe sees or what a ray hits, has neither. It reads the material here, by index.

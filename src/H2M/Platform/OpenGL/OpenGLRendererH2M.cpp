@@ -16,7 +16,7 @@
 #include "OpenGLShaderH2M.h"
 #include "OpenGLTextureH2M.h"
 #include "OpenGLImageH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 
 
 namespace H2M
@@ -113,7 +113,7 @@ namespace H2M
 		s_Data->m_ShaderLibrary = RefH2M<ShaderLibraryH2M>::Create();
 		// OPENGL ONLY - RendererH2M::Submit([]() { RendererAPI::Init(); });
 
-		SceneRendererH2M::Init();
+		SceneRendererLegacy::Init();
 
 		// Create fullscreen quad
 		float x = -1;

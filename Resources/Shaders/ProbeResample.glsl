@@ -1,4 +1,4 @@
-// Probe update, step 2 (SceneEnvMapVulkan, see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): fills the ray buffer
+// Probe update, step 2 (see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): fills the ray buffer
 // from the cube maps captured around the probes of the batch. Every ray reads the cube of its probe in its direction:
 // what it would have hit, and how far away. A ray that hit nothing gets the environment's light.
 // The only compute pass that knows about the cubes: ray tracing replaces the capture and this pass, and writes the same

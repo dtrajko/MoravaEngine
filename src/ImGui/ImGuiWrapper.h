@@ -5,7 +5,7 @@
 
 #include "Core/CommonValues.h"
 #include "Core/Window.h"
-#include "EnvMap/EnvMapMaterial.h"
+#include "EnvMap/PBRMaterialLegacy.h"
 
 #define _CRT_NONSTDC_NO_DEPRECATE
 
@@ -36,7 +36,7 @@ public:
 
 	static bool DrawVec3Control(const std::string& label, glm::vec3& values, float resetValue = 0.0f, float columnWidth = 100.0f);
 
-	static void DrawMaterialUI(H2M::RefH2M<EnvMapMaterial> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture);
+	static void DrawMaterialUI(H2M::RefH2M<PBRMaterialLegacy> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture);
 	static void DragAndDropTarget(H2M::RefH2M<H2M::Texture2D_H2M>& texture, bool srgb = false);
 
 	// ImGui UI helpers

@@ -12,10 +12,10 @@
 #include "H2M/Scene/ComponentsH2M.h"
 
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include "Core/Log.h"
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 
 
 namespace H2M
@@ -27,7 +27,7 @@ namespace H2M
 	{
 	public:
 		EntityH2M();
-		EntityH2M(entt::entity handle, SceneH2M* scene);
+		EntityH2M(entt::entity handle, SceneLegacy* scene);
 		EntityH2M(const EntityH2M& other) = default;
 
 		template<typename T, typename... Args>
@@ -77,8 +77,8 @@ namespace H2M
 		TransformComponentH2M& Transform();
 		glm::mat4 Transform() const;
 
-		void SetMaterial(Material* material) { m_Material = material; }
-		Material* GetMaterial() { return m_Material; }
+		void SetMaterial(MaterialLegacy* material) { m_Material = material; }
+		MaterialLegacy* GetMaterial() { return m_Material; }
 
 		operator entt::entity() const { return m_EntityHandle; }
 		operator uint32_t() const { return (uint32_t)m_EntityHandle; }
@@ -118,11 +118,11 @@ namespace H2M
 
 	private:
 		entt::entity m_EntityHandle{ entt::null };
-		SceneH2M* m_Scene;
+		SceneLegacy* m_Scene;
 
-		Material* m_Material;
+		MaterialLegacy* m_Material;
 
-		friend class SceneH2M;
+		friend class SceneLegacy;
 		friend class ScriptEngine;
 
 	};

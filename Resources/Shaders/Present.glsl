@@ -1,4 +1,4 @@
-// Present (Vulkan, SceneEnvMapVulkan): the finished image (the viewport composite, ViewportComposite.glsl) copied into the
+// Present (Vulkan): the finished image (the viewport composite, ViewportComposite.glsl) copied into the
 // window's swapchain image, under the user interface. In the player, with no user interface, it is what the window shows.
 #type vertex
 #version 450 core

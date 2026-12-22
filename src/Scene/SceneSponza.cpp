@@ -3,7 +3,7 @@
 
 #include "Mesh/MeshData.h"
 #include "Mesh/Tile2D.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 
 
 SceneSponza::SceneSponza()
@@ -72,13 +72,13 @@ void SceneSponza::SetupMeshes()
 
 void SceneSponza::SetupModels()
 {
-	Model* sponza = new Model(MODELS_DIR "/sponza.obj", TEXTURES_DIR);
+	ModelLegacy* sponza = new ModelLegacy(MODELS_DIR "/sponza.obj", TEXTURES_DIR);
     models.insert(std::make_pair("sponza", sponza));
 }
 
 void SceneSponza::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 }
 
 void SceneSponza::UpdateImGui(float timestep, Window* mainWindow)

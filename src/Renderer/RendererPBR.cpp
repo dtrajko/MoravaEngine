@@ -14,7 +14,7 @@ RendererPBR::~RendererPBR()
 {
 }
 
-void RendererPBR::Init(Scene* scene)
+void RendererPBR::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
@@ -87,7 +87,7 @@ void RendererPBR::SetShaders()
 	printf("Renderer: PBR shader compiled [programID=%d]\n", shaderPBR->GetProgramID());
 }
 
-void RendererPBR::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererPBR::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glDisable(GL_CLIP_DISTANCE0);
 
@@ -207,7 +207,7 @@ void RendererPBR::BeginFrame()
 {
 }
 
-void RendererPBR::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererPBR::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	RendererBasic::UpdateProjectionMatrix(&projectionMatrix, scene);
 

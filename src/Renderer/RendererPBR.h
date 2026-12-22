@@ -14,15 +14,15 @@ public:
 	RendererPBR();
 	virtual ~RendererPBR() override;
 
-	virtual void Init(Scene* scene) override;
+	virtual void Init(AppScene* scene) override;
 
 	virtual void BeginFrame() override;
-	virtual void WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix) override;
+	virtual void WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix) override;
 
 	virtual void SetUniforms() override;
 	virtual void SetShaders() override;
 
-	void RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix);
+	void RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix);
 
 private:
 	RadianceHDR* m_RadianceHDR;

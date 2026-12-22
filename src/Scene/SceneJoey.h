@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "LearnOpenGL/SphereJoey.h"
 #include "Material/MaterialWorkflowPBR.h"
@@ -8,7 +8,7 @@
 
 const unsigned int SCENE_JOEY_LIGHT_COUNT = 4;
 
-class SceneJoey : public Scene
+class SceneJoey : public AppScene
 {
 public:
 	SceneJoey();

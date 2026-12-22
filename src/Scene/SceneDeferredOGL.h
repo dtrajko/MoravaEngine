@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
-class SceneDeferredOGL : public Scene
+class SceneDeferredOGL : public AppScene
 {
 public:
 	SceneDeferredOGL();

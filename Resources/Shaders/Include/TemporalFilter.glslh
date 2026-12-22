@@ -1,4 +1,4 @@
-// The temporal filter (SceneEnvMapVulkan, see EnvMapVulkanTemporalFilter and Phase F of
+// The temporal filter (see EnvMapVulkanTemporalFilter and Phase F of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): a noisy image averaged over the frames. Every pixel is mixed with what
 // the same surface point had in the frames before (the history), found through the G-buffer's motion.
 //

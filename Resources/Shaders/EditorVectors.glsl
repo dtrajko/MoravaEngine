@@ -1,4 +1,4 @@
-// Editor overlay (Vulkan, SceneEnvMapVulkan): normal, tangent or bitangent lines of a mesh, one line per vertex.
+// Editor overlay (Vulkan): normal, tangent or bitangent lines of a mesh, one line per vertex.
 // Drawn instanced, with the mesh's own vertex buffer as per-instance data: each instance is one mesh vertex, and the two
 // vertices of the line are its position (gl_VertexIndex 0) and the position moved along the chosen vector (gl_VertexIndex 1).
 #type vertex

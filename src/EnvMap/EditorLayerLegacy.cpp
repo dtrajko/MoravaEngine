@@ -1,20 +1,20 @@
-#include "EnvMapEditorLayer.h"
+#include "EditorLayerLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/Renderer/RendererAPI_H2M.h"
 #include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 #include "H2M/Scene/SceneSerializerH2M.h"
 #include "H2M/Utilities/FileDialogsH2M.h"
 
 #include "Core/MousePicker.h"
 #include "Core/Util.h"
-#include "EnvMap/EnvMapSceneRenderer.h"
+#include "EnvMap/EnvMapSceneRendererLegacy.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Light/PointLight.h"
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Mesh/GeometryFactory.h"
 #include "Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
@@ -24,10 +24,10 @@
 #include <filesystem>
 
 
-SelectionMode EnvMapEditorLayer::s_SelectionMode = SelectionMode::Entity;
-H2M::RefH2M<H2M::Texture2D_H2M> EnvMapEditorLayer::s_CheckerboardTexture;
-H2M::RefH2M<EnvMapMaterial> EnvMapEditorLayer::s_DefaultMaterial;
-H2M::RefH2M<EnvMapMaterial> EnvMapEditorLayer::s_LightMaterial;
+SelectionMode EditorLayerLegacy::s_SelectionMode = SelectionMode::Entity;
+H2M::RefH2M<H2M::Texture2D_H2M> EditorLayerLegacy::s_CheckerboardTexture;
+H2M::RefH2M<PBRMaterialLegacy> EditorLayerLegacy::s_DefaultMaterial;
+H2M::RefH2M<PBRMaterialLegacy> EditorLayerLegacy::s_LightMaterial;
 
 static const std::filesystem::path g_AssetPath = ".";
 
@@ -56,7 +56,7 @@ static void ShowRendererWindow(bool* p_open)
 	ImGui::End();
 }
 
-EnvMapEditorLayer::EnvMapEditorLayer(const std::string& filepath, Scene* scene)
+EditorLayerLegacy::EditorLayerLegacy(const std::string& filepath, AppScene* scene)
 {
     m_Filepath = filepath;
     m_Scene = scene;
@@ -65,7 +65,7 @@ EnvMapEditorLayer::EnvMapEditorLayer(const std::string& filepath, Scene* scene)
     OnAttach();
 }
 
-void EnvMapEditorLayer::Init()
+void EditorLayerLegacy::Init()
 {
     glDebugMessageCallback(Util::OpenGLLogMessage, nullptr);
     glEnable(GL_DEBUG_OUTPUT);
@@ -100,28 +100,28 @@ void EnvMapEditorLayer::Init()
     EnvMapSharedData::s_SkyboxCube = H2M::RefH2M<CubeSkybox>::Create();
     EnvMapSharedData::s_Quad = H2M::RefH2M<Quad>::Create();
 
-    m_EditorScene = H2M::RefH2M<H2M::SceneH2M>::Create();
+    m_EditorScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
     m_EditorScene->SetSkyboxLod(0.0f);
 
     m_ActiveScene = m_EditorScene;
 
-    EnvMapSceneRenderer::Init(m_Filepath, m_ActiveScene.Raw(), this);
-    SetSkybox(EnvMapSceneRenderer::GetRadianceMap());
+    EnvMapSceneRendererLegacy::Init(m_Filepath, m_ActiveScene.Raw(), this);
+    SetSkybox(EnvMapSceneRendererLegacy::GetRadianceMap());
 
     SetupContextData(m_Scene);
 
     // Create a default material
-    s_DefaultMaterial = MaterialLibrary::CreateDefaultMaterial("MAT_DEF");
-    MaterialLibrary::AddEnvMapMaterial(s_DefaultMaterial->GetUUID(), s_DefaultMaterial);
+    s_DefaultMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_DEF");
+    MaterialLibraryLegacy::AddEnvMapMaterial(s_DefaultMaterial->GetUUID(), s_DefaultMaterial);
 
     // Create the light material
-    s_LightMaterial = MaterialLibrary::CreateDefaultMaterial("MAT_LIGHT");
+    s_LightMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_LIGHT");
     // Load Hazel/Renderer/HazelTexture
     s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/light_bulb.png", true);
     s_LightMaterial->GetAlbedoInput().UseTexture = true;
-    MaterialLibrary::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
+    MaterialLibraryLegacy::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
 
-    Application::Get()->GetWindow()->SetEventCallback(H2M_BIND_EVENT_FN(EnvMapEditorLayer::OnEvent));
+    Application::Get()->GetWindow()->SetEventCallback(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnEvent));
 
     SetupShaders();
 
@@ -129,8 +129,8 @@ void EnvMapEditorLayer::Init()
     H2M::Renderer2D_H2M::InitObsolete();
 
     m_SceneHierarchyPanel = new H2M::SceneHierarchyPanelH2M(m_EditorScene);
-    m_SceneHierarchyPanel->SetSelectionChangedCallback(std::bind(&EnvMapEditorLayer::SelectEntity, this, std::placeholders::_1));
-    m_SceneHierarchyPanel->SetEntityDeletedCallback(std::bind(&EnvMapEditorLayer::OnEntityDeleted, this, std::placeholders::_1));
+    m_SceneHierarchyPanel->SetSelectionChangedCallback(std::bind(&EditorLayerLegacy::SelectEntity, this, std::placeholders::_1));
+    m_SceneHierarchyPanel->SetEntityDeletedCallback(std::bind(&EditorLayerLegacy::OnEntityDeleted, this, std::placeholders::_1));
     m_SceneHierarchyPanel->SetContext(m_ActiveScene); // already done in constructor
     m_EditorScene->SetSelectedEntity({});
 
@@ -150,8 +150,8 @@ void EnvMapEditorLayer::Init()
     EnvMapSharedData::s_DisplayHazelGrid = true;
     EnvMapSharedData::s_DisplayRay = false;
 
-    Scene::s_ImGuizmoTransform = nullptr; // &GetMeshEntity()->Transform();
-    Scene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
+    AppScene::s_ImGuizmoTransform = nullptr; // &GetMeshEntity()->Transform();
+    AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
 
     m_ResizeViewport = { 0.0f, 1.0f };
 
@@ -175,7 +175,7 @@ void EnvMapEditorLayer::Init()
     GeometryFactory::Quad::Create();
 }
 
-void EnvMapEditorLayer::OnAttach()
+void EditorLayerLegacy::OnAttach()
 {
     s_CheckerboardTexture = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/Hazel/Checkerboard.tga", false);
     m_PlayButtonTex = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/Hazel/PlayButton.png", false);
@@ -184,9 +184,9 @@ void EnvMapEditorLayer::OnAttach()
     m_IconStop = H2M::Texture2D_H2M::Create(RESOURCES_DIR "/Icons/StopButton.png", false);
 }
 
-EnvMapEditorLayer::~EnvMapEditorLayer()
+EditorLayerLegacy::~EditorLayerLegacy()
 {
-    MaterialLibrary::Cleanup();
+    MaterialLibraryLegacy::Cleanup();
 
     delete m_RuntimeCamera;
     delete m_EditorCamera;
@@ -194,13 +194,13 @@ EnvMapEditorLayer::~EnvMapEditorLayer()
     GeometryFactory::Quad::Destroy();
 }
 
-void EnvMapEditorLayer::OnDetach()
+void EditorLayerLegacy::OnDetach()
 {
 }
 
-void EnvMapEditorLayer::SetupContextData(Scene* scene)
+void EditorLayerLegacy::SetupContextData(AppScene* scene)
 {
-    MaterialLibrary::Init();
+    MaterialLibraryLegacy::Init();
 
     auto viewportWidth = m_ViewportBounds[1].x - m_ViewportBounds[0].x;
     auto viewportHeight = m_ViewportBounds[1].y - m_ViewportBounds[0].y;
@@ -234,7 +234,7 @@ void EnvMapEditorLayer::SetupContextData(Scene* scene)
     SetupLights();
 }
 
-void EnvMapEditorLayer::SetupLights()
+void EditorLayerLegacy::SetupLights()
 {
     H2M::EntityH2M directionalLightEntity = CreateEntity("Directional Light");
     auto& dlc = directionalLightEntity.AddComponent<H2M::DirectionalLightComponentH2M>();
@@ -251,7 +251,7 @@ void EnvMapEditorLayer::SetupLights()
     // sltc.Rotation = glm::normalize(glm::vec3(0.0f, -1.0f, 0.0f));
 }
 
-void EnvMapEditorLayer::SetupRenderFramebuffer()
+void EditorLayerLegacy::SetupRenderFramebuffer()
 {
     uint32_t width = Application::Get()->GetWindow()->GetWidth();
     uint32_t height = Application::Get()->GetWindow()->GetHeight();
@@ -276,7 +276,7 @@ void EnvMapEditorLayer::SetupRenderFramebuffer()
     // m_RenderFramebufferTempH2M = H2M::FramebufferH2M::Create(framebufferSpecH2M);
 }
 
-H2M::EntityH2M EnvMapEditorLayer::CreateEntity(const std::string& name)
+H2M::EntityH2M EditorLayerLegacy::CreateEntity(const std::string& name)
 {
     // Both NoECS and ECS
     H2M::EntityH2M entity = m_EditorScene->CreateEntity(name, m_EditorScene);
@@ -284,7 +284,7 @@ H2M::EntityH2M EnvMapEditorLayer::CreateEntity(const std::string& name)
     return entity;
 }
 
-H2M::EntityH2M EnvMapEditorLayer::LoadEntity(std::string fullPath)
+H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
 {
     std::string fileName = Util::GetFileNameFromFullPath(fullPath);
     std::string fileNameNoExt = Util::StripExtensionFromFileName(fileName);
@@ -292,25 +292,25 @@ H2M::EntityH2M EnvMapEditorLayer::LoadEntity(std::string fullPath)
     bool isAnimated = false;
     EnvMapSharedData::s_ShaderHazelPBR = MoravaShaderLibrary::Get("HazelPBR_Static");
 
-    Log::GetLogger()->debug("EnvMapEditorLayer::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
+    Log::GetLogger()->debug("EditorLayerLegacy::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
 
     H2M::RefH2M<H2M::ModelH2M> mesh = H2M::RefH2M<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::RefH2M<H2M::MaterialH2M>(), isAnimated);
 
     mesh->SetTimeMultiplier(1.0f);
 
-    EnvMapSceneRenderer::CreateDrawCommand(fileNameNoExt, mesh);
+    EnvMapSceneRendererLegacy::CreateDrawCommand(fileNameNoExt, mesh);
 
     H2M::EntityH2M meshEntity = CreateEntity(fileNameNoExt);
     // m_MeshEntity: NoECS version
     meshEntity.AddComponent<H2M::MeshComponentH2M>(mesh);
 
-    EnvMapSceneRenderer::SubmitEntityEnvMap(meshEntity);
+    EnvMapSceneRendererLegacy::SubmitEntityEnvMap(meshEntity);
     // LoadEnvMapMaterials(mesh, meshEntity);
 
     return meshEntity;
 }
 
-H2M::CameraComponentH2M EnvMapEditorLayer::GetMainCameraComponent()
+H2M::CameraComponentH2M EditorLayerLegacy::GetMainCameraComponent()
 {
     auto mainCameraEntity = m_EditorScene->GetMainCameraEntity();
     if (mainCameraEntity && mainCameraEntity.HasComponent<H2M::CameraComponentH2M>())
@@ -321,7 +321,7 @@ H2M::CameraComponentH2M EnvMapEditorLayer::GetMainCameraComponent()
     return {};
 }
 
-void EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh submesh)
+void EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh submesh)
 {
     EntitySelection::s_SelectionContext.push_back(submesh);
 
@@ -331,39 +331,39 @@ void EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh submesh)
     }
 }
 
-void EnvMapEditorLayer::ShowBoundingBoxes(bool showBoundingBoxes, bool showBoundingBoxesOnTop)
+void EditorLayerLegacy::ShowBoundingBoxes(bool showBoundingBoxes, bool showBoundingBoxesOnTop)
 {
 }
 
-void EnvMapEditorLayer::SetupShaders()
+void EditorLayerLegacy::SetupShaders()
 {
     H2M::RefH2M<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Static.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
 
     // PBR shader with the support for Cascaded Shadow Maps
     // H2M::RefH2M<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create("Shaders/Hazel/HazelPBR_Static.vs", "Shaders/Hazel/HazelPBR_Static_CSM.fs");
-    // Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
+    // Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
 
     H2M::RefH2M<MoravaShader> shaderHazelPBR_Anim = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Anim.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderHazelPBR_Anim compiled [programID={0}]", shaderHazelPBR_Anim->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Anim compiled [programID={0}]", shaderHazelPBR_Anim->GetProgramID());
 
     H2M::RefH2M<MoravaShader> shaderRenderer2D_Line = MoravaShader::Create(SHADERS_DIR "/Hazel/Renderer2D_Line.vs", SHADERS_DIR "/Hazel/Renderer2D_Line.fs");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderRenderer2D_Line compiled [programID={0}]", shaderRenderer2D_Line->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderRenderer2D_Line compiled [programID={0}]", shaderRenderer2D_Line->GetProgramID());
 
     EnvMapSharedData::s_ShaderOutline = MoravaShader::Create(SHADERS_DIR "/Hazel/Outline.vs", SHADERS_DIR "/Hazel/Outline.fs");
-    Log::GetLogger()->info("EnvMapEditorLayer: shaderOutline compiled [programID={0}]", EnvMapSharedData::s_ShaderOutline->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: shaderOutline compiled [programID={0}]", EnvMapSharedData::s_ShaderOutline->GetProgramID());
 
     m_ShaderShadow = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderShadow compiled [programID={0}]", m_ShaderShadow->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderShadow compiled [programID={0}]", m_ShaderShadow->GetProgramID());
 
     m_ShaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderOmniShadow compiled [programID={0}]", m_ShaderOmniShadow->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderOmniShadow compiled [programID={0}]", m_ShaderOmniShadow->GetProgramID());
 
     m_ShaderPostProcessing = MoravaShader::Create(SHADERS_DIR "/env_map_post_processing.vert", SHADERS_DIR "/env_map_post_processing.frag");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderPostProcessing compiled [programID={0}]", m_ShaderPostProcessing->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderPostProcessing compiled [programID={0}]", m_ShaderPostProcessing->GetProgramID());
 
     m_ShaderBloomBlur = MoravaShader::Create(SHADERS_DIR "/env_map_post_processing_bloom_blur.vert", SHADERS_DIR "/env_map_post_processing_bloom_blur.frag");
-    Log::GetLogger()->info("EnvMapEditorLayer: m_ShaderBloomBlur compiled [programID={0}]", m_ShaderBloomBlur->GetProgramID());
+    Log::GetLogger()->info("EditorLayerLegacy: m_ShaderBloomBlur compiled [programID={0}]", m_ShaderBloomBlur->GetProgramID());
 
     ResourceManager::AddShader("Hazel/HazelPBR_Static", shaderHazelPBR_Static);
     ResourceManager::AddShader("Hazel/HazelPBR_Anim", shaderHazelPBR_Anim);
@@ -382,10 +382,10 @@ void EnvMapEditorLayer::SetupShaders()
     MoravaShaderLibrary::Add(m_ShaderBloomBlur);
 }
 
-void EnvMapEditorLayer::UpdateUniforms()
+void EditorLayerLegacy::UpdateUniforms()
 {
     /**** BEGIN Shaders/Hazel/SceneComposite ****/
-    H2M::RefH2M<MoravaShader> shaderComposite = EnvMapSceneRenderer::GetShaderComposite();
+    H2M::RefH2M<MoravaShader> shaderComposite = EnvMapSceneRendererLegacy::GetShaderComposite();
     shaderComposite->Bind();
     shaderComposite->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
 
@@ -395,28 +395,28 @@ void EnvMapEditorLayer::UpdateUniforms()
     /**** END Shaders/Hazel/SceneComposite ****/
 
     /**** BEGIN Shaders/Hazel/Skybox ****/
-    EnvMapSceneRenderer::s_ShaderSkybox->Bind();
-    EnvMapSceneRenderer::s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
-    EnvMapSceneRenderer::s_ShaderSkybox->SetFloat("u_TextureLod", m_EditorScene->GetSkyboxLod());
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->Bind();
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_TextureLod", m_EditorScene->GetSkyboxLod());
     // apply exposure to Shaders/Hazel/Skybox, considering that Shaders/Hazel/SceneComposite is not yet enabled
-    EnvMapSceneRenderer::s_ShaderSkybox->SetFloat("u_Exposure", GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::GetAutoExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
-    EnvMapSceneRenderer::s_ShaderSkybox->SetFloat("u_Gamma", EnvMapSharedData::s_DisplayGamma);
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_Exposure", GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::GetAutoExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_Gamma", EnvMapSharedData::s_DisplayGamma);
     /**** END Shaders/Hazel/Skybox ****/
 
     /**** BEGIN Shaders/Hazel/Outline ****/
     EnvMapSharedData::s_ShaderOutline->Bind();
-    glm::mat4 viewProj = EnvMapSceneRenderer::GetViewProjection();
+    glm::mat4 viewProj = EnvMapSceneRendererLegacy::GetViewProjection();
     EnvMapSharedData::s_ShaderOutline->SetMat4("u_ViewProjection", viewProj);
     /**** BEGIN Shaders/Hazel/Outline ****/
 }
 
-void EnvMapEditorLayer::SetSkybox(H2M::RefH2M<H2M::TextureCubeH2M> skybox)
+void EditorLayerLegacy::SetSkybox(H2M::RefH2M<H2M::TextureCubeH2M> skybox)
 {
     m_SkyboxTexture = skybox;
     m_SkyboxTexture->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
 }
 
-void EnvMapEditorLayer::OnUpdate(float ts)
+void EditorLayerLegacy::OnUpdate(float ts)
 {
     switch (m_SceneState)
     {
@@ -438,11 +438,11 @@ void EnvMapEditorLayer::OnUpdate(float ts)
             // int mouseX = (int)mx;
             // int mouseY = (int)my;
 
-            m_EditorScene->OnRenderEditor(H2M::RefH2M<H2M::SceneRendererH2M>(), ts, *m_EditorCamera);
+            m_EditorScene->OnRenderEditor(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts, *m_EditorCamera);
 
             if (m_DrawOnTopBoundingBoxes)
             {
-                // H2M::RendererH2M::BeginRenderPass(H2M::SceneRendererH2M::GetFinalRenderPass(), false);
+                // H2M::RendererH2M::BeginRenderPass(H2M::SceneRendererLegacy::GetFinalRenderPass(), false);
                 // auto viewProj = s_EditorCamera->GetViewProjection();
                 // H2M::Renderer2D::BeginScene(viewProj, false);
                 // // TODO: Renderer::DrawAABB(m_MeshEntity.GetComponent<MeshComponentH2M>(), m_MeshEntity.GetComponent<TransformComponentH2M>());
@@ -461,7 +461,7 @@ void EnvMapEditorLayer::OnUpdate(float ts)
             m_ActiveScene->OnUpdateRuntime(ts);
 
             // m_RuntimeScene->OnUpdate(timestep);
-            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererH2M>(), ts);
+            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts);
             break;
         }
         case SceneState::Pause:
@@ -471,7 +471,7 @@ void EnvMapEditorLayer::OnUpdate(float ts)
                 m_EditorCamera->OnUpdate(ts);
             }
 
-            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererH2M>(), ts);
+            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts);
             break;
         }
         default: break;
@@ -484,7 +484,7 @@ void EnvMapEditorLayer::OnUpdate(float ts)
         if (GetDirectionalLightEntities().at(0).HasComponent<H2M::TransformComponentH2M>())
         {
             auto& tc = GetDirectionalLightEntities().at(0).GetComponent<H2M::TransformComponentH2M>();
-            EnvMapSceneRenderer::GetActiveLight().Direction = glm::eulerAngles(glm::quat(tc.Rotation));
+            EnvMapSceneRendererLegacy::GetActiveLight().Direction = glm::eulerAngles(glm::quat(tc.Rotation));
 
             m_LightDirection = glm::eulerAngles(glm::quat(tc.Rotation));
             EnvMapSharedData::s_DirLightTransform = Util::CalculateLightTransform(m_LightProjectionMatrix, m_LightDirection);
@@ -495,12 +495,12 @@ void EnvMapEditorLayer::OnUpdate(float ts)
     // OnUpdateRuntime(s_RuntimeScene, timestep);
 }
 
-void EnvMapEditorLayer::OnUpdateEditor(H2M::RefH2M<H2M::SceneH2M> scene, float timestep)
+void EditorLayerLegacy::OnUpdateEditor(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep)
 {
     // m_EditorScene = scene;
     // m_ActiveScene = scene;
 
-    EnvMapSceneRenderer::BeginScene(m_EditorScene.Raw(), H2M::SceneRendererCameraH2M{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
+    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), H2M::SceneRendererCameraH2M{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
 
     UpdateUniforms();
 
@@ -527,7 +527,7 @@ void EnvMapEditorLayer::OnUpdateEditor(H2M::RefH2M<H2M::SceneH2M> scene, float t
     auto viewMatrix2 = GetMainCameraComponent().Camera.GetViewMatrix();
     auto projectionMatrix2 = GetMainCameraComponent().Camera.GetProjectionMatrix();
 
-    Scene::s_ImGuizmoTransform = &m_CurrentlySelectedTransform; // moved from SceneHazelEnvMap
+    AppScene::s_ImGuizmoTransform = &m_CurrentlySelectedTransform; // moved from SceneHazelEnvMap
 
     // m_ViewportSize.x = m_ViewportBounds[1].x - m_ViewportBounds[0].x;
     // m_ViewportSize.y = m_ViewportBounds[1].y - m_ViewportBounds[0].y;
@@ -538,11 +538,11 @@ void EnvMapEditorLayer::OnUpdateEditor(H2M::RefH2M<H2M::SceneH2M> scene, float t
     }
 }
 
-void EnvMapEditorLayer::OnUpdateRuntime(H2M::RefH2M<H2M::SceneH2M> scene, float timestep)
+void EditorLayerLegacy::OnUpdateRuntime(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep)
 {
     m_EditorScene = scene;
 
-    EnvMapSceneRenderer::BeginScene(m_EditorScene.Raw(), { GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
+    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), { GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
 
     UpdateUniforms();
 
@@ -556,7 +556,7 @@ void EnvMapEditorLayer::OnUpdateRuntime(H2M::RefH2M<H2M::SceneH2M> scene, float 
         mesh->OnUpdate(timestep, false);
     }
 
-    Scene::s_ImGuizmoTransform = &m_CurrentlySelectedTransform; // moved from SceneHazelEnvMap
+    AppScene::s_ImGuizmoTransform = &m_CurrentlySelectedTransform; // moved from SceneHazelEnvMap
 
     // m_ViewportSize.x = m_ViewportBounds[1].x - m_ViewportBounds[0].x;
     // m_ViewportSize.y = m_ViewportBounds[1].y - m_ViewportBounds[0].y;
@@ -567,7 +567,7 @@ void EnvMapEditorLayer::OnUpdateRuntime(H2M::RefH2M<H2M::SceneH2M> scene, float 
     }
 }
 
-void EnvMapEditorLayer::UpdateWindowTitle(const std::string& sceneName)
+void EditorLayerLegacy::UpdateWindowTitle(const std::string& sceneName)
 {
     m_WindowTitleDynamic = sceneName + " - " + Application::GetPlatformName() + " (" + Application::GetConfigurationName() + ")";
     std::string newTitle = m_WindowTitleDynamic + " - " + m_WindowTitleStatic;
@@ -577,7 +577,7 @@ void EnvMapEditorLayer::UpdateWindowTitle(const std::string& sceneName)
 /**
  * Update active camera with ECS camera parameter values
  **/
-void EnvMapEditorLayer::CameraSyncECS()
+void EditorLayerLegacy::CameraSyncECS()
 {
     m_ActiveCamera->SetAspectRatio(GetMainCameraComponent().Camera.GetAspectRatio());
     m_ActiveCamera->SetExposure(GetMainCameraComponent().Camera.GetExposure());
@@ -598,7 +598,7 @@ void EnvMapEditorLayer::CameraSyncECS()
     // s_ActiveCamera->SetProjectionMatrix(GetMainCameraComponent().Camera.GetProjectionMatrix());
 }
 
-H2M::EntityH2M EnvMapEditorLayer::GetMeshEntity()
+H2M::EntityH2M EditorLayerLegacy::GetMeshEntity()
 {
     H2M::EntityH2M meshEntity;
     auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
@@ -612,33 +612,33 @@ H2M::EntityH2M EnvMapEditorLayer::GetMeshEntity()
     return {};
 }
 
-float& EnvMapEditorLayer::GetSkyboxLOD()
+float& EditorLayerLegacy::GetSkyboxLOD()
 {
     return m_EditorScene->GetSkyboxLod();
 }
 
-void EnvMapEditorLayer::SetViewportBounds(glm::vec2* viewportBounds)
+void EditorLayerLegacy::SetViewportBounds(glm::vec2* viewportBounds)
 {
     m_ViewportBounds[0] = viewportBounds[0];
     m_ViewportBounds[1] = viewportBounds[1];
 }
 
-void EnvMapEditorLayer::SetSkyboxLOD(float LOD)
+void EditorLayerLegacy::SetSkyboxLOD(float LOD)
 {
     m_EditorScene->SetSkyboxLod(LOD);
 }
 
-H2M::RefH2M<MoravaShader> EnvMapEditorLayer::GetShaderPBR_Anim()
+H2M::RefH2M<MoravaShader> EditorLayerLegacy::GetShaderPBR_Anim()
 {
     return MoravaShaderLibrary::Get("HazelPBR_Anim");
 }
 
-H2M::RefH2M<MoravaShader> EnvMapEditorLayer::GetShaderPBR_Static()
+H2M::RefH2M<MoravaShader> EditorLayerLegacy::GetShaderPBR_Static()
 {
     return MoravaShaderLibrary::Get("HazelPBR_Static");
 }
 
-void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
+void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
 {
     // if (m_FullscreenEnabled) return;
 
@@ -691,7 +691,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
 
     if (m_ShowWindowSceneHierarchy)
     {
-        EnvMapSceneRenderer::OnImGuiRender();
+        EnvMapSceneRendererLegacy::OnImGuiRender();
 
         m_SceneHierarchyPanel->OnImGuiRender(&m_ShowWindowSceneHierarchy);
 
@@ -972,8 +972,8 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
 
                             if (!m_EnvMapFilename.empty())
                             {
-                                EnvMapSceneRenderer::SetEnvironment(
-                                    EnvMapSceneRenderer::Load(m_EnvMapFilename)
+                                EnvMapSceneRendererLegacy::SetEnvironment(
+                                    EnvMapSceneRendererLegacy::Load(m_EnvMapFilename)
                                 );
                             }
                         }
@@ -989,7 +989,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
                         m_EnvMapFilename = Util::ToUtf8(envMapFilenameW);
                         if (m_EnvMapFilename != "")
                         {
-                            EnvMapSceneRenderer::SetEnvironment(EnvMapSceneRenderer::Load(m_EnvMapFilename));
+                            EnvMapSceneRendererLegacy::SetEnvironment(EnvMapSceneRendererLegacy::Load(m_EnvMapFilename));
                         }
                     }
 
@@ -1003,7 +1003,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
                         SetSkyboxLOD(skyboxLOD);
                     }
 
-                    H2M::LightH2M light = EnvMapSceneRenderer::GetActiveLight();
+                    H2M::LightH2M light = EnvMapSceneRendererLegacy::GetActiveLight();
                     H2M::LightH2M lightPrev = light;
 
                     ImGuiWrapper::Property("Light Direction", light.Direction, -180.0f, 180.0f, PropertyFlag::DragProperty);
@@ -1031,7 +1031,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
                         }
                     }
 
-                    EnvMapSceneRenderer::SetActiveLight(light);
+                    EnvMapSceneRendererLegacy::SetActiveLight(light);
 
                     if (light.Direction != lightPrev.Direction)
                     {
@@ -1166,7 +1166,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
             ImGui::Image((void*)(intptr_t)m_PostProcessingFramebuffer->GetTextureAttachmentColor()->GetID(), imageSize);
 
             ImGui::Text("Equirectangular");
-            ImGui::Image((void*)(intptr_t)EnvMapSceneRenderer::GetEnvEquirect()->GetID(), imageSize);
+            ImGui::Image((void*)(intptr_t)EnvMapSceneRendererLegacy::GetEnvEquirect()->GetID(), imageSize);
 
             ImGui::Text("Shadow Map");
             ImGui::Image((void*)(intptr_t)EnvMapSharedData::s_ShadowMapDirLight->GetTextureID(), imageSize);
@@ -1359,7 +1359,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
         ImGuiWrapper::SetViewportHovered(m_ViewportHovered);
         ImGuiWrapper::SetViewportFocused(m_ViewportFocused);
 
-        // Calculate Viewport bounds (used in EnvMapEditorLayer::CastRay)
+        // Calculate Viewport bounds (used in EditorLayerLegacy::CastRay)
         auto viewportPanelSize = ImGui::GetContentRegionAvail();
         m_ViewportSize = { viewportPanelSize.x, viewportPanelSize.y };
 
@@ -1426,7 +1426,7 @@ void EnvMapEditorLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
     m_WorkPosImGui = glm::vec2(workPos.x, workPos.y);
 }
 
-void EnvMapEditorLayer::UI_Toolbar()
+void EditorLayerLegacy::UI_Toolbar()
 {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 2));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(0, 0));
@@ -1479,7 +1479,7 @@ void EnvMapEditorLayer::UI_Toolbar()
 // Note that you already dock windows into each others _without_ a DockSpace() by just moving windows 
 // from their title bar (or by holding SHIFT if io.ConfigDockingWithShift is set).
 // DockSpace() is only useful to construct to a central location for your application.
-void EnvMapEditorLayer::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
+void EditorLayerLegacy::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
     static bool opt_fullscreen_persistant = true;
     bool opt_fullscreen = opt_fullscreen_persistant;
@@ -1694,29 +1694,29 @@ void EnvMapEditorLayer::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow
     ImGui::End();
 }
 
-void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
+void EditorLayerLegacy::UpdateImGuizmo(Window* mainWindow)
 {
     // BEGIN ImGuizmo
 
     // ImGizmo switching modes
     if (Input::IsKeyPressed(KeyH2M::D1))
     {
-        Scene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
+        AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
     }
 
     if (Input::IsKeyPressed(KeyH2M::D2))
     {
-        Scene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
+        AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
     }
 
     if (Input::IsKeyPressed(KeyH2M::D3))
     {
-        Scene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
+        AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
     }
 
     if (Input::IsKeyPressed(KeyH2M::D4))
     {
-        Scene::s_ImGuizmoType = -1;
+        AppScene::s_ImGuizmoType = -1;
     }
 
     // Dirty fix: m_SelectionContext not decremented when mesh entity is removed from the scene
@@ -1728,7 +1728,7 @@ void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
     }
 
     // ImGuizmo
-    if (Scene::s_ImGuizmoType != -1 && EntitySelection::s_SelectionContext.size())
+    if (AppScene::s_ImGuizmoType != -1 && EntitySelection::s_SelectionContext.size())
     {
         float rw = (float)ImGui::GetWindowWidth();
         float rh = (float)ImGui::GetWindowHeight();
@@ -1746,7 +1746,7 @@ void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
         bool snap = Input::IsKeyPressed(KeyH2M::LeftControl);
         float snapValue = 1.0f; // Snap to 0.5m for translation/scale
         // Snap to 45 degrees for rotation
-        if (Scene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE)
+        if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE)
         {
             snapValue = 45.0f;
         }
@@ -1758,7 +1758,7 @@ void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
             ImGuizmo::Manipulate(
                 glm::value_ptr(m_ActiveCamera->GetViewMatrix()),
                 glm::value_ptr(m_ActiveCamera->GetProjectionMatrix()),
-                (ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+                (ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
                 ImGuizmo::WORLD,
                 glm::value_ptr(entityTransform),
                 nullptr,
@@ -1792,7 +1792,7 @@ void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
             ImGuizmo::Manipulate(
                 glm::value_ptr(m_ActiveCamera->GetViewMatrix()),
                 glm::value_ptr(m_ActiveCamera->GetProjectionMatrix()),
-                (ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+                (ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
                 ImGuizmo::WORLD,
                 glm::value_ptr(transformBase),
                 nullptr,
@@ -1809,7 +1809,7 @@ void EnvMapEditorLayer::UpdateImGuizmo(Window* mainWindow)
     // END ImGuizmo
 }
 
-void EnvMapEditorLayer::DisplaySubmeshMaterialSelector(bool* p_open)
+void EditorLayerLegacy::DisplaySubmeshMaterialSelector(bool* p_open)
 {
     /////////////////////////////////////////////////////////
     //// SELECTION
@@ -1838,7 +1838,7 @@ void EnvMapEditorLayer::DisplaySubmeshMaterialSelector(bool* p_open)
             meshName = (selectedSubmesh.Mesh) ? selectedSubmesh.Mesh->MeshName : "N/A";
             if (selectedSubmesh.Mesh)
             {
-                submeshUUID = MaterialLibrary::GetSubmeshUUID(entity, selectedSubmesh.Mesh);
+                submeshUUID = MaterialLibraryLegacy::GetSubmeshUUID(entity, selectedSubmesh.Mesh);
             }
         }
 
@@ -1853,22 +1853,22 @@ void EnvMapEditorLayer::DisplaySubmeshMaterialSelector(bool* p_open)
         // Drop down for selecting a material for a specific submesh
         std::vector<std::string> materialNameStrings;
         int index = 0;
-        for (auto& material : MaterialLibrary::s_EnvMapMaterials) {
+        for (auto& material : MaterialLibraryLegacy::s_EnvMapMaterials) {
             materialNameStrings.push_back(material.second->GetName());
         }
 
         std::string submeshMaterialName = materialNameStrings.size() ? materialNameStrings[0] : "N/A";
 
         MaterialUUID materialUUID;
-        if (MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
-            materialUUID = MaterialLibrary::s_SubmeshMaterialUUIDs.at(submeshUUID);
+        if (MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
+            materialUUID = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.at(submeshUUID);
         }
         int selectedMaterial = -1;
 
         if (ImGui::BeginCombo("Material", submeshMaterialName.c_str()))
         {
             size_t emm_index = 0;
-            for (auto emm_it = MaterialLibrary::s_EnvMapMaterials.begin(); emm_it != MaterialLibrary::s_EnvMapMaterials.end(); emm_it++)
+            for (auto emm_it = MaterialLibraryLegacy::s_EnvMapMaterials.begin(); emm_it != MaterialLibraryLegacy::s_EnvMapMaterials.end(); emm_it++)
             {
                 bool is_selected = (submeshMaterialName == materialNameStrings[emm_index]);
 
@@ -1885,17 +1885,17 @@ void EnvMapEditorLayer::DisplaySubmeshMaterialSelector(bool* p_open)
                     materialUUID = emm_it->second->GetUUID();
                     if (meshName != "N/A" && submeshMaterialName != "N/A" && submeshUUID != "N/A")
                     {
-                        auto sm_it = MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID);
-                        if (sm_it != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
+                        auto sm_it = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID);
+                        if (sm_it != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
                             sm_it->second = materialUUID;
                             Log::GetLogger()->debug("s_SubmeshMaterialUUIDs UPDATE [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-                                submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+                                submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
                             break;
                         }
                         else {
-                            MaterialLibrary::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
+                            MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
                             Log::GetLogger()->debug("s_SubmeshMaterialUUIDs INSERT [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-                                submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+                                submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
                         }
                     }
                 }
@@ -1910,32 +1910,32 @@ void EnvMapEditorLayer::DisplaySubmeshMaterialSelector(bool* p_open)
     ImGui::End();
 }
 
-void EnvMapEditorLayer::UpdateSubmeshMaterialMap(H2M::EntityH2M entity, H2M::MeshH2M* submesh)
+void EditorLayerLegacy::UpdateSubmeshMaterialMap(H2M::EntityH2M entity, H2M::MeshH2M* submesh)
 {
-    SubmeshUUID submeshUUID = MaterialLibrary::GetSubmeshUUID(entity, submesh);
+    SubmeshUUID submeshUUID = MaterialLibraryLegacy::GetSubmeshUUID(entity, submesh);
 
     MaterialUUID materialUUID;
-    if (MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
-        materialUUID = MaterialLibrary::s_SubmeshMaterialUUIDs.at(submeshUUID);
+    if (MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
+        materialUUID = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.at(submeshUUID);
     }
 
-    auto sm_it = MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID);
-    if (sm_it != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
+    auto sm_it = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID);
+    if (sm_it != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
         sm_it->second = materialUUID;
         Log::GetLogger()->debug("s_SubmeshMaterialUUIDs UPDATE [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-            submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+            submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
         return;
     }
     else {
-        MaterialLibrary::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
+        MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
         Log::GetLogger()->debug("s_SubmeshMaterialUUIDs INSERT [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-            submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+            submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
     }
 }
 
-void EnvMapEditorLayer::NewScene()
+void EditorLayerLegacy::NewScene()
 {
-    m_ActiveScene = H2M::RefH2M<H2M::SceneH2M>::Create();
+    m_ActiveScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
     m_ActiveScene->OnRuntimeStart();
     m_ActiveScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
     m_SceneHierarchyPanel->SetContext(m_ActiveScene);
@@ -1946,7 +1946,7 @@ void EnvMapEditorLayer::NewScene()
     // SetupLights();
 }
 
-void EnvMapEditorLayer::OpenScene()
+void EditorLayerLegacy::OpenScene()
 {
     if (m_SceneState != SceneState::Edit)
     {
@@ -1961,7 +1961,7 @@ void EnvMapEditorLayer::OpenScene()
     }
 }
 
-void EnvMapEditorLayer::OpenScene(const std::filesystem::path& path)
+void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
 {
     if (m_SceneState != SceneState::Edit)
     {
@@ -1974,7 +1974,7 @@ void EnvMapEditorLayer::OpenScene(const std::filesystem::path& path)
         return;
     }
 
-    H2M::RefH2M<H2M::SceneH2M> newScene = H2M::RefH2M<H2M::SceneH2M>::Create();
+    H2M::RefH2M<H2M::SceneLegacy> newScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
     H2M::SceneSerializerH2M serializer(newScene);
     if (serializer.Deserialize(path.string()))
     {
@@ -1998,7 +1998,7 @@ void EnvMapEditorLayer::OpenScene(const std::filesystem::path& path)
     }
 }
 
-void EnvMapEditorLayer::SaveScene()
+void EditorLayerLegacy::SaveScene()
 {
     if (!m_EditorScenePath.empty())
     {
@@ -2010,7 +2010,7 @@ void EnvMapEditorLayer::SaveScene()
     }
 }
 
-void EnvMapEditorLayer::SaveSceneAs()
+void EditorLayerLegacy::SaveSceneAs()
 {
     std::string filepath = H2M::FileDialogsH2M::SaveFile("Hazel Scene (*.hazel)\0*.hazel\0");
     if (!filepath.empty())
@@ -2020,13 +2020,13 @@ void EnvMapEditorLayer::SaveSceneAs()
     }
 }
 
-void EnvMapEditorLayer::SerializeScene(H2M::RefH2M<H2M::SceneH2M> scene, const std::filesystem::path& path)
+void EditorLayerLegacy::SerializeScene(H2M::RefH2M<H2M::SceneLegacy> scene, const std::filesystem::path& path)
 {
     H2M::SceneSerializerH2M serializer(scene);
     serializer.Serialize(path.string());
 }
 
-void EnvMapEditorLayer::OnScenePlay()
+void EditorLayerLegacy::OnScenePlay()
 {
 #if 1 // Old -- without scene copy -- working
 
@@ -2037,13 +2037,13 @@ void EnvMapEditorLayer::OnScenePlay()
 
     EntitySelection::s_SelectionContext.clear();
 
-    // m_ActiveScene = H2M::RefH2M<H2M::SceneH2M>::Create();
+    // m_ActiveScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
 
 #else // New -- with scene copy -- not working
 
     m_SceneState = SceneState::Play;
 
-    m_ActiveScene = H2M::SceneH2M::Copy(m_EditorScene);
+    m_ActiveScene = H2M::SceneLegacy::Copy(m_EditorScene);
     m_ActiveScene->OnRuntimeStart();
 
     m_SceneHierarchyPanel->SetContext(m_ActiveScene); // m_RuntimeScene
@@ -2056,12 +2056,12 @@ void EnvMapEditorLayer::OnScenePlay()
     //      H2M::ScriptEngine::ReloadAssembly("assets/scripts/ExampleApp.dll");
     //  }
     //     
-    //  m_RuntimeScene = H2M::RefH2M<H2M::SceneH2M>::Create();
+    //  m_RuntimeScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
     //  m_EditorScene->CopyTo(m_RuntimeScene);
     //  m_RuntimeScene->OnRuntimeStart();
 }
 
-void EnvMapEditorLayer::OnSceneStop()
+void EditorLayerLegacy::OnSceneStop()
 {
     m_SceneState = SceneState::Edit;
     m_ActiveScene->OnRuntimeStop();
@@ -2076,7 +2076,7 @@ void EnvMapEditorLayer::OnSceneStop()
     // H2M::ScriptEngine::SetSceneContext(m_EditorScene);
 }
 
-void EnvMapEditorLayer::OnDuplicateEntity()
+void EditorLayerLegacy::OnDuplicateEntity()
 {
     if (m_SceneState != SceneState::Edit) return;
 
@@ -2087,18 +2087,18 @@ void EnvMapEditorLayer::OnDuplicateEntity()
     }
 }
 
-void EnvMapEditorLayer::OnNewScene(glm::vec2 viewportSize)
+void EditorLayerLegacy::OnNewScene(glm::vec2 viewportSize)
 {
-    // m_SceneRenderer->s_Data.ActiveScene = new H2M::SceneH2M();
+    // m_SceneRenderer->s_Data.ActiveScene = new H2M::SceneLegacy();
     m_EditorScene->OnViewportResize((uint32_t)viewportSize.x, (uint32_t)viewportSize.y);
     m_SceneHierarchyPanel->SetContext(m_EditorScene);
 }
 
-void EnvMapEditorLayer::SelectEntity(H2M::EntityH2M e)
+void EditorLayerLegacy::SelectEntity(H2M::EntityH2M e)
 {
 }
 
-void EnvMapEditorLayer::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, Material* overrideMaterial)
+void EditorLayerLegacy::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial)
 {
     auto& materials = mesh->GetMaterials();
     for (H2M::RefH2M<H2M::MeshH2M> submesh : mesh->GetMeshes())
@@ -2125,7 +2125,7 @@ void EnvMapEditorLayer::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transfo
     }
 }
 
-void EnvMapEditorLayer::ResizeViewport()
+void EditorLayerLegacy::ResizeViewport()
 {
     float currentTimestamp = Timer::Get()->GetCurrentTimestamp();
 
@@ -2143,7 +2143,7 @@ void EnvMapEditorLayer::ResizeViewport()
     }
 }
 
-void EnvMapEditorLayer::OnEvent(H2M::EventH2M& e)
+void EditorLayerLegacy::OnEvent(H2M::EventH2M& e)
 {
     if (m_SceneState == SceneState::Edit)
     {
@@ -2162,12 +2162,12 @@ void EnvMapEditorLayer::OnEvent(H2M::EventH2M& e)
     // m_ActiveCamera->OnEvent(e);
 
     H2M::EventDispatcherH2M dispatcher(e);
-    dispatcher.Dispatch<H2M::KeyPressedEventH2M>(H2M_BIND_EVENT_FN(EnvMapEditorLayer::OnKeyPressedEvent));
-    dispatcher.Dispatch<H2M::MouseButtonPressedEventH2M>(H2M_BIND_EVENT_FN(EnvMapEditorLayer::OnMouseButtonPressed));
-    dispatcher.Dispatch<H2M::MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(EnvMapEditorLayer::OnMouseScrolled));
+    dispatcher.Dispatch<H2M::KeyPressedEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnKeyPressedEvent));
+    dispatcher.Dispatch<H2M::MouseButtonPressedEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnMouseButtonPressed));
+    dispatcher.Dispatch<H2M::MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnMouseScrolled));
 }
 
-bool EnvMapEditorLayer::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
+bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
 {
     bool control = Input::IsKeyPressed(KeyH2M::LeftControl) || Input::IsKeyPressed(KeyH2M::RightControl);
     bool shift = Input::IsKeyPressed(KeyH2M::LeftShift) || Input::IsKeyPressed(KeyH2M::RightShift);
@@ -2177,7 +2177,7 @@ bool EnvMapEditorLayer::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
         switch (e.GetKeyCode())
         {
             case (int)KeyCodeH2M::Q:
-                Scene::s_ImGuizmoType = -1;
+                AppScene::s_ImGuizmoType = -1;
                 break;
 
             /**** BEGIN UpdateImGuizmo
@@ -2223,7 +2223,7 @@ bool EnvMapEditorLayer::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
                 break;
             case (int)KeyCodeH2M::G:
                 // Toggle grid
-                EnvMapSceneRenderer::GetOptions().ShowGrid = !EnvMapSceneRenderer::GetOptions().ShowGrid;
+                EnvMapSceneRendererLegacy::GetOptions().ShowGrid = !EnvMapSceneRendererLegacy::GetOptions().ShowGrid;
                 break;
 
             //  case (int)KeyCodeH2M::D:
@@ -2292,7 +2292,7 @@ bool EnvMapEditorLayer::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
     return false;
 }
 
-bool EnvMapEditorLayer::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
+bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
 {
     auto [mx, my] = Input::GetMousePosition();
     if (e.GetMouseButton() == (int)MouseH2M::ButtonLeft && !ImGuizmo::IsUsing() && !ImGuizmo::IsOver() && !Input::IsKeyPressed(KeyH2M::LeftAlt))
@@ -2388,9 +2388,9 @@ bool EnvMapEditorLayer::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
             {
                 SelectedSubmesh selectedSubmesh = SelectedSubmesh{ entity, H2M::RefH2M<H2M::MeshH2M>(), 0 };
                 AddSubmeshToSelectionContext(selectedSubmesh);
-                if (Scene::s_ImGuizmoType == -1)
+                if (AppScene::s_ImGuizmoType == -1)
                 {
-                    Scene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
+                    AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
                 }
             }
         }
@@ -2404,7 +2404,7 @@ bool EnvMapEditorLayer::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
  * Camera Zoom in / Zoom out implemented for active camera on (EnvMap)EditorLayer level
  * Better way would be to implement the functionality on camera / camera controller level
  */
-bool EnvMapEditorLayer::OnMouseScrolled(H2M::MouseScrolledEventH2M& e)
+bool EditorLayerLegacy::OnMouseScrolled(H2M::MouseScrolledEventH2M& e)
 {
     float offsetX = e.GetXOffset();
     float offsetY = e.GetYOffset();
@@ -2429,7 +2429,7 @@ bool EnvMapEditorLayer::OnMouseScrolled(H2M::MouseScrolledEventH2M& e)
     return true;
 }
 
-void EnvMapEditorLayer::OnOverlayRender()
+void EditorLayerLegacy::OnOverlayRender()
 {
     //  glm::mat4 viewProj = m_EditorCamera->GetViewProjection();
     //  
@@ -2455,14 +2455,14 @@ void EnvMapEditorLayer::OnOverlayRender()
     //  H2M::Renderer2D_H2M::EndScene();
 }
 
-void EnvMapEditorLayer::OnSelected(const SelectedSubmesh& selectionContext)
+void EditorLayerLegacy::OnSelected(const SelectedSubmesh& selectionContext)
 {
     // TODO: move to SceneHazelEnvMap
     m_SceneHierarchyPanel->SetSelected(selectionContext.Entity);
     m_EditorScene->SetSelectedEntity(selectionContext.Entity);
 }
 
-void EnvMapEditorLayer::OnEntityDeleted(H2M::EntityH2M e)
+void EditorLayerLegacy::OnEntityDeleted(H2M::EntityH2M e)
 {
     if (EntitySelection::s_SelectionContext.size())
     {
@@ -2474,7 +2474,7 @@ void EnvMapEditorLayer::OnEntityDeleted(H2M::EntityH2M e)
     }
 }
 
-std::pair<float, float> EnvMapEditorLayer::GetMouseViewportSpace()
+std::pair<float, float> EditorLayerLegacy::GetMouseViewportSpace()
 {
     auto [mx, my] = ImGui::GetMousePos(); // Input::GetMousePosition();
     mx -= m_ViewportBounds[0].x;
@@ -2485,7 +2485,7 @@ std::pair<float, float> EnvMapEditorLayer::GetMouseViewportSpace()
     return { (mx / m_ViewportSize.x) * 2.0f - 1.0f, ((my / m_ViewportSize.y) * 2.0f - 1.0f) * - 1.0f };
 }
 
-std::pair<int, int> EnvMapEditorLayer::GetMouseCoordsInViewport()
+std::pair<int, int> EditorLayerLegacy::GetMouseCoordsInViewport()
 {
     auto [mouseX, mouseY] = GetMouseViewportSpace();
     int mouseCoordX = (mouseX * m_ViewportSize.x + m_ViewportSize.x) / 2;
@@ -2498,7 +2498,7 @@ std::pair<int, int> EnvMapEditorLayer::GetMouseCoordsInViewport()
     return std::pair<int, int>(mouseCoordX, mouseCoordY);
 }
 
-std::pair<int, int> EnvMapEditorLayer::GetMouseCoordsInViewportFlipY()
+std::pair<int, int> EditorLayerLegacy::GetMouseCoordsInViewportFlipY()
 {
     std::pair<int, int> mouseCoordsInViewport = GetMouseCoordsInViewport();
     int mouseCoordX = mouseCoordsInViewport.first;
@@ -2506,7 +2506,7 @@ std::pair<int, int> EnvMapEditorLayer::GetMouseCoordsInViewportFlipY()
     return std::pair<int, int>(mouseCoordX, mouseCoordY);
 }
 
-std::pair<glm::vec3, glm::vec3> EnvMapEditorLayer::CastRay(float mx, float my)
+std::pair<glm::vec3, glm::vec3> EditorLayerLegacy::CastRay(float mx, float my)
 {
     glm::vec4 mouseClipPos = { mx, my, -1.0f, 1.0f };
 
@@ -2520,15 +2520,15 @@ std::pair<glm::vec3, glm::vec3> EnvMapEditorLayer::CastRay(float mx, float my)
     glm::vec3 rayPos = m_ActiveCamera->GetPosition();
     glm::vec3 rayDir = inverseView * glm::vec3(ray); // inverseView * glm::vec3(ray)
 
-    Log::GetLogger()->debug("EnvMapEditorLayer::CastRay | MousePosition [ {0} {1} ]", mx, my);
-    Log::GetLogger()->debug("EnvMapEditorLayer::CastRay | m_ViewportBounds[0] [ {0} {1} ]", m_ViewportBounds[0].x, m_ViewportBounds[0].y);
-    Log::GetLogger()->debug("EnvMapEditorLayer::CastRay | m_ViewportBounds[1] [ {0} {1} ]", m_ViewportBounds[1].x, m_ViewportBounds[1].y);
-    Log::GetLogger()->debug("EnvMapEditorLayer::CastRay | mouseClipPos [ {0} {1} ]", mouseClipPos.x, mouseClipPos.y);
+    Log::GetLogger()->debug("EditorLayerLegacy::CastRay | MousePosition [ {0} {1} ]", mx, my);
+    Log::GetLogger()->debug("EditorLayerLegacy::CastRay | m_ViewportBounds[0] [ {0} {1} ]", m_ViewportBounds[0].x, m_ViewportBounds[0].y);
+    Log::GetLogger()->debug("EditorLayerLegacy::CastRay | m_ViewportBounds[1] [ {0} {1} ]", m_ViewportBounds[1].x, m_ViewportBounds[1].y);
+    Log::GetLogger()->debug("EditorLayerLegacy::CastRay | mouseClipPos [ {0} {1} ]", mouseClipPos.x, mouseClipPos.y);
 
     return { rayPos, rayDir };
 }
 
-std::vector<glm::mat4> EnvMapEditorLayer::CalculateLightTransform(glm::mat4 lightProj, glm::vec3 position)
+std::vector<glm::mat4> EditorLayerLegacy::CalculateLightTransform(glm::mat4 lightProj, glm::vec3 position)
 {
     std::vector<glm::mat4> lightMatrices = std::vector<glm::mat4>();
     // X axis
@@ -2544,7 +2544,7 @@ std::vector<glm::mat4> EnvMapEditorLayer::CalculateLightTransform(glm::mat4 ligh
     return lightMatrices;
 }
 
-void EnvMapEditorLayer::OnRenderShadow(Window* mainWindow)
+void EditorLayerLegacy::OnRenderShadow(Window* mainWindow)
 {
     EnvMapSharedData::s_ShadowMapDirLight->BindForWriting();
 
@@ -2569,7 +2569,7 @@ void EnvMapEditorLayer::OnRenderShadow(Window* mainWindow)
     RendererBasic::SetDefaultFramebuffer((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
 }
 
-void EnvMapEditorLayer::OnRenderShadowOmni(Window* mainWindow)
+void EditorLayerLegacy::OnRenderShadowOmni(Window* mainWindow)
 {
     // render all point and spot lights here, create a loop for multiple lights
     if (GetPointLightEntities().size())
@@ -2582,24 +2582,24 @@ void EnvMapEditorLayer::OnRenderShadowOmni(Window* mainWindow)
     }
 }
 
-void EnvMapEditorLayer::OnRenderCascadedShadowMaps(Window* mainWindow)
+void EditorLayerLegacy::OnRenderCascadedShadowMaps(Window* mainWindow)
 {
     // Entry point for rendering meshes to cascaded shadow framebuffers
-    // Triggers EnvMapSceneRenderer::ShadowMapPass(), a copy of H2M::SceneRendererH2M::ShadowMapPass()
-    EnvMapSceneRenderer::ShadowMapPass();
+    // Triggers EnvMapSceneRendererLegacy::ShadowMapPass(), a copy of H2M::SceneRendererLegacy::ShadowMapPass()
+    EnvMapSceneRendererLegacy::ShadowMapPass();
 }
 
-void EnvMapEditorLayer::OnRenderWaterReflection(Window* mainWindow)
+void EditorLayerLegacy::OnRenderWaterReflection(Window* mainWindow)
 {
     // TODO: Render scene object to the water reflection framebuffer, color and depth attachments
 }
 
-void EnvMapEditorLayer::OnRenderWaterRefraction(Window* mainWindow)
+void EditorLayerLegacy::OnRenderWaterRefraction(Window* mainWindow)
 {
     // TODO: Render scene object to the water refraction framebuffer, color and depth attachments
 }
 
-void EnvMapEditorLayer::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::RefH2M<OmniShadowMap> omniShadowMap)
+void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::RefH2M<OmniShadowMap> omniShadowMap)
 {
     omniShadowMap->BindForWriting();
 
@@ -2647,7 +2647,7 @@ void EnvMapEditorLayer::RenderShadowOmniSingleLight(Window* mainWindow, H2M::Ent
     RendererBasic::SetDefaultFramebuffer((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
 }
 
-void EnvMapEditorLayer::RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shader)
+void EditorLayerLegacy::RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shader)
 {
     // Rendering all meshes (submeshes) on the scene to a shadow framebuffer
     auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
@@ -2691,7 +2691,7 @@ void EnvMapEditorLayer::RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shad
     }
 }
 
-void EnvMapEditorLayer::OnRender(Window* mainWindow)
+void EditorLayerLegacy::OnRender(Window* mainWindow)
 {
     /**** BEGIN Render to Main Viewport ****/
 
@@ -2701,7 +2701,7 @@ void EnvMapEditorLayer::OnRender(Window* mainWindow)
     // Clear entity ID attachment to -1
     m_RenderFramebuffer->ClearAttachment(1, -1);
 
-    EnvMapSceneRenderer::GetGeoPass()->GetSpecification().TargetFramebuffer = m_RenderFramebuffer;
+    EnvMapSceneRendererLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_RenderFramebuffer;
 
     OnRenderEditor();
     // OnRenderRuntime()
@@ -2711,7 +2711,7 @@ void EnvMapEditorLayer::OnRender(Window* mainWindow)
     m_RenderFramebuffer->Unbind();
 }
 
-void EnvMapEditorLayer::PostProcessing(Window* mainWindow)
+void EditorLayerLegacy::PostProcessing(Window* mainWindow)
 {
     if (!m_PostProcessingEnabled) return;
 
@@ -2721,7 +2721,7 @@ void EnvMapEditorLayer::PostProcessing(Window* mainWindow)
 
     RendererBasic::Clear(0.0f, 1.0f, 1.0f, 1.0f);
 
-    EnvMapSceneRenderer::GetGeoPass()->GetSpecification().TargetFramebuffer = m_PostProcessingFramebuffer;
+    EnvMapSceneRendererLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_PostProcessingFramebuffer;
 
     m_RenderFramebuffer->GetTextureAttachmentColor()->Bind(1);
 
@@ -2761,7 +2761,7 @@ void EnvMapEditorLayer::PostProcessing(Window* mainWindow)
 }
 
 /****
-void EnvMapEditorLayer::RenderFullscreen(Window* mainWindow)
+void EditorLayerLegacy::RenderFullscreen(Window* mainWindow)
 {
     int windowWidth = Application::Get()->GetWindow()->GetWidth();
     int windowHeight = Application::Get()->GetWindow()->GetHeight();
@@ -2818,19 +2818,19 @@ void EnvMapEditorLayer::RenderFullscreen(Window* mainWindow)
 }
 ****/
 
-void EnvMapEditorLayer::OnRenderEditor()
+void EditorLayerLegacy::OnRenderEditor()
 {
-    EnvMapSceneRenderer::GeometryPass();
-    EnvMapSceneRenderer::CompositePass();
+    EnvMapSceneRendererLegacy::GeometryPass();
+    EnvMapSceneRendererLegacy::CompositePass();
 }
 
-void EnvMapEditorLayer::OnRenderRuntime()
+void EditorLayerLegacy::OnRenderRuntime()
 {
-    EnvMapSceneRenderer::GeometryPass();
-    EnvMapSceneRenderer::CompositePass();
+    EnvMapSceneRendererLegacy::GeometryPass();
+    EnvMapSceneRendererLegacy::CompositePass();
 }
 
-std::vector<H2M::EntityH2M> EnvMapEditorLayer::GetDirectionalLightEntities()
+std::vector<H2M::EntityH2M> EditorLayerLegacy::GetDirectionalLightEntities()
 {
     std::vector<H2M::EntityH2M> directionalLightEntities = std::vector<H2M::EntityH2M>();
     auto view = m_ActiveScene->GetRegistry().view<H2M::DirectionalLightComponentH2M>();
@@ -2847,7 +2847,7 @@ std::vector<H2M::EntityH2M> EnvMapEditorLayer::GetDirectionalLightEntities()
     return directionalLightEntities;
 }
 
-std::vector<H2M::EntityH2M> EnvMapEditorLayer::GetPointLightEntities()
+std::vector<H2M::EntityH2M> EditorLayerLegacy::GetPointLightEntities()
 {
     std::vector<H2M::EntityH2M> pointLightEntities = std::vector<H2M::EntityH2M>();
     auto view = m_ActiveScene->GetRegistry().view<H2M::PointLightComponentH2M>();
@@ -2858,7 +2858,7 @@ std::vector<H2M::EntityH2M> EnvMapEditorLayer::GetPointLightEntities()
     return pointLightEntities;
 }
 
-std::vector<H2M::EntityH2M> EnvMapEditorLayer::GetSpotLightEntities()
+std::vector<H2M::EntityH2M> EditorLayerLegacy::GetSpotLightEntities()
 {
     std::vector<H2M::EntityH2M> spotLightEntities = std::vector<H2M::EntityH2M>();
     auto view = m_ActiveScene->GetRegistry().view<H2M::SpotLightComponentH2M>();

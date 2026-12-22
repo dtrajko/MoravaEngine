@@ -12,7 +12,7 @@
 
 
 /**
- * Cascaded shadow maps for the sun (SceneEnvMapVulkan). The camera's view, from its near plane to Distance, is cut into
+ * Cascaded shadow maps for the sun (EditorAppScene). The camera's view, from its near plane to Distance, is cut into
  * ShadowCascadeCount slices; each slice gets its own orthographic shadow map seen from the sun, all of them layers of one
  * depth image. Near slices are short (sharp shadows close to the camera), far slices long.
  */

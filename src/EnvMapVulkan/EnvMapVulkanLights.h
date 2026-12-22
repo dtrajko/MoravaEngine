@@ -8,7 +8,7 @@
 
 
 /**
- * Lights of SceneEnvMapVulkan: one directional light (the sun) plus lists of point and spot lights.
+ * Lights of EditorAppScene: one directional light (the sun) plus lists of point and spot lights.
  * Intensity is an artistic unit: the light's radiance is Color * Intensity, and point and spot lights fall off with the
  * inverse square of the distance, windowed to reach exactly zero at Range.
  * Directions are edited as angles in degrees: azimuth around +Y (0 = +Z, 90 = +X) and elevation above the horizon.

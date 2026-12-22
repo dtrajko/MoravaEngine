@@ -14,7 +14,7 @@
 
 
 /**
- * A material of the Vulkan Material Library (SceneEnvMapVulkan). It exists independently of any model and can be used by
+ * A material of the Vulkan Material Library (EditorAppScene). It exists independently of any model and can be used by
  * any number of meshes of any models:
  * - values (albedo color, metalness, roughness, toggles...): the uniform storage of an H2M material (MaterialH2M::Value), set
  *   as the draw constants

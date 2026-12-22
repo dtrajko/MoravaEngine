@@ -2,7 +2,7 @@
 
 #include "H2M/Renderer/MaterialH2M.h"
 
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 
 
 class MaterialInstance : public H2M::MaterialH2M

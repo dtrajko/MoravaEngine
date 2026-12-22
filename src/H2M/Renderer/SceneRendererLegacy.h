@@ -10,7 +10,7 @@
 
 #include "RenderCommandBufferH2M.h"
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 #include "ModelH2M.h"
 #include "RenderPassH2M.h"
 
@@ -62,17 +62,17 @@ namespace H2M
 		bool SwapChainTarget = false;
 	};
 
-	class SceneRendererH2M : public RefCountedH2M
+	class SceneRendererLegacy : public RefCountedH2M
 	{
 	public:
-		SceneRendererH2M(RefH2M<SceneH2M> scene, SceneRendererSpecificationH2M specification = SceneRendererSpecificationH2M{});
+		SceneRendererLegacy(RefH2M<SceneLegacy> scene, SceneRendererSpecificationH2M specification = SceneRendererSpecificationH2M{});
 
 		static void Init();
 		static void Shutdown();
 
 		static void SetViewportSize(uint32_t width, uint32_t height);
 
-		static void BeginScene(const SceneH2M* scene, const SceneRendererCameraH2M& camera);
+		static void BeginScene(const SceneLegacy* scene, const SceneRendererCameraH2M& camera);
 		static void EndScene();
 
 		// old?
@@ -133,13 +133,13 @@ namespace H2M
 		RefH2M<PipelineH2M> m_PreDepthPipeline;
 		RefH2M<PipelineH2M> m_CompositePipeline;
 		RefH2M<PipelineH2M> m_ShadowPassPipelines[4];
-		RefH2M<Material> m_ShadowPassMaterial;
-		RefH2M<Material> m_PreDepthMaterial;
+		RefH2M<MaterialLegacy> m_ShadowPassMaterial;
+		RefH2M<MaterialLegacy> m_PreDepthMaterial;
 		RefH2M<PipelineH2M> m_SkyboxPipeline;
-		RefH2M<Material> m_SkyboxMaterial;
+		RefH2M<MaterialLegacy> m_SkyboxMaterial;
 
 		RefH2M<PipelineH2M> m_DOFPipeline;
-		RefH2M<Material> m_DOFMaterial;
+		RefH2M<MaterialLegacy> m_DOFMaterial;
 
 		SceneRendererOptionsH2M m_Options;
 

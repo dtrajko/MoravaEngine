@@ -8,7 +8,7 @@
 
 using MaterialUUID = std::string;
 
-class EnvMapMaterial : public H2M::RefCountedH2M
+class PBRMaterialLegacy : public H2M::RefCountedH2M
 {
 	struct AlbedoInput;
 	struct NormalInput;
@@ -18,10 +18,10 @@ class EnvMapMaterial : public H2M::RefCountedH2M
 	struct AOInput;
 
 public:
-	EnvMapMaterial();
-	EnvMapMaterial(std::string name = "Untitled");
-	EnvMapMaterial(std::string name, H2M::RefH2M<EnvMapMaterial> other);
-	~EnvMapMaterial() = default;
+	PBRMaterialLegacy();
+	PBRMaterialLegacy(std::string name = "Untitled");
+	PBRMaterialLegacy(std::string name, H2M::RefH2M<PBRMaterialLegacy> other);
+	~PBRMaterialLegacy() = default;
 
 	inline AlbedoInput& GetAlbedoInput() { return m_AlbedoInput; }
 	inline NormalInput& GetNormalInput() { return m_NormalInput; }

@@ -20,7 +20,7 @@
 
 
 /**
- * The scene as rays see it (SceneEnvMapVulkan, Phase G of docs/rendering/SSAO_GI_RayTracing_Guide.html): acceleration
+ * The scene as rays see it (EditorAppScene, Phase G of docs/rendering/SSAO_GI_RayTracing_Guide.html): acceleration
  * structures over the meshes, and everything a compute shader needs to trace a ray (a ray query) and read the surface
  * and the material it hit. The ray-traced effects (Phase H) are built on this; so far it shows the ray-traced debug
  * views.

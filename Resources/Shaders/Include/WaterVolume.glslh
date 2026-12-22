@@ -1,4 +1,4 @@
-// The water volume along a view ray: how much water a ray crosses and what that water does to the light (SceneEnvMapVulkan).
+// The water volume along a view ray: how much water a ray crosses and what that water does to the light.
 // The water is everything under its surface (height) inside its rectangle (bounds: center x, center z, half size x,
 // half size z); it has no bottom: the scene ends the ray. Used by the water shaders (Include/WaterCommon.glslh, with the
 // water's own settings) and by the PBR shaders (with the per-frame u_WaterVolume* values, see Include/FrameSet.glslh).

@@ -8,7 +8,7 @@
 
 
 /**
- * The light grid (clustered lighting) of SceneEnvMapVulkan's main view: its frustum cut into cells (LightGridX x LightGridY
+ * The light grid (clustered lighting) of EditorAppScene's main view: its frustum cut into cells (LightGridX x LightGridY
  * tiles of the screen, LightGridZ slices of depth), each listing the point and spot lights that reach into it. A pixel of
  * the main view then loops over its cell's lights only (Lighting in Include/PBRCommon.glslh), so a scene can have many
  * lights (EnvMapVulkanLightsGPU::MaxPointLights, MaxSpotLights) at the cost of the few that reach each pixel.

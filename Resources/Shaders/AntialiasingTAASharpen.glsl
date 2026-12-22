@@ -1,4 +1,4 @@
-// TAA, last pass (Vulkan, SceneEnvMapVulkan, 8.2 of docs/engine/Game_Engine_Runtime_Guide.html): the resolve's result, a
+// TAA, last pass (Vulkan, 8.2 of docs/engine/Game_Engine_Runtime_Guide.html): the resolve's result, a
 // little sharper, because averaging over the frames softens it. Limited to the range of the pixel's direct neighbors, so
 // that edges get no bright or dark halos. Or, for the Environment panel's debug view, how far the history was pulled.
 #type vertex

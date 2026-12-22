@@ -68,7 +68,7 @@ void SceneNanosuit::InitNanosuitUniforms()
 	int txSlotSpecular = 1; // sampler2D / Texture slot
 	int txSlotNormal =   2; // sampler2D / Texture slot
 	float shininess = 32.0f;
-	Material material(txSlotDiffuse, txSlotSpecular, txSlotNormal, shininess);
+	MaterialLegacy material(txSlotDiffuse, txSlotSpecular, txSlotNormal, shininess);
 
 	nanosuitUniforms->material = material;
 
@@ -88,7 +88,7 @@ void SceneNanosuit::InitNanosuitUniforms()
 
 void SceneNanosuit::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 
 	float deltaTime = Timer::Get()->GetDeltaTime();
 	m_ModelRotationY = m_IsRotating ? m_ModelRotationY + m_RotationSpeed * deltaTime : 0.0f;

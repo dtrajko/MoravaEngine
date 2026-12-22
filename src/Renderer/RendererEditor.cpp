@@ -22,7 +22,7 @@ RendererEditor::~RendererEditor()
 {
 }
 
-void RendererEditor::Init(Scene* scene)
+void RendererEditor::Init(AppScene* scene)
 {
     m_IsViewportEnabled = ((SceneEditor*)scene)->m_IsViewportEnabled;
 
@@ -108,7 +108,7 @@ void RendererEditor::SetShaders()
     shaderHybridAnimPBR->SetInt("u_BRDFLUT",          7);
 }
 
-void RendererEditor::RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderPassShadow(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->GetSettings().enableShadows) return;
     if (!LightManager::directionalLight.GetEnabled()) return;
@@ -137,7 +137,7 @@ void RendererEditor::RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererEditor::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -164,7 +164,7 @@ void RendererEditor::RenderPassOmniShadow(PointLight* light, Window* mainWindow,
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererEditor::RenderPassWaterReflection(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderPassWaterReflection(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->HasWaterEffects()) return;
 
@@ -208,7 +208,7 @@ void RendererEditor::RenderPassWaterReflection(Window* mainWindow, Scene* scene,
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->HasWaterEffects()) return;
 
@@ -254,7 +254,7 @@ void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, Scene* scene,
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererEditor::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -277,7 +277,7 @@ void RendererEditor::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::ma
     }
 }
 
-void RendererEditor::RenderWaterEffects(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderWaterEffects(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     if (!scene->HasWaterEffects()) return;
 
@@ -312,7 +312,7 @@ void RendererEditor::RenderWaterEffects(float deltaTime, Window* mainWindow, Sce
     glDisable(GL_CLIP_DISTANCE0);
 }
 
-void RendererEditor::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     SceneEditor* sceneEditor = (SceneEditor*)scene;
     H2M::RefH2M<MoravaFramebuffer> renderFramebuffer;
@@ -363,7 +363,7 @@ void RendererEditor::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 
     }
 }
 
-void RendererEditor::RenderStageSetUniforms(Scene* scene, glm::mat4* projectionMatrix)
+void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projectionMatrix)
 {
     /**** Begin editor_object ****/
     H2M::RefH2M<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
@@ -704,7 +704,7 @@ void RendererEditor::BeginFrame()
 {
 }
 
-void RendererEditor::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererEditor::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     float aspectRatio = scene->GetCameraController()->GetAspectRatio();
     projectionMatrix = glm::perspective(glm::radians(scene->GetFOV()), aspectRatio,

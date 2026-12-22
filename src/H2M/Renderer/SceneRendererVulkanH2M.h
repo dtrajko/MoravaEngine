@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Renderer/SceneRendererH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 
 namespace H2M
@@ -21,7 +21,7 @@ namespace H2M
 
 		static void SetViewportSize(uint32_t width, uint32_t height);
 
-		static void BeginScene(const SceneH2M* scene, const SceneRendererCameraH2M& camera);
+		static void BeginScene(const SceneLegacy* scene, const SceneRendererCameraH2M& camera);
 		static void EndScene();
 
 		static void SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);

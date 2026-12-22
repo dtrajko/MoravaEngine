@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "SceneH2M.h"
+#include "SceneLegacy.h"
 
 
 namespace H2M
@@ -15,7 +15,7 @@ namespace H2M
 	class SceneSerializerH2M
 	{
 	public:
-		SceneSerializerH2M(const RefH2M<SceneH2M>& scene);
+		SceneSerializerH2M(const RefH2M<SceneLegacy>& scene);
 
 		void Serialize(const std::string& filepath);
 		void SerializeRuntime(const std::string& filepath);
@@ -24,7 +24,7 @@ namespace H2M
 		bool DeserializeRuntime(const std::string& filepath);
 
 	private:
-		RefH2M<SceneH2M> m_Scene;
+		RefH2M<SceneLegacy> m_Scene;
 
 	};
 

@@ -80,7 +80,7 @@ void SceneSSAO::SetupSSAO()
 
 void SceneSSAO::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     m_SSAO.Update();
 }

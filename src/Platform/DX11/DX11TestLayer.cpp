@@ -32,7 +32,7 @@ bool DX11TestLayer::s_ShowWindowSceneHierarchy = true;
 bool DX11TestLayer::s_ShowWindowAssetManager = true;
 bool DX11TestLayer::s_ShowWindowMaterialEditor = true;
 
-H2M::RefH2M<H2M::SceneH2M> DX11TestLayer::s_Scene;
+H2M::RefH2M<H2M::SceneLegacy> DX11TestLayer::s_Scene;
 
 glm::mat4 DX11TestLayer::s_CurrentlySelectedTransform;
 
@@ -64,7 +64,7 @@ void DX11TestLayer::OnAttach()
 {
 	DX11InputSystem::Get()->AddListener(this);
 
-	s_Scene = H2M::RefH2M<H2M::SceneH2M>::Create();
+	s_Scene = H2M::RefH2M<H2M::SceneLegacy>::Create();
 
 	s_SceneHierarchyPanel = new H2M::SceneHierarchyPanelH2M(s_Scene);
 
@@ -281,7 +281,7 @@ void DX11TestLayer::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
 }
 
-void DX11TestLayer::OnImGuiRender(Window* mainWindow, Scene* scene)
+void DX11TestLayer::OnImGuiRender(Window* mainWindow, AppScene* scene)
 {
 }
 

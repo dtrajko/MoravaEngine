@@ -1,4 +1,4 @@
-// The water volume over the scene (SceneEnvMapVulkan, see EnvMapVulkanWater): a full-screen pass, drawn after the scene is
+// The water volume over the scene (see EnvMapVulkanWater): a full-screen pass, drawn after the scene is
 // copied and before the water surface. Every pixel's position is rebuilt from the copied depth; the part of the ray from
 // the camera to it that is inside the water (under the surface, inside the water rectangle) absorbs its light and adds
 // the water's own (Include/WaterCommon.glslh). That is the underwater fog when the camera is under the water, and also

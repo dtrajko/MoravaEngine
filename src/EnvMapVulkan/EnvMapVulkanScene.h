@@ -11,7 +11,7 @@
 
 
 /**
- * The scene of SceneEnvMapVulkan: entities in a tree, each with an ID, a name, a place in the hierarchy and a transform,
+ * The scene of EditorAppScene: entities in a tree, each with an ID, a name, a place in the hierarchy and a transform,
  * plus the components that say what it is (EnvMapVulkanComponents.h). Built on EnTT; the renderer reads it every frame
  * and keeps no scene state of its own.
  *

@@ -28,7 +28,7 @@ struct GlassPushConstants
 static_assert(sizeof(GlassPushConstants) == 60, "GlassPushConstants must match the GlassMaterial block in Glass_Static.glsl");
 
 /**
- * Glass (SceneEnvMapVulkan): what the renderer needs to draw meshes whose material is glass (Glass_Static.glsl), in a
+ * Glass (EditorAppScene): what the renderer needs to draw meshes whose material is glass (Glass_Static.glsl), in a
  * scene pass (EnvMapVulkanScenePass: the main view's, a render texture's view; each has its own).
  *
  * Glass shows what's behind it, bent and blurred, so it reads a copy of the scene: after the opaque meshes and the water

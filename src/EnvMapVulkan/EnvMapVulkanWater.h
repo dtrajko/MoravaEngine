@@ -46,7 +46,7 @@ struct EnvMapVulkanSceneDataGPU
 static_assert(sizeof(EnvMapVulkanSceneDataGPU) == 224, "EnvMapVulkanSceneDataGPU must match SceneData in Include/FrameSet.glslh");
 
 /**
- * The water plane of SceneEnvMapVulkan: one flat, axis-aligned rectangle at a height (Resources/Shaders/Water.glsl).
+ * The water plane of EditorAppScene: one flat, axis-aligned rectangle at a height (Resources/Shaders/Water.glsl).
  * There is at most one per scene; it exists while Enabled is set (Add Water / Remove Water in the Water panel).
  */
 struct EnvMapVulkanWaterSettings

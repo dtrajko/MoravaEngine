@@ -1,7 +1,7 @@
 #include "ImGuiWrapper.h"
 
 #include "Core/Application.h"
-#include "EnvMap/EnvMapEditorLayer.h"
+#include "EnvMap/EditorLayerLegacy.h"
 
 #include "../../ImGuizmo/src/ImGuizmo.h"
 
@@ -157,7 +157,7 @@ void ImGuiWrapper::DrawInputText(std::string text)
 	ImGui::InputText(text.c_str(), buffer, 32);
 }
 
-void ImGuiWrapper::DrawMaterialUI(H2M::RefH2M<EnvMapMaterial> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture)
+void ImGuiWrapper::DrawMaterialUI(H2M::RefH2M<PBRMaterialLegacy> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture)
 {
 	// Display Material UUID
 	ImGui::Columns(2);

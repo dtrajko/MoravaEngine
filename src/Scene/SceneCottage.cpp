@@ -114,7 +114,7 @@ void SceneCottage::SetupMeshes()
 
 void SceneCottage::SetupModels()
 {
-	Model* cottage = new Model(MODELS_DIR "/cottage.obj");
+	ModelLegacy* cottage = new ModelLegacy(MODELS_DIR "/cottage.obj");
 	models.insert(std::make_pair("cottage", cottage));
 
 	Sphere* sphere = new Sphere();
@@ -123,7 +123,7 @@ void SceneCottage::SetupModels()
 
 void SceneCottage::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void SceneCottage::UpdateImGui(float timestep, Window* mainWindow)

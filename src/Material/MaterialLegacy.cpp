@@ -1,4 +1,4 @@
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "Texture/TextureLoader.h"
@@ -6,7 +6,7 @@
 #include <GL/glew.h>
 
 
-Material::Material() : H2M::MaterialH2M(H2M::RefH2M<H2M::ShaderH2M>())
+MaterialLegacy::MaterialLegacy() : H2M::MaterialH2M(H2M::RefH2M<H2M::ShaderH2M>())
 {
 	m_SpecularIntensity = 0.0f;
 	m_Shininess = 0.0f;
@@ -33,7 +33,7 @@ Material::Material() : H2M::MaterialH2M(H2M::RefH2M<H2M::ShaderH2M>())
 	m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
 }
 
-Material::Material(TextureInfo textureInfo, float specularIntensity, float shininess) : Material(specularIntensity, shininess)
+MaterialLegacy::MaterialLegacy(TextureInfo textureInfo, float specularIntensity, float shininess) : MaterialLegacy(specularIntensity, shininess)
 {
 	m_TextureAlbedo    = TextureLoader::Get()->GetTexture(textureInfo.albedo.c_str(), false, false);
 	m_TextureNormal    = TextureLoader::Get()->GetTexture(textureInfo.normal.c_str(), false, false);
@@ -43,13 +43,13 @@ Material::Material(TextureInfo textureInfo, float specularIntensity, float shini
 	m_TextureAO        = TextureLoader::Get()->GetTexture(textureInfo.ao.c_str(), false, false);
 }
 
-Material::Material(float specularIntensity, float shininess) : Material()
+MaterialLegacy::MaterialLegacy(float specularIntensity, float shininess) : MaterialLegacy()
 {
 	m_SpecularIntensity = specularIntensity;
 	m_Shininess = shininess;
 }
 
-Material::Material(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess) : Material()
+MaterialLegacy::MaterialLegacy(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess) : MaterialLegacy()
 {
 	m_Ambient = ambient;
 	m_Diffuse = diffuse;
@@ -57,7 +57,7 @@ Material::Material(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, flo
 	m_Shininess = shininess;
 }
 
-Material::Material(int txSlotAlbedo, int txSlotSpecular, int txSlotNormalMap, float shininess) : Material()
+MaterialLegacy::MaterialLegacy(int txSlotAlbedo, int txSlotSpecular, int txSlotNormalMap, float shininess) : MaterialLegacy()
 {
 	m_AlbedoMap = txSlotAlbedo;
 	m_SpecularMap = txSlotSpecular;
@@ -65,7 +65,7 @@ Material::Material(int txSlotAlbedo, int txSlotSpecular, int txSlotNormalMap, fl
 	m_Shininess = shininess;
 }
 
-Material::Material(H2M::RefH2M<H2M::ShaderH2M> shader) : Material()
+MaterialLegacy::MaterialLegacy(H2M::RefH2M<H2M::ShaderH2M> shader) : MaterialLegacy()
 {
 	m_Shader = shader;
 
@@ -73,7 +73,7 @@ Material::Material(H2M::RefH2M<H2M::ShaderH2M> shader) : Material()
 	m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
 }
 
-void Material::SetFlag(MaterialFlag flag, bool value)
+void MaterialLegacy::SetFlag(MaterialFlag flag, bool value)
 {
 	if (value)
 	{
@@ -85,7 +85,7 @@ void Material::SetFlag(MaterialFlag flag, bool value)
 	}
 }
 
-void Material::BindTextures(unsigned int slot)
+void MaterialLegacy::BindTextures(unsigned int slot)
 {
 	glActiveTexture(GL_TEXTURE0 + slot + 0);
 	if (m_TextureAlbedo) {
@@ -128,18 +128,18 @@ void Material::BindTextures(unsigned int slot)
 	}
 }
 
-void Material::UseMaterial(int specularIntensityLocation, int shininessLocation)
+void MaterialLegacy::UseMaterial(int specularIntensityLocation, int shininessLocation)
 {
 	glUniform1f(specularIntensityLocation, m_SpecularIntensity);
 	glUniform1f(shininessLocation, m_Shininess);
 }
 
-void Material::AddMap(MapType mapType, int textureSlot)
+void MaterialLegacy::AddMap(MapType mapType, int textureSlot)
 {
 	m_Maps.insert(std::make_pair(textureSlot, mapType));
 }
 
-Material::~Material()
+MaterialLegacy::~MaterialLegacy()
 {
 	m_Maps.clear();
 }

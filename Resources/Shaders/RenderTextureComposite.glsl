@@ -1,4 +1,4 @@
-// Render texture composite (Vulkan, SceneEnvMapVulkan, 7.5 of docs/engine/Game_Engine_Runtime_Guide.html): a texture
+// Render texture composite (Vulkan, 7.5 of docs/engine/Game_Engine_Runtime_Guide.html): a texture
 // camera's linear HDR view, exposed, tonemapped and gamma corrected as the viewport composite does it (ViewportComposite.glsl),
 // for a render texture of the Color format (a monitor, a minimap). No bloom, overlays or debug views: what a screen in the
 // game shows. An HDR render texture gets the view's linear light as it is (Passthrough), in its 32-bit floats.

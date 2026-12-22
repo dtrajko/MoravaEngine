@@ -1,6 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 
-#include "Scene/SceneEnvMapVulkan.h"
+#include "Scene/EditorAppScene.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/Scene/ComponentsH2M.h"
@@ -25,7 +25,7 @@
 #include <yaml-cpp/yaml.h>
 
 
-SceneEnvMapVulkan::SceneEnvMapVulkan()
+EditorAppScene::EditorAppScene()
 {
     sceneSettings.cameraPosition = glm::vec3(0.0f, 5.0f, 24.0f);
     sceneSettings.cameraStartYaw = -90.0f;
@@ -136,79 +136,79 @@ SceneEnvMapVulkan::SceneEnvMapVulkan()
 #endif
 }
 
-SceneEnvMapVulkan::~SceneEnvMapVulkan()
+EditorAppScene::~EditorAppScene()
 {
 #if defined(MORAVA_MONO)
     delete m_CsGame;
 #endif
 }
 
-void SceneEnvMapVulkan::SetupShaders()
+void EditorAppScene::SetupShaders()
 {
 }
 
-void SceneEnvMapVulkan::SetLightManager()
+void EditorAppScene::SetLightManager()
 {
 }
 
-void SceneEnvMapVulkan::SetWaterManager(int width, int height)
+void EditorAppScene::SetWaterManager(int width, int height)
 {
 }
 
-void SceneEnvMapVulkan::SetupTextures()
+void EditorAppScene::SetupTextures()
 {
 }
 
-void SceneEnvMapVulkan::SetupTextureSlots()
+void EditorAppScene::SetupTextureSlots()
 {
 }
 
-void SceneEnvMapVulkan::SetupMaterials()
+void EditorAppScene::SetupMaterials()
 {
 }
 
-void SceneEnvMapVulkan::SetupMeshes()
+void EditorAppScene::SetupMeshes()
 {
 }
 
-void SceneEnvMapVulkan::SetupModels()
+void EditorAppScene::SetupModels()
 {
 }
 
-void SceneEnvMapVulkan::SetupFramebuffers()
+void EditorAppScene::SetupFramebuffers()
 {
 }
 
-void SceneEnvMapVulkan::SetupUniforms()
+void EditorAppScene::SetupUniforms()
 {
 }
 
-void SceneEnvMapVulkan::Update(float timestep, Window* mainWindow)
+void EditorAppScene::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
 #if defined(MORAVA_MONO)
     m_CsGame->tick();
 #endif
 }
 
-void SceneEnvMapVulkan::UpdateImGui(float timestep, Window* mainWindow)
+void EditorAppScene::UpdateImGui(float timestep, Window* mainWindow)
 {
     // The editor's windows: the editor layer (EnvMapVulkanEditorLayer, pushed by EditorApplication)
 }
 
-void SceneEnvMapVulkan::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
+void EditorAppScene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
     // m_EnvMapVulkanEditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
 }
 
-void SceneEnvMapVulkan::OnEntitySelected(H2M::EntityH2M entity)
+void EditorAppScene::OnEntitySelected(H2M::EntityH2M entity)
 {
     // auto& tc = entity.GetComponent<H2M::TransformComponent>();
     // m_EnvMapEditorLayer->SetMeshEntity(entity);
 }
 
-void SceneEnvMapVulkan::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
+void EditorAppScene::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
     std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {

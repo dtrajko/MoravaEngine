@@ -1,4 +1,4 @@
-// SMAA, second pass (Vulkan, SceneEnvMapVulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): how much of its
+// SMAA, second pass (Vulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): how much of its
 // neighbors each edge pixel takes, from the length and the shape of its edge (the area and search lookup textures).
 #type vertex
 #version 450 core

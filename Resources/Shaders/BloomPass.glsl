@@ -1,4 +1,4 @@
-// Bloom (Vulkan, SceneEnvMapVulkan): fragment shader version of the downsample/upsample chain used by Hazel's compute
+// Bloom (Vulkan): fragment shader version of the downsample/upsample chain used by Hazel's compute
 // bloom (Resources/Shaders/PostProcessing/Bloom.glsl), after "Next Generation Post Processing in Call of Duty: Advanced
 // Warfare" (Jorge Jimenez, SIGGRAPH 2014). Every pass draws a fullscreen quad into one level of the bloom chain:
 //   Prefilter:  scene (full resolution) -> level 0 (half resolution), keeps only the bright parts (threshold, knee)

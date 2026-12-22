@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "H2M/Core/Events/KeyEventH2M.h"
 
@@ -12,7 +12,7 @@
 #include <string>
 
 
-class SceneDX11 : public Scene
+class SceneDX11 : public AppScene
 {
 public:
 	SceneDX11();

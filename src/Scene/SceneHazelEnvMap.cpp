@@ -14,7 +14,7 @@
 #include "Core/Math.h"
 #include "Core/Timer.h"
 #include "Core/Util.h"
-#include "EnvMap/EnvMapEditorLayer.h"
+#include "EnvMap/EditorLayerLegacy.h"
 #include "Mesh/Block.h"
 #include "Shader/MoravaShader.h"
 
@@ -118,7 +118,7 @@ SceneHazelEnvMap::SceneHazelEnvMap()
     SetupMaterials();
     SetupFramebuffers();
 
-    m_EnvMapEditorLayer = new EnvMapEditorLayer(TEXTURES_DIR "/HDR/umhlanga_sunrise_4k.hdr", this);
+    m_EnvMapEditorLayer = new EditorLayerLegacy(TEXTURES_DIR "/HDR/umhlanga_sunrise_4k.hdr", this);
 
     SetupMeshes();
     SetupModels();
@@ -191,7 +191,7 @@ void SceneHazelEnvMap::SetupUniforms()
 
 void SceneHazelEnvMap::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     float deltaTime = Timer::Get()->GetDeltaTime();
     m_EnvMapEditorLayer->OnUpdate(deltaTime);

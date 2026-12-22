@@ -88,7 +88,7 @@ void SceneInstanced::SetupGeometry()
 
 void SceneInstanced::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void SceneInstanced::UpdateImGui(float timestep, Window* mainWindow)

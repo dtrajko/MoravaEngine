@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
 const unsigned int SCENE_PBR_LIGHT_COUNT = 4;
 
-class ScenePBR : public Scene
+class ScenePBR : public AppScene
 {
 
 public:

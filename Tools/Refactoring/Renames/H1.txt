@@ -1,0 +1,41 @@
+# H1 (docs/rendering/RHI_Plan.html, #phase-h): the old classes give up the plain names, the live ones get them in H2-H5.
+# Run: python Tools/Refactoring/rename_identifiers.py Tools/Refactoring/Renames/H1.txt
+
+# distinctive names: everywhere
+name  SceneEnvMapVulkan    EditorAppScene
+name  SceneH2M             SceneLegacy
+name  SceneRendererH2M     SceneRendererLegacy
+name  EnvMapMaterial       PBRMaterialLegacy
+name  EnvMapEditorLayer    EditorLayerLegacy
+name  EnvMapSceneRenderer  EnvMapSceneRendererLegacy
+
+# common names: where the code names the class
+type  Renderer         RendererLegacy
+type  Scene            AppScene
+type  Material         MaterialLegacy
+type  MaterialLibrary  MaterialLibraryLegacy
+type  Model            ModelLegacy
+
+file  src/Renderer/Renderer.h                    src/Renderer/RendererLegacy.h
+file  src/Renderer/Renderer.cpp                  src/Renderer/RendererLegacy.cpp
+file  src/Scene/Scene.h                          src/Scene/AppScene.h
+file  src/Scene/Scene.cpp                        src/Scene/AppScene.cpp
+file  src/Scene/SceneEnvMapVulkan.h              src/Scene/EditorAppScene.h
+file  src/Scene/SceneEnvMapVulkan.cpp            src/Scene/EditorAppScene.cpp
+file  src/H2M/Scene/SceneH2M.h                   src/H2M/Scene/SceneLegacy.h
+file  src/H2M/Scene/SceneH2M.cpp                 src/H2M/Scene/SceneLegacy.cpp
+file  src/Material/Material.h                    src/Material/MaterialLegacy.h
+file  src/Material/Material.cpp                  src/Material/MaterialLegacy.cpp
+file  src/Material/MaterialLibrary.h             src/Material/MaterialLibraryLegacy.h
+file  src/Material/MaterialLibrary.cpp           src/Material/MaterialLibraryLegacy.cpp
+file  src/Mesh/Model.h                           src/Mesh/ModelLegacy.h
+file  src/Mesh/Model.cpp                         src/Mesh/ModelLegacy.cpp
+file  src/H2M/Renderer/SceneRendererH2M.h        src/H2M/Renderer/SceneRendererLegacy.h
+file  src/H2M/Renderer/SceneRendererH2M.cpp      src/H2M/Renderer/SceneRendererLegacy.cpp
+file  src/H2M/Renderer/SceneRendererH2M_ImGui.cpp src/H2M/Renderer/SceneRendererLegacy_ImGui.cpp
+file  src/EnvMap/EnvMapMaterial.h                src/EnvMap/PBRMaterialLegacy.h
+file  src/EnvMap/EnvMapMaterial.cpp              src/EnvMap/PBRMaterialLegacy.cpp
+file  src/EnvMap/EnvMapEditorLayer.h             src/EnvMap/EditorLayerLegacy.h
+file  src/EnvMap/EnvMapEditorLayer.cpp           src/EnvMap/EditorLayerLegacy.cpp
+file  src/EnvMap/EnvMapSceneRenderer.h           src/EnvMap/EnvMapSceneRendererLegacy.h
+file  src/EnvMap/EnvMapSceneRenderer.cpp         src/EnvMap/EnvMapSceneRendererLegacy.cpp

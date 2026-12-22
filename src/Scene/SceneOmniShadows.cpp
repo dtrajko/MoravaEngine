@@ -124,7 +124,7 @@ void SceneOmniShadows::SetupMeshes()
 
 void SceneOmniShadows::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 }
 
 void SceneOmniShadows::UpdateImGui(float timestep, Window* mainWindow)

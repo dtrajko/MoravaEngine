@@ -61,7 +61,7 @@ endif()
 # C# scripting of games on .NET 10 (src/Scripting, ScriptCore/): needs the .NET 10 SDK
 option(MORAVA_SCRIPTING "C# scripting on .NET (needs the .NET 10 SDK)" ON)
 
-# The older C# demo through mono (src/Mono, used by SceneEnvMapVulkan). The repository has mono's Windows libraries only.
+# The older C# demo through mono (src/Mono, used by EditorAppScene). The repository has mono's Windows libraries only.
 if(WIN32)
     option(MORAVA_MONO "C# scripting through mono" ON)
 else()
@@ -294,11 +294,12 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS RELATIVE ${SRC_DIR}
 )
 
 # Only the classes of the build's graphics APIs are compiled. A source file belongs to an API by its name:
-#   Vulkan      "Vulkan" anywhere in its path        (H2M/Platform/Vulkan/, EnvMapVulkan/, Scene/SceneEnvMapVulkan.cpp ...)
+#   Vulkan      "Vulkan" anywhere in its path        (H2M/Platform/Vulkan/, EnvMapVulkan/ ...), and the editor's application
+#               scene (Scene/EditorAppScene: made only in builds with Vulkan)
 #   OpenGL      a folder or file name that starts with "OpenGL"   (Platform/OpenGL/, .../OpenGLTextureH2M.cpp ...)
 #   DirectX 11  "DX11" anywhere in its path          (Platform/DX11/, Scene/SceneDX11.cpp)
 # Every other file is shared. Shared code that names a class of one API does so inside #if defined(GRAPHICS_API_...).
-set(MORAVA_SOURCES_OF_VULKAN "Vulkan")
+set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Scene/EditorAppScene\\.")
 set(MORAVA_SOURCES_OF_OPENGL "(^|/)OpenGL")
 set(MORAVA_SOURCES_OF_DIRECTX11 "DX11")
 foreach(api VULKAN OPENGL DIRECTX11)
@@ -308,7 +309,7 @@ foreach(api VULKAN OPENGL DIRECTX11)
     endif()
 endforeach()
 
-# The editor (src/Editor) edits the scene of SceneEnvMapVulkan (EnvMapVulkanScene), and the player (src/Player) runs it:
+# The editor (src/Editor) edits the scene of EditorAppScene (EnvMapVulkanScene), and the player (src/Player) runs it:
 # so far only in Vulkan builds
 if(NOT "VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
     list(FILTER SRC EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\.")
@@ -351,7 +352,7 @@ set(MORAVA_EDITOR_SOURCES
     "^Editor_Legacy/"
     "^Assets/(ModelImport|ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\."  # what makes cooked files and games: a player only reads them
     "^Navigation/NavMeshBuilder\\."                # the navmesh's bake (Recast): a player loads what was baked
-    "^EnvMap/EnvMap(SceneRenderer|SharedData)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
+    "^EnvMap/EnvMap(SceneRendererLegacy|SharedData)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
     "^HazelVulkan/"
     "^ImGui/"
     "^Mono/"
@@ -363,7 +364,7 @@ set(MORAVA_EDITOR_SOURCES
     "TestLayer"                                   # the test scenes of Hazel Vulkan and DirectX 11
     "EditorLayer"
     "^Platform/DX11/DX11Renderer\\."              # the renderer of SCENE_DX11, with its ImGui windows
-    "_ImGui\\.cpp$"                               # the ImGui windows of a core class (SceneRendererH2M_ImGui.cpp)
+    "_ImGui\\.cpp$"                               # the ImGui windows of a core class (SceneRendererLegacy_ImGui.cpp)
 )
 foreach(entry ${MORAVA_SOURCES_OF_OPENGL_SCENES})
     string(REPLACE "." "\\." entry_pattern "${entry}")
@@ -710,7 +711,7 @@ target_include_directories(MoravaCore PRIVATE
     $<TARGET_PROPERTY:ImGuizmo,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
-# The editor: ImGui, and what only the older scenes use (mono: C# in SceneEnvMapVulkan)
+# The editor: ImGui, and what only the older scenes use (mono: C# in EditorAppScene)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     MoravaCore
     ${MORAVA_EDITOR_ONLY_LIBRARIES}

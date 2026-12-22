@@ -6,7 +6,7 @@
 
 #include "SceneEnvironmentH2M.h"
 
-#include "SceneRendererH2M.h"
+#include "SceneRendererLegacy.h"
 
 namespace H2M
 {
@@ -14,7 +14,7 @@ namespace H2M
 	EnvironmentH2M EnvironmentH2M::Load(const std::string& filepath)
 	{
 		// FilePath = filepath;
-		auto [radiance, irradiance] = SceneRendererH2M::CreateEnvironmentMap(filepath);
+		auto [radiance, irradiance] = SceneRendererLegacy::CreateEnvironmentMap(filepath);
 		// return { filepath, radiance, irradiance };
 		return { filepath, radiance, irradiance };
 	}

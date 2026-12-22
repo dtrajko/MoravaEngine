@@ -1,4 +1,4 @@
-// TAA, resolve (Vulkan, SceneEnvMapVulkan, 8.2 of docs/engine/Game_Engine_Runtime_Guide.html): this frame's picture, whose
+// TAA, resolve (Vulkan, 8.2 of docs/engine/Game_Engine_Runtime_Guide.html): this frame's picture, whose
 // camera was moved by less than a pixel (the jitter), mixed with the history: the result of the frames before, read where
 // each surface point was in the previous frame. Over the frames every pixel gets the average of many sample positions.
 //
