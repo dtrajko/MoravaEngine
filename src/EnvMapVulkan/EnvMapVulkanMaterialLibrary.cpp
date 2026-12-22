@@ -21,8 +21,8 @@
 #include <unordered_map>
 
 
-std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> EnvMapVulkanMaterialLibrary::s_Materials;
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::s_DefaultMaterial;
+std::vector<H2M::Ref<EnvMapVulkanMaterial>> EnvMapVulkanMaterialLibrary::s_Materials;
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::s_DefaultMaterial;
 
 static const char* s_MapTextureNames[EnvMapVulkanMaterial::MapCount] = {
 	"u_AlbedoTexture", "u_NormalTexture", "u_MetalnessTexture", "u_RoughnessTexture", "u_EmissiveTexture", "u_AOTexture" };
@@ -54,7 +54,7 @@ static const char* s_FloatValueNames[] = {
 
 // Library materials are created with the shared HazelPBR_Static shader (shader library), so their descriptor sets don't depend
 // on any model's own shader instance. Set 1 is declared identically in HazelPBR_Anim, so skinned models can bind them too.
-static H2M::RefH2M<H2M::ShaderH2M> GetMaterialShader()
+static H2M::Ref<H2M::ShaderH2M> GetMaterialShader()
 {
 	return H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
 }
@@ -84,7 +84,7 @@ static uint64_t NewMaterialID()
 EnvMapVulkanMaterial::EnvMapVulkanMaterial(const std::string& name)
 	: m_ID(NewMaterialID()), m_Name(name)
 {
-	H2M::RefH2M<H2M::ShaderH2M> shader = GetMaterialShader().As<H2M::ShaderH2M>();
+	H2M::Ref<H2M::ShaderH2M> shader = GetMaterialShader().As<H2M::ShaderH2M>();
 	m_Values = H2M::MaterialH2M::Create(shader, name);
 
 	// Defaults (the storage starts zeroed: no maps, metalness 0)
@@ -99,10 +99,10 @@ RHI::BindingSet* EnvMapVulkanMaterial::GetBindingSet()
 	if (!m_BindingSet)
 	{
 		std::array<RHI::Texture*, EnvMapVulkanBindings::MaterialMapCount> maps = {};
-		H2M::RefH2M<H2M::Texture2D_H2M> white = H2M::RendererH2M::GetWhiteTexture();
+		H2M::Ref<H2M::Texture2D_H2M> white = H2M::RendererH2M::GetWhiteTexture();
 		for (uint32_t slot = 0; slot < MapCount; slot++)
 		{
-			const H2M::RefH2M<H2M::Texture2D_H2M>& texture = m_Maps[slot] ? m_Maps[slot] : white;
+			const H2M::Ref<H2M::Texture2D_H2M>& texture = m_Maps[slot] ? m_Maps[slot] : white;
 			maps[slot] = texture ? texture->GetRHITexture() : nullptr;
 		}
 		m_BindingSet = EnvMapVulkanBindings::CreateMaterialSet(maps);
@@ -114,7 +114,7 @@ RHI::BindingSet* EnvMapVulkanMaterial::GetBindingSet()
 	return m_BindingSet.Get();
 }
 
-void EnvMapVulkanMaterial::SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture)
+void EnvMapVulkanMaterial::SetMap(uint32_t slot, H2M::Ref<H2M::Texture2D_H2M> texture)
 {
 	if (slot >= MapCount || !texture)
 	{
@@ -131,20 +131,20 @@ void EnvMapVulkanMaterial::RemoveMap(uint32_t slot)
 	{
 		return;
 	}
-	m_Maps[slot] = H2M::RefH2M<H2M::Texture2D_H2M>();
+	m_Maps[slot] = H2M::Ref<H2M::Texture2D_H2M>();
 	m_BindingSet = nullptr;
 	Get<float>(s_MapToggleNames[slot]) = 0.0f;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::CreateMaterial(const std::string& name)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::CreateMaterial(const std::string& name)
 {
-	H2M::RefH2M<EnvMapVulkanMaterial> material = H2M::RefH2M<EnvMapVulkanMaterial>::Create(MakeUniqueName(name));
+	H2M::Ref<EnvMapVulkanMaterial> material = H2M::Ref<EnvMapVulkanMaterial>::Create(MakeUniqueName(name));
 	s_Materials.push_back(material);
 	return material;
 }
 
 // The values and maps of source into a new material (its descriptor set isn't in use yet)
-static void CopyValuesAndMaps(H2M::RefH2M<EnvMapVulkanMaterial> material, H2M::RefH2M<EnvMapVulkanMaterial> source)
+static void CopyValuesAndMaps(H2M::Ref<EnvMapVulkanMaterial> material, H2M::Ref<EnvMapVulkanMaterial> source)
 {
 	material->SetSurface(source->GetSurface());
 	material->GetCutoff() = source->GetCutoff();
@@ -169,9 +169,9 @@ static void CopyValuesAndMaps(H2M::RefH2M<EnvMapVulkanMaterial> material, H2M::R
 	}
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Duplicate(H2M::RefH2M<EnvMapVulkanMaterial> source)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Duplicate(H2M::Ref<EnvMapVulkanMaterial> source)
 {
-	H2M::RefH2M<EnvMapVulkanMaterial> material = CreateMaterial(source->GetName());
+	H2M::Ref<EnvMapVulkanMaterial> material = CreateMaterial(source->GetName());
 	CopyValuesAndMaps(material, source);
 	material->m_ParentID = source->m_ParentID;
 	material->m_Overrides = source->m_Overrides;
@@ -179,25 +179,25 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Duplicate(H2M::Re
 	return material;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::CreateVariant(H2M::RefH2M<EnvMapVulkanMaterial> parent)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::CreateVariant(H2M::Ref<EnvMapVulkanMaterial> parent)
 {
 	if (!parent)
 	{
-		return H2M::RefH2M<EnvMapVulkanMaterial>();
+		return H2M::Ref<EnvMapVulkanMaterial>();
 	}
-	H2M::RefH2M<EnvMapVulkanMaterial> material = CreateMaterial(parent->GetName() + " (Variant)");
+	H2M::Ref<EnvMapVulkanMaterial> material = CreateMaterial(parent->GetName() + " (Variant)");
 	CopyValuesAndMaps(material, parent); // identical to its parent: nothing overridden yet
 	material->m_ParentID = parent->m_ID;
 	material->TakeResolvedSnapshot();
 	return material;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::GetParent(const H2M::RefH2M<EnvMapVulkanMaterial>& material)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::GetParent(const H2M::Ref<EnvMapVulkanMaterial>& material)
 {
-	return material && material->m_ParentID != 0 ? FindByID(material->m_ParentID) : H2M::RefH2M<EnvMapVulkanMaterial>();
+	return material && material->m_ParentID != 0 ? FindByID(material->m_ParentID) : H2M::Ref<EnvMapVulkanMaterial>();
 }
 
-void EnvMapVulkanMaterialLibrary::ResetOverride(H2M::RefH2M<EnvMapVulkanMaterial> material, EnvMapVulkanMaterial::Property property)
+void EnvMapVulkanMaterialLibrary::ResetOverride(H2M::Ref<EnvMapVulkanMaterial> material, EnvMapVulkanMaterial::Property property)
 {
 	if (!material || !material->IsOverridden(property))
 	{
@@ -208,7 +208,7 @@ void EnvMapVulkanMaterialLibrary::ResetOverride(H2M::RefH2M<EnvMapVulkanMaterial
 	EnvMapVulkanMaterial::CopyProperty(material->m_Resolved, material->CaptureState(), property);
 }
 
-void EnvMapVulkanMaterialLibrary::Detach(H2M::RefH2M<EnvMapVulkanMaterial> material)
+void EnvMapVulkanMaterialLibrary::Detach(H2M::Ref<EnvMapVulkanMaterial> material)
 {
 	if (material)
 	{
@@ -222,12 +222,12 @@ bool EnvMapVulkanMaterialLibrary::ResolveVariants(const std::function<void()>& b
 	bool mapChanged = false;
 	bool waited = false;
 	std::set<EnvMapVulkanMaterial*> visited; // also ends a loop of parents (only possible with edited files)
-	std::function<void(H2M::RefH2M<EnvMapVulkanMaterial>)> resolve = [&](H2M::RefH2M<EnvMapVulkanMaterial> material) {
+	std::function<void(H2M::Ref<EnvMapVulkanMaterial>)> resolve = [&](H2M::Ref<EnvMapVulkanMaterial> material) {
 		if (!material->IsVariant() || !visited.insert(material.Raw()).second)
 		{
 			return;
 		}
-		H2M::RefH2M<EnvMapVulkanMaterial> parent = GetParent(material);
+		H2M::Ref<EnvMapVulkanMaterial> parent = GetParent(material);
 		if (!parent)
 		{
 			return; // its parent isn't in the library: it keeps its values
@@ -269,7 +269,7 @@ bool EnvMapVulkanMaterialLibrary::ResolveVariants(const std::function<void()>& b
 		}
 		material->TakeResolvedSnapshot();
 	};
-	for (const auto& material : std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>(s_Materials))
+	for (const auto& material : std::vector<H2M::Ref<EnvMapVulkanMaterial>>(s_Materials))
 	{
 		resolve(material);
 	}
@@ -290,7 +290,7 @@ static const std::filesystem::path& CanonicalPath(const std::string& file)
 	return found->second;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMaterial(H2M::RefH2M<H2M::ModelH2M> model, uint32_t i)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::ModelH2M> model, uint32_t i)
 {
 	auto& modelMaterials = model->GetMaterials();
 	if (i >= (uint32_t)modelMaterials.size())
@@ -308,11 +308,11 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 			return existing;
 		}
 	}
-	H2M::RefH2M<H2M::MaterialH2M> source = modelMaterials[i];
+	H2M::Ref<H2M::MaterialH2M> source = modelMaterials[i];
 	// Unnamed materials are named after the model ("boblampclean Material 2"), so they can be told apart in the library
 	std::string name = !source->GetName().empty() ? source->GetName() :
 		std::filesystem::path(model->GetFilePath()).stem().string() + " Material " + std::to_string(i);
-	H2M::RefH2M<EnvMapVulkanMaterial> material = CreateMaterial(name);
+	H2M::Ref<EnvMapVulkanMaterial> material = CreateMaterial(name);
 	material->m_SourceFile = model->GetFilePath();
 	material->m_SourceIndex = i;
 
@@ -334,7 +334,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 	for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
 	{
 		float toggle = material->Get<float>(s_MapToggleNames[slot]);
-		H2M::RefH2M<H2M::Texture2D_H2M> texture;
+		H2M::Ref<H2M::Texture2D_H2M> texture;
 		if (modelDescriptor)
 		{
 			auto textureIt = modelDescriptor->Textures.find(s_MapTextureNames[slot]);
@@ -354,7 +354,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 	return material;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::GetDefaultMaterial()
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::GetDefaultMaterial()
 {
 	if (!s_DefaultMaterial)
 	{
@@ -363,7 +363,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::GetDefaultMateria
 	return s_DefaultMaterial;
 }
 
-void EnvMapVulkanMaterialLibrary::Remove(H2M::RefH2M<EnvMapVulkanMaterial> material)
+void EnvMapVulkanMaterialLibrary::Remove(H2M::Ref<EnvMapVulkanMaterial> material)
 {
 	for (auto& other : s_Materials)
 	{
@@ -375,17 +375,17 @@ void EnvMapVulkanMaterialLibrary::Remove(H2M::RefH2M<EnvMapVulkanMaterial> mater
 	s_Materials.erase(std::remove(s_Materials.begin(), s_Materials.end(), material), s_Materials.end());
 	if (s_DefaultMaterial == material)
 	{
-		s_DefaultMaterial = H2M::RefH2M<EnvMapVulkanMaterial>();
+		s_DefaultMaterial = H2M::Ref<EnvMapVulkanMaterial>();
 	}
 }
 
 void EnvMapVulkanMaterialLibrary::Clear()
 {
 	s_Materials.clear();
-	s_DefaultMaterial = H2M::RefH2M<EnvMapVulkanMaterial>();
+	s_DefaultMaterial = H2M::Ref<EnvMapVulkanMaterial>();
 }
 
-void EnvMapVulkanMaterialLibrary::Rename(H2M::RefH2M<EnvMapVulkanMaterial> material, const std::string& name)
+void EnvMapVulkanMaterialLibrary::Rename(H2M::Ref<EnvMapVulkanMaterial> material, const std::string& name)
 {
 	size_t first = name.find_first_not_of(" \t");
 	if (!material || first == std::string::npos)
@@ -718,7 +718,7 @@ bool EnvMapVulkanMaterial::HasUnsavedChanges() const
 	return m_FilePath.empty() || ComputeContentHash() != m_SavedHash || !FileFollowsName(m_FilePath, m_Name);
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::FindByID(uint64_t id)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::FindByID(uint64_t id)
 {
 	for (auto& material : s_Materials)
 	{
@@ -727,7 +727,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::FindByID(uint64_t
 			return material;
 		}
 	}
-	return H2M::RefH2M<EnvMapVulkanMaterial>();
+	return H2M::Ref<EnvMapVulkanMaterial>();
 }
 
 std::string EnvMapVulkanMaterialLibrary::MakeFileName(const std::string& name, const std::string& fallback)
@@ -752,14 +752,14 @@ std::string EnvMapVulkanMaterialLibrary::MakeFileName(const std::string& name, c
 	return result.empty() ? fallback : result;
 }
 
-bool EnvMapVulkanMaterialLibrary::Save(H2M::RefH2M<EnvMapVulkanMaterial> material, const std::string& filepath)
+bool EnvMapVulkanMaterialLibrary::Save(H2M::Ref<EnvMapVulkanMaterial> material, const std::string& filepath)
 {
 	if (!material)
 	{
 		return false;
 	}
 	// A variant refers to its parent by ID: a parent never saved would be missing when the variant is loaded again
-	H2M::RefH2M<EnvMapVulkanMaterial> parentMaterial = GetParent(material);
+	H2M::Ref<EnvMapVulkanMaterial> parentMaterial = GetParent(material);
 	if (parentMaterial && parentMaterial->m_FilePath.empty() && parentMaterial != material)
 	{
 		Log::GetLogger()->info("Material '{0}': its parent '{1}' was never saved; saving it first", material->m_Name, parentMaterial->m_Name);
@@ -862,7 +862,7 @@ bool EnvMapVulkanMaterialLibrary::Save(H2M::RefH2M<EnvMapVulkanMaterial> materia
 	out << YAML::Key << "Maps" << YAML::Value << YAML::BeginMap;
 	for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
 	{
-		H2M::RefH2M<H2M::Texture2D_H2M> map = material->m_Maps[slot];
+		H2M::Ref<H2M::Texture2D_H2M> map = material->m_Maps[slot];
 		if (!map)
 		{
 			continue;
@@ -922,7 +922,7 @@ bool EnvMapVulkanMaterial::FindMapKind(const std::string& key, TextureCook::MapK
 	return false;
 }
 
-H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Load(const std::string& filepath)
+H2M::Ref<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Load(const std::string& filepath)
 {
 	YAML::Node root;
 	try
@@ -932,20 +932,20 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Load(const std::s
 	catch (const std::exception& e)
 	{
 		Log::GetLogger()->error("Material file '{0}' could not be read: {1}", filepath, e.what());
-		return H2M::RefH2M<EnvMapVulkanMaterial>();
+		return H2M::Ref<EnvMapVulkanMaterial>();
 	}
 	YAML::Node node = root["Material"];
 	if (!node || !node["ID"])
 	{
 		Log::GetLogger()->error("'{0}' is not a material file (it has no Material with an ID)", filepath);
-		return H2M::RefH2M<EnvMapVulkanMaterial>();
+		return H2M::Ref<EnvMapVulkanMaterial>();
 	}
 
 	const uint64_t id = node["ID"].as<uint64_t>();
 	const std::string name = node["Name"] ? node["Name"].as<std::string>() : std::filesystem::path(filepath).stem().string();
 
 	// The library's material with this ID (reloaded in place), or a new one
-	H2M::RefH2M<EnvMapVulkanMaterial> material = FindByID(id);
+	H2M::Ref<EnvMapVulkanMaterial> material = FindByID(id);
 	if (material)
 	{
 		if (material->m_Name != name)
@@ -996,7 +996,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Load(const std::s
 	{
 		YAML::Node map = maps ? maps[s_MapKeys[slot]] : YAML::Node();
 		const std::string mapFile = AssetReference::Read(map, "File");
-		H2M::RefH2M<H2M::Texture2D_H2M> texture;
+		H2M::Ref<H2M::Texture2D_H2M> texture;
 		if (!mapFile.empty())
 		{
 			if (AssetFiles::Exists(mapFile))
@@ -1007,7 +1007,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::Load(const std::s
 			if (!texture || !texture->Loaded())
 			{
 				Log::GetLogger()->warn("Material '{0}': its {1} map '{2}' could not be loaded", material->m_Name, s_MapKeys[slot], mapFile);
-				texture = H2M::RefH2M<H2M::Texture2D_H2M>();
+				texture = H2M::Ref<H2M::Texture2D_H2M>();
 			}
 		}
 		if (texture)

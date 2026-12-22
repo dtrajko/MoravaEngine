@@ -48,6 +48,6 @@ private:
 
 	bool m_MipsGenerated = false;
 
-	H2M::BufferH2M m_LocalStorage;
+	H2M::ByteBuffer m_LocalStorage;
 
 };

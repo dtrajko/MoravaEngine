@@ -4,13 +4,13 @@
  * @licence Apache License 2.0
  */
 
-#include "HashH2M.h"
+#include "Hash.h"
 
 
 namespace H2M
 {
 
-	uint32_t HashH2M::GenerateFNVHash(const char* str)
+	uint32_t Hash::GenerateFNVHash(const char* str)
 	{
 		constexpr uint32_t FNV_PRIME = 16777619u;
 		constexpr uint32_t OFFSET_BASIS = 2166136261u;
@@ -25,7 +25,7 @@ namespace H2M
 		return hash;
 	}
 
-	uint32_t HashH2M::GenerateFNVHash(const std::string& string)
+	uint32_t Hash::GenerateFNVHash(const std::string& string)
 	{
 		return GenerateFNVHash(string.c_str());
 	}

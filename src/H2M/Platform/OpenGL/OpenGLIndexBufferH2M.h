@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 #include "H2M/Renderer/IndexBufferH2M.h"
 
 #include "Core/Log.h"
@@ -43,7 +43,7 @@ namespace H2M {
 		uint32_t m_RendererID = 0;
 		uint32_t m_Size;
 
-		BufferH2M m_LocalData;
+		ByteBuffer m_LocalData;
 	};
 
 }

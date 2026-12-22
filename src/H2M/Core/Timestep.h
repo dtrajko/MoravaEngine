@@ -10,11 +10,11 @@
 namespace H2M
 {
 
-	class TimestepH2M
+	class Timestep
 	{
 	public:
-		TimestepH2M() {}
-		TimestepH2M(float time);
+		Timestep() {}
+		Timestep(float time);
 
 		inline float GetSeconds() const { return m_Time; }
 		inline float GetMilliseconds() const { return m_Time * 1000.0f; }

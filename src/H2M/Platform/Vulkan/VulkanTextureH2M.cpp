@@ -40,7 +40,7 @@ namespace H2M {
 				default: break;
 			}
 			Log::GetLogger()->error("TextureFormatToVkFormat: ImageFormatH2M '{0}' not supported!", static_cast<int>(format));
-			H2M_CORE_ASSERT(false);
+			MORAVA_CORE_ASSERT(false);
 			return VK_FORMAT_UNDEFINED;
 		}
 
@@ -263,7 +263,7 @@ namespace H2M {
 		: m_Path(path), m_Properties(properties)
 	{
 		bool loaded = LoadImageH2M(path);
-		H2M_CORE_ASSERT(loaded);
+		MORAVA_CORE_ASSERT(loaded);
 		if (!loaded)
 		{
 			// TODO(Yan): move this to asset manager
@@ -278,9 +278,9 @@ namespace H2M {
 		imageSpec.DebugName = properties.DebugName;
 		m_Image = Image2D_H2M::Create(imageSpec);
 
-		H2M_CORE_ASSERT(m_Format != ImageFormatH2M::None);
+		MORAVA_CORE_ASSERT(m_Format != ImageFormatH2M::None);
 
-		// RefH2M<VulkanTexture2D_H2M> instance = this;
+		// Ref<VulkanTexture2D_H2M> instance = this;
 		// RendererH2M::Submit([instance]() mutable {});
 		{
 			Invalidate();
@@ -314,7 +314,7 @@ namespace H2M {
 
 		if (!m_ImageData.Data)
 		{
-			// H2M_CORE_ASSERT(m_ImageData.Data, "Failed to load image!");
+			// MORAVA_CORE_ASSERT(m_ImageData.Data, "Failed to load image!");
 			Log::GetLogger()->error("Failed to load image '{0}'!", path);
 			throw "Failed to load image '" + path + "'!";
 		}
@@ -323,15 +323,15 @@ namespace H2M {
 		m_Height = height;
 		m_Channels = channels;
 
-		H2M_CORE_ASSERT(m_Format != ImageFormatH2M::None);
+		MORAVA_CORE_ASSERT(m_Format != ImageFormatH2M::None);
 
 		//	if (channels != 4 && channels != 3) {
-		//		H2M_CORE_ASSERT(channels == 4 || channels == 3);
+		//		MORAVA_CORE_ASSERT(channels == 4 || channels == 3);
 		//		Log::GetLogger()->error("Invalid number of channels: '{0}'!", channels);
 		//		return;
 		//	}
 
-		// H2M_CORE_ASSERT(channels == 4);
+		// MORAVA_CORE_ASSERT(channels == 4);
 
 		//	Ref<VulkanTexture2D_H2M> instance = this;
 		//	HazelRenderer::Submit([instance]() mutable
@@ -352,7 +352,7 @@ namespace H2M {
 		// (VK_FORMAT_R8G8B8A8_SRGB, as file textures load it), not the 3 of OpenGL's GL_SRGB8 the shared table counts
 		uint32_t size = format == ImageFormatH2M::SRGB ? width * height * 4 : Utils::GetImageMemorySize(format, width, height);
 
-		m_ImageData = BufferH2M::Copy(data, size);
+		m_ImageData = ByteBuffer::Copy(data, size);
 		memcpy(m_ImageData.Data, data, m_ImageData.Size);
 
 		//	Ref<VulkanTexture2D_H2M> instance = this;
@@ -366,7 +366,7 @@ namespace H2M {
 
 	VulkanTexture2D_H2M::VulkanTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrapH2M wrap)
 	{
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 	}
 
 	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, const TextureCook::CookedTexture& cooked)
@@ -458,7 +458,7 @@ namespace H2M {
 			m_Format = ImageFormatH2M::RGBA;
 		}
 
-		H2M_CORE_ASSERT(m_ImageData.Data, "Failed to load image!");
+		MORAVA_CORE_ASSERT(m_ImageData.Data, "Failed to load image!");
 		if (!m_ImageData.Data)
 			return false;
 
@@ -528,7 +528,7 @@ namespace H2M {
 
 	// void VulkanTexture2D_H2M::Resize(uint32_t width, uint32_t height) {} // method removed in Hazel Live 18.03.2021 #2
 
-	BufferH2M VulkanTexture2D_H2M::GetWriteableBuffer()
+	ByteBuffer VulkanTexture2D_H2M::GetWriteableBuffer()
 	{
 		return m_ImageData;
 	}
@@ -583,7 +583,7 @@ namespace H2M {
 		if (data)
 		{
 			uint32_t size = width * height * 4 * 6; // six layers
-			m_LocalStorage = BufferH2M::Copy(data, size);
+			m_LocalStorage = ByteBuffer::Copy(data, size);
 		}
 
 		// Ref<VulkanTextureCube> instance = this;

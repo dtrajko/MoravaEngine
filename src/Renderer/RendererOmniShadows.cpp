@@ -17,11 +17,11 @@ void RendererOmniShadows::Init(AppScene* scene)
 
 void RendererOmniShadows::SetShaders()
 {
-	H2M::RefH2M<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
+	H2M::Ref<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("omniShadow", shaderOmniShadow));
 	Log::GetLogger()->info("RendererOmniShadows: shaderOmniShadow compiled [programID={0}]", shaderOmniShadow->GetProgramID());
 
-	H2M::RefH2M<MoravaShader> shaderMain = MoravaShader::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
+	H2M::Ref<MoravaShader> shaderMain = MoravaShader::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("main", shaderMain));
 	Log::GetLogger()->info("RendererOmniShadows: shaderMain compiled [programID={0}]", shaderMain->GetProgramID());
 }
@@ -85,7 +85,7 @@ void RendererOmniShadows::RenderPassMain(Window* mainWindow, AppScene* scene, gl
 	// Clear the window
 	RendererBasic::Clear();
 
-	H2M::RefH2M<MoravaShader> shaderMain = RendererBasic::GetShaders()["main"];
+	H2M::Ref<MoravaShader> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	shaderMain->SetMat4("model", glm::mat4(1.0f));

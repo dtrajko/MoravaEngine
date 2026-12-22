@@ -16,7 +16,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -132,8 +132,8 @@ static bool SaveSceneTo(const std::string& requestedPath)
 	bool materialsOk = true;
 	uint32_t savedCount = 0;
 	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
-		std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> chain;
-		for (H2M::RefH2M<EnvMapVulkanMaterial> material = part.Material; material && visited.insert(material.Raw()).second;
+		std::vector<H2M::Ref<EnvMapVulkanMaterial>> chain;
+		for (H2M::Ref<EnvMapVulkanMaterial> material = part.Material; material && visited.insert(material.Raw()).second;
 			material = EnvMapVulkanMaterialLibrary::GetParent(material))
 		{
 			chain.push_back(material);

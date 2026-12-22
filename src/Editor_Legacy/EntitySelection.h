@@ -10,7 +10,7 @@
 struct SelectedSubmesh
 {
 	H2M::EntityH2M Entity;
-	H2M::RefH2M<H2M::MeshH2M> Mesh;
+	H2M::Ref<H2M::MeshH2M> Mesh;
 	float Distance;
 };
 

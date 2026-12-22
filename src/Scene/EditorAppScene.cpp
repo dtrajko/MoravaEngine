@@ -119,7 +119,7 @@ EditorAppScene::EditorAppScene()
     SetupMaterials();
     SetupFramebuffers();
 
-    H2M::RefH2M<H2M::UserPreferencesH2M> userPreferences = H2M::RefH2M<H2M::UserPreferencesH2M>::Create();
+    H2M::Ref<H2M::UserPreferencesH2M> userPreferences = H2M::Ref<H2M::UserPreferencesH2M>::Create();
     userPreferences->FilePath = TEXTURES_DIR "/HDR/quarry_04_puresky_2k.hdr";
     EnvMapVulkanRenderer::SetEnvironmentMapFile(userPreferences->FilePath); // the scene is created before the renderer's Init
 
@@ -209,7 +209,7 @@ void EditorAppScene::OnEntitySelected(H2M::EntityH2M entity)
 }
 
 void EditorAppScene::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {
         // m_EnvMapVulkanEditorLayer->OnRenderShadow(mainWindow);

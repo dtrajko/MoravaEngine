@@ -16,7 +16,7 @@
 namespace H2M
 {
 
-	class ContentBrowserPanelH2M : public RefCountedH2M // TODO: ContentBrowserPanelH2M => EditorPanelH2M => RefCountedH2M
+	class ContentBrowserPanelH2M : public RefCounted // TODO: ContentBrowserPanelH2M => EditorPanelH2M => RefCounted
 	{
 	public:
 		ContentBrowserPanelH2M();
@@ -31,8 +31,8 @@ namespace H2M
 		std::filesystem::path m_CurrentDirectory;
 		std::filesystem::path m_CurrentDirectoryOld;
 
-		RefH2M<Texture2D_H2M> m_TextureDirectory;
-		RefH2M<Texture2D_H2M> m_TextureFile;
+		Ref<Texture2D_H2M> m_TextureDirectory;
+		Ref<Texture2D_H2M> m_TextureFile;
 
 		float m_TableCellWidth = 48.0f;
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Scene/ComponentsH2M.h"
 
 #include "Core/CommonValues.h"
@@ -36,8 +36,8 @@ public:
 
 	static bool DrawVec3Control(const std::string& label, glm::vec3& values, float resetValue = 0.0f, float columnWidth = 100.0f);
 
-	static void DrawMaterialUI(H2M::RefH2M<PBRMaterialLegacy> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture);
-	static void DragAndDropTarget(H2M::RefH2M<H2M::Texture2D_H2M>& texture, bool srgb = false);
+	static void DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref<H2M::Texture2D_H2M> checkerboardTexture);
+	static void DragAndDropTarget(H2M::Ref<H2M::Texture2D_H2M>& texture, bool srgb = false);
 
 	// ImGui UI helpers
 	static bool Property(const std::string& name, bool& value);

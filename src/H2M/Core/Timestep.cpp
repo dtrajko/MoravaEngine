@@ -4,13 +4,13 @@
  * @licence Apache License 2.0
  */
 
-#include "TimestepH2M.h"
+#include "Timestep.h"
 
 
 namespace H2M
 {
 
-	TimestepH2M::TimestepH2M(float time)
+	Timestep::Timestep(float time)
 		: m_Time(time)
 	{
 	}

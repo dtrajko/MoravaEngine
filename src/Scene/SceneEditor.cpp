@@ -463,7 +463,7 @@ void SceneEditor::LoadScene()
         else if (tokens.size() >= 1 && tokens[0] == "EndObject") {
             sceneObject->id = (int)m_SceneObjects.size();
             sceneObject->transform = Math::CreateTransform(sceneObject->position, sceneObject->rotation, sceneObject->scale);
-            sceneObject->SetAABB(new AABB(sceneObject->positionAABB, sceneObject->rotation, sceneObject->scaleAABB));
+            sceneObject->SetAABB(new AABBLegacy(sceneObject->positionAABB, sceneObject->rotation, sceneObject->scaleAABB));
             sceneObject->pivot = new Pivot(sceneObject->position, sceneObject->scale);
             Mesh* mesh = nullptr;
             ModelLegacy* model = nullptr;
@@ -794,7 +794,7 @@ void SceneEditor::UpdateImGui(float timestep, Window* mainWindow)
             {
                 ImVec2 imageSize(96.0f, 96.0f);
 
-                for (std::map<std::string, H2M::RefH2M<MoravaTexture>>::iterator it = textures.begin(); it != textures.end(); ++it)
+                for (std::map<std::string, H2M::Ref<MoravaTexture>>::iterator it = textures.begin(); it != textures.end(); ++it)
                 {
                     ImGui::TextUnformatted(it->first.c_str());
                     ImGui::Image((void*)(intptr_t)it->second->GetID(), imageSize);
@@ -1496,7 +1496,7 @@ void SceneEditor::Update(float timestep, Window* mainWindow)
     MousePicker::Get()->GetPointOnRay(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(), MousePicker::Get()->m_RayRange);
 
     for (auto& object : m_SceneObjects) {
-        object->isSelected = AABB::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
+        object->isSelected = AABBLegacy::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
             object->GetAABB()->GetMin(), object->GetAABB()->GetMax(), glm::vec2(0.0f));
 
         if (object->m_Type == "mesh" && object->mesh != nullptr)
@@ -1697,7 +1697,7 @@ Mesh* SceneEditor::CreateNewMesh(int meshTypeID, glm::vec3 scale, std::string* n
         *name = "drone";
         break;
     case MESH_TYPE_M1911:
-        mesh = new H2M::ModelH2M(MODELS_DIR "/M1911/m1911.fbx", H2M::RefH2M<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
+        mesh = new H2M::ModelH2M(MODELS_DIR "/M1911/m1911.fbx", H2M::Ref<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
         *name = "M1911";
         break;
     default:
@@ -1725,7 +1725,7 @@ SceneObject* SceneEditor::CreateNewSceneObject()
     sceneObject->textureName     = "none";
     sceneObject->tilingFactor    = 1.0f;
     sceneObject->isSelected      = true;
-    sceneObject->SetAABB(new AABB(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f)));
+    sceneObject->SetAABB(new AABBLegacy(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f)));
     sceneObject->pivot           = new Pivot(glm::vec3(0.0f), glm::vec3(1.0f));
     sceneObject->m_Type          = "";
     sceneObject->mesh            = nullptr;
@@ -1920,7 +1920,7 @@ void SceneEditor::AddSceneObject()
         sceneObject->materialName = materialName;
         sceneObject->positionAABB = positionAABB;
         sceneObject->scaleAABB = scaleAABB;
-        sceneObject->SetAABB(new AABB(positionAABB, glm::vec3(0.0f), scaleAABB));
+        sceneObject->SetAABB(new AABBLegacy(positionAABB, glm::vec3(0.0f), scaleAABB));
     }
     else if (objectType == "particle_system")
     {
@@ -1936,7 +1936,7 @@ void SceneEditor::AddSceneObject()
         sceneObject->materialName = materialName;
         sceneObject->positionAABB = positionAABB;
         sceneObject->scaleAABB = scaleAABB;
-        sceneObject->SetAABB(new AABB(positionAABB, glm::vec3(0.0f), scaleAABB));
+        sceneObject->SetAABB(new AABBLegacy(positionAABB, glm::vec3(0.0f), scaleAABB));
     }
 
     m_SceneObjects.push_back(sceneObject);
@@ -1981,7 +1981,7 @@ void SceneEditor::CopySceneObject(Window* mainWindow, std::vector<SceneObject*>*
     newSceneObject->textureName     = oldSceneObject->textureName;
     newSceneObject->tilingFactor    = oldSceneObject->tilingFactor;
     newSceneObject->isSelected      = true;
-    newSceneObject->SetAABB(new AABB(newSceneObject->positionAABB, newSceneObject->rotation, newSceneObject->scaleAABB));
+    newSceneObject->SetAABB(new AABBLegacy(newSceneObject->positionAABB, newSceneObject->rotation, newSceneObject->scaleAABB));
     newSceneObject->pivot           = new Pivot(newSceneObject->position, newSceneObject->scale);
     newSceneObject->m_Type          = oldSceneObject->m_Type;
     newSceneObject->mesh            = mesh;
@@ -2073,7 +2073,7 @@ SceneObjectParticleSystem* SceneEditor::AddNewSceneObjectParticleSystem(int obje
     return particle_system;
 }
 
-void SceneEditor::SetUniformsShaderEditor(H2M::RefH2M<MoravaShader> shaderEditor, H2M::RefH2M<MoravaTexture> texture, SceneObject* sceneObject)
+void SceneEditor::SetUniformsShaderEditor(H2M::Ref<MoravaShader> shaderEditor, H2M::Ref<MoravaTexture> texture, SceneObject* sceneObject)
 {
     shaderEditor->Bind();
 
@@ -2108,7 +2108,7 @@ void SceneEditor::SetUniformsShaderEditor(H2M::RefH2M<MoravaShader> shaderEditor
     shaderEditor->SetInt("shadowMap", 2);
 }
 
-void SceneEditor::SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEditorPBR, H2M::RefH2M<MoravaTexture> texture, H2M::RefH2M<MaterialLegacy> material, SceneObject* sceneObject)
+void SceneEditor::SetUniformsShaderEditorPBR(H2M::Ref<MoravaShader> shaderEditorPBR, H2M::Ref<MoravaTexture> texture, H2M::Ref<MaterialLegacy> material, SceneObject* sceneObject)
 {
     shaderEditorPBR->Bind();
 
@@ -2136,7 +2136,7 @@ void SceneEditor::SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEdi
     shaderEditorPBR->SetInt("shadowMap", 8);
 }
 
-void SceneEditor::SetUniformsShaderSkinning(H2M::RefH2M<MoravaShader> shaderSkinning, SceneObject* sceneObject, float runningTime)
+void SceneEditor::SetUniformsShaderSkinning(H2M::Ref<MoravaShader> shaderSkinning, SceneObject* sceneObject, float runningTime)
 {
     RendererBasic::DisableCulling();
 
@@ -2158,7 +2158,7 @@ void SceneEditor::SetUniformsShaderSkinning(H2M::RefH2M<MoravaShader> shaderSkin
     }
 }
 
-void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shaderHybridAnimPBR, H2M::RefH2M<MoravaTexture> texture, SceneObject* sceneObject, float runningTime)
+void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> shaderHybridAnimPBR, H2M::Ref<MoravaTexture> texture, SceneObject* sceneObject, float runningTime)
 {
     RendererBasic::DisableCulling();
 
@@ -2176,7 +2176,7 @@ void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shade
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", RendererBasic::GetProjectionMatrix() * m_Camera->GetViewMatrix());
     shaderHybridAnimPBR->SetFloat3("u_CameraPosition", m_Camera->GetPosition());
 
-    H2M::RefH2M<MaterialLegacy> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
+    H2M::Ref<MaterialLegacy> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
 
     baseMaterial->GetTextureAlbedo()->Bind(m_SamplerSlots["albedo"]);
     baseMaterial->GetTextureNormal()->Bind(m_SamplerSlots["normal"]);
@@ -2207,7 +2207,7 @@ void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shade
     auto& materials = meshAnimPBR->GetMaterials();
 
     int submeshIndex = 0;
-    for (H2M::RefH2M<H2M::MeshH2M> submesh : meshAnimPBR->GetMeshes())
+    for (H2M::Ref<H2M::MeshH2M> submesh : meshAnimPBR->GetMeshes())
     {
         // Material
         auto material = materials[submesh->MaterialIndex];
@@ -2231,7 +2231,7 @@ void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shade
     }
 }
 
-void SceneEditor::SetUniformsShaderWater(H2M::RefH2M<MoravaShader> shaderWater, SceneObject* sceneObject, glm::mat4& projectionMatrix)
+void SceneEditor::SetUniformsShaderWater(H2M::Ref<MoravaShader> shaderWater, SceneObject* sceneObject, glm::mat4& projectionMatrix)
 {
     RendererBasic::EnableTransparency();
 
@@ -2343,7 +2343,7 @@ void SceneEditor::AddLightsToSceneObjects()
     sceneObject->materialName = "none";
     sceneObject->positionAABB = glm::vec3(0.0f);
     sceneObject->scaleAABB = sceneObject->scale;
-    sceneObject->SetAABB(new AABB(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
+    sceneObject->SetAABB(new AABBLegacy(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
     sceneObject->pivot = new Pivot(sceneObject->position, sceneObject->scale);
 
     m_SceneObjects.push_back(sceneObject);
@@ -2378,7 +2378,7 @@ void SceneEditor::AddLightsToSceneObjects()
         sceneObject->materialName = "none";
         sceneObject->positionAABB = glm::vec3(0.0f);
         sceneObject->scaleAABB = sceneObject->scale;
-        sceneObject->SetAABB(new AABB(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
+        sceneObject->SetAABB(new AABBLegacy(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
         sceneObject->pivot = new Pivot(sceneObject->position, sceneObject->scale);
 
         m_SceneObjects.push_back(sceneObject);
@@ -2417,7 +2417,7 @@ void SceneEditor::AddLightsToSceneObjects()
         sceneObject->materialName = "none";
         sceneObject->positionAABB = glm::vec3(0.0f);
         sceneObject->scaleAABB = sceneObject->scale;
-        sceneObject->SetAABB(new AABB(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
+        sceneObject->SetAABB(new AABBLegacy(sceneObject->positionAABB, glm::vec3(0.0f), sceneObject->scaleAABB));
         sceneObject->pivot = new Pivot(sceneObject->position, sceneObject->scale);
 
         m_SceneObjects.push_back(sceneObject);
@@ -2426,7 +2426,7 @@ void SceneEditor::AddLightsToSceneObjects()
     }
 }
 
-void SceneEditor::RenderLightSources(H2M::RefH2M<MoravaShader> shaderGizmo)
+void SceneEditor::RenderLightSources(H2M::Ref<MoravaShader> shaderGizmo)
 {
     shaderGizmo->Bind();
 
@@ -2493,7 +2493,7 @@ void SceneEditor::RenderLightSources(H2M::RefH2M<MoravaShader> shaderGizmo)
     }
 }
 
-void SceneEditor::RenderSkybox(H2M::RefH2M<MoravaShader> shaderBackground)
+void SceneEditor::RenderSkybox(H2M::Ref<MoravaShader> shaderBackground)
 {
     // m_BlurEffect->Render();
 
@@ -2531,7 +2531,7 @@ void SceneEditor::RenderSkybox(H2M::RefH2M<MoravaShader> shaderBackground)
     m_MaterialWorkflowPBR->GetSkyboxCube()->Render();
 }
 
-void SceneEditor::RenderLineElements(H2M::RefH2M<MoravaShader> shaderBasic, glm::mat4 projectionMatrix)
+void SceneEditor::RenderLineElements(H2M::Ref<MoravaShader> shaderBasic, glm::mat4 projectionMatrix)
 {
     if (!m_DrawGizmos) return;
 
@@ -2564,7 +2564,7 @@ void SceneEditor::RenderLineElements(H2M::RefH2M<MoravaShader> shaderBasic, glm:
     m_PivotScene->Draw(shaderBasic, projectionMatrix, m_Camera->GetViewMatrix());
 }
 
-void SceneEditor::RenderFramebufferTextures(H2M::RefH2M<MoravaShader> shaderEditor)
+void SceneEditor::RenderFramebufferTextures(H2M::Ref<MoravaShader> shaderEditor)
 {
     // A quad for displaying a shadow map on it
     shaderEditor->Bind();
@@ -2577,7 +2577,7 @@ void SceneEditor::RenderFramebufferTextures(H2M::RefH2M<MoravaShader> shaderEdit
     m_Quad->Render();
 }
 
-void SceneEditor::RenderGlassObjects(H2M::RefH2M<MoravaShader> shaderGlass)
+void SceneEditor::RenderGlassObjects(H2M::Ref<MoravaShader> shaderGlass)
 {
     // Glass objects (Reflection/Refraction/Fresnel)
     shaderGlass->Bind();
@@ -2603,7 +2603,7 @@ void SceneEditor::RenderGlassObjects(H2M::RefH2M<MoravaShader> shaderGlass)
 }
 
 void SceneEditor::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     m_ActiveRenderPasses.push_back(passType); // for displaying all render passes in ImGui
 
@@ -2651,8 +2651,8 @@ void SceneEditor::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::st
 
         float runningTime = ((float)glfwGetTime() * 1000.0f - m_StartTimestamp) / 1000.0f;
 
-        H2M::RefH2M<MoravaTexture> texture = ResourceManager::HotLoadTexture(object->textureName);
-        H2M::RefH2M<MaterialLegacy> material = ResourceManager::HotLoadMaterial(object->materialName);
+        H2M::Ref<MoravaTexture> texture = ResourceManager::HotLoadTexture(object->textureName);
+        H2M::Ref<MaterialLegacy> material = ResourceManager::HotLoadMaterial(object->materialName);
 
         // Don't render Lights (id = 0 to 8), it's done in RenderLightSources()
         if (object->name.substr(0, 6) == "Light.")

@@ -12,15 +12,15 @@
 namespace H2M
 {
 
-	struct AABB_H2M
+	struct AABB
 	{
 
 		glm::vec3 Min, Max;
 
-        AABB_H2M()
+        AABB()
 			: Min(0.0f), Max(0.0f) {}
 
-        AABB_H2M(const glm::vec3& min, const glm::vec3& max)
+        AABB(const glm::vec3& min, const glm::vec3& max)
 			: Min(min), Max(max) {}
 
 		bool Intersect(const glm::vec3& rayOrigin, const glm::vec3& rayDirection, float& t) const

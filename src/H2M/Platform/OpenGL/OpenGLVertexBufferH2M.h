@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 #include "H2M/Renderer/VertexBufferH2M.h"
 
 #include "Core/Log.h"
@@ -46,7 +46,7 @@ namespace H2M {
 		VertexBufferUsageH2M m_Usage;
 		VertexBufferLayoutH2M m_Layout;
 
-		BufferH2M m_LocalData;
+		ByteBuffer m_LocalData;
 	};
 
 }

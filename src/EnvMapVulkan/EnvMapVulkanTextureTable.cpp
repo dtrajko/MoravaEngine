@@ -28,9 +28,9 @@ void EnvMapVulkanTextureTable::BeginUse()
 	m_RetiredSlots.resize(kept);
 }
 
-uint32_t EnvMapVulkanTextureTable::GetSlot(const H2M::RefH2M<H2M::Texture2D_H2M>& textureRef)
+uint32_t EnvMapVulkanTextureTable::GetSlot(const H2M::Ref<H2M::Texture2D_H2M>& textureRef)
 {
-	H2M::RefH2M<H2M::Texture2D_H2M> texture = textureRef;
+	H2M::Ref<H2M::Texture2D_H2M> texture = textureRef;
 	auto found = m_Index.find(texture.Raw());
 	if (found != m_Index.end())
 	{
@@ -75,7 +75,7 @@ void EnvMapVulkanTextureTable::EndUse()
 		{
 			// No material's entry has this element any more, so no later frame's ray hit reads it: it may stay as it is
 			m_Index.erase(slot.Texture.Raw());
-			slot.Texture = H2M::RefH2M<H2M::Texture2D_H2M>();
+			slot.Texture = H2M::Ref<H2M::Texture2D_H2M>();
 			m_RetiredSlots.push_back({ index, ReuseAfter });
 			// A write still waiting for this element would write an image that may be gone
 			m_Writes.erase(std::remove_if(m_Writes.begin(), m_Writes.end(), [index](const Write& write) { return write.Slot == index; }), m_Writes.end());

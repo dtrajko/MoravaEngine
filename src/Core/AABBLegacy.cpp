@@ -1,15 +1,15 @@
-#include "Core/AABB.h"
+#include "Core/AABBLegacy.h"
 
 #include "Core/Math.h"
 
 #include <limits>
 
 
-AABB::AABB() : AABB(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f))
+AABBLegacy::AABBLegacy() : AABBLegacy(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f))
 {
 }
 
-AABB::AABB(glm::vec3 positionOrigin, glm::quat rotationOrigin, glm::vec3 scaleOrigin)
+AABBLegacy::AABBLegacy(glm::vec3 positionOrigin, glm::quat rotationOrigin, glm::vec3 scaleOrigin)
 {
     m_IsColliding = false;
 
@@ -55,12 +55,12 @@ AABB::AABB(glm::vec3 positionOrigin, glm::quat rotationOrigin, glm::vec3 scaleOr
     TransformBounds(glm::vec3(0.0f), glm::quat(glm::vec3(0.0f)), glm::vec3(1.0f));
 }
 
-void AABB::UpdatePosition(glm::vec3 positionOrigin)
+void AABBLegacy::UpdatePosition(glm::vec3 positionOrigin)
 {
     m_PositionOrigin = positionOrigin;
 }
 
-void AABB::Update(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject)
+void AABBLegacy::Update(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject)
 {
     // printf("AABB::Update scaleObject [ %.2ff %.2ff %.2ff ]\n", scaleObject.x, scaleObject.y, scaleObject.z);
 
@@ -71,7 +71,7 @@ void AABB::Update(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 
     }
 }
 
-void AABB::TransformBounds(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject)
+void AABBLegacy::TransformBounds(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject)
 {
     glm::vec3 transformPosition = m_PositionOrigin + positionObject;
     glm::vec3 transformScale = m_ScaleOrigin * scaleObject;
@@ -143,17 +143,17 @@ void AABB::TransformBounds(glm::vec3 positionObject, glm::quat rotationObject, g
     // printf("AABB::TransformBounds m_Scale [ %.2ff %.2ff %.2ff ]\n", m_Scale.x, m_Scale.y, m_Scale.z);
 }
 
-glm::vec3 AABB::GetMin() const
+glm::vec3 AABBLegacy::GetMin() const
 {
     return m_BoundMin;
 }
 
-glm::vec3 AABB::GetMax() const
+glm::vec3 AABBLegacy::GetMax() const
 {
     return m_BoundMax;
 }
 
-void AABB::Draw()
+void AABBLegacy::Draw()
 {
     m_Indices = {
         0, 1,
@@ -205,7 +205,7 @@ void AABB::Draw()
     glDeleteVertexArrays(1, &m_LineVAO);
 }
 
-bool AABB::Contains(glm::vec3 position, glm::vec3 scale)
+bool AABBLegacy::Contains(glm::vec3 position, glm::vec3 scale)
 {
 	bool contains = !(
 		m_Position.x + (m_ScaleOrigin.x * m_Scale.x) < position.x || position.x + scale.x < m_Position.x ||
@@ -217,7 +217,7 @@ bool AABB::Contains(glm::vec3 position, glm::vec3 scale)
 /*
  * https://www.toptal.com/game/video-game-physics-part-ii-collision-detection-for-solid-objects
  */
-bool AABB::TestAABBOverlap(AABB * a, AABB * b)
+bool AABBLegacy::TestAABBOverlap(AABBLegacy * a, AABBLegacy * b)
 {
 	float d1x = b->m_Position.x - a->m_Position.x + (a->m_ScaleOrigin.x * a->m_Scale.x);
     float d1y = b->m_Position.y - a->m_Position.y + (a->m_ScaleOrigin.y * a->m_Scale.y);
@@ -240,7 +240,7 @@ bool AABB::TestAABBOverlap(AABB * a, AABB * b)
  * https://github.com/JOML-CI/JOML/blob/master/src/org/joml/Intersectionf.java
  *
  */
-bool AABB::IntersectRayAab(glm::vec3 origin, glm::vec3 dir, glm::vec3 min, glm::vec3 max, glm::vec2 result)
+bool AABBLegacy::IntersectRayAab(glm::vec3 origin, glm::vec3 dir, glm::vec3 min, glm::vec3 max, glm::vec2 result)
 {
     float NaN = std::numeric_limits<float>::min();
     glm::vec3 invDir = glm::vec3(1.0f / dir.x, 1.0f / dir.y, 1.0f / dir.z);
@@ -286,6 +286,6 @@ bool AABB::IntersectRayAab(glm::vec3 origin, glm::vec3 dir, glm::vec3 min, glm::
     return false;
 }
 
-AABB::~AABB()
+AABBLegacy::~AABBLegacy()
 {
 }

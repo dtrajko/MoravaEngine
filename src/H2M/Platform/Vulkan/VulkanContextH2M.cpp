@@ -47,7 +47,7 @@ namespace H2M
 	{
 		MORAVA_CORE_INFO("VulkanContextH2M::Init");
 
-		H2M_CORE_ASSERT(glfwVulkanSupported(), "GLFW must support Vulkan!");
+		MORAVA_CORE_ASSERT(glfwVulkanSupported(), "GLFW must support Vulkan!");
 
 		/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 		// Application Info
@@ -176,7 +176,7 @@ namespace H2M
 		if (s_Validation)
 		{
 			auto vkCreateDebugReportCallbackEXT = (PFN_vkCreateDebugReportCallbackEXT)vkGetInstanceProcAddr(s_VulkanInstance, "vkCreateDebugReportCallbackEXT");
-			H2M_CORE_ASSERT(vkCreateDebugReportCallbackEXT != NULL, "");
+			MORAVA_CORE_ASSERT(vkCreateDebugReportCallbackEXT != NULL, "");
 			VkDebugReportCallbackCreateInfoEXT debug_report_ci = {};
 			debug_report_ci.sType = VK_STRUCTURE_TYPE_DEBUG_REPORT_CALLBACK_CREATE_INFO_EXT;
 			debug_report_ci.flags = VK_DEBUG_REPORT_ERROR_BIT_EXT | VK_DEBUG_REPORT_WARNING_BIT_EXT | VK_DEBUG_REPORT_PERFORMANCE_WARNING_BIT_EXT;
@@ -206,7 +206,7 @@ namespace H2M
 		MORAVA_CORE_INFO("Vulkan device features: wideLines {0}, pipelineStatisticsQuery {1}, imageCubeArray {2}",
 			enabledFeatures.wideLines ? "enabled" : "not supported", enabledFeatures.pipelineStatisticsQuery ? "enabled" : "not supported",
 			enabledFeatures.imageCubeArray ? "enabled" : "not supported");
-		m_Device = RefH2M<VulkanDeviceH2M>::Create(m_PhysicalDevice, enabledFeatures);
+		m_Device = Ref<VulkanDeviceH2M>::Create(m_PhysicalDevice, enabledFeatures);
 
 		// Why is this here?
 		m_Allocator = VulkanAllocatorH2M(m_Device, std::string("Default"));

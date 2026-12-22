@@ -41,7 +41,7 @@ namespace H2M
 		: m_Width(width), m_Height(height)
 	{
 		m_Image = Image2D_H2M::Create(format, width, height, data);
-		// RefH2M<OpenGLTexture2D_H2M> instance = this;
+		// Ref<OpenGLTexture2D_H2M> instance = this;
 		// HazelRenderer::Submit([=]() {});
 		{
 			m_Image->Invalidate();
@@ -97,7 +97,7 @@ namespace H2M
 		m_Height = height;
 		m_Loaded = true;
 
-		// RefH2M<HazelImage2D>& image = m_Image;
+		// Ref<HazelImage2D>& image = m_Image;
 		// HazelRenderer::Submit([image]() mutable {});
 		{
 			m_Image->Invalidate();
@@ -116,7 +116,7 @@ namespace H2M
 			m_IsHDR = true;
 			m_Format = ImageFormatH2M::RGBA16F;
 
-			BufferH2M buffer(m_ImageData.Data, Utils::GetImageMemorySize(ImageFormatH2M::RGBA32F, width, height));
+			ByteBuffer buffer(m_ImageData.Data, Utils::GetImageMemorySize(ImageFormatH2M::RGBA32F, width, height));
 			m_Image = Image2D_H2M::Create(ImageFormatH2M::RGBA32F, width, height, buffer);
 		}
 		else
@@ -131,7 +131,7 @@ namespace H2M
 			m_Format = ImageFormatH2M::RGBA;
 
 			ImageFormatH2M format = srgb ? ImageFormatH2M::RGB : ImageFormatH2M::RGBA;
-			BufferH2M buffer(m_ImageData.Data, Utils::GetImageMemorySize(format, width, height));
+			ByteBuffer buffer(m_ImageData.Data, Utils::GetImageMemorySize(format, width, height));
 			m_Image = Image2D_H2M::Create(format, width, height, buffer);
 		}
 
@@ -144,14 +144,14 @@ namespace H2M
 		m_Height = height;
 		m_Loaded = true;
 
-		// RefH2M<HazelImage2D>& image = m_Image;
+		// Ref<HazelImage2D>& image = m_Image;
 		// HazelRenderer::Submit([image]() mutable {});
 		{
 			// m_Image->Invalidate();
 
-			BufferH2M& buffer = m_Image->GetBuffer();
+			ByteBuffer& buffer = m_Image->GetBuffer();
 			// stbi_image_free(buffer.Data);
-			buffer = BufferH2M();
+			buffer = ByteBuffer();
 		}
 
 		/**** BEGIN this part of the code should be removed from the constructor in Vulkan branch ****/
@@ -232,7 +232,7 @@ namespace H2M
 
 	OpenGLTexture2D_H2M::~OpenGLTexture2D_H2M()
 	{
-		// RefH2M<HazelImage2D> image = m_Image;
+		// Ref<HazelImage2D> image = m_Image;
 		// HazelRenderer::Submit([image]() mutable {});
 		{
 			m_Image->Release();
@@ -242,7 +242,7 @@ namespace H2M
 
 	void OpenGLTexture2D_H2M::Bind(uint32_t slot) const
 	{
-		// RefH2M<OpenGLImage2D> image = m_Image.As<OpenGLImage2D>();
+		// Ref<OpenGLImage2D> image = m_Image.As<OpenGLImage2D>();
 		// HazelRenderer::Submit([slot, image ]() {});
 		{
 			glBindTextureUnit(slot, m_RendererID);
@@ -258,8 +258,8 @@ namespace H2M
 	{
 		m_Locked = false;
 
-		// RefH2M<OpenGLTexture2D_H2M> instance = this;
-		// RefH2M<OpenGLImage2D> image = m_Image.As<OpenGLImage2D>();
+		// Ref<OpenGLTexture2D_H2M> instance = this;
+		// Ref<OpenGLImage2D> image = m_Image.As<OpenGLImage2D>();
 		// HazelRenderer::Submit([instance, image]() mutable {});
 		{
 			GLenum format = Utils::OpenGLImageFormat(m_Format);
@@ -279,7 +279,7 @@ namespace H2M
 	}
 	/**** END method removed in Hazel Live 18.03.2021 #2 ****/
 
-	BufferH2M OpenGLTexture2D_H2M::GetWriteableBuffer()
+	ByteBuffer OpenGLTexture2D_H2M::GetWriteableBuffer()
 	{
 		// HZ_CORE_ASSERT(m_Locked, "Texture must be locked!");
 		if (!m_Locked) { Log::GetLogger()->error("Texture must be locked!"); }
@@ -311,11 +311,11 @@ namespace H2M
 		if (data)
 		{
 			uint32_t size = width * height * 4 * 6; // six layers
-			m_LocalStorage = BufferH2M::Copy(data, size);
+			m_LocalStorage = ByteBuffer::Copy(data, size);
 		}
 
 		uint32_t levels = Utils::CalculateMipCount(width, height);
-		// RefH2M<OpenGLTextureCube> instance = this;
+		// Ref<OpenGLTextureCube> instance = this;
 		// HazelRenderer::Submit([instance, levels]() mutable {});
 		{
 			glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &m_RendererID);

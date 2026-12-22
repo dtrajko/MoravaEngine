@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -177,7 +177,7 @@ void UpdateEditorCamera(H2M::CameraH2M* camera)
 void SetPartMatrix(EnvMapVulkanEntityID partEntity, const glm::mat4& matrix)
 {
 	MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(partEntity);
-	H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
+	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
 	if (!part || !model || part->MeshIndex >= model->GetMeshes().size())
 	{
 		return;
@@ -198,7 +198,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 	{
 		return;
 	}
-	H2M::RefH2M<H2M::ModelH2M> model = s_Scene.Get<ModelComponent>(entity).Model;
+	H2M::Ref<H2M::ModelH2M> model = s_Scene.Get<ModelComponent>(entity).Model;
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(entity);
 
 	if (groundPosition)
@@ -209,7 +209,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 		for (auto& mesh : model->GetMeshes())
 		{
 			glm::mat4 meshTransform = GetMeshTransform(model, mesh, glm::mat4(1.0f));
-			const H2M::AABB_H2M& box = mesh->BoundingBox;
+			const H2M::AABB& box = mesh->BoundingBox;
 			for (int corner = 0; corner < 8; corner++)
 			{
 				glm::vec3 point((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z);
@@ -420,9 +420,9 @@ bool GetSceneModelBounds(glm::vec3& boundsMin, glm::vec3& boundsMax)
 	bool any = false;
 	for (EnvMapVulkanEntityID entity : GetModels(s_Scene))
 	{
-		H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, entity);
+		H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, entity);
 		const glm::mat4 world = s_Scene.GetWorldTransform(entity);
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
+		for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
 		{
 			const glm::mat4 transform = GetMeshTransform(model, mesh, world);
 			for (int c = 0; c < 8; c++)

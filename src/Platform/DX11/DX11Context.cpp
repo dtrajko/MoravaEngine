@@ -58,7 +58,7 @@ void DX11Context::Init()
 
 	InitRasterizerState();
 
-	m_Device = H2M::RefH2M<DX11Device>::Create(m_PhysicalDevice);
+	m_Device = H2M::Ref<DX11Device>::Create(m_PhysicalDevice);
 
 	CreateSwapChain(static_cast<DX11Window*>(m_Window)->GetHWND(), m_Window->GetWidth(), m_Window->GetHeight());
 }

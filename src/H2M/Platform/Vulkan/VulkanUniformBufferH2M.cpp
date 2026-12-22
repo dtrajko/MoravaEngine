@@ -17,7 +17,7 @@ namespace H2M
 	{
 		m_LocalStorage = new uint8_t[size];
 
-		// RefH2M<VulkanUniformBufferH2M> instance = this;
+		// Ref<VulkanUniformBufferH2M> instance = this;
 		// RendererH2M::Submit([instance]() mutable {});
 
 		{

@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
-#include "H2M/Core/UUID_H2M.h"
+#include "H2M/Core/Ref.h"
+#include "H2M/Core/UUIDLegacy.h"
 #include "H2M/Editor/EditorCameraH2M.h"
 #include "H2M/Renderer/MaterialH2M.h"
 #include "H2M/Renderer/SceneEnvironmentH2M.h"
@@ -73,9 +73,9 @@ namespace H2M
 	class SceneRendererLegacy;
 	class Renderer2D_H2M;
 
-	using EntityMapH2M = std::unordered_map<UUID_H2M, entt::entity>;
+	using EntityMapH2M = std::unordered_map<UUIDLegacy, entt::entity>;
 
-	// class SceneLegacy : public RefCountedH2M
+	// class SceneLegacy : public RefCounted
 	class SceneLegacy : public AssetH2M
 	{
 	public:
@@ -85,12 +85,12 @@ namespace H2M
 		SceneLegacy(const std::string& debugName = "SceneLegacy", bool isEditorScene = false, bool initalize = true);
 		~SceneLegacy();
 
-		static RefH2M<SceneLegacy> Copy(RefH2M<SceneLegacy> other);
-		void CopyTo(RefH2M<SceneLegacy>& target); // Working on Hazel LIVE! #14
+		static Ref<SceneLegacy> Copy(Ref<SceneLegacy> other);
+		void CopyTo(Ref<SceneLegacy>& target); // Working on Hazel LIVE! #14
 
 		EntityH2M CreateEntity(const std::string& name = "");
-		EntityH2M CreateEntity(const std::string& name, RefH2M<SceneLegacy> scene);
-		EntityH2M CreateEntityWithUUID(UUID_H2M uuid, const std::string& name = "", bool runtimeMap = false);
+		EntityH2M CreateEntity(const std::string& name, Ref<SceneLegacy> scene);
+		EntityH2M CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name = "", bool runtimeMap = false);
 		void DestroyEntity(EntityH2M entity);
 		EntityH2M CloneEntity(EntityH2M entity);
 		void DuplicateEntity(EntityH2M entity); // Cherno's version, same as CloneEntity
@@ -104,12 +104,12 @@ namespace H2M
 		void OnSimulationStart();
 		void OnSimulationEnd();
 
-		void OnUpdate(TimestepH2M ts); // TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
-		void OnUpdateRuntime(TimestepH2M ts);
-		void OnUpdateEditor(TimestepH2M ts, EditorCameraH2M& camera);
-		void OnRenderRuntime(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts);
-		void OnRenderEditor(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts, const EditorCameraH2M& editorCamera);
-		void OnEvent(EventH2M& e);
+		void OnUpdate(Timestep ts); // TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
+		void OnUpdateRuntime(Timestep ts);
+		void OnUpdateEditor(Timestep ts, EditorCameraH2M& camera);
+		void OnRenderRuntime(Ref<SceneRendererLegacy> renderer, Timestep ts);
+		void OnRenderEditor(Ref<SceneRendererLegacy> renderer, Timestep ts, const EditorCameraH2M& editorCamera);
+		void OnEvent(Event& e);
 
 		void SetViewportSize(uint32_t width, uint32_t height);
 
@@ -123,12 +123,12 @@ namespace H2M
 		inline void SetCamera(const CameraH2M& camera) { m_Camera = camera; };
 		inline CameraH2M* GetCamera() { return &m_Camera; }
 
-		void SetSkyboxMaterial(RefH2M<MaterialH2M> skyboxMaterial) { m_SkyboxMaterial = skyboxMaterial; }
-		RefH2M<MaterialH2M> GetSkyboxMaterial() { return m_SkyboxMaterial; }
+		void SetSkyboxMaterial(Ref<MaterialH2M> skyboxMaterial) { m_SkyboxMaterial = skyboxMaterial; }
+		Ref<MaterialH2M> GetSkyboxMaterial() { return m_SkyboxMaterial; }
 
 		void SetEnvironment(const EnvironmentH2M& environment);
 		inline const EnvironmentH2M& GetEnvironment() const { return m_Environment; }
-		void SetSkybox(const RefH2M<TextureCubeH2M>& skybox);
+		void SetSkybox(const Ref<TextureCubeH2M>& skybox);
 
 		LightH2M& GetLight() { return m_Light; }
 		inline const LightH2M& GetLight() const { return m_Light; }
@@ -147,7 +147,7 @@ namespace H2M
 		}
 
 		EntityH2M FindEntityByTag(const std::string& tag);
-		EntityH2M FindEntityByUUID(UUID_H2M id);
+		EntityH2M FindEntityByUUID(UUIDLegacy id);
 
 		void ConvertToLocalSpace(EntityH2M entity);
 		void ConvertToWorldSpace(EntityH2M entity);
@@ -163,9 +163,9 @@ namespace H2M
 		// Temporary/experimental
 		virtual void OnEntitySelected(EntityH2M entity);
 
-		UUID_H2M GetUUID() const { return m_SceneID; }
+		UUIDLegacy GetUUID() const { return m_SceneID; }
 
-		static RefH2M<SceneLegacy> GetScene(UUID_H2M uuid);
+		static Ref<SceneLegacy> GetScene(UUIDLegacy uuid);
 
 		bool IsEditorScene() const { return m_IsEditorScene; }
 		bool IsPlaying() const { return m_IsPlaying; }
@@ -173,7 +173,7 @@ namespace H2M
 		float GetPhysics2DGravity() const;
 		void SetPhysics2DGravity(float gravity);
 
-		// RefH2M<PhysicsSceneH2M> GetPhysicsScene() const;
+		// Ref<PhysicsSceneH2M> GetPhysicsScene() const;
 
 		// Editor-specific
 		void SetSelectedEntity(entt::entity entity) { m_SelectedEntity = entity; }
@@ -187,7 +187,7 @@ namespace H2M
 		entt::registry& GetRegistry() { return m_Registry; }
 
 	private:
-		UUID_H2M m_SceneID;
+		UUIDLegacy m_SceneID;
 		entt::entity m_SceneEntity = entt::null;
 		entt::registry m_Registry;
 
@@ -206,10 +206,10 @@ namespace H2M
 
 		EnvironmentH2M m_Environment;
 		float m_EnvironmentIntensity = 1.0f;
-		RefH2M<TextureCubeH2M> m_SkyboxTexture;
+		Ref<TextureCubeH2M> m_SkyboxTexture;
 		MoravaShader* m_ShaderSkybox;
 
-		RefH2M<MaterialH2M> m_SkyboxMaterial;
+		Ref<MaterialH2M> m_SkyboxMaterial;
 
 		entt::entity m_SelectedEntity;
 
@@ -223,7 +223,7 @@ namespace H2M
 
 		std::vector<std::function<void()>> m_PostUpdateQueue;
 
-		RefH2M<Renderer2D_H2M> m_SceneRenderer2D;
+		Ref<Renderer2D_H2M> m_SceneRenderer2D;
 
 		float m_SkyboxLod = 0.0f;
 		bool m_IsPlaying = false;

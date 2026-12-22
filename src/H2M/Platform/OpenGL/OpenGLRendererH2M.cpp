@@ -26,15 +26,15 @@ namespace H2M
 	{
 		RendererCapabilitiesH2M RenderCaps;
 
-		RefH2M<VertexBufferH2M> m_FullscreenQuadVertexBuffer;
-		RefH2M<IndexBufferH2M> m_FullscreenQuadIndexBuffer;
-		RefH2M<PipelineH2M> m_FullscreenQuadPipeline;
+		Ref<VertexBufferH2M> m_FullscreenQuadVertexBuffer;
+		Ref<IndexBufferH2M> m_FullscreenQuadIndexBuffer;
+		Ref<PipelineH2M> m_FullscreenQuadPipeline;
 
-		RefH2M<RenderPassH2M> ActiveRenderPass;
+		Ref<RenderPassH2M> ActiveRenderPass;
 		RenderCommandQueueH2M m_CommandQueue;
-		RefH2M<ShaderLibraryH2M> m_ShaderLibrary;
+		Ref<ShaderLibraryH2M> m_ShaderLibrary;
 
-		RefH2M<Texture2D_H2M> BRDFLut;
+		Ref<Texture2D_H2M> BRDFLut;
 	};
 
 	static OpenGLRendererData* s_Data = nullptr;
@@ -110,7 +110,7 @@ namespace H2M
 
 		Utils::DumpGPUInfo();
 
-		s_Data->m_ShaderLibrary = RefH2M<ShaderLibraryH2M>::Create();
+		s_Data->m_ShaderLibrary = Ref<ShaderLibraryH2M>::Create();
 		// OPENGL ONLY - RendererH2M::Submit([]() { RendererAPI::Init(); });
 
 		SceneRendererLegacy::Init();
@@ -170,9 +170,9 @@ namespace H2M
 	{
 	}
 
-	void OpenGLRendererH2M::BeginRenderPass(const RefH2M<RenderPassH2M>& renderPass)
+	void OpenGLRendererH2M::BeginRenderPass(const Ref<RenderPassH2M>& renderPass)
 	{
-		H2M_CORE_ASSERT(renderPass, "Render pass cannot be null!");
+		MORAVA_CORE_ASSERT(renderPass, "Render pass cannot be null!");
 
 		// TODO: Convert all of this into a render command buffer
 		s_Data->ActiveRenderPass = renderPass;
@@ -193,12 +193,12 @@ namespace H2M
 
 	void OpenGLRendererH2M::EndRenderPass()
 	{
-		H2M_CORE_ASSERT(s_Data->ActiveRenderPass, "No active render pass! Have you called Renderer::EndRenderPass twice?");
+		MORAVA_CORE_ASSERT(s_Data->ActiveRenderPass, "No active render pass! Have you called Renderer::EndRenderPass twice?");
 		s_Data->ActiveRenderPass->GetSpecification().TargetFramebuffer->Unbind();
 		s_Data->ActiveRenderPass = nullptr;
 	}
 
-	void OpenGLRendererH2M::SubmitFullscreenQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material)
+	void OpenGLRendererH2M::SubmitFullscreenQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material)
 	{
 		bool depthTest = true;
 		if (material)
@@ -214,7 +214,7 @@ namespace H2M
 		DrawIndexed(6, PrimitiveTypeH2M::Triangles, depthTest);
 	}
 
-	void OpenGLRendererH2M::SetSceneEnvironment(RefH2M<EnvironmentH2M> environment, RefH2M<Image2D_H2M> shadow)
+	void OpenGLRendererH2M::SetSceneEnvironment(Ref<EnvironmentH2M> environment, Ref<Image2D_H2M> shadow)
 	{
 		if (!environment)
 		{
@@ -224,37 +224,37 @@ namespace H2M
 		// RendererH2M::Submit([environment, shadow]() mutable {});
 		{
 			auto shader = RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
-			RefH2M<OpenGLShaderH2M> pbrShader = shader.As<OpenGLShaderH2M>();
+			Ref<OpenGLShaderH2M> pbrShader = shader.As<OpenGLShaderH2M>();
 
 			if (auto resource = pbrShader->GetShaderResource("u_EnvRadianceTex"))
 			{
-				RefH2M<OpenGLTextureCubeH2M> radianceMap = environment->RadianceMap.As<OpenGLTextureCubeH2M>();
+				Ref<OpenGLTextureCubeH2M> radianceMap = environment->RadianceMap.As<OpenGLTextureCubeH2M>();
 				glBindTextureUnit(resource->GetRegister(), radianceMap->GetRendererID());
 			}
 
 			if (auto resource = pbrShader->GetShaderResource("u_EnvIrradianceTex"))
 			{
-				RefH2M<OpenGLTextureCubeH2M> irradianceMap = environment->IrradianceMap.As<OpenGLTextureCubeH2M>();
+				Ref<OpenGLTextureCubeH2M> irradianceMap = environment->IrradianceMap.As<OpenGLTextureCubeH2M>();
 				glBindTextureUnit(resource->GetRegister(), irradianceMap->GetRendererID());
 			}
 
 			if (auto resource = pbrShader->GetShaderResource("u_BRDFLUTTexture"))
 			{
-				RefH2M<OpenGLImage2D_H2M> brdfLUTImage = s_Data->BRDFLut->GetImage();
+				Ref<OpenGLImage2D_H2M> brdfLUTImage = s_Data->BRDFLut->GetImage();
 				glBindSampler(resource->GetRegister(), brdfLUTImage->GetSamplerRendererID());
 				glBindTextureUnit(resource->GetRegister(), brdfLUTImage->GetRendererID());
 			}
 
 			if (auto resource = pbrShader->GetShaderResource("u_ShadowMapTexture"))
 			{
-				RefH2M<OpenGLImage2D_H2M> shadowMapTexture = shadow.As<OpenGLTexture2D_H2M>();
+				Ref<OpenGLImage2D_H2M> shadowMapTexture = shadow.As<OpenGLTexture2D_H2M>();
 				glBindSampler(resource->GetRegister(), shadowMapTexture->GetSamplerRendererID());
 				glBindTextureUnit(resource->GetRegister(), shadowMapTexture->GetRendererID());
 			}
 		}
 	}
 
-	std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> OpenGLRendererH2M::CreateEnvironmentMap(const std::string& filepath)
+	std::pair<Ref<TextureCubeH2M>, Ref<TextureCubeH2M>> OpenGLRendererH2M::CreateEnvironmentMap(const std::string& filepath)
 	{
 		Log::GetLogger()->debug("ComputeEnvironmentMaps: {0}", RendererH2M::GetConfig().ComputeEnvironmentMaps);
 
@@ -266,10 +266,10 @@ namespace H2M
 		const uint32_t cubemapSize = RendererH2M::GetConfig().EnvironmentMapResolution;
 		const uint32_t irradianceMapSize = 32;
 
-		RefH2M<OpenGLTextureCubeH2M> envUnfiltered = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, cubemapSize, cubemapSize).As<OpenGLTextureCubeH2M>();
-		// RefH2M<OpenGLShaderH2M> equirectangularConversionShader = RendererH2M::GetShaderLibrary()->Get("EquirectangularToCubeMap").As<OpenGLShaderH2M>();
-		RefH2M<OpenGLShaderH2M> equirectangularConversionShader = ResourceManager::GetShader("Hazel/EquirectangularToCubeMap").As<OpenGLShaderH2M>();
-		RefH2M<Texture2D_H2M> envEquirect = Texture2D_H2M::Create(filepath, false);
+		Ref<OpenGLTextureCubeH2M> envUnfiltered = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, cubemapSize, cubemapSize).As<OpenGLTextureCubeH2M>();
+		// Ref<OpenGLShaderH2M> equirectangularConversionShader = RendererH2M::GetShaderLibrary()->Get("EquirectangularToCubeMap").As<OpenGLShaderH2M>();
+		Ref<OpenGLShaderH2M> equirectangularConversionShader = ResourceManager::GetShader("Hazel/EquirectangularToCubeMap").As<OpenGLShaderH2M>();
+		Ref<Texture2D_H2M> envEquirect = Texture2D_H2M::Create(filepath, false);
 
 		// HZ_CORE_ASSERT(envEquirect->GetFormat() == ImageFormat::RGBA32F, "Texture is not HDR!");
 		if (envEquirect->GetFormat() != ImageFormatH2M::RGBA16F)
@@ -287,11 +287,11 @@ namespace H2M
 			glGenerateTextureMipmap(envUnfiltered->GetRendererID());
 		}
 
-		// RefH2M<OpenGLShaderH2M> envFilteringShader = RendererH2M::GetShaderLibrary()->Get("EnvironmentMipFilter").As<OpenGLShaderH2M>();
-		RefH2M<OpenGLShaderH2M> envFilteringShader = ResourceManager::GetShader("Hazel/EnvironmentMipFilter").As<OpenGLShaderH2M>();
+		// Ref<OpenGLShaderH2M> envFilteringShader = RendererH2M::GetShaderLibrary()->Get("EnvironmentMipFilter").As<OpenGLShaderH2M>();
+		Ref<OpenGLShaderH2M> envFilteringShader = ResourceManager::GetShader("Hazel/EnvironmentMipFilter").As<OpenGLShaderH2M>();
 
 		// s_EnvFiltered = Hazel::TextureCubeH2M::Create(Hazel::ImageFormatH2M::RGBA16F, cubemapSize, cubemapSize, true);
-		RefH2M<OpenGLTextureCubeH2M> envFiltered = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, cubemapSize, cubemapSize).As<OpenGLTextureCubeH2M>();
+		Ref<OpenGLTextureCubeH2M> envFiltered = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, cubemapSize, cubemapSize).As<OpenGLTextureCubeH2M>();
 
 		// RendererH2M::Submit([envUnfiltered, envFiltered]() {});
 		{
@@ -313,7 +313,7 @@ namespace H2M
 				glBindImageTexture(0, envFiltered->GetRendererID(), level, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 
 				const GLint roughnessUniformLocation = glGetUniformLocation(envFilteringShader->GetRendererID(), "u_Uniforms.Roughness");
-				H2M_CORE_ASSERT(roughnessUniformLocation != -1);
+				MORAVA_CORE_ASSERT(roughnessUniformLocation != -1);
 				glUniform1f(roughnessUniformLocation, (float)level * deltaRoughness);
 
 				// glProgramUniform1f(envFilteringShader->GetRendererID(), 0, level * deltaRoughness);
@@ -325,11 +325,11 @@ namespace H2M
 			}
 		}
 
-		// RefH2M<OpenGLShaderH2M> envIrradianceShader = RendererH2M::GetShaderLibrary()->Get("EnvironmentIrradiance").As<OpenGLShaderH2M>();
-		RefH2M<OpenGLShaderH2M> envIrradianceShader = ResourceManager::GetShader("Hazel/EnvironmentIrradiance").As<OpenGLShaderH2M>();
+		// Ref<OpenGLShaderH2M> envIrradianceShader = RendererH2M::GetShaderLibrary()->Get("EnvironmentIrradiance").As<OpenGLShaderH2M>();
+		Ref<OpenGLShaderH2M> envIrradianceShader = ResourceManager::GetShader("Hazel/EnvironmentIrradiance").As<OpenGLShaderH2M>();
 
 		// s_IrradianceMap = Hazel::TextureCubeH2M::Create(Hazel::ImageFormatH2M::RGBA16F, irradianceMapSize, irradianceMapSize, true);
-		RefH2M<OpenGLTextureCubeH2M> irradianceMap = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, irradianceMapSize, irradianceMapSize).As<OpenGLTextureCubeH2M>();
+		Ref<OpenGLTextureCubeH2M> irradianceMap = TextureCubeH2M::Create(ImageFormatH2M::RGBA32F, irradianceMapSize, irradianceMapSize).As<OpenGLTextureCubeH2M>();
 
 		envIrradianceShader->Bind();
 		envFiltered->Bind(1);
@@ -339,7 +339,7 @@ namespace H2M
 			glBindImageTexture(0, irradianceMap->GetRendererID(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 
 			const GLint samplesUniformLocation = glGetUniformLocation(envIrradianceShader->GetRendererID(), "u_Uniforms.Samples");
-			H2M_CORE_ASSERT(samplesUniformLocation != -1);
+			MORAVA_CORE_ASSERT(samplesUniformLocation != -1);
 			const uint32_t samples = RendererH2M::GetConfig().IrradianceMapComputeSamples;
 			glUniform1ui(samplesUniformLocation, samples);
 
@@ -351,14 +351,14 @@ namespace H2M
 		return { envFiltered, irradianceMap };
 	}
 
-	void OpenGLRendererH2M::RenderMesh(RefH2M<PipelineH2M> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void OpenGLRendererH2M::RenderMesh(Ref<PipelineH2M> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		pipeline->Bind();
 		mesh->GetIndexBuffer()->Bind();
 
 		auto& materials = mesh->GetMaterials();
-		for (RefH2M<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
 		{
 			// Material
 			auto material = materials[submesh->MaterialIndex].As<OpenGLMaterialH2M>();
@@ -389,7 +389,7 @@ namespace H2M
 		}
 	}
 
-	void OpenGLRendererH2M::RenderMeshWithoutMaterial(RefH2M<PipelineH2M> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void OpenGLRendererH2M::RenderMeshWithoutMaterial(Ref<PipelineH2M> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		pipeline->Bind();
@@ -398,7 +398,7 @@ namespace H2M
 		auto shader = pipeline->GetSpecification().Shader;
 		shader->Bind();
 
-		for (RefH2M<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
 		{
 			if (false && mesh->IsAnimated())
 			{
@@ -419,13 +419,13 @@ namespace H2M
 		}
 	}
 
-	void OpenGLRendererH2M::RenderQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material, const glm::mat4& transform)
+	void OpenGLRendererH2M::RenderQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material, const glm::mat4& transform)
 	{
 		s_Data->m_FullscreenQuadVertexBuffer->Bind();
 		pipeline->Bind();
 		s_Data->m_FullscreenQuadIndexBuffer->Bind();
 
-		RefH2M<OpenGLMaterialH2M> glMaterial = material.As<OpenGLMaterialH2M>();
+		Ref<OpenGLMaterialH2M> glMaterial = material.As<OpenGLMaterialH2M>();
 		glMaterial->UpdateForRendering();
 
 		auto shader = material->GetShader();
@@ -472,7 +472,7 @@ namespace H2M
 		}
 	}
 
-	void OpenGLRendererH2M::DrawLines(RefH2M<VertexArrayH2M> vertexArray, uint32_t vertexCount)
+	void OpenGLRendererH2M::DrawLines(Ref<VertexArrayH2M> vertexArray, uint32_t vertexCount)
 	{
 		vertexArray->Bind();
 		glDrawArrays(GL_LINES, 0, vertexCount);

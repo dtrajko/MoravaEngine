@@ -21,7 +21,7 @@ namespace H2M
 	VulkanVertexBufferH2M::VulkanVertexBufferH2M(void* data, uint32_t size, VertexBufferUsageH2M usage)
 		: m_Size(size)
 	{
-		m_LocalData = BufferH2M::Copy(data, size);
+		m_LocalData = ByteBuffer::Copy(data, size);
 
 		//	Ref<VulkanVertexBuffer> instance = this;
 		//	HazelRenderer::Submit([instance]() mutable

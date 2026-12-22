@@ -3,7 +3,7 @@
 #include "Scene/AppScene.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/Events/ApplicationEventH2M.h"
+#include "H2M/Core/Events/ApplicationEvent.h"
 #include "H2M/Scene/ComponentsH2M.h"
 
 #include "Core/Application.h"
@@ -168,7 +168,7 @@ void AppScene::Update(float timestep, Window* mainWindow)
 	if (ImGuiWrapper::CanViewportReceiveEvents())
 	{
 		// Toggle wireframe mode
-		if (Input::IsKeyPressed(KeyH2M::R))
+		if (Input::IsKeyPressed(Key::R))
 		{
 			if (Timer::Get()->GetCurrentTimestamp() - m_KeyPressCooldown.lastTime > m_KeyPressCooldown.cooldown)
 			{
@@ -178,14 +178,14 @@ void AppScene::Update(float timestep, Window* mainWindow)
 		}
 
 		// Flashlight toggle key
-		if (Input::IsKeyPressed(KeyH2M::F))
+		if (Input::IsKeyPressed(Key::F))
 		{
 			LightManager::spotLights[2].GetBasePL()->Toggle();
 			// Application::Get()->GetWindow()->getKeys()[GLFW_KEY_L] = false;
 		}
 
 		// Take a screenshot (F12; Ctrl+P is the editor's Play, as in Unity)
-		if (Input::IsKeyPressed(KeyH2M::F12))
+		if (Input::IsKeyPressed(Key::F12))
 		{
 			if (Timer::Get()->GetCurrentTimestamp() - m_KeyPressCooldown.lastTime > m_KeyPressCooldown.cooldown)
 			{
@@ -213,7 +213,7 @@ void AppScene::Update(float timestep, Window* mainWindow)
 	}
 }
 
-void AppScene::OnWindowResize(H2M::WindowResizeEventH2M& e)
+void AppScene::OnWindowResize(H2M::WindowResizeEvent& e)
 {
 	m_CameraController->OnResize((uint32_t)e.GetWidth(), (uint32_t)e.GetHeight());
 	m_Camera->SetViewportSize((float)e.GetWidth(), (float)e.GetHeight());

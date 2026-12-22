@@ -186,7 +186,7 @@ void EnvMapVulkanOverlayPass::SetColorConstants(const glm::mat4& mvp, const glm:
 	m_CommandList->SetDrawConstants(&constants, sizeof(constants));
 }
 
-void EnvMapVulkanOverlayPass::DrawModel(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
+void EnvMapVulkanOverlayPass::DrawModel(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 	const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)
@@ -220,7 +220,7 @@ void EnvMapVulkanOverlayPass::DrawModel(H2M::RefH2M<H2M::ModelH2M> model, const 
 	}
 }
 
-void EnvMapVulkanOverlayPass::DrawVectors(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
+void EnvMapVulkanOverlayPass::DrawVectors(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
 	float lineLength, int colorMode, const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)

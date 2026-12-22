@@ -28,8 +28,8 @@ namespace EnvMapVulkanFoliage
 	struct Species
 	{
 		std::string File;
-		H2M::RefH2M<H2M::ModelH2M> Model;
-		std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> Materials; // per mesh
+		H2M::Ref<H2M::ModelH2M> Model;
+		std::vector<H2M::Ref<EnvMapVulkanMaterial>> Materials; // per mesh
 		glm::mat4 Local = glm::mat4(1.0f);
 		glm::vec3 BoundsMin = glm::vec3(0.0f), BoundsMax = glm::vec3(0.0f); // the meshes' boxes, in the copy's space
 
@@ -37,8 +37,8 @@ namespace EnvMapVulkanFoliage
 		// k seen from k * 360 / 16 degrees about the vertical axis (0: from +z, 90: from +x). The shaders turn each card to the
 		// camera and pick its view (Include/MeshInstance.glslh), so a species' cards are one draw of its copies' transforms
 		std::string ImpostorFile;
-		H2M::RefH2M<H2M::ModelH2M> Impostor;
-		H2M::RefH2M<EnvMapVulkanMaterial> ImpostorMaterial;
+		H2M::Ref<H2M::ModelH2M> Impostor;
+		H2M::Ref<EnvMapVulkanMaterial> ImpostorMaterial;
 		float ImpostorDistance = 0.0f; // the settings' (drawing only: read each frame)
 	};
 
@@ -62,7 +62,7 @@ namespace EnvMapVulkanFoliage
 	static std::unordered_map<EnvMapVulkanEntityID, ComponentState> s_Components;
 	static std::vector<Range> s_Ranges;     // species by species, each one's cells in order
 	static std::vector<CellBox> s_CellBoxes;
-	static H2M::RefH2M<H2M::VertexBufferH2M> s_InstanceBuffer;
+	static H2M::Ref<H2M::VertexBufferH2M> s_InstanceBuffer;
 	static uint64_t s_BufferKey = 0;        // what the buffer was written from (MakeBufferKey)
 	static std::vector<glm::mat4> s_Transforms; // what the instance buffer holds, kept for the main view's
 	static std::vector<glm::mat4> s_Cards;      // the same copies as their impostors' cards: each copy's own transform,
@@ -111,7 +111,7 @@ namespace EnvMapVulkanFoliage
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::RefH2M<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
+		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' could not be loaded", owner, file);
@@ -127,11 +127,11 @@ namespace EnvMapVulkanFoliage
 		species.Local = meshes[0]->Transform;
 		bool sameTransforms = true;
 		glm::vec3 boundsMin(1e30f), boundsMax(-1e30f);
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : meshes)
+		for (const H2M::Ref<H2M::MeshH2M>& mesh : meshes)
 		{
 			species.Materials.push_back(EnvMapVulkanMaterialLibrary::ImportModelMaterial(model, mesh->MaterialIndex));
 			sameTransforms = sameTransforms && mesh->Transform == species.Local;
-			const H2M::AABB_H2M& box = mesh->BoundingBox;
+			const H2M::AABB& box = mesh->BoundingBox;
 			for (int corner = 0; corner < 8; corner++)
 			{
 				const glm::vec3 point((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z);
@@ -157,8 +157,8 @@ namespace EnvMapVulkanFoliage
 			return;
 		}
 		species.ImpostorFile = file;
-		species.Impostor = H2M::RefH2M<H2M::ModelH2M>();
-		species.ImpostorMaterial = H2M::RefH2M<EnvMapVulkanMaterial>();
+		species.Impostor = H2M::Ref<H2M::ModelH2M>();
+		species.ImpostorMaterial = H2M::Ref<EnvMapVulkanMaterial>();
 		if (file.empty())
 		{
 			return;
@@ -168,7 +168,7 @@ namespace EnvMapVulkanFoliage
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::RefH2M<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
+		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
 		if (!model || model->GetMeshes().empty() || model->IsSkinned())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' could not be loaded (a model of one card: bake_impostors.py)", owner, file);
@@ -348,7 +348,7 @@ namespace EnvMapVulkanFoliage
 
 		// The buffer is used by the frames in flight: replaced only when the GPU is done with them (a scatter, a moved terrain)
 		RHI::GetDevice()->WaitForIdle();
-		s_InstanceBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
+		s_InstanceBuffer = H2M::Ref<H2M::VertexBufferH2M>();
 		if (!transforms.empty())
 		{
 			s_InstanceBuffer = H2M::VertexBufferH2M::Create(transforms.data(), (uint32_t)(transforms.size() * sizeof(glm::mat4)));
@@ -405,7 +405,7 @@ namespace EnvMapVulkanFoliage
 
 	void Shutdown()
 	{
-		s_InstanceBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
+		s_InstanceBuffer = H2M::Ref<H2M::VertexBufferH2M>();
 		DestroyMainBuffer();
 		s_MainCount = 0;
 		s_MainTransforms.clear();

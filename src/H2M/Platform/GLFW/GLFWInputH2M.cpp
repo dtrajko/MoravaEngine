@@ -10,21 +10,21 @@
 #include "Core/Application.h"
 
 
-bool Input::IsKeyPressed(KeyCodeH2M key)
+bool Input::IsKeyPressed(KeyCode key)
 {
 	auto window = static_cast<GLFWwindow*>(Application::Get()->GetWindow()->GetHandle());
 	auto state = glfwGetKey(window, static_cast<int32_t>(key));
 	return state == GLFW_PRESS || state == GLFW_REPEAT;
 }
 
-bool Input::IsMouseButtonPressed(MouseCodeH2M button)
+bool Input::IsMouseButtonPressed(MouseCode button)
 {
 	auto window = static_cast<GLFWwindow*>(Application::Get()->GetWindow()->GetHandle());
 	auto state = glfwGetMouseButton(window, static_cast<int32_t>(button));
 	return state == GLFW_PRESS;
 }
 
-bool Input::IsMouseButtonReleased(MouseCodeH2M button)
+bool Input::IsMouseButtonReleased(MouseCode button)
 {
 	auto window = static_cast<GLFWwindow*>(Application::Get()->GetWindow()->GetHandle());
 	auto state = glfwGetMouseButton(window, static_cast<int32_t>(button));

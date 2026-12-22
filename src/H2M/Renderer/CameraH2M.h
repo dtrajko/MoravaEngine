@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "H2M/Core/Events/EventH2M.h"
-#include "H2M/Core/Events/MouseEventH2M.h"
-#include "H2M/Core/TimestepH2M.h"
+#include "H2M/Core/Events/Event.h"
+#include "H2M/Core/Events/MouseEvent.h"
+#include "H2M/Core/Timestep.h"
 
 #include <glm/glm.hpp>
 
@@ -30,10 +30,10 @@ namespace H2M
 		const glm::mat4& GetProjectionMatrix() const { return m_ProjectionMatrix; }
 		void SetProjectionMatrix(const glm::mat4& projectionMatrix) { m_ProjectionMatrix = projectionMatrix; }
 
-		virtual void OnUpdate(TimestepH2M ts) {};
-		virtual void OnEvent(EventH2M& e) {};
+		virtual void OnUpdate(Timestep ts) {};
+		virtual void OnEvent(Event& e) {};
 		virtual inline void SetViewportSize(float width, float height) { m_ViewportWidth = width; m_ViewportHeight = height; };
-		virtual inline bool OnMouseScroll(MouseScrolledEventH2M& e) { return false; };
+		virtual inline bool OnMouseScroll(MouseScrolledEvent& e) { return false; };
 
 		virtual inline const glm::mat4& GetViewMatrix() const { return m_ViewMatrix; }
 		virtual inline glm::mat4& GetViewMatrix() { return m_ViewMatrix; }

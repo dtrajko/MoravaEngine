@@ -6,7 +6,7 @@
 
 #include "OpenGLVertexBufferH2M.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 
 #include <GL/glew.h>
 
@@ -25,14 +25,14 @@ namespace H2M
 		case VertexBufferUsageH2M::Static:    return GL_STATIC_DRAW;
 		case VertexBufferUsageH2M::Dynamic:   return GL_DYNAMIC_DRAW;
 		}
-		H2M_CORE_ASSERT(false, "Unknown vertex buffer usage");
+		MORAVA_CORE_ASSERT(false, "Unknown vertex buffer usage");
 		return 0;
 	}
 
 	OpenGLVertexBufferH2M::OpenGLVertexBufferH2M(void* data, uint32_t size, VertexBufferUsageH2M usage)
 		: m_Size(size), m_Usage(usage)
 	{
-		m_LocalData = BufferH2M::Copy(data, size);
+		m_LocalData = ByteBuffer::Copy(data, size);
 
 		glCreateBuffers(1, &m_RendererID);
 		glNamedBufferData(m_RendererID, m_Size, m_LocalData.Data, OpenGLUsage(m_Usage));
@@ -52,7 +52,7 @@ namespace H2M
 
 	void OpenGLVertexBufferH2M::SetData(void* data, uint32_t size, uint32_t offset)
 	{
-		m_LocalData = BufferH2M::Copy(data, size);
+		m_LocalData = ByteBuffer::Copy(data, size);
 		m_Size = size;
 		glNamedBufferSubData(m_RendererID, offset, m_Size, m_LocalData.Data);
 	}

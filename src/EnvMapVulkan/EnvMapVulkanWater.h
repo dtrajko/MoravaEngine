@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanRHIPass.h"
 #include "RHI/RHIDevice.h"
@@ -179,12 +179,12 @@ private:
 	RHI::GraphicsPipelineHandle m_Pipeline;                      // Water.glsl
 	RHI::GraphicsPipelineHandle m_VolumePipeline;                // WaterFog.glsl
 	RHI::GraphicsPipelineHandle m_WireframePipeline;             // WaterWireframe.glsl
-	H2M::RefH2M<H2M::VertexBufferH2M> m_FullscreenTriangle;     // for the volume pass
-	H2M::RefH2M<H2M::VertexBufferH2M> m_VertexBuffer;           // the surface's grid over the unit square
-	H2M::RefH2M<H2M::IndexBufferH2M> m_IndexBuffer;
+	H2M::Ref<H2M::VertexBufferH2M> m_FullscreenTriangle;     // for the volume pass
+	H2M::Ref<H2M::VertexBufferH2M> m_VertexBuffer;           // the surface's grid over the unit square
+	H2M::Ref<H2M::IndexBufferH2M> m_IndexBuffer;
 	uint32_t m_IndexCount = 0;
 	float m_SwellPhases[4] = {};                                 // radians, advanced every frame (wrapped)
-	H2M::RefH2M<H2M::Texture2D_H2M> m_NormalMap;
+	H2M::Ref<H2M::Texture2D_H2M> m_NormalMap;
 	// Set 1: the normal map, the settings, the scene copies, the reflection image (made again when an image is new)
 	RHI::BindingSet* GetSet();
 	RHI::BindingLayoutHandle m_SetLayout;

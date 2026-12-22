@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -154,7 +154,7 @@ static void CopyChildren(EnvMapVulkanEntityID entity, std::vector<ClipboardEntit
 	}
 }
 
-static ClipboardEntity::Part CopyPart(EnvMapVulkanEntityID partEntity, const H2M::RefH2M<H2M::ModelH2M>& model)
+static ClipboardEntity::Part CopyPart(EnvMapVulkanEntityID partEntity, const H2M::Ref<H2M::ModelH2M>& model)
 {
 	ClipboardEntity::Part part;
 	part.Name = s_Scene.Get<NameComponent>(partEntity).Name;
@@ -191,7 +191,7 @@ static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity)
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(entity).HiddenInMainView;
 			copy.ModelViewModel = s_Scene.Get<ModelComponent>(entity).ViewModel;
 			copy.ModelVisible = s_Scene.Get<ModelComponent>(entity).Visible;
-			const H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, entity);
+			const H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, entity);
 			for (EnvMapVulkanEntityID child : s_Scene.GetChildren(entity))
 			{
 				if (s_Scene.Has<MeshPartComponent>(child))
@@ -308,7 +308,7 @@ static EnvMapVulkanEntityID PasteModel(const ClipboardEntity& copy, EnvMapVulkan
 		Log::GetLogger()->error("Paste: model '{0}' was not found", copy.ModelPath);
 		return NoEntity;
 	}
-	H2M::RefH2M<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(copy.ModelPath);
+	H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(copy.ModelPath);
 	if (!model || model->GetMeshes().empty())
 	{
 		Log::GetLogger()->error("Paste: model '{0}' could not be loaded", copy.ModelPath);

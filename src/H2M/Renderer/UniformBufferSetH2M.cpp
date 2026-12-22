@@ -14,19 +14,19 @@
 namespace H2M
 {
 
-	RefH2M<UniformBufferSetH2M> UniformBufferSetH2M::Create(uint32_t frames)
+	Ref<UniformBufferSetH2M> UniformBufferSetH2M::Create(uint32_t frames)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-		case RendererAPITypeH2M::None:   return RefH2M<UniformBufferSetH2M>();
+		case RendererAPITypeH2M::None:   return Ref<UniformBufferSetH2M>();
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanUniformBufferSetH2M>::Create(frames);
+		case RendererAPITypeH2M::Vulkan: return Ref<VulkanUniformBufferSetH2M>::Create(frames);
 #endif
 		default: break;
 		}
 
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI!");
-		return RefH2M<UniformBufferSetH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
+		return Ref<UniformBufferSetH2M>();
 	}
 
 }

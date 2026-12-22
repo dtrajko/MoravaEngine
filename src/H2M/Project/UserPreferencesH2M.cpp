@@ -12,7 +12,7 @@
 namespace H2M
 {
 
-	UserPreferencesSerializerH2M::UserPreferencesSerializerH2M(const RefH2M<UserPreferencesH2M>& preferences)
+	UserPreferencesSerializerH2M::UserPreferencesSerializerH2M(const Ref<UserPreferencesH2M>& preferences)
 	{
 		Log::GetLogger()->warn("UserPreferencesSerializerH2M::UserPreferencesSerializer: Method not yet implemented!");
 	}

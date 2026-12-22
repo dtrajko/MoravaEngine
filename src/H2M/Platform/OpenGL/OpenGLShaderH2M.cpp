@@ -8,7 +8,7 @@
 #include "Core/EnginePaths.h"
 
 #include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Utilities/FileSystemH2M.h"
+#include "H2M/Utilities/FileSystem.h"
 
 #include <string>
 #include <sstream>
@@ -26,7 +26,7 @@ namespace H2M
 
 #define UNIFORM_LOGGING 0
 #if UNIFORM_LOGGING
-#define HZ_LOG_UNIFORM(...) H2M_CORE_WARN(__VA_ARGS__)
+#define HZ_LOG_UNIFORM(...) MORAVA_CORE_WARN(__VA_ARGS__)
 #else
 #define HZ_LOG_UNIFORM
 #endif
@@ -61,9 +61,9 @@ namespace H2M
 		Reload(forceRecompile);
 	}
 
-	RefH2M<OpenGLShaderH2M> OpenGLShaderH2M::CreateFromString(const std::string& source)
+	Ref<OpenGLShaderH2M> OpenGLShaderH2M::CreateFromString(const std::string& source)
 	{
-		RefH2M<OpenGLShaderH2M> shader = RefH2M<OpenGLShaderH2M>::Create();
+		Ref<OpenGLShaderH2M> shader = Ref<OpenGLShaderH2M>::Create();
 		shader->Load(source, true);
 		return shader;
 	}
@@ -78,7 +78,7 @@ namespace H2M
 	{
 		m_ShaderSource = PreProcess(source);
 		Utils::CreateCacheDirectoryIfNeeded();
-		RefH2M<OpenGLShaderH2M> instance = this;
+		Ref<OpenGLShaderH2M> instance = this;
 		RendererH2M::Submit([instance, forceCompile]() mutable
 		{
 			std::array<std::vector<uint32_t>, 2> vulkanBinaries;
@@ -101,7 +101,7 @@ namespace H2M
 		case GL_FRAGMENT_SHADER:  return ".cached_vulkan.frag";
 		case GL_COMPUTE_SHADER:   return ".cached_vulkan.comp";
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return "";
 	}
 
@@ -113,7 +113,7 @@ namespace H2M
 		case GL_FRAGMENT_SHADER:  return ".cached_opengl.frag";
 		case GL_COMPUTE_SHADER:   return ".cached_opengl.comp";
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return "";
 	}
 
@@ -125,7 +125,7 @@ namespace H2M
 		case GL_FRAGMENT_SHADER:  return shaderc_fragment_shader;
 		case GL_COMPUTE_SHADER:   return shaderc_compute_shader;
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return (shaderc_shader_kind)0;
 	}
 
@@ -137,7 +137,7 @@ namespace H2M
 		case GL_FRAGMENT_SHADER:  return "Fragment";
 		case GL_COMPUTE_SHADER:   return "Compute";
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return "";
 	}
 
@@ -187,8 +187,8 @@ namespace H2M
 
 					if (module.GetCompilationStatus() != shaderc_compilation_status_success)
 					{
-						H2M_CORE_ERROR(module.GetErrorMessage());
-						H2M_CORE_ASSERT(false);
+						MORAVA_CORE_ERROR(module.GetErrorMessage());
+						MORAVA_CORE_ASSERT(false);
 					}
 
 					const uint8_t* begin = (const uint8_t*)module.cbegin();
@@ -212,7 +212,7 @@ namespace H2M
 					}
 					else
 					{
-						H2M_CORE_WARN("Shader cache file '{0}' can't be written; the shader is compiled again next time", cachedFilePath);
+						MORAVA_CORE_WARN("Shader cache file '{0}' can't be written; the shader is compiled again next time", cachedFilePath);
 					}
 				}
 			}
@@ -279,8 +279,8 @@ namespace H2M
 
 					if (module.GetCompilationStatus() != shaderc_compilation_status_success)
 					{
-						H2M_CORE_ERROR(module.GetErrorMessage());
-						H2M_CORE_ASSERT(false);
+						MORAVA_CORE_ERROR(module.GetErrorMessage());
+						MORAVA_CORE_ASSERT(false);
 					}
 
 					shaderStageData = std::vector<uint32_t>(module.cbegin(), module.cend());
@@ -297,7 +297,7 @@ namespace H2M
 						}
 						else
 						{
-							H2M_CORE_WARN("Shader cache file '{0}' can't be written; the shader is compiled again next time", cachedFilePath);
+							MORAVA_CORE_WARN("Shader cache file '{0}' can't be written; the shader is compiled again next time", cachedFilePath);
 						}
 					}
 				}
@@ -325,7 +325,7 @@ namespace H2M
 			// The maxLength includes the NULL character
 			std::vector<GLchar> infoLog(maxLength);
 			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
-			H2M_CORE_ERROR("Shader compilation failed ({0}):\n{1}", m_AssetPath, &infoLog[0]);
+			MORAVA_CORE_ERROR("Shader compilation failed ({0}):\n{1}", m_AssetPath, &infoLog[0]);
 
 			// We don't need the program anymore.
 			glDeleteProgram(program);
@@ -345,7 +345,7 @@ namespace H2M
 			{
 				GLint location = glGetUniformLocation(m_RendererID, name.c_str());
 				if (location == -1)
-					H2M_CORE_WARN("{0}: could not find uniform location {0}", name);
+					MORAVA_CORE_WARN("{0}: could not find uniform location {0}", name);
 
 				m_UniformLocations[name] = location;
 			}
@@ -374,7 +374,7 @@ namespace H2M
 			if (type.columns == 4)            return ShaderUniformTypeH2M::Mat4;
 			break;
 		}
-		H2M_CORE_ASSERT(false, "Unknown type!");
+		MORAVA_CORE_ASSERT(false, "Unknown type!");
 		return ShaderUniformTypeH2M::None;
 	}
 
@@ -471,7 +471,7 @@ namespace H2M
 			{
 				// Validation
 				ShaderUniformBufferH2M& buffer = s_UniformBuffers.at(bindingPoint);
-				H2M_CORE_ASSERT(buffer.Name == resource.name); // Must be the same buffer
+				MORAVA_CORE_ASSERT(buffer.Name == resource.name); // Must be the same buffer
 				if (bufferSize > buffer.Size) // Resize buffer if needed
 				{
 					buffer.Size = bufferSize;
@@ -496,7 +496,7 @@ namespace H2M
 			uint32_t dimension = type.image.dim;
 
 			GLint location = glGetUniformLocation(m_RendererID, name.c_str());
-			//H2M_CORE_ASSERT(location != -1);
+			//MORAVA_CORE_ASSERT(location != -1);
 			m_Resources[name] = ShaderResourceDeclarationH2M(name, binding, 1);
 			glUniform1i(location, binding);
 		}
@@ -527,7 +527,7 @@ namespace H2M
 		}
 		else
 		{
-			H2M_CORE_ASSERT(false, "Could not load shader!");
+			MORAVA_CORE_ASSERT(false, "Could not load shader!");
 		}
 		in.close();
 		return result;
@@ -543,10 +543,10 @@ namespace H2M
 		while (pos != std::string::npos)
 		{
 			size_t eol = source.find_first_of("\r\n", pos);
-			H2M_CORE_ASSERT(eol != std::string::npos, "Syntax error");
+			MORAVA_CORE_ASSERT(eol != std::string::npos, "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
-			H2M_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
+			MORAVA_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
 
 			size_t nextLinePos = source.find_first_not_of("\r\n", eol);
 			pos = source.find(typeToken, nextLinePos);
@@ -628,7 +628,7 @@ namespace H2M
 	{
 		int32_t result = glGetUniformLocation(m_RendererID, name.c_str());
 		if (result == -1)
-			H2M_CORE_WARN("Could not find uniform '{0}' in shader", name);
+			MORAVA_CORE_WARN("Could not find uniform '{0}' in shader", name);
 
 		return result;
 	}
@@ -662,8 +662,8 @@ namespace H2M
 			}
 		}
 
-		H2M_CORE_ASSERT(uniformBuffer);
-		H2M_CORE_ASSERT(uniformBuffer->Size >= size);
+		MORAVA_CORE_ASSERT(uniformBuffer);
+		MORAVA_CORE_ASSERT(uniformBuffer->Size >= size);
 		glNamedBufferSubData(uniformBuffer->RendererID, 0, size, data);
 	}
 
@@ -671,7 +671,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform1f(location, value);
 		});
@@ -681,7 +681,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform1ui(location, value);
 		});
@@ -691,7 +691,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform1i(location, value);
 		});
@@ -701,7 +701,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform2fv(location, 1, glm::value_ptr(value));
 		});
@@ -711,7 +711,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform3fv(location, 1, glm::value_ptr(value));
 		});
@@ -721,7 +721,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniform4fv(location, 1, glm::value_ptr(value));
 		});
@@ -731,7 +731,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniformMatrix3fv(location, 1, GL_FALSE, glm::value_ptr(value));
 		});
@@ -741,7 +741,7 @@ namespace H2M
 	{
 		RendererH2M::Submit([=]()
 		{
-			H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
 			glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
 		});

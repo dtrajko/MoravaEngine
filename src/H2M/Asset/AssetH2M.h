@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Core/UUID_H2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/UUIDLegacy.h"
+#include "H2M/Core/Ref.h"
 #include "AssetTypesH2M.h"
 
 #include <entt.hpp>
@@ -15,9 +15,9 @@
 
 namespace H2M {
 
-	using AssetHandleH2M = UUID_H2M;
+	using AssetHandleH2M = UUIDLegacy;
 
-	class AssetH2M : public RefCountedH2M
+	class AssetH2M : public RefCounted
 	{
 	public:
 		AssetHandleH2M Handle = AssetHandleH2M{};

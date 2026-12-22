@@ -45,7 +45,7 @@ enum class EntityKind { Empty, Environment, Sun, Camera, PointLight, SpotLight, 
 // A map assigned or removed in the Material Editor (button or drag & drop), applied at the start of the next frame (see EditorPreFrame)
 struct PendingMaterialTexture
 {
-	H2M::RefH2M<EnvMapVulkanMaterial> Material;
+	H2M::Ref<EnvMapVulkanMaterial> Material;
 	uint32_t Slot;        // EnvMapVulkanMaterial::Map
 	std::string FilePath; // empty: remove the map
 };
@@ -91,7 +91,7 @@ extern std::string s_PendingModelFilename;                   // a model to load
 extern std::optional<glm::vec3> s_PendingModelGroundPosition; // dropped on the viewport: where the model stands (see LoadModel)
 extern std::vector<EnvMapVulkanEntityID> s_PendingRemoveEntities; // models and parts to remove
 extern bool s_PendingPaste;
-extern H2M::RefH2M<EnvMapVulkanMaterial> s_PendingDeleteMaterial;
+extern H2M::Ref<EnvMapVulkanMaterial> s_PendingDeleteMaterial;
 extern std::vector<PendingMaterialTexture> s_PendingMaterialTextures;
 extern std::vector<std::string> s_PendingMaterialFiles;      // material files to load (a file may replace a material in use)
 
@@ -101,7 +101,7 @@ extern std::string s_SceneName;
 extern bool s_SceneHasUnsavedChanges;
 
 // The panels' shared choices
-extern H2M::RefH2M<EnvMapVulkanMaterial> s_SelectedMaterial; // edited in the Material Editor
+extern H2M::Ref<EnvMapVulkanMaterial> s_SelectedMaterial; // edited in the Material Editor
 extern EnvMapVulkanEntityID s_RenamingEntity;                // the entity whose name is being edited in the hierarchy
 extern char s_RenameBuffer[128];
 extern bool s_ShowLightGizmos;                               // light icons and shapes in the viewport
@@ -636,7 +636,7 @@ void SetViewportFullscreen(bool fullscreen);
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::RefH2M<EnvMapVulkanMaterial> material);
+void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<EnvMapVulkanMaterial> material);
 
 // Deletes every selected entity that can be deleted (the sun and the environment stay). Lights and the water go right
 // away, models and parts at the start of the next frame (see DeleteEntity).
@@ -752,7 +752,7 @@ bool IsMapFile(const std::string& filepath);
 void ApplyMaterialTexture(const PendingMaterialTexture& request);
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::RefH2M<EnvMapVulkanMaterial> material);
+void DeleteMaterial(H2M::Ref<EnvMapVulkanMaterial> material);
 
 // "Make Unique": the part gets a new variant of its material. It looks the same and follows the material until one of its
 // properties is edited, which then applies to this part only (and to other parts given the variant).
@@ -809,7 +809,7 @@ void OnImGuiRenderAnimatorPanel();
 void OpenAnimatorController(const std::string& path);
 // A new controller for the model: a state for each of its clips, the first the entry (Assets/Animators/<name>.manim);
 // its file, empty when it can't be written (notified)
-std::string CreateAnimatorController(const H2M::RefH2M<H2M::ModelH2M>& model, const std::string& name);
+std::string CreateAnimatorController(const H2M::Ref<H2M::ModelH2M>& model, const std::string& name);
 
 // A line the viewport draws over the scene, in the world, in its color (ImGui's)
 struct EditorWorldLine

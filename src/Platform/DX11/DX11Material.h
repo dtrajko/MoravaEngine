@@ -24,9 +24,9 @@ enum class DX11CullMode
 class DX11Material : public H2M::MaterialH2M
 {
 public:
-	DX11Material(const H2M::RefH2M<H2M::ShaderH2M>& shader, const std::string& name = "");
-	DX11Material(H2M::RefH2M<DX11Pipeline> pipeline, const std::string& name = "");
-	DX11Material(H2M::RefH2M<DX11Material> material, const std::string& name = "");
+	DX11Material(const H2M::Ref<H2M::ShaderH2M>& shader, const std::string& name = "");
+	DX11Material(H2M::Ref<DX11Pipeline> pipeline, const std::string& name = "");
+	DX11Material(H2M::Ref<DX11Material> material, const std::string& name = "");
 	virtual ~DX11Material();
 
 	virtual void Invalidate() override;
@@ -44,10 +44,10 @@ public:
 	virtual void Set(const std::string& name, const glm::mat3& value) override;
 	virtual void Set(const std::string& name, const glm::mat4& value) override;
 
-	virtual void Set(const std::string& name, const H2M::RefH2M<H2M::Texture2D_H2M>& texture) override;
-	virtual void Set(const std::string& name, const H2M::RefH2M<H2M::Texture2D_H2M>& texture, uint32_t arrayIndex) override;
-	virtual void Set(const std::string& name, const H2M::RefH2M<H2M::TextureCubeH2M>& texture) override;
-	virtual void Set(const std::string& name, const H2M::RefH2M<H2M::Image2D_H2M>& image) override;
+	virtual void Set(const std::string& name, const H2M::Ref<H2M::Texture2D_H2M>& texture) override;
+	virtual void Set(const std::string& name, const H2M::Ref<H2M::Texture2D_H2M>& texture, uint32_t arrayIndex) override;
+	virtual void Set(const std::string& name, const H2M::Ref<H2M::TextureCubeH2M>& texture) override;
+	virtual void Set(const std::string& name, const H2M::Ref<H2M::Image2D_H2M>& image) override;
 
 	virtual float GetFloat(const std::string& name) override;
 	virtual int32_t GetInt(const std::string& name) override;
@@ -59,11 +59,11 @@ public:
 	virtual glm::mat3 GetMatrix3(const std::string& name) override;
 	virtual glm::mat4 GetMatrix4(const std::string& name) override;
 
-	virtual H2M::RefH2M<H2M::Texture2D_H2M> GetTexture2D(const std::string& name) override;
-	virtual H2M::RefH2M<H2M::TextureCubeH2M> GetTextureCube(const std::string& name) override;
+	virtual H2M::Ref<H2M::Texture2D_H2M> GetTexture2D(const std::string& name) override;
+	virtual H2M::Ref<H2M::TextureCubeH2M> GetTextureCube(const std::string& name) override;
 
-	virtual H2M::RefH2M<H2M::Texture2D_H2M> TryGetTexture2D(const std::string& name) override;
-	virtual H2M::RefH2M<H2M::TextureCubeH2M> TryGetTextureCube(const std::string& name) override;
+	virtual H2M::Ref<H2M::Texture2D_H2M> TryGetTexture2D(const std::string& name) override;
+	virtual H2M::Ref<H2M::TextureCubeH2M> TryGetTextureCube(const std::string& name) override;
 
 	template <typename T>
 	void Set(const std::string& name, const T& value)
@@ -71,7 +71,7 @@ public:
 		auto decl = FindUniformDeclaration(name);
 		if (!decl)
 		{
-			// H2M_CORE_ASSERT(decl, "Could not find uniform!");
+			// MORAVA_CORE_ASSERT(decl, "Could not find uniform!");
 			Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
 			return;
 		}
@@ -80,7 +80,7 @@ public:
 		buffer.Write((byte*)&value, decl->GetSize(), decl->GetOffset());
 	}
 
-	void Set(const std::string& name, const H2M::RefH2M<H2M::TextureH2M>& texture)
+	void Set(const std::string& name, const H2M::Ref<H2M::TextureH2M>& texture)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -103,7 +103,7 @@ public:
 		auto decl = FindUniformDeclaration(name);
 		if (!decl)
 		{
-			// H2M_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
+			// MORAVA_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
 			Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
 		}
 		auto& buffer = m_UniformStorageBuffer;
@@ -111,25 +111,25 @@ public:
 	}
 
 	template<typename T>
-	RefH2M<T> GetResource(const std::string& name)
+	Ref<T> GetResource(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
 		{
-			// H2M_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
+			// MORAVA_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
 			Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
 		}
 		uint32_t slot = decl->GetRegister();
 		if (slot >= m_Textures.size())
 		{
-			// H2M_CORE_ASSERT(slot < m_Textures.size(), "Texture slot is invalid!");
+			// MORAVA_CORE_ASSERT(slot < m_Textures.size(), "Texture slot is invalid!");
 			Log::GetLogger()->error("Texture slot '{0}' is invalid!", slot);
 		}
 		return Ref<T>(m_Textures[slot]);
 	}
 
 	template<typename T>
-	RefH2M<T> TryGetResource(const std::string& name)
+	Ref<T> TryGetResource(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -150,14 +150,14 @@ public:
 	virtual bool GetFlag(H2M::MaterialFlagH2M flag) const override { return bool(); };
 	virtual void SetFlag(H2M::MaterialFlagH2M flag, bool value = true) override {};
 
-	inline H2M::RefH2M<H2M::PipelineH2M> GetPipeline() { return m_Pipeline; }
-	inline virtual H2M::RefH2M<H2M::ShaderH2M> GetShader() override { return m_Shader; }
+	inline H2M::Ref<H2M::PipelineH2M> GetPipeline() { return m_Pipeline; }
+	inline virtual H2M::Ref<H2M::ShaderH2M> GetShader() override { return m_Shader; }
 	inline virtual const std::string& GetName() const override { return m_Name; }
 
 	void UpdateForRendering();
 
 	// DirectX Material
-	void AddTexture(H2M::RefH2M<DX11Texture2D> texture);
+	void AddTexture(H2M::Ref<DX11Texture2D> texture);
 	void RemoveTexture(uint32_t index);
 
 	void SetData(void* data, uint32_t size);
@@ -171,14 +171,14 @@ public:
 	const H2M::ShaderResourceDeclarationH2M* FindResourceDeclaration(const std::string& name);
 
 private:
-	H2M::RefH2M<H2M::PipelineH2M> m_Pipeline;
-	H2M::RefH2M<H2M::ShaderH2M> m_Shader; // shader reference is a pipeline property
+	H2M::Ref<H2M::PipelineH2M> m_Pipeline;
+	H2M::Ref<H2M::ShaderH2M> m_Shader; // shader reference is a pipeline property
 	std::string m_Name;
 
-	std::vector<H2M::RefH2M<H2M::TextureH2M>> m_Textures;
+	std::vector<H2M::Ref<H2M::TextureH2M>> m_Textures;
 
 	// DirectX Material
-	H2M::RefH2M<DX11ConstantBuffer> m_ConstantBuffer;
+	H2M::Ref<DX11ConstantBuffer> m_ConstantBuffer;
 	DX11CullMode m_CullMode = DX11CullMode::None;
 
 };

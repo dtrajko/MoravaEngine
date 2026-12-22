@@ -33,14 +33,14 @@ namespace EnvMapVulkanSceneData
 		return models;
 	}
 
-	H2M::RefH2M<H2M::ModelH2M> GetModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
+	H2M::Ref<H2M::ModelH2M> GetModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
 	{
 		if (const ModelComponent* component = scene.TryGet<ModelComponent>(model))
 		{
 			return component->Model;
 		}
 		const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model);
-		return terrain ? terrain->Model : H2M::RefH2M<H2M::ModelH2M>();
+		return terrain ? terrain->Model : H2M::Ref<H2M::ModelH2M>();
 	}
 
 	EnvMapVulkanEntityID FindPart(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model, int meshIndex)
@@ -56,18 +56,18 @@ namespace EnvMapVulkanSceneData
 		return NoEntity;
 	}
 
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
 	{
-		H2M::RefH2M<H2M::ModelH2M> modelRef = GetModel(scene, model);
-		std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
+		H2M::Ref<H2M::ModelH2M> modelRef = GetModel(scene, model);
+		std::vector<H2M::Ref<EnvMapVulkanMaterial>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
 		// A terrain's chunks: its grass layer's, for what reads a material by itself (the rays, the probes; the terrain
 		// shaders mix the three layers: EnvMapVulkanTerrain). An opaque one: a terrain is never glass or cut out
 		if (const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model); terrain && !scene.Has<ModelComponent>(model))
 		{
-			H2M::RefH2M<EnvMapVulkanMaterial> grass = terrain->Layers[TerrainComponent::Grass].Material;
+			H2M::Ref<EnvMapVulkanMaterial> grass = terrain->Layers[TerrainComponent::Grass].Material;
 			if (grass && grass->GetSurface() != EnvMapVulkanMaterial::Surface::Opaque)
 			{
-				grass = H2M::RefH2M<EnvMapVulkanMaterial>();
+				grass = H2M::Ref<EnvMapVulkanMaterial>();
 			}
 			for (auto& material : materials)
 			{
@@ -93,7 +93,7 @@ namespace EnvMapVulkanSceneData
 		return materials;
 	}
 
-	glm::mat4 GetMeshTransform(const H2M::RefH2M<H2M::ModelH2M>& model, const H2M::RefH2M<H2M::MeshH2M>& mesh, const glm::mat4& transform)
+	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::ModelH2M>& model, const H2M::Ref<H2M::MeshH2M>& mesh, const glm::mat4& transform)
 	{
 		return (model->IsSkinned() && mesh->IsRigged) ? transform * model->GetRootTransform() : transform * mesh->Transform;
 	}
@@ -375,7 +375,7 @@ namespace EnvMapVulkanSceneData
 		// looks down)
 		camera.SetFront(glm::normalize(glm::vec3(std::cos(glm::radians(yaw)) * std::cos(glm::radians(pitch)),
 			-std::sin(glm::radians(pitch)), std::sin(glm::radians(yaw)) * std::cos(glm::radians(pitch)))));
-		camera.OnUpdate(H2M::TimestepH2M(0.0f));
+		camera.OnUpdate(H2M::Timestep(0.0f));
 	}
 
 	TransformComponent GetCameraPlacement(const H2M::CameraH2M& camera)
@@ -440,7 +440,7 @@ namespace EnvMapVulkanSceneData
 		if (const float roll = glm::radians(scene.Get<TransformComponent>(cameraEntity).Rotation.z); roll != 0.0f)
 		{
 			camera.SetWorldUp(camera.GetUp() * std::cos(roll) - camera.GetRight() * std::sin(roll));
-			camera.OnUpdate(H2M::TimestepH2M(0.0f));
+			camera.OnUpdate(H2M::Timestep(0.0f));
 		}
 		camera.SetPerspectiveVerticalFOV(glm::clamp(lens->FieldOfView, CameraComponent::MinFieldOfView, CameraComponent::MaxFieldOfView));
 		const float nearClip = std::max(lens->NearClip, CameraComponent::MinNearClip);

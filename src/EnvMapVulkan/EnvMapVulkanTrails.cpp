@@ -57,7 +57,7 @@ namespace EnvMapVulkanTrails
 
 	struct TextureEntry
 	{
-		H2M::RefH2M<H2M::Texture2D_H2M> Texture;
+		H2M::Ref<H2M::Texture2D_H2M> Texture;
 		RHI::BindingSetHandle Set;
 		bool Failed = false;
 	};
@@ -76,7 +76,7 @@ namespace EnvMapVulkanTrails
 		std::vector<Draw> Draws;
 		double Clock = 0.0;
 
-		H2M::RefH2M<H2M::Texture2D_H2M> White;
+		H2M::Ref<H2M::Texture2D_H2M> White;
 		RHI::BindingSetHandle WhiteSet;
 		std::map<std::string, TextureEntry> Textures;
 
@@ -157,7 +157,7 @@ namespace EnvMapVulkanTrails
 
 	static RHI::BindingSet* GetTextureSet(const std::string& path)
 	{
-		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+		auto makeSet = [](const H2M::Ref<H2M::Texture2D_H2M>& texture)
 		{
 			RHI::BindingSetDesc desc;
 			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture->GetRHITexture()) };

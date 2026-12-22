@@ -6,16 +6,16 @@
 
 #pragma once
 
-#include "EventH2M.h"
+#include "Event.h"
 
 
 namespace H2M
 {
 
-	class WindowResizeEventH2M : public EventH2M
+	class WindowResizeEvent : public Event
 	{
 	public:
-		WindowResizeEventH2M(unsigned int width, unsigned int height)
+		WindowResizeEvent(unsigned int width, unsigned int height)
 			: m_Width(width), m_Height(height) {}
 
 		inline unsigned int GetWidth() const { return m_Width; }
@@ -34,10 +34,10 @@ namespace H2M
 		unsigned int m_Width, m_Height;
 	};
 
-	class WindowCloseEventH2M : public EventH2M
+	class WindowCloseEvent : public Event
 	{
 	public:
-		WindowCloseEventH2M()
+		WindowCloseEvent()
 		{
 
 		}
@@ -47,28 +47,28 @@ namespace H2M
 	};
 
 
-	class AppTickEventH2M : public EventH2M
+	class AppTickEvent : public Event
 	{
 	public:
-		AppTickEventH2M() {}
+		AppTickEvent() {}
 
 		EVENT_CLASS_TYPE_H2M(AppTick);
 		EVENT_CLASS_CATEGORY_H2M(EventCategoryApplication);
 	};
 
-	class AppUpdateEventH2M : public EventH2M
+	class AppUpdateEvent : public Event
 	{
 	public:
-		AppUpdateEventH2M() {}
+		AppUpdateEvent() {}
 
 		EVENT_CLASS_TYPE_H2M(AppUpdate);
 		EVENT_CLASS_CATEGORY_H2M(EventCategoryApplication);
 	};
 
-	class AppRenderEventH2M : public EventH2M
+	class AppRenderEvent : public Event
 	{
 	public:
-		AppRenderEventH2M() {}
+		AppRenderEvent() {}
 
 		EVENT_CLASS_TYPE_H2M(AppRender);
 		EVENT_CLASS_CATEGORY_H2M(EventCategoryApplication);

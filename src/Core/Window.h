@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/Events/EventH2M.h"
+#include "H2M/Core/Events/Event.h"
 #include "H2M/Renderer/RendererContextH2M.h"
 #if defined(GRAPHICS_API_VULKAN)
 #endif
@@ -32,7 +32,7 @@ class Window
 {
 	/**** BEGIN Window Hazel version - a platform independent Window interface ****/
 public:
-	using EventCallbackFn = std::function<void(H2M::EventH2M&)>;
+	using EventCallbackFn = std::function<void(H2M::Event&)>;
 
 	virtual ~Window() {};
 
@@ -95,6 +95,6 @@ public:
 	virtual void SetEventLogging(bool enabled) = 0;
 	virtual const bool GetEventLogging() const = 0;
 
-	virtual H2M::RefH2M<H2M::RendererContextH2M> GetRenderContext() = 0;
+	virtual H2M::Ref<H2M::RendererContextH2M> GetRenderContext() = 0;
 
 };

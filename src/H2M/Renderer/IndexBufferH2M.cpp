@@ -23,46 +23,46 @@
 namespace H2M
 {
 
-	RefH2M<IndexBufferH2M> IndexBufferH2M::Create(uint32_t size)
+	Ref<IndexBufferH2M> IndexBufferH2M::Create(uint32_t size)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:    return RefH2M<IndexBufferH2M>();
+			case RendererAPITypeH2M::None:    return Ref<IndexBufferH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL:  return RefH2M<OpenGLIndexBufferH2M>::Create(size);
+			case RendererAPITypeH2M::OpenGL:  return Ref<OpenGLIndexBufferH2M>::Create(size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan:  return RefH2M<VulkanIndexBufferH2M>::Create(size);
+			case RendererAPITypeH2M::Vulkan:  return Ref<VulkanIndexBufferH2M>::Create(size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:    return RefH2M<DX11IndexBuffer>::Create(size);
+			case RendererAPITypeH2M::DX11:    return Ref<DX11IndexBuffer>::Create(size);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-		return RefH2M<IndexBufferH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+		return Ref<IndexBufferH2M>();
 	}
 
-	RefH2M<IndexBufferH2M> IndexBufferH2M::Create(void* data, uint32_t size)
+	Ref<IndexBufferH2M> IndexBufferH2M::Create(void* data, uint32_t size)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:    return RefH2M<IndexBufferH2M>();
+			case RendererAPITypeH2M::None:    return Ref<IndexBufferH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL:  return RefH2M<OpenGLIndexBufferH2M>::Create(data, size);
+			case RendererAPITypeH2M::OpenGL:  return Ref<OpenGLIndexBufferH2M>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan:  return RefH2M<VulkanIndexBufferH2M>::Create(data, size);
+			case RendererAPITypeH2M::Vulkan:  return Ref<VulkanIndexBufferH2M>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:    return RefH2M<DX11IndexBuffer>::Create(data, size);
+			case RendererAPITypeH2M::DX11:    return Ref<DX11IndexBuffer>::Create(data, size);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-		return RefH2M<IndexBufferH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+		return Ref<IndexBufferH2M>();
 	}
 
 }

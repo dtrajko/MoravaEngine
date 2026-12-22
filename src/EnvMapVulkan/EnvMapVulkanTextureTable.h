@@ -2,7 +2,7 @@
 
 #include "EnvMapVulkanBindings.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/TextureH2M.h"
 
 #include <cstdint>
@@ -40,7 +40,7 @@ public:
 
 	void BeginUse();
 	// The texture's element, a new one when it has none. NoSlot: the table is full (the caller's value takes over).
-	uint32_t GetSlot(const H2M::RefH2M<H2M::Texture2D_H2M>& texture);
+	uint32_t GetSlot(const H2M::Ref<H2M::Texture2D_H2M>& texture);
 	void EndUse();
 
 	// The elements given out since the last call, with what to write into them
@@ -52,7 +52,7 @@ public:
 private:
 	struct Slot
 	{
-		H2M::RefH2M<H2M::Texture2D_H2M> Texture;
+		H2M::Ref<H2M::Texture2D_H2M> Texture;
 		bool Used = false;
 	};
 	std::vector<Slot> m_Slots;

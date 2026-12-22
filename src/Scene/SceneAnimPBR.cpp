@@ -274,7 +274,7 @@ void SceneAnimPBR::SetupMeshes()
     m_Entities["Cube"].Transform.Transform = glm::translate(m_Entities["Cube"].Transform.Transform, m_Entities["Cube"].Transform.Translation);
     m_Entities["Cube"].Transform.Transform = glm::scale(m_Entities["Cube"].Transform.Transform, m_Entities["Cube"].Transform.Scale);
 
-    m_Entities["Cube"].AABBox = AABB(m_Entities["Cube"].Transform.Translation + m_Entities["Cube"].OriginOffset,
+    m_Entities["Cube"].AABBox = AABBLegacy(m_Entities["Cube"].Transform.Translation + m_Entities["Cube"].OriginOffset,
         m_Entities["Cube"].Transform.Rotation, m_Entities["Cube"].Init.AABB.Transform.Scale);
 
     Log::GetLogger()->info("-- END loading the Cube mesh --");
@@ -290,8 +290,8 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoM1911.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoM1911.ao        = TEXTURES_DIR "/PBR/silver/ao.png";
 
-    m_BaseMaterial_M1911 = H2M::RefH2M<MaterialLegacy>::Create(textureInfoM1911, materialSpecular, materialShininess);
-    m_MeshAnimPBR_M1911 = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/M1911/m1911.fbx", m_ShaderHybridAnimPBR, m_BaseMaterial_M1911, true);
+    m_BaseMaterial_M1911 = H2M::Ref<MaterialLegacy>::Create(textureInfoM1911, materialSpecular, materialShininess);
+    m_MeshAnimPBR_M1911 = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/M1911/m1911.fbx", m_ShaderHybridAnimPBR, m_BaseMaterial_M1911, true);
 
     m_MeshAnimPBR_M1911->SetTimeMultiplier(1.0f);
 
@@ -300,7 +300,7 @@ void SceneAnimPBR::SetupMeshes()
     m_Entities["M1911"].Transform.Transform = glm::translate(m_Entities["M1911"].Transform.Transform, m_Entities["M1911"].Transform.Translation);
     m_Entities["M1911"].Transform.Transform = glm::scale(m_Entities["M1911"].Transform.Transform, m_Entities["M1911"].Transform.Scale);
 
-    m_Entities["M1911"].AABBox = AABB(m_Entities["M1911"].Transform.Translation + m_Entities["M1911"].OriginOffset,
+    m_Entities["M1911"].AABBox = AABBLegacy(m_Entities["M1911"].Transform.Translation + m_Entities["M1911"].OriginOffset,
         m_Entities["M1911"].Transform.Rotation, m_Entities["M1911"].Init.AABB.Transform.Scale);
 
     Log::GetLogger()->info("-- END loading the animated PBR model M1911 --");
@@ -316,8 +316,8 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoBobLamp.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoBobLamp.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
-    m_BaseMaterial_BobLamp = H2M::RefH2M<MaterialLegacy>::Create(textureInfoBobLamp, materialSpecular, materialShininess);
-    m_MeshAnimPBR_BobLamp = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/OGLdev/BobLamp/boblampclean.md5mesh", m_ShaderHybridAnimPBR, m_BaseMaterial_BobLamp, true);
+    m_BaseMaterial_BobLamp = H2M::Ref<MaterialLegacy>::Create(textureInfoBobLamp, materialSpecular, materialShininess);
+    m_MeshAnimPBR_BobLamp = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/OGLdev/BobLamp/boblampclean.md5mesh", m_ShaderHybridAnimPBR, m_BaseMaterial_BobLamp, true);
     m_MeshAnimPBR_BobLamp->SetTimeMultiplier(1.0f);
 
     m_Entities["BobLamp"].Transform.Scale = m_Entities["BobLamp"].Init.Transform.Scale;
@@ -325,7 +325,7 @@ void SceneAnimPBR::SetupMeshes()
     m_Entities["BobLamp"].Transform.Transform = glm::translate(m_Entities["BobLamp"].Transform.Transform, m_Entities["BobLamp"].Transform.Translation);
     m_Entities["BobLamp"].Transform.Transform = glm::scale(m_Entities["BobLamp"].Transform.Transform, m_Entities["BobLamp"].Transform.Scale);
 
-    m_Entities["BobLamp"].AABBox = AABB(m_Entities["BobLamp"].Transform.Translation + m_Entities["BobLamp"].OriginOffset,
+    m_Entities["BobLamp"].AABBox = AABBLegacy(m_Entities["BobLamp"].Transform.Translation + m_Entities["BobLamp"].OriginOffset,
         m_Entities["BobLamp"].Transform.Rotation, m_Entities["BobLamp"].Init.AABB.Transform.Scale);
 
     Log::GetLogger()->info("-- END loading the animated PBR model BobLamp --");
@@ -341,8 +341,8 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoAnimBoy.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoAnimBoy.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
-    m_BaseMaterial_AnimBoy = H2M::RefH2M<MaterialLegacy>::Create(textureInfoAnimBoy, materialSpecular, materialShininess);
-    m_MeshAnimPBR_AnimBoy = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/ThinMatrix/AnimatedCharacter/AnimatedCharacter.dae", m_ShaderHybridAnimPBR, m_BaseMaterial_AnimBoy, true);
+    m_BaseMaterial_AnimBoy = H2M::Ref<MaterialLegacy>::Create(textureInfoAnimBoy, materialSpecular, materialShininess);
+    m_MeshAnimPBR_AnimBoy = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/ThinMatrix/AnimatedCharacter/AnimatedCharacter.dae", m_ShaderHybridAnimPBR, m_BaseMaterial_AnimBoy, true);
     m_MeshAnimPBR_AnimBoy->SetTimeMultiplier(800.0f);
 
     m_Entities["AnimBoy"].Transform.Scale = m_Entities["AnimBoy"].Init.Transform.Scale;
@@ -350,7 +350,7 @@ void SceneAnimPBR::SetupMeshes()
     m_Entities["AnimBoy"].Transform.Transform = glm::translate(m_Entities["AnimBoy"].Transform.Transform, m_Entities["AnimBoy"].Transform.Translation);
     m_Entities["AnimBoy"].Transform.Transform = glm::scale(m_Entities["AnimBoy"].Transform.Transform, m_Entities["AnimBoy"].Transform.Scale);
 
-    m_Entities["AnimBoy"].AABBox = AABB(m_Entities["AnimBoy"].Transform.Translation + m_Entities["AnimBoy"].OriginOffset,
+    m_Entities["AnimBoy"].AABBox = AABBLegacy(m_Entities["AnimBoy"].Transform.Translation + m_Entities["AnimBoy"].OriginOffset,
         m_Entities["AnimBoy"].Transform.Rotation, m_Entities["AnimBoy"].Init.AABB.Transform.Scale);
 
     Log::GetLogger()->info("-- END loading the animated PBR model Animated Boy --");
@@ -450,11 +450,11 @@ void SceneAnimPBR::CheckIntersection(Window* mainWindow)
     for (auto& entity : m_Entities)
     {
         entity.second.Intersecting = entity.second.Enabled &&
-            AABB::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
+            AABBLegacy::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
                 entity.second.AABBox.GetMin(), entity.second.AABBox.GetMax(), glm::vec2(0.0f));
     }
 
-    if (mainWindow->IsMouseButtonClicked((int)MouseH2M::ButtonLeft))
+    if (mainWindow->IsMouseButtonClicked((int)Mouse::ButtonLeft))
     {
         for (auto& entity : m_Entities)
         {
@@ -761,16 +761,16 @@ void SceneAnimPBR::UpdateImGuizmo(Window* mainWindow)
     // BEGIN ImGuizmo
 
     // ImGizmo switching modes
-    if (Input::IsKeyPressed(KeyH2M::D1))
+    if (Input::IsKeyPressed(Key::D1))
         m_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
 
-    if (Input::IsKeyPressed(KeyH2M::D2))
+    if (Input::IsKeyPressed(Key::D2))
         m_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
 
-    if (Input::IsKeyPressed(KeyH2M::D3))
+    if (Input::IsKeyPressed(Key::D3))
         m_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
 
-    if (Input::IsKeyPressed(KeyH2M::D4))
+    if (Input::IsKeyPressed(Key::D4))
         m_ImGuizmoType = -1;
 
     // ImGuizmo
@@ -955,7 +955,7 @@ SceneAnimPBR::~SceneAnimPBR()
 }
 
 void SceneAnimPBR::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-	std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+	std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (m_IsViewportEnabled)
     {
@@ -1018,12 +1018,12 @@ void SceneAnimPBR::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::s
 
     if (m_Entities["M1911"].Enabled)
     {
-        m_MeshAnimPBR_M1911->Render(m_SamplerSlots["albedo"], m_Entities["M1911"].Transform.Transform, std::map<std::string, H2M::RefH2M<PBRMaterialLegacy>>());
+        m_MeshAnimPBR_M1911->Render(m_SamplerSlots["albedo"], m_Entities["M1911"].Transform.Transform, std::map<std::string, H2M::Ref<PBRMaterialLegacy>>());
     }
 
     if (m_Entities["AnimBoy"].Enabled)
     {
-        m_MeshAnimPBR_AnimBoy->Render(m_SamplerSlots["albedo"], m_Entities["AnimBoy"].Transform.Transform, std::map<std::string, H2M::RefH2M<PBRMaterialLegacy>>());
+        m_MeshAnimPBR_AnimBoy->Render(m_SamplerSlots["albedo"], m_Entities["AnimBoy"].Transform.Transform, std::map<std::string, H2M::Ref<PBRMaterialLegacy>>());
     }
 
     if (m_Entities["BobLamp"].Enabled)
@@ -1042,7 +1042,7 @@ void SceneAnimPBR::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::s
         auto& materials = m_MeshAnimPBR_BobLamp->GetMaterials();
 
         int submeshIndex = 0;
-        for (H2M::RefH2M<H2M::MeshH2M> submesh : m_MeshAnimPBR_BobLamp->GetMeshes())
+        for (H2M::Ref<H2M::MeshH2M> submesh : m_MeshAnimPBR_BobLamp->GetMeshes())
         {
             // Material
             auto material = materials[submesh->MaterialIndex];

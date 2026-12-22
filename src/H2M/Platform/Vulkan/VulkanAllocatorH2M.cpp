@@ -8,7 +8,7 @@
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "Renderer/VulkanTarget.h"
-#include "H2M/Utilities/StringUtilsH2M.h"
+#include "H2M/Utilities/StringUtils.h"
 
 #include "Core/Log.h"
 
@@ -37,7 +37,7 @@ namespace H2M
 	static VulkanAllocatorData* s_Data = nullptr;
 
 
-	VulkanAllocatorH2M::VulkanAllocatorH2M(const RefH2M<VulkanDeviceH2M>& device, const std::string& tag)
+	VulkanAllocatorH2M::VulkanAllocatorH2M(const Ref<VulkanDeviceH2M>& device, const std::string& tag)
 		: m_Device(device), m_Tag(tag)
 	{
 	}
@@ -75,7 +75,7 @@ namespace H2M
 	void VulkanAllocatorH2M::Allocate(VkMemoryRequirements requirements, VkDeviceMemory* dest, VkMemoryPropertyFlags flags /*= VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT*/,
 		bool deviceAddress /*= false*/)
 	{
-		H2M_CORE_ASSERT(m_Device);
+		MORAVA_CORE_ASSERT(m_Device);
 
 		// TODO: Tracking
 		Log::GetLogger()->trace("VulkanAllocator ({0}): allocating {1} bytes", m_Tag, requirements.size);
@@ -122,16 +122,16 @@ namespace H2M
 
 	void VulkanAllocatorH2M::DestroyImage(VkImage image, VmaAllocation allocation)
 	{
-		H2M_CORE_ASSERT(image);
-		H2M_CORE_ASSERT(allocation);
+		MORAVA_CORE_ASSERT(image);
+		MORAVA_CORE_ASSERT(allocation);
 		VulkanFrameSync::WaitForGpu(); // frames in flight: the last frame may still use it
 		vmaDestroyImage(s_Data->Allocator, image, allocation);
 	}
 
 	void VulkanAllocatorH2M::DestroyBuffer(VkBuffer buffer, VmaAllocation allocation)
 	{
-		H2M_CORE_ASSERT(buffer);
-		H2M_CORE_ASSERT(allocation);
+		MORAVA_CORE_ASSERT(buffer);
+		MORAVA_CORE_ASSERT(allocation);
 		VulkanFrameSync::WaitForGpu(); // frames in flight: the last frame may still use it
 		vmaDestroyBuffer(s_Data->Allocator, buffer, allocation);
 	}
@@ -150,7 +150,7 @@ namespace H2M
 		return GPUMemoryStatsH2M();
 	}
 
-	void VulkanAllocatorH2M::Init(RefH2M<VulkanDeviceH2M> device)
+	void VulkanAllocatorH2M::Init(Ref<VulkanDeviceH2M> device)
 	{
 		s_Data = new VulkanAllocatorData();
 

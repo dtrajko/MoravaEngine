@@ -20,21 +20,21 @@
 namespace H2M
 {
 
-	RefH2M<FramebufferH2M> FramebufferH2M::Create(const FramebufferSpecificationH2M& spec)
+	Ref<FramebufferH2M> FramebufferH2M::Create(const FramebufferSpecificationH2M& spec)
 	{
-		RefH2M<FramebufferH2M> result = RefH2M<FramebufferH2M>();
+		Ref<FramebufferH2M> result = Ref<FramebufferH2M>();
 
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<FramebufferH2M>();
+			case RendererAPITypeH2M::None:   return Ref<FramebufferH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: result = RefH2M<OpenGLFramebufferH2M>::Create(spec); break;
+			case RendererAPITypeH2M::OpenGL: result = Ref<OpenGLFramebufferH2M>::Create(spec); break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: result = RefH2M<VulkanFramebufferH2M>::Create(spec); break;
+			case RendererAPITypeH2M::Vulkan: result = Ref<VulkanFramebufferH2M>::Create(spec); break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   result = RefH2M<DX11Framebuffer>::Create(spec); break;
+			case RendererAPITypeH2M::DX11:   result = Ref<DX11Framebuffer>::Create(spec); break;
 #endif
 			default: break;
 		}
@@ -58,7 +58,7 @@ namespace H2M
 		return std::weak_ptr<FramebufferH2M>();
 	}
 
-	void FramebufferPoolH2M::Add(const RefH2M<FramebufferH2M>& framebuffer)
+	void FramebufferPoolH2M::Add(const Ref<FramebufferH2M>& framebuffer)
 	{
 		m_Pool.push_back(framebuffer);
 	}

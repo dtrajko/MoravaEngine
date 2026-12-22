@@ -104,11 +104,11 @@ namespace H2M
 		ImGui::DestroyContext();
 	}
 
-	void OpenGLImGuiLayerH2M::OnUpdate(TimestepH2M ts)
+	void OpenGLImGuiLayerH2M::OnUpdate(Timestep ts)
 	{
 	}
 
-	void OpenGLImGuiLayerH2M::OnEvent(EventH2M& event)
+	void OpenGLImGuiLayerH2M::OnEvent(Event& event)
 	{
 	}
 

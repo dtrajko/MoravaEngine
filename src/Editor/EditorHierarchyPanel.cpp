@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -50,7 +50,7 @@ static void StartRenaming(EnvMapVulkanEntityID entity)
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::RefH2M<EnvMapVulkanMaterial> material)
+void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<EnvMapVulkanMaterial> material)
 {
 	const bool toSelection = s_EditorSelection.IsSelected(target) && s_EditorSelection.GetAll().size() > 1;
 	const std::vector<EnvMapVulkanEntityID> targets = toSelection ? s_EditorSelection.GetAll() : std::vector<EnvMapVulkanEntityID>{ target };

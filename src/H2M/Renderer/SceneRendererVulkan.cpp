@@ -32,7 +32,7 @@ namespace H2M
 				SceneRendererCameraVulkan SceneCamera;
 
 				// Resources
-				RefH2M<MaterialH2M> SkyboxMaterial;
+				Ref<MaterialH2M> SkyboxMaterial;
 				EnvironmentH2M SceneEnvironment;
 				float SkyboxLod = 0.0f;
 				float SceneEnvironmentIntensity;
@@ -41,27 +41,27 @@ namespace H2M
 				glm::vec3 LightDirectionTemp;
 			} SceneData;
 
-			RefH2M<Texture2D_H2M> BRDFLUT;
-			RefH2M<ShaderH2M> CompositeShader;
-			RefH2M<MaterialH2M> CompositeMaterial;
-			RefH2M<MoravaShader> BloomBlurShader;
-			RefH2M<MoravaShader> BloomBlendShader;
+			Ref<Texture2D_H2M> BRDFLUT;
+			Ref<ShaderH2M> CompositeShader;
+			Ref<MaterialH2M> CompositeMaterial;
+			Ref<MoravaShader> BloomBlurShader;
+			Ref<MoravaShader> BloomBlendShader;
 
-			RefH2M<RenderPassH2M> GeoPass;
-			RefH2M<RenderPassH2M> CompositePass;
-			RefH2M<RenderPassH2M> BloomBlurPass[2];
-			RefH2M<RenderPassH2M> BloomBlendPass;
+			Ref<RenderPassH2M> GeoPass;
+			Ref<RenderPassH2M> CompositePass;
+			Ref<RenderPassH2M> BloomBlurPass[2];
+			Ref<RenderPassH2M> BloomBlendPass;
 
-			RefH2M<PipelineH2M> GeometryPipeline;
-			RefH2M<PipelineH2M> CompositePipeline;
-			RefH2M<PipelineH2M> SkyboxPipeline;
-			RefH2M<PipelineH2M> ShadowPassPipeline;
-			RefH2M<MaterialH2M> SkyboxMaterial;
+			Ref<PipelineH2M> GeometryPipeline;
+			Ref<PipelineH2M> CompositePipeline;
+			Ref<PipelineH2M> SkyboxPipeline;
+			Ref<PipelineH2M> ShadowPassPipeline;
+			Ref<MaterialH2M> SkyboxMaterial;
 
 			struct DrawCommand
 			{
-				RefH2M<ModelH2M> Mesh;
-				RefH2M<MaterialH2M> Material;
+				Ref<ModelH2M> Mesh;
+				Ref<MaterialH2M> Material;
 				glm::mat4 Transform;
 			};
 
@@ -71,11 +71,11 @@ namespace H2M
 			std::vector<DrawCommand> ShadowPassDrawList;
 
 			// Grid
-			RefH2M<PipelineH2M> GridPipeline;
-			RefH2M<ShaderH2M> GridShader;
-			RefH2M<MaterialH2M> GridMaterial;
-			RefH2M<MaterialH2M> OutlineMaterial;
-			RefH2M<MaterialH2M> OutlineAnimMaterial;
+			Ref<PipelineH2M> GridPipeline;
+			Ref<ShaderH2M> GridShader;
+			Ref<MaterialH2M> GridMaterial;
+			Ref<MaterialH2M> OutlineMaterial;
+			Ref<MaterialH2M> OutlineAnimMaterial;
 
 			SceneRendererOptionsVulkan Options;
 
@@ -89,7 +89,7 @@ namespace H2M
 		static SceneRendererData s_Data;
 	}
 
-	SceneRendererVulkan::SceneRendererVulkan(RefH2M<SceneLegacy> scene, SceneRendererSpecificationVulkan specification)
+	SceneRendererVulkan::SceneRendererVulkan(Ref<SceneLegacy> scene, SceneRendererSpecificationVulkan specification)
 		: m_Scene(scene), m_Specification(specification)
 	{
 		Init();
@@ -169,7 +169,7 @@ namespace H2M
 		// Geometry pipeline
 		{
 			FramebufferSpecificationH2M spec = {};
-			RefH2M<HazelFramebuffer> framebuffer = HazelFramebuffer::Create(spec);
+			Ref<HazelFramebuffer> framebuffer = HazelFramebuffer::Create(spec);
 
 			PipelineSpecification pipelineSpecification = {};
 			pipelineSpecification.Layout = {
@@ -191,8 +191,8 @@ namespace H2M
 		// Composite pipeline
 		{
 			FramebufferSpecificationH2M spec = {};;
-			RefH2M<HazelFramebuffer> framebuffer = HazelFramebuffer::Create(spec);
-			framebuffer->AddResizeCallback([](RefH2M<HazelFramebuffer> framebuffer)
+			Ref<HazelFramebuffer> framebuffer = HazelFramebuffer::Create(spec);
+			framebuffer->AddResizeCallback([](Ref<HazelFramebuffer> framebuffer)
 			{
 				// HazelRenderer::Submit([framebuffer]() mutable {});
 				{
@@ -217,7 +217,7 @@ namespace H2M
 		****/
 	}
 
-	void SceneRendererVulkan::SetScene(RefH2M<SceneLegacy> scene)
+	void SceneRendererVulkan::SetScene(Ref<SceneLegacy> scene)
 	{
 	}
 
@@ -234,7 +234,7 @@ namespace H2M
 
 	void SceneRendererVulkan::BeginScene(const SceneLegacy* scene, const SceneRendererCameraVulkan& camera)
 	{
-		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
+		MORAVA_CORE_ASSERT(!s_Data.ActiveScene, "");
 
 		s_Data.ActiveScene = scene;
 
@@ -251,18 +251,18 @@ namespace H2M
 			s_Data.NeedsResize = false;
 		}
 
-		RendererH2M::SetSceneEnvironment(&s_Data.SceneData.SceneEnvironment, RefH2M<Image2D_H2M>());
+		RendererH2M::SetSceneEnvironment(&s_Data.SceneData.SceneEnvironment, Ref<Image2D_H2M>());
 	}
 
 	void SceneRendererVulkan::EndScene()
 	{
-		H2M_CORE_ASSERT(s_Data.ActiveScene, "");
+		MORAVA_CORE_ASSERT(s_Data.ActiveScene, "");
 
 		s_Data.ActiveScene = nullptr;
 
 		FlushDrawList();
 #if MULTI_THREAD
-		// RefH2M<SceneRendererVulkan> instance = this;
+		// Ref<SceneRendererVulkan> instance = this;
 		// s_ThreadPool.emplace_back(([instance]() mutable {}))
 		{
 			// FlushDrawList();
@@ -290,7 +290,7 @@ namespace H2M
 
 	void SceneRendererVulkan::SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
 	{
-		SubmitMesh(meshComponent.Mesh, transformComponent.GetTransform(), RefH2M<MaterialH2M>());
+		SubmitMesh(meshComponent.Mesh, transformComponent.GetTransform(), Ref<MaterialH2M>());
 	}
 
 	void SceneRendererVulkan::SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
@@ -298,31 +298,31 @@ namespace H2M
 		SubmitSelectedMesh(meshComponent.Mesh, transformComponent.GetTransform());
 	}
 
-	void SceneRendererVulkan::SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<MaterialH2M> overrideMaterial)
+	void SceneRendererVulkan::SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<MaterialH2M> overrideMaterial)
 	{
 		// TODO: Culling, sorting, etc.
 		s_Data.DrawList.push_back({ mesh, overrideMaterial, transform });
 	}
 
-	void SceneRendererVulkan::SubmitSelectedMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void SceneRendererVulkan::SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform)
 	{
-		s_Data.SelectedMeshDrawList.push_back({ mesh, RefH2M<MaterialH2M>(), transform });
-		// s_Data.ShadowPassDrawList.push_back({ mesh, RefH2M<MaterialH2M>, transform });
+		s_Data.SelectedMeshDrawList.push_back({ mesh, Ref<MaterialH2M>(), transform });
+		// s_Data.ShadowPassDrawList.push_back({ mesh, Ref<MaterialH2M>, transform });
 	}
 
-	RefH2M<RenderPassH2M> SceneRendererVulkan::GetFinalRenderPass()
+	Ref<RenderPassH2M> SceneRendererVulkan::GetFinalRenderPass()
 	{
-		return RefH2M<RenderPassH2M>();
+		return Ref<RenderPassH2M>();
 	}
 
-	RefH2M<Texture2D_H2M> SceneRendererVulkan::GetFinalPassImage()
+	Ref<Texture2D_H2M> SceneRendererVulkan::GetFinalPassImage()
 	{
-		return RefH2M<Texture2D_H2M>();
+		return Ref<Texture2D_H2M>();
 	}
 
 	void SceneRendererVulkan::GeometryPass()
 	{
-		RendererH2M::BeginRenderPass(RefH2M<RenderCommandBufferH2M>(), s_Data.GeoPass);
+		RendererH2M::BeginRenderPass(Ref<RenderCommandBufferH2M>(), s_Data.GeoPass);
 
 		auto viewProjection = s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix() * s_Data.SceneData.SceneCamera.ViewMatrix;
 		glm::vec3 cameraPosition = glm::inverse(s_Data.SceneData.SceneCamera.ViewMatrix)[3];
@@ -451,7 +451,7 @@ namespace H2M
 
 	void SceneRendererVulkan::FlushDrawList()
 	{
-		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
+		MORAVA_CORE_ASSERT(!s_Data.ActiveScene, "");
 
 		GeometryPass();
 		CompositePass();

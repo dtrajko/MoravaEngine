@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "ShaderH2M.h"
 #include "VertexBufferH2M.h"
 #include "RenderPassH2M.h"
@@ -32,13 +32,13 @@ namespace H2M
 
 	struct PipelineSpecificationH2M
 	{
-		RefH2M<ShaderH2M> Shader;
+		Ref<ShaderH2M> Shader;
 		VertexBufferLayoutH2M Layout;
 		VertexBufferLayoutH2M InstanceLayout;
 		// Vulkan: the first location of the per-instance attributes (binding 1); 0: right after the per-vertex ones. The
 		// instanced mesh shaders read the instance's transform at 7 to 10 in every pass (Include/MeshInstance.glslh)
 		uint32_t InstanceLocation = 0;
-		RefH2M<RenderPassH2M> RenderPass;
+		Ref<RenderPassH2M> RenderPass;
 		PrimitiveTopologyH2M Topology = PrimitiveTopologyH2M::Triangles;
 		bool BackfaceCulling = true;
 		bool DepthTest = true;
@@ -63,7 +63,7 @@ namespace H2M
 		// Vulkan: the layout of this pipeline instead of one made from the shader, for a variant of it with another shader
 		// that is drawn with the same descriptor sets and push constants (the shader must declare nothing the layout
 		// lacks). It must outlive this pipeline.
-		RefH2M<PipelineH2M> LayoutFrom;
+		Ref<PipelineH2M> LayoutFrom;
 
 		std::string DebugName;
 	};
@@ -81,7 +81,7 @@ namespace H2M
 		// TODO(Yan): tesselation shader stats when we have them
 	};
 
-	class PipelineH2M : public RefCountedH2M
+	class PipelineH2M : public RefCounted
 	{
 	public:
 		virtual ~PipelineH2M() = default;
@@ -94,7 +94,7 @@ namespace H2M
 		// TEMP: remove this when render command buffers are a thing
 		virtual void Bind() = 0;
 
-		static RefH2M<PipelineH2M> Create(const PipelineSpecificationH2M& spec);
+		static Ref<PipelineH2M> Create(const PipelineSpecificationH2M& spec);
 
 	};
 

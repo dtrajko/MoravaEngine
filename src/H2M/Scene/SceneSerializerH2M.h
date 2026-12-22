@@ -15,7 +15,7 @@ namespace H2M
 	class SceneSerializerH2M
 	{
 	public:
-		SceneSerializerH2M(const RefH2M<SceneLegacy>& scene);
+		SceneSerializerH2M(const Ref<SceneLegacy>& scene);
 
 		void Serialize(const std::string& filepath);
 		void SerializeRuntime(const std::string& filepath);
@@ -24,7 +24,7 @@ namespace H2M
 		bool DeserializeRuntime(const std::string& filepath);
 
 	private:
-		RefH2M<SceneLegacy> m_Scene;
+		Ref<SceneLegacy> m_Scene;
 
 	};
 

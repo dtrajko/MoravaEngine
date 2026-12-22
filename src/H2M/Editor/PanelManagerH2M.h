@@ -10,7 +10,7 @@ namespace H2M
 	{
 		const char* ID = "";
 		const char* Name = "";
-		// RefH2M<EditorPanelH2M> Panel = nullptr;
+		// Ref<EditorPanelH2M> Panel = nullptr;
 		bool IsOpen = false;
 	};
 

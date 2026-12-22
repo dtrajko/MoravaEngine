@@ -87,7 +87,7 @@ static SceneAnimation s_EditAnimation;
 // (the renderer's ApplyPartTransforms, the gizmo), so the meshes' matrices are kept too.
 static EnvMapVulkanScene s_EditedScene;
 static EnvMapVulkanRenderSettings s_EditedRenderSettings;
-static std::vector<std::pair<H2M::RefH2M<H2M::ModelH2M>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
+static std::vector<std::pair<H2M::Ref<H2M::ModelH2M>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
 static std::string s_EditedSceneText; // the edited scene as text: at Stop, the scene that came back must be the same
 static std::string s_PlayedScenePath; // a scene the game loaded (Scene.Load), empty: the edited one
 static std::string s_PlayedSceneName; // the scene the game plays: the edited one's name, or the one Scene.Load opened
@@ -208,9 +208,9 @@ static void StartPlay(H2M::CameraH2M* camera, PlayState state)
 	s_PlayedScenePath.clear();
 	for (EnvMapVulkanEntityID model : GetModels(s_Scene))
 	{
-		H2M::RefH2M<H2M::ModelH2M> modelRef = GetModel(s_Scene, model);
+		H2M::Ref<H2M::ModelH2M> modelRef = GetModel(s_Scene, model);
 		std::vector<glm::mat4> transforms;
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : modelRef->GetMeshes())
+		for (const H2M::Ref<H2M::MeshH2M>& mesh : modelRef->GetMeshes())
 		{
 			transforms.push_back(mesh->Transform);
 		}
@@ -254,7 +254,7 @@ static void CopyEditedScene()
 	s_RenderSettings = s_EditedRenderSettings;
 	for (auto& [model, transforms] : s_EditedMeshTransforms)
 	{
-		std::vector<H2M::RefH2M<H2M::MeshH2M>>& meshes = model->GetMeshes();
+		std::vector<H2M::Ref<H2M::MeshH2M>>& meshes = model->GetMeshes();
 		for (size_t i = 0; i < meshes.size() && i < transforms.size(); i++)
 		{
 			meshes[i]->Transform = transforms[i];

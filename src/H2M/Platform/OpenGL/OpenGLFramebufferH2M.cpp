@@ -49,7 +49,7 @@ namespace H2M
 				case GL_RED_INTEGER:      return GL_UNSIGNED_BYTE;
 			}
 
-			H2M_CORE_ASSERT(false, "Unknown format");
+			MORAVA_CORE_ASSERT(false, "Unknown format");
 			return 0;
 		}
 
@@ -60,14 +60,14 @@ namespace H2M
 			case ImageFormatH2M::DEPTH32F:        return GL_DEPTH_ATTACHMENT;
 			case ImageFormatH2M::DEPTH24STENCIL8: return GL_DEPTH_STENCIL_ATTACHMENT;
 			}
-			H2M_CORE_ASSERT(false, "Unknown format");
+			MORAVA_CORE_ASSERT(false, "Unknown format");
 			return 0;
 		}
 
-		static RefH2M<Image2D_H2M> CreateAndAttachColorAttachment(int samples, ImageFormatH2M format, uint32_t width, uint32_t height, int index)
+		static Ref<Image2D_H2M> CreateAndAttachColorAttachment(int samples, ImageFormatH2M format, uint32_t width, uint32_t height, int index)
 		{
 			bool multisampled = samples > 1;
-			RefH2M<Image2D_H2M> image;
+			Ref<Image2D_H2M> image;
 			if (multisampled)
 			{
 				//glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, format, width, height, GL_FALSE);
@@ -78,7 +78,7 @@ namespace H2M
 				image->Invalidate();
 			}
 
-			RefH2M<OpenGLImage2D_H2M> glImage = image.As<OpenGLImage2D_H2M>();
+			Ref<OpenGLImage2D_H2M> glImage = image.As<OpenGLImage2D_H2M>();
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + index, TextureTarget(multisampled), glImage->GetRendererID(), 0);
 			return image;
 		}
@@ -108,10 +108,10 @@ namespace H2M
 			Log::GetLogger()->debug("OpenGLFramebufferH2M::AttachColorTexture - internalFormat: {0} format: {1} [{2}x{3}]", internalFormatName, formatName, width, height);
 		}
 
-		static RefH2M<Image2D_H2M> AttachDepthTexture(int samples, ImageFormatH2M format, uint32_t width, uint32_t height)
+		static Ref<Image2D_H2M> AttachDepthTexture(int samples, ImageFormatH2M format, uint32_t width, uint32_t height)
 		{
 			bool multisampled = samples > 1;
-			RefH2M<Image2D_H2M> image;
+			Ref<Image2D_H2M> image;
 			if (multisampled)
 			{
 				// glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, format, width, height, GL_FALSE);
@@ -122,7 +122,7 @@ namespace H2M
 				image->Invalidate();
 			}
 
-			RefH2M<OpenGLImage2D_H2M> glImage = image.As<OpenGLImage2D_H2M>();
+			Ref<OpenGLImage2D_H2M> glImage = image.As<OpenGLImage2D_H2M>();
 			glFramebufferTexture2D(GL_FRAMEBUFFER, Utils::DepthAttachmentType(format), TextureTarget(multisampled), glImage->GetRendererID(), 0);
 			return image;
 		}
@@ -170,7 +170,7 @@ namespace H2M
 				case ImageFormatH2M::RED_INTEGER: return GL_RED_INTEGER;
 			}
 
-			H2M_CORE_ASSERT(false);
+			MORAVA_CORE_ASSERT(false);
 			return 0;
 		}
 
@@ -256,7 +256,7 @@ namespace H2M
 
 		if (m_ColorAttachmentIDs.size() > 1)
 		{
-			H2M_CORE_ASSERT(m_ColorAttachmentIDs.size() <= 4);
+			MORAVA_CORE_ASSERT(m_ColorAttachmentIDs.size() <= 4);
 			GLenum buffers[4] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2, GL_COLOR_ATTACHMENT3 };
 			glDrawBuffers((GLsizei)m_ColorAttachmentIDs.size(), buffers);
 		}
@@ -266,7 +266,7 @@ namespace H2M
 			glDrawBuffer(GL_NONE);
 		}
 
-		// H2M_CORE_ASSERT(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Framebuffer is incomplete!");
+		// MORAVA_CORE_ASSERT(glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE, "Framebuffer is incomplete!");
 		if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
 		{
 			Log::GetLogger()->error("OpenGLFramebufferH2M::Invalidate: Framebuffer is incomplete!");
@@ -302,7 +302,7 @@ namespace H2M
 
 	void OpenGLFramebufferH2M::BindTexture(uint32_t attachmentIndex, uint32_t slot) const
 	{
-		// RefH2M<const OpenGLFramebufferH2M> instance = this;
+		// Ref<const OpenGLFramebufferH2M> instance = this;
 		// HazelRenderer::Submit([instance, attachmentIndex, slot]() {});
 
 		glBindTextureUnit(slot, m_ColorAttachmentIDs[attachmentIndex]);
@@ -312,7 +312,7 @@ namespace H2M
 	{
 		if (width == 0 || height == 0 || width > s_MaxFramebufferSize || height > s_MaxFramebufferSize)
 		{
-			H2M_CORE_WARN("Attempted to resize framebuffer to {0}, {1}", width, height);
+			MORAVA_CORE_WARN("Attempted to resize framebuffer to {0}, {1}", width, height);
 			return;
 		}
 
@@ -324,7 +324,7 @@ namespace H2M
 
 	int OpenGLFramebufferH2M::ReadPixel(uint32_t attachmentIndex, int x, int y)
 	{
-		H2M_CORE_ASSERT(attachmentIndex < m_ColorAttachmentIDs.size());
+		MORAVA_CORE_ASSERT(attachmentIndex < m_ColorAttachmentIDs.size());
 
 		glReadBuffer(GL_COLOR_ATTACHMENT0 + attachmentIndex);
 		int pixelData;
@@ -334,7 +334,7 @@ namespace H2M
 
 	void OpenGLFramebufferH2M::ClearAttachment(uint32_t attachmentIndex, int value)
 	{
-		H2M_CORE_ASSERT(attachmentIndex < m_ColorAttachmentIDs.size());
+		MORAVA_CORE_ASSERT(attachmentIndex < m_ColorAttachmentIDs.size());
 
 		auto& spec = m_ColorAttachmentSpecifications[attachmentIndex];
 		glClearTexImage(m_ColorAttachmentIDs[attachmentIndex], 0,

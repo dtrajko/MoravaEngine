@@ -7,7 +7,6 @@
 
 #include "Game/GameSettings.h"
 
-#include "H2M/Core/LogH2M.h"
 
 #include "Project/Project.h"
 
@@ -193,7 +192,7 @@ namespace PlayerProduct
 
 	void FlushLog()
 	{
-		for (const std::shared_ptr<spdlog::logger>& logger : { Log::GetCoreLogger(), Log::GetClientLogger(), H2M::LogH2M::GetCoreLogger(), H2M::LogH2M::GetClientLogger() })
+		for (const std::shared_ptr<spdlog::logger>& logger : { Log::GetCoreLogger(), Log::GetClientLogger() })
 		{
 			logger->flush();
 		}
@@ -212,8 +211,7 @@ namespace PlayerProduct
 	void StartLogFile(const Project& project, bool verbose)
 	{
 		const spdlog::level::level_enum level = verbose ? spdlog::level::trace : spdlog::level::info;
-		const std::vector<std::shared_ptr<spdlog::logger>> loggers = { Log::GetCoreLogger(), Log::GetClientLogger(),
-			H2M::LogH2M::GetCoreLogger(), H2M::LogH2M::GetClientLogger() };
+		const std::vector<std::shared_ptr<spdlog::logger>> loggers = { Log::GetCoreLogger(), Log::GetClientLogger() };
 		for (const std::shared_ptr<spdlog::logger>& logger : loggers)
 		{
 			logger->set_level(level);
@@ -256,7 +254,7 @@ namespace PlayerProduct
 			return;
 		}
 		s_LogSink->SetDurable(durable);
-		for (const std::shared_ptr<spdlog::logger>& logger : { Log::GetCoreLogger(), Log::GetClientLogger(), H2M::LogH2M::GetCoreLogger(), H2M::LogH2M::GetClientLogger() })
+		for (const std::shared_ptr<spdlog::logger>& logger : { Log::GetCoreLogger(), Log::GetClientLogger() })
 		{
 			logger->flush_on(durable ? spdlog::level::trace : spdlog::level::warn);
 		}

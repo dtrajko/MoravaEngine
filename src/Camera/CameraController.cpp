@@ -21,7 +21,7 @@ CameraController::CameraController(H2M::CameraH2M* camera, float aspectRatio, fl
 void CameraController::KeyControl(bool* keys, float deltaTime)
 {
 	// Don't move the camera when using Ctrl+S or Ctrl+D in Editor
-	if (Input::IsKeyPressed(KeyH2M::LeftControl)) return;
+	if (Input::IsKeyPressed(Key::LeftControl)) return;
 
 	// Move the camera only the viewport accepts events, i.e. in focus or hovered (mouse over),
 	// or while rotating with the right mouse button: right click doesn't focus the ImGui viewport window,
@@ -31,36 +31,36 @@ void CameraController::KeyControl(bool* keys, float deltaTime)
 
 	float velocity = m_MoveSpeed * deltaTime;
 
-	if (Input::IsKeyPressed(KeyH2M::LeftShift))
+	if (Input::IsKeyPressed(Key::LeftShift))
 	{
 		velocity *= m_SpeedBoost;
 	}
-	if (Input::IsKeyPressed(KeyH2M::W) || Input::IsKeyPressed(KeyH2M::Up))
+	if (Input::IsKeyPressed(Key::W) || Input::IsKeyPressed(Key::Up))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() + m_Camera->GetFront() * velocity);
 	}
-	if (Input::IsKeyPressed(KeyH2M::S) || Input::IsKeyPressed(KeyH2M::Down))
+	if (Input::IsKeyPressed(Key::S) || Input::IsKeyPressed(Key::Down))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() - m_Camera->GetFront() * velocity);
 	}
-	if (Input::IsKeyPressed(KeyH2M::A) || Input::IsKeyPressed(KeyH2M::Left))
+	if (Input::IsKeyPressed(Key::A) || Input::IsKeyPressed(Key::Left))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() - m_Camera->GetRight() * velocity);
 	}
-	if (Input::IsKeyPressed(KeyH2M::D) || Input::IsKeyPressed(KeyH2M::Right))
+	if (Input::IsKeyPressed(Key::D) || Input::IsKeyPressed(Key::Right))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() + m_Camera->GetRight() * velocity);
 	}
-	if (Input::IsKeyPressed(KeyH2M::Q))
+	if (Input::IsKeyPressed(Key::Q))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() - m_Camera->GetUp() * velocity);
 	}
-	if (Input::IsKeyPressed(KeyH2M::E) || Input::IsKeyPressed(KeyH2M::Space))
+	if (Input::IsKeyPressed(Key::E) || Input::IsKeyPressed(Key::Space))
 	{
 		m_Camera->SetPosition(m_Camera->GetPosition() + m_Camera->GetUp() * velocity);
 	}
 
-	if (Input::IsKeyPressed(KeyH2M::L))
+	if (Input::IsKeyPressed(Key::L))
 	{
 		Log::GetLogger()->debug("CameraController GLFW_KEY_L {0}, keys[GLFW_KEY_L] {1}", GLFW_KEY_L, keys[GLFW_KEY_L]);
 		Log::GetLogger()->debug("CameraController::KeyControl Position [ {0}, {1}, {2} ]", m_Camera->GetPosition().x, m_Camera->GetPosition().y, m_Camera->GetPosition().z);
@@ -71,7 +71,7 @@ void CameraController::KeyControl(bool* keys, float deltaTime)
 void CameraController::MouseControl(bool* buttons, float xChange, float yChange)
 {
 	Window* window = Application::Get()->GetWindow();
-	bool rightButtonDown = Input::IsMouseButtonPressed(MouseH2M::ButtonRight);
+	bool rightButtonDown = Input::IsMouseButtonPressed(Mouse::ButtonRight);
 
 	// Rotation ends when the right button is released: the cursor reappears where the drag started
 	if (m_Rotating && !rightButtonDown)
@@ -132,7 +132,7 @@ void CameraController::MouseScrollControl(bool* keys, float deltaTime, float xOf
 
 	GLfloat velocity = m_MoveSpeed * yOffset;
 
-	if (Input::IsKeyPressed(KeyH2M::LeftShift))
+	if (Input::IsKeyPressed(Key::LeftShift))
 	{
 		velocity *= m_SpeedBoost;
 	}
@@ -157,7 +157,7 @@ void CameraController::Update()
 	CalculateFront();
 }
 
-void CameraController::OnEvent(H2M::EventH2M& e)
+void CameraController::OnEvent(H2M::Event& e)
 {
 }
 

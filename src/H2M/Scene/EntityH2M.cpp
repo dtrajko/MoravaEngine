@@ -47,13 +47,13 @@ namespace H2M {
 		if (children.size() == 0)
 			return false;
 
-		for (UUID_H2M child : children)
+		for (UUIDLegacy child : children)
 		{
 			if (child == entity.GetUUID())
 				return true;
 		}
 
-		for (UUID_H2M child : children)
+		for (UUIDLegacy child : children)
 		{
 			if (m_Scene->FindEntityByUUID(child).IsAncesterOf(entity))
 				return true;
@@ -62,7 +62,7 @@ namespace H2M {
 		return false;
 	}
 
-	UUID_H2M EntityH2M::GetSceneUUID()
+	UUIDLegacy EntityH2M::GetSceneUUID()
 	{
 		return m_Scene->GetUUID();
 	}

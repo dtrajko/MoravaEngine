@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/TextureCook.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "Core/EnginePaths.h"
 #include "H2M/Renderer/MaterialH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
@@ -21,7 +21,7 @@
  * - texture maps: the material's own binding set, set 1 of the mesh shaders, of
  *   the layout EnvMapVulkanBindings declares; made again when a map changed (binding sets are immutable)
  */
-class EnvMapVulkanMaterial : public H2M::RefCountedH2M
+class EnvMapVulkanMaterial : public H2M::RefCounted
 {
 public:
 	// Material map slots, in the order of the set 1 bindings in HazelPBR_Static.glsl / HazelPBR_Anim.glsl
@@ -46,7 +46,7 @@ public:
 	// Values, edited in place by the Material Editor (e.g. Get<float>("u_MaterialUniforms.Roughness"))
 	template<typename T>
 	T& Get(const std::string& name) { return m_Values->Value<T>(name); }
-	H2M::BufferH2M GetUniformStorageBuffer() { return m_Values->GetUniformStorageBuffer(); }
+	H2M::ByteBuffer GetUniformStorageBuffer() { return m_Values->GetUniformStorageBuffer(); }
 
 	// The material set of its maps (white placeholders where none), made when a map changed since the last call; the
 	// set before is freed after the frames in flight that use it
@@ -54,9 +54,9 @@ public:
 
 	// A map is "present" when a texture is bound to its slot; whether the shader samples it is the slot's toggle value
 	bool HasMap(uint32_t slot) const { return slot < MapCount && m_Maps[slot]; }
-	H2M::RefH2M<H2M::Texture2D_H2M> GetMap(uint32_t slot) const { return slot < MapCount ? m_Maps[slot] : H2M::RefH2M<H2M::Texture2D_H2M>(); }
+	H2M::Ref<H2M::Texture2D_H2M> GetMap(uint32_t slot) const { return slot < MapCount ? m_Maps[slot] : H2M::Ref<H2M::Texture2D_H2M>(); }
 	// Binds a texture to the slot and turns its toggle on (the next GetBindingSet makes a new set)
-	void SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture);
+	void SetMap(uint32_t slot, H2M::Ref<H2M::Texture2D_H2M> texture);
 	// Binds the white placeholder and turns the toggle off: the shader uses the material's value instead
 	void RemoveMap(uint32_t slot);
 
@@ -163,7 +163,7 @@ private:
 	{
 		glm::vec3 AlbedoColor = glm::vec3(0.0f);
 		std::array<float, FirstMapProperty - MetalnessProperty> Values{}; // [property - MetalnessProperty]
-		std::array<H2M::RefH2M<H2M::Texture2D_H2M>, MapCount> Maps;
+		std::array<H2M::Ref<H2M::Texture2D_H2M>, MapCount> Maps;
 		std::array<float, MapCount> Toggles{};
 		Surface SurfaceType = Surface::Opaque;
 		std::array<float, GlassValueCount> Glass{};
@@ -186,8 +186,8 @@ private:
 	std::string m_FilePath;
 	uint64_t m_SavedHash = 0; // ComputeContentHash when saved or loaded
 	std::string m_Name;
-	H2M::RefH2M<H2M::MaterialH2M> m_Values; // created with the shared HazelPBR_Static shader: the values
-	std::array<H2M::RefH2M<H2M::Texture2D_H2M>, MapCount> m_Maps; // keeps the bound images alive (null: placeholder bound)
+	H2M::Ref<H2M::MaterialH2M> m_Values; // created with the shared HazelPBR_Static shader: the values
+	std::array<H2M::Ref<H2M::Texture2D_H2M>, MapCount> m_Maps; // keeps the bound images alive (null: placeholder bound)
 	RHI::BindingSetHandle m_BindingSet; // of m_Maps; null: to be made (a map changed)
 	Surface m_Surface = Surface::Opaque;
 	std::array<float, GlassValueCount> m_GlassValues = { 1.5f, 0.2f, 2.0f, 1.0f }; // see GlassValue. New glass: a tinted shadow
@@ -207,23 +207,23 @@ private:
 class EnvMapVulkanMaterialLibrary
 {
 public:
-	static const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& GetMaterials() { return s_Materials; }
+	static const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& GetMaterials() { return s_Materials; }
 
 	// A new material with default values and no maps ("New Material")
-	static H2M::RefH2M<EnvMapVulkanMaterial> CreateMaterial(const std::string& name = "New Material");
+	static H2M::Ref<EnvMapVulkanMaterial> CreateMaterial(const std::string& name = "New Material");
 	// A copy with the same values and maps, independent of the original ("Duplicate"); a copy of a variant is a variant of
 	// the same parent with the same overrides
-	static H2M::RefH2M<EnvMapVulkanMaterial> Duplicate(H2M::RefH2M<EnvMapVulkanMaterial> material);
+	static H2M::Ref<EnvMapVulkanMaterial> Duplicate(H2M::Ref<EnvMapVulkanMaterial> material);
 
 	// Variants (see EnvMapVulkanMaterial::Property)
 	// A new variant of the material, "<name> (Variant)", overriding nothing ("Make Unique")
-	static H2M::RefH2M<EnvMapVulkanMaterial> CreateVariant(H2M::RefH2M<EnvMapVulkanMaterial> parent);
+	static H2M::Ref<EnvMapVulkanMaterial> CreateVariant(H2M::Ref<EnvMapVulkanMaterial> parent);
 	// The variant's parent in the library (null: not a variant, or its parent isn't in the library)
-	static H2M::RefH2M<EnvMapVulkanMaterial> GetParent(const H2M::RefH2M<EnvMapVulkanMaterial>& material);
+	static H2M::Ref<EnvMapVulkanMaterial> GetParent(const H2M::Ref<EnvMapVulkanMaterial>& material);
 	// The property is inherited again: it gets the parent's value at the next ResolveVariants
-	static void ResetOverride(H2M::RefH2M<EnvMapVulkanMaterial> material, EnvMapVulkanMaterial::Property property);
+	static void ResetOverride(H2M::Ref<EnvMapVulkanMaterial> material, EnvMapVulkanMaterial::Property property);
 	// The variant becomes an independent material with its current values ("Make Independent")
-	static void Detach(H2M::RefH2M<EnvMapVulkanMaterial> material);
+	static void Detach(H2M::Ref<EnvMapVulkanMaterial> material);
 	// Gives each variant its parent's value of every inherited property (parents first, so variants of variants follow).
 	// An inherited property whose value changed since the last call was edited (Material Editor, a map dropped or removed,
 	// a value set by code): it becomes an override, and keeps its value. Called at the start of a frame, before anything
@@ -232,17 +232,17 @@ public:
 	static bool ResolveVariants(const std::function<void()>& beforeMapChange);
 	// The library's material for one of a model's own materials (index into ModelH2M::GetMaterials), imported if needed: a
 	// material imported from (or saved from) the same model file and index is reused. The Default material for a bad index.
-	static H2M::RefH2M<EnvMapVulkanMaterial> ImportModelMaterial(H2M::RefH2M<H2M::ModelH2M> model, uint32_t index);
+	static H2M::Ref<EnvMapVulkanMaterial> ImportModelMaterial(H2M::Ref<H2M::ModelH2M> model, uint32_t index);
 	// The fallback for meshes whose model has no material for them (created on first use)
-	static H2M::RefH2M<EnvMapVulkanMaterial> GetDefaultMaterial();
+	static H2M::Ref<EnvMapVulkanMaterial> GetDefaultMaterial();
 
 	// Removes the material from the library. Callers make sure no mesh uses it any more, and that the GPU is idle.
 	// Its variants become independent materials (Detach).
-	static void Remove(H2M::RefH2M<EnvMapVulkanMaterial> material);
+	static void Remove(H2M::Ref<EnvMapVulkanMaterial> material);
 	static void Clear();
 
 	// Renames the material; the name is trimmed and kept unique ("name (2)"...). An empty or unchanged name does nothing.
-	static void Rename(H2M::RefH2M<EnvMapVulkanMaterial> material, const std::string& name);
+	static void Rename(H2M::Ref<EnvMapVulkanMaterial> material, const std::string& name);
 
 	// "name", or "name (2)", "name (3)"... if the name is taken
 	static std::string MakeUniqueName(const std::string& name);
@@ -261,17 +261,17 @@ public:
 	// "DamagedHelmet_Material_1", "Glass/Metal: 50%" -> "Glass_Metal_50". fallback: when nothing is left.
 	static std::string MakeFileName(const std::string& name, const std::string& fallback);
 
-	static H2M::RefH2M<EnvMapVulkanMaterial> FindByID(uint64_t id);
+	static H2M::Ref<EnvMapVulkanMaterial> FindByID(uint64_t id);
 	// Writes the material to filepath (its file name made by MakeFileName); empty: to its own file, or (never saved) to
 	// GetMaterialsFolder()/<name>.mmat (MakeFileName, "_2", "_3"... when taken). Returns false (logged) when it can't be written.
 	// A variant's file has its parent (ID and file) and the list of its overrides; a parent never saved is saved first.
-	static bool Save(H2M::RefH2M<EnvMapVulkanMaterial> material, const std::string& filepath = "");
+	static bool Save(H2M::Ref<EnvMapVulkanMaterial> material, const std::string& filepath = "");
 	// Reads a material file: into the library's material with the same ID (its values and maps are replaced: the GPU must
 	// be idle, its descriptor set may be in use), or as a new material. Returns the material, or null (logged) on failure.
 	// A variant whose parent isn't in the library loads the parent's file too.
-	static H2M::RefH2M<EnvMapVulkanMaterial> Load(const std::string& filepath);
+	static H2M::Ref<EnvMapVulkanMaterial> Load(const std::string& filepath);
 
 private:
-	static std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> s_Materials;
-	static H2M::RefH2M<EnvMapVulkanMaterial> s_DefaultMaterial;
+	static std::vector<H2M::Ref<EnvMapVulkanMaterial>> s_Materials;
+	static H2M::Ref<EnvMapVulkanMaterial> s_DefaultMaterial;
 };

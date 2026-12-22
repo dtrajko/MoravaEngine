@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "H2M/Core/LogH2M.h"
-#include "H2M/Core/AssertH2M.h"
+#include "Core/Log.h"
+#include "H2M/Core/Assertions.h"
 
 #include <d3d11.h>
 #include <d3dcompiler.h>

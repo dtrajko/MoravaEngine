@@ -5,7 +5,7 @@
 #include "EnvMapVulkanProbes.h"
 #include "EnvMapVulkanWater.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include "Audio/AudioBus.h"
 
@@ -104,7 +104,7 @@ struct TransformComponent
 struct ModelComponent
 {
 	std::string FilePath;
-	H2M::RefH2M<H2M::ModelH2M> Model; // each model entity has its own, so its parts can be edited; the file's geometry is shared (ModelH2M::LoadShared)
+	H2M::Ref<H2M::ModelH2M> Model; // each model entity has its own, so its parts can be edited; the file's geometry is shared (ModelH2M::LoadShared)
 	// Not drawn in the main view (the game's camera, the editor's viewport): the first-person player's own body. Everything
 	// else still sees it: its shadow, the water's reflection, the render textures' cameras, the rays and the probes
 	bool HiddenInMainView = false;
@@ -125,7 +125,7 @@ struct MeshPartComponent
 {
 	uint32_t MeshIndex = 0;                            // in the model's meshes (shifts when other parts are removed)
 	uint32_t SourceMeshIndex = 0;                      // in the model file's meshes (stable: saved scenes match parts by it)
-	H2M::RefH2M<EnvMapVulkanMaterial> Material;        // from the Material Library (by ID in saved scenes, see Phase 4)
+	H2M::Ref<EnvMapVulkanMaterial> Material;        // from the Material Library (by ID in saved scenes, see Phase 4)
 	glm::mat4 OriginalTransform = glm::mat4(1.0f);     // as loaded from the file (Reset Mesh)
 	// Runtime: the transform last written into the model's mesh (the part's transform is written again only when it
 	// differs, so an imported transform Euler angles can't reproduce exactly, e.g. a mirrored part, stays until edited)
@@ -203,7 +203,7 @@ struct TerrainComponent
 	{
 		uint64_t ID = 0;
 		std::string File;
-		H2M::RefH2M<EnvMapVulkanMaterial> Material; // runtime: found by ID or loaded from File (EnvMapVulkanTerrain::Update)
+		H2M::Ref<EnvMapVulkanMaterial> Material; // runtime: found by ID or loaded from File (EnvMapVulkanTerrain::Update)
 	};
 	std::array<LayerMaterial, LayerCount> Layers;
 
@@ -213,7 +213,7 @@ struct TerrainComponent
 
 	// Runtime: made from the settings, shared by the copies of the scene (Play)
 	std::shared_ptr<const TerrainHeights> Heights;
-	H2M::RefH2M<H2M::ModelH2M> Model; // the chunks
+	H2M::Ref<H2M::ModelH2M> Model; // the chunks
 	uint64_t ModelShapeHash = 0;      // of the heights they were made from
 	std::shared_ptr<const TerrainLods> Lods; // the chunks' levels of detail (in the model's index buffer)
 };

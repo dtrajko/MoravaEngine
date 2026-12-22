@@ -40,14 +40,14 @@ namespace H2M
 
 		virtual void Bind(uint32_t slot = 0) const override;
 
-		virtual RefH2M<Image2D_H2M> GetImage() const override { return m_Image; }
+		virtual Ref<Image2D_H2M> GetImage() const override { return m_Image; }
 
 		void Lock() override;
 		void Unlock() override;
 
 		// void Resize(uint32_t width, uint32_t height) override; // method removed in Hazel Live 18.03.2021 #2
 
-		BufferH2M GetWriteableBuffer() override;
+		ByteBuffer GetWriteableBuffer() override;
 		bool Loaded() const override;
 		std::string GetPath() const override;
 		void SetPath(const std::string& path) override { m_Path = path; }
@@ -91,11 +91,11 @@ namespace H2M
 
 		TexturePropertiesH2M m_Properties;
 
-		BufferH2M m_ImageData;
+		ByteBuffer m_ImageData;
 
 		RHI::TextureHandle m_Texture;
 
-		RefH2M<Image2D_H2M> m_Image;
+		Ref<Image2D_H2M> m_Image;
 
 		ImageFormatH2M m_Format = ImageFormatH2M::None;
 		// A cooked texture: its own number of levels (a full chain; made from pixels, a chain by the shorter side), and no pixels
@@ -161,7 +161,7 @@ namespace H2M
 
 		bool m_MipsGenerated = false;
 
-		BufferH2M m_LocalStorage;
+		ByteBuffer m_LocalStorage;
 		RHI::TextureHandle m_Texture;
 		VkImage m_Image = VK_NULL_HANDLE; // (the texture's)
 		VkDescriptorImageInfo m_DescriptorImageInfo = {};

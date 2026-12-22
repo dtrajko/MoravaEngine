@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 	class VulkanDevice final : public Device
 	{
 	public:
-		VulkanDevice(const DeviceDesc& desc, H2M::RefH2M<H2M::VulkanDeviceH2M> contextDevice);
+		VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDeviceH2M> contextDevice);
 		~VulkanDevice() override;
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::VULKAN; }
@@ -132,7 +132,7 @@ namespace RHI::Vulkan
 		static void Free(Resource* resource);
 
 		DeviceDesc m_Desc;
-		H2M::RefH2M<H2M::VulkanDeviceH2M> m_H2MDevice;
+		H2M::Ref<H2M::VulkanDeviceH2M> m_H2MDevice;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 		VkQueue m_Queue = VK_NULL_HANDLE;

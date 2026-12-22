@@ -62,15 +62,15 @@ namespace H2M {
 		bool SwapChainTarget = false;
 	};
 
-	class SceneRendererVulkan : public RefCountedH2M
+	class SceneRendererVulkan : public RefCounted
 	{
 	public:
-		SceneRendererVulkan(RefH2M<SceneLegacy> scene, SceneRendererSpecificationVulkan specification = SceneRendererSpecificationVulkan{});
+		SceneRendererVulkan(Ref<SceneLegacy> scene, SceneRendererSpecificationVulkan specification = SceneRendererSpecificationVulkan{});
 
 		static void Init();
 		static void Shutdown();
 
-		void SetScene(RefH2M<SceneLegacy> scene);
+		void SetScene(Ref<SceneLegacy> scene);
 
 		static void SetViewportSize(uint32_t width, uint32_t height);
 
@@ -81,11 +81,11 @@ namespace H2M {
 		static void SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
 		static void SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
 
-		static void SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), RefH2M<MaterialH2M> overrideMaterial = RefH2M<MaterialH2M>());
-		static void SubmitSelectedMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
+		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<MaterialH2M> overrideMaterial = Ref<MaterialH2M>());
+		static void SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
-		static RefH2M<RenderPassH2M> GetFinalRenderPass();
-		static RefH2M<Texture2D_H2M> GetFinalPassImage(); // previously: GetFinalColorBuffer
+		static Ref<RenderPassH2M> GetFinalRenderPass();
+		static Ref<Texture2D_H2M> GetFinalPassImage(); // previously: GetFinalColorBuffer
 
 		static SceneRendererOptionsVulkan& GetOptions();
 
@@ -101,9 +101,9 @@ private:
 		static void ShadowMapPass();
 
 	private:
-		RefH2M<SceneLegacy> m_Scene;
+		Ref<SceneLegacy> m_Scene;
 		SceneRendererSpecificationVulkan m_Specification;
-		RefH2M<RenderCommandBufferH2M> m_CommandBuffer;
+		Ref<RenderCommandBufferH2M> m_CommandBuffer;
 
 	private:
 		bool m_NeedsResize = false;

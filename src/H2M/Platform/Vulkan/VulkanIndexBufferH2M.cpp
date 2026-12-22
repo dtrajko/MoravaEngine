@@ -22,7 +22,7 @@ namespace H2M
 	VulkanIndexBufferH2M::VulkanIndexBufferH2M(void* data, uint32_t size)
 		: m_Size(size)
 	{
-		m_LocalData = BufferH2M::Copy(data, size);
+		m_LocalData = ByteBuffer::Copy(data, size);
 
 		//	Ref<VulkanIndexBufferH2M> instance = this;
 		//	HazelRenderer::Submit([instance]() mutable

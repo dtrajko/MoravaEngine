@@ -16,7 +16,7 @@
 namespace H2M
 {
 
-	VulkanMaterialH2M::VulkanMaterialH2M(const RefH2M<ShaderH2M>& shader, const std::string& name)
+	VulkanMaterialH2M::VulkanMaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name)
 		: MaterialH2M(shader, name)
 	{
 		m_WriteDescriptors = std::vector<VkWriteDescriptorSet>();
@@ -27,7 +27,7 @@ namespace H2M
 		m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
 		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
 
-		// RefH2M<VulkanMaterialH2M> instance = this;
+		// Ref<VulkanMaterialH2M> instance = this;
 		// HazelRenderer::Submit([instance]() mutable {});
 		{
 			// The material's own descriptor set: the material set of the shader (set 1 of the mesh shaders, see
@@ -62,7 +62,7 @@ namespace H2M
 		}
 
 		// Init();
-		// HazelRenderer::RegisterShaderDependency(shader, RefH2M<MaterialH2M>(this));
+		// HazelRenderer::RegisterShaderDependency(shader, Ref<MaterialH2M>(this));
 	}
 
 	VulkanMaterialH2M::~VulkanMaterialH2M()
@@ -97,7 +97,7 @@ namespace H2M
 		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
 
 		// TODO: Maybe get the descriptor set from the pipeline
-		RefH2M<VulkanShaderH2M> vulkanShader = m_Shader.As<VulkanShaderH2M>();
+		Ref<VulkanShaderH2M> vulkanShader = m_Shader.As<VulkanShaderH2M>();
 		for (uint32_t i = 0; i < vulkanShader->GetUniformBufferCount(); i++)
 		{
 			// auto& uniformBuffer = vulkanShader->GetUniformBuffer(i);
@@ -111,7 +111,7 @@ namespace H2M
 			m_WriteDescriptors.push_back(writeDescriptorSet);
 		}
 
-		// RefH2M<VulkanMaterialH2M> instance = this;
+		// Ref<VulkanMaterialH2M> instance = this;
 		// HazelRenderer::Submit([=]() mutable
 		// {
 		// });
@@ -126,7 +126,7 @@ namespace H2M
 		auto shader = m_Shader.As<VulkanShaderH2M>();
 		m_DescriptorSet = shader->CreateDescriptorSets(shader->GetMaterialDescriptorSetIndex());
 
-		RefH2M<VulkanShaderH2M> vulkanShader = m_Shader.As<VulkanShaderH2M>();
+		Ref<VulkanShaderH2M> vulkanShader = m_Shader.As<VulkanShaderH2M>();
 		for (uint32_t i = 0; i < vulkanShader->GetUniformBufferCount(); i++)
 		{
 			// auto& uniformBuffer = vulkanShader->GetUniformBuffer(i);
@@ -155,7 +155,7 @@ namespace H2M
 	{
 		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		if (shaderBuffers.size() > 0)
 		{
@@ -188,14 +188,14 @@ namespace H2M
 		return nullptr;
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const RefH2M<Texture2D_H2M>& texture)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture)
 	{
-		// RefH2M<VulkanMaterialH2M> instance = this;
+		// Ref<VulkanMaterialH2M> instance = this;
 		m_Textures.push_back(texture);
 		// HazelRenderer::Submit([instance, name, texture]() mutable {});
 		{
 			const VkWriteDescriptorSet* wds = GetShader().As<VulkanShaderH2M>()->GetDescriptorSet(name, GetShader().As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-			H2M_CORE_ASSERT(wds);
+			MORAVA_CORE_ASSERT(wds);
 
 			VkWriteDescriptorSet descriptorSet = *wds;
 			descriptorSet.dstSet = m_DescriptorSet.DescriptorSets[0];
@@ -209,7 +209,7 @@ namespace H2M
 		//	
 		//	if (!resource)
 		//	{
-		//		// H2M_CORE_ASSERT(resource);
+		//		// MORAVA_CORE_ASSERT(resource);
 		//		Log::GetLogger()->error("VulkanMaterialH2M::SetVulkanDescriptor - resource not found (name '{0}')!", name);
 		//		return;
 		//	}
@@ -223,16 +223,16 @@ namespace H2M
 		//	m_Textures[resource->GetRegister()] = texture;
 		//	
 		//	const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-		//	H2M_CORE_ASSERT(wds);
+		//	MORAVA_CORE_ASSERT(wds);
 		//	m_ResidentDescriptors.push_back(std::make_shared<PendingDescriptor>(PendingDescriptor{ PendingDescriptorType::Texture2D, *wds, {}, texture.As<HazelTexture>() /*, nullptr */ }));
 		//	m_PendingDescriptors.push_back(m_ResidentDescriptors.back());
 		/**** END a more recent version ****/
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const RefH2M<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
 	{
 		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
-		H2M_CORE_ASSERT(resource);
+		MORAVA_CORE_ASSERT(resource);
 
 		uint32_t binding = resource->GetRegister();
 		// Texture is already set
@@ -248,7 +248,7 @@ namespace H2M
 		m_TextureArrays[binding][arrayIndex] = texture;
 
 		const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-		H2M_CORE_ASSERT(wds);
+		MORAVA_CORE_ASSERT(wds);
 		if (m_ResidentDescriptorArrays.find(binding) == m_ResidentDescriptorArrays.end())
 		{
 			m_ResidentDescriptorArrays[binding] = std::make_shared<PendingDescriptorArray>(PendingDescriptorArray{ PendingDescriptorType::Texture2D, *wds, {}, {}, {} });
@@ -265,10 +265,10 @@ namespace H2M
 		InvalidateDescriptorSets();
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const RefH2M<TextureCubeH2M>& texture)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<TextureCubeH2M>& texture)
 	{
 		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
-		H2M_CORE_ASSERT(resource);
+		MORAVA_CORE_ASSERT(resource);
 
 		// Texture is already set
 		if (resource->GetRegister() < m_Textures.size() && m_Textures[resource->GetRegister()] && texture->GetHash() == m_Textures[resource->GetRegister()]->GetHash())
@@ -279,7 +279,7 @@ namespace H2M
 		m_Textures[resource->GetRegister()] = texture;
 
 		const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-		H2M_CORE_ASSERT(wds);
+		MORAVA_CORE_ASSERT(wds);
 		m_ResidentDescriptors.push_back(std::make_shared<PendingDescriptor>(PendingDescriptor{ PendingDescriptorType::TextureCube, *wds, {}, texture.As<TextureH2M>() /*, nullptr */ }));
 		m_PendingDescriptors.push_back(m_ResidentDescriptors.back());
 	}
@@ -287,7 +287,7 @@ namespace H2M
 	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const VkDescriptorImageInfo& imageInfo)
 	{
 		const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-		H2M_CORE_ASSERT(wds);
+		MORAVA_CORE_ASSERT(wds);
 
 		if (m_ImageInfos.find(name) != m_ImageInfos.end())
 		{
@@ -302,10 +302,10 @@ namespace H2M
 		m_WriteDescriptors.push_back(descriptorSet);
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const RefH2M<Image2D_H2M>& image)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Image2D_H2M>& image)
 	{
 		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
-		H2M_CORE_ASSERT(resource);
+		MORAVA_CORE_ASSERT(resource);
 
 		// TODO: replace with set/map
 		if (resource->GetRegister() < m_Images.size() && m_Images[resource->GetRegister()] && m_ImageHashes.at(resource->GetRegister()) == image->GetHash())
@@ -317,7 +317,7 @@ namespace H2M
 		m_ImageHashes[resource->GetRegister()] = image->GetHash();
 
 		const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
-		H2M_CORE_ASSERT(wds);
+		MORAVA_CORE_ASSERT(wds);
 		// m_ResidentDescriptors.push_back(std::make_shared<PendingDescriptor>(PendingDescriptor{ PendingDescriptorType::TextureCube, *wds, {}, texture.As<HazelTexture>() /* , nullptr */ }));
 		m_PendingDescriptors.push_back(m_ResidentDescriptors.back());
 	}
@@ -383,22 +383,22 @@ namespace H2M
 		Set<glm::mat4>(name, value);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const RefH2M<Texture2D_H2M>& texture)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture)
 	{
 		SetVulkanDescriptor(name, texture);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const RefH2M<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
 	{
 		SetVulkanDescriptor(name, texture, arrayIndex);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const RefH2M<TextureCubeH2M>& texture)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<TextureCubeH2M>& texture)
 	{
 		SetVulkanDescriptor(name, texture);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const RefH2M<Image2D_H2M>& image)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Image2D_H2M>& image)
 	{
 		SetVulkanDescriptor(name, image);
 	}
@@ -448,36 +448,36 @@ namespace H2M
 		return Get<glm::mat4>(name);
 	}
 
-	RefH2M<Texture2D_H2M> VulkanMaterialH2M::GetTexture2D(const std::string& name)
+	Ref<Texture2D_H2M> VulkanMaterialH2M::GetTexture2D(const std::string& name)
 	{
 		return GetResource<Texture2D_H2M>(name);
 	}
 
-	RefH2M<TextureCubeH2M> VulkanMaterialH2M::TryGetTextureCube(const std::string& name)
+	Ref<TextureCubeH2M> VulkanMaterialH2M::TryGetTextureCube(const std::string& name)
 	{
 		return TryGetResource<TextureCubeH2M>(name);
 	}
 
-	RefH2M<Texture2D_H2M> VulkanMaterialH2M::TryGetTexture2D(const std::string& name)
+	Ref<Texture2D_H2M> VulkanMaterialH2M::TryGetTexture2D(const std::string& name)
 	{
 		return TryGetResource<Texture2D_H2M>(name);
 	}
 
-	RefH2M<TextureCubeH2M> VulkanMaterialH2M::GetTextureCube(const std::string& name)
+	Ref<TextureCubeH2M> VulkanMaterialH2M::GetTextureCube(const std::string& name)
 	{
 		return GetResource<TextureCubeH2M>(name);
 	}
 
 	void VulkanMaterialH2M::UpdateForRendering()
 	{
-		// RefH2M<VulkanMaterialH2M> instance = this;
+		// Ref<VulkanMaterialH2M> instance = this;
 		// HazelRenderer::Submit([instance]() mutable {});
 		{
 			auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 
 			if (m_WriteDescriptors.size())
 			{
-				H2M_CORE_WARN("Updating {0} descriptor sets", m_WriteDescriptors.size());
+				MORAVA_CORE_WARN("Updating {0} descriptor sets", m_WriteDescriptors.size());
 				vkUpdateDescriptorSets(vulkanDevice, (uint32_t)m_WriteDescriptors.size(), m_WriteDescriptors.data(), 0, nullptr);
 				m_WriteDescriptors.clear();
 			}

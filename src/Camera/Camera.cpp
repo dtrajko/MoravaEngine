@@ -53,7 +53,7 @@ void Camera::UpdateView()
 	m_ViewMatrix = glm::lookAt(m_Position, m_Position + glm::normalize(m_Front), m_Up);
 }
 
-void Camera::OnUpdate(H2M::TimestepH2M ts)
+void Camera::OnUpdate(H2M::Timestep ts)
 {
 	// Straight up or down (a map's camera: Shooter Phase 7.2.3) the front has no side: the right from the yaw (from +X
 	// toward +Z, as the front's), the same right a slightly tilted camera has
@@ -68,10 +68,10 @@ void Camera::OnUpdate(H2M::TimestepH2M ts)
 	UpdateView();
 }
 
-void Camera::OnEvent(H2M::EventH2M& e)
+void Camera::OnEvent(H2M::Event& e)
 {
-	H2M::EventDispatcherH2M dispatcher(e);
-	dispatcher.Dispatch<H2M::MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(Camera::OnMouseScroll));
+	H2M::EventDispatcher dispatcher(e);
+	dispatcher.Dispatch<H2M::MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(Camera::OnMouseScroll));
 }
 
 void Camera::SetViewportSize(float width, float height)

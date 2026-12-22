@@ -8,12 +8,12 @@
 
 #include <glm/glm.hpp>
 
-#include "AABB_H2M.h"
+#include "AABB.h"
 
 namespace H2M
 {
 
-    struct RayH2M
+    struct Ray
     {
         glm::vec3 Origin, Direction;
 
@@ -36,7 +36,7 @@ namespace H2M
             return (det > 0.0f && det >= 1e-6f * scale && t >= 0.0f && u >= 0.0f && v >= 0.0f && (u + v) <= 1.0f);
         }
 
-        bool IntersectsAABB(const AABB_H2M& aabb, float& t) const
+        bool IntersectsAABB(const AABB& aabb, float& t) const
         {
             glm::vec3 dirfrac;
             // r.dir is unit direction vector of ray

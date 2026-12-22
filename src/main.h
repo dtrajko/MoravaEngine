@@ -17,8 +17,8 @@
 
 #include "config.h"
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/Events/EventH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Events/Event.h"
 
 #include "Camera/CameraController.h"
 #include "Core/Application.h"

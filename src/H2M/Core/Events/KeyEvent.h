@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "EventH2M.h"
+#include "Event.h"
 
 
 namespace H2M
@@ -15,24 +15,24 @@ namespace H2M
 	/**
  * KeyEvent base class
  */
-	class KeyEventH2M : public EventH2M
+	class KeyEvent : public Event
 	{
 	public:
 		inline int GetKeyCode() const { return m_KeyCode; }
 
 		EVENT_CLASS_CATEGORY_H2M(EventCategoryKeyboard | EventCategoryInput)
 	protected:
-		KeyEventH2M(int keycode)
+		KeyEvent(int keycode)
 			: m_KeyCode(keycode) {}
 
 		int m_KeyCode;
 	};
 
-	class KeyPressedEventH2M : public KeyEventH2M
+	class KeyPressedEvent : public KeyEvent
 	{
 	public:
-		KeyPressedEventH2M(int keycode, int repeatCount)
-			: KeyEventH2M(keycode), m_RepeatCount(repeatCount) {}
+		KeyPressedEvent(int keycode, int repeatCount)
+			: KeyEvent(keycode), m_RepeatCount(repeatCount) {}
 
 		inline int GetRepeatCount() const { return m_RepeatCount; }
 
@@ -48,11 +48,11 @@ namespace H2M
 		int m_RepeatCount;
 	};
 
-	class KeyReleasedEventH2M : public KeyEventH2M
+	class KeyReleasedEvent : public KeyEvent
 	{
 	public:
-		KeyReleasedEventH2M(int keycode)
-			: KeyEventH2M(keycode) {}
+		KeyReleasedEvent(int keycode)
+			: KeyEvent(keycode) {}
 
 		std::string ToString() const override
 		{
@@ -64,11 +64,11 @@ namespace H2M
 		EVENT_CLASS_TYPE_H2M(KeyReleased)
 	};
 
-	class KeyTypedEventH2M : public KeyEventH2M
+	class KeyTypedEvent : public KeyEvent
 	{
 	public:
-		KeyTypedEventH2M(int keycode)
-			: KeyEventH2M(keycode) {}
+		KeyTypedEvent(int keycode)
+			: KeyEvent(keycode) {}
 
 		std::string ToString() const override
 		{

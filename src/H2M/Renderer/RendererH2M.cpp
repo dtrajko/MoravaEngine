@@ -7,7 +7,7 @@
 #include "RendererH2M.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -27,24 +27,24 @@
 namespace H2M
 {
 
-	static std::unordered_map<size_t, RefH2M<PipelineH2M>> s_PipelineCache;
+	static std::unordered_map<size_t, Ref<PipelineH2M>> s_PipelineCache;
 
 	static RendererAPI_H2M* s_RendererAPI = nullptr;
 
 	struct ShaderDependencies
 	{
-		std::vector<RefH2M<PipelineComputeH2M>> ComputePipelines;
-		std::vector<RefH2M<PipelineH2M>> Pipelines;
-		std::vector<RefH2M<MaterialH2M>> Materials;
+		std::vector<Ref<PipelineComputeH2M>> ComputePipelines;
+		std::vector<Ref<PipelineH2M>> Pipelines;
+		std::vector<Ref<MaterialH2M>> Materials;
 	};
 	static std::unordered_map<size_t, ShaderDependencies> s_ShaderDependencies;
 
-	void RendererH2M::RegisterShaderDependency(RefH2M<ShaderH2M> shader, RefH2M<PipelineH2M> pipeline)
+	void RendererH2M::RegisterShaderDependency(Ref<ShaderH2M> shader, Ref<PipelineH2M> pipeline)
 	{
 		s_ShaderDependencies[shader->GetHash()].Pipelines.push_back(pipeline);
 	}
 
-	void RendererH2M::RegisterShaderDependency(RefH2M<ShaderH2M> shader, RefH2M<MaterialH2M> material)
+	void RendererH2M::RegisterShaderDependency(Ref<ShaderH2M> shader, Ref<MaterialH2M> material)
 	{
 		s_ShaderDependencies[shader->GetHash()].Materials.push_back(material);
 	}
@@ -83,27 +83,27 @@ namespace H2M
 	{
 		RendererConfigH2M Config;
 
-		RefH2M<RenderPassH2M> m_ActiveRenderPass;
+		Ref<RenderPassH2M> m_ActiveRenderPass;
 		RenderCommandQueueH2M m_CommandQueue;
-		RefH2M<ShaderLibraryH2M> m_ShaderLibrary;
+		Ref<ShaderLibraryH2M> m_ShaderLibrary;
 
-		RefH2M<VertexBufferH2M> FullscreenQuadVertexBuffer; // TODO: remove from RendererH2M
-		RefH2M<IndexBufferH2M> FullscreenQuadIndexBuffer;   // TODO: remove from RendererH2M
-		RefH2M<PipelineH2M> FullscreenQuadPipeline;         // TODO: remove from RendererH2M
+		Ref<VertexBufferH2M> FullscreenQuadVertexBuffer; // TODO: remove from RendererH2M
+		Ref<IndexBufferH2M> FullscreenQuadIndexBuffer;   // TODO: remove from RendererH2M
+		Ref<PipelineH2M> FullscreenQuadPipeline;         // TODO: remove from RendererH2M
 		PipelineSpecificationH2M FullscreenQuadPipelineSpec;
 
-		RefH2M<Texture2D_H2M> WhiteTexture;
-		RefH2M<Texture2D_H2M> BlackTexture;
-		RefH2M<Texture2D_H2M> BRDFLutTexture;
-		RefH2M<TextureCubeH2M> BlackCubeTexture;
-		RefH2M<EnvironmentH2M> EmptyEnvironment;
+		Ref<Texture2D_H2M> WhiteTexture;
+		Ref<Texture2D_H2M> BlackTexture;
+		Ref<Texture2D_H2M> BRDFLutTexture;
+		Ref<TextureCubeH2M> BlackCubeTexture;
+		Ref<EnvironmentH2M> EmptyEnvironment;
 	};
 
 	static RendererDataH2M* s_Data = new RendererDataH2M();
 	static RenderCommandQueueH2M* s_CommandQueue = nullptr;
 	static RenderCommandQueueH2M s_ResourceFreeQueue[3];
 
-	// static std::unordered_map<size_t, RefH2M<Pipeline>> s_PipelineCache;
+	// static std::unordered_map<size_t, Ref<Pipeline>> s_PipelineCache;
 
 	// The executable chooses the renderer (ApplicationClient::CreateRendererAPI): the editor's scenes have their own
 	static RendererAPI_H2M* InitRendererAPI()
@@ -112,7 +112,7 @@ namespace H2M
 		if (!rendererAPI)
 		{
 			Log::GetLogger()->error("Unknown RendererAPI");
-			H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+			MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 		}
 		return rendererAPI;
 	}
@@ -123,7 +123,7 @@ namespace H2M
 		s_CommandQueue = new RenderCommandQueueH2M();
 		s_RendererAPI = InitRendererAPI();
 
-		s_Data->m_ShaderLibrary = RefH2M<ShaderLibraryH2M>::Create();
+		s_Data->m_ShaderLibrary = Ref<ShaderLibraryH2M>::Create();
 
 		//...
 
@@ -283,7 +283,7 @@ namespace H2M
 		uint32_t blackTextureData[6] = { 0xff000000, 0xff000000, 0xff000000, 0xff000000, 0xff000000, 0xff000000 };
 		s_Data->BlackCubeTexture = TextureCubeH2M::Create(ImageFormatH2M::RGBA, 1, 1, &blackTextureData);
 
-		s_Data->EmptyEnvironment = RefH2M<EnvironmentH2M>::Create(s_Data->BlackCubeTexture, s_Data->BlackCubeTexture);
+		s_Data->EmptyEnvironment = Ref<EnvironmentH2M>::Create(s_Data->BlackCubeTexture, s_Data->BlackCubeTexture);
 
 		//...
 
@@ -294,7 +294,7 @@ namespace H2M
 		return s_RendererAPI->GetCapabilities();
 	}
 
-	RefH2M<ShaderLibraryH2M>& RendererH2M::GetShaderLibrary()
+	Ref<ShaderLibraryH2M>& RendererH2M::GetShaderLibrary()
 	{
 		return s_Data->m_ShaderLibrary;
 	}
@@ -365,9 +365,9 @@ namespace H2M
 		s_Data->m_CommandQueue.Execute();
 	}
 
-	void RendererH2M::BeginRenderPass(RefH2M<RenderPassH2M> renderPass, bool clear)
+	void RendererH2M::BeginRenderPass(Ref<RenderPassH2M> renderPass, bool clear)
 	{
-		H2M_CORE_ASSERT(renderPass, "Render pass cannot be null!");
+		MORAVA_CORE_ASSERT(renderPass, "Render pass cannot be null!");
 
 		/**** BEGIN the new code ****/
 		{
@@ -408,17 +408,17 @@ namespace H2M
 	}
 
 	// Used by OpenGLRenderer
-	void RendererH2M::SetSceneEnvironment(RefH2M<EnvironmentH2M> environment, RefH2M<Image2D_H2M> shadow)
+	void RendererH2M::SetSceneEnvironment(Ref<EnvironmentH2M> environment, Ref<Image2D_H2M> shadow)
 	{
 		s_RendererAPI->SetSceneEnvironment(environment, shadow);
 	}
 
-	std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> RendererH2M::CreateEnvironmentMap(const std::string& filepath)
+	std::pair<Ref<TextureCubeH2M>, Ref<TextureCubeH2M>> RendererH2M::CreateEnvironmentMap(const std::string& filepath)
 	{
 		return s_RendererAPI->CreateEnvironmentMap(filepath);
 	}
 
-	void RendererH2M::SubmitQuad(RefH2M<MaterialH2M> material, const glm::mat4& transform)
+	void RendererH2M::SubmitQuad(Ref<MaterialH2M> material, const glm::mat4& transform)
 	{
 		bool depthTest = true;
 		if (material)
@@ -437,7 +437,7 @@ namespace H2M
 		DrawIndexed(6, PrimitiveTypeH2M::Triangles, depthTest);
 	}
 
-	void RendererH2M::SubmitFullscreenQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material)
+	void RendererH2M::SubmitFullscreenQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material)
 	{
 		s_RendererAPI->SubmitFullscreenQuad(pipeline, material);
 
@@ -473,7 +473,7 @@ namespace H2M
 		 **** END the old version of the method ****/
 	}
 
-	void RendererH2M::SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<MaterialInstanceH2M> overrideMaterial)
+	void RendererH2M::SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<MaterialInstanceH2M> overrideMaterial)
 	{
 		// auto material = overrideMaterial ? overrideMaterial : mesh->GetMaterialInstance();
 		// auto shader = material->GetShader();
@@ -483,11 +483,11 @@ namespace H2M
 		mesh->GetIndexBuffer()->Bind();
 
 		auto& materials = mesh->GetMaterials();
-		for (RefH2M<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
 		{
 			// Material
 			// The callers pass MaterialH2M overrides (converted to the parameter type on the way in)
-			RefH2M<MaterialH2M> material = overrideMaterial ? overrideMaterial.As<MaterialH2M>() : materials[submesh->MaterialIndex];
+			Ref<MaterialH2M> material = overrideMaterial ? overrideMaterial.As<MaterialH2M>() : materials[submesh->MaterialIndex];
 			auto shader = material->GetShader();
 			material->Bind();
 
@@ -519,13 +519,13 @@ namespace H2M
 		}
 	}
 
-	void RendererH2M::SubmitMeshWithShader(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<ShaderH2M> shader)
+	void RendererH2M::SubmitMeshWithShader(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<ShaderH2M> shader)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		mesh->GetPipeline()->Bind();
 		mesh->GetIndexBuffer()->Bind();
 
-		for (RefH2M<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
 		{
 			if (mesh->IsAnimated())
 			{
@@ -542,9 +542,9 @@ namespace H2M
 		}
 	}
 
-	void RendererH2M::DrawAABB(RefH2M<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color)
+	void RendererH2M::DrawAABB(Ref<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color)
 	{
-		for (RefH2M<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
 		{
 			auto& aabb = submesh->BoundingBox;
 			auto aabbTransform = transform * submesh->Transform;
@@ -552,7 +552,7 @@ namespace H2M
 		}
 	}
 
-	void RendererH2M::DrawAABB(const AABB_H2M& aabb, const glm::mat4& transform, const glm::vec4& color /*= glm::vec4(1.0f)*/)
+	void RendererH2M::DrawAABB(const AABB& aabb, const glm::mat4& transform, const glm::vec4& color /*= glm::vec4(1.0f)*/)
 	{
 		glm::vec4 min = { aabb.Min.x, aabb.Min.y, aabb.Min.z, 1.0f };
 		glm::vec4 max = { aabb.Max.x, aabb.Max.y, aabb.Max.z, 1.0f };
@@ -594,10 +594,10 @@ namespace H2M
 	// ---------------------------------------------------------------
 
 	// Used by OpenGLRenderer
-	RefH2M<EnvironmentH2M> RendererH2M::GetEmptyEnvironment()
+	Ref<EnvironmentH2M> RendererH2M::GetEmptyEnvironment()
 	{
 		// return s_Data->EmptyEnvironment;
-		return RefH2M<EnvironmentH2M>();
+		return Ref<EnvironmentH2M>();
 	}
 
 	uint32_t RendererH2M::GetCurrentFrameIndex()
@@ -610,7 +610,7 @@ namespace H2M
 #endif
 	}
 
-	RefH2M<RendererContextH2M> RendererH2M::GetContext()
+	Ref<RendererContextH2M> RendererH2M::GetContext()
 	{
 		return Application::Get()->GetWindow()->GetRenderContext();
 	}
@@ -639,7 +639,7 @@ namespace H2M
 
 #if 0
 
-	void RendererLegacy::SubmitFullscreenQuad(RefH2M<MaterialLegacy> material)
+	void RendererLegacy::SubmitFullscreenQuad(Ref<MaterialLegacy> material)
 	{
 		// Retrieve pipeline from cache
 		auto& shader = material->GetShader();
@@ -681,30 +681,30 @@ namespace H2M
 		s_RendererAPI->EndFrame();
 	}
 
-	void RendererH2M::RenderMeshWithoutMaterial(RefH2M<Pipeline> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void RendererH2M::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
 	{
 		s_RendererAPI->RenderMeshWithoutMaterial(pipeline, mesh, transform);
 	}
 
 #endif
 
-	void RendererH2M::RenderMesh(RefH2M<PipelineH2M> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void RendererH2M::RenderMesh(Ref<PipelineH2M> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
 	{
 		s_RendererAPI->RenderMesh(pipeline, mesh, transform);
 	}
 
-	void RendererH2M::RenderQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material, const glm::mat4& transform)
+	void RendererH2M::RenderQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material, const glm::mat4& transform)
 	{
 		s_RendererAPI->RenderQuad(pipeline, material, transform);
 	}
 
-	RefH2M<Texture2D_H2M> RendererH2M::GetWhiteTexture()
+	Ref<Texture2D_H2M> RendererH2M::GetWhiteTexture()
 	{
 		return s_Data->WhiteTexture;
 	}
 
 	// disabled in some versions of Hazel-dev
-	RefH2M<TextureCubeH2M> RendererH2M::GetBlackCubeTexture()
+	Ref<TextureCubeH2M> RendererH2M::GetBlackCubeTexture()
 	{
 		return s_Data->BlackCubeTexture;
 	}

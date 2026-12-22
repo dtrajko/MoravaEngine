@@ -366,7 +366,7 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 	// Top-right: a HUD's score or health is usually top-left
 	const float margin = std::round(Margin * scale);
 	const glm::vec2 origin(std::max(viewSize.x - margin - width - padding * 2.0f, 0.0f), margin);
-	const H2M::RefH2M<H2M::Texture2D_H2M> none;
+	const H2M::Ref<H2M::Texture2D_H2M> none;
 	list.AddQuad(origin, origin + glm::vec2(width, height) + glm::vec2(padding * 2.0f), glm::vec2(0.0f), glm::vec2(1.0f), PanelColor, none);
 
 	UITextComponent text;

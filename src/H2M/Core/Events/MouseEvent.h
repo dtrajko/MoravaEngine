@@ -6,16 +6,16 @@
 
 #pragma once
 
-#include "EventH2M.h"
+#include "Event.h"
 
 
 namespace H2M
 {
 
-	class MouseMovedEventH2M : public EventH2M
+	class MouseMovedEvent : public Event
 	{
 	public:
-		MouseMovedEventH2M(float x, float y)
+		MouseMovedEvent(float x, float y)
 			: m_MouseX(x), m_MouseY(y) {}
 
 		inline float GetX() const { return m_MouseX; }
@@ -34,10 +34,10 @@ namespace H2M
 		float m_MouseX, m_MouseY;
 	};
 
-	class MouseScrolledEventH2M : public EventH2M
+	class MouseScrolledEvent : public Event
 	{
 	public:
-		MouseScrolledEventH2M(float xOffset, float yOffset)
+		MouseScrolledEvent(float xOffset, float yOffset)
 			: m_XOffset(xOffset), m_YOffset(yOffset) {}
 
 		inline float GetXOffset() const { return m_XOffset; }
@@ -56,24 +56,24 @@ namespace H2M
 		float m_XOffset, m_YOffset;
 	};
 
-	class MouseButtonEventH2M : public EventH2M
+	class MouseButtonEvent : public Event
 	{
 	public:
 		inline int GetMouseButton() const { return m_Button; }
 
 		EVENT_CLASS_CATEGORY_H2M(EventCategoryMouse | EventCategoryInput);
 	protected:
-		MouseButtonEventH2M(int button)
+		MouseButtonEvent(int button)
 			: m_Button(button) {}
 
 		int m_Button;
 	};
 
-	class MouseButtonPressedEventH2M : public MouseButtonEventH2M
+	class MouseButtonPressedEvent : public MouseButtonEvent
 	{
 	public:
-		MouseButtonPressedEventH2M(int button)
-			: MouseButtonEventH2M(button) {}
+		MouseButtonPressedEvent(int button)
+			: MouseButtonEvent(button) {}
 
 		std::string ToString() const override
 		{
@@ -85,11 +85,11 @@ namespace H2M
 		EVENT_CLASS_TYPE_H2M(MouseButtonPressed);
 	};
 
-	class MouseButtonReleasedEventH2M : public MouseButtonEventH2M
+	class MouseButtonReleasedEvent : public MouseButtonEvent
 	{
 	public:
-		MouseButtonReleasedEventH2M(int button)
-			: MouseButtonEventH2M(button) {}
+		MouseButtonReleasedEvent(int button)
+			: MouseButtonEvent(button) {}
 
 		std::string ToString() const override
 		{

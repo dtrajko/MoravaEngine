@@ -17,7 +17,7 @@ public:
 	virtual ~CameraController();
 
 	virtual void Update();
-	void OnEvent(H2M::EventH2M& e);
+	void OnEvent(H2M::Event& e);
 
 	virtual void KeyControl(bool* keys, float deltaTime);
 	virtual void MouseControl(bool* buttons, float xChange, float yChange);

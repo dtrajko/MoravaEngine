@@ -5,30 +5,30 @@
  * @licence Apache License 2.0
  */
 
-#include "LayerStackH2M.h"
+#include "LayerStack.h"
 
 
 namespace H2M
 {
 
-	LayerStackH2M::~LayerStackH2M()
+	LayerStack::~LayerStack()
 	{
-		for (LayerH2M* layer : m_Layers)
+		for (Layer* layer : m_Layers)
 			delete layer;
 	}
 
-	void LayerStackH2M::PushLayer(LayerH2M* layer)
+	void LayerStack::PushLayer(Layer* layer)
 	{
 		m_Layers.emplace(m_Layers.begin() + m_LayerInsertIndex, layer);
 		m_LayerInsertIndex++;
 	}
 
-	void LayerStackH2M::PushOverlay(LayerH2M* overlay)
+	void LayerStack::PushOverlay(Layer* overlay)
 	{
 		m_Layers.emplace_back(overlay);
 	}
 
-	void LayerStackH2M::PopLayer(LayerH2M* layer)
+	void LayerStack::PopLayer(Layer* layer)
 	{
 		auto it = std::find(m_Layers.begin(), m_Layers.end(), layer);
 		if (it != m_Layers.end())
@@ -38,7 +38,7 @@ namespace H2M
 		}
 	}
 
-	void LayerStackH2M::PopOverlay(LayerH2M* overlay)
+	void LayerStack::PopOverlay(Layer* overlay)
 	{
 		auto it = std::find(m_Layers.begin(), m_Layers.end(), overlay);
 		if (it != m_Layers.end())

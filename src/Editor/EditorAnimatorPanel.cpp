@@ -70,7 +70,7 @@ void OpenAnimatorController(const std::string& path)
 	s_ShowAnimatorPanel = true;
 }
 
-std::string CreateAnimatorController(const H2M::RefH2M<H2M::ModelH2M>& model, const std::string& name)
+std::string CreateAnimatorController(const H2M::Ref<H2M::ModelH2M>& model, const std::string& name)
 {
 	const Project* project = Project::GetOpen();
 	const std::filesystem::path folder = std::filesystem::u8path(project ? project->GetAssetFolder() : std::string(ASSETS_DIR)) / "Animators";
@@ -349,7 +349,7 @@ static bool ParameterControls(AnimatorController& controller, const SceneAnimati
 }
 
 // The clip names of a state's file: the model's own clips (model: the animated entity's, when known), or another file's
-static std::vector<std::string> GetClipNames(const std::string& clipFile, const H2M::RefH2M<H2M::ModelH2M>& model)
+static std::vector<std::string> GetClipNames(const std::string& clipFile, const H2M::Ref<H2M::ModelH2M>& model)
 {
 	std::vector<std::string> names;
 	if (clipFile.empty())
@@ -367,7 +367,7 @@ static std::vector<std::string> GetClipNames(const std::string& clipFile, const 
 }
 
 // A clip: its model file and its name there (a state's, or one of a blend state's)
-static bool ClipControls(std::string& clipFile, std::string& clipName, const H2M::RefH2M<H2M::ModelH2M>& model)
+static bool ClipControls(std::string& clipFile, std::string& clipName, const H2M::Ref<H2M::ModelH2M>& model)
 {
 	bool changed = false;
 	const std::string shown = clipFile.empty() ? std::string("(the model's own file)") : ProjectPaths::ToStored(clipFile);
@@ -545,7 +545,7 @@ static bool FloatParameterCombo(const char* label, const AnimatorController& con
 }
 
 // A state's clip, or a blend state's clips with their thresholds and the parameter blending them
-static bool StateClipControls(const AnimatorController& controller, AnimatorState& state, const H2M::RefH2M<H2M::ModelH2M>& model)
+static bool StateClipControls(const AnimatorController& controller, AnimatorState& state, const H2M::Ref<H2M::ModelH2M>& model)
 {
 	bool changed = false;
 	bool blend = !state.Blend.empty();
@@ -637,7 +637,7 @@ static bool StateClipControls(const AnimatorController& controller, AnimatorStat
 	return changed;
 }
 
-static bool StateControls(AnimatorController& parameters, AnimatorStateMachine& controller, const H2M::RefH2M<H2M::ModelH2M>& model,
+static bool StateControls(AnimatorController& parameters, AnimatorStateMachine& controller, const H2M::Ref<H2M::ModelH2M>& model,
 	const SceneAnimation::LayerInfo* live)
 {
 	bool changed = false;
@@ -931,7 +931,7 @@ static bool TransitionControls(AnimatorController& parameters, AnimatorStateMach
 }
 
 // The layer shown (the base or a layer, added and deleted here) and a layer's mask and weight
-static bool LayerControls(AnimatorController& controller, const H2M::RefH2M<H2M::ModelH2M>& model, const SceneAnimation::Info* live)
+static bool LayerControls(AnimatorController& controller, const H2M::Ref<H2M::ModelH2M>& model, const SceneAnimation::Info* live)
 {
 	bool changed = false;
 	auto layerName = [&](int layer) { return layer < 0 ? std::string("Base") : controller.Layers[layer].Name; };
@@ -1168,8 +1168,8 @@ void OnImGuiRenderAnimatorPanel()
 
 	// The animated entity this controller belongs to (its model's clips, its animator in the running game)
 	const bool followed = s_FollowedEntity != NoEntity && NormalizePath(s_Scene.Get<AnimatorComponent>(s_FollowedEntity).Controller) == s_File;
-	const H2M::RefH2M<H2M::ModelH2M> model = followed && s_Scene.Has<ModelComponent>(s_FollowedEntity) ?
-		s_Scene.Get<ModelComponent>(s_FollowedEntity).Model : H2M::RefH2M<H2M::ModelH2M>();
+	const H2M::Ref<H2M::ModelH2M> model = followed && s_Scene.Has<ModelComponent>(s_FollowedEntity) ?
+		s_Scene.Get<ModelComponent>(s_FollowedEntity).Model : H2M::Ref<H2M::ModelH2M>();
 	SceneAnimation::Info info;
 	SceneAnimation* game = GetGameAnimation();
 	const SceneAnimation::Info* live = followed && game && game->GetInfo(s_FollowedEntity, info) ? &info : nullptr;

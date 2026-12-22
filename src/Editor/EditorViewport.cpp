@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -99,7 +99,7 @@ void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hi
 
 	for (EnvMapVulkanEntityID m : GetModels(s_Scene))
 	{
-		H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, m);
+		H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, m);
 		glm::mat4 modelTransform = s_Scene.GetWorldTransform(m);
 		auto& meshes = model->GetMeshes();
 
@@ -116,7 +116,7 @@ void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hi
 				hitMesh = 0;
 				for (int s = 0; s < (int)meshes.size(); s++)
 				{
-					const H2M::AABB_H2M& box = meshes[s]->BoundingBox;
+					const H2M::AABB& box = meshes[s]->BoundingBox;
 					if (local.x >= box.Min.x && local.x <= box.Max.x && local.z >= box.Min.z && local.z <= box.Max.z)
 					{
 						hitMesh = s;
@@ -132,7 +132,7 @@ void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hi
 			// Ray in the mesh's local space; the direction is not renormalized, so t is the same distance
 			// along the world ray for every mesh and the hits can be compared
 			glm::mat4 toLocal = glm::inverse(modelTransform * meshes[s]->Transform);
-			H2M::RayH2M ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };
+			H2M::Ray ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };
 
 			float t;
 			if (!ray.IntersectsAABB(meshes[s]->BoundingBox, t) || t < 0.0f || t >= nearestT)
@@ -1005,7 +1005,7 @@ void OnImGuiRenderViewport()
 	// The Routes' points and the Nav Links' ends (Shooter Phase 5.1): handles dragged over the level, points clicked on it
 	const bool handlesTookMouse = !gameRunning && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing() && UpdatePointHandles((*s_Camera).GetViewProjection(),
 		glm::vec2(s_ViewportImageMin.x, s_ViewportImageMin.y), glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y),
-		viewportImageHovered && !Input::IsKeyPressed(KeyH2M::LeftAlt));
+		viewportImageHovered && !Input::IsKeyPressed(Key::LeftAlt));
 
 	// Mouse picking: left click on the scene (not on the gizmo, not with Alt) selects the light icon, or else the
 	// mesh under the cursor (or the water in front of it). Ctrl or Shift + click adds it to the selection or removes
@@ -1014,9 +1014,9 @@ void OnImGuiRenderViewport()
 	// A UI element under the cursor comes first: it is drawn over the scene (see HandleViewportUIMouse; it also drags it)
 	SetUIViewSize(glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y));
 	const bool clickedScene = !gameRunning && !handlesTookMouse && viewportImageHovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGuizmo::IsOver() &&
-		!ImGuizmo::IsUsing() && !Input::IsKeyPressed(KeyH2M::LeftAlt) && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f;
-	const bool toggle = Input::IsKeyPressed(KeyH2M::LeftControl) || Input::IsKeyPressed(KeyH2M::RightControl) ||
-		Input::IsKeyPressed(KeyH2M::LeftShift) || Input::IsKeyPressed(KeyH2M::RightShift);
+		!ImGuizmo::IsUsing() && !Input::IsKeyPressed(Key::LeftAlt) && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f;
+	const bool toggle = Input::IsKeyPressed(Key::LeftControl) || Input::IsKeyPressed(Key::RightControl) ||
+		Input::IsKeyPressed(Key::LeftShift) || Input::IsKeyPressed(Key::RightShift);
 	const glm::vec2 mouseInView(ImGui::GetMousePos().x - s_ViewportImageMin.x, ImGui::GetMousePos().y - s_ViewportImageMin.y);
 	SetGamePointer(viewportImageHovered, mouseInView, glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y)); // the game's UI (Play)
 	// The navmesh's two-click path takes the click while its Test Path is on and the Nav Mesh selected
@@ -1163,7 +1163,7 @@ static void ManipulatePrimarySelection()
 				ImGuizmo::WORLD,
 				glm::value_ptr(world),
 				nullptr,
-				Input::IsKeyPressed(KeyH2M::LeftControl) ? snapValues : nullptr))
+				Input::IsKeyPressed(Key::LeftControl) ? snapValues : nullptr))
 			{
 				const EnvMapVulkanProbeVolumeSettings before = s_ProbeVolumeSettings;
 				s_ProbeVolumeSettings.Center = glm::vec3(world[3]);
@@ -1195,7 +1195,7 @@ static void ManipulatePrimarySelection()
 				ImGuizmo::WORLD,
 				glm::value_ptr(world),
 				nullptr,
-				Input::IsKeyPressed(KeyH2M::LeftControl) ? snapValues : nullptr))
+				Input::IsKeyPressed(Key::LeftControl) ? snapValues : nullptr))
 			{
 				s_Scene.SetWorldTransform(primary, world);
 			}
@@ -1214,7 +1214,7 @@ static void ManipulatePrimarySelection()
 			ImGuizmo::SetOrthographic(false);
 			ImGuizmo::SetDrawlist();
 			ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
-			ManipulateCameraRotation(primary, Input::IsKeyPressed(KeyH2M::LeftControl));
+			ManipulateCameraRotation(primary, Input::IsKeyPressed(Key::LeftControl));
 		}
 		else if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::TRANSLATE && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
@@ -1230,7 +1230,7 @@ static void ManipulatePrimarySelection()
 				ImGuizmo::WORLD,
 				glm::value_ptr(world),
 				nullptr,
-				Input::IsKeyPressed(KeyH2M::LeftControl) ? snapValues : nullptr))
+				Input::IsKeyPressed(Key::LeftControl) ? snapValues : nullptr))
 			{
 				SetEntityPosition(s_Scene, primary, glm::vec3(world[3]));
 			}
@@ -1246,11 +1246,11 @@ static void ManipulatePrimarySelection()
 		ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
 		if (s_SelectedLightKind == LightKind::Sun)
 		{
-			ManipulateSun(AppScene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
+			ManipulateSun(AppScene::s_ImGuizmoType, Input::IsKeyPressed(Key::LeftControl));
 		}
 		else
 		{
-			ManipulateSelectedLight(AppScene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
+			ManipulateSelectedLight(AppScene::s_ImGuizmoType, Input::IsKeyPressed(Key::LeftControl));
 		}
 		return;
 	}
@@ -1284,7 +1284,7 @@ static void ManipulatePrimarySelection()
 			mode,
 			glm::value_ptr(transform),
 			nullptr,
-			Input::IsKeyPressed(KeyH2M::LeftControl) ? snapValues : nullptr))
+			Input::IsKeyPressed(Key::LeftControl) ? snapValues : nullptr))
 		{
 			// Read back from the matrix's columns (Euler angles would turn a Y rotation past 90 degrees into 180, y, 180):
 			// the water's X side is the first column (cos, 0, -sin) * size x, its Z side the third
@@ -1313,7 +1313,7 @@ static void ManipulatePrimarySelection()
 	ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
 
 	// Snapping with Ctrl: 1 unit for translation/scale, 45 degrees for rotation
-	bool snap = Input::IsKeyPressed(KeyH2M::LeftControl);
+	bool snap = Input::IsKeyPressed(Key::LeftControl);
 	float snapValue = AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE ? 45.0f : 1.0f;
 	float snapValues[3] = { snapValue, snapValue, snapValue };
 
@@ -1322,7 +1322,7 @@ static void ManipulatePrimarySelection()
 	// turn around it. world = model * part * T(center); after the gizmo: part = model^-1 * world * T(-center)
 	if (CanManipulateMesh(selectedModel, selectedMesh))
 	{
-		H2M::RefH2M<H2M::MeshH2M> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
+		H2M::Ref<H2M::MeshH2M> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
 		const glm::mat4 modelMatrix = s_Scene.GetWorldTransform(selectedModel);
 		const glm::vec3 center = (part->BoundingBox.Min + part->BoundingBox.Max) * 0.5f;
 		glm::mat4 world = modelMatrix * part->Transform * glm::translate(glm::mat4(1.0f), center);
@@ -1467,16 +1467,16 @@ static void UpdateImGuizmo(Window* mainWindow)
 	// Gizmo mode: 1 translate, 2 rotate, 3 scale, 4 hide (not while typing into an ImGui text field)
 	if (!ImGui::GetIO().WantTextInput)
 	{
-		if (Input::IsKeyPressed(KeyH2M::D1))
+		if (Input::IsKeyPressed(Key::D1))
 			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
 
-		if (Input::IsKeyPressed(KeyH2M::D2))
+		if (Input::IsKeyPressed(Key::D2))
 			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
 
-		if (Input::IsKeyPressed(KeyH2M::D3))
+		if (Input::IsKeyPressed(Key::D3))
 			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
 
-		if (Input::IsKeyPressed(KeyH2M::D4))
+		if (Input::IsKeyPressed(Key::D4))
 			AppScene::s_ImGuizmoType = -1;
 	}
 

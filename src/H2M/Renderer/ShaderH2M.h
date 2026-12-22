@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "H2M/Core/BufferH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/ByteBuffer.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/RendererTypesH2M.h"
 #include "H2M/Renderer/ShaderUniformH2M.h"
 #include "RHI/RHITypes.h"
@@ -155,7 +155,7 @@ namespace H2M
 		std::unordered_map<std::string, ShaderUniformH2M> Uniforms;
 	};
 
-	class ShaderH2M : public H2M::RefCountedH2M
+	class ShaderH2M : public H2M::RefCounted
 	{
 	public:
 		using ShaderReloadedCallback = std::function<void()>;
@@ -209,8 +209,8 @@ namespace H2M
 		// Represents a complete shader program stored in a single file.
 		// Note: currently for simplicity this is simply a string filepath, however
 		//       in the future this will be an asset object + metadata
-		static RefH2M<ShaderH2M> Create(const std::string& filepath, bool forceCompile = false);
-		static RefH2M<ShaderH2M> CreateFromString(const std::string& source);
+		static Ref<ShaderH2M> Create(const std::string& filepath, bool forceCompile = false);
+		static Ref<ShaderH2M> CreateFromString(const std::string& source);
 
 		virtual const std::unordered_map<std::string, ShaderBufferH2M>& GetShaderBuffers() const = 0;
 
@@ -219,30 +219,30 @@ namespace H2M
 		virtual void AddShaderReloadedCallback(const ShaderReloadedCallback& callback) = 0;
 
 		// Temporary, before we have an asset manager
-		static std::vector<RefH2M<ShaderH2M>> s_AllShaders;
+		static std::vector<Ref<ShaderH2M>> s_AllShaders;
 
 		// Methods from Vulkan Week Day 1
 		bool HasVSMaterialUniformBuffer();
 		bool HasPSMaterialUniformBuffer();
-		BufferH2M GetVSMaterialUniformBuffer();
-		BufferH2M GetPSMaterialUniformBuffer();
+		ByteBuffer GetVSMaterialUniformBuffer();
+		ByteBuffer GetPSMaterialUniformBuffer();
 	};
 
 	// This should be eventually handled by the Asset Manager
-	class ShaderLibraryH2M : public RefCountedH2M
+	class ShaderLibraryH2M : public RefCounted
 	{
 	public:
 		ShaderLibraryH2M();
 		~ShaderLibraryH2M();
 
-		void Add(const RefH2M<ShaderH2M>& shader);
+		void Add(const Ref<ShaderH2M>& shader);
 		void Load(const std::string& path, bool forceCompile = false);
 		void Load(const std::string& name, const std::string& path);
 
-		RefH2M<ShaderH2M> Get(const std::string& name);
+		Ref<ShaderH2M> Get(const std::string& name);
 
 	private:
-		std::unordered_map<std::string, RefH2M<ShaderH2M>> m_Shaders;
+		std::unordered_map<std::string, Ref<ShaderH2M>> m_Shaders;
 
 	};
 

@@ -211,19 +211,19 @@ void SceneHazelEnvMap::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
     m_EnvMapEditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
 }
 
-bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEventH2M& e)
+bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEvent& e)
 {
     // Shortcuts
     if (e.GetRepeatCount() > 0) {
         return false;
     }
 
-    bool control = Input::IsKeyPressed(KeyH2M::LeftControl) || Input::IsKeyPressed(KeyH2M::RightControl);
-    bool shift = Input::IsKeyPressed(KeyH2M::LeftShift) || Input::IsKeyPressed(KeyH2M::RightShift);
+    bool control = Input::IsKeyPressed(Key::LeftControl) || Input::IsKeyPressed(Key::RightControl);
+    bool shift = Input::IsKeyPressed(Key::LeftShift) || Input::IsKeyPressed(Key::RightShift);
 
     switch (e.GetKeyCode())
     {
-        case (int)KeyH2M::N:
+        case (int)Key::N:
         {
             if (control)
             {
@@ -231,7 +231,7 @@ bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEventH2M& e)
             }
             break;
         }
-        case (int)KeyH2M::O:
+        case (int)Key::O:
         {
             if (control)
             {
@@ -239,7 +239,7 @@ bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEventH2M& e)
             }
             break;
         }
-        case (int)KeyH2M::S:
+        case (int)Key::S:
         {
             if (control)
             {
@@ -265,7 +265,7 @@ void SceneHazelEnvMap::OnEntitySelected(H2M::EntityH2M entity)
 }
 
 void SceneHazelEnvMap::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {
         m_EnvMapEditorLayer->OnRenderShadow(mainWindow);

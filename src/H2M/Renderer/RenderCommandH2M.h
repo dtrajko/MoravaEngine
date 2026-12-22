@@ -40,14 +40,14 @@ namespace H2M
 			glViewport(x, y, width, height);
 		}
 
-		inline static void DrawIndexed(RefH2M<VertexArrayH2M> vertexArray, uint32_t indexCount)
+		inline static void DrawIndexed(Ref<VertexArrayH2M> vertexArray, uint32_t indexCount)
 		{
 			vertexArray->Bind();
 			uint32_t count = indexCount ? indexCount : vertexArray->GetIndexBuffer()->GetCount();
 			glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT, nullptr);
 		}
 
-		inline static void DrawLines(RefH2M<VertexArrayH2M> vertexArray, uint32_t vertexCount)
+		inline static void DrawLines(Ref<VertexArrayH2M> vertexArray, uint32_t vertexCount)
 		{
 			vertexArray->Bind();
 			glDrawArrays(GL_LINES, 0, vertexCount);

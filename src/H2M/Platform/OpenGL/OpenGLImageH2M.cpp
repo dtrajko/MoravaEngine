@@ -16,7 +16,7 @@ namespace H2M {
 	{
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecificationH2M specification, BufferH2M buffer)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecificationH2M specification, ByteBuffer buffer)
 		: m_Format(specification.Format), m_Width(specification.Width), m_Height(specification.Height), m_ImageData(buffer)
 	{
 	}
@@ -26,11 +26,11 @@ namespace H2M {
 	{
 		if (data)
 		{
-			m_ImageData = BufferH2M::Copy(data, Utils::GetImageMemorySize(m_Format, m_Width, m_Height));
+			m_ImageData = ByteBuffer::Copy(data, Utils::GetImageMemorySize(m_Format, m_Width, m_Height));
 		}
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, BufferH2M buffer)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, ByteBuffer buffer)
 		: m_Format(format), m_Width(width), m_Height(height), m_ImageData(buffer)
 	{
 	}
@@ -41,7 +41,7 @@ namespace H2M {
 		// TODO: Local storage should be optional
 		if (data)
 		{
-			m_ImageData = BufferH2M::Copy(data, Utils::GetImageMemorySize(format, width, height));
+			m_ImageData = ByteBuffer::Copy(data, Utils::GetImageMemorySize(format, width, height));
 		}
 	}
 

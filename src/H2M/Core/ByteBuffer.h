@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Core/AssertH2M.h"
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Assertions.h"
+#include "H2M/Core/Base.h"
 
 #include "Core/Log.h"
 
@@ -18,24 +18,24 @@
 namespace H2M
 {
 
-	struct BufferH2M
+	struct ByteBuffer
 	{
 		void* Data;
 		uint32_t Size;
 
-		BufferH2M()
+		ByteBuffer()
 			: Data(nullptr), Size(0)
 		{
 		}
 
-		BufferH2M(void* data, uint32_t size)
+		ByteBuffer(void* data, uint32_t size)
 			: Data(data), Size(size)
 		{
 		}
 
-		static BufferH2M Copy(const void* data, uint32_t size)
+		static ByteBuffer Copy(const void* data, uint32_t size)
 		{
-			BufferH2M buffer;
+			ByteBuffer buffer;
 			buffer.Allocate(size);
 			memcpy(buffer.Data, data, size);
 			return buffer;
@@ -76,7 +76,7 @@ namespace H2M
 
 		byte* ReadBytes(uint32_t size, uint32_t offset)
 		{
-			H2M_CORE_ASSERT(offset + size <= Size, "Buffer overflow!");
+			MORAVA_CORE_ASSERT(offset + size <= Size, "Buffer overflow!");
 			byte* buffer = new byte[size];
 			memcpy(buffer, (byte*)Data + offset, size);
 			return buffer;
@@ -84,7 +84,7 @@ namespace H2M
 
 		void Write(void* data, uint32_t size, uint32_t offset = 0)
 		{
-			H2M_CORE_ASSERT(offset + size <= Size, "Buffer overflow!");
+			MORAVA_CORE_ASSERT(offset + size <= Size, "Buffer overflow!");
 			memcpy((byte*)Data + offset, data, size);
 		}
 

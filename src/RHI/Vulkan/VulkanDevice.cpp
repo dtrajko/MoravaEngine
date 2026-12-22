@@ -16,14 +16,14 @@
 namespace RHI::Vulkan
 {
 	static VulkanDevice* s_Device = nullptr; // the device alive (null after DestroyDevice: resources released then are left)
-	static H2M::RefH2M<H2M::VulkanDeviceH2M> s_ContextDevice; // UseContextDevice
+	static H2M::Ref<H2M::VulkanDeviceH2M> s_ContextDevice; // UseContextDevice
 
 	// Staging buffers the GPU hasn't read yet, at most (loading a scene: the CPU waits for the GPU's oldest uploads past it)
 	static constexpr uint64_t MaxPendingStagingBytes = 256ull * 1024 * 1024;
 
 	void UseContextDevice(H2M::VulkanDeviceH2M* device)
 	{
-		s_ContextDevice = H2M::RefH2M<H2M::VulkanDeviceH2M>(device);
+		s_ContextDevice = H2M::Ref<H2M::VulkanDeviceH2M>(device);
 	}
 
 	VulkanDevice* GetBackendDevice()
@@ -82,7 +82,7 @@ namespace RHI::Vulkan
 
 	// ---- The device
 
-	VulkanDevice::VulkanDevice(const DeviceDesc& desc, H2M::RefH2M<H2M::VulkanDeviceH2M> contextDevice) : m_Desc(desc)
+	VulkanDevice::VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDeviceH2M> contextDevice) : m_Desc(desc)
 	{
 		m_H2MDevice = contextDevice;
 		m_Device = m_H2MDevice->GetVulkanDevice();

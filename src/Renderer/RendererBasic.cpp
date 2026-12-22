@@ -20,11 +20,11 @@
 
 
 glm::mat4 RendererBasic::s_ProjectionMatrix;
-std::map<std::string, H2M::RefH2M<MoravaShader>> RendererBasic::s_Shaders;
+std::map<std::string, H2M::Ref<MoravaShader>> RendererBasic::s_Shaders;
 std::map<std::string, int> RendererBasic::s_Uniforms;
 glm::vec4 RendererBasic::s_BgColor;
 // bool RendererBasic::s_SpirV_Enabled;
-H2M::RefH2M<H2M::RendererContextH2M> RendererBasic::s_RendererContext;
+H2M::Ref<H2M::RendererContextH2M> RendererBasic::s_RendererContext;
 
 
 RendererBasic::RendererBasic()
@@ -81,7 +81,7 @@ void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 	if (!rendererName)
 	{
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 		return;
 	}
 	if (!Project::GetOpen() || !Project::GetOpen()->Shipped)
@@ -134,7 +134,7 @@ void RendererBasic::InitDebug()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableCulling()
@@ -154,7 +154,7 @@ void RendererBasic::EnableCulling()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableCulling()
@@ -174,7 +174,7 @@ void RendererBasic::DisableCulling()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableTransparency()
@@ -194,7 +194,7 @@ void RendererBasic::EnableTransparency()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableTransparency()
@@ -214,7 +214,7 @@ void RendererBasic::DisableTransparency()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableDepthBuffer()
@@ -234,7 +234,7 @@ void RendererBasic::EnableDepthBuffer()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableDepthBuffer()
@@ -254,7 +254,7 @@ void RendererBasic::DisableDepthBuffer()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::ClearDepthBuffer()
@@ -274,7 +274,7 @@ void RendererBasic::ClearDepthBuffer()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableDepthTest()
@@ -294,7 +294,7 @@ void RendererBasic::EnableDepthTest()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableDepthTest()
@@ -314,7 +314,7 @@ void RendererBasic::DisableDepthTest()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableMSAA()
@@ -334,7 +334,7 @@ void RendererBasic::EnableMSAA()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableMSAA()
@@ -354,7 +354,7 @@ void RendererBasic::DisableMSAA()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableBlend()
@@ -374,7 +374,7 @@ void RendererBasic::EnableBlend()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableBlend()
@@ -395,7 +395,7 @@ void RendererBasic::DisableBlend()
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::EnableWireframe()
@@ -415,7 +415,7 @@ void RendererBasic::EnableWireframe()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DisableWireframe()
@@ -435,7 +435,7 @@ void RendererBasic::DisableWireframe()
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::SetViewportSize(uint32_t width, uint32_t height)
@@ -455,7 +455,7 @@ void RendererBasic::SetViewportSize(uint32_t width, uint32_t height)
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int height)
@@ -475,7 +475,7 @@ void RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int heigh
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
@@ -495,7 +495,7 @@ void RendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, 
 		default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::Cleanup()
@@ -521,7 +521,7 @@ void RendererBasic::Clear()
 		default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::Clear(float r, float g, float b, float a)
@@ -541,7 +541,7 @@ void RendererBasic::Clear(float r, float g, float b, float a)
 		default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation, uint32_t baseVertexLocation, void* indicesPtr)
@@ -562,7 +562,7 @@ void RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::SetLineThickness(float thickness)
@@ -582,7 +582,7 @@ void RendererBasic::SetLineThickness(float thickness)
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
@@ -601,10 +601,10 @@ void RendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveTypeH2M type, bool
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
-void RendererBasic::DrawLines(RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
+void RendererBasic::DrawLines(Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
 {
 	switch (H2M::RendererAPI_H2M::Current())
 	{
@@ -619,7 +619,7 @@ void RendererBasic::DrawLines(RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t 
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::SetLineWidth(float width)
@@ -639,7 +639,7 @@ void RendererBasic::SetLineWidth(float width)
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 bool RendererBasic::GetVulkanSupported()
@@ -664,7 +664,7 @@ void RendererBasic::SetPolygonMode(PolygonMode polygonMode)
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
 void RendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene)

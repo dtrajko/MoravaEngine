@@ -1,15 +1,14 @@
 #include "DX11ComputePipeline.h"
 
-#include "H2M/Core/TimerH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Platform/DX11/DX11Context.h"
 
 
-DX11ComputePipeline::DX11ComputePipeline(H2M::RefH2M<H2M::ShaderH2M> computeShader)
+DX11ComputePipeline::DX11ComputePipeline(H2M::Ref<H2M::ShaderH2M> computeShader)
 	: m_Shader(computeShader)
 {
-	// H2M::RefH2M<DX11ComputePipeline> instance = this;
+	// H2M::Ref<DX11ComputePipeline> instance = this;
 	// H2M::HazelRenderer::Submit([instance]() mutable
 	// {
 	// });

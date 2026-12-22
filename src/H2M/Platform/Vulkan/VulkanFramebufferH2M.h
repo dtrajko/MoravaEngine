@@ -22,7 +22,7 @@ namespace H2M {
 		void ResizeEnvMapVulkan(uint32_t width, uint32_t height, bool forceRecreate = false);
 		virtual int ReadPixel(uint32_t attachmentIndex, int x, int y) override;
 
-		virtual void AddResizeCallback(const std::function<void(RefH2M<FramebufferH2M>)>& func) override;
+		virtual void AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func) override;
 
 		virtual void Bind() const override {}
 		virtual void Unbind() const override {}
@@ -34,8 +34,8 @@ namespace H2M {
 
 		virtual uint32_t GetRendererID() const override { return m_RendererID; }
 
-		virtual RefH2M<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const override { H2M_CORE_ASSERT(attachmentIndex < m_Attachments.size()); return m_Attachments[attachmentIndex]; }
-		virtual RefH2M<Image2D_H2M> GetDepthImage() const override { return RefH2M<Image2D_H2M>(); /* m_DepthAttachment; */ }
+		virtual Ref<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const override { MORAVA_CORE_ASSERT(attachmentIndex < m_Attachments.size()); return m_Attachments[attachmentIndex]; }
+		virtual Ref<Image2D_H2M> GetDepthImage() const override { return Ref<Image2D_H2M>(); /* m_DepthAttachment; */ }
 
 		virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const override { return 0; }
 		virtual uint32_t GetDepthAttachmentRendererID() const { return 0; }
@@ -74,9 +74,9 @@ namespace H2M {
 		uint32_t m_RendererID = 0;
 		uint32_t m_Width = 0, m_Height = 0;
 
-		std::vector<RefH2M<Image2D_H2M>> m_Attachments;
-		std::vector<RefH2M<Image2D_H2M>> m_AttachmentImages;
-		RefH2M<Image2D_H2M>m_DepthAttachmentImage;
+		std::vector<Ref<Image2D_H2M>> m_Attachments;
+		std::vector<Ref<Image2D_H2M>> m_AttachmentImages;
+		Ref<Image2D_H2M>m_DepthAttachmentImage;
 
 		std::vector<VkClearValue> m_ClearValues;
 
@@ -92,7 +92,7 @@ namespace H2M {
 		VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 		VkDescriptorImageInfo m_DescriptorImageInfo;
 
-		std::vector<std::function<void(RefH2M<FramebufferH2M>)>> m_ResizeCallbacks;
+		std::vector<std::function<void(Ref<FramebufferH2M>)>> m_ResizeCallbacks;
 
 	};
 

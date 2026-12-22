@@ -221,7 +221,7 @@ DX11Texture2D::DX11Texture2D(H2M::ImageFormatH2M format, uint32_t width, uint32_
 
 	// Log::GetLogger()->error("This version of DX11Texture2D constructor is not used in DirectX 11!");
 	// Invalidate();
-	// H2M_CORE_ASSERT(false);
+	// MORAVA_CORE_ASSERT(false);
 }
 
 DX11Texture2D::DX11Texture2D(H2M::ImageFormatH2M format, uint32_t width, uint32_t height, H2M::TextureWrapH2M wrap)
@@ -230,7 +230,7 @@ DX11Texture2D::DX11Texture2D(H2M::ImageFormatH2M format, uint32_t width, uint32_
 
 	// Invalidate();
 
-	H2M_CORE_ASSERT(false);
+	MORAVA_CORE_ASSERT(false);
 }
 
 DX11Texture2D::DX11Texture2D(const std::string& path, H2M::TexturePropertiesH2M properties)
@@ -265,9 +265,9 @@ void DX11Texture2D::Bind(uint32_t slot) const
 {
 }
 
-H2M::RefH2M<H2M::Image2D_H2M> DX11Texture2D::GetImage() const
+H2M::Ref<H2M::Image2D_H2M> DX11Texture2D::GetImage() const
 {
-	return H2M::RefH2M<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D_H2M>();
 }
 
 void DX11Texture2D::Lock()
@@ -280,7 +280,7 @@ void DX11Texture2D::Unlock()
 
 // void DX11Texture2D::Resize(uint32_t width, uint32_t height) {}
 
-H2M::BufferH2M DX11Texture2D::GetWriteableBuffer()
+H2M::ByteBuffer DX11Texture2D::GetWriteableBuffer()
 {
 	return m_ImageData;
 }

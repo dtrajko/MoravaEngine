@@ -160,7 +160,7 @@ namespace H2M
 			{
 				ImGui::PushID(imageButtonID++);
 
-				RefH2M<Texture2D_H2M> iconTexture = directoryEntry.is_directory() ? m_TextureDirectory : m_TextureFile;
+				Ref<Texture2D_H2M> iconTexture = directoryEntry.is_directory() ? m_TextureDirectory : m_TextureFile;
 				ImTextureID iconTextureID = iconTexture->GetImTextureID();
 
 				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));

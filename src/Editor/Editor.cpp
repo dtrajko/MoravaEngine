@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -431,7 +431,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 		if (s_Scene.Has<MeshPartComponent>(entity))
 		{
 			const EnvMapVulkanEntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+			H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
 			if (model && model->GetMeshes().size() <= 1 && s_Scene.Has<ModelComponent>(modelEntity))
 			{
 				Log::GetLogger()->info("Mesh '{0}' was the last one of model '{1}': the model is removed", s_Scene.Get<NameComponent>(entity).Name,
@@ -450,7 +450,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 			// Only a part of a model: its geometry stays in the model's buffers, so nothing on the GPU is freed. The mesh
 			// leaves the model's list, so the parts after it move up by one.
 			const EnvMapVulkanEntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+			H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
 			const uint32_t index = part->MeshIndex;
 			if (model && index < model->GetMeshes().size() && model->GetMeshes().size() > 1)
 			{
@@ -506,7 +506,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 		EnvMapVulkanRenderer::WaitIdle(); // a material's descriptor set may be in use
 		for (const std::string& filepath : s_PendingMaterialFiles)
 		{
-			if (H2M::RefH2M<EnvMapVulkanMaterial> material = EnvMapVulkanMaterialLibrary::Load(filepath))
+			if (H2M::Ref<EnvMapVulkanMaterial> material = EnvMapVulkanMaterialLibrary::Load(filepath))
 			{
 				s_SelectedMaterial = material;
 				Log::GetLogger()->info("Material '{0}' loaded from '{1}'", material->GetName(), filepath);
@@ -525,7 +525,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	if (s_PendingDeleteMaterial)
 	{
 		DeleteMaterial(s_PendingDeleteMaterial);
-		s_PendingDeleteMaterial = H2M::RefH2M<EnvMapVulkanMaterial>();
+		s_PendingDeleteMaterial = H2M::Ref<EnvMapVulkanMaterial>();
 		texturesMayBeUnused = true;
 	}
 	// Free the GPU memory of textures nothing uses any more. Each change above waited for the device to be idle, and no

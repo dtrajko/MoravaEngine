@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Base.h"
 
 #include <string>
 #include <sstream>
@@ -21,7 +21,7 @@ namespace H2M
 	// For the future, a better strategy might be to buffer events in an event
 	// bus and process them during the "event" part of the update stage.
 
-	enum class EventTypeH2M
+	enum class EventType
 	{
 		None = 0,
 		WindowClose, WindowResize, WindowFocus, WindowLostFocus, WindowMoved,
@@ -33,7 +33,7 @@ namespace H2M
 	/**
 	 * The purpose of EventCategory is event filtering
 	 */
-	enum EventCategoryH2M
+	enum EventCategory
 	{
 		None = 0,
 		EventCategoryApplication = BIT(0),
@@ -43,8 +43,8 @@ namespace H2M
 		EventCategoryMouseButton = BIT(4)
 	};
 
-#define EVENT_CLASS_TYPE_H2M(type) static EventTypeH2M GetStaticType() { return EventTypeH2M::type; }\
-							virtual EventTypeH2M GetEventType() const override { return GetStaticType(); }\
+#define EVENT_CLASS_TYPE_H2M(type) static EventType GetStaticType() { return EventType::type; }\
+							virtual EventType GetEventType() const override { return GetStaticType(); }\
 							virtual const char* GetName() const override { return #type; }
 
 #define EVENT_CLASS_CATEGORY_H2M(category) virtual int GetCategoryFlags() const override { return category; }
@@ -52,20 +52,20 @@ namespace H2M
 	/**
 	 * Event - the base class for events
 	 */
-	class EventH2M
+	class Event
 	{
-		friend class EventDispatcherH2M;
+		friend class EventDispatcher;
 
 	public:
 
 		bool Handled = false;
 
-		virtual EventTypeH2M GetEventType() const = 0;
+		virtual EventType GetEventType() const = 0;
 		virtual const char* GetName() const = 0;
 		virtual int GetCategoryFlags() const = 0;
 		virtual std::string ToString() const { return GetName(); }
 
-		inline bool IsInCategory(EventCategoryH2M category)
+		inline bool IsInCategory(EventCategory category)
 		{
 			return GetCategoryFlags() & category;
 		}
@@ -74,12 +74,12 @@ namespace H2M
 	/**
 	 * EventDispatcher
 	 */
-	class EventDispatcherH2M
+	class EventDispatcher
 	{
 		template<typename T>
 		using EventFn = std::function<bool(T&)>;
 	public:
-		EventDispatcherH2M(EventH2M& event)
+		EventDispatcher(Event& event)
 			: m_Event(event)
 		{
 		}
@@ -96,10 +96,10 @@ namespace H2M
 			return false;
 		}
 	private:
-		EventH2M& m_Event;
+		Event& m_Event;
 	};
 
-	inline std::ostream& operator<<(std::ostream& os, const EventH2M& e)
+	inline std::ostream& operator<<(std::ostream& os, const Event& e)
 	{
 		return os << e.ToString();
 	}

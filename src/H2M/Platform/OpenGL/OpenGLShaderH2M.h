@@ -21,7 +21,7 @@ namespace H2M
 	public:
 		OpenGLShaderH2M() = default;
 		OpenGLShaderH2M(const std::string& filepath, bool forceRecompile);
-		static RefH2M<OpenGLShaderH2M> CreateFromString(const std::string& source);
+		static Ref<OpenGLShaderH2M> CreateFromString(const std::string& source);
 
 		virtual void Reload(bool forceCompile = false) override;
 		virtual void AddShaderReloadedCallback(const ShaderReloadedCallback& callback) override;

@@ -41,7 +41,7 @@ void RuntimeCamera::UpdateView()
 	m_ViewMatrix = glm::lookAt(m_Position, m_Position + glm::normalize(m_Front), m_Up);
 }
 
-void RuntimeCamera::OnUpdate(H2M::TimestepH2M ts)
+void RuntimeCamera::OnUpdate(H2M::Timestep ts)
 {
 	m_CameraController.Update();
 
@@ -63,12 +63,12 @@ void RuntimeCamera::OnUpdate(H2M::TimestepH2M ts)
 	UpdateView();
 }
 
-void RuntimeCamera::OnEvent(H2M::EventH2M& e)
+void RuntimeCamera::OnEvent(H2M::Event& e)
 {
 	m_CameraController.OnEvent(e);
 
-	H2M::EventDispatcherH2M dispatcher(e);
-	dispatcher.Dispatch<H2M::MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(RuntimeCamera::OnMouseScroll));
+	H2M::EventDispatcher dispatcher(e);
+	dispatcher.Dispatch<H2M::MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(RuntimeCamera::OnMouseScroll));
 }
 
 void RuntimeCamera::SetViewportSize(float width, float height)

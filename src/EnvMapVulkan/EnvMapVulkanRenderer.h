@@ -48,22 +48,22 @@ public:
 	virtual void BeginFrame() override;
 	virtual void EndFrame() override;
 
-	virtual void BeginRenderPass(const H2M::RefH2M<H2M::RenderPassH2M>& renderPass) override;
+	virtual void BeginRenderPass(const H2M::Ref<H2M::RenderPassH2M>& renderPass) override;
 	virtual void EndRenderPass() override;
-	virtual void SubmitFullscreenQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material) override;
+	virtual void SubmitFullscreenQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material) override;
 
-	virtual void SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M> environment, H2M::RefH2M<H2M::Image2D_H2M> shadow) override;
+	virtual void SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M> environment, H2M::Ref<H2M::Image2D_H2M> shadow) override;
 
-	virtual void RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform) override;
-	virtual void RenderQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material, const glm::mat4& transform) override;
+	virtual void RenderMesh(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform) override;
+	virtual void RenderQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material, const glm::mat4& transform) override;
 
 	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveTypeH2M type, bool depthTest = true) override;
-	virtual void DrawLines(H2M::RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount) override;
+	virtual void DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount) override;
 
 	virtual void SetLineWidth(float width) override;
 
-	virtual std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath) override;
+	virtual std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath) override;
 
 	virtual H2M::RendererCapabilitiesH2M GetCapabilities() override;
 
@@ -71,7 +71,7 @@ public:
 	// previousMeshTransforms: where each mesh of the model was drawn in the previous frame, for the motion vectors (empty: where
 	// it's drawn now). hiddenInMainView: not in the main view's passes (ModelComponent::HiddenInMainView). viewModel: a view
 	// model (ModelComponent::ViewModel): while SetViewModelView is active only in the main view, with the view models' camera
-	static void SubmitModelTemp(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials,
+	static void SubmitModelTemp(const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials,
 		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from VulkanRendererH2M
 	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from VulkanRendererH2M
 	static uint32_t GetViewportWidth();                                                                    // to be removed from VulkanRendererH2M

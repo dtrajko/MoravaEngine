@@ -172,7 +172,7 @@ void DX11RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLoca
 	DX11Context::Get()->GetDX11DeviceContext()->DrawIndexed((UINT)indexCount, (UINT)startIndexLocation, (UINT)baseVertexLocation);
 }
 
-void DX11RendererBasic::DrawLines(H2M::RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
+void DX11RendererBasic::DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("DX11RendererBasic::DrawLines: Method not yet supported!");
 }

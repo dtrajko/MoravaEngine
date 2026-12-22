@@ -26,7 +26,7 @@ namespace H2M
 
 		virtual void Bind(uint32_t slot = 0) const;
 
-		virtual RefH2M<Image2D_H2M> GetImage() const override { return m_Image; }
+		virtual Ref<Image2D_H2M> GetImage() const override { return m_Image; }
 
 		virtual ImageFormatH2M GetFormat() const override { return m_Image->GetFormat(); }
 		virtual uint32_t GetWidth() const override { return m_Width; }
@@ -39,7 +39,7 @@ namespace H2M
 		virtual void Lock() override;
 		virtual void Unlock() override;
 
-		virtual BufferH2M GetWriteableBuffer() override;
+		virtual ByteBuffer GetWriteableBuffer() override;
 
 		virtual std::string GetPath() const override { return m_FilePath; }
 
@@ -60,13 +60,13 @@ namespace H2M
 		// void Resize(uint32_t width, uint32_t height); // method removed in Hazel Live 18.03.2021 #2
 
 	private:
-		RefH2M<Image2D_H2M> m_Image;
+		Ref<Image2D_H2M> m_Image;
 		ImageFormatH2M m_Format;
 		TextureWrapH2M m_Wrap = TextureWrapH2M::Clamp;
 		uint32_t m_Width, m_Height;
 		uint32_t m_RendererID;
 
-		BufferH2M m_ImageData;
+		ByteBuffer m_ImageData;
 		bool m_IsHDR = false;
 
 		bool m_Locked = false;
@@ -113,7 +113,7 @@ namespace H2M
 		ImageFormatH2M m_Format;
 		uint32_t m_Width, m_Height;
 
-		BufferH2M m_LocalStorage;
+		ByteBuffer m_LocalStorage;
 
 		std::string m_FilePath;
 

@@ -22,12 +22,12 @@ namespace H2M
 {
 
 	ImGuiLayerH2M::ImGuiLayerH2M()
-		: LayerH2M("Untitled Layer")
+		: Layer("Untitled Layer")
 	{
 	}
 
 	ImGuiLayerH2M::ImGuiLayerH2M(const std::string& name)
-		: LayerH2M(name)
+		: Layer(name)
 	{
 	}
 
@@ -52,7 +52,7 @@ namespace H2M
 					default: break;
 				}
 				Log::GetLogger()->error("Unknown SceneName '{0}'", static_cast<int>(Application::Get()->GetSceneProperties().Name));
-				H2M_CORE_ASSERT(false, "Unknown SceneName");
+				MORAVA_CORE_ASSERT(false, "Unknown SceneName");
 				break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
@@ -61,7 +61,7 @@ namespace H2M
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 		return nullptr;
 	}
 

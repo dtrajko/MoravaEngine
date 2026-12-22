@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include "VulkanH2M.h"
 
@@ -17,7 +17,7 @@
 
 namespace H2M {
 	
-	class VulkanPhysicalDeviceH2M : public RefCountedH2M
+	class VulkanPhysicalDeviceH2M : public RefCounted
 	{
 	public:
 		struct QueueFamilyIndicesH2M
@@ -53,7 +53,7 @@ namespace H2M {
 		VkFormat GetDepthFormat() const { return m_DepthFormat; }
 		const VkPhysicalDeviceFeatures& GetFeatures() const { return m_Features; } // supported by the GPU
 
-		static RefH2M<VulkanPhysicalDeviceH2M> Select();
+		static Ref<VulkanPhysicalDeviceH2M> Select();
 
 	private:
 		VkFormat FindDepthFormat() const;
@@ -81,10 +81,10 @@ namespace H2M {
 	};
 
 	// Represents a logical device
-	class VulkanDeviceH2M : public RefCountedH2M
+	class VulkanDeviceH2M : public RefCounted
 	{
 	public:
-		VulkanDeviceH2M(const RefH2M<VulkanPhysicalDeviceH2M>& physicalDevice, VkPhysicalDeviceFeatures enabledFeatures);
+		VulkanDeviceH2M(const Ref<VulkanPhysicalDeviceH2M>& physicalDevice, VkPhysicalDeviceFeatures enabledFeatures);
 		~VulkanDeviceH2M();
 
 		void Destroy();
@@ -98,7 +98,7 @@ namespace H2M {
 
 		VkCommandBuffer CreateSecondaryCommandBuffer();
 
-		const RefH2M<VulkanPhysicalDeviceH2M>& GetPhysicalDevice() const { return m_PhysicalDevice; }
+		const Ref<VulkanPhysicalDeviceH2M>& GetPhysicalDevice() const { return m_PhysicalDevice; }
 		VkDevice GetVulkanDevice() const { return m_LogicalDevice; }
 		// The ray tracing extensions and features are enabled (see VulkanPhysicalDeviceH2M::IsRayTracingSupported)
 		bool IsRayTracingSupported() const { return m_PhysicalDevice->IsRayTracingSupported(); }
@@ -128,7 +128,7 @@ namespace H2M {
 
 	private:
 		VkDevice m_LogicalDevice = nullptr;
-		RefH2M<VulkanPhysicalDeviceH2M> m_PhysicalDevice;
+		Ref<VulkanPhysicalDeviceH2M> m_PhysicalDevice;
 		VkPhysicalDeviceFeatures m_EnabledFeatures;
 		VkCommandPool m_CommandPool, m_ComputeCommandPool;
 

@@ -50,7 +50,7 @@ namespace EnvMapVulkanDecals
 
 	struct TextureEntry
 	{
-		H2M::RefH2M<H2M::Texture2D_H2M> Texture;
+		H2M::Ref<H2M::Texture2D_H2M> Texture;
 		RHI::BindingSetHandle Set;
 		bool Failed = false;
 	};
@@ -86,7 +86,7 @@ namespace EnvMapVulkanDecals
 		std::vector<GPUDecal> FrameDecals;
 		std::vector<Group> FrameGroups;
 
-		H2M::RefH2M<H2M::Texture2D_H2M> White;
+		H2M::Ref<H2M::Texture2D_H2M> White;
 		RHI::BindingSetHandle WhiteSet;
 		std::map<std::string, TextureEntry> Textures;
 
@@ -173,7 +173,7 @@ namespace EnvMapVulkanDecals
 
 	static RHI::BindingSet* GetTextureSet(const std::string& path)
 	{
-		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+		auto makeSet = [](const H2M::Ref<H2M::Texture2D_H2M>& texture)
 		{
 			RHI::BindingSetDesc desc;
 			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture->GetRHITexture()) };

@@ -13,7 +13,6 @@
 
 #include "Game/GameSettings.h"
 
-#include "H2M/Core/LogH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
@@ -31,7 +30,6 @@
 int main(int argc, char** argv)
 {
 	Log::Init();
-	H2M::LogH2M::Init(); // H2M_ERROR / H2M_CORE_ERROR and failed H2M asserts log through these loggers
 
 	// The game's pack: named, or when nothing else is named Game.mpak beside the executable (in a macOS app: in its Resources),
 	// or else in the current folder. A game beside its pack works in that folder, so a shortcut or another folder it is started

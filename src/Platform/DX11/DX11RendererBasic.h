@@ -54,7 +54,7 @@ public:
 	static void SetLineThickness(float thickness); // RendererAPI::SetLineThickness
 
 	static void DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation, uint32_t baseVertexLocation, void* indicesPtr = nullptr);
-	static void DrawLines(H2M::RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount);
+	static void DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount);
 
 	static void SetLineWidth(float width);
 

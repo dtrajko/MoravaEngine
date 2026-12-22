@@ -7,7 +7,7 @@
 #include "ShaderCacheH2M.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/HashH2M.h"
+#include "H2M/Core/Hash.h"
 
 #include "Core/Log.h"
 
@@ -26,7 +26,7 @@ namespace H2M
 		std::map<std::string, uint32_t> shaderCache;
 		Deserialize(shaderCache);
 
-		uint32_t hash = HashH2M::GenerateFNVHash(source.c_str());
+		uint32_t hash = Hash::GenerateFNVHash(source.c_str());
 		if (shaderCache.find(shader.string()) == shaderCache.end() || shaderCache.at(shader.string()) != hash)
 		{
 			shaderCache[shader.string()] = hash;

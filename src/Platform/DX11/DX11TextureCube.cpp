@@ -16,10 +16,10 @@ DX11TextureCube::DX11TextureCube(H2M::ImageFormatH2M format, uint32_t width, uin
 	if (data)
 	{
 		uint32_t size = width * height * 4 * 6; // six layers
-		m_LocalStorage = H2M::BufferH2M::Copy(data, size);
+		m_LocalStorage = H2M::ByteBuffer::Copy(data, size);
 	}
 
-	//	H2M::RefH2M<DX11TextureCube> instance = this;
+	//	H2M::Ref<DX11TextureCube> instance = this;
 	//	HazelRenderer::Submit([instance]() mutable
 	//	{
 	//		instance->Invalidate();

@@ -16,7 +16,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -513,7 +513,7 @@ void OnImGuiRenderRendererStats()
 	uint64_t triangleCount = 0;
 	for (EnvMapVulkanEntityID model : GetModels(s_Scene))
 	{
-		if (H2M::RefH2M<H2M::ModelH2M> modelRef = GetModel(s_Scene, model))
+		if (H2M::Ref<H2M::ModelH2M> modelRef = GetModel(s_Scene, model))
 		{
 			modelCount++;
 			for (const auto& mesh : modelRef->GetMeshes())
