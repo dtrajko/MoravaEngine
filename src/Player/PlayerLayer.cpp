@@ -6,9 +6,9 @@
 #include "Core/FrameLimiter.h"
 #include "Core/Log.h"
 
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanQuality.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Quality.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 
@@ -77,7 +77,7 @@ void PlayerLayer::OnAttach()
 	Log::GetLogger()->info("Playing scene '{0}' from '{1}': {2} entities", name, scenePath, m_Scene.GetEntityCount());
 
 	// The renderer draws it with the scene's render settings and a game's view (no grid, no selection, no debug view)
-	EnvMapVulkanRenderer::SetScene(&m_Scene, &m_RenderSettings, nullptr);
+	Renderer::SetScene(&m_Scene, &m_RenderSettings, nullptr);
 
 	// The project's scripts, then the game: the scripts' instances are made when it starts
 	m_ScenePath = ProjectPaths::Normalize(scenePath);
@@ -144,12 +144,12 @@ void PlayerLayer::UpdateFirstFrames()
 	}
 
 	// The GPU's time of the last frame it measured, with its largest passes
-	const EnvMapVulkanProfiler::FrameResults& results = EnvMapVulkanProfiler::GetResults();
+	const Profiler::FrameResults& results = Profiler::GetResults();
 	std::string gpu = "not measured yet";
 	if (results.Valid)
 	{
-		std::vector<const EnvMapVulkanProfiler::ScopeResult*> passes;
-		for (const EnvMapVulkanProfiler::ScopeResult& scope : results.Scopes)
+		std::vector<const Profiler::ScopeResult*> passes;
+		for (const Profiler::ScopeResult& scope : results.Scopes)
 		{
 			if (scope.Depth == 0)
 			{
@@ -175,7 +175,7 @@ void PlayerLayer::UpdateFirstFrames()
 	{
 		m_FirstFramesSecond = (int)elapsed;
 		Log::GetLogger()->info("First frames: {0} in {1:.1f} s ({2:.0f} fps now); GPU {3}; frame rate limit {4}", presented, elapsed,
-			EnvMapVulkanProfiler::GetFps(), gpu, limitText);
+			Profiler::GetFps(), gpu, limitText);
 	}
 	if (elapsed >= Seconds)
 	{
@@ -188,16 +188,16 @@ void PlayerLayer::SetQuality(QualityTier tier, const char* why)
 {
 	if (tier == QualityTier::Auto)
 	{
-		const QualityGPU gpu = EnvMapVulkanRenderer::GetQualityGPU();
+		const QualityGPU gpu = Renderer::GetQualityGPU();
 		tier = ChooseQualityTier(gpu);
 		Log::GetLogger()->info("Quality: {0}, {1} (chosen for this GPU: {2}, {3} ray tracing): {4}", GetQualityTierName(tier), why,
-			gpu.Discrete ? "a graphics card" : "in the processor", gpu.RayTracing ? "with" : "without", EnvMapVulkanQuality::Describe(tier));
+			gpu.Discrete ? "a graphics card" : "in the processor", gpu.RayTracing ? "with" : "without", Quality::Describe(tier));
 	}
 	else
 	{
-		Log::GetLogger()->info("Quality: {0}, {1}: {2}", GetQualityTierName(tier), why, EnvMapVulkanQuality::Describe(tier));
+		Log::GetLogger()->info("Quality: {0}, {1}: {2}", GetQualityTierName(tier), why, Quality::Describe(tier));
 	}
-	EnvMapVulkanRenderer::SetQualityTier(tier);
+	Renderer::SetQualityTier(tier);
 }
 
 void PlayerLayer::StartQuality()
@@ -380,8 +380,8 @@ void PlayerLayer::UpdateDisplayState(GLFWwindow* window)
 	// VSync stops at the display's refresh rate: a frame rate limit at or above it is left to VSync
 	const GLFWvidmode* displayMode = monitor ? glfwGetVideoMode(monitor) : nullptr;
 	FrameLimiter::SetVSyncRate(Application::Get()->GetWindow()->IsVSync() && displayMode ? displayMode->refreshRate : 0);
-	m_Systems.SetDisplayState(m_Resolutions, resolution, Application::Get()->GetWindow()->IsVSync(), EnvMapVulkanRenderer::GetQualityTier(),
-		EnvMapVulkanRenderer::IsRayTracingSupported());
+	m_Systems.SetDisplayState(m_Resolutions, resolution, Application::Get()->GetWindow()->IsVSync(), Renderer::GetQualityTier(),
+		Renderer::IsRayTracingSupported());
 }
 
 void PlayerLayer::ApplyPlayerRequests(GLFWwindow* window)
@@ -432,11 +432,11 @@ void PlayerLayer::OnDetach()
 	}
 
 	m_Input.Reset(Application::Get()->GetWindow()->GetHandle()); // the mouse given back
-	EnvMapVulkanRenderer::SetDebugOverlay(false);
+	Renderer::SetDebugOverlay(false);
 	m_Systems.Begin(nullptr, nullptr);
 
 	// The application waited for the device: no frame in flight draws the scene's models any more
-	EnvMapVulkanRenderer::SetScene(nullptr, nullptr, nullptr);
+	Renderer::SetScene(nullptr, nullptr, nullptr);
 	m_Scene.Clear();
 }
 
@@ -485,7 +485,7 @@ void PlayerLayer::OnUpdate(H2M::Timestep ts)
 	m_Systems.SetFullscreenState(glfwGetWindowMonitor(window) != nullptr);
 	UpdateDisplayState(window);
 	m_GameLoop.Frame(ts.GetSeconds(), &m_Systems);
-	EnvMapVulkanRenderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
+	Renderer::SetGameTime(true, m_GameLoop.GetTimeScale()); // the particles move on the game's time
 	std::string load;
 	if (m_Systems.TakeSceneLoad(load))
 	{
@@ -503,7 +503,7 @@ void PlayerLayer::OnUpdate(H2M::Timestep ts)
 	}
 
 	// The view fills the window: the camera's aspect ratio follows it (the swapchain's size, in pixels)
-	EnvMapVulkanRenderer::SetViewportSize(viewWidth, viewHeight);
+	Renderer::SetViewportSize(viewWidth, viewHeight);
 
 	// The view of the primary game camera (a script may have switched it), with its lens
 	const EnvMapVulkanEntityID cameraEntity = EnvMapVulkanSceneData::FindPrimaryCamera(m_Scene);
@@ -513,8 +513,8 @@ void PlayerLayer::OnUpdate(H2M::Timestep ts)
 	}
 	// The view models (Shooter E2) with that camera's View Model Field of View
 	const CameraComponent* lens = cameraEntity != NoEntity ? m_Scene.TryGet<CameraComponent>(cameraEntity) : nullptr;
-	EnvMapVulkanRenderer::SetViewModelView(lens != nullptr, lens ? lens->ViewModelFieldOfView : CameraComponent().ViewModelFieldOfView);
-	EnvMapVulkanRenderer::SetDetailZoom(lens ? lens->DetailZoom() : 1.0f); // the levels of detail as its zoom sees them (E10)
+	Renderer::SetViewModelView(lens != nullptr, lens ? lens->ViewModelFieldOfView : CameraComponent().ViewModelFieldOfView);
+	Renderer::SetDetailZoom(lens ? lens->DetailZoom() : 1.0f); // the levels of detail as its zoom sees them (E10)
 	UpdateDebugOverlay(window);
 }
 
@@ -529,7 +529,7 @@ void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
 	m_F3Down = f3;
 	if (!m_DebugOverlay)
 	{
-		EnvMapVulkanRenderer::SetDebugOverlay(false);
+		Renderer::SetDebugOverlay(false);
 		return;
 	}
 	// Pixels per point of the display the window is on (2 on a Retina display, 1.5 at 150% scaling on Windows)
@@ -537,15 +537,15 @@ void PlayerLayer::UpdateDebugOverlay(GLFWwindow* window)
 	glfwGetWindowContentScale(window, &scaleX, &scaleY);
 	const DebugOverlayGame game = DebugOverlayGame::Gather(m_GameLoop, m_Systems, m_Scene, m_SceneName);
 	const Project* project = Project::GetOpen(); // (a game's scenes are its project's)
-	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY, "", project ? project->Name : std::string());
+	Renderer::SetDebugOverlay(true, &game, scaleY, "", project ? project->Name : std::string());
 }
 
 void PlayerLayer::LoadScene(const std::string& path)
 {
 	const auto start = std::chrono::steady_clock::now();
-	EnvMapVulkanRenderer::WaitIdle(); // the scene's models may still be drawn by frames in flight
+	Renderer::WaitIdle(); // the scene's models may still be drawn by frames in flight
 	std::string name, error;
-	EnvMapVulkanRenderSettings settings;
+	RenderSettings settings;
 	if (!EnvMapVulkanSceneLoader::Open(path, m_Scene, name, settings, error))
 	{
 		Log::GetLogger()->error("Scene.Load: '{0}' could not be opened: {1} (the game goes on in this scene)", ProjectPaths::ToStored(path), error);
@@ -554,7 +554,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 	m_RenderSettings = settings;
 	m_ScenePath = ProjectPaths::Normalize(path);
 	m_SceneName = name;
-	EnvMapVulkanRenderer::OnSceneReplaced(); // what the probes gathered belongs to the scene that went
+	Renderer::OnSceneReplaced(); // what the probes gathered belongs to the scene that went
 	m_Systems.SetSceneInfo(name, m_ScenePath);
 	m_Systems.Restart();
 	Log::GetLogger()->info("Scene.Load: scene '{0}' from '{1}': {2} entities, {3:.0f} ms", name, ProjectPaths::ToStored(m_ScenePath),
@@ -643,5 +643,5 @@ void PlayerLayer::SetFullscreen(GLFWwindow* window, bool fullscreen)
 
 void PlayerLayer::Draw()
 {
-	EnvMapVulkanRenderer::Draw(&m_Camera);
+	Renderer::Draw(&m_Camera);
 }

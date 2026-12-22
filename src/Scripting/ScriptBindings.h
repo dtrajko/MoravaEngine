@@ -23,7 +23,7 @@ class SceneUI;
 
 /**
  * What the scripts drew in the world with Debug.DrawLine, DrawDot and DrawTriangle (Shooter Phase 5.2: the guards' debug
- * views): the editor hands them to the viewport's debug drawings (EnvMapVulkanDebugDraw) while its Script Drawings view is
+ * views): the editor hands them to the viewport's debug drawings (DebugDraw) while its Script Drawings view is
  * on. Colors are 0xAABBGGRR (alpha at least 1). Cleared when the game's next frame starts (its first fixed step or its
  * update), so what a frame's fixed steps and its update drew shows together, and a paused game keeps its last frame's.
  */

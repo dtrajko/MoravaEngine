@@ -6,13 +6,13 @@
 
 #pragma once
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 
 namespace H2M
 {
 
-	class OpenGLTexture2D_Hazel2D : public Texture2D_H2M
+	class OpenGLTexture2D_Hazel2D : public Texture2D
 	{
 	public:
 		OpenGLTexture2D_Hazel2D(uint32_t width, uint32_t height);
@@ -27,12 +27,12 @@ namespace H2M
 
 		virtual void Bind(uint32_t slot = 0) const override;
 
-		virtual ImageFormatH2M GetFormat() const override { return ImageFormatH2M::None; }
+		virtual ImageFormat GetFormat() const override { return ImageFormat::None; }
 		virtual uint32_t GetMipLevelCount() const override { return uint32_t(); }
 		virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override { return std::pair<uint32_t, uint32_t>(); }
 		virtual uint64_t GetHash() const { return uint64_t(); }
 		virtual uint32_t GetID() const override { return m_RendererID; }
-		virtual Ref<Image2D_H2M> GetImage() const override { return Ref<Image2D_H2M>(); }
+		virtual Ref<Image2D> GetImage() const override { return Ref<Image2D>(); }
 		virtual void Lock() override {};
 		virtual void Unlock() override {};
 		virtual ByteBuffer GetWriteableBuffer() override { return ByteBuffer(); }
@@ -40,7 +40,7 @@ namespace H2M
 
 		virtual bool Loaded() const override { return m_IsLoaded; }
 
-		virtual bool operator==(const TextureH2M& other) const override
+		virtual bool operator==(const Texture& other) const override
 		{
 			return m_RendererID == ((OpenGLTexture2D_Hazel2D&)other).m_RendererID;
 		}

@@ -21,47 +21,47 @@ Attachment::~Attachment()
 }
 
 /****
- * Maps between AttachmentFormat and H2M::ImageFormatH2M values
+ * Maps between AttachmentFormat and H2M::ImageFormat values
  */
-H2M::ImageFormatH2M Attachment::GetFormat() const
+H2M::ImageFormat Attachment::GetFormat() const
 {
 	switch (m_AttachmentFormat)
 	{
 	case AttachmentFormat::None:
-		return H2M::ImageFormatH2M::None;
+		return H2M::ImageFormat::None;
 		break;
 	case AttachmentFormat::Color:
-		return H2M::ImageFormatH2M::RGB;
+		return H2M::ImageFormat::RGB;
 		break;
 	case AttachmentFormat::Depth:
-		return H2M::ImageFormatH2M::Depth;
+		return H2M::ImageFormat::Depth;
 		break;
 	case AttachmentFormat::Stencil:
-		return H2M::ImageFormatH2M::DEPTH24STENCIL8;
+		return H2M::ImageFormat::DEPTH24STENCIL8;
 		break;
 	case AttachmentFormat::Depth_24:
-		return H2M::ImageFormatH2M::Depth;
+		return H2M::ImageFormat::Depth;
 		break;
 	case AttachmentFormat::DepthStencil:
-		return H2M::ImageFormatH2M::DEPTH24STENCIL8;
+		return H2M::ImageFormat::DEPTH24STENCIL8;
 		break;
 	case AttachmentFormat::Depth_24_Stencil_8:
-		return H2M::ImageFormatH2M::DEPTH24STENCIL8;
+		return H2M::ImageFormat::DEPTH24STENCIL8;
 		break;
 	case AttachmentFormat::RGBA:
-		return H2M::ImageFormatH2M::RGBA;
+		return H2M::ImageFormat::RGBA;
 		break;
 	case AttachmentFormat::RGBA16F:
-		return H2M::ImageFormatH2M::RGBA16F;
+		return H2M::ImageFormat::RGBA16F;
 		break;
 	case AttachmentFormat::RGBA8:
-		return H2M::ImageFormatH2M::RGBA;
+		return H2M::ImageFormat::RGBA;
 		break;
 	case AttachmentFormat::RED_INTEGER:
-		return H2M::ImageFormatH2M::RED_INTEGER;
+		return H2M::ImageFormat::RED_INTEGER;
 		break;
 	default:
-		return H2M::ImageFormatH2M::None;
+		return H2M::ImageFormat::None;
 		break;
 	}
 }

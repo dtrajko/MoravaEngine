@@ -32,7 +32,7 @@ OpenGLMoravaTexture::OpenGLMoravaTexture()
 	m_ID = 0;
 	m_FileLocation = "";
 	m_Buffer = nullptr;
-	m_Format = H2M::ImageFormatH2M::RGBA;
+	m_Format = H2M::ImageFormat::RGBA;
 }
 
 OpenGLMoravaTexture::OpenGLMoravaTexture(const char* fileLoc, bool flipVert, bool isSampler, int filter)
@@ -119,12 +119,12 @@ bool OpenGLMoravaTexture::Load(bool flipVert)
 	{
 		Log::GetLogger()->info("Loading an HDR texture '{0}'", m_FileLocation);
 		m_Buffer = (byte*)stbi_loadf(m_FileLocation.c_str(), (int*)&m_Spec.Width, (int*)&m_Spec.Height, &m_Spec.BitDepth, 0);
-		m_Format = H2M::ImageFormatH2M::RGBA16F;
+		m_Format = H2M::ImageFormat::RGBA16F;
 	}
 	else
 	{
 		m_Buffer = stbi_load(m_FileLocation.c_str(), (int*)&m_Spec.Width, (int*)&m_Spec.Height, &m_Spec.BitDepth, 0);
-		m_Format = H2M::ImageFormatH2M::RGBA;
+		m_Format = H2M::ImageFormat::RGBA;
 	}
 
 	if (!m_Buffer)

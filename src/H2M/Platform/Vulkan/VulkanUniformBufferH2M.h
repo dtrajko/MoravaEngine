@@ -5,7 +5,7 @@
  */
 #pragma once
 
-#include "H2M/Renderer/UniformBufferH2M.h"
+#include "H2M/Renderer/UniformBuffer.h"
 
 #include "VulkanAllocatorH2M.h"
 
@@ -13,7 +13,7 @@
 namespace H2M
 {
 
-	class VulkanUniformBufferH2M : public UniformBufferH2M
+	class VulkanUniformBufferH2M : public UniformBuffer
 	{
 	public:
 		VulkanUniformBufferH2M(uint32_t size, uint32_t binding);

@@ -3,11 +3,11 @@
 #include "Core/EnginePaths.h"
 
 #if defined(GRAPHICS_API_VULKAN)
-#include "EnvMapVulkan/EnvMapVulkanRenderTexture.h" // compiled only with Vulkan (its folder)
+#include "Renderer/RenderTexture.h" // compiled only with Vulkan (its folder)
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #endif
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 #include "Texture/TextureLoader.h"
 
 #include <algorithm>
@@ -25,7 +25,7 @@ std::map<std::string, H2M::Ref<MaterialLegacy>> ResourceManager::s_Materials;
 float ResourceManager::s_MaterialSpecular = 1.0f;
 float ResourceManager::s_MaterialShininess = 256.0f;
 
-std::map<ResourceManager::TextureCacheKey, H2M::Ref<H2M::Texture2D_H2M>> ResourceManager::s_HazelTextures2D;
+std::map<ResourceManager::TextureCacheKey, H2M::Ref<H2M::Texture2D>> ResourceManager::s_HazelTextures2D;
 
 std::map<std::string, H2M::Ref<MoravaShader>> ResourceManager::s_ShaderCacheByTitle;
 
@@ -40,7 +40,7 @@ void ResourceManager::Shutdown()
     s_Materials.clear();
     s_HazelTextures2D.clear();
 #if defined(GRAPHICS_API_VULKAN)
-    EnvMapVulkanRenderTexture::ClearCache();
+    RenderTexture::ClearCache();
 #endif
     s_ShaderCacheByTitle.clear();
     s_ShadersCacheByFilepath.clear();
@@ -366,14 +366,14 @@ std::string ResourceManager::NormalizeTexturePath(const std::string& filePath)
     return normalized;
 }
 
-H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string filePath, bool sRGB)
+H2M::Ref<H2M::Texture2D> ResourceManager::LoadTexture2D_H2M(std::string filePath, bool sRGB)
 {
 #if defined(GRAPHICS_API_VULKAN)
     // A render texture (7.5): its own texture, the same for every color space (its format decides how it is read)
-    if (EnvMapVulkanRenderTexture::IsRenderTextureFile(filePath))
+    if (RenderTexture::IsRenderTextureFile(filePath))
     {
-        const std::shared_ptr<EnvMapVulkanRenderTexture> renderTexture = EnvMapVulkanRenderTexture::Get(filePath);
-        return renderTexture ? renderTexture->GetTexture() : H2M::Ref<H2M::Texture2D_H2M>();
+        const std::shared_ptr<RenderTexture> renderTexture = RenderTexture::Get(filePath);
+        return renderTexture ? renderTexture->GetTexture() : H2M::Ref<H2M::Texture2D>();
     }
 #endif
 
@@ -386,15 +386,15 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string file
     }
 
     // A cache MISS
-    H2M::Ref<H2M::Texture2D_H2M> texture;
+    H2M::Ref<H2M::Texture2D> texture;
     try
     {
-        texture = H2M::Texture2D_H2M::Create(filePath, sRGB);
+        texture = H2M::Texture2D::Create(filePath, sRGB);
     }
     catch (...)
     {
         Log::GetLogger()->warn("Failed to create a texture '{0}'!", filePath);
-        return H2M::Ref<H2M::Texture2D_H2M>();
+        return H2M::Ref<H2M::Texture2D>();
     }
 
     // A file that could not be read is not cached, so a later request tries again
@@ -405,14 +405,14 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string file
     return texture;
 }
 
-H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind)
+H2M::Ref<H2M::Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind)
 {
     const bool sRGB = kind == TextureCook::MapKind::Color;
 #if defined(GRAPHICS_API_VULKAN)
     const bool isImage = TextureCook::IsCookable(filePath);
 
     // Not on a GPU without these formats (they are optional in Vulkan): such a machine goes on with the source images
-    if (isImage && H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan && !Application::Get()->GetCommandLine().NoTextureCompression &&
+    if (isImage && H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan && !Application::Get()->GetCommandLine().NoTextureCompression &&
         H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetFeatures().textureCompressionBC)
     {
         const TextureCacheKey key = { NormalizeTexturePath(filePath), sRGB, (int)kind };
@@ -427,7 +427,7 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string&
         if (TextureCook::Read(filePath, kind, cooked, milliseconds))
         {
             const auto start = std::chrono::steady_clock::now();
-            H2M::Ref<H2M::Texture2D_H2M> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(filePath, cooked);
+            H2M::Ref<H2M::Texture2D> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(filePath, cooked);
             const double upload = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             Log::GetLogger()->info("ResourceManager: A cooked texture read [key: '{0}', {1} x {2}, read {3:.1f} ms, upload {4:.1f} ms]", key.Path, cooked.Width, cooked.Height, milliseconds, upload);
@@ -436,7 +436,7 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string&
 
         const bool alreadyLoaded = s_HazelTextures2D.count({ key.Path, sRGB }) > 0;
         const auto start = std::chrono::steady_clock::now();
-        H2M::Ref<H2M::Texture2D_H2M> texture = LoadTexture2D_H2M(filePath, sRGB);
+        H2M::Ref<H2M::Texture2D> texture = LoadTexture2D_H2M(filePath, sRGB);
         if (texture && texture->Loaded())
         {
             if (!alreadyLoaded)
@@ -449,7 +449,7 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string&
     }
 
     // A pack holds no source images: on such a GPU a cooked map is decoded here
-    if (isImage && AssetFiles::IsPackMounted() && H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+    if (isImage && AssetFiles::IsPackMounted() && H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
     {
         const TextureCacheKey key = { NormalizeTexturePath(filePath), sRGB, (int)kind };
         auto entry = s_HazelTextures2D.find(key);
@@ -461,7 +461,7 @@ H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string&
         uint32_t width = 0, height = 0;
         if (TextureCook::ReadPixels(filePath, kind, rgba, width, height))
         {
-            H2M::Ref<H2M::Texture2D_H2M> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(sRGB ? H2M::ImageFormatH2M::SRGB : H2M::ImageFormatH2M::RGBA, width, height, rgba.data());
+            H2M::Ref<H2M::Texture2D> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(sRGB ? H2M::ImageFormat::SRGB : H2M::ImageFormat::RGBA, width, height, rgba.data());
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             return texture;
         }
@@ -478,10 +478,10 @@ std::vector<ResourceManager::LoadedTexture> ResourceManager::GetLoadedTextures()
         uint64_t bytesPerPixel = 4;
         switch (texture->GetFormat())
         {
-            case H2M::ImageFormatH2M::BC7:
-            case H2M::ImageFormatH2M::BC7_SRGB:
-            case H2M::ImageFormatH2M::BC5:     bytesPerPixel = 1; break;
-            case H2M::ImageFormatH2M::RGBA32F: bytesPerPixel = 16; break;
+            case H2M::ImageFormat::BC7:
+            case H2M::ImageFormat::BC7_SRGB:
+            case H2M::ImageFormat::BC5:     bytesPerPixel = 1; break;
+            case H2M::ImageFormat::RGBA32F: bytesPerPixel = 16; break;
             default: break;
         }
         LoadedTexture loaded;

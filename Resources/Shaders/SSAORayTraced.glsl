@@ -1,4 +1,4 @@
-// Ambient occlusion by ray tracing (see EnvMapVulkanSSAO, Include/SSAO.glslh and Phase H.2 of
+// Ambient occlusion by ray tracing (see SSAO, Include/SSAO.glslh and Phase H.2 of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): takes the place of SSAOGTAO.glsl when rays can be traced. It writes the
 // same image (1 = open, 0 = closed in, at the passes' size), so the blur, the temporal filter and the upsample after it
 // don't change.

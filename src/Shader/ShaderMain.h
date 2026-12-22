@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Light/DirectionalLight.h"
-#include "Light/PointLight.h"
-#include "Light/SpotLight.h"
+#include "Light/DirectionalLightLegacy.h"
+#include "Light/PointLightLegacy.h"
+#include "Light/SpotLightLegacy.h"
 #if defined(GRAPHICS_API_OPENGL)
 #include "Platform/OpenGL/OpenGLMoravaShader.h"
 #endif
@@ -23,9 +23,9 @@ public:
 	GLint GetUniformLocationMaterialSpecularIntensity();
 	GLint GetUniformLocationMaterialShininess();
 
-	void SetDirectionalLight(DirectionalLight* directionalLight);
-	void SetPointLights(PointLight* pointLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset);
-	void SetSpotLights(SpotLight* spotLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset);
+	void SetDirectionalLight(DirectionalLightLegacy* directionalLight);
+	void SetPointLights(PointLightLegacy* pointLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset);
+	void SetSpotLights(SpotLightLegacy* spotLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset);
 
 	~ShaderMain();
 

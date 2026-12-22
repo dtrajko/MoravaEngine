@@ -19,9 +19,9 @@
 
 namespace H2M
 {
-	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_PencilIcon;
-	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_PlusIcon;
-	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_GearIcon;
+	Ref<Texture2D>SceneHierarchyPanelH2M::s_PencilIcon;
+	Ref<Texture2D>SceneHierarchyPanelH2M::s_PlusIcon;
+	Ref<Texture2D>SceneHierarchyPanelH2M::s_GearIcon;
 
 	// extern const std::filesystem::path g_AssetPath;
 	static const std::filesystem::path g_AssetPath = ".";
@@ -37,9 +37,9 @@ namespace H2M
 
 	void SceneHierarchyPanelH2M::Init()
 	{
-		s_PencilIcon = Texture2D_H2M::Create(RESOURCES_DIR "/Editor/pencil_icon.png", false);
-		s_PlusIcon = Texture2D_H2M::Create(RESOURCES_DIR "/Editor/plus_icon.png", false);
-		s_GearIcon = Texture2D_H2M::Create(RESOURCES_DIR "/Editor/gear_icon.png", false);
+		s_PencilIcon = Texture2D::Create(RESOURCES_DIR "/Editor/pencil_icon.png", false);
+		s_PlusIcon = Texture2D::Create(RESOURCES_DIR "/Editor/plus_icon.png", false);
+		s_GearIcon = Texture2D::Create(RESOURCES_DIR "/Editor/gear_icon.png", false);
 	}
 
 	void SceneHierarchyPanelH2M::Shutdown()
@@ -697,7 +697,7 @@ namespace H2M
 			if (!meshFilepath.empty())
 			{
 				mc.FilePath = meshFilepath;
-				mc.Mesh = Ref<ModelH2M>::Create(meshFilepath, Ref<MoravaShader>(), Ref<MaterialH2M>(), false);
+				mc.Mesh = Ref<ModelH2M>::Create(meshFilepath, Ref<MoravaShader>(), Ref<ShaderMaterial>(), false);
 
 				auto materialDataVector = MaterialLibraryLegacy::s_MaterialData;
 				for (auto materialData : materialDataVector)
@@ -803,7 +803,7 @@ namespace H2M
 				{
 					const wchar_t* path = (const wchar_t*)payload->Data;
 					std::filesystem::path texturePath = std::filesystem::path(g_AssetPath) / path;
-					Ref<Texture2D_H2M> texture = Texture2D_H2M::Create(texturePath.string(), false);
+					Ref<Texture2D> texture = Texture2D::Create(texturePath.string(), false);
 					if (texture->Loaded())
 						component.Texture = texture;
 					else
@@ -887,7 +887,7 @@ namespace H2M
 				if (!fileW.empty())
 				{
 					std::string file = Util::ToUtf8(fileW);
-					slc.SceneEnvironment = EnvironmentH2M::Load(file);
+					slc.SceneEnvironment = Environment::Load(file);
 				}
 			}
 			ImGui::Columns(1);

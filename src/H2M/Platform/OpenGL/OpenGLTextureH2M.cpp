@@ -6,7 +6,7 @@
 
 #include "OpenGLTextureH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 #include "OpenGLImageH2M.h"
 
 #include "Core/Log.h"
@@ -19,14 +19,14 @@ namespace H2M
 {
 
 	/**** BEGIN obsolete method, remove later ****
-	static GLenum HazelToOpenGLTextureFormat(ImageFormatH2M format)
+	static GLenum HazelToOpenGLTextureFormat(ImageFormat format)
 	{
 		switch (format)
 		{
-			case Hazel::ImageFormatH2M::RGB:     return GL_RGB;
-			case Hazel::ImageFormatH2M::RGBA:    return GL_RGBA;
-			case Hazel::ImageFormatH2M::RGBA16F: return GL_RGBA16F;
-			case Hazel::ImageFormatH2M::RGBA32F: return GL_RGBA32F;
+			case Hazel::ImageFormat::RGB:     return GL_RGB;
+			case Hazel::ImageFormat::RGBA:    return GL_RGBA;
+			case Hazel::ImageFormat::RGBA16F: return GL_RGBA16F;
+			case Hazel::ImageFormat::RGBA32F: return GL_RGBA32F;
 		}
 		Log::GetLogger()->error("Unknown texture format!");
 		return 0;
@@ -37,10 +37,10 @@ namespace H2M
 	// Texture2D
 	//////////////////////////////////////////////////////////////////////////////////
 
-	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, const void* data)
 		: m_Width(width), m_Height(height)
 	{
-		m_Image = Image2D_H2M::Create(format, width, height, data);
+		m_Image = Image2D::Create(format, width, height, data);
 		// Ref<OpenGLTexture2D_H2M> instance = this;
 		// HazelRenderer::Submit([=]() {});
 		{
@@ -63,12 +63,12 @@ namespace H2M
 			// HZ_CORE_ASSERT(imageData);
 			if (!imageData) { Log::GetLogger()->error("Could not read image!"); }
 
-			Buffer buffer(imageData, Utils::GetImageMemorySize(ImageFormatH2M::RGBA32F, width, height));
-			m_Image = HazelImage2D::Create(ImageFormatH2M::RGBA32F, width, height, buffer);
+			Buffer buffer(imageData, Utils::GetImageMemorySize(ImageFormat::RGBA32F, width, height));
+			m_Image = HazelImage2D::Create(ImageFormat::RGBA32F, width, height, buffer);
 
 			// m_ImageData.Data = imageData;
 			m_IsHDR = true;
-			m_Format = ImageFormatH2M::RGBA16F;
+			m_Format = ImageFormat::RGBA16F;
 
 		}
 		else
@@ -81,8 +81,8 @@ namespace H2M
 			// HZ_CORE_ASSERT(imageData);
 			if (!imageData) { Log::GetLogger()->error("Could not read image!"); }
 
-			// ImageFormatH2M format = srgb ? ImageFormatH2M::RGB : ImageFormatH2M::RGBA;
-			ImageFormatH2M format = channels == 4 ? ImageFormatH2M::RGBA : ImageFormatH2M::RGB;
+			// ImageFormat format = srgb ? ImageFormat::RGB : ImageFormat::RGBA;
+			ImageFormat format = channels == 4 ? ImageFormat::RGBA : ImageFormat::RGB;
 
 			Buffer buffer(imageData, Utils::GetImageMemorySize(format, width, height));
 			m_Image = HazelImage2D::Create(format, width, height, buffer);
@@ -114,10 +114,10 @@ namespace H2M
 			Log::GetLogger()->info("Loading HDR texture {0}, srgb={1}", path, srgb);
 			m_ImageData.Data = (byte*)stbi_loadf(path.c_str(), &width, &height, &channels, 0);
 			m_IsHDR = true;
-			m_Format = ImageFormatH2M::RGBA16F;
+			m_Format = ImageFormat::RGBA16F;
 
-			ByteBuffer buffer(m_ImageData.Data, Utils::GetImageMemorySize(ImageFormatH2M::RGBA32F, width, height));
-			m_Image = Image2D_H2M::Create(ImageFormatH2M::RGBA32F, width, height, buffer);
+			ByteBuffer buffer(m_ImageData.Data, Utils::GetImageMemorySize(ImageFormat::RGBA32F, width, height));
+			m_Image = Image2D::Create(ImageFormat::RGBA32F, width, height, buffer);
 		}
 		else
 		{
@@ -128,11 +128,11 @@ namespace H2M
 			{
 				Log::GetLogger()->error("Could not read image!");
 			}
-			m_Format = ImageFormatH2M::RGBA;
+			m_Format = ImageFormat::RGBA;
 
-			ImageFormatH2M format = srgb ? ImageFormatH2M::RGB : ImageFormatH2M::RGBA;
+			ImageFormat format = srgb ? ImageFormat::RGB : ImageFormat::RGBA;
 			ByteBuffer buffer(m_ImageData.Data, Utils::GetImageMemorySize(format, width, height));
-			m_Image = Image2D_H2M::Create(format, width, height, buffer);
+			m_Image = Image2D::Create(format, width, height, buffer);
 		}
 
 		if (!m_ImageData.Data)
@@ -176,7 +176,7 @@ namespace H2M
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-			GLenum localWrap = (m_Wrap == TextureWrapH2M::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+			GLenum localWrap = (m_Wrap == TextureWrap::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, (GLint)localWrap);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, (GLint)localWrap);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_R, (GLint)localWrap);
@@ -197,12 +197,12 @@ namespace H2M
 		Util::CheckOpenGLErrors("OpenGLTexture2D_H2M::OpenGLTexture2D_H2M");
 	}
 
-	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(const std::string& path, TexturePropertiesH2M properties)
+	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(const std::string& path, TextureProperties properties)
 	{
 	}
 
 	/**** BEGIN Method removed in Vulkan branch ****
-	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrap wrap)
+	OpenGLTexture2D_H2M::OpenGLTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, TextureWrap wrap)
 		: m_Format(format), m_Width(width), m_Height(height), m_Wrap(wrap)
 	{
 		auto self = this;
@@ -302,7 +302,7 @@ namespace H2M
 	// TextureCube
 	//////////////////////////////////////////////////////////////////////////////////
 
-	OpenGLTextureCubeH2M::OpenGLTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	OpenGLTextureCubeH2M::OpenGLTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, const void* data)
 	{
 		m_Width = width;
 		m_Height = height;
@@ -333,7 +333,7 @@ namespace H2M
 		}
 	}
 
-	OpenGLTextureCubeH2M::OpenGLTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed)
+	OpenGLTextureCubeH2M::OpenGLTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, bool notUsed)
 	{
 		m_Width = width;
 		m_Height = height;
@@ -364,7 +364,7 @@ namespace H2M
 
 		m_Width = width;
 		m_Height = height;
-		m_Format = ImageFormatH2M::RGB;
+		m_Format = ImageFormat::RGB;
 
 		uint32_t faceWidth = m_Width / 4;
 		uint32_t faceHeight = m_Height / 3;

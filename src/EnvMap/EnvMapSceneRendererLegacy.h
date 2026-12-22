@@ -4,12 +4,12 @@
 
 #include "H2M/Core/Ref.h"
 #include "H2M/Editor/EditorCameraH2M.h"
-#include "H2M/Renderer/MaterialH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
-#include "H2M/Renderer/RenderCommandBufferH2M.h"
-#include "H2M/Renderer/RenderCommandQueueH2M.h"
-#include "H2M/Renderer/RenderPassH2M.h"
-#include "H2M/Renderer/SceneEnvironmentH2M.h"
+#include "H2M/Renderer/ShaderMaterial.h"
+#include "H2M/Renderer/Texture.h"
+#include "H2M/Renderer/RenderCommandBuffer.h"
+#include "H2M/Renderer/RenderCommandQueue.h"
+#include "H2M/Renderer/RenderPass.h"
+#include "H2M/Renderer/SceneEnvironment.h"
 #include "H2M/Renderer/SceneRendererLegacy.h"
 
 #include "Camera/Camera.h"
@@ -18,7 +18,7 @@
 #include "Mesh/HazelFullscreenQuad.h"
 
 
-struct SceneRendererOptions
+struct EnvMapOptionsLegacy
 {
 	bool ShowGrid = true;
 	bool ShowSelectedInWireframe = false;
@@ -39,7 +39,7 @@ struct SceneRendererOptions
 	float HBAOBlurSharpness = 1.0f;
 };
 
-struct BloomSettings
+struct BloomSettingsLegacy
 {
 	bool Enabled = true;
 	float Threshold = 1.0f;
@@ -57,40 +57,40 @@ public:
 
 	static void SetViewportSize(uint32_t width, uint32_t height);
 
-	static void BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera);
+	static void BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCamera& camera);
 	static void EndScene();
 
-	static void SubmitMesh(Ref<Mesh> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<H2M::MaterialH2M> overrideMaterial = nullptr);
+	static void SubmitMesh(Ref<Mesh> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<H2M::ShaderMaterial> overrideMaterial = nullptr);
 	static void SubmitSelectedMesh(Ref<Mesh> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
-	static std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath);
+	static std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> CreateEnvironmentMap(const std::string& filepath);
 
-	static H2M::Ref<H2M::RenderPassH2M> GetFinalRenderPass();
-	static H2M::Ref<FramebufferTexture> GetFinalColorBuffer(); // originally returns H2M::Ref<H2M::Texture2D_H2M>
+	static H2M::Ref<H2M::RenderPass> GetFinalRenderPass();
+	static H2M::Ref<FramebufferTexture> GetFinalColorBuffer(); // originally returns H2M::Ref<H2M::Texture2D>
 
 	// TODO: Temp
 	static uint32_t GetFinalColorBufferRendererID();
 
-	static H2M::SceneRendererOptionsH2M& GetOptions();
+	static H2M::SceneRendererOptionsLegacy& GetOptions();
 
 	// Temporary methods from EditorLayerLegacy
-	static H2M::Ref<H2M::TextureCubeH2M> GetRadianceMap();
-	static H2M::Ref<H2M::TextureCubeH2M> GetIrradianceMap();
-	static H2M::Ref<H2M::Texture2D_H2M> GetBRDFLUT();
+	static H2M::Ref<H2M::TextureCube> GetRadianceMap();
+	static H2M::Ref<H2M::TextureCube> GetIrradianceMap();
+	static H2M::Ref<H2M::Texture2D> GetBRDFLUT();
 	static H2M::Ref<MoravaShader> GetShaderComposite();
-	static H2M::Ref<H2M::RenderPassH2M> GetGeoPass();
-	static H2M::Ref<H2M::RenderPassH2M> GetCompositePass();
+	static H2M::Ref<H2M::RenderPass> GetGeoPass();
+	static H2M::Ref<H2M::RenderPass> GetCompositePass();
 	static void CreateDrawCommand(std::string fileNameNoExt, H2M::Ref<H2M::ModelH2M> mesh);
 	static H2M::LightH2M& GetActiveLight();
 	static void SetActiveLight(H2M::LightH2M& light);
 	static void AddToDrawList(std::string name, H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform);
-	static H2M::EnvironmentH2M Load(const std::string& filepath);
-	static void SetEnvironment(H2M::EnvironmentH2M environment);
+	static H2M::Environment Load(const std::string& filepath);
+	static void SetEnvironment(H2M::Environment environment);
 	static H2M::Ref<MoravaShader> GetShaderSkybox() { return s_ShaderSkybox; }
 	static H2M::Ref<MoravaShader> GetShaderGrid() { return s_ShaderGrid; }
-	static H2M::Ref<H2M::Texture2D_H2M> GetEnvEquirect() { return s_EnvEquirect; }
+	static H2M::Ref<H2M::Texture2D> GetEnvEquirect() { return s_EnvEquirect; }
 	static void SetupShaders();
-	static H2M::SceneRendererCameraH2M& GetCamera();
+	static H2M::SceneRendererCamera& GetCamera();
 
 	static void SubmitEntity(H2M::EntityH2M entity);
 
@@ -123,10 +123,10 @@ public:
 	static H2M::Ref<MoravaShader> s_ShaderSkybox;
 
 	// Intermediate textures
-	// static H2M::Ref<H2M::TextureCubeH2M> s_EnvUnfiltered;
-	static H2M::Ref<H2M::Texture2D_H2M> s_EnvEquirect;
-	// static H2M::Ref<H2M::TextureCubeH2M> s_EnvFiltered;
-	// static H2M::Ref<H2M::TextureCubeH2M> s_IrradianceMap;
+	// static H2M::Ref<H2M::TextureCube> s_EnvUnfiltered;
+	static H2M::Ref<H2M::Texture2D> s_EnvEquirect;
+	// static H2M::Ref<H2M::TextureCube> s_EnvFiltered;
+	// static H2M::Ref<H2M::TextureCube> s_IrradianceMap;
 
 	static float s_GridScale;
 	static float s_GridSize;
@@ -135,7 +135,7 @@ public:
 	static uint32_t s_FramebufferHeight;
 
 	// From SceneRenderer
-	static H2M::Ref<H2M::RenderCommandBufferH2M> s_CommandBuffer;
+	static H2M::Ref<H2M::RenderCommandBuffer> s_CommandBuffer;
 
 	struct UBRendererData
 	{
@@ -160,29 +160,29 @@ public:
 	static float s_CascadeFarPlaneOffset;
 	static float s_CascadeNearPlaneOffset;
 
-	static H2M::Ref<H2M::PipelineH2M> s_GeometryPipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_SelectedGeometryPipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_GeometryWireframePipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_GeometryWireframeOnTopPipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_PreDepthPipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_CompositePipeline;
-	static H2M::Ref<H2M::PipelineH2M> s_ShadowPassPipelines[4];
-	static H2M::Ref<H2M::MaterialH2M> s_ShadowPassMaterial;
-	static H2M::Ref<H2M::MaterialH2M> s_PreDepthMaterial;
-	static H2M::Ref<H2M::PipelineH2M> s_SkyboxPipeline;
-	static H2M::Ref<H2M::MaterialH2M> s_SkyboxMaterial;
-	static H2M::Ref<H2M::PipelineH2M> s_DOFPipeline;
-	static H2M::Ref<H2M::MaterialH2M> s_DOFMaterial;
+	static H2M::Ref<H2M::Pipeline> s_GeometryPipeline;
+	static H2M::Ref<H2M::Pipeline> s_SelectedGeometryPipeline;
+	static H2M::Ref<H2M::Pipeline> s_GeometryWireframePipeline;
+	static H2M::Ref<H2M::Pipeline> s_GeometryWireframeOnTopPipeline;
+	static H2M::Ref<H2M::Pipeline> s_PreDepthPipeline;
+	static H2M::Ref<H2M::Pipeline> s_CompositePipeline;
+	static H2M::Ref<H2M::Pipeline> s_ShadowPassPipelines[4];
+	static H2M::Ref<H2M::ShaderMaterial> s_ShadowPassMaterial;
+	static H2M::Ref<H2M::ShaderMaterial> s_PreDepthMaterial;
+	static H2M::Ref<H2M::Pipeline> s_SkyboxPipeline;
+	static H2M::Ref<H2M::ShaderMaterial> s_SkyboxMaterial;
+	static H2M::Ref<H2M::Pipeline> s_DOFPipeline;
+	static H2M::Ref<H2M::ShaderMaterial> s_DOFMaterial;
 
-	static SceneRendererOptions s_Options;
+	static EnvMapOptionsLegacy s_Options;
 
 	// Bloom compute
-	static H2M::Ref<H2M::Texture2D_H2M> s_BloomComputeTextures[3];
+	static H2M::Ref<H2M::Texture2D> s_BloomComputeTextures[3];
 
 	static bool s_ResourcesCreated;
 
-	static BloomSettings s_BloomSettings;
-	static H2M::Ref<H2M::Texture2D_H2M> s_BloomDirtTexture;
+	static BloomSettingsLegacy s_BloomSettings;
+	static H2M::Ref<H2M::Texture2D> s_BloomDirtTexture;
 
 	struct GPUTimeQueries
 	{
@@ -198,6 +198,6 @@ public:
 	
 	static GPUTimeQueries s_GPUTimeQueries;
 
-	static H2M::Ref<H2M::Renderer2D_H2M> s_Renderer2D;
+	static H2M::Ref<H2M::Renderer2D> s_Renderer2D;
 
 };

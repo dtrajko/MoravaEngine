@@ -1,6 +1,6 @@
 #include "Terrain/TerrainMarchingCubes.h"
 
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Mesh/VertexTBN.h"
 
 #include <limits>
@@ -82,7 +82,7 @@ void TerrainMarchingCubes::MarchingCubes()
 	m_CubeSize = 2; // 2 x 2 x 2 voxels
 
 	{
-		Profiler profiler("TerrainMarchingCubes::CalculateVoxelRanges");
+		ProfilerLegacy profiler("TerrainMarchingCubes::CalculateVoxelRanges");
 		CalculateVoxelRanges();
 		m_Scene->GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 	}
@@ -95,17 +95,17 @@ void TerrainMarchingCubes::MarchingCubes()
 	m_Triangles.clear();
 
 	{
-		Profiler profiler("TerrainMarchingCubes::CalculateVoxelParameters");
+		ProfilerLegacy profiler("TerrainMarchingCubes::CalculateVoxelParameters");
 		CalculateVoxelParameters();
 		m_Scene->GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 	}
 	{
-		Profiler profiler("TerrainMarchingCubes::GenerateVertexData");
+		ProfilerLegacy profiler("TerrainMarchingCubes::GenerateVertexData");
 		GenerateVertexData();
 		m_Scene->GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 	}
 	{
-		Profiler profiler("TerrainMarchingCubes::GenerateDataOpenGL");
+		ProfilerLegacy profiler("TerrainMarchingCubes::GenerateDataOpenGL");
 		GenerateDataOpenGL();
 		m_Scene->GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 	}

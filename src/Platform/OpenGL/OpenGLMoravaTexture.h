@@ -4,7 +4,7 @@
 
 #include "Core/CommonValues.h"
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include <string>
 
@@ -21,10 +21,10 @@ public:
 	virtual bool Load(bool flipVert = false);
 	virtual void CreateAPISpecific();
 	virtual void Save();
-	virtual H2M::ImageFormatH2M GetFormat() { return m_Format; };
+	virtual H2M::ImageFormat GetFormat() { return m_Format; };
 
-	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D_H2M
-	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const override { return H2M::Ref<H2M::Image2D_H2M>(); }
+	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D
+	virtual H2M::Ref<H2M::Image2D> GetImage() const override { return H2M::Ref<H2M::Image2D>(); }
 	virtual void Lock() override {}
 	virtual void Unlock() override {}
 	virtual H2M::ByteBuffer GetWriteableBuffer() override { return H2M::ByteBuffer(); }
@@ -32,12 +32,12 @@ public:
 	virtual bool Loaded() const override { return m_Buffer ? true : false; }
 	virtual std::string GetPath() const override { return m_FileLocation; }
 	virtual void Bind(uint32_t textureSlot = 0) const override;
-	virtual H2M::ImageFormatH2M GetFormat() const override { return H2M::ImageFormatH2M(); }
+	virtual H2M::ImageFormat GetFormat() const override { return H2M::ImageFormat(); }
 	virtual uint32_t GetMipLevelCount() const override { return uint32_t(); }
 	virtual uint64_t GetHash() const override { return uint64_t(); }
-	virtual bool operator==(const H2M::TextureH2M& other) const override { return m_ID == other.GetID(); }
+	virtual bool operator==(const H2M::Texture& other) const override { return m_ID == other.GetID(); }
 	virtual uint32_t GetRendererID() const override { return m_ID; }
-	// END pure virtual methods inherited from HazelTexture/Texture2D_H2M
+	// END pure virtual methods inherited from HazelTexture/Texture2D
 
 	virtual bool IsLoaded() const override { return m_Buffer ? true : false; }; // used in H2M::Mesh
 
@@ -69,6 +69,6 @@ protected:
 	std::string m_FileLocation;
 	unsigned char* m_Buffer;
 	int m_Level;
-	H2M::ImageFormatH2M m_Format;
+	H2M::ImageFormat m_Format;
 
 };

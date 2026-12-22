@@ -155,7 +155,7 @@ void DX11RendererBasic::Clear(float r, float g, float b, float a)
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-void DX11RendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveTypeH2M type, bool depthTest)
+void DX11RendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest)
 {
 	// throw std::logic_error("The method or operation is not implemented.");
 	Log::GetLogger()->warn("DX11RendererBasic::DrawIndexed: Method not yet supported!");
@@ -172,7 +172,7 @@ void DX11RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLoca
 	DX11Context::Get()->GetDX11DeviceContext()->DrawIndexed((UINT)indexCount, (UINT)startIndexLocation, (UINT)baseVertexLocation);
 }
 
-void DX11RendererBasic::DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
+void DX11RendererBasic::DrawLines(H2M::Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("DX11RendererBasic::DrawLines: Method not yet supported!");
 }

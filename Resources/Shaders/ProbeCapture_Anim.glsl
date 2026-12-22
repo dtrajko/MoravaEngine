@@ -1,4 +1,4 @@
-// Probe update, step 1 for skinned meshes (see EnvMapVulkanProbes): as ProbeCapture_Static.glsl, with
+// Probe update, step 1 for skinned meshes (see Probes): as ProbeCapture_Static.glsl, with
 // the vertex moved by the bone matrices of the current animation frame (set 2: the model's bone buffer, as in
 // HazelPBR_Anim.glsl).
 #type vertex

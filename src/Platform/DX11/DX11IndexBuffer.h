@@ -5,10 +5,10 @@
 #include "DX11.h"
 
 #include "H2M/Core/ByteBuffer.h"
-#include "H2M/Renderer/IndexBufferH2M.h"
+#include "H2M/Renderer/IndexBuffer.h"
 
 
-class DX11IndexBuffer : public H2M::IndexBufferH2M
+class DX11IndexBuffer : public H2M::IndexBuffer
 {
 public:
 	DX11IndexBuffer(void* data, uint32_t size);

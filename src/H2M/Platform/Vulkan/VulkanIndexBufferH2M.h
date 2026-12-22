@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/IndexBufferH2M.h"
+#include "H2M/Renderer/IndexBuffer.h"
 
 #include "H2M/Core/ByteBuffer.h"
 
@@ -19,7 +19,7 @@
 namespace H2M
 {
 
-	class VulkanIndexBufferH2M : public IndexBufferH2M
+	class VulkanIndexBufferH2M : public IndexBuffer
 	{
 	public:
 		VulkanIndexBufferH2M(uint32_t size);

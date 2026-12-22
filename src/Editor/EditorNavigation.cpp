@@ -6,7 +6,7 @@
 
 #include "Core/Application.h"
 #include "Core/Log.h"
-#include "EnvMapVulkan/EnvMapVulkanDebugDraw.h"
+#include "Renderer/DebugDraw.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "Navigation/NavMesh.h"
 #include "Navigation/NavMeshBuilder.h"
@@ -964,7 +964,7 @@ static ImU32 PaletteColor(uint8_t area)
 // The mesh's drawing, kept on the GPU while the mesh is the same (its geometry key): the polygons, lifted a little so
 // the floor under them doesn't hide them, colored by island (a Nav Area's by the palette), and their edges, the outline
 // bright and the inner ones faint
-static void FillNavMeshDrawing(const NavMesh& mesh, EnvMapVulkanDebugDrawList& list)
+static void FillNavMeshDrawing(const NavMesh& mesh, DebugDrawList& list)
 {
 	const NavMesh::DebugGeometry& geometry = mesh.GetDebugGeometry();
 	const glm::vec3 lift(0.0f, 0.02f, 0.0f), edgeLift(0.0f, 0.03f, 0.0f);
@@ -982,16 +982,16 @@ static void FillNavMeshDrawing(const NavMesh& mesh, EnvMapVulkanDebugDrawList& l
 
 void SubmitNavMeshDrawings()
 {
-	EnvMapVulkanDebugDraw::FrameSettings& settings = EnvMapVulkanDebugDraw::Settings();
+	DebugDraw::FrameSettings& settings = DebugDraw::Settings();
 	settings.DrawDistance = s_NavMeshDrawDistance;
 	settings.HiddenAlpha = s_NavMeshShowHidden ? 0.15f : 0.0f;
-	EnvMapVulkanDebugDrawList& list = EnvMapVulkanDebugDraw::Frame();
+	DebugDrawList& list = DebugDraw::Frame();
 
 	// The mesh: the scene's own (nothing when it has none, and its drawing goes with it)
 	const std::shared_ptr<const NavMesh> mesh = GetSceneNavMesh();
 	if (mesh)
 	{
-		EnvMapVulkanDebugDraw::SetPersistent(mesh->GetGeometryKey(), [&mesh](EnvMapVulkanDebugDrawList& out) { FillNavMeshDrawing(*mesh, out); });
+		DebugDraw::SetPersistent(mesh->GetGeometryKey(), [&mesh](DebugDrawList& out) { FillNavMeshDrawing(*mesh, out); });
 	}
 
 	// The Nav Areas' polygons (E1.5), by the palette: a Door's green while open, red closed; a Costly area's amber, deeper

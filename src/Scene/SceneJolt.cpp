@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Core/Log.h"
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Core/Timer.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "LearnOpenGL/SphereJoey.h"
@@ -230,7 +230,7 @@ void SceneJolt::Update(float timestep, Window* mainWindow)
 	m_World->SetGravity(glm::vec3(0.0f, (float)m_GravityIntensity, 0.0f));
 
 	{
-		Profiler profiler("SceneJolt::PhysicsSteps");
+		ProfilerLegacy profiler("SceneJolt::PhysicsSteps");
 		m_GameLoop.Frame(deltaTime, this);
 		m_ProfilerResults.insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 	}

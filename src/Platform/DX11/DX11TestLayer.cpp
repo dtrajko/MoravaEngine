@@ -1,7 +1,7 @@
 #include "DX11TestLayer.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 #include "H2M/Scene/ComponentsH2M.h"
 
 #include "DX11Context.h"
@@ -154,9 +154,9 @@ void DX11TestLayer::OnAttach()
 
 	/**** BEGIN Pipeline Unlit ****/
 
-	H2M::PipelineSpecificationH2M pipelineSpecUnlit;
+	H2M::PipelineSpecification pipelineSpecUnlit;
 	pipelineSpecUnlit.DebugName = "Pipeline Unlit";
-	pipelineSpecUnlit.Layout = H2M::VertexBufferLayoutH2M{};
+	pipelineSpecUnlit.Layout = H2M::VertexBufferLayout{};
 
 	MoravaShaderSpecification moravaShaderSpecificationUnlit;
 	moravaShaderSpecificationUnlit.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -172,9 +172,9 @@ void DX11TestLayer::OnAttach()
 
 	/**** BEGIN Pipeline Illuminated ****/
 
-	H2M::PipelineSpecificationH2M pipelineSpecIlluminated;
+	H2M::PipelineSpecification pipelineSpecIlluminated;
 	pipelineSpecIlluminated.DebugName = "Pipeline Illuminated";
-	pipelineSpecIlluminated.Layout = H2M::VertexBufferLayoutH2M{};
+	pipelineSpecIlluminated.Layout = H2M::VertexBufferLayout{};
 
 	MoravaShaderSpecification moravaShaderSpecificationIlluminated;
 	moravaShaderSpecificationIlluminated.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;

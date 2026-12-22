@@ -3,7 +3,7 @@
 #include "Framebuffer/MoravaFramebuffer.h"
 
 #include "H2M/Core/Ref.h"
-#include "H2M/Renderer/FramebufferH2M.h"
+#include "H2M/Renderer/Framebuffer.h"
 
 #include "Framebuffer/FramebufferTexture.h"
 #include "Framebuffer/Renderbuffer.h"
@@ -16,7 +16,7 @@ class VulkanMoravaFramebuffer : public MoravaFramebuffer
 public:
 	VulkanMoravaFramebuffer();
 	VulkanMoravaFramebuffer(unsigned int width, unsigned int height);
-	VulkanMoravaFramebuffer(FramebufferSpecification spec);
+	VulkanMoravaFramebuffer(FramebufferSpecificationLegacy spec);
 	~VulkanMoravaFramebuffer();
 
 	// virtual/abstract methods from HazelFramebuffer
@@ -24,12 +24,12 @@ public:
 	virtual void Bind() const override;
 	virtual void Resize(uint32_t width, uint32_t height, bool forceRecreate) override;
 	virtual int ReadPixel(uint32_t attachmentIndex, int x, int y) override { return 0; }
-	virtual void AddResizeCallback(const std::function<void(H2M::Ref<H2M::FramebufferH2M>)>& func) override {}
+	virtual void AddResizeCallback(const std::function<void(H2M::Ref<H2M::Framebuffer>)>& func) override {}
 	virtual void BindTexture(uint32_t attachmentIndex = 0, uint32_t slot = 0) const override;
 	virtual uint32_t GetRendererID() const override;
-	virtual H2M::Ref<H2M::Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const override;
-	virtual H2M::Ref<H2M::Image2D_H2M> GetDepthImage() const override;
-	virtual const H2M::FramebufferSpecificationH2M& GetSpecification() const override;
+	virtual H2M::Ref<H2M::Image2D> GetImage(uint32_t attachmentIndex = 0) const override;
+	virtual H2M::Ref<H2M::Image2D> GetDepthImage() const override;
+	virtual const H2M::FramebufferSpecification& GetSpecification() const override;
 	// virtual uint32_t GetColorAttachmentRendererID() const override;
 	// virtual uint32_t GetDepthAttachmentRendererID() const override;
 
@@ -37,8 +37,8 @@ public:
 	virtual void Generate(unsigned int width, unsigned int height) override; // Invalidate() in Hazel
 	virtual void AddColorAttachmentSpecification(unsigned int width, unsigned int height, AttachmentType attachmentType, AttachmentFormat attachmentFormat) override;
 	virtual void AddDepthAttachmentSpecification(unsigned int width, unsigned int height, AttachmentType attachmentType, AttachmentFormat attachmentFormat) override;
-	virtual void AddColorAttachment(FramebufferSpecification specs) override; // the generic one based on FramebufferSpecification
-	virtual void AddDepthAttachment(FramebufferSpecification specs) override; // the generic one based on FramebufferSpecification
+	virtual void AddColorAttachment(FramebufferSpecificationLegacy specs) override; // the generic one based on FramebufferSpecification
+	virtual void AddDepthAttachment(FramebufferSpecificationLegacy specs) override; // the generic one based on FramebufferSpecification
 	virtual H2M::Ref<FramebufferTexture> GetTextureAttachmentColor(unsigned int orderID = 0) override;
 	virtual H2M::Ref<Attachment> GetAttachmentDepth() override;
 	virtual H2M::Ref<Attachment> GetAttachmentStencil() override;
@@ -57,9 +57,9 @@ public:
 	void CreateAttachmentDepthAndStencil(unsigned int width, unsigned int height, bool isMultisample,
 		AttachmentType attachmentType, AttachmentFormat attachmentFormat = AttachmentFormat::Depth_24_Stencil_8);
 
-	FramebufferSpecification& GetSpecification() { return m_FramebufferSpecs; };
+	FramebufferSpecificationLegacy& GetSpecification() { return m_FramebufferSpecs; };
 
-	static H2M::Ref<MoravaFramebuffer> Create(const FramebufferSpecification& spec);
+	static H2M::Ref<MoravaFramebuffer> Create(const FramebufferSpecificationLegacy& spec);
 
 	inline uint32_t GetWidth() const override { return m_FramebufferSpecs.Width; };
 	inline uint32_t GetHeight() const override { return m_FramebufferSpecs.Height; };
@@ -74,10 +74,10 @@ public:
 
 private:
 	unsigned int m_FBO;
-	FramebufferSpecification m_FramebufferSpecs;
+	FramebufferSpecificationLegacy m_FramebufferSpecs;
 
-	std::vector<FramebufferSpecification> m_ColorAttachmentSpecs;
-	std::vector<FramebufferSpecification> m_RenderbufferAttachmentSpec;
+	std::vector<FramebufferSpecificationLegacy> m_ColorAttachmentSpecs;
+	std::vector<FramebufferSpecificationLegacy> m_RenderbufferAttachmentSpec;
 
 	std::vector<H2M::Ref<FramebufferTexture>> m_TextureAttachmentsColor;
 	H2M::Ref<Attachment> m_AttachmentDepth;
@@ -87,6 +87,6 @@ private:
 	// Hazel/Platform/OpenGL/OpenGLFramebuffer
 	bool m_Multisample;
 
-	H2M::FramebufferSpecificationH2M m_HazelFramebufferSpecs; // not in use, only for compatibility with H2M::FramebufferH2M
+	H2M::FramebufferSpecification m_HazelFramebufferSpecs; // not in use, only for compatibility with H2M::Framebuffer
 
 };

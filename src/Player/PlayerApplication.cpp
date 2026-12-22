@@ -2,7 +2,7 @@
 
 #include "PlayerLayer.h"
 
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Renderer.h"
 
 
 SceneProperties PlayerApplication::CreateScene()
@@ -10,9 +10,9 @@ SceneProperties PlayerApplication::CreateScene()
 	return { nullptr, nullptr, SceneName::ENV_MAP_VULKAN };
 }
 
-H2M::RendererAPI_H2M* PlayerApplication::CreateRendererAPI()
+H2M::RendererAPI* PlayerApplication::CreateRendererAPI()
 {
-	return new EnvMapVulkanRenderer();
+	return new Renderer();
 }
 
 void PlayerApplication::PushLayers(Application& application)

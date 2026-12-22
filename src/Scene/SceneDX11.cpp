@@ -3,7 +3,7 @@
 #include "Scene/SceneDX11.h"
 
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 #include "H2M/Scene/EntityH2M.h"
 
 #include "Core/Application.h"

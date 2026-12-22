@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Mesh/Tile2D.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #include "Terrain/TerrainHeightMap.h"
 
 

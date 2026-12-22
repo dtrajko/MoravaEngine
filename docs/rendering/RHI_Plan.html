@@ -165,7 +165,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   material through their interfaces, the build check) built 2026-12-22 on branch <code>rhi-r4.4c</code>
   (<a href="#r44c-built">R4.4c as built</a>), merged: no Vulkan is left in the renderer, and R is complete. H, the
   renames, in five PRs: H1 (the old classes give up the plain names) built 2026-12-22 on branch <code>rename-h1</code>
-  (<a href="#h1-built">H1 as built</a>); then H2 to H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  (<a href="#h1-built">H1 as built</a>), merged; H2 (the core and the macros, <a href="#h2-built">as built</a>), merged;
+  H3 (the renderer and its folder) built 2026-12-22 on branch <code>rename-h3</code> (<a href="#h3-built">H3 as
+  built</a>); then H4 (the scene, its components, the models) and H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -209,7 +211,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
-    <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
+    <li class="sub2"><a href="#h3-built">H3 the renderer and its folder</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1444,6 +1446,54 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2), the log's lines
         all <code>MORAVA:</code> and <code>MORAVA_CORE:</code>; the Outpost test section by section (only the 14 checks
         that fail on master fail) and the Racing test driver's lap (as in H1, to the hundredth).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="h3-built"><b>As built: H3 (2026-12-22, branch rename-h3) <a class="permalink" href="#h3-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The renderer is <code>src/Renderer</code></b>: <code>src/EnvMapVulkan</code>'s renderer files moved there without
+        the prefix (38 of them, each with its <code>.h</code> and <code>.cpp</code>), and their classes lost it:
+        <code>EnvMapVulkanRenderer</code> <code>Renderer</code>, <code>EnvMapVulkanMaterial</code> <code>Material</code>,
+        <code>...MaterialLibrary</code> <code>MaterialLibrary</code>, <code>...GBuffer</code>, <code>...SSAO</code>,
+        <code>...ShadowMap</code>, <code>...Profiler</code>, the lights, <code>...Probes</code>, <code>...Water</code>... The
+        agreed real names: the passes' helpers <code>PassHelpers</code> (<code>PassHelpers.h</code>), the game UI's
+        <code>UIRenderer</code>, <code>LightsGPU</code>. Two more where the plain name is a live class already
+        (<code>World/Terrain</code>, <code>World/Foliage</code>: their data): <code>TerrainRenderer</code> and
+        <code>FoliageRenderer</code>, as <code>UIRenderer</code>. The scene's files (<code>Components</code>,
+        <code>Scene</code>, <code>SceneData</code>, <code>SceneLoader</code>, <code>SceneSerializer</code>,
+        <code>Prefab</code>) stay in <code>src/EnvMapVulkan</code> for H4, the editor's layers for H5: each file moves
+        once.</li>
+      <li><b>The old <code>src/Renderer</code></b> (the OpenGL scenes' renderers, <code>RendererBasic</code>) is
+        <code>src/Renderer_Legacy</code>; its <code>QualityTier.h</code> stays in <code>src/Renderer</code>, and
+        <code>VulkanSupport</code> and <code>VulkanTarget.h</code> (can this machine run Vulkan, the Vulkan version) moved to
+        the backend, <code>src/RHI/Vulkan</code>.</li>
+      <li><b><code>src/H2M/Renderer</code> loses the suffix</b> (in its folder until H5): <code>RendererH2M</code>
+        <code>RenderServices</code>, <code>MaterialH2M</code> <code>ShaderMaterial</code>, <code>ShaderH2M</code>
+        <code>Shader</code>, <code>Texture2D</code>, <code>TextureCube</code>, <code>Framebuffer</code>,
+        <code>Pipeline</code>, <code>RenderPass</code>, <code>VertexBuffer</code>, <code>RendererAPI</code>,
+        <code>Renderer2D</code>... (its model, mesh and camera in H4); Hazel's other scene renderer
+        <code>SceneRendererVulkanLegacy</code>.</li>
+      <li><b>The old classes give their names up</b>: <code>GBufferLegacy</code>, <code>SSAOLegacy</code>,
+        <code>ShadowMapLegacy</code>, <code>ProfilerLegacy</code>, <code>LightLegacy</code>, <code>PointLightLegacy</code>,
+        <code>SpotLightLegacy</code>, <code>DirectionalLightLegacy</code>, <code>MaterialInstanceLegacy</code>,
+        <code>MaterialFlagLegacy</code>, <code>FramebufferSpecificationLegacy</code>, <code>BloomSettingsLegacy</code>,
+        <code>EnvMapOptionsLegacy</code> (Hazel's: <code>HazelBloomSettingsLegacy</code>,
+        <code>SceneRendererOptionsLegacy</code>).</li>
+      <li><b>Builds and checks</b>: CMake gives <code>Renderer/</code> to the Vulkan build (the RHI's only backend);
+        <code>vulkan-free-check.sh</code> checks <code>src/Renderer</code> and what is left of
+        <code>src/EnvMapVulkan</code>; <code>gcc-check.sh</code> knows <code>Renderer/</code> as Vulkan-only (its
+        <code>QualityTier.h</code> shared). The shaders' comments name the new classes. <code>Lights.cpp</code>, which
+        uses <code>LightsGPU</code>'s names, names the scene's lights <code>::PointLight</code>.</li>
+      <li><b>The tool</b> moves files between folders (a moved file's includes keep pointing where they pointed), rewrites
+        the includes before renaming (the names leave <code>#include</code> lines alone), renames in the shaders'
+        comments (<code>--also Resources/Shaders</code>), and a <code>type</code> entry may name the folders it leaves
+        alone (the old <code>PointLight</code> renamed everywhere but where <code>PointLight</code> is the live one); the list
+        is <code>Tools/Refactoring/Renames/H3.txt</code>. It now also lists a member named as its new type: MSVC accepts
+        <code>Ref&lt;Material&gt; Material;</code>, GCC refuses it once the class used the name as a type ("changes
+        meaning"); the type is then qualified, <code>Ref&lt;::Material&gt; Material;</code> (14 of them here).</li>
+      <li><b>Checked</b> as H1 and H2: built for Vulkan and OpenGL, DirectX 11 compiled; GCC (233 changed sources);
+        <code>vulkan-free-check.sh</code> (89 files); synchronization validation without messages (the editor, the
+        player in two scenes); the Outpost test (only the 14 checks that fail on master fail); the Racing lap (14.816 to
+        14.866 s at its first checkpoint from run to run, as the frames fall).</li>
     </ul>
   </div>
 </section>

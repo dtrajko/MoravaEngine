@@ -4,7 +4,7 @@
 
 #include "Camera/Camera.h"
 
-#include "EnvMapVulkan/EnvMapVulkanRenderSettings.h"
+#include "Renderer/RenderSettings.h"
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
 
 #include "Game/GameLoop.h"
@@ -82,7 +82,7 @@ private:
 	EnvMapVulkanScene m_Scene;
 	std::string m_ScenePath; // the scene's file: Scene.Reload opens it again
 	std::string m_SceneName;
-	EnvMapVulkanRenderSettings m_RenderSettings;
+	RenderSettings m_RenderSettings;
 	Camera m_Camera;
 	GameLoop m_GameLoop;
 	GameSystems m_Systems;

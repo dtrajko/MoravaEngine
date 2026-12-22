@@ -56,7 +56,7 @@ OpenGLMoravaFramebuffer::OpenGLMoravaFramebuffer(unsigned int width, unsigned in
 	m_FramebufferSpecs.Height = height;
 }
 
-OpenGLMoravaFramebuffer::OpenGLMoravaFramebuffer(FramebufferSpecification spec)
+OpenGLMoravaFramebuffer::OpenGLMoravaFramebuffer(FramebufferSpecificationLegacy spec)
 {
 	m_FramebufferSpecs = spec;
 	OpenGLMoravaFramebuffer(spec.Width, spec.Height);
@@ -64,7 +64,7 @@ OpenGLMoravaFramebuffer::OpenGLMoravaFramebuffer(FramebufferSpecification spec)
 
 void OpenGLMoravaFramebuffer::AddColorAttachmentSpecification(unsigned int width, unsigned int height, AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
-	FramebufferSpecification fbSpecs;
+	FramebufferSpecificationLegacy fbSpecs;
 	fbSpecs.Width = width;
 	fbSpecs.Height = height;
 	fbSpecs.attachmentType = attachmentType;
@@ -79,7 +79,7 @@ void OpenGLMoravaFramebuffer::AddDepthAttachmentSpecification(unsigned int width
 		Log::GetLogger()->error("Depth attachment specification already exists!");
 	}
 
-	FramebufferSpecification fbSpecs;
+	FramebufferSpecificationLegacy fbSpecs;
 	fbSpecs.Width = width;
 	fbSpecs.Height = height;
 	fbSpecs.attachmentType = attachmentType;
@@ -88,12 +88,12 @@ void OpenGLMoravaFramebuffer::AddDepthAttachmentSpecification(unsigned int width
 	m_RenderbufferAttachmentSpec.push_back(fbSpecs);
 }
 
-void OpenGLMoravaFramebuffer::AddColorAttachment(FramebufferSpecification specs)
+void OpenGLMoravaFramebuffer::AddColorAttachment(FramebufferSpecificationLegacy specs)
 {
 	m_ColorAttachmentSpecs.push_back(specs);
 }
 
-void OpenGLMoravaFramebuffer::AddDepthAttachment(FramebufferSpecification specs)
+void OpenGLMoravaFramebuffer::AddDepthAttachment(FramebufferSpecificationLegacy specs)
 {
 	if (m_RenderbufferAttachmentSpec.size()) {
 		Log::GetLogger()->error("Depth attachment specification already exists!");
@@ -117,7 +117,7 @@ void OpenGLMoravaFramebuffer::Generate(unsigned int width, unsigned int height)
 	// color attachments
 	std::vector<GLenum> colorAttachments;
 	int colorAttachmentIndex = 0;
-	for (FramebufferSpecification attachmentSpecs : m_ColorAttachmentSpecs)
+	for (FramebufferSpecificationLegacy attachmentSpecs : m_ColorAttachmentSpecs)
 	{
 		// m_FramebufferSpecs.Width = attachmentSpecs.Width;
 		// m_FramebufferSpecs.Height = attachmentSpecs.Height;
@@ -309,7 +309,7 @@ H2M::Ref<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepthAndStencil()
 	return m_AttachmentDepthAndStencil;
 }
 
-H2M::Ref<MoravaFramebuffer> OpenGLMoravaFramebuffer::Create(const FramebufferSpecification& spec)
+H2M::Ref<MoravaFramebuffer> OpenGLMoravaFramebuffer::Create(const FramebufferSpecificationLegacy& spec)
 {
 	return MoravaFramebuffer::Create(spec);
 }
@@ -387,14 +387,14 @@ uint32_t OpenGLMoravaFramebuffer::GetRendererID() const
 	return m_FBO;
 }
 
-H2M::Ref<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
+H2M::Ref<H2M::Image2D> OpenGLMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
 {
-	return H2M::Ref<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D>();
 }
 
-H2M::Ref<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetDepthImage() const
+H2M::Ref<H2M::Image2D> OpenGLMoravaFramebuffer::GetDepthImage() const
 {
-	return H2M::Ref<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D>();
 }
 
 //	uint32_t OpenGLMoravaFramebuffer::GetColorAttachmentRendererID() const
@@ -407,7 +407,7 @@ H2M::Ref<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetDepthImage() const
 //		return H2M::RendererID();
 //	}
 
-const H2M::FramebufferSpecificationH2M& OpenGLMoravaFramebuffer::GetSpecification() const
+const H2M::FramebufferSpecification& OpenGLMoravaFramebuffer::GetSpecification() const
 {
 	return m_HazelFramebufferSpecs;
 }

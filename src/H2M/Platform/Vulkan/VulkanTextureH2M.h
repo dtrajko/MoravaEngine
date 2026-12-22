@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 #include "VulkanH2M.h"
 #include "VulkanImageH2M.h"
 
@@ -20,27 +20,27 @@ namespace TextureCook { struct CookedTexture; }
 namespace H2M
 {
 
-	class VulkanTexture2D_H2M : public Texture2D_H2M
+	class VulkanTexture2D_H2M : public Texture2D
 	{
 	public:
-		VulkanTexture2D_H2M(const std::string& path, bool srgb = false, TextureWrapH2M wrap = TextureWrapH2M::Clamp);
-		VulkanTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data, TextureWrapH2M wrap = TextureWrapH2M::Clamp);
-		VulkanTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrapH2M wrap = TextureWrapH2M::Clamp);
-		VulkanTexture2D_H2M(const std::string& path, TexturePropertiesH2M properties = TexturePropertiesH2M());
+		VulkanTexture2D_H2M(const std::string& path, bool srgb = false, TextureWrap wrap = TextureWrap::Clamp);
+		VulkanTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, const void* data, TextureWrap wrap = TextureWrap::Clamp);
+		VulkanTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, TextureWrap wrap = TextureWrap::Clamp);
+		VulkanTexture2D_H2M(const std::string& path, TextureProperties properties = TextureProperties());
 		// A cooked texture: compressed blocks with all their mips (Assets/TextureCook); path is its source file
 		VulkanTexture2D_H2M(const std::string& path, const TextureCook::CookedTexture& cooked);
 		virtual ~VulkanTexture2D_H2M();
 
 		void Invalidate();
 
-		// m_Image is only created by the TexturePropertiesH2M constructor; the other constructors only set m_Format
-		ImageFormatH2M GetFormat() const override { return m_Image ? m_Image->GetFormat() : m_Format; };
+		// m_Image is only created by the TextureProperties constructor; the other constructors only set m_Format
+		ImageFormat GetFormat() const override { return m_Image ? m_Image->GetFormat() : m_Format; };
 		virtual uint32_t GetWidth() const override { return m_Width; }
 		virtual uint32_t GetHeight() const override { return m_Height; }
 
 		virtual void Bind(uint32_t slot = 0) const override;
 
-		virtual Ref<Image2D_H2M> GetImage() const override { return m_Image; }
+		virtual Ref<Image2D> GetImage() const override { return m_Image; }
 
 		void Lock() override;
 		void Unlock() override;
@@ -68,7 +68,7 @@ namespace H2M
 
 		// virtual RendererID GetRendererID() const override { return 0; } // Removed in Hazel Live 18.03.2021 #2
 
-		bool operator ==(const TextureH2M& other) const override
+		bool operator ==(const Texture& other) const override
 		{
 			throw std::logic_error("The method or operation is not implemented.");
 		}
@@ -89,15 +89,15 @@ namespace H2M
 		uint32_t m_Height;
 		uint32_t m_Channels;
 
-		TexturePropertiesH2M m_Properties;
+		TextureProperties m_Properties;
 
 		ByteBuffer m_ImageData;
 
 		RHI::TextureHandle m_Texture;
 
-		Ref<Image2D_H2M> m_Image;
+		Ref<Image2D> m_Image;
 
-		ImageFormatH2M m_Format = ImageFormatH2M::None;
+		ImageFormat m_Format = ImageFormat::None;
 		// A cooked texture: its own number of levels (a full chain; made from pixels, a chain by the shorter side), and no pixels
 		uint32_t m_CookedMipCount = 0;
 		glm::vec4 m_CookedAverage = glm::vec4(1.0f);
@@ -107,10 +107,10 @@ namespace H2M
 		bool m_MipsGenerated = false;
 	};
 
-	class VulkanTextureCubeH2M : public TextureCubeH2M
+	class VulkanTextureCubeH2M : public TextureCube
 	{
 	public:
-		VulkanTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
+		VulkanTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, const void* data = nullptr);
 		VulkanTextureCubeH2M(const std::string& path);
 		virtual ~VulkanTextureCubeH2M();
 
@@ -121,14 +121,14 @@ namespace H2M
 
 		virtual void Bind(uint32_t slot = 0) const override {}
 
-		virtual ImageFormatH2M GetFormat() const override { return m_Format; }
+		virtual ImageFormat GetFormat() const override { return m_Format; }
 
 		virtual uint32_t GetWidth() const override { return m_Width; }
 		virtual uint32_t GetHeight() const override { return m_Height; }
 		virtual uint32_t GetMipLevelCount() const override;
 		virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override;
 
-		virtual bool operator==(const TextureH2M& other) const override { return false; }
+		virtual bool operator==(const Texture& other) const override { return false; }
 
 		virtual uint64_t GetHash() const override { return (uint64_t)m_Image; }
 
@@ -143,10 +143,10 @@ namespace H2M
 		// Moves all mip levels back to GENERAL (e.g. after GenerateMips(true)) so compute shaders can write the cubemap again
 		void TransitionToGeneralLayout();
 		// Into SHADER_READ_ONLY_OPTIMAL (the RHI's ShaderResource), after compute shaders wrote it: the layout the per-frame
-		// set reads it in (EnvMapVulkanBindings)
+		// set reads it in (Bindings)
 		void TransitionToShaderReadOnlyLayout();
 
-		// abstract methods in TextureH2M
+		// abstract methods in Texture
 		virtual uint32_t GetID() const override { return uint32_t(); /* Not implemented */ }
 
 		// virtual RendererID GetRendererID() const override { return uint32_t(); // Removed in Hazel Live 18.03.2021 #2
@@ -155,7 +155,7 @@ namespace H2M
 	private:
 		void Invalidate();
 	private:
-		ImageFormatH2M m_Format = ImageFormatH2M::None;
+		ImageFormat m_Format = ImageFormat::None;
 		uint32_t m_Width = 0;
 		uint32_t m_Height = 0;
 

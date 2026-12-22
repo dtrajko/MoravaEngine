@@ -28,7 +28,7 @@
 
 #include "H2M/Renderer/CameraH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Renderer/SceneEnvironmentH2M.h"
+#include "H2M/Renderer/SceneEnvironment.h"
 #include "H2M/Scene/SceneCameraH2M.h"
 
 #include "EnvMap/PBRMaterialLegacy.h"
@@ -210,7 +210,7 @@ namespace H2M
 
 	struct SkyLightComponentH2M
 	{
-		EnvironmentH2M SceneEnvironment;
+		Environment SceneEnvironment;
 		float Intensity = 1.0f;
 		float Angle = 0.0f;
 	};
@@ -218,7 +218,7 @@ namespace H2M
 	struct SpriteRendererComponentH2M
 	{
 		glm::vec4 Color{ 1.0f, 1.0f, 1.0f, 1.0f };
-		Ref<Texture2D_H2M> Texture;
+		Ref<Texture2D> Texture;
 		float TilingFactor = 1.0f;
 
 		SpriteRendererComponentH2M() = default;

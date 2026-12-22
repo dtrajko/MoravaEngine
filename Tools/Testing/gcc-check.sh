@@ -5,8 +5,8 @@
 #   wsl bash Tools/Testing/gcc-check.sh src/UI/DebugOverlay.cpp src/Player/PlayerLayer.cpp
 #
 # As the Vulkan build compiles them; --api opengl (or directx11) first: as that build does, for code shared by all the
-# graphics APIs (src/Core and the like): it must compile, and include no header of the Vulkan-only sources (EnvMapVulkan/,
-# every path with "Vulkan" and Scene/EditorAppScene): their functions aren't linked in that build.
+# graphics APIs (src/Core and the like): it must compile, and include no header of the Vulkan-only sources (Renderer/
+# but its QualityTier.h, every path with "Vulkan" and Scene/EditorAppScene): their functions aren't linked in that build.
 #
 # (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...). Paths are relative to the repository root. Prints each file and its
 # errors; exit code 1 when any file has one. Warnings are left out (only "error:" lines): the old headers have many.
@@ -43,12 +43,12 @@ for file in "$@"; do
 	# The precompiled header first, as CMake gives it to every source (it also brings the Vulkan calls' frames in flight
 	# shim, src/H2M/Platform/Vulkan/VulkanSyncShimH2M.h)
 	errors=$(g++ -std=c++17 -fsyntax-only -DGRAPHICS_API_$api -DMORAVA_SCRIPTING -DDT_POLYREF64 -DMORAVA_BUILD_CONFIG=\"Release\" "${includes[@]}" 		-include "$repo/src/PrecompiledHeader.h" "$repo/$file" 2>&1 | grep -E "error:" | head -10)
-	# Built for another API, the Vulkan-only sources (every path with "Vulkan", and Scene/EditorAppScene, as
+	# Built for another API, the Vulkan-only sources (every path with "Vulkan", Renderer/ and Scene/EditorAppScene, as
 	# CMakeLists.txt's MORAVA_SOURCES_OF_VULKAN sorts them) aren't
 	# compiled: a header of theirs included here compiles, but its functions are missing when the build links
 	if [ "$api" != "VULKAN" ] && [ -z "$errors" ]; then
 		vulkanOnly=$(g++ -std=c++17 -MM -w -DGRAPHICS_API_$api -DMORAVA_SCRIPTING "${includes[@]}" "$repo/$file" 2>/dev/null |
-			tr ' \\' '\n\n' | grep -E '^src/(.*Vulkan|Scene/EditorAppScene\.)' | sort -u)
+			tr ' \\' '\n\n' | grep -E '^src/(.*Vulkan|Renderer/|Scene/EditorAppScene\.)' | grep -v '^src/Renderer/QualityTier\.h' | sort -u)
 		if [ -n "$vulkanOnly" ]; then
 			errors=$(echo "$vulkanOnly" | sed 's/^/Vulkan-only header included (not linked without Vulkan): /')
 		fi

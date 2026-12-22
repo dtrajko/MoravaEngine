@@ -6,7 +6,7 @@
 #include "Camera/CameraControllerVoxelTerrain.h"
 #include "Core/Math.h"
 #include "Core/MousePicker.h"
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Core/Timer.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Mesh/Block.h"
@@ -543,7 +543,7 @@ void SceneMarchingCubes::Update(float timestep, Window* mainWindow)
     OnClick(mainWindow->getKeys(), mainWindow->getMouseButtons(), timestep);
 
     {
-        Profiler profiler("SMC::UpdateCooldown");
+        ProfilerLegacy profiler("SMC::UpdateCooldown");
         UpdateCooldown(timestep, mainWindow);
         GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
     }
@@ -605,13 +605,13 @@ void SceneMarchingCubes::UpdateCooldown(float timestep, Window* mainWindow)
 
     if (m_VoxelsModified) {
         {
-            Profiler profiler("SMC: m_RenderInstanced->CreateVertexData");
+            ProfilerLegacy profiler("SMC: m_RenderInstanced->CreateVertexData");
             m_RenderInstanced->CreateVertexData();
             GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
 
         }
         {
-            Profiler profiler("SMC: m_TerrainMarchingCubes->MarchingCubes");
+            ProfilerLegacy profiler("SMC: m_TerrainMarchingCubes->MarchingCubes");
             m_TerrainMarchingCubes->MarchingCubes();
             GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
         }
@@ -625,7 +625,7 @@ void SceneMarchingCubes::UpdateCooldown(float timestep, Window* mainWindow)
     // printf("SceneMarchingCubes::UpdateCooldown m_VoxelsModified = %i\n", m_VoxelsModified);
 
     {
-        Profiler profiler("SMC::TerrainMarchingCubes::Update");
+        ProfilerLegacy profiler("SMC::TerrainMarchingCubes::Update");
         m_TerrainMarchingCubes->Update(m_MapGenConf, m_HeightMapMultiplier, m_IsRequiredMapRebuild, m_SeaLevel, m_LevelOfDetail);
         GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
     }
@@ -707,12 +707,12 @@ void SceneMarchingCubes::OnClick(bool* keys, bool* buttons, float timestep)
     {
         // Delete current voxel
         if (keys[m_DeleteVoxelCodeGLFW]) {
-            Profiler profiler("SMC::DeleteVoxel");
+            ProfilerLegacy profiler("SMC::DeleteVoxel");
             DeleteVoxel();
             GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
         }
         else {
-            Profiler profiler("SMC::AddVoxel");
+            ProfilerLegacy profiler("SMC::AddVoxel");
             AddVoxel();
             GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
         }

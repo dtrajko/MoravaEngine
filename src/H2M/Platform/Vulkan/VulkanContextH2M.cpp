@@ -8,7 +8,7 @@
 #include "RHI/RHIDevice.h"
 #include "Core/Application.h"
 #include "Project/Project.h"
-#include "Renderer/VulkanTarget.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include "VulkanH2M.h"
 

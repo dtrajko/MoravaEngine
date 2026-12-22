@@ -1,9 +1,9 @@
 // The lights' properties and shadow settings (Inspector), the shadow map viewers, and the retired Lights panel
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -45,12 +45,12 @@ static int s_ShadowMapShownCascade = 0;
 
 static void DrawShadowMapCascades()
 {
-	const ImTextureID cascadeImage = EnvMapVulkanRenderer::GetShadowCascadeImage((uint32_t)s_ShadowMapShownCascade);
+	const ImTextureID cascadeImage = Renderer::GetShadowCascadeImage((uint32_t)s_ShadowMapShownCascade);
 	if (!cascadeImage)
 	{
 		return;
 	}
-	if (!EnvMapVulkanRenderer::AreShadowsRendered())
+	if (!Renderer::AreShadowsRendered())
 	{
 		ImGui::TextDisabled("No shadows this frame (sun off, Cast Shadows off or no models)");
 		return;
@@ -66,12 +66,12 @@ static void DrawShadowMapCascades()
 		snprintf(label, sizeof(label), "%d##ShadowCascade", i);
 		ImGui::RadioButton(label, &s_ShadowMapShownCascade, i);
 	}
-	const EnvMapVulkanShadowCascade& cascade = EnvMapVulkanRenderer::GetShadowCascade((uint32_t)s_ShadowMapShownCascade);
+	const ShadowCascade& cascade = Renderer::GetShadowCascade((uint32_t)s_ShadowMapShownCascade);
 	ImGui::TextDisabled("Up to %.1f units from the camera, %.1f mm per texel", cascade.SplitDistance, cascade.TexelWorldSize * 1000.0f);
 	const float size = glm::max(ImGui::GetContentRegionAvail().x, 16.0f);
-	ImGui::Image(EnvMapVulkanRenderer::GetShadowCascadeImage((uint32_t)s_ShadowMapShownCascade), ImVec2(size, size));
+	ImGui::Image(Renderer::GetShadowCascadeImage((uint32_t)s_ShadowMapShownCascade), ImVec2(size, size));
 	// The light through tinted glass in the same cascade: white where nothing is in the way
-	if (const ImTextureID transmittance = EnvMapVulkanRenderer::GetShadowTransmittanceImage((uint32_t)s_ShadowMapShownCascade))
+	if (const ImTextureID transmittance = Renderer::GetShadowTransmittanceImage((uint32_t)s_ShadowMapShownCascade))
 	{
 		ImGui::TextDisabled("Light through tinted glass");
 		ImGui::Image(transmittance, ImVec2(size, size));
@@ -97,7 +97,7 @@ static void OnImGuiRenderShadowSettings()
 	{
 		return;
 	}
-	EnvMapVulkanShadowSettings& settings = s_RenderSettings.Shadows;
+	ShadowSettings& settings = s_RenderSettings.Shadows;
 
 	ImGui::Columns(2);
 	ImGuiWrapper::Property("Distance", settings.Distance, 0.5f, 2.0f, 1000.0f, PropertyFlag::DragProperty);
@@ -172,7 +172,7 @@ static void OnImGuiRenderShadowSettings()
 
 	if (ImGui::Button("Reset Shadow Settings"))
 	{
-		settings = EnvMapVulkanShadowSettings();
+		settings = ShadowSettings();
 	}
 
 	ImGui::Checkbox("Show Shadow Map", &s_ShowShadowMap);
@@ -240,7 +240,7 @@ static void OnImGuiRenderLocalShadowSettings()
 	{
 		return;
 	}
-	EnvMapVulkanLocalShadowSettings& settings = s_RenderSettings.LocalShadows;
+	LocalShadowSettings& settings = s_RenderSettings.LocalShadows;
 
 	ImGui::Columns(2);
 	static const uint32_t s_SpotResolutions[3] = { 512, 1024, 2048 };
@@ -281,17 +281,17 @@ static void OnImGuiRenderLocalShadowSettings()
 
 	if (ImGui::Button("Reset Shadow Settings##Local"))
 	{
-		settings = EnvMapVulkanLocalShadowSettings();
+		settings = LocalShadowSettings();
 	}
 
-	// The selected light's shadow map, drawn by the viewer with the next frame (see EnvMapVulkanShadowMapViewer)
+	// The selected light's shadow map, drawn by the viewer with the next frame (see ShadowMapViewer)
 	ImGui::Checkbox("Show Shadow Map", &s_ShowShadowMap);
 	if (!s_ShowShadowMap)
 	{
 		return;
 	}
 	const bool spot = s_SelectedLightKind == LightKind::Spot;
-	const ImTextureID viewerImage = EnvMapVulkanRenderer::ShowLocalShadowMap(s_SelectedLightKind, s_SelectedLightIndex);
+	const ImTextureID viewerImage = Renderer::ShowLocalShadowMap(s_SelectedLightKind, s_SelectedLightIndex);
 	if (!viewerImage)
 	{
 		ImGui::TextDisabled("No shadow map this frame (Cast Shadows off, light off,\nor all shadow slots taken)");
@@ -338,7 +338,7 @@ static void LightRangeProperty(float& range)
 // back into its entity at the end. Used by the Lights panel and the Inspector.
 void LightPropertiesControls()
 {
-	EnvMapVulkanLightEnvironment before = s_Lights;
+	LightEnvironment before = s_Lights;
 	auto commitAll = [&before]() {
 		CommitSun(before.Sun);
 		for (int i = 0; i < (int)s_Lights.PointLights.size() && i < (int)before.PointLights.size(); i++)
@@ -359,7 +359,7 @@ void LightPropertiesControls()
 
 	if (s_SelectedLightKind == LightKind::Sun)
 	{
-		ImGui::BeginDisabled(!EnvMapVulkanRenderer::HasEnvironmentMap());
+		ImGui::BeginDisabled(!Renderer::HasEnvironmentMap());
 		if (ImGui::Button("Align to Environment"))
 		{
 			commitAll();
@@ -376,7 +376,7 @@ void LightPropertiesControls()
 	ImGui::Columns(2);
 	if (s_SelectedLightKind == LightKind::Sun)
 	{
-		EnvMapVulkanDirectionalLight& sun = s_Lights.Sun;
+		DirectionalLight& sun = s_Lights.Sun;
 		ImGuiWrapper::Property("Enabled", sun.Enabled);
 		ImGuiWrapper::Property("Color", sun.Color, PropertyFlag::ColorProperty);
 		ImGuiWrapper::Property("Intensity", sun.Intensity, 0.01f, 0.0f, 20.0f, PropertyFlag::DragProperty);
@@ -399,14 +399,14 @@ void LightPropertiesControls()
 	}
 	else if (s_SelectedLightKind == LightKind::Point)
 	{
-		EnvMapVulkanPointLight& light = s_Lights.PointLights[s_SelectedLightIndex];
+		PointLight& light = s_Lights.PointLights[s_SelectedLightIndex];
 		LightNameProperty(light.Name);
 		ImGuiWrapper::Property("Enabled", light.Enabled);
 		ImGuiWrapper::Property("Color", light.Color, PropertyFlag::ColorProperty);
 		ImGuiWrapper::Property("Intensity", light.Intensity, 0.1f, 0.0f, 10000.0f, PropertyFlag::DragProperty);
 		ImGuiWrapper::Property("Position", light.Position, 0.05f, 0.0f, 0.0f, PropertyFlag::DragProperty);
 		LightRangeProperty(light.Range);
-		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedPointLights(), MaxShadowedPointLights, EnvMapVulkanRenderer::CanPointLightsCastShadows(), "point");
+		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedPointLights(), MaxShadowedPointLights, Renderer::CanPointLightsCastShadows(), "point");
 		ImGuiWrapper::Property("Bounds", light.Bounded);
 		if (ImGui::IsItemHovered())
 		{
@@ -422,7 +422,7 @@ void LightPropertiesControls()
 	}
 	else
 	{
-		EnvMapVulkanSpotLight& light = s_Lights.SpotLights[s_SelectedLightIndex];
+		SpotLight& light = s_Lights.SpotLights[s_SelectedLightIndex];
 		LightNameProperty(light.Name);
 		ImGuiWrapper::Property("Enabled", light.Enabled);
 		ImGuiWrapper::Property("Color", light.Color, PropertyFlag::ColorProperty);
@@ -456,7 +456,7 @@ void LightPropertiesControls()
 		{
 			ImGui::SetTooltip("Half-angle where the light fades out completely (degrees)");
 		}
-		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedSpotLights(), MaxShadowedSpotLights, EnvMapVulkanRenderer::CanSpotLightsCastShadows(), "spot");
+		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedSpotLights(), MaxShadowedSpotLights, Renderer::CanSpotLightsCastShadows(), "spot");
 		ImGui::Columns(1);
 		ImGui::TextDisabled("Viewport gizmo: 1 moves the light, 2 aims it");
 	}
@@ -504,7 +504,7 @@ void OnImGuiRenderLights()
 
 	// The panel edits s_Lights (this frame's copy of the light entities): what changed goes back into the entities at the
 	// end. Adding and deleting work on the entities directly, then read them again.
-	EnvMapVulkanLightEnvironment before = s_Lights;
+	LightEnvironment before = s_Lights;
 	auto commitAll = [&before]() {
 		CommitSun(before.Sun);
 		for (int i = 0; i < (int)s_Lights.PointLights.size() && i < (int)before.PointLights.size(); i++)
@@ -523,7 +523,7 @@ void OnImGuiRenderLights()
 	if (ImGui::Button("Add Point Light"))
 	{
 		commitAll();
-		if (EnvMapVulkanPointLight* light = s_Lights.AddPointLight(GetLightSpawnTarget() + glm::vec3(0.0f, 1.5f, 0.0f), MaxShadowedPointLights))
+		if (PointLight* light = s_Lights.AddPointLight(GetLightSpawnTarget() + glm::vec3(0.0f, 1.5f, 0.0f), MaxShadowedPointLights))
 		{
 			light->Range = GetDefaultLightRange(light->Position);
 			s_EditorSelection.SetPrimary(CreatePointLightEntity(*light));
@@ -534,14 +534,14 @@ void OnImGuiRenderLights()
 	ImGui::EndDisabled();
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 	{
-		ImGui::SetTooltip("Up to %u point lights", EnvMapVulkanLightsGPU::MaxPointLights);
+		ImGui::SetTooltip("Up to %u point lights", LightsGPU::MaxPointLights);
 	}
 	ImGui::SameLine();
 	ImGui::BeginDisabled(!s_Lights.CanAddSpotLight());
 	if (ImGui::Button("Add Spot Light"))
 	{
 		commitAll();
-		if (EnvMapVulkanSpotLight* light = s_Lights.AddSpotLight(GetLightSpawnTarget() + glm::vec3(0.0f, 3.0f, 0.0f), MaxShadowedSpotLights))
+		if (SpotLight* light = s_Lights.AddSpotLight(GetLightSpawnTarget() + glm::vec3(0.0f, 3.0f, 0.0f), MaxShadowedSpotLights))
 		{
 			light->Range = GetDefaultLightRange(light->Position);
 			s_EditorSelection.SetPrimary(CreateSpotLightEntity(*light));
@@ -552,7 +552,7 @@ void OnImGuiRenderLights()
 	ImGui::EndDisabled();
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 	{
-		ImGui::SetTooltip("Up to %u spot lights (pointing down when added)", EnvMapVulkanLightsGPU::MaxSpotLights);
+		ImGui::SetTooltip("Up to %u spot lights (pointing down when added)", LightsGPU::MaxSpotLights);
 	}
 	ImGui::SameLine();
 	ImGui::BeginDisabled(s_SelectedLightKind != LightKind::Point && s_SelectedLightKind != LightKind::Spot);

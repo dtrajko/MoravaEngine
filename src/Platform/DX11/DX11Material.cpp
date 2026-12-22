@@ -1,6 +1,6 @@
 #include "DX11Material.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "DX11Context.h"
 #include "DX11Texture2D.h"
@@ -9,7 +9,7 @@
 #include "DX11Pipeline.h"
 
 
-DX11Material::DX11Material(const H2M::Ref<H2M::ShaderH2M>& shader, const std::string& name)
+DX11Material::DX11Material(const H2M::Ref<H2M::Shader>& shader, const std::string& name)
 	: m_Shader(shader), m_Name(name)
 {
 	Invalidate();
@@ -56,10 +56,10 @@ void DX11Material::Set(const std::string& name, const glm::vec4& value) {}
 void DX11Material::Set(const std::string& name, const glm::mat3& value) {}
 void DX11Material::Set(const std::string& name, const glm::mat4& value) {}
 
-void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Texture2D_H2M>& texture) {}
-void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Texture2D_H2M>& texture, uint32_t arrayIndex) {}
-void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::TextureCubeH2M>& texture) {}
-void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Image2D_H2M>& image) {}
+void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Texture2D>& texture) {}
+void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Texture2D>& texture, uint32_t arrayIndex) {}
+void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::TextureCube>& texture) {}
+void DX11Material::Set(const std::string& name, const H2M::Ref<H2M::Image2D>& image) {}
 
 float DX11Material::GetFloat(const std::string& name) { return 0.0f; }
 int32_t DX11Material::GetInt(const std::string& name) { return 0; }
@@ -70,10 +70,10 @@ glm::vec3 DX11Material::GetVector3(const std::string& name) { return glm::vec3(0
 glm::vec4 DX11Material::GetVector4(const std::string& name) { return glm::vec4(0.0f); }
 glm::mat3 DX11Material::GetMatrix3(const std::string& name) { return glm::mat3(0.0f); }
 glm::mat4 DX11Material::GetMatrix4(const std::string& name) { return glm::mat4(0.0f); }
-H2M::Ref<H2M::Texture2D_H2M> DX11Material::GetTexture2D(const std::string& name) { std::string path = ""; return H2M::Texture2D_H2M::Create(path, false); }
-H2M::Ref<H2M::TextureCubeH2M> DX11Material::TryGetTextureCube(const std::string& name) { std::string path = ""; return H2M::TextureCubeH2M::Create(path); }
-H2M::Ref<H2M::Texture2D_H2M> DX11Material::TryGetTexture2D(const std::string& name) { std::string path = ""; return H2M::Texture2D_H2M::Create(path, false); }
-H2M::Ref<H2M::TextureCubeH2M> DX11Material::GetTextureCube(const std::string& name) { std::string path = ""; return H2M::TextureCubeH2M::Create(path); }
+H2M::Ref<H2M::Texture2D> DX11Material::GetTexture2D(const std::string& name) { std::string path = ""; return H2M::Texture2D::Create(path, false); }
+H2M::Ref<H2M::TextureCube> DX11Material::TryGetTextureCube(const std::string& name) { std::string path = ""; return H2M::TextureCube::Create(path); }
+H2M::Ref<H2M::Texture2D> DX11Material::TryGetTexture2D(const std::string& name) { std::string path = ""; return H2M::Texture2D::Create(path, false); }
+H2M::Ref<H2M::TextureCube> DX11Material::GetTextureCube(const std::string& name) { std::string path = ""; return H2M::TextureCube::Create(path); }
 void DX11Material::UpdateForRendering() {}
 
 void DX11Material::AddTexture(H2M::Ref<DX11Texture2D> texture)
@@ -114,7 +114,7 @@ void DX11Material::Bind()
 	m_Shader.As<DX11Shader>()->GetPixelShader()->SetTextures(m_Textures);
 }
 
-const H2M::ShaderUniformH2M* DX11Material::FindUniformDeclaration(const std::string& name)
+const H2M::ShaderUniform* DX11Material::FindUniformDeclaration(const std::string& name)
 {
 	const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 
@@ -122,7 +122,7 @@ const H2M::ShaderUniformH2M* DX11Material::FindUniformDeclaration(const std::str
 
 	if (shaderBuffers.size() > 0)
 	{
-		const H2M::ShaderBufferH2M& buffer = (*shaderBuffers.begin()).second;
+		const H2M::ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
 		if (buffer.Uniforms.find(name) == buffer.Uniforms.end())
 			return nullptr;
 
@@ -131,7 +131,7 @@ const H2M::ShaderUniformH2M* DX11Material::FindUniformDeclaration(const std::str
 	return nullptr;
 }
 
-const H2M::ShaderResourceDeclarationH2M* DX11Material::FindResourceDeclaration(const std::string& name)
+const H2M::ShaderResourceDeclaration* DX11Material::FindResourceDeclaration(const std::string& name)
 {
 	auto& resources = m_Shader->GetResources();
 

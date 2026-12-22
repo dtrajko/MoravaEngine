@@ -25,7 +25,7 @@ layout (binding = 0) uniform texture2D u_ColorTexture; // the resolve's result; 
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS Uniforms
 {
-	float View; // 0: the picture, 3: the TAA Rejection debug view (EnvMapVulkanAntialiasing::Output)
+	float View; // 0: the picture, 3: the TAA Rejection debug view (Antialiasing::Output)
 } u_Uniforms;
 
 const float Strength = 0.25;

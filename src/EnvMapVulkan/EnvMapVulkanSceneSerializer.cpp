@@ -1,7 +1,7 @@
 #include "EnvMapVulkanSceneSerializer.h"
 #include "Assets/AssetFiles.h"
 
-#include "EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
@@ -62,7 +62,7 @@ namespace EnvMapVulkanSceneSerializer
 	}
 
 	// The water's settings, except its placement (the entity's transform)
-	static void WriteWater(YAML::Emitter& out, const EnvMapVulkanWaterSettings& w)
+	static void WriteWater(YAML::Emitter& out, const WaterSettings& w)
 	{
 		out << YAML::Key << "Water" << YAML::Value << YAML::BeginMap;
 		out << YAML::Key << "WaveDirection" << YAML::Value << w.WaveDirection;
@@ -94,7 +94,7 @@ namespace EnvMapVulkanSceneSerializer
 		out << YAML::EndMap;
 	}
 
-	static void ReadWater(const YAML::Node& node, EnvMapVulkanWaterSettings& w)
+	static void ReadWater(const YAML::Node& node, WaterSettings& w)
 	{
 		Read(node, "WaveDirection", w.WaveDirection);
 		Read(node, "WaveSpeed", w.WaveSpeed);
@@ -859,7 +859,7 @@ namespace EnvMapVulkanSceneSerializer
 		if (const ProbeVolumeComponent* probes = scene.TryGet<ProbeVolumeComponent>(entity))
 		{
 			// Its placement (center and size) is the entity's transform
-			const EnvMapVulkanProbeVolumeSettings& p = probes->Settings;
+			const ProbeVolumeSettings& p = probes->Settings;
 			out << YAML::Key << "ProbeVolume" << YAML::Value << YAML::BeginMap;
 			out << YAML::Key << "Enabled" << YAML::Value << p.Enabled;
 			out << YAML::Key << "Counts" << YAML::Value << YAML::Flow << YAML::BeginSeq << p.Counts.x << p.Counts.y << p.Counts.z << YAML::EndSeq;
@@ -916,7 +916,7 @@ namespace EnvMapVulkanSceneSerializer
 		}
 	}
 
-	std::string Serialize(EnvMapVulkanScene& scene, const std::string& sceneName, const EnvMapVulkanRenderSettings& renderSettings,
+	std::string Serialize(EnvMapVulkanScene& scene, const std::string& sceneName, const RenderSettings& renderSettings,
 		const EditorView* editorView)
 	{
 		YAML::Emitter out;
@@ -1565,7 +1565,7 @@ namespace EnvMapVulkanSceneSerializer
 		}
 		if (YAML::Node probesNode = node["ProbeVolume"])
 		{
-			EnvMapVulkanProbeVolumeSettings& p = scene.Add<ProbeVolumeComponent>(entity).Settings;
+			ProbeVolumeSettings& p = scene.Add<ProbeVolumeComponent>(entity).Settings;
 			Read(probesNode, "Enabled", p.Enabled);
 			if (YAML::Node counts = probesNode["Counts"]; counts && counts.IsSequence() && counts.size() == 3)
 			{
@@ -1635,7 +1635,7 @@ namespace EnvMapVulkanSceneSerializer
 		}
 	}
 
-	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
+	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, RenderSettings& renderSettings,
 		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error, std::optional<EditorView>* editorView)
 	{
 		YAML::Node root;
@@ -1670,7 +1670,7 @@ namespace EnvMapVulkanSceneSerializer
 			}
 		}
 		sceneName = root["Scene"]["Name"].as<std::string>(std::filesystem::path(filepath).stem().string());
-		renderSettings = EnvMapVulkanRenderSettings::Deserialize(root["RenderSettings"]);
+		renderSettings = RenderSettings::Deserialize(root["RenderSettings"]);
 
 		try
 		{

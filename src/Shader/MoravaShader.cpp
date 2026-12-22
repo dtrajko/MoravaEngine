@@ -1,7 +1,7 @@
 #include "Shader/MoravaShader.h"
 
 #include "H2M/Core/Assertions.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Core/Log.h"
 #include "Core/Util.h"
@@ -36,7 +36,7 @@ H2M::Ref<MoravaShader> MoravaShader::Create(MoravaShaderSpecification moravaShad
 #endif
 	if (moravaShaderSpecification.ShaderType == MoravaShaderSpecification::ShaderType::HazelShader)
 	{
-		H2M::Ref<H2M::ShaderH2M> hazelShader = ShaderH2M::Create(moravaShaderSpecification.HazelShaderPath, moravaShaderSpecification.ForceCompile);
+		H2M::Ref<H2M::Shader> hazelShader = Shader::Create(moravaShaderSpecification.HazelShaderPath, moravaShaderSpecification.ForceCompile);
 		moravaShader = H2M::Ref<MoravaShader>(hazelShader);
 	}
 #if defined(GRAPHICS_API_DIRECTX11)
@@ -100,16 +100,16 @@ H2M::Ref<MoravaShader> MoravaShader::Create(const char* vertexLocation, const ch
 {
 	H2M::Ref<MoravaShader> result = H2M::Ref<MoravaShader>();
 
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
-	case H2M::RendererAPITypeH2M::None: return H2M::Ref<MoravaShader>();
+	case H2M::RendererAPIType::None: return H2M::Ref<MoravaShader>();
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPITypeH2M::OpenGL:
+	case H2M::RendererAPIType::OpenGL:
 		result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, fragmentLocation, forceCompile);
 		break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPITypeH2M::Vulkan:
+	case H2M::RendererAPIType::Vulkan:
 		Log::GetLogger()->error("Not implemented for Vulkan API!");
 		break;
 #endif
@@ -123,16 +123,16 @@ H2M::Ref<MoravaShader> MoravaShader::Create(const char* vertexLocation, const ch
 {
 	H2M::Ref<MoravaShader> result = H2M::Ref<MoravaShader>();
 
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
-	case H2M::RendererAPITypeH2M::None: return H2M::Ref<MoravaShader>();
+	case H2M::RendererAPIType::None: return H2M::Ref<MoravaShader>();
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPITypeH2M::OpenGL:
+	case H2M::RendererAPIType::OpenGL:
 		result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, geometryLocation, fragmentLocation, forceCompile);
 		break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPITypeH2M::Vulkan:
+	case H2M::RendererAPIType::Vulkan:
 		Log::GetLogger()->error("Not implemented for Vulkan API!");
 		break;
 #endif
@@ -146,16 +146,16 @@ H2M::Ref<MoravaShader> MoravaShader::Create(const char* computeLocation, bool fo
 {
 	H2M::Ref<MoravaShader> result = H2M::Ref<MoravaShader>();
 
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
-	case H2M::RendererAPITypeH2M::None: return H2M::Ref<MoravaShader>();
+	case H2M::RendererAPIType::None: return H2M::Ref<MoravaShader>();
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPITypeH2M::OpenGL:
+	case H2M::RendererAPIType::OpenGL:
 		result = H2M::Ref<OpenGLMoravaShader>::Create(computeLocation, forceCompile);
 		break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPITypeH2M::Vulkan:
+	case H2M::RendererAPIType::Vulkan:
 		Log::GetLogger()->error("Not implemented for Vulkan API!");
 		break;
 #endif
@@ -286,18 +286,18 @@ GLint MoravaShader::GetUniformLocation(const std::string& name)
 	}
 }
 
-const std::unordered_map<std::string, H2M::ShaderBufferH2M>& MoravaShader::GetShaderBuffers() const
+const std::unordered_map<std::string, H2M::ShaderBuffer>& MoravaShader::GetShaderBuffers() const
 {
 	// OpenGLMaterial::FindUniformDeclaration requires at least 2 shader buffers
 	// std::unordered_map<std::string, H2M::ShaderBuffer> shaderBuffers = ;
 	// shaderBuffers.insert(std::make_pair("One", H2M::ShaderBuffer()));
 	// shaderBuffers.insert(std::make_pair("Two", H2M::ShaderBuffer()));
-	static const std::unordered_map<std::string, H2M::ShaderBufferH2M> s_Empty; return s_Empty;
+	static const std::unordered_map<std::string, H2M::ShaderBuffer> s_Empty; return s_Empty;
 }
 
-const std::unordered_map<std::string, H2M::ShaderResourceDeclarationH2M>& MoravaShader::GetResources() const
+const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& MoravaShader::GetResources() const
 {
-	static const std::unordered_map<std::string, H2M::ShaderResourceDeclarationH2M> s_Empty; return s_Empty;
+	static const std::unordered_map<std::string, H2M::ShaderResourceDeclaration> s_Empty; return s_Empty;
 }
 
 void MoravaShader::AddShaderReloadedCallback(const ShaderReloadedCallback& callback)

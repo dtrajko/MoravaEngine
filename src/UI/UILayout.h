@@ -3,7 +3,7 @@
 #include "EnvMapVulkan/EnvMapVulkanComponents.h"
 
 #include "H2M/Core/Ref.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include <glm/glm.hpp>
 
@@ -33,7 +33,7 @@ struct UIVertex
 // Indices that draw with one texture (null: the white texel), in the order they are drawn
 struct UIDrawBatch
 {
-	H2M::Ref<H2M::Texture2D_H2M> Texture;
+	H2M::Ref<H2M::Texture2D> Texture;
 	uint32_t FirstIndex = 0;
 	uint32_t IndexCount = 0;
 };
@@ -92,7 +92,7 @@ struct UIDrawList
 	bool IsEmpty() const { return Indices.empty(); }
 	// A quad (corners in view pixels, texture coordinates from min to max), joined to the last batch when it has the texture
 	void AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::vec2& uvMin, const glm::vec2& uvMax, const glm::vec4& color,
-		const H2M::Ref<H2M::Texture2D_H2M>& texture, float mode = 0.0f, float distancePixels = 0.0f,
+		const H2M::Ref<H2M::Texture2D>& texture, float mode = 0.0f, float distancePixels = 0.0f,
 		const glm::vec2& edge = glm::vec2(0.0f, 1.0f));
 	// A rectangle's outline, width pixels wide, inside it
 	void AddOutline(const glm::vec2& min, const glm::vec2& max, float width, const glm::vec4& color);
@@ -123,7 +123,7 @@ struct UIDropdownListGeometry
 /**
  * Lays out the game UI (docs/engine/Game_Engine_Runtime_Guide.html, 7.1 and 7.2): every canvas of the scene for a view of
  * viewSize pixels, its elements' rectangles from their anchors (UIRectComponent), then their images and text as quads.
- * No graphics API here: the renderer draws the list (EnvMapVulkanUI).
+ * No graphics API here: the renderer draws the list (UIRenderer).
  *
  * Canvases are drawn by SortOrder, then in the scene's order; in a canvas, an element before its children and its
  * children in order (later ones on top), an element's image before its text. A slider: its image (the track), its fill

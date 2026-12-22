@@ -1,7 +1,7 @@
 #pragma once
 
 #include "H2M/Core/Events/Event.h"
-#include "H2M/Renderer/RendererContextH2M.h"
+#include "H2M/Renderer/RendererContext.h"
 #if defined(GRAPHICS_API_VULKAN)
 #endif
 
@@ -95,6 +95,6 @@ public:
 	virtual void SetEventLogging(bool enabled) = 0;
 	virtual const bool GetEventLogging() const = 0;
 
-	virtual H2M::Ref<H2M::RendererContextH2M> GetRenderContext() = 0;
+	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() = 0;
 
 };

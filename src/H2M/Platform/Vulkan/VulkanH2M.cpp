@@ -8,7 +8,7 @@
 
 #include "VulkanContextH2M.h"
 #include "VulkanDiagnosticsH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
 namespace H2M::Utils
@@ -64,7 +64,7 @@ namespace H2M::Utils
 	// A duplicate of DumpGPUInfo() in HazelRenderer
 	void DumpGPUInfoDuplicate()
 	{
-		auto caps = RendererH2M::GetCapabilities();
+		auto caps = RenderServices::GetCapabilities();
 		Log::GetLogger()->trace("GPU Info:");
 		Log::GetLogger()->trace("  Vendor: {0}", caps.Vendor);
 		Log::GetLogger()->trace("  Device: {0}", caps.Device);

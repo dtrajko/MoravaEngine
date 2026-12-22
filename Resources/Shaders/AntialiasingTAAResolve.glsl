@@ -37,7 +37,7 @@ layout (binding = 1) uniform texture2D u_HistoryTexture; // the previous frame's
 layout (binding = 2) uniform texture2D u_MotionTexture;  // the G-buffer's: this frame's position minus the previous one's, in UV
 layout (binding = 3) uniform texture2D u_DepthTexture;   // the scene's depth, 1: no surface (the sky)
 
-// Must match EnvMapVulkanAntialiasing::ResolvePush
+// Must match Antialiasing::ResolvePush
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS Uniforms
 {

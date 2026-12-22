@@ -5,7 +5,7 @@
 
 #include "ImGui/ImGuiWrapper.h"
 #include "Mesh/Sphere.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #include "Shader/ShaderMain.h"
 #include "Shader/ShaderPBR.h"
 #include "Terrain/TerrainHeightMap.h"

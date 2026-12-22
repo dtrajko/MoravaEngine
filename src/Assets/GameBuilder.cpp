@@ -6,7 +6,7 @@
 
 #include "Core/Log.h"
 #include "Core/Process.h"
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 #include "Project/Project.h"
 
 #include "stb_image.h"
@@ -969,7 +969,7 @@ namespace GameBuilder
 			Fail("The folder '" + output.generic_u8string() + "' can't be made: " + fileError.message());
 			return 1;
 		}
-		const std::string executableName = EnvMapVulkanMaterialLibrary::MakeFileName(open.GetProductName(), "Game");
+		const std::string executableName = MaterialLibrary::MakeFileName(open.GetProductName(), "Game");
 		GameLayout layout;
 		if (platform.Mac)
 		{

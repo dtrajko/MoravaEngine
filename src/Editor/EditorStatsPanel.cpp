@@ -1,11 +1,11 @@
 // The Renderer Stats panel
 
 
-#include "EnvMapVulkan/EnvMapVulkanFoliage.h"
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanMeshInstancing.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/FoliageRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/MeshInstancing.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -74,10 +74,10 @@ std::string FormatCount(uint64_t value)
 // The CPU and GPU frame times of the last frames as two lines, with the 60 and 30 FPS marks
 static void DrawFrameTimeGraph(float height)
 {
-	const auto& cpu = EnvMapVulkanProfiler::GetCpuHistory();
-	const auto& gpu = EnvMapVulkanProfiler::GetGpuHistory();
-	const uint32_t offset = EnvMapVulkanProfiler::GetHistoryOffset();
-	const uint32_t count = EnvMapVulkanProfiler::HistorySize;
+	const auto& cpu = Profiler::GetCpuHistory();
+	const auto& gpu = Profiler::GetGpuHistory();
+	const uint32_t offset = Profiler::GetHistoryOffset();
+	const uint32_t count = Profiler::HistorySize;
 
 	float maxMs = 1000.0f / 60.0f;
 	for (uint32_t i = 0; i < count; i++)
@@ -107,7 +107,7 @@ static void DrawFrameTimeGraph(float height)
 			drawList->AddText(ImVec2(min.x + 4.0f, y - ImGui::GetTextLineHeight()), IM_COL32(255, 255, 255, 90), label);
 		}
 	}
-	auto drawLine = [&](const std::array<float, EnvMapVulkanProfiler::HistorySize>& values, ImU32 color) {
+	auto drawLine = [&](const std::array<float, Profiler::HistorySize>& values, ImU32 color) {
 		std::vector<ImVec2> points;
 		points.reserve(count);
 		for (uint32_t i = 0; i < count; i++)
@@ -140,7 +140,7 @@ static void DrawFrameTimeGraph(float height)
 }
 
 // The GPU frame as a bar: each top-level pass as wide as its share of the GPU time
-static void DrawGpuTimeline(const EnvMapVulkanProfiler::FrameResults& results)
+static void DrawGpuTimeline(const Profiler::FrameResults& results)
 {
 	double total = 0.0;
 	for (const auto& scope : results.Scopes)
@@ -188,7 +188,7 @@ static void DrawGpuTimeline(const EnvMapVulkanProfiler::FrameResults& results)
 }
 
 // The tooltip of a pass: what it does, and the GPU's statistics for a top-level one
-static void PassTooltip(const EnvMapVulkanProfiler::ScopeResult& scope)
+static void PassTooltip(const Profiler::ScopeResult& scope)
 {
 	ImGui::BeginTooltip();
 	ImGui::PushTextWrapPos(ImGui::GetFontSize() * 30.0f);
@@ -200,7 +200,7 @@ static void PassTooltip(const EnvMapVulkanProfiler::ScopeResult& scope)
 	}
 	if (scope.HasStatistics)
 	{
-		using P = EnvMapVulkanProfiler;
+		using P = Profiler;
 		ImGui::Separator();
 		ImGui::TextDisabled("Pipeline statistics (counted by the GPU)");
 		ImGui::Text("Vertices read: %s", FormatCount(scope.Statistics[P::InputVertices]).c_str());
@@ -331,13 +331,13 @@ void OnImGuiRenderRendererStats()
 		ImGui::End();
 		return;
 	}
-	const EnvMapVulkanProfiler::FrameResults& results = EnvMapVulkanProfiler::GetResults();
-	const double cpuMs = EnvMapVulkanProfiler::GetSmoothedCpuFrameMs();
+	const Profiler::FrameResults& results = Profiler::GetResults();
+	const double cpuMs = Profiler::GetSmoothedCpuFrameMs();
 	const double gpuMs = results.SmoothedGpuMs;
 
 	// The frame rate, and what limits it
 	ImGui::SetWindowFontScale(1.6f);
-	ImGui::Text("%.0f FPS", EnvMapVulkanProfiler::GetFps());
+	ImGui::Text("%.0f FPS", Profiler::GetFps());
 	ImGui::SetWindowFontScale(1.0f);
 	ImGui::SameLine();
 	ImGui::BeginGroup();
@@ -526,7 +526,7 @@ void OnImGuiRenderRendererStats()
 	ImGui::Text("%u models, %u meshes, %s triangles", modelCount, meshCount, FormatCount(triangleCount).c_str());
 
 	// Frustum culling of the main view (this frame's recording, a frame ahead of the passes above)
-	const EnvMapVulkanRenderer::CullingStats& culling = EnvMapVulkanRenderer::GetCullingStats();
+	const Renderer::CullingStats& culling = Renderer::GetCullingStats();
 	ImGui::Text("Main view: %u of %u meshes drawn, %u culled", culling.Meshes - culling.Culled, culling.Meshes, culling.Culled);
 	if (ImGui::IsItemHovered())
 	{
@@ -553,7 +553,7 @@ void OnImGuiRenderRendererStats()
 	{
 		ImGui::SetTooltip("The bounding boxes of the culled meshes in red, and the frozen view's frustum in yellow");
 	}
-	const EnvMapVulkanMeshInstancing::Stats& instancing = EnvMapVulkanMeshInstancing::GetStats();
+	const MeshInstancing::Stats& instancing = MeshInstancing::GetStats();
 	ImGui::Text("Instanced: %u meshes in %u draws", instancing.Copies, instancing.Draws);
 	if (ImGui::IsItemHovered())
 	{
@@ -575,7 +575,7 @@ void OnImGuiRenderRendererStats()
 		ImGui::SetTooltip("The meshes drawn instanced tinted cyan");
 	}
 	{
-		const EnvMapVulkanRenderer::LodStats& lods = EnvMapVulkanRenderer::GetLodStats();
+		const Renderer::LodStats& lods = Renderer::GetLodStats();
 		ImGui::Text("Model LOD: %u / %u / %u / %u models at LOD0-3, %.1fk of %.1fk triangles", lods.Models[0], lods.Models[1], lods.Models[2],
 			lods.Models[3], lods.Triangles / 1000.0f, lods.FullTriangles / 1000.0f);
 		if (ImGui::IsItemHovered())
@@ -636,7 +636,7 @@ void OnImGuiRenderRendererStats()
 		ImGui::SetNextItemWidth(160.0f);
 		if (ImGui::Combo("Foliage LOD", &lodMode, lodModes, IM_ARRAYSIZE(lodModes)))
 		{
-			s_ViewOptions.FoliageLod = (EnvMapVulkanViewOptions::FoliageLodMode)lodMode;
+			s_ViewOptions.FoliageLod = (ViewOptions::FoliageLodMode)lodMode;
 		}
 		if (ImGui::IsItemHovered())
 		{
@@ -653,7 +653,7 @@ void OnImGuiRenderRendererStats()
 		}
 	}
 	{
-		const EnvMapVulkanFoliage::Stats& foliage = EnvMapVulkanFoliage::GetStats();
+		const FoliageRenderer::Stats& foliage = FoliageRenderer::GetStats();
 		if (foliage.Copies > 0)
 		{
 			ImGui::Text("Foliage: %u of %u copies drawn, %u of %u cells, %u species", foliage.CopiesDrawn + foliage.ImpostorsDrawn, foliage.Copies,
@@ -662,15 +662,15 @@ void OnImGuiRenderRendererStats()
 		}
 	}
 	uint32_t shadowedPointLights = 0, shadowedSpotLights = 0;
-	EnvMapVulkanRenderer::GetShadowedLightCounts(shadowedPointLights, shadowedSpotLights);
+	Renderer::GetShadowedLightCounts(shadowedPointLights, shadowedSpotLights);
 	ImGui::Text("%zu point lights (%u with shadows), %zu spot lights (%u with shadows)", s_Lights.PointLights.size(), shadowedPointLights,
 		s_Lights.SpotLights.size(), shadowedSpotLights);
-	ImGui::Text("Viewport: %u x %u", EnvMapVulkanRenderer::GetViewportWidth(), EnvMapVulkanRenderer::GetViewportHeight());
+	ImGui::Text("Viewport: %u x %u", Renderer::GetViewportWidth(), Renderer::GetViewportHeight());
 
 	// The GPU
 	ImGui::Spacing();
 	ImGui::SeparatorText("GPU");
-	const EnvMapVulkanRenderer::GPUInfo gpu = EnvMapVulkanRenderer::GetGPUInfo();
+	const Renderer::GPUInfo gpu = Renderer::GetGPUInfo();
 	ImGui::Text("%s", gpu.Name.c_str());
 	ImGui::Text("%s", gpu.API.c_str());
 	if (!gpu.Driver.empty())
@@ -678,8 +678,8 @@ void OnImGuiRenderRendererStats()
 		ImGui::SameLine();
 		ImGui::Text(", driver %s", gpu.Driver.c_str());
 	}
-	ImGui::TextDisabled("Timestamps: %s, pipeline statistics: %s", EnvMapVulkanProfiler::IsSupported() ? "yes" : "no",
-		EnvMapVulkanProfiler::AreStatisticsSupported() ? "yes" : "no");
+	ImGui::TextDisabled("Timestamps: %s, pipeline statistics: %s", Profiler::IsSupported() ? "yes" : "no",
+		Profiler::AreStatisticsSupported() ? "yes" : "no");
 
 	ImGui::End();
 }

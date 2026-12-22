@@ -1,11 +1,11 @@
 // The Inspector's Terrain section (TerrainComponent, World/Terrain.h): the shape made from a seed (Randomize: another one),
 // the look (each layer's library material, and where the layers are) and physics. The renderer makes the terrain again
-// when the shape's settings change (EnvMapVulkanTerrain::Update): the shape's fields here change the terrain when their
+// when the shape's settings change (TerrainRenderer::Update): the shape's fields here change the terrain when their
 // edit ends (a drag let go, a number typed and Enter), so it isn't made again at every step of a drag. The look's fields
 // change it at once (they are only the shader's values).
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 #include "Project/Project.h"
 
 #include "imgui.h"
@@ -47,8 +47,8 @@ static void Tooltip(const char* text)
 static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 {
 	TerrainComponent::LayerMaterial& slot = terrain.Layers[layer];
-	const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
-	auto assign = [&](const H2M::Ref<EnvMapVulkanMaterial>& material)
+	const auto& materials = MaterialLibrary::GetMaterials();
+	auto assign = [&](const H2M::Ref<Material>& material)
 	{
 		slot.Material = material;
 		slot.ID = material ? material->GetID() : 0;
@@ -62,7 +62,7 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 	{
 		if (ImGui::Selectable("(none: a plain color)", !slot.Material))
 		{
-			assign(H2M::Ref<EnvMapVulkanMaterial>());
+			assign(H2M::Ref<Material>());
 		}
 		for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 		{

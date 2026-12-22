@@ -9,7 +9,7 @@
 #pragma once
 
 #include "H2M/Core/ByteBuffer.h"
-#include "H2M/Renderer/IndexBufferH2M.h"
+#include "H2M/Renderer/IndexBuffer.h"
 
 #include "Core/Log.h"
 
@@ -25,7 +25,7 @@ namespace H2M {
 	// IndexBuffer
 	//////////////////////////////////////////////////////////////////////////////////
 
-	class OpenGLIndexBufferH2M : public IndexBufferH2M
+	class OpenGLIndexBufferH2M : public IndexBuffer
 	{
 	public:
 		OpenGLIndexBufferH2M(uint32_t size);

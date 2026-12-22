@@ -22,7 +22,7 @@ set(MORAVA_SOURCES_OF_OPENGL_SCENES
     Editor_Legacy/SceneObjectParticleSystem.
     Framebuffer/Cubemap.
     Framebuffer/FramebufferTextureCubemap.
-    Material/MaterialInstance.
+    Material/MaterialInstanceLegacy.
     Material/MaterialWorkflowPBR.
     Mesh/Cone.
     Mesh/Cube.
@@ -37,12 +37,12 @@ set(MORAVA_SOURCES_OF_OPENGL_SCENES
     Mesh/Ring90.
     Mesh/SkinnedMesh.
     Mesh/Sphere.
-    Renderer/RendererLegacy.
-    Renderer/RendererDeferredOGL.
-    Renderer/RendererEditor.
-    Renderer/RendererOmniShadows.
-    Renderer/RendererPBR.
-    Renderer/RendererVoxelTerrain.
+    Renderer_Legacy/RendererLegacy.
+    Renderer_Legacy/RendererDeferredOGL.
+    Renderer_Legacy/RendererEditor.
+    Renderer_Legacy/RendererOmniShadows.
+    Renderer_Legacy/RendererPBR.
+    Renderer_Legacy/RendererVoxelTerrain.
     Scene/SceneAnimPBR.
     Scene/SceneAsteroids.
     Scene/SceneBloom.

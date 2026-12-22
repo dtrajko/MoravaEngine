@@ -1,9 +1,9 @@
 #include "Light/LightManager.h"
 
 
-DirectionalLight LightManager::directionalLight;
-PointLight LightManager::pointLights[MAX_POINT_LIGHTS];
-SpotLight LightManager::spotLights[MAX_SPOT_LIGHTS];
+DirectionalLightLegacy LightManager::directionalLight;
+PointLightLegacy LightManager::pointLights[MAX_POINT_LIGHTS];
+SpotLightLegacy LightManager::spotLights[MAX_SPOT_LIGHTS];
 
 unsigned int LightManager::pointLightCount = 0;
 unsigned int LightManager::spotLightCount = 0;
@@ -11,7 +11,7 @@ unsigned int LightManager::spotLightCount = 0;
 
 void LightManager::Init(SceneSettings sceneSettings)
 {
-	LightManager::directionalLight = DirectionalLight(sceneSettings.shadowMapWidth, sceneSettings.shadowMapHeight,
+	LightManager::directionalLight = DirectionalLightLegacy(sceneSettings.shadowMapWidth, sceneSettings.shadowMapHeight,
 		sceneSettings.directionalLight.base.enabled, sceneSettings.directionalLight.base.color,
 		sceneSettings.directionalLight.base.ambientIntensity, sceneSettings.directionalLight.base.diffuseIntensity,
 		sceneSettings.directionalLight.direction, true);
@@ -21,7 +21,7 @@ void LightManager::Init(SceneSettings sceneSettings)
 	{
 		for (size_t i = 0; i < MAX_POINT_LIGHTS; i++)
 		{
-			LightManager::pointLights[i] = PointLight(1024, 1024, 0.01f, 100.0f,
+			LightManager::pointLights[i] = PointLightLegacy(1024, 1024, 0.01f, 100.0f,
 				sceneSettings.pointLights[i].base.enabled,
 				sceneSettings.pointLights[i].base.color,
 				sceneSettings.pointLights[i].base.ambientIntensity,
@@ -38,7 +38,7 @@ void LightManager::Init(SceneSettings sceneSettings)
 	{
 		for (size_t i = 0; i < MAX_SPOT_LIGHTS; i++)
 		{
-			LightManager::spotLights[i] = SpotLight(1024, 1024, 0.01f, 100.0f,
+			LightManager::spotLights[i] = SpotLightLegacy(1024, 1024, 0.01f, 100.0f,
 				sceneSettings.spotLights[i].base.base.enabled,
 				sceneSettings.spotLights[i].base.base.color,
 				sceneSettings.spotLights[i].base.base.ambientIntensity,

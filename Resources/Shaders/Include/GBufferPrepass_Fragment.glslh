@@ -1,5 +1,5 @@
 // The fragment stage of the G-buffer prepass (GBufferPrepass_Static.glsl and GBufferPrepass_Anim.glsl, see
-// EnvMapVulkanGBuffer): the surface data of the opaque meshes, into the G-buffer's color attachments. The depth is written
+// GBuffer): the surface data of the opaque meshes, into the G-buffer's color attachments. The depth is written
 // by the fixed-function depth test, from the vertex stage shared with the PBR shaders.
 //
 // The prepass pipelines use the PBR pipelines' layouts, so the frame set (0), the material set (1), the bone set (2) and

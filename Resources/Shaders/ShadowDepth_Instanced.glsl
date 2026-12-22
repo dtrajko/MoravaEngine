@@ -1,4 +1,4 @@
-// Shadow map depth pass for the foliage's copies (EnvMapVulkanFoliage): ShadowDepth.glsl with each copy's transform from the
+// Shadow map depth pass for the foliage's copies (FoliageRenderer): ShadowDepth.glsl with each copy's transform from the
 // instance buffer (binding 1, locations 7 to 10: Include/MeshInstance.glslh). The push constants are ShadowDepth.glsl's;
 // u_Model is unused (the copies' transforms hold all of it).
 #type vertex

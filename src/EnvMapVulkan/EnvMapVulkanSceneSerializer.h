@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkanRenderSettings.h"
+#include "Renderer/RenderSettings.h"
 #include "Core/EnginePaths.h"
 #include "EnvMapVulkanScene.h"
 
@@ -15,7 +15,7 @@
 
 /**
  * Scene files (.mscene, YAML) of EditorAppScene: the scene's name, its entities with their components, and how the
- * renderer draws it (EnvMapVulkanRenderSettings; exposure is the environment's).
+ * renderer draws it (RenderSettings; exposure is the environment's).
  *
  *   Scene: { Version, Name }
  *   EditorCamera: { Translation, Rotation, FieldOfView }   (the editor's view, 6.3; the player doesn't read it)
@@ -54,7 +54,7 @@ namespace EnvMapVulkanSceneSerializer
 	};
 
 	// The scene as text (the file's content), with the editor's view when given
-	std::string Serialize(EnvMapVulkanScene& scene, const std::string& sceneName, const EnvMapVulkanRenderSettings& renderSettings,
+	std::string Serialize(EnvMapVulkanScene& scene, const std::string& sceneName, const RenderSettings& renderSettings,
 		const EditorView* editorView = nullptr);
 	// The editor's view a scene file was saved with: false when it has none (saved before 6.3, or by the player)
 	bool ReadEditorView(const std::string& filepath, EditorView& view);
@@ -76,7 +76,7 @@ namespace EnvMapVulkanSceneSerializer
 	// Reads a scene file into the (empty) scene. sceneName, renderSettings and each part's material reference (by entity)
 	// come back to the caller, and the editor's view when asked for (empty: the file has none; see ReadEditorView). False
 	// (error explains) when the file can't be read.
-	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
+	bool Deserialize(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, RenderSettings& renderSettings,
 		std::unordered_map<EnvMapVulkanEntityID, MaterialRef>& materialRefs, std::string& error,
 		std::optional<EditorView>* editorView = nullptr);
 }

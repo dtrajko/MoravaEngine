@@ -8,16 +8,16 @@
 
 #pragma once
 
-#include "H2M/Renderer/FramebufferH2M.h"
+#include "H2M/Renderer/Framebuffer.h"
 
 
 namespace H2M
 {
 
-	class OpenGLFramebufferH2M : public FramebufferH2M
+	class OpenGLFramebufferH2M : public Framebuffer
 	{
 	public:
-		OpenGLFramebufferH2M(const FramebufferSpecificationH2M& spec);
+		OpenGLFramebufferH2M(const FramebufferSpecification& spec);
 		virtual ~OpenGLFramebufferH2M();
 
 		void Invalidate();
@@ -35,27 +35,27 @@ namespace H2M
 		virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const override { MORAVA_CORE_ASSERT(index < m_ColorAttachmentIDs.size()); return m_ColorAttachmentIDs[index]; }
 		virtual uint32_t GetDepthAttachmentRendererID() const { return m_DepthAttachmentID; }
 
-		virtual const FramebufferSpecificationH2M& GetSpecification() const override { return m_Specification; }
+		virtual const FramebufferSpecification& GetSpecification() const override { return m_Specification; }
 
-		virtual void AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func) override {}
+		virtual void AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func) override {}
 
 		virtual uint32_t GetWidth() const override { return m_Specification.Width; }
 		virtual uint32_t GetHeight() const override { return m_Specification.Height; }
 
 		virtual uint32_t GetRendererID() const override { return m_RendererID; }
 
-		virtual Ref<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const override { return Ref<Image2D_H2M>(); }
-		virtual Ref<Image2D_H2M> GetDepthImage() const override { return Ref<Image2D_H2M>(); }
+		virtual Ref<Image2D> GetImage(uint32_t attachmentIndex = 0) const override { return Ref<Image2D>(); }
+		virtual Ref<Image2D> GetDepthImage() const override { return Ref<Image2D>(); }
 
 	private:
-		FramebufferSpecificationH2M m_Specification;
+		FramebufferSpecification m_Specification;
 		uint32_t m_RendererID = 0;
 
 		std::vector<uint32_t> m_ColorAttachmentIDs;
 		uint32_t m_DepthAttachmentID = 0;
 
-		std::vector<FramebufferTextureSpecificationH2M> m_ColorAttachmentSpecifications;
-		FramebufferTextureSpecificationH2M m_DepthAttachmentSpecification = ImageFormatH2M::None;
+		std::vector<FramebufferTextureSpecification> m_ColorAttachmentSpecifications;
+		FramebufferTextureSpecification m_DepthAttachmentSpecification = ImageFormat::None;
 
 	};
 

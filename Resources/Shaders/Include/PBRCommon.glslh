@@ -221,7 +221,7 @@ vec3 ShadowDebugValue()
 	return notReached;
 }
 
-// Direct light from the sun, the point lights and the spot lights (lists packed by EnvMapVulkanLightEnvironment::Pack):
+// Direct light from the sun, the point lights and the spot lights (lists packed by LightEnvironment::Pack):
 // the BRDF of what arrives from each (Include/ShadeSurface.glslh). The point and spot lights of the pixel's light grid
 // cell, or all of them in a pass without the grid.
 vec3 Lighting(vec3 F0)

@@ -4,7 +4,7 @@
 
 #include "H2M/Renderer/CameraH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "DX11Texture2D.h"
 #include "DX11ConstantBuffer.h"
@@ -29,7 +29,7 @@ struct DX11ConstantBufferLayout
 };
 
 
-class DX11Renderer : public H2M::RendererAPI_H2M
+class DX11Renderer : public H2M::RendererAPI
 {
 public:
 	virtual void Init() override;
@@ -38,24 +38,24 @@ public:
 	virtual void BeginFrame() override;
 	virtual void EndFrame() override;
 
-	virtual void BeginRenderPass(const H2M::Ref<H2M::RenderPassH2M>& renderPass) override;
+	virtual void BeginRenderPass(const H2M::Ref<H2M::RenderPass>& renderPass) override;
 	virtual void EndRenderPass() override;
-	virtual void SubmitFullscreenQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material) override;
+	virtual void SubmitFullscreenQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material) override;
 
-	virtual void SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M> environment, H2M::Ref<H2M::Image2D_H2M> shadow) override;
+	virtual void SetSceneEnvironment(H2M::Ref<H2M::Environment> environment, H2M::Ref<H2M::Image2D> shadow) override;
 
-	virtual void RenderMesh(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
-	virtual void RenderQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material, const glm::mat4& transform) override;
+	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
+	virtual void RenderQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material, const glm::mat4& transform) override;
 
-	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveTypeH2M type, bool depthTest = true) override;
-	virtual void DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount) override;
+	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveType type, bool depthTest = true) override;
+	virtual void DrawLines(H2M::Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount) override;
 
 	virtual void SetLineWidth(float width) override;
 
-	virtual std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath) override;
+	virtual std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> CreateEnvironmentMap(const std::string& filepath) override;
 
-	virtual H2M::RendererCapabilitiesH2M GetCapabilities() override;
+	virtual H2M::RendererCapabilities GetCapabilities() override;
 
 	static void Update();
 

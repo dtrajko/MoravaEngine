@@ -18,7 +18,7 @@
 namespace H2M
 {
 	class ImGuiLayerH2M;
-	class RendererAPI_H2M;
+	class RendererAPI;
 }
 
 struct ApplicationSpecification
@@ -87,8 +87,8 @@ public:
 
 	// The older scene class the main loop updates every frame, and its renderer (both nullptr: none)
 	virtual SceneProperties CreateScene() = 0;
-	// The graphics API's renderer, created by H2M::RendererH2M::Init
-	virtual H2M::RendererAPI_H2M* CreateRendererAPI() = 0;
+	// The graphics API's renderer, created by H2M::RenderServices::Init
+	virtual H2M::RendererAPI* CreateRendererAPI() = 0;
 	// The ImGui layer, over the other layers (nullptr: no ImGui)
 	virtual H2M::ImGuiLayerH2M* CreateImGuiLayer() { return nullptr; }
 	// The layers, once the renderer is initialized

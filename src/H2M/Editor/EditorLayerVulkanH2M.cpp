@@ -6,7 +6,7 @@
 
 #include "EditorLayerVulkanH2M.h"
 
-#include "H2M/Renderer/Renderer2D_H2M.h"
+#include "H2M/Renderer/Renderer2D.h"
 
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -72,18 +72,18 @@ namespace H2M
 	{
 		std::string rendererAPI = "";
 		
-		switch (RendererAPI_H2M::Current())
+		switch (RendererAPI::Current())
 		{
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL:
+			case RendererAPIType::OpenGL:
 				rendererAPI = "OpenGL";
 				break;
 #endif
-			case RendererAPITypeH2M::Vulkan:
+			case RendererAPIType::Vulkan:
 				rendererAPI = "Vulkan";
 				break;
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:
+			case RendererAPIType::DX11:
 				rendererAPI = "DirectX 11";
 				break;
 #endif

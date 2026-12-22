@@ -1,12 +1,12 @@
-// Glass : a material with Surface = Glass (see EnvMapVulkanMaterial::Surface). Light passes through it:
-// what's behind is read from a copy of the scene made right before the glass is drawn (EnvMapVulkanGlass::CopyScene), at
+// Glass : a material with Surface = Glass (see Material::Surface). Light passes through it:
+// what's behind is read from a copy of the scene made right before the glass is drawn (Glass::CopyScene), at
 // the place the refraction moves it to; the copy's smaller mip levels give rough glass its blur (frosted glass). On top:
 // the environment's reflection and the lights' highlights, weighted by the Fresnel factor of the glass's index of
 // refraction (more reflection at grazing angles, more transmission head-on).
 //
 // Descriptor sets: set 0 per frame and set 1 per material, declared as in the PBR shaders (Include/PBRCommon.glslh), so
 // the same descriptor sets are bound; set 2: the scene copy.
-// Push constants: the transform (vertex stage) and the glass values (fragment stage, GlassPushConstants in EnvMapVulkanGlass.h).
+// Push constants: the transform (vertex stage) and the glass values (fragment stage, GlassPushConstants in Glass.h).
 //
 // Limits: the copy has only what was drawn before the glass (the opaque meshes, the skybox, the water), so glass behind
 // glass isn't seen through it; and only what's on screen can be seen through it (near the edges, the unbent view is used).

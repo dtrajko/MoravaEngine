@@ -1,4 +1,4 @@
-// The light that passes through glass (Cast Shadows = Tinted, see EnvMapVulkanGlassShadowMap): a static glass mesh seen from
+// The light that passes through glass (Cast Shadows = Tinted, see GlassShadowMap): a static glass mesh seen from
 // a light, into a layer of the transmittance map. Blending multiplies the colors, so two panes in a row dim the light
 // twice; alpha keeps the most frosted surface, which softens the shadow's edge (Include/Shadows.glslh).
 // Tested against the opaque depth, which it doesn't write: glass behind an opaque mesh doesn't count.

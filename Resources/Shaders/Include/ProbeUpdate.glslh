@@ -1,5 +1,5 @@
 // What the compute passes of a probe update share (docs/rendering/SSAO_GI_RayTracing_Guide.html, Phase D; see
-// EnvMapVulkanProbes): the update's values, the batch of probes it updates and the directions of their rays.
+// Probes): the update's values, the batch of probes it updates and the directions of their rays.
 //
 // An update gives each probe of the batch a fresh set of rays. They are stored in the ray buffer: a row per probe of the
 // batch (its slot), a texel per ray: rgb = the light arriving at the probe along the ray, a = how far the ray got
@@ -11,7 +11,7 @@
 
 #include "ProbeOctahedral.glslh"
 
-// 128 bytes: must match EnvMapVulkanProbes' ProbeUpdatePush
+// 128 bytes: must match Probes' ProbeUpdatePush
 #include "DrawConstants.glslh"
 DRAW_CONSTANTS ProbeUpdate
 {

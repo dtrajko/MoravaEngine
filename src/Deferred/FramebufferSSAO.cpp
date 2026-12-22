@@ -45,7 +45,7 @@ bool FramebufferSSAO::Init(unsigned int width, unsigned int height)
 	return true;
 }
 
-void FramebufferSSAO::Write(const glm::mat4& projection, const GBuffer& gbuffer)
+void FramebufferSSAO::Write(const glm::mat4& projection, const GBufferLegacy& gbuffer)
 {
 	// Generate SSAO texture
 	glBindFramebuffer(GL_FRAMEBUFFER, m_SSAO_FBO);

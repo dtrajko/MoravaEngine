@@ -1,4 +1,4 @@
-// G-buffer prepass for the foliage's copies (EnvMapVulkanFoliage): GBufferPrepass_Static.glsl with each copy's transform from
+// G-buffer prepass for the foliage's copies (FoliageRenderer): GBufferPrepass_Static.glsl with each copy's transform from
 // the instance buffer (Include/MeshInstance.glslh; its previous transform is the same: the copies don't move). Drawn with the
 // HazelPBR_Static pipeline's layout.
 #type vertex

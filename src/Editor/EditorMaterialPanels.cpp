@@ -1,10 +1,10 @@
 // The Material Library and Material Editor panels, and the material changes they ask for
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderTexture.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/RenderTexture.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -45,23 +45,23 @@ using namespace EnvMapVulkanSceneData;
 // Where materials never saved go, as the tooltips show it (the project's: relative to the project folder)
 static std::string GetMaterialsFolderShown()
 {
-	return ProjectPaths::ToStored(EnvMapVulkanMaterialLibrary::GetMaterialsFolder());
+	return ProjectPaths::ToStored(MaterialLibrary::GetMaterialsFolder());
 }
 
 // The material dialogs start in the open project's materials folder (empty: no project, the dialog's own choice)
 static std::string GetMaterialsFolderForDialog()
 {
-	return Project::GetOpen() ? EnvMapVulkanMaterialLibrary::GetMaterialsFolder() : std::string();
+	return Project::GetOpen() ? MaterialLibrary::GetMaterialsFolder() : std::string();
 }
 
 static bool IsMaterialFile(const std::string& filepath)
 {
-	return std::filesystem::path(filepath).extension() == EnvMapVulkanMaterialLibrary::FileExtension;
+	return std::filesystem::path(filepath).extension() == MaterialLibrary::FileExtension;
 }
 
 bool IsMapFile(const std::string& filepath)
 {
-	return IsImageFile(filepath) || EnvMapVulkanRenderTexture::IsRenderTextureFile(filepath);
+	return IsImageFile(filepath) || RenderTexture::IsRenderTextureFile(filepath);
 }
 
 bool IsImageFile(const std::string& filepath)
@@ -73,7 +73,7 @@ bool IsImageFile(const std::string& filepath)
 }
 
 // Number of meshes, over all loaded models, drawn with the material
-static int CountMaterialUsers(const H2M::Ref<EnvMapVulkanMaterial>& material)
+static int CountMaterialUsers(const H2M::Ref<Material>& material)
 {
 	int count = 0;
 	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
@@ -102,17 +102,17 @@ static void SyncSelectedMaterial()
 // (called at the start of a frame, see EditorPreFrame)
 void ApplyMaterialTexture(const PendingMaterialTexture& request)
 {
-	H2M::Ref<EnvMapVulkanMaterial> material = request.Material;
-	if (!material || request.Slot >= EnvMapVulkanMaterial::MapCount)
+	H2M::Ref<Material> material = request.Material;
+	if (!material || request.Slot >= Material::MapCount)
 	{
 		return;
 	}
 
 	if (request.FilePath.empty())
 	{
-		EnvMapVulkanRenderer::WaitIdle(); // the descriptor set may be used by frames in flight
+		Renderer::WaitIdle(); // the descriptor set may be used by frames in flight
 		material->RemoveMap(request.Slot);
-		Log::GetLogger()->info("{0} removed from material '{1}'", EnvMapVulkanMaterial::GetMapTextureName(request.Slot), material->GetName());
+		Log::GetLogger()->info("{0} removed from material '{1}'", Material::GetMapTextureName(request.Slot), material->GetName());
 		return;
 	}
 
@@ -123,29 +123,29 @@ void ApplyMaterialTexture(const PendingMaterialTexture& request)
 	}
 
 	// Through the texture cache: an image already loaded (by a model or another material) in this slot's color space is shared
-	H2M::Ref<H2M::Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(request.FilePath, EnvMapVulkanMaterial::GetMapKind(request.Slot));
+	H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadMaterialMap(request.FilePath, Material::GetMapKind(request.Slot));
 	if (!texture || !texture->Loaded())
 	{
 		Log::GetLogger()->error("Map '{0}' could not be loaded.", request.FilePath);
 		return;
 	}
 
-	EnvMapVulkanRenderer::WaitIdle(); // the descriptor set may be used by frames in flight
+	Renderer::WaitIdle(); // the descriptor set may be used by frames in flight
 	material->SetMap(request.Slot, texture);
 
-	Log::GetLogger()->info("Map '{0}' assigned to {1} of material '{2}'", request.FilePath, EnvMapVulkanMaterial::GetMapTextureName(request.Slot), material->GetName());
+	Log::GetLogger()->info("Map '{0}' assigned to {1} of material '{2}'", request.FilePath, Material::GetMapTextureName(request.Slot), material->GetName());
 }
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::Ref<EnvMapVulkanMaterial> material)
+void DeleteMaterial(H2M::Ref<Material> material)
 {
-	EnvMapVulkanRenderer::WaitIdle(); // its descriptor set may be used by frames in flight
+	Renderer::WaitIdle(); // its descriptor set may be used by frames in flight
 
 	int users = CountMaterialUsers(material);
-	EnvMapVulkanMaterialLibrary::Remove(material);
+	MaterialLibrary::Remove(material);
 	if (users > 0)
 	{
-		H2M::Ref<EnvMapVulkanMaterial> replacement = EnvMapVulkanMaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
+		H2M::Ref<Material> replacement = MaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
 		s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
 			if (part.Material == material)
 			{
@@ -155,7 +155,7 @@ void DeleteMaterial(H2M::Ref<EnvMapVulkanMaterial> material)
 	}
 	if (s_SelectedMaterial == material)
 	{
-		s_SelectedMaterial = H2M::Ref<EnvMapVulkanMaterial>();
+		s_SelectedMaterial = H2M::Ref<Material>();
 	}
 	Log::GetLogger()->info("Material '{0}' deleted ({1} meshes now use the Default material)", material->GetName(), users);
 }
@@ -169,8 +169,8 @@ void MakePartMaterialUnique(EnvMapVulkanEntityID partEntity)
 	{
 		return;
 	}
-	H2M::Ref<EnvMapVulkanMaterial> parent = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
-	part->Material = EnvMapVulkanMaterialLibrary::CreateVariant(parent); // a new descriptor set: no frame in flight uses it
+	H2M::Ref<Material> parent = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
+	part->Material = MaterialLibrary::CreateVariant(parent); // a new descriptor set: no frame in flight uses it
 	s_SelectedMaterial = part->Material;
 	Log::GetLogger()->info("Part '{0}': its material is now '{1}', a variant of '{2}'",
 		s_Scene.Get<NameComponent>(partEntity).Name, part->Material->GetName(), parent->GetName());
@@ -185,22 +185,22 @@ void OnImGuiRenderMaterialLibrary()
 
 	// Renaming in place (double-click, F2, the Rename button or the context menu): the row turns into a text field.
 	// Enter or clicking elsewhere applies the name, Escape cancels.
-	static EnvMapVulkanMaterial* s_RenamingMaterial = nullptr;
+	static Material* s_RenamingMaterial = nullptr;
 	static bool s_RenameNeedsFocus = false;
 	static char s_RenameBuffer[128] = "";
-	auto startRename = [](const H2M::Ref<EnvMapVulkanMaterial>& material) {
-		s_RenamingMaterial = const_cast<EnvMapVulkanMaterial*>(material.Raw());
+	auto startRename = [](const H2M::Ref<Material>& material) {
+		s_RenamingMaterial = const_cast<Material*>(material.Raw());
 		s_RenameNeedsFocus = true;
 		snprintf(s_RenameBuffer, sizeof(s_RenameBuffer), "%s", material->GetName().c_str());
 	};
 
 	// Duplicating adds to the material list, so a request from a row is carried out after the list is drawn
-	H2M::Ref<EnvMapVulkanMaterial> duplicateRequest = H2M::Ref<EnvMapVulkanMaterial>();
-	H2M::Ref<EnvMapVulkanMaterial> variantRequest = H2M::Ref<EnvMapVulkanMaterial>();
+	H2M::Ref<Material> duplicateRequest = H2M::Ref<Material>();
+	H2M::Ref<Material> variantRequest = H2M::Ref<Material>();
 
 	if (ImGui::Button("New Material"))
 	{
-		s_SelectedMaterial = EnvMapVulkanMaterialLibrary::CreateMaterial();
+		s_SelectedMaterial = MaterialLibrary::CreateMaterial();
 		startRename(s_SelectedMaterial); // a new material usually gets a name right away
 	}
 	ImGui::SameLine();
@@ -240,8 +240,8 @@ void OnImGuiRenderMaterialLibrary()
 		s_SaveStatus = status;
 		s_SaveStatusTime = ImGui::GetTime();
 	};
-	auto saveOne = [&setStatus](H2M::Ref<EnvMapVulkanMaterial> material, const std::string& filepath) {
-		if (EnvMapVulkanMaterialLibrary::Save(material, filepath))
+	auto saveOne = [&setStatus](H2M::Ref<Material> material, const std::string& filepath) {
+		if (MaterialLibrary::Save(material, filepath))
 		{
 			setStatus("Saved '" + material->GetName() + "' to " + material->GetFilePath());
 		}
@@ -259,7 +259,7 @@ void OnImGuiRenderMaterialLibrary()
 	{
 		ImGui::SetTooltip("Saves the selected material to its file, or (never saved) to %s/<name>%s\n"
 			"(file names have no spaces: \"My Material\" is saved as My_Material%s)",
-			GetMaterialsFolderShown().c_str(), EnvMapVulkanMaterialLibrary::FileExtension, EnvMapVulkanMaterialLibrary::FileExtension);
+			GetMaterialsFolderShown().c_str(), MaterialLibrary::FileExtension, MaterialLibrary::FileExtension);
 	}
 	ImGui::SameLine();
 	if (ImGui::Button("Save As..."))
@@ -275,11 +275,11 @@ void OnImGuiRenderMaterialLibrary()
 	if (ImGui::Button("Save All"))
 	{
 		uint32_t saved = 0, failed = 0;
-		for (const auto& material : EnvMapVulkanMaterialLibrary::GetMaterials())
+		for (const auto& material : MaterialLibrary::GetMaterials())
 		{
 			if (material->HasUnsavedChanges())
 			{
-				EnvMapVulkanMaterialLibrary::Save(material) ? saved++ : failed++;
+				MaterialLibrary::Save(material) ? saved++ : failed++;
 			}
 		}
 		Log::GetLogger()->info("Save All: {0} material(s) saved, {1} failed", saved, failed);
@@ -327,7 +327,7 @@ void OnImGuiRenderMaterialLibrary()
 	std::string filter = s_Filter;
 	std::transform(filter.begin(), filter.end(), filter.begin(), [](unsigned char c) { return (char)std::tolower(c); });
 
-	const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
+	const auto& materials = MaterialLibrary::GetMaterials();
 	if (materials.empty())
 	{
 		ImGui::TextDisabled("No materials. Load a model or click New Material.");
@@ -335,7 +335,7 @@ void OnImGuiRenderMaterialLibrary()
 
 	// Each material's users: one pass over the mesh parts, not one for each row (a scene has hundreds of materials and
 	// thousands of parts)
-	std::unordered_map<const EnvMapVulkanMaterial*, int> usersOf;
+	std::unordered_map<const Material*, int> usersOf;
 	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
 		if (part.Material)
 		{
@@ -367,7 +367,7 @@ void OnImGuiRenderMaterialLibrary()
 	for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
 	{
 		const uint32_t m = shown[row];
-		const H2M::Ref<EnvMapVulkanMaterial>& material = materials[m];
+		const H2M::Ref<Material>& material = materials[m];
 
 		ImGui::PushID((int)m);
 		ImVec2 rowSize(ImGui::GetContentRegionAvail().x - countColumnWidth, 0.0f);
@@ -384,7 +384,7 @@ void OnImGuiRenderMaterialLibrary()
 				ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
 			if (entered || (ImGui::IsItemDeactivated() && !ImGui::IsKeyPressed(ImGuiKey_Escape)))
 			{
-				EnvMapVulkanMaterialLibrary::Rename(material, s_RenameBuffer);
+				MaterialLibrary::Rename(material, s_RenameBuffer);
 				s_RenamingMaterial = nullptr;
 			}
 			else if (ImGui::IsItemDeactivated())
@@ -440,7 +440,7 @@ void OnImGuiRenderMaterialLibrary()
 			std::string origin = material->GetSourceFile().empty() ? "Created in the editor" : "Imported from " + material->GetSourceFile();
 			if (material->IsVariant())
 			{
-				H2M::Ref<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
+				H2M::Ref<Material> parent = MaterialLibrary::GetParent(material);
 				origin = "Variant of " + (parent ? "'" + parent->GetName() + "'" : std::string("a material that isn't loaded")) +
 					", " + std::to_string(material->GetOverrideCount()) + " overridden properties";
 			}
@@ -473,11 +473,11 @@ void OnImGuiRenderMaterialLibrary()
 
 	if (duplicateRequest)
 	{
-		s_SelectedMaterial = EnvMapVulkanMaterialLibrary::Duplicate(duplicateRequest);
+		s_SelectedMaterial = MaterialLibrary::Duplicate(duplicateRequest);
 	}
 	if (variantRequest)
 	{
-		s_SelectedMaterial = EnvMapVulkanMaterialLibrary::CreateVariant(variantRequest);
+		s_SelectedMaterial = MaterialLibrary::CreateVariant(variantRequest);
 	}
 
 	// The whole panel is a drop area for material files
@@ -504,7 +504,7 @@ void OnImGuiRenderMaterialEditor()
 
 	SyncSelectedMaterial();
 
-	H2M::Ref<EnvMapVulkanMaterial> material = s_SelectedMaterial;
+	H2M::Ref<Material> material = s_SelectedMaterial;
 	if (!material)
 	{
 		ImGui::TextDisabled("Select a material in the Material Library,\nor a mesh in the Scene Hierarchy or the viewport");
@@ -514,7 +514,7 @@ void OnImGuiRenderMaterialEditor()
 
 	// Name (renamed when editing ends; names stay unique in the library)
 	static char s_NameBuffer[128] = "";
-	static EnvMapVulkanMaterial* s_NameBufferMaterial = nullptr;
+	static Material* s_NameBufferMaterial = nullptr;
 	if (s_NameBufferMaterial != material.Raw() || !ImGui::IsAnyItemActive())
 	{
 		snprintf(s_NameBuffer, sizeof(s_NameBuffer), "%s", material->GetName().c_str());
@@ -523,7 +523,7 @@ void OnImGuiRenderMaterialEditor()
 	ImGui::InputText("Name", s_NameBuffer, sizeof(s_NameBuffer));
 	if (ImGui::IsItemDeactivatedAfterEdit())
 	{
-		EnvMapVulkanMaterialLibrary::Rename(material, s_NameBuffer);
+		MaterialLibrary::Rename(material, s_NameBuffer);
 	}
 
 	int users = CountMaterialUsers(material);
@@ -555,7 +555,7 @@ void OnImGuiRenderMaterialEditor()
 	// A variant: its parent, and which properties it overrides. Inherited properties are grayed out (editing one overrides
 	// it); overridden ones have a Reset button that makes them inherited again.
 	const bool variant = material->IsVariant();
-	H2M::Ref<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
+	H2M::Ref<Material> parent = MaterialLibrary::GetParent(material);
 	if (variant)
 	{
 		ImGui::Separator();
@@ -579,7 +579,7 @@ void OnImGuiRenderMaterialEditor()
 		ImGui::SameLine();
 		if (ImGui::SmallButton("Make Independent"))
 		{
-			EnvMapVulkanMaterialLibrary::Detach(material);
+			MaterialLibrary::Detach(material);
 		}
 		if (ImGui::IsItemHovered())
 		{
@@ -590,7 +590,7 @@ void OnImGuiRenderMaterialEditor()
 	}
 
 	// Around each property's controls: grayed while inherited, a Reset button when overridden
-	auto beginProperty = [&](EnvMapVulkanMaterial::Property property) {
+	auto beginProperty = [&](Material::Property property) {
 		const bool inherited = variant && !material->IsOverridden(property);
 		if (inherited)
 		{
@@ -598,7 +598,7 @@ void OnImGuiRenderMaterialEditor()
 		}
 		return inherited;
 	};
-	auto endProperty = [&](EnvMapVulkanMaterial::Property property, bool inherited) {
+	auto endProperty = [&](Material::Property property, bool inherited) {
 		if (inherited)
 		{
 			ImGui::PopStyleVar();
@@ -609,7 +609,7 @@ void OnImGuiRenderMaterialEditor()
 			ImGui::PushID((int)property);
 			if (ImGui::SmallButton("Reset"))
 			{
-				EnvMapVulkanMaterialLibrary::ResetOverride(material, property); // the parent's value from the next frame
+				MaterialLibrary::ResetOverride(material, property); // the parent's value from the next frame
 			}
 			if (ImGui::IsItemHovered())
 			{
@@ -622,12 +622,12 @@ void OnImGuiRenderMaterialEditor()
 	ImGui::Separator();
 
 	// The surface: opaque (PBR), glass, cutout (opaque with holes) or display (a screen), and their values. The combo's
-	// items are in the order of EnvMapVulkanMaterial::Surface
-	bool inherited = beginProperty(EnvMapVulkanMaterial::SurfaceProperty);
+	// items are in the order of Material::Surface
+	bool inherited = beginProperty(Material::SurfaceProperty);
 	int surface = (int)material->GetSurface();
 	if (ImGui::Combo("Surface", &surface, "Opaque\0Glass\0Cutout\0Display\0"))
 	{
-		material->SetSurface((EnvMapVulkanMaterial::Surface)surface);
+		material->SetSurface((Material::Surface)surface);
 	}
 	if (ImGui::IsItemHovered())
 	{
@@ -639,11 +639,11 @@ void OnImGuiRenderMaterialEditor()
 			"saw them), times the emissive intensity (1: as the picture is). No reflections; albedo, metalness and\n"
 			"roughness don't apply.");
 	}
-	endProperty(EnvMapVulkanMaterial::SurfaceProperty, inherited);
+	endProperty(Material::SurfaceProperty, inherited);
 	if (material->IsDisplay())
 	{
 		ImGui::Indent();
-		if (!material->HasMap(EnvMapVulkanMaterial::Emissive) || material->Get<float>("u_MaterialUniforms.EmissiveTexToggle") < 0.5f)
+		if (!material->HasMap(Material::Emissive) || material->Get<float>("u_MaterialUniforms.EmissiveTexToggle") < 0.5f)
 		{
 			ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "No emissive map: the screen is black");
 		}
@@ -655,27 +655,27 @@ void OnImGuiRenderMaterialEditor()
 	}
 	if (!material->IsGlass())
 	{
-		inherited = beginProperty(EnvMapVulkanMaterial::FlipHorizontallyProperty);
+		inherited = beginProperty(Material::FlipHorizontallyProperty);
 		ImGui::Checkbox("Flip Horizontally", &material->GetFlipHorizontally());
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("Every map is read mirrored left-right: a mirror showing a render texture, whose camera is\n"
 				"an ordinary camera looking back (a rear-view mirror: a camera at the back of the car).");
 		}
-		endProperty(EnvMapVulkanMaterial::FlipHorizontallyProperty, inherited);
+		endProperty(Material::FlipHorizontallyProperty, inherited);
 	}
 	if (material->IsCutout())
 	{
 		ImGui::Indent();
-		inherited = beginProperty(EnvMapVulkanMaterial::CutoffProperty);
+		inherited = beginProperty(Material::CutoffProperty);
 		ImGui::SliderFloat("Cutoff", &material->GetCutoff(), 0.0f, 1.0f, "%.2f");
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("Where the albedo map's alpha is below this, the surface is cut away (in the shadows too).\n"
 				"Higher: thinner shapes. The ray tracing and the probes see the whole surface.");
 		}
-		endProperty(EnvMapVulkanMaterial::CutoffProperty, inherited);
-		if (!material->HasMap(EnvMapVulkanMaterial::Albedo) || material->Get<float>("u_MaterialUniforms.AlbedoTexToggle") < 0.5f)
+		endProperty(Material::CutoffProperty, inherited);
+		if (!material->HasMap(Material::Albedo) || material->Get<float>("u_MaterialUniforms.AlbedoTexToggle") < 0.5f)
 		{
 			ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "No albedo map: nothing is cut away");
 		}
@@ -685,13 +685,13 @@ void OnImGuiRenderMaterialEditor()
 	const bool glass = material->IsGlass();
 	if (glass)
 	{
-		float& ior = material->GetGlassValue(EnvMapVulkanMaterial::GlassIOR);
-		float& thickness = material->GetGlassValue(EnvMapVulkanMaterial::GlassThickness);
-		float& castShadows = material->GetGlassValue(EnvMapVulkanMaterial::GlassCastShadows);
-		float& solid = material->GetGlassValue(EnvMapVulkanMaterial::GlassSolid);
+		float& ior = material->GetGlassValue(Material::GlassIOR);
+		float& thickness = material->GetGlassValue(Material::GlassThickness);
+		float& castShadows = material->GetGlassValue(Material::GlassCastShadows);
+		float& solid = material->GetGlassValue(Material::GlassSolid);
 
 		ImGui::Indent();
-		inherited = beginProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassSolid));
+		inherited = beginProperty(Material::GetGlassProperty(Material::GlassSolid));
 		int shape = solid > 0.5f ? 0 : 1;
 		if (ImGui::Combo("Shape", &shape, "Solid\0Thin\0"))
 		{
@@ -705,24 +705,24 @@ void OnImGuiRenderMaterialEditor()
 				"only shifts a little (parallel sides: the light leaves as it came in). Solid on a flat slab seen at a\n"
 				"low angle bends the view steeply, onto whatever is far off on the screen.");
 		}
-		endProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassSolid), inherited);
-		inherited = beginProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassIOR));
+		endProperty(Material::GetGlassProperty(Material::GlassSolid), inherited);
+		inherited = beginProperty(Material::GetGlassProperty(Material::GlassIOR));
 		ImGui::SliderFloat("Index of Refraction", &ior, 1.0f, 2.5f, "%.2f");
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("How much the light bends entering it, and how much it reflects head-on.\n"
 				"1.00 air (no bending), 1.33 water, 1.50 glass, 1.77 sapphire, 2.42 diamond");
 		}
-		endProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassIOR), inherited);
-		inherited = beginProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassThickness));
+		endProperty(Material::GetGlassProperty(Material::GlassIOR), inherited);
+		inherited = beginProperty(Material::GetGlassProperty(Material::GlassThickness));
 		ImGui::DragFloat("Thickness", &thickness, 0.005f, 0.0f, 10.0f, "%.3f m");
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("How far the light travels inside the glass: how far what's behind it seems to move.\n"
 				"A window pane: about 0.01 m; a glass block or a vase: its size");
 		}
-		endProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassThickness), inherited);
-		inherited = beginProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassCastShadows));
+		endProperty(Material::GetGlassProperty(Material::GlassThickness), inherited);
+		inherited = beginProperty(Material::GetGlassProperty(Material::GlassCastShadows));
 		// The list's order, not the numbers in the file (None 0, Full 1, Tinted 2: materials saved before Tinted keep what they had)
 		int shadows = castShadows > 1.5f ? 1 : castShadows > 0.5f ? 2 : 0;
 		if (ImGui::Combo("Cast Shadows", &shadows, "None\0Tinted\0Full\0"))
@@ -737,7 +737,7 @@ void OnImGuiRenderMaterialEditor()
 				"from behind by the light tints nothing, as it isn't drawn from there). Static meshes.\n"
 				"Full: a full shadow, as an opaque mesh casts.");
 		}
-		endProperty(EnvMapVulkanMaterial::GetGlassProperty(EnvMapVulkanMaterial::GlassCastShadows), inherited);
+		endProperty(Material::GetGlassProperty(Material::GlassCastShadows), inherited);
 		ImGui::Unindent();
 		ImGui::Separator();
 	}
@@ -746,34 +746,34 @@ void OnImGuiRenderMaterialEditor()
 	float& metalness = material->Get<float>("u_MaterialUniforms.Metalness");
 	float& roughness = material->Get<float>("u_MaterialUniforms.Roughness");
 
-	inherited = beginProperty(EnvMapVulkanMaterial::AlbedoColorProperty);
+	inherited = beginProperty(Material::AlbedoColorProperty);
 	ImGui::ColorEdit3(glass ? "Tint Color" : "Albedo Color", &albedoColor.x);
 	if (glass && ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("The albedo color: for glass, the color of the light that passes through it (white: clear)");
 	}
-	endProperty(EnvMapVulkanMaterial::AlbedoColorProperty, inherited);
-	inherited = beginProperty(EnvMapVulkanMaterial::MetalnessProperty);
+	endProperty(Material::AlbedoColorProperty, inherited);
+	inherited = beginProperty(Material::MetalnessProperty);
 	ImGui::BeginDisabled(glass);
 	ImGui::SliderFloat("Metalness", &metalness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp); // also a typed value (Ctrl+click)
 	ImGui::EndDisabled();
-	endProperty(EnvMapVulkanMaterial::MetalnessProperty, inherited);
-	inherited = beginProperty(EnvMapVulkanMaterial::RoughnessProperty);
+	endProperty(Material::MetalnessProperty, inherited);
+	inherited = beginProperty(Material::RoughnessProperty);
 	ImGui::SliderFloat(glass ? "Roughness (Frost)" : "Roughness", &roughness, 0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-	endProperty(EnvMapVulkanMaterial::RoughnessProperty, inherited);
+	endProperty(Material::RoughnessProperty, inherited);
 
 	float& tilingFactor = material->Get<float>("u_MaterialUniforms.TilingFactor");
 	float& emissiveIntensity = material->Get<float>("u_MaterialUniforms.EmissiveIntensity");
 	float& metalRoughPacked = material->Get<float>("u_MaterialUniforms.MetalRoughPacked");
 
-	inherited = beginProperty(EnvMapVulkanMaterial::TilingFactorProperty);
+	inherited = beginProperty(Material::TilingFactorProperty);
 	ImGui::DragFloat("Tiling Factor", &tilingFactor, 0.01f, 0.01f, 100.0f);
-	endProperty(EnvMapVulkanMaterial::TilingFactorProperty, inherited);
-	inherited = beginProperty(EnvMapVulkanMaterial::EmissiveIntensityProperty);
+	endProperty(Material::TilingFactorProperty, inherited);
+	inherited = beginProperty(Material::EmissiveIntensityProperty);
 	ImGui::DragFloat("Emissive Intensity", &emissiveIntensity, 0.05f, 0.0f, 100.0f);
-	endProperty(EnvMapVulkanMaterial::EmissiveIntensityProperty, inherited);
+	endProperty(Material::EmissiveIntensityProperty, inherited);
 
-	inherited = beginProperty(EnvMapVulkanMaterial::MetalRoughPackedProperty);
+	inherited = beginProperty(Material::MetalRoughPackedProperty);
 	bool packed = metalRoughPacked > 0.5f;
 	if (ImGui::Checkbox("Packed Metalness/Roughness Map", &packed))
 	{
@@ -784,18 +784,18 @@ void OnImGuiRenderMaterialEditor()
 		ImGui::SetTooltip("glTF metallicRoughness map: roughness is read from G and metalness from B (otherwise both from R).\n"
 			"Assign the same map to both the metalness and the roughness slot.");
 	}
-	endProperty(EnvMapVulkanMaterial::MetalRoughPackedProperty, inherited);
+	endProperty(Material::MetalRoughPackedProperty, inherited);
 
-	static const char* s_MapLabels[EnvMapVulkanMaterial::MapCount] = {
+	static const char* s_MapLabels[Material::MapCount] = {
 		"Use Albedo Map", "Use Normal Map", "Use Metalness Map", "Use Roughness Map", "Use Emissive Map", "Use AO Map" };
 
-	for (uint32_t i = 0; i < EnvMapVulkanMaterial::MapCount; i++)
+	for (uint32_t i = 0; i < Material::MapCount; i++)
 	{
 		ImGui::PushID((int)i);
 		ImGui::Separator();
 
-		const bool mapInherited = beginProperty(EnvMapVulkanMaterial::GetMapProperty(i));
-		H2M::Ref<H2M::Texture2D_H2M> map = material->GetMap(i);
+		const bool mapInherited = beginProperty(Material::GetMapProperty(i));
+		H2M::Ref<H2M::Texture2D> map = material->GetMap(i);
 
 		// Thumbnail of the map; also a drop target for images from the Content Browser
 		const ImVec2 thumbnailSize(64.0f, 64.0f);
@@ -826,12 +826,12 @@ void OnImGuiRenderMaterialEditor()
 		}
 		if (ImGui::IsItemHovered())
 		{
-			const char* colorSpace = EnvMapVulkanMaterial::IsColorMap(i) ? "sRGB (color data)" : "linear (raw data)";
+			const char* colorSpace = Material::IsColorMap(i) ? "sRGB (color data)" : "linear (raw data)";
 			if (map)
 			{
-				const H2M::ImageFormatH2M format = map->GetFormat();
-				const char* cooked = format == H2M::ImageFormatH2M::BC5 ? "cooked: BC5, red and green" :
-					format == H2M::ImageFormatH2M::BC7 || format == H2M::ImageFormatH2M::BC7_SRGB ? "cooked: BC7" : "not cooked: from the source image";
+				const H2M::ImageFormat format = map->GetFormat();
+				const char* cooked = format == H2M::ImageFormat::BC5 ? "cooked: BC5, red and green" :
+					format == H2M::ImageFormat::BC7 || format == H2M::ImageFormat::BC7_SRGB ? "cooked: BC7" : "not cooked: from the source image";
 				ImGui::SetTooltip("%s\n%s\n%u x %u, %s", map->GetPath().c_str(), colorSpace, map->GetWidth(), map->GetHeight(), cooked);
 			}
 			else
@@ -843,7 +843,7 @@ void OnImGuiRenderMaterialEditor()
 		ImGui::SameLine();
 		ImGui::BeginGroup();
 		{
-			float& toggle = material->Get<float>(EnvMapVulkanMaterial::GetMapToggleName(i));
+			float& toggle = material->Get<float>(Material::GetMapToggleName(i));
 			bool enabled = toggle > 0.5f;
 
 			ImGui::BeginDisabled(!map);
@@ -880,7 +880,7 @@ void OnImGuiRenderMaterialEditor()
 				// The sidecar's setting: read once per file, not each frame
 				static std::unordered_map<std::string, bool> s_CompressionOff;
 				const std::string mapPath = map->GetPath();
-				if (!EnvMapVulkanRenderTexture::IsRenderTextureFile(mapPath))
+				if (!RenderTexture::IsRenderTextureFile(mapPath))
 				{
 					auto known = s_CompressionOff.find(mapPath);
 					if (known == s_CompressionOff.end())
@@ -903,7 +903,7 @@ void OnImGuiRenderMaterialEditor()
 			}
 		}
 		ImGui::EndGroup();
-		endProperty(EnvMapVulkanMaterial::GetMapProperty(i), mapInherited);
+		endProperty(Material::GetMapProperty(i), mapInherited);
 
 		ImGui::PopID();
 	}

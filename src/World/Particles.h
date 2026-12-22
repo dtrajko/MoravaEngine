@@ -9,7 +9,7 @@
 /**
  * A particle emitter's settings (docs/engine/Game_Engine_Runtime_Guide.html, 12.1; the racing game's tire smoke): plain data
  * without a graphics API, saved in the scene (ParticleEmitterComponent). The renderer starts, moves and draws the particles
- * (EnvMapVulkanParticles): on the GPU, each emitter in a slice of one pool, MaxParticles long, where a new particle takes the
+ * (Particles): on the GPU, each emitter in a slice of one pool, MaxParticles long, where a new particle takes the
  * place of the oldest.
  *
  * A particle starts at the emitter (anywhere within StartRadius of it; along the way the emitter moved since the last frame,

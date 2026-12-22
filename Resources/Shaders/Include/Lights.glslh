@@ -1,5 +1,5 @@
 // The lights (EnvMapVulkanLights.h): the sun, the point and the spot lights in a uniform block (set 0, binding 5), and the
-// light grid's layout (EnvMapVulkanLightGrid, LightGrid.glsl). The std140 layouts must match EnvMapVulkanLightsGPU byte for
+// light grid's layout (LightGrid, LightGrid.glsl). The std140 layouts must match LightsGPU byte for
 // byte. Included by Include/FrameSet.glslh, and by LightGrid.glsl, which reads the same block in its own set.
 #ifndef LIGHTS_GLSLH
 #define LIGHTS_GLSLH
@@ -56,7 +56,7 @@ layout (std140, set = 0, binding = 5) uniform Lights
 // The slices: the first from the camera to LightGridNear meters, the others spaced evenly in log(depth) up to
 // LightGridFar, the last one on to the far plane. A cell is LightGridStride numbers in the buffer: a header (the count of
 // point lights | the count of spot lights << 16), then the point lights' indices, then the spot lights'.
-// EnvMapVulkanLightGrid has the same numbers (its buffer's size).
+// LightGrid has the same numbers (its buffer's size).
 const int LightGridX = 24;
 const int LightGridY = 14;
 const int LightGridZ = 32;

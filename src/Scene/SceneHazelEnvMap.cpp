@@ -4,8 +4,8 @@
 #include "Core/EnginePaths.h"
 
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/Texture.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "../../ImGuizmo/src/ImGuizmo.h"
 
@@ -126,7 +126,7 @@ SceneHazelEnvMap::SceneHazelEnvMap()
     m_Grid = new Grid(20);
     m_PivotScene = new Pivot(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(50.0f, 50.0f, 50.0f));
 
-    // H2M::RendererAPI_H2M::Init();
+    // H2M::RendererAPI::Init();
 
 #if defined(MORAVA_MONO)
     m_CsGame = new CsGame();

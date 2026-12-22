@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
@@ -20,7 +20,7 @@ struct GLFWwindow;
 namespace H2M
 {
 
-	class VulkanContextH2M : public RendererContextH2M
+	class VulkanContextH2M : public RendererContext
 	{
 	public:
 		VulkanContextH2M(Window* window);
@@ -32,7 +32,7 @@ namespace H2M
 
 		static VkInstance GetInstance() { return s_VulkanInstance; }
 
-		static Ref<VulkanContextH2M> Get() { return Ref<VulkanContextH2M>(RendererH2M::GetContext()); }
+		static Ref<VulkanContextH2M> Get() { return Ref<VulkanContextH2M>(RenderServices::GetContext()); }
 		static Ref<VulkanDeviceH2M> GetCurrentDevice() { return Get()->GetDevice(); }
 
 		// virtual void Create() override;                               // TODO: remove the method (replace with Init)

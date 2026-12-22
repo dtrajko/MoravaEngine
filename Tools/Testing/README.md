@@ -9,7 +9,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `Run-Engine.ps1` | Starts the editor or the player with a project or scene, closes it after some seconds, captures its window, summarizes the log | PowerShell |
 | `Capture-Window.ps1` | Saves a running window as a PNG (all of it, or a part enlarged) | PowerShell |
 | `gcc-check.sh` | Compiles source files with GCC for errors only | WSL (Ubuntu with `g++`) |
-| `vulkan-free-check.sh` | The renderer (`src/EnvMapVulkan`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
+| `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
 | `Sync-RacingTest.ps1` | Brings the Racing test copy (`D:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
 | `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`D:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
 | `Capture-OnLog.ps1` | Captures a window each time a line matching a pattern appears in the log (a test driver's photo moments) | PowerShell |
@@ -300,11 +300,12 @@ The renderer talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c). This l
 preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for H2M's frames in flight
 shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
 `H2M/Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
-it checks all of `src/EnvMapVulkan` (90 files, about two minutes, four at a time); the CI's Linux GCC Vulkan job runs it.
+it checks all of `src/Renderer` and what is left of `src/EnvMapVulkan`, the scene's files (88 files, about two minutes,
+four at a time); the CI's Linux GCC Vulkan job runs it.
 
 ```bash
 MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/vulkan-free-check.sh
-MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/vulkan-free-check.sh src/EnvMapVulkan/EnvMapVulkanWater.cpp
+MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/vulkan-free-check.sh src/Renderer/Water.cpp
 ```
 
 A failure names the header and the line: find where it comes from with `g++ -H` (the include tree), usually an engine
@@ -321,7 +322,7 @@ wsl bash Tools/Testing/gcc-check.sh src/UI/DebugOverlay.cpp src/Player/PlayerLay
 ```
 
 Files are compiled as the Vulkan build compiles them. Code shared by every graphics API (`src/Core` and the like) is
-also built for OpenGL and DirectX 11, where the Vulkan-only sources (`EnvMapVulkan/`, every path with "Vulkan" and `Scene/EditorAppScene`, as
+also built for OpenGL and DirectX 11, where the Vulkan-only sources (`Renderer/` but its `QualityTier.h`, every path with "Vulkan" and `Scene/EditorAppScene`, as
 `CMakeLists.txt` sorts them) are left out. Such a file still compiles when it includes one of their headers, but the
 build fails when it links: the functions behind the header aren't there. Guard those includes and calls with
 `#if defined(GRAPHICS_API_VULKAN)`. With `--api opengl` (or `directx11`) the check compiles the files for that API and
@@ -333,7 +334,7 @@ wsl bash Tools/Testing/gcc-check.sh --api opengl src/Core/ResourceManager.cpp
 
 ```
 == src/Core/ResourceManager.cpp
-Vulkan-only header included (not linked without Vulkan): src/EnvMapVulkan/EnvMapVulkanRenderTexture.h
+Vulkan-only header included (not linked without Vulkan): src/Renderer/RenderTexture.h
 ```
 
 From Git Bash, put `MSYS_NO_PATHCONV=1` in front (otherwise Git Bash rewrites the paths). Each file is printed, then

@@ -33,7 +33,7 @@ DRAW_CONSTANTS Material
 	float AOTexToggle;
 	float EmissiveIntensity;  // multiplies the emissive map (HDR values above 1 are fine)
 	float MetalRoughPacked;   // 1: glTF metallicRoughness map (roughness in G, metalness in B); 0: both maps read from R
-	float MaterialIndex;      // the material's entry in u_Materials (Include/FrameSet.glslh), set by EnvMapVulkanMaterialBuffer
+	float MaterialIndex;      // the material's entry in u_Materials (Include/FrameSet.glslh), set by MaterialBuffer
 } u_MaterialUniforms;
 
 // The material's flags (GPUMaterialFlag..., Include/GPUMaterial.glslh): from the material buffer
@@ -110,7 +110,7 @@ vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
 }
 
 #ifdef MATERIAL_CUTOUT
-// A cutout material (EnvMapVulkanMaterial::Surface::Cutout), in the cutout pipelines of the passes that write depth: no
+// A cutout material (Material::Surface::Cutout), in the cutout pipelines of the passes that write depth: no
 // surface where the albedo map's alpha is below the material's cutoff. Without the map nothing is cut away.
 void MaterialCutAway(vec2 texCoord)
 {

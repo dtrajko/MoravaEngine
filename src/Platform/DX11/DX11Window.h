@@ -4,7 +4,7 @@
 #include "Core/CommonStructs.h"
 #include "Platform/DX11/DX11InputListener.h"
 
-#include "H2M/Renderer/RendererContextH2M.h"
+#include "H2M/Renderer/RendererContext.h"
 
 
 /**
@@ -39,7 +39,7 @@ public:
 
 	virtual void SetInputMode(bool cursorEnabled) override {}
 
-	virtual H2M::Ref<H2M::RendererContextH2M> GetRenderContext() override { return m_RendererContext; }
+	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() override { return m_RendererContext; }
 
 	virtual void OnUpdate() override;
 
@@ -119,7 +119,7 @@ private:
 	};
 
 	WindowData m_Data;
-	H2M::Ref<H2M::RendererContextH2M> m_RendererContext;
+	H2M::Ref<H2M::RendererContext> m_RendererContext;
 
 	HWND m_HWND = nullptr; // windef.h
 

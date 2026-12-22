@@ -1,4 +1,4 @@
-// Set 1, per material: the PBR texture maps of an EnvMapVulkanMaterial (the PBR, glass and G-buffer prepass shaders).
+// Set 1, per material: the PBR texture maps of an Material (the PBR, glass and G-buffer prepass shaders).
 // Textures without a sampler of their own, read through a macro of the same name with the shared repeating sampler
 // (Include/Samplers.glslh), as the frame set's textures are (Include/FrameSet.glslh).
 #ifndef MATERIAL_MAPS_GLSLH

@@ -5,7 +5,7 @@
 
 #include "WaterVolume.glslh"
 
-// Set 1: the water's own resources (see EnvMapVulkanWater); binding 1, the settings, in Include/WaterSettings.glslh
+// Set 1: the water's own resources (see Water); binding 1, the settings, in Include/WaterSettings.glslh
 #include "WaterSettings.glslh"
 #include "Samplers.glslh" // the samplers its textures are read with
 layout (set = 1, binding = 0) uniform texture2D u_WaterNormalMap; // x in R, up in B, z in G

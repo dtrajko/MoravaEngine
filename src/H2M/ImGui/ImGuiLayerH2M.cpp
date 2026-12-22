@@ -5,7 +5,7 @@
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 #endif
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Core/Application.h"
 #if defined(GRAPHICS_API_VULKAN)
@@ -37,14 +37,14 @@ namespace H2M
 
 	ImGuiLayerH2M* ImGuiLayerH2M::Create()
 	{
-		switch (RendererAPI_H2M::Current())
+		switch (RendererAPI::Current())
 		{
-			case RendererAPITypeH2M::None:   return nullptr;
+			case RendererAPIType::None:   return nullptr;
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return new OpenGLImGuiLayerH2M("OpenGLImGuiLayerH2M");
+			case RendererAPIType::OpenGL: return new OpenGLImGuiLayerH2M("OpenGLImGuiLayerH2M");
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan:
+			case RendererAPIType::Vulkan:
 				switch (Application::Get()->GetSceneProperties().Name)
 				{
 					case SceneName::ENV_MAP_VULKAN:
@@ -56,7 +56,7 @@ namespace H2M
 				break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return new DX11ImGuiLayer("DX11ImGuiLayer");
+			case RendererAPIType::DX11:   return new DX11ImGuiLayer("DX11ImGuiLayer");
 #endif
 			default: break;
 		}

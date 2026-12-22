@@ -7,7 +7,7 @@
 #include "OpenGLShaderH2M.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 #include "H2M/Utilities/FileSystem.h"
 
 #include <string>
@@ -79,7 +79,7 @@ namespace H2M
 		m_ShaderSource = PreProcess(source);
 		Utils::CreateCacheDirectoryIfNeeded();
 		Ref<OpenGLShaderH2M> instance = this;
-		RendererH2M::Submit([instance, forceCompile]() mutable
+		RenderServices::Submit([instance, forceCompile]() mutable
 		{
 			std::array<std::vector<uint32_t>, 2> vulkanBinaries;
 			std::unordered_map<uint32_t, std::vector<uint32_t>> shaderData;
@@ -357,25 +357,25 @@ namespace H2M
 		}
 	}
 
-	static ShaderUniformTypeH2M SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
+	static ShaderUniformType SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
 	{
 		switch (type.basetype)
 		{
-		case spirv_cross::SPIRType::Boolean:  return ShaderUniformTypeH2M::Bool;
-		case spirv_cross::SPIRType::Int:      return ShaderUniformTypeH2M::Int;
-		case spirv_cross::SPIRType::UInt:     return ShaderUniformTypeH2M::UInt;
+		case spirv_cross::SPIRType::Boolean:  return ShaderUniformType::Bool;
+		case spirv_cross::SPIRType::Int:      return ShaderUniformType::Int;
+		case spirv_cross::SPIRType::UInt:     return ShaderUniformType::UInt;
 		case spirv_cross::SPIRType::Float:
-			if (type.vecsize == 1)            return ShaderUniformTypeH2M::Float;
-			if (type.vecsize == 2)            return ShaderUniformTypeH2M::Vec2;
-			if (type.vecsize == 3)            return ShaderUniformTypeH2M::Vec3;
-			if (type.vecsize == 4)            return ShaderUniformTypeH2M::Vec4;
+			if (type.vecsize == 1)            return ShaderUniformType::Float;
+			if (type.vecsize == 2)            return ShaderUniformType::Vec2;
+			if (type.vecsize == 3)            return ShaderUniformType::Vec3;
+			if (type.vecsize == 4)            return ShaderUniformType::Vec4;
 
-			if (type.columns == 3)            return ShaderUniformTypeH2M::Mat3;
-			if (type.columns == 4)            return ShaderUniformTypeH2M::Mat4;
+			if (type.columns == 3)            return ShaderUniformType::Mat3;
+			if (type.columns == 4)            return ShaderUniformType::Mat4;
 			break;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown type!");
-		return ShaderUniformTypeH2M::None;
+		return ShaderUniformType::None;
 	}
 
 	void OpenGLShaderH2M::Compile(const std::vector<uint32_t>& vertexBinary, const std::vector<uint32_t>& fragmentBinary)
@@ -401,7 +401,7 @@ namespace H2M
 
 			auto location = compiler.get_decoration(resource.id, spv::DecorationLocation);
 			int memberCount = static_cast<int>(bufferType.member_types.size());
-			ShaderBufferH2M& buffer = m_Buffers[bufferName];
+			ShaderBuffer& buffer = m_Buffers[bufferName];
 			buffer.Name = bufferName;
 			buffer.Size = static_cast<uint32_t>(bufferSize) - m_ConstantBufferOffset;
 			for (int i = 0; i < memberCount; i++)
@@ -412,7 +412,7 @@ namespace H2M
 				auto offset = compiler.type_struct_member_offset(bufferType, i) - m_ConstantBufferOffset;
 
 				std::string uniformName = bufferName + "." + memberName;
-				buffer.Uniforms[uniformName] = ShaderUniformH2M(uniformName, SPIRTypeToShaderUniformType(type), static_cast<uint32_t>(size), offset);
+				buffer.Uniforms[uniformName] = ShaderUniform(uniformName, SPIRTypeToShaderUniformType(type), static_cast<uint32_t>(size), offset);
 			}
 
 			m_ConstantBufferOffset += static_cast<uint32_t>(bufferSize);
@@ -440,7 +440,7 @@ namespace H2M
 
 			if (s_UniformBuffers.find(bindingPoint) == s_UniformBuffers.end())
 			{
-				ShaderUniformBufferH2M& buffer = s_UniformBuffers[bindingPoint];
+				ShaderUniformBuffer& buffer = s_UniformBuffers[bindingPoint];
 				buffer.Name = resource.name;
 				buffer.BindingPoint = bindingPoint;
 				buffer.Size = bufferSize;
@@ -470,7 +470,7 @@ namespace H2M
 			else
 			{
 				// Validation
-				ShaderUniformBufferH2M& buffer = s_UniformBuffers.at(bindingPoint);
+				ShaderUniformBuffer& buffer = s_UniformBuffers.at(bindingPoint);
 				MORAVA_CORE_ASSERT(buffer.Name == resource.name); // Must be the same buffer
 				if (bufferSize > buffer.Size) // Resize buffer if needed
 				{
@@ -497,7 +497,7 @@ namespace H2M
 
 			GLint location = glGetUniformLocation(m_RendererID, name.c_str());
 			//MORAVA_CORE_ASSERT(location != -1);
-			m_Resources[name] = ShaderResourceDeclarationH2M(name, binding, 1);
+			m_Resources[name] = ShaderResourceDeclaration(name, binding, 1);
 			glUniform1i(location, binding);
 		}
 	}
@@ -509,7 +509,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::Bind()
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			glUseProgram(m_RendererID);
 		});
 	}
@@ -652,7 +652,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)
 	{
-		ShaderUniformBufferH2M* uniformBuffer = nullptr;
+		ShaderUniformBuffer* uniformBuffer = nullptr;
 		for (auto& [bindingPoint, ub] : s_UniformBuffers)
 		{
 			if (ub.Name == name)
@@ -669,7 +669,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, float value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -679,7 +679,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, uint32_t value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -689,7 +689,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, int value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -699,7 +699,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, const glm::vec2& value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -709,7 +709,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, const glm::vec3& value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -719,7 +719,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, const glm::vec4& value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -729,7 +729,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, const glm::mat3& value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -739,7 +739,7 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUniform(const std::string& fullname, const glm::mat4& value)
 	{
-		RendererH2M::Submit([=]()
+		RenderServices::Submit([=]()
 		{
 			MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 			GLint location = m_UniformLocations.at(fullname);
@@ -749,49 +749,49 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetUInt(const std::string& name, uint32_t value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformUInt(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetFloat(const std::string& name, float value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformFloat(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetInt(const std::string& name, int value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformInt(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetFloat2(const std::string& name, const glm::vec2& value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformFloat2(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetFloat3(const std::string& name, const glm::vec3& value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformFloat3(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetFloat4(const std::string& name, const glm::vec4& value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformFloat4(name, value);
 		});
 	}
 
 	void OpenGLShaderH2M::SetMat4(const std::string& name, const glm::mat4& value)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformMat4(name, value);
 		});
 	}
@@ -812,12 +812,12 @@ namespace H2M
 
 	void OpenGLShaderH2M::SetIntArray(const std::string& name, int* values, uint32_t size)
 	{
-		RendererH2M::Submit([=]() {
+		RenderServices::Submit([=]() {
 			UploadUniformIntArray(name, values, size);
 		});
 	}
 
-	const ShaderResourceDeclarationH2M* OpenGLShaderH2M::GetShaderResource(const std::string& name)
+	const ShaderResourceDeclaration* OpenGLShaderH2M::GetShaderResource(const std::string& name)
 	{
 		if (m_Resources.find(name) == m_Resources.end())
 			return nullptr;

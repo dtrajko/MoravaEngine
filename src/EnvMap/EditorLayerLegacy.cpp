@@ -1,9 +1,9 @@
 #include "EditorLayerLegacy.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
-#include "H2M/Renderer/RenderPassH2M.h"
-#include "H2M/Renderer/Renderer2D_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
+#include "H2M/Renderer/RenderPass.h"
+#include "H2M/Renderer/Renderer2D.h"
 #include "H2M/Scene/ComponentsH2M.h"
 #include "H2M/Scene/SceneLegacy.h"
 #include "H2M/Scene/SceneSerializerH2M.h"
@@ -13,10 +13,10 @@
 #include "Core/Util.h"
 #include "EnvMap/EnvMapSceneRendererLegacy.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Light/PointLight.h"
+#include "Light/PointLightLegacy.h"
 #include "Material/MaterialLibraryLegacy.h"
 #include "Mesh/GeometryFactory.h"
-#include "Renderer/RendererBasic.h"
+#include "Renderer_Legacy/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 #include "cross-platform/ImGuizmo/src/ImGuizmo.h"
@@ -25,7 +25,7 @@
 
 
 SelectionMode EditorLayerLegacy::s_SelectionMode = SelectionMode::Entity;
-H2M::Ref<H2M::Texture2D_H2M> EditorLayerLegacy::s_CheckerboardTexture;
+H2M::Ref<H2M::Texture2D> EditorLayerLegacy::s_CheckerboardTexture;
 H2M::Ref<PBRMaterialLegacy> EditorLayerLegacy::s_DefaultMaterial;
 H2M::Ref<PBRMaterialLegacy> EditorLayerLegacy::s_LightMaterial;
 
@@ -40,7 +40,7 @@ static void ShowRendererWindow(bool* p_open)
 		const char* device = "N/A";
 		const char* version = "N/A";
 
-		if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
+		if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
 		{
 			vendor = (const char*)glGetString(GL_VENDOR);
 			device = (const char*)glGetString(GL_RENDERER);
@@ -126,7 +126,7 @@ void EditorLayerLegacy::Init()
     SetupShaders();
 
     bool depthTest = true;
-    H2M::Renderer2D_H2M::InitObsolete();
+    H2M::Renderer2D::InitObsolete();
 
     m_SceneHierarchyPanel = new H2M::SceneHierarchyPanelH2M(m_EditorScene);
     m_SceneHierarchyPanel->SetSelectionChangedCallback(std::bind(&EditorLayerLegacy::SelectEntity, this, std::placeholders::_1));
@@ -160,7 +160,7 @@ void EditorLayerLegacy::Init()
     m_WindowTitleStatic = Application::Get()->GetWindow()->GetTitle();
     UpdateWindowTitle("New Scene");
 
-    EnvMapSharedData::s_ShadowMapDirLight = H2M::Ref<ShadowMap>::Create();
+    EnvMapSharedData::s_ShadowMapDirLight = H2M::Ref<ShadowMapLegacy>::Create();
     EnvMapSharedData::s_ShadowMapDirLight->Init(m_Scene->GetSettings().shadowMapWidth, m_Scene->GetSettings().shadowMapHeight);
 
     m_LightDirection = glm::normalize(glm::vec3(0.05f, -0.85f, 0.05f));
@@ -177,11 +177,11 @@ void EditorLayerLegacy::Init()
 
 void EditorLayerLegacy::OnAttach()
 {
-    s_CheckerboardTexture = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/Hazel/Checkerboard.tga", false);
-    m_PlayButtonTex = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/Hazel/PlayButton.png", false);
+    s_CheckerboardTexture = H2M::Texture2D::Create(TEXTURES_DIR "/Hazel/Checkerboard.tga", false);
+    m_PlayButtonTex = H2M::Texture2D::Create(TEXTURES_DIR "/Hazel/PlayButton.png", false);
 
-    m_IconPlay = H2M::Texture2D_H2M::Create(RESOURCES_DIR "/Icons/PlayButton.png", false);
-    m_IconStop = H2M::Texture2D_H2M::Create(RESOURCES_DIR "/Icons/StopButton.png", false);
+    m_IconPlay = H2M::Texture2D::Create(RESOURCES_DIR "/Icons/PlayButton.png", false);
+    m_IconStop = H2M::Texture2D::Create(RESOURCES_DIR "/Icons/StopButton.png", false);
 }
 
 EditorLayerLegacy::~EditorLayerLegacy()
@@ -269,11 +269,11 @@ void EditorLayerLegacy::SetupRenderFramebuffer()
     m_PostProcessingFramebuffer->Generate(width, height);
 
     // Framebuffer with multiple attachments Hazel2D style
-    // H2M::FramebufferSpecificationH2M framebufferSpecH2M;
+    // H2M::FramebufferSpecification framebufferSpecH2M;
     // framebufferSpecH2M.Width = width;
     // framebufferSpecH2M.Height = height;
-    // framebufferSpecH2M.Attachments = { H2M::ImageFormatH2M::RGBA8, H2M::ImageFormatH2M::RED_INTEGER, H2M::ImageFormatH2M::Depth };
-    // m_RenderFramebufferTempH2M = H2M::FramebufferH2M::Create(framebufferSpecH2M);
+    // framebufferSpecH2M.Attachments = { H2M::ImageFormat::RGBA8, H2M::ImageFormat::RED_INTEGER, H2M::ImageFormat::Depth };
+    // m_RenderFramebufferTempH2M = H2M::Framebuffer::Create(framebufferSpecH2M);
 }
 
 H2M::EntityH2M EditorLayerLegacy::CreateEntity(const std::string& name)
@@ -294,7 +294,7 @@ H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
 
     Log::GetLogger()->debug("EditorLayerLegacy::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
 
-    H2M::Ref<H2M::ModelH2M> mesh = H2M::Ref<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::Ref<H2M::MaterialH2M>(), isAnimated);
+    H2M::Ref<H2M::ModelH2M> mesh = H2M::Ref<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::Ref<H2M::ShaderMaterial>(), isAnimated);
 
     mesh->SetTimeMultiplier(1.0f);
 
@@ -410,7 +410,7 @@ void EditorLayerLegacy::UpdateUniforms()
     /**** BEGIN Shaders/Hazel/Outline ****/
 }
 
-void EditorLayerLegacy::SetSkybox(H2M::Ref<H2M::TextureCubeH2M> skybox)
+void EditorLayerLegacy::SetSkybox(H2M::Ref<H2M::TextureCube> skybox)
 {
     m_SkyboxTexture = skybox;
     m_SkyboxTexture->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
@@ -442,12 +442,12 @@ void EditorLayerLegacy::OnUpdate(float ts)
 
             if (m_DrawOnTopBoundingBoxes)
             {
-                // H2M::RendererH2M::BeginRenderPass(H2M::SceneRendererLegacy::GetFinalRenderPass(), false);
+                // H2M::RenderServices::BeginRenderPass(H2M::SceneRendererLegacy::GetFinalRenderPass(), false);
                 // auto viewProj = s_EditorCamera->GetViewProjection();
                 // H2M::Renderer2D::BeginScene(viewProj, false);
                 // // TODO: Renderer::DrawAABB(m_MeshEntity.GetComponent<MeshComponentH2M>(), m_MeshEntity.GetComponent<TransformComponentH2M>());
                 // H2M::Renderer2D::EndScene();
-                // H2M::RendererH2M::EndRenderPass();
+                // H2M::RenderServices::EndRenderPass();
             }
             break;
         }
@@ -500,7 +500,7 @@ void EditorLayerLegacy::OnUpdateEditor(H2M::Ref<H2M::SceneLegacy> scene, float t
     // m_EditorScene = scene;
     // m_ActiveScene = scene;
 
-    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), H2M::SceneRendererCameraH2M{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
+    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), H2M::SceneRendererCamera{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
 
     UpdateUniforms();
 
@@ -1441,7 +1441,7 @@ void EditorLayerLegacy::UI_Toolbar()
 
     float size = ImGui::GetWindowHeight() - 8.0f;
 
-    H2M::Ref<H2M::Texture2D_H2M> icon = m_SceneState == SceneState::Edit ? m_IconPlay : m_IconStop;
+    H2M::Ref<H2M::Texture2D> icon = m_SceneState == SceneState::Edit ? m_IconPlay : m_IconStop;
 
     ImGui::SameLine((ImGui::GetWindowContentRegionMax().x * 0.5f) - (size * 0.5f));
 
@@ -2114,7 +2114,7 @@ void EditorLayerLegacy::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transfo
 
         EnvMapSharedData::s_ShaderHazelPBR->SetMat4("u_Transform", transform * submesh->Transform);
 
-        if (material->GetFlag(H2M::MaterialFlagH2M::DepthTest)) { // TODO: Fix Material flags
+        if (material->GetFlag(H2M::MaterialFlag::DepthTest)) { // TODO: Fix Material flags
             RendererBasic::EnableDepthTest();
         }
         else {
@@ -2433,8 +2433,8 @@ void EditorLayerLegacy::OnOverlayRender()
 {
     //  glm::mat4 viewProj = m_EditorCamera->GetViewProjection();
     //  
-    //  // H2M::Renderer2D_H2M::BeginScene(*m_EditorCamera);
-    //  H2M::Renderer2D_H2M::BeginScene(viewProj, true);
+    //  // H2M::Renderer2D::BeginScene(*m_EditorCamera);
+    //  H2M::Renderer2D::BeginScene(viewProj, true);
     //  {
     //      auto view = m_ActiveScene->GetAllEntitiesWith<H2M::TransformComponentH2M, H2M::CircleCollider2DComponentH2M>();
     //  
@@ -2448,11 +2448,11 @@ void EditorLayerLegacy::OnOverlayRender()
     //          glm::mat4 transform = glm::translate(glm::mat4(1.0f), translation);
     //          transform = glm::scale(transform, scale);
     //  
-    //          H2M::Renderer2D_H2M::DrawCircle(tc.GetTransform(), glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), 1.0f, 0.0f, (int)entity);
-    //          // H2M::Renderer2D_H2M::DrawCircle(transform, glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), /*thickness=*/0.05f, /*fade=*/0.005f, /*entityID=*/-1);
+    //          H2M::Renderer2D::DrawCircle(tc.GetTransform(), glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), 1.0f, 0.0f, (int)entity);
+    //          // H2M::Renderer2D::DrawCircle(transform, glm::vec4(0.0f, 1.0f, 0.0f, 1.0f), /*thickness=*/0.05f, /*fade=*/0.005f, /*entityID=*/-1);
     //      }
     //  }
-    //  H2M::Renderer2D_H2M::EndScene();
+    //  H2M::Renderer2D::EndScene();
 }
 
 void EditorLayerLegacy::OnSelected(const SelectedSubmesh& selectionContext)

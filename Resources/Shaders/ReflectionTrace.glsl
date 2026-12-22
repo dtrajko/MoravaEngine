@@ -1,4 +1,4 @@
-// Ray-traced reflections, step 1 (see EnvMapVulkanReflections and Phase H.3 of
+// Ray-traced reflections, step 1 (see Reflections and Phase H.3 of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): what each pixel's surface reflects, found by a ray.
 // The mesh shaders take their reflections from the environment map, which shows the sky and nothing of the scene: a room
 // reflects the sky through its walls. Here a ray leaves the surface the way a reflection does and brings back what it
@@ -24,7 +24,7 @@
 
 #include "Include/RayTracing.glslh"
 
-// Must match EnvMapVulkanReflections::TracePush
+// Must match Reflections::TracePush
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS ReflectionTracePush
 {

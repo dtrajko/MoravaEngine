@@ -11,7 +11,7 @@
 #include "Mesh/Block.h"
 #include "Shader/MoravaShader.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "../../ImGuizmo/src/ImGuizmo.h"
 
@@ -105,7 +105,7 @@ SceneAnimPBR::SceneAnimPBR()
     m_ViewportFocused = false;
     m_ViewportHovered = false;
 
-    H2M::RendererH2M::Init();
+    H2M::RenderServices::Init();
 
     SetCamera();
     SetLightManager();

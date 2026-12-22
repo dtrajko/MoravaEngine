@@ -5,7 +5,7 @@
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "LearnOpenGL/ModelJoey.h"
 #include "LearnOpenGL/ModelSSAO.h"
-#include "SSAO/SSAO.h"
+#include "SSAO/SSAOLegacy.h"
 
 
 class SceneSSAO : public AppScene
@@ -29,7 +29,7 @@ private:
 	void SetupSSAO();
 
 private:
-	SSAO m_SSAO;
+	SSAOLegacy m_SSAO;
 	std::map<std::string, ModelSSAO*> modelsSSAO;
 
 	enum class RenderTarget

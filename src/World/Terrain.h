@@ -106,7 +106,7 @@ struct TerrainHeightMap
 
 // What a terrain follows (TerrainSettings' Guide values): the surfaces of its guides (a road's driven surface), as triangles
 // in the terrain's space. The renderer, physics and the editor gather them from the guide entities the same way
-// (EnvMapVulkanTerrain::GatherGuides), so they all have the same heights
+// (TerrainRenderer::GatherGuides), so they all have the same heights
 struct TerrainGuides
 {
 	std::vector<std::array<glm::vec3, 3>> Triangles;

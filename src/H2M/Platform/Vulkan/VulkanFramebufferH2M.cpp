@@ -19,7 +19,7 @@
 namespace H2M
 {
 
-	VulkanFramebufferH2M::VulkanFramebufferH2M(const FramebufferSpecificationH2M& spec)
+	VulkanFramebufferH2M::VulkanFramebufferH2M(const FramebufferSpecification& spec)
 		: m_Specification(spec)
 	{
 		if (spec.Width == 0 || spec.Height == 0)
@@ -34,8 +34,8 @@ namespace H2M
 		}
 
 		// Create attachment descriptors immediately
-		m_Attachments.emplace_back(Image2D_H2M::Create(ImageFormatH2M::RGBA32F, m_Width, m_Height));
-		m_Attachments.emplace_back(Image2D_H2M::Create(ImageFormatH2M::Depth, m_Width, m_Height));
+		m_Attachments.emplace_back(Image2D::Create(ImageFormat::RGBA32F, m_Width, m_Height));
+		m_Attachments.emplace_back(Image2D::Create(ImageFormat::Depth, m_Width, m_Height));
 
 		Resize((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
 		// ResizeEnvMapVulkan((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
@@ -66,12 +66,12 @@ namespace H2M
 
 	// Color attachment format from the specification (first non-depth attachment). Scene framebuffers use a float
 	// format so HDR values above 1.0 survive until exposure/tonemapping; specs without a color format stay 8-bit.
-	static VkFormat GetColorAttachmentFormat(const FramebufferSpecificationH2M& spec)
+	static VkFormat GetColorAttachmentFormat(const FramebufferSpecification& spec)
 	{
-		ImageFormatH2M format = ImageFormatH2M::RGBA;
+		ImageFormat format = ImageFormat::RGBA;
 		for (const auto& attachment : spec.Attachments.Attachments)
 		{
-			if (attachment.Format != ImageFormatH2M::None && !Utils::IsDepthFormat(attachment.Format))
+			if (attachment.Format != ImageFormat::None && !Utils::IsDepthFormat(attachment.Format))
 			{
 				format = attachment.Format;
 				break;
@@ -80,9 +80,9 @@ namespace H2M
 
 		switch (format)
 		{
-			case ImageFormatH2M::RGBA16F:
+			case ImageFormat::RGBA16F:
 				return VK_FORMAT_R16G16B16A16_SFLOAT;
-			case ImageFormatH2M::RGBA32F:
+			case ImageFormat::RGBA32F:
 			{
 				// The pipelines blend into the color attachment and the composite pass samples it with linear filtering:
 				// guaranteed for 16-bit float, optional for 32-bit float
@@ -115,7 +115,7 @@ namespace H2M
 		if (!m_Specification.SwapChainTarget)
 		{
 			// Ref<VulkanFramebuffer> instance = this;
-			// RendererH2M::Submit([instance, width, height]() mutable
+			// RenderServices::Submit([instance, width, height]() mutable
 			// {
 			// });
 			{
@@ -191,7 +191,7 @@ namespace H2M
 					m_DepthFormat = depthFormat;
 
 					// Copied between render passes and sampled after them (Specification.CopySource:
-					// EnvMapVulkanGBuffer, the ambient occlusion...); the view of an attachment covers depth and stencil
+					// GBuffer, the ambient occlusion...); the view of an attachment covers depth and stencil
 					RHI::TextureDesc depthDesc;
 					depthDesc.Width = width;
 					depthDesc.Height = height;
@@ -317,7 +317,7 @@ namespace H2M
 		return 0;
 	}
 
-	void VulkanFramebufferH2M::AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func)
+	void VulkanFramebufferH2M::AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func)
 	{
 		m_ResizeCallbacks.push_back(func);
 	}

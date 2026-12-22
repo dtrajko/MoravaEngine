@@ -2,7 +2,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Renderer/ShaderH2M.h"
+#include "H2M/Renderer/Shader.h"
 
 #include "DX11Shader.h"
 #include "DX11Texture2D.h"
@@ -11,7 +11,7 @@
 class DX11ComputePipeline : public H2M::RefCounted
 {
 public:
-	DX11ComputePipeline(H2M::Ref<H2M::ShaderH2M> computeShader);
+	DX11ComputePipeline(H2M::Ref<H2M::Shader> computeShader);
 	~DX11ComputePipeline();
 
 	void Execute();
@@ -20,7 +20,7 @@ public:
 	void Dispatch();
 	void End();
 
-	H2M::Ref<H2M::ShaderH2M> GetShader() { return m_Shader; }
+	H2M::Ref<H2M::Shader> GetShader() { return m_Shader; }
 
 	void SetPushConstants(const void* data, uint32_t size);
 
@@ -28,6 +28,6 @@ private:
 	void CreatePipeline();
 
 private:
-	H2M::Ref<H2M::ShaderH2M> m_Shader;
+	H2M::Ref<H2M::Shader> m_Shader;
 
 };

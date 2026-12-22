@@ -1,9 +1,9 @@
 #pragma once
 
 #include "Core/CommonValues.h"
-#include "Light/DirectionalLight.h"
-#include "Light/PointLight.h"
-#include "Light/SpotLight.h"
+#include "Light/DirectionalLightLegacy.h"
+#include "Light/PointLightLegacy.h"
+#include "Light/SpotLightLegacy.h"
 #include "Scene/AppScene.h"
 
 
@@ -16,9 +16,9 @@ public:
 	static void Init(SceneSettings sceneSettings);
 
 public:
-	static DirectionalLight directionalLight;
-	static PointLight pointLights[MAX_POINT_LIGHTS];
-	static SpotLight spotLights[MAX_SPOT_LIGHTS];
+	static DirectionalLightLegacy directionalLight;
+	static PointLightLegacy pointLights[MAX_POINT_LIGHTS];
+	static SpotLightLegacy spotLights[MAX_SPOT_LIGHTS];
 
 	static unsigned int pointLightCount;
 	static unsigned int spotLightCount;

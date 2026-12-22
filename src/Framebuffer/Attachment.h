@@ -1,7 +1,7 @@
 #pragma once
 
 #include "H2M/Core/Ref.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 
 enum class AttachmentType
@@ -23,15 +23,15 @@ enum class AttachmentFormat
 	RGBA                = 7,
 	RGBA16F             = 8,
 	RGBA8               = 9,
-	RGB                 = 10, // H2M::ImageFormatH2M
-	RGBA32F             = 11, // H2M::ImageFormatH2M
-	RG32F               = 12, // H2M::ImageFormatH2M
-	SRGB                = 13, // H2M::ImageFormatH2M
-	DEPTH32F            = 14, // H2M::ImageFormatH2M
+	RGB                 = 10, // H2M::ImageFormat
+	RGBA32F             = 11, // H2M::ImageFormat
+	RG32F               = 12, // H2M::ImageFormat
+	SRGB                = 13, // H2M::ImageFormat
+	DEPTH32F            = 14, // H2M::ImageFormat
 	RED_INTEGER         = 15, // For storing EntityIDs
 };
 
-class Attachment : public H2M::TextureH2M
+class Attachment : public H2M::Texture
 {
 public:
 	Attachment();
@@ -47,10 +47,10 @@ public:
 	virtual void Unbind() = 0;
 
 	// virtual methods from H2M::HazelTexture
-	virtual H2M::ImageFormatH2M GetFormat() const override;
+	virtual H2M::ImageFormat GetFormat() const override;
 	virtual uint64_t GetHash() const override { Log::GetLogger()->error("Attachment::GetHash - method not implemented!"); return 0; }
-	virtual H2M::TextureTypeH2M GetType() const override { Log::GetLogger()->error("Attachment::GetType - method not implemented!"); return H2M::TextureTypeH2M(); }
-	virtual bool operator==(const TextureH2M& other) const override { Log::GetLogger()->error("Attachment::operator== - method not implemented!"); return false; }
+	virtual H2M::TextureType GetType() const override { Log::GetLogger()->error("Attachment::GetType - method not implemented!"); return H2M::TextureType(); }
+	virtual bool operator==(const Texture& other) const override { Log::GetLogger()->error("Attachment::operator== - method not implemented!"); return false; }
 	virtual void SetData(void* data, uint32_t size) override { Log::GetLogger()->error("Attachment::SetData - method not implemented!"); }
 	virtual uint32_t GetMipLevelCount() const override { Log::GetLogger()->error("Attachment::GetMipLevelCount - method not implemented!"); return 0; }
 	virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override;

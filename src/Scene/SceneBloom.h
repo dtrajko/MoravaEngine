@@ -5,7 +5,7 @@
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "LearnOpenGL/ModelJoey.h"
 #include "LearnOpenGL/ModelSSAO.h"
-#include "SSAO/SSAO.h"
+#include "SSAO/SSAOLegacy.h"
 
 
 class SceneBloom : public AppScene
@@ -44,8 +44,8 @@ private:
 	H2M::Ref<MoravaShader> m_ShaderBlur;
 	H2M::Ref<MoravaShader> m_ShaderBloomFinal;
 
-	// H2M::Ref<H2M::Texture2D_H2M> m_TextureWood;
-	// H2M::Ref<H2M::Texture2D_H2M> m_TextureContainer;
+	// H2M::Ref<H2M::Texture2D> m_TextureWood;
+	// H2M::Ref<H2M::Texture2D> m_TextureContainer;
 
 	unsigned int m_TextureWood;
 	unsigned int m_TextureContainer;

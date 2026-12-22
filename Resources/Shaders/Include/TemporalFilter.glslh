@@ -1,4 +1,4 @@
-// The temporal filter (see EnvMapVulkanTemporalFilter and Phase F of
+// The temporal filter (see TemporalFilter and Phase F of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): a noisy image averaged over the frames. Every pixel is mixed with what
 // the same surface point had in the frames before (the history), found through the G-buffer's motion.
 //
@@ -21,7 +21,7 @@ layout (binding = 4) uniform texture2D u_HistoryInfo;  // with it: r = the depth
 layout (binding = 5, TEMPORAL_FORMAT) restrict writeonly uniform image2D o_History;
 layout (binding = 6, rg16f) restrict writeonly uniform image2D o_HistoryInfo;
 
-// Must match EnvMapVulkanTemporalFilter::Push
+// Must match TemporalFilter::Push
 #include "DrawConstants.glslh"
 DRAW_CONSTANTS TemporalPush
 {

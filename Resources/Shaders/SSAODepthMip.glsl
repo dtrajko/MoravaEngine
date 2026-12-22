@@ -1,4 +1,4 @@
-// Ambient occlusion, step 2 (see EnvMapVulkanSSAO and Include/SSAO.glslh): a smaller level of the
+// Ambient occlusion, step 2 (see SSAO and Include/SSAO.glslh): a smaller level of the
 // linear depth image from the level above it, one dispatch per level. Samples far from their pixel read
 // the small levels: fewer texels, so the lookups stay in the cache.
 // A texel is the average of its four, without those far in front of the farthest one: a thin object in front of a wall

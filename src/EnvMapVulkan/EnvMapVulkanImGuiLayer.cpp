@@ -54,7 +54,7 @@ void EnvMapVulkanImGuiLayer::OnAttach()
 	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;         // Enable Multi-Viewport / Platform Windows
 
 	// The platform's and the renderer's backends (ImGui draws in the window's back buffer, in the renderer's render pass
-	// there: EnvMapVulkanRenderer::CompositePass)
+	// there: Renderer::CompositePass)
 	RHI::Device* device = RHI::GetDevice();
 	m_Renderer = RHI::CreateImGuiRenderer(device);
 	if (!m_Renderer || !m_Renderer->Init(Application::Get()->GetWindow()->GetHandle()))

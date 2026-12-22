@@ -2,10 +2,10 @@
 
 #include "DX11Context.h"
 #include "DX11Framebuffer.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
-DX11Pipeline::DX11Pipeline(const H2M::PipelineSpecificationH2M& spec)
+DX11Pipeline::DX11Pipeline(const H2M::PipelineSpecification& spec)
 	: m_Specification(spec)
 {
 	Invalidate();

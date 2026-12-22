@@ -1,9 +1,9 @@
 // The Scene Hierarchy panel
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -50,7 +50,7 @@ static void StartRenaming(EnvMapVulkanEntityID entity)
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<EnvMapVulkanMaterial> material)
+void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> material)
 {
 	const bool toSelection = s_EditorSelection.IsSelected(target) && s_EditorSelection.GetAll().size() > 1;
 	const std::vector<EnvMapVulkanEntityID> targets = toSelection ? s_EditorSelection.GetAll() : std::vector<EnvMapVulkanEntityID>{ target };
@@ -90,7 +90,7 @@ static void AcceptMaterialDropOnEntity(EnvMapVulkanEntityID entity)
 	{
 		return;
 	}
-	const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
+	const auto& materials = MaterialLibrary::GetMaterials();
 	uint32_t index = *(const uint32_t*)payload->Data;
 	if (index >= materials.size())
 	{
@@ -528,7 +528,7 @@ void OnImGuiRenderSceneHierarchy()
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Load a model, add a point or spot light (up to %u each), the water or a probe volume (one each per scene).\n"
-			"Models can also be dropped here or onto the viewport from the Content Browser", EnvMapVulkanLightsGPU::MaxPointLights);
+			"Models can also be dropped here or onto the viewport from the Content Browser", LightsGPU::MaxPointLights);
 	}
 	ImGui::SameLine();
 	ImGui::Checkbox("Light Icons", &s_ShowLightGizmos);

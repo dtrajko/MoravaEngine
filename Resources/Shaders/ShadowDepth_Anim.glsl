@@ -1,6 +1,6 @@
 // Shadow map depth pass for skinned meshes (Vulkan): same as ShadowDepth.glsl, with the vertex moved by the
 // bone matrices of the current animation frame. The bone buffer is the mesh's own object set, set 2 as in HazelPBR_Anim.glsl
-// (the layout the renderer declares, EnvMapVulkanBindings).
+// (the layout the renderer declares, Bindings).
 #type vertex
 #version 450 core
 

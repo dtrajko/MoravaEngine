@@ -8,27 +8,27 @@
 
 #pragma once
 
-#include "H2M/Renderer/RendererTypesH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/RendererTypes.h"
+#include "H2M/Renderer/Texture.h"
 
 
 namespace H2M
 {
 
-	class OpenGLTexture2D_H2M : public Texture2D_H2M
+	class OpenGLTexture2D_H2M : public Texture2D
 	{
 	public:
-		OpenGLTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data);
+		OpenGLTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, const void* data);
 		OpenGLTexture2D_H2M(const std::string& path, bool srgb);
-		OpenGLTexture2D_H2M(const std::string& path, TexturePropertiesH2M properties = TexturePropertiesH2M());
+		OpenGLTexture2D_H2M(const std::string& path, TextureProperties properties = TextureProperties());
 		// OpenGLTexture2D(HazelImageFormat format, uint32_t width, uint32_t height, TextureWrap wrap);
 		virtual ~OpenGLTexture2D_H2M();
 
 		virtual void Bind(uint32_t slot = 0) const;
 
-		virtual Ref<Image2D_H2M> GetImage() const override { return m_Image; }
+		virtual Ref<Image2D> GetImage() const override { return m_Image; }
 
-		virtual ImageFormatH2M GetFormat() const override { return m_Image->GetFormat(); }
+		virtual ImageFormat GetFormat() const override { return m_Image->GetFormat(); }
 		virtual uint32_t GetWidth() const override { return m_Width; }
 		virtual uint32_t GetHeight() const override { return m_Height; }
 		// This function currently returns the expected number of mips based on image size,
@@ -47,7 +47,7 @@ namespace H2M
 
 		virtual uint64_t GetHash() const { return m_Image->GetHash(); }
 
-		virtual bool operator==(const TextureH2M& other) const override
+		virtual bool operator==(const Texture& other) const override
 		{
 			// return m_Image->GetHash() == other.m_Image->GetHash();
 			return m_RendererID == ((OpenGLTexture2D_H2M&)other).m_RendererID;
@@ -60,9 +60,9 @@ namespace H2M
 		// void Resize(uint32_t width, uint32_t height); // method removed in Hazel Live 18.03.2021 #2
 
 	private:
-		Ref<Image2D_H2M> m_Image;
-		ImageFormatH2M m_Format;
-		TextureWrapH2M m_Wrap = TextureWrapH2M::Clamp;
+		Ref<Image2D> m_Image;
+		ImageFormat m_Format;
+		TextureWrap m_Wrap = TextureWrap::Clamp;
 		uint32_t m_Width, m_Height;
 		uint32_t m_RendererID;
 
@@ -78,17 +78,17 @@ namespace H2M
 
 	};
 
-	class OpenGLTextureCubeH2M : public TextureCubeH2M
+	class OpenGLTextureCubeH2M : public TextureCube
 	{
 	public:
-		OpenGLTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
-		OpenGLTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed);
+		OpenGLTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, const void* data = nullptr);
+		OpenGLTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, bool notUsed);
 		OpenGLTextureCubeH2M(const std::string& path);
 		virtual ~OpenGLTextureCubeH2M();
 
 		virtual void Bind(uint32_t slot = 0) const;
 
-		virtual ImageFormatH2M GetFormat() const { return m_Format; }
+		virtual ImageFormat GetFormat() const { return m_Format; }
 		virtual uint32_t GetWidth() const { return m_Width; }
 		virtual uint32_t GetHeight() const { return m_Height; }
 		// This function currently returns the expected number of mips based on image size,
@@ -101,7 +101,7 @@ namespace H2M
 		virtual uint32_t GetID() const override { return m_RendererID; }
 		virtual uint64_t GetHash() const { return (uint64_t)m_RendererID; }
 
-		virtual bool operator==(const TextureH2M& other) const override
+		virtual bool operator==(const Texture& other) const override
 		{
 			return m_RendererID == ((OpenGLTextureCubeH2M&)other).m_RendererID;
 		}
@@ -110,7 +110,7 @@ namespace H2M
 
 	private:
 		uint32_t m_RendererID;
-		ImageFormatH2M m_Format;
+		ImageFormat m_Format;
 		uint32_t m_Width, m_Height;
 
 		ByteBuffer m_LocalStorage;

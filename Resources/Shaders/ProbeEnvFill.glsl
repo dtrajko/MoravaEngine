@@ -1,4 +1,4 @@
-// Fills the probe volume's atlases from the environment (see EnvMapVulkanProbes): every probe gets the
+// Fills the probe volume's atlases from the environment (see Probes): every probe gets the
 // environment's irradiance, as if nothing stood around it, and sees far in every direction. That is what the probes hold
 // before they capture the scene, and it makes the probes' sampling testable: lit by these probes, the image must be the
 // one lit by the environment directly.

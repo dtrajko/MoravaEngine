@@ -7,7 +7,7 @@
 
 #include "Core/EnginePaths.h"
 #include "Core/Log.h"
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "Navigation/NavMeshFile.h"
@@ -425,7 +425,7 @@ namespace PackBuilder
 				const std::string path = AssetReference::Read(node, key.c_str(), !hasID && key == "File" && node["ID"] ? "ID" : nullptr);
 				const std::string referredBy = "'" + file + "' (" + key + ")";
 				TextureCook::MapKind kind = TextureCook::MapKind::Data;
-				if (grandparentKey == "Maps" && EnvMapVulkanMaterial::FindMapKind(parentKey, kind))
+				if (grandparentKey == "Maps" && Material::FindMapKind(parentKey, kind))
 				{
 					AddMap(path, kind, referredBy);
 				}

@@ -1,4 +1,4 @@
-// Probe update, step 4 (see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): blends the rays of
+// Probe update, step 4 (see Probes and Include/ProbeUpdate.glslh): blends the rays of
 // each probe of the batch into its visibility tile: how far the probe sees in each direction, as the mean distance and
 // the mean squared distance of the rays near that direction (SampleProbeIrradiance in Include/Probes.glslh turns the
 // two into how likely the probe sees a point).

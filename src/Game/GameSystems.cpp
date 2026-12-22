@@ -162,7 +162,7 @@ static void PreloadTextures(const EnvMapVulkanScene& scene)
 	{
 		if (!emitter.Settings.Texture.empty())
 		{
-			ResourceManager::LoadTexture2D_H2M(emitter.Settings.Texture, true); // as EnvMapVulkanParticles
+			ResourceManager::LoadTexture2D_H2M(emitter.Settings.Texture, true); // as Particles
 		}
 	});
 }

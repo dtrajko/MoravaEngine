@@ -21,11 +21,11 @@
 void SelectRendererAPI()
 {
 #if defined(SCENE_ENV_MAP_VULKAN)
-	H2M::RendererAPI_H2M::SetAPI(H2M::RendererAPITypeH2M::Vulkan);
+	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::Vulkan);
 #elif defined(SCENE_DX11) 
-	H2M::RendererAPI_H2M::SetAPI(H2M::RendererAPITypeH2M::DX11);
+	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::DX11);
 #else
-	H2M::RendererAPI_H2M::SetAPI(H2M::RendererAPITypeH2M::OpenGL);
+	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::OpenGL);
 #endif
 }
 
@@ -90,7 +90,7 @@ int main(int argc, char** argv)
 
 	WindowSpecification window("Morava Engine", 1280, 720);
 	// Vulkan presents without waiting for the display (mailbox or immediate): the editor shows how fast a frame really is
-	window.VSync = H2M::RendererAPI_H2M::Current() != H2M::RendererAPITypeH2M::Vulkan;
+	window.VSync = H2M::RendererAPI::Current() != H2M::RendererAPIType::Vulkan;
 	Application::Get()->InitWindow(window);
 
 	Application::Get()->Run();

@@ -67,7 +67,7 @@ struct SpawnedDecal
  */
 struct SceneEffects
 {
-	static constexpr size_t MaxFlashes = 8;   // at once (the renderer has EnvMapVulkanLightsGPU::MaxPointLights, 256, in all; the scene's go first)
+	static constexpr size_t MaxFlashes = 8;   // at once (the renderer has LightsGPU::MaxPointLights, 256, in all; the scene's go first)
 	static constexpr size_t MaxDecals = 512;  // spawned ones at once: past this the oldest fade out
 	static constexpr float FadeSeconds = 0.5f;
 

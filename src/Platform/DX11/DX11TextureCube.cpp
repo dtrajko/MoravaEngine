@@ -10,7 +10,7 @@
 // TextureCube
 //////////////////////////////////////////////////////////////////////////////////
 
-DX11TextureCube::DX11TextureCube(H2M::ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+DX11TextureCube::DX11TextureCube(H2M::ImageFormat format, uint32_t width, uint32_t height, const void* data)
 	: m_Format(format), m_Width(width), m_Height(height)
 {
 	if (data)

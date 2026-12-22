@@ -5,7 +5,7 @@
 #define MESH_VERTEX_MOTION_GLSLH
 
 #ifdef MESH_VERTEX_MOTION
-// Per draw, from an instance-rate vertex buffer (see EnvMapVulkanGBuffer): the mesh's transform in the previous frame
+// Per draw, from an instance-rate vertex buffer (see GBuffer): the mesh's transform in the previous frame
 // (what u_Transform was then). A mat4 takes four locations, 7 to 10, after the attributes of both vertex layouts.
 // (An instanced stage has its instance's transform there instead: Include/MeshInstance.glslh)
 #ifndef MESH_VERTEX_INSTANCED

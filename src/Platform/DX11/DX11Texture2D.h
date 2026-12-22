@@ -2,14 +2,14 @@
 
 #pragma once
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include "DX11.h"
 
 #include "DX11Image.h"
 
 
-class DX11Texture2D : public H2M::Texture2D_H2M
+class DX11Texture2D : public H2M::Texture2D
 {
 public:
 	enum Type
@@ -22,10 +22,10 @@ public:
 	DX11Texture2D();
 	DX11Texture2D(const wchar_t* full_path);
 	DX11Texture2D(const glm::vec2& size, DX11Texture2D::Type type);
-	DX11Texture2D(const std::string& path, bool srgb = false, H2M::TextureWrapH2M wrap = H2M::TextureWrapH2M::Clamp);
-	DX11Texture2D(H2M::ImageFormatH2M format, uint32_t width, uint32_t height, const void* data, H2M::TextureWrapH2M wrap = H2M::TextureWrapH2M::Clamp);
-	DX11Texture2D(H2M::ImageFormatH2M format, uint32_t width, uint32_t height, H2M::TextureWrapH2M wrap = H2M::TextureWrapH2M::Clamp);
-	DX11Texture2D(const std::string& path, H2M::TexturePropertiesH2M properties = H2M::TexturePropertiesH2M());
+	DX11Texture2D(const std::string& path, bool srgb = false, H2M::TextureWrap wrap = H2M::TextureWrap::Clamp);
+	DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t height, const void* data, H2M::TextureWrap wrap = H2M::TextureWrap::Clamp);
+	DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t height, H2M::TextureWrap wrap = H2M::TextureWrap::Clamp);
+	DX11Texture2D(const std::string& path, H2M::TextureProperties properties = H2M::TextureProperties());
 	virtual ~DX11Texture2D();
 
 	void Invalidate();
@@ -34,7 +34,7 @@ public:
 	virtual uint32_t GetWidth() const override { return m_Width; }
 	virtual uint32_t GetHeight() const override { return m_Height; }
 	virtual void Bind(uint32_t slot = 0) const override;
-	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const override;
+	virtual H2M::Ref<H2M::Image2D> GetImage() const override;
 	void Lock() override;
 	void Unlock() override;
 
@@ -43,14 +43,14 @@ public:
 	H2M::ByteBuffer GetWriteableBuffer() override;
 	bool Loaded() const override;
 	std::string GetPath() const override;
-	H2M::ImageFormatH2M GetFormat() const override;
+	H2M::ImageFormat GetFormat() const override;
 	uint32_t GetMipLevelCount() const override;
 	virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override;
 	virtual uint64_t GetHash() const; // { return (uint64_t)0; }
 
 	// virtual uint32_t GetRendererID() const override { return 0; } // Removed in Hazel Live 18.03.2021 #2
 
-	bool operator ==(const TextureH2M& other) const override
+	bool operator ==(const Texture& other) const override
 	{
 		throw std::logic_error("The method or operation is not implemented.");
 	}
@@ -73,7 +73,7 @@ private:
 
 	H2M::ByteBuffer m_ImageData;
 
-	H2M::ImageFormatH2M m_Format = H2M::ImageFormatH2M::None;
+	H2M::ImageFormat m_Format = H2M::ImageFormat::None;
 
 	DX11Texture2D::Type m_Type = DX11Texture2D::Type::Normal;
 	glm::vec2 m_Size;

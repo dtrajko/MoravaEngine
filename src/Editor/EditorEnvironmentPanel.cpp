@@ -1,9 +1,9 @@
 // The Environment panel: the environment map, the debug views, the overlays, ray tracing, reflections, ambient occlusion, bloom
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -59,13 +59,13 @@ void EnvironmentControls()
 	ImGui::Columns(2);
 
 	// Currently loaded environment map (file name only; the full path is in the tooltip)
-	std::string envMapName = std::filesystem::path(EnvMapVulkanRenderer::GetEnvironmentMapFile()).filename().string();
+	std::string envMapName = std::filesystem::path(Renderer::GetEnvironmentMapFile()).filename().string();
 	char envMapNameBuffer[256] = {};
 	strncpy(envMapNameBuffer, envMapName.c_str(), sizeof(envMapNameBuffer) - 1);
 	ImGui::InputText("##envmapfilepath", envMapNameBuffer, sizeof(envMapNameBuffer), ImGuiInputTextFlags_ReadOnly);
-	if (ImGui::IsItemHovered() && !EnvMapVulkanRenderer::GetEnvironmentMapFile().empty())
+	if (ImGui::IsItemHovered() && !Renderer::GetEnvironmentMapFile().empty())
 	{
-		ImGui::SetTooltip("%s", EnvMapVulkanRenderer::GetEnvironmentMapFile().c_str());
+		ImGui::SetTooltip("%s", Renderer::GetEnvironmentMapFile().c_str());
 	}
 
 	// Drop an .hdr file from the Content Browser here to load it
@@ -103,7 +103,7 @@ void EnvironmentControls()
 	ImGui::AlignTextToFramePadding();
 
 	// Skybox blur: 0 = sharp, up to the environment map's last mip level (a single average color)
-	float maxSkyboxLod = EnvMapVulkanRenderer::GetEnvironmentMaxLod();
+	float maxSkyboxLod = Renderer::GetEnvironmentMaxLod();
 	ImGuiWrapper::Property("Skybox LOD", environment.SkyboxLod, 0.01f, 0.0f, maxSkyboxLod, PropertyFlag::DragProperty);
 
 	ImGuiWrapper::Property("Exposure", environment.Exposure, 0.01f, 0.0f, 40.0f, PropertyFlag::DragProperty);
@@ -111,9 +111,9 @@ void EnvironmentControls()
 	ImGuiWrapper::Property("Extract Sun", environment.ExtractSun); // the map is loaded again, with or without its sun
 	if (ImGui::IsItemHovered())
 	{
-		ImGui::SetTooltip(EnvMapVulkanRenderer::GetExtractedSun().Found
+		ImGui::SetTooltip(Renderer::GetExtractedSun().Found
 			? "This map's sun is moved to the directional sun (intensity %.2f), so it casts shadows with all its light\nand isn't counted twice. Off: the map keeps its sun (the directional sun adds to it)."
-			: "A real sun in a map (far brighter than the rest) is moved to the directional sun,\nso it casts shadows with all its light. This map has no sun.", EnvMapVulkanRenderer::GetExtractedSun().Intensity);
+			: "A real sun in a map (far brighter than the rest) is moved to the directional sun,\nso it casts shadows with all its light. This map has no sun.", Renderer::GetExtractedSun().Intensity);
 	}
 	// The map's Intensity: it is loaded again with it (a second or so), so a drag is applied when it ends
 	static bool s_IntensityDragging = false;
@@ -355,15 +355,15 @@ void OnImGuiRenderEnvironment()
 			}
 			if (s_ViewOptions.DebugView == DebugViewPathTraced)
 			{
-				EnvMapVulkanPathTracerSettings& pathTracer = s_ViewOptions.PathTracer;
-				ImGui::SliderInt("Max Bounces", &pathTracer.MaxBounces, 0, EnvMapVulkanPathTracerSettings::MaxMaxBounces, "%d", ImGuiSliderFlags_AlwaysClamp);
+				PathTracerSettings& pathTracer = s_ViewOptions.PathTracer;
+				ImGui::SliderInt("Max Bounces", &pathTracer.MaxBounces, 0, PathTracerSettings::MaxMaxBounces, "%d", ImGuiSliderFlags_AlwaysClamp);
 				if (ImGui::IsItemHovered())
 				{
 					ImGui::SetTooltip("The times a path is scattered by a surface before it ends. 0: only the light straight from the\n"
 						"lights and the sky (no bounced light, no reflections); 1: one bounce; more: the light that reaches\n"
 						"deep into a room. Passing through glass doesn't count. Paths that carry little light end earlier.");
 				}
-				ImGui::SliderInt("Samples per Frame", &pathTracer.SamplesPerFrame, 1, EnvMapVulkanPathTracerSettings::MaxSamplesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp);
+				ImGui::SliderInt("Samples per Frame", &pathTracer.SamplesPerFrame, 1, PathTracerSettings::MaxSamplesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp);
 				if (ImGui::IsItemHovered())
 				{
 					ImGui::SetTooltip("Paths per pixel and frame. More: the image clears up in fewer frames, each of which takes longer\n"
@@ -384,10 +384,10 @@ void OnImGuiRenderEnvironment()
 				}
 				if (ImGui::Button("Restart"))
 				{
-					EnvMapVulkanRenderer::RestartPathTracer();
+					Renderer::RestartPathTracer();
 				}
 				ImGui::SameLine();
-				const uint32_t pathSamples = EnvMapVulkanRenderer::GetPathTracerSamples();
+				const uint32_t pathSamples = Renderer::GetPathTracerSamples();
 				const bool pathFinished = pathTracer.MaxSamples > 0 && pathSamples >= (uint32_t)pathTracer.MaxSamples;
 				ImGui::TextDisabled(pathFinished ? "%u samples per pixel: finished" : "%u samples per pixel", pathSamples);
 				ImGui::TextDisabled("No water, no bloom. Starts over when the camera or the scene changes.");
@@ -398,7 +398,7 @@ void OnImGuiRenderEnvironment()
 		// Like "Display Outline / Wireframe / Bounding Boxes" in SceneHazelEnvMap
 		if (ImGui::CollapsingHeader("Selection and Overlays", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			EnvMapVulkanOverlaySettings& overlay = s_ViewOptions.Overlays;
+			OverlaySettings& overlay = s_ViewOptions.Overlays;
 			ImGui::PushID("Overlays");
 
 			ImGui::Checkbox("Selection Outline", &overlay.Outline);
@@ -473,7 +473,7 @@ void OnImGuiRenderEnvironment()
 		if (ImGui::CollapsingHeader("Ray Tracing", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::PushID("RayTracing");
-			const bool rayTracingSupported = EnvMapVulkanRenderer::IsRayTracingSupported();
+			const bool rayTracingSupported = Renderer::IsRayTracingSupported();
 			ImGui::BeginDisabled(!rayTracingSupported);
 			bool rayTracingOn = s_RenderSettings.RayTracing && rayTracingSupported;
 			if (ImGui::Checkbox("Enabled", &rayTracingOn))
@@ -500,7 +500,7 @@ void OnImGuiRenderEnvironment()
 			}
 			else if (IsRayTracedDebugView(s_ViewOptions.DebugView))
 			{
-				const EnvMapVulkanRayTracing::Stats& rayTracingStats = EnvMapVulkanRenderer::GetRayTracingStats();
+				const RayTracing::Stats& rayTracingStats = Renderer::GetRayTracingStats();
 				ImGui::TextDisabled("%u instances of %u meshes, %s triangles", rayTracingStats.Instances, rayTracingStats.Meshes,
 					FormatCount(rayTracingStats.Triangles).c_str());
 				ImGui::TextDisabled("%u skinned models refitted, %u textures, structures %.1f MB", rayTracingStats.SkinnedModels,
@@ -529,8 +529,8 @@ void OnImGuiRenderEnvironment()
 		if (ImGui::CollapsingHeader("Reflections", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::PushID("Reflections");
-			EnvMapVulkanReflectionSettings& reflections = s_RenderSettings.Reflections;
-			const bool reflectionsAvailable = EnvMapVulkanRenderer::IsRayTracingActive();
+			ReflectionSettings& reflections = s_RenderSettings.Reflections;
+			const bool reflectionsAvailable = Renderer::IsRayTracingActive();
 			ImGui::BeginDisabled(!reflectionsAvailable);
 			ImGui::Checkbox("Ray Traced", &reflections.Enabled);
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -543,8 +543,8 @@ void OnImGuiRenderEnvironment()
 					"Debug View > Reflections shows it by itself; its cost: Reflections in Renderer Stats.");
 			}
 			ImGui::BeginDisabled(!reflections.Enabled);
-			ImGui::SliderFloat("Max Roughness", &reflections.MaxRoughness, EnvMapVulkanReflectionSettings::MinMaxRoughness,
-				EnvMapVulkanReflectionSettings::MaxMaxRoughness, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SliderFloat("Max Roughness", &reflections.MaxRoughness, ReflectionSettings::MinMaxRoughness,
+				ReflectionSettings::MaxMaxRoughness, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 			{
 				ImGui::SetTooltip("Surfaces rougher than this get no ray and keep the environment's reflection (the traced one fades\n"
@@ -578,9 +578,9 @@ void OnImGuiRenderEnvironment()
 			{
 				ImGui::TextDisabled("Needs Ray Tracing: the environment's reflection");
 			}
-			else if (EnvMapVulkanRenderer::AreReflectionsTraced())
+			else if (Renderer::AreReflectionsTraced())
 			{
-				ImGui::TextDisabled("Traced at %u x %u", EnvMapVulkanRenderer::GetReflectionsSize().x, EnvMapVulkanRenderer::GetReflectionsSize().y);
+				ImGui::TextDisabled("Traced at %u x %u", Renderer::GetReflectionsSize().x, Renderer::GetReflectionsSize().y);
 			}
 			ImGui::PopID();
 		}
@@ -588,7 +588,7 @@ void OnImGuiRenderEnvironment()
 		if (ImGui::CollapsingHeader("Ambient Occlusion", nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			ImGui::PushID("AmbientOcclusion");
-			EnvMapVulkanSSAOSettings& occlusion = s_RenderSettings.AmbientOcclusion;
+			SSAOSettings& occlusion = s_RenderSettings.AmbientOcclusion;
 			ImGui::Checkbox("Enabled", &occlusion.Enabled);
 			if (ImGui::IsItemHovered())
 			{
@@ -619,8 +619,8 @@ void OnImGuiRenderEnvironment()
 					"small: everything within the radius counts fully (stronger, with a harder end).");
 			}
 			// Which way the occlusion is found: by rays where they can be traced, otherwise from the depth buffer
-			const bool occlusionTraced = occlusion.RayTraced && EnvMapVulkanRenderer::IsRayTracingActive();
-			ImGui::BeginDisabled(!EnvMapVulkanRenderer::IsRayTracingActive());
+			const bool occlusionTraced = occlusion.RayTraced && Renderer::IsRayTracingActive();
+			ImGui::BeginDisabled(!Renderer::IsRayTracingActive());
 			ImGui::Checkbox("Ray Traced", &occlusion.RayTraced);
 			ImGui::EndDisabled();
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -631,7 +631,7 @@ void OnImGuiRenderEnvironment()
 					"Needs Ray Tracing (above) and a GPU that has it; without them it is always the depth buffer's way.");
 			}
 			ImGui::BeginDisabled(!occlusionTraced);
-			ImGui::SliderInt("Rays", &occlusion.Rays, 1, EnvMapVulkanSSAOSettings::MaxRays, "%d", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SliderInt("Rays", &occlusion.Rays, 1, SSAOSettings::MaxRays, "%d", ImGuiSliderFlags_AlwaysClamp);
 			ImGui::EndDisabled();
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 			{
@@ -639,12 +639,12 @@ void OnImGuiRenderEnvironment()
 					"remove (AO Raw in Debug View shows it), at a cost that grows with the number.");
 			}
 			ImGui::BeginDisabled(occlusionTraced); // the depth buffer's way
-			ImGui::SliderInt("Slices", &occlusion.Slices, 1, EnvMapVulkanSSAOSettings::MaxSlices, "%d", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SliderInt("Slices", &occlusion.Slices, 1, SSAOSettings::MaxSlices, "%d", ImGuiSliderFlags_AlwaysClamp);
 			if (ImGui::IsItemHovered())
 			{
 				ImGui::SetTooltip("Directions a pixel looks in per frame. More: less noise before the filters, more time.");
 			}
-			ImGui::SliderInt("Steps", &occlusion.Steps, 2, EnvMapVulkanSSAOSettings::MaxSteps, "%d", ImGuiSliderFlags_AlwaysClamp);
+			ImGui::SliderInt("Steps", &occlusion.Steps, 2, SSAOSettings::MaxSteps, "%d", ImGuiSliderFlags_AlwaysClamp);
 			if (ImGui::IsItemHovered())
 			{
 				ImGui::SetTooltip("Depth lookups per direction and side. More: thin things within the radius are missed less often.");
@@ -670,7 +670,7 @@ void OnImGuiRenderEnvironment()
 					"Off: computed for every pixel. About four times the time: see Ambient Occlusion in Renderer Stats.");
 			}
 			ImGui::EndDisabled();
-			ImGui::TextDisabled("%s at %u x %u", EnvMapVulkanRenderer::IsAmbientOcclusionRayTraced() ? "Ray traced" : "From the depth buffer", EnvMapVulkanRenderer::GetAmbientOcclusionSize().x, EnvMapVulkanRenderer::GetAmbientOcclusionSize().y);
+			ImGui::TextDisabled("%s at %u x %u", Renderer::IsAmbientOcclusionRayTraced() ? "Ray traced" : "From the depth buffer", Renderer::GetAmbientOcclusionSize().x, Renderer::GetAmbientOcclusionSize().y);
 			ImGui::PopID();
 		}
 
@@ -691,7 +691,7 @@ void OnImGuiRenderEnvironment()
 			ImGui::Columns(1);
 
 			// Lens dirt texture: click the thumbnail (or drop an image on it) to choose another one
-			ImTextureID dirtThumbnail = EnvMapVulkanRenderer::GetBloomDirtImage();
+			ImTextureID dirtThumbnail = Renderer::GetBloomDirtImage();
 			bool clicked = dirtThumbnail ? ImGui::ImageButton("##bloomdirt", dirtThumbnail, ImVec2(64.0f, 64.0f), ImVec2(0, 1), ImVec2(1, 0))
 				: ImGui::Button("Dirt", ImVec2(64.0f, 64.0f));
 			if (clicked)
@@ -699,7 +699,7 @@ void OnImGuiRenderEnvironment()
 				std::string filepath = FileDialogs::OpenFile({ { "Images", "png,jpg,jpeg,tga,bmp" } }, GetAssetFolderForDialog());
 				if (!filepath.empty())
 				{
-					EnvMapVulkanRenderer::SetBloomDirtTexture(filepath);
+					Renderer::SetBloomDirtTexture(filepath);
 				}
 			}
 			if (ImGui::BeginDragDropTarget())
@@ -709,14 +709,14 @@ void OnImGuiRenderEnvironment()
 					std::string itemPath = Util::to_str((const wchar_t*)payload->Data);
 					if (IsImageFile(itemPath))
 					{
-						EnvMapVulkanRenderer::SetBloomDirtTexture(itemPath);
+						Renderer::SetBloomDirtTexture(itemPath);
 					}
 				}
 				ImGui::EndDragDropTarget();
 			}
 			if (ImGui::IsItemHovered())
 			{
-				ImGui::SetTooltip("Lens dirt: %s\nClick to load another image, or drop one from the Content Browser", EnvMapVulkanRenderer::GetBloomDirtTextureFile().c_str());
+				ImGui::SetTooltip("Lens dirt: %s\nClick to load another image, or drop one from the Content Browser", Renderer::GetBloomDirtTextureFile().c_str());
 			}
 			ImGui::SameLine();
 			ImGui::TextDisabled("Lens dirt texture");

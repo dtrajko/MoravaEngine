@@ -6,7 +6,7 @@
 
 #include "OpenGLMaterialH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "OpenGLImageH2M.h"
 #include "OpenGLShaderH2M.h"
@@ -16,14 +16,14 @@
 namespace H2M
 {
 
-	OpenGLMaterialH2M::OpenGLMaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name)
+	OpenGLMaterialH2M::OpenGLMaterialH2M(const Ref<Shader>& shader, const std::string& name)
 		: m_Shader(shader), m_Name(name)
 	{
 		m_Shader->AddShaderReloadedCallback(std::bind(&OpenGLMaterialH2M::OnShaderReloaded, this));
 		AllocateStorage();
 
-		m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::DepthTest;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::Blend;
 	}
 
 	OpenGLMaterialH2M::~OpenGLMaterialH2M()
@@ -63,7 +63,7 @@ namespace H2M
 		AllocateStorage();
 	}
 
-	const ShaderUniformH2M* OpenGLMaterialH2M::FindUniformDeclaration(const std::string& name)
+	const ShaderUniform* OpenGLMaterialH2M::FindUniformDeclaration(const std::string& name)
 	{
 		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 
@@ -71,7 +71,7 @@ namespace H2M
 
 		if (shaderBuffers.size() > 0)
 		{
-			const ShaderBufferH2M& buffer = (*shaderBuffers.begin()).second;
+			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
 			if (buffer.Uniforms.find(name) == buffer.Uniforms.end())
 			{
 				return nullptr;
@@ -82,7 +82,7 @@ namespace H2M
 		return nullptr;
 	}
 
-	const ShaderResourceDeclarationH2M* OpenGLMaterialH2M::FindResourceDeclaration(const std::string& name)
+	const ShaderResourceDeclaration* OpenGLMaterialH2M::FindResourceDeclaration(const std::string& name)
 	{
 		auto& resources = m_Shader->GetResources();
 
@@ -163,11 +163,11 @@ namespace H2M
 		Set<glm::mat4>(name, value);
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex)
 	{
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D>& texture)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -180,7 +180,7 @@ namespace H2M
 		m_Texture2Ds[slot] = texture;
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<TextureCubeH2M>& texture)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<TextureCube>& texture)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -197,7 +197,7 @@ namespace H2M
 		m_Textures[slot] = texture;
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Image2D_H2M>& image)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Image2D>& image)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -255,51 +255,51 @@ namespace H2M
 		return Get<glm::mat4>(name);
 	}
 
-	Ref<Texture2D_H2M> OpenGLMaterialH2M::GetTexture2D(const std::string& name)
+	Ref<Texture2D> OpenGLMaterialH2M::GetTexture2D(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
 		{
 			// MORAVA_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
 			Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 		uint32_t slot = decl->GetRegister();
 		if (slot >= m_Texture2Ds.size())
 		{
 			// MORAVA_CORE_ASSERT(slot < m_Texture2Ds.size(), "Texture slot is invalid");
 			Log::GetLogger()->error("Texture slot '{0}' is invalid!", slot);
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 
 		return m_Texture2Ds[slot];
 	}
 
-	Ref<TextureCubeH2M> OpenGLMaterialH2M::TryGetTextureCube(const std::string& name)
+	Ref<TextureCube> OpenGLMaterialH2M::TryGetTextureCube(const std::string& name)
 	{
-		return TryGetResource<TextureCubeH2M>(name);
+		return TryGetResource<TextureCube>(name);
 	}
 
-	Ref<Texture2D_H2M> OpenGLMaterialH2M::TryGetTexture2D(const std::string& name)
+	Ref<Texture2D> OpenGLMaterialH2M::TryGetTexture2D(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
 		{
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 
 		uint32_t slot = decl->GetRegister();
 		if (m_Texture2Ds.find(slot) == m_Texture2Ds.end())
 		{
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 
 		return m_Texture2Ds[slot];
 	}
 
-	Ref<TextureCubeH2M> OpenGLMaterialH2M::GetTextureCube(const std::string& name)
+	Ref<TextureCube> OpenGLMaterialH2M::GetTextureCube(const std::string& name)
 	{
-		return GetResource<TextureCubeH2M>(name);
+		return GetResource<TextureCube>(name);
 	}
 
 	void OpenGLMaterialH2M::UpdateForRendering()
@@ -316,56 +316,56 @@ namespace H2M
 
 		if (shaderBuffers.size() > 0)
 		{
-			const ShaderBufferH2M& buffer = (*shaderBuffers.begin()).second;
+			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
 
 			for (auto& [name, uniform] : buffer.Uniforms)
 			{
 				switch (uniform.GetType())
 				{
-				case ShaderUniformTypeH2M::Bool:
-				case ShaderUniformTypeH2M::UInt:
+				case ShaderUniformType::Bool:
+				case ShaderUniformType::UInt:
 				{
 					uint32_t value = m_UniformStorageBuffer.Read<uint32_t>(uniform.GetOffset());
 					shader->SetUniform(name, (int)value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Int:
+				case ShaderUniformType::Int:
 				{
 					int value = m_UniformStorageBuffer.Read<int>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Float:
+				case ShaderUniformType::Float:
 				{
 					float value = m_UniformStorageBuffer.Read<float>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Vec2:
+				case ShaderUniformType::Vec2:
 				{
 					const glm::vec2& value = m_UniformStorageBuffer.Read<glm::vec2>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Vec3:
+				case ShaderUniformType::Vec3:
 				{
 					const glm::vec3& value = m_UniformStorageBuffer.Read<glm::vec3>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Vec4:
+				case ShaderUniformType::Vec4:
 				{
 					const glm::vec4& value = m_UniformStorageBuffer.Read<glm::vec4>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Mat3:
+				case ShaderUniformType::Mat3:
 				{
 					const glm::mat3& value = m_UniformStorageBuffer.Read<glm::mat3>(uniform.GetOffset());
 					shader->SetUniform(name, value);
 					break;
 				}
-				case ShaderUniformTypeH2M::Mat4:
+				case ShaderUniformType::Mat4:
 				{
 					const glm::mat4& value = m_UniformStorageBuffer.Read<glm::mat4>(uniform.GetOffset());
 					shader->SetUniform(name, value);
@@ -388,7 +388,7 @@ namespace H2M
 			{
 				// HazelRenderer::Submit([i, texture]() {});
 				{
-					if (texture->GetType() == TextureTypeH2M::TextureCube)
+					if (texture->GetType() == TextureType::TextureCube)
 					{
 						Ref<OpenGLTextureCubeH2M> glTexture = texture.As<OpenGLTextureCubeH2M>();
 						glBindTextureUnit((GLuint)i, glTexture->GetRendererID());
@@ -423,7 +423,7 @@ namespace H2M
 			if (texture)
 			{
 				uint32_t textureSlot = slot;
-				Ref<Image2D_H2M> image = texture->GetImage();
+				Ref<Image2D> image = texture->GetImage();
 				Ref<OpenGLImage2D> glImage = image.As<OpenGLImage2D>();
 				// HazelRenderer::Submit([textureSlot, glImage]() {});
 				{

@@ -8,7 +8,7 @@
  */
 
 #include "H2M/Core/Ref.h"
-#include "H2M/Renderer/MaterialH2M.h"
+#include "H2M/Renderer/ShaderMaterial.h"
 
 #include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EditorLayerLegacy.h"
@@ -31,7 +31,7 @@ struct MaterialData : public H2M::RefCounted
 {
 	MaterialUUID UUID;
 	std::string Name;
-	H2M::Ref<H2M::MaterialH2M> Material;
+	H2M::Ref<H2M::ShaderMaterial> Material;
 	H2M::Ref<PBRMaterialLegacy> EnvMapMaterialRef;
 	H2M::Ref<H2M::MeshH2M> Submesh;
 
@@ -43,7 +43,7 @@ public:
 
 	static void Init();
 	static H2M::Ref<MaterialData> AddNewMaterial(std::string name = "");
-	static H2M::Ref<MaterialData> AddNewMaterial(H2M::Ref<H2M::MaterialH2M> material, H2M::Ref<H2M::MeshH2M> submesh);
+	static H2M::Ref<MaterialData> AddNewMaterial(H2M::Ref<H2M::ShaderMaterial> material, H2M::Ref<H2M::MeshH2M> submesh);
 	static void RenameMaterial(H2M::Ref<PBRMaterialLegacy> envMapMaterial, std::string newName);
 	static void LoadEnvMapMaterials(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity);
 	static H2M::Ref<PBRMaterialLegacy> CreateDefaultMaterial(std::string materialName);

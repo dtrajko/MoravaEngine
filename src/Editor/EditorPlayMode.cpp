@@ -25,9 +25,9 @@
 
 #include "Audio/AudioEngine.h"
 
-#include "EnvMapVulkan/EnvMapVulkanDebugDraw.h"
-#include "EnvMapVulkan/EnvMapVulkanQuality.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/DebugDraw.h"
+#include "Renderer/Quality.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -86,14 +86,14 @@ static SceneAnimation s_EditAnimation;
 // models are shared with the game (CopyFrom doesn't load them again), and a part's transform is written into its mesh
 // (the renderer's ApplyPartTransforms, the gizmo), so the meshes' matrices are kept too.
 static EnvMapVulkanScene s_EditedScene;
-static EnvMapVulkanRenderSettings s_EditedRenderSettings;
+static RenderSettings s_EditedRenderSettings;
 static std::vector<std::pair<H2M::Ref<H2M::ModelH2M>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
 static std::string s_EditedSceneText; // the edited scene as text: at Stop, the scene that came back must be the same
 static std::string s_PlayedScenePath; // a scene the game loaded (Scene.Load), empty: the edited one
 static std::string s_PlayedSceneName; // the scene the game plays: the edited one's name, or the one Scene.Load opened
 
 // The game's view: the editor's view options without the grid and the selection's overlays
-static EnvMapVulkanViewOptions s_GameViewOptions;
+static ViewOptions s_GameViewOptions;
 
 bool IsPlaying()
 {
@@ -154,9 +154,9 @@ static void UpdateViewModelView()
 {
 	const EnvMapVulkanEntityID cameraEntity = s_PlayState == PlayState::Play ? FindPrimaryCamera(s_Scene) : NoEntity;
 	const CameraComponent* lens = cameraEntity != NoEntity ? s_Scene.TryGet<CameraComponent>(cameraEntity) : nullptr;
-	EnvMapVulkanRenderer::SetViewModelView(lens != nullptr, lens ? lens->ViewModelFieldOfView : CameraComponent().ViewModelFieldOfView);
+	Renderer::SetViewModelView(lens != nullptr, lens ? lens->ViewModelFieldOfView : CameraComponent().ViewModelFieldOfView);
 	// The levels of detail as the game camera's zoom sees them (E10); the editor's view: as they are
-	EnvMapVulkanRenderer::SetDetailZoom(lens ? lens->DetailZoom() : 1.0f);
+	Renderer::SetDetailZoom(lens ? lens->DetailZoom() : 1.0f);
 }
 
 // The view of the primary game camera, with its lens: the game's view (none: the editor's view stays)
@@ -177,16 +177,16 @@ static std::string SerializeScene()
 // The quality tier the Viewport is drawn with while the game runs (Quality.Level, the player's choice; Auto: the GPU's)
 static void SetPlayQuality(QualityTier tier)
 {
-	const QualityTier drawn = tier == QualityTier::Auto ? ChooseQualityTier(EnvMapVulkanRenderer::GetQualityGPU()) : tier;
-	EnvMapVulkanRenderer::SetQualityTier(drawn);
+	const QualityTier drawn = tier == QualityTier::Auto ? ChooseQualityTier(Renderer::GetQualityGPU()) : tier;
+	Renderer::SetQualityTier(drawn);
 	Log::GetLogger()->info("Play: quality {0}{1}: {2}", GetQualityTierName(drawn), tier == QualityTier::Auto ? " (chosen for this GPU)" : "",
-		EnvMapVulkanQuality::Describe(drawn));
+		Quality::Describe(drawn));
 }
 
 // The scripts' view of the display in the editor's Play: no fullscreen sizes (the game is in a panel), no VSync
 static void UpdatePlayDisplayState()
 {
-	s_GameSystems.SetDisplayState({}, PlayerResolution(), false, EnvMapVulkanRenderer::GetQualityTier(), EnvMapVulkanRenderer::IsRayTracingSupported());
+	s_GameSystems.SetDisplayState({}, PlayerResolution(), false, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
 }
 
 static void StartPlay(H2M::CameraH2M* camera, PlayState state)
@@ -269,7 +269,7 @@ static void LoadSceneInPlay(const std::string& requested)
 	const auto start = std::chrono::steady_clock::now();
 	const std::string path = requested.empty() ? s_PlayedScenePath : ProjectPaths::Normalize(requested);
 	RememberUIListeners(GetPlayedScenePath()); // the scene's scripts and their buttons' listeners go now
-	EnvMapVulkanRenderer::WaitIdle(); // the game's models may still be drawn by frames in flight
+	Renderer::WaitIdle(); // the game's models may still be drawn by frames in flight
 	std::string name;
 	if (path.empty())
 	{
@@ -279,7 +279,7 @@ static void LoadSceneInPlay(const std::string& requested)
 	else
 	{
 		std::string error;
-		EnvMapVulkanRenderSettings settings;
+		RenderSettings settings;
 		if (!EnvMapVulkanSceneLoader::Open(path, s_Scene, name, settings, error))
 		{
 			Log::GetLogger()->error("Scene.Load: '{0}' could not be opened: {1} (the game goes on in this scene)", ProjectPaths::ToStored(path), error);
@@ -297,7 +297,7 @@ static void LoadSceneInPlay(const std::string& requested)
 	const EnvironmentComponent* environment = s_Scene.TryGet<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());
 	s_PendingSunAlign = false;
 	s_KeepSunOnNextEnvironmentLoad = environment && !environment->FilePath.empty() &&
-		environment->FilePath != EnvMapVulkanRenderer::GetEnvironmentMapFile();
+		environment->FilePath != Renderer::GetEnvironmentMapFile();
 	ExtractEnvironment();
 	ExtractLights();
 	ExtractWater();
@@ -357,14 +357,14 @@ static void ProcessSceneLoad()
 static void StopPlay()
 {
 	// Models the game loaded may still be drawn by frames in flight
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	RememberUIListeners(GetPlayedScenePath()); // before the scripts go: who listened to the UI, for the Inspector
 
 	// The mouse back to the editor
 	s_GameInput.Reset(s_GameWindow ? s_GameWindow : Application::Get()->GetWindow()->GetHandle());
 	s_GameSystems.Begin(nullptr, nullptr);
 	ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouse;
-	EnvMapVulkanRenderer::SetQualityTier(QualityTier::High); // the scene as it was made
+	Renderer::SetQualityTier(QualityTier::High); // the scene as it was made
 
 	// A map the game (or a panel) changed: the edited scene's comes back with its sun as it is, not turned to the map's sun
 	const EnvironmentComponent* playedEnvironment = s_Scene.TryGet<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());
@@ -388,7 +388,7 @@ static void StopPlay()
 	// What the editor and the renderer keep about the scene: the environment's rotation the sun follows from (the game may
 	// have turned it; else the sun would be turned back with it), and the light the probes gathered from the game's scene
 	s_SunRotationSynced = false;
-	EnvMapVulkanRenderer::OnSceneReplaced();
+	Renderer::OnSceneReplaced();
 
 	// What referred to entities only the game had
 	s_EditorSelection.Sync();
@@ -487,12 +487,12 @@ void UpdatePlayMode(H2M::CameraH2M* camera, float frameTime)
 	else if (request == PlayRequest::Stop && IsPlaying())
 	{
 		StopPlay();
-		EnvMapVulkanRenderer::SetGameTime(false, 1.0f);
+		Renderer::SetGameTime(false, 1.0f);
 		UpdateViewModelView();
 		return;
 	}
 	// The particles' clock: the game's while it runs (Play or Simulate; still while paused), else the editor's preview
-	EnvMapVulkanRenderer::SetGameTime(IsPlaying(), s_Paused ? 0.0f : s_GameLoop.GetTimeScale());
+	Renderer::SetGameTime(IsPlaying(), s_Paused ? 0.0f : s_GameLoop.GetTimeScale());
 	UpdateViewModelView();
 	if (!IsPlaying())
 	{
@@ -723,11 +723,11 @@ void SubmitScriptDrawings(bool navMeshShown)
 	if (!navMeshShown)
 	{
 		// (else the navmesh's view chose them)
-		EnvMapVulkanDebugDraw::FrameSettings& settings = EnvMapVulkanDebugDraw::Settings();
+		DebugDraw::FrameSettings& settings = DebugDraw::Settings();
 		settings.HiddenAlpha = 0.25f;
 		settings.DrawDistance = 0.0f;
 	}
-	EnvMapVulkanDebugDrawList& list = EnvMapVulkanDebugDraw::Frame();
+	DebugDrawList& list = DebugDraw::Frame();
 	for (const ScriptDrawings::Triangle& t : drawings.Triangles)
 	{
 		list.AddTriangle(t.A, t.B, t.C, t.Color);
@@ -784,7 +784,7 @@ void ShutdownPlayMode()
 	s_EditAnimation.Stop();
 }
 
-const EnvMapVulkanViewOptions* GetDrawnViewOptions()
+const ViewOptions* GetDrawnViewOptions()
 {
 	if (!IsGameRunning())
 	{
@@ -793,7 +793,7 @@ const EnvMapVulkanViewOptions* GetDrawnViewOptions()
 	// The editor's choices that suit a game too stay (the debug view, the shadow views)
 	s_GameViewOptions = s_ViewOptions;
 	s_GameViewOptions.Grid = false;
-	s_GameViewOptions.Overlays = EnvMapVulkanViewOptions().Overlays;
+	s_GameViewOptions.Overlays = ViewOptions().Overlays;
 	s_GameViewOptions.Selection.clear();
 	s_GameViewOptions.UI = true; // the game's UI, whatever the Edit view shows
 	// UI Outlines: what the game's UI does with the mouse and the gamepad (the element under the mouse, the selected button)
@@ -814,7 +814,7 @@ void UpdateDebugOverlay()
 	}
 	if (!s_DebugOverlay)
 	{
-		EnvMapVulkanRenderer::SetDebugOverlay(false);
+		Renderer::SetDebugOverlay(false);
 		return;
 	}
 	float scaleX = 1.0f, scaleY = 1.0f;
@@ -826,11 +826,11 @@ void UpdateDebugOverlay()
 	const std::string projectName = project && (scenePath.empty() || project->Contains(scenePath)) ? project->Name : std::string();
 	if (!IsPlaying())
 	{
-		EnvMapVulkanRenderer::SetDebugOverlay(true, nullptr, scaleY, s_SceneName, projectName);
+		Renderer::SetDebugOverlay(true, nullptr, scaleY, s_SceneName, projectName);
 		return;
 	}
 	const DebugOverlayGame game = DebugOverlayGame::Gather(s_GameLoop, s_GameSystems, s_Scene, GetPlayedSceneName());
-	EnvMapVulkanRenderer::SetDebugOverlay(true, &game, scaleY, "", projectName);
+	Renderer::SetDebugOverlay(true, &game, scaleY, "", projectName);
 }
 
 // The toolbar's icons, drawn in a button's square

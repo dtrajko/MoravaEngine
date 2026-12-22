@@ -7,7 +7,7 @@
 #include "OpenGLVertexArrayH2M.h"
 
 #include "H2M/Platform/OpenGL/OpenGLVertexBufferH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "Core/Log.h"
 
@@ -17,21 +17,21 @@
 namespace H2M
 {
 
-	static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataTypeH2M type)
+	static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type)
 	{
 		switch (type)
 		{
-			case ShaderDataTypeH2M::Float:    return GL_FLOAT;
-			case ShaderDataTypeH2M::Float2:   return GL_FLOAT;
-			case ShaderDataTypeH2M::Float3:   return GL_FLOAT;
-			case ShaderDataTypeH2M::Float4:   return GL_FLOAT;
-			case ShaderDataTypeH2M::Mat3:     return GL_FLOAT;
-			case ShaderDataTypeH2M::Mat4:     return GL_FLOAT;
-			case ShaderDataTypeH2M::Int:      return GL_INT;
-			case ShaderDataTypeH2M::Int2:     return GL_INT;
-			case ShaderDataTypeH2M::Int3:     return GL_INT;
-			case ShaderDataTypeH2M::Int4:     return GL_INT;
-			case ShaderDataTypeH2M::Bool:     return GL_BOOL;
+			case ShaderDataType::Float:    return GL_FLOAT;
+			case ShaderDataType::Float2:   return GL_FLOAT;
+			case ShaderDataType::Float3:   return GL_FLOAT;
+			case ShaderDataType::Float4:   return GL_FLOAT;
+			case ShaderDataType::Mat3:     return GL_FLOAT;
+			case ShaderDataType::Mat4:     return GL_FLOAT;
+			case ShaderDataType::Int:      return GL_INT;
+			case ShaderDataType::Int2:     return GL_INT;
+			case ShaderDataType::Int3:     return GL_INT;
+			case ShaderDataType::Int4:     return GL_INT;
+			case ShaderDataType::Bool:     return GL_BOOL;
 		}
 
 		Log::GetLogger()->error("Unknown ShaderDataType!");
@@ -40,7 +40,7 @@ namespace H2M
 
 	OpenGLVertexArrayH2M::OpenGLVertexArrayH2M()
 	{
-		RendererH2M::Submit([this]() {
+		RenderServices::Submit([this]() {
 			glCreateVertexArrays(1, &m_RendererID);
 		});
 	}
@@ -48,7 +48,7 @@ namespace H2M
 	OpenGLVertexArrayH2M::~OpenGLVertexArrayH2M()
 	{
 		// GLuint rendererID = m_RendererID;
-		// RendererH2M::Submit([rendererID]() {});
+		// RenderServices::Submit([rendererID]() {});
 		{
 			glDeleteVertexArrays(1, &m_RendererID);
 		}
@@ -57,7 +57,7 @@ namespace H2M
 	void OpenGLVertexArrayH2M::Bind() const
 	{
 		// Ref<const OpenGLVertexArrayH2M> instance = this;
-		// RendererH2M::Submit([instance]() {});
+		// RenderServices::Submit([instance]() {});
 		{
 			glBindVertexArray(m_RendererID);
 		}
@@ -66,13 +66,13 @@ namespace H2M
 	void OpenGLVertexArrayH2M::Unbind() const
 	{
 		// Ref<const OpenGLVertexArrayH2M> instance = this;
-		// RendererH2M::Submit([this]() {});
+		// RenderServices::Submit([this]() {});
 		{
 			glBindVertexArray(0);
 		}
 	}
 
-	void OpenGLVertexArrayH2M::AddVertexBuffer(const Ref<VertexBufferH2M>& vertexBuffer)
+	void OpenGLVertexArrayH2M::AddVertexBuffer(const Ref<VertexBuffer>& vertexBuffer)
 	{
 		MORAVA_CORE_ASSERT(vertexBuffer->GetLayout().GetElements().size(), "Vertex Buffer has no layout!");
 
@@ -80,7 +80,7 @@ namespace H2M
 		vertexBuffer->Bind();
 
 		Ref<OpenGLVertexArrayH2M> instance = this;
-		RendererH2M::Submit([instance, vertexBuffer]() mutable {
+		RenderServices::Submit([instance, vertexBuffer]() mutable {
 			const auto& layout = vertexBuffer->GetLayout();
 			for (const auto& element : layout)
 			{
@@ -109,7 +109,7 @@ namespace H2M
 		m_VertexBuffers.push_back(vertexBuffer);
 	}
 
-	void OpenGLVertexArrayH2M::SetIndexBuffer(const Ref<IndexBufferH2M>& indexBuffer)
+	void OpenGLVertexArrayH2M::SetIndexBuffer(const Ref<IndexBuffer>& indexBuffer)
 	{
 		Bind();
 		indexBuffer->Bind();

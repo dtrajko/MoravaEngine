@@ -1,4 +1,4 @@
-// Probe update, step 3 (see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): blends the rays of
+// Probe update, step 3 (see Probes and Include/ProbeUpdate.glslh): blends the rays of
 // each probe of the batch into its irradiance tile. A texel stands for a direction: it gets the light of all rays,
 // each counted by the cosine of its angle to that direction (the light a surface facing that way receives, divided by
 // pi), mixed with what the texel held before.

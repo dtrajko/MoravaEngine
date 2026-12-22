@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkanLights.h"
+#include "Renderer/Lights.h"
 #include "EnvMapVulkanScene.h"
 
 #include "H2M/Renderer/CameraH2M.h"
@@ -25,13 +25,13 @@ namespace EnvMapVulkanSceneData
 	// --- Models
 
 	// The model entities, in the order of the hierarchy, and the terrains (TerrainComponent: their chunks are a model too,
-	// once made: EnvMapVulkanTerrain)
+	// once made: TerrainRenderer)
 	std::vector<EnvMapVulkanEntityID> GetModels(const EnvMapVulkanScene& scene);
 	H2M::Ref<H2M::ModelH2M> GetModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
 	// The part entity of a model's mesh (NoEntity: none)
 	EnvMapVulkanEntityID FindPart(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model, int meshIndex);
 	// The material each mesh of a model is drawn with (in the model's mesh order; the Default material for a mesh without a part)
-	std::vector<H2M::Ref<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
+	std::vector<H2M::Ref<Material>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
 	// Where a mesh of a model with this transform is drawn (a rigged mesh of a skinned model: by its bones, from the root)
 	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::ModelH2M>& model, const H2M::Ref<H2M::MeshH2M>& mesh, const glm::mat4& transform);
 
@@ -39,7 +39,7 @@ namespace EnvMapVulkanSceneData
 
 	enum class LightKind { None, Sun, Point, Spot };
 
-	// The lights' entities, in the order of EnvMapVulkanLightEnvironment's lists (the order of the hierarchy)
+	// The lights' entities, in the order of LightEnvironment's lists (the order of the hierarchy)
 	struct LightEntities
 	{
 		EnvMapVulkanEntityID Sun = NoEntity;
@@ -53,7 +53,7 @@ namespace EnvMapVulkanSceneData
 	};
 
 	// The scene's lights (a scene without a sun gets one that is off)
-	LightEntities ReadLights(const EnvMapVulkanScene& scene, EnvMapVulkanLightEnvironment& lights);
+	LightEntities ReadLights(const EnvMapVulkanScene& scene, LightEnvironment& lights);
 
 	glm::vec3 GetEntityPosition(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
 	void SetEntityPosition(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const glm::vec3& position);
@@ -61,23 +61,23 @@ namespace EnvMapVulkanSceneData
 	glm::vec3 GetEntityLightDirection(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
 	void SetEntityLightDirection(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const glm::vec3& direction);
 
-	EnvMapVulkanDirectionalLight ReadSun(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
+	DirectionalLight ReadSun(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
 	// before: the light as read (only what changed is written)
-	void WriteSun(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanDirectionalLight& sun, const EnvMapVulkanDirectionalLight& before);
-	EnvMapVulkanPointLight ReadPointLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
-	void WritePointLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanPointLight& light, const EnvMapVulkanPointLight* before = nullptr);
-	EnvMapVulkanSpotLight ReadSpotLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
-	void WriteSpotLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanSpotLight& light, const EnvMapVulkanSpotLight* before = nullptr);
+	void WriteSun(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const DirectionalLight& sun, const DirectionalLight& before);
+	PointLight ReadPointLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
+	void WritePointLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const PointLight& light, const PointLight* before = nullptr);
+	SpotLight ReadSpotLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
+	void WriteSpotLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const SpotLight& light, const SpotLight* before = nullptr);
 
 	// --- The water and the probe volume (at most one of each)
 
 	// The water's settings with its placement from the entity's transform (translation: center and height, rotation
 	// around Y, scale: the size); Enabled when the scene has a water entity. Returns the entity (NoEntity: none).
-	EnvMapVulkanEntityID ReadWater(const EnvMapVulkanScene& scene, EnvMapVulkanWaterSettings& settings);
+	EnvMapVulkanEntityID ReadWater(const EnvMapVulkanScene& scene, WaterSettings& settings);
 	// The probe volume's settings with its placement from the entity's transform (translation: the box's center, scale:
 	// its size); Exists when the scene has one. Returns the entity (NoEntity: none).
-	EnvMapVulkanEntityID ReadProbeVolume(const EnvMapVulkanScene& scene, EnvMapVulkanProbeVolumeSettings& settings);
-	glm::mat4 GetProbeVolumeTransform(const EnvMapVulkanProbeVolumeSettings& settings);
+	EnvMapVulkanEntityID ReadProbeVolume(const EnvMapVulkanScene& scene, ProbeVolumeSettings& settings);
+	glm::mat4 GetProbeVolumeTransform(const ProbeVolumeSettings& settings);
 
 	// --- The cameras (CameraComponent, 6.3)
 

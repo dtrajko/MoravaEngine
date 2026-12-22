@@ -6,7 +6,7 @@
 
 #include "VulkanMaterialH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
@@ -16,16 +16,16 @@
 namespace H2M
 {
 
-	VulkanMaterialH2M::VulkanMaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name)
-		: MaterialH2M(shader, name)
+	VulkanMaterialH2M::VulkanMaterialH2M(const Ref<Shader>& shader, const std::string& name)
+		: ShaderMaterial(shader, name)
 	{
 		m_WriteDescriptors = std::vector<VkWriteDescriptorSet>();
 
 		m_Shader->AddShaderReloadedCallback(std::bind(&VulkanMaterialH2M::OnShaderReloaded, this));
 		AllocateStorage();
 
-		m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::DepthTest;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::Blend;
 
 		// Ref<VulkanMaterialH2M> instance = this;
 		// HazelRenderer::Submit([instance]() mutable {});
@@ -62,7 +62,7 @@ namespace H2M
 		}
 
 		// Init();
-		// HazelRenderer::RegisterShaderDependency(shader, Ref<MaterialH2M>(this));
+		// HazelRenderer::RegisterShaderDependency(shader, Ref<ShaderMaterial>(this));
 	}
 
 	VulkanMaterialH2M::~VulkanMaterialH2M()
@@ -93,8 +93,8 @@ namespace H2M
 	{
 		AllocateStorage();
 
-		m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::DepthTest;
+		m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::Blend;
 
 		// TODO: Maybe get the descriptor set from the pipeline
 		Ref<VulkanShaderH2M> vulkanShader = m_Shader.As<VulkanShaderH2M>();
@@ -151,7 +151,7 @@ namespace H2M
 		AllocateStorage();
 	}
 
-	const ShaderUniformH2M* VulkanMaterialH2M::FindUniformDeclaration(const std::string& name)
+	const ShaderUniform* VulkanMaterialH2M::FindUniformDeclaration(const std::string& name)
 	{
 		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 
@@ -159,7 +159,7 @@ namespace H2M
 
 		if (shaderBuffers.size() > 0)
 		{
-			const ShaderBufferH2M& buffer = (*shaderBuffers.begin()).second;
+			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
 			if (buffer.Uniforms.find(name) == buffer.Uniforms.end())
 			{
 				return nullptr;
@@ -170,7 +170,7 @@ namespace H2M
 		return nullptr;
 	}
 
-	const ShaderResourceDeclarationH2M* VulkanMaterialH2M::FindResourceDeclaration(const std::string& name)
+	const ShaderResourceDeclaration* VulkanMaterialH2M::FindResourceDeclaration(const std::string& name)
 	{
 		auto& resources = m_Shader->GetResources();
 
@@ -188,7 +188,7 @@ namespace H2M
 		return nullptr;
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D>& texture)
 	{
 		// Ref<VulkanMaterialH2M> instance = this;
 		m_Textures.push_back(texture);
@@ -229,9 +229,9 @@ namespace H2M
 		/**** END a more recent version ****/
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex)
 	{
-		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
+		const ShaderResourceDeclaration* resource = FindResourceDeclaration(name);
 		MORAVA_CORE_ASSERT(resource);
 
 		uint32_t binding = resource->GetRegister();
@@ -265,9 +265,9 @@ namespace H2M
 		InvalidateDescriptorSets();
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<TextureCubeH2M>& texture)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<TextureCube>& texture)
 	{
-		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
+		const ShaderResourceDeclaration* resource = FindResourceDeclaration(name);
 		MORAVA_CORE_ASSERT(resource);
 
 		// Texture is already set
@@ -280,7 +280,7 @@ namespace H2M
 
 		const VkWriteDescriptorSet* wds = m_Shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, m_Shader.As<VulkanShaderH2M>()->GetMaterialDescriptorSetIndex());
 		MORAVA_CORE_ASSERT(wds);
-		m_ResidentDescriptors.push_back(std::make_shared<PendingDescriptor>(PendingDescriptor{ PendingDescriptorType::TextureCube, *wds, {}, texture.As<TextureH2M>() /*, nullptr */ }));
+		m_ResidentDescriptors.push_back(std::make_shared<PendingDescriptor>(PendingDescriptor{ PendingDescriptorType::TextureCube, *wds, {}, texture.As<Texture>() /*, nullptr */ }));
 		m_PendingDescriptors.push_back(m_ResidentDescriptors.back());
 	}
 
@@ -302,9 +302,9 @@ namespace H2M
 		m_WriteDescriptors.push_back(descriptorSet);
 	}
 
-	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Image2D_H2M>& image)
+	void VulkanMaterialH2M::SetVulkanDescriptor(const std::string& name, const Ref<Image2D>& image)
 	{
-		const ShaderResourceDeclarationH2M* resource = FindResourceDeclaration(name);
+		const ShaderResourceDeclaration* resource = FindResourceDeclaration(name);
 		MORAVA_CORE_ASSERT(resource);
 
 		// TODO: replace with set/map
@@ -383,22 +383,22 @@ namespace H2M
 		Set<glm::mat4>(name, value);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D>& texture)
 	{
 		SetVulkanDescriptor(name, texture);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex)
 	{
 		SetVulkanDescriptor(name, texture, arrayIndex);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const Ref<TextureCubeH2M>& texture)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<TextureCube>& texture)
 	{
 		SetVulkanDescriptor(name, texture);
 	}
 
-	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Image2D_H2M>& image)
+	void VulkanMaterialH2M::Set(const std::string& name, const Ref<Image2D>& image)
 	{
 		SetVulkanDescriptor(name, image);
 	}
@@ -448,24 +448,24 @@ namespace H2M
 		return Get<glm::mat4>(name);
 	}
 
-	Ref<Texture2D_H2M> VulkanMaterialH2M::GetTexture2D(const std::string& name)
+	Ref<Texture2D> VulkanMaterialH2M::GetTexture2D(const std::string& name)
 	{
-		return GetResource<Texture2D_H2M>(name);
+		return GetResource<Texture2D>(name);
 	}
 
-	Ref<TextureCubeH2M> VulkanMaterialH2M::TryGetTextureCube(const std::string& name)
+	Ref<TextureCube> VulkanMaterialH2M::TryGetTextureCube(const std::string& name)
 	{
-		return TryGetResource<TextureCubeH2M>(name);
+		return TryGetResource<TextureCube>(name);
 	}
 
-	Ref<Texture2D_H2M> VulkanMaterialH2M::TryGetTexture2D(const std::string& name)
+	Ref<Texture2D> VulkanMaterialH2M::TryGetTexture2D(const std::string& name)
 	{
-		return TryGetResource<Texture2D_H2M>(name);
+		return TryGetResource<Texture2D>(name);
 	}
 
-	Ref<TextureCubeH2M> VulkanMaterialH2M::GetTextureCube(const std::string& name)
+	Ref<TextureCube> VulkanMaterialH2M::GetTextureCube(const std::string& name)
 	{
-		return GetResource<TextureCubeH2M>(name);
+		return GetResource<TextureCube>(name);
 	}
 
 	void VulkanMaterialH2M::UpdateForRendering()
@@ -486,7 +486,7 @@ namespace H2M
 
 	void VulkanMaterialH2M::InvalidateDescriptorSets()
 	{
-		const uint32_t framesInFlight = RendererH2M::GetConfig().FramesInFlight;
+		const uint32_t framesInFlight = RenderServices::GetConfig().FramesInFlight;
 		for (uint32_t i = 0; i < framesInFlight; i++)
 			m_DirtyDescriptorSets[i] = true;
 	}

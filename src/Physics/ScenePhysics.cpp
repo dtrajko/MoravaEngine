@@ -3,10 +3,10 @@
 #include "PhysicsLayers.h"
 #include "PhysicsMath.h"
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h" // a terrain's layer materials (TerrainComponent)
+#include "Renderer/MaterialLibrary.h" // a terrain's layer materials (TerrainComponent)
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanTerrain.h"
+#include "Renderer/TerrainRenderer.h"
 
 #include "Core/Log.h"
 
@@ -362,7 +362,7 @@ bool ScenePhysics::CreateTerrainBody(Body& body, TerrainComponent& terrain)
 	const std::string& name = m_Scene->Get<NameComponent>(body.Entity).Name;
 	// Its heights as the renderer has them (the same settings give the same heights), or made now: a game can start before
 	// the first frame is drawn
-	EnvMapVulkanTerrain::UpdateHeights(*m_Scene, body.Entity, terrain);
+	TerrainRenderer::UpdateHeights(*m_Scene, body.Entity, terrain);
 	const TerrainHeights& heights = *terrain.Heights;
 	if (heights.SampleCount < 2)
 	{
@@ -2797,7 +2797,7 @@ void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::
 	// The terrains' height fields, as CreateTerrainBody makes them: sample (x, z) at offset + (x, height, z) * spacing
 	scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, TerrainComponent& terrain)
 	{
-		EnvMapVulkanTerrain::UpdateHeights(scene, entity, terrain);
+		TerrainRenderer::UpdateHeights(scene, entity, terrain);
 		if (!terrain.Heights || terrain.Heights->SampleCount < 2)
 		{
 			return;

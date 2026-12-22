@@ -1,7 +1,7 @@
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Core/Log.h"
 #include "Core/Timer.h"
@@ -22,8 +22,8 @@ namespace H2M
 	{
 		// m_TextureDirectory = HazelTexture2D::Create("Textures/UI/directory_transparent.png", false);
 		// m_TextureFile = HazelTexture2D::Create("Textures/UI/file_transparent.png", false);
-		m_TextureDirectory = Texture2D_H2M::Create(TEXTURES_DIR "/UI/directory_modern_transparent.png", false);
-		m_TextureFile = Texture2D_H2M::Create(TEXTURES_DIR "/UI/file_modern_transparent.png", false);
+		m_TextureDirectory = Texture2D::Create(TEXTURES_DIR "/UI/directory_modern_transparent.png", false);
+		m_TextureFile = Texture2D::Create(TEXTURES_DIR "/UI/file_modern_transparent.png", false);
 	}
 
 	ContentBrowserPanelH2M::~ContentBrowserPanelH2M()
@@ -101,7 +101,7 @@ namespace H2M
 		const ImVec2 iconSize = ImVec2{ m_TableCellWidth - cellMarginWidth, m_TableCellWidth - cellMarginWidth };
 		// The Vulkan texture loader flips LDR images vertically on load (for model texture coordinates),
 		// so the icons are drawn with flipped UVs there
-		const bool flipIcons = RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan;
+		const bool flipIcons = RendererAPI::Current() == RendererAPIType::Vulkan;
 		const ImVec2 iconUV0 = flipIcons ? ImVec2(0, 1) : ImVec2(0, 0);
 		const ImVec2 iconUV1 = flipIcons ? ImVec2(1, 0) : ImVec2(1, 1);
 		const ImVec4 iconBgColor = ImVec4(0, 0, 0, 0);
@@ -160,7 +160,7 @@ namespace H2M
 			{
 				ImGui::PushID(imageButtonID++);
 
-				Ref<Texture2D_H2M> iconTexture = directoryEntry.is_directory() ? m_TextureDirectory : m_TextureFile;
+				Ref<Texture2D> iconTexture = directoryEntry.is_directory() ? m_TextureDirectory : m_TextureFile;
 				ImTextureID iconTextureID = iconTexture->GetImTextureID();
 
 				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));

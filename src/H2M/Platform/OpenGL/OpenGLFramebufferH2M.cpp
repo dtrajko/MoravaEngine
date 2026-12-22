@@ -6,8 +6,8 @@
 
 #include "OpenGLFramebufferH2M.h"
 
-#include "H2M/Renderer/ImageH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/Image.h"
+#include "H2M/Renderer/RenderServices.h"
 #include "OpenGLImageH2M.h"
 
 #include <GL/glew.h>
@@ -53,28 +53,28 @@ namespace H2M
 			return 0;
 		}
 
-		static GLenum DepthAttachmentType(ImageFormatH2M format)
+		static GLenum DepthAttachmentType(ImageFormat format)
 		{
 			switch (format)
 			{
-			case ImageFormatH2M::DEPTH32F:        return GL_DEPTH_ATTACHMENT;
-			case ImageFormatH2M::DEPTH24STENCIL8: return GL_DEPTH_STENCIL_ATTACHMENT;
+			case ImageFormat::DEPTH32F:        return GL_DEPTH_ATTACHMENT;
+			case ImageFormat::DEPTH24STENCIL8: return GL_DEPTH_STENCIL_ATTACHMENT;
 			}
 			MORAVA_CORE_ASSERT(false, "Unknown format");
 			return 0;
 		}
 
-		static Ref<Image2D_H2M> CreateAndAttachColorAttachment(int samples, ImageFormatH2M format, uint32_t width, uint32_t height, int index)
+		static Ref<Image2D> CreateAndAttachColorAttachment(int samples, ImageFormat format, uint32_t width, uint32_t height, int index)
 		{
 			bool multisampled = samples > 1;
-			Ref<Image2D_H2M> image;
+			Ref<Image2D> image;
 			if (multisampled)
 			{
 				//glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, format, width, height, GL_FALSE);
 			}
 			else
 			{
-				image = Image2D_H2M::Create(format, width, height);
+				image = Image2D::Create(format, width, height);
 				image->Invalidate();
 			}
 
@@ -108,17 +108,17 @@ namespace H2M
 			Log::GetLogger()->debug("OpenGLFramebufferH2M::AttachColorTexture - internalFormat: {0} format: {1} [{2}x{3}]", internalFormatName, formatName, width, height);
 		}
 
-		static Ref<Image2D_H2M> AttachDepthTexture(int samples, ImageFormatH2M format, uint32_t width, uint32_t height)
+		static Ref<Image2D> AttachDepthTexture(int samples, ImageFormat format, uint32_t width, uint32_t height)
 		{
 			bool multisampled = samples > 1;
-			Ref<Image2D_H2M> image;
+			Ref<Image2D> image;
 			if (multisampled)
 			{
 				// glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, samples, format, width, height, GL_FALSE);
 			}
 			else
 			{
-				image = Image2D_H2M::Create(format, width, height);
+				image = Image2D::Create(format, width, height);
 				image->Invalidate();
 			}
 
@@ -152,22 +152,22 @@ namespace H2M
 			Log::GetLogger()->debug("OpenGLFramebufferH2M::AttachDepthTexture - format: {0} attachmentType: {1} [{2}x{3}]", formatName, attachmentTypeName, width, height);
 		}
 
-		static bool IsDepthFormatHazel2D(ImageFormatH2M format)
+		static bool IsDepthFormatHazel2D(ImageFormat format)
 		{
 			switch (format)
 			{
-				case ImageFormatH2M::DEPTH24STENCIL8:  return true;
+				case ImageFormat::DEPTH24STENCIL8:  return true;
 			}
 
 			return false;
 		}
 
-		static GLenum HazelFBTextureFormatToGL(ImageFormatH2M format)
+		static GLenum HazelFBTextureFormatToGL(ImageFormat format)
 		{
 			switch (format)
 			{
-				case ImageFormatH2M::RGBA8:       return GL_RGBA8;
-				case ImageFormatH2M::RED_INTEGER: return GL_RED_INTEGER;
+				case ImageFormat::RGBA8:       return GL_RGBA8;
+				case ImageFormat::RED_INTEGER: return GL_RED_INTEGER;
 			}
 
 			MORAVA_CORE_ASSERT(false);
@@ -176,7 +176,7 @@ namespace H2M
 
 	}
 
-	OpenGLFramebufferH2M::OpenGLFramebufferH2M(const FramebufferSpecificationH2M& spec)
+	OpenGLFramebufferH2M::OpenGLFramebufferH2M(const FramebufferSpecification& spec)
 		: m_Specification(spec)
 	{
 		for (auto spec : m_Specification.Attachments.Attachments)
@@ -232,23 +232,23 @@ namespace H2M
 				Utils::BindTexture(multisample, m_ColorAttachmentIDs[i]);
 				switch (m_ColorAttachmentSpecifications[i].Format)
 				{
-					case ImageFormatH2M::RGBA8:
+					case ImageFormat::RGBA8:
 						Utils::AttachColorTexture(m_ColorAttachmentIDs[i], m_Specification.Samples, GL_RGBA8, GL_RGBA, m_Specification.Width, m_Specification.Height, (int)i);
 						break;
-					case ImageFormatH2M::RED_INTEGER:
+					case ImageFormat::RED_INTEGER:
 						Utils::AttachColorTexture(m_ColorAttachmentIDs[i], m_Specification.Samples, GL_R16I/*GL_R32I*/, GL_RED_INTEGER, m_Specification.Width, m_Specification.Height, (int)i);
 						break;
 				}
 			}
 		}
 
-		if (m_DepthAttachmentSpecification.Format != ImageFormatH2M::None)
+		if (m_DepthAttachmentSpecification.Format != ImageFormat::None)
 		{
 			Utils::CreateTextures(multisample, &m_DepthAttachmentID, 1);
 			Utils::BindTexture(multisample, m_DepthAttachmentID);
 			switch (m_DepthAttachmentSpecification.Format)
 			{
-				case ImageFormatH2M::DEPTH24STENCIL8:
+				case ImageFormat::DEPTH24STENCIL8:
 					Utils::AttachDepthTexture(m_DepthAttachmentID, m_Specification.Samples, GL_DEPTH24_STENCIL8, GL_DEPTH_STENCIL_ATTACHMENT, m_Specification.Width, m_Specification.Height);
 					break;
 			}

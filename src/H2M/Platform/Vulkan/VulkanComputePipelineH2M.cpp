@@ -10,7 +10,7 @@
 #include <chrono>
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDiagnosticsH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
 namespace H2M
@@ -18,7 +18,7 @@ namespace H2M
 
 	static VkFence s_ComputeFence = nullptr;
 
-	VulkanComputePipelineH2M::VulkanComputePipelineH2M(Ref<ShaderH2M> computeShader)
+	VulkanComputePipelineH2M::VulkanComputePipelineH2M(Ref<Shader> computeShader)
 		: m_Shader(computeShader.As<VulkanShaderH2M>())
 	{
 		// Ref<VulkanComputePipeline> instance = this;

@@ -18,7 +18,7 @@ namespace H2M
 	class VulkanComputePipelineH2M : public RefCounted
 	{
 	public:
-		VulkanComputePipelineH2M(Ref<ShaderH2M> computeShader);
+		VulkanComputePipelineH2M(Ref<Shader> computeShader);
 		~VulkanComputePipelineH2M();
 
 		void Execute(VkDescriptorSet* descriptorSets, uint32_t descriptorSetCount, uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ);

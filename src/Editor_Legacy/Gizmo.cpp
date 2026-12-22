@@ -3,7 +3,7 @@
 #include "Core/Math.h"
 #include "Core/MousePicker.h"
 #include "Mesh/Ring90.h"
-#include "Renderer/RendererBasic.h"
+#include "Renderer_Legacy/RendererBasic.h"
 
 
 Gizmo::Gizmo()

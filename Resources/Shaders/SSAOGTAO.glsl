@@ -1,4 +1,4 @@
-// Ambient occlusion, step 3 (see EnvMapVulkanSSAO and Include/SSAO.glslh): how much of the sky a
+// Ambient occlusion, step 3 (see SSAO and Include/SSAO.glslh): how much of the sky a
 // surface point sees past the geometry close to it, from the depth buffer alone. Ground Truth Ambient Occlusion (Jimenez
 // et al. 2016, as in Intel's XeGTAO).
 //

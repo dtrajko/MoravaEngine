@@ -6,7 +6,7 @@
 #include <GL/glew.h>
 
 
-MaterialLegacy::MaterialLegacy() : H2M::MaterialH2M(H2M::Ref<H2M::ShaderH2M>())
+MaterialLegacy::MaterialLegacy() : H2M::ShaderMaterial(H2M::Ref<H2M::Shader>())
 {
 	m_SpecularIntensity = 0.0f;
 	m_Shininess = 0.0f;
@@ -29,8 +29,8 @@ MaterialLegacy::MaterialLegacy() : H2M::MaterialH2M(H2M::Ref<H2M::ShaderH2M>())
 
 	m_TexturePlaceholder = TextureLoader::Get()->GetTexture(TEXTURES_DIR "/plain.png", false, false);
 
-	m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-	m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+	m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::DepthTest;
+	m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::Blend;
 }
 
 MaterialLegacy::MaterialLegacy(TextureInfo textureInfo, float specularIntensity, float shininess) : MaterialLegacy(specularIntensity, shininess)
@@ -65,15 +65,15 @@ MaterialLegacy::MaterialLegacy(int txSlotAlbedo, int txSlotSpecular, int txSlotN
 	m_Shininess = shininess;
 }
 
-MaterialLegacy::MaterialLegacy(H2M::Ref<H2M::ShaderH2M> shader) : MaterialLegacy()
+MaterialLegacy::MaterialLegacy(H2M::Ref<H2M::Shader> shader) : MaterialLegacy()
 {
 	m_Shader = shader;
 
-	m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-	m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+	m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::DepthTest;
+	m_MaterialFlags |= (uint32_t)MaterialFlagLegacy::Blend;
 }
 
-void MaterialLegacy::SetFlag(MaterialFlag flag, bool value)
+void MaterialLegacy::SetFlag(MaterialFlagLegacy flag, bool value)
 {
 	if (value)
 	{

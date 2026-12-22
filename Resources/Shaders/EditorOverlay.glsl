@@ -1,5 +1,5 @@
 // Editor overlays (Vulkan): wireframe, bounding boxes and the selection mask, drawn in a single
-// color into the overlay/mask framebuffers after tonemapping (see RecordEditorOverlayPasses in EnvMapVulkanRenderer.cpp).
+// color into the overlay/mask framebuffers after tonemapping (see RecordEditorOverlayPasses in Renderer.cpp).
 // Static meshes and bounding box lines; EditorOverlay_Anim.glsl is the skinned version.
 #type vertex
 #version 450 core

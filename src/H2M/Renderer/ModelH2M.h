@@ -10,10 +10,10 @@
 #if defined(GRAPHICS_API_VULKAN)
 #include "RHI/RHIDevice.h"
 #endif
-#include "H2M/Renderer/PipelineH2M.h"
-#include "H2M/Renderer/IndexBufferH2M.h"
+#include "H2M/Renderer/Pipeline.h"
+#include "H2M/Renderer/IndexBuffer.h"
 #include "H2M/Renderer/ModelVerticesH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include "Core/Log.h"
 #include "EnvMap/PBRMaterialLegacy.h"
@@ -119,7 +119,7 @@ namespace H2M
 	{
 	public:
 		ModelH2M(const std::string& filename);
-		ModelH2M(const std::string& filename, Ref<MoravaShader> shader, Ref<MaterialH2M> material, bool isAnimated);
+		ModelH2M(const std::string& filename, Ref<MoravaShader> shader, Ref<ShaderMaterial> material, bool isAnimated);
 		ModelH2M(const Ref<ModelH2M>& source, const std::string& filename); // use LoadShared
 		// A model made in memory, not read from a file (a terrain's chunks): name is what the log and the panels call it.
 		// It has no triangle cache (mouse picking tests its owner's own way)
@@ -159,10 +159,10 @@ namespace H2M
 		std::vector<Ref<MeshH2M>>& GetMeshes() { return m_Meshes; }
 		const std::vector<Ref<MeshH2M>>& GetMeshes() const { return m_Meshes; }
 
-		Ref<ShaderH2M> GetMeshShader() { return m_MeshShader; }
-		Ref<MaterialH2M> GetMaterial() { return m_BaseMaterial; }
-		const std::vector<Ref<MaterialH2M>>& GetMaterials() const { return GetFileModel().m_Materials; }
-		std::vector<Ref<MaterialH2M>>& GetMaterials() { return GetFileModel().m_Materials; }
+		Ref<Shader> GetMeshShader() { return m_MeshShader; }
+		Ref<ShaderMaterial> GetMaterial() { return m_BaseMaterial; }
+		const std::vector<Ref<ShaderMaterial>>& GetMaterials() const { return GetFileModel().m_Materials; }
+		std::vector<Ref<ShaderMaterial>>& GetMaterials() { return GetFileModel().m_Materials; }
 		// A material's alpha mask, as the file has it (glTF alphaMode MASK: a cutout surface)
 		struct MaterialAlpha
 		{
@@ -174,8 +174,8 @@ namespace H2M
 			const std::vector<MaterialAlpha>& alpha = GetFileModel().m_MaterialAlpha;
 			return index < alpha.size() ? alpha[index] : MaterialAlpha();
 		}
-		const std::vector<Ref<Texture2D_H2M>>& GetTextures() const { return GetFileModel().m_Textures; }
-		std::vector<Ref<Texture2D_H2M>>& GetTextures() { return GetFileModel().m_Textures; }
+		const std::vector<Ref<Texture2D>>& GetTextures() const { return GetFileModel().m_Textures; }
+		std::vector<Ref<Texture2D>>& GetTextures() { return GetFileModel().m_Textures; }
 		const std::string& GetFilePath() const { return m_FilePath; }
 
 		const std::vector<TriangleH2M>& GetTriangleCache(uint32_t index) const;
@@ -200,20 +200,20 @@ namespace H2M
 		// the size the level is picked by
 		float GetLodRadius() const;
 
-		Ref<VertexBufferH2M> GetVertexBuffer() { return m_VertexBuffer; }
-		Ref<IndexBufferH2M> GetIndexBuffer() { return m_IndexBuffer; }
-		Ref<PipelineH2M> GetPipeline() { return m_Pipeline; }
-		const VertexBufferLayoutH2M& GetVertexBufferLayout() const { return m_VertexBufferLayout; }
+		Ref<VertexBuffer> GetVertexBuffer() { return m_VertexBuffer; }
+		Ref<IndexBuffer> GetIndexBuffer() { return m_IndexBuffer; }
+		Ref<Pipeline> GetPipeline() { return m_Pipeline; }
+		const VertexBufferLayout& GetVertexBufferLayout() const { return m_VertexBufferLayout; }
 
 		/**** BEGIN this code should be removed from ModelH2M Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****/
 #if defined(GRAPHICS_API_VULKAN)
 		struct MaterialDescriptor
 		{
 			bool Created = false; // the file has this material
-			std::unordered_map<std::string, Ref<Texture2D_H2M>> Textures; // the texture of each map (e.g. "u_AlbedoTexture")
+			std::unordered_map<std::string, Ref<Texture2D>> Textures; // the texture of each map (e.g. "u_AlbedoTexture")
 		};
 		// The maps the loader found for each material (the renderer's material library makes its materials of them, with
-		// binding sets of their own: EnvMapVulkanMaterialLibrary::ImportModelMaterial)
+		// binding sets of their own: MaterialLibrary::ImportModelMaterial)
 		const MaterialDescriptor& GetDescriptorSet(uint32_t index) { return GetFileModel().m_MaterialDescriptors[index]; }
 		// nullptr when the model has no material descriptor set for this index (e.g. a model without materials)
 		const MaterialDescriptor* FindDescriptorSet(uint32_t index) const
@@ -230,19 +230,19 @@ namespace H2M
 
 		// Per-object binding set (set 2, VulkanShaderH2M::ObjectDescriptorSet) of a skinned model: its bone matrices (its own
 		// constant buffer, the size of its shader's BoneTransforms block, written every frame by the renderer through the
-		// frame's command list), with the layout the renderer declares for set 2 (EnvMapVulkanBindings). Null for static models
+		// frame's command list), with the layout the renderer declares for set 2 (Bindings). Null for static models
 #if defined(GRAPHICS_API_VULKAN)
 		RHI::BindingSet* GetObjectBindingSet() const { return m_ObjectBindingSet.Get(); }
 		RHI::Buffer* GetBoneBuffer() const { return m_BoneBuffer.Get(); }
 #endif
 
 		// Vulkan only (nothing happens in a build for another graphics API): a material's map, as the loader found it
-		void AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, Ref<Texture2D_H2M> texture);
+		void AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, Ref<Texture2D> texture);
 
 		/**** END this code should be removed from ModelH2M Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****/
 
-		// std::vector<Ref<MaterialInstanceH2M>> GetMaterials() { return m_Materials; }
-		// const std::vector<Ref<MaterialInstanceH2M>>& GetMaterials() const { return m_Materials; }
+		// std::vector<Ref<MaterialInstance>> GetMaterials() { return m_Materials; }
+		// const std::vector<Ref<MaterialInstance>>& GetMaterials() const { return m_Materials; }
 
 		bool& IsAnimated() { return m_IsAnimated; }
 		// True only if the loaded model file actually contains animations (IsAnimated() is a user-editable flag)
@@ -275,7 +275,7 @@ namespace H2M
 		bool IsPosedByAnimator() const { return m_PosedByAnimator; }
 
 		// Setters
-		inline void SetBaseMaterial(Ref<MaterialH2M> baseMaterial) { m_BaseMaterial = baseMaterial; }
+		inline void SetBaseMaterial(Ref<ShaderMaterial> baseMaterial) { m_BaseMaterial = baseMaterial; }
 		inline void SetTimeMultiplier(float timeMultiplier) { m_TimeMultiplier = timeMultiplier; }
 
 		void DeleteMesh(Ref<MeshH2M> mesh);
@@ -303,15 +303,15 @@ namespace H2M
 		void ImGuiNodeHierarchy(uint32_t node, const glm::mat4& parentTransform = glm::mat4(1.0f), uint32_t level = 0);
 
 		void SetupDefaultBaseMaterial();
-		Ref<Texture2D_H2M> LoadBaseTexture();
+		Ref<Texture2D> LoadBaseTexture();
 
 	private:
 		Ref<ModelH2M> m_FileModel; // set by LoadShared: keeps the shared model alive
 
-		Ref<PipelineH2M> m_Pipeline;
-		Ref<VertexBufferH2M> m_VertexBuffer;
-		Ref<IndexBufferH2M> m_IndexBuffer;
-		VertexBufferLayoutH2M m_VertexBufferLayout;
+		Ref<Pipeline> m_Pipeline;
+		Ref<VertexBuffer> m_VertexBuffer;
+		Ref<IndexBuffer> m_IndexBuffer;
+		VertexBufferLayout m_VertexBufferLayout;
 
 		std::vector<glm::mat4> m_BoneTransforms;
 		std::vector<Ref<MeshH2M>> m_Meshes;
@@ -337,13 +337,13 @@ namespace H2M
 		std::unordered_map<std::string, uint32_t> m_BoneMapping;
 
 		// Materials
-		Ref<MaterialH2M> m_BaseMaterial;
-		Ref<Texture2D_H2M> m_BaseTexture;
-		std::vector<Ref<Texture2D_H2M>> m_Textures;
-		std::vector<Ref<Texture2D_H2M>> m_NormalMaps;
-		std::vector<Ref<MaterialH2M>> m_Materials;
+		Ref<ShaderMaterial> m_BaseMaterial;
+		Ref<Texture2D> m_BaseTexture;
+		std::vector<Ref<Texture2D>> m_Textures;
+		std::vector<Ref<Texture2D>> m_NormalMaps;
+		std::vector<Ref<ShaderMaterial>> m_Materials;
 		std::vector<MaterialAlpha> m_MaterialAlpha; // as m_Materials
-		// std::vector<Ref<MaterialInstanceH2M>> m_Materials;
+		// std::vector<Ref<MaterialInstance>> m_Materials;
 
 		std::unordered_map<uint32_t, std::vector<TriangleH2M>> m_TriangleCache;
 
@@ -366,7 +366,7 @@ namespace H2M
 		AnimationPose m_Pose;                         // the played clip's, reused each frame
 		bool m_PosedByAnimator = false;
 
-		friend class RendererH2M;
+		friend class RenderServices;
 		friend class SceneHierarchyPanelH2M;
 
 	};

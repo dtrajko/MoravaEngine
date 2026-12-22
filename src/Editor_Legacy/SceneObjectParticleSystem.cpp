@@ -1,7 +1,7 @@
 #include "Editor_Legacy/SceneObjectParticleSystem.h"
 
 #include "Core/Log.h"
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Core/ResourceManager.h"
 #include "Core/Timer.h"
 #include "Particle/ParticleMaster.h"
@@ -66,13 +66,13 @@ void SceneObjectParticleSystem::Update(bool enabled, std::map<std::string, float
     }
 
     if (enabled && m_System != nullptr) {
-        Profiler profiler("SOPS::ParticleSystemTM::GeneratePatricles");
+        ProfilerLegacy profiler("SOPS::ParticleSystemTM::GeneratePatricles");
         m_System->GenerateParticles(position, scale, m_Master);
         profiler_results->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
     }
 
     {
-        Profiler profiler("SOPS::ParticleMaster::Update");
+        ProfilerLegacy profiler("SOPS::ParticleMaster::Update");
         m_Master->Update(cameraPosition);
         profiler_results->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
     }
