@@ -2,7 +2,6 @@
 
 #include "RHI/RHIDevice.h"
 
-#include <vulkan/vulkan.h>
 
 #include <array>
 #include <cstdint>
@@ -18,8 +17,6 @@
  *
  * The layouts are declared to VulkanShaderH2M before the shaders are loaded (Declare, from the renderer's constructor):
  * a shader whose set has exactly these bindings uses the declared layout, so the sets made here bind to its pipeline.
- * The passes that still record Vulkan commands bind them through the RHI's escape hatch (RHI::Vulkan::GetVkDescriptorSet)
- * until R3.3 and R3.4 move the passes.
  *
  * Binding sets are immutable: a set whose contents change is made again (FrameSet::Update), the old one freed after the
  * frames in flight that use it.
@@ -114,7 +111,6 @@ namespace EnvMapVulkanBindings
 		// the set before is kept). The point light shadow maps may be missing (a GPU without cube map arrays has none)
 		RHI::BindingSet* Update(const FrameContents& contents);
 		RHI::BindingSet* Get() const { return m_Set.Get(); }
-		VkDescriptorSet GetVk() const;
 		void Reset();
 
 	private:

@@ -66,4 +66,29 @@ namespace RHI::Vulkan
 		std::atomic<ResourceStates> m_PermanentState{ ResourceStates::Unknown };
 		std::atomic<bool> m_UntrackedNoted{ false };
 	};
+
+	/**
+	 * A texture the CPU reads or writes (a readback, an upload), as a buffer of its own: its subresources one after the
+	 * other (slice by slice, in each its mips), a row as long as its texels (or blocks) take, no padding. Mapped as long as
+	 * it lives; mapping doesn't wait for the GPU (unlike NVRHI's): the caller reads it after the work that copied into it
+	 * is done (an event query, or the frames in flight).
+	 */
+	class VulkanStagingTexture final : public StagingTexture
+	{
+	public:
+		VulkanStagingTexture(const TextureDesc& desc) : m_Desc(desc) {}
+
+		const TextureDesc& GetDesc() const override { return m_Desc; }
+
+		// cpuAccess: Read (copies from textures) or Write (copies into them)
+		bool Create(Device& device, CpuAccess cpuAccess);
+		Buffer* GetBuffer() const { return m_Buffer.Get(); }
+		// Where the region's first texel is in the buffer (bytes), and the row pitch of its subresource; false outside the texture
+		bool Locate(const TextureRegion& region, uint64_t& offset, size_t& rowPitch, size_t& slicePitch) const;
+
+	private:
+		TextureDesc m_Desc;
+		BufferHandle m_Buffer;                  // (freed after the frames in flight that use it, as any buffer)
+		std::vector<uint64_t> m_SubresourceOffsets; // by slice * MipLevels + mip
+	};
 }

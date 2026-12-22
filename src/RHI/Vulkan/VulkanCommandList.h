@@ -12,6 +12,7 @@ namespace RHI::Vulkan
 {
 	class VulkanDevice;
 	class VulkanGraphicsPipeline;
+	class VulkanStagingTexture;
 	class VulkanComputePipeline;
 
 	class VulkanCommandList final : public CommandList
@@ -39,8 +40,8 @@ namespace RHI::Vulkan
 		void ClearDepthStencilTexture(Texture* texture, TextureSubresourceRange subresources, bool clearDepth, float depth, bool clearStencil, uint8_t stencil) override;
 		void ClearTextureUInt(Texture* texture, TextureSubresourceRange subresources, uint32_t clearColor) override;
 		void CopyTexture(Texture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) override;
-		void CopyTexture(StagingTexture*, const TextureRegion&, Texture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture (staging)", "when a texture is read back"); }
-		void CopyTexture(Texture*, const TextureRegion&, StagingTexture*, const TextureRegion&) override { NotYet("CommandList::CopyTexture (staging)", "when a texture is read back"); }
+		void CopyTexture(StagingTexture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) override;
+		void CopyTexture(Texture* dest, const TextureRegion& destRegion, StagingTexture* src, const TextureRegion& srcRegion) override;
 		void WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch) override;
 		void ResolveTexture(Texture* dest, const TextureSubresourceRange& destSubresources, Texture* src, const TextureSubresourceRange& srcSubresources) override;
 		void GenerateMips(Texture* texture) override;
@@ -114,6 +115,8 @@ namespace RHI::Vulkan
 		VkDeviceAddress GetScratch(uint64_t byteSize);
 		// A copy into or out of a buffer: its state when it is tracked; else the copies are made visible at Close
 		void PrepareBufferCopy(Buffer* buffer, ResourceStates state);
+		// A copy between a texture's region and a staging texture's (toTexture: into the texture)
+		void CopyStaging(VulkanStagingTexture* staging, const TextureRegion& stagingRegion, Texture* texture, const TextureRegion& textureRegion, bool toTexture);
 
 		void BindDescriptorSets(VkPipelineBindPoint bindPoint, VkPipelineLayout layout, const std::vector<BindingSet*>& bindings);
 		bool CheckOutsideRenderPass(const char* what);

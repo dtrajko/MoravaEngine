@@ -41,9 +41,9 @@ namespace RHI::Vulkan
 		void Release(Resource* resource);
 
 		TextureHandle CreateTexture(const TextureDesc& desc) override;
-		StagingTextureHandle CreateStagingTexture(const TextureDesc&, CpuAccess) override { NotYet("Device::CreateStagingTexture", "when a texture is read back"); return nullptr; }
-		void* MapStagingTexture(StagingTexture*, const TextureRegion&, CpuAccess, size_t*) override { NotYet("Device::MapStagingTexture", "when a texture is read back"); return nullptr; }
-		void UnmapStagingTexture(StagingTexture*) override {}
+		StagingTextureHandle CreateStagingTexture(const TextureDesc& desc, CpuAccess cpuAccess) override;
+		void* MapStagingTexture(StagingTexture* texture, const TextureRegion& region, CpuAccess cpuAccess, size_t* outRowPitch) override;
+		void UnmapStagingTexture(StagingTexture*) override {} // (mapped as long as it lives)
 
 		BufferHandle CreateBuffer(const BufferDesc& desc) override;
 		void* MapBuffer(Buffer* buffer, CpuAccess cpuAccess) override;
@@ -142,6 +142,7 @@ namespace RHI::Vulkan
 		bool m_Wireframe = false;
 		bool m_WideLines = false;
 		bool m_MultiDrawIndirect = false;
+		bool m_CubeArrays = false;
 		bool m_CompressionBC = false;
 		bool m_StoreOpNone = false;
 		uint64_t m_ScratchAlignment = 1;  // of an acceleration structure build's working memory

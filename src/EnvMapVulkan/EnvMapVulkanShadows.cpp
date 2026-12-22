@@ -202,9 +202,8 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	EnvMapVulkanUpload::InitializeTextures({ m_Texture.Get() });
 
-	// All layers (kept by the texture), and for the UI one view per layer (made here: a swizzle): a depth image samples as
-	// (depth, 0, 0, 1); repeating red in green and blue shows it as gray
-	m_ArrayView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
+	// For the UI one view per layer (made here: a swizzle): a depth image samples as (depth, 0, 0, 1); repeating red in
+	// green and blue shows it as gray
 	VkImageViewCreateInfo viewInfo = {};
 	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
 	viewInfo.image = RHI::Vulkan::GetVkImage(m_Texture.Get());
@@ -217,17 +216,10 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
 	}
 
-	// Comparison sampler (sampler2DArrayShadow): returns how much of the 2x2 texels around the lookup is lit, so even a
-	// single lookup has a slightly soft edge. Outside the map (border): lit.
+	// (The shaders compare with the per-frame set's comparison sampler: Include/Samplers.glslh)
 	RHI::SamplerDesc samplerDesc;
 	samplerDesc.MipFilter = false;
-	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Border;
-	samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
-	samplerDesc.ReductionType = RHI::SamplerReductionType::Comparison;
-	samplerDesc.ComparisonFunc = RHI::ComparisonFunc::LessOrEqual; // lit when the fragment's depth <= the depth in the map
 	samplerDesc.MaxLod = 0.0f;
-	samplerDesc.DebugName = "Shadow compare";
-	m_CompareSampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// Plain sampler for showing the depth layers in the UI
 	samplerDesc.ReductionType = RHI::SamplerReductionType::Standard;
@@ -249,8 +241,7 @@ void EnvMapVulkanShadowMap::Destroy()
 	}
 	m_DisplayViews.clear();
 	m_Texture = nullptr; // freed after the frames in flight, its views with it
-	m_ArrayView = VK_NULL_HANDLE;
-	m_DisplaySampler = m_CompareSampler = VK_NULL_HANDLE;
+	m_DisplaySampler = VK_NULL_HANDLE;
 	m_Resolution = 0;
 	m_LayerCount = 0;
 }
@@ -304,8 +295,7 @@ void EnvMapVulkanGlassShadowMap::Create(const EnvMapVulkanShadowMap& casters, bo
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	EnvMapVulkanUpload::InitializeTextures({ m_Texture.Get() });
 
-	// All layers (kept by the texture); for the UI one view per layer without its alpha (a swizzle: made here)
-	m_ArrayView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
+	// For the UI one view per layer without its alpha (a swizzle: made here)
 	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
 	VkImageViewCreateInfo viewInfo = {};
 	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -340,7 +330,6 @@ void EnvMapVulkanGlassShadowMap::Destroy()
 	m_DisplayViews.clear();
 	m_Texture = nullptr; // freed after the frames in flight, its other views with it
 	m_NearestGlass.Destroy();
-	m_ArrayView = VK_NULL_HANDLE;
 	m_Sampler = VK_NULL_HANDLE;
 	m_FullSize = false;
 	m_Resolution = 0;
@@ -551,14 +540,16 @@ void EnvMapVulkanShadowMapViewer::Record(RHI::CommandList* commandList, const En
 		float Near;
 		float Far;
 	} settings = { cube ? 1 : 0, (int32_t)baseLayer, nearPlane, farPlane };
-	// The output written (Storage), then sampled by ImGui again; the shadow map is read in ShaderResource (EndPass)
-	EnvMapVulkanStorageScope storage(commandList, { m_Texture.Get() });
+	// The output written (Storage: the set asks for it), then sampled by ImGui again; the shadow map is read in
+	// ShaderResource (EndPass)
 	RHI::ComputeState state;
 	state.Pipeline = m_Pipeline.Get();
 	state.Bindings = { m_Set.Get() };
 	commandList->SetComputeState(state);
 	commandList->SetDrawConstants(settings);
 	commandList->Dispatch((Width + 15) / 16, (Height + 15) / 16, 1);
+	commandList->SetTextureState(m_Texture.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+	commandList->CommitBarriers();
 }
 
 void EnvMapVulkanShadowMapViewer::Destroy()

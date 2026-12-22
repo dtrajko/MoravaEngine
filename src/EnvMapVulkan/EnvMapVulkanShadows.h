@@ -127,10 +127,8 @@ public:
 	void EndPass(RHI::CommandList* commandList, uint32_t layer) const;
 	// For the per-frame set: as made (2D array or cube array), sampled in ShaderResource. Null: not valid
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
-	// All layers as made, for the probes' capture (still a Vulkan pass: R3.3), in DEPTH_STENCIL_READ_ONLY_OPTIMAL
-	VkImageView GetArrayView() const { return m_ArrayView; }
+	// For the UI (ImGui's Vulkan images: R4.4)
 	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // depth shown as gray (r, r, r)
-	VkSampler GetCompareSampler() const { return m_CompareSampler; }
 	VkSampler GetDisplaySampler() const { return m_DisplaySampler; }
 
 	static constexpr VkFormat Format = VK_FORMAT_D32_SFLOAT;
@@ -141,9 +139,7 @@ private:
 	bool m_CubeArray = false;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImageView m_ArrayView = VK_NULL_HANDLE;
 	std::vector<VkImageView> m_DisplayViews;
-	VkSampler m_CompareSampler = VK_NULL_HANDLE;
 	VkSampler m_DisplaySampler = VK_NULL_HANDLE;
 };
 
@@ -174,7 +170,7 @@ public:
 	void EndTransmittancePass(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& casters, uint32_t layer) const;
 	// The transmittance, for the per-frame set (as made: 2D array or cube array). Null: not valid
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
-	VkImageView GetArrayView() const { return m_ArrayView; }
+	// For the UI (ImGui's Vulkan images: R4.4)
 	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // one layer, shown without its alpha
 	VkSampler GetSampler() const { return m_Sampler; }
 
@@ -186,7 +182,6 @@ private:
 	uint32_t m_Resolution = 0;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImageView m_ArrayView = VK_NULL_HANDLE;
 	std::vector<VkImageView> m_DisplayViews;
 	VkSampler m_Sampler = VK_NULL_HANDLE;
 };

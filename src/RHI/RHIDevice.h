@@ -28,6 +28,7 @@ namespace RHI
 		WideLines,             // GraphicsState::LineWidth above 1 (Vulkan's wideLines; not DirectX 12, WebGPU or MoltenVK)
 		DrawConstants,         // native draw constants (push constants, root constants, WebGPU immediates); without: a volatile constant buffer
 		MultiDrawIndirect,
+		TextureCubeArray,      // TextureDimension::TextureCubeArray (Vulkan's imageCubeArray; WebGPU core, not its compatibility mode)
 		ComputeQueue,
 		CopyQueue,
 	};
