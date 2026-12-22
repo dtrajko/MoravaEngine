@@ -259,7 +259,6 @@ void DX11Shader::CreateDescriptors()
 	//////////////////////////////////////////////////////////////////////
 	// Descriptor Set Layout
 	//////////////////////////////////////////////////////////////////////
-	std::vector<VkDescriptorSetLayoutBinding> layoutBindings;
 	for (auto& [binding, uniformBuffer] : m_UniformBuffers)
 	{
 		AllocateUniformBuffer(uniformBuffer);

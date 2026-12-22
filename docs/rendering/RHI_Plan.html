@@ -164,7 +164,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r44b-built">R4.4b as built</a>), merged; R4.4c (the renderer's constant buffers its own, H2M's shader and
   material through their interfaces, the build check) built 2026-12-22 on branch <code>rhi-r4.4c</code>
   (<a href="#r44c-built">R4.4c as built</a>): no Vulkan is left in the renderer, and R is complete. Next H (with the
-  folder's name), then W1.
+  folder's name), then <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -203,6 +203,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#r44b-built">R4.4b ImGui, the UI's images</a></li>
     <li class="sub2"><a href="#r44c-built">R4.4c the constant buffers, no Vulkan in the renderer</a></li>
     <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
+    <li class="sub2"><a href="#phase-w0">W0 the browser spike</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
@@ -1191,6 +1192,31 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
 
   <h3 id="phase-w">W: the WebGPU backend</h3>
+  <div class="box warn" id="phase-w0"><b>W0 the browser spike (agreed 2026-12-22: after H, before W1) <a class="permalink" href="#phase-w0" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Why first</b> (the user, 2026-12-22): WebGPU is worth implementing only if it brings a new platform, the web
+        browser (on the desktop Vulkan already runs everywhere the engine does, macOS through MoltenVK). So W0 is the gate of
+        all of W: a no-go for the browser and W1 to W3 aren't built; a go and the browser is W's goal from W1 on, not a
+        later extra (W1 to W3 aim at the browser's limits, threading and scripting from the start, W4 follows them). It also
+        decides how W1 to W3 are built, so it is learned before the backend is written. One PR, time-boxed, outside the
+        engine's build; a report with a go or no-go per area, and this plan updated by it.</li>
+      <li><b>C# scripting</b> (the largest risk, tested first): a browser can't host the .NET runtime inside the engine's
+        process as the desktop does (hostfxr); .NET runs as a WebAssembly runtime of its own beside the engine's module, or
+        the scripts are compiled ahead of time into it (NativeAOT-LLVM, experimental). The test: C++ calling a C# method and
+        C# calling back, in the browser, and what such a call costs.</li>
+      <li><b>The engine with Emscripten</b>: what of the core compiles (Windows and OpenGL headers in shared code, GLFW's
+        port), threads (<code>SharedArrayBuffer</code>: the COOP/COEP headers), files (the pack over HTTP), the 4 GB of
+        wasm32; shaderc and assimp stay out (shaders and models cooked offline).</li>
+      <li><b>WebGPU in the browser</b> through Emscripten's <code>emdawnwebgpu</code> (Dawn's header, so the backend's code
+        is the same): a triangle, a compute pass, the draw constants without push constants (a buffer written per draw), a
+        mesh from a cooked pack; a few real shaders through Tint from SPIR-V to WGSL (PBR, GTAO, the particles' compute, the
+        UI). Chrome first; Firefox and Safari where they have WebGPU.</li>
+      <li><b>Jolt and miniaudio</b> (both known on WebAssembly): a box falling, a sound played through Web Audio.</li>
+      <li><b>Known without a spike</b>: no ray tracing and no bindless textures in WebGPU; the browser takes the paths of a
+        GPU without them (<code>--no-ray-tracing</code>).</li>
+      <li><b>Checked</b> in Chrome from a local server (screenshots and the console's log through the browser).</li>
+    </ul>
+  </div>
   <div class="box note" id="phase-w1"><b>W1 WebGPU starts <a class="permalink" href="#phase-w1" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring.</li>
