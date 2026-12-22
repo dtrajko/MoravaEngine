@@ -1,11 +1,9 @@
 #include "EnvMapVulkanDebugDrawPass.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanProfiler.h"
 
 #include "EnvMapVulkanRHIPass.h"
 
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
 #include <algorithm>
 #include <array>
@@ -58,7 +56,7 @@ namespace EnvMapVulkanDebugDraw
 	};
 	static_assert(sizeof(DrawPush) == 128, "layout mismatch with DebugDrawPush in DebugDraw.glsl");
 
-	constexpr uint32_t FramesInFlight = H2M::VulkanFrameSync::MaxFramesInFlight;
+	constexpr uint32_t FramesInFlight = RHI::MaxFramesInFlight;
 	constexpr uint64_t PaletteSize = 64 * sizeof(uint32_t); // the frame buffer's first 256 bytes (16 vec4s)
 	constexpr uint32_t PaletteVec4s = (uint32_t)(PaletteSize / sizeof(glm::vec4));
 
@@ -312,7 +310,7 @@ namespace EnvMapVulkanDebugDraw
 			s.SetDepth[slot] = info.SceneDepth;
 		}
 
-		EnvMapVulkanProfiler::Scope debugScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Debug Drawings", "The debug views' drawings in "
+		EnvMapVulkanProfiler::Scope debugScope(commandList, "Debug Drawings", "The debug views' drawings in "
 			"the world (the Navigation view's navmesh, paths and agents): triangles, and lines and dots made of two triangles each in the "
 			"vertex shader, tested against the scene's depth in the fragment shader (what the scene hides is drawn faintly).");
 		// (The overlay's color sampled, as its RHI pass leaves it; the depth read-only and sampled since the scene pass ended)

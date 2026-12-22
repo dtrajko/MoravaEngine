@@ -1,25 +1,13 @@
 #include "EnvMapVulkanProfiler.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <unordered_map>
 
-
-// The statistics read for a top-level scope, in the order of EnvMapVulkanProfiler::Statistic (Vulkan writes the values
-// in the order of the flag bits)
-static constexpr VkQueryPipelineStatisticFlags StatisticFlags =
-	VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT |
-	VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT |
-	VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT |
-	VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT |
-	VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT |
-	VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
-
-static constexpr uint32_t NoQuery = ~0u;
 
 // --frame-stats: every pass's GPU time and counts added up over the frames after the warmup, logged at shutdown (what the
 // Stats panel shows, for an unattended run: where a frame's time goes)
@@ -31,7 +19,8 @@ namespace
 		int Depth = 0;
 		double GpuMs = 0.0, MaxGpuMs = 0.0;
 		double Draws = 0.0, Triangles = 0.0;
-		uint64_t Frames = 0;
+		double FragmentInvocations = 0.0, Rasterized = 0.0; // a top level pass's pipeline statistics
+		uint64_t Frames = 0, StatisticsFrames = 0;
 	};
 	struct RunTotals
 	{
@@ -52,32 +41,14 @@ namespace
 
 EnvMapVulkanProfiler::FrameResults EnvMapVulkanProfiler::s_Results;
 
-static VkDevice GetDevice()
-{
-	return H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-}
-
 void EnvMapVulkanProfiler::Init()
 {
-	H2M::RefH2M<H2M::VulkanDeviceH2M> device = H2M::VulkanContextH2M::GetCurrentDevice();
-	const H2M::RefH2M<H2M::VulkanPhysicalDeviceH2M>& physicalDevice = device->GetPhysicalDevice();
-	const VkPhysicalDeviceLimits& limits = physicalDevice->GetLimits();
-
-	// Timestamps: the graphics queue's family must have valid bits (timestampComputeAndGraphics says all of them do)
-	uint32_t familyCount = 0;
-	vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice->GetVulkanPhysicalDevice(), &familyCount, nullptr);
-	std::vector<VkQueueFamilyProperties> families(familyCount);
-	vkGetPhysicalDeviceQueueFamilyProperties(physicalDevice->GetVulkanPhysicalDevice(), &familyCount, families.data());
-	const int32_t graphicsFamily = physicalDevice->GetQueueFamilyIndices().Graphics;
-	const uint32_t validBits = graphicsFamily >= 0 && graphicsFamily < (int32_t)familyCount ? families[graphicsFamily].timestampValidBits : 0;
-
-	s_TimestampsSupported = validBits > 0 && limits.timestampPeriod > 0.0f;
-	s_TimestampMask = validBits >= 64 ? ~0ull : ((1ull << validBits) - 1ull);
-	s_TimestampPeriodNs = limits.timestampPeriod;
-	s_StatisticsSupported = device->GetEnabledFeatures().pipelineStatisticsQuery == VK_TRUE;
-
-	Log::GetLogger()->info("Profiler: GPU timestamps {0} ({1} valid bits, {2} ns per tick), pipeline statistics {3}",
-		s_TimestampsSupported ? "supported" : "NOT supported", validBits, limits.timestampPeriod, s_StatisticsSupported ? "supported" : "NOT supported");
+	RHI::Device* device = RHI::GetDevice();
+	s_TimestampsSupported = device->QueryFeatureSupport(RHI::Feature::TimerQueries);
+	s_StatisticsSupported = device->QueryFeatureSupport(RHI::Feature::PipelineStatistics);
+	s_Slots.assign(FrameSlots, FrameSlot());
+	Log::GetLogger()->info("Profiler: GPU timer queries {0}, pipeline statistics {1}", s_TimestampsSupported ? "supported" : "NOT supported",
+		s_StatisticsSupported ? "supported" : "NOT supported");
 }
 
 void EnvMapVulkanProfiler::Shutdown()
@@ -90,54 +61,21 @@ void EnvMapVulkanProfiler::Shutdown()
 		for (const PassTotal& pass : s_RunTotals.Passes)
 		{
 			const double n = (double)std::max<uint64_t>(pass.Frames, 1);
-			Log::GetLogger()->info("Profiler: {0}{1}: {2:.3f} ms (at most {3:.3f}), {4:.0f} draws, {5:.0f} triangles{6}", std::string(2 * pass.Depth, ' '),
-				pass.Name, pass.GpuMs / n, pass.MaxGpuMs, pass.Draws / n, pass.Triangles / n,
+			const double statisticsFrames = (double)std::max<uint64_t>(pass.StatisticsFrames, 1);
+			char statistics[128] = "";
+			if (pass.StatisticsFrames > 0)
+			{
+				snprintf(statistics, sizeof(statistics), ", %.0f primitives rasterized, %.0f fragment shader invocations", pass.Rasterized / statisticsFrames,
+					pass.FragmentInvocations / statisticsFrames);
+			}
+			Log::GetLogger()->info("Profiler: {0}{1}: {2:.3f} ms (at most {3:.3f}), {4:.0f} draws, {5:.0f} triangles{6}{7}", std::string(2 * pass.Depth, ' '),
+				pass.Name, pass.GpuMs / n, pass.MaxGpuMs, pass.Draws / n, pass.Triangles / n, statistics,
 				pass.Frames < s_RunTotals.Frames ? " (in " + std::to_string(pass.Frames) + " frames)" : std::string());
 		}
 	}
-	VkDevice device = GetDevice();
-	for (FrameSlot& slot : s_Slots)
-	{
-		if (slot.Timestamps != VK_NULL_HANDLE)
-		{
-			vkDestroyQueryPool(device, slot.Timestamps, nullptr);
-		}
-		if (slot.Statistics != VK_NULL_HANDLE)
-		{
-			vkDestroyQueryPool(device, slot.Statistics, nullptr);
-		}
-	}
-	s_Slots.clear();
+	s_Slots.clear(); // (the queries: freed after the frames in flight)
 	s_Recording = nullptr;
 	s_OpenScopes.clear();
-}
-
-void EnvMapVulkanProfiler::CreateSlot(FrameSlot& slot)
-{
-	VkDevice device = GetDevice();
-	if (s_TimestampsSupported)
-	{
-		VkQueryPoolCreateInfo info = {};
-		info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
-		info.queryType = VK_QUERY_TYPE_TIMESTAMP;
-		info.queryCount = MaxTimestamps;
-		if (vkCreateQueryPool(device, &info, nullptr, &slot.Timestamps) != VK_SUCCESS)
-		{
-			slot.Timestamps = VK_NULL_HANDLE;
-		}
-	}
-	if (s_StatisticsSupported)
-	{
-		VkQueryPoolCreateInfo info = {};
-		info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
-		info.queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS;
-		info.queryCount = MaxStatisticsQueries;
-		info.pipelineStatistics = StatisticFlags;
-		if (vkCreateQueryPool(device, &info, nullptr, &slot.Statistics) != VK_SUCCESS)
-		{
-			slot.Statistics = VK_NULL_HANDLE;
-		}
-	}
 }
 
 double EnvMapVulkanProfiler::Smooth(const std::string& key, double value)
@@ -153,42 +91,20 @@ double EnvMapVulkanProfiler::Smooth(const std::string& key, double value)
 	return it->second;
 }
 
-// The results of the frame recorded in the slot (finished on the GPU: its command buffer's fence was waited for)
+// The results of the frame recorded in the slot (done on the GPU: the slot came around after more frames than are in
+// flight; a query that isn't ready counts as not measured)
 void EnvMapVulkanProfiler::ReadSlot(FrameSlot& slot)
 {
-	VkDevice device = GetDevice();
-
-	std::vector<uint64_t> timestamps;
-	bool timestampsRead = false;
-	if (slot.Timestamps != VK_NULL_HANDLE && slot.TimestampsUsed > 0)
+	RHI::Device* device = RHI::GetDevice();
+	auto elapsedMs = [device](RHI::TimerQuery* query) -> double
 	{
-		timestamps.resize(slot.TimestampsUsed);
-		timestampsRead = vkGetQueryPoolResults(device, slot.Timestamps, 0, slot.TimestampsUsed, timestamps.size() * sizeof(uint64_t),
-			timestamps.data(), sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS;
-	}
-	std::vector<uint64_t> statistics;
-	bool statisticsRead = false;
-	if (slot.Statistics != VK_NULL_HANDLE && slot.StatisticsUsed > 0)
-	{
-		statistics.resize((size_t)slot.StatisticsUsed * StatisticCount);
-		statisticsRead = vkGetQueryPoolResults(device, slot.Statistics, 0, slot.StatisticsUsed, statistics.size() * sizeof(uint64_t),
-			statistics.data(), StatisticCount * sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS;
-	}
-
-	auto elapsedMs = [&](uint32_t begin, uint32_t end) -> double {
-		if (!timestampsRead || begin == NoQuery || end == NoQuery || begin >= timestamps.size() || end >= timestamps.size())
-		{
-			return 0.0;
-		}
-		const uint64_t start = timestamps[begin] & s_TimestampMask;
-		const uint64_t stop = timestamps[end] & s_TimestampMask;
-		return stop > start ? (double)(stop - start) * s_TimestampPeriodNs * 1.0e-6 : 0.0;
+		return query && device->PollTimerQuery(query) ? (double)device->GetTimerQueryTime(query) * 1000.0 : 0.0;
 	};
 
 	FrameResults results;
 	results.FrameNumber = slot.FrameNumber;
-	results.Valid = timestampsRead;
-	results.GpuMs = elapsedMs(0, 1);
+	results.Valid = slot.FrameTimer && device->PollTimerQuery(slot.FrameTimer.Get());
+	results.GpuMs = elapsedMs(slot.FrameTimer.Get());
 	results.SmoothedGpuMs = Smooth("#frame", results.GpuMs);
 	results.Scopes.reserve(slot.Scopes.size());
 	std::vector<std::string> paths(slot.Scopes.size());
@@ -201,20 +117,19 @@ void EnvMapVulkanProfiler::ReadSlot(FrameSlot& slot)
 		scope.Name = recorded.Name;
 		scope.Description = recorded.Description;
 		scope.Depth = recorded.Depth;
-		scope.GpuMs = elapsedMs(recorded.BeginQuery, recorded.EndQuery);
+		scope.GpuMs = recorded.TimerQuery >= 0 ? elapsedMs(slot.Timers[recorded.TimerQuery].Get()) : 0.0;
 		scope.SmoothedGpuMs = Smooth(paths[i], scope.GpuMs);
 		scope.Draws = recorded.Draws;
 		scope.Triangles = recorded.Triangles;
 		scope.RenderPasses = recorded.RenderPasses;
 		scope.TargetWidth = recorded.TargetWidth;
 		scope.TargetHeight = recorded.TargetHeight;
-		if (statisticsRead && recorded.StatisticsQuery >= 0)
+		RHI::PipelineStatistics statistics;
+		if (recorded.StatisticsQuery >= 0 && device->PollPipelineStatisticsQuery(slot.Statistics[recorded.StatisticsQuery].Get(), statistics))
 		{
 			scope.HasStatistics = true;
-			for (int s = 0; s < StatisticCount; s++)
-			{
-				scope.Statistics[s] = statistics[(size_t)recorded.StatisticsQuery * StatisticCount + s];
-			}
+			scope.Statistics = { statistics.InputVertices, statistics.InputPrimitives, statistics.VertexShaderInvocations, statistics.ClippingInvocations,
+				statistics.ClippingPrimitives, statistics.FragmentShaderInvocations };
 		}
 		if (recorded.Depth == 0)
 		{
@@ -249,6 +164,12 @@ void EnvMapVulkanProfiler::ReadSlot(FrameSlot& slot)
 			pass.MaxGpuMs = std::max(pass.MaxGpuMs, scope.GpuMs);
 			pass.Draws += scope.Draws;
 			pass.Triangles += (double)scope.Triangles;
+			if (scope.HasStatistics)
+			{
+				pass.StatisticsFrames++;
+				pass.Rasterized += (double)scope.Statistics[ClippingPrimitives];
+				pass.FragmentInvocations += (double)scope.Statistics[FragmentShaderInvocations];
+			}
 		}
 	}
 	s_Results = std::move(results);
@@ -257,7 +178,7 @@ void EnvMapVulkanProfiler::ReadSlot(FrameSlot& slot)
 	slot.Recorded = false;
 }
 
-void EnvMapVulkanProfiler::BeginFrame(VkCommandBuffer commandBuffer, uint32_t swapchainImageIndex)
+void EnvMapVulkanProfiler::BeginFrame(RHI::CommandList* commandList)
 {
 	// CPU frame time: from the start of the last frame's recording to this one's
 	const auto now = std::chrono::steady_clock::now();
@@ -272,40 +193,50 @@ void EnvMapVulkanProfiler::BeginFrame(VkCommandBuffer commandBuffer, uint32_t sw
 	s_LastFrameStart = now;
 	s_HasLastFrameStart = true;
 
-	if (swapchainImageIndex >= s_Slots.size())
+	if (s_Slots.empty())
 	{
-		s_Slots.resize(swapchainImageIndex + 1);
+		return;
 	}
-	FrameSlot& slot = s_Slots[swapchainImageIndex];
-	if (slot.Timestamps == VK_NULL_HANDLE && slot.Statistics == VK_NULL_HANDLE && (s_TimestampsSupported || s_StatisticsSupported))
-	{
-		CreateSlot(slot);
-	}
+	FrameSlot& slot = s_Slots[s_FrameNumber % s_Slots.size()];
 	if (slot.Recorded)
 	{
 		ReadSlot(slot);
 	}
 
-	// A new frame in the slot (the reset is recorded first: outside any render pass)
+	// A new frame in the slot: its queries reset (by the CPU: the GPU is done with them)
+	RHI::Device* device = RHI::GetDevice();
+	for (uint32_t i = 0; i < slot.TimersUsed; i++)
+	{
+		device->ResetTimerQuery(slot.Timers[i].Get());
+	}
+	for (uint32_t i = 0; i < slot.StatisticsUsed; i++)
+	{
+		device->ResetPipelineStatisticsQuery(slot.Statistics[i].Get());
+	}
 	slot.Scopes.clear();
-	slot.TimestampsUsed = 0;
+	slot.TimersUsed = 0;
 	slot.StatisticsUsed = 0;
 	slot.FrameNumber = ++s_FrameNumber;
-	if (slot.Timestamps != VK_NULL_HANDLE)
+	if (s_TimestampsSupported)
 	{
-		vkCmdResetQueryPool(commandBuffer, slot.Timestamps, 0, MaxTimestamps);
-		vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, slot.Timestamps, 0);
-		slot.TimestampsUsed = 2; // 0: the frame's start, 1: its end
-	}
-	if (slot.Statistics != VK_NULL_HANDLE)
-	{
-		vkCmdResetQueryPool(commandBuffer, slot.Statistics, 0, MaxStatisticsQueries);
+		if (!slot.FrameTimer)
+		{
+			slot.FrameTimer = device->CreateTimerQuery();
+		}
+		else
+		{
+			device->ResetTimerQuery(slot.FrameTimer.Get());
+		}
+		if (slot.FrameTimer)
+		{
+			commandList->BeginTimerQuery(slot.FrameTimer.Get());
+		}
 	}
 	s_Recording = &slot;
 	s_OpenScopes.clear();
 }
 
-void EnvMapVulkanProfiler::EndFrame(VkCommandBuffer commandBuffer)
+void EnvMapVulkanProfiler::EndFrame(RHI::CommandList* commandList)
 {
 	if (!s_Recording)
 	{
@@ -314,45 +245,59 @@ void EnvMapVulkanProfiler::EndFrame(VkCommandBuffer commandBuffer)
 	while (!s_OpenScopes.empty())
 	{
 		Log::GetLogger()->warn("Profiler: scope '{0}' was not ended", s_Recording->Scopes[s_OpenScopes.back()].Name);
-		EndScope(commandBuffer);
+		EndScope(commandList);
 	}
-	if (s_Recording->Timestamps != VK_NULL_HANDLE)
+	if (s_Recording->FrameTimer)
 	{
-		vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s_Recording->Timestamps, 1);
+		commandList->EndTimerQuery(s_Recording->FrameTimer.Get());
 	}
 	s_Recording->Recorded = true;
 	s_Recording = nullptr;
 }
 
-void EnvMapVulkanProfiler::BeginScope(VkCommandBuffer commandBuffer, const std::string& name, const char* description, bool statistics)
+void EnvMapVulkanProfiler::BeginScope(RHI::CommandList* commandList, const std::string& name, const char* description, bool statistics)
 {
 	if (!s_Recording)
 	{
 		return;
 	}
 	FrameSlot& slot = *s_Recording;
+	RHI::Device* device = RHI::GetDevice();
 	RecordedScope scope;
 	scope.Name = name;
 	scope.Description = description;
 	scope.Parent = s_OpenScopes.empty() ? -1 : s_OpenScopes.back();
 	scope.Depth = (int)s_OpenScopes.size();
-	scope.BeginQuery = scope.EndQuery = NoQuery;
-	if (slot.Timestamps != VK_NULL_HANDLE && slot.TimestampsUsed + 2 <= MaxTimestamps)
+	commandList->BeginMarker(name.c_str());
+	if (s_TimestampsSupported && slot.TimersUsed < MaxTimers)
 	{
-		scope.BeginQuery = slot.TimestampsUsed++;
-		scope.EndQuery = slot.TimestampsUsed++;
-		vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, slot.Timestamps, scope.BeginQuery);
+		if (slot.TimersUsed == slot.Timers.size())
+		{
+			slot.Timers.push_back(device->CreateTimerQuery());
+		}
+		if (RHI::TimerQuery* timer = slot.Timers[slot.TimersUsed].Get())
+		{
+			scope.TimerQuery = (int)slot.TimersUsed++;
+			commandList->BeginTimerQuery(timer);
+		}
 	}
-	if (statistics && scope.Depth == 0 && slot.Statistics != VK_NULL_HANDLE && slot.StatisticsUsed < MaxStatisticsQueries)
+	if (statistics && scope.Depth == 0 && s_StatisticsSupported && slot.StatisticsUsed < MaxStatisticsQueries)
 	{
-		scope.StatisticsQuery = (int)slot.StatisticsUsed++;
-		vkCmdBeginQuery(commandBuffer, slot.Statistics, (uint32_t)scope.StatisticsQuery, 0);
+		if (slot.StatisticsUsed == slot.Statistics.size())
+		{
+			slot.Statistics.push_back(device->CreatePipelineStatisticsQuery());
+		}
+		if (RHI::PipelineStatisticsQuery* query = slot.Statistics[slot.StatisticsUsed].Get())
+		{
+			scope.StatisticsQuery = (int)slot.StatisticsUsed++;
+			commandList->BeginPipelineStatisticsQuery(query);
+		}
 	}
 	slot.Scopes.push_back(std::move(scope));
 	s_OpenScopes.push_back((int)slot.Scopes.size() - 1);
 }
 
-void EnvMapVulkanProfiler::EndScope(VkCommandBuffer commandBuffer)
+void EnvMapVulkanProfiler::EndScope(RHI::CommandList* commandList)
 {
 	if (!s_Recording || s_OpenScopes.empty())
 	{
@@ -362,12 +307,13 @@ void EnvMapVulkanProfiler::EndScope(VkCommandBuffer commandBuffer)
 	const RecordedScope& scope = slot.Scopes[s_OpenScopes.back()];
 	if (scope.StatisticsQuery >= 0)
 	{
-		vkCmdEndQuery(commandBuffer, slot.Statistics, (uint32_t)scope.StatisticsQuery);
+		commandList->EndPipelineStatisticsQuery(slot.Statistics[scope.StatisticsQuery].Get());
 	}
-	if (scope.EndQuery != NoQuery)
+	if (scope.TimerQuery >= 0)
 	{
-		vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, slot.Timestamps, scope.EndQuery);
+		commandList->EndTimerQuery(slot.Timers[scope.TimerQuery].Get());
 	}
+	commandList->EndMarker();
 	s_OpenScopes.pop_back();
 }
 

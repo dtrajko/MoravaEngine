@@ -5,7 +5,6 @@
 #include "H2M/Renderer/PipelineH2M.h"
 #include "RHI/RHIDevice.h"
 
-#include <vulkan/vulkan.h>
 
 #include <glm/glm.hpp>
 
@@ -40,8 +39,8 @@
 class EnvMapVulkanGBuffer
 {
 public:
-	static constexpr VkFormat NormalRoughnessFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
-	static constexpr VkFormat MotionFormat = VK_FORMAT_R16G16_SFLOAT;
+	static constexpr RHI::Format NormalRoughnessFormat = RHI::Format::RGBA16_FLOAT;
+	static constexpr RHI::Format MotionFormat = RHI::Format::RG16_FLOAT;
 	static constexpr uint32_t InstanceBinding = 1; // the vertex buffer slot of the previous transforms, or of the instances
 
 	// The textures and the prepass pipelines (after EnvMapVulkanBindings::Declare)
@@ -84,12 +83,12 @@ public:
 private:
 	void CreatePipelines();
 	RHI::GraphicsPipelineHandle CreatePipeline(const std::string& shaderName, bool skinned);
-	RHI::TextureHandle CreateTarget(VkFormat format, const char* name);
+	RHI::TextureHandle CreateTarget(RHI::Format format, const char* name);
 	void DestroyTargets(); // the textures (not the pipelines)
 
 	RHI::TextureHandle m_NormalRoughness, m_Motion;
 	RHI::TextureHandle m_SceneDepth;            // the scene framebuffer's (a new one means a rebuild)
-	VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
+	RHI::Format m_DepthFormat = RHI::Format::UNKNOWN;
 	RHI::GraphicsPipelineHandle m_StaticPipeline, m_SkinnedPipeline, m_StaticCutoutPipeline, m_SkinnedCutoutPipeline, m_TerrainPipeline,
 		m_InstancedPipeline, m_InstancedCutoutPipeline;
 	// Vertex buffer slot 1 of the prepass pipelines (instance rate): a mat4 per draw

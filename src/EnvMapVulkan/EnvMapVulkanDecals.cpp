@@ -8,9 +8,7 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <algorithm>
 #include <array>
@@ -40,7 +38,7 @@ namespace EnvMapVulkanDecals
 	};
 	static_assert(sizeof(DrawPush) == 80, "layout mismatch with DecalDrawPush in Decals.glsl");
 
-	constexpr uint32_t FramesInFlight = H2M::VulkanFrameSync::MaxFramesInFlight;
+	constexpr uint32_t FramesInFlight = RHI::MaxFramesInFlight;
 	constexpr uint32_t DrawSet = 1, TextureSet = 2;
 
 	// A storage buffer the CPU writes through its mapping (one per frame slot: no frame in flight reads the one written)
@@ -330,7 +328,7 @@ namespace EnvMapVulkanDecals
 			return;
 		}
 
-		EnvMapVulkanProfiler::Scope decalsScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Decals", "The decals (bullet holes, stains, paint): "
+		EnvMapVulkanProfiler::Scope decalsScope(commandList, "Decals", "The decals (bullet holes, stains, paint): "
 			"one instanced draw of boxes per texture; each pixel reads the scene's depth back to the world and, inside a box, "
 			"multiplies the decal into the color, or lights it and paints it over.");
 		commandList->SetResourceStatesForBindingSet(entry.Set.Get());

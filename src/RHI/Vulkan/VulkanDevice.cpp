@@ -92,6 +92,16 @@ namespace RHI::Vulkan
 
 		const VkPhysicalDeviceProperties& properties = m_H2MDevice->GetPhysicalDevice()->GetProperties();
 		m_DeviceInfo.Name = properties.deviceName;
+		switch (properties.vendorID)
+		{
+		case 0x10DE: m_DeviceInfo.Vendor = "NVIDIA"; break;
+		case 0x1002: m_DeviceInfo.Vendor = "AMD"; break;
+		case 0x8086: m_DeviceInfo.Vendor = "Intel"; break;
+		case 0x106B: m_DeviceInfo.Vendor = "Apple"; break;
+		case 0x13B5: m_DeviceInfo.Vendor = "ARM"; break;
+		case 0x5143: m_DeviceInfo.Vendor = "Qualcomm"; break;
+		default: break;
+		}
 		// The driver's version, as its maker encodes it (NVIDIA: 10.8.8.6 bits; the others: Vulkan's 10.10.12)
 		const uint32_t driver = properties.driverVersion;
 		if (properties.vendorID == 0x10DE)
@@ -103,8 +113,10 @@ namespace RHI::Vulkan
 			m_DeviceInfo.Driver = std::to_string(driver >> 22) + "." + std::to_string((driver >> 12) & 0x3FF) + "." + std::to_string(driver & 0xFFF);
 		}
 		m_DeviceInfo.GraphicsAPI = GraphicsAPI::VULKAN;
-		m_DeviceInfo.NativeAPI = "Vulkan";
-		m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU;
+		m_DeviceInfo.NativeAPI = "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion)) + "." +
+			std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)) + "." + std::to_string(VK_API_VERSION_PATCH(properties.apiVersion));
+		// (A Mac's GPU is in its processor, but made for games as a graphics card is)
+		m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || properties.vendorID == 0x106B;
 
 		const VkPhysicalDeviceLimits& limits = properties.limits;
 		m_Limits.MaxTextureDimension2D = limits.maxImageDimension2D;
@@ -126,6 +138,16 @@ namespace RHI::Vulkan
 		m_Limits.MaxComputeThreadsPerGroup = limits.maxComputeWorkGroupInvocations;
 		m_Limits.MaxComputeSharedMemorySize = limits.maxComputeSharedMemorySize;
 		m_TimestampPeriod = limits.timestampPeriod;
+		{
+			// The graphics queue's valid timestamp bits (the higher ones are garbage)
+			uint32_t familyCount = 0;
+			vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, nullptr);
+			std::vector<VkQueueFamilyProperties> families(familyCount);
+			vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, families.data());
+			const int32_t graphics = m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+			const uint32_t validBits = graphics >= 0 && graphics < (int32_t)familyCount ? families[graphics].timestampValidBits : 64;
+			m_TimestampMask = validBits >= 64 ? ~0ull : ((1ull << validBits) - 1ull);
+		}
 		// (Timer queries are reset by the CPU: Vulkan 1.2's hostQueryReset)
 		m_TimerQueries = limits.timestampComputeAndGraphics == VK_TRUE && m_H2MDevice->IsHostQueryResetEnabled();
 
@@ -136,6 +158,7 @@ namespace RHI::Vulkan
 		m_Limits.MaxLineWidth = m_WideLines ? std::max(limits.lineWidthRange[1], 1.0f) : 1.0f;
 		m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
 		m_CubeArrays = enabled.imageCubeArray == VK_TRUE;
+		m_PipelineStatistics = enabled.pipelineStatisticsQuery == VK_TRUE && m_H2MDevice->IsHostQueryResetEnabled();
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
 		m_StoreOpNone = m_H2MDevice->IsStoreOpNoneEnabled();
@@ -224,6 +247,8 @@ namespace RHI::Vulkan
 		s_ContextDevice = nullptr;
 	}
 
+	static_assert(MaxFramesInFlight == H2M::VulkanFrameSync::MaxFramesInFlight, "the RHI's frames in flight are the frame sync's");
+
 	bool VulkanDevice::QueryFeatureSupport(Feature feature) const
 	{
 		switch (feature)
@@ -241,6 +266,7 @@ namespace RHI::Vulkan
 		case Feature::DrawConstants: return true;
 		case Feature::MultiDrawIndirect: return m_MultiDrawIndirect;
 		case Feature::TextureCubeArray: return m_CubeArrays;
+		case Feature::PipelineStatistics: return m_PipelineStatistics;
 		default: return false;
 		}
 	}
@@ -732,6 +758,8 @@ namespace RHI::Vulkan
 		{
 			return false; // (VK_NOT_READY: the GPU hasn't got there)
 		}
+		timestamps[0] &= m_TimestampMask;
+		timestamps[1] &= m_TimestampMask;
 		timer->Seconds = timestamps[1] > timestamps[0] ? (float)((double)(timestamps[1] - timestamps[0]) * m_TimestampPeriod * 1.0e-9) : 0.0f;
 		timer->Resolved = true;
 		return true;
@@ -747,6 +775,47 @@ namespace RHI::Vulkan
 		if (query)
 		{
 			static_cast<VulkanTimerQuery*>(query)->Reset();
+		}
+	}
+
+	PipelineStatisticsQueryHandle VulkanDevice::CreatePipelineStatisticsQuery()
+	{
+		if (!m_PipelineStatistics)
+		{
+			Log::GetLogger()->error("RHI Vulkan: pipeline statistics aren't supported (Feature::PipelineStatistics)");
+			return nullptr;
+		}
+		VulkanPipelineStatisticsQuery* query = new VulkanPipelineStatisticsQuery();
+		PipelineStatisticsQueryHandle handle(query);
+		return query->Create(m_Device) ? handle : nullptr;
+	}
+
+	bool VulkanDevice::PollPipelineStatisticsQuery(PipelineStatisticsQuery* query, PipelineStatistics& statistics)
+	{
+		VulkanPipelineStatisticsQuery* stats = static_cast<VulkanPipelineStatisticsQuery*>(query);
+		if (!stats || !stats->Ended)
+		{
+			return false;
+		}
+		if (!stats->Resolved)
+		{
+			static_assert(sizeof(PipelineStatistics) == 6 * sizeof(uint64_t), "PipelineStatistics: the six counts, as Vulkan writes them");
+			if (vkGetQueryPoolResults(m_Device, stats->GetPool(), 0, 1, sizeof(PipelineStatistics), &stats->Statistics, sizeof(PipelineStatistics),
+				VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+			{
+				return false; // (VK_NOT_READY)
+			}
+			stats->Resolved = true;
+		}
+		statistics = stats->Statistics;
+		return true;
+	}
+
+	void VulkanDevice::ResetPipelineStatisticsQuery(PipelineStatisticsQuery* query)
+	{
+		if (query)
+		{
+			static_cast<VulkanPipelineStatisticsQuery*>(query)->Reset();
 		}
 	}
 

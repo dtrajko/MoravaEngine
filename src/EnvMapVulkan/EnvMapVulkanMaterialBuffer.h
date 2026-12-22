@@ -2,9 +2,7 @@
 
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanTextureTable.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
-#include <vulkan/vulkan.h>
 
 #include <glm/glm.hpp>
 

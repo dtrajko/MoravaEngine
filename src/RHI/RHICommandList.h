@@ -241,6 +241,9 @@ namespace RHI
 		virtual void ClearState() = 0;
 		virtual void BeginTimerQuery(TimerQuery* query) = 0;
 		virtual void EndTimerQuery(TimerQuery* query) = 0;
+		// (Not in NVRHI) Begun and ended in the same command list, both outside render passes or both in the same one
+		virtual void BeginPipelineStatisticsQuery(PipelineStatisticsQuery* query) = 0;
+		virtual void EndPipelineStatisticsQuery(PipelineStatisticsQuery* query) = 0;
 		// Labels for RenderDoc, PIX, Nsight and the validation messages
 		virtual void BeginMarker(const char* name) = 0;
 		virtual void EndMarker() = 0;

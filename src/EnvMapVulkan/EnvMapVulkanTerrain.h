@@ -2,7 +2,6 @@
 
 #include "EnvMapVulkanComponents.h"
 
-#include <vulkan/vulkan.h>
 
 namespace RHI { class BindingSet; }
 

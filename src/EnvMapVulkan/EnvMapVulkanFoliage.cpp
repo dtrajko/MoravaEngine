@@ -1,13 +1,11 @@
 #include "EnvMapVulkanFoliage.h"
 #include "EnvMapVulkanUpload.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanScene.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "Physics/ScenePhysics.h"
@@ -350,7 +348,7 @@ namespace EnvMapVulkanFoliage
 		});
 
 		// The buffer is used by the frames in flight: replaced only when the GPU is done with them (a scatter, a moved terrain)
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+		RHI::GetDevice()->WaitForIdle();
 		s_InstanceBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
 		if (!transforms.empty())
 		{

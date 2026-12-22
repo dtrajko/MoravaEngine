@@ -18,7 +18,6 @@
 #include "EnvMapVulkanShadows.h"
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "EnvMapVulkanProfiler.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "EnvMapVulkanQuality.h"
 #include "EnvMapVulkanRenderSettings.h"
 #include "EnvMapVulkanGlass.h"
@@ -62,8 +61,6 @@
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "EnvMapVulkanUpload.h"
 #include "RHI/Vulkan/VulkanRHI.h"
-#include "H2M/Platform/Vulkan/VulkanComputePipelineH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanMaterialH2M.h"
@@ -95,21 +92,6 @@
 #include <set>
 #include <unordered_map>
 
-
-namespace Utils
-{
-	static const char* VulkanVendorIDToString(uint32_t vendorID)
-	{
-		switch (vendorID)
-		{
-		case 0x10DE: return "NVIDIA";
-		case 0x1002: return "AMD";
-		case 0x8086: return "INTEL";
-		case 0x13B5: return "ARM";
-		}
-		return "Unknown";
-	}
-}
 
 bool EnvMapVulkanRenderer::s_MipMapsEnabled = true;
 bool EnvMapVulkanRenderer::s_ViewportFBNeedsResize = false;
@@ -217,7 +199,7 @@ static void RegisterViewportImage()
 	if (s_ViewportImageID)
 	{
 		// The old descriptor set may still be used by frames in flight (only happens on resize)
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+		RHI::GetDevice()->WaitForIdle();
 		H2M::VulkanUIImagesH2M::Remove(s_ViewportImageID);
 	}
 
@@ -288,7 +270,6 @@ static bool s_CullingFrozen = false; // s_CullingViewProjection is kept from an 
 
 struct VulkanRendererData
 {
-	VkCommandBuffer ActiveCommandBuffer = nullptr;
 	H2M::RefH2M<H2M::Texture2D_H2M> BRDFLut;
 	// Per-frame set of the mesh shaders (set 0, EnvMapVulkanBindings): camera, scene data, environment maps, BRDF LUT,
 	// lights, shadows, probes... An RHI binding set, made again when what it holds changed (UpdateFrameSet, every frame
@@ -321,8 +302,6 @@ struct VulkanRendererData
 
 	H2M::RendererCapabilitiesH2M RenderCaps;
 
-	VkDescriptorSet ActiveRendererDescriptorSet = nullptr;
-	std::vector<VkDescriptorPool> DescriptorPools;
 	std::vector<uint32_t> DescriptorPoolAllocationCount;
 
 	// UniformBufferSet -> Shader Hash -> Frame -> WriteDescriptor
@@ -330,7 +309,6 @@ struct VulkanRendererData
 	// std::unordered_map<StorageBufferSet*, std::unordered_map<uint64_t, std::vector<std::vector<VkWriteDescriptorSet>>>> StorageBufferWriteDescriptorCache;
 
 	// Default samplers
-	VkSampler SamplerClamp = nullptr;
 
 	int32_t SelectedDrawCall = -1;
 	int32_t DrawCallCount = 0;
@@ -350,17 +328,17 @@ struct VulkanRendererData
 
 static VulkanRendererData s_Data;
 
-// Compute pipelines, descriptor sets and single-mip views used by CreateEnvironmentMap.
-// Created on the first call and reused by every later load (the output cubemaps are reused too).
+// The compute passes of CreateEnvironmentMap, through the RHI: made on the first call and reused by every later load (the
+// output cubes are reused too). Their shaders bind a mip of the cube they write (all six faces) at 0, the texture they
+// read at 1, and the shared linear sampler
 struct EnvMapComputeResources
 {
-	H2M::RefH2M<H2M::VulkanComputePipelineH2M> EquirectPipeline;
-	H2M::RefH2M<H2M::VulkanComputePipelineH2M> MipFilterPipeline;
-	H2M::RefH2M<H2M::VulkanComputePipelineH2M> IrradiancePipeline;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet EquirectDescriptorSet;
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet MipFilterDescriptorSets; // one set per envFiltered mip level
-	H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet IrradianceDescriptorSet;
-	std::vector<VkDescriptorImageInfo> MipImageInfos;                        // single-mip storage views of envFiltered
+	RHI::BindingLayoutHandle Layout;
+	RHI::ComputePipelineHandle EquirectPipeline;
+	RHI::ComputePipelineHandle MipFilterPipeline;  // a dispatch per mip of envFiltered, its roughness in the draw constants
+	RHI::ComputePipelineHandle IrradiancePipeline;
+	std::vector<RHI::BindingSetHandle> Sets;       // the last load's (freed after the frames in flight when replaced)
+	bool CubesTracked = false;                     // the cubes' state is known to the RHI (permanent ShaderResource)
 };
 static EnvMapComputeResources s_EnvMapCompute;
 
@@ -442,9 +420,8 @@ static void LoadEnvironmentMap(const std::string& filepath)
 	s_FailedEnvMapFilename.clear();
 	s_EnvMapIntensityOnlyLoad = filepath == s_EnvMapFilename && s_ExtractSunFromEnvironment == s_EnvMapSunExtracted;
 
-	// The environment cubemaps are rewritten in place: nothing in flight may still be reading them
-	vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
-
+	// (The environment cubes are rewritten in place, on a command list after the frames in flight that sample them: the GPU
+	// keeps the order)
 	s_Data.EnvironmentMap = H2M::RendererH2M::CreateEnvironmentMap(filepath);
 	H2M::RendererH2M::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::RefH2M<H2M::Image2D_H2M>());
 	s_EnvMapFilename = filepath;
@@ -1058,7 +1035,7 @@ static void UpdateObjectUniforms(const H2M::RefH2M<H2M::ModelH2M>& model, const 
 {
 	static constexpr size_t MaxBones = 128;
 	H2M::RefH2M<H2M::ModelH2M> modelRef = model;
-	if (!modelRef->IsSkinned() || modelRef->GetObjectDescriptorSet() == VK_NULL_HANDLE)
+	if (!modelRef->IsSkinned() || !modelRef->GetObjectBindingSet())
 	{
 		return;
 	}
@@ -1642,10 +1619,10 @@ void EnvMapVulkanRenderer::Init()
 
 	// s_Data = VulkanRendererData{};
 	auto& caps = s_Data.RenderCaps;
-	auto& properties = H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetProperties();
-	caps.Vendor = Utils::VulkanVendorIDToString(properties.vendorID);
-	caps.Device = properties.deviceName;
-	caps.Version = std::to_string(properties.driverVersion);
+	const RHI::DeviceInfo& deviceInfo = RHI::GetDevice()->GetDeviceInfo();
+	caps.Vendor = deviceInfo.Vendor.empty() ? "Unknown" : deviceInfo.Vendor;
+	caps.Device = deviceInfo.Name;
+	caps.Version = deviceInfo.Driver;
 
 	H2M::Utils::DumpGPUInfo();
 
@@ -2705,8 +2682,7 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 		s_ShadowCascades[farCascade] = s_FarCascade; // its layer as it was drawn (the shaders read this matrix)
 	}
 
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's queries)
-	EnvMapVulkanProfiler::Scope sunScope(commandBuffer, "Sun Shadows", "The sun's shadow map: the scene's depth seen from the sun, one cascade "
+	EnvMapVulkanProfiler::Scope sunScope(commandList, "Sun Shadows", "The sun's shadow map: the scene's depth seen from the sun, one cascade "
 		"at a time (each covers a farther part of the view, at a lower density). Depth only, no color: the meshes' "
 		"fragment shaders do almost nothing, so the cost is mostly vertices.");
 	ShadowPass pass;
@@ -2718,7 +2694,7 @@ static void RecordShadowPasses(RHI::CommandList* commandList, const glm::vec3& b
 		{
 			continue;
 		}
-		EnvMapVulkanProfiler::Scope cascadeScope(commandBuffer, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
+		EnvMapVulkanProfiler::Scope cascadeScope(commandList, "Cascade " + std::to_string(cascade), "One layer of the sun's shadow map: every "
 			"shadow caster in the cascade's view drawn from the sun into it, with the cascade's light view and projection.");
 		BeginShadowPass(pass, s_ShadowMap, cascade, depthBias, slopeBias);
 		DrawShadowCasters(pass, s_ShadowCascades[cascade].ViewProjection, nullptr, 0.0f, CascadeModelLods[cascade],
@@ -2750,18 +2726,17 @@ static void RecordLocalShadowPasses(RHI::CommandList* commandList)
 		return;
 	}
 	const EnvMapVulkanLocalShadowSettings& settings = s_RenderSettings.LocalShadows;
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's queries)
 	ShadowPass pass;
 	pass.CommandList = commandList;
 
 	if (slots.SpotCount > 0)
 	{
-		EnvMapVulkanProfiler::Scope spotScope(commandBuffer, "Spot Light Shadows", "A shadow map per shadow-casting spot light: depth seen "
+		EnvMapVulkanProfiler::Scope spotScope(commandList, "Spot Light Shadows", "A shadow map per shadow-casting spot light: depth seen "
 			"from the light through its cone (one perspective view). Only the models within the light's range are drawn.");
 		for (uint32_t slot = 0; slot < slots.SpotCount; slot++)
 		{
 			const EnvMapVulkanSpotLight& light = s_Lights.SpotLights[slots.SpotLight[slot]];
-			EnvMapVulkanProfiler::Scope lightScope(commandBuffer, light.Name.empty() ? "Spot Light " + std::to_string(slot) : light.Name,
+			EnvMapVulkanProfiler::Scope lightScope(commandList, light.Name.empty() ? "Spot Light " + std::to_string(slot) : light.Name,
 				"One spot light's shadow map (one render pass).");
 			BeginShadowPass(pass, s_SpotShadowMaps, slot, settings.DepthBias, settings.SlopeBias);
 			slots.ModelsDrawn += DrawShadowCasters(pass, slots.SpotViewProjection[slot], &light.Position, light.Range);
@@ -2773,13 +2748,13 @@ static void RecordLocalShadowPasses(RHI::CommandList* commandList)
 
 	if (slots.PointCount > 0)
 	{
-		EnvMapVulkanProfiler::Scope pointScope(commandBuffer, "Point Light Shadows", "A cube shadow map per shadow-casting point light: it "
+		EnvMapVulkanProfiler::Scope pointScope(commandList, "Point Light Shadows", "A cube shadow map per shadow-casting point light: it "
 			"shines in every direction, so the scene is drawn 6 times, once per cube face (90 degree views). The most "
 			"expensive light to shadow.");
 		for (uint32_t slot = 0; slot < slots.PointCount; slot++)
 		{
 			const EnvMapVulkanPointLight& light = s_Lights.PointLights[slots.PointLight[slot]];
-			EnvMapVulkanProfiler::Scope lightScope(commandBuffer, light.Name.empty() ? "Point Light " + std::to_string(slot) : light.Name,
+			EnvMapVulkanProfiler::Scope lightScope(commandList, light.Name.empty() ? "Point Light " + std::to_string(slot) : light.Name,
 				"One point light's cube shadow map: 6 render passes, one per face.");
 			for (uint32_t face = 0; face < 6; face++)
 			{
@@ -2845,7 +2820,7 @@ static void InstanceStaticMeshes()
 		{
 			const uint32_t draw = submitted.FirstDraw + s;
 			EnvMapVulkanMaterial* material = const_cast<EnvMapVulkanMaterial*>(submitted.Materials[s].Raw());
-			if (draw >= s_MeshInView.size() || !s_MeshInView[draw] || !material || material->IsGlass() || material->GetDescriptorSet() == VK_NULL_HANDLE)
+			if (draw >= s_MeshInView.size() || !s_MeshInView[draw] || !material || material->IsGlass() || !material->GetBindingSet())
 			{
 				continue;
 			}
@@ -2983,13 +2958,13 @@ const EnvMapVulkanRenderer::LodStats& EnvMapVulkanRenderer::GetLodStats()
 // ChooseChunk). A cube face is 32 x 32 pixels: a meter at 100 m is far below one of them
 static constexpr float ProbeCaptureTerrainTolerance = 8.0f;
 
-static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
+static void RecordProbeUpdate(RHI::CommandList* commandList)
 {
 	if (!s_Probes.HasCapture())
 	{
 		return;
 	}
-	EnvMapVulkanProfiler::Scope updateScope(commandBuffer, "Probe Update", "The probe volume's global illumination: this frame's probes "
+	EnvMapVulkanProfiler::Scope updateScope(commandList, "Probe Update", "The probe volume's global illumination: this frame's probes "
 		"look at the scene around them and take the light they see into their stored light. Only while something changed "
 		"(or during a bake): when the probes are up to date this pass is gone.");
 
@@ -2997,7 +2972,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 	// acceleration structures (built earlier this frame), batch after batch.
 	if (s_Probes.TracesRays())
 	{
-		EnvMapVulkanProfiler::Scope traceScope(commandBuffer, "Probe Trace", "Compute passes, per batch of up to 32 probes: every probe's "
+		EnvMapVulkanProfiler::Scope traceScope(commandList, "Probe Trace", "Compute passes, per batch of up to 32 probes: every probe's "
 			"rays are traced against the scene (ray queries) and bring back the light of what they hit, with shadow rays "
 			"to the lights; then the rays are mixed into the probe's stored light and into how far it sees. No draw calls: "
 			"the cost is rays, so many more probes fit into a frame than with cube maps.");
@@ -3033,7 +3008,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		sunViewProjection = glm::orthoRH_ZO(-radius, radius, -radius, radius, 0.0f, eyeDistance - away + 1.0f) * view;
 		sunTexelWorldSize = 2.0f * radius / (float)ProbeSunShadowResolution;
 
-		EnvMapVulkanProfiler::Scope sunScope(commandBuffer, "Probe Sun Shadow", "The sun's shadow map of the whole probe volume: every shadow "
+		EnvMapVulkanProfiler::Scope sunScope(commandList, "Probe Sun Shadow", "The sun's shadow map of the whole probe volume: every shadow "
 			"caster drawn once from the sun. The scene's own cascades only cover what the camera sees, and a probe also sees "
 			"what is behind the camera.");
 		ShadowPass pass;
@@ -3105,7 +3080,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 	}
 
 	{
-		EnvMapVulkanProfiler::Scope captureScope(commandBuffer, "Probe Capture", "What each probe of this frame's batch sees: the meshes drawn "
+		EnvMapVulkanProfiler::Scope captureScope(commandList, "Probe Capture", "What each probe of this frame's batch sees: the meshes drawn "
 			"into a small cube map around it (6 render passes of 32 x 32 pixels per probe), lit as matte surfaces by the "
 			"lights and by the probes' own stored light. The cost is mostly draw calls: every mesh a face can see, per face.");
 		RHI::BindingSet* captureSet = s_Probes.GetCaptureSet();
@@ -3169,7 +3144,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		}
 	}
 
-	EnvMapVulkanProfiler::Scope blendScope(commandBuffer, "Probe Blend", "Compute passes: each probe's cube map is read in the directions of "
+	EnvMapVulkanProfiler::Scope blendScope(commandList, "Probe Blend", "Compute passes: each probe's cube map is read in the directions of "
 		"its rays, and the rays are mixed into the probe's stored light and into how far it sees (keeping part of the old "
 		"values, so the light stays calm). No draw calls.");
 	s_Probes.RecordBlend(s_FrameList.Get());
@@ -3235,90 +3210,22 @@ static EnvMapVulkanScenePass::SkyboxConstants GetSkyboxConstants()
 	return constants;
 }
 
+// (RendererAPI_H2M's frame and render passes: the renderer records its frame itself, GeometryPass and CompositePass)
 void EnvMapVulkanRenderer::BeginFrame()
 {
-	// H2M::RendererH2M::Submit([]() {});
-	{
-		s_Data.ActiveCommandBuffer = FrameCommandBuffer();
-		H2M_CORE_ASSERT(s_Data.ActiveCommandBuffer);
-		// VK_CHECK_RESULT_H2M(vkBeginCommandBuffer(drawCommandBuffer, &cmdBufInfo)); // commandBuffer must not be in the recording or pending state
-	}
 }
 
 void EnvMapVulkanRenderer::EndFrame()
 {
-	// H2M::RendererH2M::Submit([]() {});
-	{
-		// VK_CHECK_RESULT_H2M(vkEndCommandBuffer(s_Data.ActiveCommandBuffer));
-		s_Data.ActiveCommandBuffer = nullptr;
-	}
 }
 
-// TODO: virtual or static?
 void EnvMapVulkanRenderer::BeginRenderPass(const H2M::RefH2M<H2M::RenderPassH2M>& renderPass)
 {
-	// H2M::RendererH2M::Submit([renderPass]() {});
-	{
-		// H2M_CORE_ASSERT(s_Data.ActiveCommandBuffer);
-
-		auto fb = renderPass->GetSpecification().TargetFramebuffer;
-		H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = fb.As<H2M::VulkanFramebufferH2M>();
-		const auto& fbSpec = framebuffer->GetSpecification();
-
-		uint32_t width = framebuffer->GetWidth();
-		uint32_t height = framebuffer->GetHeight();
-
-		BeginFrame();
-
-		VkRenderPassBeginInfo renderPassBeginInfo = {};
-		renderPassBeginInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-		renderPassBeginInfo.pNext = nullptr;
-		renderPassBeginInfo.renderPass = framebuffer->GetRenderPass();
-		renderPassBeginInfo.renderArea.offset.x = 0;
-		renderPassBeginInfo.renderArea.offset.y = 0;
-		renderPassBeginInfo.renderArea.extent.width = width;
-		renderPassBeginInfo.renderArea.extent.height = height;
-
-		// TODO: Does out framebuffer has a depth attachment?
-		VkClearValue clearValues[2];
-		clearValues[0].color = { { fbSpec.ClearColor.r, fbSpec.ClearColor.g, fbSpec.ClearColor.b, fbSpec.ClearColor.a } };
-		clearValues[1].depthStencil = { 1.0f, 0 };
-		renderPassBeginInfo.clearValueCount = 2; // Color + depth
-		renderPassBeginInfo.pClearValues = clearValues;
-		renderPassBeginInfo.framebuffer = framebuffer->GetVulkanFramebuffer();
-
-		// vkCmdBeginRenderPass(s_Data.ActiveCommandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE); // You must call vkBeginCommandBuffer() before this call to vkCmdBeginRenderPass()
-
-		// Update dynamic viewport state
-		VkViewport viewport = {};
-		viewport.x = 0.0f;
-		viewport.y = 0.0f;
-		viewport.height = (float)height;
-		viewport.width = (float)width;
-		viewport.minDepth = 0.0f;
-		viewport.maxDepth = 1.0f;
-		// vkCmdSetViewport(s_Data.ActiveCommandBuffer, 0, 1, &viewport);
-
-		// Update dynamic scissor state
-		VkRect2D scissor = {};
-		scissor.extent.width = width;
-		scissor.extent.height = height;
-		scissor.offset.x = 0;
-		scissor.offset.y = 0;
-		// vkCmdSetScissor(s_Data.ActiveCommandBuffer, 0, 1, &scissor);
-
-		EndFrame();
-	}
+	(void)renderPass;
 }
 
-// TODO: virtual or static?
 void EnvMapVulkanRenderer::EndRenderPass()
 {
-	// H2M::RendererH2M::Submit([]() {});
-	{
-		// vkCmdEndRenderPass(s_Data.ActiveCommandBuffer);
-		s_Data.ActiveCommandBuffer = nullptr;
-	}
 }
 
 void EnvMapVulkanRenderer::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M> environment, H2M::RefH2M<H2M::Image2D_H2M> shadow)
@@ -3400,15 +3307,14 @@ static constexpr const char* GlassScopeText = "The glass meshes, farthest first:
 // texture view's (its own glass copy and set 0)
 static void RecordGlass(EnvMapVulkanRHI::DrawState& state, EnvMapVulkanGlass& glass, RHI::BindingSet* frameSet, std::vector<GlassDraw>& draws)
 {
-	VkCommandBuffer commandBuffer = FrameCommandBuffer(); // (the profiler's)
 	s_ScenePass.Pause(state);
 	{
-		EnvMapVulkanProfiler::Scope copyScope(commandBuffer, "Glass Copy", GlassCopyScopeText);
+		EnvMapVulkanProfiler::Scope copyScope(state.CommandList, "Glass Copy", GlassCopyScopeText);
 		glass.CopyScene(state.CommandList, s_ScenePass.GetColor(), s_ScenePass.GetDepth());
 	}
 	s_ScenePass.Continue(state);
 
-	EnvMapVulkanProfiler::Scope glassScope(commandBuffer, "Glass", GlassScopeText);
+	EnvMapVulkanProfiler::Scope glassScope(state.CommandList, "Glass", GlassScopeText);
 	RHI::BindingSet* copySet = glass.GetSceneCopySet();
 	for (GlassDraw& draw : draws)
 	{
@@ -3432,8 +3338,8 @@ void EnvMapVulkanRenderer::GeometryPass()
 	{
 		// The frame's command list (executed at the end of CompositePass)
 		s_FrameList->Open();
-		VkCommandBuffer drawCommandBuffer = FrameCommandBuffer();
-		EnvMapVulkanProfiler::BeginFrame(drawCommandBuffer, FrameSlot());
+		RHI::CommandList* drawList = s_FrameList.Get();
+		EnvMapVulkanProfiler::BeginFrame(drawList);
 
 		// Where the recording's time goes (inside "3D passes recorded": the Stats panel, --frame-stats)
 		CpuStats::Timer passes("3D passes recorded");
@@ -3447,7 +3353,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		if (s_ShadowMapViewerRequest.Active)
 		{
 			const EnvMapVulkanShadowMap& map = s_ShadowMapViewerRequest.Cube ? s_PointShadowMaps : s_SpotShadowMaps;
-			EnvMapVulkanProfiler::Scope viewerScope(drawCommandBuffer, "Shadow Map Viewer", "The Lights panel's preview of a spot or point "
+			EnvMapVulkanProfiler::Scope viewerScope(drawList, "Shadow Map Viewer", "The Lights panel's preview of a spot or point "
 				"light's shadow map, turned into a visible image (only while the preview is shown).");
 			s_ShadowMapViewer.Record(s_FrameList.Get(), map, s_ShadowMapViewerRequest.Cube, s_ShadowMapViewerRequest.BaseLayer,
 				s_ShadowMapViewerRequest.Near, s_ShadowMapViewerRequest.Far);
@@ -3462,7 +3368,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			s_ViewOptions.DebugView == DebugViewPathTraced))
 		{
 			{
-				EnvMapVulkanProfiler::Scope sceneScope(drawCommandBuffer, "Ray Tracing Scene", "The scene as rays see it: the skinned models' "
+				EnvMapVulkanProfiler::Scope sceneScope(drawList, "Ray Tracing Scene", "The scene as rays see it: the skinned models' "
 					"vertices moved by their bones (a compute pass) and their acceleration structures refitted, then the top-level "
 					"structure built from every mesh's transform. Static meshes' structures are built once, when a model is loaded.");
 				s_RayTracing.BeginFrame();
@@ -3481,7 +3387,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		}
 		if (IsRayTracingActive() && IsRayTracedDebugView(s_ViewOptions.DebugView))
 		{
-			EnvMapVulkanProfiler::Scope viewScope(drawCommandBuffer, "Ray Traced View", "The ray-traced debug view: a compute pass traces one "
+			EnvMapVulkanProfiler::Scope viewScope(drawList, "Ray Traced View", "The ray-traced debug view: a compute pass traces one "
 				"ray per pixel from the camera (a ray query) and writes what it hit as a color.");
 			const EnvMapVulkanRayTracing::View view = s_ViewOptions.DebugView == DebugViewRayTracedAlbedo ? EnvMapVulkanRayTracing::View::Albedo :
 				(s_ViewOptions.DebugView == DebugViewRayTracedInstances ? EnvMapVulkanRayTracing::View::Instances : EnvMapVulkanRayTracing::View::Normals);
@@ -3489,7 +3395,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		}
 		if (IsRayTracingActive() && s_ViewOptions.DebugView == DebugViewPathTraced)
 		{
-			EnvMapVulkanProfiler::Scope pathScope(drawCommandBuffer, "Path Tracer", "The Path Traced debug view: a compute pass follows a few "
+			EnvMapVulkanProfiler::Scope pathScope(drawList, "Path Tracer", "The Path Traced debug view: a compute pass follows a few "
 				"random light paths per pixel through all their bounces (rays against the scene, a shadow ray per light at every "
 				"hit) and adds them to the average of the paths so far. Nothing once the image has its Max Samples.");
 			H2M::CameraH2M& pathCamera = s_Data.SceneData.SceneCamera.Camera;
@@ -3502,7 +3408,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		// The light grid: which point and spot lights reach each cell of the camera's frustum, for the scene pass's pixels
 		{
-			EnvMapVulkanProfiler::Scope gridScope(drawCommandBuffer, "Light Grid", "Clustered lighting: the camera's frustum in "
+			EnvMapVulkanProfiler::Scope gridScope(drawList, "Light Grid", "Clustered lighting: the camera's frustum in "
 				"24 x 14 x 32 cells, each listing the point and spot lights that reach into it (a compute pass, a thread per cell "
 				"against every light). A pixel then lights itself with its cell's lights only.");
 			H2M::CameraH2M& gridCamera = s_Data.SceneData.SceneCamera.Camera;
@@ -3512,19 +3418,19 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// The water's caustics: the meshes under the water (in the reflection and the scene pass) are lit through them
 		if (s_WaterSettings.Enabled)
 		{
-			EnvMapVulkanProfiler::Scope causticsScope(drawCommandBuffer, "Water Caustics", "The light pattern the water's waves focus onto "
+			EnvMapVulkanProfiler::Scope causticsScope(drawList, "Water Caustics", "The light pattern the water's waves focus onto "
 				"what's under it: a grid of rays from the sun bent by the surface, added up into a texture the mesh shaders sample.");
 			s_Water.RecordCaustics(s_FrameList.Get());
 		}
 
 		// The probe volume: this frame's batch of probes captures the scene and is blended into the atlases
-		RecordProbeUpdate(drawCommandBuffer);
+		RecordProbeUpdate(drawList);
 
 		// The water's planar reflection: the meshes seen by the camera mirrored in the water plane, into the water's
 		// reflection image (with the usual pipelines; its own per-frame set holds the mirrored camera)
 		if (s_WaterSettings.Enabled && s_Water.IsReflectionActive())
 		{
-			EnvMapVulkanProfiler::BeginScope(drawCommandBuffer, "Water Reflection", "The scene mirrored in the water plane, drawn into its "
+			EnvMapVulkanProfiler::BeginScope(drawList, "Water Reflection", "The scene mirrored in the water plane, drawn into its "
 				"own image with the usual mesh pipelines (a second camera below the water). Costs about as much as the scene's "
 				"meshes again, at the reflection image's size.");
 			// Its own scene pass: cleared to transparent (where nothing is drawn, the sky, the water uses the environment map)
@@ -3544,14 +3450,14 @@ void EnvMapVulkanRenderer::GeometryPass()
 				RecordModel(reflection, submitted.Model, submitted.Transform, submitted.Materials, 0, draw);
 			}
 			s_ScenePass.End(reflection); // leaves the image sampled, for the water
-			EnvMapVulkanProfiler::EndScope(drawCommandBuffer);
+			EnvMapVulkanProfiler::EndScope(drawList);
 		}
 
 		// The cameras that draw into render textures, before the main view: what shows their textures in it shows this
 		// frame's pictures (a texture view sees the other render textures as of the previous frame)
 		if (s_TextureViews.GetViewCount() > 0)
 		{
-			EnvMapVulkanProfiler::Scope texturesScope(drawCommandBuffer, "Render Textures", "The cameras that draw into a render texture (a "
+			EnvMapVulkanProfiler::Scope texturesScope(drawList, "Render Textures", "The cameras that draw into a render texture (a "
 				"monitor, a mirror): each one's view of the scene at the texture's size, with the usual mesh pipelines and its own "
 				"depth test (no prepass, ambient occlusion, ray-traced reflections, bloom or water), the skybox, the glass (a copy "
 				"of the view for it), then tonemapped (Color textures) and copied into the texture with its smaller mip levels. "
@@ -3610,7 +3516,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// The G-buffer prepass: the opaque meshes' normals, roughness, motion and depth, before the scene pass
 		CullMainView();
 		{
-			EnvMapVulkanProfiler::Scope prepassScope(drawCommandBuffer, "G-Buffer Prepass", "The surface data of every pixel (normal, "
+			EnvMapVulkanProfiler::Scope prepassScope(drawList, "G-Buffer Prepass", "The surface data of every pixel (normal, "
 				"roughness, motion, depth) for the effects that need it before or after the lighting, such as ambient occlusion: "
 				"the opaque meshes drawn once more, with a cheap shader that only reads their normal and roughness maps.");
 			s_GBuffer.SetPreviousTransforms(s_PreviousDrawTransforms);
@@ -3643,7 +3549,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		// The ambient occlusion, from the G-buffer just drawn, for the scene pass's mesh shaders
 		{
-			EnvMapVulkanProfiler::Scope occlusionScope(drawCommandBuffer, "Ambient Occlusion", "How much of the light from all around reaches "
+			EnvMapVulkanProfiler::Scope occlusionScope(drawList, "Ambient Occlusion", "How much of the light from all around reaches "
 				"each pixel's surface past the geometry close to it: compute passes at half the viewport's size (linear depth, the "
 				"occlusion, a blur that keeps edges, the average over the frames), then one at full size. The occlusion itself: "
 				"with ray tracing a few short rays per pixel against the scene, otherwise from the G-buffer's depth (GTAO).");
@@ -3661,7 +3567,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 			std::optional<EnvMapVulkanProfiler::Scope> reflectionScope;
 			if (ReflectionsTraceRays())
 			{
-				reflectionScope.emplace(drawCommandBuffer, "Reflections", "Ray-traced reflections: a ray per pixel (at half the viewport's size, "
+				reflectionScope.emplace(drawList, "Reflections", "Ray-traced reflections: a ray per pixel (at half the viewport's size, "
 					"or at its full size) leaves the surface as a reflection does and brings back the light of what it hits, lit "
 					"with shadow rays and the probes; then the average over the frames, and a pass to the viewport's size that "
 					"blurs by the surface's roughness. Surfaces above the max roughness get no ray.");
@@ -3682,7 +3588,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		RHI::Texture* sceneDepth = framebuffer->GetDepthTexture();
 		RHI::BindingSet* frameSet = s_Data.FrameSet.Get(); // set 0 (per frame: camera, scene data, environment maps), for all its draws
 
-		EnvMapVulkanProfiler::BeginScope(drawCommandBuffer, "Scene", "The main view, in HDR (16-bit float color): the skybox, the meshes "
+		EnvMapVulkanProfiler::BeginScope(drawList, "Scene", "The main view, in HDR (16-bit float color): the skybox, the meshes "
 			"with full PBR lighting (image-based light, the sun, point and spot lights, shadows), then the water and the grid.");
 		// Through the RHI (R3.3b): the scene framebuffer's color cleared, the prepass's depth kept
 		EnvMapVulkanRHI::DrawState scene;
@@ -3695,13 +3601,13 @@ void EnvMapVulkanRenderer::GeometryPass()
 		s_ScenePass.Begin(scene, sceneTarget);
 
 		{
-			EnvMapVulkanProfiler::Scope skyboxScope(drawCommandBuffer, "Skybox", "The environment map on a cube around the camera: the "
+			EnvMapVulkanProfiler::Scope skyboxScope(drawList, "Skybox", "The environment map on a cube around the camera: the "
 				"background wherever no mesh is drawn (only those pixels are shaded: the prepass's depth hides the rest).");
 			EnvMapVulkanRenderer::RenderSkybox(scene);
 		}
 
 		{
-			EnvMapVulkanProfiler::Scope meshesScope(drawCommandBuffer, "Opaque Meshes", "Every mesh in the camera's view (the others are "
+			EnvMapVulkanProfiler::Scope meshesScope(drawList, "Opaque Meshes", "Every mesh in the camera's view (the others are "
 				"culled by their boxes), one draw call per mesh, with its material: the PBR fragment shader runs once for each covered "
 				"pixel (the depth test keeps only the surface the G-buffer prepass found in front). Usually the biggest part of the frame.");
 			for (const SubmittedModel& submitted : s_SubmittedModels)
@@ -3722,7 +3628,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// The trails' marks on the opaque surfaces (the water and the glass, next, see them)
 		if (EnvMapVulkanTrails::HasPoints())
 		{
-			EnvMapVulkanProfiler::Scope trailsScope(drawCommandBuffer, "Trails", "The trails' marks (skid marks): one draw per trail, two "
+			EnvMapVulkanProfiler::Scope trailsScope(drawList, "Trails", "The trails' marks (skid marks): one draw per trail, two "
 				"triangles per piece of ribbon, made from its points in the vertex shader. Multiplied over the opaque meshes: the mark "
 				"darkens the lit road under it. Tested against the depth, not written.");
 			EnvMapVulkanTrails::Record(scene, s_ScenePass.GetFramebufferInfo(), frameSet, FrameSlot());
@@ -3745,7 +3651,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 		}
 		if (s_Probes.ShowsSpheres())
 		{
-			EnvMapVulkanProfiler::Scope probesScope(drawCommandBuffer, "Probe Balls", "The probe volume's probes shown as balls (Show Probes): "
+			EnvMapVulkanProfiler::Scope probesScope(drawList, "Probe Balls", "The probe volume's probes shown as balls (Show Probes): "
 				"one camera-facing square per probe, cut to a ball and lit by its probe in the fragment shader.");
 			s_Probes.RecordSpheres(scene, frameSet, s_Data.SceneData.SceneCamera.Camera.GetViewMatrix());
 		}
@@ -3761,23 +3667,23 @@ void EnvMapVulkanRenderer::GeometryPass()
 		{
 			s_ScenePass.Pause(scene);
 			{
-				EnvMapVulkanProfiler::Scope copyScope(drawCommandBuffer, "Scene Copy", "The render pass ends and the scene's color and depth are "
+				EnvMapVulkanProfiler::Scope copyScope(drawList, "Scene Copy", "The render pass ends and the scene's color and depth are "
 					"copied, so the water can read what's behind and under it (a shader can't read the image it is drawing into). "
 					"A plain memory copy: no draw calls.");
 				s_Water.CopyScene(scene.CommandList, sceneColor, sceneDepth);
 			}
 			s_ScenePass.Continue(scene);
 
-			EnvMapVulkanProfiler::BeginScope(drawCommandBuffer, "Water Volume", "Underwater fog and the water seen from the side: a full-screen "
+			EnvMapVulkanProfiler::BeginScope(drawList, "Water Volume", "Underwater fog and the water seen from the side: a full-screen "
 				"triangle that rewrites every pixel from the scene copy, darkening what's under the water by its depth.");
 			s_Water.RecordVolume(scene, frameSet); // underwater fog, the water seen from the side
-			EnvMapVulkanProfiler::EndScope(drawCommandBuffer);
+			EnvMapVulkanProfiler::EndScope(drawList);
 			// The water's wireframe: its own toggle (Water panel), or the editor's (Environment panel, Wireframe: All, or
 			// Selected while the water is selected), with the editor's line width (as wide as the GPU draws lines)
 			EnvMapVulkanWaterSettings waterDrawSettings = s_WaterSettings;
 			waterDrawSettings.Wireframe = s_WaterSettings.Wireframe || s_ViewOptions.Overlays.Wireframe == OverlayScopeAll ||
 				(s_ViewOptions.Overlays.Wireframe == OverlayScopeSelected && s_WaterEntity != NoEntity && s_ViewOptions.PrimarySelection == s_WaterEntity);
-			EnvMapVulkanProfiler::Scope surfaceScope(drawCommandBuffer, "Water Surface", "The water's mesh, moved by the swell: refraction from "
+			EnvMapVulkanProfiler::Scope surfaceScope(drawList, "Water Surface", "The water's mesh, moved by the swell: refraction from "
 				"the scene copy, the planar reflection, foam and the sun's highlight, mixed by the Fresnel factor. Transparent "
 				"without blending: it computes what's behind it.");
 			s_Water.Record(scene, frameSet, waterDrawSettings, s_ViewOptions.Overlays.LineWidth);
@@ -3794,13 +3700,13 @@ void EnvMapVulkanRenderer::GeometryPass()
 		// Transparent, so after the opaque meshes and the water
 		if (s_ViewOptions.Grid)
 		{
-			EnvMapVulkanProfiler::Scope gridScope(drawCommandBuffer, "Grid", "The editor's ground grid: one quad, blended over the scene "
+			EnvMapVulkanProfiler::Scope gridScope(drawList, "Grid", "The editor's ground grid: one quad, blended over the scene "
 				"without writing depth.");
 			RenderGrid(scene);
 		}
 
 		s_ScenePass.End(scene);
-		EnvMapVulkanProfiler::EndScope(drawCommandBuffer); // Scene
+		EnvMapVulkanProfiler::EndScope(drawList); // Scene
 		// Read from here on: the particles test against it read-only and sample it, the viewport composite samples it (the
 		// Linear Depth debug view), the debug drawings test against it in their shader
 		makeDepthReadable();
@@ -3814,20 +3720,20 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		if (s_RenderSettings.Bloom.Enabled || !s_BloomChainRendered)
 		{
-			EnvMapVulkanProfiler::Scope bloomScope(drawCommandBuffer, "Bloom", "The glow around bright light: the brightest parts of the "
+			EnvMapVulkanProfiler::Scope bloomScope(drawList, "Bloom", "The glow around bright light: the brightest parts of the "
 				"scene are blurred by shrinking them step by step to small images and growing them back (a mip chain), one "
 				"full-screen quad per step.");
 			RecordBloomPasses();
 		}
 		{
-			EnvMapVulkanProfiler::Scope overlayScope(drawCommandBuffer, "Editor Overlay", "Editor drawings that aren't part of the scene: "
+			EnvMapVulkanProfiler::Scope overlayScope(drawList, "Editor Overlay", "Editor drawings that aren't part of the scene: "
 				"wireframes, normals, bounding boxes, and the selection's silhouette (a mask the composite turns into the outline).");
 			RecordEditorOverlayPasses(s_FrameList.Get());
 		}
 		{
-			EnvMapVulkanProfiler::Scope compositeScope(drawCommandBuffer, "Viewport Composite", "The HDR scene becomes the image you see: "
+			EnvMapVulkanProfiler::Scope compositeScope(drawList, "Viewport Composite", "The HDR scene becomes the image you see: "
 				"bloom and lens dirt added, exposure, tonemapping to the screen's range, the overlay and the selection outline on top.");
-			ViewportCompositePass(drawCommandBuffer);
+			ViewportCompositePass(drawList);
 		}
 	}
 }
@@ -4260,20 +4166,12 @@ static constexpr uint32_t SamplerLinearRepeat = 18, SamplerLinearClamp = 19, Sam
 static void CreateViewportCompositeRHI()
 {
 	RHI::Device* device = RHI::GetDevice();
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("ViewportComposite").As<H2M::VulkanShaderH2M>();
-	const std::vector<uint32_t>* vertex = shader ? shader->GetSPIRV(VK_SHADER_STAGE_VERTEX_BIT) : nullptr;
-	const std::vector<uint32_t>* fragment = shader ? shader->GetSPIRV(VK_SHADER_STAGE_FRAGMENT_BIT) : nullptr;
-	if (!vertex || !fragment)
+	s_CompositeRHI.VertexShader = EnvMapVulkanRHI::LoadShader("ViewportComposite", RHI::ShaderType::Vertex);
+	s_CompositeRHI.FragmentShader = EnvMapVulkanRHI::LoadShader("ViewportComposite", RHI::ShaderType::Fragment);
+	if (!s_CompositeRHI.VertexShader || !s_CompositeRHI.FragmentShader)
 	{
-		Log::GetLogger()->error("ViewportComposite.glsl: no SPIR-V for the RHI's shaders");
 		return;
 	}
-	RHI::ShaderDesc shaderDesc;
-	shaderDesc.ShaderType = RHI::ShaderType::Vertex;
-	shaderDesc.DebugName = "ViewportComposite";
-	s_CompositeRHI.VertexShader = device->CreateShader(shaderDesc, vertex->data(), vertex->size() * sizeof(uint32_t));
-	shaderDesc.ShaderType = RHI::ShaderType::Fragment;
-	s_CompositeRHI.FragmentShader = device->CreateShader(shaderDesc, fragment->data(), fragment->size() * sizeof(uint32_t));
 
 	// The quad's vertices (s_Data.QuadVertexBuffer): a position and a texture coordinate
 	RHI::VertexAttributeDesc attributes[2];
@@ -4385,11 +4283,9 @@ static RHI::BindingSet* GetViewportCompositeBindingSet(const std::array<RHI::Tex
 	return s_CompositeRHI.BindingSet.Get();
 }
 
-void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
+void EnvMapVulkanRenderer::ViewportCompositePass(RHI::CommandList* commandList)
 {
 	// All through the RHI (R2.1 the tone mapping, R2.3b the antialiasing and the UI), on the frame's command list
-	// (commandBuffer is its command buffer: the profiler's timestamps)
-	RHI::CommandList* commandList = s_FrameList.Get();
 	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = s_ViewportCompositeFramebuffer.As<H2M::VulkanFramebufferH2M>();
 	const uint32_t width = framebuffer->GetWidth();
 	const uint32_t height = framebuffer->GetHeight();
@@ -4540,7 +4436,7 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 
 	if (!s_UIDrawList.IsEmpty())
 	{
-		EnvMapVulkanProfiler::Scope uiScope(commandBuffer, "UI", "The game UI: the canvases' images and text as quads, over the "
+		EnvMapVulkanProfiler::Scope uiScope(commandList, "UI", "The game UI: the canvases' images and text as quads, over the "
 			"finished image (after tonemapping, so their colors are the colors given). Text is read from signed distance field "
 			"font atlases, sharp at any size. The debug overlay (F3) is drawn with it.");
 		s_UI.Record(commandList, s_UIDrawList, pictureColor->GetDesc().Format, width, height, uniforms.Exposure, s_TonemapHuePreservation);
@@ -4558,20 +4454,12 @@ void EnvMapVulkanRenderer::ViewportCompositePass(VkCommandBuffer commandBuffer)
 static void CreatePresentRHI()
 {
 	RHI::Device* device = RHI::GetDevice();
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("Present").As<H2M::VulkanShaderH2M>();
-	const std::vector<uint32_t>* vertex = shader ? shader->GetSPIRV(VK_SHADER_STAGE_VERTEX_BIT) : nullptr;
-	const std::vector<uint32_t>* fragment = shader ? shader->GetSPIRV(VK_SHADER_STAGE_FRAGMENT_BIT) : nullptr;
-	if (!vertex || !fragment)
+	s_PresentRHI.VertexShader = EnvMapVulkanRHI::LoadShader("Present", RHI::ShaderType::Vertex);
+	s_PresentRHI.FragmentShader = EnvMapVulkanRHI::LoadShader("Present", RHI::ShaderType::Fragment);
+	if (!s_PresentRHI.VertexShader || !s_PresentRHI.FragmentShader)
 	{
-		Log::GetLogger()->error("Present.glsl: no SPIR-V for the RHI's shaders");
 		return;
 	}
-	RHI::ShaderDesc shaderDesc;
-	shaderDesc.ShaderType = RHI::ShaderType::Vertex;
-	shaderDesc.DebugName = "Present";
-	s_PresentRHI.VertexShader = device->CreateShader(shaderDesc, vertex->data(), vertex->size() * sizeof(uint32_t));
-	shaderDesc.ShaderType = RHI::ShaderType::Fragment;
-	s_PresentRHI.FragmentShader = device->CreateShader(shaderDesc, fragment->data(), fragment->size() * sizeof(uint32_t));
 	RHI::BindingLayoutDesc layoutDesc;
 	layoutDesc.Visibility = RHI::ShaderType::Fragment;
 	layoutDesc.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 0),
@@ -4621,7 +4509,6 @@ static RHI::BindingSet* GetPresentBindingSet(RHI::Texture* image)
 void EnvMapVulkanRenderer::CompositePass()
 {
 	RHI::CommandList* list = s_FrameList.Get();
-	VkCommandBuffer drawCommandBuffer = FrameCommandBuffer();
 	RHI::Swapchain* swapchain = RHI::GetDevice()->GetSwapchain();
 	RHI::Texture* image = s_ViewportCompositeFramebuffer.As<H2M::VulkanFramebufferH2M>()->GetColorTexture();
 	RHI::GraphicsPipeline* pipeline = swapchain ? GetPresentPipeline(swapchain->GetDesc().BackBufferFormat) : nullptr;
@@ -4632,7 +4519,7 @@ void EnvMapVulkanRenderer::CompositePass()
 		const uint32_t width = swapchain->GetDesc().BackBufferWidth;
 		const uint32_t height = swapchain->GetDesc().BackBufferHeight;
 		// (No pipeline statistics query here: as before, the user interface's draws aren't counted)
-		EnvMapVulkanProfiler::BeginScope(drawCommandBuffer, "Window + UI", "The window's image: the viewport image and every ImGui panel "
+		EnvMapVulkanProfiler::BeginScope(list, "Window + UI", "The window's image: the viewport image and every ImGui panel "
 			"(text, buttons, this one too) drawn into the swapchain image that goes to the screen.", false);
 		// The viewport composite's image is sampled (its render pass ended in SHADER_READ_ONLY)
 		list->BeginTrackingTextureState(image, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
@@ -4664,12 +4551,12 @@ void EnvMapVulkanRenderer::CompositePass()
 		list->DrawIndexed(draw);
 		EnvMapVulkanProfiler::CountDraw(s_Data.QuadIndexBuffer->GetCount() / 3);
 
-		RecordUserInterface(drawCommandBuffer, width, height);
+		RecordUserInterface(FrameCommandBuffer(), width, height);
 
 		list->EndRenderPass();
-		EnvMapVulkanProfiler::EndScope(drawCommandBuffer); // Window + UI
+		EnvMapVulkanProfiler::EndScope(list); // Window + UI
 	}
-	EnvMapVulkanProfiler::EndFrame(drawCommandBuffer);
+	EnvMapVulkanProfiler::EndFrame(list);
 	list->Close();
 	RHI::GetDevice()->ExecuteCommandList(list);
 }
@@ -4749,21 +4636,21 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// uses them)
 	if (s_RenderSettings.Shadows.Resolution != s_ShadowMap.GetResolution())
 	{
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+		RHI::GetDevice()->WaitForIdle();
 		CreateShadowMap(s_RenderSettings.Shadows.Resolution, true);
 	}
 	const EnvMapVulkanLocalShadowSettings& localShadows = s_RenderSettings.LocalShadows;
 	if (localShadows.SpotResolution != s_SpotShadowMaps.GetResolution() ||
 		(s_PointShadowMaps.IsValid() && localShadows.PointResolution != s_PointShadowMaps.GetResolution()))
 	{
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+		RHI::GetDevice()->WaitForIdle();
 		CreateLocalShadowMaps();
 		CreateGlassShadowMaps(); // (the per-frame set takes the new maps: UpdateFrameSet)
 	}
 	// The first tinted glass: the glass maps grow from a texel per layer to the shadow maps' size, once
 	if (s_TintedGlassWanted && !s_TintedGlassSeen)
 	{
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+		RHI::GetDevice()->WaitForIdle();
 		s_TintedGlassSeen = true;
 		CreateGlassShadowMaps();
 		Log::GetLogger()->info("Tinted glass: its shadow maps are in use");
@@ -4792,7 +4679,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	bool texturesMayBeUnused = false;
 	// Material variants get their parents' inherited values and maps (after every change above), and an inherited
 	// property edited since the last frame becomes an override
-	if (EnvMapVulkanMaterialLibrary::ResolveVariants([] { vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice()); }))
+	if (EnvMapVulkanMaterialLibrary::ResolveVariants([] { RHI::GetDevice()->WaitForIdle(); }))
 	{
 		texturesMayBeUnused = true;
 	}
@@ -5062,11 +4949,8 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 	const uint32_t cubemapSize = 1024;
 	const uint32_t irradianceMapSize = 32;
 
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	VkQueue computeQueue = H2M::VulkanContextH2M::GetCurrentDevice()->GetComputeQueue();
-
 	// The output cubemaps are created once and rewritten by every load, so descriptor sets that reference them
-	// (skybox, PBR set 1) stay valid. The caller must make sure nothing in flight still reads them (see LoadEnvironmentMap).
+	// (skybox, the per-frame set) stay valid.
 	if (!s_Data.envUnfiltered)
 	{
 		s_Data.envUnfiltered = H2M::TextureCubeH2M::Create(H2M::ImageFormatH2M::RGBA16F, cubemapSize, cubemapSize);
@@ -5124,129 +5008,101 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 		}
 	}
 
-	uint32_t mipFilterLevels = s_MipMapsEnabled ? glm::min(11u, envFilteredCubemap->GetMipLevelCount()) : 1;
+	const uint32_t mipFilterLevels = s_MipMapsEnabled ? glm::min(11u, envFilteredCubemap->GetMipLevelCount()) : 1;
+	RHI::Texture* unfiltered = envUnfilteredCubemap->GetTexture();
+	RHI::Texture* filtered = envFilteredCubemap->GetTexture();
+	RHI::Texture* irradiance = irradianceCubemap->GetTexture();
+	RHI::Texture* equirect = s_Data.envEquirect.As<H2M::VulkanTexture2D_H2M>()->GetTexture();
 
-	// First call: create the compute pipelines, their descriptor sets and the single-mip views (reused by later loads)
-	if (!s_EnvMapCompute.EquirectPipeline)
+	// First call: the layout and the compute pipelines (reused by later loads)
+	if (!s_EnvMapCompute.Layout)
 	{
-		s_EnvMapCompute.EquirectPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("EquirectangularToCubeMap"));
-		s_EnvMapCompute.MipFilterPipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("EnvironmentMipFilter"));
-		s_EnvMapCompute.IrradiancePipeline = H2M::RefH2M<H2M::VulkanComputePipelineH2M>::Create(H2M::RendererH2M::GetShaderLibrary()->Get("EnvironmentIrradiance"));
-
-		s_EnvMapCompute.EquirectDescriptorSet = s_EnvMapCompute.EquirectPipeline->GetShader()->CreateDescriptorSets();
-		s_EnvMapCompute.MipFilterDescriptorSets = s_EnvMapCompute.MipFilterPipeline->GetShader()->CreateDescriptorSets(0, mipFilterLevels);
-		s_EnvMapCompute.IrradianceDescriptorSet = s_EnvMapCompute.IrradiancePipeline->GetShader()->CreateDescriptorSets();
-
-		s_EnvMapCompute.MipImageInfos.resize(mipFilterLevels);
-		for (uint32_t i = 0; i < mipFilterLevels; i++)
-		{
-			VkDescriptorImageInfo& mipImageInfo = s_EnvMapCompute.MipImageInfos[i];
-			mipImageInfo = envFilteredCubemap->GetVulkanDescriptorInfo();
-			mipImageInfo.imageView = envFilteredCubemap->CreateImageViewSingleMip(i);
-			mipImageInfo.imageLayout = VK_IMAGE_LAYOUT_GENERAL;
-		}
+		RHI::BindingLayoutDesc layout;
+		layout.Visibility = RHI::ShaderType::Compute;
+		layout.Bindings = { RHI::BindingLayoutItem::Make(RHI::ResourceType::StorageTexture, 0), RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, 1) };
+		EnvMapVulkanRHI::AddSamplers(layout, { EnvMapVulkanRHI::SharedSampler::LinearRepeat });
+		s_EnvMapCompute.Layout = RHI::GetDevice()->CreateBindingLayout(layout);
+		s_EnvMapCompute.EquirectPipeline = EnvMapVulkanRHI::CreateComputePipeline("EquirectangularToCubeMap", { s_EnvMapCompute.Layout });
+		s_EnvMapCompute.MipFilterPipeline = EnvMapVulkanRHI::CreateComputePipeline("EnvironmentMipFilter", { s_EnvMapCompute.Layout });
+		s_EnvMapCompute.IrradiancePipeline = EnvMapVulkanRHI::CreateComputePipeline("EnvironmentIrradiance", { s_EnvMapCompute.Layout });
 	}
-	mipFilterLevels = (uint32_t)s_EnvMapCompute.MipImageInfos.size();
-
-	// After a previous load these cubemaps are in SHADER_READ_ONLY (GenerateMips(true), TransitionToShaderReadOnlyLayout);
-	// compute shaders write them in GENERAL
-	envUnfilteredCubemap->TransitionToGeneralLayout();
-	envFilteredCubemap->TransitionToGeneralLayout();
-	irradianceCubemap->TransitionToGeneralLayout();
-
-	// Convert equirectangular to cubemap
+	// A set: a mip of a cube written (its six faces), a texture read (all its mips)
+	auto createSet = [](RHI::Texture* output, uint32_t mip, RHI::Texture* input)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = s_EnvMapCompute.EquirectPipeline->GetShader();
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& descriptorSet = s_EnvMapCompute.EquirectDescriptorSet;
-
-		std::array<VkWriteDescriptorSet, 2> writeDescriptors;
-
-		writeDescriptors[0] = *shader->GetDescriptorSet("o_CubeMap");
-		writeDescriptors[0].dstSet = *descriptorSet.DescriptorSets.data();
-		writeDescriptors[0].descriptorCount = (uint32_t)descriptorSet.DescriptorSets.size();
-		writeDescriptors[0].pImageInfo = &envUnfilteredCubemap->GetVulkanDescriptorInfo();
-
-		H2M::RefH2M<H2M::VulkanTexture2D_H2M> envEquirectVK = s_Data.envEquirect.As<H2M::VulkanTexture2D_H2M>();
-		writeDescriptors[1] = *shader->GetDescriptorSet("u_EquirectangularTex");
-		writeDescriptors[1].dstSet = *descriptorSet.DescriptorSets.data();
-		writeDescriptors[1].descriptorCount = (uint32_t)descriptorSet.DescriptorSets.size();
-		writeDescriptors[1].pImageInfo = &envEquirectVK->GetVulkanDescriptorInfo();
-
-		vkUpdateDescriptorSets(device, (uint32_t)writeDescriptors.size(), writeDescriptors.data(), 0, nullptr);
-		s_EnvMapCompute.EquirectPipeline->Execute(descriptorSet.DescriptorSets.data(), (uint32_t)descriptorSet.DescriptorSets.size(), cubemapSize / 32, cubemapSize / 32, 6);
-		vkQueueWaitIdle(computeQueue);
-
-		envUnfilteredCubemap->GenerateMips(true);
+		RHI::BindingSetDesc desc;
+		desc.Bindings = { RHI::BindingSetItem::StorageTexture(0, output, RHI::TextureSubresourceRange(mip, 1, 0, 6)), RHI::BindingSetItem::Texture(1, input) };
+		EnvMapVulkanRHI::AddSamplers(desc, { EnvMapVulkanRHI::SharedSampler::LinearRepeat });
+		return RHI::GetDevice()->CreateBindingSet(desc, s_EnvMapCompute.Layout.Get());
+	};
+	std::vector<RHI::BindingSetHandle>& sets = s_EnvMapCompute.Sets;
+	sets.clear();
+	sets.push_back(createSet(unfiltered, 0, equirect));
+	for (uint32_t i = 0; i < mipFilterLevels; i++)
+	{
+		sets.push_back(createSet(filtered, i, unfiltered));
 	}
+	sets.push_back(createSet(irradiance, 0, filtered));
 
-	// Mip filtering (prefiltered radiance for PBR reflections: one roughness per mip level)
+	// On a command list of its own, before the frame's (automatic barriers: each set's cube in Storage while it is written,
+	// the cube it reads in ShaderResource)
+	EnvMapVulkanUpload::Execute([&](RHI::CommandList* commandList)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = s_EnvMapCompute.MipFilterPipeline->GetShader();
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& descriptorSet = s_EnvMapCompute.MipFilterDescriptorSets;
-
-		std::vector<VkWriteDescriptorSet> writeDescriptors(mipFilterLevels * 2);
-		for (uint32_t i = 0; i < mipFilterLevels; i++)
+		if (!s_EnvMapCompute.CubesTracked)
 		{
-			writeDescriptors[i * 2 + 0] = *shader->GetDescriptorSet("outputTexture");
-			writeDescriptors[i * 2 + 0].dstSet = descriptorSet.DescriptorSets[i];
-			writeDescriptors[i * 2 + 0].pImageInfo = &s_EnvMapCompute.MipImageInfos[i];
-
-			writeDescriptors[i * 2 + 1] = *shader->GetDescriptorSet("inputTexture");
-			writeDescriptors[i * 2 + 1].dstSet = descriptorSet.DescriptorSets[i];
-			writeDescriptors[i * 2 + 1].pImageInfo = &envUnfilteredCubemap->GetVulkanDescriptorInfo();
+			// New cubes: made in GENERAL by VulkanTextureCubeH2M (the RHI's Storage)
+			for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
+			{
+				commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::Storage);
+			}
 		}
-		vkUpdateDescriptorSets(device, (uint32_t)writeDescriptors.size(), writeDescriptors.data(), 0, nullptr);
+		// A dispatch over the six faces of a mip of size x size, 32 x 32 threads a group
+		auto dispatch = [commandList](RHI::ComputePipeline* pipeline, RHI::BindingSet* set, uint32_t size, const void* constants, size_t constantsSize)
+		{
+			if (!pipeline || !set)
+			{
+				return;
+			}
+			RHI::ComputeState state;
+			state.Pipeline = pipeline;
+			state.Bindings = { set };
+			commandList->SetComputeState(state);
+			if (constants)
+			{
+				commandList->SetDrawConstants(constants, constantsSize);
+			}
+			const uint32_t groups = glm::max(1u, size / 32);
+			commandList->Dispatch(groups, groups, 6);
+		};
 
-		s_EnvMapCompute.MipFilterPipeline->Begin(); // begin compute pass
+		// The equirectangular map into the cube, then its mips
+		dispatch(s_EnvMapCompute.EquirectPipeline.Get(), sets[0].Get(), cubemapSize, nullptr, 0);
+		commandList->GenerateMips(unfiltered);
+
+		// Mip filtering (prefiltered radiance for PBR reflections: one roughness per mip level)
 		const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered->GetMipLevelCount() - 1.0f, 1.0f);
 		for (uint32_t i = 0, size = cubemapSize; i < mipFilterLevels; i++, size /= 2)
 		{
-			uint32_t numGroups = glm::max(1u, size / 32);
-			float roughness = i * deltaRoughness;
-			roughness = glm::max(roughness, 0.05f);
-			s_EnvMapCompute.MipFilterPipeline->SetPushConstants(&roughness, sizeof(float));
-			s_EnvMapCompute.MipFilterPipeline->Dispatch(descriptorSet.DescriptorSets[i], numGroups, numGroups, 6);
+			const float roughness = glm::max(i * deltaRoughness, 0.05f);
+			dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &roughness, sizeof(roughness));
 		}
-		s_EnvMapCompute.MipFilterPipeline->End();
-		vkQueueWaitIdle(computeQueue);
-		// Only read from here on (the irradiance below, the per-frame set reads it in ShaderResource)
-		envFilteredCubemap->TransitionToShaderReadOnlyLayout();
-	}
 
-	// Irradiance map (diffuse lighting)
-	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = s_EnvMapCompute.IrradiancePipeline->GetShader();
-		H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet& descriptorSet = s_EnvMapCompute.IrradianceDescriptorSet;
+		// The irradiance map (diffuse lighting), then its mips
+		dispatch(s_EnvMapCompute.IrradiancePipeline.Get(), sets.back().Get(), irradianceMapSize, nullptr, 0);
+		commandList->GenerateMips(irradiance);
 
-		std::array<VkWriteDescriptorSet, 2> writeDescriptors;
-
-		writeDescriptors[0] = *shader->GetDescriptorSet("o_IrradianceMap");
-		writeDescriptors[0].dstSet = *descriptorSet.DescriptorSets.data();
-		writeDescriptors[0].descriptorCount = (uint32_t)descriptorSet.DescriptorSets.size();
-		writeDescriptors[0].pImageInfo = &irradianceCubemap->GetVulkanDescriptorInfo();
-
-		writeDescriptors[1] = *shader->GetDescriptorSet("u_RadianceMap");
-		writeDescriptors[1].dstSet = *descriptorSet.DescriptorSets.data();
-		writeDescriptors[1].descriptorCount = (uint32_t)descriptorSet.DescriptorSets.size();
-		writeDescriptors[1].pImageInfo = &envFilteredCubemap->GetVulkanDescriptorInfo();
-
-		vkUpdateDescriptorSets(device, (uint32_t)writeDescriptors.size(), writeDescriptors.data(), 0, nullptr);
-		s_EnvMapCompute.IrradiancePipeline->Execute(descriptorSet.DescriptorSets.data(), (uint32_t)descriptorSet.DescriptorSets.size(), irradianceCubemap->GetWidth() / 32, irradianceCubemap->GetHeight() / 32, 6);
-		vkQueueWaitIdle(computeQueue);
-
-		irradianceCubemap->GenerateMips(true);
-	}
-
-	// The cubes are in the RHI's ShaderResource now (their Vulkan barriers above put them there) and stay in it: said to the
-	// RHI, for the passes whose automatic barriers ask (the frame set of a dispatch)
-	EnvMapVulkanUpload::Execute([&](RHI::CommandList* commandList)
-	{
-		for (RHI::Texture* cube : { envUnfilteredCubemap->GetTexture(), envFilteredCubemap->GetTexture(), irradianceCubemap->GetTexture() })
+		// Sampled from here on, and they stay so: said to the RHI, for the passes whose automatic barriers ask (the frame set
+		// of a dispatch)
+		for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 		{
-			commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			commandList->SetTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+		}
+		commandList->CommitBarriers();
+		for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
+		{
 			commandList->SetPermanentTextureState(cube, RHI::ResourceStates::ShaderResource);
 		}
 	});
+	s_EnvMapCompute.CubesTracked = true;
 
 	s_EnvironmentVersion++; // what was made from the old maps (the probe volume's fill) is out of date
 	return { s_Data.envFiltered, s_Data.irradianceMap };
@@ -5268,36 +5124,10 @@ void EnvMapVulkanRenderer::RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2
 
 void EnvMapVulkanRenderer::RenderQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material, const glm::mat4& transform)
 {
-	H2M::RefH2M<H2M::VulkanMaterialH2M> vulkanMaterial = material.As<H2M::VulkanMaterialH2M>();
-	vulkanMaterial->UpdateForRendering(); // Broken at the moment
-
-	// H2M::RendererH2M::Submit([pipeline, vulkanMaterial, transform]() {});
-	{
-		H2M::RefH2M<H2M::VulkanPipelineH2M> vulkanPipeline = pipeline.As<H2M::VulkanPipelineH2M>();
-
-		// VkPipelineLayout layout = vulkanPipeline->GetVulkanPipelineLayout();
-
-		auto vulkanMeshVB = s_Data.QuadVertexBuffer.As<H2M::VulkanVertexBufferH2M>();
-		VkBuffer vbMeshBuffer = vulkanMeshVB->GetVulkanBuffer();
-		VkDeviceSize offsets[1] = { 0 };
-		// vkCmdBindVertexBuffers(s_Data.ActiveCommandBuffer, 0, 1, &vbMeshBuffer, offsets);
-
-		auto vulkanMeshIB = s_Data.QuadIndexBuffer.As<H2M::VulkanIndexBufferH2M>();
-		VkBuffer ibBuffer = vulkanMeshIB->GetVulkanBuffer();
-		// vkCmdBindIndexBuffer(s_Data.ActiveCommandBuffer, ibBuffer, 0, VK_INDEX_TYPE_UINT32);
-
-		// VkPipeline pipeline = vulkanPipeline->GetVulkanPipeline();
-		// vkCmdBindPipeline(s_Data.ActiveCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-
-		// Bind descriptor sets describing shader binding points
-		// vkCmdBindDescriptorSets(s_Data.ActiveCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1, &vulkanMaterial->GetDescriptorSet().DescriptorSets[0], 0, nullptr);
-
-		// Buffer uniformStorageBuffer = vulkanMaterial->GetUniformStorageBuffer();
-
-		// vkCmdPushConstants(s_Data.ActiveCommandBuffer, layout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(glm::mat4), &transform);
-		// vkCmdPushConstants(s_Data.ActiveCommandBuffer, layout, VK_SHADER_STAGE_FRAGMENT_BIT, sizeof(glm::mat4), uniformStorageBuffer.Size, uniformStorageBuffer.Data);
-		// vkCmdDrawIndexed(s_Data.ActiveCommandBuffer, s_Data.QuadIndexBuffer->GetCount(), 1, 0, 0, 0);
-	}
+	(void)pipeline;
+	(void)material;
+	(void)transform;
+	Log::GetLogger()->error("EnvMapVulkanRenderer::RenderQuad: not on this renderer any more");
 }
 
 void EnvMapVulkanRenderer::DrawIndexed(uint32_t indexCount, H2M::PrimitiveTypeH2M type, bool depthTest)
@@ -5376,7 +5206,7 @@ void EnvMapVulkanRenderer::SetViewportSize(uint32_t width, uint32_t height)
 
 void EnvMapVulkanRenderer::WaitIdle()
 {
-	vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice());
+	RHI::GetDevice()->WaitForIdle();
 }
 
 void EnvMapVulkanRenderer::OnSceneReplaced()
@@ -5478,9 +5308,7 @@ QualityGPU EnvMapVulkanRenderer::GetQualityGPU()
 {
 	QualityGPU gpu;
 	gpu.RayTracing = EnvMapVulkanRayTracing::IsSupported();
-	const VkPhysicalDeviceProperties& properties = H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetProperties();
-	// A Mac's GPU is in its processor, but made for games as a graphics card is
-	gpu.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || properties.vendorID == 0x106B;
+	gpu.Discrete = RHI::GetDevice()->GetDeviceInfo().Discrete;
 	return gpu;
 }
 
@@ -5680,15 +5508,11 @@ glm::uvec2 EnvMapVulkanRenderer::GetAmbientOcclusionSize()
 
 EnvMapVulkanRenderer::GPUInfo EnvMapVulkanRenderer::GetGPUInfo()
 {
-	const VkPhysicalDeviceProperties& properties = H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetProperties();
+	const RHI::DeviceInfo& device = RHI::GetDevice()->GetDeviceInfo();
 	GPUInfo info;
-	info.Name = properties.deviceName;
-	info.API = "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion)) + "." + std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)) +
-		"." + std::to_string(VK_API_VERSION_PATCH(properties.apiVersion));
-	if (properties.vendorID == 0x10DE) // NVIDIA's driver version encoding
-	{
-		info.Driver = std::to_string((properties.driverVersion >> 22) & 0x3FF) + "." + std::to_string((properties.driverVersion >> 14) & 0xFF);
-	}
+	info.Name = device.Name;
+	info.API = device.NativeAPI;
+	info.Driver = device.Driver;
 	return info;
 }
 
@@ -5720,199 +5544,3 @@ H2M::SceneRendererOptionsH2M& EnvMapVulkanRenderer::GetOptions()
 	return s_Data.Options;
 }
 /**** END code moved from VulkanTestLayer to VulkanRenderer****/
-
-void EnvMapVulkanRenderer::MapUniformBuffersVTL(H2M::RefH2M<H2M::ModelH2M> model, const H2M::EditorCameraH2M& camera)
-{
-	// Temporary code
-	s_Data.SceneData.SceneCamera.Camera = camera;
-
-	// Camera and scene data are per frame (set 0), shared by every mesh
-	UpdateFrameUniforms();
-	UpdateObjectUniforms(model);
-}
-
-namespace Utils
-{
-
-	void InsertImageMemoryBarrier(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkAccessFlags srcAccessMask,
-		VkAccessFlags dstAccessMask,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkPipelineStageFlags srcStageMask,
-		VkPipelineStageFlags dstStageMask,
-		VkImageSubresourceRange subresourceRange)
-	{
-		VkImageMemoryBarrier imageMemoryBarrier{};
-		imageMemoryBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		imageMemoryBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageMemoryBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-
-		imageMemoryBarrier.srcAccessMask = srcAccessMask;
-		imageMemoryBarrier.dstAccessMask = dstAccessMask;
-		imageMemoryBarrier.oldLayout = oldImageLayout;
-		imageMemoryBarrier.newLayout = newImageLayout;
-		imageMemoryBarrier.image = image;
-		imageMemoryBarrier.subresourceRange = subresourceRange;
-
-		vkCmdPipelineBarrier(
-			cmdbuffer,
-			srcStageMask,
-			dstStageMask,
-			0,
-			0, nullptr,
-			0, nullptr,
-			1, &imageMemoryBarrier);
-	}
-
-	void SetImageLayout(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkImageSubresourceRange subresourceRange,
-		VkPipelineStageFlags srcStageMask,
-		VkPipelineStageFlags dstStageMask)
-	{
-		// Create an image barrier object
-		VkImageMemoryBarrier imageMemoryBarrier = {};
-		imageMemoryBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-		imageMemoryBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageMemoryBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-		imageMemoryBarrier.oldLayout = oldImageLayout;
-		imageMemoryBarrier.newLayout = newImageLayout;
-		imageMemoryBarrier.image = image;
-		imageMemoryBarrier.subresourceRange = subresourceRange;
-
-		// Source layouts (old)
-		// Source access mask controls actions that have to be finished on the old layout
-		// before it will be transitioned to the new layout
-		switch (oldImageLayout)
-		{
-		case VK_IMAGE_LAYOUT_UNDEFINED:
-			// Image layout is undefined (or does not matter)
-			// Only valid as initial layout
-			// No flags required, listed only for completeness
-			imageMemoryBarrier.srcAccessMask = 0;
-			break;
-
-		case VK_IMAGE_LAYOUT_PREINITIALIZED:
-			// Image is preinitialized
-			// Only valid as initial layout for linear images, preserves memory contents
-			// Make sure host writes have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_HOST_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
-			// Image is a color attachment
-			// Make sure any writes to the color buffer have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
-			// Image is a depth/stencil attachment
-			// Make sure any writes to the depth/stencil buffer have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
-			// Image is a transfer source
-			// Make sure any reads from the image have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
-			// Image is a transfer destination
-			// Make sure any writes to the image have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
-			// Image is read by a shader
-			// Make sure any shader reads from the image have been finished
-			imageMemoryBarrier.srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-			break;
-		default:
-			// Other source layouts aren't handled (yet)
-			break;
-		}
-
-		// Target layouts (new)
-		// Destination access mask controls the dependency for the new image layout
-		switch (newImageLayout)
-		{
-		case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
-			// Image will be used as a transfer destination
-			// Make sure any writes to the image have been finished
-			imageMemoryBarrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
-			// Image will be used as a transfer source
-			// Make sure any reads from the image have been finished
-			imageMemoryBarrier.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL:
-			// Image will be used as a color attachment
-			// Make sure any writes to the color buffer have been finished
-			imageMemoryBarrier.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL:
-			// Image layout will be used as a depth/stencil attachment
-			// Make sure any writes to depth/stencil buffer have been finished
-			imageMemoryBarrier.dstAccessMask = imageMemoryBarrier.dstAccessMask | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-			break;
-
-		case VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL:
-			// Image will be read in a shader (sampler, input attachment)
-			// Make sure any writes to the image have been finished
-			if (imageMemoryBarrier.srcAccessMask == 0)
-			{
-				imageMemoryBarrier.srcAccessMask = VK_ACCESS_HOST_WRITE_BIT | VK_ACCESS_TRANSFER_WRITE_BIT;
-			}
-			imageMemoryBarrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-			break;
-		default:
-			// Other source layouts aren't handled (yet)
-			break;
-		}
-
-		// Host writes are only covered by the HOST pipeline stage
-		if (imageMemoryBarrier.srcAccessMask & VK_ACCESS_HOST_WRITE_BIT)
-		{
-			srcStageMask |= VK_PIPELINE_STAGE_HOST_BIT;
-		}
-
-		// Put barrier inside setup command buffer
-		vkCmdPipelineBarrier(
-			cmdbuffer,
-			srcStageMask,
-			dstStageMask,
-			0,
-			0, nullptr,
-			0, nullptr,
-			1, &imageMemoryBarrier);
-	}
-
-	void SetImageLayout(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkImageAspectFlags aspectMask,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkPipelineStageFlags srcStageMask,
-		VkPipelineStageFlags dstStageMask)
-	{
-		VkImageSubresourceRange subresourceRange = {};
-		subresourceRange.aspectMask = aspectMask;
-		subresourceRange.baseMipLevel = 0;
-		subresourceRange.levelCount = 1;
-		subresourceRange.layerCount = 1;
-		SetImageLayout(cmdbuffer, image, oldImageLayout, newImageLayout, subresourceRange, srcStageMask, dstStageMask);
-	}
-
-}

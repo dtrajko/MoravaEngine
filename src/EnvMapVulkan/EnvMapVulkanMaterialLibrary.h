@@ -48,10 +48,8 @@ public:
 	H2M::BufferH2M GetUniformStorageBuffer() { return m_Values->GetUniformStorageBuffer(); }
 
 	// The material set of its maps (white placeholders where none), made when a map changed since the last call; the
-	// set before is freed after the frames in flight that use it. GetDescriptorSet: its Vulkan descriptor set, for the
-	// passes that still bind sets themselves
+	// set before is freed after the frames in flight that use it
 	RHI::BindingSet* GetBindingSet();
-	VkDescriptorSet GetDescriptorSet();
 
 	// A map is "present" when a texture is bound to its slot; whether the shader samples it is the slot's toggle value
 	bool HasMap(uint32_t slot) const { return slot < MapCount && m_Maps[slot]; }

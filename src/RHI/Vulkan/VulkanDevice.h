@@ -62,6 +62,9 @@ namespace RHI::Vulkan
 		bool PollTimerQuery(TimerQuery* query) override;
 		float GetTimerQueryTime(TimerQuery* query) override;
 		void ResetTimerQuery(TimerQuery* query) override;
+		PipelineStatisticsQueryHandle CreatePipelineStatisticsQuery() override;
+		bool PollPipelineStatisticsQuery(PipelineStatisticsQuery* query, PipelineStatistics& statistics) override;
+		void ResetPipelineStatisticsQuery(PipelineStatisticsQuery* query) override;
 
 		GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc, const FramebufferInfo& framebufferInfo) override;
 		ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) override;
@@ -136,6 +139,7 @@ namespace RHI::Vulkan
 		DeviceInfo m_DeviceInfo;
 		Limits m_Limits;
 		float m_TimestampPeriod = 1.0f;  // nanoseconds a timestamp tick
+		uint64_t m_TimestampMask = ~0ull;
 		bool m_RayTracing = false;
 		bool m_TimerQueries = false;
 		bool m_DepthClamp = false;
@@ -143,6 +147,7 @@ namespace RHI::Vulkan
 		bool m_WideLines = false;
 		bool m_MultiDrawIndirect = false;
 		bool m_CubeArrays = false;
+		bool m_PipelineStatistics = false;
 		bool m_CompressionBC = false;
 		bool m_StoreOpNone = false;
 		uint64_t m_ScratchAlignment = 1;  // of an acceleration structure build's working memory

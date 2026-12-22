@@ -3,7 +3,6 @@
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/TextureH2M.h"
 
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "EnvMapVulkanProfiler.h"
 
@@ -255,14 +254,13 @@ void EnvMapVulkanAntialiasing::RecordPass(RHI::CommandList* commandList, RHI::Te
 
 void EnvMapVulkanAntialiasing::RecordPrepasses(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, const TemporalFrame* temporal)
 {
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's timestamps)
 	if (mode == AntialiasingMode::TAA)
 	{
 		if (!target.History[0] || !temporal)
 		{
 			return;
 		}
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "TAA Resolve", "Antialiasing over the frames: this frame's picture mixed with "
+		EnvMapVulkanProfiler::Scope scope(commandList, "TAA Resolve", "Antialiasing over the frames: this frame's picture mixed with "
 			"the result of the frames before, read where each surface point was in the previous frame (the G-buffer's motion), and "
 			"limited to the colors around the pixel in this frame, so that what changed leaves no ghost.");
 		// Must match the Uniforms block of AntialiasingTAAResolve.glsl
@@ -286,12 +284,12 @@ void EnvMapVulkanAntialiasing::RecordPrepasses(RHI::CommandList* commandList, Ta
 		return;
 	}
 	{
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Edges", "Antialiasing, first pass: finds the edges in the finished "
+		EnvMapVulkanProfiler::Scope scope(commandList, "SMAA Edges", "Antialiasing, first pass: finds the edges in the finished "
 			"picture, from the color differences between neighboring pixels.");
 		RecordPass(commandList, target.Edges.Get(), m_EdgesPass, target.EdgesSet.Get());
 	}
 	{
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Weights", "Antialiasing, second pass: for each edge pixel, how much of "
+		EnvMapVulkanProfiler::Scope scope(commandList, "SMAA Weights", "Antialiasing, second pass: for each edge pixel, how much of "
 			"its neighbors it takes, from the length and the shape of its edge. The longer an edge, the more it costs.");
 		RecordPass(commandList, target.Weights.Get(), m_WeightsPass, target.WeightsSet.Get());
 	}
@@ -311,18 +309,17 @@ void EnvMapVulkanAntialiasing::PrepareResolve(RHI::CommandList* commandList, Tar
 void EnvMapVulkanAntialiasing::RecordResolve(RHI::CommandList* commandList, Target& target, AntialiasingMode mode, RHI::Format format, uint32_t width,
 	uint32_t height, Output output)
 {
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList);
 	const float view[4] = { (float)output, 0.0f, 0.0f, 0.0f };
 	if (mode == AntialiasingMode::SMAA && target.BlendSet)
 	{
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "SMAA Blend", "Antialiasing, last pass: each pixel mixed with its neighbors "
+		EnvMapVulkanProfiler::Scope scope(commandList, "SMAA Blend", "Antialiasing, last pass: each pixel mixed with its neighbors "
 			"by the weights.");
 		EnvMapVulkanRHI::DrawQuad(commandList, m_BlendPass.GetPipeline(format), { target.BlendSet.Get() }, width, height, view, sizeof(view));
 		EnvMapVulkanProfiler::CountDraw(2);
 	}
 	else if (mode == AntialiasingMode::TAA && target.SharpenSet[target.HistoryWritten])
 	{
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "TAA Sharpen", "Antialiasing over the frames, last pass: the result a little "
+		EnvMapVulkanProfiler::Scope scope(commandList, "TAA Sharpen", "Antialiasing over the frames, last pass: the result a little "
 			"sharper, since averaging softens it, without going past the colors of the pixel's neighbors.");
 		EnvMapVulkanRHI::DrawQuad(commandList, m_TAASharpenPass.GetPipeline(format), { target.SharpenSet[target.HistoryWritten].Get() }, width, height,
 			view, sizeof(view));
@@ -330,7 +327,7 @@ void EnvMapVulkanAntialiasing::RecordResolve(RHI::CommandList* commandList, Targ
 	}
 	else if (mode == AntialiasingMode::FXAA && target.FXAASet)
 	{
-		EnvMapVulkanProfiler::Scope scope(commandBuffer, "FXAA", "Antialiasing in one pass: each pixel on a contrast edge samples the "
+		EnvMapVulkanProfiler::Scope scope(commandList, "FXAA", "Antialiasing in one pass: each pixel on a contrast edge samples the "
 			"picture a little across that edge. Cheaper and softer than SMAA.");
 		EnvMapVulkanRHI::DrawQuad(commandList, m_FXAAPass.GetPipeline(format), { target.FXAASet.Get() }, width, height);
 		EnvMapVulkanProfiler::CountDraw(2);

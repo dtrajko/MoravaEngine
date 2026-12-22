@@ -8,9 +8,7 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <glm/gtc/constants.hpp>
 
@@ -83,7 +81,7 @@ namespace EnvMapVulkanParticles
 	static_assert(sizeof(DrawPush) == 80, "layout mismatch with ParticleDrawPush in Particles.glsl");
 
 	constexpr uint32_t MaxPoolParticles = 1u << 20; // all emitters together
-	constexpr uint32_t FramesInFlight = H2M::VulkanFrameSync::MaxFramesInFlight;
+	constexpr uint32_t FramesInFlight = RHI::MaxFramesInFlight;
 	constexpr uint32_t DrawSet = 1, TextureSet = 2;
 
 	struct Buffer
@@ -691,7 +689,7 @@ namespace EnvMapVulkanParticles
 			lit |= ((uint32_t)(emitter.SizeSoftFlags.w + 0.5f) & FlagLit) != 0;
 		}
 
-		EnvMapVulkanProfiler::Scope particlesScope(RHI::Vulkan::GetVkCommandBuffer(commandList), "Particles", "The particle emitters' particles: two compute passes move "
+		EnvMapVulkanProfiler::Scope particlesScope(commandList, "Particles", "The particle emitters' particles: two compute passes move "
 			"and age every particle and start the frame's new ones (on the GPU only), a third lights each particle of the lit emitters "
 			"once (the sun through its shadow, the sky), then one instanced draw per emitter of camera-facing "
 			"squares, blended over the scene, tested against its depth without writing it, and faded where they meet a surface.");

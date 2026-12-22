@@ -1,6 +1,6 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#include "RHI/RHIDevice.h"
 
 #include <array>
 #include <chrono>
@@ -14,17 +14,18 @@
  * Frame profiler of SceneEnvMapVulkan: what the GPU does in a frame, pass by pass, and how long it takes.
  *
  * The renderer marks the parts of its frame with scopes (BeginScope / EndScope, nested): "Sun Shadows" with a scope per
- * cascade, "Scene" with "Opaque Meshes", "Water Surface" and so on. For each scope the GPU writes a timestamp where it
- * starts and where it ends (a timestamp query), and the CPU counts what was recorded in it: draw calls, triangles and
- * render passes (CountDraw, CountRenderPass). A top-level scope also gets the GPU's pipeline statistics (a pipeline
- * statistics query): vertices, vertex and fragment shader invocations, primitives that reached the rasterizer.
+ * cascade, "Scene" with "Opaque Meshes", "Water Surface" and so on. For each scope the GPU measures its time (an RHI timer
+ * query), and the CPU counts what was recorded in it: draw calls, triangles and render passes (CountDraw,
+ * CountRenderPass). A top-level scope also gets the GPU's pipeline statistics (RHI::PipelineStatisticsQuery, where the GPU
+ * has them): vertices, vertex and fragment shader invocations, primitives that reached the rasterizer. A scope is also a
+ * marker of the command list (RenderDoc, the validation layer's messages).
  *
- * The GPU runs the frame after it was recorded, so its results are read when the same swapchain image's command buffer
- * comes around again (its fence was waited for by then): the panel shows the last finished frame. Each swapchain image
- * has its own query pools and its own record of the scopes.
+ * The GPU runs the frame after it was recorded, so its results are read a few frames later, without waiting (the
+ * queries are polled; FrameSlots, more than the frames in flight): the panel shows the last finished frame. Each slot has
+ * its own queries and its own record of the scopes.
  *
- * Rules (Vulkan's): a top-level scope must begin and end outside a render pass (a pipeline statistics query can't span
- * one partially), and a scope must end in the command buffer it began in.
+ * Rules: a top-level scope begins and ends outside a render pass (a pipeline statistics query can't span one partially),
+ * and every scope ends in the command list it began in.
  */
 class EnvMapVulkanProfiler
 {
@@ -74,15 +75,14 @@ public:
 	static void Init();
 	static void Shutdown();
 
-	// The start and the end of a frame's recording (the first and last command of the frame's command buffer; outside
-	// render passes). BeginFrame reads the results of the frame that last used this swapchain image, then resets.
-	static void BeginFrame(VkCommandBuffer commandBuffer, uint32_t swapchainImageIndex);
-	static void EndFrame(VkCommandBuffer commandBuffer);
+	// The start and the end of a frame's recording (the first and last command of the frame's command list; outside
+	// render passes). BeginFrame reads the results of the frame that last used the next slot, then starts it again.
+	static void BeginFrame(RHI::CommandList* commandList);
+	static void EndFrame(RHI::CommandList* commandList);
 
-	// statistics: false for a top-level scope that runs secondary command buffers (vkCmdExecuteCommands can't run while
-	// a query is active, unless the device has the inheritedQueries feature)
-	static void BeginScope(VkCommandBuffer commandBuffer, const std::string& name, const char* description = nullptr, bool statistics = true);
-	static void EndScope(VkCommandBuffer commandBuffer);
+	// statistics: false for a top-level scope whose draws aren't counted (the window's user interface)
+	static void BeginScope(RHI::CommandList* commandList, const std::string& name, const char* description = nullptr, bool statistics = true);
+	static void EndScope(RHI::CommandList* commandList);
 
 	// Counted in the innermost open scope (and its parents)
 	static void CountDraw(uint64_t triangles);
@@ -106,17 +106,17 @@ public:
 	class Scope
 	{
 	public:
-		Scope(VkCommandBuffer commandBuffer, const std::string& name, const char* description = nullptr, bool statistics = true)
-			: m_CommandBuffer(commandBuffer)
+		Scope(RHI::CommandList* commandList, const std::string& name, const char* description = nullptr, bool statistics = true)
+			: m_CommandList(commandList)
 		{
-			BeginScope(commandBuffer, name, description, statistics);
+			BeginScope(commandList, name, description, statistics);
 		}
-		~Scope() { EndScope(m_CommandBuffer); }
+		~Scope() { EndScope(m_CommandList); }
 		Scope(const Scope&) = delete;
 		Scope& operator=(const Scope&) = delete;
 
 	private:
-		VkCommandBuffer m_CommandBuffer;
+		RHI::CommandList* m_CommandList;
 	};
 
 private:
@@ -127,9 +127,8 @@ private:
 		const char* Description = nullptr;
 		int Depth = 0;
 		int Parent = -1;
-		uint32_t BeginQuery = 0;    // timestamp queries
-		uint32_t EndQuery = 0;
-		int StatisticsQuery = -1;   // pipeline statistics query (top level only, while there are free ones)
+		int TimerQuery = -1;        // of the slot's timer queries (-1: none)
+		int StatisticsQuery = -1;   // of the slot's pipeline statistics queries (top level only, while there are free ones)
 		uint32_t Draws = 0;
 		uint64_t Triangles = 0;
 		uint32_t RenderPasses = 0;
@@ -139,30 +138,29 @@ private:
 
 	struct FrameSlot
 	{
-		VkQueryPool Timestamps = VK_NULL_HANDLE;
-		VkQueryPool Statistics = VK_NULL_HANDLE;
+		RHI::TimerQueryHandle FrameTimer;                         // the whole frame
+		std::vector<RHI::TimerQueryHandle> Timers;                // made as more are needed, kept
+		std::vector<RHI::PipelineStatisticsQueryHandle> Statistics;
 		std::vector<RecordedScope> Scopes;
-		uint32_t TimestampsUsed = 0;
+		uint32_t TimersUsed = 0;
 		uint32_t StatisticsUsed = 0;
 		uint64_t FrameNumber = 0;
 		bool Recorded = false; // holds a recorded frame whose results weren't read yet
 	};
 
-	static void CreateSlot(FrameSlot& slot);
 	static void ReadSlot(FrameSlot& slot);
 	static double Smooth(const std::string& key, double value);
 
-	static constexpr uint32_t MaxTimestamps = 512;     // per frame: 2 per scope, 2 for the frame
+	static constexpr uint32_t FrameSlots = 4;            // a slot's frame is done when the slot comes around (frames in flight: at most 2)
+	static constexpr uint32_t MaxTimers = 256;           // per frame: one per scope
 	static constexpr uint32_t MaxStatisticsQueries = 32; // per frame: one per top-level scope
 
-	static inline std::vector<FrameSlot> s_Slots;
+	static inline std::vector<FrameSlot> s_Slots;      // FrameSlots, used in turn
 	static inline FrameSlot* s_Recording = nullptr;   // the slot of the frame being recorded
 	static inline std::vector<int> s_OpenScopes;      // indices into s_Recording->Scopes, innermost last
 	static inline uint64_t s_FrameNumber = 0;
 	static inline bool s_TimestampsSupported = false;
 	static inline bool s_StatisticsSupported = false;
-	static inline uint64_t s_TimestampMask = ~0ull;   // the queue's valid timestamp bits
-	static inline double s_TimestampPeriodNs = 1.0;   // nanoseconds per timestamp tick
 
 	static FrameResults s_Results;
 	static inline std::unordered_map<std::string, double> s_Smoothed;

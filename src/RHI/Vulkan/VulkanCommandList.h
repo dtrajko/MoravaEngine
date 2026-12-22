@@ -79,6 +79,8 @@ namespace RHI::Vulkan
 		void ClearState() override;
 		void BeginTimerQuery(TimerQuery* query) override;
 		void EndTimerQuery(TimerQuery* query) override;
+		void BeginPipelineStatisticsQuery(PipelineStatisticsQuery* query) override;
+		void EndPipelineStatisticsQuery(PipelineStatisticsQuery* query) override;
 		void BeginMarker(const char* name) override;
 		void EndMarker() override;
 

@@ -2,7 +2,6 @@
 #include "EnvMapVulkanBindings.h"
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanUpload.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
@@ -20,7 +19,7 @@ void EnvMapVulkanGBuffer::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuff
 {
 	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = sceneFramebuffer.As<H2M::VulkanFramebufferH2M>();
 	H2M_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The G-buffer needs a scene framebuffer created with CopySource (its depth is stored)");
-	m_DepthFormat = framebuffer->GetDepthVulkanFormat();
+	m_DepthFormat = framebuffer->GetDepthTexture() ? framebuffer->GetDepthTexture()->GetDesc().Format : RHI::Format::UNKNOWN;
 
 	SetPreviousTransforms({}); // the buffer, for the first frame
 	CreatePipelines();
@@ -38,13 +37,13 @@ void EnvMapVulkanGBuffer::Destroy()
 	m_PreviousTransformBuffer = nullptr;
 }
 
-RHI::TextureHandle EnvMapVulkanGBuffer::CreateTarget(VkFormat format, const char* name)
+RHI::TextureHandle EnvMapVulkanGBuffer::CreateTarget(RHI::Format format, const char* name)
 {
 	// In ShaderResource between command lists: the prepass leaves them there, their readers find them there
 	RHI::TextureDesc desc;
 	desc.Width = m_Width;
 	desc.Height = m_Height;
-	desc.Format = RHI::Vulkan::ConvertFormat(format);
+	desc.Format = format;
 	desc.IsRenderTarget = true;
 	desc.InitialState = RHI::ResourceStates::ShaderResource;
 	desc.KeepInitialState = true;
@@ -160,8 +159,8 @@ RHI::GraphicsPipelineHandle EnvMapVulkanGBuffer::CreatePipeline(const std::strin
 	desc.RenderState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
 
 	RHI::FramebufferInfo info;
-	info.ColorFormats = { RHI::Vulkan::ConvertFormat(NormalRoughnessFormat), RHI::Vulkan::ConvertFormat(MotionFormat) };
-	info.DepthFormat = RHI::Vulkan::ConvertFormat(m_DepthFormat);
+	info.ColorFormats = { NormalRoughnessFormat, MotionFormat };
+	info.DepthFormat = m_DepthFormat;
 	RHI::GraphicsPipelineHandle pipeline = RHI::GetDevice()->CreateGraphicsPipeline(desc, info);
 	if (!pipeline)
 	{

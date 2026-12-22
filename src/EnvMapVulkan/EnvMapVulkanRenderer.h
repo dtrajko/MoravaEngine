@@ -212,7 +212,7 @@ public:
 	static GPUInfo GetGPUInfo();
 	// The environment map (HDR) loaded at startup: set by the scene before Init (SceneEnvMapVulkan, from its user preferences)
 	static void SetEnvironmentMapFile(const std::string& filepath);
-	static void ViewportCompositePass(VkCommandBuffer commandBuffer);
+	static void ViewportCompositePass(RHI::CommandList* commandList);
 	static void RenderGrid(EnvMapVulkanRHI::DrawState& state); // in the main view's scene pass
 	static void GeometryPass();
 	static void CompositePass();
@@ -224,7 +224,6 @@ public:
 
 	/**** BEGIN methods moved from VulkanTestLayer to VulkanRendererH2M ****/
 	static H2M::SceneRendererOptionsH2M& GetOptions(); // moved from VulkanTestLayer to VulkanRendererH2M
-	static void MapUniformBuffersVTL(H2M::RefH2M<H2M::ModelH2M> model, const H2M::EditorCameraH2M& camera);
 	/**** END methods moved from VulkanTestLayer to VulkanRendererH2M ****/
 
 public:
@@ -232,35 +231,3 @@ public:
 	static bool s_ViewportFBNeedsResize;
 
 };
-
-namespace Utils {
-
-	void InsertImageMemoryBarrier(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkAccessFlags srcAccessMask,
-		VkAccessFlags dstAccessMask,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkPipelineStageFlags srcStageMask,
-		VkPipelineStageFlags dstStageMask,
-		VkImageSubresourceRange subresourceRange);
-
-	void SetImageLayout(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkImageSubresourceRange subresourceRange,
-		VkPipelineStageFlags srcStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-		VkPipelineStageFlags dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-
-	void SetImageLayout(
-		VkCommandBuffer cmdbuffer,
-		VkImage image,
-		VkImageAspectFlags aspectMask,
-		VkImageLayout oldImageLayout,
-		VkImageLayout newImageLayout,
-		VkPipelineStageFlags srcStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-		VkPipelineStageFlags dstStageMask = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT);
-}

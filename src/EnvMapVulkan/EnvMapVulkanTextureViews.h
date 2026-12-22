@@ -1,6 +1,5 @@
 #pragma once
 
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "EnvMapVulkanAntialiasing.h"
@@ -139,7 +138,7 @@ private:
 			H2M::VulkanShaderH2M::UniformBufferH2M SkyboxCameraBuffer;   // its binding 0: Camera
 			RHI::Texture* SkyboxSetCube = nullptr;                       // the cube map its set holds
 		};
-		std::array<Slot, H2M::VulkanFrameSync::MaxFramesInFlight> Slots;
+		std::array<Slot, RHI::MaxFramesInFlight> Slots;
 		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
 		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene's color
 	};
