@@ -11,7 +11,8 @@
 #endif // !_WIN32
 
 #include <GL/glew.h>
-#define GLFW_INCLUDE_VULKAN
+// (Without GLFW_INCLUDE_VULKAN: this header is everywhere, and the renderer has no Vulkan in its includes; the Vulkan
+// backend's files include Vulkan's headers before GLFW, which then declares its Vulkan functions too)
 #include <GLFW/glfw3.h>
 
 #define GLM_ENABLE_EXPERIMENTAL

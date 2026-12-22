@@ -3,7 +3,7 @@
 #include "Assets/TextureCook.h"
 #include "H2M/Core/RefH2M.h"
 #include "Core/EnginePaths.h"
-#include "H2M/Platform/Vulkan/VulkanMaterialH2M.h"
+#include "H2M/Renderer/MaterialH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/TextureH2M.h"
 
@@ -16,8 +16,9 @@
 /**
  * A material of the Vulkan Material Library (SceneEnvMapVulkan). It exists independently of any model and can be used by
  * any number of meshes of any models:
- * - values (albedo color, metalness, roughness, toggles...): the uniform storage of a VulkanMaterialH2M, pushed as push constants
- * - texture maps: the material's own binding set, set 1 of the mesh shaders (VulkanShaderH2M::MaterialDescriptorSet), of
+ * - values (albedo color, metalness, roughness, toggles...): the uniform storage of an H2M material (MaterialH2M::Value), set
+ *   as the draw constants
+ * - texture maps: the material's own binding set, set 1 of the mesh shaders, of
  *   the layout EnvMapVulkanBindings declares; made again when a map changed (binding sets are immutable)
  */
 class EnvMapVulkanMaterial : public H2M::RefCountedH2M
@@ -44,7 +45,7 @@ public:
 
 	// Values, edited in place by the Material Editor (e.g. Get<float>("u_MaterialUniforms.Roughness"))
 	template<typename T>
-	T& Get(const std::string& name) { return m_Values->Get<T>(name); }
+	T& Get(const std::string& name) { return m_Values->Value<T>(name); }
 	H2M::BufferH2M GetUniformStorageBuffer() { return m_Values->GetUniformStorageBuffer(); }
 
 	// The material set of its maps (white placeholders where none), made when a map changed since the last call; the
@@ -185,7 +186,7 @@ private:
 	std::string m_FilePath;
 	uint64_t m_SavedHash = 0; // ComputeContentHash when saved or loaded
 	std::string m_Name;
-	H2M::RefH2M<H2M::VulkanMaterialH2M> m_Values; // created with the shared HazelPBR_Static shader: the values
+	H2M::RefH2M<H2M::MaterialH2M> m_Values; // created with the shared HazelPBR_Static shader: the values
 	std::array<H2M::RefH2M<H2M::Texture2D_H2M>, MapCount> m_Maps; // keeps the bound images alive (null: placeholder bound)
 	RHI::BindingSetHandle m_BindingSet; // of m_Maps; null: to be made (a map changed)
 	Surface m_Surface = Surface::Opaque;

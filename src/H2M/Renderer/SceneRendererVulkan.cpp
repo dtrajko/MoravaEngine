@@ -7,6 +7,7 @@
 #include "SceneRendererVulkan.h"
 
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
+#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/SceneRendererVulkanH2M.h"
 #include "H2M/Renderer/FramebufferH2M.h"
 #include "H2M/Renderer/RenderPassH2M.h"

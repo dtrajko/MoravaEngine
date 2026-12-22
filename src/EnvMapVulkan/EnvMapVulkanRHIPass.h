@@ -28,6 +28,20 @@ namespace EnvMapVulkanRHI
 		ShadowCompare = 21,
 	};
 
+	// A constant buffer the CPU writes (CpuAccess::Write, mapped as long as it lives; zero when made). Written through a
+	// command list (WriteBuffer: when no frame in flight reads it any more), or through Mapped when no frame in flight can
+	// read it (one of a buffer per frame slot, or a new one)
+	struct MappedConstantBuffer
+	{
+		RHI::BufferHandle Handle;
+		void* Mapped = nullptr;
+		uint32_t Size = 0;
+
+		static MappedConstantBuffer Create(uint32_t size, const char* name);
+		// Into Mapped at once (at most Size bytes)
+		void WriteMapped(const void* data, uint32_t size) const;
+	};
+
 	// The quad the fullscreen passes draw (EnvMapVulkanRenderer's: a position and a texture coordinate a vertex)
 	void Init(RHI::Buffer* quadVertices, RHI::Buffer* quadIndices, uint32_t quadIndexCount);
 	void Shutdown();

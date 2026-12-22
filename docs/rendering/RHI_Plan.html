@@ -161,8 +161,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   renderer's last Vulkan calls outside the UI) built 2026-12-22 on branch <code>rhi-r4.4</code>
   (<a href="#r44a-built">R4.4a as built</a>), merged; R4.4b (ImGui and the UI's images behind the RHI, H2M's buffers,
   textures and framebuffers through their interfaces) built 2026-12-22 on branch <code>rhi-r4.4b</code>
-  (<a href="#r44b-built">R4.4b as built</a>); R4.4c (the uniform buffers and material values off H2M's Vulkan shader
-  and material, the build check) next, then H (with the folder's name).
+  (<a href="#r44b-built">R4.4b as built</a>), merged; R4.4c (the renderer's constant buffers its own, H2M's shader and
+  material through their interfaces, the build check) built 2026-12-22 on branch <code>rhi-r4.4c</code>
+  (<a href="#r44c-built">R4.4c as built</a>): no Vulkan is left in the renderer, and R is complete. Next H (with the
+  folder's name), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -199,6 +201,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#r43-built">R4.3 the probes</a></li>
     <li class="sub2"><a href="#r44a-built">R4.4a the profiler, the environment maps</a></li>
     <li class="sub2"><a href="#r44b-built">R4.4b ImGui, the UI's images</a></li>
+    <li class="sub2"><a href="#r44c-built">R4.4c the constant buffers, no Vulkan in the renderer</a></li>
     <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
@@ -1151,6 +1154,39 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         sun's cascade, the spot light's map and the point light's cube in the Inspector, the stove material's map
         thumbnails, with the tests' temporary switches, reverted), Sample's Level2 in the player; the player on the
         Outpost test copy from its sidearms' section: 41 passed, 0 failed, the 9 known particle spawn messages.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r44c-built"><b>As built: R4.4c (2026-12-22, branch rhi-r4.4c) <a class="permalink" href="#r44c-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The renderer's constant buffers are its own</b> RHI buffers (before: <code>VulkanShaderH2M</code>'s uniform
+        buffers): the per-frame set's camera, scene data, lights, shadows and probe volume, the skybox's and the grid's
+        cameras (<code>s_FrameConstants</code>), the water's settings and its reflection's camera and scene data. They are
+        written through the frame's command list (<code>WriteBuffer</code> of a buffer the CPU writes: when no frame in flight
+        reads it any more), which is opened at the start of <code>Draw</code>, before the first write. The water's
+        reflection buffers were written straight into their mapped memory while the frame before could still read them: no
+        more. The render texture views' keep a buffer per frame slot, written at once
+        (<code>EnvMapVulkanRHI::MappedConstantBuffer</code>).</li>
+      <li><b>A skinned model's bones</b>: its own RHI buffer (<code>ModelH2M::GetBoneBuffer</code>, the size of its
+        shader's block), in its object set and in the ray tracing skinning pass's set.</li>
+      <li><b>H2M's shader and material through their interfaces</b>: <code>ShaderH2M::GetSPIRV</code> by
+        <code>RHI::ShaderType</code>, <code>GetDeclaredLayout</code>, <code>DeclareSharedSetLayout</code>,
+        <code>ClearSharedSetLayouts</code>, <code>ClearSharedUniformBuffers</code>; <code>MaterialH2M::Value</code> (a value
+        by name, by reference). The model loader no longer makes and writes a Vulkan descriptor set per material (nothing
+        read them since R3: the renderer makes its materials' binding sets from the maps the loader records).</li>
+      <li><b>No Vulkan header reaches the renderer</b>: <code>Core/CommonValues.h</code> includes GLFW without
+        <code>GLFW_INCLUDE_VULKAN</code>, <code>ImGui/ImGuiWrapper.h</code> without ImGui's backends,
+        <code>ModelH2M.h</code> without <code>VulkanShaderH2M.h</code>. (The precompiled header still brings Vulkan to every
+        file of the Vulkan build, for H2M's frames in flight shim: the backend's concern, not the renderer's.)</li>
+      <li><b>The build check</b>: <code>Tools/Testing/vulkan-free-check.sh</code> (in CI, the Linux GCC Vulkan job): each of
+        the renderer's sources' include closure without the precompiled header has no Vulkan header (<code>vulkan/</code>,
+        the Vulkan Memory Allocator, <code>RHI/Vulkan/</code>, <code>H2M/Platform/Vulkan/</code>), its code no
+        <code>vk...(</code>, <code>Vk...</code> or <code>VK_</code>; a file that isn't preprocessed fails too. All 90 files
+        pass; a file with a Vulkan include and call fails it.</li>
+      <li><b>Checked</b> with <code>--validation-sync</code>, 0 messages: the editor on Old_Stove_Corner and
+        Bob_Lamp_Gladiator (the bones, the water, the grid, the skybox), Sample's Level2 in the player; the player on the Outpost test
+        copy from its sidearms' section: 39 passed, 0 failed (as far as its 60 seconds go), the 9 known particle spawn
+        messages. GCC: the changed sources (and the shared ones in the OpenGL build) without errors. By eye; not measured in
+        a Release build.</li>
     </ul>
   </div>
 

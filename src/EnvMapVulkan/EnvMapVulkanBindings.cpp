@@ -2,7 +2,7 @@
 
 #include "EnvMapVulkanRHIPass.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "H2M/Renderer/ShaderH2M.h"
 
 #include "Core/Log.h"
 
@@ -10,7 +10,6 @@
 namespace EnvMapVulkanBindings
 {
 	static RHI::BindingLayoutHandle s_FrameLayout, s_MaterialLayout, s_ObjectLayout, s_DrawLayout, s_TextureTableLayout, s_RayTracingLayout;
-	static_assert(TextureTableCapacity == H2M::VulkanShaderH2M::BindlessArraySize, "the probes' trace has the reflected layout of set 2 until R4.3");
 
 	// The type of each frame binding (None: a slot of no binding, or a shared sampler's)
 	static RHI::ResourceType GetFrameBindingType(uint32_t binding)
@@ -105,14 +104,14 @@ namespace EnvMapVulkanBindings
 			s_RayTracingLayout = device->CreateBindingLayout(rayTracing);
 		}
 
-		H2M::VulkanShaderH2M::DeclareSetLayout(FrameSetIndex, s_FrameLayout.Get());
-		H2M::VulkanShaderH2M::DeclareSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
-		H2M::VulkanShaderH2M::DeclareSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
+		H2M::ShaderH2M::DeclareSharedSetLayout(FrameSetIndex, s_FrameLayout.Get());
+		H2M::ShaderH2M::DeclareSharedSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
+		H2M::ShaderH2M::DeclareSharedSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
 	}
 
 	void Shutdown()
 	{
-		H2M::VulkanShaderH2M::ClearDeclaredLayouts();
+		H2M::ShaderH2M::ClearSharedSetLayouts();
 		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = s_DrawLayout = s_TextureTableLayout = s_RayTracingLayout = nullptr;
 	}
 

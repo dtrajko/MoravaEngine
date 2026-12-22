@@ -87,6 +87,17 @@ namespace H2M
 			m_Textures[slot] = texture;
 		}
 
+		uint8_t* FindValue(const std::string& name) override
+		{
+			auto decl = FindUniformDeclaration(name);
+			if (!decl)
+			{
+				Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
+				return nullptr;
+			}
+			return m_UniformStorageBuffer.Data ? (uint8_t*)m_UniformStorageBuffer.Data + decl->GetOffset() : nullptr;
+		}
+
 		template<typename T>
 		T& Get(const std::string& name)
 		{

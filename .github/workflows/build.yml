@@ -99,6 +99,12 @@ jobs:
           CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
         run: cmake --build build --parallel -- -k 0
 
+      # The renderer (src/EnvMapVulkan) talks to the RHI only: no Vulkan header in its sources' includes, no Vulkan call or
+      # type in its code (docs/rendering/RHI_Plan.html, R4.4c). Preprocessing only: a few minutes
+      - name: No Vulkan in the renderer
+        if: matrix.name == 'GCC Vulkan'
+        run: bash Tools/Testing/vulkan-free-check.sh
+
       # The engine runs a scene for 20 s on a virtual screen (Xvfb) with Mesa's CPU drivers (lavapipe, llvmpipe), from the
       # fresh checkout. It fails on a crash, a hang (timeout), an exit code other than 0, a Vulkan validation message or a
       # file that can't be found or loaded (on Linux often a path whose letter case differs from the file's).

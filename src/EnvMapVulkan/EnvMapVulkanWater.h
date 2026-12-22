@@ -2,7 +2,7 @@
 
 #include "H2M/Core/RefH2M.h"
 #include "EnvMapVulkanBindings.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "EnvMapVulkanRHIPass.h"
 #include "RHI/RHIDevice.h"
 
 #include <glm/glm.hpp>
@@ -143,7 +143,8 @@ public:
 	// cameraPosition: the camera's; sunDirection: toward the sun (pointing down when the sun is off); displayTone: the main
 	// view's exposure and hue preservation (EnvMapVulkanSceneDataGPU::DisplayTone); hazeParams: the distance haze
 	// (EnvMapVulkanSceneDataGPU::HazeParams)
-	void Update(const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
+	// commandList: the frame's (its constant buffers are written through it)
+	void Update(RHI::CommandList* commandList, const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
 		const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, const glm::vec4& displayTone, const glm::vec4& hazeParams);
 	// After Update, once the main per-frame set is up to date: the reflection's set 0 holds what the main one does (frame)
 	// but its own camera and scene data (the mirrored camera), no ambient occlusion (whiteAmbientOcclusion: that image
@@ -174,7 +175,7 @@ public:
 	RHI::Texture* GetCausticsTexture() const { return m_CausticsTexture.Get(); }
 
 private:
-	H2M::RefH2M<H2M::VulkanShaderH2M> m_Shader;                  // Water.glsl: its WaterSettings buffer (set 1, binding 1)
+	EnvMapVulkanRHI::MappedConstantBuffer m_SettingsBuffer;      // the WaterSettings block (set 1, binding 1)
 	RHI::GraphicsPipelineHandle m_Pipeline;                      // Water.glsl
 	RHI::GraphicsPipelineHandle m_VolumePipeline;                // WaterFog.glsl
 	RHI::GraphicsPipelineHandle m_WireframePipeline;             // WaterWireframe.glsl
@@ -202,8 +203,8 @@ private:
 	RHI::TextureHandle m_ReflectionColor, m_ReflectionDepth;
 	uint32_t m_ReflectionDivisor = 2;
 	EnvMapVulkanBindings::FrameSet m_ReflectionFrameSet;
-	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionCamera;    // binding 0: the mirrored view projection
-	H2M::VulkanShaderH2M::UniformBufferH2M m_ReflectionSceneData; // binding 1: the mirrored camera position
+	EnvMapVulkanRHI::MappedConstantBuffer m_ReflectionCamera;    // binding 0: the mirrored view projection
+	EnvMapVulkanRHI::MappedConstantBuffer m_ReflectionSceneData; // binding 1: the mirrored camera position
 	bool m_ReflectionActive = false;
 
 	// Caustics (WaterCaustics.glsl): the map (R16F, additive; sampled between command lists), its pipeline and set (the

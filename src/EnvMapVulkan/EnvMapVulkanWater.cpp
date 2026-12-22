@@ -58,24 +58,13 @@ static constexpr uint32_t WaterGridCells = 256;
 static constexpr uint32_t WaterSet = 1; // the water's own descriptor set (set 0 is the per-frame set)
 
 
-// A uniform buffer of the given size (an RHI constant buffer: VulkanShaderH2M::CreateUniformBuffer), written at once
-static void CreateUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer, uint32_t size)
+// The water's constant buffers: written through the frame's command list (when no frame in flight reads them any more)
+static void WriteUniformBuffer(RHI::CommandList* commandList, const EnvMapVulkanRHI::MappedConstantBuffer& buffer, const void* data, uint32_t size)
 {
-	H2M::VulkanShaderH2M::CreateUniformBuffer(buffer, size, "Water reflection uniforms");
-}
-
-static void WriteUniformBuffer(const H2M::VulkanShaderH2M::UniformBufferH2M& buffer, const void* data, uint32_t size)
-{
-	if (buffer.Mapped)
+	if (buffer.Handle)
 	{
-		std::memcpy(buffer.Mapped, data, std::min(size, buffer.Size));
+		commandList->WriteBuffer(buffer.Handle.Get(), data, std::min(size, buffer.Size));
 	}
-}
-
-// (Freed after the frames in flight that may read it)
-static void DestroyUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer)
-{
-	buffer = H2M::VulkanShaderH2M::UniformBufferH2M();
 }
 
 // Beer-Lambert: Transmittance is left after Clarity meters, so the absorption per meter is -ln(Transmittance) / Clarity
@@ -148,7 +137,8 @@ glm::vec2 EnvMapVulkanWaterSettings::GetWorldHalfExtents() const
 
 void EnvMapVulkanWater::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t height)
 {
-	m_Shader = H2M::RendererH2M::GetShaderLibrary()->Get("Water").As<H2M::VulkanShaderH2M>();
+	// The WaterSettings block (set 1, binding 1) of the three shaders, written every frame (Update)
+	m_SettingsBuffer = EnvMapVulkanRHI::MappedConstantBuffer::Create(sizeof(WaterSettingsUB), "Water settings");
 
 	// Set 1 (Include/WaterCommon.glslh, Include/WaterSettings.glslh), the same in the three shaders
 	RHI::BindingLayoutDesc set;
@@ -297,8 +287,8 @@ void EnvMapVulkanWater::CreateReflection()
 {
 	// Set 0 of the reflection: its own Camera and SceneData (the mirrored camera); the rest as in the main per-frame set
 	// (see UpdateReflectionFrameSet). Its images: ResizeReflection
-	CreateUniformBuffer(m_ReflectionCamera, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
-	CreateUniformBuffer(m_ReflectionSceneData, sizeof(EnvMapVulkanSceneDataGPU));
+	m_ReflectionCamera = EnvMapVulkanRHI::MappedConstantBuffer::Create(2 * sizeof(glm::mat4), "Water reflection camera"); // view-projection, previous view-projection
+	m_ReflectionSceneData = EnvMapVulkanRHI::MappedConstantBuffer::Create(sizeof(EnvMapVulkanSceneDataGPU), "Water reflection scene data");
 }
 
 void EnvMapVulkanWater::UpdateReflectionFrameSet(const EnvMapVulkanBindings::FrameContents& frame, RHI::Texture* whiteAmbientOcclusion, RHI::Texture* noReflections)
@@ -348,12 +338,12 @@ RHI::BindingSet* EnvMapVulkanWater::GetSet()
 {
 	RHI::Texture* reflection = m_ReflectionColor.Get();
 	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap->GetRHITexture() : nullptr;
-	if (!m_Set && m_SetLayout && m_Shader && m_SceneColor && m_SceneDepth && reflection && normalMap)
+	if (!m_Set && m_SetLayout && m_SettingsBuffer.Handle && m_SceneColor && m_SceneDepth && reflection && normalMap)
 	{
 		RHI::BindingSetDesc desc;
 		desc.Bindings = {
 			RHI::BindingSetItem::Texture(0, normalMap),
-			RHI::BindingSetItem::ConstantBuffer(1, m_Shader->GetUniformBuffer(1, WaterSet).Handle.Get()),
+			RHI::BindingSetItem::ConstantBuffer(1, m_SettingsBuffer.Handle.Get()),
 			RHI::BindingSetItem::Texture(2, m_SceneColor.Get()),
 			RHI::BindingSetItem::Texture(3, m_SceneDepth.Get()),
 			RHI::BindingSetItem::Texture(4, reflection),
@@ -368,14 +358,12 @@ void EnvMapVulkanWater::Destroy()
 	// (the RHI's textures, buffers, sets and pipelines are freed after the frames in flight that use them)
 	m_SceneColor = m_SceneDepth = nullptr;
 	DestroyCaustics();
-	DestroyUniformBuffer(m_ReflectionCamera);
-	DestroyUniformBuffer(m_ReflectionSceneData);
+	m_ReflectionCamera = m_ReflectionSceneData = m_SettingsBuffer = EnvMapVulkanRHI::MappedConstantBuffer();
 	m_ReflectionFrameSet.Reset();
 	m_ReflectionColor = m_ReflectionDepth = nullptr;
 	m_Pipeline = m_VolumePipeline = m_WireframePipeline = nullptr;
 	m_Set = nullptr;
 	m_SetLayout = nullptr;
-	m_Shader = H2M::RefH2M<H2M::VulkanShaderH2M>();
 	m_FullscreenTriangle = H2M::RefH2M<H2M::VertexBufferH2M>();
 	m_VertexBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
 	m_IndexBuffer = H2M::RefH2M<H2M::IndexBufferH2M>();
@@ -408,7 +396,7 @@ void EnvMapVulkanWater::Resize(uint32_t width, uint32_t height)
 	ResizeReflection();
 }
 
-void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
+void EnvMapVulkanWater::Update(RHI::CommandList* commandList, const EnvMapVulkanWaterSettings& settings, float deltaTime, const glm::mat4& view, const glm::mat4& projection,
 	const glm::vec3& cameraPosition, float envMapRotation, const glm::vec3& sunDirection, const glm::vec4& displayTone, const glm::vec4& hazeParams)
 {
 	// Planar reflection: from above the water what is above the surface; from under the water what is under it (the
@@ -455,7 +443,7 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 		glm::mat4 viewProjection = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, 1.0f)) * obliqueProjection * reflectedView;
 		// The reflection writes no motion: its previous view-projection is this frame's
 		glm::mat4 cameraMatrices[2] = { viewProjection, viewProjection };
-		WriteUniformBuffer(m_ReflectionCamera, cameraMatrices, sizeof(cameraMatrices));
+		WriteUniformBuffer(commandList, m_ReflectionCamera, cameraMatrices, sizeof(cameraMatrices));
 		// The mirrored camera and the water (the light under it as in the scene pass, the caustics around the real camera);
 		// under the water also the water volume, so the PBR shaders dim each mirrored mesh by the water between it and the
 		// surface (the rays of the mirrored camera, above the surface, cross exactly that water)
@@ -469,7 +457,7 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 		{
 			sceneData.WaterVolumeParams.y = 1.0f;
 		}
-		WriteUniformBuffer(m_ReflectionSceneData, &sceneData, sizeof(sceneData));
+		WriteUniformBuffer(commandList, m_ReflectionSceneData, &sceneData, sizeof(sceneData));
 	}
 
 	// Each layer scrolls at WaveSpeed world units per second (the ripples a bit slower), in its own direction; the
@@ -533,9 +521,7 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 		ub.GerstnerParams.x = (float)SwellWaveCount;
 	}
 
-	void* data = m_Shader->MapUniformBuffer(1, WaterSet);
-	memcpy(data, &ub, sizeof(ub));
-	m_Shader->UnmapUniformBuffer(1, WaterSet);
+	WriteUniformBuffer(commandList, m_SettingsBuffer, &ub, sizeof(ub));
 
 	// Caustics: the grid over the map's square (the same square FillWaterSceneData gives the PBR shaders), with a margin
 	// around it as wide as the waves can move the light at the focus depth (light from there lands inside)
@@ -564,11 +550,11 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 void EnvMapVulkanWater::RecordCaustics(RHI::CommandList* commandList)
 {
 	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap->GetRHITexture() : nullptr;
-	if (!m_CausticsSet && m_CausticsLayout && normalMap && m_Shader)
+	if (!m_CausticsSet && m_CausticsLayout && normalMap && m_SettingsBuffer.Handle)
 	{
 		using EnvMapVulkanRHI::SharedSampler;
 		RHI::BindingSetDesc set;
-		set.Bindings = { RHI::BindingSetItem::Texture(0, normalMap), RHI::BindingSetItem::ConstantBuffer(1, m_Shader->GetUniformBuffer(1, WaterSet).Handle.Get()) };
+		set.Bindings = { RHI::BindingSetItem::Texture(0, normalMap), RHI::BindingSetItem::ConstantBuffer(1, m_SettingsBuffer.Handle.Get()) };
 		EnvMapVulkanRHI::AddSamplers(set, { SharedSampler::LinearRepeat, SharedSampler::LinearClamp, SharedSampler::NearestClamp, SharedSampler::ShadowCompare });
 		m_CausticsSet = RHI::GetDevice()->CreateBindingSet(set, m_CausticsLayout.Get());
 	}

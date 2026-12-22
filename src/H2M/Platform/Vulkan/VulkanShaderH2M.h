@@ -155,7 +155,7 @@ namespace H2M
 		static void DeclareSetLayout(uint32_t set, RHI::BindingLayout* layout);
 		static void ClearDeclaredLayouts(); // at shutdown
 		// The declared layout this shader's set uses (null: the set's own, reflected layout)
-		RHI::BindingLayout* GetDeclaredLayout(uint32_t set) const;
+		RHI::BindingLayout* GetDeclaredLayout(uint32_t set) const override;
 
 		struct ShaderMaterialDescriptorSet
 		{
@@ -176,6 +176,11 @@ namespace H2M
 
 		// A stage's SPIR-V, as it was loaded (null: the shader has no such stage): for an RHI shader made of it
 		// (RHI::Device::CreateShader; docs/rendering/RHI_Plan.html, R2)
+		const std::vector<uint32_t>* GetSPIRV(RHI::ShaderType stage) const override
+		{
+			return GetSPIRV(stage == RHI::ShaderType::Vertex ? VK_SHADER_STAGE_VERTEX_BIT : stage == RHI::ShaderType::Fragment ? VK_SHADER_STAGE_FRAGMENT_BIT :
+				VK_SHADER_STAGE_COMPUTE_BIT);
+		}
 		const std::vector<uint32_t>* GetSPIRV(VkShaderStageFlagBits stage) const
 		{
 			auto found = m_SPIRV.find(stage);

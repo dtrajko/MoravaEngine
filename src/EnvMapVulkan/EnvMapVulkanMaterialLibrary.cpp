@@ -2,7 +2,6 @@
 #include "Assets/AssetFiles.h"
 #include "EnvMapVulkanBindings.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -55,9 +54,9 @@ static const char* s_FloatValueNames[] = {
 
 // Library materials are created with the shared HazelPBR_Static shader (shader library), so their descriptor sets don't depend
 // on any model's own shader instance. Set 1 is declared identically in HazelPBR_Anim, so skinned models can bind them too.
-static H2M::RefH2M<H2M::VulkanShaderH2M> GetMaterialShader()
+static H2M::RefH2M<H2M::ShaderH2M> GetMaterialShader()
 {
-	return H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
+	return H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
 }
 
 const char* EnvMapVulkanMaterial::GetMapTextureName(uint32_t slot)
@@ -86,7 +85,7 @@ EnvMapVulkanMaterial::EnvMapVulkanMaterial(const std::string& name)
 	: m_ID(NewMaterialID()), m_Name(name)
 {
 	H2M::RefH2M<H2M::ShaderH2M> shader = GetMaterialShader().As<H2M::ShaderH2M>();
-	m_Values = H2M::RefH2M<H2M::VulkanMaterialH2M>::Create(shader, name);
+	m_Values = H2M::MaterialH2M::Create(shader, name);
 
 	// Defaults (the storage starts zeroed: no maps, metalness 0)
 	Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = glm::vec3(0.8f);
@@ -309,7 +308,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 			return existing;
 		}
 	}
-	H2M::RefH2M<H2M::VulkanMaterialH2M> source = modelMaterials[i].As<H2M::VulkanMaterialH2M>();
+	H2M::RefH2M<H2M::MaterialH2M> source = modelMaterials[i];
 	// Unnamed materials are named after the model ("boblampclean Material 2"), so they can be told apart in the library
 	std::string name = !source->GetName().empty() ? source->GetName() :
 		std::filesystem::path(model->GetFilePath()).stem().string() + " Material " + std::to_string(i);
@@ -317,7 +316,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 	material->m_SourceFile = model->GetFilePath();
 	material->m_SourceIndex = i;
 
-	material->Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = source->Get<glm::vec3>("u_MaterialUniforms.AlbedoColor");
+	material->Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = source->Value<glm::vec3>("u_MaterialUniforms.AlbedoColor");
 	// A glTF alpha mask (leaves, fences): a cutout surface with the file's cutoff
 	const H2M::ModelH2M::MaterialAlpha alpha = model->GetMaterialAlpha(i);
 	if (alpha.Mask)
@@ -327,7 +326,7 @@ H2M::RefH2M<EnvMapVulkanMaterial> EnvMapVulkanMaterialLibrary::ImportModelMateri
 	}
 	for (const char* valueName : s_FloatValueNames)
 	{
-		material->Get<float>(valueName) = source->Get<float>(valueName);
+		material->Get<float>(valueName) = source->Value<float>(valueName);
 	}
 
 	// The maps the model loader bound to the model's own material set (missing maps got the white placeholder)

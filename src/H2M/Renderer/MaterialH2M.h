@@ -105,6 +105,21 @@ namespace H2M {
 
 		virtual BufferH2M GetUniformStorageBuffer() { return m_UniformStorageBuffer; }; // virtual: VulkanMaterialH2M keeps its own storage buffer
 
+		// A value of the material's uniform storage by its name ("u_MaterialUniforms.Roughness"), by reference: null when the
+		// shader has none of that name (Vulkan: the push constant block's members; the other APIs: none)
+		virtual uint8_t* FindValue(const std::string& name) { (void)name; return nullptr; }
+		template<typename T>
+		T& Value(const std::string& name)
+		{
+			if (uint8_t* value = FindValue(name))
+			{
+				return *reinterpret_cast<T*>(value);
+			}
+			static T s_Default{}; // (none of that name: logged by FindValue, a value that goes nowhere)
+			s_Default = T{};
+			return s_Default;
+		}
+
 		// TODO: obsolete?
 		void Bind(); // Removed in more recent commits in Vulkan branch
 

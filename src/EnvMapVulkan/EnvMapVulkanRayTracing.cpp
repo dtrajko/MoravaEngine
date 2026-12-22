@@ -2,7 +2,6 @@
 #include "EnvMapVulkanUpload.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -225,7 +224,7 @@ EnvMapVulkanRayTracing::SkinnedModel& EnvMapVulkanRayTracing::GetSkinnedModel(co
 	// the buffer of moved vertices
 	RHI::BindingSetDesc desc;
 	desc.Bindings = {
-		RHI::BindingSetItem::ConstantBuffer(0, model->GetMeshShader().As<H2M::VulkanShaderH2M>()->GetUniformBuffer(0, H2M::VulkanShaderH2M::ObjectDescriptorSet).Handle.Get()),
+		RHI::BindingSetItem::ConstantBuffer(0, model->GetBoneBuffer()),
 		RHI::BindingSetItem::Buffer(1, GetVertices(model)),
 		RHI::BindingSetItem::StorageBuffer(2, skinned.Vertices.Get()),
 	};

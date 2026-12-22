@@ -547,10 +547,10 @@ namespace H2M
 				{
 					// HazelRenderer::Submit([instance, shader, i]() mutable {});
 					{
-						// The material set (set 1) holds only the texture maps (written below with AddMaterialTextureWriteDescriptor).
-						// Camera and scene data are in the renderer's per-frame set (set 0), the bone matrices in the per-object set (set 2).
-						MaterialDescriptor& materialDescriptor = m_MaterialDescriptors[i];
-						materialDescriptor.DescriptorSet = shader.As<VulkanShaderH2M>()->CreateDescriptorSets(VulkanShaderH2M::MaterialDescriptorSet);
+						// The material's maps (recorded below with AddMaterialTextureWriteDescriptor), for the renderer's material
+						// library. Camera and scene data are in the renderer's per-frame set (set 0), the bone matrices in the
+						// per-object set (set 2)
+						m_MaterialDescriptors[i].Created = true;
 					}
 				}
 #endif
@@ -1043,22 +1043,6 @@ namespace H2M
 		}
 		/**** END Create pipeline ****/
 
-		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
-		{
-			// HazelRenderer::Submit([&]()
-			// {
-			// });
-			{
-				// auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-				// // MORAVA_CORE_WARN("Updating {0} descriptor sets", s_WriteDescriptorSets.size());
-				// Log::GetLogger()->warn("Updating {0} descriptor sets", s_WriteDescriptorSets.size());
-				// vkUpdateDescriptorSets(vulkanDevice, static_cast<uint32_t>(s_WriteDescriptorSets.size()), s_WriteDescriptorSets.data(), 0, nullptr);
-			}
-
-			// vulkan branch, february 2021
-			UpdateAllDescriptorSets();
-		}
-
 		m_Nodes = std::move(data.Nodes);
 		m_NodeMeshes = std::move(data.NodeMeshes);
 	}
@@ -1083,20 +1067,26 @@ namespace H2M
 					Log::GetLogger()->error("ModelH2M: the set 2 of '{0}' isn't the declared object set: no bone matrices", vulkanShader->GetName());
 					return;
 				}
+				// The model's own bone buffer, as large as the shader's block (with or without the previous frame's bones)
+				RHI::BufferDesc bones;
+				bones.ByteSize = vulkanShader->GetUniformBuffer(0, VulkanShaderH2M::ObjectDescriptorSet).Size;
+				bones.IsConstantBuffer = true;
+				bones.CpuAccess = RHI::CpuAccess::Write;
+				bones.DebugName = "Bone transforms";
+				m_BoneBuffer = bones.ByteSize > 0 ? RHI::GetDevice()->CreateBuffer(bones) : nullptr;
+				if (!m_BoneBuffer)
+				{
+					return;
+				}
+				memset(RHI::GetDevice()->MapBuffer(m_BoneBuffer.Get(), RHI::CpuAccess::Write), 0, (size_t)bones.ByteSize); // (new: no frame reads it)
 				RHI::BindingSetDesc desc;
-				desc.Bindings.push_back(RHI::BindingSetItem::ConstantBuffer(0, vulkanShader->GetUniformBuffer(0, VulkanShaderH2M::ObjectDescriptorSet).Handle.Get()));
+				desc.Bindings.push_back(RHI::BindingSetItem::ConstantBuffer(0, m_BoneBuffer.Get()));
 				m_ObjectBindingSet = RHI::GetDevice()->CreateBindingSet(desc, layout);
 			}
 		}
 #endif
 	}
 
-#if defined(GRAPHICS_API_VULKAN)
-	VkDescriptorSet ModelH2M::GetObjectDescriptorSet() const
-	{
-		return RHI::Vulkan::GetVkDescriptorSet(m_ObjectBindingSet.Get());
-	}
-#endif
 
 	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, RefH2M<Texture2D_H2M> texture)
 	{
@@ -1104,36 +1094,7 @@ namespace H2M
 		// RefH2M<ModelH2M> instance = this;
 		// HazelRenderer::Submit([instance, index, name, texture]() mutable {});
 		{
-			MaterialDescriptor& materialDescriptor = m_MaterialDescriptors[index];
-
-			RefH2M<ShaderH2M> shader = m_Materials[index]->GetShader();
-			const VkWriteDescriptorSet* wds = shader.As<VulkanShaderH2M>()->GetDescriptorSet(name, VulkanShaderH2M::MaterialDescriptorSet);
-			H2M_CORE_ASSERT(wds);
-
-			VkWriteDescriptorSet descriptorSet = *wds;
-			descriptorSet.dstSet = *materialDescriptor.DescriptorSet.DescriptorSets.data();
-			descriptorSet.descriptorCount = (uint32_t)materialDescriptor.DescriptorSet.DescriptorSets.size();
-			auto& imageInfo = texture.As<VulkanTexture2D_H2M>()->GetVulkanDescriptorInfo();
-			descriptorSet.pImageInfo = &imageInfo;
-			materialDescriptor.WriteDescriptors.push_back(descriptorSet);
-			materialDescriptor.Textures[name] = texture;
-		}
-#endif
-	}
-
-	void ModelH2M::UpdateAllDescriptorSets()
-	{
-#if defined(GRAPHICS_API_VULKAN)
-		// RefH2M<Mesh> instance = this;
-		// HazelRenderer::Submit([instance]() mutable {});
-		{
-			auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-			for (MaterialDescriptor& md : m_MaterialDescriptors)
-			{
-				// HZ_CORE_WARN("Updating {0} descriptor sets", md.WriteDescriptors.size());
-				Log::GetLogger()->warn("Updating {0} descriptor sets", md.WriteDescriptors.size());
-				vkUpdateDescriptorSets(vulkanDevice, (uint32_t)md.WriteDescriptors.size(), md.WriteDescriptors.data(), 0, nullptr);
-			}
+			m_MaterialDescriptors[index].Textures[name] = texture;
 		}
 #endif
 	}

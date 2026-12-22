@@ -8,7 +8,7 @@
 
 #include "H2M/Core/Math/AABB_H2M.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "RHI/RHIDevice.h"
 #endif
 #include "H2M/Renderer/PipelineH2M.h"
 #include "H2M/Renderer/IndexBufferH2M.h"
@@ -209,17 +209,17 @@ namespace H2M
 #if defined(GRAPHICS_API_VULKAN)
 		struct MaterialDescriptor
 		{
-			VulkanShaderH2M::ShaderMaterialDescriptorSet DescriptorSet;
-			std::vector<VkWriteDescriptorSet> WriteDescriptors;
-			std::unordered_map<std::string, RefH2M<Texture2D_H2M>> Textures; // last texture written to each binding (e.g. "u_AlbedoTexture")
+			bool Created = false; // the file has this material
+			std::unordered_map<std::string, RefH2M<Texture2D_H2M>> Textures; // the texture of each map (e.g. "u_AlbedoTexture")
 		};
-		// Material descriptor sets (set 1 of the mesh shaders, VulkanShaderH2M::MaterialDescriptorSet): one per material, texture maps only
+		// The maps the loader found for each material (the renderer's material library makes its materials of them, with
+		// binding sets of their own: EnvMapVulkanMaterialLibrary::ImportModelMaterial)
 		const MaterialDescriptor& GetDescriptorSet(uint32_t index) { return GetFileModel().m_MaterialDescriptors[index]; }
 		// nullptr when the model has no material descriptor set for this index (e.g. a model without materials)
 		const MaterialDescriptor* FindDescriptorSet(uint32_t index) const
 		{
 			const std::vector<MaterialDescriptor>& descriptors = GetFileModel().m_MaterialDescriptors;
-			if (index >= descriptors.size() || descriptors[index].DescriptorSet.DescriptorSets.empty()) return nullptr;
+			if (index >= descriptors.size() || !descriptors[index].Created) return nullptr;
 			return &descriptors[index];
 		}
 
@@ -228,19 +228,16 @@ namespace H2M
 		// VkDescriptorSet& GetDescriptorSet();
 		void* GetDescriptorSet();
 
-		// Per-object binding set (set 2, VulkanShaderH2M::ObjectDescriptorSet) of a skinned model: its bone matrices (the
-		// BoneTransforms uniform buffer of this model's shader), with the layout the renderer declares for set 2
-		// (EnvMapVulkanBindings). Null for static models; GetObjectDescriptorSet: its Vulkan descriptor set, for the passes
-		// that still bind sets themselves (VK_NULL_HANDLE for static models)
+		// Per-object binding set (set 2, VulkanShaderH2M::ObjectDescriptorSet) of a skinned model: its bone matrices (its own
+		// constant buffer, the size of its shader's BoneTransforms block, written every frame by the renderer through the
+		// frame's command list), with the layout the renderer declares for set 2 (EnvMapVulkanBindings). Null for static models
 #if defined(GRAPHICS_API_VULKAN)
 		RHI::BindingSet* GetObjectBindingSet() const { return m_ObjectBindingSet.Get(); }
-		VkDescriptorSet GetObjectDescriptorSet() const;
+		RHI::Buffer* GetBoneBuffer() const { return m_BoneBuffer.Get(); }
 #endif
 
-		// Vulkan only (nothing happens in a build for another graphics API)
+		// Vulkan only (nothing happens in a build for another graphics API): a material's map, as the loader found it
 		void AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, RefH2M<Texture2D_H2M> texture);
-		// void UpdateAllDescriptors();
-		void UpdateAllDescriptorSets(); // Vulkan branch, february 2021
 
 		/**** END this code should be removed from ModelH2M Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****/
 
@@ -353,6 +350,7 @@ namespace H2M
 #if defined(GRAPHICS_API_VULKAN)
 		std::vector<MaterialDescriptor> m_MaterialDescriptors;
 		RHI::BindingSetHandle m_ObjectBindingSet; // skinned models: bone matrices (set 2)
+		RHI::BufferHandle m_BoneBuffer;
 #endif
 
 		// Animation

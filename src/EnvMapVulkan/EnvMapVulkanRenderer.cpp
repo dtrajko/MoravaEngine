@@ -59,8 +59,6 @@
 #include "Core/ResourceManager.h"
 
 #include "EnvMapVulkanUpload.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Renderer/SceneRendererH2M.h"
@@ -291,7 +289,6 @@ struct VulkanRendererData
 
 	// dtrajko vulkan skybox
 	H2M::RefH2M<::VulkanSkyboxCube> VulkanSkyboxCube;
-	H2M::RefH2M<H2M::ShaderH2M> SkyboxShader; // its Camera block's buffer: the main view's (RenderSkybox)
 	RHI::BindingSetHandle SkyboxSet;          // the main view's skybox set (made again when its cube is new)
 	RHI::Texture* SkyboxSetCube = nullptr;
 
@@ -794,23 +791,79 @@ static uint64_t HashBytes(uint64_t hash, const void* data, size_t size)
 // The lights as packed for the shaders in the last frame (UpdateFrameUniforms), and whether the sun casts shadows
 static uint64_t s_LightsVersion = 0;
 
+// The per-frame set's constant buffers (set 0, Include/FrameSet.glslh), the renderer's own: written once a frame through the
+// frame's command list (buffers the CPU writes: their new contents land when no frame in flight reads them any more, before
+// this frame is submitted)
+struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
+{
+	glm::mat4 ViewProjection, PreviousViewProjection;
+	glm::vec4 Position;
+	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
+};
+static constexpr size_t ShadowsUBSize = 704; // binding 7: Shadows (WriteShadowUniforms)
+struct FrameConstantBuffers
+{
+	RHI::BufferHandle Camera, SceneData, Lights, Shadows, ProbeVolume;
+	RHI::BufferHandle SkyboxCamera, GridCamera; // the skybox's and the editor grid's Camera blocks (their own set 0)
+};
+// The skybox's and the grid's Camera block: the view-projection and its inverse
+struct ViewCameraUB
+{
+	glm::mat4 ViewProjection;
+	glm::mat4 InverseViewProjection;
+};
+static FrameConstantBuffers s_FrameConstants;
+
+static RHI::BufferHandle CreateFrameConstantBuffer(size_t size, const char* name)
+{
+	RHI::BufferDesc desc;
+	desc.ByteSize = size;
+	desc.IsConstantBuffer = true;
+	desc.CpuAccess = RHI::CpuAccess::Write;
+	desc.DebugName = name;
+	RHI::BufferHandle buffer = RHI::GetDevice()->CreateBuffer(desc);
+	// (Zero until the first frame writes it: no frame reads it yet)
+	if (void* mapped = buffer ? RHI::GetDevice()->MapBuffer(buffer.Get(), RHI::CpuAccess::Write) : nullptr)
+	{
+		memset(mapped, 0, size);
+	}
+	return buffer;
+}
+
+static void CreateFrameConstantBuffers()
+{
+	s_FrameConstants.Camera = CreateFrameConstantBuffer(sizeof(FrameCameraUB), "Frame camera");
+	s_FrameConstants.SceneData = CreateFrameConstantBuffer(sizeof(EnvMapVulkanSceneDataGPU), "Frame scene data");
+	s_FrameConstants.Lights = CreateFrameConstantBuffer(sizeof(EnvMapVulkanLightsGPU::LightsUB), "Frame lights");
+	s_FrameConstants.Shadows = CreateFrameConstantBuffer(ShadowsUBSize, "Frame shadows");
+	s_FrameConstants.ProbeVolume = CreateFrameConstantBuffer(sizeof(EnvMapVulkanProbes::ProbeVolumeUB), "Frame probe volume");
+	s_FrameConstants.SkyboxCamera = CreateFrameConstantBuffer(sizeof(ViewCameraUB), "Skybox camera");
+	s_FrameConstants.GridCamera = CreateFrameConstantBuffer(sizeof(ViewCameraUB), "Grid camera");
+}
+
+static void WriteFrameConstants(const RHI::BufferHandle& buffer, const void* data, size_t size)
+{
+	if (buffer)
+	{
+		s_FrameList->WriteBuffer(buffer.Get(), data, size);
+	}
+}
+
 // The per-frame set (set 0) of what the renderer holds now: made again when any of it changed since the last frame (a
 // resize, new probe atlases, a bigger material buffer, new shadow maps, another environment). Every frame, after
-// everything that may replace one of its resources and before anything is recorded. Its uniform buffers are the PBR
-// shader's (written in UpdateFrameUniforms and WriteShadowUniforms)
+// everything that may replace one of its resources and before anything is recorded. Its constant buffers are the renderer's
+// (s_FrameConstants: written in UpdateFrameUniforms and WriteShadowUniforms)
 static void UpdateFrameSet()
 {
 	namespace Bind = EnvMapVulkanBindings;
-	H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	auto uniformBuffer = [&pbrShader](uint32_t binding) { return pbrShader->GetUniformBuffer(binding, Bind::FrameSetIndex).Handle.Get(); };
 	auto cube = [](const H2M::RefH2M<H2M::TextureCubeH2M>& map) { return map ? map->GetRHITexture() : nullptr; };
 
 	Bind::FrameContents frame;
-	frame.Set(Bind::Camera, uniformBuffer(Bind::Camera));
-	frame.Set(Bind::SceneData, uniformBuffer(Bind::SceneData));
-	frame.Set(Bind::Lights, uniformBuffer(Bind::Lights));
-	frame.Set(Bind::Shadows, uniformBuffer(Bind::Shadows));
-	frame.Set(Bind::ProbeVolume, uniformBuffer(Bind::ProbeVolume));
+	frame.Set(Bind::Camera, s_FrameConstants.Camera.Get());
+	frame.Set(Bind::SceneData, s_FrameConstants.SceneData.Get());
+	frame.Set(Bind::Lights, s_FrameConstants.Lights.Get());
+	frame.Set(Bind::Shadows, s_FrameConstants.Shadows.Get());
+	frame.Set(Bind::ProbeVolume, s_FrameConstants.ProbeVolume.Get());
 	if (s_Data.FrameEnvironment)
 	{
 		frame.Set(Bind::EnvironmentRadiance, cube(s_Data.FrameEnvironment->RadianceMap));
@@ -888,15 +941,12 @@ static glm::vec4 GetDisplayTone()
 	return glm::vec4(GetViewExposure(), s_TonemapHuePreservation, 0.0f, 0.0f);
 }
 
-// Per-frame uniform buffers of the mesh shaders (set 0): written once per frame, read by every mesh. They belong to the
-// HazelPBR_Static shader in the shader library, whose buffers the per-frame descriptor set points to (see Init).
+// Per-frame constant buffers of the mesh shaders (set 0): written once per frame, read by every mesh (s_FrameConstants).
 static AntialiasingMode GetViewAntialiasing();
 
 static void UpdateFrameUniforms()
 {
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
 	H2M::CameraH2M& camera = s_Data.SceneData.SceneCamera.Camera;
-	const uint32_t frameSet = H2M::VulkanShaderH2M::FrameDescriptorSet;
 
 	// binding 0: Camera (vertex stage), see Include/FrameCamera.glslh: the view-projection, then the previous frame's (the
 	// motion vectors of the G-buffer prepass; the first frame has no motion).
@@ -943,16 +993,9 @@ static void UpdateFrameUniforms()
 	s_PreviousViewModelViewProjection = viewModelViewProjection;
 	s_HasPreviousViewProjection = true;
 	// Then where the camera is (the foliage's impostor cards turn to it in the vertex stage: Include/MeshInstance.glslh)
-	struct CameraBlock
-	{
-		glm::mat4 ViewProjection, PreviousViewProjection;
-		glm::vec4 Position;
-		glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
-	} cameraBlock = { cameraMatrices[0], cameraMatrices[1], glm::vec4(camera.GetPosition(), 1.0f), viewModelViewProjection,
+	const FrameCameraUB cameraBlock = { cameraMatrices[0], cameraMatrices[1], glm::vec4(camera.GetPosition(), 1.0f), viewModelViewProjection,
 		previousViewModelViewProjection };
-	void* ubPtr = shader->MapUniformBuffer(0, frameSet);
-	memcpy(ubPtr, &cameraBlock, sizeof(cameraBlock));
-	shader->UnmapUniformBuffer(0, frameSet);
+	WriteFrameConstants(s_FrameConstants.Camera, &cameraBlock, sizeof(cameraBlock));
 
 	// binding 1: SceneData (fragment stage), see EnvMapVulkanSceneDataGPU: with the water, the light under it (the
 	// water volume stays off: in the scene pass the water's full-screen pass adds it, see EnvMapVulkanWater)
@@ -965,15 +1008,11 @@ static void UpdateFrameUniforms()
 	// The light grid this frame's is built for (s_LightGrid.Record, with the same camera)
 	EnvMapVulkanLightGrid::GetParams(camera.GetViewMatrix(), camera.GetProjectionMatrix(), ub.LightGridView, ub.LightGridParams);
 
-	ubPtr = shader->MapUniformBuffer(1, frameSet);
-	memcpy(ubPtr, &ub, sizeof(ub));
-	shader->UnmapUniformBuffer(1, frameSet);
+	WriteFrameConstants(s_FrameConstants.SceneData, &ub, sizeof(ub));
 
 	// binding 13: ProbeVolume (fragment stage), see EnvMapVulkanProbes
 	const EnvMapVulkanProbes::ProbeVolumeUB probeVolume = s_Probes.GetUniforms();
-	ubPtr = shader->MapUniformBuffer(13, frameSet);
-	memcpy(ubPtr, &probeVolume, sizeof(probeVolume));
-	shader->UnmapUniformBuffer(13, frameSet);
+	WriteFrameConstants(s_FrameConstants.ProbeVolume, &probeVolume, sizeof(probeVolume));
 
 	// binding 5: Lights (fragment stage), see EnvMapVulkanLightsGPU
 	// The shadow slots of the spot and point lights first: the packed lights carry them (the shadow passes, recorded later
@@ -984,9 +1023,7 @@ static void UpdateFrameUniforms()
 	EnvMapVulkanLightsGPU::LightsUB lights;
 	s_Lights.Pack(lights, pointShadowSlots, spotShadowSlots);
 
-	ubPtr = shader->MapUniformBuffer(5, frameSet);
-	memcpy(ubPtr, &lights, sizeof(EnvMapVulkanLightsGPU::LightsUB));
-	shader->UnmapUniformBuffer(5, frameSet);
+	WriteFrameConstants(s_FrameConstants.Lights, &lights, sizeof(lights));
 
 	// The version the probes follow: the scene's lights only (a muzzle flash every tenth of a second would have them capture
 	// again and again what is gone a moment later)
@@ -1001,33 +1038,31 @@ static void UpdateFrameUniforms()
 	s_LightsVersion = HashBytes(HashBytes(HashStart, &lights, sizeof(lights)), &sunCastsShadows, sizeof(sunCastsShadows));
 }
 
-// Per-object uniform buffers (set 2): the bone matrices of the current animation frame of a skinned model (up to 128), then
+// A skinned model's bone buffer (set 2, ModelH2M::GetBoneBuffer): the bone matrices of the current animation frame of a skinned model (up to 128), then
 // the previous frame's for the motion vectors (previousBoneTransforms; empty: the pose didn't change). See the BoneTransforms
 // block in Include/MeshVertex_Anim.glslh.
-// Every model has its own shader instance (see ModelH2M::Create), so every skinned model has its own bone buffer.
+// Every skinned model has its own bone buffer (ModelH2M::GetBoneBuffer), written through the frame's command list.
 static void UpdateObjectUniforms(const H2M::RefH2M<H2M::ModelH2M>& model, const std::vector<glm::mat4>& previousBoneTransforms = {})
 {
 	static constexpr size_t MaxBones = 128;
-	H2M::RefH2M<H2M::ModelH2M> modelRef = model;
-	if (!modelRef->IsSkinned() || !modelRef->GetObjectBindingSet())
+	H2M::RefH2M<H2M::ModelH2M> modelRef = model; // (its accessors aren't const)
+	RHI::Buffer* bones = modelRef->IsSkinned() && modelRef->GetObjectBindingSet() ? modelRef->GetBoneBuffer() : nullptr;
+	if (!bones)
 	{
 		return;
 	}
 
 	const std::vector<glm::mat4>& boneTransforms = modelRef->GetBoneTransforms();
-	size_t boneCount = std::min<size_t>(boneTransforms.size(), MaxBones);
+	const size_t boneCount = std::min<size_t>(boneTransforms.size(), MaxBones);
 	if (boneCount > 0)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = modelRef->GetMeshShader().As<H2M::VulkanShaderH2M>();
-		const bool hasPreviousArray = shader->GetUniformBuffer(0, H2M::VulkanShaderH2M::ObjectDescriptorSet).Size >= 2 * MaxBones * sizeof(glm::mat4);
-		void* ubPtr = shader->MapUniformBuffer(0, H2M::VulkanShaderH2M::ObjectDescriptorSet);
-		memcpy(ubPtr, boneTransforms.data(), boneCount * sizeof(glm::mat4));
+		const bool hasPreviousArray = bones->GetDesc().ByteSize >= 2 * MaxBones * sizeof(glm::mat4);
+		s_FrameList->WriteBuffer(bones, boneTransforms.data(), boneCount * sizeof(glm::mat4));
 		if (hasPreviousArray)
 		{
 			const std::vector<glm::mat4>& previous = previousBoneTransforms.size() == boneTransforms.size() ? previousBoneTransforms : boneTransforms;
-			memcpy((uint8_t*)ubPtr + MaxBones * sizeof(glm::mat4), previous.data(), boneCount * sizeof(glm::mat4));
+			s_FrameList->WriteBuffer(bones, previous.data(), boneCount * sizeof(glm::mat4), MaxBones * sizeof(glm::mat4));
 		}
-		shader->UnmapUniformBuffer(0, H2M::VulkanShaderH2M::ObjectDescriptorSet);
 	}
 }
 
@@ -1576,7 +1611,7 @@ static void CreateLocalShadowMaps()
 
 EnvMapVulkanRenderer::EnvMapVulkanRenderer()
 {
-	EnvMapVulkanBindings::Declare(); // the layouts the shaders' sets 0, 1 and 2 use (see VulkanShaderH2M::DeclareSetLayout)
+	EnvMapVulkanBindings::Declare(); // the layouts the shaders' sets 0, 1 and 2 use (see ShaderH2M::DeclareSharedSetLayout)
 }
 
 void EnvMapVulkanRenderer::Init()
@@ -1756,20 +1791,21 @@ void EnvMapVulkanRenderer::Init()
 	// What the per-frame set (set 0) holds: made in UpdateFrameSet, every frame, from what is made here. It is shared by
 	// all the mesh pipelines: their set 0 has the layout EnvMapVulkanBindings declares
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
+		H2M::RefH2M<H2M::ShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
 		if (pbrShader->GetDeclaredLayout(EnvMapVulkanBindings::FrameSetIndex) != EnvMapVulkanBindings::GetFrameLayout())
 		{
 			Log::GetLogger()->error("HazelPBR_Static's set 0 isn't the declared frame set (Include/FrameSet.glslh and EnvMapVulkanBindings differ)");
 		}
 
-		// binding 28: the light grid, built from the Lights buffer (binding 5)
-		s_LightGrid.Create(pbrShader->GetUniformBuffer(EnvMapVulkanBindings::Lights, EnvMapVulkanBindings::FrameSetIndex).Handle.Get());
+		// bindings 0, 1, 5, 7, 13: the frame's constant buffers; binding 28: the light grid, built from the Lights buffer
+		CreateFrameConstantBuffers();
+		s_LightGrid.Create(s_FrameConstants.Lights.Get());
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
 		s_RayTracing.SetMaterialBuffer(s_MaterialBuffer.GetBuffer());
 
-		// bindings 11, 12, 14: the probe volume's atlases (binding 13, its uniform buffer, the PBR shader's)
+		// bindings 11, 12, 14: the probe volume's atlases (binding 13, its constant buffer: s_FrameConstants)
 		s_Probes.Create(s_ScenePass.GetFramebufferInfo());
 		// The probes' own shadow map of the sun, in the capture's descriptor set
 		s_ProbeSunShadowMap.Create(ProbeSunShadowResolution, 1);
@@ -1784,7 +1820,6 @@ void EnvMapVulkanRenderer::Init()
 
 	/*** BEGIN Setup the Skybox ****/
 	s_Data.VulkanSkyboxCube = H2M::RefH2M<VulkanSkyboxCube>::Create();
-	s_Data.SkyboxShader = H2M::RendererH2M::GetShaderLibrary()->Get("Skybox"); // (its pipeline: EnvMapVulkanScenePass)
 	/*** END Setup the Skybox ****/
 
 	s_Data.SceneData.SkyboxLod = 0.0f;
@@ -1825,10 +1860,11 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_Reflections.Destroy();
 	s_PathTracer.Destroy();
 	s_LightGrid.Destroy();
+	s_FrameConstants = FrameConstantBuffers(); // (freed after the frames in flight)
 	s_GBuffer.Destroy();
 	s_ScenePass.Destroy();
 	EnvMapVulkanProfiler::Shutdown();
-	H2M::VulkanShaderH2M::ClearUniformBuffers();
+	H2M::ShaderH2M::ClearSharedUniformBuffers();
 
 	// The file's static references, released here while the device works: as statics they would be destroyed after
 	// main returns, when Vulkan (its validation layer) may already be torn down
@@ -2092,7 +2128,7 @@ static void RecordModel(EnvMapVulkanRHI::DrawState& state, const SubmittedModel&
 
 static constexpr float GlassShadowFrostSpread = 3.0f; // fully frosted glass: the filter of a tinted shadow's edge is this much wider, plus 1
 
-// The Shadows uniform buffer of the PBR shaders (set 0, binding 7, std140). Written right after the cascades are computed
+// The Shadows block of the mesh shaders (set 0, binding 7, std140: s_FrameConstants.Shadows). Written right after the cascades are computed
 // (see RecordShadowPasses), still before the frame is submitted, so the shaders use this frame's cascades.
 static void WriteShadowUniforms()
 {
@@ -2115,7 +2151,7 @@ static void WriteShadowUniforms()
 		                             // z = debug view: 1 the direct light only, 2 the indirect light only, 3 diffuse surface shading
 		glm::vec4 GlassShadowParams; // x = 1: tinted glass is drawn this frame; y = how far frost spreads a shadow's edge
 	};
-	static_assert(sizeof(ShadowsUB) == 704, "std140 layout mismatch with the Shadows block of the PBR shaders");
+	static_assert(sizeof(ShadowsUB) == ShadowsUBSize, "std140 layout mismatch with the Shadows block of the PBR shaders");
 	static_assert(MaxShadowedSpotLights == 4 && MaxShadowedPointLights == 4, "the Shadows block of the PBR shaders has 4 slots of each");
 
 	ShadowsUB ub = {};
@@ -2200,10 +2236,7 @@ static void WriteShadowUniforms()
 		s_SpotShadowMaps.IsValid() ? 1.0f / (float)s_SpotShadowMaps.GetResolution() : 0.0f,
 		s_PointShadowMaps.IsValid() ? 1.0f / (float)s_PointShadowMaps.GetResolution() : 0.0f);
 
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static").As<H2M::VulkanShaderH2M>();
-	void* ubPtr = shader->MapUniformBuffer(7, H2M::VulkanShaderH2M::FrameDescriptorSet);
-	memcpy(ubPtr, &ub, sizeof(ShadowsUB));
-	shader->UnmapUniformBuffer(7, H2M::VulkanShaderH2M::FrameDescriptorSet);
+	WriteFrameConstants(s_FrameConstants.Shadows, &ub, sizeof(ub));
 }
 
 // The six planes of a view-projection's clip volume (Gribb and Hartmann: from the rows of the matrix), as (normal,
@@ -3119,17 +3152,11 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 // PBR reflections and always slightly blurred)
 void EnvMapVulkanRenderer::RenderSkybox(EnvMapVulkanRHI::DrawState& state)
 {
-	H2M::RefH2M<H2M::VulkanShaderH2M> vulkanSkyboxShader = s_Data.SkyboxShader.As<H2M::VulkanShaderH2M>();
-	struct SkyboxUniformCamera
-	{
-		glm::mat4 ViewProjectionMatrix;  // u_ViewProjectionMatrix
-		glm::mat4 InverseViewProjection; // u_InverseViewProjection
-	} skyboxUniformCamera;
-	skyboxUniformCamera.ViewProjectionMatrix = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
-	skyboxUniformCamera.InverseViewProjection = glm::inverse(s_Data.SceneData.SceneCamera.Camera.GetViewProjection());
-	void* ubPtr = vulkanSkyboxShader->MapUniformBuffer(0, 0);
-	memcpy(ubPtr, &skyboxUniformCamera, sizeof(SkyboxUniformCamera));
-	vulkanSkyboxShader->UnmapUniformBuffer(0, 0);
+	// Skybox.glsl's Camera block (u_ViewProjectionMatrix, u_InverseViewProjection)
+	ViewCameraUB skyboxCamera;
+	skyboxCamera.ViewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
+	skyboxCamera.InverseViewProjection = glm::inverse(skyboxCamera.ViewProjection);
+	WriteFrameConstants(s_FrameConstants.SkyboxCamera, &skyboxCamera, sizeof(skyboxCamera));
 
 	H2M::RefH2M<H2M::TextureCubeH2M> envUnfilteredCubemap = s_Data.envUnfiltered;
 	H2M::RefH2M<H2M::VertexBufferH2M> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
@@ -3141,7 +3168,7 @@ void EnvMapVulkanRenderer::RenderSkybox(EnvMapVulkanRHI::DrawState& state)
 	RHI::Texture* cube = envUnfilteredCubemap->GetRHITexture();
 	if (!s_Data.SkyboxSet || s_Data.SkyboxSetCube != cube)
 	{
-		s_Data.SkyboxSet = s_ScenePass.CreateSkyboxSet(vulkanSkyboxShader->GetUniformBuffer(0, 0).Handle.Get(), cube);
+		s_Data.SkyboxSet = s_ScenePass.CreateSkyboxSet(s_FrameConstants.SkyboxCamera.Get(), cube);
 		s_Data.SkyboxSetCube = cube;
 	}
 	s_ScenePass.DrawSkybox(state, s_Data.SkyboxSet.Get(), vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.VulkanSkyboxCube->m_IndexCount,
@@ -3300,8 +3327,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 {
 	// H2M::RendererH2M::Submit([=]() {});
 	{
-		// The frame's command list (executed at the end of CompositePass)
-		s_FrameList->Open();
+		// The frame's command list (opened at the start of Draw, executed at the end of CompositePass)
 		RHI::CommandList* drawList = s_FrameList.Get();
 		EnvMapVulkanProfiler::BeginFrame(drawList);
 
@@ -3705,25 +3731,17 @@ void EnvMapVulkanRenderer::GeometryPass()
 // Editor grid on the ground plane (y = 0), 32 x 32 units, like RenderHazelGrid in SceneHazelEnvMap: in the scene pass
 void EnvMapVulkanRenderer::RenderGrid(EnvMapVulkanRHI::DrawState& state)
 {
-	H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get("Grid").As<H2M::VulkanShaderH2M>();
-
 	// Its Camera block (set 0, binding 0)
-	struct GridCamera
-	{
-		glm::mat4 ViewProjection;
-		glm::mat4 InverseViewProjection;
-	} camera;
+	ViewCameraUB camera;
 	camera.ViewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
 	camera.InverseViewProjection = glm::inverse(camera.ViewProjection);
-	void* ubPtr = shader->MapUniformBuffer(0, 0);
-	memcpy(ubPtr, &camera, sizeof(GridCamera));
-	shader->UnmapUniformBuffer(0, 0);
+	WriteFrameConstants(s_FrameConstants.GridCamera, &camera, sizeof(camera));
 
 	// The quad spans -1..1 in XY at z = 0.1: lay it on the ground plane (rotated into XZ, lifted back to y = 0) and scale it to 32 x 32
 	glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.1f, 0.0f)) *
 		glm::scale(glm::mat4(1.0f), glm::vec3(16.0f, 1.0f, 16.0f)) *
 		glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-	s_ScenePass.DrawGrid(state, shader->GetUniformBuffer(0, 0).Handle.Get(), transform, s_ViewOptions.GridScale, s_ViewOptions.GridSize);
+	s_ScenePass.DrawGrid(state, s_FrameConstants.GridCamera.Get(), transform, s_ViewOptions.GridScale, s_ViewOptions.GridSize);
 }
 
 static uint32_t BloomLevelSize(uint32_t viewportSize, uint32_t level)
@@ -4568,6 +4586,9 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		RecordEmptyFrame(); // no scene yet (see SetScene)
 		return;
 	}
+	// The frame's command list (executed at the end of CompositePass), open from here on: the frame's constant buffers are
+	// written through it (WriteBuffer: when no frame in flight reads them any more, before this frame is submitted)
+	s_FrameList->Open();
 	s_RenderSettings = EnvMapVulkanQuality::Apply(s_QualityTier, s_OwnerRenderSettings ? *s_OwnerRenderSettings : EnvMapVulkanRenderSettings());
 	s_ViewOptions = s_OwnerViewOptions ? *s_OwnerViewOptions : EnvMapVulkanViewOptions();
 	CpuStats::Timer stages(CpuStats::ParentDraw); // where Draw's time goes (the Stats panel, F3, --frame-stats)
@@ -4822,7 +4843,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	if (s_WaterSettings.Enabled)
 	{
 		H2M::CameraH2M& sceneCamera = s_Data.SceneData.SceneCamera.Camera;
-		s_Water.Update(s_WaterSettings, deltaTime, sceneCamera.GetViewMatrix(), sceneCamera.GetProjectionMatrix(), sceneCamera.GetPosition(),
+		s_Water.Update(s_FrameList.Get(), s_WaterSettings, deltaTime, sceneCamera.GetViewMatrix(), sceneCamera.GetProjectionMatrix(), sceneCamera.GetPosition(),
 			s_EnvMapRotation, GetWaterSunDirection(), GetDisplayTone(), s_HazeParams);
 	}
 
