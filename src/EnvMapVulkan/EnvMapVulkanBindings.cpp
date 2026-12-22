@@ -178,11 +178,6 @@ namespace EnvMapVulkanBindings
 		return m_Set.Get();
 	}
 
-	VkDescriptorSet FrameSet::GetVk() const
-	{
-		return RHI::Vulkan::GetVkDescriptorSet(m_Set.Get());
-	}
-
 	void FrameSet::Reset()
 	{
 		m_Set = nullptr;

@@ -810,6 +810,62 @@ namespace RHI::Vulkan
 			1, &region);
 	}
 
+	void VulkanCommandList::CopyTexture(StagingTexture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion)
+	{
+		CopyStaging(static_cast<VulkanStagingTexture*>(dest), destRegion, src, srcRegion, false);
+	}
+
+	void VulkanCommandList::CopyTexture(Texture* dest, const TextureRegion& destRegion, StagingTexture* src, const TextureRegion& srcRegion)
+	{
+		CopyStaging(static_cast<VulkanStagingTexture*>(src), srcRegion, dest, destRegion, true);
+	}
+
+	void VulkanCommandList::CopyStaging(VulkanStagingTexture* staging, const TextureRegion& stagingRegion, Texture* texture, const TextureRegion& textureRegion,
+		bool toTexture)
+	{
+		if (!staging || !texture || !CheckOutsideRenderPass("CopyTexture (staging)"))
+		{
+			return;
+		}
+		uint64_t offset = 0;
+		size_t rowPitch = 0, slicePitch = 0;
+		if (!staging->Locate(stagingRegion, offset, rowPitch, slicePitch))
+		{
+			Log::GetLogger()->error("RHI Vulkan: CopyTexture outside staging texture '{0}'", staging->GetDesc().DebugName);
+			return;
+		}
+		Keep(staging);
+		const TextureDesc& desc = texture->GetDesc();
+		const uint32_t mipWidth = std::max(desc.Width >> textureRegion.MipLevel, 1u);
+		const uint32_t mipHeight = std::max(desc.Height >> textureRegion.MipLevel, 1u);
+		const uint32_t mipDepth = desc.Dimension == TextureDimension::Texture3D ? std::max(desc.Depth >> textureRegion.MipLevel, 1u) : 1u;
+		// The staging texture's rows are its mip's: as many texels long, as many rows high
+		const TextureDesc& stagingDesc = staging->GetDesc();
+		VkBufferImageCopy region = {};
+		region.bufferOffset = offset;
+		region.bufferRowLength = std::max(stagingDesc.Width >> stagingRegion.MipLevel, 1u);
+		region.bufferImageHeight = std::max(stagingDesc.Height >> stagingRegion.MipLevel, 1u);
+		region.imageSubresource = { GetAspects(desc.Format), textureRegion.MipLevel, textureRegion.ArraySlice, 1 };
+		region.imageOffset = { (int32_t)textureRegion.X, (int32_t)textureRegion.Y, (int32_t)textureRegion.Z };
+		region.imageExtent.width = textureRegion.Width == ~0u ? mipWidth - textureRegion.X : textureRegion.Width;
+		region.imageExtent.height = textureRegion.Height == ~0u ? mipHeight - textureRegion.Y : textureRegion.Height;
+		region.imageExtent.depth = textureRegion.Depth == ~0u ? mipDepth - textureRegion.Z : textureRegion.Depth;
+
+		const TextureSubresourceRange range(textureRegion.MipLevel, 1, textureRegion.ArraySlice, 1);
+		RequireTextureState(texture, range, toTexture ? ResourceStates::CopyDest : ResourceStates::CopySource);
+		CommitBarriers();
+		PrepareBufferCopy(staging->GetBuffer(), toTexture ? ResourceStates::CopySource : ResourceStates::CopyDest);
+		const VkBuffer buffer = GetVkBuffer(staging->GetBuffer());
+		if (toTexture)
+		{
+			vkCmdCopyBufferToImage(GetCommandBuffer(), buffer, GetVkImage(texture), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+		}
+		else
+		{
+			vkCmdCopyImageToBuffer(GetCommandBuffer(), GetVkImage(texture), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buffer, 1, &region);
+		}
+	}
+
 	void VulkanCommandList::ResolveTexture(Texture* dest, const TextureSubresourceRange& destSubresources, Texture* src,
 		const TextureSubresourceRange& srcSubresources)
 	{

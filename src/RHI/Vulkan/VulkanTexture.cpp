@@ -5,6 +5,8 @@
 
 #include "Core/Log.h"
 
+#include <algorithm>
+
 
 namespace RHI::Vulkan
 {
@@ -164,6 +166,55 @@ namespace RHI::Vulkan
 			m_Image = VK_NULL_HANDLE;
 			m_Allocation = nullptr;
 		}
+	}
+
+	// The pitches of a mip: a row of blocks, and a slice of rows (of a 3D texture)
+	static void GetMipPitches(const TextureDesc& desc, uint32_t mip, size_t& rowPitch, size_t& slicePitch)
+	{
+		const FormatInfo& info = GetFormatInfo(desc.Format);
+		const uint32_t block = std::max<uint32_t>(info.BlockSize, 1u);
+		const uint32_t width = std::max(desc.Width >> mip, 1u), height = std::max(desc.Height >> mip, 1u);
+		rowPitch = (size_t)((width + block - 1) / block) * info.BytesPerBlock;
+		slicePitch = rowPitch * ((height + block - 1) / block);
+	}
+
+	bool VulkanStagingTexture::Create(Device& device, CpuAccess cpuAccess)
+	{
+		const uint32_t slices = m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize;
+		uint64_t size = 0;
+		m_SubresourceOffsets.clear();
+		for (uint32_t slice = 0; slice < slices; slice++)
+		{
+			for (uint32_t mip = 0; mip < m_Desc.MipLevels; mip++)
+			{
+				size_t rowPitch = 0, slicePitch = 0;
+				GetMipPitches(m_Desc, mip, rowPitch, slicePitch);
+				const uint32_t depth = m_Desc.Dimension == TextureDimension::Texture3D ? std::max(m_Desc.Depth >> mip, 1u) : 1u;
+				m_SubresourceOffsets.push_back(size);
+				size += ((uint64_t)slicePitch * depth + 15) & ~15ull; // (each subresource at a multiple of 16: any texel size divides it)
+			}
+		}
+		BufferDesc desc;
+		desc.ByteSize = size;
+		desc.CpuAccess = cpuAccess;
+		desc.DebugName = m_Desc.DebugName;
+		m_Buffer = size > 0 ? device.CreateBuffer(desc) : nullptr;
+		return m_Buffer != nullptr;
+	}
+
+	bool VulkanStagingTexture::Locate(const TextureRegion& region, uint64_t& offset, size_t& rowPitch, size_t& slicePitch) const
+	{
+		const uint32_t slices = m_Desc.Dimension == TextureDimension::Texture3D ? 1u : m_Desc.ArraySize;
+		if (region.MipLevel >= m_Desc.MipLevels || region.ArraySlice >= slices)
+		{
+			return false;
+		}
+		GetMipPitches(m_Desc, region.MipLevel, rowPitch, slicePitch);
+		const FormatInfo& info = GetFormatInfo(m_Desc.Format);
+		const uint32_t block = std::max<uint32_t>(info.BlockSize, 1u);
+		offset = m_SubresourceOffsets[(size_t)region.ArraySlice * m_Desc.MipLevels + region.MipLevel] + (uint64_t)region.Z * slicePitch +
+			(uint64_t)(region.Y / block) * rowPitch + (uint64_t)(region.X / block) * info.BytesPerBlock;
+		return true;
 	}
 
 	VkImageView GetVkImageView(Texture* texture, TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)

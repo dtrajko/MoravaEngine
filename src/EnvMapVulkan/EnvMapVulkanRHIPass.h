@@ -158,26 +158,6 @@ namespace EnvMapVulkanRHI
 		uint32_t firstInstance = 0);
 }
 
-/**
- * The passes that write textures kept in ShaderResource with Vulkan commands of their own (the probe atlases, until R4.3):
- * the textures are in Storage (VK_IMAGE_LAYOUT_GENERAL) on the command list while the scope lives, and back in
- * ShaderResource when it goes. The Vulkan barriers between the passes stay as they were: inside the scope the textures are
- * where those barriers expect them.
- */
-class EnvMapVulkanStorageScope
-{
-public:
-	EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures);
-	~EnvMapVulkanStorageScope();
-	EnvMapVulkanStorageScope(const EnvMapVulkanStorageScope&) = delete;
-	EnvMapVulkanStorageScope& operator=(const EnvMapVulkanStorageScope&) = delete;
-
-private:
-	void SetState(RHI::ResourceStates state);
-	RHI::CommandList* m_CommandList;
-	std::vector<RHI::Texture*> m_Textures;
-};
-
 // A pass's shaders, binding layouts (by register space) and graphics pipelines (one per target's formats, made the first
 // time they are asked for)
 class EnvMapVulkanRHIPass

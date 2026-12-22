@@ -135,6 +135,7 @@ namespace RHI::Vulkan
 		m_WideLines = enabled.wideLines == VK_TRUE;
 		m_Limits.MaxLineWidth = m_WideLines ? std::max(limits.lineWidthRange[1], 1.0f) : 1.0f;
 		m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
+		m_CubeArrays = enabled.imageCubeArray == VK_TRUE;
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
 		m_StoreOpNone = m_H2MDevice->IsStoreOpNoneEnabled();
@@ -239,6 +240,7 @@ namespace RHI::Vulkan
 		case Feature::WideLines: return m_WideLines;
 		case Feature::DrawConstants: return true;
 		case Feature::MultiDrawIndirect: return m_MultiDrawIndirect;
+		case Feature::TextureCubeArray: return m_CubeArrays;
 		default: return false;
 		}
 	}
@@ -580,6 +582,37 @@ namespace RHI::Vulkan
 		VulkanTexture* texture = new VulkanTexture(desc);
 		TextureHandle handle(texture);
 		return texture->Create(m_Device) ? handle : nullptr;
+	}
+
+	StagingTextureHandle VulkanDevice::CreateStagingTexture(const TextureDesc& desc, CpuAccess cpuAccess)
+	{
+		if (desc.Width == 0 || desc.Height == 0 || desc.MipLevels == 0 || desc.ArraySize == 0 || cpuAccess == CpuAccess::None)
+		{
+			Log::GetLogger()->error("RHI Vulkan: staging texture '{0}' of {1} x {2}, {3} mips, {4} slices, no CPU access", desc.DebugName, desc.Width,
+				desc.Height, desc.MipLevels, desc.ArraySize);
+			return nullptr;
+		}
+		VulkanStagingTexture* texture = new VulkanStagingTexture(desc);
+		StagingTextureHandle handle(texture);
+		return texture->Create(*this, cpuAccess) ? handle : nullptr;
+	}
+
+	void* VulkanDevice::MapStagingTexture(StagingTexture* texture, const TextureRegion& region, CpuAccess cpuAccess, size_t* outRowPitch)
+	{
+		VulkanStagingTexture* staging = static_cast<VulkanStagingTexture*>(texture);
+		uint64_t offset = 0;
+		size_t rowPitch = 0, slicePitch = 0;
+		if (!staging || !staging->Locate(region, offset, rowPitch, slicePitch))
+		{
+			Log::GetLogger()->error("RHI Vulkan: MapStagingTexture outside staging texture '{0}'", staging ? staging->GetDesc().DebugName : "");
+			return nullptr;
+		}
+		uint8_t* mapped = (uint8_t*)MapBuffer(staging->GetBuffer(), cpuAccess);
+		if (outRowPitch)
+		{
+			*outRowPitch = rowPitch;
+		}
+		return mapped ? mapped + offset : nullptr;
 	}
 
 	BufferHandle VulkanDevice::CreateBuffer(const BufferDesc& desc)

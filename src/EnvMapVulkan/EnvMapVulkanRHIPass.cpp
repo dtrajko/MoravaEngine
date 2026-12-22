@@ -560,36 +560,3 @@ RHI::BindingSetHandle EnvMapVulkanRHIPass::CreateBindingSet(const RHI::BindingSe
 	RHI::BindingLayout* bindingLayout = GetLayout(layout);
 	return bindingLayout ? RHI::GetDevice()->CreateBindingSet(desc, bindingLayout) : nullptr;
 }
-
-// ---- The passes that still record Vulkan commands
-
-EnvMapVulkanStorageScope::EnvMapVulkanStorageScope(RHI::CommandList* commandList, std::initializer_list<RHI::Texture*> textures)
-	: m_CommandList(commandList)
-{
-	for (RHI::Texture* texture : textures)
-	{
-		if (texture)
-		{
-			m_Textures.push_back(texture);
-		}
-	}
-	SetState(RHI::ResourceStates::Storage);
-}
-
-EnvMapVulkanStorageScope::~EnvMapVulkanStorageScope()
-{
-	SetState(RHI::ResourceStates::ShaderResource);
-}
-
-void EnvMapVulkanStorageScope::SetState(RHI::ResourceStates state)
-{
-	if (!m_CommandList || m_Textures.empty())
-	{
-		return;
-	}
-	for (RHI::Texture* texture : m_Textures)
-	{
-		m_CommandList->SetTextureState(texture, RHI::AllSubresources, state);
-	}
-	m_CommandList->CommitBarriers();
-}

@@ -296,7 +296,6 @@ struct VulkanRendererData
 	EnvMapVulkanBindings::FrameSet FrameSet;
 	EnvMapVulkanBindings::FrameContents FrameContents; // what it holds this frame (the water's reflection and the texture views start from it)
 	H2M::RefH2M<H2M::EnvironmentH2M> FrameEnvironment;  // its environment maps (SetSceneEnvironment)
-	VkDescriptorSet FrameDescriptor = VK_NULL_HANDLE;   // its Vulkan descriptor set, for the passes that still bind sets themselves
 	// std::unordered_map<SceneRenderer*, std::vector<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet>> RendererDescriptorSet;
 
 	H2M::RefH2M<H2M::VertexBufferH2M> QuadVertexBuffer;
@@ -886,7 +885,6 @@ static void UpdateFrameSet()
 	frame.Set(Bind::LightGrid, s_LightGrid.GetBuffer());
 	s_Data.FrameContents = frame;
 	s_Data.FrameSet.Update(frame);
-	s_Data.FrameDescriptor = s_Data.FrameSet.GetVk();
 }
 
 struct GlassDraw
@@ -1602,9 +1600,7 @@ static void CreateGlassShadowMaps()
 	}
 	if (s_ProbeSunShadowMap.IsValid())
 	{
-		s_Probes.SetCaptureSunShadowMap({ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunShadowMap.GetArrayView(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
-			{ s_ProbeSunShadowMap.GetCompareSampler(), s_ProbeSunGlass.GetNearestGlass().GetArrayView(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL },
-			{ s_ProbeSunGlass.GetSampler(), s_ProbeSunGlass.GetArrayView(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL });
+		s_Probes.SetCaptureSunShadowMap(s_ProbeSunShadowMap.GetTexture(), s_ProbeSunGlass.GetNearestGlass().GetTexture(), s_ProbeSunGlass.GetTexture());
 	}
 }
 
@@ -1613,7 +1609,7 @@ static void CreateGlassShadowMaps()
 static void CreateLocalShadowMaps()
 {
 	s_SpotShadowMaps.Create(s_RenderSettings.LocalShadows.SpotResolution, MaxShadowedSpotLights);
-	if (H2M::VulkanContextH2M::GetCurrentDevice()->GetEnabledFeatures().imageCubeArray)
+	if (RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TextureCubeArray))
 	{
 		s_PointShadowMaps.Create(s_RenderSettings.LocalShadows.PointResolution, 6 * MaxShadowedPointLights, true);
 	}
@@ -1912,7 +1908,6 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_Data.FrameSet.Reset();
 	s_Data.FrameContents = EnvMapVulkanBindings::FrameContents();
 	s_Data.FrameEnvironment = {};
-	s_Data.FrameDescriptor = VK_NULL_HANDLE;
 	EnvMapVulkanBindings::Shutdown();
 
 	s_Framebuffer = {};
@@ -1928,18 +1923,6 @@ void EnvMapVulkanRenderer::Shutdown()
 	s_OverlayPass.Destroy();
 	s_EnvMapCompute = EnvMapComputeResources();
 	s_Data = VulkanRendererData();
-}
-
-// A terrain chunk at its level of detail: its triangles and the skirt that hides the gaps to its neighbors' levels
-static void DrawTerrainChunk(VkCommandBuffer commandBuffer, const EnvMapVulkanTerrain::ChunkDraw& chunk, uint32_t baseVertex, uint32_t firstInstance)
-{
-	vkCmdDrawIndexed(commandBuffer, chunk.Surface.IndexCount, 1, chunk.Surface.BaseIndex, (int32_t)baseVertex, firstInstance);
-	EnvMapVulkanProfiler::CountDraw(chunk.Surface.IndexCount / 3);
-	if (chunk.Skirt.IndexCount > 0)
-	{
-		vkCmdDrawIndexed(commandBuffer, chunk.Skirt.IndexCount, 1, chunk.Skirt.BaseIndex, (int32_t)baseVertex, firstInstance);
-		EnvMapVulkanProfiler::CountDraw(chunk.Skirt.IndexCount / 3);
-	}
 }
 
 // Instanced draws in the main view's passes, through the RHI: the foliage's copies (EnvMapVulkanFoliage::CullMainView: a
@@ -3019,7 +3002,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 			"to the lights; then the rays are mixed into the probe's stored light and into how far it sees. No draw calls: "
 			"the cost is rays, so many more probes fit into a frame than with cube maps.");
 		const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
-		s_Probes.RecordTraced(s_FrameList.Get(), s_RayTracing.GetSets(), sunShadows);
+		s_Probes.RecordTraced(s_FrameList.Get(), s_Data.FrameSet.Get(), s_RayTracing.GetSets(), sunShadows);
 		return;
 	}
 
@@ -3060,9 +3043,8 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		s_ProbeSunShadowMap.EndPass(pass.CommandList, 0);
 		RecordGlassShadowLayer(pass, s_ProbeSunGlass, s_ProbeSunShadowMap, 0, sunViewProjection, glm::vec4(towardsSun, 0.0f), s_RenderSettings.Shadows.DepthBias,
 			s_RenderSettings.Shadows.SlopeBias);
-		pass.CommandList->ClearState(); // (the capture's Vulkan commands next bind their own)
 	}
-	s_Probes.SetCaptureSun(sunViewProjection, sunShadows, sunTexelWorldSize, ProbeSunShadowResolution, s_RenderSettings.Shadows.NormalBias);
+	s_Probes.SetCaptureSun(s_FrameList.Get(), sunViewProjection, sunShadows, sunTexelWorldSize, ProbeSunShadowResolution, s_RenderSettings.Shadows.NormalBias);
 
 	// The meshes the probes see: the opaque ones (glass lets the light through; on a skinned mesh it is drawn as opaque, as
 	// in the scene pass). The water's surface is left out.
@@ -3081,7 +3063,7 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 	for (SubmittedModel& submitted : s_SubmittedModels)
 	{
 		const bool skinned = submitted.Model->IsSkinned();
-		if (skinned && submitted.Model->GetObjectDescriptorSet() == VK_NULL_HANDLE)
+		if (skinned && !submitted.Model->GetObjectBindingSet())
 		{
 			continue; // no bone buffer: the skinned vertices can't be placed
 		}
@@ -3126,8 +3108,10 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 		EnvMapVulkanProfiler::Scope captureScope(commandBuffer, "Probe Capture", "What each probe of this frame's batch sees: the meshes drawn "
 			"into a small cube map around it (6 render passes of 32 x 32 pixels per probe), lit as matte surfaces by the "
 			"lights and by the probes' own stored light. The cost is mostly draw calls: every mesh a face can see, per face.");
-		const VkDescriptorSet sets[2] = { s_Data.FrameDescriptor, s_Probes.GetCaptureSet() };
-		for (uint32_t slot = 0; slot < s_Probes.GetCaptureCount(); slot++)
+		RHI::BindingSet* captureSet = s_Probes.GetCaptureSet();
+		EnvMapVulkanRHI::DrawState state;
+		state.CommandList = s_FrameList.Get();
+		for (uint32_t slot = 0; slot < s_Probes.GetCaptureCount() && captureSet; slot++)
 		{
 			if (!s_Probes.IsCaptureSlotUsed(slot))
 			{
@@ -3137,57 +3121,50 @@ static void RecordProbeUpdate(VkCommandBuffer commandBuffer)
 			for (uint32_t face = 0; face < 6; face++)
 			{
 				EnvMapVulkanProbes::CapturePush push;
-				push.FaceViewProjection = s_Probes.BeginCaptureFace(commandBuffer, slot, face);
-				// Sets 0 and 1 stay bound across the static and the skinned pipeline (their layouts agree in them)
-				vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s_Probes.GetCaptureLayout(false), 0, 2, sets, 0, nullptr);
-
-				const SubmittedModel* boundModel = nullptr;
+				push.FaceViewProjection = s_Probes.BeginCaptureFace(state, slot, face);
 				for (const CaptureDraw& draw : draws)
 				{
 					if (draw.Cull && !BoxTouchesCubeFace(draw.BoundsMin, draw.BoundsMax, probePosition, face))
 					{
 						continue;
 					}
-					H2M::RefH2M<H2M::ModelH2M> model = draw.Submitted->Model;
+					H2M::ModelH2M* model = draw.Submitted->Model.Raw();
 					const bool skinned = model->IsSkinned();
-					const VkPipelineLayout layout = s_Probes.GetCaptureLayout(skinned);
-					if (boundModel != draw.Submitted)
+					RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+					RHI::Buffer* indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
+					// Sets 0 the per-frame set, 1 the capture's; 2 the bones of a skinned model
+					const bool set = skinned ? state.Set(s_Probes.GetCapturePipeline(true), { s_Data.FrameSet.Get(), captureSet, model->GetObjectBindingSet() }, vertices, indices) :
+						state.Set(s_Probes.GetCapturePipeline(false), { s_Data.FrameSet.Get(), captureSet }, vertices, indices);
+					if (!set)
 					{
-						vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, s_Probes.GetCapturePipeline(skinned));
-						if (skinned)
-						{
-							VkDescriptorSet boneDescriptorSet = model->GetObjectDescriptorSet();
-							vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, H2M::VulkanShaderH2M::ObjectDescriptorSet, 1,
-								&boneDescriptorSet, 0, nullptr);
-						}
-						VkBuffer vertexBuffer = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetVulkanBuffer();
-						VkDeviceSize offset = 0;
-						vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &offset);
-						vkCmdBindIndexBuffer(commandBuffer, H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetVulkanBuffer(), 0, VK_INDEX_TYPE_UINT32);
-						boundModel = draw.Submitted;
+						continue;
 					}
 					push.TransformRows[0] = draw.TransformRows[0];
 					push.TransformRows[1] = draw.TransformRows[1];
 					push.TransformRows[2] = draw.TransformRows[2];
 					push.ProbePositionMaterial = glm::vec4(probePosition, draw.MaterialIndex);
-					vkCmdPushConstants(commandBuffer, layout, EnvMapVulkanProbes::CapturePushStages, 0, sizeof(push), &push);
+					state.CommandList->SetDrawConstants(&push, sizeof(push));
 
 					const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetDrawMeshes()[draw.MeshIndex];
 					// A terrain's chunk: its level for its distance from the probe, with a larger error allowed (a cube
-					// face of 32 x 32 pixels): a far hill is a few triangles
+					// face of 32 x 32 pixels): a far hill is a few triangles. Its triangles and the skirt that hides the
+					// gaps to its neighbors' levels
 					EnvMapVulkanTerrain::ChunkDraw chunk;
 					if (draw.Terrain && s_ViewOptions.TerrainLod &&
-						EnvMapVulkanTerrain::ChooseChunk(model.Raw(), draw.MeshIndex, draw.Transform, chunk, &probePosition, ProbeCaptureTerrainTolerance))
+						EnvMapVulkanTerrain::ChooseChunk(model, draw.MeshIndex, draw.Transform, chunk, &probePosition, ProbeCaptureTerrainTolerance))
 					{
-						DrawTerrainChunk(commandBuffer, chunk, mesh->BaseVertex, 0);
+						EnvMapVulkanRHI::DrawMesh(state.CommandList, chunk.Surface.IndexCount, chunk.Surface.BaseIndex, mesh->BaseVertex);
+						if (chunk.Skirt.IndexCount > 0)
+						{
+							EnvMapVulkanRHI::DrawMesh(state.CommandList, chunk.Skirt.IndexCount, chunk.Skirt.BaseIndex, mesh->BaseVertex);
+						}
 					}
 					else
 					{
-						vkCmdDrawIndexed(commandBuffer, mesh->IndexCount, 1, mesh->BaseIndex, mesh->BaseVertex, 0);
-						EnvMapVulkanProfiler::CountDraw(mesh->IndexCount / 3);
+						EnvMapVulkanRHI::DrawMesh(state.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 					}
 				}
-				s_Probes.EndCaptureFace(commandBuffer);
+				s_Probes.EndCaptureFace(state.CommandList);
 			}
 		}
 	}
@@ -4995,8 +4972,8 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	// (New atlases: the per-frame set takes them in UpdateFrameSet)
 	if (s_Data.irradianceMap && s_Data.envFiltered)
 	{
-		s_Probes.Update(s_ProbeVolumeSettings, s_Data.irradianceMap.As<H2M::VulkanTextureCubeH2M>()->GetVulkanDescriptorInfo(),
-			s_Data.envFiltered.As<H2M::VulkanTextureCubeH2M>()->GetVulkanDescriptorInfo(), s_EnvMapRotation, s_EnvironmentVersion, probeSceneVersion,
+		s_Probes.Update(s_ProbeVolumeSettings, s_Data.irradianceMap.As<H2M::VulkanTextureCubeH2M>()->GetTexture(),
+			s_Data.envFiltered.As<H2M::VulkanTextureCubeH2M>()->GetTexture(), s_EnvMapRotation, s_EnvironmentVersion, probeSceneVersion,
 			probeGeometryVersion, probeAnimationVersion, IsRayTracingActive());
 	}
 	stages.Next("Material buffer, probe update");
@@ -5072,10 +5049,6 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		inputs.FrameSlot = FrameSlot();
 		s_TextureViews.Update(*s_Scene, inputs);
 	}
-
-	// With ray tracing the probes' update traces rays: its set 0 gets what the per-frame set holds (as it is now, after
-	// everything above that may have rewritten it)
-	s_Probes.PrepareTrace(s_Data.FrameDescriptor);
 
 	stages.Next("Frame uniforms, water, render textures");
 	GeometryPass();

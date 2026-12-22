@@ -152,7 +152,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (R4). R4.1 (the light grid and the particles' compute passes; with it decals that paint) built 2026-12-21 on branch
   <code>rhi-r4.1</code> (<a href="#r41-built">R4.1 as built</a>), merged. R4.2 (the ray tracing scene, the ambient occlusion,
   the reflections, the path tracer; with it R4.1's missing barriers) built 2026-12-21 on branch <code>rhi-r4.2</code>
-  (<a href="#r42-built">R4.2 as built</a>).
+  (<a href="#r42-built">R4.2 as built</a>), merged. R4.3 (the probes: their capture, trace, blend and placement) built
+  2026-12-22 on branch <code>rhi-r4.3</code> (<a href="#r43-built">R4.3 as built</a>): no pass of the renderer records
+  Vulkan commands; R4.4 is left (the profiler, the UI's Vulkan images, the escape hatch, the folder's name), then H.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -1011,6 +1013,35 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         build.</li>
     </ul>
   </div>
+  <div class="box ok" id="r43-built"><b>As built: R4.3 (2026-12-22, branch rhi-r4.3)</b>
+    <ul>
+      <li><b>The probes through the RHI</b> (<code>EnvMapVulkanProbes</code>): the environment fill, the resample, the
+        blends, the borders and the placement are RHI compute pipelines with declared layouts (their shaders had the RHI's
+        sets already); the trace binds the per-frame set itself, as the reflections do (<code>CopyFrameSet</code>,
+        <code>PrepareTrace</code> and the frame set's <code>GetVk</code> are gone). The atlases are in
+        <code>ShaderResource</code> between command lists and in <code>Storage</code> while the passes write them:
+        automatic barriers between the passes, no hand-written barrier left (<code>EnvMapVulkanStorageScope</code> is
+        gone; the shadow map viewer, its other user, asks through its set).</li>
+      <li><b>The capture</b>: a render pass per cube face into a layer of the two cube map arrays (two color targets, the
+        shared depth), the static and skinned pipelines made for those formats (the per-frame set, the capture's set, the
+        bones, the draw constants), the meshes drawn through <code>DrawState</code> (a terrain's chunks too). The capture's
+        sun: a constant buffer the CPU writes, and the shadow map, the nearest glass and the transmittance as textures of
+        its set (the shadow maps' array views and their comparison sampler are gone: the per-frame set's
+        comparison sampler reads them).</li>
+      <li><b>No more waiting for the GPU</b> when the atlases are replaced, filled again from the environment, or the
+        update's sets change with the environment: the old objects are freed after the frames in flight (three
+        <code>vkDeviceWaitIdle</code> and the copy's <code>WaitForGpu</code> gone).</li>
+      <li><b>The RHI</b>: staging textures (<code>CreateStagingTexture</code>, <code>CopyTexture</code> both ways,
+        <code>MapStagingTexture</code>, as NVRHI's; mapping doesn't wait: the probes read the placement frames later, as
+        before), and <code>Feature::TextureCubeArray</code> (the probes' capture, the point lights' shadows).</li>
+      <li><b>Checked</b> with <code>--validation-sync</code>, 0 messages: Old_Stove_Corner traced and captured (without
+        ray tracing), also in the Probe Irradiance Only view; Sample's Erika traced and captured (the skinned model in the
+        capture); Closed_Test_Room captured. The placements the logs report are those of earlier runs (the stove's 576
+        probes, 4 moved, 1 off; Erika's 640, 98 moved). The player on the Outpost test copy from its sidearms' section:
+        40 passed, 0 failed, the 10 known particle spawn messages. By eye, not pixel by pixel; not measured in a Release
+        build.</li>
+    </ul>
+  </div>
 
   <h3 id="phase-w">W: the WebGPU backend</h3>
   <div class="box note" id="phase-w1"><b>W1 WebGPU starts</b>
@@ -1076,7 +1107,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (the swapchain, the command buffers and the Hazel Vulkan scene went in R2.3a), so fewer names are left to rename;
         and a rename across hundreds of files is best done when no other branch is open. In a few PRs by area (the
         <code>Legacy</code> renames first; then core and macros, renderer, scene and components, editor, platform),
-        each a mechanical rename, built on Windows, Linux and macOS.</li>
+        each a mechanical rename, built on Windows, Linux and macOS. <b>Agreed</b> (the user, 2026-12-22): right after R4.4,
+        before W1 (the WebGPU backend starts with the final names).</li>
       <li><b>Names by what a class does today</b> (the user, 2026-12-20; it refines the first point): the H2M names and the
         <code>EnvMap</code> / <code>EnvMapVulkan</code> names (<code>EnvMapVulkanScenePass</code> becomes
         <code>ScenePass</code>) are one campaign with one table. A plain name (<code>Renderer</code>, <code>Scene</code>,
