@@ -37,7 +37,7 @@ VulkanMoravaFramebuffer::VulkanMoravaFramebuffer(unsigned int width, unsigned in
 	m_FramebufferSpecs.Height = height;
 }
 
-VulkanMoravaFramebuffer::VulkanMoravaFramebuffer(FramebufferSpecification spec)
+VulkanMoravaFramebuffer::VulkanMoravaFramebuffer(FramebufferSpecificationLegacy spec)
 {
 	m_FramebufferSpecs = spec;
 	VulkanMoravaFramebuffer(spec.Width, spec.Height);
@@ -45,7 +45,7 @@ VulkanMoravaFramebuffer::VulkanMoravaFramebuffer(FramebufferSpecification spec)
 
 void VulkanMoravaFramebuffer::AddColorAttachmentSpecification(unsigned int width, unsigned int height, AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
-	FramebufferSpecification fbSpecs;
+	FramebufferSpecificationLegacy fbSpecs;
 	fbSpecs.Width = width;
 	fbSpecs.Height = height;
 	fbSpecs.attachmentType = attachmentType;
@@ -60,7 +60,7 @@ void VulkanMoravaFramebuffer::AddDepthAttachmentSpecification(unsigned int width
 		Log::GetLogger()->error("Depth attachment specification already exists!");
 	}
 
-	FramebufferSpecification fbSpecs;
+	FramebufferSpecificationLegacy fbSpecs;
 	fbSpecs.Width = width;
 	fbSpecs.Height = height;
 	fbSpecs.attachmentType = attachmentType;
@@ -70,12 +70,12 @@ void VulkanMoravaFramebuffer::AddDepthAttachmentSpecification(unsigned int width
 }
 
 
-void VulkanMoravaFramebuffer::AddColorAttachment(FramebufferSpecification specs)
+void VulkanMoravaFramebuffer::AddColorAttachment(FramebufferSpecificationLegacy specs)
 {
 	m_ColorAttachmentSpecs.push_back(specs);
 }
 
-void VulkanMoravaFramebuffer::AddDepthAttachment(FramebufferSpecification specs)
+void VulkanMoravaFramebuffer::AddDepthAttachment(FramebufferSpecificationLegacy specs)
 {
 	if (m_RenderbufferAttachmentSpec.size()) {
 		Log::GetLogger()->error("Depth attachment specification already exists!");
@@ -101,7 +101,7 @@ void VulkanMoravaFramebuffer::Generate(unsigned int width, unsigned int height)
 	// color attachments
 	std::vector<GLenum> colorAttachments;
 	int colorAttachmentIndex = 0;
-	for (FramebufferSpecification attachmentSpecs : m_ColorAttachmentSpecs)
+	for (FramebufferSpecificationLegacy attachmentSpecs : m_ColorAttachmentSpecs)
 	{
 		// m_FramebufferSpecs.Width = attachmentSpecs.Width;
 		// m_FramebufferSpecs.Height = attachmentSpecs.Height;
@@ -304,7 +304,7 @@ H2M::Ref<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepthAndStencil()
 	return m_AttachmentDepthAndStencil;
 }
 
-H2M::Ref<MoravaFramebuffer> VulkanMoravaFramebuffer::Create(const FramebufferSpecification& spec)
+H2M::Ref<MoravaFramebuffer> VulkanMoravaFramebuffer::Create(const FramebufferSpecificationLegacy& spec)
 {
 	return MoravaFramebuffer::Create(spec);
 }
@@ -355,14 +355,14 @@ uint32_t VulkanMoravaFramebuffer::GetRendererID() const
 	return m_FBO;
 }
 
-H2M::Ref<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
+H2M::Ref<H2M::Image2D> VulkanMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
 {
-	return H2M::Ref<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D>();
 }
 
-H2M::Ref<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetDepthImage() const
+H2M::Ref<H2M::Image2D> VulkanMoravaFramebuffer::GetDepthImage() const
 {
-	return H2M::Ref<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D>();
 }
 
 //	uint32_t VulkanMoravaFramebuffer::GetColorAttachmentRendererID() const
@@ -375,7 +375,7 @@ H2M::Ref<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetDepthImage() const
 //		return H2M::RendererID();
 //	}
 
-const H2M::FramebufferSpecificationH2M& VulkanMoravaFramebuffer::GetSpecification() const
+const H2M::FramebufferSpecification& VulkanMoravaFramebuffer::GetSpecification() const
 {
 	return m_HazelFramebufferSpecs;
 }

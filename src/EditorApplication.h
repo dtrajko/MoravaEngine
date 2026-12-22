@@ -9,7 +9,7 @@ class EditorApplication : public ApplicationClient
 {
 public:
 	virtual SceneProperties CreateScene() override;
-	virtual H2M::RendererAPI_H2M* CreateRendererAPI() override;
+	virtual H2M::RendererAPI* CreateRendererAPI() override;
 	virtual H2M::ImGuiLayerH2M* CreateImGuiLayer() override;
 	virtual void PushLayers(Application& application) override;
 	virtual void Draw() override;

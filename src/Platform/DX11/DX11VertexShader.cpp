@@ -39,7 +39,7 @@ void DX11VertexShader::BindConstantBuffer(H2M::Ref<DX11ConstantBuffer> constantB
 	DX11Context::Get()->GetDX11DeviceContext()->VSSetConstantBuffers(0, 1, &constantBuffer->m_Buffer);
 }
 
-void DX11VertexShader::SetTextures(const std::vector<H2M::Ref<H2M::TextureH2M>>& textures)
+void DX11VertexShader::SetTextures(const std::vector<H2M::Ref<H2M::Texture>>& textures)
 {
 	constexpr size_t MaxTextures = 32;
 

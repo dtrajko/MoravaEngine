@@ -8,7 +8,7 @@
 #include "DX11SwapChain.h"
 #include "DX11Window.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 // ImGui includes
 #if !defined(IMGUI_IMPL_API)

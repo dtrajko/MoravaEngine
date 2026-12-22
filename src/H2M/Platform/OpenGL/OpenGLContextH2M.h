@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/RendererContextH2M.h"
+#include "H2M/Renderer/RendererContext.h"
 
 #include "Core/Window.h"
 
@@ -16,7 +16,7 @@ struct GLFWwindow;
 namespace H2M
 {
 
-	class OpenGLContextH2M : public RendererContextH2M
+	class OpenGLContextH2M : public RendererContext
 	{
 	public:
 		OpenGLContextH2M(Window* window);

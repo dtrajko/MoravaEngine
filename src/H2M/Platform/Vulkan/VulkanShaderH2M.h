@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "H2M/Renderer/ShaderH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Shader.h"
+#include "H2M/Renderer/Texture.h"
 
 #include "VulkanH2M.h"
 #include "RHI/RHIBinding.h"
@@ -19,12 +19,12 @@
 namespace H2M
 {
 
-	class VulkanShaderH2M : public ShaderH2M
+	class VulkanShaderH2M : public Shader
 	{
 	public:
 		// An RHI constant buffer the CPU writes (docs/rendering/RHI_Plan.html, R2.2), mapped as long as it lives, with its
 		// Vulkan buffer for the descriptor sets the passes still write
-		struct UniformBufferH2M
+		struct UniformBuffer
 		{
 			RHI::BufferHandle Handle;
 			VkBuffer Buffer = VK_NULL_HANDLE;
@@ -98,8 +98,8 @@ namespace H2M
 		virtual size_t GetHash() const override;
 
 		virtual const std::string& GetName() const override { return m_Name; }
-		virtual const std::unordered_map<std::string, ShaderBufferH2M>& GetShaderBuffers() const override { return m_Buffers; }
-		virtual const std::unordered_map<std::string, ShaderResourceDeclarationH2M>& GetResources() const override;
+		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override { return m_Buffers; }
+		virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override;
 		virtual void AddShaderReloadedCallback(const ShaderReloadedCallback& callback) override;
 
 		// Vulkan-specific
@@ -119,7 +119,7 @@ namespace H2M
 		// VkDescriptorSetLayout GetDescriptorSetLayout() { return m_DescriptorSetLayout; } // TODO: obsolete, it should be removed
 		std::vector<VkDescriptorSetLayout> GetAllDescriptorSetLayouts();
 
-		UniformBufferH2M& GetUniformBuffer(uint32_t binding = 0, uint32_t set = 0);
+		UniformBuffer& GetUniformBuffer(uint32_t binding = 0, uint32_t set = 0);
 		uint32_t GetUniformBufferCount(uint32_t set = 0)
 		{
 			if (m_ShaderDescriptorSets.find(set) == m_ShaderDescriptorSets.end())
@@ -172,7 +172,7 @@ namespace H2M
 		// A uniform buffer of this size (the shaders' own; the texture views' and the water reflection's cameras). Written
 		// through Mapped by its owner, or by MapUniformBuffer for a shader's (kept for Present with frames in flight).
 		// Freed with its handle, after the frames in flight
-		static void CreateUniformBuffer(UniformBufferH2M& buffer, uint32_t size, const std::string& debugName);
+		static void CreateUniformBuffer(UniformBuffer& buffer, uint32_t size, const std::string& debugName);
 
 		// A stage's SPIR-V, as it was loaded (null: the shader has no such stage): for an RHI shader made of it
 		// (RHI::Device::CreateShader; docs/rendering/RHI_Plan.html, R2)
@@ -239,7 +239,7 @@ namespace H2M
 		// void LoadAndCreateShader(VkShaderStageFlagBits shaderStage, VkPipelineShaderStageCreateInfo& pipelineShaderStageCreateInfo, const std::vector<uint32_t>& shaderData);
 		void CreateDescriptors(); // same as CreateDescriptorsVulkanWeek();
 
-		void AllocateUniformBuffer(UniformBufferH2M& dst);
+		void AllocateUniformBuffer(UniformBuffer& dst);
 
 	private:
 		std::vector<VkPipelineShaderStageCreateInfo> m_PipelineShaderStageCreateInfos;
@@ -251,7 +251,7 @@ namespace H2M
 
 		struct ShaderDescriptorSetH2M // added in Hazel Live 19.02.2021
 		{
-			std::unordered_map<uint32_t, UniformBufferH2M> UniformBuffers;
+			std::unordered_map<uint32_t, UniformBuffer> UniformBuffers;
 			std::unordered_map<uint32_t, StorageBufferH2M> StorageBuffers;
 			std::unordered_map<uint32_t, ImageSamplerH2M> ImageSamplers; // textures: with their sampler, or without (DescriptorType)
 			std::unordered_map<uint32_t, ImageSamplerH2M> Samplers;      // shared samplers (immutable, never written)
@@ -274,7 +274,7 @@ namespace H2M
 		VkDescriptorSet m_DescriptorSet;
 		VkDescriptorPool m_DescriptorPool;
 
-		std::unordered_map<std::string, ShaderBufferH2M> m_Buffers;
+		std::unordered_map<std::string, ShaderBuffer> m_Buffers;
 
 		std::unordered_map<uint32_t, std::vector<VkDescriptorPoolSize>> m_TypeCounts;
 

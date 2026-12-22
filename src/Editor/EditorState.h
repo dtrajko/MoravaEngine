@@ -12,8 +12,8 @@
 
 #include "Input/InputSystem.h"
 
-#include "EnvMapVulkan/EnvMapVulkanLights.h"
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/Lights.h"
+#include "Renderer/MaterialLibrary.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
 
@@ -45,18 +45,18 @@ enum class EntityKind { Empty, Environment, Sun, Camera, PointLight, SpotLight, 
 // A map assigned or removed in the Material Editor (button or drag & drop), applied at the start of the next frame (see EditorPreFrame)
 struct PendingMaterialTexture
 {
-	H2M::Ref<EnvMapVulkanMaterial> Material;
-	uint32_t Slot;        // EnvMapVulkanMaterial::Map
+	H2M::Ref<::Material> Material;
+	uint32_t Slot;        // Material::Map
 	std::string FilePath; // empty: remove the map
 };
 
 // ---- State (defined in EditorState.cpp)
 
 // The scene being edited, how it is drawn (saved with it) and the view's options (the debug views, the grid, the overlays,
-// the selection): the renderer draws them (EnvMapVulkanRenderer::SetScene)
+// the selection): the renderer draws them (Renderer::SetScene)
 extern EnvMapVulkanScene s_Scene;
-extern EnvMapVulkanRenderSettings s_RenderSettings;
-extern EnvMapVulkanViewOptions s_ViewOptions;
+extern RenderSettings s_RenderSettings;
+extern ViewOptions s_ViewOptions;
 // The debug overlay (7.4) over the viewport: F3, the Environment panel, --debug-overlay
 extern bool s_DebugOverlay;
 // The editor's camera (the viewport's): given to OnUpdate every frame
@@ -67,14 +67,14 @@ extern EditorSelection s_EditorSelection;
 // ExtractWater...): the editing code edits a copy and writes it back (CommitSun, CommitWater...). The selected light: the
 // selected entity as a kind and an index into s_Lights' lists; the water is selected when its entity is.
 extern EnvMapVulkanEntityID s_EnvironmentEntity;
-extern EnvMapVulkanLightEnvironment s_Lights;
+extern LightEnvironment s_Lights;
 extern LightEntities s_LightEntities;
 extern LightKind s_SelectedLightKind;
 extern int s_SelectedLightIndex;
-extern EnvMapVulkanWaterSettings s_WaterSettings;
+extern WaterSettings s_WaterSettings;
 extern EnvMapVulkanEntityID s_WaterEntity;
 extern bool s_WaterSelected;
-extern EnvMapVulkanProbeVolumeSettings s_ProbeVolumeSettings;
+extern ProbeVolumeSettings s_ProbeVolumeSettings;
 extern EnvMapVulkanEntityID s_ProbeVolumeEntity;
 
 // The editor's view's field of view (View > Editor Camera; saved with the scene's EditorCamera)
@@ -91,7 +91,7 @@ extern std::string s_PendingModelFilename;                   // a model to load
 extern std::optional<glm::vec3> s_PendingModelGroundPosition; // dropped on the viewport: where the model stands (see LoadModel)
 extern std::vector<EnvMapVulkanEntityID> s_PendingRemoveEntities; // models and parts to remove
 extern bool s_PendingPaste;
-extern H2M::Ref<EnvMapVulkanMaterial> s_PendingDeleteMaterial;
+extern H2M::Ref<Material> s_PendingDeleteMaterial;
 extern std::vector<PendingMaterialTexture> s_PendingMaterialTextures;
 extern std::vector<std::string> s_PendingMaterialFiles;      // material files to load (a file may replace a material in use)
 
@@ -101,7 +101,7 @@ extern std::string s_SceneName;
 extern bool s_SceneHasUnsavedChanges;
 
 // The panels' shared choices
-extern H2M::Ref<EnvMapVulkanMaterial> s_SelectedMaterial; // edited in the Material Editor
+extern H2M::Ref<Material> s_SelectedMaterial; // edited in the Material Editor
 extern EnvMapVulkanEntityID s_RenamingEntity;                // the entity whose name is being edited in the hierarchy
 extern char s_RenameBuffer[128];
 extern bool s_ShowLightGizmos;                               // light icons and shapes in the viewport
@@ -116,7 +116,7 @@ extern bool s_ShowPhysicsContacts;
 extern bool s_ShowViewportFps;
 extern bool s_ViewportFullscreen; // F11: the viewport alone, the window covering its monitor (the panels hidden, not closed)
 
-// Drag & drop payload of a Material Library material: an index into EnvMapVulkanMaterialLibrary::GetMaterials()
+// Drag & drop payload of a Material Library material: an index into MaterialLibrary::GetMaterials()
 constexpr const char* s_MaterialPayload = "VULKAN_LIBRARY_MATERIAL";
 
 // The clipboard (EditorClipboard.cpp): something to paste, and emptied (at shutdown)
@@ -336,7 +336,7 @@ void ShutdownPlayMode();
 bool RefusedWhilePlaying(const char* what);
 
 // The view options the renderer draws with: the editor's, or while the game runs the game's (no grid, no selection)
-const EnvMapVulkanViewOptions* GetDrawnViewOptions();
+const ViewOptions* GetDrawnViewOptions();
 
 // The debug overlay to the renderer, each frame: shown or not, with the game's numbers while Play or Simulate runs
 void UpdateDebugOverlay();
@@ -387,32 +387,32 @@ void SetPartMatrix(EnvMapVulkanEntityID partEntity, const glm::mat4& matrix);
 void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosition = std::nullopt);
 
 // Writes an edited copy of a light of s_Lights back into its entity (before: the light as it was read)
-void CommitPointLight(int index, const EnvMapVulkanPointLight& before);
+void CommitPointLight(int index, const PointLight& before);
 
-void CommitSpotLight(int index, const EnvMapVulkanSpotLight& before);
+void CommitSpotLight(int index, const SpotLight& before);
 
-void CommitSun(const EnvMapVulkanDirectionalLight& before);
+void CommitSun(const DirectionalLight& before);
 
-// A new point or spot light entity from a light struct (EnvMapVulkanLightEnvironment::Add*Light makes one with its defaults)
-EnvMapVulkanEntityID CreatePointLightEntity(const EnvMapVulkanPointLight& light);
+// A new point or spot light entity from a light struct (LightEnvironment::Add*Light makes one with its defaults)
+EnvMapVulkanEntityID CreatePointLightEntity(const PointLight& light);
 
-EnvMapVulkanEntityID CreateSpotLightEntity(const EnvMapVulkanSpotLight& light);
+EnvMapVulkanEntityID CreateSpotLightEntity(const SpotLight& light);
 
-// The scene's sun (one per scene), with the defaults of EnvMapVulkanDirectionalLight
+// The scene's sun (one per scene), with the defaults of DirectionalLight
 void CreateSunEntity();
 
 void SyncSunWithEnvironmentRotation();
 
 // Writes an edited s_WaterSettings back into the water entity (before: as it was read); the placement only when it changed
-void CommitWater(const EnvMapVulkanWaterSettings& before);
+void CommitWater(const WaterSettings& before);
 
 // Adds the water (one per scene) with these settings and selects it
-void CreateWaterEntity(const EnvMapVulkanWaterSettings& settings);
+void CreateWaterEntity(const WaterSettings& settings);
 
 void RemoveWaterEntity();
 
 // Writes an edited s_ProbeVolumeSettings back into the entity (before: as it was read); the placement only when it changed
-void CommitProbeVolume(const EnvMapVulkanProbeVolumeSettings& before);
+void CommitProbeVolume(const ProbeVolumeSettings& before);
 
 void RemoveProbeVolumeEntity();
 
@@ -537,7 +537,7 @@ void SaveNavMeshWithScene(const std::string& scenePath);
 // The scene's navmesh was read from (or isn't next to) this scene file: opened, new
 void SetNavMeshSceneFile(const std::string& scenePath);
 // The Navigation debug view: the scene's navmesh (its polygons colored by island, its edges), its Nav Areas and Nav Links,
-// the running game's agents and the test path, handed to the renderer for the next frame (EnvMapVulkanDebugDraw: hidden
+// the running game's agents and the test path, handed to the renderer for the next frame (DebugDraw: hidden
 // by the scene's depth)
 extern bool s_ShowNavMesh;
 extern bool s_ShowNavMeshInPlay; // also while the game runs (off by default: Play shows the game as it is)
@@ -636,7 +636,7 @@ void SetViewportFullscreen(bool fullscreen);
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<EnvMapVulkanMaterial> material);
+void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> material);
 
 // Deletes every selected entity that can be deleted (the sun and the environment stay). Lights and the water go right
 // away, models and parts at the start of the next frame (see DeleteEntity).
@@ -661,7 +661,7 @@ void HandleCopyPasteKeys();
 
 // ---- Inspector (EditorInspectorPanel.cpp)
 
-// The water plane: add / remove it, its place and size, the waves and the look (EnvMapVulkanWaterSettings)
+// The water plane: add / remove it, its place and size, the waves and the look (WaterSettings)
 void OnImGuiRenderWater();
 
 // A mesh (a part of a model) that the gizmo and the Mesh Transform fields move on their own: a model with more than one
@@ -752,7 +752,7 @@ bool IsMapFile(const std::string& filepath);
 void ApplyMaterialTexture(const PendingMaterialTexture& request);
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::Ref<EnvMapVulkanMaterial> material);
+void DeleteMaterial(H2M::Ref<Material> material);
 
 // "Make Unique": the part gets a new variant of its material. It looks the same and follows the material until one of its
 // properties is edited, which then applies to this part only (and to other parts given the variant).

@@ -1,6 +1,6 @@
 #include "EnvMapVulkanScene.h"
 
-#include "EnvMapVulkanMaterialLibrary.h" // the components' references, copied by CopyFrom
+#include "Renderer/MaterialLibrary.h" // the components' references, copied by CopyFrom
 #include "H2M/Renderer/ModelH2M.h"
 
 #include "Core/Log.h"

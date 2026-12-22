@@ -11,7 +11,7 @@
 #include "H2M/Core/Assertions.h"
 
 #include "Core/Log.h"
-#include "Renderer/VulkanSupport.h"
+#include "RHI/Vulkan/VulkanSupport.h"
 
 // VK_KHR_portability_subset (MoltenVK) is a provisional extension: its types are only in vulkan_beta.h
 #include <vulkan/vulkan_beta.h>

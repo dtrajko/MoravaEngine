@@ -1,4 +1,4 @@
-// Probe update, step 6 (see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): where each probe of
+// Probe update, step 6 (see Probes and Include/ProbeUpdate.glslh): where each probe of
 // the batch stands. A regular grid ignores the scene, so some probes land inside walls or objects, and what they hold
 // is of no use. Only in the first rounds after the meshes or the volume changed, with the same ray directions in every
 // round, so a probe ends up in the same place whenever the scene is the same.

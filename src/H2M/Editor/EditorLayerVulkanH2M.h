@@ -15,7 +15,7 @@
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
 #include "H2M/Project/UserPreferencesH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Renderer/SceneRendererVulkanH2M.h"
+#include "H2M/Renderer/SceneRendererVulkanLegacy.h"
 #include "H2M/Scene/EntityH2M.h"
 
 
@@ -108,17 +108,17 @@ namespace H2M
 		Scope<SceneHierarchyPanelH2M> m_SceneHierarchyPanel, m_PrefabHierarchyPanel;
 
 		Ref<SceneLegacy> m_RuntimeScene, m_EditorScene, m_SimulationScene, m_CurrentScene;
-		Ref<SceneRendererVulkanH2M> m_ViewportRenderer;
-		Ref<SceneRendererVulkanH2M> m_SecondViewportRenderer;
-		Ref<SceneRendererVulkanH2M> m_FocusedRenderer;
-		Ref<Renderer2D_H2M> m_Renderer2D;
+		Ref<SceneRendererVulkanLegacy> m_ViewportRenderer;
+		Ref<SceneRendererVulkanLegacy> m_SecondViewportRenderer;
+		Ref<SceneRendererVulkanLegacy> m_FocusedRenderer;
+		Ref<Renderer2D> m_Renderer2D;
 		std::string m_SceneFilePath;
 
 		EditorCameraH2M m_EditorCamera;
 		EditorCameraH2M m_SecondEditorCamera;
 
-		Ref<ShaderH2M> m_BrushShader;
-		Ref<MaterialH2M> m_SphereBaseMaterial;
+		Ref<Shader> m_BrushShader;
+		Ref<ShaderMaterial> m_SphereBaseMaterial;
 
 		float m_LineWidth = 2.0f;
 
@@ -127,7 +127,7 @@ namespace H2M
 		struct AlbedoInput
 		{
 			glm::vec3 Color = { 0.972f, 0.96f, 0.915f }; // Silver, from https://docs.unrealengine.com/en-us/Engine/Rendering/Materials/PhysicallyBased
-			Ref<Texture2D_H2M> TextureMap;
+			Ref<Texture2D> TextureMap;
 			bool SRGB = true;
 			bool UseTexture = false;
 		};
@@ -135,7 +135,7 @@ namespace H2M
 
 		struct NormalInput
 		{
-			Ref<Texture2D_H2M> TextureMap;
+			Ref<Texture2D> TextureMap;
 			bool UseTexture = false;
 		};
 		// NormalInput m_NormalInput;
@@ -143,7 +143,7 @@ namespace H2M
 		struct MetalnessInput
 		{
 			float Value = 1.0f;
-			Ref<Texture2D_H2M> TextureMap;
+			Ref<Texture2D> TextureMap;
 			bool UseTexture = false;
 		};
 		// MetalnessInput m_MetalnessInput;
@@ -151,7 +151,7 @@ namespace H2M
 		struct RoughnessInput
 		{
 			float Value = 0.2f;
-			Ref<Texture2D_H2M> TextureMap;
+			Ref<Texture2D> TextureMap;
 			bool UseTexture = false;
 		};
 		// RoughnessInput m_RoughnessInput;
@@ -159,14 +159,14 @@ namespace H2M
 		float m_EnvMapRotation = 0.0f;
 
 		// Editor resources
-		Ref<Texture2D_H2M> m_CheckerboardTex;
-		Ref<Texture2D_H2M> m_PlayButtonTex, m_StopButtonTex, m_PauseButtonTex, m_SimulateButtonTex;
-		Ref<Texture2D_H2M> m_SelectToolTex, m_MoveToolTex, m_RotateToolTex, m_ScaleToolTex;
-		Ref<Texture2D_H2M> m_IconMinimize, m_IconMaximize, m_IconRestore, m_IconClose;
-		Ref<Texture2D_H2M> m_LogoTex;
+		Ref<Texture2D> m_CheckerboardTex;
+		Ref<Texture2D> m_PlayButtonTex, m_StopButtonTex, m_PauseButtonTex, m_SimulateButtonTex;
+		Ref<Texture2D> m_SelectToolTex, m_MoveToolTex, m_RotateToolTex, m_ScaleToolTex;
+		Ref<Texture2D> m_IconMinimize, m_IconMaximize, m_IconRestore, m_IconClose;
+		Ref<Texture2D> m_LogoTex;
 
 		// Icons
-		Ref<Texture2D_H2M> m_PointLightIcon;
+		Ref<Texture2D> m_PointLightIcon;
 
 		glm::vec2 m_ViewportBounds[2];
 		glm::vec2 m_SecondViewportBounds[2];

@@ -6,7 +6,7 @@
 #include "VulkanUniformBufferH2M.h"
 
 #include "VulkanContextH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
 namespace H2M
@@ -18,7 +18,7 @@ namespace H2M
 		m_LocalStorage = new uint8_t[size];
 
 		// Ref<VulkanUniformBufferH2M> instance = this;
-		// RendererH2M::Submit([instance]() mutable {});
+		// RenderServices::Submit([instance]() mutable {});
 
 		{
 			RT_Invalidate();
@@ -37,7 +37,7 @@ namespace H2M
 			return;
 		}
 
-		RendererH2M::SubmitResourceFree([buffer = m_Buffer, memoryAlloc = m_MemoryAlloc]()
+		RenderServices::SubmitResourceFree([buffer = m_Buffer, memoryAlloc = m_MemoryAlloc]()
 		{
 			VulkanAllocatorH2M allocator(std::string("UniformBuffer"));
 			allocator.DestroyBuffer(buffer, memoryAlloc);

@@ -1,7 +1,7 @@
 #include "ShaderCompile.h"
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "Renderer/VulkanTarget.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 #include <shaderc/shaderc.hpp>
 

@@ -1,4 +1,4 @@
-// G-buffer prepass for skinned meshes (see EnvMapVulkanGBuffer): the vertex stage of HazelPBR_Anim.glsl, the prepass's
+// G-buffer prepass for skinned meshes (see GBuffer): the vertex stage of HazelPBR_Anim.glsl, the prepass's
 // fragment stage (Include/GBufferPrepass_Fragment.glslh). Drawn with the HazelPBR_Anim pipeline's layout.
 #type vertex
 #version 450 core

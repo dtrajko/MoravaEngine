@@ -4,7 +4,7 @@
 #include "Core/Application.h"
 #include "Core/CommonValues.h"
 #include "Core/Util.h"
-#include "Renderer/VulkanTarget.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 
 
 
@@ -42,7 +42,7 @@ void VulkanRendererBasic::SetShaders()
 {
 }
 
-// The version the renderer is made for (Renderer/VulkanTarget.h), not the driver's: Vulkan 1.2 on a 1.4 driver
+// The version the renderer is made for (RHI/Vulkan/VulkanTarget.h), not the driver's: Vulkan 1.2 on a 1.4 driver
 const char* VulkanRendererBasic::RendererName()
 {
 	static const std::string name = MoravaVulkanVersionName();
@@ -183,7 +183,7 @@ void VulkanRendererBasic::Clear(float r, float g, float b, float a)
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-void VulkanRendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveTypeH2M type, bool depthTest)
+void VulkanRendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest)
 {
 	// throw std::logic_error("The method or operation is not implemented.");
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawIndexed: Method not yet supported!");
@@ -199,7 +199,7 @@ void VulkanRendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLo
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawIndexed: Method not yet implemented!");
 }
 
-void VulkanRendererBasic::DrawLines(Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
+void VulkanRendererBasic::DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawLines: Method not yet supported!");
 }

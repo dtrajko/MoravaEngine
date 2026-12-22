@@ -8,17 +8,17 @@
 
 #include "VulkanContextH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 namespace H2M
 {
 
-	VulkanVertexBufferH2M::VulkanVertexBufferH2M(uint32_t size, VertexBufferUsageH2M usage)
+	VulkanVertexBufferH2M::VulkanVertexBufferH2M(uint32_t size, VertexBufferUsage usage)
 		: m_Size(size)
 	{
 	}
 
-	VulkanVertexBufferH2M::VulkanVertexBufferH2M(void* data, uint32_t size, VertexBufferUsageH2M usage)
+	VulkanVertexBufferH2M::VulkanVertexBufferH2M(void* data, uint32_t size, VertexBufferUsage usage)
 		: m_Size(size)
 	{
 		m_LocalData = ByteBuffer::Copy(data, size);

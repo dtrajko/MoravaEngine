@@ -37,7 +37,7 @@ struct RenderObject
 	};
 	H2M::Ref<H2M::ModelH2M> Mesh;
 	H2M::Ref<DX11Mesh> MeshDX11;
-	std::vector<H2M::Ref<H2M::Texture2D_H2M>> Textures;
+	std::vector<H2M::Ref<H2M::Texture2D>> Textures;
 	glm::mat4 Transform;
 	PipelineType PipelineType;
 	H2M::EntityH2M Entity;

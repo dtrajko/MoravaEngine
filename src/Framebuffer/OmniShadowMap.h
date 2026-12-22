@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Framebuffer/ShadowMap.h"
+#include "Framebuffer/ShadowMapLegacy.h"
 
 
-class OmniShadowMap : public ShadowMap
+class OmniShadowMap : public ShadowMapLegacy
 {
 public:
 	OmniShadowMap();

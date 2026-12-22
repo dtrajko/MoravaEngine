@@ -1,4 +1,4 @@
-// What the ambient occlusion's compute passes share (see EnvMapVulkanSSAO and Phase F of
+// What the ambient occlusion's compute passes share (see SSAO and Phase F of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): their push constants, and the way from the depth buffer to a position
 // in view space. The passes work at half the viewport's size (or at its full size: a setting). A half-size pixel stands
 // for the first of the four full-size pixels it covers (FullPixel): its depth and its normal are that pixel's, not a mix.
@@ -6,7 +6,7 @@
 #ifndef SSAO_GLSLH
 #define SSAO_GLSLH
 
-// Must match EnvMapVulkanSSAO::Push (128 bytes)
+// Must match SSAO::Push (128 bytes)
 #include "DrawConstants.glslh"
 DRAW_CONSTANTS SSAOPush
 {
@@ -21,7 +21,7 @@ DRAW_CONSTANTS SSAOPush
 } u_SSAO;
 
 // The view models (the first-person arms and gun, Shooter E2) are drawn with their depth pressed towards the eye: under this
-// (EnvMapVulkanRenderer's ViewModelDepthScale). They neither are occluded nor occlude: their real place is not that depth
+// (Renderer's ViewModelDepthScale). They neither are occluded nor occlude: their real place is not that depth
 // (the step 1 pass writes the far plane for them, the last one gives them no occlusion)
 const float ViewModelDepthMax = 0.1;
 

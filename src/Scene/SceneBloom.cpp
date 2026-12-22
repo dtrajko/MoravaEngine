@@ -41,7 +41,7 @@ SceneBloom::~SceneBloom()
 
 void SceneBloom::SetupTextures()
 {
-    // m_TextureWood = H2M::Texture2D_H2M::Create("Textures/wood.png", true, H2M::TextureWrap::Clamp);
+    // m_TextureWood = H2M::Texture2D::Create("Textures/wood.png", true, H2M::TextureWrap::Clamp);
 
     m_TextureWood = loadTexture(TEXTURES_DIR "/wood.png", true); // note that we're loading the texture as an SRGB texture
     m_TextureContainer = loadTexture(TEXTURES_DIR "/container/container2.png", true); // note that we're loading the texture as an SRGB texture

@@ -1,6 +1,6 @@
 #include "Core/Window.h"
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Platform/GLFW/GLFWWindow.h"
 
@@ -12,7 +12,7 @@
 Window* Window::Create(const WindowSpecification& windowSpecification)
 {
 #if defined(GRAPHICS_API_DIRECTX11)
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::DX11)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::DX11)
 	{
 		return new DX11Window(windowSpecification);
 	}

@@ -35,7 +35,7 @@ H2M::Ref<MaterialData> MaterialLibraryLegacy::AddNewMaterial(std::string name)
 	return CreateMaterialData(name, H2M::Ref<H2M::MeshH2M>());
 }
 
-H2M::Ref<MaterialData> MaterialLibraryLegacy::AddNewMaterial(H2M::Ref<H2M::MaterialH2M> material, H2M::Ref<H2M::MeshH2M> submesh)
+H2M::Ref<MaterialData> MaterialLibraryLegacy::AddNewMaterial(H2M::Ref<H2M::ShaderMaterial> material, H2M::Ref<H2M::MeshH2M> submesh)
 {
     return CreateMaterialData(material->GetName(), submesh);
 }

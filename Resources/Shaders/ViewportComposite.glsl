@@ -41,13 +41,13 @@ layout (binding = 1) uniform texture2D u_BloomTexture;      // bloom (already ex
 layout (binding = 2) uniform texture2D u_BloomDirtTexture;  // lens dirt, lit by the bloom
 layout (binding = 3) uniform texture2D u_OverlayTexture;    // wireframe, bounding boxes, debug drawings (display colors premultiplied by the coverage, alpha = coverage)
 layout (binding = 4) uniform texture2D u_SelectionMask;     // silhouette of the selected mesh/submesh: r = 1 all of it, g = 1 its part that isn't hidden
-// The G-buffer (see EnvMapVulkanGBuffer), for the debug views
+// The G-buffer (see GBuffer), for the debug views
 layout (binding = 5) uniform texture2D u_GBufferNormalRoughness; // xyz = world-space normal (0: no surface, the sky), w = roughness
 layout (binding = 6) uniform texture2D u_GBufferMotion;          // screen-space motion in UV units
 layout (binding = 7) uniform texture2D u_GBufferDepth;           // the scene's depth
-// The ray-traced debug views (see EnvMapVulkanRayTracing, RayTracingView.glsl): display colors
+// The ray-traced debug views (see RayTracing, RayTracingView.glsl): display colors
 layout (binding = 8) uniform texture2D u_RayTracedView;
-// The path tracer's image (see EnvMapVulkanPathTracer, PathTrace.glsl): linear HDR, as the scene
+// The path tracer's image (see PathTracer, PathTrace.glsl): linear HDR, as the scene
 layout (binding = 9) uniform texture2D u_PathTracedImage;
 // The samplers (the shared ones): the images of the viewport's size filtered and clamped, the lens dirt repeated, the
 // G-buffer and the ray-traced images texel by texel
@@ -182,8 +182,8 @@ void main()
 	}
 
 	vec4 overlay = texture(sampler2D(u_OverlayTexture, s_LinearClamp), Input.TexCoord);
-	// Premultiplied: the overlay's pipelines blend into a cleared image (EnvMapVulkanRenderer's RecordEditorOverlayPasses,
-	// EnvMapVulkanDebugDraw), so its color is already times its coverage
+	// Premultiplied: the overlay's pipelines blend into a cleared image (Renderer's RecordEditorOverlayPasses,
+	// DebugDraw), so its color is already times its coverage
 	displayColor = displayColor * (1.0 - overlay.a) + overlay.rgb;
 	displayColor = mix(displayColor, u_Uniforms.OutlineColor.rgb, SelectionOutline() * u_Uniforms.OutlineColor.a);
 

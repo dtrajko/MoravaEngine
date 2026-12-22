@@ -76,7 +76,7 @@ std::string CreateAnimatorController(const H2M::Ref<H2M::ModelH2M>& model, const
 	const std::filesystem::path folder = std::filesystem::u8path(project ? project->GetAssetFolder() : std::string(ASSETS_DIR)) / "Animators";
 	std::error_code error;
 	std::filesystem::create_directories(folder, error);
-	const std::string base = EnvMapVulkanMaterialLibrary::MakeFileName(name, "Animator");
+	const std::string base = MaterialLibrary::MakeFileName(name, "Animator");
 	std::filesystem::path file = folder / (base + AnimatorController::FileExtension);
 	for (int n = 2; std::filesystem::exists(file, error); n++)
 	{

@@ -1,8 +1,8 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanRenderSettings.h"
+#include "Renderer/RenderSettings.h"
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanViewOptions.h"
+#include "Renderer/ViewOptions.h"
 
 #include "H2M/Renderer/CameraH2M.h"
 
@@ -12,12 +12,12 @@
  * Environment, Material Library and Editor, Renderer Stats), the viewport with picking, gizmos and light icons, the
  * selection, the clipboard, and Play mode (Play, Pause, Step, Stop: the game runs in the viewport).
  *
- * It owns the scene, how it is drawn (EnvMapVulkanRenderSettings, saved with the scene) and the view's options; the renderer
- * draws them (EnvMapVulkanRenderer::SetScene) and asks the editor to build its windows (SetUserInterface). Every frame:
+ * It owns the scene, how it is drawn (RenderSettings, saved with the scene) and the view's options; the renderer
+ * draws them (Renderer::SetScene) and asks the editor to build its windows (SetUserInterface). Every frame:
  * OnUpdate (before the frame is drawn: what the panels asked for happens, the scene changes), then the renderer's Draw,
  * which calls OnImGuiRender while it records the window's image.
  *
- * Written against the renderer's interface only, with ImGui: no graphics API code (see EnvMapVulkanRenderer's "What the
+ * Written against the renderer's interface only, with ImGui: no graphics API code (see Renderer's "What the
  * editor asks the renderer").
  */
 class Editor

@@ -2,7 +2,7 @@
 
 #include "Core/Window.h"
 
-#include "H2M/Renderer/RendererContextH2M.h"
+#include "H2M/Renderer/RendererContext.h"
 
 
 /**
@@ -36,7 +36,7 @@ public:
 	virtual const std::string& GetTitle() const override { return m_Data.Title; }
 	virtual void SetTitle(std::string title) override;
 
-	virtual H2M::Ref<H2M::RendererContextH2M> GetRenderContext() override { return m_RendererContext; }
+	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() override { return m_RendererContext; }
 
 	void SetInputMode(bool cursorEnabled) override;
 
@@ -105,7 +105,7 @@ private:
 	};
 
 	WindowData m_Data;
-	H2M::Ref<H2M::RendererContextH2M> m_RendererContext;
+	H2M::Ref<H2M::RendererContext> m_RendererContext;
 
 	bool keys[1024];
 	bool buttons[32];

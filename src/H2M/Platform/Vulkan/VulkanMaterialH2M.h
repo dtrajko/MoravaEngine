@@ -7,18 +7,18 @@
 #pragma once
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Renderer/ImageH2M.h"
-#include "H2M/Renderer/MaterialH2M.h"
+#include "H2M/Renderer/Image.h"
+#include "H2M/Renderer/ShaderMaterial.h"
 
 
 namespace H2M
 {
 
-	class VulkanMaterialH2M : public MaterialH2M
+	class VulkanMaterialH2M : public ShaderMaterial
 	{
 	public:
-		VulkanMaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name = "");
-		VulkanMaterialH2M(Ref<MaterialH2M> material, const std::string& name = "");
+		VulkanMaterialH2M(const Ref<Shader>& shader, const std::string& name = "");
+		VulkanMaterialH2M(Ref<ShaderMaterial> material, const std::string& name = "");
 		virtual ~VulkanMaterialH2M();
 
 		virtual void Invalidate() override;
@@ -36,10 +36,10 @@ namespace H2M
 		virtual void Set(const std::string& name, const glm::mat3& value) override;
 		virtual void Set(const std::string& name, const glm::mat4& value) override;
 
-		virtual void Set(const std::string& name, const Ref<Texture2D_H2M>& texture) override;
-		virtual void Set(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex) override;
-		virtual void Set(const std::string& name, const Ref<TextureCubeH2M>& texture) override;
-		virtual void Set(const std::string& name, const Ref<Image2D_H2M>& image) override;
+		virtual void Set(const std::string& name, const Ref<Texture2D>& texture) override;
+		virtual void Set(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex) override;
+		virtual void Set(const std::string& name, const Ref<TextureCube>& texture) override;
+		virtual void Set(const std::string& name, const Ref<Image2D>& image) override;
 
 		virtual float GetFloat(const std::string& name) override;
 		virtual int32_t GetInt(const std::string& name) override;
@@ -51,11 +51,11 @@ namespace H2M
 		virtual glm::mat3 GetMatrix3(const std::string& name) override;
 		virtual glm::mat4 GetMatrix4(const std::string& name) override;
 
-		virtual Ref<Texture2D_H2M> GetTexture2D(const std::string& name) override;
-		virtual Ref<TextureCubeH2M> GetTextureCube(const std::string& name) override;
+		virtual Ref<Texture2D> GetTexture2D(const std::string& name) override;
+		virtual Ref<TextureCube> GetTextureCube(const std::string& name) override;
 
-		virtual Ref<Texture2D_H2M> TryGetTexture2D(const std::string& name) override;
-		virtual Ref<TextureCubeH2M> TryGetTextureCube(const std::string& name) override;
+		virtual Ref<Texture2D> TryGetTexture2D(const std::string& name) override;
+		virtual Ref<TextureCube> TryGetTextureCube(const std::string& name) override;
 
 		template <typename T>
 		void Set(const std::string& name, const T& value)
@@ -72,7 +72,7 @@ namespace H2M
 			buffer.Write((byte*)&value, decl->GetSize(), decl->GetOffset());
 		}
 
-		void Set(const std::string& name, const Ref<TextureH2M>& texture)
+		void Set(const std::string& name, const Ref<Texture>& texture)
 		{
 			auto decl = FindResourceDeclaration(name);
 			if (!decl)
@@ -149,8 +149,8 @@ namespace H2M
 		}
 
 		virtual uint32_t GetFlags() const override { return m_MaterialFlags; }
-		virtual bool GetFlag(MaterialFlagH2M flag) const override { return (uint32_t)flag & m_MaterialFlags; }
-		virtual void SetFlag(MaterialFlagH2M flag, bool value = true) override
+		virtual bool GetFlag(MaterialFlag flag) const override { return (uint32_t)flag & m_MaterialFlags; }
+		virtual void SetFlag(MaterialFlag flag, bool value = true) override
 		{
 			if (value)
 			{
@@ -162,7 +162,7 @@ namespace H2M
 			}
 		}
 
-		virtual Ref<ShaderH2M> GetShader() override { return m_Shader; }
+		virtual Ref<Shader> GetShader() override { return m_Shader; }
 		virtual const std::string& GetName() const override { return m_Name; }
 
 		virtual ByteBuffer GetUniformStorageBuffer() override { return m_UniformStorageBuffer; }
@@ -177,17 +177,17 @@ namespace H2M
 		void AllocateStorage();
 		void OnShaderReloaded();
 
-		void SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture);
-		void SetVulkanDescriptor(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex);
-		void SetVulkanDescriptor(const std::string& name, const Ref<TextureCubeH2M>& texture);
-		void SetVulkanDescriptor(const std::string& name, const Ref<Image2D_H2M>& image);
+		void SetVulkanDescriptor(const std::string& name, const Ref<Texture2D>& texture);
+		void SetVulkanDescriptor(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex);
+		void SetVulkanDescriptor(const std::string& name, const Ref<TextureCube>& texture);
+		void SetVulkanDescriptor(const std::string& name, const Ref<Image2D>& image);
 		void SetVulkanDescriptor(const std::string& name, const VkDescriptorImageInfo& imageInfo);
 
-		const ShaderUniformH2M* FindUniformDeclaration(const std::string& name);
-		const ShaderResourceDeclarationH2M* FindResourceDeclaration(const std::string& name);
+		const ShaderUniform* FindUniformDeclaration(const std::string& name);
+		const ShaderResourceDeclaration* FindResourceDeclaration(const std::string& name);
 
 	private:
-		// Ref<ShaderH2M> m_Shader;
+		// Ref<Shader> m_Shader;
 		// std::string m_Name;
 
 		enum class PendingDescriptorType
@@ -200,8 +200,8 @@ namespace H2M
 			PendingDescriptorType Type = PendingDescriptorType::None;
 			VkWriteDescriptorSet WDS;
 			VkDescriptorImageInfo ImageInfo{};
-			Ref<TextureH2M> Texture;
-			Ref<ImageH2M> Image;
+			Ref<::H2M::Texture> Texture;
+			Ref<::H2M::Image> Image;
 			VkDescriptorImageInfo SubmittedImageInfo{};
 		};
 
@@ -210,8 +210,8 @@ namespace H2M
 			PendingDescriptorType Type = PendingDescriptorType::None;
 			VkWriteDescriptorSet WDS;
 			std::vector<VkDescriptorImageInfo> ImageInfos;
-			std::vector<Ref<TextureH2M>> Textures;
-			std::vector<Ref<ImageH2M>> Images;
+			std::vector<Ref<Texture>> Textures;
+			std::vector<Ref<Image>> Images;
 			VkDescriptorImageInfo SubmittedImageInfo{};
 		};
 
@@ -222,9 +222,9 @@ namespace H2M
 		uint32_t m_MaterialFlags = 0;
 
 		ByteBuffer m_UniformStorageBuffer;
-		std::vector<Ref<TextureH2M>> m_Textures; // TODO: Texture should only be stored as images
-		std::vector<std::vector<Ref<TextureH2M>>> m_TextureArrays;
-		std::vector<Ref<ImageH2M>> m_Images;
+		std::vector<Ref<Texture>> m_Textures; // TODO: Texture should only be stored as images
+		std::vector<std::vector<Ref<Texture>>> m_TextureArrays;
+		std::vector<Ref<Image>> m_Images;
 
 		VulkanShaderH2M::ShaderMaterialDescriptorSet m_DescriptorSets[3];
 

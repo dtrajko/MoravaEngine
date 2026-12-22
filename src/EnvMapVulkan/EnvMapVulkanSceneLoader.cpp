@@ -1,7 +1,7 @@
 #include "EnvMapVulkanSceneLoader.h"
 #include "Assets/AssetFiles.h"
 
-#include "EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 
 #include "Core/Log.h"
 
@@ -58,7 +58,7 @@ namespace EnvMapVulkanSceneLoader
 
 		// The model's materials its meshes use go into the Material Library (reused if this model was loaded before); each
 		// mesh starts with the material the model assigns to it, or the library's Default material if the model has none for it
-		std::set<EnvMapVulkanMaterial*> usedMaterials;
+		std::set<Material*> usedMaterials;
 		for (uint32_t m = 0; m < (uint32_t)model->GetMeshes().size(); m++)
 		{
 			const H2M::Ref<H2M::MeshH2M>& mesh = model->GetMeshes()[m];
@@ -66,7 +66,7 @@ namespace EnvMapVulkanSceneLoader
 			MeshPartComponent& part = scene.Add<MeshPartComponent>(partEntity);
 			part.MeshIndex = m;
 			part.SourceMeshIndex = m;
-			part.Material = EnvMapVulkanMaterialLibrary::ImportModelMaterial(model, mesh->MaterialIndex);
+			part.Material = MaterialLibrary::ImportModelMaterial(model, mesh->MaterialIndex);
 			usedMaterials.insert(part.Material.Raw());
 			part.OriginalTransform = mesh->Transform;
 			TransformComponent& partTransform = scene.Get<TransformComponent>(partEntity);
@@ -158,16 +158,16 @@ namespace EnvMapVulkanSceneLoader
 			part.MeshIndex = (uint32_t)std::distance(kept.begin(), kept.find(part.SourceMeshIndex)); // its place among the kept meshes
 			part.OriginalTransform = originalTransforms[part.SourceMeshIndex];
 			part.AppliedTransform.SetMatrix(part.OriginalTransform); // the mesh keeps its exact matrix unless the part was moved
-			part.Material = H2M::Ref<EnvMapVulkanMaterial>();
+			part.Material = H2M::Ref<Material>();
 
 			auto ref = materialRefs.find(partEntity);
-			H2M::Ref<EnvMapVulkanMaterial> material;
+			H2M::Ref<Material> material;
 			if (ref != materialRefs.end())
 			{
-				material = EnvMapVulkanMaterialLibrary::FindByID(ref->second.ID);
+				material = MaterialLibrary::FindByID(ref->second.ID);
 				if (!material && !ref->second.File.empty() && AssetFiles::Exists(ref->second.File))
 				{
-					material = EnvMapVulkanMaterialLibrary::Load(ref->second.File);
+					material = MaterialLibrary::Load(ref->second.File);
 				}
 				if (!material)
 				{
@@ -182,13 +182,13 @@ namespace EnvMapVulkanSceneLoader
 			MeshPartComponent& part = scene.Get<MeshPartComponent>(partEntity);
 			if (!part.Material)
 			{
-				part.Material = EnvMapVulkanMaterialLibrary::ImportModelMaterial(model, model->GetMeshes()[part.MeshIndex]->MaterialIndex);
+				part.Material = MaterialLibrary::ImportModelMaterial(model, model->GetMeshes()[part.MeshIndex]->MaterialIndex);
 			}
 		}
 		return true;
 	}
 
-	bool Open(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, EnvMapVulkanRenderSettings& renderSettings,
+	bool Open(const std::string& filepath, EnvMapVulkanScene& scene, std::string& sceneName, RenderSettings& renderSettings,
 		std::string& error, std::optional<EnvMapVulkanSceneSerializer::EditorView>* editorView)
 	{
 		using Clock = std::chrono::steady_clock;
@@ -207,7 +207,7 @@ namespace EnvMapVulkanSceneLoader
 		{
 			EnvMapVulkanScene read;
 			std::string name;
-			EnvMapVulkanRenderSettings settings;
+			RenderSettings settings;
 			if (!EnvMapVulkanSceneSerializer::Deserialize(filepath, read, name, settings, materialRefs, error, editorView))
 			{
 				return false;

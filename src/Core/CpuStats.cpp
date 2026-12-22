@@ -13,7 +13,7 @@ namespace CpuStats
 		std::vector<Stage> s_Stages;
 		std::vector<double> s_ThisFrame; // per stage, this frame's time so far
 		uint64_t s_CollectedFrames = 0;
-		constexpr double Smoothing = 0.05; // as the GPU's times (EnvMapVulkanProfiler)
+		constexpr double Smoothing = 0.05; // as the GPU's times (Profiler)
 
 		// --frame-stats: the frames that took much longer than those around them, each with the stages that did
 		std::vector<std::string> s_SlowFrames;

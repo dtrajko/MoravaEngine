@@ -15,11 +15,11 @@
 
 #include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Project/Project.h"
 
-#include "Renderer/VulkanSupport.h"
+#include "RHI/Vulkan/VulkanSupport.h"
 
 #include <filesystem>
 #include <memory>
@@ -72,7 +72,7 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
-	H2M::RendererAPI_H2M::SetAPI(H2M::RendererAPITypeH2M::Vulkan);
+	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::Vulkan);
 
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse

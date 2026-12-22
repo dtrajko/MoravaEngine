@@ -3,7 +3,7 @@
 #include "H2M/Core/Ref.h"
 
 #include "Shader/MoravaShader.h"
-#include "Deferred/GBuffer.h"
+#include "Deferred/GBufferLegacy.h"
 #include "Mesh/QuadSSAO.h"
 
 #include <GL/glew.h>
@@ -19,7 +19,7 @@ public:
 	~FramebufferSSAO();
 
 	bool Init(unsigned int width, unsigned int height);
-	void Write(const glm::mat4& projection, const GBuffer& gbuffer);
+	void Write(const glm::mat4& projection, const GBufferLegacy& gbuffer);
 	void BindForWriting();
 	void BindForReading();
 	void SetReadBuffer();

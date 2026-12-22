@@ -3,7 +3,7 @@
 // The graphics APIs are switched on in CMake (CMakeLists.txt), any combination: MORAVA_VULKAN, MORAVA_OPENGL
 // and MORAVA_DIRECTX11 define GRAPHICS_API_VULKAN, GRAPHICS_API_OPENGL and GRAPHICS_API_DIRECTX11. Only the classes of
 // those APIs are compiled, and all their scenes: code that names a class of one API stands inside
-// #if defined(GRAPHICS_API_...). Which API runs is decided at startup (main.cpp, RendererAPI_H2M::Current()).
+// #if defined(GRAPHICS_API_...). Which API runs is decided at startup (main.cpp, RendererAPI::Current()).
 //   cmake -DMORAVA_OPENGL=ON -DMORAVA_VULKAN=OFF -DMORAVA_DIRECTX11=OFF build     the OpenGL classes and scenes
 //   cmake -DMORAVA_VULKAN=ON -DMORAVA_OPENGL=OFF -DMORAVA_DIRECTX11=OFF build     the Vulkan classes and scenes
 //
@@ -108,7 +108,7 @@ struct SceneProperties
 	::AppScene* Scene;
 	RendererBasic* Renderer;
 	SceneName Name;
-	// H2M::RendererAPITypeH2M RendererAPI;
+	// H2M::RendererAPIType RendererAPI;
 };
 
 // The scenes that use 'ultramodern' OpenGL 4.5+ functions, e.g. glCreateTextures (their headers are included where the

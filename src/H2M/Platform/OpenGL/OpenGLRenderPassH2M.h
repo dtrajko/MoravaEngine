@@ -6,23 +6,23 @@
 
 #pragma once
 
-#include "H2M/Renderer/RenderPassH2M.h"
+#include "H2M/Renderer/RenderPass.h"
 
 
 namespace H2M
 {
 
-	class OpenGLRenderPassH2M : public RenderPassH2M
+	class OpenGLRenderPassH2M : public RenderPass
 	{
 	public:
-		OpenGLRenderPassH2M(const RenderPassSpecificationH2M& spec);
+		OpenGLRenderPassH2M(const RenderPassSpecification& spec);
 		virtual ~OpenGLRenderPassH2M();
 
-		virtual RenderPassSpecificationH2M& GetSpecification() override { return m_Specification; }
-		virtual const RenderPassSpecificationH2M& GetSpecification() const override { return m_Specification; }
+		virtual RenderPassSpecification& GetSpecification() override { return m_Specification; }
+		virtual const RenderPassSpecification& GetSpecification() const override { return m_Specification; }
 
 	private:
-		RenderPassSpecificationH2M m_Specification;
+		RenderPassSpecification m_Specification;
 	};
 
 }

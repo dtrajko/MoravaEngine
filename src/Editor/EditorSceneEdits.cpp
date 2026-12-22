@@ -1,9 +1,9 @@
 // Changes to the scene that the panels and the viewport share: the environment, the sun and lights, the water, the probe volume and the camera entity; models loaded; entities added and deleted; what kind an entity is
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -86,7 +86,7 @@ void RequestEnvironmentMap(const std::string& filepath)
 void CreateEnvironmentEntity()
 {
 	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Environment");
-	s_Scene.Add<EnvironmentComponent>(entity).FilePath = EnvMapVulkanRenderer::GetEnvironmentMapFile();
+	s_Scene.Add<EnvironmentComponent>(entity).FilePath = Renderer::GetEnvironmentMapFile();
 	s_EnvironmentEntity = entity;
 }
 
@@ -248,7 +248,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 }
 
 // Writes an edited copy of a light of s_Lights back into its entity (before: the light as it was read)
-void CommitPointLight(int index, const EnvMapVulkanPointLight& before)
+void CommitPointLight(int index, const PointLight& before)
 {
 	EnvMapVulkanEntityID entity = s_LightEntities.Get(LightKind::Point, index);
 	if (entity != NoEntity)
@@ -257,7 +257,7 @@ void CommitPointLight(int index, const EnvMapVulkanPointLight& before)
 	}
 }
 
-void CommitSpotLight(int index, const EnvMapVulkanSpotLight& before)
+void CommitSpotLight(int index, const SpotLight& before)
 {
 	EnvMapVulkanEntityID entity = s_LightEntities.Get(LightKind::Spot, index);
 	if (entity != NoEntity)
@@ -266,13 +266,13 @@ void CommitSpotLight(int index, const EnvMapVulkanSpotLight& before)
 	}
 }
 
-void CommitSun(const EnvMapVulkanDirectionalLight& before)
+void CommitSun(const DirectionalLight& before)
 {
 	WriteSun(s_Scene, s_LightEntities.Sun, s_Lights.Sun, before);
 }
 
-// A new point or spot light entity from a light struct (EnvMapVulkanLightEnvironment::Add*Light makes one with its defaults)
-EnvMapVulkanEntityID CreatePointLightEntity(const EnvMapVulkanPointLight& light)
+// A new point or spot light entity from a light struct (LightEnvironment::Add*Light makes one with its defaults)
+EnvMapVulkanEntityID CreatePointLightEntity(const PointLight& light)
 {
 	EnvMapVulkanEntityID entity = s_Scene.CreateEntity(light.Name);
 	s_Scene.Add<PointLightComponent>(entity);
@@ -280,7 +280,7 @@ EnvMapVulkanEntityID CreatePointLightEntity(const EnvMapVulkanPointLight& light)
 	return entity;
 }
 
-EnvMapVulkanEntityID CreateSpotLightEntity(const EnvMapVulkanSpotLight& light)
+EnvMapVulkanEntityID CreateSpotLightEntity(const SpotLight& light)
 {
 	EnvMapVulkanEntityID entity = s_Scene.CreateEntity(light.Name);
 	s_Scene.Add<SpotLightComponent>(entity);
@@ -288,18 +288,18 @@ EnvMapVulkanEntityID CreateSpotLightEntity(const EnvMapVulkanSpotLight& light)
 	return entity;
 }
 
-// The scene's sun (one per scene), with the defaults of EnvMapVulkanDirectionalLight
+// The scene's sun (one per scene), with the defaults of DirectionalLight
 void CreateSunEntity()
 {
-	EnvMapVulkanDirectionalLight defaults;
+	DirectionalLight defaults;
 	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Sun");
 	s_Scene.Add<SunComponent>(entity);
-	EnvMapVulkanDirectionalLight none = defaults;
+	DirectionalLight none = defaults;
 	none.Azimuth = none.Elevation = 1000.0f; // differs from the defaults: the direction is written
 	WriteSun(s_Scene, entity, defaults, none);
 }
 
-// The sun turns with the environment map (EnvMapVulkanDirectionalLight::FollowEnvironmentRotation). Checked once per frame,
+// The sun turns with the environment map (DirectionalLight::FollowEnvironmentRotation). Checked once per frame,
 // so every way of changing the rotation (Environment panel, code) is covered. The shaders look the environment up at
 // RotateVectorAboutY(rotation, worldDirection), so a direction of the map has the azimuth (map azimuth + rotation) in
 // the world: a rotation change of N degrees moves the sun by N degrees of azimuth. A scene opened or created starts over
@@ -322,13 +322,13 @@ void SyncSunWithEnvironmentRotation()
 	}
 	// The rotation wraps around at 360 degrees: 359 -> 1 is a change of +2, not -358
 	delta = std::remainder(delta, 360.0f);
-	const EnvMapVulkanDirectionalLight before = s_Lights.Sun;
+	const DirectionalLight before = s_Lights.Sun;
 	s_Lights.Sun.Azimuth = std::remainder(s_Lights.Sun.Azimuth + delta, 360.0f); // stays in -180..180
 	CommitSun(before);
 }
 
 // Writes an edited s_WaterSettings back into the water entity (before: as it was read); the placement only when it changed
-void CommitWater(const EnvMapVulkanWaterSettings& before)
+void CommitWater(const WaterSettings& before)
 {
 	if (s_WaterEntity == NoEntity || !s_Scene.Exists(s_WaterEntity))
 	{
@@ -343,7 +343,7 @@ void CommitWater(const EnvMapVulkanWaterSettings& before)
 }
 
 // Adds the water (one per scene) with these settings and selects it
-void CreateWaterEntity(const EnvMapVulkanWaterSettings& settings)
+void CreateWaterEntity(const WaterSettings& settings)
 {
 	if (s_Scene.FindFirst<WaterComponent>() != NoEntity)
 	{
@@ -370,7 +370,7 @@ void RemoveWaterEntity()
 }
 
 // Writes an edited s_ProbeVolumeSettings back into the entity (before: as it was read); the placement only when it changed
-void CommitProbeVolume(const EnvMapVulkanProbeVolumeSettings& before)
+void CommitProbeVolume(const ProbeVolumeSettings& before)
 {
 	if (s_ProbeVolumeEntity == NoEntity || !s_Scene.Exists(s_ProbeVolumeEntity))
 	{
@@ -386,7 +386,7 @@ void CommitProbeVolume(const EnvMapVulkanProbeVolumeSettings& before)
 }
 
 // Adds the probe volume (one per scene) with these settings and selects it
-static void CreateProbeVolumeEntity(const EnvMapVulkanProbeVolumeSettings& settings)
+static void CreateProbeVolumeEntity(const ProbeVolumeSettings& settings)
 {
 	if (s_Scene.FindFirst<ProbeVolumeComponent>() != NoEntity)
 	{
@@ -480,15 +480,15 @@ void SyncLightSelection()
 // indoors) and gives it that light's color. The intensity stays as it is.
 void AlignSunToEnvironment()
 {
-	if (!EnvMapVulkanRenderer::HasEnvironmentMap())
+	if (!Renderer::HasEnvironmentMap())
 	{
 		return;
 	}
-	const EnvMapVulkanDirectionalLight before = s_Lights.Sun;
+	const DirectionalLight before = s_Lights.Sun;
 	// The sun taken out of the map: its direction, color and intensity (the directional sun now carries its light); without
 	// one, the map's brightest region (a window, bright sky): direction and color only
-	EnvMapVulkanExtractedSun mapSun;
-	if (!EnvMapVulkanRenderer::FindEnvironmentSun(mapSun))
+	ExtractedSun mapSun;
+	if (!Renderer::FindEnvironmentSun(mapSun))
 	{
 		Log::GetLogger()->warn("Align to Environment: the environment map's pixels are not available");
 		return;
@@ -523,7 +523,7 @@ float GetDefaultLightRange(const glm::vec3& position)
 {
 	float range = 10.0f;
 	glm::vec3 boundsMin, boundsMax;
-	EnvMapVulkanRenderer::GetShadowCasterBounds(boundsMin, boundsMax);
+	Renderer::GetShadowCasterBounds(boundsMin, boundsMax);
 	if (glm::all(glm::lessThanEqual(boundsMin, boundsMax)))
 	{
 		for (int c = 0; c < 8; c++)
@@ -739,7 +739,7 @@ void AddSoundAtView()
 // New lights and the water go where the camera looks (see GetLightSpawnTarget), selected
 void AddPointLightAtView()
 {
-	if (EnvMapVulkanPointLight* light = s_Lights.AddPointLight(GetLightSpawnTarget() + glm::vec3(0.0f, 1.5f, 0.0f), MaxShadowedPointLights))
+	if (PointLight* light = s_Lights.AddPointLight(GetLightSpawnTarget() + glm::vec3(0.0f, 1.5f, 0.0f), MaxShadowedPointLights))
 	{
 		light->Range = GetDefaultLightRange(light->Position);
 		s_EditorSelection.SetPrimary(CreatePointLightEntity(*light));
@@ -749,7 +749,7 @@ void AddPointLightAtView()
 
 void AddSpotLightAtView()
 {
-	if (EnvMapVulkanSpotLight* light = s_Lights.AddSpotLight(GetLightSpawnTarget() + glm::vec3(0.0f, 3.0f, 0.0f), MaxShadowedSpotLights))
+	if (SpotLight* light = s_Lights.AddSpotLight(GetLightSpawnTarget() + glm::vec3(0.0f, 3.0f, 0.0f), MaxShadowedSpotLights))
 	{
 		light->Range = GetDefaultLightRange(light->Position);
 		s_EditorSelection.SetPrimary(CreateSpotLightEntity(*light));
@@ -760,7 +760,7 @@ void AddSpotLightAtView()
 void AddWaterAtView()
 {
 	glm::vec3 target = GetLightSpawnTarget();
-	EnvMapVulkanWaterSettings settings;
+	WaterSettings settings;
 	settings.Center = glm::vec2(target.x, target.z);
 	CreateWaterEntity(settings);
 }
@@ -768,7 +768,7 @@ void AddWaterAtView()
 // The probe volume goes around where the camera looks, standing on that point's height
 void AddProbeVolumeAtView()
 {
-	EnvMapVulkanProbeVolumeSettings settings;
+	ProbeVolumeSettings settings;
 	const glm::vec3 target = GetLightSpawnTarget();
 	settings.Center = target + glm::vec3(0.0f, settings.Size.y * 0.5f, 0.0f);
 	CreateProbeVolumeEntity(settings);

@@ -1,4 +1,4 @@
-// The water's settings (EnvMapVulkanWater, WaterSettingsUB) and the Gerstner waves that move its surface. Included by the
+// The water's settings (Water, WaterSettingsUB) and the Gerstner waves that move its surface. Included by the
 // water shaders (Include/WaterCommon.glslh, set 1) in both stages, and by WaterCaustics.glsl, which defines
 // WATER_SETTINGS_SET 0 (the block is in its own set 0 there, bound to the same buffer).
 #ifndef WATER_SETTINGS_GLSLH

@@ -1,5 +1,5 @@
 // The Inspector's Particles section (docs/engine/Game_Engine_Runtime_Guide.html, 12.1): the entity's Particle Emitter and its
-// settings (World/Particles.h). A selected emitter runs in the viewport (the renderer's preview: EnvMapVulkanParticles), so
+// settings (World/Particles.h). A selected emitter runs in the viewport (the renderer's preview: Particles), so
 // each change shows at once.
 
 

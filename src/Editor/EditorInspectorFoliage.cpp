@@ -1,6 +1,6 @@
 // The Inspector's Foliage section, below a terrain's (FoliageComponent, World/Foliage.h; the racing game's Phase 8): the species
 // (each a model and the rules for where its copies stand) and the scatter's settings. The renderer scatters again when a
-// setting that moves the copies changes (EnvMapVulkanFoliage::Update): those fields change the foliage when their edit ends
+// setting that moves the copies changes (FoliageRenderer::Update): those fields change the foliage when their edit ends
 // (a drag let go, a number typed), as the terrain's shape does; the distances change it at once. Scatter Again scatters with
 // the same settings: after a collider of the keep-out moved, which the settings don't show.
 

@@ -10,7 +10,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Renderer/ImageH2M.h"
+#include "H2M/Renderer/Image.h"
 
 
 struct DX11ImageInfo
@@ -18,17 +18,17 @@ struct DX11ImageInfo
 	uint64_t Image;
 };
 
-class DX11Image2D : public H2M::Image2D_H2M
+class DX11Image2D : public H2M::Image2D
 {
 public:
-	DX11Image2D(H2M::ImageSpecificationH2M specification);
-	DX11Image2D(H2M::ImageFormatH2M format, uint32_t width, uint32_t height);
+	DX11Image2D(H2M::ImageSpecification specification);
+	DX11Image2D(H2M::ImageFormat format, uint32_t width, uint32_t height);
 	virtual ~DX11Image2D();
 
 	virtual void Invalidate() override;
 	virtual void Release() override;
 
-	virtual H2M::ImageFormatH2M GetFormat() const override { return m_Format; }
+	virtual H2M::ImageFormat GetFormat() const override { return m_Format; }
 	virtual uint32_t GetWidth() const override { return m_Width; }
 	virtual uint32_t GetHeight() const override { return m_Height; }
 
@@ -47,9 +47,9 @@ public:
 	void UpdateDescriptor();
 
 private:
-	H2M::ImageSpecificationH2M m_Specification;
+	H2M::ImageSpecification m_Specification;
 
-	H2M::ImageFormatH2M m_Format;
+	H2M::ImageFormat m_Format;
 	uint32_t m_Width = 0, m_Height = 0;
 
 	H2M::ByteBuffer m_ImageData;

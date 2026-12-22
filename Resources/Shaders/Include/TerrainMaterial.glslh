@@ -1,4 +1,4 @@
-// A terrain's surface (EnvMapVulkanTerrain, World/Terrain.h): the functions of Include/MeshMaterial.glslh, from the
+// A terrain's surface (TerrainRenderer, World/Terrain.h): the functions of Include/MeshMaterial.glslh, from the
 // terrain's three layers instead of one material. Included by MeshMaterial.glslh when MATERIAL_TERRAIN is defined
 // (HazelPBR_Terrain.glsl, GBufferPrepass_Terrain.glsl), so the scene pass and the G-buffer prepass mix them the same way.
 //
@@ -21,7 +21,7 @@
 #include "NormalMap.glslh"
 #include "FrameSet.glslh"
 
-// The terrain's values (EnvMapVulkanTerrain::Uniforms), where a material's are (offset 64, 64 bytes)
+// The terrain's values (TerrainRenderer::Uniforms), where a material's are (offset 64, 64 bytes)
 #include "DrawConstants.glslh"
 DRAW_CONSTANTS TerrainUniforms
 {

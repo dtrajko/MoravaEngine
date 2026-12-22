@@ -24,22 +24,22 @@ namespace H2M {
 
 	namespace Utils {
 
-		static VkFormat TextureFormatToVkFormat(ImageFormatH2M format)
+		static VkFormat TextureFormatToVkFormat(ImageFormat format)
 		{
 			switch (format)
 			{
-				// case ImageFormatH2M::RGB: return VK_FORMAT_R8G8B8_UNORM;
-				case ImageFormatH2M::RGBA: return VK_FORMAT_R8G8B8A8_UNORM;
-				case ImageFormatH2M::SRGB: return VK_FORMAT_R8G8B8A8_SRGB; // 4 channels, like RGBA
-				// case ImageFormatH2M::RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;
-				case ImageFormatH2M::RGBA16F: return VK_FORMAT_R32G32B32A32_SFLOAT;
-				case ImageFormatH2M::RGBA32F: return VK_FORMAT_R32G32B32A32_SFLOAT;
-				case ImageFormatH2M::BC7: return VK_FORMAT_BC7_UNORM_BLOCK;
-				case ImageFormatH2M::BC7_SRGB: return VK_FORMAT_BC7_SRGB_BLOCK;
-				case ImageFormatH2M::BC5: return VK_FORMAT_BC5_UNORM_BLOCK;
+				// case ImageFormat::RGB: return VK_FORMAT_R8G8B8_UNORM;
+				case ImageFormat::RGBA: return VK_FORMAT_R8G8B8A8_UNORM;
+				case ImageFormat::SRGB: return VK_FORMAT_R8G8B8A8_SRGB; // 4 channels, like RGBA
+				// case ImageFormat::RGBA16F: return VK_FORMAT_R16G16B16A16_SFLOAT;
+				case ImageFormat::RGBA16F: return VK_FORMAT_R32G32B32A32_SFLOAT;
+				case ImageFormat::RGBA32F: return VK_FORMAT_R32G32B32A32_SFLOAT;
+				case ImageFormat::BC7: return VK_FORMAT_BC7_UNORM_BLOCK;
+				case ImageFormat::BC7_SRGB: return VK_FORMAT_BC7_SRGB_BLOCK;
+				case ImageFormat::BC5: return VK_FORMAT_BC5_UNORM_BLOCK;
 				default: break;
 			}
-			Log::GetLogger()->error("TextureFormatToVkFormat: ImageFormatH2M '{0}' not supported!", static_cast<int>(format));
+			Log::GetLogger()->error("TextureFormatToVkFormat: ImageFormat '{0}' not supported!", static_cast<int>(format));
 			MORAVA_CORE_ASSERT(false);
 			return VK_FORMAT_UNDEFINED;
 		}
@@ -259,7 +259,7 @@ namespace H2M {
 		bool m_InPack = false;
 	};
 
-	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, TexturePropertiesH2M properties)
+	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, TextureProperties properties)
 		: m_Path(path), m_Properties(properties)
 	{
 		bool loaded = LoadImageH2M(path);
@@ -270,25 +270,25 @@ namespace H2M {
 			LoadImageH2M(RESOURCES_DIR "/Textures/ErrorTexture.png");
 		}
 
-		ImageSpecificationH2M imageSpec;
+		ImageSpecification imageSpec;
 		imageSpec.Format = m_Format;
 		imageSpec.Width = m_Width;
 		imageSpec.Height = m_Height;
 		imageSpec.Mips = GetMipLevelCount();
 		imageSpec.DebugName = properties.DebugName;
-		m_Image = Image2D_H2M::Create(imageSpec);
+		m_Image = Image2D::Create(imageSpec);
 
-		MORAVA_CORE_ASSERT(m_Format != ImageFormatH2M::None);
+		MORAVA_CORE_ASSERT(m_Format != ImageFormat::None);
 
 		// Ref<VulkanTexture2D_H2M> instance = this;
-		// RendererH2M::Submit([instance]() mutable {});
+		// RenderServices::Submit([instance]() mutable {});
 		{
 			Invalidate();
 		}
 		m_Image.As<VulkanImage2D_H2M>()->SetTexture(m_Texture);
 	}
 
-	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, bool srgb, TextureWrapH2M wrap)
+	VulkanTexture2D_H2M::VulkanTexture2D_H2M(const std::string& path, bool srgb, TextureWrap wrap)
 		: m_Path(path)
 	{
 		int width, height, channels;
@@ -301,7 +301,7 @@ namespace H2M {
 			stbi_set_flip_vertically_on_load(0);
 			m_ImageData.Data = (byte*)image.LoadHdr(width, height, channels);
 			m_ImageData.Size = width * height * 4 * sizeof(float);
-			m_Format = ImageFormatH2M::RGBA32F;
+			m_Format = ImageFormat::RGBA32F;
 		}
 		else
 		{
@@ -309,7 +309,7 @@ namespace H2M {
 			m_ImageData.Data = image.Load(width, height, channels);
 			m_ImageData.Size = width * height * 4;
 			// Color textures (e.g. albedo) are sRGB encoded: an sRGB format makes the GPU convert them to linear when sampled
-			m_Format = srgb ? ImageFormatH2M::SRGB : ImageFormatH2M::RGBA;
+			m_Format = srgb ? ImageFormat::SRGB : ImageFormat::RGBA;
 		}
 
 		if (!m_ImageData.Data)
@@ -323,7 +323,7 @@ namespace H2M {
 		m_Height = height;
 		m_Channels = channels;
 
-		MORAVA_CORE_ASSERT(m_Format != ImageFormatH2M::None);
+		MORAVA_CORE_ASSERT(m_Format != ImageFormat::None);
 
 		//	if (channels != 4 && channels != 3) {
 		//		MORAVA_CORE_ASSERT(channels == 4 || channels == 3);
@@ -342,7 +342,7 @@ namespace H2M {
 		Invalidate();
 	}
 
-	VulkanTexture2D_H2M::VulkanTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data, TextureWrapH2M wrap)
+	VulkanTexture2D_H2M::VulkanTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, const void* data, TextureWrap wrap)
 		: m_Format(format)
 	{
 		m_Width = width;
@@ -350,7 +350,7 @@ namespace H2M {
 
 		// The size of the image in the given format (RGBA: 4 bytes per pixel, RGBA32F: 16). SRGB is 4 channels here
 		// (VK_FORMAT_R8G8B8A8_SRGB, as file textures load it), not the 3 of OpenGL's GL_SRGB8 the shared table counts
-		uint32_t size = format == ImageFormatH2M::SRGB ? width * height * 4 : Utils::GetImageMemorySize(format, width, height);
+		uint32_t size = format == ImageFormat::SRGB ? width * height * 4 : Utils::GetImageMemorySize(format, width, height);
 
 		m_ImageData = ByteBuffer::Copy(data, size);
 		memcpy(m_ImageData.Data, data, m_ImageData.Size);
@@ -364,7 +364,7 @@ namespace H2M {
 		Invalidate();
 	}
 
-	VulkanTexture2D_H2M::VulkanTexture2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrapH2M wrap)
+	VulkanTexture2D_H2M::VulkanTexture2D_H2M(ImageFormat format, uint32_t width, uint32_t height, TextureWrap wrap)
 	{
 		MORAVA_CORE_ASSERT(false);
 	}
@@ -374,9 +374,9 @@ namespace H2M {
 	{
 		switch (cooked.Format)
 		{
-			case TextureCook::BlockFormat::BC7:      m_Format = ImageFormatH2M::BC7; break;
-			case TextureCook::BlockFormat::BC7_SRGB: m_Format = ImageFormatH2M::BC7_SRGB; break;
-			case TextureCook::BlockFormat::BC5:      m_Format = ImageFormatH2M::BC5; break;
+			case TextureCook::BlockFormat::BC7:      m_Format = ImageFormat::BC7; break;
+			case TextureCook::BlockFormat::BC7_SRGB: m_Format = ImageFormat::BC7_SRGB; break;
+			case TextureCook::BlockFormat::BC5:      m_Format = ImageFormat::BC5; break;
 		}
 		m_Width = cooked.Width;
 		m_Height = cooked.Height;
@@ -448,14 +448,14 @@ namespace H2M {
 		{
 			m_ImageData.Data = (byte*)image.LoadHdr(width, height, channels);
 			m_ImageData.Size = width * height * 4 * sizeof(float);
-			m_Format = ImageFormatH2M::RGBA32F;
+			m_Format = ImageFormat::RGBA32F;
 		}
 		else
 		{
 			//stbi_set_flip_vertically_on_load(1);
 			m_ImageData.Data = image.Load(width, height, channels);
 			m_ImageData.Size = width * height * 4;
-			m_Format = ImageFormatH2M::RGBA;
+			m_Format = ImageFormat::RGBA;
 		}
 
 		MORAVA_CORE_ASSERT(m_ImageData.Data, "Failed to load image!");
@@ -544,7 +544,7 @@ namespace H2M {
 	}
 
 	/**** BEGIN removed in Hazel Live 18.03.2021 #2 ****
-	ImageFormatH2M VulkanTexture2D_H2M::GetFormat() const
+	ImageFormat VulkanTexture2D_H2M::GetFormat() const
 	{
 		return m_Format;
 	}
@@ -577,7 +577,7 @@ namespace H2M {
 	// TextureCube
 	//////////////////////////////////////////////////////////////////////////////////
 
-	VulkanTextureCubeH2M::VulkanTextureCubeH2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	VulkanTextureCubeH2M::VulkanTextureCubeH2M(ImageFormat format, uint32_t width, uint32_t height, const void* data)
 		: m_Format(format), m_Width(width), m_Height(height)
 	{
 		if (data)

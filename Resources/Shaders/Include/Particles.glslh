@@ -1,5 +1,5 @@
-// The particles' pool and their emitters (see EnvMapVulkanParticles): the std430 layouts must match
-// GPUParticle and GPUEmitter in EnvMapVulkanParticles.cpp byte for byte.
+// The particles' pool and their emitters (see Particles): the std430 layouts must match
+// GPUParticle and GPUEmitter in Particles.cpp byte for byte.
 #ifndef PARTICLES_GLSLH
 #define PARTICLES_GLSLH
 

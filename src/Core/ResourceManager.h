@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/TextureCook.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include "Material/MaterialLegacy.h"
 #include "Texture/MoravaTexture.h"
@@ -29,12 +29,12 @@ public:
 	static inline std::map<std::string, TextureInfo>* GetMaterialInfo() { return &s_MaterialInfo; };
 	static inline std::map<std::string, H2M::Ref<MoravaShader>>* GetShaders() { return &s_ShaderCacheByTitle; };
 
-	// Loading Texture2D_H2M through the texture cache. A file is loaded once per color space: sRGB (color data, e.g. albedo)
+	// Loading Texture2D through the texture cache. A file is loaded once per color space: sRGB (color data, e.g. albedo)
 	// and linear (raw data, e.g. roughness) are different GPU formats, so one file can be cached as both. A render texture
-	// file (.mrtex, EnvMapVulkanRenderTexture) gives its texture, whose format is its own.
-	static H2M::Ref<H2M::Texture2D_H2M> LoadTexture2D_H2M(std::string filePath, bool sRGB);
+	// file (.mrtex, RenderTexture) gives its texture, whose format is its own.
+	static H2M::Ref<H2M::Texture2D> LoadTexture2D_H2M(std::string filePath, bool sRGB);
 	// A material map: its cooked file when there is one, otherwise the image, with a cook requested for the next time
-	static H2M::Ref<H2M::Texture2D_H2M> LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind);
+	static H2M::Ref<H2M::Texture2D> LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind);
 	// Removes the cached textures nobody else uses any more (only the cache holds them), which frees their GPU memory.
 	// The GPU must not be using them: call it when the device is idle. Returns the number of textures released.
 	static uint32_t PurgeUnusedTextures2D();
@@ -76,7 +76,7 @@ private:
 	};
 	static std::string NormalizeTexturePath(const std::string& filePath);
 
-	static std::map<TextureCacheKey, H2M::Ref<H2M::Texture2D_H2M>> s_HazelTextures2D;
+	static std::map<TextureCacheKey, H2M::Ref<H2M::Texture2D>> s_HazelTextures2D;
 
 	static std::map<std::string, H2M::Ref<MoravaShader>> s_ShaderCacheByTitle;
 

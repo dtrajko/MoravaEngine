@@ -11,11 +11,11 @@
 #if defined(GRAPHICS_API_VULKAN)
 #endif
 #include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Renderer/Renderer2D_H2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/Renderer2D.h"
+#include "H2M/Renderer/RenderServices.h"
 #include "H2M/Renderer/SceneRendererLegacy.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Renderer/SceneRendererVulkanH2M.h"
+#include "H2M/Renderer/SceneRendererVulkanLegacy.h"
 #endif
 #include "H2M/Scene/EntityH2M.h"
 #include "H2M/Scene/ScriptableEntityH2M.h"
@@ -408,23 +408,23 @@ namespace H2M
 	{
 		MoravaShaderSpecification moravaShaderSpec;
 
-		switch (RendererAPI_H2M::Current())
+		switch (RendererAPI::Current())
 		{
 #if defined(GRAPHICS_API_OPENGL)
-		case RendererAPITypeH2M::OpenGL:
+		case RendererAPIType::OpenGL:
 			moravaShaderSpec.ShaderType = MoravaShaderSpecification::ShaderType::MoravaShader;
 			moravaShaderSpec.VertexShaderPath = SHADERS_DIR "/Hazel/Skybox.vs";
 			moravaShaderSpec.FragmentShaderPath = SHADERS_DIR "/Hazel/Skybox.fs";
 			break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPITypeH2M::Vulkan:
+		case RendererAPIType::Vulkan:
 			moravaShaderSpec.ShaderType = MoravaShaderSpecification::ShaderType::HazelShader;
 			moravaShaderSpec.HazelShaderPath = RESOURCE_SHADERS_DIR "/Skybox.glsl";
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPITypeH2M::DX11:
+		case RendererAPIType::DX11:
 			moravaShaderSpec.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
 			moravaShaderSpec.VertexShaderPath = SHADERS_DIR "/HLSL/UnlitVertexShader.hlsl";
 			moravaShaderSpec.PixelShaderPath = SHADERS_DIR "/HLSL/UnlitPixelShader.hlsl";
@@ -436,7 +436,7 @@ namespace H2M
 		auto skyboxShader = MoravaShader::Create(moravaShaderSpec);
 
 		m_SkyboxMaterial = MaterialLegacy::Create(skyboxShader);
-		m_SkyboxMaterial->SetFlag(MaterialFlagH2M::DepthTest, false);
+		m_SkyboxMaterial->SetFlag(MaterialFlag::DepthTest, false);
 
 		// auto skyboxShader = HazelShader::Create("Resources/Shaders/Renderer2D.glsl");
 		// HazelRenderer::GetShaderLibrary()->Load("Resources/Shaders/Skybox.glsl");
@@ -589,7 +589,7 @@ namespace H2M
 
 		if (mainCamera)
 		{
-			Renderer2D_H2M::BeginScene(*mainCamera, cameraTransform);
+			Renderer2D::BeginScene(*mainCamera, cameraTransform);
 
 			// BEGIN Draw Sprites
 			{
@@ -598,7 +598,7 @@ namespace H2M
 				{
 					auto [transform, sprite] = group.get<TransformComponentH2M, SpriteRendererComponentH2M>(entity);
 
-					Renderer2D_H2M::DrawSprite(transform.GetTransform(), sprite, (int)entity);
+					Renderer2D::DrawSprite(transform.GetTransform(), sprite, (int)entity);
 				}
 			}
 			// END Draw Sprites
@@ -610,18 +610,18 @@ namespace H2M
 				// {
 				// 	auto [transform, circle] = view.get<TransformComponentH2M, CircleRendererComponentH2M>(entity);
 				// 
-				// 	H2M::Renderer2D_H2M::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
+				// 	H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
 				// }
 			}
 			// END Draw Circles
 
-			Renderer2D_H2M::EndScene();
+			Renderer2D::EndScene();
 		}
 	}
 
 	void SceneLegacy::OnUpdateEditor(Timestep ts, EditorCameraH2M& camera)
 	{
-		Renderer2D_H2M::BeginScene(camera);
+		Renderer2D::BeginScene(camera);
 
 		// BEGIN Draw Sprites
 		{
@@ -630,7 +630,7 @@ namespace H2M
 			{
 				auto [transform, sprite] = group.get<TransformComponentH2M, SpriteRendererComponentH2M>(entity);
 
-				Renderer2D_H2M::DrawSprite(transform.GetTransform(), sprite, (int)entity);
+				Renderer2D::DrawSprite(transform.GetTransform(), sprite, (int)entity);
 			}
 		}
 		// END Draw Sprites
@@ -642,12 +642,12 @@ namespace H2M
 			// {
 			// 	auto [transform, circle] = view.get<TransformComponentH2M, CircleRendererComponentH2M>(entity);
 			// 
-			// 	H2M::Renderer2D_H2M::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
+			// 	H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
 			// }
 		}
 		// END Draw Circles
 
-		Renderer2D_H2M::EndScene();
+		Renderer2D::EndScene();
 	}
 
 	void SceneLegacy::OnViewportResize(uint32_t width, uint32_t height)
@@ -713,7 +713,7 @@ namespace H2M
 
 		// TODO: only one sky light at the moment!
 		{
-			m_Environment = EnvironmentH2M();
+			m_Environment = Environment();
 			auto lights = m_Registry.group<SkyLightComponentH2M>(entt::get<TransformComponentH2M>);
 			for (auto entity : lights)
 			{
@@ -731,12 +731,12 @@ namespace H2M
 		/////////////////////////////////////////////////////////////////////
 
 #if defined(GRAPHICS_API_VULKAN)
-		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+		if (RendererAPI::Current() == RendererAPIType::Vulkan)
 		{
 			m_SkyboxMaterial->Set("u_Uniforms.TextureLod", m_SkyboxLod);
 
 			auto group = m_Registry.group<MeshComponentH2M>(entt::get<TransformComponentH2M>);
-			SceneRendererVulkanH2M::BeginScene(this, { editorCamera, editorCamera.GetViewMatrix() });
+			SceneRendererVulkanLegacy::BeginScene(this, { editorCamera, editorCamera.GetViewMatrix() });
 			for (auto entity : group)
 			{
 				auto [meshComponent, transformComponent] = group.get<MeshComponentH2M, TransformComponentH2M>(entity);
@@ -748,14 +748,14 @@ namespace H2M
 
 					if (m_SelectedEntity == entity)
 					{
-						SceneRendererVulkanH2M::SubmitSelectedMesh(meshComponent, transformComponent);
+						SceneRendererVulkanLegacy::SubmitSelectedMesh(meshComponent, transformComponent);
 					}
 					else {
-						SceneRendererVulkanH2M::SubmitMesh(meshComponent, transformComponent);
+						SceneRendererVulkanLegacy::SubmitMesh(meshComponent, transformComponent);
 					}
 				}
 			}
-			SceneRendererVulkanH2M::EndScene();
+			SceneRendererVulkanLegacy::EndScene();
 		}
 		else
 #endif
@@ -781,7 +781,7 @@ namespace H2M
 
 			// TODO: only one sky light at the moment!
 			{
-				m_Environment = EnvironmentH2M();
+				m_Environment = Environment();
 				auto lights = m_Registry.group<SkyLightComponentH2M>(entt::get<TransformComponentH2M>);
 				for (auto entity : lights)
 				{
@@ -797,13 +797,13 @@ namespace H2M
 		}
 	}
 
-	void SceneLegacy::SetEnvironment(const EnvironmentH2M& environment)
+	void SceneLegacy::SetEnvironment(const Environment& environment)
 	{
 		m_Environment = environment;
 		SetSkybox(environment.RadianceMap);
 	}
 
-	void SceneLegacy::SetSkybox(const Ref<TextureCubeH2M>& skybox)
+	void SceneLegacy::SetSkybox(const Ref<TextureCube>& skybox)
 	{
 		m_SkyboxTexture = skybox;
 

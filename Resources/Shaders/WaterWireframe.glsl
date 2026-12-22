@@ -1,5 +1,5 @@
 // The water's wireframe (Water panel, Wireframe): the grid of the water surface as lines, where the Gerstner waves move it
-// this frame, drawn over the surface (a line-mode pipeline with a depth bias toward the camera, see EnvMapVulkanWater).
+// this frame, drawn over the surface (a line-mode pipeline with a depth bias toward the camera, see Water).
 // Descriptor sets: declared exactly as in Water.glsl, so the water's sets are valid here.
 #type vertex
 #version 450 core

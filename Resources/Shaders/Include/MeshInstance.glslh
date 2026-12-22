@@ -1,4 +1,4 @@
-// The instanced mesh vertex stages (the foliage: EnvMapVulkanFoliage), compiled in where MESH_VERTEX_INSTANCED is defined:
+// The instanced mesh vertex stages (the foliage: FoliageRenderer), compiled in where MESH_VERTEX_INSTANCED is defined:
 // each copy's transform comes from an instance-rate vertex buffer (binding 1) instead of the push constants. Locations 7 to
 // 10 in every pass: in the G-buffer prepass that is where the other meshes have their previous transform, and a copy's
 // previous transform is its transform (the copies don't move: no motion of their own; an impostor's card turns a little
@@ -16,7 +16,7 @@
 //   from k * 360 / 16 degrees about its vertical axis, 0 from +z): its texture coordinates are view 0's, moved to the view.
 // InstanceTransform() is the transform to draw with, InstanceTexCoord() the texture coordinates.
 //
-// The repeated static meshes of the main view (EnvMapVulkanMeshInstancing) are drawn by the same shaders: their copies'
+// The repeated static meshes of the main view (MeshInstancing) are drawn by the same shaders: their copies'
 // transforms are ordinary affine ones (drawn whole, not cards), only of copies that didn't move since the last frame.
 #ifndef MESH_INSTANCE_GLSLH
 #define MESH_INSTANCE_GLSLH

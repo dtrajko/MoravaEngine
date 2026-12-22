@@ -2,9 +2,9 @@
 // (choose, drop or make a .mrtex file, its size and format), and a changed render texture applied at the start of the
 // next frame: its new texture into every material map and UI image that shows it.
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderTexture.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/RenderTexture.h"
+#include "Renderer/Renderer.h"
 
 #include "Core/FileDialogs.h"
 #include "Core/Log.h"
@@ -38,16 +38,16 @@ void ProcessRenderTextureChanges()
 	}
 	const std::vector<PendingRenderTextureChange> changes = std::move(s_PendingRenderTextureChanges);
 	s_PendingRenderTextureChanges.clear();
-	EnvMapVulkanRenderer::WaitIdle(); // the old texture may be read by frames in flight
+	Renderer::WaitIdle(); // the old texture may be read by frames in flight
 	for (const PendingRenderTextureChange& change : changes)
 	{
 		std::string error;
-		if (!EnvMapVulkanRenderTexture::Save(change.FilePath, change.Settings, error))
+		if (!RenderTexture::Save(change.FilePath, change.Settings, error))
 		{
 			ShowNotification("Render texture not saved: " + error, true);
 			continue;
 		}
-		const std::shared_ptr<EnvMapVulkanRenderTexture> renderTexture = EnvMapVulkanRenderTexture::Get(change.FilePath);
+		const std::shared_ptr<RenderTexture> renderTexture = RenderTexture::Get(change.FilePath);
 		if (!renderTexture)
 		{
 			continue;
@@ -55,11 +55,11 @@ void ProcessRenderTextureChanges()
 
 		// The materials that show it get its new texture (they hold the old one)
 		uint32_t maps = 0;
-		for (H2M::Ref<EnvMapVulkanMaterial> material : EnvMapVulkanMaterialLibrary::GetMaterials())
+		for (H2M::Ref<Material> material : MaterialLibrary::GetMaterials())
 		{
-			for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
+			for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 			{
-				const H2M::Ref<H2M::Texture2D_H2M> map = material->GetMap(slot);
+				const H2M::Ref<H2M::Texture2D> map = material->GetMap(slot);
 				if (map && map != renderTexture->GetTexture() && map->GetPath() == renderTexture->GetFilePath())
 				{
 					material->SetMap(slot, renderTexture->GetTexture());
@@ -84,12 +84,12 @@ static std::string CreateRenderTextureFile()
 		return std::string();
 	}
 	std::filesystem::path path = std::filesystem::u8path(filepath);
-	if (!EnvMapVulkanRenderTexture::IsRenderTextureFile(filepath))
+	if (!RenderTexture::IsRenderTextureFile(filepath))
 	{
-		path += EnvMapVulkanRenderTexture::FileExtension;
+		path += RenderTexture::FileExtension;
 	}
 	std::string error;
-	if (!EnvMapVulkanRenderTexture::Save(path.u8string(), RenderTextureSettings(), error))
+	if (!RenderTexture::Save(path.u8string(), RenderTextureSettings(), error))
 	{
 		ShowNotification("Render texture not created: " + error, true);
 		return std::string();
@@ -100,7 +100,7 @@ static std::string CreateRenderTextureFile()
 void RenderTargetControls(CameraComponent& camera)
 {
 	ImGui::SeparatorText("Target");
-	FileControls("CameraTarget", "Target", camera.Target, "(the screen)", "Render Texture", "mrtex", { EnvMapVulkanRenderTexture::FileExtension },
+	FileControls("CameraTarget", "Target", camera.Target, "(the screen)", "Render Texture", "mrtex", { RenderTexture::FileExtension },
 		"Where the camera draws: the screen, or a render texture (.mrtex) that a material's map or a UI image shows\n"
 		"(a monitor, a mirror, a minimap). A camera with a target never shows the game. Drop one from the Content\n"
 		"Browser here, choose one with ..., or make one with New.");
@@ -117,7 +117,7 @@ void RenderTargetControls(CameraComponent& camera)
 		return;
 	}
 
-	const std::shared_ptr<EnvMapVulkanRenderTexture> renderTexture = EnvMapVulkanRenderTexture::Get(camera.Target);
+	const std::shared_ptr<RenderTexture> renderTexture = RenderTexture::Get(camera.Target);
 	if (!renderTexture)
 	{
 		ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "The file can't be read (the Console says why)");

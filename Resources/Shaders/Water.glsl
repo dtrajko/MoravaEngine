@@ -1,4 +1,4 @@
-// Water surface (see EnvMapVulkanWater.h): a grid over the water rectangle, drawn into the HDR scene
+// Water surface (see Water.h): a grid over the water rectangle, drawn into the HDR scene
 // image after the opaque meshes, from a copy of them (their color and depth).
 // - waves: the swell, Gerstner waves that move the grid's vertices (Include/WaterSettings.glslh), and the ripples on it,
 //   two normal map layers scrolling in different directions at different scales

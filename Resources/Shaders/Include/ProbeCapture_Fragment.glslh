@@ -1,4 +1,4 @@
-// The fragment stage of the probe capture (ProbeCapture_Static.glsl and ProbeCapture_Anim.glsl, see EnvMapVulkanProbes):
+// The fragment stage of the probe capture (ProbeCapture_Static.glsl and ProbeCapture_Anim.glsl, see Probes):
 // what a probe sees in one direction. The light the surface sends towards the probe, as a matte surface with its
 // material's average values (ShadeSurfaceDiffuse: the lights with their shadows, what the surface emits, and the light
 // the probes already hold, which is how light bounces more than once), and the surface's distance from the probe.

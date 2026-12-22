@@ -6,7 +6,7 @@
 
 #include "OpenGLPipelineH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include <GL/glew.h>
 
@@ -14,28 +14,28 @@
 namespace H2M
 {
 
-	static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataTypeH2M type)
+	static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type)
 	{
 		switch (type)
 		{
-		case ShaderDataTypeH2M::Float:    return GL_FLOAT;
-		case ShaderDataTypeH2M::Float2:   return GL_FLOAT;
-		case ShaderDataTypeH2M::Float3:   return GL_FLOAT;
-		case ShaderDataTypeH2M::Float4:   return GL_FLOAT;
-		case ShaderDataTypeH2M::Mat3:     return GL_FLOAT;
-		case ShaderDataTypeH2M::Mat4:     return GL_FLOAT;
-		case ShaderDataTypeH2M::Int:      return GL_INT;
-		case ShaderDataTypeH2M::Int2:     return GL_INT;
-		case ShaderDataTypeH2M::Int3:     return GL_INT;
-		case ShaderDataTypeH2M::Int4:     return GL_INT;
-		case ShaderDataTypeH2M::Bool:     return GL_BOOL;
+		case ShaderDataType::Float:    return GL_FLOAT;
+		case ShaderDataType::Float2:   return GL_FLOAT;
+		case ShaderDataType::Float3:   return GL_FLOAT;
+		case ShaderDataType::Float4:   return GL_FLOAT;
+		case ShaderDataType::Mat3:     return GL_FLOAT;
+		case ShaderDataType::Mat4:     return GL_FLOAT;
+		case ShaderDataType::Int:      return GL_INT;
+		case ShaderDataType::Int2:     return GL_INT;
+		case ShaderDataType::Int3:     return GL_INT;
+		case ShaderDataType::Int4:     return GL_INT;
+		case ShaderDataType::Bool:     return GL_BOOL;
 		}
 
 		Log::GetLogger()->error("Unknown ShaderDataType!");
 		return 0;
 	}
 
-	OpenGLPipelineH2M::OpenGLPipelineH2M(const PipelineSpecificationH2M& spec)
+	OpenGLPipelineH2M::OpenGLPipelineH2M(const PipelineSpecification& spec)
 		: m_Specification(spec)
 	{
 		Invalidate();
@@ -44,7 +44,7 @@ namespace H2M
 	OpenGLPipelineH2M::~OpenGLPipelineH2M()
 	{
 		GLuint rendererID = m_VertexArrayRendererID;
-		RendererH2M::Submit([rendererID]()
+		RenderServices::Submit([rendererID]()
 		{
 			glDeleteVertexArrays(1, &rendererID);
 		});
@@ -99,7 +99,7 @@ namespace H2M
 	void OpenGLPipelineH2M::Bind()
 	{
 		Ref<OpenGLPipelineH2M> instance = this;
-		RendererH2M::Submit([instance]()
+		RenderServices::Submit([instance]()
 		{
 			glBindVertexArray(instance->m_VertexArrayRendererID);
 

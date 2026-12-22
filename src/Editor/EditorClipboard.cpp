@@ -1,9 +1,9 @@
 // Copy and paste of models, mesh parts, lights and UI
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -279,7 +279,7 @@ void CopySelection()
 	Log::GetLogger()->info("Copied {0} entit{1} (Ctrl+V pastes)", s_Clipboard.size(), s_Clipboard.size() == 1 ? "y" : "ies");
 }
 
-// Lights over the limits aren't pasted (see EnvMapVulkanLightsGPU); they keep Cast Shadows (the nearest ones get the
+// Lights over the limits aren't pasted (see LightsGPU); they keep Cast Shadows (the nearest ones get the
 // shadow slots)
 struct PasteLightCounts
 {
@@ -380,10 +380,10 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 			break;
 		case EntityKind::PointLight:
 		{
-			if (lights.Point >= EnvMapVulkanLightsGPU::MaxPointLights)
+			if (lights.Point >= LightsGPU::MaxPointLights)
 			{
 				Log::GetLogger()->warn("Paste: point light '{0}' not pasted: the scene has the most point lights ({1})", copy.Name,
-					EnvMapVulkanLightsGPU::MaxPointLights);
+					LightsGPU::MaxPointLights);
 				return NoEntity;
 			}
 			entity = s_Scene.CreateEntity(copy.Name, parent);
@@ -394,10 +394,10 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 		}
 		case EntityKind::SpotLight:
 		{
-			if (lights.Spot >= EnvMapVulkanLightsGPU::MaxSpotLights)
+			if (lights.Spot >= LightsGPU::MaxSpotLights)
 			{
 				Log::GetLogger()->warn("Paste: spot light '{0}' not pasted: the scene has the most spot lights ({1})", copy.Name,
-					EnvMapVulkanLightsGPU::MaxSpotLights);
+					LightsGPU::MaxSpotLights);
 				return NoEntity;
 			}
 			entity = s_Scene.CreateEntity(copy.Name, parent);

@@ -10,7 +10,7 @@
 #include "Core/Log.h"
 #include "Core/Math.h"
 #include "Core/MousePicker.h"
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Core/Timer.h"
 #include "Core/Util.h"
 #include "ImGui/ImGuiWrapper.h"
@@ -2815,7 +2815,7 @@ void SceneEditorImGuizmo::Render(Window* mainWindow, glm::mat4 projectionMatrix,
         {
             if (object->name == "particle_system")
             {
-                Profiler profiler("SE::SOPS::Render [SO_ID=" + std::to_string(object->id) + "]");
+                ProfilerLegacy profiler("SE::SOPS::Render [SO_ID=" + std::to_string(object->id) + "]");
                 object->Render();
                 GetProfilerResults()->insert(std::make_pair(profiler.GetName(), profiler.Stop()));
             }

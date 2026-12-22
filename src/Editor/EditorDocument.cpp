@@ -2,10 +2,10 @@
 // and the project the scenes belong to: New, Open and Close Project
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 #include "Core/EnginePaths.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -124,17 +124,17 @@ static void MarkSceneSaved()
 static bool SaveSceneTo(const std::string& requestedPath)
 {
 	std::filesystem::path path(requestedPath);
-	path.replace_filename(EnvMapVulkanMaterialLibrary::MakeFileName(path.stem().string(), "Scene") + EnvMapVulkanSceneSerializer::FileExtension);
+	path.replace_filename(MaterialLibrary::MakeFileName(path.stem().string(), "Scene") + EnvMapVulkanSceneSerializer::FileExtension);
 
 	// The parts' materials, and the parents of variants (a variant inherits from its parent's saved file when it is
 	// loaded), parents first: a variant's file refers to its parent's file
-	std::set<EnvMapVulkanMaterial*> visited;
+	std::set<Material*> visited;
 	bool materialsOk = true;
 	uint32_t savedCount = 0;
 	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
-		std::vector<H2M::Ref<EnvMapVulkanMaterial>> chain;
-		for (H2M::Ref<EnvMapVulkanMaterial> material = part.Material; material && visited.insert(material.Raw()).second;
-			material = EnvMapVulkanMaterialLibrary::GetParent(material))
+		std::vector<H2M::Ref<Material>> chain;
+		for (H2M::Ref<Material> material = part.Material; material && visited.insert(material.Raw()).second;
+			material = MaterialLibrary::GetParent(material))
 		{
 			chain.push_back(material);
 		}
@@ -142,7 +142,7 @@ static bool SaveSceneTo(const std::string& requestedPath)
 		{
 			if ((*it)->HasUnsavedChanges())
 			{
-				const bool ok = EnvMapVulkanMaterialLibrary::Save(*it);
+				const bool ok = MaterialLibrary::Save(*it);
 				materialsOk &= ok;
 				savedCount += ok ? 1 : 0;
 			}
@@ -253,14 +253,14 @@ void ForgetSceneEntities()
 	s_EditorSelection.SetPrimary(NoEntity);
 	s_PendingRemoveEntities.clear();
 	s_RenamingEntity = NoEntity;
-	EnvMapVulkanRenderer::OnSceneReplaced(); // what the probes captured belongs to the scene that went
+	Renderer::OnSceneReplaced(); // what the probes captured belongs to the scene that went
 	s_SunRotationSynced = false; // the next scene's rotation is where its sun follows the environment from
 }
 
 // Everything of the current scene goes (the GPU idle first: its models may be in flight)
 static void ClearScene()
 {
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	s_Scene.Clear();
 	ForgetSceneEntities();
 }
@@ -286,9 +286,9 @@ static bool OpenSceneNow(const std::string& filepath)
 {
 	const auto openStart = std::chrono::steady_clock::now();
 	// The open scene's models may still be drawn by frames in flight
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	std::string name, error;
-	EnvMapVulkanRenderSettings settings;
+	RenderSettings settings;
 	std::optional<EnvMapVulkanSceneSerializer::EditorView> savedView;
 	if (!EnvMapVulkanSceneLoader::Open(filepath, s_Scene, name, settings, error, &savedView))
 	{
@@ -324,7 +324,7 @@ static bool OpenSceneNow(const std::string& filepath)
 	// The saved sun stays as it is: a map loaded for the scene doesn't turn it to the map's sun
 	const EnvironmentComponent& environment = s_Scene.Get<EnvironmentComponent>(s_Scene.FindFirst<EnvironmentComponent>());
 	s_PendingSunAlign = false;
-	s_KeepSunOnNextEnvironmentLoad = !environment.FilePath.empty() && environment.FilePath != EnvMapVulkanRenderer::GetEnvironmentMapFile();
+	s_KeepSunOnNextEnvironmentLoad = !environment.FilePath.empty() && environment.FilePath != Renderer::GetEnvironmentMapFile();
 
 	s_RenderSettings = settings;
 	s_SceneName = name;
@@ -631,7 +631,7 @@ void ProcessSceneOperations()
 		// --model-lod, --show-model-lod: the Renderer Stats panel's Model LOD and Show Model LOD
 		s_ViewOptions.ModelLod = Application::Get()->GetCommandLine().ModelLod;
 		s_ViewOptions.ShowModelLod = Application::Get()->GetCommandLine().ShowModelLod;
-		if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !EnvMapVulkanRenderer::IsRayTracingSupported())
+		if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !Renderer::IsRayTracingSupported())
 		{
 			Log::GetLogger()->warn("--debug-view {0} is a ray-traced view: not available without ray tracing", s_ViewOptions.DebugView);
 			s_ViewOptions.DebugView = DebugViewOff;

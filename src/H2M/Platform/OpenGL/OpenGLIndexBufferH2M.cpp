@@ -7,7 +7,7 @@
 #include "OpenGLIndexBufferH2M.h"
 
 #include "H2M/Core/Assertions.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include <GL/glew.h>
 
@@ -24,7 +24,7 @@ namespace H2M {
 		m_LocalData = ByteBuffer::Copy(data, size);
 
 		//	Ref<OpenGLIndexBuffer> instance = this;
-		//	RendererH2M::Submit([instance]() mutable {
+		//	RenderServices::Submit([instance]() mutable {
 		//		glCreateBuffers(1, &instance->m_RendererID);
 		//		glNamedBufferData(instance->m_RendererID, instance->m_Size, instance->m_LocalData.Data, GL_STATIC_DRAW);
 		//	});
@@ -51,7 +51,7 @@ namespace H2M {
 	OpenGLIndexBufferH2M::~OpenGLIndexBufferH2M()
 	{
 		GLuint rendererID = m_RendererID;
-		RendererH2M::Submit([rendererID]() {
+		RenderServices::Submit([rendererID]() {
 			glDeleteBuffers(1, &rendererID);
 		});
 	}
@@ -61,7 +61,7 @@ namespace H2M {
 		m_LocalData = ByteBuffer::Copy(data, size);
 		m_Size = size;
 		Ref<OpenGLIndexBufferH2M> instance = this;
-		RendererH2M::Submit([instance, offset]() {
+		RenderServices::Submit([instance, offset]() {
 			glNamedBufferSubData(instance->m_RendererID, offset, instance->m_Size, instance->m_LocalData.Data);
 		});
 	}
@@ -69,7 +69,7 @@ namespace H2M {
 	void OpenGLIndexBufferH2M::Bind() const
 	{
 		Ref<const OpenGLIndexBufferH2M> instance = this;
-		RendererH2M::Submit([instance]() {
+		RenderServices::Submit([instance]() {
 			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, instance->m_RendererID);
 		});
 	}

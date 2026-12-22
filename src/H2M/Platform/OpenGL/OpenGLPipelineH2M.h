@@ -8,20 +8,20 @@
 
 #pragma once
 
-#include "H2M/Renderer/PipelineH2M.h"
+#include "H2M/Renderer/Pipeline.h"
 
 
 namespace H2M
 {
 
-	class OpenGLPipelineH2M : public PipelineH2M
+	class OpenGLPipelineH2M : public Pipeline
 	{
 	public:
-		OpenGLPipelineH2M(const PipelineSpecificationH2M& spec);
+		OpenGLPipelineH2M(const PipelineSpecification& spec);
 		virtual ~OpenGLPipelineH2M();
 
-		virtual PipelineSpecificationH2M& GetSpecification() { return m_Specification; }
-		virtual const PipelineSpecificationH2M& GetSpecification() const { return m_Specification; }
+		virtual PipelineSpecification& GetSpecification() { return m_Specification; }
+		virtual const PipelineSpecification& GetSpecification() const { return m_Specification; }
 
 		virtual void Invalidate() override;
 
@@ -29,7 +29,7 @@ namespace H2M
 		virtual void Bind() override;
 
 	private:
-		PipelineSpecificationH2M m_Specification;
+		PipelineSpecification m_Specification;
 		uint32_t m_VertexArrayRendererID = 0;
 
 	};

@@ -1,4 +1,4 @@
-// Ambient occlusion, step 4 (see EnvMapVulkanSSAO and Include/SSAO.glslh): the noise of the GTAO
+// Ambient occlusion, step 4 (see SSAO and Include/SSAO.glslh): the noise of the GTAO
 // pass blurred away, over 5 x 5 pixels. A neighbor counts only as far as it belongs to the same surface: by how far it is
 // from the pixel's own plane (its position against the pixel's position and normal) and by how much its normal differs.
 // So the blur never crosses an edge: an object doesn't get the wall's light value behind it, or a dark halo on that wall.

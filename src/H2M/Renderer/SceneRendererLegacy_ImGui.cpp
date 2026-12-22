@@ -3,8 +3,8 @@
 #include "SceneRendererLegacy.h"
 
 #include "H2M/ImGui/ImGuiH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Renderer/ShaderH2M.h"
+#include "H2M/Renderer/RenderServices.h"
+#include "H2M/Renderer/Shader.h"
 
 #include "Core/Application.h"
 #include "Core/Util.h"
@@ -23,7 +23,7 @@ namespace H2M
 
 		if (ImGui::TreeNode("Shaders"))
 		{
-			auto& shaders = ShaderH2M::s_AllShaders;
+			auto& shaders = Shader::s_AllShaders;
 			for (auto& shader : shaders)
 			{
 				if (ImGui::TreeNode(shader->GetName().c_str()))
@@ -50,7 +50,7 @@ namespace H2M
 
 		if (UI::BeginTreeNode("Render Statistics"))
 		{
-			uint32_t frameIndex = RendererH2M::GetCurrentFrameIndex();
+			uint32_t frameIndex = RenderServices::GetCurrentFrameIndex();
 			ImGui::Text("GPU time: %.3fms", m_CommandBuffer->GetExecutionGPUTime(frameIndex));
 
 			ImGui::Text("Shadow Map Pass: %.3fms", m_CommandBuffer->GetExecutionGPUTime(frameIndex, m_GPUTimeQueries.ShadowMapPassQuery));
@@ -64,7 +64,7 @@ namespace H2M
 
 			if (UI::BeginTreeNode("Pipeline Statistics"))
 			{
-				const PipelineStatisticsH2M& pipelineStats = m_CommandBuffer->GetPipelineStatistics(frameIndex);
+				const PipelineStatistics& pipelineStats = m_CommandBuffer->GetPipelineStatistics(frameIndex);
 				ImGui::Text("Input Assembly Vertices: %llu", (unsigned long long)pipelineStats.InputAssemblyVertices);
 				ImGui::Text("Input Assembly Primitives: %llu", (unsigned long long)pipelineStats.InputAssemblyPrimitives);
 				ImGui::Text("Vertex Shader Invocations: %llu", (unsigned long long)pipelineStats.VertexShaderInvocations);
@@ -99,7 +99,7 @@ namespace H2M
 					if (!filename.empty())
 					{
 						std::string filenameStr = Util::ToUtf8(filename);
-						m_BloomDirtTexture = Texture2D_H2M::Create(filenameStr, false);
+						m_BloomDirtTexture = Texture2D::Create(filenameStr, false);
 					}
 				}
 			}

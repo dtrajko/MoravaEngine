@@ -11,7 +11,7 @@
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
 namespace H2M
@@ -19,16 +19,16 @@ namespace H2M
 
 	namespace Utils
 	{
-		static VkPrimitiveTopology GetVulkanTopology(PrimitiveTopologyH2M topology)
+		static VkPrimitiveTopology GetVulkanTopology(PrimitiveTopology topology)
 		{
 			switch (topology)
 			{
-				case PrimitiveTopologyH2M::Points:			return VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
-				case PrimitiveTopologyH2M::Lines:			return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
-				case PrimitiveTopologyH2M::Triangles:		return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-				case PrimitiveTopologyH2M::LineStrip:		return VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
-				case PrimitiveTopologyH2M::TriangleStrip:	return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
-				case PrimitiveTopologyH2M::TriangleFan:	return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
+				case PrimitiveTopology::Points:			return VK_PRIMITIVE_TOPOLOGY_POINT_LIST;
+				case PrimitiveTopology::Lines:			return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
+				case PrimitiveTopology::Triangles:		return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+				case PrimitiveTopology::LineStrip:		return VK_PRIMITIVE_TOPOLOGY_LINE_STRIP;
+				case PrimitiveTopology::TriangleStrip:	return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP;
+				case PrimitiveTopology::TriangleFan:	return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN;
 				default: break;
 			}
 
@@ -37,25 +37,25 @@ namespace H2M
 		}
 	}
 
-	static VkFormat ShaderDataTypeToVulkanFormat(ShaderDataTypeH2M type)
+	static VkFormat ShaderDataTypeToVulkanFormat(ShaderDataType type)
 	{
 		switch (type)
 		{
-			case ShaderDataTypeH2M::Float:  return VK_FORMAT_R32_SFLOAT;
-			case ShaderDataTypeH2M::Float2: return VK_FORMAT_R32G32_SFLOAT;
-			case ShaderDataTypeH2M::Float3: return VK_FORMAT_R32G32B32_SFLOAT;
-			case ShaderDataTypeH2M::Float4: return VK_FORMAT_R32G32B32A32_SFLOAT;
-			case ShaderDataTypeH2M::Int:    return VK_FORMAT_R32_SINT;
-			case ShaderDataTypeH2M::Int2:   return VK_FORMAT_R32G32_SINT;
-			case ShaderDataTypeH2M::Int3:   return VK_FORMAT_R32G32B32_SINT;
-			case ShaderDataTypeH2M::Int4:   return VK_FORMAT_R32G32B32A32_SINT; // bone IDs (skinned meshes)
+			case ShaderDataType::Float:  return VK_FORMAT_R32_SFLOAT;
+			case ShaderDataType::Float2: return VK_FORMAT_R32G32_SFLOAT;
+			case ShaderDataType::Float3: return VK_FORMAT_R32G32B32_SFLOAT;
+			case ShaderDataType::Float4: return VK_FORMAT_R32G32B32A32_SFLOAT;
+			case ShaderDataType::Int:    return VK_FORMAT_R32_SINT;
+			case ShaderDataType::Int2:   return VK_FORMAT_R32G32_SINT;
+			case ShaderDataType::Int3:   return VK_FORMAT_R32G32B32_SINT;
+			case ShaderDataType::Int4:   return VK_FORMAT_R32G32B32A32_SINT; // bone IDs (skinned meshes)
 			default: break;
 		}
 		MORAVA_CORE_ASSERT(false);
 		return VK_FORMAT_UNDEFINED;
 	}
 
-	VulkanPipelineH2M::VulkanPipelineH2M(const PipelineSpecificationH2M& spec)
+	VulkanPipelineH2M::VulkanPipelineH2M(const PipelineSpecification& spec)
 		: m_Specification(spec)
 	{
 		// HZ_CORE_ASSERT(spec.Shader);
@@ -75,7 +75,7 @@ namespace H2M
 #if defined(SCENE_ENV_MAP_VULKAN)
 		Invalidate();
 		// InvalidateEnvMapVulkan();
-		RendererH2M::RegisterShaderDependency(spec.Shader, Ref<PipelineH2M>(this));
+		RenderServices::RegisterShaderDependency(spec.Shader, Ref<Pipeline>(this));
 #else
 		Invalidate();
 #endif
@@ -217,7 +217,7 @@ namespace H2M
 			std::vector<VkDynamicState> dynamicStateEnables;
 			dynamicStateEnables.push_back(VK_DYNAMIC_STATE_VIEWPORT);
 			dynamicStateEnables.push_back(VK_DYNAMIC_STATE_SCISSOR);
-			if (m_Specification.Topology == PrimitiveTopologyH2M::Lines || m_Specification.Topology == PrimitiveTopologyH2M::LineStrip || m_Specification.Wireframe)
+			if (m_Specification.Topology == PrimitiveTopology::Lines || m_Specification.Topology == PrimitiveTopology::LineStrip || m_Specification.Wireframe)
 			{
 				dynamicStateEnables.push_back(VK_DYNAMIC_STATE_LINE_WIDTH);
 			}
@@ -252,7 +252,7 @@ namespace H2M
 
 			// Vertex input descriptor
 
-			VertexBufferLayoutH2M& layout = m_Specification.Layout;
+			VertexBufferLayout& layout = m_Specification.Layout;
 
 			// Vertex input binding
 			// This example uses a single vertex input binding at binding point 0 (see vkCmdBindVertexBuffers)
@@ -312,7 +312,7 @@ namespace H2M
 
 			// Per-instance attributes (InstanceLayout): binding 1, at the locations after the per-vertex ones
 			std::vector<VkVertexInputBindingDescription> vertexInputBindings = { vertexInputBinding };
-			VertexBufferLayoutH2M& instanceLayout = m_Specification.InstanceLayout;
+			VertexBufferLayout& instanceLayout = m_Specification.InstanceLayout;
 			if (instanceLayout.GetElementCount())
 			{
 				VkVertexInputBindingDescription& instanceInputBinding = vertexInputBindings.emplace_back();
@@ -381,7 +381,7 @@ namespace H2M
 	void VulkanPipelineH2M::InvalidateEnvMapVulkan()
 	{
 		// Ref<VulkanPipelineH2M> instance = this;
-		// RendererH2M::Submit([instance]() mutable {});
+		// RenderServices::Submit([instance]() mutable {});
 
 		{
 			// HZ_CORE_WARN("[VulkanPipeline] Creating pipeline {0}", instance->m_Specification.DebugName);
@@ -484,26 +484,26 @@ namespace H2M
 						break;
 
 					const auto& attachmentSpec = framebuffer->GetSpecification().Attachments.Attachments[i];
-					FramebufferBlendModeH2M blendMode = framebuffer->GetSpecification().BlendMode == FramebufferBlendModeH2M::None
+					FramebufferBlendMode blendMode = framebuffer->GetSpecification().BlendMode == FramebufferBlendMode::None
 						? attachmentSpec.BlendMode
 						: framebuffer->GetSpecification().BlendMode;
 
 					blendAttachmentStates[i].blendEnable = attachmentSpec.Blend && m_Specification.Blend ? VK_TRUE : VK_FALSE;
-					if (blendMode == FramebufferBlendModeH2M::SrcAlphaOneMinusSrcAlpha)
+					if (blendMode == FramebufferBlendMode::SrcAlphaOneMinusSrcAlpha)
 					{
 						blendAttachmentStates[i].srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
 						blendAttachmentStates[i].dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
 						blendAttachmentStates[i].srcAlphaBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
 						blendAttachmentStates[i].dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
 					}
-					else if (blendMode == FramebufferBlendModeH2M::OneZero)
+					else if (blendMode == FramebufferBlendMode::OneZero)
 					{
 						blendAttachmentStates[i].srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
 						blendAttachmentStates[i].dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;
 						blendAttachmentStates[i].srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
 						blendAttachmentStates[i].dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
 					}
-					else if (blendMode == FramebufferBlendModeH2M::Zero_SrcColor)
+					else if (blendMode == FramebufferBlendMode::Zero_SrcColor)
 					{
 						blendAttachmentStates[i].srcColorBlendFactor = VK_BLEND_FACTOR_ZERO;
 						blendAttachmentStates[i].dstColorBlendFactor = VK_BLEND_FACTOR_SRC_COLOR;
@@ -538,7 +538,7 @@ namespace H2M
 			std::vector<VkDynamicState> dynamicStateEnables;
 			dynamicStateEnables.push_back(VK_DYNAMIC_STATE_VIEWPORT);
 			dynamicStateEnables.push_back(VK_DYNAMIC_STATE_SCISSOR);
-			if (m_Specification.Topology == PrimitiveTopologyH2M::Lines || m_Specification.Topology == PrimitiveTopologyH2M::LineStrip || m_Specification.Wireframe)
+			if (m_Specification.Topology == PrimitiveTopology::Lines || m_Specification.Topology == PrimitiveTopology::LineStrip || m_Specification.Wireframe)
 				dynamicStateEnables.push_back(VK_DYNAMIC_STATE_LINE_WIDTH);
 
 			VkPipelineDynamicStateCreateInfo dynamicState = {};
@@ -568,8 +568,8 @@ namespace H2M
 			multisampleState.pSampleMask = nullptr;
 
 			// Vertex input descriptor
-			VertexBufferLayoutH2M& layout = m_Specification.Layout;
-			VertexBufferLayoutH2M& instanceLayout = m_Specification.InstanceLayout;
+			VertexBufferLayout& layout = m_Specification.Layout;
+			VertexBufferLayout& instanceLayout = m_Specification.InstanceLayout;
 
 			std::vector<VkVertexInputBindingDescription> vertexInputBindingDescriptions;
 

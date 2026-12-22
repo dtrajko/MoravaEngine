@@ -11,9 +11,9 @@
 #include "H2M/Core/Ref.h"
 #include "H2M/Core/UUIDLegacy.h"
 #include "H2M/Editor/EditorCameraH2M.h"
-#include "H2M/Renderer/MaterialH2M.h"
-#include "H2M/Renderer/SceneEnvironmentH2M.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/ShaderMaterial.h"
+#include "H2M/Renderer/SceneEnvironment.h"
+#include "H2M/Renderer/Texture.h"
 #include "H2M/Scene/ComponentsH2M.h"
 #include "H2M/Scene/SceneCameraH2M.h"
 
@@ -71,7 +71,7 @@ namespace H2M
 
 	class EntityH2M;
 	class SceneRendererLegacy;
-	class Renderer2D_H2M;
+	class Renderer2D;
 
 	using EntityMapH2M = std::unordered_map<UUIDLegacy, entt::entity>;
 
@@ -123,12 +123,12 @@ namespace H2M
 		inline void SetCamera(const CameraH2M& camera) { m_Camera = camera; };
 		inline CameraH2M* GetCamera() { return &m_Camera; }
 
-		void SetSkyboxMaterial(Ref<MaterialH2M> skyboxMaterial) { m_SkyboxMaterial = skyboxMaterial; }
-		Ref<MaterialH2M> GetSkyboxMaterial() { return m_SkyboxMaterial; }
+		void SetSkyboxMaterial(Ref<ShaderMaterial> skyboxMaterial) { m_SkyboxMaterial = skyboxMaterial; }
+		Ref<ShaderMaterial> GetSkyboxMaterial() { return m_SkyboxMaterial; }
 
-		void SetEnvironment(const EnvironmentH2M& environment);
-		inline const EnvironmentH2M& GetEnvironment() const { return m_Environment; }
-		void SetSkybox(const Ref<TextureCubeH2M>& skybox);
+		void SetEnvironment(const Environment& environment);
+		inline const Environment& GetEnvironment() const { return m_Environment; }
+		void SetSkybox(const Ref<TextureCube>& skybox);
 
 		LightH2M& GetLight() { return m_Light; }
 		inline const LightH2M& GetLight() const { return m_Light; }
@@ -204,12 +204,12 @@ namespace H2M
 		LightH2M m_Light;
 		float m_LightMultiplier = 0.3f;
 
-		EnvironmentH2M m_Environment;
+		Environment m_Environment;
 		float m_EnvironmentIntensity = 1.0f;
-		Ref<TextureCubeH2M> m_SkyboxTexture;
+		Ref<TextureCube> m_SkyboxTexture;
 		MoravaShader* m_ShaderSkybox;
 
-		Ref<MaterialH2M> m_SkyboxMaterial;
+		Ref<ShaderMaterial> m_SkyboxMaterial;
 
 		entt::entity m_SelectedEntity;
 
@@ -223,7 +223,7 @@ namespace H2M
 
 		std::vector<std::function<void()>> m_PostUpdateQueue;
 
-		Ref<Renderer2D_H2M> m_SceneRenderer2D;
+		Ref<Renderer2D> m_SceneRenderer2D;
 
 		float m_SkyboxLod = 0.0f;
 		bool m_IsPlaying = false;

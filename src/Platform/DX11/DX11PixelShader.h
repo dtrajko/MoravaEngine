@@ -25,7 +25,7 @@ public:
 	void BindConstantBuffer(H2M::Ref<DX11ConstantBuffer> constantBuffer);
 
 	// moved from DX11Context
-	void SetTextures(const std::vector<H2M::Ref<H2M::TextureH2M>>& textures);
+	void SetTextures(const std::vector<H2M::Ref<H2M::Texture>>& textures);
 
 private:
 	bool CompileDX11Shader(const wchar_t* fileName);

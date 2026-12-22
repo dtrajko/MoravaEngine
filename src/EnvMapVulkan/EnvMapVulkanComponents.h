@@ -1,9 +1,9 @@
 #pragma once
 
-#include "EnvMapVulkanAntialiasingMode.h"
+#include "Renderer/AntialiasingMode.h"
 
-#include "EnvMapVulkanProbes.h"
-#include "EnvMapVulkanWater.h"
+#include "Renderer/Probes.h"
+#include "Renderer/Water.h"
 
 #include "H2M/Core/Ref.h"
 
@@ -33,7 +33,7 @@ namespace H2M
 {
 	class ModelH2M;
 }
-class EnvMapVulkanMaterial;
+class Material;
 class NavMesh;
 struct NavMeshData;
 
@@ -125,7 +125,7 @@ struct MeshPartComponent
 {
 	uint32_t MeshIndex = 0;                            // in the model's meshes (shifts when other parts are removed)
 	uint32_t SourceMeshIndex = 0;                      // in the model file's meshes (stable: saved scenes match parts by it)
-	H2M::Ref<EnvMapVulkanMaterial> Material;        // from the Material Library (by ID in saved scenes, see Phase 4)
+	H2M::Ref<::Material> Material;      // from the Material Library (by ID in saved scenes, see Phase 4)
 	glm::mat4 OriginalTransform = glm::mat4(1.0f);     // as loaded from the file (Reset Mesh)
 	// Runtime: the transform last written into the model's mesh (the part's transform is written again only when it
 	// differs, so an imported transform Euler angles can't reproduce exactly, e.g. a mirrored part, stays until edited)
@@ -174,21 +174,21 @@ struct SpotLightComponent
 // Height, Size and Rotation are filled from the transform before rendering.
 struct WaterComponent
 {
-	EnvMapVulkanWaterSettings Settings;
+	WaterSettings Settings;
 };
 
 // The probe volume (at most one per scene): a box with a grid of probes that hold the scene's indirect light (see
-// EnvMapVulkanProbes). Its placement is the entity's transform: translation = the box's center, scale = its size in
+// Probes). Its placement is the entity's transform: translation = the box's center, scale = its size in
 // meters; it isn't turned (the rotation is kept at 0). The settings' own Center and Size are filled from the transform
 // before rendering.
 struct ProbeVolumeComponent
 {
-	EnvMapVulkanProbeVolumeSettings Settings;
+	ProbeVolumeSettings Settings;
 };
 
 // A terrain made from a seed (World/Terrain.h, docs/engine/Game_Engine_Runtime_Guide.html): hills, valleys and a flat area
 // to start in, a square of Settings.Size meters around the entity's position. Its heights and meshes aren't saved: they are
-// made from the settings when the scene opens, and again when the shape's settings change (EnvMapVulkanTerrain::Update).
+// made from the settings when the scene opens, and again when the shape's settings change (TerrainRenderer::Update).
 // It is drawn in chunks, by the library materials of its three layers (sand low down, rock on steep slopes and high up,
 // grass elsewhere; none: a plain color), and physics gets a static height field of it (Friction), without a Collider.
 // Placement: the entity's translation only (not turned, not scaled: kept so by the editor).
@@ -203,12 +203,12 @@ struct TerrainComponent
 	{
 		uint64_t ID = 0;
 		std::string File;
-		H2M::Ref<EnvMapVulkanMaterial> Material; // runtime: found by ID or loaded from File (EnvMapVulkanTerrain::Update)
+		H2M::Ref<::Material> Material; // runtime: found by ID or loaded from File (TerrainRenderer::Update)
 	};
 	std::array<LayerMaterial, LayerCount> Layers;
 
 	// What the ground follows (Settings' Guide values): model entities (a road) whose surfaces it keeps just below and its
-	// hills near at their heights. Their triangles as drawn (EnvMapVulkanTerrain::GatherGuides); moving one makes the terrain again
+	// hills near at their heights. Their triangles as drawn (TerrainRenderer::GatherGuides); moving one makes the terrain again
 	std::vector<EnvMapVulkanEntityID> Guides;
 
 	// Runtime: made from the settings, shared by the copies of the scene (Play)
@@ -220,7 +220,7 @@ struct TerrainComponent
 
 // Trees, bushes and rocks scattered over the terrain of the same entity (World/Foliage.h; the racing game's Phase 8): the
 // settings only are saved (Foliage: in the .mscene, each species' model by file and ID). The places are made from them and
-// the terrain's heights when the scene opens, and again when a setting or the terrain's shape changes (EnvMapVulkanFoliage).
+// the terrain's heights when the scene opens, and again when a setting or the terrain's shape changes (FoliageRenderer).
 // The copies are drawn only: no colliders
 struct FoliageComponent
 {
@@ -298,7 +298,7 @@ struct RouteComponent
 };
 
 // Particles that start at the entity (World/Particles.h; docs/engine/Game_Engine_Runtime_Guide.html, 12.1): the settings are
-// saved, the particles live on the GPU (EnvMapVulkanParticles). While a game runs every emitter emits; in the editor's Edit
+// saved, the particles live on the GPU (Particles). While a game runs every emitter emits; in the editor's Edit
 // only the selected ones do (and those under a selected entity), as a preview. A script's requests wait here for the
 // renderer's next frame.
 struct ParticleEmitterComponent
@@ -320,7 +320,7 @@ struct DecalComponent
 };
 
 // Marks the entity leaves behind as it moves: skid marks (World/Trails.h; docs/engine/Game_Engine_Runtime_Guide.html, 12.2).
-// The settings are saved; the points live here while the scene runs (the renderer adds them: EnvMapVulkanTrails) and go
+// The settings are saved; the points live here while the scene runs (the renderer adds them: Trails) and go
 // with a copy of the scene. While a game runs every trail leaves points; in the editor's Edit only the selected ones do
 // (and those under a selected entity), as a preview.
 struct TrailComponent

@@ -2,12 +2,12 @@
 
 #include "Core/CommonValues.h"
 
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 #include <string>
 
 
-class MoravaTexture : public H2M::Texture2D_H2M
+class MoravaTexture : public H2M::Texture2D
 {
 public:
 	struct Specification
@@ -40,10 +40,10 @@ public:
 	virtual bool Load(bool flipVert = false) = 0;
 	virtual void CreateAPISpecific() = 0;
 	virtual void Save() = 0;
-	virtual H2M::ImageFormatH2M GetFormat() = 0;
+	virtual H2M::ImageFormat GetFormat() = 0;
 
-	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D_H2M
-	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const = 0;
+	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D
+	virtual H2M::Ref<H2M::Image2D> GetImage() const = 0;
 	virtual void Lock() = 0;
 	virtual void Unlock() = 0;
 	virtual H2M::ByteBuffer GetWriteableBuffer() = 0;
@@ -51,12 +51,12 @@ public:
 	virtual bool Loaded() const = 0;
 	virtual std::string GetPath() const = 0;
 	virtual void Bind(uint32_t textureSlot = 0) const = 0;
-	virtual H2M::ImageFormatH2M GetFormat() const = 0;
+	virtual H2M::ImageFormat GetFormat() const = 0;
 	virtual uint32_t GetMipLevelCount() const = 0;
 	virtual uint64_t GetHash() const = 0;
-	virtual bool operator==(const H2M::TextureH2M& other) const = 0;
+	virtual bool operator==(const H2M::Texture& other) const = 0;
 	virtual uint32_t GetRendererID() const = 0;
-	// END pure virtual methods inherited from HazelTexture/Texture2D_H2M
+	// END pure virtual methods inherited from HazelTexture/Texture2D
 
 	virtual bool IsLoaded() const = 0;
 

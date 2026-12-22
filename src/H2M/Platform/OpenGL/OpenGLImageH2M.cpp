@@ -6,22 +6,22 @@
 
 #include "OpenGLImageH2M.h"
 
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 
 namespace H2M {
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecificationH2M specification)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecification specification)
 		: m_Format(specification.Format), m_Width(specification.Width), m_Height(specification.Height)
 	{
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecificationH2M specification, ByteBuffer buffer)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecification specification, ByteBuffer buffer)
 		: m_Format(specification.Format), m_Width(specification.Width), m_Height(specification.Height), m_ImageData(buffer)
 	{
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecificationH2M specification, const void* data)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageSpecification specification, const void* data)
 		: m_Format(specification.Format), m_Width(specification.Width), m_Height(specification.Height)
 	{
 		if (data)
@@ -30,12 +30,12 @@ namespace H2M {
 		}
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, ByteBuffer buffer)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormat format, uint32_t width, uint32_t height, ByteBuffer buffer)
 		: m_Format(format), m_Width(width), m_Height(height), m_ImageData(buffer)
 	{
 	}
 
-	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	OpenGLImage2D_H2M::OpenGLImage2D_H2M(ImageFormat format, uint32_t width, uint32_t height, const void* data)
 		: m_Format(format), m_Width(width), m_Height(height)
 	{
 		// TODO: Local storage should be optional
@@ -89,7 +89,7 @@ namespace H2M {
 		glSamplerParameteri(m_SamplerRendererID, GL_TEXTURE_WRAP_T, GL_REPEAT);
 	}
 
-	void OpenGLImage2D_H2M::InvalidateOld(bool srgb, TextureWrapH2M wrap, bool isHDR)
+	void OpenGLImage2D_H2M::InvalidateOld(bool srgb, TextureWrap wrap, bool isHDR)
 	{
 		if (srgb)
 		{
@@ -110,7 +110,7 @@ namespace H2M {
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-			GLenum localWrap = (wrap == TextureWrapH2M::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
+			GLenum localWrap = (wrap == TextureWrap::Clamp) ? GL_CLAMP_TO_EDGE : GL_REPEAT;
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, (GLint)localWrap);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, (GLint)localWrap);
 			glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_R, (GLint)localWrap);

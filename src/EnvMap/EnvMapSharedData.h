@@ -43,6 +43,6 @@ public:
 	static H2M::Ref<OmniShadowMap> s_OmniShadowMapPointLight;
 	static H2M::Ref<OmniShadowMap> s_OmniShadowMapSpotLight;
 
-	static H2M::Ref<ShadowMap> s_ShadowMapDirLight;
+	static H2M::Ref<ShadowMapLegacy> s_ShadowMapDirLight;
 
 };

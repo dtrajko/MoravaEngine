@@ -1,4 +1,4 @@
-// Caustics (see EnvMapVulkanWater.h): the pattern of light the waves focus on what is under the water.
+// Caustics (see Water.h): the pattern of light the waves focus on what is under the water.
 // A grid over the water surface, one vertex per sample of the waves: each vertex follows the sun's ray through the surface,
 // bent by the wave normal there (Snell's law), down to the focus depth; the triangles are drawn where the rays land, with
 // additive blending. A triangle that the waves squeezed into a smaller area brings its light there: the light per texel is

@@ -6,7 +6,7 @@
 #pragma once
 
 #include "H2M/Core/Assertions.h"
-#include "H2M/Renderer/UniformBufferSetH2M.h"
+#include "H2M/Renderer/UniformBufferSet.h"
 
 #include <map>
 
@@ -14,7 +14,7 @@
 namespace H2M
 {
 
-	class VulkanUniformBufferSetH2M : public UniformBufferSetH2M
+	class VulkanUniformBufferSetH2M : public UniformBufferSet
 	{
 
 	public:
@@ -25,12 +25,12 @@ namespace H2M
 		{
 			for (uint32_t frame = 0; frame < m_Frames; frame++)
 			{
-				Ref<UniformBufferH2M> uniformBuffer = UniformBufferH2M::Create(size, binding);
+				Ref<UniformBuffer> uniformBuffer = UniformBuffer::Create(size, binding);
 				Set(uniformBuffer, 0, frame);
 			}
 		}
 
-		virtual Ref<UniformBufferH2M> Get(uint32_t binding, uint32_t set = 0, uint32_t frame = 0) override
+		virtual Ref<UniformBuffer> Get(uint32_t binding, uint32_t set = 0, uint32_t frame = 0) override
 		{
 			MORAVA_CORE_ASSERT(m_UniformBuffers.find(frame) != m_UniformBuffers.end());
 			MORAVA_CORE_ASSERT(m_UniformBuffers.at(frame).find(set) != m_UniformBuffers.at(frame).end());
@@ -39,14 +39,14 @@ namespace H2M
 			return m_UniformBuffers.at(frame).at(set).at(binding);
 		}
 
-		virtual void Set(Ref<UniformBufferH2M> uniformBuffer, uint32_t set = 0, uint32_t frame = 0) override
+		virtual void Set(Ref<UniformBuffer> uniformBuffer, uint32_t set = 0, uint32_t frame = 0) override
 		{
 			m_UniformBuffers[frame][set][uniformBuffer->GetBinding()] = uniformBuffer;
 		}
 
 	private:
 		uint32_t m_Frames;
-		std::map<uint32_t, std::map<uint32_t, std::map<uint32_t, Ref<UniformBufferH2M>>>> m_UniformBuffers; // frame->set->binding
+		std::map<uint32_t, std::map<uint32_t, std::map<uint32_t, Ref<UniformBuffer>>>> m_UniformBuffers; // frame->set->binding
 
 	};
 

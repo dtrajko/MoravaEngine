@@ -18,18 +18,18 @@ namespace H2M
 	// VertexBuffer
 	//////////////////////////////////////////////////////////////////////////////////
 
-	static GLenum OpenGLUsage(VertexBufferUsageH2M usage)
+	static GLenum OpenGLUsage(VertexBufferUsage usage)
 	{
 		switch (usage)
 		{
-		case VertexBufferUsageH2M::Static:    return GL_STATIC_DRAW;
-		case VertexBufferUsageH2M::Dynamic:   return GL_DYNAMIC_DRAW;
+		case VertexBufferUsage::Static:    return GL_STATIC_DRAW;
+		case VertexBufferUsage::Dynamic:   return GL_DYNAMIC_DRAW;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown vertex buffer usage");
 		return 0;
 	}
 
-	OpenGLVertexBufferH2M::OpenGLVertexBufferH2M(void* data, uint32_t size, VertexBufferUsageH2M usage)
+	OpenGLVertexBufferH2M::OpenGLVertexBufferH2M(void* data, uint32_t size, VertexBufferUsage usage)
 		: m_Size(size), m_Usage(usage)
 	{
 		m_LocalData = ByteBuffer::Copy(data, size);
@@ -38,7 +38,7 @@ namespace H2M
 		glNamedBufferData(m_RendererID, m_Size, m_LocalData.Data, OpenGLUsage(m_Usage));
 	}
 
-	OpenGLVertexBufferH2M::OpenGLVertexBufferH2M(uint32_t size, VertexBufferUsageH2M usage)
+	OpenGLVertexBufferH2M::OpenGLVertexBufferH2M(uint32_t size, VertexBufferUsage usage)
 		: m_Size(size), m_Usage(usage)
 	{
 		glCreateBuffers(1, &m_RendererID);

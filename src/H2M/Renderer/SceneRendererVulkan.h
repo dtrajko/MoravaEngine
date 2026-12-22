@@ -81,11 +81,11 @@ namespace H2M {
 		static void SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
 		static void SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
 
-		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<MaterialH2M> overrideMaterial = Ref<MaterialH2M>());
+		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<ShaderMaterial> overrideMaterial = Ref<ShaderMaterial>());
 		static void SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
-		static Ref<RenderPassH2M> GetFinalRenderPass();
-		static Ref<Texture2D_H2M> GetFinalPassImage(); // previously: GetFinalColorBuffer
+		static Ref<RenderPass> GetFinalRenderPass();
+		static Ref<Texture2D> GetFinalPassImage(); // previously: GetFinalColorBuffer
 
 		static SceneRendererOptionsVulkan& GetOptions();
 
@@ -103,7 +103,7 @@ private:
 	private:
 		Ref<SceneLegacy> m_Scene;
 		SceneRendererSpecificationVulkan m_Specification;
-		Ref<RenderCommandBufferH2M> m_CommandBuffer;
+		Ref<RenderCommandBuffer> m_CommandBuffer;
 
 	private:
 		bool m_NeedsResize = false;

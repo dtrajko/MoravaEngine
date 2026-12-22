@@ -1,4 +1,4 @@
-// The probes of the probe volume, shown as small balls (see EnvMapVulkanProbes): each ball is lit by
+// The probes of the probe volume, shown as small balls (see Probes): each ball is lit by
 // its own probe only, so it shows what the probe holds: the light arriving there from every direction, as a white matte
 // ball would show it. Drawn into the scene pass after the opaque meshes.
 // No mesh: one square per probe (6 vertices, an instance per probe) that faces the camera; the fragment stage cuts the

@@ -1,4 +1,4 @@
-// Particles, step 2 (see EnvMapVulkanParticles): an emitter's new particles of this frame, one thread
+// Particles, step 2 (see Particles): an emitter's new particles of this frame, one thread
 // each, into its slice of the pool where the ring's next ones go (the oldest ones' places). The i-th of n started at the
 // point i / n of the frame: from that point of the emitter's way since the last frame (a fast emitter leaves an even
 // trail, not a clump per frame), and it has lived the rest of the frame (moved for that time).

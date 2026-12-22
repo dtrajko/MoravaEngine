@@ -35,7 +35,7 @@ struct DebugOverlayGame
 	static DebugOverlayGame Gather(const GameLoop& loop, GameSystems& systems, const EnvMapVulkanScene& scene, const std::string& sceneName);
 };
 
-// The renderer's numbers (EnvMapVulkanProfiler: the last finished frame)
+// The renderer's numbers (Profiler: the last finished frame)
 struct DebugOverlayFrame
 {
 	struct Pass
@@ -108,7 +108,7 @@ struct DebugOverlayFrame
  * Not UI entities: drawn by the engine after the game's UI, in the HUD's font, at a fixed size in pixels (times the
  * display's content scale, so it reads the same on a Retina display); no scene has it, so a game can't break, hide or save
  * it. It takes no input besides its key. No graphics API here: it adds quads to the frame's UIDrawList, which the renderer
- * draws (EnvMapVulkanUI).
+ * draws (UIRenderer).
  */
 namespace DebugOverlay
 {

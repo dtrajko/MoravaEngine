@@ -1,4 +1,4 @@
-// The path tracer (see EnvMapVulkanPathTracer and Phase H.4 of
+// The path tracer (see PathTracer and Phase H.4 of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): the whole image by rays, as a reference to compare the renderer with.
 // Nothing here comes from the rasterizer, the probes, the ambient occlusion or the reflection image: a pixel's light is
 // found by following its path through the scene, bounce after bounce, as light really travels (backwards: from the
@@ -27,7 +27,7 @@
 
 #include "Include/RayTracing.glslh"
 
-// Must match EnvMapVulkanPathTracer::Push
+// Must match PathTracer::Push
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS PathTracePush
 {

@@ -4,11 +4,11 @@
  * @licence Apache License 2.0
  */
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include <GL/glew.h>
 
-#include "H2M/Renderer/ShaderH2M.h"
+#include "H2M/Renderer/Shader.h"
 
 
 namespace H2M
@@ -34,7 +34,7 @@ namespace H2M
 		}
 	}
 
-	void RendererAPI_H2M::Init()
+	void RendererAPI::Init()
 	{
 		glDebugMessageCallback(OpenGLLogMessage, nullptr);
 		glEnable(GL_DEBUG_OUTPUT);
@@ -77,31 +77,31 @@ namespace H2M
 		LoadRequiredAssets();
 	}
 
-	void RendererAPI_H2M::Shutdown()
+	void RendererAPI::Shutdown()
 	{
 	}
 
-	void RendererAPI_H2M::LoadRequiredAssets()
+	void RendererAPI::LoadRequiredAssets()
 	{
 	}
 
-	void RendererAPI_H2M::Clear(float r, float g, float b, float a)
+	void RendererAPI::Clear(float r, float g, float b, float a)
 	{
 		glClearColor(r, g, b, a);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 	}
 
-	void RendererAPI_H2M::SetClearColor(float r, float g, float b, float a)
+	void RendererAPI::SetClearColor(float r, float g, float b, float a)
 	{
 		glClearColor(r, g, b, a);
 	}
 
-	void RendererAPI_H2M::SetLineThickness(float thickness)
+	void RendererAPI::SetLineThickness(float thickness)
 	{
 		glLineWidth(thickness);
 	}
 
-	void RendererAPI_H2M::DrawIndexed(uint32_t indexCount, PrimitiveTypeH2M type, bool depthTest)
+	void RendererAPI::DrawIndexed(uint32_t indexCount, PrimitiveType type, bool depthTest)
 	{
 		if (!depthTest)
 		{
@@ -111,10 +111,10 @@ namespace H2M
 		GLenum glPrimitiveType = 0;
 		switch (type)
 		{
-			case PrimitiveTypeH2M::Triangles:
+			case PrimitiveType::Triangles:
 				glPrimitiveType = GL_TRIANGLES;
 				break;
-			case PrimitiveTypeH2M::Lines:
+			case PrimitiveType::Lines:
 				glPrimitiveType = GL_LINES;
 				break;
 		}
@@ -127,13 +127,13 @@ namespace H2M
 		}
 	}
 
-	void RendererAPI_H2M::DrawLines(Ref<VertexArrayH2M> vertexArray, uint32_t vertexCount)
+	void RendererAPI::DrawLines(Ref<VertexArray> vertexArray, uint32_t vertexCount)
 	{
 		vertexArray->Bind();
 		glDrawArrays(GL_LINES, 0, vertexCount);
 	}
 
-	void RendererAPI_H2M::SetLineWidth(float width)
+	void RendererAPI::SetLineWidth(float width)
 	{
 		glLineWidth(width);
 	}

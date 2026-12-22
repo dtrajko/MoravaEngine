@@ -6,7 +6,7 @@
 /**
  * How much of the renderer's work a game asks of the computer (docs/engine/Game_Engine_Runtime_Guide.html, 11.4). High is
  * the scene as it was made in the editor. Ultra asks more of it, Medium and Low less: what each tier does to the scene's
- * render settings is EnvMapVulkanQuality::Apply. Auto is no tier: the game picks one for the GPU (ChooseQualityTier).
+ * render settings is Quality::Apply. Auto is no tier: the game picks one for the GPU (ChooseQualityTier).
  *
  * The numbers are C#'s QualityLevel.
  */

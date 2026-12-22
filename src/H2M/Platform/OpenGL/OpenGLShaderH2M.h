@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/ShaderH2M.h"
+#include "H2M/Renderer/Shader.h"
 
 #include <spirv_glsl.hpp>
 
@@ -16,7 +16,7 @@
 namespace H2M
 {
 
-	class OpenGLShaderH2M : public ShaderH2M
+	class OpenGLShaderH2M : public Shader
 	{
 	public:
 		OpenGLShaderH2M() = default;
@@ -54,10 +54,10 @@ namespace H2M
 
 		virtual const std::string& GetName() const override { return m_Name; }
 
-		virtual const std::unordered_map<std::string, ShaderBufferH2M>& GetShaderBuffers() const override { return m_Buffers; }
-		virtual const std::unordered_map<std::string, ShaderResourceDeclarationH2M>& GetResources() const override { return m_Resources; }
+		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override { return m_Buffers; }
+		virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override { return m_Resources; }
 
-		const ShaderResourceDeclarationH2M* GetShaderResource(const std::string& name);
+		const ShaderResourceDeclaration* GetShaderResource(const std::string& name);
 
 		static void ClearUniformBuffers();
 
@@ -110,10 +110,10 @@ namespace H2M
 		std::unordered_map<GLenum, std::string> m_ShaderSource;
 
 		std::vector<ShaderReloadedCallback> m_ShaderReloadedCallbacks;
-		inline static std::unordered_map<uint32_t, ShaderUniformBufferH2M> s_UniformBuffers;
+		inline static std::unordered_map<uint32_t, ShaderUniformBuffer> s_UniformBuffers;
 
-		std::unordered_map<std::string, ShaderBufferH2M> m_Buffers;
-		std::unordered_map<std::string, ShaderResourceDeclarationH2M> m_Resources;
+		std::unordered_map<std::string, ShaderBuffer> m_Buffers;
+		std::unordered_map<std::string, ShaderResourceDeclaration> m_Resources;
 		std::unordered_map<std::string, GLint> m_UniformLocations;
 
 	};

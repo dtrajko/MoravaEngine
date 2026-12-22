@@ -1,4 +1,4 @@
-// The push constants of the probe capture (ProbeCapture_Static.glsl, ProbeCapture_Anim.glsl, see EnvMapVulkanProbes):
+// The push constants of the probe capture (ProbeCapture_Static.glsl, ProbeCapture_Anim.glsl, see Probes):
 // one block for both stages, 128 bytes (the size Vulkan guarantees), so the mesh's transform is stored as its three
 // rows (its fourth is always 0, 0, 0, 1).
 #ifndef PROBE_CAPTURE_GLSLH

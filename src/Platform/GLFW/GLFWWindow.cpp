@@ -14,8 +14,8 @@
 
 #include "Input/InputSystem.h"
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
-#include "Renderer/RendererBasic.h"
+#include "H2M/Renderer/RendererAPI.h"
+#include "Renderer_Legacy/RendererBasic.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -82,11 +82,11 @@ void GLFWWindow::Init()
 
 	InitGLFW(m_Specification);
 
-	m_RendererContext = H2M::RendererContextH2M::Create(this);
+	m_RendererContext = H2M::RendererContext::Create(this);
 	m_RendererContext->Init();
 
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
 		H2M::Ref<H2M::VulkanContextH2M> context = m_RendererContext.As<H2M::VulkanContextH2M>();
 
@@ -172,7 +172,7 @@ void GLFWWindow::InitGLFW(const WindowSpecification& props)
 	// Allow forward compatibility
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	}
@@ -252,7 +252,7 @@ void GLFWWindow::SwapBuffers()
 
 void GLFWWindow::SetVSync(bool enabled)
 {
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
 	{
 		if (enabled) {
 			glfwSwapInterval(1);
@@ -262,7 +262,7 @@ void GLFWWindow::SetVSync(bool enabled)
 		}
 	}
 #if defined(GRAPHICS_API_VULKAN)
-	else if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan && m_Data.VSync != enabled)
+	else if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan && m_Data.VSync != enabled)
 	{
 		if (RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr)
 		{

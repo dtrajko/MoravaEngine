@@ -7,8 +7,8 @@
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #endif
-#include "H2M/Renderer/RendererAPI_H2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RendererAPI.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "Core/CpuStats.h"
 #include "Core/FrameLimiter.h"
@@ -20,7 +20,7 @@
 #include "Audio/AudioEngine.h"
 #include "Physics/PhysicsWorld.h"
 #include "Scripting/ScriptHost.h"
-#include "Renderer/RendererBasic.h"
+#include "Renderer_Legacy/RendererBasic.h"
 #include "Scene/AppScene.h"
 
 #include <algorithm>
@@ -504,15 +504,15 @@ void Application::OnInit()
 		PushOverlay(m_ImGuiLayer);
 	}
 
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
 	{
 #if defined(OPENGL_4_5_PLUS)
-		H2M::RendererH2M::Init();
+		H2M::RenderServices::Init();
 #endif
 	}
 	else
 	{
-		H2M::RendererH2M::Init();
+		H2M::RenderServices::Init();
 	}
 
 	m_Client->PushLayers(*this);
@@ -544,7 +544,7 @@ void Application::RenderImGui()
 	m_ImGuiLayer->Begin();
 
 	// ImGui::Begin("Renderer");
-	// auto caps = H2M::RendererH2M::GetCapabilities();
+	// auto caps = H2M::RenderServices::GetCapabilities();
 	// ImGui::Text("Vendor: %s", caps.Vendor.c_str());
 	// ImGui::Text("Device: %s", caps.Device.c_str());
 	// ImGui::Text("Version: %s", caps.Version.c_str());
@@ -589,7 +589,7 @@ void Application::Run()
 
 		if (!m_Minimized)
 		{
-			// H2M::RendererH2M::BeginFrame();
+			// H2M::RenderServices::BeginFrame();
 			{
 				for (H2M::Layer* layer : m_LayerStack)
 				{
@@ -608,10 +608,10 @@ void Application::Run()
 			Application* app = this;
 			if (m_EnableImGui)
 			{
-				H2M::RendererH2M::Submit([app]() { app->RenderImGui(); });
-				// H2M::RendererH2M::Submit([=]() { m_ImGuiLayer->End(); });
+				H2M::RenderServices::Submit([app]() { app->RenderImGui(); });
+				// H2M::RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
 			}
-			// H2M::RendererH2M::EndFrame();
+			// H2M::RenderServices::EndFrame();
 
 			// On Render thread
 			m_Window->GetRenderContext()->BeginFrame();
@@ -630,7 +630,7 @@ void Application::Run()
 
 			if (m_EnableImGui)
 			{
-				H2M::RendererH2M::Submit([=]() { m_ImGuiLayer->End(); });
+				H2M::RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
 			}
 			stages.Next(CpuStats::ParentDraw);
 
@@ -699,7 +699,7 @@ void Application::LogFrameStats(std::vector<float> frameTimes, float warmup)
 #if defined(GRAPHICS_API_VULKAN)
 	// Frames in flight: the waits for the GPU outside Present (each loses part of the overlap of the CPU's next frame with
 	// the GPU's last) and the bytes written at Present; over the whole run
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
 		const H2M::VulkanFrameSync::Stats sync = H2M::VulkanFrameSync::GetStats();
 		const double frames = (double)std::max<uint64_t>(sync.Frames, 1);
@@ -734,7 +734,7 @@ bool Application::OnWindowResize(H2M::WindowResizeEvent& e)
 	}
 
 	m_Minimized = false;
-	H2M::RendererH2M::Submit([=]() { glViewport(0, 0, width, height); });
+	H2M::RenderServices::Submit([=]() { glViewport(0, 0, width, height); });
 
 	if (m_Scene)
 	{
@@ -742,12 +742,12 @@ bool Application::OnWindowResize(H2M::WindowResizeEvent& e)
 	}
 	m_Window->GetRenderContext()->OnResize(width, height);
 
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan:
+		case H2M::RendererAPIType::Vulkan:
 		{
-			auto& fbs = H2M::FramebufferPoolH2M::GetGlobal()->GetAll();
+			auto& fbs = H2M::FramebufferPool::GetGlobal()->GetAll();
 			for (auto& fb : fbs)
 			{
 				const auto& spec = fb->GetSpecification();
@@ -787,7 +787,7 @@ bool Application::OnWindowClose(H2M::WindowCloseEvent& e)
 void Application::OnShutdown()
 {
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
 		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
 	}
@@ -815,16 +815,16 @@ void Application::OnShutdown()
 
 	// The renderer's resources are released here, while main still runs: kept until the static variables are
 	// destroyed (after main returns), they would call into a graphics API that may already be torn down.
-	// Same condition as RendererH2M::Init in Application::Init.
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
+	// Same condition as RenderServices::Init in Application::Init.
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
 	{
 #if defined(OPENGL_4_5_PLUS)
-		H2M::RendererH2M::Shutdown();
+		H2M::RenderServices::Shutdown();
 #endif
 	}
 	else
 	{
-		H2M::RendererH2M::Shutdown();
+		H2M::RenderServices::Shutdown();
 	}
 
 	PhysicsWorld::Shutdown(); // after the scene and the layers, whose physics worlds are gone with them
@@ -949,7 +949,7 @@ const char* Application::GetBuildConfig()
 
 void Application::CaptureScreenshot(const std::string& filePath)
 {
-	if (H2M::RendererAPI_H2M::Current() != H2M::RendererAPITypeH2M::OpenGL) return;
+	if (H2M::RendererAPI::Current() != H2M::RendererAPIType::OpenGL) return;
 
 	int width, height;
 	glfwGetFramebufferSize(m_Window->GetHandle(), &width, &height);

@@ -4,9 +4,9 @@
 // replacing an instance destroys models that frames in flight may still draw.
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 #include "EnvMapVulkan/EnvMapVulkanPrefab.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
 
 #include "Project/Project.h"
@@ -67,7 +67,7 @@ std::string GetPrefabsFolder()
 std::string GetNewPrefabFile(const std::string& folder, const std::string& entityName)
 {
 	// The entity's name as a file name (no spaces: MakeFileName), and a number when that file exists
-	const std::string base = EnvMapVulkanMaterialLibrary::MakeFileName(entityName, "Prefab");
+	const std::string base = MaterialLibrary::MakeFileName(entityName, "Prefab");
 	std::error_code error;
 	fs::path path = fs::u8path(folder) / (base + EnvMapVulkanSceneSerializer::PrefabExtension);
 	for (int i = 2; fs::exists(path, error); i++)
@@ -142,7 +142,7 @@ void ProcessPrefabOperations()
 		return;
 	}
 	// Replacing instances destroys models that frames in flight may draw
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	for (const PendingPrefabOperation& operation : operations)
 	{
 		std::string error;
@@ -267,7 +267,7 @@ void UpdatePrefabInstancesOfOpenedScene()
 	{
 		return;
 	}
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	int updated = 0, kept = 0;
 	for (const std::string& file : files)
 	{

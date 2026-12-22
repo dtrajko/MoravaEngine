@@ -10,7 +10,7 @@ const float WaterIndexOfRefraction = 1.33;
 const float WaterForwardScattering = 0.75; // Henyey-Greenstein g: water scatters light mostly forward
 
 // A horizontal offset (from the water's center, or a direction) in the water's own frame: turned back by the water's
-// rotation (radians around Y, as EnvMapVulkanWaterSettings::GetTransform turns the rectangle)
+// rotation (radians around Y, as WaterSettings::GetTransform turns the rectangle)
 vec2 WaterLocalXZ(vec2 offset, float rotation)
 {
 	float c = cos(rotation);

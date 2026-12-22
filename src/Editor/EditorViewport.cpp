@@ -1,9 +1,9 @@
 // The Viewport panel: the scene's image, picking, drops, the light icons, the gizmo and the frame rate
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -318,7 +318,7 @@ static void DrawLightGizmos()
 	}
 	else if (s_SelectedLightKind == LightKind::Point)
 	{
-		const EnvMapVulkanPointLight& light = s_Lights.PointLights[s_SelectedLightIndex];
+		const PointLight& light = s_Lights.PointLights[s_SelectedLightIndex];
 		ImU32 color = GetLightGizmoColor(light.Color, light.Enabled, 0.7f);
 		const glm::vec3 x(1.0f, 0.0f, 0.0f), y(0.0f, 1.0f, 0.0f), z(0.0f, 0.0f, 1.0f);
 		DrawWorldCircle(drawList, viewProjection, light.Position, x, y, light.Range, color);
@@ -345,7 +345,7 @@ static void DrawLightGizmos()
 	}
 	else if (s_SelectedLightKind == LightKind::Spot)
 	{
-		const EnvMapVulkanSpotLight& light = s_Lights.SpotLights[s_SelectedLightIndex];
+		const SpotLight& light = s_Lights.SpotLights[s_SelectedLightIndex];
 		glm::vec3 direction = light.GetDirection();
 		glm::vec3 u, v;
 		GetPerpendicularAxes(direction, u, v);
@@ -366,18 +366,18 @@ static void DrawLightGizmos()
 	}
 
 	std::vector<int> pointShadowSlots, spotShadowSlots;
-	EnvMapVulkanRenderer::GetShadowSlotsPerLight(pointShadowSlots, spotShadowSlots);
+	Renderer::GetShadowSlotsPerLight(pointShadowSlots, spotShadowSlots);
 	ImVec2 pixel;
 	DrawWorldLine(drawList, viewProjection, GetSunGizmoPosition(), GetSunGizmoPosition() - s_Lights.Sun.GetDirection() * 0.75f,
 		GetLightGizmoColor(s_Lights.Sun.Color, s_Lights.Sun.Enabled), 2.0f); // aim line, as a spot light's
 	if (ProjectToViewport(viewProjection, GetSunIconPosition(), pixel))
 	{
 		DrawLightIcon(drawList, pixel, GetLightGizmoColor(s_Lights.Sun.Color, s_Lights.Sun.Enabled), s_Lights.Sun.Enabled,
-			s_SelectedLightKind == LightKind::Sun, 12, EnvMapVulkanRenderer::AreShadowsRendered());
+			s_SelectedLightKind == LightKind::Sun, 12, Renderer::AreShadowsRendered());
 	}
 	for (int i = 0; i < (int)s_Lights.PointLights.size(); i++)
 	{
-		const EnvMapVulkanPointLight& light = s_Lights.PointLights[i];
+		const PointLight& light = s_Lights.PointLights[i];
 		if (ProjectToViewport(viewProjection, light.Position, pixel))
 		{
 			DrawLightIcon(drawList, pixel, GetLightGizmoColor(light.Color, light.Enabled), light.Enabled,
@@ -386,7 +386,7 @@ static void DrawLightGizmos()
 	}
 	for (int i = 0; i < (int)s_Lights.SpotLights.size(); i++)
 	{
-		const EnvMapVulkanSpotLight& light = s_Lights.SpotLights[i];
+		const SpotLight& light = s_Lights.SpotLights[i];
 		ImU32 color = GetLightGizmoColor(light.Color, light.Enabled);
 		DrawWorldLine(drawList, viewProjection, light.Position, light.Position + light.GetDirection() * 0.75f, color, 2.0f);
 		if (ProjectToViewport(viewProjection, light.Position, pixel))
@@ -686,7 +686,7 @@ static void ManipulateSun(int gizmoType, bool snap)
 		nullptr,
 		snap ? snapValues : nullptr))
 	{
-		const EnvMapVulkanDirectionalLight before = s_Lights.Sun;
+		const DirectionalLight before = s_Lights.Sun;
 		s_Lights.Sun.IconPosition = glm::vec3(transform[3]);
 		s_Lights.Sun.IconMoved = true;
 		if (operation == ImGuizmo::OPERATION::ROTATE)
@@ -817,15 +817,15 @@ static void DrawViewportFps()
 		return;
 	}
 	char text[64];
-	const auto& results = EnvMapVulkanProfiler::GetResults();
+	const auto& results = Profiler::GetResults();
 	if (results.Valid)
 	{
-		snprintf(text, sizeof(text), "%.0f FPS  %.2f ms  GPU %.2f ms", EnvMapVulkanProfiler::GetFps(), EnvMapVulkanProfiler::GetSmoothedCpuFrameMs(),
+		snprintf(text, sizeof(text), "%.0f FPS  %.2f ms  GPU %.2f ms", Profiler::GetFps(), Profiler::GetSmoothedCpuFrameMs(),
 			results.SmoothedGpuMs);
 	}
 	else
 	{
-		snprintf(text, sizeof(text), "%.0f FPS  %.2f ms", EnvMapVulkanProfiler::GetFps(), EnvMapVulkanProfiler::GetSmoothedCpuFrameMs());
+		snprintf(text, sizeof(text), "%.0f FPS  %.2f ms", Profiler::GetFps(), Profiler::GetSmoothedCpuFrameMs());
 	}
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
 	const ImVec2 textSize = ImGui::CalcTextSize(text);
@@ -916,7 +916,7 @@ void OnImGuiRenderViewport()
 
 	auto viewportOffset = ImGui::GetCursorPos(); // includes tab bar
 	auto viewportSize = ImGui::GetContentRegionAvail();
-	ImGui::Image(EnvMapVulkanRenderer::GetViewportImage(), viewportSize, { 0, 1 }, { 1, 0 });
+	ImGui::Image(Renderer::GetViewportImage(), viewportSize, { 0, 1 }, { 1, 0 });
 	s_ViewportImageMin = ImGui::GetItemRectMin();
 	s_ViewportImageSize = ImGui::GetItemRectSize();
 	bool viewportImageHovered = ImGui::IsItemHovered();
@@ -933,7 +933,7 @@ void OnImGuiRenderViewport()
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(s_MaterialPayload))
 		{
 			uint32_t index = *(const uint32_t*)payload->Data;
-			const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
+			const auto& materials = MaterialLibrary::GetMaterials();
 
 			EnvMapVulkanEntityID hitModel;
 			int hitMesh;
@@ -974,7 +974,7 @@ void OnImGuiRenderViewport()
 	// the stored integer size requested a framebuffer resize every frame. A collapsed/hidden panel has no area: keep the size.
 	uint32_t viewportWidth = (uint32_t)glm::max(viewportSize.x, 0.0f);
 	uint32_t viewportHeight = (uint32_t)glm::max(viewportSize.y, 0.0f);
-	EnvMapVulkanRenderer::SetViewportSize(viewportWidth, viewportHeight);
+	Renderer::SetViewportSize(viewportWidth, viewportHeight);
 
 	SyncLightSelection();
 	DrawPhysicsOverlay();
@@ -1165,7 +1165,7 @@ static void ManipulatePrimarySelection()
 				nullptr,
 				Input::IsKeyPressed(Key::LeftControl) ? snapValues : nullptr))
 			{
-				const EnvMapVulkanProbeVolumeSettings before = s_ProbeVolumeSettings;
+				const ProbeVolumeSettings before = s_ProbeVolumeSettings;
 				s_ProbeVolumeSettings.Center = glm::vec3(world[3]);
 				s_ProbeVolumeSettings.Size = glm::vec3(glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2])));
 				CommitProbeVolume(before);
@@ -1290,7 +1290,7 @@ static void ManipulatePrimarySelection()
 			// the water's X side is the first column (cos, 0, -sin) * size x, its Z side the third
 			const glm::vec3 sideX = glm::vec3(transform[0]);
 			const glm::vec3 sideZ = glm::vec3(transform[2]);
-			const EnvMapVulkanWaterSettings before = s_WaterSettings;
+			const WaterSettings before = s_WaterSettings;
 			s_WaterSettings.Center = glm::vec2(transform[3].x, transform[3].z);
 			s_WaterSettings.Height = transform[3].y;
 			s_WaterSettings.Rotation = glm::degrees(std::atan2(-sideX.z, sideX.x));
@@ -1436,7 +1436,7 @@ static void MoveWaterWith(EnvMapVulkanEntityID entity, const glm::mat4& delta)
 	const glm::mat4 moved = delta * s_Scene.GetWorldTransform(entity);
 	const glm::vec3 sideX = glm::vec3(moved[0]);
 	const glm::vec3 sideZ = glm::vec3(moved[2]);
-	EnvMapVulkanWaterSettings& settings = s_Scene.Get<WaterComponent>(entity).Settings;
+	WaterSettings& settings = s_Scene.Get<WaterComponent>(entity).Settings;
 	settings.Center = glm::vec2(moved[3].x, moved[3].z);
 	settings.Height = moved[3].y;
 	if (glm::length(glm::vec2(sideX.x, sideX.z)) > 1e-4f)

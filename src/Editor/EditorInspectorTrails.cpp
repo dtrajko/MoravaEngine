@@ -1,6 +1,6 @@
 // The Inspector's Trail section (docs/engine/Game_Engine_Runtime_Guide.html, 12.2): the entity's Trail and its settings
 // (World/Trails.h). A selected trail leaves marks in the viewport while it is moved (the renderer's preview:
-// EnvMapVulkanTrails), so each change shows at once.
+// Trails), so each change shows at once.
 
 
 #include "imgui.h"

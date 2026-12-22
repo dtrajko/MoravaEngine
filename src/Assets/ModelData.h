@@ -47,7 +47,7 @@ struct ModelMaterialData
 	bool HasRoughnessFactor = false;
 	float RoughnessFactor = 0.0f;
 	// glTF's alphaMode MASK: the albedo map's alpha cuts the surface away below the cutoff (leaves, fences, hair cards).
-	// The engine's material is then a Cutout surface (EnvMapVulkanMaterialLibrary::ImportModelMaterial)
+	// The engine's material is then a Cutout surface (MaterialLibrary::ImportModelMaterial)
 	bool AlphaMask = false;
 	float AlphaCutoff = 0.5f;
 

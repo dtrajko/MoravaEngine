@@ -48,7 +48,7 @@ GLint ShaderMain::GetUniformLocationMaterialShininess()
 	return uniformMaterial.uniformShininess;
 }
 
-void ShaderMain::SetDirectionalLight(DirectionalLight* directionalLight)
+void ShaderMain::SetDirectionalLight(DirectionalLightLegacy* directionalLight)
 {
 	directionalLight->UseLight(
 		uniformDirectionalLight.uniformEnabled,
@@ -58,7 +58,7 @@ void ShaderMain::SetDirectionalLight(DirectionalLight* directionalLight)
 		uniformDirectionalLight.uniformDirection);
 }
 
-void ShaderMain::SetPointLights(PointLight* pointLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset)
+void ShaderMain::SetPointLights(PointLightLegacy* pointLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset)
 {
 	if (lightCount > MAX_POINT_LIGHTS) lightCount = MAX_POINT_LIGHTS;
 
@@ -82,7 +82,7 @@ void ShaderMain::SetPointLights(PointLight* pointLights, unsigned int lightCount
 	}
 }
 
-void ShaderMain::SetSpotLights(SpotLight* spotLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset)
+void ShaderMain::SetSpotLights(SpotLightLegacy* spotLights, unsigned int lightCount, unsigned int textureUnit, unsigned int offset)
 {
 	if (lightCount > MAX_SPOT_LIGHTS) lightCount = MAX_SPOT_LIGHTS;
 

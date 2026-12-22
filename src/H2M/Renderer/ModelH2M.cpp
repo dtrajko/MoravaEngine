@@ -25,11 +25,11 @@
 #include <glm/gtx/matrix_decompose.hpp>
 
 #include "H2M/Scene/EntityH2M.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "RHI/Vulkan/VulkanRHI.h"
 #endif
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 // TEMPORARY VULKAN INCLUDES
 #if defined(GRAPHICS_API_VULKAN)
@@ -67,22 +67,22 @@ namespace H2M
 	// glm::mat4 Mat4FromAssimpMat4(const aiMatrix4x4& matrix) moved to Math class
 
 	// Loads a material map for the Vulkan-only maps below; returns an empty reference if the file is missing or fails to load
-	static Ref<Texture2D_H2M> LoadMaterialMap(const std::string& texturePath, TextureCook::MapKind kind)
+	static Ref<Texture2D> LoadMaterialMap(const std::string& texturePath, TextureCook::MapKind kind)
 	{
 		if (!AssetFiles::Exists(texturePath))
 		{
 			Log::GetLogger()->error("    Could not load texture: {0}", texturePath);
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 		try
 		{
-			Ref<Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(texturePath, kind);
-			return texture && texture->Loaded() ? texture : Ref<Texture2D_H2M>();
+			Ref<Texture2D> texture = ResourceManager::LoadMaterialMap(texturePath, kind);
+			return texture && texture->Loaded() ? texture : Ref<Texture2D>();
 		}
 		catch (...)
 		{
 			Log::GetLogger()->error("    Could not load texture: {0}", texturePath);
-			return Ref<Texture2D_H2M>();
+			return Ref<Texture2D>();
 		}
 	}
 
@@ -130,7 +130,7 @@ namespace H2M
 		Create();
 	}
 
-	ModelH2M::ModelH2M(const std::string& filename, Ref<MoravaShader> shader, Ref<MaterialH2M> material, bool isAnimated)
+	ModelH2M::ModelH2M(const std::string& filename, Ref<MoravaShader> shader, Ref<ShaderMaterial> material, bool isAnimated)
 		: m_MeshShader(shader), m_BaseMaterial(material), m_IsAnimated(isAnimated)
 	{
 		m_FilePath = filename;
@@ -157,7 +157,7 @@ namespace H2M
 	{
 		if (!animated)
 		{
-			return Ref<MoravaShader>(RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static"));
+			return Ref<MoravaShader>(RenderServices::GetShaderLibrary()->Get("HazelPBR_Static"));
 		}
 		MoravaShaderSpecification specification;
 		specification.ShaderType = MoravaShaderSpecification::ShaderType::HazelShader;
@@ -199,7 +199,7 @@ namespace H2M
 		}
 
 		m_MeshShader = file.m_MeshShader;
-		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan && m_IsAnimated)
+		if (RendererAPI::Current() == RendererAPIType::Vulkan && m_IsAnimated)
 		{
 			m_MeshShader = CreateVulkanMeshShader(true);
 			CreateObjectDescriptorSet();
@@ -328,7 +328,7 @@ namespace H2M
 		if (!m_MeshShader)
 		{
 			/**** BEGIN MoravaShader the new API ****/
-			if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
+			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
 			{
 				MoravaShaderSpecification moravaShaderSpecificationStatic;
 				moravaShaderSpecificationStatic.ShaderType = MoravaShaderSpecification::ShaderType::MoravaShader;
@@ -345,11 +345,11 @@ namespace H2M
 
 				m_MeshShader = m_IsAnimated ? MoravaShader::Create(moravaShaderSpecificationAnim) : MoravaShader::Create(moravaShaderSpecificationStatic);
 			}
-			else if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+			else if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 			{
 				m_MeshShader = CreateVulkanMeshShader(m_IsAnimated);
 			}
-			else if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::DX11)
+			else if (H2M::RendererAPI::Current() == H2M::RendererAPIType::DX11)
 			{
 				MoravaShaderSpecification moravaShaderSpecificationHazelDX11;
 				moravaShaderSpecificationHazelDX11.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -445,11 +445,11 @@ namespace H2M
 			HZ_MESH_LOG("-- Mesh ID {0} NodeName: '{1}'", m, m_Meshes[m]->NodeName);
 		}
 
-		PipelineSpecificationH2M pipelineSpecification;
+		PipelineSpecification pipelineSpecification;
 		auto shader = m_MeshShader; // MoravaShader::Create("Resources/Shaders/VulkanWeekMesh.glsl", true);
 		pipelineSpecification.Shader = m_MeshShader;
 
-		//	if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+		//	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 		//	{
 		//		// HazelRenderer::Submit([instance, shader]() mutable
 		//		// {
@@ -530,20 +530,20 @@ namespace H2M
 			m_MaterialDescriptors.resize(data.Materials.size()); // TODO: to be removed from ModelH2M
 #endif
 
-			Ref<Texture2D_H2M> whiteTexture = RendererH2M::GetWhiteTexture();
+			Ref<Texture2D> whiteTexture = RenderServices::GetWhiteTexture();
 
 			for (uint32_t i = 0; i < (uint32_t)data.Materials.size(); i++)
 			{
 				const ModelMaterialData& sourceMaterial = data.Materials[i];
 
-				auto mi = MaterialH2M::Create(m_MeshShader, sourceMaterial.Name);
+				auto mi = ShaderMaterial::Create(m_MeshShader, sourceMaterial.Name);
 				// auto mi = HazelMaterial::Create(m_BaseMaterial, aiMaterialName.data);
-				// auto mi = Ref<MaterialInstanceH2M>::Create(m_BaseMaterial, aiMaterialName.data);
+				// auto mi = Ref<MaterialInstance>::Create(m_BaseMaterial, aiMaterialName.data);
 				m_Materials[i] = mi;
 
 				/**** BEGIN to be removed from ModelH2M ****/
 #if defined(GRAPHICS_API_VULKAN)
-				if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+				if (RendererAPI::Current() == RendererAPIType::Vulkan)
 				{
 					// HazelRenderer::Submit([instance, shader, i]() mutable {});
 					{
@@ -576,7 +576,7 @@ namespace H2M
 
 				// Material values used when there is no roughness/metalness map (Vulkan reads them from the material;
 				// the m_MeshShader->SetFloat calls below only apply to OpenGL)
-				if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+				if (RendererAPI::Current() == RendererAPIType::Vulkan)
 				{
 					// PBR formats (glTF) store the values directly
 					if (sourceMaterial.HasMetallicFactor) metalness = sourceMaterial.MetallicFactor;
@@ -603,9 +603,9 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.AlbedoMap);
 					HZ_MESH_LOG("    Albedo map path = '{0}'", texturePath);
 
-					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
+					Ref<Texture2D> texture = Ref<Texture2D>();
 					try {
-						// texture = Texture2D_H2M::Create(texturePath, false);
+						// texture = Texture2D::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Color);
 					}
 					catch (...) {
@@ -619,7 +619,7 @@ namespace H2M
 						mi->Set("u_AlbedoTexture", texture); //  VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_AlbedoTexture')!
 						// mi->Set("u_MaterialUniforms.UseAlbedoMap", true);
 
-						if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+						if (RendererAPI::Current() == RendererAPIType::Vulkan)
 						{
 							AddMaterialTextureWriteDescriptor(i, "u_AlbedoTexture", texture); // TODO: to be removed from ModelH2M
 						}
@@ -659,7 +659,7 @@ namespace H2M
 
 					// Vulkan binds the texture to its sampler; OpenGL sets the sampler uniform to the texture unit (the Vulkan
 					// material has no such uniform: setting it logged an error per mesh)
-					if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
 						AddMaterialTextureWriteDescriptor(i, "u_AlbedoTexture", whiteTexture); // TODO: to be removed from ModelH2M
 					}
@@ -683,15 +683,15 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.NormalMap);
 					HZ_MESH_LOG("    Normal map path = '{0}'", texturePath);
 
-					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
+					Ref<Texture2D> texture = Ref<Texture2D>();
 					try {
-						// texture = Texture2D_H2M::Create(texturePath, false);
+						// texture = Texture2D::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Normal);
 						m_Textures.push_back(texture);
 					}
 					catch (...) {
 						Log::GetLogger()->warn("The NORMAL map failed to load. Loading the default texture placeholder instead.");
-						texture = Texture2D_H2M::Create(TEXTURES_DIR "/normal_map_default.png", false);
+						texture = Texture2D::Create(TEXTURES_DIR "/normal_map_default.png", false);
 					}
 
 					if (texture && texture->Loaded())
@@ -701,7 +701,7 @@ namespace H2M
 						mi->Set("u_NormalTexture", texture);
 						// mi->Set("u_MaterialUniforms.UseNormalMap", true);
 
-						if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+						if (RendererAPI::Current() == RendererAPIType::Vulkan)
 						{
 							AddMaterialTextureWriteDescriptor(i, "u_NormalTexture", texture); // TODO: to be removed from ModelH2M
 						}
@@ -729,7 +729,7 @@ namespace H2M
 
 					// Vulkan binds the texture to its sampler; OpenGL sets the sampler uniform to the texture unit (the Vulkan
 					// material has no such uniform: setting it logged an error per mesh)
-					if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
 						AddMaterialTextureWriteDescriptor(i, "u_NormalTexture", whiteTexture); // TODO: to be removed from ModelH2M
 					}
@@ -746,7 +746,7 @@ namespace H2M
 
 				std::string roughnessMap = sourceMaterial.ShininessMap;
 				// PBR formats (glTF: the metallicRoughness map, roughness in G) - Vulkan only, the OpenGL shader reads roughness from R
-				if (roughnessMap.empty() && RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+				if (roughnessMap.empty() && RendererAPI::Current() == RendererAPIType::Vulkan)
 				{
 					roughnessMap = sourceMaterial.DiffuseRoughnessMap;
 				}
@@ -762,9 +762,9 @@ namespace H2M
 					HZ_MESH_LOG("    Roughness map path = '{0}'", texturePath);
 					roughnessTexturePath = texturePath;
 
-					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
+					Ref<Texture2D> texture = Ref<Texture2D>();
 					try {
-						// texture = Texture2D_H2M::Create(texturePath, false);
+						// texture = Texture2D::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Data);
 					}
 					catch (...) {
@@ -778,7 +778,7 @@ namespace H2M
 						mi->Set("u_RoughnessTexture", texture); // VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_RoughnessTexture')!
 						// mi->Set("u_MaterialUniforms.UseRoughnessMap", true); // VulkanMaterial::Set - Could not find uniform with name 'u_MaterialUniforms.UseRoughnessMap'!
 
-						if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+						if (RendererAPI::Current() == RendererAPIType::Vulkan)
 						{
 							AddMaterialTextureWriteDescriptor(i, "u_RoughnessTexture", texture); // TODO: to be removed from ModelH2M
 						}
@@ -810,7 +810,7 @@ namespace H2M
 
 					// The shader samples u_RoughnessTexture: bind a placeholder like for the other maps
 					// (an unwritten descriptor is invalid in Vulkan)
-					if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
 						AddMaterialTextureWriteDescriptor(i, "u_RoughnessTexture", whiteTexture);
 					}
@@ -823,9 +823,9 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.ReflectionFactorMap);
 					HZ_MESH_LOG("    Metalness map path = '{0}'", texturePath);
 
-					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
+					Ref<Texture2D> texture = Ref<Texture2D>();
 					try {
-						// texture = Texture2D_H2M::Create(texturePath, false);
+						// texture = Texture2D::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Data);
 					}
 					catch (...) {
@@ -841,7 +841,7 @@ namespace H2M
 						mi->Set("u_MetalnessTexture", texture); // VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_MetalnessTexture')!
 						// mi->Set("u_MaterialUniforms.UseMetalnessMap", true); // VulkanMaterial::Set - Could not find uniform with name 'u_MaterialUniforms.UseMetalnessMap'!
 
-						if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+						if (RendererAPI::Current() == RendererAPIType::Vulkan)
 						{
 							AddMaterialTextureWriteDescriptor(i, "u_MetalnessTexture", texture); // TODO: to be removed from ModelH2M
 						}
@@ -859,13 +859,13 @@ namespace H2M
 
 				// PBR formats (glTF: the metallicRoughness map, metalness in B) - Vulkan only, the OpenGL shader reads metalness from R
 				std::string metalnessTexturePath;
-				if (!metalnessTextureFound && RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan &&
+				if (!metalnessTextureFound && RendererAPI::Current() == RendererAPIType::Vulkan &&
 					!sourceMaterial.MetalnessMap.empty())
 				{
 					metalnessTexturePath = ResolveTexturePath(m_FilePath, sourceMaterial.MetalnessMap);
 					HZ_MESH_LOG("    Metalness map path = '{0}'", metalnessTexturePath);
 
-					Ref<Texture2D_H2M> texture = LoadMaterialMap(metalnessTexturePath, TextureCook::MapKind::Data);
+					Ref<Texture2D> texture = LoadMaterialMap(metalnessTexturePath, TextureCook::MapKind::Data);
 					if (texture)
 					{
 						metalnessTextureFound = true;
@@ -893,7 +893,7 @@ namespace H2M
 
 					// Vulkan binds the texture to its sampler; OpenGL sets the sampler uniform to the texture unit (the Vulkan
 					// material has no such uniform: setting it logged an error per mesh)
-					if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
 						AddMaterialTextureWriteDescriptor(i, "u_MetalnessTexture", whiteTexture); // TODO: to be removed from ModelH2M
 					}
@@ -905,7 +905,7 @@ namespace H2M
 				}
 
 				// Emissive, ambient occlusion, tiling (Vulkan PBR shader, HazelPBR_Static.glsl)
-				if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
+				if (RendererAPI::Current() == RendererAPIType::Vulkan)
 				{
 					mi->Set("u_MaterialUniforms.TilingFactor", 1.0f);
 
@@ -914,7 +914,7 @@ namespace H2M
 					mi->Set("u_MaterialUniforms.MetalRoughPacked", packed ? 1.0f : 0.0f);
 
 					// Emissive map: color data (sRGB)
-					Ref<Texture2D_H2M> emissiveTexture;
+					Ref<Texture2D> emissiveTexture;
 					if (!sourceMaterial.EmissiveMap.empty())
 					{
 						std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.EmissiveMap);
@@ -943,7 +943,7 @@ namespace H2M
 					}
 
 					// Ambient occlusion map: linear data. glTF's occlusionTexture arrives as LIGHTMAP
-					Ref<Texture2D_H2M> aoTexture;
+					Ref<Texture2D> aoTexture;
 					if (!sourceMaterial.AmbientOcclusionMap.empty())
 					{
 						std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.AmbientOcclusionMap);
@@ -968,7 +968,7 @@ namespace H2M
 		else
 		{
 			// auto mi = HazelMaterial::Create(m_MeshShader, aiMaterialName.data);
-			auto mi = Ref<MaterialInstanceH2M>::Create(m_BaseMaterial, "Hazel-Default");
+			auto mi = Ref<MaterialInstance>::Create(m_BaseMaterial, "Hazel-Default");
 			mi->Set("u_MaterialUniforms.AlbedoTexToggle", 0.0f);
 			mi->Set("u_MaterialUniforms.NormalTexToggle", 0.0f);
 			mi->Set("u_MaterialUniforms.MetalnessTexToggle", 0.0f);
@@ -987,43 +987,43 @@ namespace H2M
 
 		if (m_IsAnimated)
 		{
-			m_VertexBuffer = VertexBufferH2M::Create(m_AnimatedVertices.data(), (uint32_t)sizeof(AnimatedVertex), (uint32_t)m_AnimatedVertices.size());
+			m_VertexBuffer = VertexBuffer::Create(m_AnimatedVertices.data(), (uint32_t)sizeof(AnimatedVertex), (uint32_t)m_AnimatedVertices.size());
 
 			m_VertexBufferLayout = {
-							{ ShaderDataTypeH2M::Float3, "a_Position" },
-							{ ShaderDataTypeH2M::Float3, "a_Normal" },
-							{ ShaderDataTypeH2M::Float3, "a_Tangent" },
-							{ ShaderDataTypeH2M::Float3, "a_Binormal" },
-							{ ShaderDataTypeH2M::Float2, "a_TexCoord" },
-							{ ShaderDataTypeH2M::Int4,   "a_BoneIDs" },
-							{ ShaderDataTypeH2M::Float4, "a_BoneWeights" },
+							{ ShaderDataType::Float3, "a_Position" },
+							{ ShaderDataType::Float3, "a_Normal" },
+							{ ShaderDataType::Float3, "a_Tangent" },
+							{ ShaderDataType::Float3, "a_Binormal" },
+							{ ShaderDataType::Float2, "a_TexCoord" },
+							{ ShaderDataType::Int4,   "a_BoneIDs" },
+							{ ShaderDataType::Float4, "a_BoneWeights" },
 			};
 		}
 		else
 		{
-			m_VertexBuffer = VertexBufferH2M::Create(m_StaticVertices.data(), (uint32_t)sizeof(VertexH2M), (uint32_t)m_StaticVertices.size());
+			m_VertexBuffer = VertexBuffer::Create(m_StaticVertices.data(), (uint32_t)sizeof(VertexH2M), (uint32_t)m_StaticVertices.size());
 
 			m_VertexBufferLayout = {
-							{ ShaderDataTypeH2M::Float3, "a_Position" },
-							{ ShaderDataTypeH2M::Float3, "a_Normal" },
-							{ ShaderDataTypeH2M::Float3, "a_Tangent" },
-							{ ShaderDataTypeH2M::Float3, "a_Binormal" },
-							{ ShaderDataTypeH2M::Float2, "a_TexCoord" },
+							{ ShaderDataType::Float3, "a_Position" },
+							{ ShaderDataType::Float3, "a_Normal" },
+							{ ShaderDataType::Float3, "a_Tangent" },
+							{ ShaderDataType::Float3, "a_Binormal" },
+							{ ShaderDataType::Float2, "a_TexCoord" },
 			};
 		}
 
 		HZ_MESH_LOG("H2M::ModelH2M: Creating an Index Buffer...");
-		m_IndexBuffer = IndexBufferH2M::Create(m_Indices.data(), (uint32_t)m_Indices.size() * sizeof(Index));
+		m_IndexBuffer = IndexBuffer::Create(m_Indices.data(), (uint32_t)m_Indices.size() * sizeof(Index));
 
 		/**** BEGIN Create pipeline ****/
 		// Only for OpenGL. In Vulkan the renderer's pipelines draw every model
-		if (RendererAPI_H2M::Current() != RendererAPITypeH2M::Vulkan)
+		if (RendererAPI::Current() != RendererAPIType::Vulkan)
 		{
 
 			pipelineSpecification.Layout = m_VertexBufferLayout;
 
-			FramebufferSpecificationH2M framebufferSpec;
-			framebufferSpec.Attachments = { ImageFormatH2M::RGBA32F, ImageFormatH2M::Depth };
+			FramebufferSpecification framebufferSpec;
+			framebufferSpec.Attachments = { ImageFormat::RGBA32F, ImageFormat::Depth };
 			// Placeholder render target (never drawn into); a 0x0 size makes glTextureStorage2D fail with GL_INVALID_VALUE
 			framebufferSpec.Width = 1;
 			framebufferSpec.Height = 1;
@@ -1032,14 +1032,14 @@ namespace H2M
 			framebufferSpec.ClearColor = { 0.1f, 0.5f, 0.5f, 1.0f };
 			framebufferSpec.DebugName = "ModelH2M Framebuffer";
 
-			Ref<FramebufferH2M> framebuffer = FramebufferH2M::Create(framebufferSpec);
+			Ref<Framebuffer> framebuffer = Framebuffer::Create(framebufferSpec);
 
-			RenderPassSpecificationH2M renderPassSpec = {};
+			RenderPassSpecification renderPassSpec = {};
 			renderPassSpec.TargetFramebuffer = framebuffer;
 			renderPassSpec.DebugName = "ModelH2M";
 
-			pipelineSpecification.RenderPass = RenderPassH2M::Create(renderPassSpec);
-			m_Pipeline = PipelineH2M::Create(pipelineSpecification);
+			pipelineSpecification.RenderPass = RenderPass::Create(renderPassSpec);
+			m_Pipeline = Pipeline::Create(pipelineSpecification);
 		}
 		/**** END Create pipeline ****/
 
@@ -1055,12 +1055,12 @@ namespace H2M
 	{
 		// Per-object descriptor set of a skinned model (set 2): the bone matrices, updated every frame by the renderer
 #if defined(GRAPHICS_API_VULKAN)
-		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan && m_IsAnimated)
+		if (RendererAPI::Current() == RendererAPIType::Vulkan && m_IsAnimated)
 		{
 			Ref<VulkanShaderH2M> vulkanShader = m_MeshShader.As<VulkanShaderH2M>();
 			if (vulkanShader->HasDescriptorSet(VulkanShaderH2M::ObjectDescriptorSet))
 			{
-				// A binding set of the layout declared for set 2 (the shader's set 2 has its bindings: EnvMapVulkanBindings)
+				// A binding set of the layout declared for set 2 (the shader's set 2 has its bindings: Bindings)
 				RHI::BindingLayout* layout = vulkanShader->GetDeclaredLayout(VulkanShaderH2M::ObjectDescriptorSet);
 				if (!layout)
 				{
@@ -1088,7 +1088,7 @@ namespace H2M
 	}
 
 
-	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, Ref<Texture2D_H2M> texture)
+	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, Ref<Texture2D> texture)
 	{
 #if defined(GRAPHICS_API_VULKAN)
 		// Ref<ModelH2M> instance = this;
@@ -1355,11 +1355,11 @@ namespace H2M
 		m_BaseMaterial = Ref<MaterialLegacy>::Create(textureInfoDefault, 0.0f, 0.0f);
 	}
 
-	Ref<Texture2D_H2M> ModelH2M::LoadBaseTexture()
+	Ref<Texture2D> ModelH2M::LoadBaseTexture()
 	{
 		if (!m_BaseTexture) {
 			try {
-				m_BaseTexture = Texture2D_H2M::Create(TEXTURES_DIR "/plain.png", false);
+				m_BaseTexture = Texture2D::Create(TEXTURES_DIR "/plain.png", false);
 			}
 			catch (...) {
 				Log::GetLogger()->warn("Failed to load the base texture!");
@@ -1531,12 +1531,12 @@ namespace H2M
 				envMapMaterial->GetAOInput().TextureMap->Bind(samplerSlot + 5);
 			}
 
-			// Ref<MaterialInstanceH2M> material = Ref<MaterialInstanceH2M>();
-			Ref<MaterialH2M> material = Ref<MaterialH2M>();
+			// Ref<MaterialInstance> material = Ref<MaterialInstance>();
+			Ref<ShaderMaterial> material = Ref<ShaderMaterial>();
 			if (m_Materials.size())
 			{
 				material = m_Materials[mesh->MaterialIndex];
-				if (material && material->GetFlag(MaterialFlagH2M::DepthTest))
+				if (material && material->GetFlag(MaterialFlag::DepthTest))
 				{
 					RendererBasic::EnableDepthTest();
 				}
@@ -1593,7 +1593,7 @@ namespace H2M
 		}
 
 		auto material = parentModel->GetMaterials()[MaterialIndex];
-		if (material->GetFlag(MaterialFlagH2M::DepthTest))
+		if (material->GetFlag(MaterialFlag::DepthTest))
 		{
 			RendererBasic::EnableDepthTest();
 		}

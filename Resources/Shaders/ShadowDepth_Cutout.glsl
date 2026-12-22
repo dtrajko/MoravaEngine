@@ -1,4 +1,4 @@
-// Shadow map depth pass for static meshes with a cutout material (EnvMapVulkanMaterial::Surface::Cutout): ShadowDepth.glsl
+// Shadow map depth pass for static meshes with a cutout material (Material::Surface::Cutout): ShadowDepth.glsl
 // with the pixels where the albedo map's alpha is below the cutoff discarded, so the holes let the light through.
 // Drawn with the HazelPBR_Static pipeline's layout (see DrawShadowCasters): the per-frame set (the material entries) and
 // the mesh's material set are bound as for the scene pass, and so are the material values (the fragment push constants).

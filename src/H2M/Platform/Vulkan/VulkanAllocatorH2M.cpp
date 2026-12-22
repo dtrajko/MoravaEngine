@@ -7,7 +7,7 @@
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "Renderer/VulkanTarget.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 #include "H2M/Utilities/StringUtils.h"
 
 #include "Core/Log.h"

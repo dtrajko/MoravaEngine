@@ -5,9 +5,9 @@
 #if defined(GRAPHICS_API_OPENGL)
 #include "H2M/Platform/OpenGL/OpenGLRenderPassH2M.h"
 #endif
-#include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Renderer/Renderer2D_H2M.h"
-#include "H2M/Renderer/ShaderH2M.h"
+#include "H2M/Renderer/RenderServices.h"
+#include "H2M/Renderer/Renderer2D.h"
+#include "H2M/Renderer/Shader.h"
 #include "H2M/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
@@ -15,19 +15,19 @@
 #include "Core/ResourceManager.h"
 #include "EnvMap/EditorLayerLegacy.h"
 #include "Material/MaterialLibraryLegacy.h"
-#include "Renderer/RendererBasic.h"
+#include "Renderer_Legacy/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::s_ShaderEquirectangularConversion;
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::s_ShaderEnvFiltering;
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::s_ShaderEnvIrradiance;
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::s_ShaderGrid;
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::s_ShaderSkybox;
-H2M::Ref<H2M::TextureCubeH2M> VulkanSceneRenderer::s_EnvUnfiltered;
-H2M::Ref<H2M::Texture2D_H2M> VulkanSceneRenderer::s_EnvEquirect;
-H2M::Ref<H2M::TextureCubeH2M> VulkanSceneRenderer::s_EnvFiltered;
-H2M::Ref<H2M::TextureCubeH2M> VulkanSceneRenderer::s_IrradianceMap;
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::s_ShaderEquirectangularConversion;
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::s_ShaderEnvFiltering;
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::s_ShaderEnvIrradiance;
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::s_ShaderGrid;
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::s_ShaderSkybox;
+H2M::Ref<H2M::TextureCube> VulkanSceneRenderer::s_EnvUnfiltered;
+H2M::Ref<H2M::Texture2D> VulkanSceneRenderer::s_EnvEquirect;
+H2M::Ref<H2M::TextureCube> VulkanSceneRenderer::s_EnvFiltered;
+H2M::Ref<H2M::TextureCube> VulkanSceneRenderer::s_IrradianceMap;
 float VulkanSceneRenderer::s_GridScale = 16.025f;
 float VulkanSceneRenderer::s_GridSize = 0.025f;
 uint32_t VulkanSceneRenderer::s_FramebufferWidth = 1280;
@@ -39,22 +39,22 @@ struct VulkanSceneRendererData
     const ::H2M::SceneLegacy* ActiveScene = nullptr;
     struct SceneInfo
     {
-        H2M::SceneRendererCameraH2M SceneCamera;
+        H2M::SceneRendererCamera SceneCamera;
 
         // Resources
-        H2M::Ref<H2M::MaterialH2M> HazelSkyboxMaterial;
+        H2M::Ref<H2M::ShaderMaterial> HazelSkyboxMaterial;
         MaterialLegacy* SkyboxMaterial;
-        H2M::EnvironmentH2M SceneEnvironment;
+        H2M::Environment SceneEnvironment;
         H2M::LightH2M ActiveLight;
     } SceneData;
 
-    H2M::Ref<H2M::Texture2D_H2M> BRDFLUT;
+    H2M::Ref<H2M::Texture2D> BRDFLUT;
 
-    H2M::Ref<H2M::ShaderH2M> CompositeShader;
+    H2M::Ref<H2M::Shader> CompositeShader;
 
-    H2M::Ref<H2M::RenderPassH2M> GeoPass;
-    H2M::Ref<H2M::RenderPassH2M> CompositePass;
-    H2M::Ref<H2M::RenderPassH2M> ActiveRenderPass;
+    H2M::Ref<H2M::RenderPass> GeoPass;
+    H2M::Ref<H2M::RenderPass> CompositePass;
+    H2M::Ref<H2M::RenderPass> ActiveRenderPass;
 
     struct DrawCommand
     {
@@ -70,12 +70,12 @@ struct VulkanSceneRendererData
     MaterialLegacy* GridMaterial;
     // Ref<HazelShader> HazelGridShader;
     // Ref<Shader> GridShader;
-    H2M::Ref<H2M::MaterialH2M> OutlineMaterial;
+    H2M::Ref<H2M::ShaderMaterial> OutlineMaterial;
 
-    H2M::SceneRendererOptionsH2M Options;
+    H2M::SceneRendererOptionsLegacy Options;
 
     // Renderer data
-    H2M::RenderCommandQueueH2M* m_CommandQueue;
+    H2M::RenderCommandQueue* m_CommandQueue;
 };
 
 static VulkanSceneRendererData s_Data;
@@ -100,14 +100,14 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
     s_ShaderGrid->SetFloat("u_Res", s_GridSize);
 
     s_Data.SceneData.SkyboxMaterial = new MaterialLegacy(s_ShaderSkybox);
-    s_Data.SceneData.SkyboxMaterial->SetFlag(MaterialFlag::DepthTest, true); // false
+    s_Data.SceneData.SkyboxMaterial->SetFlag(MaterialFlagLegacy::DepthTest, true); // false
 
     // s_Data.ActiveScene->m_ViewportWidth = Application::Get()->GetWindow()->GetWidth();
     // s_Data.ActiveScene->m_ViewportHeight = Application::Get()->GetWindow()->GetHeight();
 
     bool isMultisample = false;
 
-    H2M::FramebufferSpecificationH2M geoFramebufferSpec;
+    H2M::FramebufferSpecification geoFramebufferSpec;
     geoFramebufferSpec.Width = s_FramebufferWidth;
     geoFramebufferSpec.Height = s_FramebufferHeight;
     // geoFramebufferSpec.attachmentType = AttachmentType::Texture;
@@ -117,15 +117,15 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
 
     isMultisample = geoFramebufferSpec.Samples > 1;
 
-    H2M::FramebufferSpecificationH2M geoFramebufferDepthSpec;
+    H2M::FramebufferSpecification geoFramebufferDepthSpec;
     geoFramebufferDepthSpec = geoFramebufferSpec;
     // geoFramebufferDepthSpec.attachmentType = AttachmentType::Texture;
     // geoFramebufferDepthSpec.attachmentFormat = AttachmentFormat::Depth_24_Stencil_8;
 
-    H2M::RenderPassSpecificationH2M geoRenderPassSpec;
-    geoRenderPassSpec.TargetFramebuffer = H2M::FramebufferH2M::Create(geoFramebufferSpec);
+    H2M::RenderPassSpecification geoRenderPassSpec;
+    geoRenderPassSpec.TargetFramebuffer = H2M::Framebuffer::Create(geoFramebufferSpec);
 
-    auto targetFramebufferGeo = static_cast<H2M::Ref<H2M::FramebufferH2M>>(geoRenderPassSpec.TargetFramebuffer);
+    auto targetFramebufferGeo = static_cast<H2M::Ref<H2M::Framebuffer>>(geoRenderPassSpec.TargetFramebuffer);
 
     // targetFramebufferGeo->AddColorAttachment(geoFramebufferSpec);
     // targetFramebufferGeo->AddDepthAttachment(geoFramebufferDepthSpec);
@@ -133,9 +133,9 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
 
     // targetFramebufferGeo->Generate(geoFramebufferSpec.Width, geoFramebufferSpec.Height);
 
-    s_Data.GeoPass = H2M::RenderPassH2M::Create(geoRenderPassSpec);
+    s_Data.GeoPass = H2M::RenderPass::Create(geoRenderPassSpec);
 
-    H2M::FramebufferSpecificationH2M compFramebufferSpec;
+    H2M::FramebufferSpecification compFramebufferSpec;
     compFramebufferSpec.Width = s_FramebufferWidth;
     compFramebufferSpec.Height = s_FramebufferHeight;
     // compFramebufferSpec.attachmentType = AttachmentType::Texture;
@@ -144,14 +144,14 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
 
     isMultisample = compFramebufferSpec.Samples > 1;
 
-    H2M::RenderPassSpecificationH2M compRenderPassSpec;
-    compRenderPassSpec.TargetFramebuffer = H2M::FramebufferH2M::Create(compFramebufferSpec);
+    H2M::RenderPassSpecification compRenderPassSpec;
+    compRenderPassSpec.TargetFramebuffer = H2M::Framebuffer::Create(compFramebufferSpec);
 
-    auto targetFramebufferComp = static_cast<H2M::Ref<H2M::FramebufferH2M>>(compRenderPassSpec.TargetFramebuffer);
+    auto targetFramebufferComp = static_cast<H2M::Ref<H2M::Framebuffer>>(compRenderPassSpec.TargetFramebuffer);
 
     // targetFramebufferComp->AddColorAttachment(compFramebufferSpec);
 
-    H2M::FramebufferSpecificationH2M compFramebufferDepthSpec;
+    H2M::FramebufferSpecification compFramebufferDepthSpec;
     compFramebufferDepthSpec = compFramebufferSpec;
     // compFramebufferDepthSpec.attachmentType = AttachmentType::Renderbuffer;
     // compFramebufferDepthSpec.attachmentFormat = AttachmentFormat::Depth;
@@ -159,29 +159,29 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
 
     Log::GetLogger()->debug("Generating the COMPOSITE RenderPass framebuffer with AttachmentFormat::RGBA");
     // targetFramebufferComp->Generate(compFramebufferSpec.Width, compFramebufferSpec.Height);
-    s_Data.CompositePass = H2M::RenderPassH2M::Create(compRenderPassSpec);
+    s_Data.CompositePass = H2M::RenderPass::Create(compRenderPassSpec);
 
-    s_Data.BRDFLUT = H2M::Texture2D_H2M::Create(TEXTURES_DIR "/Hazel/BRDF_LUT.tga", false);
+    s_Data.BRDFLUT = H2M::Texture2D::Create(TEXTURES_DIR "/Hazel/BRDF_LUT.tga", false);
 }
 
 void VulkanSceneRenderer::SetupShaders()
 {
-    s_Data.CompositeShader = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/SceneComposite.vs", SHADERS_DIR "/Hazel/SceneComposite.fs");
+    s_Data.CompositeShader = H2M::Shader::Create(SHADERS_DIR "/Hazel/SceneComposite.vs", SHADERS_DIR "/Hazel/SceneComposite.fs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderComposite compiled [programID={0}]", s_Data.CompositeShader->GetRendererID());
 
-    s_ShaderEquirectangularConversion = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/EquirectangularToCubeMap.cs");
+    s_ShaderEquirectangularConversion = H2M::Shader::Create(SHADERS_DIR "/Hazel/EquirectangularToCubeMap.cs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderEquirectangularConversion compiled [programID={0}]", s_ShaderEquirectangularConversion->GetRendererID());
 
-    s_ShaderEnvFiltering = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/EnvironmentMipFilter.cs");
+    s_ShaderEnvFiltering = H2M::Shader::Create(SHADERS_DIR "/Hazel/EnvironmentMipFilter.cs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderEnvFiltering compiled [programID={0}]", s_ShaderEnvFiltering->GetRendererID());
 
-    s_ShaderEnvIrradiance = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/EnvironmentIrradiance.cs");
+    s_ShaderEnvIrradiance = H2M::Shader::Create(SHADERS_DIR "/Hazel/EnvironmentIrradiance.cs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderEnvIrradiance compiled [programID={0}]", s_ShaderEnvIrradiance->GetRendererID());
 
-    s_ShaderSkybox = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/Skybox.vs", SHADERS_DIR "/Hazel/Skybox.fs");
+    s_ShaderSkybox = H2M::Shader::Create(SHADERS_DIR "/Hazel/Skybox.vs", SHADERS_DIR "/Hazel/Skybox.fs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderSkybox compiled [programID={0}]", s_ShaderSkybox->GetRendererID());
 
-    s_ShaderGrid = H2M::ShaderH2M::Create(SHADERS_DIR "/Hazel/Grid.vs", SHADERS_DIR "/Hazel/Grid.fs");
+    s_ShaderGrid = H2M::Shader::Create(SHADERS_DIR "/Hazel/Grid.vs", SHADERS_DIR "/Hazel/Grid.fs");
     Log::GetLogger()->info("VulkanSceneRenderer: s_ShaderGrid compiled [programID={0}]", s_ShaderGrid->GetRendererID());
 
     ResourceManager::AddShader("Hazel/SceneComposite", s_Data.CompositeShader);
@@ -193,7 +193,7 @@ void VulkanSceneRenderer::SetupShaders()
 }
 
 // Moved from EnvironmentMap
-H2M::EnvironmentH2M VulkanSceneRenderer::Load(const std::string& filepath)
+H2M::Environment VulkanSceneRenderer::Load(const std::string& filepath)
 {
     auto [radiance, irradiance] = CreateEnvironmentMap(filepath);
     return { radiance, irradiance };
@@ -205,7 +205,7 @@ void VulkanSceneRenderer::SetViewportSize(uint32_t width, uint32_t height)
     s_Data.CompositePass->GetSpecification().TargetFramebuffer->Resize(width, height, true);
 }
 
-void VulkanSceneRenderer::BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera)
+void VulkanSceneRenderer::BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCamera& camera)
 {
     // HZ_CORE_ASSERT(!s_Data.ActiveScene, "");
 
@@ -223,7 +223,7 @@ void VulkanSceneRenderer::EndScene()
     FlushDrawList();
 }
 
-void VulkanSceneRenderer::SubmitMesh(H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform, H2M::Ref<H2M::MaterialH2M> overrideMaterial)
+void VulkanSceneRenderer::SubmitMesh(H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform, H2M::Ref<H2M::ShaderMaterial> overrideMaterial)
 {
 }
 
@@ -243,29 +243,29 @@ void VulkanSceneRenderer::SubmitEntity(H2M::EntityH2M entity)
     // TODO: s_Data.DrawList.push_back({ mesh, entity->GetMaterial(), entity->GetTransform() });
 }
 
-H2M::SceneRendererCameraH2M& VulkanSceneRenderer::GetCamera()
+H2M::SceneRendererCamera& VulkanSceneRenderer::GetCamera()
 {
     return s_Data.SceneData.SceneCamera;
 }
 
-static H2M::Ref<H2M::ShaderH2M> equirectangularConversionShader, envFilteringShader, envIrradianceShader;
+static H2M::Ref<H2M::Shader> equirectangularConversionShader, envFilteringShader, envIrradianceShader;
 
 // Moved from EnvironmentMap
-void VulkanSceneRenderer::SetEnvironment(H2M::EnvironmentH2M environment)
+void VulkanSceneRenderer::SetEnvironment(H2M::Environment environment)
 {
     s_Data.SceneData.SceneEnvironment = environment;
 }
 
 // Moved from EnvironmentMap
-std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> VulkanSceneRenderer::CreateEnvironmentMap(const std::string& filepath)
+std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> VulkanSceneRenderer::CreateEnvironmentMap(const std::string& filepath)
 {
     const uint32_t cubemapSize = 512;
     const uint32_t irradianceMapSize = 32;
 
-    s_EnvUnfiltered = H2M::TextureCubeH2M::Create(H2M::ImageFormatH2M::RGBA16F, cubemapSize, cubemapSize, true);
-    s_EnvEquirect = H2M::Texture2D_H2M::Create(filepath, false);
+    s_EnvUnfiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize, true);
+    s_EnvEquirect = H2M::Texture2D::Create(filepath, false);
 
-    if (s_EnvEquirect->GetFormat() != H2M::ImageFormatH2M::RGBA16F) {
+    if (s_EnvEquirect->GetFormat() != H2M::ImageFormat::RGBA16F) {
         Log::GetLogger()->error("Texture is not HDR!");
     }
 
@@ -276,7 +276,7 @@ std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> VulkanSc
     glDispatchCompute(cubemapSize / 32, cubemapSize / 32, 6);
     glGenerateTextureMipmap(s_EnvUnfiltered->GetID());
 
-    s_EnvFiltered = H2M::TextureCubeH2M::Create(H2M::ImageFormatH2M::RGBA16F, cubemapSize, cubemapSize, true);
+    s_EnvFiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize, true);
     glCopyImageSubData(s_EnvUnfiltered->GetID(), GL_TEXTURE_CUBE_MAP, 0, 0, 0, 0,
         s_EnvFiltered->GetID(), GL_TEXTURE_CUBE_MAP, 0, 0, 0, 0,
         s_EnvFiltered->GetWidth(), s_EnvFiltered->GetHeight(), 6);
@@ -295,7 +295,7 @@ std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> VulkanSc
         Log::GetLogger()->debug("END EnvFiltering size {0} numGroups {1} level {2}/{3}", size, numGroups, level, s_EnvFiltered->GetMipLevelCount());
     }
 
-    s_IrradianceMap = H2M::TextureCubeH2M::Create(H2M::ImageFormatH2M::RGBA16F, irradianceMapSize, irradianceMapSize, true);
+    s_IrradianceMap = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, irradianceMapSize, irradianceMapSize, true);
     s_ShaderEnvIrradiance->Bind();
     s_EnvFiltered->Bind();
     glBindImageTexture(0, s_IrradianceMap->GetID(), 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_RGBA16F);
@@ -357,7 +357,7 @@ void VulkanSceneRenderer::RenderHazelGrid()
     RendererBasic::EnableMSAA();
 }
 
-void VulkanSceneRenderer::RenderOutline(H2M::Ref<H2M::ShaderH2M> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::MeshH2M& submesh)
+void VulkanSceneRenderer::RenderOutline(H2M::Ref<H2M::Shader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::MeshH2M& submesh)
 {
     if (!EnvMapSharedData::s_DisplayOutline) return;
 
@@ -374,7 +374,7 @@ void VulkanSceneRenderer::RenderOutline(H2M::Ref<H2M::ShaderH2M> shader, H2M::En
     }
 }
 
-void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::Ref<H2M::ShaderH2M> shaderHazelPBR, H2M::Ref<PBRMaterialLegacy> envMapMaterial)
+void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::Ref<H2M::Shader> shaderHazelPBR, H2M::Ref<PBRMaterialLegacy> envMapMaterial)
 {
     /**** BEGIN Shaders/Hazel/HazelPBR_Anim / Shaders/Hazel/HazelPBR_Static ***/
 
@@ -560,14 +560,14 @@ void VulkanSceneRenderer::GeometryPass()
     //      }
     //  }
 
-    H2M::Renderer2D_H2M::BeginScene(viewProj, true);
+    H2M::Renderer2D::BeginScene(viewProj, true);
     {
         // RendererBasic::SetLineThickness(2.0f);
 
         if (EnvMapSharedData::s_DisplayRay)
         {
             // glm::vec3 camPosition = EnvMapSharedData::s_ActiveCamera->GetPosition();
-            H2M::Renderer2D_H2M::DrawLine(EnvMapSharedData::s_NewRay, EnvMapSharedData::s_NewRay + glm::vec3(1.0f, 0.0f, 0.0f) * 100.0f, glm::vec4(0.0f, 1.0f, 1.0f, 1.0f));
+            H2M::Renderer2D::DrawLine(EnvMapSharedData::s_NewRay, EnvMapSharedData::s_NewRay + glm::vec3(1.0f, 0.0f, 0.0f) * 100.0f, glm::vec4(0.0f, 1.0f, 1.0f, 1.0f));
         }
 
         if (EntitySelection::s_SelectionContext.size()) {
@@ -580,12 +580,12 @@ void VulkanSceneRenderer::GeometryPass()
                         transform = meshEntity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
                     }
                     glm::vec4 color = EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
-                    H2M::RendererH2M::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
+                    H2M::RenderServices::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
                 }
             }
         }
     }
-    H2M::Renderer2D_H2M::EndScene();
+    H2M::Renderer2D::EndScene();
 
     GetGeoPass()->GetSpecification().TargetFramebuffer->Bind();
 }
@@ -596,7 +596,7 @@ void VulkanSceneRenderer::CompositePass()
 
     s_Data.CompositeShader->Bind();
 
-    auto targetFramebuffer = static_cast<H2M::Ref<H2M::FramebufferH2M>>(s_Data.GeoPass->GetSpecification().TargetFramebuffer);
+    auto targetFramebuffer = static_cast<H2M::Ref<H2M::Framebuffer>>(s_Data.GeoPass->GetSpecification().TargetFramebuffer);
 
     // targetFramebuffer->GetTextureAttachmentColor()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
     s_Data.CompositeShader->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
@@ -640,43 +640,43 @@ void VulkanSceneRenderer::FlushDrawList()
 
 uint32_t VulkanSceneRenderer::GetFinalColorBufferRendererID()
 {
-    auto targetFramebuffer = static_cast<H2M::Ref<H2M::FramebufferH2M>>(s_Data.CompositePass->GetSpecification().TargetFramebuffer);
+    auto targetFramebuffer = static_cast<H2M::Ref<H2M::Framebuffer>>(s_Data.CompositePass->GetSpecification().TargetFramebuffer);
 
     // return targetFramebuffer->GetTextureAttachmentColor()->GetID();
     return uint32_t();
 }
 
-H2M::SceneRendererOptionsH2M& VulkanSceneRenderer::GetOptions()
+H2M::SceneRendererOptionsLegacy& VulkanSceneRenderer::GetOptions()
 {
     return s_Data.Options;
 }
 
-H2M::Ref<H2M::TextureCubeH2M> VulkanSceneRenderer::GetRadianceMap()
+H2M::Ref<H2M::TextureCube> VulkanSceneRenderer::GetRadianceMap()
 {
     return s_Data.SceneData.SceneEnvironment.RadianceMap;
 }
 
-H2M::Ref<H2M::TextureCubeH2M> VulkanSceneRenderer::GetIrradianceMap()
+H2M::Ref<H2M::TextureCube> VulkanSceneRenderer::GetIrradianceMap()
 {
     return s_Data.SceneData.SceneEnvironment.IrradianceMap;
 }
 
-H2M::Ref<H2M::Texture2D_H2M> VulkanSceneRenderer::GetBRDFLUT()
+H2M::Ref<H2M::Texture2D> VulkanSceneRenderer::GetBRDFLUT()
 {
     return s_Data.BRDFLUT;
 }
 
-H2M::Ref<H2M::ShaderH2M> VulkanSceneRenderer::GetShaderComposite()
+H2M::Ref<H2M::Shader> VulkanSceneRenderer::GetShaderComposite()
 {
     return s_Data.CompositeShader;
 }
 
-H2M::Ref<H2M::RenderPassH2M> VulkanSceneRenderer::GetGeoPass()
+H2M::Ref<H2M::RenderPass> VulkanSceneRenderer::GetGeoPass()
 {
     return s_Data.GeoPass;
 }
 
-H2M::Ref<H2M::RenderPassH2M> VulkanSceneRenderer::GetCompositePass()
+H2M::Ref<H2M::RenderPass> VulkanSceneRenderer::GetCompositePass()
 {
     return s_Data.CompositePass;
 }
@@ -708,14 +708,14 @@ void VulkanSceneRenderer::AddToDrawList(std::string name, H2M::Ref<H2M::ModelH2M
     s_Data.DrawList.push_back({ name, mesh.Raw(), entity.GetMaterial(), transform });
 }
 
-H2M::Ref<H2M::RenderPassH2M> VulkanSceneRenderer::GetFinalRenderPass()
+H2M::Ref<H2M::RenderPass> VulkanSceneRenderer::GetFinalRenderPass()
 {
     return s_Data.CompositePass;
 }
 
 //  H2M::FramebufferTextureH2M* VulkanSceneRenderer::GetFinalColorBuffer()
 //  {
-//      auto targetFramebuffer = static_cast<H2M::Ref<H2M::FramebufferH2M>>//  (s_Data.CompositePass->GetSpecification().TargetFramebuffer);
+//      auto targetFramebuffer = static_cast<H2M::Ref<H2M::Framebuffer>>//  (s_Data.CompositePass->GetSpecification().TargetFramebuffer);
 //  
 //      return targetFramebuffer->GetColorAttachmentRendererID();
 //  }

@@ -1,6 +1,6 @@
 #include "EnvMapVulkanSceneData.h"
 
-#include "EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -56,22 +56,22 @@ namespace EnvMapVulkanSceneData
 		return NoEntity;
 	}
 
-	std::vector<H2M::Ref<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
+	std::vector<H2M::Ref<Material>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model)
 	{
 		H2M::Ref<H2M::ModelH2M> modelRef = GetModel(scene, model);
-		std::vector<H2M::Ref<EnvMapVulkanMaterial>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
+		std::vector<H2M::Ref<Material>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
 		// A terrain's chunks: its grass layer's, for what reads a material by itself (the rays, the probes; the terrain
-		// shaders mix the three layers: EnvMapVulkanTerrain). An opaque one: a terrain is never glass or cut out
+		// shaders mix the three layers: TerrainRenderer). An opaque one: a terrain is never glass or cut out
 		if (const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model); terrain && !scene.Has<ModelComponent>(model))
 		{
-			H2M::Ref<EnvMapVulkanMaterial> grass = terrain->Layers[TerrainComponent::Grass].Material;
-			if (grass && grass->GetSurface() != EnvMapVulkanMaterial::Surface::Opaque)
+			H2M::Ref<Material> grass = terrain->Layers[TerrainComponent::Grass].Material;
+			if (grass && grass->GetSurface() != Material::Surface::Opaque)
 			{
-				grass = H2M::Ref<EnvMapVulkanMaterial>();
+				grass = H2M::Ref<Material>();
 			}
 			for (auto& material : materials)
 			{
-				material = grass ? grass : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
+				material = grass ? grass : MaterialLibrary::GetDefaultMaterial();
 			}
 			return materials;
 		}
@@ -87,7 +87,7 @@ namespace EnvMapVulkanSceneData
 		{
 			if (!material)
 			{
-				material = EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
+				material = MaterialLibrary::GetDefaultMaterial();
 			}
 		}
 		return materials;
@@ -152,7 +152,7 @@ namespace EnvMapVulkanSceneData
 		}
 	}
 
-	LightEntities ReadLights(const EnvMapVulkanScene& scene, EnvMapVulkanLightEnvironment& lights)
+	LightEntities ReadLights(const EnvMapVulkanScene& scene, LightEnvironment& lights)
 	{
 		LightEntities entities;
 		entities.Sun = scene.FindFirst<SunComponent>();
@@ -202,9 +202,9 @@ namespace EnvMapVulkanSceneData
 		scene.SetWorldTransform(entity, world.GetMatrix());
 	}
 
-	EnvMapVulkanDirectionalLight ReadSun(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+	DirectionalLight ReadSun(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
 	{
-		EnvMapVulkanDirectionalLight sun;
+		DirectionalLight sun;
 		const SunComponent* component = scene.TryGet<SunComponent>(entity);
 		if (!component)
 		{
@@ -222,7 +222,7 @@ namespace EnvMapVulkanSceneData
 		return sun;
 	}
 
-	void WriteSun(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanDirectionalLight& sun, const EnvMapVulkanDirectionalLight& before)
+	void WriteSun(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const DirectionalLight& sun, const DirectionalLight& before)
 	{
 		SunComponent* component = scene.TryGet<SunComponent>(entity);
 		if (!component)
@@ -245,9 +245,9 @@ namespace EnvMapVulkanSceneData
 		}
 	}
 
-	EnvMapVulkanPointLight ReadPointLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+	PointLight ReadPointLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
 	{
-		EnvMapVulkanPointLight light;
+		PointLight light;
 		const PointLightComponent& component = scene.Get<PointLightComponent>(entity);
 		light.Name = scene.Get<NameComponent>(entity).Name;
 		light.Enabled = component.Enabled;
@@ -262,7 +262,7 @@ namespace EnvMapVulkanSceneData
 		return light;
 	}
 
-	void WritePointLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanPointLight& light, const EnvMapVulkanPointLight* before)
+	void WritePointLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const PointLight& light, const PointLight* before)
 	{
 		PointLightComponent& component = scene.Get<PointLightComponent>(entity);
 		scene.Get<NameComponent>(entity).Name = light.Name;
@@ -280,9 +280,9 @@ namespace EnvMapVulkanSceneData
 		}
 	}
 
-	EnvMapVulkanSpotLight ReadSpotLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+	SpotLight ReadSpotLight(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
 	{
-		EnvMapVulkanSpotLight light;
+		SpotLight light;
 		const SpotLightComponent& component = scene.Get<SpotLightComponent>(entity);
 		light.Name = scene.Get<NameComponent>(entity).Name;
 		light.Enabled = component.Enabled;
@@ -297,7 +297,7 @@ namespace EnvMapVulkanSceneData
 		return light;
 	}
 
-	void WriteSpotLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const EnvMapVulkanSpotLight& light, const EnvMapVulkanSpotLight* before)
+	void WriteSpotLight(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const SpotLight& light, const SpotLight* before)
 	{
 		SpotLightComponent& component = scene.Get<SpotLightComponent>(entity);
 		scene.Get<NameComponent>(entity).Name = light.Name;
@@ -318,7 +318,7 @@ namespace EnvMapVulkanSceneData
 		}
 	}
 
-	EnvMapVulkanEntityID ReadWater(const EnvMapVulkanScene& scene, EnvMapVulkanWaterSettings& settings)
+	EnvMapVulkanEntityID ReadWater(const EnvMapVulkanScene& scene, WaterSettings& settings)
 	{
 		const EnvMapVulkanEntityID entity = scene.FindFirst<WaterComponent>();
 		if (entity == NoEntity)
@@ -338,7 +338,7 @@ namespace EnvMapVulkanSceneData
 		return entity;
 	}
 
-	EnvMapVulkanEntityID ReadProbeVolume(const EnvMapVulkanScene& scene, EnvMapVulkanProbeVolumeSettings& settings)
+	EnvMapVulkanEntityID ReadProbeVolume(const EnvMapVulkanScene& scene, ProbeVolumeSettings& settings)
 	{
 		const EnvMapVulkanEntityID entity = scene.FindFirst<ProbeVolumeComponent>();
 		if (entity == NoEntity)
@@ -356,7 +356,7 @@ namespace EnvMapVulkanSceneData
 		return entity;
 	}
 
-	glm::mat4 GetProbeVolumeTransform(const EnvMapVulkanProbeVolumeSettings& settings)
+	glm::mat4 GetProbeVolumeTransform(const ProbeVolumeSettings& settings)
 	{
 		return glm::translate(glm::mat4(1.0f), settings.Center) * glm::scale(glm::mat4(1.0f), settings.Size);
 	}

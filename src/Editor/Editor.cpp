@@ -1,9 +1,9 @@
 // The editor's frame (Init, Shutdown, OnUpdate, the windows and menus) and what it does before each frame is drawn
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -390,22 +390,22 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	{
 		UpdateEditorCamera(camera); // in Play the view is the primary game camera's (UpdatePlayMode); Simulate keeps the editor's
 	}
-	// The sun turns with the environment map's rotation (EnvMapVulkanDirectionalLight::FollowEnvironmentRotation)
+	// The sun turns with the environment map's rotation (DirectionalLight::FollowEnvironmentRotation)
 	SyncSunWithEnvironmentRotation();
 
 	// The sun points at the sun of the environment map: at startup, and after loading a map whose sun was taken out of
 	// it (its light now has to come from the directional sun), unless the map is an opened scene's (its sun was saved)
-	if (EnvMapVulkanRenderer::GetEnvironmentVersion() != s_SeenEnvironmentVersion)
+	if (Renderer::GetEnvironmentVersion() != s_SeenEnvironmentVersion)
 	{
-		s_SeenEnvironmentVersion = EnvMapVulkanRenderer::GetEnvironmentVersion();
-		if (EnvMapVulkanRenderer::GetExtractedSun().Found && !s_KeepSunOnNextEnvironmentLoad &&
-			!EnvMapVulkanRenderer::WasEnvironmentIntensityOnlyLoad())
+		s_SeenEnvironmentVersion = Renderer::GetEnvironmentVersion();
+		if (Renderer::GetExtractedSun().Found && !s_KeepSunOnNextEnvironmentLoad &&
+			!Renderer::WasEnvironmentIntensityOnlyLoad())
 		{
 			s_PendingSunAlign = true;
 		}
 		s_KeepSunOnNextEnvironmentLoad = false; // only for the map of the scene that asked for it
 	}
-	if (s_PendingSunAlign && EnvMapVulkanRenderer::HasEnvironmentMap())
+	if (s_PendingSunAlign && Renderer::HasEnvironmentMap())
 	{
 		AlignSunToEnvironment();
 		s_PendingSunAlign = false;
@@ -475,7 +475,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 		else if (s_Scene.Has<ModelComponent>(entity) || GetEntityKind(entity) == EntityKind::Empty)
 		{
 			// The model's buffers and descriptor sets (an Empty's: its children's) may still be used by frames in flight
-			EnvMapVulkanRenderer::WaitIdle();
+			Renderer::WaitIdle();
 			s_Scene.DestroyEntity(entity);
 			s_EditorSelection.Sync(); // the model and its parts leave the selection
 			texturesMayBeUnused = true;
@@ -503,10 +503,10 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	// Material files loaded from the Material Library
 	if (!s_PendingMaterialFiles.empty())
 	{
-		EnvMapVulkanRenderer::WaitIdle(); // a material's descriptor set may be in use
+		Renderer::WaitIdle(); // a material's descriptor set may be in use
 		for (const std::string& filepath : s_PendingMaterialFiles)
 		{
-			if (H2M::Ref<EnvMapVulkanMaterial> material = EnvMapVulkanMaterialLibrary::Load(filepath))
+			if (H2M::Ref<Material> material = MaterialLibrary::Load(filepath))
 			{
 				s_SelectedMaterial = material;
 				Log::GetLogger()->info("Material '{0}' loaded from '{1}'", material->GetName(), filepath);
@@ -525,7 +525,7 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	if (s_PendingDeleteMaterial)
 	{
 		DeleteMaterial(s_PendingDeleteMaterial);
-		s_PendingDeleteMaterial = H2M::Ref<EnvMapVulkanMaterial>();
+		s_PendingDeleteMaterial = H2M::Ref<Material>();
 		texturesMayBeUnused = true;
 	}
 	// Free the GPU memory of textures nothing uses any more. Each change above waited for the device to be idle, and no
@@ -581,7 +581,7 @@ void Editor::Init()
 	ExtractEnvironment();
 	ExtractLights();
 	ExtractWater();
-	EnvMapVulkanRenderer::SetScene(&s_Scene, &s_RenderSettings, &s_ViewOptions);
+	Renderer::SetScene(&s_Scene, &s_RenderSettings, &s_ViewOptions);
 }
 
 void Editor::Shutdown()
@@ -589,13 +589,13 @@ void Editor::Shutdown()
 	ShutdownScriptBuild();
 	ShutdownBuildGame();
 	ShutdownNavMeshBake();
-	EnvMapVulkanRenderer::WaitIdle();
+	Renderer::WaitIdle();
 	ShutdownPlayMode();
 	if (Application::Get()->GetCommandLine().SaveScene)
 	{
 		SaveSceneOnExit(); // the edited scene, back after a Play
 	}
-	EnvMapVulkanRenderer::SetScene(nullptr, nullptr, nullptr);
+	Renderer::SetScene(nullptr, nullptr, nullptr);
 	// The editor's references, released here while the device works: as statics they would be destroyed after main
 	// returns, when Vulkan (its validation layer) may already be torn down
 	s_Scene.Clear();
@@ -611,10 +611,10 @@ void Editor::OnUpdate(H2M::CameraH2M* camera, float frameTime)
 	EditorPreFrame(camera, frameTime);
 
 	// A ray-traced debug view can't stay when the rays were turned off (the switch, a scene opened with it off)
-	if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !EnvMapVulkanRenderer::IsRayTracingActive())
+	if (DebugViewNeedsRayTracing(s_ViewOptions.DebugView) && !Renderer::IsRayTracingActive())
 	{
 		s_ViewOptions.DebugView = DebugViewOff;
-		ShowNotification(EnvMapVulkanRenderer::IsRayTracingSupported() ? "The ray-traced views need Ray Tracing turned on (Environment panel)" :
+		ShowNotification(Renderer::IsRayTracingSupported() ? "The ray-traced views need Ray Tracing turned on (Environment panel)" :
 			"The ray-traced views need a GPU with ray tracing", true);
 	}
 
@@ -622,6 +622,6 @@ void Editor::OnUpdate(H2M::CameraH2M* camera, float frameTime)
 	s_ViewOptions.Selection = s_EditorSelection.GetAll();
 	s_ViewOptions.PrimarySelection = s_EditorSelection.GetPrimary();
 	// The editor's view, or while the game runs the game's
-	EnvMapVulkanRenderer::SetScene(&s_Scene, &s_RenderSettings, GetDrawnViewOptions());
+	Renderer::SetScene(&s_Scene, &s_RenderSettings, GetDrawnViewOptions());
 	UpdateDebugOverlay();
 }

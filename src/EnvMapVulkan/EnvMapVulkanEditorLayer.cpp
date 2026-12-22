@@ -4,7 +4,7 @@
 #include "Scene/AppScene.h"
 
 #include "EnvMapVulkanImGuiLayer.h"
-#include "EnvMapVulkanRenderer.h"
+#include "Renderer/Renderer.h"
 
 #include "Editor/Editor.h"
 
@@ -17,7 +17,7 @@ void EnvMapVulkanEditorLayer::OnAttach()
 
 	// The editor's windows over the scene: built (Editor::OnImGuiRender) and recorded with ImGui's Vulkan backend while the
 	// renderer records the window's image
-	EnvMapVulkanRenderer::SetUserInterface([](RHI::CommandList* commandList)
+	Renderer::SetUserInterface([](RHI::CommandList* commandList)
 	{
 		Editor::OnImGuiRender();
 		EnvMapVulkanImGuiLayer::RenderDrawData(commandList);
@@ -26,7 +26,7 @@ void EnvMapVulkanEditorLayer::OnAttach()
 
 void EnvMapVulkanEditorLayer::OnDetach()
 {
-	EnvMapVulkanRenderer::SetUserInterface({});
+	Renderer::SetUserInterface({});
 	Editor::Shutdown();
 }
 

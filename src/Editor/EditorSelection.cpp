@@ -1,7 +1,7 @@
 #include "EditorSelection.h"
 
 // The mesh parts' material (MeshPartComponent::Material): its type is needed wherever components are kept in a registry
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
+#include "Renderer/MaterialLibrary.h"
 
 #include <algorithm>
 

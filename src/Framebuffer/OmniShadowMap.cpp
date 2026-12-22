@@ -3,7 +3,7 @@
 #include "Core/Log.h"
 
 
-OmniShadowMap::OmniShadowMap() : ShadowMap() {}
+OmniShadowMap::OmniShadowMap() : ShadowMapLegacy() {}
 
 bool OmniShadowMap::Init(GLuint width, GLuint height)
 {

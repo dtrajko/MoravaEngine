@@ -182,7 +182,7 @@ namespace TextureCook
 		return count;
 	}
 
-	// The same grid of samples, and the same meaning, as EnvMapVulkanMaterialBuffer::GetAverageColor on a source's pixels
+	// The same grid of samples, and the same meaning, as MaterialBuffer::GetAverageColor on a source's pixels
 	static glm::vec4 GetAverage(const uint8_t* rgba, uint32_t width, uint32_t height, MapKind kind)
 	{
 		const float* srgb = GetSrgbToLinearTable();

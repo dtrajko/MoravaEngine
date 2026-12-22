@@ -5,7 +5,7 @@
 #include "ScriptRuntime.h"
 
 #include "EnvMapVulkan/EnvMapVulkanPrefab.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanScene.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
 
@@ -853,8 +853,8 @@ static int32_t AssetReadText(const char16_t* path, int length, char16_t* buffer,
 static int32_t AssetPreloadTexture(const char16_t* path, int length, int32_t color)
 {
 	// The path as the decals and the UI keep it: their first draw finds it in the texture cache
-	const H2M::Ref<H2M::Texture2D_H2M> texture = ResourceManager::LoadTexture2D_H2M(ProjectPaths::Resolve(ToUtf8(path, length)), color != 0);
-	return texture && const_cast<H2M::Texture2D_H2M*>(texture.Raw())->Loaded() ? 1 : 0;
+	const H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D_H2M(ProjectPaths::Resolve(ToUtf8(path, length)), color != 0);
+	return texture && const_cast<H2M::Texture2D*>(texture.Raw())->Loaded() ? 1 : 0;
 }
 
 static int32_t VehicleGetControls(uint64_t entity, int32_t* out)
@@ -2255,8 +2255,8 @@ static int32_t ApplicationGetResolutions(uint32_t* out, int capacity)
 
 static void ScreenGetSize(uint32_t* out)
 {
-	out[0] = EnvMapVulkanRenderer::GetViewportWidth();
-	out[1] = EnvMapVulkanRenderer::GetViewportHeight();
+	out[0] = Renderer::GetViewportWidth();
+	out[1] = Renderer::GetViewportHeight();
 }
 
 // ---- Ragdolls (Shooter Phase 12)
@@ -2824,7 +2824,7 @@ namespace ScriptBindings
 		});
 		if (models)
 		{
-			EnvMapVulkanRenderer::WaitIdle();
+			Renderer::WaitIdle();
 		}
 		for (EnvMapVulkanEntityID entity : queue)
 		{

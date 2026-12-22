@@ -7,22 +7,22 @@
 #pragma once
 
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
-#include "H2M/Renderer/FramebufferH2M.h"
+#include "H2M/Renderer/Framebuffer.h"
 #include "RHI/RHIResources.h"
 
 
 namespace H2M {
 
-	class VulkanFramebufferH2M : public FramebufferH2M
+	class VulkanFramebufferH2M : public Framebuffer
 	{
 	public:
-		VulkanFramebufferH2M(const FramebufferSpecificationH2M& spec);
+		VulkanFramebufferH2M(const FramebufferSpecification& spec);
 
 		virtual void Resize(uint32_t width, uint32_t height, bool forceRecreate = false) override;
 		void ResizeEnvMapVulkan(uint32_t width, uint32_t height, bool forceRecreate = false);
 		virtual int ReadPixel(uint32_t attachmentIndex, int x, int y) override;
 
-		virtual void AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func) override;
+		virtual void AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func) override;
 
 		virtual void Bind() const override {}
 		virtual void Unbind() const override {}
@@ -34,8 +34,8 @@ namespace H2M {
 
 		virtual uint32_t GetRendererID() const override { return m_RendererID; }
 
-		virtual Ref<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const override { MORAVA_CORE_ASSERT(attachmentIndex < m_Attachments.size()); return m_Attachments[attachmentIndex]; }
-		virtual Ref<Image2D_H2M> GetDepthImage() const override { return Ref<Image2D_H2M>(); /* m_DepthAttachment; */ }
+		virtual Ref<Image2D> GetImage(uint32_t attachmentIndex = 0) const override { MORAVA_CORE_ASSERT(attachmentIndex < m_Attachments.size()); return m_Attachments[attachmentIndex]; }
+		virtual Ref<Image2D> GetDepthImage() const override { return Ref<Image2D>(); /* m_DepthAttachment; */ }
 
 		virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const override { return 0; }
 		virtual uint32_t GetDepthAttachmentRendererID() const { return 0; }
@@ -61,7 +61,7 @@ namespace H2M {
 
 		size_t GetColorAttachmentCount() const { return m_Attachments.size(); }
 		const std::vector<VkClearValue>& GetVulkanClearValues() const { return m_ClearValues; }
-		virtual const FramebufferSpecificationH2M& GetSpecification() const override { return m_Specification; }
+		virtual const FramebufferSpecification& GetSpecification() const override { return m_Specification; }
 
 		void Invalidate();
 		void RT_Invalidate();
@@ -70,13 +70,13 @@ namespace H2M {
 		virtual void ClearAttachment(uint32_t attachmentIndex, int value) override { Log::GetLogger()->error("Method not yet implemented!"); }
 
 	private:
-		FramebufferSpecificationH2M m_Specification;
+		FramebufferSpecification m_Specification;
 		uint32_t m_RendererID = 0;
 		uint32_t m_Width = 0, m_Height = 0;
 
-		std::vector<Ref<Image2D_H2M>> m_Attachments;
-		std::vector<Ref<Image2D_H2M>> m_AttachmentImages;
-		Ref<Image2D_H2M>m_DepthAttachmentImage;
+		std::vector<Ref<Image2D>> m_Attachments;
+		std::vector<Ref<Image2D>> m_AttachmentImages;
+		Ref<Image2D>m_DepthAttachmentImage;
 
 		std::vector<VkClearValue> m_ClearValues;
 
@@ -92,7 +92,7 @@ namespace H2M {
 		VkFormat m_DepthFormat = VK_FORMAT_UNDEFINED;
 		VkDescriptorImageInfo m_DescriptorImageInfo;
 
-		std::vector<std::function<void(Ref<FramebufferH2M>)>> m_ResizeCallbacks;
+		std::vector<std::function<void(Ref<Framebuffer>)>> m_ResizeCallbacks;
 
 	};
 

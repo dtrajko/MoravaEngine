@@ -7,7 +7,7 @@
 
 #ifdef MESH_FRAGMENT_INSTANCED
 // The instanced copy's cross-fade and debug tint (Include/MeshInstance.glslh): y is 1 for a foliage impostor's card while the
-// debug view Show Impostors is on, 2 for a static mesh drawn instanced (EnvMapVulkanMeshInstancing) while Show Instanced is on
+// debug view Show Impostors is on, 2 for a static mesh drawn instanced (MeshInstancing) while Show Instanced is on
 layout (location = 12) flat in vec2 v_InstanceData;
 #endif
 
@@ -23,7 +23,7 @@ void main()
 	MaterialCutAway(texCoord); // the cutout variants (HazelPBR_Cutout_Static.glsl...): passes without the prepass's depth
 #endif
 
-	// A Display surface (a screen, EnvMapVulkanMaterial::Surface::Display): not lit. Its emissive map holds display colors
+	// A Display surface (a screen, Material::Surface::Display): not lit. Its emissive map holds display colors
 	// (a Color render texture: its camera's finished picture), times the emissive intensity; the light written here is
 	// what the view's exposure and tonemapping turn back into those colors (u_DisplayTone), so they reach the screen as
 	// they are. No map: black, a screen that is off.

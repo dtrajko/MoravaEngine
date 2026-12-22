@@ -9,12 +9,12 @@
 
 namespace Utils {
 
-	static bool IsDepthFormat(H2M::ImageFormatH2M format)
+	static bool IsDepthFormat(H2M::ImageFormat format)
 	{
 		switch (format)
 		{
-		case H2M::ImageFormatH2M::DEPTH24STENCIL8:
-		case H2M::ImageFormatH2M::DEPTH32F:
+		case H2M::ImageFormat::DEPTH24STENCIL8:
+		case H2M::ImageFormat::DEPTH32F:
 			return true;
 		}
 		return false;
@@ -22,7 +22,7 @@ namespace Utils {
 
 }
 
-DX11Framebuffer::DX11Framebuffer(const H2M::FramebufferSpecificationH2M& spec)
+DX11Framebuffer::DX11Framebuffer(const H2M::FramebufferSpecification& spec)
 	: m_Specification(spec)
 {
 	if (spec.Width == 0 || spec.Height == 0)
@@ -83,7 +83,7 @@ int DX11Framebuffer::ReadPixel(uint32_t attachmentIndex, int x, int y)
 	return 0;
 }
 
-void DX11Framebuffer::AddResizeCallback(const std::function<void(H2M::Ref<H2M::FramebufferH2M>)>& func)
+void DX11Framebuffer::AddResizeCallback(const std::function<void(H2M::Ref<H2M::Framebuffer>)>& func)
 {
 	m_ResizeCallbacks.push_back(func);
 }

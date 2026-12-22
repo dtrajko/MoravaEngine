@@ -73,7 +73,7 @@ layout (set = 0, binding = 8) uniform texture2DArray u_SpotShadowMaps;  // a lay
 #define u_SpotShadowMaps sampler2DArrayShadow(u_SpotShadowMaps, s_ShadowCompare)
 layout (set = 0, binding = 9) uniform textureCubeArray u_PointShadowMaps; // a cube per shadowed point light
 #define u_PointShadowMaps samplerCubeArrayShadow(u_PointShadowMaps, s_ShadowCompare)
-// Tinted glass (EnvMapVulkanGlassShadowMap), beside each shadow map above: the depth of the glass nearest to the light
+// Tinted glass (GlassShadowMap), beside each shadow map above: the depth of the glass nearest to the light
 // (a surface in front of it isn't tinted) and what passes through (rgb: the color of the light, a: frost)
 layout (set = 0, binding = 22) uniform texture2DArray u_ShadowGlassDepth;
 #define u_ShadowGlassDepth sampler2DArrayShadow(u_ShadowGlassDepth, s_ShadowCompare)
@@ -91,7 +91,7 @@ layout (set = 0, binding = 27) uniform textureCubeArray u_PointTransmittance;
 layout (set = 0, binding = 10) uniform texture2D u_CausticsMap;
 #define u_CausticsMap sampler2D(u_CausticsMap, s_LinearClamp)
 
-// The probe volume (EnvMapVulkanProbes, read with Include/Probes.glslh): a grid of points that each hold the light
+// The probe volume (Probes, read with Include/Probes.glslh): a grid of points that each hold the light
 // arriving there from every direction. The atlases have a tile per probe (see Include/ProbeOctahedral.glslh).
 layout (set = 0, binding = 11) uniform texture2D u_ProbeIrradiance; // rgb: the irradiance / pi, to the power 1 / gamma
 #define u_ProbeIrradiance sampler2D(u_ProbeIrradiance, s_LinearClamp)
@@ -110,26 +110,26 @@ layout (std140, set = 0, binding = 13) uniform ProbeVolume
 layout (set = 0, binding = 14) uniform texture2D u_ProbeData;       // a texel per probe: xyz = its offset from the grid, w = 1 in use
 #define u_ProbeData sampler2D(u_ProbeData, s_NearestClamp)
 
-// The ambient occlusion (EnvMapVulkanSSAO): a value per pixel of the viewport, 1 = the light from all around reaches the
+// The ambient occlusion (SSAO): a value per pixel of the viewport, 1 = the light from all around reaches the
 // surface, 0 = the geometry close to it lets none through. For the indirect light only. A set 0 of a pass that has no
 // ambient occlusion (the water's reflection) holds a white texel here.
 layout (set = 0, binding = 15) uniform texture2D u_AOImage;
 #define u_AOImage sampler2D(u_AOImage, s_NearestClamp)
 
-// The ray-traced reflections (EnvMapVulkanReflections): per pixel of the viewport, rgb = the light the surface reflects,
+// The ray-traced reflections (Reflections): per pixel of the viewport, rgb = the light the surface reflects,
 // a = how much of it replaces the environment's reflection (0: none was traced there). A set 0 of a pass that has no
 // reflections (the water's reflection), and every set 0 without ray tracing, holds an empty texel here.
 layout (set = 0, binding = 16) uniform texture2D u_ReflectionImage;
 #define u_ReflectionImage sampler2D(u_ReflectionImage, s_NearestClamp)
 
-// The light grid (EnvMapVulkanLightGrid, written each frame by LightGrid.glsl): per cell of the main view's frustum the
+// The light grid (LightGrid, written each frame by LightGrid.glsl): per cell of the main view's frustum the
 // lights that reach into it, see Include/Lights.glslh
 layout (std430, set = 0, binding = 28) readonly buffer LightGrid
 {
 	uint u_LightGrid[];
 };
 
-// The materials of the Material Library as plain values, one entry per material (EnvMapVulkanMaterialBuffer): what a
+// The materials of the Material Library as plain values, one entry per material (MaterialBuffer): what a
 // shader needs to know of a material it has no descriptor set for (set 1 holds one material's maps). A draw's entry is
 // u_MaterialUniforms.MaterialIndex.
 #include "GPUMaterial.glslh"

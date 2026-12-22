@@ -8,7 +8,7 @@
 #include "DX11Material.h"
 
 #include "Shader/MoravaShader.h"
-#include "H2M/Renderer/TextureH2M.h"
+#include "H2M/Renderer/Texture.h"
 
 
 class DX11Shader : public MoravaShader
@@ -94,8 +94,8 @@ public:
 
 	virtual void Unbind() override;
 
-	virtual const std::unordered_map<std::string, H2M::ShaderBufferH2M>& GetShaderBuffers() const override;
-	virtual const std::unordered_map<std::string, H2M::ShaderResourceDeclarationH2M>& GetResources() const override;
+	virtual const std::unordered_map<std::string, H2M::ShaderBuffer>& GetShaderBuffers() const override;
+	virtual const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& GetResources() const override;
 
 	virtual void CreateFromString(const char* vertexCode, const char* fragmentCode) override;
 	virtual void CreateFromFiles(const char* vertexLocation, const char* fragmentLocation) override;
@@ -167,7 +167,7 @@ private:
 	std::unordered_map<uint32_t, ImageSampler> m_ImageSamplers;
 	std::vector<PushConstantRange> m_PushConstantRanges;
 
-	std::unordered_map<std::string, H2M::ShaderBufferH2M> m_Buffers;
+	std::unordered_map<std::string, H2M::ShaderBuffer> m_Buffers;
 
 	H2M::Ref<DX11VertexShader> m_VertexShader;
 	H2M::Ref<DX11PixelShader> m_PixelShader;

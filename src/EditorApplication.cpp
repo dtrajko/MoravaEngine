@@ -1,7 +1,7 @@
 #include "EditorApplication.h"
 
 #include "H2M/ImGui/ImGuiLayerH2M.h"
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 #include "Navigation/NavMeshBuilder.h"
 #if defined(GRAPHICS_API_OPENGL)
 #include "H2M/Platform/OpenGL/OpenGLRendererH2M.h"
@@ -9,7 +9,7 @@
 #if defined(GRAPHICS_API_VULKAN)
 
 #include "EnvMapVulkan/EnvMapVulkanEditorLayer.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/Renderer.h"
 #include "Editor/Editor.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
@@ -20,92 +20,92 @@
 // The scene chosen in config.h (or by CMake's MORAVA_SCENE), and its renderer
 #if defined(SCENE_COTTAGE)
 #include "Scene/SceneCottage.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #elif defined(SCENE_EIFFEL)
 #include "Scene/SceneEiffel.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #elif defined(SCENE_SPONZA)
 #include "Scene/SceneSponza.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #elif defined(SCENE_TERRAIN)
 #include "Scene/SceneTerrain.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #elif defined(SCENE_PBR)
 #include "Scene/ScenePBR.h"
-#include "Renderer/RendererPBR.h"
+#include "Renderer_Legacy/RendererPBR.h"
 #elif defined(SCENE_LEARN_OPENGL)
 #include "Scene/SceneJoey.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_JOLT)
 #include "Scene/SceneJolt.h"
-#include "Renderer/RendererLegacy.h"
+#include "Renderer_Legacy/RendererLegacy.h"
 #elif defined(SCENE_INSTANCED)
 #include "Scene/SceneInstanced.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_ASTEROIDS)
 #include "Scene/SceneAsteroids.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_NANOSUIT)
 #include "Scene/SceneNanosuit.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_FRAMEBUFFERS)
 #include "Scene/SceneFramebuffers.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_CUBEMAPS)
 #include "Scene/SceneCubemaps.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_PARTICLES)
 #include "Scene/SceneParticles.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_OMNI_SHADOWS)
 #include "Scene/SceneOmniShadows.h"
-#include "Renderer/RendererOmniShadows.h"
+#include "Renderer_Legacy/RendererOmniShadows.h"
 #elif defined(SCENE_VOXEL_TERRAIN)
 #include "Scene/SceneVoxelTerrain.h"
-#include "Renderer/RendererVoxelTerrain.h"
+#include "Renderer_Legacy/RendererVoxelTerrain.h"
 #elif defined(SCENE_PROCEDURAL_LANDMASS)
 #include "Scene/SceneProceduralLandmass.h"
-#include "Renderer/RendererVoxelTerrain.h"
+#include "Renderer_Legacy/RendererVoxelTerrain.h"
 #elif defined(SCENE_VOXEL_TERRAIN_SL)
 #include "Scene/SceneVoxelTerrainSL.h"
-#include "Renderer/RendererVoxelTerrain.h"
+#include "Renderer_Legacy/RendererVoxelTerrain.h"
 #elif defined(SCENE_MARCHING_CUBES)
 #include "Scene/SceneMarchingCubes.h"
-#include "Renderer/RendererVoxelTerrain.h"
+#include "Renderer_Legacy/RendererVoxelTerrain.h"
 #elif defined(SCENE_SSAO)
 #include "Scene/SceneSSAO.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_BLOOM)
 #include "Scene/SceneBloom.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_DEFERRED)
 #include "Scene/SceneDeferred.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_DEFERRED_OGL)
 #include "Scene/SceneDeferredOGL.h"
-#include "Renderer/RendererDeferredOGL.h"
+#include "Renderer_Legacy/RendererDeferredOGL.h"
 #elif defined(SCENE_EDITOR)
 #include "Scene/SceneEditor.h"
-#include "Renderer/RendererEditor.h"
+#include "Renderer_Legacy/RendererEditor.h"
 #elif defined(SCENE_EDITOR_IMGUIZMO)
 #include "Scene/SceneEditorImGuizmo.h"
-#include "Renderer/RendererEditor.h"
+#include "Renderer_Legacy/RendererEditor.h"
 #elif defined(SCENE_ANIM_PBR)
 #include "Scene/SceneAnimPBR.h"
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_HAZEL_ENV_MAP)
 #include "Scene/SceneHazelEnvMap.h"
-#include "Renderer/RendererECS.h"
+#include "Renderer_Legacy/RendererECS.h"
 #elif defined(SCENE_DX11)
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Scene/SceneDX11.h"
 #endif
-#include "Renderer/RendererTrivial.h"
+#include "Renderer_Legacy/RendererTrivial.h"
 #elif defined(SCENE_ENV_MAP_VULKAN)
 #if defined(GRAPHICS_API_VULKAN)
 #include "Scene/EditorAppScene.h"
 #endif
-#include "Renderer/RendererECS.h"
+#include "Renderer_Legacy/RendererECS.h"
 #endif
 
 
@@ -235,24 +235,24 @@ SceneProperties EditorApplication::CreateScene()
 	return sceneProperties;
 }
 
-H2M::RendererAPI_H2M* EditorApplication::CreateRendererAPI()
+H2M::RendererAPI* EditorApplication::CreateRendererAPI()
 {
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPITypeH2M::OpenGL: return new H2M::OpenGLRendererH2M();
+		case H2M::RendererAPIType::OpenGL: return new H2M::OpenGLRendererH2M();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan:
+		case H2M::RendererAPIType::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
-				case SceneName::ENV_MAP_VULKAN: return new EnvMapVulkanRenderer();
+				case SceneName::ENV_MAP_VULKAN: return new Renderer();
 				default: break;
 			}
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11: return new DX11Renderer();
+		case H2M::RendererAPIType::DX11: return new DX11Renderer();
 #endif
 		default: break;
 	}
@@ -266,10 +266,10 @@ H2M::ImGuiLayerH2M* EditorApplication::CreateImGuiLayer()
 
 void EditorApplication::PushLayers(Application& application)
 {
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan:
+		case H2M::RendererAPIType::Vulkan:
 			switch (application.GetSceneProperties().Name)
 			{
 				case SceneName::ENV_MAP_VULKAN:
@@ -283,7 +283,7 @@ void EditorApplication::PushLayers(Application& application)
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:
+		case H2M::RendererAPIType::DX11:
 			application.PushLayer(new DX11TestLayer("DX11TestLayer"));
 			break;
 #endif
@@ -294,21 +294,21 @@ void EditorApplication::PushLayers(Application& application)
 void EditorApplication::Draw()
 {
 	AppScene* scene = Application::Get()->GetScene();
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan:
+		case H2M::RendererAPIType::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
 				case SceneName::ENV_MAP_VULKAN:
-					EnvMapVulkanRenderer::Draw(scene->GetCamera()); // the editor's camera
+					Renderer::Draw(scene->GetCamera()); // the editor's camera
 					break;
 				default: break;
 			}
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:
+		case H2M::RendererAPIType::DX11:
 			DX11Renderer::Draw(scene->GetCamera());
 			break;
 #endif
@@ -320,7 +320,7 @@ void EditorApplication::Draw()
 bool EditorApplication::OnCloseRequested()
 {
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
 		Editor::RequestExit();
 		return false;
@@ -332,7 +332,7 @@ bool EditorApplication::OnCloseRequested()
 void EditorApplication::OnWindowResize(uint32_t width, uint32_t height)
 {
 #if defined(GRAPHICS_API_DIRECTX11)
-	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::DX11)
+	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::DX11)
 	{
 		DX11Renderer::OnResize(width, height);
 	}

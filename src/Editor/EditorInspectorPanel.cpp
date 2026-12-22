@@ -1,9 +1,9 @@
 // The Inspector, with the models', the water's and the probe volume's controls, and the retired Models and Meshes and Water panels
 
 
-#include "EnvMapVulkan/EnvMapVulkanMaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanProfiler.h"
-#include "EnvMapVulkan/EnvMapVulkanRenderer.h"
+#include "Renderer/MaterialLibrary.h"
+#include "Renderer/Profiler.h"
+#include "Renderer/Renderer.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneData.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
 #include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
@@ -41,7 +41,7 @@
 using namespace EnvMapVulkanSceneData;
 
 // The Inspector's controls of the probe volume
-static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
+static void ProbeVolumeControls(ProbeVolumeSettings& probes)
 {
 	ImGui::Checkbox("Light the Scene", &probes.Enabled);
 	if (ImGui::IsItemHovered())
@@ -77,20 +77,20 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 		ImGui::SetTooltip("Sets the center and the size so the box holds every model of the scene, with a small margin.\n"
 			"The number of probes stays: in a larger box they stand farther apart (raise Probes to keep them close).");
 	}
-	ImGui::DragInt3("Probes", &probes.Counts.x, 0.1f, EnvMapVulkanProbeVolumeSettings::MinCount, 32, "%d", ImGuiSliderFlags_AlwaysClamp);
+	ImGui::DragInt3("Probes", &probes.Counts.x, 0.1f, ProbeVolumeSettings::MinCount, 32, "%d", ImGuiSliderFlags_AlwaysClamp);
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Probes along X, Y and Z (up to %d, %d, %d). More probes follow the light's changes more closely,\n"
 			"and cost more memory and more time to update.",
-			EnvMapVulkanProbeVolumeSettings::MaxCounts.x, EnvMapVulkanProbeVolumeSettings::MaxCounts.y, EnvMapVulkanProbeVolumeSettings::MaxCounts.z);
+			ProbeVolumeSettings::MaxCounts.x, ProbeVolumeSettings::MaxCounts.y, ProbeVolumeSettings::MaxCounts.z);
 	}
 	const glm::ivec3 counts = probes.GetCounts();
 	const glm::vec3 spacing = probes.GetSpacing();
 	const int tilesX = counts.x * counts.y;
 	ImGui::TextDisabled("%d probes, %.2f x %.2f x %.2f m apart", counts.x * counts.y * counts.z, spacing.x, spacing.y, spacing.z);
-	ImGui::TextDisabled("Atlases: irradiance %d x %d, visibility %d x %d", tilesX * (EnvMapVulkanProbes::IrradianceTexels + 2),
-		counts.z * (EnvMapVulkanProbes::IrradianceTexels + 2), tilesX * (EnvMapVulkanProbes::VisibilityTexels + 2),
-		counts.z * (EnvMapVulkanProbes::VisibilityTexels + 2));
+	ImGui::TextDisabled("Atlases: irradiance %d x %d, visibility %d x %d", tilesX * (Probes::IrradianceTexels + 2),
+		counts.z * (Probes::IrradianceTexels + 2), tilesX * (Probes::VisibilityTexels + 2),
+		counts.z * (Probes::VisibilityTexels + 2));
 
 	ImGui::Separator();
 	ImGui::SliderFloat("Normal Bias", &probes.NormalBias, 0.0f, 1.0f, "%.2f");
@@ -122,7 +122,7 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 
 	// Capturing the scene into the probes
 	ImGui::Separator();
-	const EnvMapVulkanProbes::UpdateStatus status = EnvMapVulkanRenderer::GetProbeStatus();
+	const Probes::UpdateStatus status = Renderer::GetProbeStatus();
 	ImGui::BeginDisabled(!status.Supported);
 	ImGui::Checkbox("Update Automatically", &probes.AutoUpdate);
 	if (ImGui::IsItemHovered())
@@ -134,20 +134,20 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 	if (status.Traced)
 	{
 		// With ray tracing: its own setting, with a much wider range (the two ways cost very differently)
-		ImGui::SliderInt("Probes per Frame", &probes.TracedProbesPerFrame, EnvMapVulkanProbeVolumeSettings::MinTracedProbesPerFrame,
-			EnvMapVulkanProbeVolumeSettings::MaxTracedProbesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
+		ImGui::SliderInt("Probes per Frame", &probes.TracedProbesPerFrame, ProbeVolumeSettings::MinTracedProbesPerFrame,
+			ProbeVolumeSettings::MaxTracedProbesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_Logarithmic);
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("Ray traced: probes updated per frame while they follow a change (at most all of them: %u here).\n"
 				"A probe costs its rays, whatever the number of meshes, so a whole volume usually fits into one frame and\n"
 				"the light follows a change within a second. Lower it when Probe Update in Renderer Stats costs too much.\n"
 				"Without ray tracing (Environment panel > Ray Tracing) the probes draw cube maps instead, with a setting\n"
-				"of their own (1 to %d per frame).", EnvMapVulkanRenderer::GetProbeCount(), EnvMapVulkanProbeVolumeSettings::MaxProbesPerFrame);
+				"of their own (1 to %d per frame).", Renderer::GetProbeCount(), ProbeVolumeSettings::MaxProbesPerFrame);
 		}
 	}
 	else
 	{
-		ImGui::SliderInt("Probes per Frame", &probes.ProbesPerFrame, 1, EnvMapVulkanProbeVolumeSettings::MaxProbesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp);
+		ImGui::SliderInt("Probes per Frame", &probes.ProbesPerFrame, 1, ProbeVolumeSettings::MaxProbesPerFrame, "%d", ImGuiSliderFlags_AlwaysClamp);
 		if (ImGui::IsItemHovered())
 		{
 			ImGui::SetTooltip("Probes updated per frame while they follow a change. Each one draws the scene around it 6 times (a small\n"
@@ -155,8 +155,8 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 				"With ray tracing on, the probes trace rays instead and many more fit into a frame.");
 		}
 	}
-	ImGui::SliderInt("Rays per Probe", &probes.RaysPerProbe, EnvMapVulkanProbeVolumeSettings::MinRaysPerProbe,
-		EnvMapVulkanProbeVolumeSettings::MaxRaysPerProbe, "%d", ImGuiSliderFlags_AlwaysClamp);
+	ImGui::SliderInt("Rays per Probe", &probes.RaysPerProbe, ProbeVolumeSettings::MinRaysPerProbe,
+		ProbeVolumeSettings::MaxRaysPerProbe, "%d", ImGuiSliderFlags_AlwaysClamp);
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Directions a probe looks in per update (turned differently every update). More rays: less noise in the\n"
@@ -169,7 +169,7 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 			"(less noise from the few rays of one update) that takes longer to settle, and follows animated models more slowly.\n"
 			"Right after a change the probes keep nothing for %u rounds over all of them, so the new light gets around fast,\n"
 			"then the rounds are averaged up to this value (%u more rounds).",
-			EnvMapVulkanProbes::PropagationRounds, EnvMapVulkanProbes::GetSettleRounds(probes.GetHysteresis()));
+			Probes::PropagationRounds, Probes::GetSettleRounds(probes.GetHysteresis()));
 	}
 	ImGui::Checkbox("Relocate Probes", &probes.RelocateProbes);
 	if (ImGui::IsItemHovered())
@@ -181,22 +181,22 @@ static void ProbeVolumeControls(EnvMapVulkanProbeVolumeSettings& probes)
 			"Off: every probe stands where the grid puts it.\n"
 			"Done in the first %u rounds after a mesh or the volume changed; skinned models don't count.\n"
 			"Show Probes > State shows the result.",
-			EnvMapVulkanProbes::RelocationRounds);
+			Probes::RelocationRounds);
 	}
 	if (ImGui::Button("Bake"))
 	{
-		EnvMapVulkanRenderer::BakeProbes();
+		Renderer::BakeProbes();
 	}
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Updates every probe %u times, as many per frame as possible: the first half lets the light bounce around,\n"
 			"the second half is averaged into a calm result. For a scene that doesn't change. The frame rate drops while it runs.",
-			EnvMapVulkanProbes::BakeRounds);
+			Probes::BakeRounds);
 	}
 	ImGui::SameLine();
 	if (ImGui::Button("Reset to Environment"))
 	{
-		EnvMapVulkanRenderer::ResetProbes();
+		Renderer::ResetProbes();
 	}
 	if (ImGui::IsItemHovered())
 	{
@@ -287,7 +287,7 @@ static bool DragFloat3Locked(const char* label, glm::vec3& value, float speed, c
 // The water's transform, as a model's (Translation, Rotation, Scale) with the components it doesn't have locked: it is
 // always level (it turns only around Y) and flat (no height scale). Translation is its center and the height of the
 // surface; Scale is its size in meters (the water mesh is a 1 m square). Used by the Water and the Models and Meshes panels.
-static void WaterTransformControls(EnvMapVulkanWaterSettings& water)
+static void WaterTransformControls(WaterSettings& water)
 {
 	const bool translationLocked[3] = { false, false, false };
 	const bool rotationLocked[3] = { true, false, true };
@@ -323,7 +323,7 @@ static void WaterTransformControls(EnvMapVulkanWaterSettings& water)
 
 // The water's settings: its transform, the waves, the swell, its look, seeing into it and from under it, the caustics and
 // the reflection. Edits the given settings (the caller writes them back into the water entity, see CommitWater).
-static void WaterSettingsControls(EnvMapVulkanWaterSettings& water)
+static void WaterSettingsControls(WaterSettings& water)
 {
 	WaterTransformControls(water);
 
@@ -521,14 +521,14 @@ static void WaterSettingsControls(EnvMapVulkanWaterSettings& water)
 
 }
 
-// The water plane: add / remove it, its place and size, the waves and the look (EnvMapVulkanWaterSettings)
+// The water plane: add / remove it, its place and size, the waves and the look (WaterSettings)
 void OnImGuiRenderWater()
 {
 	ImGui::SetNextWindowSize(ImVec2(320.0f, 420.0f), ImGuiCond_FirstUseEver);
 	ImGui::Begin("Water");
 	// The panel edits s_WaterSettings (this frame's copy of the water entity) and writes it back at the end
-	EnvMapVulkanWaterSettings& water = s_WaterSettings;
-	const EnvMapVulkanWaterSettings before = s_WaterSettings;
+	WaterSettings& water = s_WaterSettings;
+	const WaterSettings before = s_WaterSettings;
 
 	if (!water.Enabled)
 	{
@@ -536,7 +536,7 @@ void OnImGuiRenderWater()
 		{
 			// Under the center of the view, at the height of the ground plane
 			glm::vec3 target = GetLightSpawnTarget();
-			EnvMapVulkanWaterSettings settings = water;
+			WaterSettings settings = water;
 			settings.Center = glm::vec2(target.x, target.z);
 			CreateWaterEntity(settings);
 		}
@@ -1507,11 +1507,11 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 
 	// Material slots, one per mesh: select a mesh to edit its material in the Material Editor. The dropdown, or a
 	// material dropped from the Material Library, chooses which library material the mesh is drawn with.
-	const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
+	const auto& materials = MaterialLibrary::GetMaterials();
 	const std::vector<EnvMapVulkanEntityID> parts = s_Scene.GetChildren(selectedModel); // a copy: the loop below doesn't change it
 
 	// Assigns a library material to a part; the Material Editor follows if that part is selected
-	auto assignMaterial = [&](EnvMapVulkanEntityID partEntity, H2M::Ref<EnvMapVulkanMaterial> material) {
+	auto assignMaterial = [&](EnvMapVulkanEntityID partEntity, H2M::Ref<Material> material) {
 		s_Scene.Get<MeshPartComponent>(partEntity).Material = material; // drawn with it from the next frame
 		if (partEntity == s_EditorSelection.GetPrimary())
 		{
@@ -1554,7 +1554,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(-1.0f);
-		const H2M::Ref<EnvMapVulkanMaterial> partMaterial = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
+		const H2M::Ref<Material> partMaterial = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
 		if (ImGui::BeginCombo("##material", partMaterial->GetName().c_str()))
 		{
 			for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
@@ -1646,7 +1646,7 @@ void OnImGuiRenderModelsAndMeshes()
 		}
 		if (s_WaterSelected)
 		{
-			const EnvMapVulkanWaterSettings before = s_WaterSettings;
+			const WaterSettings before = s_WaterSettings;
 			ImGui::Separator();
 			ImGui::Text("Transform");
 			WaterTransformControls(s_WaterSettings);
@@ -1854,7 +1854,7 @@ void OnImGuiRenderInspector()
 				ImGui::End();
 				return;
 			}
-			const EnvMapVulkanWaterSettings before = s_WaterSettings;
+			const WaterSettings before = s_WaterSettings;
 			WaterSettingsControls(s_WaterSettings);
 			CommitWater(before);
 			break;
@@ -1867,7 +1867,7 @@ void OnImGuiRenderInspector()
 				ImGui::End();
 				return;
 			}
-			const EnvMapVulkanProbeVolumeSettings before = s_ProbeVolumeSettings;
+			const ProbeVolumeSettings before = s_ProbeVolumeSettings;
 			ProbeVolumeControls(s_ProbeVolumeSettings);
 			CommitProbeVolume(before);
 			break;

@@ -26,7 +26,7 @@
 #include "Core/Input.h"
 #include "Core/Log.h"
 #include "Core/MousePicker.h"
-#include "Core/Profiler.h"
+#include "Core/ProfilerLegacy.h"
 #include "Core/Timer.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Light/LightManager.h"

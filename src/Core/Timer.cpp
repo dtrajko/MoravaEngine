@@ -1,6 +1,6 @@
 #include "Core/Timer.h"
 
-#include "H2M/Renderer/RendererAPI_H2M.h"
+#include "H2M/Renderer/RendererAPI.h"
 
 #include "Core/CommonValues.h"
 
@@ -43,16 +43,16 @@ Timer::Timer(float targetFPS, float targetUpdateRate) : Timer()
 
 void Timer::Update()
 {
-	switch (H2M::RendererAPI_H2M::Current())
+	switch (H2M::RendererAPI::Current())
 	{
-		case H2M::RendererAPITypeH2M::OpenGL:
-		case H2M::RendererAPITypeH2M::Vulkan:
+		case H2M::RendererAPIType::OpenGL:
+		case H2M::RendererAPIType::Vulkan:
 		{
 			m_CurrentTimestamp = (float)glfwGetTime(); // returns seconds, as a double
 			break;
 		}
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:
+		case H2M::RendererAPIType::DX11:
 		{
 			auto elapsedMilliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_StartTimeChrono);
 			float elapsedSeconds = (float)(elapsedMilliseconds.count() / 1000.0f);

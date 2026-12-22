@@ -1,10 +1,10 @@
 #!/bin/bash
-# The renderer (src/EnvMapVulkan) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
+# The renderer (src/Renderer, and src/EnvMapVulkan's scene files until they move) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
 # sources, directly or through another header, and its code calls no Vulkan function and names no Vulkan type. Run in WSL
 # from the repository root (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...):
 #
-#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/EnvMapVulkan)
-#   wsl bash Tools/Testing/vulkan-free-check.sh src/EnvMapVulkan/EnvMapVulkanWater.cpp
+#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/Renderer and src/EnvMapVulkan)
+#   wsl bash Tools/Testing/vulkan-free-check.sh src/Renderer/Water.cpp
 #
 # Each source's include closure (g++ -M, without the precompiled header: that one brings Vulkan to every file of the build,
 # through H2M's frames in flight shim) must have no Vulkan header (vulkan/, the Vulkan Memory Allocator, RHI/Vulkan/,
@@ -18,7 +18,7 @@ includes=$(sed -n '/^includes=(/,/^)/p' Tools/Testing/gcc-check.sh | grep -o -- 
 
 files=("$@")
 if [ ${#files[@]} -eq 0 ]; then
-	mapfile -t files < <(ls src/EnvMapVulkan/*.cpp src/EnvMapVulkan/*.h)
+	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/EnvMapVulkan/*.cpp src/EnvMapVulkan/*.h)
 fi
 
 check() {

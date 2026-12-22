@@ -11,7 +11,7 @@
 #include "H2M/Core/Assertions.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Renderer/RendererH2M.h"
+#include "H2M/Renderer/RenderServices.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
@@ -70,33 +70,33 @@ namespace H2M
 		}
 	}
 
-	static ShaderUniformTypeH2M SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
+	static ShaderUniformType SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
 	{
 		switch (type.basetype)
 		{
-			case spirv_cross::SPIRType::Boolean:  return ShaderUniformTypeH2M::Bool;
+			case spirv_cross::SPIRType::Boolean:  return ShaderUniformType::Bool;
 			// Signed and unsigned (uint, uvec4: the particles' and trails' push constants), the vectors as IVec (the size
 			// comes from SPIR-V; the type is only its label)
 			case spirv_cross::SPIRType::Int:
 			case spirv_cross::SPIRType::UInt:
-				if (type.vecsize == 1)            return type.basetype == spirv_cross::SPIRType::UInt ? ShaderUniformTypeH2M::UInt : ShaderUniformTypeH2M::Int;
-				if (type.vecsize == 2)            return ShaderUniformTypeH2M::IVec2;
-				if (type.vecsize == 3)            return ShaderUniformTypeH2M::IVec3;
-				if (type.vecsize == 4)            return ShaderUniformTypeH2M::IVec4;
+				if (type.vecsize == 1)            return type.basetype == spirv_cross::SPIRType::UInt ? ShaderUniformType::UInt : ShaderUniformType::Int;
+				if (type.vecsize == 2)            return ShaderUniformType::IVec2;
+				if (type.vecsize == 3)            return ShaderUniformType::IVec3;
+				if (type.vecsize == 4)            return ShaderUniformType::IVec4;
 				break;
 			case spirv_cross::SPIRType::Float:
-				if (type.vecsize == 1)            return ShaderUniformTypeH2M::Float;
-				if (type.vecsize == 2)            return ShaderUniformTypeH2M::Vec2;
-				if (type.vecsize == 3)            return ShaderUniformTypeH2M::Vec3;
-				if (type.vecsize == 4)            return ShaderUniformTypeH2M::Vec4;
+				if (type.vecsize == 1)            return ShaderUniformType::Float;
+				if (type.vecsize == 2)            return ShaderUniformType::Vec2;
+				if (type.vecsize == 3)            return ShaderUniformType::Vec3;
+				if (type.vecsize == 4)            return ShaderUniformType::Vec4;
 
-				if (type.columns == 3)            return ShaderUniformTypeH2M::Mat3;
-				if (type.columns == 4)            return ShaderUniformTypeH2M::Mat4;
+				if (type.columns == 3)            return ShaderUniformType::Mat3;
+				if (type.columns == 4)            return ShaderUniformType::Mat4;
 				break;
 			default: break;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown type!");
-		return ShaderUniformTypeH2M::None;
+		return ShaderUniformType::None;
 	}
 
 	// Number of descriptors in a binding: 32 for "sampler2D u_Textures[32]", 1 for a non-array binding.
@@ -153,7 +153,7 @@ namespace H2M
 		desc.MaxLod = 1000.0f; // all mips
 		desc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
 		desc.DebugName = name;
-		if (name == "s_LinearRepeat") // material maps, environment cube maps, the BRDF LUT (as Texture2D_H2M / TextureCubeH2M)
+		if (name == "s_LinearRepeat") // material maps, environment cube maps, the BRDF LUT (as Texture2D / TextureCube)
 		{
 			desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Wrap;
 		}
@@ -267,7 +267,7 @@ namespace H2M
 		return nullptr;
 	}
 
-	static std::unordered_map<uint32_t, std::unordered_map<uint32_t, VulkanShaderH2M::UniformBufferH2M*>> s_UniformBuffers; // set -> binding point -> buffer
+	static std::unordered_map<uint32_t, std::unordered_map<uint32_t, VulkanShaderH2M::UniformBuffer*>> s_UniformBuffers; // set -> binding point -> buffer
 
 	// Very temporary attribute in Vulkan Week Day 5 Part 1
 	// Hazel::Ref<Hazel::HazelTexture2D> VulkanShaderH2M::s_AlbedoTexture;
@@ -428,7 +428,7 @@ namespace H2M
 			}
 
 			// UniformBuffer& buffer = shaderDescriptorSet.UniformBuffers[bindingPoint];
-			UniformBufferH2M& buffer = shaderDescriptorSet.UniformBuffers[binding];
+			UniformBuffer& buffer = shaderDescriptorSet.UniformBuffers[binding];
 			// UniformBuffer buffer;
 			buffer.BindingPoint = binding;
 			buffer.DescriptorSet = descriptorSet;
@@ -496,7 +496,7 @@ namespace H2M
 				continue;
 			}
 
-			ShaderBufferH2M& buffer = m_Buffers[bufferName];
+			ShaderBuffer& buffer = m_Buffers[bufferName];
 			buffer.Name = bufferName;
 			buffer.Size = static_cast<uint32_t>(bufferSize - bufferOffset);
 
@@ -516,7 +516,7 @@ namespace H2M
 				auto offset = compiler.type_struct_member_offset(bufferType, i) - bufferOffset;
 
 				std::string uniformName = bufferName + "." + memberName;
-				buffer.Uniforms[uniformName] = ShaderUniformH2M(uniformName, SPIRTypeToShaderUniformType(type), static_cast<uint32_t>(size), offset);
+				buffer.Uniforms[uniformName] = ShaderUniform(uniformName, SPIRTypeToShaderUniformType(type), static_cast<uint32_t>(size), offset);
 			}
 		}
 
@@ -874,12 +874,12 @@ namespace H2M
 		}
 	}
 
-	void VulkanShaderH2M::AllocateUniformBuffer(UniformBufferH2M& dst)
+	void VulkanShaderH2M::AllocateUniformBuffer(UniformBuffer& dst)
 	{
 		CreateUniformBuffer(dst, dst.Size, m_Name + " " + dst.Name);
 	}
 
-	void VulkanShaderH2M::CreateUniformBuffer(UniformBufferH2M& buffer, uint32_t size, const std::string& debugName)
+	void VulkanShaderH2M::CreateUniformBuffer(UniformBuffer& buffer, uint32_t size, const std::string& debugName)
 	{
 		RHI::BufferDesc desc;
 		desc.ByteSize = size;
@@ -1050,7 +1050,7 @@ namespace H2M
 		return m_ShaderDescriptorSets.size() > 1 && m_ShaderDescriptorSets.find(MaterialDescriptorSet) != m_ShaderDescriptorSets.end() ? MaterialDescriptorSet : 0;
 	}
 
-	VulkanShaderH2M::UniformBufferH2M& VulkanShaderH2M::GetUniformBuffer(uint32_t binding, uint32_t set)
+	VulkanShaderH2M::UniformBuffer& VulkanShaderH2M::GetUniformBuffer(uint32_t binding, uint32_t set)
 	{
 		// Keyed by binding point: bindings don't have to be contiguous (set 0 of the PBR shaders uses 0, 1 and 5)
 		auto& uniformBuffers = m_ShaderDescriptorSets.at(set).UniformBuffers;
@@ -1317,9 +1317,9 @@ namespace H2M
 
 	void VulkanShaderH2M::SetIntArray(const std::string& name, int* values, uint32_t size) {}
 
-	// std::unordered_map<std::string, ShaderBufferH2M> VulkanShaderH2M::GetShaderBuffers() const {}
+	// std::unordered_map<std::string, ShaderBuffer> VulkanShaderH2M::GetShaderBuffers() const {}
 
-	const std::unordered_map<std::string, ShaderResourceDeclarationH2M>& VulkanShaderH2M::GetResources() const { static const std::unordered_map<std::string, ShaderResourceDeclarationH2M> s_Empty; return s_Empty; }
+	const std::unordered_map<std::string, ShaderResourceDeclaration>& VulkanShaderH2M::GetResources() const { static const std::unordered_map<std::string, ShaderResourceDeclaration> s_Empty; return s_Empty; }
 
 	void VulkanShaderH2M::AddShaderReloadedCallback(const ShaderReloadedCallback& callback) {}
 
@@ -1328,7 +1328,7 @@ namespace H2M
 	void* VulkanShaderH2M::MapUniformBuffer(uint32_t bindingPoint, uint32_t set)
 	{
 		MORAVA_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
-		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
+		const UniformBuffer& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{
 			return VulkanFrameSync::BeginUniformWrite(buffer.Mapped, buffer.Size);
@@ -1339,7 +1339,7 @@ namespace H2M
 	void VulkanShaderH2M::UnmapUniformBuffer(uint32_t bindingPoint, uint32_t set)
 	{
 		MORAVA_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
-		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
+		const UniformBuffer& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{
 			VulkanFrameSync::EndUniformWrite(buffer.Mapped);

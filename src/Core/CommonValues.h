@@ -37,7 +37,7 @@ const float toRadians = numPI / 180.0f;
 #define M_PI numPI
 #endif
 
-// The older OpenGL scenes' light limits (LightManager, Scene); the Vulkan renderer's are EnvMapVulkanLightsGPU::MaxPointLights
+// The older OpenGL scenes' light limits (LightManager, Scene); the Vulkan renderer's are LightsGPU::MaxPointLights
 // and MaxSpotLights (256 each)
 const int MAX_POINT_LIGHTS = 4;
 const int MAX_SPOT_LIGHTS = 4;

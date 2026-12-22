@@ -10,7 +10,7 @@
 #include "Editor_Legacy/MaterialEditorPanel.h"
 #include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EnvMapSharedData.h"
-#include "Framebuffer/ShadowMap.h"
+#include "Framebuffer/ShadowMapLegacy.h"
 
 
 enum class SelectionMode
@@ -119,8 +119,8 @@ public:
 	inline std::map<std::string, unsigned int>& GetSamplerSlots() { return EnvMapSharedData::s_SamplerSlots; }
 	inline bool& GetRadiancePrefilter() { return EnvMapSharedData::s_RadiancePrefilter; }
 	inline float& GetEnvMapRotation() { return EnvMapSharedData::s_EnvMapRotation; }
-	inline H2M::Ref<H2M::Texture2D_H2M> GetCheckerboardTexture() { return s_CheckerboardTexture; }
-	inline H2M::Ref<H2M::TextureCubeH2M> GetSkyboxTexture() { return m_SkyboxTexture; }
+	inline H2M::Ref<H2M::Texture2D> GetCheckerboardTexture() { return s_CheckerboardTexture; }
+	inline H2M::Ref<H2M::TextureCube> GetSkyboxTexture() { return m_SkyboxTexture; }
 	H2M::EntityH2M GetMeshEntity();
 	inline float& GetSkyboxExposureFactor() { return EnvMapSharedData::s_SkyboxExposureFactor; };
 	float& GetSkyboxLOD();
@@ -146,7 +146,7 @@ private:
 	void SetupContextData(AppScene* scene);
 	void SetupShaders();
 	void UpdateUniforms();
-	void SetSkybox(H2M::Ref<H2M::TextureCubeH2M> skybox);
+	void SetSkybox(H2M::Ref<H2M::TextureCube> skybox);
 	void SetupLights(); // temporary solution until lights are properly deserialized
 
 	std::pair<glm::vec3, glm::vec3> CastRay(float mx, float my); // EditorLayer::CastRay()
@@ -164,7 +164,7 @@ public:
 	AppScene* m_Scene;
 
 	static SelectionMode s_SelectionMode;
-	static H2M::Ref<H2M::Texture2D_H2M> s_CheckerboardTexture;
+	static H2M::Ref<H2M::Texture2D> s_CheckerboardTexture;
 
 	static H2M::Ref<PBRMaterialLegacy> s_DefaultMaterial;
 	static H2M::Ref<PBRMaterialLegacy> s_LightMaterial;
@@ -177,7 +177,7 @@ public:
 	H2M::Ref<MoravaFramebuffer> m_RenderFramebuffer;
 	H2M::Ref<MoravaFramebuffer> m_PostProcessingFramebuffer;
 
-	H2M::Ref<H2M::FramebufferH2M> m_RenderFramebufferTempH2M;
+	H2M::Ref<H2M::Framebuffer> m_RenderFramebufferTempH2M;
 	// END Render Framebuffers
 
 	// BEGIN Viewport
@@ -231,7 +231,7 @@ private:
 	int m_PostProcessingEffect = 0;
 	bool m_PostProcessingEnabled = false;
 
-	H2M::Ref<H2M::TextureCubeH2M> m_SkyboxTexture;
+	H2M::Ref<H2M::TextureCube> m_SkyboxTexture;
 
 	// H2M::EntityH2M m_DirectionalLightEntity;
 	glm::mat4 m_LightProjectionMatrix;
@@ -270,10 +270,10 @@ private:
 	MaterialEditorPanel* m_MaterialEditorPanel;
 
 	// Editor resources (BEGIN properties Hazelnut/EditorLayer)
-	H2M::Ref<H2M::Texture2D_H2M> m_PlayButtonTex;
+	H2M::Ref<H2M::Texture2D> m_PlayButtonTex;
 
-	H2M::Ref<H2M::Texture2D_H2M> m_IconPlay;
-	H2M::Ref<H2M::Texture2D_H2M> m_IconStop;
+	H2M::Ref<H2M::Texture2D> m_IconPlay;
+	H2M::Ref<H2M::Texture2D> m_IconStop;
 
 	H2M::EditorCameraH2M* m_EditorCamera;
 	RuntimeCamera* m_RuntimeCamera;

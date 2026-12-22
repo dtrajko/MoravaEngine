@@ -19,7 +19,7 @@ glm::mat4 EnvMapSharedData::s_DirLightTransform;
 bool EnvMapSharedData::s_DisplayHazelGrid;
 bool EnvMapSharedData::s_DisplayRay;
 glm::vec3 EnvMapSharedData::s_NewRay;
-H2M::Ref<ShadowMap> EnvMapSharedData::s_ShadowMapDirLight;
+H2M::Ref<ShadowMapLegacy> EnvMapSharedData::s_ShadowMapDirLight;
 
 H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderHazelPBR;
 H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderOutline;

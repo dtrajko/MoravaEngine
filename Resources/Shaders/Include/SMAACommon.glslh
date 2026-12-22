@@ -1,4 +1,4 @@
-// What the SMAA passes share (see EnvMapVulkanAntialiasing). SMAA 1x at its High preset; the vertex functions run in the
+// What the SMAA passes share (see Antialiasing). SMAA 1x at its High preset; the vertex functions run in the
 // fragment shaders, because the metrics come from the image's size: g_Metrics, set first thing in main().
 vec4 g_Metrics;
 

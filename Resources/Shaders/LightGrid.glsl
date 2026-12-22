@@ -1,4 +1,4 @@
-// The light grid (clustered lighting, see EnvMapVulkanLightGrid and Include/Lights.glslh): the main view's
+// The light grid (clustered lighting, see LightGrid and Include/Lights.glslh): the main view's
 // frustum in cells, each listing the point and spot lights that reach into it. A thread per cell: the cell's box in view
 // space against every light's sphere (a spot light's, the sphere round its cone). Each frame, before the scene pass.
 #type compute

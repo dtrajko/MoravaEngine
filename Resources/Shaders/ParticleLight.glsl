@@ -1,4 +1,4 @@
-// Particles, step 3 (see EnvMapVulkanParticles): the light each living particle of a lit emitter gets
+// Particles, step 3 (see Particles): the light each living particle of a lit emitter gets
 // this frame, at its center, once (the draw multiplies its pixels by it: a big puff covers many pixels, often on top of
 // each other, so lighting each pixel would cost many times more). A cloud of small bits scatters light every way, so it
 // is lit as a white surface that faces both the light and the open sky would be: the sun through its shadow, and the

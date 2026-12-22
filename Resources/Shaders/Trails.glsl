@@ -1,4 +1,4 @@
-// Trails, drawn (see EnvMapVulkanTrails): skid marks. Each piece of ribbon between two points of a trail
+// Trails, drawn (see Trails): skid marks. Each piece of ribbon between two points of a trail
 // is two triangles, made here from the points (no vertex buffer): vertex 6 x i + 0..5 are piece i's corners. A point not
 // joined to the one before it starts a new ribbon: the piece before it is put outside the view.
 // The fragment stage: the mark's color (times its texture along the ribbon, or a plain band with soft edges), faded by

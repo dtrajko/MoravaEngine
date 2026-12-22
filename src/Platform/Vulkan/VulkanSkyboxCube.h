@@ -2,8 +2,8 @@
 
 #include "Mesh/Mesh.h"
 
-#include "H2M/Renderer/VertexBufferH2M.h"
-#include "H2M/Renderer/IndexBufferH2M.h"
+#include "H2M/Renderer/VertexBuffer.h"
+#include "H2M/Renderer/IndexBuffer.h"
 
 
 class VulkanSkyboxCube : public Mesh
@@ -13,8 +13,8 @@ public:
 	~VulkanSkyboxCube();
 
 public:
-	H2M::Ref<H2M::VertexBufferH2M> m_VertexBuffer;
-	H2M::Ref<H2M::IndexBufferH2M> m_IndexBuffer;
+	H2M::Ref<H2M::VertexBuffer> m_VertexBuffer;
+	H2M::Ref<H2M::IndexBuffer> m_IndexBuffer;
 
 	uint32_t m_IndexCount;
 

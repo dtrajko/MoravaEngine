@@ -13,14 +13,14 @@
 #include "Editor_Legacy/Pivot.h"
 #include "Editor_Legacy/SceneObject.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Light/DirectionalLight.h"
+#include "Light/DirectionalLightLegacy.h"
 #include "Light/LightManager.h"
-#include "Light/PointLight.h"
-#include "Light/SpotLight.h"
+#include "Light/PointLightLegacy.h"
+#include "Light/SpotLightLegacy.h"
 #include "Material/MaterialLegacy.h"
 #include "Mesh/Mesh.h"
 #include "Mesh/ModelLegacy.h"
-#include "Renderer/RendererBasic.h"
+#include "Renderer_Legacy/RendererBasic.h"
 #include "Skybox/Skybox.h"
 #include "Texture/MoravaTexture.h"
 #include "Texture/TextureLoader.h"
@@ -33,7 +33,7 @@
 #include <map>
 #include <string>
 
-#include "../../vendor/ImGui/imgui_internal.h"
+#include "../vendor/ImGui/imgui_internal.h"
 
 struct SceneSettings
 {
@@ -174,9 +174,9 @@ protected:
 	ImGuiID m_DockspaceID = 0; // the dockspace of ShowExampleAppDockSpace (0 until it ran), for docking a scene's panels
 
 private:
-	DirectionalLight directionalLight;
-	PointLight pointLights[MAX_POINT_LIGHTS];
-	SpotLight spotLights[MAX_SPOT_LIGHTS];
+	DirectionalLightLegacy directionalLight;
+	PointLightLegacy pointLights[MAX_POINT_LIGHTS];
+	SpotLightLegacy spotLights[MAX_SPOT_LIGHTS];
 
 	std::map<std::string, H2M::Ref<MoravaShader>> shaders;
 	std::map<std::string, int> uniforms;

@@ -64,9 +64,9 @@ namespace H2M
 		std::function<void(EntityH2M, Ref<ModelH2M>)> m_MeshAssetConvertCallback; // TODO: ModelH2M => MeshSourceH2M
 		std::function<void(EntityH2M, AssetHandleH2M)> m_InvalidMetadataCallback;
 
-		static Ref<Texture2D_H2M> s_PencilIcon;
-		static Ref<Texture2D_H2M> s_PlusIcon;
-		static Ref<Texture2D_H2M> s_GearIcon;
+		static Ref<Texture2D> s_PencilIcon;
+		static Ref<Texture2D> s_PlusIcon;
+		static Ref<Texture2D> s_GearIcon;
 
 	};
 

@@ -12,7 +12,7 @@ layout(location = 4) in vec2 a_TexCoord;
 layout(location = 5) in ivec4 a_BoneIndices;
 layout(location = 6) in vec4 a_BoneWeights;
 
-// The model's object set (set 2, as in HazelPBR_Anim.glsl: the layout the renderer declares, EnvMapVulkanBindings)
+// The model's object set (set 2, as in HazelPBR_Anim.glsl: the layout the renderer declares, Bindings)
 const int MAX_BONES = 128;
 layout (std140, set = 2, binding = 0) uniform BoneTransforms
 {
