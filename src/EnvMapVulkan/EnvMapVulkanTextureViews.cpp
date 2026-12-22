@@ -17,24 +17,21 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 
-// A uniform buffer of the given size (an RHI constant buffer: VulkanShaderH2M::CreateUniformBuffer), written at once
-static void CreateUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer, uint32_t size)
+// A constant buffer of the given size, written at once (a buffer per frame slot: the slot's last frame is done with it)
+static void CreateUniformBuffer(EnvMapVulkanRHI::MappedConstantBuffer& buffer, uint32_t size)
 {
-	H2M::VulkanShaderH2M::CreateUniformBuffer(buffer, size, "Texture view uniforms");
+	buffer = EnvMapVulkanRHI::MappedConstantBuffer::Create(size, "Texture view uniforms");
 }
 
-static void WriteUniformBuffer(const H2M::VulkanShaderH2M::UniformBufferH2M& buffer, const void* data, uint32_t size)
+static void WriteUniformBuffer(const EnvMapVulkanRHI::MappedConstantBuffer& buffer, const void* data, uint32_t size)
 {
-	if (buffer.Mapped)
-	{
-		std::memcpy(buffer.Mapped, data, std::min(size, buffer.Size));
-	}
+	buffer.WriteMapped(data, size);
 }
 
 // (Freed after the frames in flight that may read it)
-static void DestroyUniformBuffer(H2M::VulkanShaderH2M::UniformBufferH2M& buffer)
+static void DestroyUniformBuffer(EnvMapVulkanRHI::MappedConstantBuffer& buffer)
 {
-	buffer = H2M::VulkanShaderH2M::UniformBufferH2M();
+	buffer = EnvMapVulkanRHI::MappedConstantBuffer();
 }
 
 // RenderTextureComposite.glsl's Uniforms: exposure, hue preservation, pass-through (an HDR texture: the light as it is)

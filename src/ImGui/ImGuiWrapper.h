@@ -15,13 +15,7 @@
 #endif
 #include "imgui.h"
 #include "imgui_internal.h"
-#include "backends/imgui_impl_glfw.h"
-#if defined(GRAPHICS_API_OPENGL)
-#include "backends/imgui_impl_opengl3.h"
-#endif
-#if defined(GRAPHICS_API_VULKAN)
-#include "backends/imgui_impl_vulkan.h"
-#endif
+// (ImGui's backends: only in the files that set them up, the ImGui layers and the RHI's ImGui renderer)
 
 enum class PropertyFlag
 {

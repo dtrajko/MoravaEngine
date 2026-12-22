@@ -3,7 +3,6 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanUpload.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "Core/Log.h"
 

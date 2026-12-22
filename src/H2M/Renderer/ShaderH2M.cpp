@@ -27,6 +27,30 @@ namespace H2M
 
 	std::vector<RefH2M<ShaderH2M>> ShaderH2M::s_AllShaders;
 
+	void ShaderH2M::DeclareSharedSetLayout(uint32_t set, RHI::BindingLayout* layout)
+	{
+#if defined(GRAPHICS_API_VULKAN)
+		VulkanShaderH2M::DeclareSetLayout(set, layout);
+#else
+		(void)set;
+		(void)layout;
+#endif
+	}
+
+	void ShaderH2M::ClearSharedSetLayouts()
+	{
+#if defined(GRAPHICS_API_VULKAN)
+		VulkanShaderH2M::ClearDeclaredLayouts();
+#endif
+	}
+
+	void ShaderH2M::ClearSharedUniformBuffers()
+	{
+#if defined(GRAPHICS_API_VULKAN)
+		VulkanShaderH2M::ClearUniformBuffers();
+#endif
+	}
+
 	RefH2M<ShaderH2M> ShaderH2M::Create(const std::string& filepath, bool forceCompile)
 	{
 		Log::GetLogger()->info("ShaderH2M::Create('{0}')", filepath.c_str());

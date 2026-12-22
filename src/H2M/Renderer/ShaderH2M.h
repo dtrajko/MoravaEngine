@@ -12,6 +12,12 @@
 #include "H2M/Core/RefH2M.h"
 #include "H2M/Renderer/RendererTypesH2M.h"
 #include "H2M/Renderer/ShaderUniformH2M.h"
+#include "RHI/RHITypes.h"
+
+namespace RHI
+{
+	class BindingLayout;
+}
 
 #include <glm/glm.hpp>
 
@@ -153,6 +159,18 @@ namespace H2M
 	{
 	public:
 		using ShaderReloadedCallback = std::function<void()>;
+
+		// ---- What the RHI's passes take of a shader of the library (docs/rendering/RHI_Plan.html, R4.4c)
+		// A stage's SPIR-V, as it was loaded (null: no such stage, or not a Vulkan build's shader)
+		virtual const std::vector<uint32_t>* GetSPIRV(RHI::ShaderType stage) const { (void)stage; return nullptr; }
+		// The declared layout this shader's set uses (null: its own, reflected layout; see DeclareSharedSetLayout)
+		virtual RHI::BindingLayout* GetDeclaredLayout(uint32_t set) const { (void)set; return nullptr; }
+		// The renderer's binding layouts of the sets many shaders share (the frame, a material, an object), declared before
+		// the shaders are loaded: a shader whose reflected set has exactly their bindings uses them (VulkanShaderH2M::
+		// DeclareSetLayout). Forgotten at shutdown, with the shaders' own uniform buffers (ClearSharedUniformBuffers)
+		static void DeclareSharedSetLayout(uint32_t set, RHI::BindingLayout* layout);
+		static void ClearSharedSetLayouts();
+		static void ClearSharedUniformBuffers();
 
 		virtual void Reload(bool forceCompile = false) = 0;
 

@@ -7,7 +7,6 @@
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 

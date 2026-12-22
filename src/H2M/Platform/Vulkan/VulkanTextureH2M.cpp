@@ -11,6 +11,7 @@
 #include "VulkanContextH2M.h"
 #include "VulkanUtilsH2M.h"
 #include "VulkanImageH2M.h"
+#include "VulkanShaderH2M.h"
 
 #include "Assets/TextureCook.h"
 #include "RHI/RHIDevice.h"

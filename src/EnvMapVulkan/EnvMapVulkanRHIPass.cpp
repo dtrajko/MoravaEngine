@@ -3,7 +3,6 @@
 #include "EnvMapVulkanProfiler.h"
 #include "EnvMapVulkanUpload.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -104,10 +103,8 @@ namespace EnvMapVulkanRHI
 
 	RHI::ShaderHandle LoadShader(const std::string& name, RHI::ShaderType stage)
 	{
-		H2M::RefH2M<H2M::VulkanShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get(name).As<H2M::VulkanShaderH2M>();
-		const VkShaderStageFlagBits vkStage = stage == RHI::ShaderType::Vertex ? VK_SHADER_STAGE_VERTEX_BIT :
-			stage == RHI::ShaderType::Fragment ? VK_SHADER_STAGE_FRAGMENT_BIT : VK_SHADER_STAGE_COMPUTE_BIT;
-		const std::vector<uint32_t>* spirv = shader ? shader->GetSPIRV(vkStage) : nullptr;
+		H2M::RefH2M<H2M::ShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get(name);
+		const std::vector<uint32_t>* spirv = shader ? shader->GetSPIRV(stage) : nullptr;
 		if (!spirv)
 		{
 			Log::GetLogger()->error("{0}: no SPIR-V of that stage for the RHI's shader", name);
@@ -233,6 +230,32 @@ namespace EnvMapVulkanRHI
 			Log::GetLogger()->error("{0}: no RHI pipeline", name);
 		}
 		return pipeline;
+	}
+
+	MappedConstantBuffer MappedConstantBuffer::Create(uint32_t size, const char* name)
+	{
+		MappedConstantBuffer result;
+		RHI::BufferDesc desc;
+		desc.ByteSize = size;
+		desc.IsConstantBuffer = true;
+		desc.CpuAccess = RHI::CpuAccess::Write;
+		desc.DebugName = name;
+		result.Handle = size > 0 ? RHI::GetDevice()->CreateBuffer(desc) : nullptr;
+		result.Mapped = result.Handle ? RHI::GetDevice()->MapBuffer(result.Handle.Get(), RHI::CpuAccess::Write) : nullptr;
+		result.Size = result.Mapped ? size : 0;
+		if (result.Mapped)
+		{
+			std::memset(result.Mapped, 0, size);
+		}
+		return result;
+	}
+
+	void MappedConstantBuffer::WriteMapped(const void* data, uint32_t size) const
+	{
+		if (Mapped && data)
+		{
+			std::memcpy(Mapped, data, std::min(size, Size));
+		}
 	}
 
 	RHI::ComputePipelineHandle CreateComputePipeline(const std::string& shaderName, std::vector<RHI::BindingLayoutHandle> layouts)

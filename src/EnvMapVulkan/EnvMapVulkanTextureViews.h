@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "EnvMapVulkanRHIPass.h"
 
 #include "EnvMapVulkanAntialiasing.h"
 #include "EnvMapVulkanBindings.h"
@@ -132,14 +132,14 @@ private:
 		struct Slot
 		{
 			EnvMapVulkanBindings::FrameSet FrameSet;                     // set 0 of the PBR shaders
-			H2M::VulkanShaderH2M::UniformBufferH2M CameraBuffer;         // binding 0: Camera
-			H2M::VulkanShaderH2M::UniformBufferH2M SceneDataBuffer;      // binding 1: SceneData
+			EnvMapVulkanRHI::MappedConstantBuffer CameraBuffer;         // binding 0: Camera
+			EnvMapVulkanRHI::MappedConstantBuffer SceneDataBuffer;      // binding 1: SceneData
 			RHI::BindingSetHandle SkyboxSet;                             // the skybox shader's set
-			H2M::VulkanShaderH2M::UniformBufferH2M SkyboxCameraBuffer;   // its binding 0: Camera
+			EnvMapVulkanRHI::MappedConstantBuffer SkyboxCameraBuffer;   // its binding 0: Camera
 			RHI::Texture* SkyboxSetCube = nullptr;                       // the cube map its set holds
 		};
 		std::array<Slot, RHI::MaxFramesInFlight> Slots;
-		H2M::VulkanShaderH2M::UniformBufferH2M NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
+		EnvMapVulkanRHI::MappedConstantBuffer NoShadowsBuffer;         // binding 7 when its camera has Shadows off: all zero (never written again)
 		RHI::BindingSetHandle CompositeSet;                              // the composite's: the scene's color
 	};
 

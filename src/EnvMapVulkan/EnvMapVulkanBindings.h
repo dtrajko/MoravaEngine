@@ -15,7 +15,8 @@
  * - set 1, a material: its six maps (Include/MaterialMaps.glslh; a terrain's layers too);
  * - set 2, an object: a skinned model's bone matrices (the BoneTransforms block).
  *
- * The layouts are declared to VulkanShaderH2M before the shaders are loaded (Declare, from the renderer's constructor):
+ * The layouts are declared to the shader library before the shaders are loaded (Declare, from the renderer's constructor;
+ * H2M::ShaderH2M::DeclareSharedSetLayout):
  * a shader whose set has exactly these bindings uses the declared layout, so the sets made here bind to its pipeline.
  *
  * Binding sets are immutable: a set whose contents change is made again (FrameSet::Update), the old one freed after the
@@ -121,6 +122,6 @@ namespace EnvMapVulkanBindings
 
 	// A material set of these maps (every one present: the material's placeholders stand in for missing maps)
 	RHI::BindingSetHandle CreateMaterialSet(const std::array<RHI::Texture*, MaterialMapCount>& maps);
-	// (An object set is made by its model, ModelH2M, with the layout its shader declares for set 2: VulkanShaderH2M::
-	// GetDeclaredLayout)
+	// (An object set is made by its model, ModelH2M, with its own bone buffer and the layout its shader declares for set 2:
+	// ShaderH2M::GetDeclaredLayout)
 }

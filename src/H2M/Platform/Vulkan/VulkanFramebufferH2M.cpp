@@ -8,6 +8,7 @@
 
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanImageH2M.h"
+#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "RHI/RHIDevice.h"
 #include "RHI/Vulkan/VulkanRHI.h"
