@@ -8,7 +8,6 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include <algorithm>
 #include <array>
@@ -177,7 +176,7 @@ namespace EnvMapVulkanDecals
 		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
 		{
 			RHI::BindingSetDesc desc;
-			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) };
+			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture->GetRHITexture()) };
 			return RHI::GetDevice()->CreateBindingSet(desc, s.TextureLayout.Get());
 		};
 		if (path.empty())
@@ -197,7 +196,7 @@ namespace EnvMapVulkanDecals
 		if (!entry.Set && !entry.Failed)
 		{
 			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
-			if (!entry.Texture || !entry.Texture->Loaded() || !entry.Texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture())
+			if (!entry.Texture || !entry.Texture->Loaded() || !entry.Texture->GetRHITexture())
 			{
 				Log::GetLogger()->error("Decals: can't read the texture '{}' (a soft spot instead)", path);
 				entry.Failed = true;

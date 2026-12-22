@@ -3,7 +3,6 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanUpload.h"
 
-#include "H2M/Platform/Vulkan/VulkanFramebufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "Core/Log.h"
@@ -17,9 +16,9 @@ static constexpr uint32_t InitialPreviousTransformCapacity = 1024; // draws
 
 void EnvMapVulkanGBuffer::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
 {
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = sceneFramebuffer.As<H2M::VulkanFramebufferH2M>();
+	H2M::RefH2M<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
 	H2M_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The G-buffer needs a scene framebuffer created with CopySource (its depth is stored)");
-	m_DepthFormat = framebuffer->GetDepthTexture() ? framebuffer->GetDepthTexture()->GetDesc().Format : RHI::Format::UNKNOWN;
+	m_DepthFormat = framebuffer->GetRHIDepthTexture() ? framebuffer->GetRHIDepthTexture()->GetDesc().Format : RHI::Format::UNKNOWN;
 
 	SetPreviousTransforms({}); // the buffer, for the first frame
 	CreatePipelines();
@@ -58,9 +57,9 @@ void EnvMapVulkanGBuffer::DestroyTargets()
 
 void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
 {
-	H2M::RefH2M<H2M::VulkanFramebufferH2M> framebuffer = sceneFramebuffer.As<H2M::VulkanFramebufferH2M>();
+	H2M::RefH2M<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
 	const uint32_t width = framebuffer->GetWidth(), height = framebuffer->GetHeight();
-	RHI::Texture* sceneDepth = framebuffer->GetDepthTexture();
+	RHI::Texture* sceneDepth = framebuffer->GetRHIDepthTexture();
 	if (width == 0 || height == 0 || !sceneDepth ||
 		(width == m_Width && height == m_Height && sceneDepth == m_SceneDepth.Get() && IsValid()))
 	{

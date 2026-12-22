@@ -249,6 +249,11 @@ namespace RHI::Vulkan
 
 	static_assert(MaxFramesInFlight == H2M::VulkanFrameSync::MaxFramesInFlight, "the RHI's frames in flight are the frame sync's");
 
+	uint32_t VulkanDevice::GetGraphicsQueueFamily() const
+	{
+		return (uint32_t)m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+	}
+
 	bool VulkanDevice::QueryFeatureSupport(Feature feature) const
 	{
 		switch (feature)

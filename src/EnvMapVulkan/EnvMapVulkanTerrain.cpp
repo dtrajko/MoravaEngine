@@ -8,7 +8,6 @@
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
@@ -311,7 +310,7 @@ namespace EnvMapVulkanTerrain
 				std::array<RHI::Texture*, EnvMapVulkanBindings::MaterialMapCount> maps = {};
 				for (uint32_t binding = 0; binding < BindingCount; binding++)
 				{
-					maps[binding] = gpu.Bound[binding] ? gpu.Bound[binding].As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+					maps[binding] = gpu.Bound[binding] ? gpu.Bound[binding]->GetRHITexture() : nullptr;
 				}
 				gpu.Set = EnvMapVulkanBindings::CreateMaterialSet(maps);
 			}

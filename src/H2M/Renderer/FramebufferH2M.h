@@ -14,6 +14,12 @@
 #include <memory>
 #include <vector>
 
+namespace RHI
+{
+	class Buffer;
+	class Texture;
+}
+
 
 namespace H2M
 {
@@ -105,6 +111,10 @@ namespace H2M
 	{
 	public:
 		virtual ~FramebufferH2M() {}
+
+		// The RHI's object behind it (the Vulkan build's; null on the old graphics APIs): what the RHI's passes bind
+		virtual RHI::Texture* GetRHIColorTexture() const { return nullptr; }
+		virtual RHI::Texture* GetRHIDepthTexture() const { return nullptr; }
 
 		virtual void Bind() const = 0;
 		virtual void Unbind() const = 0;

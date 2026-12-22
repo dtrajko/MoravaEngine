@@ -30,7 +30,6 @@ namespace RHI::Vulkan
 		NativeObject GetNativeObject(ObjectType type) override;
 
 		Swapchain* GetSwapchain() override { return m_Swapchain.Get(); }
-		ImGuiRenderer* GetImGuiRenderer() override { return nullptr; }  // (ImGui draws in the back buffer's render pass: the escape hatch)
 
 		uint32_t GetFramesInFlight() const override { return H2M::VulkanFrameSync::GetFramesInFlight(); }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }
@@ -100,6 +99,7 @@ namespace RHI::Vulkan
 		VkDevice GetVkDevice() const { return m_Device; }
 		VkPhysicalDevice GetVkPhysicalDevice() const { return m_PhysicalDevice; }
 		VkQueue GetQueue() const { return m_Queue; }
+		uint32_t GetGraphicsQueueFamily() const;
 		uint32_t GetQueueFamily() const;
 		// The frame's end: signal (a binary semaphore: its presentation waits for it) after everything submitted so far; the
 		// next frame in the next slot

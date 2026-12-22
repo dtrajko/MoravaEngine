@@ -11,6 +11,14 @@
 
 namespace RHI::Vulkan
 {
+	// A view's channels: as they are, with alpha 1 (opaque), the first one as gray with alpha 1 (a depth texture shown)
+	enum class ViewSwizzle : uint8_t
+	{
+		Identity,
+		Opaque,
+		RedAsGray,
+	};
+
 	class VulkanTexture final : public Texture, public Destroyable
 	{
 	public:
@@ -24,7 +32,8 @@ namespace RHI::Vulkan
 		void CreateForImage(VkDevice device, VkImage image);
 
 		// A view of a part of the texture, made the first time it is asked for and kept as long as the texture
-		VkImageView GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects);
+		VkImageView GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects,
+			ViewSwizzle swizzle = ViewSwizzle::Identity);
 
 		VkImage GetImage() const { return m_Image; }
 
@@ -52,6 +61,7 @@ namespace RHI::Vulkan
 			TextureDimension Dimension;
 			RHI::Format Format;
 			VkImageAspectFlags Aspects;
+			ViewSwizzle Swizzle = ViewSwizzle::Identity;
 			VkImageView Handle = VK_NULL_HANDLE;
 		};
 

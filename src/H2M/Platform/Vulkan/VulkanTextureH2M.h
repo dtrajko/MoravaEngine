@@ -63,6 +63,7 @@ namespace H2M
 		// The texture made from a file or from pixels (between command lists all its mip levels are sampled:
 		// SHADER_READ_ONLY_OPTIMAL)
 		RHI::Texture* GetTexture() const { return m_Texture.Get(); }
+		RHI::Texture* GetRHITexture() const override { return m_Texture.Get(); }
 		VkImage GetVulkanImage() const;
 
 		// virtual RendererID GetRendererID() const override { return 0; } // Removed in Hazel Live 18.03.2021 #2
@@ -73,7 +74,7 @@ namespace H2M
 		}
 
 		virtual uint32_t GetID() const override { return uint32_t(0); /* Not implemented */ }
-		// For ImGui::Image/ImageButton: the texture registered with the user interface (VulkanUIImagesH2M), on first use
+		// For ImGui::Image/ImageButton: the texture's image in the user interface (RHI::ImGuiRenderer), asked for every frame it is shown
 		virtual uint64_t GetImTextureID() override;
 
 		virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override;
@@ -102,7 +103,6 @@ namespace H2M
 		glm::vec4 m_CookedAverage = glm::vec4(1.0f);
 
 		VkDescriptorImageInfo m_DescriptorImageInfo = {};
-		uint64_t m_UIImageID = 0; // see GetImTextureID
 
 		bool m_MipsGenerated = false;
 	};
@@ -134,6 +134,7 @@ namespace H2M
 
 		const VkDescriptorImageInfo& GetVulkanDescriptorInfo() const { return m_DescriptorImageInfo; }
 		RHI::Texture* GetTexture() const { return m_Texture.Get(); }
+		RHI::Texture* GetRHITexture() const override { return m_Texture.Get(); }
 
 		// A view of one mip level of all six faces (kept with the texture)
 		VkImageView CreateImageViewSingleMip(uint32_t mip);

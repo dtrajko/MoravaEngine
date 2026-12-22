@@ -83,6 +83,9 @@ td { background: var(--surface); }
 .box { border-radius: 6px; padding: 10px 14px; margin: 8px 0 14px; border: 1px solid var(--line); }
 .box > b:first-child { display: block; margin-bottom: 3px; font-family: var(--f-display); font-size: 1.02rem; }
 .box ul { margin-bottom: 0; }
+/* A box's permalink (each PR's and each phase's): a link to the box itself, after its title */
+a.permalink { margin-left: 6px; color: var(--muted); text-decoration: none; font-weight: normal; opacity: 0.4; }
+.box:hover a.permalink, a.permalink:focus { opacity: 1; }
 .note { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 .warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
 .ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); }
@@ -156,8 +159,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   2026-12-22 on branch <code>rhi-r4.3</code> (<a href="#r43-built">R4.3 as built</a>), merged: no pass of the renderer
   records Vulkan commands. R4.4 in two PRs (2026-12-22): R4.4a (the profiler, the environment maps' making, the
   renderer's last Vulkan calls outside the UI) built 2026-12-22 on branch <code>rhi-r4.4</code>
-  (<a href="#r44a-built">R4.4a as built</a>); R4.4b (ImGui and its images, the H2M Vulkan classes behind their
-  interfaces, the escape hatch, the build check) next, then H (with the folder's name).
+  (<a href="#r44a-built">R4.4a as built</a>), merged; R4.4b (ImGui and the UI's images behind the RHI, H2M's buffers,
+  textures and framebuffers through their interfaces) built 2026-12-22 on branch <code>rhi-r4.4b</code>
+  (<a href="#r44b-built">R4.4b as built</a>); R4.4c (the uniform buffers and material values off H2M's Vulkan shader
+  and material, the build check) next, then H (with the folder's name).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -174,6 +179,26 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li><a href="#webgpu-lib">5. Which WebGPU</a></li>
     <li><a href="#phases">6. Phases</a></li>
     <li class="sub"><a href="#phase-r">R: the RHI, Vulkan behind it</a></li>
+    <li class="sub2"><a href="#r0-built">R0 the interface's draft, the spike</a></li>
+    <li class="sub2"><a href="#r1-built">R1.1 NVRHI's names, the device and buffers</a></li>
+    <li class="sub2"><a href="#r12-built">R1.2 textures and samplers</a></li>
+    <li class="sub2"><a href="#r13-built">R1.3 H2M's images</a></li>
+    <li class="sub2"><a href="#r2-split-built">The backend's files split (PR #198)</a></li>
+    <li class="sub2"><a href="#r21-built">R2.1 the backend draws</a></li>
+    <li class="sub2"><a href="#r22-built">R2.2 shaders, constant buffers</a></li>
+    <li class="sub2"><a href="#r23a-built">R2.3a the frame belongs to the device</a></li>
+    <li class="sub2"><a href="#r23b-built">R2.3b the small passes</a></li>
+    <li class="sub2"><a href="#r31-built">R3.1 the shared binding sets</a></li>
+    <li class="sub2"><a href="#r32-built">R3.2 shadows</a></li>
+    <li class="sub2"><a href="#r33a-built">R3.3a the G-buffer prepass</a></li>
+    <li class="sub2"><a href="#r33b-built">R3.3b the scene pass</a></li>
+    <li class="sub2"><a href="#r33c-built">R3.3c the water's reflection, render textures</a></li>
+    <li class="sub2"><a href="#r34-built">R3.4 decals, particles, overlays</a></li>
+    <li class="sub2"><a href="#r41-built">R4.1 light grid, particles' compute</a></li>
+    <li class="sub2"><a href="#r42-built">R4.2 ray tracing, AO, reflections</a></li>
+    <li class="sub2"><a href="#r43-built">R4.3 the probes</a></li>
+    <li class="sub2"><a href="#r44a-built">R4.4a the profiler, the environment maps</a></li>
+    <li class="sub2"><a href="#r44b-built">R4.4b ImGui, the UI's images</a></li>
     <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
@@ -367,7 +392,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <p>Mid-sized PRs, each leaving the engine working. R phases change no image on Vulkan; W phases add WebGPU beside it.</p>
 
   <h3 id="phase-r">R: the RHI, Vulkan behind it</h3>
-  <div class="box note" id="phase-r0"><b>R0 the spike and the interface's draft</b>
+  <div class="box note" id="phase-r0"><b>R0 the spike and the interface's draft <a class="permalink" href="#phase-r0" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>Dawn and wgpu-native: a triangle in a small test app (Windows; macOS too), the build time and size of each.</li>
       <li>Five representative shaders (a PBR mesh, the G-buffer prepass, particles' compute, GTAO, the UI) through
@@ -375,7 +400,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>The RHI's headers drafted (<code>src/RHI</code>), reviewed before any port.</li>
     </ul>
   </div>
-  <div class="box ok" id="r0-built"><b>As built so far: R0 (2026-12-18, branch rhi-r0)</b>
+  <div class="box ok" id="r0-built"><b>As built so far: R0 (2026-12-18, branch rhi-r0) <a class="permalink" href="#r0-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The headers</b>, <code>src/RHI</code>, a draft nothing uses yet: <code>RHIObject.h</code> (reference
         counted objects, freed after the frames in flight), <code>RHITypes.h</code> (formats, usages, resource states,
@@ -426,7 +451,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         formats feature on the device (or another format).</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI</b> (three PRs)
+  <div class="box note" id="phase-r1"><b>R1 resources behind the RHI <a class="permalink" href="#phase-r1" aria-label="Permalink to this section">#</a></b> (three PRs)
     <ul>
       <li>Device, buffers, textures, samplers, uploads, frames in flight: the Vulkan backend (on H2M's Vulkan context, VMA as
         now).</li>
@@ -440,7 +465,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the renderer makes of them.</li>
     </ul>
   </div>
-  <div class="box ok" id="r23b-built"><b>As built: R2.3b (2026-12-19, branch rhi-r2.3b)</b>
+  <div class="box ok" id="r23b-built"><b>As built: R2.3b (2026-12-19, branch rhi-r2.3b) <a class="permalink" href="#r23b-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>What the passes share</b> (<code>EnvMapVulkanRHIPass.h</code>): the shaders of the shader library as RHI
         shaders, the shared samplers of <code>Include/Samplers.glslh</code> as RHI samplers (made once), the fullscreen
@@ -476,7 +501,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         no validation messages.</li>
     </ul>
   </div>
-  <div class="box ok" id="r23a-built"><b>As built: R2.3a (2026-12-19, branch rhi-r2.3)</b>
+  <div class="box ok" id="r23a-built"><b>As built: R2.3a (2026-12-19, branch rhi-r2.3) <a class="permalink" href="#r23a-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The Hazel Vulkan scene retired</b> (the user's choice: it drew into the old swapchain's own render pass and
         command buffers): <code>SceneHazelVulkan</code>, <code>VulkanTestLayer</code>, <code>VulkanRendererH2M</code>,
@@ -508,7 +533,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (FIFO); no validation messages, the same pictures, the RHI self-test passes.</li>
     </ul>
   </div>
-  <div class="box ok" id="r22-built"><b>As built: R2.2 (2026-12-19, branch rhi-r2.2)</b>
+  <div class="box ok" id="r22-built"><b>As built: R2.2 (2026-12-19, branch rhi-r2.2) <a class="permalink" href="#r22-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Separate samplers, in every shader the Vulkan renderer loads</b> (40 files): a texture is declared without
         a sampler (<code>texture2D</code>, <code>textureCube</code>, <code>texture2DArray</code>,
@@ -538,7 +563,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         validation messages, the same pictures as before; GCC compiles the changed files clean.</li>
     </ul>
   </div>
-  <div class="box ok" id="r21-built"><b>As built: R2.1 (2026-12-19, branch rhi-r2.1)</b>
+  <div class="box ok" id="r21-built"><b>As built: R2.1 (2026-12-19, branch rhi-r2.1) <a class="permalink" href="#r21-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Submissions that don't wait</b>: the device enables Vulkan 1.2's <code>timelineSemaphore</code> (and
         <code>hostQueryReset</code>, for the timer queries); its command lists have a command pool of their own; each
@@ -582,7 +607,17 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         same picture as before; the self-test passes; GCC compiles the changed files clean.</li>
     </ul>
   </div>
-  <div class="box ok" id="r13-built"><b>As built: R1.3 (2026-12-19, branch rhi-r1.3)</b>
+  <div class="box ok" id="r2-split-built"><b>As built: the backend's files split (2026-12-19, PR #198) <a class="permalink" href="#r2-split-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>A pure move</b>, before R2.1: the Vulkan backend's one source file became a file per large class
+        (<code>VulkanDevice</code>, <code>VulkanCommandList</code>, <code>VulkanTexture</code>), the small classes grouped
+        by topic (<code>VulkanResources</code>: buffers, samplers, shaders, queries, binding layouts and sets), the formats
+        in <code>VulkanFormats.cpp</code>, what they share in a private <code>VulkanBackend.h</code>.
+        <code>VulkanRHI.h</code> stayed the renderer's only header of the backend (the escape hatch). No change in
+        behavior.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="r13-built"><b>As built: R1.3 (2026-12-19, branch rhi-r1.3) <a class="permalink" href="#r13-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The Vulkan backend</b>: <code>CommandList::WriteTexture</code> (a level of a slice, through a staging buffer;
         compressed formats by their blocks) and <code>GenerateMips</code> (each level blitted from the one before).
@@ -608,7 +643,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         no RHI errors, a clean shutdown; GCC compiles the changed files clean.</li>
     </ul>
   </div>
-  <div class="box ok" id="r12-built"><b>As built: R1.2 (2026-12-18, branch rhi-r1.2)</b>
+  <div class="box ok" id="r12-built"><b>As built: R1.2 (2026-12-18, branch rhi-r1.2) <a class="permalink" href="#r12-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Names</b> settled with the user: NVRHI's <code>ShaderType</code>, <code>ResourceType</code>,
         <code>BindingLayoutItem</code>, <code>BindingSetItem</code>, <code>ComparisonFunc</code>; the RHI's own <code>TextureSubresourceRange</code>,
@@ -631,7 +666,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         reflections), as before, no validation messages, no RHI errors.</li>
     </ul>
   </div>
-  <div class="box ok" id="r1-built"><b>As built: R1.1 (2026-12-18, branch rhi-r1)</b>
+  <div class="box ok" id="r1-built"><b>As built: R1.1 (2026-12-18, branch rhi-r1) <a class="permalink" href="#r1-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The headers renamed and reshaped to NVRHI's</b> (section <a href="#objects">3.1</a>): no queue (the device
         executes command lists; <code>CommandList::WriteBuffer</code> uploads), no view objects
@@ -659,7 +694,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         headers clean.</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r2"><b>R2 commands, pipelines and binding; the small passes</b>
+  <div class="box note" id="phase-r2"><b>R2 commands, pipelines and binding; the small passes <a class="permalink" href="#phase-r2" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>Command lists, render passes and dispatches, pipelines, binding sets, draw constants, explicit barriers, timer queries; the shaders' uniform buffers as constant buffers.</li>
       <li>The shaders' draw-constant macro and separate samplers (all of them, at once).</li>
@@ -699,7 +734,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>VulkanRHI.h</code> stays the renderer's only header of the backend (the escape hatch).</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r3"><b>R3 the scene's passes</b>
+  <div class="box note" id="phase-r3"><b>R3 the scene's passes <a class="permalink" href="#phase-r3" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>Depth prepass, G-buffer, shadow cascades and spot shadows, PBR lighting, terrain, foliage and impostors,
         instancing, skinned meshes, decals, trails, particles, water, glass, the sky, editor overlays.</li>
@@ -731,7 +766,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         with the acceleration structure, so it moves with the ray tracing set in R4.</li>
     </ul>
   </div>
-  <div class="box ok" id="r31-built"><b>As built: R3.1 (2026-12-20, branch rhi-r3.1)</b>
+  <div class="box ok" id="r31-built"><b>As built: R3.1 (2026-12-20, branch rhi-r3.1) <a class="permalink" href="#r31-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Declared layouts</b> (<code>EnvMapVulkanBindings</code>): the frame set (29 bindings:
         <code>Include/FrameSet.glslh</code>, <code>FrameCamera.glslh</code>, <code>Lights.glslh</code> and the shared
@@ -779,7 +814,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         0.46 of 765 apart on average, two runs of master 0.48 apart (the ray-traced noise).</li>
     </ul>
   </div>
-  <div class="box ok" id="r32-built"><b>As built: R3.2 (2026-12-20, branch rhi-r3.2)</b>
+  <div class="box ok" id="r32-built"><b>As built: R3.2 (2026-12-20, branch rhi-r3.2) <a class="permalink" href="#r32-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Render passes</b>: every shadow pass is an RHI render pass into one layer of its map (the sun's cascades,
         the spot lights' layers, the point lights' cube faces, the probes' sun map; <code>EnvMapVulkanShadowMap::
@@ -819,7 +854,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         (the RHI's calls per draw).</li>
     </ul>
   </div>
-  <div class="box ok" id="r33a-built"><b>As built: R3.3a (2026-12-20, branch rhi-r3.3)</b>
+  <div class="box ok" id="r33a-built"><b>As built: R3.3a (2026-12-20, branch rhi-r3.3) <a class="permalink" href="#r33a-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The G-buffer prepass</b> is an RHI render pass (<code>EnvMapVulkanGBuffer::BeginPass</code>,
         <code>EndPass</code>): the normal and motion textures cleared, then left in <code>ShaderResource</code> (kept there
@@ -847,7 +882,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         frames a second): the prepass's time measured against the scene pass's, 0.66 as on R3.2's 0.75.</li>
     </ul>
   </div>
-  <div class="box ok" id="r33b-built"><b>As built: R3.3b (2026-12-20, branch rhi-r3.3b)</b>
+  <div class="box ok" id="r33b-built"><b>As built: R3.3b (2026-12-20, branch rhi-r3.3b) <a class="permalink" href="#r33b-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The scene pass</b> is an RHI render pass (<code>EnvMapVulkanScenePass</code>): into the scene framebuffer's
         color (cleared; the previous frame left it sampled, and says so) and the prepass's depth (loaded). It pauses for each
@@ -874,7 +909,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         100 draws. The scene pass against the prepass in GPU time: 1.47 and 1.62 (R3.3a: 1.41), within the runs' spread.</li>
     </ul>
   </div>
-  <div class="box ok" id="r33c-built"><b>As built: R3.3c (2026-12-20, branch rhi-r3.3c)</b>
+  <div class="box ok" id="r33c-built"><b>As built: R3.3c (2026-12-20, branch rhi-r3.3c) <a class="permalink" href="#r33c-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>One scene pass for three uses</b> (<code>EnvMapVulkanScenePass::Begin</code> with a <code>Target</code>): the main
         view's (its depth the prepass's, kept), the water's planar reflection and each render texture's view (their depth
@@ -897,7 +932,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         3.05 (two earlier runs: 8.0, the waves move).</li>
     </ul>
   </div>
-  <div class="box ok" id="r34-built"><b>As built: R3.4 (2026-12-21, branch rhi-r3.4)</b>
+  <div class="box ok" id="r34-built"><b>As built: R3.4 (2026-12-21, branch rhi-r3.4) <a class="permalink" href="#r34-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The decals and the particles' draws</b> are RHI render passes after the scene pass
         (<code>EnvMapVulkanRHI::BeginAfterScenePass</code>, <code>EndAfterScenePass</code>): into the scene's color (loaded),
@@ -929,7 +964,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         compared with master pixel by pixel: the particles move, the overlays were checked by eye.</li>
     </ul>
   </div>
-  <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer</b>
+  <div class="box note" id="phase-r4"><b>R4 compute, ray tracing; no Vulkan left in the renderer <a class="permalink" href="#phase-r4" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>Light culling, SSAO and GTAO, the GI probes (their raster capture, trace, blend, relocate; the capture moved here
         from R3.4), reflections, RT AO, glass shadows, the path tracer, the particles' compute passes; acceleration
@@ -951,9 +986,15 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         Vulkan classes (buffers, textures, framebuffers, the shader library) reached through their interfaces, the escape
         hatch gone with a build check. The folder's name moves to H, the rename campaign right after R4.4: its files are
         renamed with their classes there.</li>
+      <li><b>R4.4c</b> (2026-12-22, split from R4.4b when its size showed: R4.4b went as far as the buffers, textures
+        and framebuffers): the renderer's uniform buffers as RHI constant buffers it owns (the frame's camera, scene data,
+        lights, shadows and probe volume; each skinned model's bones; the skybox's, the grid's, the water's, the texture
+        views'), a material's values out of <code>VulkanMaterialH2M</code>, the shader library's SPIR-V and set layouts
+        without Vulkan types, the skybox cube's class; then no Vulkan header is left in the renderer, and the build check
+        keeps it so.</li>
     </ul>
   </div>
-  <div class="box ok" id="r41-built"><b>As built: R4.1 (2026-12-21, branch rhi-r4.1)</b>
+  <div class="box ok" id="r41-built"><b>As built: R4.1 (2026-12-21, branch rhi-r4.1) <a class="permalink" href="#r41-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The light grid</b> (<code>EnvMapVulkanLightGrid</code>) and <b>the particles' compute passes</b> (move, start,
         light) are RHI compute pipelines with declared layouts (<code>EnvMapVulkanRHI::CreateComputePipeline</code>: the
@@ -977,7 +1018,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         checks don't see that; its synchronization checks do (<code>--validation-sync</code>, R4.2), and found it.</li>
     </ul>
   </div>
-  <div class="box ok" id="r42-built"><b>As built: R4.2 (2026-12-21, branch rhi-r4.2)</b>
+  <div class="box ok" id="r42-built"><b>As built: R4.2 (2026-12-21, branch rhi-r4.2) <a class="permalink" href="#r42-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Barriers for the dispatches</b>: the frame's command list and the uploads' list ask for automatic barriers,
         so <code>SetComputeState</code> puts each binding set's resources into the states the set needs (R4.1's light
@@ -1022,7 +1063,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         build.</li>
     </ul>
   </div>
-  <div class="box ok" id="r43-built"><b>As built: R4.3 (2026-12-22, branch rhi-r4.3)</b>
+  <div class="box ok" id="r43-built"><b>As built: R4.3 (2026-12-22, branch rhi-r4.3) <a class="permalink" href="#r43-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The probes through the RHI</b> (<code>EnvMapVulkanProbes</code>): the environment fill, the resample, the
         blends, the borders and the placement are RHI compute pipelines with declared layouts (their shaders had the RHI's
@@ -1052,7 +1093,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
 
-  <div class="box ok" id="r44a-built"><b>As built: R4.4a (2026-12-22, branch rhi-r4.4)</b>
+  <div class="box ok" id="r44a-built"><b>As built: R4.4a (2026-12-22, branch rhi-r4.4) <a class="permalink" href="#r44a-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The profiler through the RHI</b> (<code>EnvMapVulkanProfiler</code>): a timer query per scope and one for the
         frame, a pipeline statistics query per top level scope, in four slots used in turn and polled, never waited for
@@ -1083,30 +1124,59 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         messages (now named by their pass's marker). By eye; not measured in a Release build.</li>
     </ul>
   </div>
+  <div class="box ok" id="r44b-built"><b>As built: R4.4b (2026-12-22, branch rhi-r4.4b) <a class="permalink" href="#r44b-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>ImGui behind the RHI</b>: <code>RHI::ImGuiRenderer</code> grew <code>Init</code> (the window: ImGui's GLFW
+        backend for the API with it), <code>Shutdown</code>, <code>NewFrame</code>, <code>Render</code> (into the command
+        list's render pass, its state cleared after) and <code>GetTextureId</code>; the Vulkan backend's
+        <code>VulkanImGuiRenderer</code> owns what the ImGui layer did with Vulkan (the descriptor pool, the init info, the
+        render pass it draws in). The application makes it (<code>RHI::CreateImGuiRenderer</code>: only the editor links
+        ImGui, the player doesn't) and attaches it to the device (<code>SetImGuiRenderer</code>). The editor's user
+        interface records into the frame's command list (<code>SetUserInterface</code> takes an RHI command list).</li>
+      <li><b>The UI's images by RHI texture</b>: a texture's mip and layer as ImGui's ID, asked for every frame it is
+        shown, freed when it hasn't been for more frames than are in flight (no wait for the GPU, before a resize waited
+        for the device); how it is shown (<code>ImGuiImageChannels</code>: as it is, opaque, its depth as gray) is the
+        backend's view swizzle. The viewport, the sun's cascades and their glass, the local lights' viewer and the
+        textures' thumbnails ask for them so; the shadow maps' hand-made Vulkan views and samplers and
+        <code>VulkanUIImagesH2M</code> are gone.</li>
+      <li><b>H2M's buffers, textures and framebuffers through their interfaces</b>: <code>GetRHIBuffer</code>,
+        <code>GetRHITexture</code>, <code>GetRHIColorTexture</code>, <code>GetRHIDepthTexture</code> on the H2M base classes
+        (null on the old graphics APIs), instead of casts to their Vulkan classes (54 places); <code>VulkanRHI.h</code> is
+        no longer included by the renderer.</li>
+      <li><b>Left for R4.4c</b>: the renderer's uniform buffers are still <code>VulkanShaderH2M</code>'s (the frame's
+        camera, lights, shadows, probe volume; a model's bones; the skybox's, the grid's, the water's, the texture
+        views'), a material's values <code>VulkanMaterialH2M</code>'s, the shader library's SPIR-V by Vulkan stage, the
+        declared set layouts, the skybox cube's class: then the build check.</li>
+      <li><b>Checked</b>: <code>--validation-sync</code>, 0 messages: the editor on Old_Stove_Corner (the viewport, the
+        sun's cascade, the spot light's map and the point light's cube in the Inspector, the stove material's map
+        thumbnails, with the tests' temporary switches, reverted), Sample's Level2 in the player; the player on the
+        Outpost test copy from its sidearms' section: 41 passed, 0 failed, the 9 known particle spawn messages.</li>
+    </ul>
+  </div>
 
   <h3 id="phase-w">W: the WebGPU backend</h3>
-  <div class="box note" id="phase-w1"><b>W1 WebGPU starts</b>
+  <div class="box note" id="phase-w1"><b>W1 WebGPU starts <a class="permalink" href="#phase-w1" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring.</li>
       <li>Shaders: SPIR-V to WGSL by Tint, cached beside SPIR-V; the variants without ray tracing and bindless.</li>
       <li>The editor starts with <code>--rhi webgpu</code>: ImGui (its WebGPU backend), the sky, simple meshes.</li>
     </ul>
   </div>
-  <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU</b>
+  <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU <a class="permalink" href="#phase-w2" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
         load and look like Vulkan's without ray tracing.</li>
       <li>Materials by binding set; the capabilities table drives the quality tiers.</li>
     </ul>
   </div>
-  <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build</b>
+  <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build <a class="permalink" href="#phase-w3" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>Light culling, GTAO, the probes from their raster capture, water, decals; frame time measured against Vulkan
         (without RT) in the same scenes.</li>
       <li>Build Game with WebGPU as the player's backend (a setting).</li>
     </ul>
   </div>
-  <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan)</b>
+  <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan) <a class="permalink" href="#phase-w4" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The player built with Emscripten: not only rendering. Jolt, miniaudio (Web Audio), files (the pack over HTTP),
         input, and above all C# scripting (.NET's WebAssembly runtime next to the engine's) each need their own work.</li>
@@ -1115,7 +1185,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
 
   <h3 id="phase-d">D: DirectX 12 (later, possible)</h3>
-  <div class="box" id="phase-d1"><b>D1 when it is wanted</b>
+  <div class="box" id="phase-d1"><b>D1 when it is wanted <a class="permalink" href="#phase-d1" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The shader decision first (SPIRV-Cross to HLSL, or Slang).</li>
       <li>The backend: D3D12MA for memory, descriptor heaps (binding sets as table ranges, bindless as a heap range), root
@@ -1127,7 +1197,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
 
   <h3 id="goal-no-h2m">H: no H2M names (a goal added 2026-12-19)</h3>
-  <div class="box" id="phase-h"><b>H the H2M names removed</b>
+  <div class="box" id="phase-h"><b>H the H2M names removed <a class="permalink" href="#phase-h" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The goal</b> (the user): the namespace <code>H2M</code> and the "H2M" in the names of classes, members,
         methods, macros and files go (<code>VulkanShaderH2M</code> becomes <code>VulkanShader</code>,

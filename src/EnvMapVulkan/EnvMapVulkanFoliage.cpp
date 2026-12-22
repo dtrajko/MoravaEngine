@@ -6,7 +6,6 @@
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "Physics/ScenePhysics.h"
 
@@ -674,7 +673,7 @@ namespace EnvMapVulkanFoliage
 
 	RHI::Buffer* GetInstanceBuffer()
 	{
-		return s_InstanceBuffer ? s_InstanceBuffer.As<H2M::VulkanVertexBufferH2M>()->GetBuffer() : nullptr;
+		return s_InstanceBuffer ? s_InstanceBuffer->GetRHIBuffer() : nullptr;
 	}
 
 	bool HasCopies()

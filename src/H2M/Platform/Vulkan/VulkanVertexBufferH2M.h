@@ -37,6 +37,7 @@ namespace H2M
 
 		VkBuffer GetVulkanBuffer() { return RHI::Vulkan::GetVkBuffer(m_Buffer.Get()); }
 		RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
+		RHI::Buffer* GetRHIBuffer() const override { return m_Buffer.Get(); }
 
 	private:
 		uint32_t m_Size = 0;

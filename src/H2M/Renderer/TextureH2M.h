@@ -17,6 +17,12 @@
 
 #include <glm/glm.hpp>
 
+namespace RHI
+{
+	class Buffer;
+	class Texture;
+}
+
 
 
 namespace H2M
@@ -41,6 +47,9 @@ namespace H2M
 	{
 	public:
 		virtual ~TextureH2M() {}
+
+		// The RHI's object behind it (the Vulkan build's; null on the old graphics APIs): what the RHI's passes bind
+		virtual RHI::Texture* GetRHITexture() const { return nullptr; }
 
 		virtual void Bind(uint32_t slot = 0) const = 0;
 

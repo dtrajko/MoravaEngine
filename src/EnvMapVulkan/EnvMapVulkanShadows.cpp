@@ -4,9 +4,6 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanUpload.h"
 
-#include "RHI/Vulkan/VulkanRHI.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 
 #include "Core/Log.h"
 
@@ -181,12 +178,10 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 {
 	Destroy();
 
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	m_Resolution = resolution;
 	m_LayerCount = layerCount;
 	m_CubeArray = cubeArray;
 	m_Generation++;
-	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
 
 	// One depth texture, a layer per shadow map (6 per cube). In ShaderResource from the start and between the passes, so
 	// the shaders can sample it before the first shadow pass (or with shadows off)
@@ -194,38 +189,14 @@ void EnvMapVulkanShadowMap::Create(uint32_t resolution, uint32_t layerCount, boo
 	desc.Width = desc.Height = resolution;
 	desc.ArraySize = layerCount;
 	desc.Dimension = cubeArray ? RHI::TextureDimension::TextureCubeArray : RHI::TextureDimension::Texture2DArray;
-	desc.Format = RHI::Vulkan::ConvertFormat(Format);
+	desc.Format = Format;
 	desc.IsRenderTarget = true;
 	desc.InitialState = RHI::ResourceStates::ShaderResource;
 	desc.KeepInitialState = true;
 	desc.DebugName = cubeArray ? "Point light shadow maps" : "Shadow maps";
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	EnvMapVulkanUpload::InitializeTextures({ m_Texture.Get() });
-
-	// For the UI one view per layer (made here: a swizzle): a depth image samples as (depth, 0, 0, 1); repeating red in
-	// green and blue shows it as gray
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = RHI::Vulkan::GetVkImage(m_Texture.Get());
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = Format;
-	viewInfo.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_ONE };
-	for (uint32_t i = 0; i < layerCount; i++)
-	{
-		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, i, 1 };
-		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
-	}
-
 	// (The shaders compare with the per-frame set's comparison sampler: Include/Samplers.glslh)
-	RHI::SamplerDesc samplerDesc;
-	samplerDesc.MipFilter = false;
-	samplerDesc.MaxLod = 0.0f;
-
-	// Plain sampler for showing the depth layers in the UI
-	samplerDesc.ReductionType = RHI::SamplerReductionType::Standard;
-	samplerDesc.AddressU = samplerDesc.AddressV = samplerDesc.AddressW = RHI::SamplerAddressMode::Clamp;
-	samplerDesc.DebugName = "Shadow display";
-	m_DisplaySampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 }
 
 void EnvMapVulkanShadowMap::Destroy()
@@ -234,14 +205,7 @@ void EnvMapVulkanShadowMap::Destroy()
 	{
 		return;
 	}
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	for (VkImageView& view : m_DisplayViews)
-	{
-		vkDestroyImageView(device, view, nullptr);
-	}
-	m_DisplayViews.clear();
 	m_Texture = nullptr; // freed after the frames in flight, its views with it
-	m_DisplaySampler = VK_NULL_HANDLE;
 	m_Resolution = 0;
 	m_LayerCount = 0;
 }
@@ -273,7 +237,6 @@ void EnvMapVulkanGlassShadowMap::Create(const EnvMapVulkanShadowMap& casters, bo
 {
 	Destroy();
 
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 	const uint32_t layerCount = casters.GetLayerCount();
 	const bool cubeArray = casters.IsCubeArray();
 	m_FullSize = fullSize;
@@ -287,33 +250,13 @@ void EnvMapVulkanGlassShadowMap::Create(const EnvMapVulkanShadowMap& casters, bo
 	desc.Width = desc.Height = m_Resolution;
 	desc.ArraySize = layerCount;
 	desc.Dimension = cubeArray ? RHI::TextureDimension::TextureCubeArray : RHI::TextureDimension::Texture2DArray;
-	desc.Format = RHI::Vulkan::ConvertFormat(Format);
+	desc.Format = Format;
 	desc.IsRenderTarget = true;
 	desc.InitialState = RHI::ResourceStates::ShaderResource;
 	desc.KeepInitialState = true;
 	desc.DebugName = "Glass shadow maps";
 	m_Texture = RHI::GetDevice()->CreateTexture(desc);
 	EnvMapVulkanUpload::InitializeTextures({ m_Texture.Get() });
-
-	// For the UI one view per layer without its alpha (a swizzle: made here)
-	m_DisplayViews.assign(layerCount, VK_NULL_HANDLE);
-	VkImageViewCreateInfo viewInfo = {};
-	viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-	viewInfo.image = RHI::Vulkan::GetVkImage(m_Texture.Get());
-	viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
-	viewInfo.format = Format;
-	viewInfo.components = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ONE };
-	for (uint32_t i = 0; i < layerCount; i++)
-	{
-		viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, i, 1 };
-		VK_CHECK_RESULT_H2M(vkCreateImageView(device, &viewInfo, nullptr, &m_DisplayViews[i]));
-	}
-
-	RHI::SamplerDesc samplerDesc;
-	samplerDesc.MipFilter = false;
-	samplerDesc.MaxLod = 0.0f;
-	samplerDesc.DebugName = "Shadow glass";
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 }
 
 void EnvMapVulkanGlassShadowMap::Destroy()
@@ -322,15 +265,8 @@ void EnvMapVulkanGlassShadowMap::Destroy()
 	{
 		return;
 	}
-	VkDevice device = H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
-	for (VkImageView view : m_DisplayViews)
-	{
-		vkDestroyImageView(device, view, nullptr);
-	}
-	m_DisplayViews.clear();
-	m_Texture = nullptr; // freed after the frames in flight, its other views with it
+	m_Texture = nullptr; // freed after the frames in flight, its views with it
 	m_NearestGlass.Destroy();
-	m_Sampler = VK_NULL_HANDLE;
 	m_FullSize = false;
 	m_Resolution = 0;
 }
@@ -439,7 +375,7 @@ RHI::GraphicsPipeline* EnvMapVulkanShadowPipeline::Get(float depthBias, float sl
 		multiply.SrcBlendAlpha = RHI::BlendFactor::One;
 		multiply.DestBlendAlpha = RHI::BlendFactor::One;
 		multiply.BlendOpAlpha = RHI::BlendOp::Max;
-		info.ColorFormats = { RHI::Vulkan::ConvertFormat(EnvMapVulkanGlassShadowMap::Format) };
+		info.ColorFormats = { EnvMapVulkanGlassShadowMap::Format };
 	}
 	Biased biased;
 	biased.DepthBias = depthBias;
@@ -476,18 +412,11 @@ void EnvMapVulkanShadowMapViewer::Create()
 	desc.KeepInitialState = true;
 	desc.DebugName = "Shadow map viewer";
 	m_Texture = device->CreateTexture(desc);
-	m_View = RHI::Vulkan::GetVkImageView(m_Texture.Get());
 	// Cleared to the viewer's background
 	EnvMapVulkanUpload::Execute([&](RHI::CommandList* commandList)
 	{
 		commandList->ClearTextureFloat(m_Texture.Get(), RHI::AllSubresources, RHI::Color(0.1f, 0.1f, 0.1f, 1.0f));
 	});
-
-	RHI::SamplerDesc samplerDesc;
-	samplerDesc.MipFilter = false;
-	samplerDesc.MaxLod = 0.0f;
-	samplerDesc.DebugName = "Shadow map viewer";
-	m_Sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// ShadowMapView.glsl: the shadow map's layers (binding 0), the output (1), the shared samplers, the settings
 	using EnvMapVulkanRHI::SharedSampler;
@@ -557,8 +486,6 @@ void EnvMapVulkanShadowMapViewer::Destroy()
 	m_Set = nullptr;
 	m_Pipeline = nullptr;
 	m_Layout = nullptr;
-	m_Texture = nullptr; // freed after the frames in flight, its view with it
-	m_Sampler = VK_NULL_HANDLE;
-	m_View = VK_NULL_HANDLE;
+	m_Texture = nullptr; // freed after the frames in flight
 	m_BoundMap = nullptr;
 }

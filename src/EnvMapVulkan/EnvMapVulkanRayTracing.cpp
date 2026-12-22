@@ -2,9 +2,7 @@
 #include "EnvMapVulkanUpload.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -35,12 +33,12 @@ static constexpr RHI::ResourceStates SkinnedVertexState = RHI::ResourceStates::S
 
 static RHI::Buffer* GetVertices(H2M::RefH2M<H2M::ModelH2M> model)
 {
-	return model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+	return model->GetVertexBuffer()->GetRHIBuffer();
 }
 
 static RHI::Buffer* GetIndices(H2M::RefH2M<H2M::ModelH2M> model)
 {
-	return H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
+	return model->GetIndexBuffer()->GetRHIBuffer();
 }
 
 bool EnvMapVulkanRayTracing::IsSupported()

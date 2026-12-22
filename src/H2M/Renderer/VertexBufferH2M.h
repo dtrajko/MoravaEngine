@@ -18,6 +18,12 @@
 #include <string>
 #include <vector>
 
+namespace RHI
+{
+	class Buffer;
+	class Texture;
+}
+
 
 namespace H2M {
 
@@ -131,6 +137,9 @@ namespace H2M {
 	{
 	public:
 		virtual ~VertexBufferH2M() {}
+
+		// The RHI's object behind it (the Vulkan build's; null on the old graphics APIs): what the RHI's passes bind
+		virtual RHI::Buffer* GetRHIBuffer() const { return nullptr; }
 
 		virtual void SetData(void* buffer, uint32_t size, uint32_t offset = 0) = 0;
 		virtual void RT_SetData(void* buffer, uint32_t size, uint32_t offset = 0) = 0;

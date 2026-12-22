@@ -3,7 +3,6 @@
 #include "EnvMapVulkanBindings.h"
 
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -105,7 +104,7 @@ RHI::BindingSet* EnvMapVulkanMaterial::GetBindingSet()
 		for (uint32_t slot = 0; slot < MapCount; slot++)
 		{
 			const H2M::RefH2M<H2M::Texture2D_H2M>& texture = m_Maps[slot] ? m_Maps[slot] : white;
-			maps[slot] = texture ? texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+			maps[slot] = texture ? texture->GetRHITexture() : nullptr;
 		}
 		m_BindingSet = EnvMapVulkanBindings::CreateMaterialSet(maps);
 		if (!m_BindingSet)

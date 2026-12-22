@@ -1,6 +1,5 @@
 #include "EnvMapVulkanAntialiasing.h"
 
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/TextureH2M.h"
 
 
@@ -82,7 +81,7 @@ static constexpr uint32_t ResolveConstantsSize = 80; // TAA resolve: ResolvePush
 
 static RHI::Texture* GetTexture(const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
 {
-	return texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture();
+	return texture->GetRHITexture();
 }
 
 // The radical inverse in a base: 0.5, 0.25, 0.75... for base 2
