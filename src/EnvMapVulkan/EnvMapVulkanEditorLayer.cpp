@@ -75,10 +75,10 @@ void EnvMapVulkanEditorLayer::OnAttach()
 
 	// The editor's windows over the scene: built (Editor::OnImGuiRender) and recorded with ImGui's Vulkan backend while the
 	// renderer records the window's image
-	EnvMapVulkanRenderer::SetUserInterface([](VkCommandBuffer commandBuffer)
+	EnvMapVulkanRenderer::SetUserInterface([](RHI::CommandList* commandList)
 	{
 		Editor::OnImGuiRender();
-		EnvMapVulkanImGuiLayer::RenderDrawData(commandBuffer);
+		EnvMapVulkanImGuiLayer::RenderDrawData(commandList);
 	});
 }
 

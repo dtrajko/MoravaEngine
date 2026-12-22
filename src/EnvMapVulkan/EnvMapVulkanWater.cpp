@@ -3,9 +3,6 @@
 #include "EnvMapVulkanUpload.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -350,7 +347,7 @@ void EnvMapVulkanWater::ResizeReflection()
 RHI::BindingSet* EnvMapVulkanWater::GetSet()
 {
 	RHI::Texture* reflection = m_ReflectionColor.Get();
-	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap->GetRHITexture() : nullptr;
 	if (!m_Set && m_SetLayout && m_Shader && m_SceneColor && m_SceneDepth && reflection && normalMap)
 	{
 		RHI::BindingSetDesc desc;
@@ -566,7 +563,7 @@ void EnvMapVulkanWater::Update(const EnvMapVulkanWaterSettings& settings, float 
 
 void EnvMapVulkanWater::RecordCaustics(RHI::CommandList* commandList)
 {
-	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap.As<H2M::VulkanTexture2D_H2M>()->GetTexture() : nullptr;
+	RHI::Texture* normalMap = m_NormalMap ? m_NormalMap->GetRHITexture() : nullptr;
 	if (!m_CausticsSet && m_CausticsLayout && normalMap && m_Shader)
 	{
 		using EnvMapVulkanRHI::SharedSampler;
@@ -619,7 +616,7 @@ void EnvMapVulkanWater::RecordVolume(EnvMapVulkanRHI::DrawState& state, RHI::Bin
 {
 	// Set 1 is declared in WaterFog.glsl exactly as in Water.glsl
 	RHI::BindingSet* set = GetSet();
-	if (!set || !state.Set(m_VolumePipeline.Get(), { frameSet, set }, m_FullscreenTriangle.As<H2M::VulkanVertexBufferH2M>()->GetBuffer(), nullptr))
+	if (!set || !state.Set(m_VolumePipeline.Get(), { frameSet, set }, m_FullscreenTriangle->GetRHIBuffer(), nullptr))
 	{
 		return;
 	}
@@ -634,8 +631,8 @@ void EnvMapVulkanWater::Record(EnvMapVulkanRHI::DrawState& state, RHI::BindingSe
 {
 	// Set 0 is declared identically in Water.glsl and the PBR shaders, so the per-frame set is valid here too
 	RHI::BindingSet* set = GetSet();
-	RHI::Buffer* vertices = m_VertexBuffer.As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
-	RHI::Buffer* indices = m_IndexBuffer.As<H2M::VulkanIndexBufferH2M>()->GetBuffer();
+	RHI::Buffer* vertices = m_VertexBuffer->GetRHIBuffer();
+	RHI::Buffer* indices = m_IndexBuffer->GetRHIBuffer();
 	if (!set || !state.Set(m_Pipeline.Get(), { frameSet, set }, vertices, indices))
 	{
 		return;

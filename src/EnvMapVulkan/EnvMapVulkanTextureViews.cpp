@@ -1,6 +1,5 @@
 #include "EnvMapVulkanTextureViews.h"
 
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include "Camera/Camera.h"
 #include "Core/Log.h"
@@ -364,7 +363,7 @@ void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::
 // picture's gamma encoded 8-bit values go into the sRGB texture as they are (sampled, they are decoded to linear light)
 void EnvMapVulkanTextureViews::RecordCopy(RHI::CommandList* commandList, View& view)
 {
-	RHI::Texture* texture = view.RenderTexture->GetTexture().As<H2M::VulkanTexture2D_H2M>()->GetTexture();
+	RHI::Texture* texture = view.RenderTexture->GetTexture()->GetRHITexture();
 	if (!texture)
 	{
 		return;

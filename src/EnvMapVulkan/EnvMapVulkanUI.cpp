@@ -4,7 +4,6 @@
 #include "EnvMapVulkanProfiler.h"
 #include "UI/UILayout.h"
 
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/TextureH2M.h"
 
 
@@ -95,7 +94,7 @@ RHI::BindingSet* EnvMapVulkanUI::GetTextureSet(const H2M::RefH2M<H2M::Texture2D_
 	if (it == m_TextureSets.end())
 	{
 		RHI::BindingSetDesc desc;
-		desc.Bindings = { RHI::BindingSetItem::Texture(0, used.As<H2M::VulkanTexture2D_H2M>()->GetTexture()),
+		desc.Bindings = { RHI::BindingSetItem::Texture(0, used->GetRHITexture()),
 			RHI::BindingSetItem::DrawConstants(0, sizeof(UIConstants)) };
 		EnvMapVulkanRHI::AddSamplers(desc, { EnvMapVulkanRHI::SharedSampler::LinearRepeat, EnvMapVulkanRHI::SharedSampler::LinearClamp });
 		TextureSet set;

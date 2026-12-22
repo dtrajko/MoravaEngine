@@ -10,6 +10,14 @@
 
 #include "H2M/ImGui/ImGuiLayerH2M.h"
 
+#include <memory>
+
+namespace RHI
+{
+	class CommandList;
+	class ImGuiRenderer;
+}
+
 
 class EnvMapVulkanImGuiLayer : public H2M::ImGuiLayerH2M
 {
@@ -27,13 +35,12 @@ public:
 	virtual void OnEvent(H2M::EventH2M& event) override;
 	virtual void OnImGuiRender() override;
 
-	// Ends the ImGui frame (the windows built since Begin) and records it into a command buffer of the window's render pass
-	static void RenderDrawData(VkCommandBuffer commandBuffer);
+	// Ends the ImGui frame (the windows built since Begin) and records it into the command list, in the window's render pass
+	static void RenderDrawData(RHI::CommandList* commandList);
 
 private:
 	float m_Time = 0.0f;
-
-	VkCommandBuffer m_CommandBuffer;
-	VkDescriptorPool m_DescriptorPool;
+	// ImGui's backends for the graphics API (RHI::CreateImGuiRenderer), attached to the device while the layer is
+	std::unique_ptr<RHI::ImGuiRenderer> m_Renderer;
 
 };

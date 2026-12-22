@@ -92,7 +92,8 @@ namespace RHI::Vulkan
 		SetObjectName(device, VK_OBJECT_TYPE_IMAGE, (uint64_t)m_Image, m_Desc.DebugName);
 	}
 
-	VkImageView VulkanTexture::GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects)
+	VkImageView VulkanTexture::GetView(TextureSubresourceRange subresources, TextureDimension dimension, Format format, VkImageAspectFlags aspects,
+		ViewSwizzle swizzle)
 	{
 		if (!m_Image)
 		{
@@ -124,7 +125,7 @@ namespace RHI::Vulkan
 		{
 			if (view.Subresources.BaseMipLevel == subresources.BaseMipLevel && view.Subresources.NumMipLevels == subresources.NumMipLevels &&
 				view.Subresources.BaseArraySlice == subresources.BaseArraySlice && view.Subresources.NumArraySlices == subresources.NumArraySlices &&
-				view.Dimension == dimension && view.Format == format && view.Aspects == aspects)
+				view.Dimension == dimension && view.Format == format && view.Aspects == aspects && view.Swizzle == swizzle)
 			{
 				return view.Handle;
 			}
@@ -135,11 +136,20 @@ namespace RHI::Vulkan
 		viewInfo.viewType = GetViewType(dimension);
 		viewInfo.format = ConvertFormat(format);
 		viewInfo.subresourceRange = { aspects, subresources.BaseMipLevel, subresources.NumMipLevels, subresources.BaseArraySlice, subresources.NumArraySlices };
+		if (swizzle == ViewSwizzle::Opaque)
+		{
+			viewInfo.components = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_ONE };
+		}
+		else if (swizzle == ViewSwizzle::RedAsGray)
+		{
+			viewInfo.components = { VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_R, VK_COMPONENT_SWIZZLE_ONE };
+		}
 		View view;
 		view.Subresources = subresources;
 		view.Dimension = dimension;
 		view.Format = format;
 		view.Aspects = aspects;
+		view.Swizzle = swizzle;
 		if (vkCreateImageView(m_Device, &viewInfo, nullptr, &view.Handle) != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: a view of texture '{0}' not made", m_Desc.DebugName);

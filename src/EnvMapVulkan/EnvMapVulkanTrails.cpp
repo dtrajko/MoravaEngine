@@ -7,7 +7,6 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include <algorithm>
 #include <array>
@@ -161,7 +160,7 @@ namespace EnvMapVulkanTrails
 		auto makeSet = [](const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
 		{
 			RHI::BindingSetDesc desc;
-			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) };
+			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture->GetRHITexture()) };
 			return RHI::GetDevice()->CreateBindingSet(desc, s.TextureLayout.Get());
 		};
 		if (path.empty())

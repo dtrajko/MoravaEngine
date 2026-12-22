@@ -4,7 +4,6 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "RHI/RHIDevice.h"
 
-#include <vulkan/vulkan.h>
 
 #include <array>
 #include <cstdint>
@@ -126,12 +125,10 @@ public:
 	void BeginPass(RHI::CommandList* commandList, uint32_t layer) const;
 	void EndPass(RHI::CommandList* commandList, uint32_t layer) const;
 	// For the per-frame set: as made (2D array or cube array), sampled in ShaderResource. Null: not valid
+	// (The UI shows a layer through RHI::ImGuiRenderer: its depth as gray)
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
-	// For the UI (ImGui's Vulkan images: R4.4)
-	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // depth shown as gray (r, r, r)
-	VkSampler GetDisplaySampler() const { return m_DisplaySampler; }
 
-	static constexpr VkFormat Format = VK_FORMAT_D32_SFLOAT;
+	static constexpr RHI::Format Format = RHI::Format::D32;
 
 private:
 	uint32_t m_Resolution = 0;
@@ -139,8 +136,6 @@ private:
 	bool m_CubeArray = false;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	std::vector<VkImageView> m_DisplayViews;
-	VkSampler m_DisplaySampler = VK_NULL_HANDLE;
 };
 
 /**
@@ -169,12 +164,10 @@ public:
 	void BeginTransmittancePass(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& casters, uint32_t layer) const;
 	void EndTransmittancePass(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& casters, uint32_t layer) const;
 	// The transmittance, for the per-frame set (as made: 2D array or cube array). Null: not valid
+	// (The UI shows a layer through RHI::ImGuiRenderer, without its alpha)
 	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
-	// For the UI (ImGui's Vulkan images: R4.4)
-	VkImageView GetDisplayView(uint32_t layer) const { return m_DisplayViews[layer]; } // one layer, shown without its alpha
-	VkSampler GetSampler() const { return m_Sampler; }
 
-	static constexpr VkFormat Format = VK_FORMAT_R8G8B8A8_UNORM;
+	static constexpr RHI::Format Format = RHI::Format::RGBA8_UNORM;
 
 private:
 	EnvMapVulkanShadowMap m_NearestGlass;
@@ -182,8 +175,6 @@ private:
 	uint32_t m_Resolution = 0;
 	uint32_t m_Generation = 0;
 	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	std::vector<VkImageView> m_DisplayViews;
-	VkSampler m_Sampler = VK_NULL_HANDLE;
 };
 
 /**
@@ -241,14 +232,11 @@ public:
 	// cube: the 6 faces from baseLayer as a cross; otherwise layer baseLayer as a square in the left Height x Height
 	void Record(RHI::CommandList* commandList, const EnvMapVulkanShadowMap& shadowMap, bool cube, uint32_t baseLayer, float nearPlane, float farPlane);
 
-	// For ImGui: in ShaderResource (SHADER_READ_ONLY_OPTIMAL) between frames
-	VkImageView GetView() const { return m_View; }
-	VkSampler GetSampler() const { return m_Sampler; }
+	// For the UI (RHI::ImGuiRenderer): in ShaderResource between frames
+	RHI::Texture* GetTexture() const { return m_Texture.Get(); }
 
 private:
-	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it (its views with it)
-	VkImageView m_View = VK_NULL_HANDLE;
-	VkSampler m_Sampler = VK_NULL_HANDLE;
+	RHI::TextureHandle m_Texture; // freed after the frames in flight that use it
 	RHI::BindingLayoutHandle m_Layout;
 	RHI::ComputePipelineHandle m_Pipeline;
 	RHI::BindingSetHandle m_Set;

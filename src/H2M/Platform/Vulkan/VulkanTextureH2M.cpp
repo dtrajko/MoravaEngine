@@ -11,7 +11,6 @@
 #include "VulkanContextH2M.h"
 #include "VulkanUtilsH2M.h"
 #include "VulkanImageH2M.h"
-#include "VulkanUIImagesH2M.h"
 
 #include "Assets/TextureCook.h"
 #include "RHI/RHIDevice.h"
@@ -425,21 +424,18 @@ namespace H2M {
 		// Ref<VulkanTexture2D_H2M> instance = this;
 		// HazelRenderer::Submit([instance]() {});
 		{
-			// Only while the user interface's backend is alive (it frees all its images on shutdown)
-			VulkanUIImagesH2M::Remove(m_UIImageID);
-
-			// (the RHI texture and its view are freed after the frames in flight)
+			// (the RHI texture and its view are freed after the frames in flight; the user interface's image of it after the
+			// frames it was shown in: RHI::ImGuiRenderer)
 		}
 	}
 
 	uint64_t VulkanTexture2D_H2M::GetImTextureID()
 	{
-		// ImGui's Vulkan backend identifies textures by descriptor set (the base version returns an OpenGL texture ID)
-		if (!m_UIImageID && m_DescriptorImageInfo.imageView)
-		{
-			m_UIImageID = VulkanUIImagesH2M::Add(m_DescriptorImageInfo.sampler, m_DescriptorImageInfo.imageView, m_DescriptorImageInfo.imageLayout);
-		}
-		return m_UIImageID;
+		// The RHI's user interface images (asked for every frame the texture is shown; 0 without a user interface, the
+		// player); the base version returns an OpenGL texture ID
+		RHI::Device* device = RHI::GetDevice();
+		RHI::ImGuiRenderer* ui = device ? device->GetImGuiRenderer() : nullptr;
+		return ui && m_Texture ? ui->GetTextureId(m_Texture.Get()) : 0;
 	}
 
 	bool VulkanTexture2D_H2M::LoadImageH2M(const std::string& path)

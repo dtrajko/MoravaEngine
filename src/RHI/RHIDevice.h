@@ -2,6 +2,8 @@
 
 #include "RHICommandList.h"
 
+#include <memory>
+
 
 /**
  * The device: what the GPU can do, the resources made on it, the command lists it executes, the window's swapchain and
@@ -109,18 +111,43 @@ namespace RHI
 		virtual void Present() = 0;
 	};
 
-	// ---- Dear ImGui (each backend brings ImGui's own backend for its API: Vulkan, WebGPU, DirectX 12)
+	// ---- Dear ImGui (each backend brings ImGui's own backends for its API: Vulkan, WebGPU, DirectX 12)
 
+	// How ImGui shows an image (ImGuiRenderer::GetTextureId): its channels as they are, without its alpha (opaque), or its
+	// first channel as gray (a depth texture)
+	enum class ImGuiImageChannels : uint8_t
+	{
+		RGBA,
+		RGB,
+		RedAsGray,
+	};
+
+	// The application makes ImGui's context, builds its windows (ImGui::NewFrame ... ImGui::Render) and calls these around
+	// it; the backend brings ImGui's platform backend for the window (GLFW, made for its API) and its renderer backend
 	class ImGuiRenderer
 	{
 	public:
 		virtual ~ImGuiRenderer() = default;
+		// window: the GLFWwindow* (DeviceDesc::WindowHandle). Shutdown before the ImGui context is destroyed
+		virtual bool Init(void* window) = 0;
+		virtual void Shutdown() = 0;
+		virtual bool IsInitialized() const = 0;
+		// The platform's and the renderer's new frame, before ImGui::NewFrame
 		virtual void NewFrame() = 0;
-		// ImGui's draw data, recorded into a command list (inside a render pass it began)
+		// ImGui's draw data (after ImGui::Render), recorded into a command list inside a render pass into the back buffer;
+		// the list's state is cleared after it
 		virtual void Render(CommandList* commandList) = 0;
-		// A texture as ImGui's ImTextureID (the viewport, the debug views)
-		virtual void* GetTextureId(Texture* texture, Sampler* sampler = nullptr) = 0;
+		// A texture's mip and array slice as ImGui's ImTextureID (0: no UI, the player). Asked for every frame it is shown: an
+		// image not asked for in more frames than are in flight is forgotten. The texture is in ShaderResource when the UI is
+		// drawn. Sampler null: linear, clamped. (NVRHI's examples: a texture pointer as the ID; a Vulkan descriptor set here)
+		virtual uint64_t GetTextureId(Texture* texture, Sampler* sampler = nullptr, uint32_t mipLevel = 0, uint32_t arraySlice = 0,
+			ImGuiImageChannels channels = ImGuiImageChannels::RGBA) = 0;
 	};
+
+	class Device;
+	// The device's backend's ImGui renderer (made by the application that has a user interface: only it links ImGui).
+	// Null: the backend has none
+	std::unique_ptr<ImGuiRenderer> CreateImGuiRenderer(Device* device);
 
 	// ---- The device
 
@@ -140,6 +167,11 @@ namespace RHI
 	public:
 		virtual ~Device() = default;
 
+	protected:
+		ImGuiRenderer* m_ImGuiRenderer = nullptr; // (not owned)
+
+	public:
+
 		virtual RHI::GraphicsAPI GetGraphicsAPI() const = 0;
 		virtual const DeviceInfo& GetDeviceInfo() const = 0;
 		virtual bool QueryFeatureSupport(Feature feature) const = 0;
@@ -149,7 +181,10 @@ namespace RHI
 		virtual NativeObject GetNativeObject(ObjectType type) = 0;
 
 		virtual Swapchain* GetSwapchain() = 0;  // null without a window
-		virtual ImGuiRenderer* GetImGuiRenderer() = 0;
+		// The application's ImGui renderer, attached to the device (CreateImGuiRenderer, SetImGuiRenderer): null without a user
+		// interface (the player)
+		ImGuiRenderer* GetImGuiRenderer() const { return m_ImGuiRenderer; }
+		void SetImGuiRenderer(ImGuiRenderer* renderer) { m_ImGuiRenderer = renderer; }
 
 		// ---- Frames in flight
 		virtual uint32_t GetFramesInFlight() const = 0;

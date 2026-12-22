@@ -6,8 +6,6 @@
 #include "EnvMapVulkanUpload.h"
 
 #include "Core/Log.h"
-#include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
-#include "H2M/Platform/Vulkan/VulkanVertexBufferH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 
 #include <cstring>
@@ -201,8 +199,8 @@ void EnvMapVulkanOverlayPass::DrawModel(H2M::RefH2M<H2M::ModelH2M> model, const 
 	{
 		return; // no bone buffer (the model isn't drawn by the mesh passes either: CollectModelDraws)
 	}
-	RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
-	RHI::Buffer* indices = H2M::RefH2M<H2M::VulkanIndexBufferH2M>(model->GetIndexBuffer())->GetBuffer();
+	RHI::Buffer* vertices = model->GetVertexBuffer()->GetRHIBuffer();
+	RHI::Buffer* indices = model->GetIndexBuffer()->GetRHIBuffer();
 	m_State.State.LineWidth = m_LineWidth;
 	RHI::GraphicsPipeline* pipeline = m_Pipelines[(size_t)kind][skinned ? 1 : 0].Get();
 	const bool set = skinned ? m_State.Set(pipeline, { bones }, vertices, indices) : m_State.Set(pipeline, {}, vertices, indices);
@@ -236,7 +234,7 @@ void EnvMapVulkanOverlayPass::DrawVectors(H2M::RefH2M<H2M::ModelH2M> model, cons
 		return;
 	}
 	// The model's vertex buffer as the per-instance input (slot 1); slot 0 has no attributes, the same buffer is bound there
-	RHI::Buffer* vertices = model->GetVertexBuffer().As<H2M::VulkanVertexBufferH2M>()->GetBuffer();
+	RHI::Buffer* vertices = model->GetVertexBuffer()->GetRHIBuffer();
 	m_State.State.LineWidth = m_LineWidth;
 	RHI::GraphicsPipeline* pipeline = m_VectorsPipelines[skinned ? 1 : 0].Get();
 	const bool set = skinned ? m_State.Set(pipeline, { bones }, vertices, nullptr, vertices) : m_State.Set(pipeline, {}, vertices, nullptr, vertices);

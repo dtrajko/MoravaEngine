@@ -50,6 +50,8 @@ namespace H2M {
 		// SHADER_READ_ONLY_OPTIMAL and depth in DEPTH_STENCIL_ATTACHMENT_OPTIMAL (the layouts GetRenderPass() leaves them in).
 		RHI::Texture* GetColorTexture() const { return m_ColorTexture.Get(); }
 		RHI::Texture* GetDepthTexture() const { return m_DepthTexture.Get(); }
+		RHI::Texture* GetRHIColorTexture() const override { return m_ColorTexture.Get(); }
+		RHI::Texture* GetRHIDepthTexture() const override { return m_DepthTexture.Get(); }
 		VkImage GetColorVulkanImage() const;
 		VkImage GetDepthVulkanImage() const;
 		VkFormat GetColorVulkanFormat() const { return m_ColorFormat; }

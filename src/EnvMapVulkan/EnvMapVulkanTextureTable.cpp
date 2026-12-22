@@ -1,6 +1,5 @@
 #include "EnvMapVulkanTextureTable.h"
 
-#include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include "Core/Log.h"
 
@@ -63,7 +62,7 @@ uint32_t EnvMapVulkanTextureTable::GetSlot(const H2M::RefH2M<H2M::Texture2D_H2M>
 	m_Slots[index].Texture = texture;
 	m_Slots[index].Used = true;
 	m_Index[texture.Raw()] = index;
-	m_Writes.push_back({ index, RHI::TextureHandle(texture.As<H2M::VulkanTexture2D_H2M>()->GetTexture()) });
+	m_Writes.push_back({ index, RHI::TextureHandle(texture->GetRHITexture()) });
 	return index;
 }
 

@@ -92,7 +92,7 @@ public:
 	static void SetScene(EnvMapVulkanScene* scene, const EnvMapVulkanRenderSettings* renderSettings, const EnvMapVulkanViewOptions* viewOptions);
 	// The user interface over the scene (the editor's ImGui windows): recorded into the given command buffer of the window's
 	// render pass while the window's image is recorded. Without one the window shows only the scene.
-	static void SetUserInterface(const std::function<void(VkCommandBuffer)>& recordUserInterface);
+	static void SetUserInterface(const std::function<void(RHI::CommandList*)>& recordUserInterface);
 	// The debug overlay (7.4, UI/DebugOverlay) over the view, after the game UI, from the next frame on: shown or not, the
 	// running game's numbers (nullptr: no game runs, only the frame's) and the display's content scale. Copied
 	static void SetDebugOverlay(bool shown, const DebugOverlayGame* game = nullptr, float scale = 1.0f, const std::string& sceneName = "",
@@ -117,7 +117,8 @@ public:
 
 	// --- What the editor asks the renderer (src/Editor)
 
-	// The images for ImGui::Image below are IDs of the user interface (ImTextureID; 0 without one, see H2M::VulkanUIImagesH2M)
+	// The images for ImGui::Image below are IDs of the user interface (ImTextureID; 0 without one: RHI::ImGuiRenderer), asked
+	// for every frame they are shown
 
 	// The finished viewport image, for ImGui::Image, and the size it is drawn at (from the next frame on)
 	static uint64_t GetViewportImage();
@@ -216,7 +217,7 @@ public:
 	static void RenderGrid(EnvMapVulkanRHI::DrawState& state); // in the main view's scene pass
 	static void GeometryPass();
 	static void CompositePass();
-	static void RecordUserInterface(VkCommandBuffer commandBuffer, uint32_t width, uint32_t height);
+	static void RecordUserInterface(RHI::CommandList* commandList);
 
 	static int32_t& GetSelectedDrawCall();
 
