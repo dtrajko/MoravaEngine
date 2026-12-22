@@ -4,7 +4,6 @@
 
 #include "H2M/Core/RefH2M.h"
 
-#include <vulkan/vulkan.h>
 
 namespace RHI { class Buffer; }
 

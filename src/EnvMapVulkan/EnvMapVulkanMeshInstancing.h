@@ -2,7 +2,6 @@
 
 #include "EnvMapVulkanFoliage.h"
 
-#include <vulkan/vulkan.h>
 
 namespace RHI { class Buffer; }
 

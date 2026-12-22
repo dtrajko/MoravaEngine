@@ -1447,6 +1447,34 @@ namespace RHI::Vulkan
 		timer->Ended = true;
 	}
 
+	void VulkanCommandList::BeginPipelineStatisticsQuery(PipelineStatisticsQuery* query)
+	{
+		VulkanPipelineStatisticsQuery* stats = static_cast<VulkanPipelineStatisticsQuery*>(query);
+		if (!stats)
+		{
+			return;
+		}
+		if (stats->Started)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a pipeline statistics query begun again without Device::ResetPipelineStatisticsQuery");
+			return;
+		}
+		Keep(stats);
+		vkCmdBeginQuery(GetCommandBuffer(), stats->GetPool(), 0, 0);
+		stats->Started = true;
+	}
+
+	void VulkanCommandList::EndPipelineStatisticsQuery(PipelineStatisticsQuery* query)
+	{
+		VulkanPipelineStatisticsQuery* stats = static_cast<VulkanPipelineStatisticsQuery*>(query);
+		if (!stats || !stats->Started || stats->Ended)
+		{
+			return;
+		}
+		vkCmdEndQuery(GetCommandBuffer(), stats->GetPool(), 0);
+		stats->Ended = true;
+	}
+
 	static PFN_vkCmdBeginDebugUtilsLabelEXT GetBeginLabel()
 	{
 		static PFN_vkCmdBeginDebugUtilsLabelEXT s_Begin = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContextH2M::GetInstance(),

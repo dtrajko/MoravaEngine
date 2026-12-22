@@ -7,7 +7,6 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include <algorithm>
@@ -38,7 +37,7 @@ namespace EnvMapVulkanTrails
 	};
 	static_assert(sizeof(DrawPush) == 32, "layout mismatch with TrailDrawPush in Trails.glsl");
 
-	constexpr uint32_t FramesInFlight = H2M::VulkanFrameSync::MaxFramesInFlight;
+	constexpr uint32_t FramesInFlight = RHI::MaxFramesInFlight;
 	constexpr uint32_t PointSet = 1, TextureSet = 2;
 
 	// A storage buffer the CPU writes through its mapping (one per frame slot: no frame in flight reads the one written)

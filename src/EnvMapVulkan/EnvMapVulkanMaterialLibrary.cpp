@@ -1,9 +1,7 @@
 #include "EnvMapVulkanMaterialLibrary.h"
 #include "Assets/AssetFiles.h"
 #include "EnvMapVulkanBindings.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -116,11 +114,6 @@ RHI::BindingSet* EnvMapVulkanMaterial::GetBindingSet()
 		}
 	}
 	return m_BindingSet.Get();
-}
-
-VkDescriptorSet EnvMapVulkanMaterial::GetDescriptorSet()
-{
-	return RHI::Vulkan::GetVkDescriptorSet(GetBindingSet());
 }
 
 void EnvMapVulkanMaterial::SetMap(uint32_t slot, H2M::RefH2M<H2M::Texture2D_H2M> texture)

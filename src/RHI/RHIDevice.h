@@ -13,6 +13,10 @@
  */
 namespace RHI
 {
+	// The most frames the CPU records ahead of the GPU (Device::GetFramesInFlight is 1 or this): per-frame resources come in
+	// this many copies
+	constexpr uint32_t MaxFramesInFlight = 2;
+
 	// What the GPU and the backend can do beyond what all of them can (plan section 3.4); the renderer and the quality
 	// tiers choose their passes by it (Device::QueryFeatureSupport)
 	enum class Feature : uint8_t
@@ -29,6 +33,7 @@ namespace RHI
 		DrawConstants,         // native draw constants (push constants, root constants, WebGPU immediates); without: a volatile constant buffer
 		MultiDrawIndirect,
 		TextureCubeArray,      // TextureDimension::TextureCubeArray (Vulkan's imageCubeArray; WebGPU core, not its compatibility mode)
+		PipelineStatistics,    // PipelineStatisticsQuery (Vulkan's pipelineStatisticsQuery, DirectX 12; not WebGPU)
 		ComputeQueue,
 		CopyQueue,
 	};
@@ -60,10 +65,11 @@ namespace RHI
 	struct DeviceInfo
 	{
 		std::string Name;          // the GPU
+		std::string Vendor;        // its maker: NVIDIA, AMD, Intel, Apple, ARM, Qualcomm (empty: another)
 		std::string Driver;
 		RHI::GraphicsAPI GraphicsAPI = RHI::GraphicsAPI::VULKAN;
-		std::string NativeAPI;     // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own API otherwise
-		bool Discrete = true;
+		std::string NativeAPI;     // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own API otherwise (with its version: "Vulkan 1.3.280")
+		bool Discrete = true;      // a graphics card (or a Mac's GPU, made for games as one)
 	};
 
 	// ---- The window's back buffers
@@ -181,6 +187,10 @@ namespace RHI
 		virtual bool PollTimerQuery(TimerQuery* query) = 0;
 		virtual float GetTimerQueryTime(TimerQuery* query) = 0;   // seconds
 		virtual void ResetTimerQuery(TimerQuery* query) = 0;
+		// (Not in NVRHI) Poll: false until the GPU has ended the query; then its statistics
+		virtual PipelineStatisticsQueryHandle CreatePipelineStatisticsQuery() = 0;
+		virtual bool PollPipelineStatisticsQuery(PipelineStatisticsQuery* query, PipelineStatistics& statistics) = 0;
+		virtual void ResetPipelineStatisticsQuery(PipelineStatisticsQuery* query) = 0;
 
 		// ---- Pipelines and binding
 		virtual GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc, const FramebufferInfo& framebufferInfo) = 0;

@@ -1,6 +1,5 @@
 #include "EnvMapVulkanTextureViews.h"
 
-#include "RHI/Vulkan/VulkanRHI.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 
 #include "Camera/Camera.h"
@@ -316,7 +315,6 @@ std::string EnvMapVulkanTextureViews::GetCameraLabel(EnvMapVulkanEntityID camera
 
 void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::function<void(RHI::CommandList*, const ViewDraw&)>& drawScene)
 {
-	VkCommandBuffer commandBuffer = RHI::Vulkan::GetVkCommandBuffer(commandList); // (the profiler's scopes)
 	for (auto& [entity, view] : m_Views)
 	{
 		if (!view.Active)
@@ -325,7 +323,7 @@ void EnvMapVulkanTextureViews::Record(RHI::CommandList* commandList, const std::
 		}
 
 		// Each camera's own scope in the profiler (inside the renderer's Render Textures): its time in the debug overlay
-		EnvMapVulkanProfiler::Scope cameraScope(commandBuffer, GetCameraLabel(entity), "One camera that draws into a render texture "
+		EnvMapVulkanProfiler::Scope cameraScope(commandList, GetCameraLabel(entity), "One camera that draws into a render texture "
 			"(the last digits of its entity ID): its view, composite and copy into the texture.");
 
 		// The scene: its pass leaves the color sampled

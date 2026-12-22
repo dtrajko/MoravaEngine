@@ -1,7 +1,6 @@
 #include "EnvMapVulkanMaterialBuffer.h"
 #include "EnvMapVulkanUpload.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 
 #include <algorithm>
 #include <cmath>

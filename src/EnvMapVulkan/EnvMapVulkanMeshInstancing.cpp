@@ -1,7 +1,6 @@
 #include "EnvMapVulkanMeshInstancing.h"
 
 #include "EnvMapVulkanUpload.h"
-#include "RHI/Vulkan/VulkanRHI.h"
 
 #include <algorithm>
 #include <string>

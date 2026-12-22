@@ -136,6 +136,29 @@ namespace RHI::Vulkan
 		VkQueryPool m_Pool = VK_NULL_HANDLE;
 	};
 
+	// A pipeline statistics query (a query pool of its own, the profiler's six counts); reset by the CPU
+	class VulkanPipelineStatisticsQuery final : public PipelineStatisticsQuery, public Destroyable
+	{
+	public:
+		bool Create(VkDevice device);
+		VkQueryPool GetPool() const { return m_Pool; }
+
+		bool Started = false;
+		bool Ended = false;
+		bool Resolved = false;
+		PipelineStatistics Statistics;
+
+		void Reset();
+		void DestroyNative() override;
+
+	protected:
+		void OnLastRelease() override { ReleaseToDevice(this, this); }
+
+	private:
+		VkDevice m_Device = VK_NULL_HANDLE;
+		VkQueryPool m_Pool = VK_NULL_HANDLE;
+	};
+
 	// A descriptor set layout, and the draw constants' push constant range (a DrawConstants item); or a bindless table's: one
 	// array of textures
 	class VulkanBindingLayout final : public BindingLayout, public Destroyable

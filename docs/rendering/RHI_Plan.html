@@ -153,8 +153,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <code>rhi-r4.1</code> (<a href="#r41-built">R4.1 as built</a>), merged. R4.2 (the ray tracing scene, the ambient occlusion,
   the reflections, the path tracer; with it R4.1's missing barriers) built 2026-12-21 on branch <code>rhi-r4.2</code>
   (<a href="#r42-built">R4.2 as built</a>), merged. R4.3 (the probes: their capture, trace, blend and placement) built
-  2026-12-22 on branch <code>rhi-r4.3</code> (<a href="#r43-built">R4.3 as built</a>): no pass of the renderer records
-  Vulkan commands; R4.4 is left (the profiler, the UI's Vulkan images, the escape hatch, the folder's name), then H.
+  2026-12-22 on branch <code>rhi-r4.3</code> (<a href="#r43-built">R4.3 as built</a>), merged: no pass of the renderer
+  records Vulkan commands. R4.4 in two PRs (2026-12-22): R4.4a (the profiler, the environment maps' making, the
+  renderer's last Vulkan calls outside the UI) built 2026-12-22 on branch <code>rhi-r4.4</code>
+  (<a href="#r44a-built">R4.4a as built</a>); R4.4b (ImGui and its images, the H2M Vulkan classes behind their
+  interfaces, the escape hatch, the build check) next, then H (with the folder's name).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -942,6 +945,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         ray-traced views, the profiler, the escape hatch and the folder's name. As built, R4.2 took the path tracer and
         the ray-traced views too (one dispatch each, on the sets R4.2 made): R4.4 is left the profiler, the escape hatch
         and the folder's name.</li>
+      <li><b>R4.4 in two PRs</b> (2026-12-22, when it was begun: more was left than the profiler): <b>R4.4a</b> the profiler
+        on the RHI's queries, the environment maps made by RHI compute passes, the renderer's waits, formats and device
+        details through the RHI; <b>R4.4b</b> ImGui and the UI's images behind the RHI (<code>ImGuiRenderer</code>), the H2M
+        Vulkan classes (buffers, textures, framebuffers, the shader library) reached through their interfaces, the escape
+        hatch gone with a build check. The folder's name moves to H, the rename campaign right after R4.4: its files are
+        renamed with their classes there.</li>
     </ul>
   </div>
   <div class="box ok" id="r41-built"><b>As built: R4.1 (2026-12-21, branch rhi-r4.1)</b>
@@ -1043,6 +1052,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
 
+  <div class="box ok" id="r44a-built"><b>As built: R4.4a (2026-12-22, branch rhi-r4.4)</b>
+    <ul>
+      <li><b>The profiler through the RHI</b> (<code>EnvMapVulkanProfiler</code>): a timer query per scope and one for the
+        frame, a pipeline statistics query per top level scope, in four slots used in turn and polled, never waited for
+        (the query pools, the timestamp bits and the period are the backend's now). A scope is also a marker of the command
+        list: RenderDoc's events and the validation layer's messages name the pass. Its callers give it the command list
+        (no more <code>GetVkCommandBuffer</code> for the profiler). <code>--frame-stats</code> logs a top level pass's
+        rasterized primitives and fragment shader invocations too.</li>
+      <li><b>The RHI</b>: pipeline statistics queries (<code>CreatePipelineStatisticsQuery</code>,
+        <code>Begin</code>/<code>EndPipelineStatisticsQuery</code>, <code>PollPipelineStatisticsQuery</code>;
+        <code>Feature::PipelineStatistics</code>; not in NVRHI, not in WebGPU); timer queries masked to the queue's valid
+        timestamp bits; <code>MaxFramesInFlight</code>; the device's vendor and the API's version in
+        <code>DeviceInfo</code>.</li>
+      <li><b>The environment maps</b> (<code>CreateEnvironmentMap</code>: the equirectangular map into the cube, its
+        mips, the prefiltered radiance per roughness, the irradiance) are RHI compute passes on a command list of their own,
+        with <code>GenerateMips</code>: no <code>vkQueueWaitIdle</code> (three a load) and no wait for the device before
+        a load (the GPU keeps the order: the cubes are rewritten after the frames in flight that sample them).</li>
+      <li><b>The renderer's last Vulkan outside the UI</b>: its waits (<code>WaitForIdle</code>), the GPU's name, driver
+        and vendor (<code>DeviceInfo</code>), the G-buffer's formats, a material's Vulkan descriptor set, the composite's
+        and the present pass's shaders (<code>EnvMapVulkanRHI::LoadShader</code>), the frames in flight of the per-frame
+        rings, unused Vulkan includes; gone: the old layout helpers (<code>Utils::SetImageLayout</code>,
+        <code>InsertImageMemoryBarrier</code>), <code>MapUniformBuffersVTL</code>, H2M's render pass calls (empty: the
+        renderer records its frame itself). Left for R4.4b: the window's user interface (ImGui's Vulkan backend, its
+        images), the H2M Vulkan classes the passes reach their buffers and textures through, the shadow maps' views for
+        the UI.</li>
+      <li><b>Checked</b> with <code>--validation-sync</code>, 0 messages: Old_Stove_Corner (the environment map, the probes,
+        <code>--frame-stats</code>: every pass timed, the pipeline statistics logged), Sample's Level2 in the player. The
+        player on the Outpost test copy from its sidearms' section: 41 passed, 0 failed, the 9 known particle spawn
+        messages (now named by their pass's marker). By eye; not measured in a Release build.</li>
+    </ul>
+  </div>
+
   <h3 id="phase-w">W: the WebGPU backend</h3>
   <div class="box note" id="phase-w1"><b>W1 WebGPU starts</b>
     <ul>
@@ -1108,7 +1149,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         and a rename across hundreds of files is best done when no other branch is open. In a few PRs by area (the
         <code>Legacy</code> renames first; then core and macros, renderer, scene and components, editor, platform),
         each a mechanical rename, built on Windows, Linux and macOS. <b>Agreed</b> (the user, 2026-12-22): right after R4.4,
-        before W1 (the WebGPU backend starts with the final names).</li>
+        before W1 (the WebGPU backend starts with the final names). The folder <code>src/EnvMapVulkan</code> gets its new name
+        here too (moved from R4.4: its files are renamed with their classes).</li>
       <li><b>Names by what a class does today</b> (the user, 2026-12-20; it refines the first point): the H2M names and the
         <code>EnvMap</code> / <code>EnvMapVulkan</code> names (<code>EnvMapVulkanScenePass</code> becomes
         <code>ScenePass</code>) are one campaign with one table. A plain name (<code>Renderer</code>, <code>Scene</code>,

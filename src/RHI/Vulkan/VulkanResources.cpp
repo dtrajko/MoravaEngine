@@ -284,6 +284,44 @@ namespace RHI::Vulkan
 		}
 	}
 
+	// ---- Pipeline statistics queries
+
+	bool VulkanPipelineStatisticsQuery::Create(VkDevice device)
+	{
+		m_Device = device;
+		VkQueryPoolCreateInfo info = {};
+		info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+		info.queryType = VK_QUERY_TYPE_PIPELINE_STATISTICS;
+		info.queryCount = 1;
+		// (Written in the order of the bits: PipelineStatistics' members)
+		info.pipelineStatistics = VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_VERTICES_BIT | VK_QUERY_PIPELINE_STATISTIC_INPUT_ASSEMBLY_PRIMITIVES_BIT |
+			VK_QUERY_PIPELINE_STATISTIC_VERTEX_SHADER_INVOCATIONS_BIT | VK_QUERY_PIPELINE_STATISTIC_CLIPPING_INVOCATIONS_BIT |
+			VK_QUERY_PIPELINE_STATISTIC_CLIPPING_PRIMITIVES_BIT | VK_QUERY_PIPELINE_STATISTIC_FRAGMENT_SHADER_INVOCATIONS_BIT;
+		if (vkCreateQueryPool(device, &info, nullptr, &m_Pool) != VK_SUCCESS)
+		{
+			Log::GetLogger()->error("RHI Vulkan: a pipeline statistics query not made");
+			return false;
+		}
+		Reset();
+		return true;
+	}
+
+	void VulkanPipelineStatisticsQuery::Reset()
+	{
+		vkResetQueryPool(m_Device, m_Pool, 0, 1);
+		Started = Ended = Resolved = false;
+		Statistics = PipelineStatistics();
+	}
+
+	void VulkanPipelineStatisticsQuery::DestroyNative()
+	{
+		if (m_Pool)
+		{
+			vkDestroyQueryPool(m_Device, m_Pool, nullptr);
+			m_Pool = VK_NULL_HANDLE;
+		}
+	}
+
 	// ---- Binding layouts
 
 	VkDescriptorType GetDescriptorType(ResourceType type)

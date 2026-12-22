@@ -171,6 +171,23 @@ namespace RHI
 	};
 	using TimerQueryHandle = RefCountPtr<TimerQuery>;
 
+	// What the pipeline's stages did between CommandList::BeginPipelineStatisticsQuery and EndPipelineStatisticsQuery
+	// (Feature::PipelineStatistics: Vulkan, DirectX 12; not WebGPU; not in NVRHI): the profiler's counts of a top level pass.
+	// Device::PollPipelineStatisticsQuery reads them once the GPU is done
+	struct PipelineStatistics
+	{
+		uint64_t InputVertices = 0;             // vertices read by the input assembler
+		uint64_t InputPrimitives = 0;           // primitives (triangles, lines) assembled
+		uint64_t VertexShaderInvocations = 0;
+		uint64_t ClippingInvocations = 0;       // primitives that reached the clipping stage
+		uint64_t ClippingPrimitives = 0;        // primitives that left it (after culling and clipping): what was rasterized
+		uint64_t FragmentShaderInvocations = 0;
+	};
+	class PipelineStatisticsQuery : public Resource
+	{
+	};
+	using PipelineStatisticsQueryHandle = RefCountPtr<PipelineStatisticsQuery>;
+
 	// Whether the GPU has finished the work submitted before it (Device::SetEventQuery, PollEventQuery): readbacks
 	class EventQuery : public Resource
 	{
