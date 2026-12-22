@@ -10,8 +10,8 @@
 
 // Morava
 #include "Editor_Legacy/EntitySelection.h"
-#include "EnvMap/EnvMapEditorLayer.h"
-#include "Material/MaterialLibrary.h"
+#include "EnvMap/EditorLayerLegacy.h"
+#include "Material/MaterialLibraryLegacy.h"
 
 
 // TODO:
@@ -26,7 +26,7 @@ namespace H2M
 	// extern const std::filesystem::path g_AssetPath;
 	static const std::filesystem::path g_AssetPath = ".";
 
-	SceneHierarchyPanelH2M::SceneHierarchyPanelH2M(RefH2M<SceneH2M> scene)
+	SceneHierarchyPanelH2M::SceneHierarchyPanelH2M(RefH2M<SceneLegacy> scene)
 	{
 		SetContext(scene);
 	}
@@ -49,7 +49,7 @@ namespace H2M
 		s_GearIcon.Reset();
 	}
 
-	void SceneHierarchyPanelH2M::SetContext(RefH2M<SceneH2M> scene)
+	void SceneHierarchyPanelH2M::SetContext(RefH2M<SceneLegacy> scene)
 	{
 		m_Context = scene;
 		EntitySelection::s_SelectionContext = {};
@@ -61,7 +61,7 @@ namespace H2M
 
 			if (entityMap.find(selectedEntityID) != entityMap.end()) {
 				entt::entity entityID = entityMap.at(selectedEntityID);
-				EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh({ EntityH2M(entityID, scene.Raw()), new MeshH2M(), 0 }));
+				EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh({ EntityH2M(entityID, scene.Raw()), new MeshH2M(), 0 }));
 			}
 		}
 	}
@@ -70,7 +70,7 @@ namespace H2M
 	{
 		// if MeshComponent is not available in entity
 		EntitySelection::s_SelectionContext.clear();
-		EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, new MeshH2M(), 0 });
+		EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, new MeshH2M(), 0 });
 
 		if (entity.HasComponent<MeshComponentH2M>())
 		{
@@ -78,15 +78,15 @@ namespace H2M
 			auto& meshComponent = entity.GetComponent<MeshComponentH2M>();
 			if (meshComponent.Mesh)
 			{
-				if (EnvMapEditorLayer::s_SelectionMode == SelectionMode::Entity)
+				if (EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity)
 				{
 					EntitySelection::s_SelectionContext.clear();
 					for (RefH2M<MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
 					{
-						EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submesh, 0 });
+						EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submesh, 0 });
 					}
 				}
-				else if (EnvMapEditorLayer::s_SelectionMode == SelectionMode::SubMesh)
+				else if (EditorLayerLegacy::s_SelectionMode == SelectionMode::SubMesh)
 				{
 					// Do nothing...
 				}
@@ -224,7 +224,7 @@ namespace H2M
 			SetSelected(entity);
 			m_Context->OnEntitySelected(entity);
 
-			EnvMapEditorLayer::s_SelectionMode = SelectionMode::Entity;
+			EditorLayerLegacy::s_SelectionMode = SelectionMode::Entity;
 		}
 
 		bool entityDeleted = false;
@@ -305,9 +305,9 @@ namespace H2M
 			if (ImGui::IsItemClicked())
 			{
 				EntitySelection::s_SelectionContext.clear();
-				EnvMapEditorLayer::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submeshes[i], 0 });
+				EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submeshes[i], 0 });
 
-				EnvMapEditorLayer::s_SelectionMode = SelectionMode::SubMesh;
+				EditorLayerLegacy::s_SelectionMode = SelectionMode::SubMesh;
 			}
 
 			bool submeshDeleted = false;
@@ -341,11 +341,11 @@ namespace H2M
 				ImGui::SameLine();
 				ImGui::TextUnformatted(std::to_string(submeshes[i]->MaterialIndex).c_str());
 
-				SubmeshUUID submeshUUID = MaterialLibrary::GetSubmeshUUID(entity, submeshes[i]);
+				SubmeshUUID submeshUUID = MaterialLibraryLegacy::GetSubmeshUUID(entity, submeshes[i]);
 				std::string materialUUID = "N/A";
 				std::string materialName = "N/A";
-				auto map_it = MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID);
-				if (MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
+				auto map_it = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID);
+				if (MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
 					materialUUID = map_it->second;
 					materialName = map_it->first;
 				}
@@ -699,13 +699,13 @@ namespace H2M
 				mc.FilePath = meshFilepath;
 				mc.Mesh = RefH2M<ModelH2M>::Create(meshFilepath, RefH2M<MoravaShader>(), RefH2M<MaterialH2M>(), false);
 
-				auto materialDataVector = MaterialLibrary::s_MaterialData;
+				auto materialDataVector = MaterialLibraryLegacy::s_MaterialData;
 				for (auto materialData : materialDataVector)
 				{
 					Log::GetLogger()->debug("* * * * * SceneHierarchyPanel Material name: '{0}'", materialData->Name);
 				}
 
-				MaterialLibrary::SetMaterialsToSubmeshes(mc.Mesh, entity, EnvMapEditorLayer::s_DefaultMaterial);
+				MaterialLibraryLegacy::SetMaterialsToSubmeshes(mc.Mesh, entity, EditorLayerLegacy::s_DefaultMaterial);
 			}
 
 			ImGui::Columns(1);
@@ -900,13 +900,13 @@ namespace H2M
 		DrawComponent<MaterialComponentH2M>("Material", entity, [=](MaterialComponentH2M& mc)
 		{
 			if (!mc.Material) {
-				mc.Material = MaterialLibrary::AddNewMaterial("")->EnvMapMaterialRef;
-				// std::string materialName = EnvMapEditorLayer::NewMaterialName();
-				// mc.Material = EnvMapEditorLayer::CreateDefaultMaterial(materialName);
-				MaterialLibrary::AddMaterialFromComponent(entity);
+				mc.Material = MaterialLibraryLegacy::AddNewMaterial("")->EnvMapMaterialRef;
+				// std::string materialName = EditorLayerLegacy::NewMaterialName();
+				// mc.Material = EditorLayerLegacy::CreateDefaultMaterial(materialName);
+				MaterialLibraryLegacy::AddMaterialFromComponent(entity);
 			}
 
-			ImGuiWrapper::DrawMaterialUI(mc.Material, EnvMapEditorLayer::s_CheckerboardTexture);
+			ImGuiWrapper::DrawMaterialUI(mc.Material, EditorLayerLegacy::s_CheckerboardTexture);
 		});
 
 		DrawComponent<Rigidbody2DComponentH2M>("Rigidbody 2D", entity, [](Rigidbody2DComponentH2M& component)

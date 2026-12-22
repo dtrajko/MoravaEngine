@@ -4,7 +4,7 @@
  * @licence Apache License 2.0
  */
 
-#include "SceneRendererH2M.h"
+#include "SceneRendererLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/ImGui/ImGuiH2M.h"
@@ -23,7 +23,7 @@ namespace H2M
 {
 	struct SceneRendererDataH2M
 	{
-		const SceneH2M* ActiveScene = nullptr;
+		const SceneLegacy* ActiveScene = nullptr;
 		struct SceneInfo
 		{
 			SceneRendererCameraH2M SceneCamera;
@@ -114,12 +114,12 @@ namespace H2M
 	static SceneRendererDataH2M s_Data;
 	static SceneRendererStatsH2M s_Stats;
 
-	SceneRendererH2M::SceneRendererH2M(RefH2M<SceneH2M> scene, SceneRendererSpecificationH2M specification)
+	SceneRendererLegacy::SceneRendererLegacy(RefH2M<SceneLegacy> scene, SceneRendererSpecificationH2M specification)
 	{
 		// TODO
 	}
 
-	void SceneRendererH2M::Init()
+	void SceneRendererLegacy::Init()
 	{
 #if 0
 		HazelFramebufferSpecification geoFramebufferSpec;
@@ -182,18 +182,18 @@ namespace H2M
 
 	}
 
-	void SceneRendererH2M::Shutdown()
+	void SceneRendererLegacy::Shutdown()
 	{
 		s_Data = SceneRendererDataH2M(); // its references released now, not after main returns
 	}
 
-	void SceneRendererH2M::SetViewportSize(uint32_t width, uint32_t height)
+	void SceneRendererLegacy::SetViewportSize(uint32_t width, uint32_t height)
 	{
 		s_Data.GeoPass->GetSpecification().TargetFramebuffer->Resize(width, height);
 		s_Data.CompositePass->GetSpecification().TargetFramebuffer->Resize(width, height);
 	}
 
-	void SceneRendererH2M::BeginScene(const SceneH2M* scene, const SceneRendererCameraH2M& camera)
+	void SceneRendererLegacy::BeginScene(const SceneLegacy* scene, const SceneRendererCameraH2M& camera)
 	{
 		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 
@@ -208,7 +208,7 @@ namespace H2M
 		// RendererH2M::SetSceneEnvironment(s_Data.SceneData.SceneEnvironment);
 	}
 
-	void SceneRendererH2M::EndScene()
+	void SceneRendererLegacy::EndScene()
 	{
 		H2M_CORE_ASSERT(s_Data.ActiveScene, "");
 
@@ -217,23 +217,23 @@ namespace H2M
 		FlushDrawList();
 	}
 
-	void SceneRendererH2M::SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererLegacy::SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
 	{
 		SubmitMesh(meshComponent.Mesh, transformComponent.GetTransform(), RefH2M<MaterialH2M>());
 	}
 
-	void SceneRendererH2M::SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererLegacy::SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
 	{
 		SubmitSelectedMesh(meshComponent.Mesh, transformComponent.GetTransform());
 	}
 
-	void SceneRendererH2M::SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<MaterialH2M> overrideMaterial)
+	void SceneRendererLegacy::SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<MaterialH2M> overrideMaterial)
 	{
 		// TODO: Culling, sorting, etc.
 		s_Data.DrawList.push_back({ mesh, overrideMaterial, transform });
 	}
 
-	void SceneRendererH2M::SubmitSelectedMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform)
+	void SceneRendererLegacy::SubmitSelectedMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform)
 	{
 		s_Data.SelectedMeshDrawList.push_back({ mesh, RefH2M<MaterialH2M>(), transform });
 		// s_Data.ShadowPassDrawList.push_back({ mesh, RefH2M<MaterialH2M>, transform });
@@ -241,7 +241,7 @@ namespace H2M
 
 	static RefH2M<ShaderH2M> equirectangularConversionShader, envFilteringShader, envIrradianceShader;
 
-	std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> SceneRendererH2M::CreateEnvironmentMap(const std::string& filepath)
+	std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> SceneRendererLegacy::CreateEnvironmentMap(const std::string& filepath)
 	{
 		const uint32_t cubemapSize = 2048;
 		const uint32_t irradianceMapSize = 32;
@@ -306,7 +306,7 @@ namespace H2M
 		return { envFiltered, irradianceMap };
 	}
 
-	void SceneRendererH2M::GeometryPass()
+	void SceneRendererLegacy::GeometryPass()
 	{
 		bool outline = false && s_Data.SelectedMeshDrawList.size() > 0;
 
@@ -531,27 +531,27 @@ namespace H2M
 		RendererH2M::EndRenderPass();
 	}
 
-	RefH2M<Texture2D_H2M> SceneRendererH2M::GetFinalColorBuffer()
+	RefH2M<Texture2D_H2M> SceneRendererLegacy::GetFinalColorBuffer()
 	{
 		return s_Data.CompositePass->GetSpecification().TargetFramebuffer;
 	}
 
-	RefH2M<RenderPassH2M> SceneRendererH2M::GetFinalRenderPass()
+	RefH2M<RenderPassH2M> SceneRendererLegacy::GetFinalRenderPass()
 	{
 		return s_Data.CompositePass;
 	}
 
-	uint32_t SceneRendererH2M::GetFinalColorBufferRendererID()
+	uint32_t SceneRendererLegacy::GetFinalColorBufferRendererID()
 	{
 		return s_Data.CompositePass->GetSpecification().TargetFramebuffer->GetImage();
 	}
 
-	SceneRendererOptionsH2M& SceneRendererH2M::GetOptions()
+	SceneRendererOptionsH2M& SceneRendererLegacy::GetOptions()
 	{
 		return s_Data.Options;
 	}
 
-	void SceneRendererH2M::CompositePass()
+	void SceneRendererLegacy::CompositePass()
 	{
 		RendererH2M::BeginRenderPass(s_Data.CompositePass);
 
@@ -566,7 +566,7 @@ namespace H2M
 		RendererH2M::EndRenderPass();
 	}
 
-	void SceneRendererH2M::BloomBlurPass()
+	void SceneRendererLegacy::BloomBlurPass()
 	{
 	}
 
@@ -702,7 +702,7 @@ namespace H2M
 		}
 	}
 
-	void SceneRendererH2M::ShadowMapPass()
+	void SceneRendererLegacy::ShadowMapPass()
 	{
 		// Cascaded shadow maps are not implemented yet: the render passes and shaders are never created
 		if (!s_Data.ShadowMapRenderPass[0]) return;
@@ -752,7 +752,7 @@ namespace H2M
 		}
 	}
 
-	void SceneRendererH2M::FlushDrawList()
+	void SceneRendererLegacy::FlushDrawList()
 	{
 		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 

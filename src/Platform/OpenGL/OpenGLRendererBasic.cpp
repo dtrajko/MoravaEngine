@@ -13,7 +13,7 @@ OpenGLRendererBasic::~OpenGLRendererBasic()
 {
 }
 
-void OpenGLRendererBasic::Init(Scene* scene)
+void OpenGLRendererBasic::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
@@ -155,7 +155,7 @@ void OpenGLRendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int
 	glViewport(0, 0, (GLsizei)width, (GLsizei)height);
 }
 
-void OpenGLRendererBasic::RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
+void OpenGLRendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
 {
 	glDisable(GL_CLIP_DISTANCE0);
 
@@ -242,7 +242,7 @@ void OpenGLRendererBasic::SetPolygonMode(PolygonMode polygonMode)
 	}
 }
 
-void OpenGLRendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene)
+void OpenGLRendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene)
 {
 	float aspectRatio = scene->GetCameraController()->GetAspectRatio();
 	*projectionMatrix = glm::perspective(glm::radians(scene->GetFOV()), aspectRatio, scene->GetSettings().nearPlane, scene->GetSettings().farPlane);

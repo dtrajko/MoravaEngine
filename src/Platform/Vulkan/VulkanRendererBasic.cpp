@@ -16,7 +16,7 @@ VulkanRendererBasic::~VulkanRendererBasic()
 {
 }
 
-void VulkanRendererBasic::Init(Scene* scene)
+void VulkanRendererBasic::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
@@ -166,7 +166,7 @@ void VulkanRendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int
 	Log::GetLogger()->warn("VulkanRendererBasic::SetDefaultFramebuffer: Method not yet supported!");
 }
 
-void VulkanRendererBasic::RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
+void VulkanRendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
 {
 	// throw std::logic_error("The method or operation is not implemented.");
 	Log::GetLogger()->warn("VulkanRendererBasic::RenderPassMain: Method not yet supported!");
@@ -214,7 +214,7 @@ void VulkanRendererBasic::SetPolygonMode(PolygonMode polygonMode)
 	Log::GetLogger()->warn("VulkanRendererBasic::SetPolygonMode: Method not yet implemented!");
 }
 
-void VulkanRendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene)
+void VulkanRendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene)
 {
 	float aspectRatio = scene->GetCameraController()->GetAspectRatio();
 	*projectionMatrix = glm::perspective(glm::radians(scene->GetFOV()), aspectRatio, scene->GetSettings().nearPlane, scene->GetSettings().farPlane);

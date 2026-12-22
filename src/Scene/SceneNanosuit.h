@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "LearnOpenGL/ModelJoey.h"
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 #include "Shader/MoravaShader.h"
 
 
@@ -27,11 +27,11 @@ struct NanosuitUniforms
 {
 	glm::vec3 viewPos;
 	bool enableNormalMap;
-	Material material;
+	MaterialLegacy material;
 	NanosuitLight light;
 };
 
-class SceneNanosuit : public Scene
+class SceneNanosuit : public AppScene
 {
 
 public:

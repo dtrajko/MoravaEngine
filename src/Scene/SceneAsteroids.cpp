@@ -117,7 +117,7 @@ void SceneAsteroids::SetupModels()
 
 void SceneAsteroids::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void SceneAsteroids::UpdateImGui(float timestep, Window* mainWindow)

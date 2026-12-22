@@ -14,7 +14,7 @@
 
 
 /**
- * Scene files (.mscene, YAML) of SceneEnvMapVulkan: the scene's name, its entities with their components, and how the
+ * Scene files (.mscene, YAML) of EditorAppScene: the scene's name, its entities with their components, and how the
  * renderer draws it (EnvMapVulkanRenderSettings; exposure is the environment's).
  *
  *   Scene: { Version, Name }

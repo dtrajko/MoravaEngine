@@ -1,4 +1,4 @@
-// Probe update, step 5 (SceneEnvMapVulkan, see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): after the blends,
+// Probe update, step 5 (see EnvMapVulkanProbes and Include/ProbeUpdate.glslh): after the blends,
 // the border texels of the batch's tiles in both atlases. A border texel repeats the interior texel across the
 // octahedron's seam (ProbeBorderSource in Include/ProbeOctahedral.glslh), so linear filtering works up to a tile's edge.
 // A group per probe of the batch. Its threads walk the four sides of the larger tile (the visibility's, 18 texels a

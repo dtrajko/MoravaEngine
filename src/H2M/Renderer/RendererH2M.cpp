@@ -14,7 +14,7 @@
 #endif
 #include "H2M/Renderer/PipelineComputeH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Renderer/SceneRendererVulkanH2M.h"
 #endif
@@ -137,73 +137,73 @@ namespace H2M
 
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Grid.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SceneComposite.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ViewportComposite.glsl"); // SceneEnvMapVulkan: composite with bloom
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Present.glsl");           // SceneEnvMapVulkan: the composite into the window
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/RenderTextureComposite.glsl"); // SceneEnvMapVulkan: a texture camera's view, tonemapped
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAAEdges.glsl");   // SceneEnvMapVulkan: antialiasing of the composite
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ViewportComposite.glsl"); // EditorAppScene: composite with bloom
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Present.glsl");           // EditorAppScene: the composite into the window
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/RenderTextureComposite.glsl"); // EditorAppScene: a texture camera's view, tonemapped
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAAEdges.glsl");   // EditorAppScene: antialiasing of the composite
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAAWeights.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAABlend.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingFXAA.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingTAAResolve.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingTAASharpen.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UI.glsl");                // SceneEnvMapVulkan: the game UI over the composite
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/BloomPass.glsl");         // SceneEnvMapVulkan: bloom downsample/upsample chain
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/UI.glsl");                // EditorAppScene: the game UI over the composite
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/BloomPass.glsl");         // EditorAppScene: bloom downsample/upsample chain
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Static.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Anim.glsl"); // skinned meshes (SceneEnvMapVulkan)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Cutout_Static.glsl"); // SceneEnvMapVulkan: cutout materials without the prepass (the water's reflection)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Anim.glsl"); // skinned meshes (EditorAppScene)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Cutout_Static.glsl"); // EditorAppScene: cutout materials without the prepass (the water's reflection)
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Cutout_Anim.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Terrain.glsl"); // SceneEnvMapVulkan: a terrain's layers (EnvMapVulkanTerrain)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Glass_Static.glsl"); // SceneEnvMapVulkan: meshes with a glass material
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Static.glsl"); // SceneEnvMapVulkan: the G-buffer prepass
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Anim.glsl");   // SceneEnvMapVulkan: the G-buffer prepass (skinned)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Static.glsl"); // SceneEnvMapVulkan: the prepass of cutout materials
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Terrain.glsl"); // EditorAppScene: a terrain's layers (EnvMapVulkanTerrain)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Glass_Static.glsl"); // EditorAppScene: meshes with a glass material
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Static.glsl"); // EditorAppScene: the G-buffer prepass
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Anim.glsl");   // EditorAppScene: the G-buffer prepass (skinned)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Static.glsl"); // EditorAppScene: the prepass of cutout materials
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Anim.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Terrain.glsl"); // SceneEnvMapVulkan: the prepass of a terrain
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Instanced.glsl");              // SceneEnvMapVulkan: the foliage's copies
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Instanced.glsl");        // SceneEnvMapVulkan: their prepass
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Instanced.glsl"); // SceneEnvMapVulkan: the same, cut out (leaves)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Water.glsl");         // SceneEnvMapVulkan: the water plane
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterFog.glsl");      // SceneEnvMapVulkan: the water volume (underwater fog)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterCaustics.glsl"); // SceneEnvMapVulkan: the light the waves focus under the water
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterWireframe.glsl"); // SceneEnvMapVulkan: the water surface's grid as lines
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Terrain.glsl"); // EditorAppScene: the prepass of a terrain
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/HazelPBR_Instanced.glsl");              // EditorAppScene: the foliage's copies
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Instanced.glsl");        // EditorAppScene: their prepass
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/GBufferPrepass_Cutout_Instanced.glsl"); // EditorAppScene: the same, cut out (leaves)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Water.glsl");         // EditorAppScene: the water plane
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterFog.glsl");      // EditorAppScene: the water volume (underwater fog)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterCaustics.glsl"); // EditorAppScene: the light the waves focus under the water
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/WaterWireframe.glsl"); // EditorAppScene: the water surface's grid as lines
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Outline.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorOverlay.glsl");      // SceneEnvMapVulkan: wireframe, bounding boxes, selection mask
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorOverlay_Anim.glsl"); // SceneEnvMapVulkan: the same for skinned meshes
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorVectors.glsl");      // SceneEnvMapVulkan: normal, tangent and bitangent lines
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorVectors_Anim.glsl"); // SceneEnvMapVulkan: the same for skinned meshes
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth.glsl");      // SceneEnvMapVulkan: shadow map cascades
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Anim.glsl"); // SceneEnvMapVulkan: the same for skinned meshes
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Cutout.glsl");      // SceneEnvMapVulkan: shadows of cutout materials
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorOverlay.glsl");      // EditorAppScene: wireframe, bounding boxes, selection mask
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorOverlay_Anim.glsl"); // EditorAppScene: the same for skinned meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorVectors.glsl");      // EditorAppScene: normal, tangent and bitangent lines
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/EditorVectors_Anim.glsl"); // EditorAppScene: the same for skinned meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth.glsl");      // EditorAppScene: shadow map cascades
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Anim.glsl"); // EditorAppScene: the same for skinned meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Cutout.glsl");      // EditorAppScene: shadows of cutout materials
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Cutout_Anim.glsl");
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Instanced.glsl");        // SceneEnvMapVulkan: the foliage's shadows
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Cutout_Instanced.glsl"); // SceneEnvMapVulkan: the same, cut out (leaves)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowTransmittance.glsl"); // SceneEnvMapVulkan: light through tinted glass
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowMapView.glsl");    // SceneEnvMapVulkan: spot / point shadow map viewer
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeEnvFill.glsl");     // SceneEnvMapVulkan: the probe volume, filled from the environment
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeSpheres.glsl");     // SceneEnvMapVulkan: the probes shown as balls
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleUpdate.glsl");   // SceneEnvMapVulkan: the particles moved and aged
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleSpawn.glsl");    // SceneEnvMapVulkan: an emitter's new particles
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleLight.glsl");    // SceneEnvMapVulkan: the light each particle gets
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Particles.glsl");        // SceneEnvMapVulkan: the particles drawn
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Trails.glsl");           // SceneEnvMapVulkan: the trails' marks (skid marks)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Decals.glsl");           // SceneEnvMapVulkan: the decals (bullet holes, stains)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/DebugDraw.glsl");        // SceneEnvMapVulkan: the debug views' drawings in the world (the navmesh)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeCapture_Static.glsl");   // SceneEnvMapVulkan: the probe update: the meshes into a cube around a probe
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeCapture_Anim.glsl");     // SceneEnvMapVulkan: the same for skinned meshes
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeResample.glsl");         // SceneEnvMapVulkan: the probe update: the cubes into the ray buffer
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBlendIrradiance.glsl");  // SceneEnvMapVulkan: the probe update: the rays into the irradiance atlas
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBlendVisibility.glsl");  // SceneEnvMapVulkan: the probe update: the rays into the visibility atlas
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBorders.glsl");          // SceneEnvMapVulkan: the probe update: the border texels of the updated tiles
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeRelocate.glsl");         // SceneEnvMapVulkan: the probe update: probes moved out of the meshes
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/LightGrid.glsl");             // SceneEnvMapVulkan: the light grid (clustered lighting)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepth.glsl");             // SceneEnvMapVulkan: ambient occlusion: the depth buffer to linear depth
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepthMip.glsl");          // SceneEnvMapVulkan: ambient occlusion: the linear depth's smaller levels
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOGTAO.glsl");              // SceneEnvMapVulkan: ambient occlusion: GTAO
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODenoise.glsl");           // SceneEnvMapVulkan: ambient occlusion: the blur that keeps edges
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOUpsample.glsl");          // SceneEnvMapVulkan: ambient occlusion: to the viewport's size
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_R8.glsl");     // SceneEnvMapVulkan: the temporal filter (one-channel images)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_RGBA16F.glsl"); // SceneEnvMapVulkan: the temporal filter (four-channel float images)
-			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionResolve.glsl");     // SceneEnvMapVulkan: ray-traced reflections: to the viewport's size
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Instanced.glsl");        // EditorAppScene: the foliage's shadows
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowDepth_Cutout_Instanced.glsl"); // EditorAppScene: the same, cut out (leaves)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowTransmittance.glsl"); // EditorAppScene: light through tinted glass
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ShadowMapView.glsl");    // EditorAppScene: spot / point shadow map viewer
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeEnvFill.glsl");     // EditorAppScene: the probe volume, filled from the environment
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeSpheres.glsl");     // EditorAppScene: the probes shown as balls
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleUpdate.glsl");   // EditorAppScene: the particles moved and aged
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleSpawn.glsl");    // EditorAppScene: an emitter's new particles
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ParticleLight.glsl");    // EditorAppScene: the light each particle gets
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Particles.glsl");        // EditorAppScene: the particles drawn
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Trails.glsl");           // EditorAppScene: the trails' marks (skid marks)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Decals.glsl");           // EditorAppScene: the decals (bullet holes, stains)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/DebugDraw.glsl");        // EditorAppScene: the debug views' drawings in the world (the navmesh)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeCapture_Static.glsl");   // EditorAppScene: the probe update: the meshes into a cube around a probe
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeCapture_Anim.glsl");     // EditorAppScene: the same for skinned meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeResample.glsl");         // EditorAppScene: the probe update: the cubes into the ray buffer
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBlendIrradiance.glsl");  // EditorAppScene: the probe update: the rays into the irradiance atlas
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBlendVisibility.glsl");  // EditorAppScene: the probe update: the rays into the visibility atlas
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeBorders.glsl");          // EditorAppScene: the probe update: the border texels of the updated tiles
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeRelocate.glsl");         // EditorAppScene: the probe update: probes moved out of the meshes
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/LightGrid.glsl");             // EditorAppScene: the light grid (clustered lighting)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepth.glsl");             // EditorAppScene: ambient occlusion: the depth buffer to linear depth
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODepthMip.glsl");          // EditorAppScene: ambient occlusion: the linear depth's smaller levels
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOGTAO.glsl");              // EditorAppScene: ambient occlusion: GTAO
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAODenoise.glsl");           // EditorAppScene: ambient occlusion: the blur that keeps edges
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOUpsample.glsl");          // EditorAppScene: ambient occlusion: to the viewport's size
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_R8.glsl");     // EditorAppScene: the temporal filter (one-channel images)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_RGBA16F.glsl"); // EditorAppScene: the temporal filter (four-channel float images)
+			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionResolve.glsl");     // EditorAppScene: ray-traced reflections: to the viewport's size
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Skybox.glsl");
 			RendererH2M::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Texture.glsl");
 
@@ -216,7 +216,7 @@ namespace H2M
 
 		// Compile shaders
 		RendererH2M::WaitAndRender();
-		SceneRendererH2M::Init();
+		SceneRendererLegacy::Init();
 
 #if defined(GRAPHICS_API_VULKAN)
 		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan)
@@ -618,7 +618,7 @@ namespace H2M
 	void RendererH2M::Shutdown()
 	{
 		s_ShaderDependencies.clear();
-		SceneRendererH2M::Shutdown();
+		SceneRendererLegacy::Shutdown();
 		s_RendererAPI->Shutdown();
 		s_PipelineCache.clear();
 
@@ -639,7 +639,7 @@ namespace H2M
 
 #if 0
 
-	void Renderer::SubmitFullscreenQuad(RefH2M<Material> material)
+	void RendererLegacy::SubmitFullscreenQuad(RefH2M<MaterialLegacy> material)
 	{
 		// Retrieve pipeline from cache
 		auto& shader = material->GetShader();
@@ -668,7 +668,7 @@ namespace H2M
 		pipeline->Bind();
 		s_Data->FullscreenQuadIndexBuffer->Bind();
 
-		Renderer::DrawIndexed(6, PrimitiveType::Triangles, depthTest);
+		RendererLegacy::DrawIndexed(6, PrimitiveType::Triangles, depthTest);
 	}
 
 	void RendererH2M::BeginFrame()

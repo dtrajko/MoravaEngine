@@ -3,7 +3,7 @@
 #include "Assets/TextureCook.h"
 #include "H2M/Renderer/TextureH2M.h"
 
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 #include "Texture/MoravaTexture.h"
 
 #include <map>
@@ -19,12 +19,12 @@ public:
 	static void LoadTexture(std::string name, std::string filePath, GLenum filter, bool force);
 	static void LoadMaterial(std::string name, TextureInfo textureInfo);
 	static H2M::RefH2M<MoravaTexture> HotLoadTexture(std::string textureName);
-	static H2M::RefH2M<Material> HotLoadMaterial(std::string materialName);
+	static H2M::RefH2M<MaterialLegacy> HotLoadMaterial(std::string materialName);
 
 	// Getters
 	static inline H2M::RefH2M<MoravaTexture> GetTexture(std::string textureName) { return s_Textures[textureName]; };
 	static inline std::map<std::string, H2M::RefH2M<MoravaTexture>>* GetTextures() { return &s_Textures; };
-	static inline std::map<std::string, H2M::RefH2M<Material>>* GetMaterials() { return &s_Materials; };
+	static inline std::map<std::string, H2M::RefH2M<MaterialLegacy>>* GetMaterials() { return &s_Materials; };
 	static inline std::map<std::string, std::string>* GetTextureInfo() { return &s_TextureInfo; };
 	static inline std::map<std::string, TextureInfo>* GetMaterialInfo() { return &s_MaterialInfo; };
 	static inline std::map<std::string, H2M::RefH2M<MoravaShader>>* GetShaders() { return &s_ShaderCacheByTitle; };
@@ -64,7 +64,7 @@ private:
 	static std::map<std::string, TextureInfo> s_MaterialInfo;
 
 	static std::map<std::string, H2M::RefH2M<MoravaTexture>> s_Textures;
-	static std::map<std::string, H2M::RefH2M<Material>> s_Materials;
+	static std::map<std::string, H2M::RefH2M<MaterialLegacy>> s_Materials;
 
 	// Texture cache key: the file (normalized path, see NormalizeTexturePath) and the color space
 	struct TextureCacheKey

@@ -1,4 +1,4 @@
-// Tracing a ray against the scene and reading what it hit (SceneEnvMapVulkan, see EnvMapVulkanRayTracing and Phase G of
+// Tracing a ray against the scene and reading what it hit (see EnvMapVulkanRayTracing and Phase G of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html). For compute shaders: the ray is a ray query, traced where the shader
 // needs it. Include this file first, right after "#version 460 core" (ray queries need GLSL 4.60, and the file turns
 // on extensions).

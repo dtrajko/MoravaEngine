@@ -2,13 +2,13 @@
 
 #include "Core/Log.h"
 #include "Core/Window.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Shader/MoravaShader.h"
 
 #include "glm/glm.hpp"
 
 
-class Scene;
+class AppScene;
 
 class DX11RendererBasic : public RendererBasic
 {
@@ -17,10 +17,10 @@ public:
 	DX11RendererBasic();
 	virtual ~DX11RendererBasic();
 
-	virtual void Init(Scene* scene); // Scene param here could be a mistake
+	virtual void Init(AppScene* scene); // Scene param here could be a mistake
 	virtual void SetUniforms();
 	virtual void SetShaders();
-	virtual void Render(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix) = 0;
+	virtual void Render(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix) = 0;
 
 	static const char* RendererName();
 	static void InitDebug();
@@ -44,7 +44,7 @@ public:
 
 	static void SetDefaultFramebuffer(unsigned int width, unsigned int height);
 
-	static void RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow);
+	static void RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow);
 	static void Clear();
 	static void Clear(float r, float g, float b, float a);
 
@@ -61,6 +61,6 @@ public:
 	static void SetPolygonMode(PolygonMode polygonMode);
 
 protected:
-	static void UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene);
+	static void UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene);
 
 };

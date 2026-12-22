@@ -10,7 +10,7 @@ TerrainMarchingCubes::TerrainMarchingCubes() : TerrainVoxel()
 {
 }
 
-TerrainMarchingCubes::TerrainMarchingCubes(MapGenerator::MapGenConf mapGenConf, int heightMapMultiplier, bool isRequiredMapRebuild, float seaLevel, int levelOfDetail, Scene* scene) : TerrainVoxel()
+TerrainMarchingCubes::TerrainMarchingCubes(MapGenerator::MapGenConf mapGenConf, int heightMapMultiplier, bool isRequiredMapRebuild, float seaLevel, int levelOfDetail, AppScene* scene) : TerrainVoxel()
 {
 	m_HeightMapMultiplier = heightMapMultiplier;
 	m_IsRequiredMapRebuild = isRequiredMapRebuild;

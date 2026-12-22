@@ -1,4 +1,4 @@
-// Shadow map viewer (Vulkan, SceneEnvMapVulkan): turns the depth of a spot light's shadow map, or of a point light's 6 cube
+// Shadow map viewer (Vulkan): turns the depth of a spot light's shadow map, or of a point light's 6 cube
 // faces, into a grayscale image for the Lights panel. The depth is converted back to the distance from the light (darker:
 // closer to the light): perspective depth is close to 1 almost everywhere, so shown as it is the map looks blank.
 #type compute

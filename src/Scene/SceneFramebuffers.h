@@ -1,11 +1,11 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 
 
-class SceneFramebuffers : public Scene
+class SceneFramebuffers : public AppScene
 {
 
 public:

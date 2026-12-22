@@ -139,7 +139,7 @@ namespace H2M {
 		return Rigidbody2DComponentH2M::BodyType::Static;
 	}
 
-	SceneSerializerH2M::SceneSerializerH2M(const RefH2M<SceneH2M>& scene)
+	SceneSerializerH2M::SceneSerializerH2M(const RefH2M<SceneLegacy>& scene)
 		: m_Scene(scene)
 	{
 	}

@@ -2,7 +2,7 @@
 
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Scene/EntityH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include <vector>
 

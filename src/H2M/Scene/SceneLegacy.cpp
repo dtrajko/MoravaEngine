@@ -4,7 +4,7 @@
  * @licence Apache License 2.0
  */
 
-#include "SceneH2M.h"
+#include "SceneLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/Core/BaseH2M.h"
@@ -13,7 +13,7 @@
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Renderer/SceneRendererVulkanH2M.h"
 #endif
@@ -34,7 +34,7 @@ namespace H2M
 
 	static const std::string DefaultEntityName = "Entity";
 
-	std::unordered_map<UUID_H2M, SceneH2M*> s_ActiveScenes;
+	std::unordered_map<UUID_H2M, SceneLegacy*> s_ActiveScenes;
 	std::unordered_map<UUID_H2M, EntityH2M> s_EntityIDMap;
 	std::unordered_map<UUID_H2M, EntityH2M> s_RuntimeEntityIDMap;
 	std::unordered_map<UUID_H2M, EntityH2M>* s_ScriptEntityIDMap = &s_EntityIDMap;
@@ -116,7 +116,7 @@ namespace H2M
 		}
 	}
 
-	SceneH2M::SceneH2M(const std::string& debugName, bool isEditorScene, bool initalize)
+	SceneLegacy::SceneLegacy(const std::string& debugName, bool isEditorScene, bool initalize)
 		: m_DebugName(debugName)
 	{
 		m_SceneEntity = m_Registry.create();
@@ -128,15 +128,15 @@ namespace H2M
 		Init();
 	}
 
-	SceneH2M::~SceneH2M()
+	SceneLegacy::~SceneLegacy()
 	{
 		m_Registry.clear();
 		// s_ActiveScenes.erase(m_SceneID);
 	}
 
-	RefH2M<SceneH2M> SceneH2M::Copy(RefH2M<SceneH2M> other)
+	RefH2M<SceneLegacy> SceneLegacy::Copy(RefH2M<SceneLegacy> other)
 	{
-		RefH2M<SceneH2M> newScene = RefH2M<SceneH2M>::Create();
+		RefH2M<SceneLegacy> newScene = RefH2M<SceneLegacy>::Create();
 
 		newScene->m_ViewportWidth = other->m_ViewportWidth;
 		newScene->m_ViewportHeight = other->m_ViewportHeight;
@@ -175,7 +175,7 @@ namespace H2M
 		return newScene;
 	}
 
-	void SceneH2M::DuplicateEntity(EntityH2M entity)
+	void SceneLegacy::DuplicateEntity(EntityH2M entity)
 	{
 		EntityH2M newEntity;
 		if (entity.HasComponent<TagComponentH2M>())
@@ -209,7 +209,7 @@ namespace H2M
 	 *
 	 * Copy to runtime
 	 */
-	void SceneH2M::CopyTo(RefH2M<SceneH2M>& target)
+	void SceneLegacy::CopyTo(RefH2M<SceneLegacy>& target)
 	{
 		// Environment
 		target->m_Light = m_Light;
@@ -248,7 +248,7 @@ namespace H2M
 		target->SetPhysics2DGravity(GetPhysics2DGravity());
 	}
 
-	EntityH2M SceneH2M::CreateEntity(const std::string& name, RefH2M<SceneH2M> scene)
+	EntityH2M SceneLegacy::CreateEntity(const std::string& name, RefH2M<SceneLegacy> scene)
 	{
 		EntityH2M entity = CreateEntity(name);
 		entity.m_Scene = scene.Raw();
@@ -256,13 +256,13 @@ namespace H2M
 		return entity;
 	}
 
-	EntityH2M SceneH2M::CreateEntity(const std::string& name)
+	EntityH2M SceneLegacy::CreateEntity(const std::string& name)
 	{
-#if 1 // New -- not working for point/spot lights in EnvMapEditorLayer
+#if 1 // New -- not working for point/spot lights in EditorLayerLegacy
 
 		return CreateEntityWithUUID(UUID_H2M(), name);
 
-#else // Old -- working for point/spot lights in EnvMapEditorLayer
+#else // Old -- working for point/spot lights in EditorLayerLegacy
 
 		const std::string& entityName = name.empty() ? DefaultEntityName : name;
 
@@ -284,7 +284,7 @@ namespace H2M
 #endif
 	}
 
-	EntityH2M SceneH2M::CreateEntityWithUUID(UUID_H2M uuid, const std::string& name, bool runtimeMap)
+	EntityH2M SceneLegacy::CreateEntityWithUUID(UUID_H2M uuid, const std::string& name, bool runtimeMap)
 	{
 		const std::string& entityName = name.empty() ? DefaultEntityName : name;
 
@@ -305,12 +305,12 @@ namespace H2M
 		return entity;
 	}
 
-	void SceneH2M::DestroyEntity(EntityH2M entity)
+	void SceneLegacy::DestroyEntity(EntityH2M entity)
 	{
 		m_Registry.destroy(entity.m_EntityHandle);
 	}
 
-	void SceneH2M::OnRuntimeStart()
+	void SceneLegacy::OnRuntimeStart()
 	{
 		// 1. Initialize the world definition
 		b2WorldDef worldDef = b2DefaultWorldDef();
@@ -375,10 +375,10 @@ namespace H2M
 		m_IsPlaying = true;
 		s_ScriptEntityIDMap = &s_RuntimeEntityIDMap;
 
-		Log::GetLogger()->info("SceneH2M::OnRuntimeStart");
+		Log::GetLogger()->info("SceneLegacy::OnRuntimeStart");
 	}
 
-	void SceneH2M::OnRuntimeStop()
+	void SceneLegacy::OnRuntimeStop()
 	{
 		// delete m_PhysicsWorld;
 		// m_PhysicsWorld = nullptr;
@@ -389,22 +389,22 @@ namespace H2M
 
 		s_ScriptEntityIDMap = &s_EntityIDMap;
 
-		Log::GetLogger()->info("SceneH2M::OnRuntimeStop");
+		Log::GetLogger()->info("SceneLegacy::OnRuntimeStop");
 	}
 
-	void SceneH2M::OnSimulationStart()
+	void SceneLegacy::OnSimulationStart()
 	{
 		// TODO
-		Log::GetLogger()->info("SceneH2M::OnSimulationStart");
+		Log::GetLogger()->info("SceneLegacy::OnSimulationStart");
 	}
 
-	void SceneH2M::OnSimulationEnd()
+	void SceneLegacy::OnSimulationEnd()
 	{
 		// TODO
-		Log::GetLogger()->info("SceneH2M::OnSimulationEnd");
+		Log::GetLogger()->info("SceneLegacy::OnSimulationEnd");
 	}
 
-	void SceneH2M::Init()
+	void SceneLegacy::Init()
 	{
 		MoravaShaderSpecification moravaShaderSpec;
 
@@ -435,7 +435,7 @@ namespace H2M
 		moravaShaderSpec.ForceCompile = false;
 		auto skyboxShader = MoravaShader::Create(moravaShaderSpec);
 
-		m_SkyboxMaterial = Material::Create(skyboxShader);
+		m_SkyboxMaterial = MaterialLegacy::Create(skyboxShader);
 		m_SkyboxMaterial->SetFlag(MaterialFlagH2M::DepthTest, false);
 
 		// auto skyboxShader = HazelShader::Create("Resources/Shaders/Renderer2D.glsl");
@@ -447,7 +447,7 @@ namespace H2M
 
 	// TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
 	// Merge OnUpdate/Render into one function?
-	void SceneH2M::OnUpdate(TimestepH2M ts)
+	void SceneLegacy::OnUpdate(TimestepH2M ts)
 	{
 		// Box2D physics
 		int32_t velocityIterations = 6;
@@ -480,7 +480,7 @@ namespace H2M
 				}
 			});
 
-		SceneRendererH2M::BeginScene(this, { m_Camera, m_Camera.GetViewMatrix() });
+		SceneRendererLegacy::BeginScene(this, { m_Camera, m_Camera.GetViewMatrix() });
 
 		// Render entities
 		m_Registry.view<MeshComponentH2M>().each([=](auto entity, auto& mc)
@@ -492,7 +492,7 @@ namespace H2M
 				}
 			});
 
-		SceneRendererH2M::EndScene();
+		SceneRendererLegacy::EndScene();
 
 		// Render 2D
 		CameraH2M* mainCamera = nullptr;
@@ -529,7 +529,7 @@ namespace H2M
 		}
 	}
 
-	void SceneH2M::OnUpdateRuntime(TimestepH2M ts)
+	void SceneLegacy::OnUpdateRuntime(TimestepH2M ts)
 	{
 		// Update scripts
 		{
@@ -619,7 +619,7 @@ namespace H2M
 		}
 	}
 
-	void SceneH2M::OnUpdateEditor(TimestepH2M ts, EditorCameraH2M& camera)
+	void SceneLegacy::OnUpdateEditor(TimestepH2M ts, EditorCameraH2M& camera)
 	{
 		Renderer2D_H2M::BeginScene(camera);
 
@@ -650,7 +650,7 @@ namespace H2M
 		Renderer2D_H2M::EndScene();
 	}
 
-	void SceneH2M::OnViewportResize(uint32_t width, uint32_t height)
+	void SceneLegacy::OnViewportResize(uint32_t width, uint32_t height)
 	{
 		SetViewportSize(width, height);
 
@@ -665,7 +665,7 @@ namespace H2M
 		}
 	}
 
-	EntityH2M SceneH2M::GetPrimaryCameraEntity()
+	EntityH2M SceneLegacy::GetPrimaryCameraEntity()
 	{
 		auto view = m_Registry.view<CameraComponentH2M>();
 		for (auto entity : view)
@@ -677,7 +677,7 @@ namespace H2M
 		return {};
 	}
 
-	void SceneH2M::OnRenderRuntime(RefH2M<SceneRendererH2M> renderer, TimestepH2M ts)
+	void SceneLegacy::OnRenderRuntime(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts)
 	{
 		/////////////////////////////////////////////////////////////////////
 		// RENDER 3D SCENE
@@ -724,7 +724,7 @@ namespace H2M
 		}
 	}
 
-	void SceneH2M::OnRenderEditor(RefH2M<SceneRendererH2M>, TimestepH2M ts, const EditorCameraH2M& editorCamera)
+	void SceneLegacy::OnRenderEditor(RefH2M<SceneRendererLegacy>, TimestepH2M ts, const EditorCameraH2M& editorCamera)
 	{
 		/////////////////////////////////////////////////////////////////////
 		// RENDER 3D SCENE
@@ -791,19 +791,19 @@ namespace H2M
 				}
 			}
 
-			// Meshes are not submitted to SceneRendererH2M here: it is not initialized for OpenGL
-			// (SceneRendererH2M::Init() is disabled), and OpenGL scenes draw their meshes with their own
-			// renderer (e.g. EnvMapSceneRenderer). Before May 2026 this submission only ran for Vulkan.
+			// Meshes are not submitted to SceneRendererLegacy here: it is not initialized for OpenGL
+			// (SceneRendererLegacy::Init() is disabled), and OpenGL scenes draw their meshes with their own
+			// renderer (e.g. EnvMapSceneRendererLegacy). Before May 2026 this submission only ran for Vulkan.
 		}
 	}
 
-	void SceneH2M::SetEnvironment(const EnvironmentH2M& environment)
+	void SceneLegacy::SetEnvironment(const EnvironmentH2M& environment)
 	{
 		m_Environment = environment;
 		SetSkybox(environment.RadianceMap);
 	}
 
-	void SceneH2M::SetSkybox(const RefH2M<TextureCubeH2M>& skybox)
+	void SceneLegacy::SetSkybox(const RefH2M<TextureCubeH2M>& skybox)
 	{
 		m_SkyboxTexture = skybox;
 
@@ -815,7 +815,7 @@ namespace H2M
 		m_SkyboxMaterial->Set("u_Texture", skybox);
 	}
 
-	EntityH2M SceneH2M::GetMainCameraEntity()
+	EntityH2M SceneLegacy::GetMainCameraEntity()
 	{
 		auto view = m_Registry.view<CameraComponentH2M>();
 		for (auto entity : view)
@@ -829,7 +829,7 @@ namespace H2M
 		return {};
 	}
 
-	EntityH2M SceneH2M::FindEntityByUUID(UUID_H2M id)
+	EntityH2M SceneLegacy::FindEntityByUUID(UUID_H2M id)
 	{
 		auto view = m_Registry.view<IDComponentH2M>();
 		for (auto entity : view)
@@ -842,7 +842,7 @@ namespace H2M
 		return EntityH2M{};
 	}
 
-	void SceneH2M::ConvertToLocalSpace(EntityH2M entity)
+	void SceneLegacy::ConvertToLocalSpace(EntityH2M entity)
 	{
 		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
 
@@ -856,7 +856,7 @@ namespace H2M
 		Math::DecomposeTransform(localTransform, transform.Translation, transform.Rotation, transform.Scale);
 	}
 
-	void SceneH2M::ConvertToWorldSpace(EntityH2M entity)
+	void SceneLegacy::ConvertToWorldSpace(EntityH2M entity)
 	{
 		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
 
@@ -868,7 +868,7 @@ namespace H2M
 		Math::DecomposeTransform(transform, entityTransform.Translation, entityTransform.Rotation, entityTransform.Scale);
 	}
 
-	glm::mat4 SceneH2M::GetTransformRelativeToParent(EntityH2M entity)
+	glm::mat4 SceneLegacy::GetTransformRelativeToParent(EntityH2M entity)
 	{
 		glm::mat4 transform(1.0f);
 
@@ -879,7 +879,7 @@ namespace H2M
 		return transform * entity.Transform().GetTransform();
 	}
 
-	glm::mat4 SceneH2M::GetWorldSpaceTransformMatrix(EntityH2M entity)
+	glm::mat4 SceneLegacy::GetWorldSpaceTransformMatrix(EntityH2M entity)
 	{
 		glm::mat4 transform = entity.Transform().GetTransform();
 
@@ -893,7 +893,7 @@ namespace H2M
 	}
 
 	// TODO: Definitely cache this at some point
-	TransformComponentH2M SceneH2M::GetWorldSpaceTransform(EntityH2M entity)
+	TransformComponentH2M SceneLegacy::GetWorldSpaceTransform(EntityH2M entity)
 	{
 		glm::mat4 transform = GetWorldSpaceTransformMatrix(entity);
 		TransformComponentH2M transformComponent;
@@ -908,7 +908,7 @@ namespace H2M
 		return transformComponent;
 	}
 
-	void SceneH2M::ParentEntity(EntityH2M entity, EntityH2M parent)
+	void SceneLegacy::ParentEntity(EntityH2M entity, EntityH2M parent)
 	{
 		if (parent.IsDescendantOf(entity))
 		{
@@ -935,7 +935,7 @@ namespace H2M
 		ConvertToLocalSpace(entity);
 	}
 
-	void SceneH2M::UnparentEntity(EntityH2M entity, bool convertToWorldSpace)
+	void SceneLegacy::UnparentEntity(EntityH2M entity, bool convertToWorldSpace)
 	{
 		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
 		if (!parent)
@@ -950,12 +950,12 @@ namespace H2M
 		entity.SetParentUUID(0);
 	}
 
-	void SceneH2M::OnEntitySelected(EntityH2M entity)
+	void SceneLegacy::OnEntitySelected(EntityH2M entity)
 	{
 		// TODO...
 	}
 
-	EntityH2M SceneH2M::FindEntityByTag(const std::string& tag)
+	EntityH2M SceneLegacy::FindEntityByTag(const std::string& tag)
 	{
 		// TODO: If this becomes used often, consider indexing by tag
 		auto view = m_Registry.view<TagComponentH2M>();
@@ -971,7 +971,7 @@ namespace H2M
 		return EntityH2M{};
 	}
 
-	RefH2M<SceneH2M> SceneH2M::GetScene(UUID_H2M uuid)
+	RefH2M<SceneLegacy> SceneLegacy::GetScene(UUID_H2M uuid)
 	{
 		if (s_ActiveScenes.find(uuid) != s_ActiveScenes.end()) {
 			return s_ActiveScenes.at(uuid);
@@ -980,17 +980,17 @@ namespace H2M
 		return {};
 	}
 
-	void SceneH2M::SetPhysics2DGravity(float gravity)
+	void SceneLegacy::SetPhysics2DGravity(float gravity)
 	{
 		// TODO
 	}
 
-	float SceneH2M::GetPhysics2DGravity() const
+	float SceneLegacy::GetPhysics2DGravity() const
 	{
 		return float{};
 	}
 
-	EntityH2M SceneH2M::CloneEntity(EntityH2M entity)
+	EntityH2M SceneLegacy::CloneEntity(EntityH2M entity)
 	{
 		EntityH2M entityClone = EntityH2M(m_Registry.create(), this);
 
@@ -1062,100 +1062,100 @@ namespace H2M
 			entityClone.AddComponent<CircleCollider2DComponentH2M>(entity.GetComponent<CircleCollider2DComponentH2M>());
 		}
 
-		Log::GetLogger()->warn("Method SceneH2M::CopyEntity implemented poorly [Tag: '{0}']", entity.GetComponent<TagComponentH2M>().Tag);
+		Log::GetLogger()->warn("Method SceneLegacy::CopyEntity implemented poorly [Tag: '{0}']", entity.GetComponent<TagComponentH2M>().Tag);
 
 		return entityClone;
 	}
 
-	void SceneH2M::OnEvent(EventH2M& e)
+	void SceneLegacy::OnEvent(EventH2M& e)
 	{
 	}
 
-	void SceneH2M::SetViewportSize(uint32_t width, uint32_t height)
+	void SceneLegacy::SetViewportSize(uint32_t width, uint32_t height)
 	{
 		m_ViewportWidth = width;
 		m_ViewportHeight = height;
 	}
 
 	template<typename T>
-	void SceneH2M::OnComponentAdded(EntityH2M entity, T& component)
+	void SceneLegacy::OnComponentAdded(EntityH2M entity, T& component)
 	{
 		// static_assert(false);
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<IDComponentH2M>(EntityH2M entity, IDComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<IDComponentH2M>(EntityH2M entity, IDComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<TagComponentH2M>(EntityH2M entity, TagComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<TagComponentH2M>(EntityH2M entity, TagComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<TransformComponentH2M>(EntityH2M entity, TransformComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<TransformComponentH2M>(EntityH2M entity, TransformComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<MeshComponentH2M>(EntityH2M entity, MeshComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<MeshComponentH2M>(EntityH2M entity, MeshComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<CameraComponentH2M>(EntityH2M entity, CameraComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CameraComponentH2M>(EntityH2M entity, CameraComponentH2M& component)
 	{
 		component.Camera.SetViewportSize((float)m_ViewportWidth, (float)m_ViewportHeight);
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<SpriteRendererComponentH2M>(EntityH2M entity, SpriteRendererComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SpriteRendererComponentH2M>(EntityH2M entity, SpriteRendererComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<CircleRendererComponentH2M>(EntityH2M entity, CircleRendererComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CircleRendererComponentH2M>(EntityH2M entity, CircleRendererComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<MaterialComponentH2M>(EntityH2M entity, MaterialComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<MaterialComponentH2M>(EntityH2M entity, MaterialComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<DirectionalLightComponentH2M>(EntityH2M entity, DirectionalLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<DirectionalLightComponentH2M>(EntityH2M entity, DirectionalLightComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<PointLightComponentH2M>(EntityH2M entity, PointLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<PointLightComponentH2M>(EntityH2M entity, PointLightComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<SpotLightComponentH2M>(EntityH2M entity, SpotLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SpotLightComponentH2M>(EntityH2M entity, SpotLightComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<SkyLightComponentH2M>(EntityH2M entity, SkyLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SkyLightComponentH2M>(EntityH2M entity, SkyLightComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<Rigidbody2DComponentH2M>(EntityH2M entity, Rigidbody2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<Rigidbody2DComponentH2M>(EntityH2M entity, Rigidbody2DComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<BoxCollider2DComponentH2M>(EntityH2M entity, BoxCollider2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<BoxCollider2DComponentH2M>(EntityH2M entity, BoxCollider2DComponentH2M& component)
 	{
 	}
 
 	template<>
-	void SceneH2M::OnComponentAdded<CircleCollider2DComponentH2M>(EntityH2M entity, CircleCollider2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CircleCollider2DComponentH2M>(EntityH2M entity, CircleCollider2DComponentH2M& component)
 	{
 	}
 }

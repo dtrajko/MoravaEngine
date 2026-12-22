@@ -1,4 +1,4 @@
-// Viewport composite (Vulkan, SceneEnvMapVulkan): the linear HDR scene plus bloom, then exposure, ACES tonemapping (optionally hue-preserving)
+// Viewport composite (Vulkan): the linear HDR scene plus bloom, then exposure, ACES tonemapping (optionally hue-preserving)
 // and gamma. Same as SceneComposite.glsl (still used by SceneHazelVulkan), with the bloom inputs added.
 // Drawn through the RHI (docs/rendering/RHI_Plan.html, R2.1): its textures are read with the samplers of its own binding
 // set (Include/Samplers.glslh), and its uniforms are the RHI's draw constants.

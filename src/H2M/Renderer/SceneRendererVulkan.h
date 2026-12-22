@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Renderer/SceneRendererH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include "H2M/Scene/ComponentsH2M.h"
 
@@ -65,16 +65,16 @@ namespace H2M {
 	class SceneRendererVulkan : public RefCountedH2M
 	{
 	public:
-		SceneRendererVulkan(RefH2M<SceneH2M> scene, SceneRendererSpecificationVulkan specification = SceneRendererSpecificationVulkan{});
+		SceneRendererVulkan(RefH2M<SceneLegacy> scene, SceneRendererSpecificationVulkan specification = SceneRendererSpecificationVulkan{});
 
 		static void Init();
 		static void Shutdown();
 
-		void SetScene(RefH2M<SceneH2M> scene);
+		void SetScene(RefH2M<SceneLegacy> scene);
 
 		static void SetViewportSize(uint32_t width, uint32_t height);
 
-		static void BeginScene(const SceneH2M* scene, const SceneRendererCameraVulkan& camera);
+		static void BeginScene(const SceneLegacy* scene, const SceneRendererCameraVulkan& camera);
 		static void EndScene();
 		void UpdateHBAOData();
 
@@ -101,7 +101,7 @@ private:
 		static void ShadowMapPass();
 
 	private:
-		RefH2M<SceneH2M> m_Scene;
+		RefH2M<SceneLegacy> m_Scene;
 		SceneRendererSpecificationVulkan m_Specification;
 		RefH2M<RenderCommandBufferH2M> m_CommandBuffer;
 

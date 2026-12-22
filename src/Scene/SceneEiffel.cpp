@@ -3,7 +3,7 @@
 
 #include "Mesh/MeshData.h"
 #include "Mesh/Tile2D.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #include "Shader/ShaderMain.h"
 
 
@@ -97,19 +97,19 @@ void SceneEiffel::SetupMeshes()
 
 void SceneEiffel::SetupModels()
 { 
-	Model* eiffel = new Model(MODELS_DIR "/Eiffel_Tower.obj");
+	ModelLegacy* eiffel = new ModelLegacy(MODELS_DIR "/Eiffel_Tower.obj");
 	models.insert(std::make_pair("eiffel", eiffel));
 
-	Model* watchtower = new Model(MODELS_DIR "/wooden_watch_tower.obj");
+	ModelLegacy* watchtower = new ModelLegacy(MODELS_DIR "/wooden_watch_tower.obj");
 	models.insert(std::make_pair("watchtower", watchtower));
 
-	Model* helicopter = new Model(MODELS_DIR "/OGLdev/hheli/hheli.obj", TEXTURES_DIR "/OGLdev/hheli");
+	ModelLegacy* helicopter = new ModelLegacy(MODELS_DIR "/OGLdev/hheli/hheli.obj", TEXTURES_DIR "/OGLdev/hheli");
 	models.insert(std::make_pair("helicopter", helicopter));
 }
 
 void SceneEiffel::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void SceneEiffel::UpdateImGui(float timestep, Window* mainWindow)

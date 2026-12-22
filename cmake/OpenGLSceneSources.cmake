@@ -37,7 +37,7 @@ set(MORAVA_SOURCES_OF_OPENGL_SCENES
     Mesh/Ring90.
     Mesh/SkinnedMesh.
     Mesh/Sphere.
-    Renderer/Renderer.
+    Renderer/RendererLegacy.
     Renderer/RendererDeferredOGL.
     Renderer/RendererEditor.
     Renderer/RendererOmniShadows.

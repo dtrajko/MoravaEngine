@@ -1,4 +1,4 @@
-#include "Mesh/Model.h"
+#include "Mesh/ModelLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "Core/Log.h"
@@ -7,19 +7,19 @@
 #include <chrono>
 
 
-Model::Model()
+ModelLegacy::ModelLegacy()
 {
 	m_TexturesPath = TEXTURES_DIR;
 	m_Scale = glm::vec3(1.0f);
 }
 
-Model::Model(const std::string& fileName, const std::string& texturesPath)
+ModelLegacy::ModelLegacy(const std::string& fileName, const std::string& texturesPath)
 {
 	m_TexturesPath = (texturesPath != "") ? texturesPath : TEXTURES_DIR;
 	LoadModel(fileName, m_TexturesPath);
 }
 
-void Model::LoadModel(const std::string& fileName, const std::string& texturesPath)
+void ModelLegacy::LoadModel(const std::string& fileName, const std::string& texturesPath)
 {
 	Log::GetLogger()->info("[Model] Loading model '{0}'. Textures path '{1}'", fileName, texturesPath);
 
@@ -60,7 +60,7 @@ void Model::LoadModel(const std::string& fileName, const std::string& texturesPa
 /*
  * Recursive method for loading all nodes (meshes) from the ASSIMP tree data structure
  */
-void Model::LoadNode(aiNode* node, const aiScene* scene)
+void ModelLegacy::LoadNode(aiNode* node, const aiScene* scene)
 {
 	for (unsigned int i = 0; i < node->mNumMeshes; i++)
 	{
@@ -79,7 +79,7 @@ void Model::LoadNode(aiNode* node, const aiScene* scene)
  * Tangents, BiTangents and the texture tilingFactor
  * It also processes Indices from Mesh Faces
  */
-void Model::LoadMesh(aiMesh* mesh, const aiScene* scene)
+void ModelLegacy::LoadMesh(aiMesh* mesh, const aiScene* scene)
 {
 	std::vector<GLfloat> vertices;
 	std::vector<unsigned int> indices;
@@ -137,7 +137,7 @@ void Model::LoadMesh(aiMesh* mesh, const aiScene* scene)
 /*
  * Loads Materials and corresponding textures - Diffuse (Albedo), Height (Normal)
  */
-void Model::LoadMaterials(const aiScene* scene)
+void ModelLegacy::LoadMaterials(const aiScene* scene)
 {
 	m_TextureList.resize(scene->mNumMaterials);
 	m_NormalMapList.resize(scene->mNumMaterials);
@@ -204,7 +204,7 @@ void Model::LoadMaterials(const aiScene* scene)
 	}
 }
 
-void Model::Update(glm::vec3 scale)
+void ModelLegacy::Update(glm::vec3 scale)
 {
 	if (scale != m_Scale)
 	{
@@ -220,7 +220,7 @@ void Model::Update(glm::vec3 scale)
  * Render Model by using only Diffuse (Albedo) and Normal textures
  * Texture binding done within the method
  */
-void Model::Render(uint32_t txSlotDiffuse, uint32_t txSlotNormal, bool useNormalMaps)
+void ModelLegacy::Render(uint32_t txSlotDiffuse, uint32_t txSlotNormal, bool useNormalMaps)
 {
 	for (size_t i = 0; i < m_MeshList.size(); i++)
 	{
@@ -247,7 +247,7 @@ void Model::Render(uint32_t txSlotDiffuse, uint32_t txSlotNormal, bool useNormal
  * Renders meshes in a model after previously binding all PBR textures:
  * Albedo, Normal, Metalness/Roughness, Emissive, Ambient Occlusion
  */
-void Model::RenderPBR()
+void ModelLegacy::RenderPBR()
 {
 	for (size_t i = 0; i < m_MeshList.size(); i++)
 	{
@@ -255,7 +255,7 @@ void Model::RenderPBR()
 	}
 }
 
-void Model::Clear()
+void ModelLegacy::Clear()
 {
 	for (size_t i = 0; i < m_MeshList.size(); i++)
 	{
@@ -280,7 +280,7 @@ void Model::Clear()
 	m_MeshToTexture.clear();
 }
 
-Model::~Model()
+ModelLegacy::~ModelLegacy()
 {
 	Clear();
 }

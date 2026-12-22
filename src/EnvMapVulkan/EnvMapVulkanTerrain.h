@@ -17,7 +17,7 @@ namespace H2M
 }
 
 /**
- * The terrains of the scene in the renderer (SceneEnvMapVulkan; TerrainComponent, World/Terrain.h). Update, at the start of
+ * The terrains of the scene in the renderer (EditorAppScene; TerrainComponent, World/Terrain.h). Update, at the start of
  * each frame, makes what a terrain's settings ask for: its heights and its chunks (a ModelH2M made in memory) when the shape
  * changed, and its layers' materials found by ID. The chunks are then drawn as any model's meshes (EnvMapVulkanSceneData
  * lists the terrains with the models): the shadows, the culling, the ray tracing and the probes take them as they are.

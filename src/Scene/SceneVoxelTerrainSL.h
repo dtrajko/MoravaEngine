@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Core/Raycast.h"
 #include "Instancing/RenderInstanced.h"
@@ -11,7 +11,7 @@
 #include "Terrain/TerrainVoxel.h"
 
 
-class SceneVoxelTerrainSL : public Scene
+class SceneVoxelTerrainSL : public AppScene
 {
 
 public:

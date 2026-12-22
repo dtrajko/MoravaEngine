@@ -15,13 +15,13 @@
 #include "Core/FileDialogs.h"
 #include "Core/ResourceManager.h"
 #include "Core/Timer.h"
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Core/Util.h"
 #include "Audio/AudioEngine.h"
 #include "Physics/PhysicsWorld.h"
 #include "Scripting/ScriptHost.h"
 #include "Renderer/RendererBasic.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include <algorithm>
 #include <chrono>
@@ -66,12 +66,12 @@ Application* Application::Get()
 //   --project <file>        open this project at startup (a .mproject file), and its start scene unless --scene names one
 //                           (the player: the project's start scene, in the project's window). Or just the project's name,
 //                           for one in the repository's Projects folder: --project Racing is Projects/Racing/Racing.mproject
-//   --scene <file>          open this scene at startup (SceneEnvMapVulkan: an .mscene file, e.g. Scenes/Old_Stove_Corner.mscene).
+//   --scene <file>          open this scene at startup (EditorAppScene: an .mscene file, e.g. Scenes/Old_Stove_Corner.mscene).
 //                           Or just its name: with --project, from the project's Scenes folder (--project Racing --scene
 //                           TestTrack is Projects/Racing/Scenes/TestTrack.mscene), without it from the repository's Scenes
 //                           folder (--scene Old_Stove_Corner). See ResolveProjectName and ResolveSceneName
 //   --exit-after <seconds>  close the application after this time in the main loop
-//   --debug-view <number>   start with this debug view (SceneEnvMapVulkan: the entry of the Environment panel's Debug View
+//   --debug-view <number>   start with this debug view (EditorAppScene: the entry of the Environment panel's Debug View
 //                           list, 0 = Off, e.g. 8 = Probe Irradiance Only, 10 = Ambient Occlusion)
 //   --model-lod <n>         the editor draws every model with levels of detail at level n (0 to 3, a model with fewer at its
 //                           last; the Renderer Stats panel's Model LOD), to look at a level up close
@@ -86,7 +86,7 @@ Application* Application::Get()
 //   --quality <tier>        the player draws with this quality tier: Low, Medium, High, Ultra, or Auto (the GPU's)
 //   --fps-limit <n>         the player's frame rate limit for this run (0: none), whatever the player chose
 //   --on-battery            the player acts as if the computer ran on its battery: its battery frame rate limit applies
-//   --select <name>        select the entity of this name in the scene opened with --scene (SceneEnvMapVulkan: a name of
+//   --select <name>        select the entity of this name in the scene opened with --scene (EditorAppScene: a name of
 //                           the Scene Hierarchy, e.g. Gladiator.fbx)
 //   --play                  the editor starts the game (Play) once the scene is open; with --exit-after it is stopped
 //                           at exit, which checks that the edited scene came back unchanged (the player always plays)
@@ -479,7 +479,7 @@ void Application::OnInit()
 		// Projection matrix
 		glm::mat4 projectionMatrix = glm::perspective(glm::radians(60.0f),
 			(float)Application::Get()->GetWindow()->GetWidth() / (float)Application::Get()->GetWindow()->GetHeight(),
-			Scene::GetSettings().nearPlane, Scene::GetSettings().farPlane);
+			AppScene::GetSettings().nearPlane, AppScene::GetSettings().farPlane);
 
 		RendererBasic::SetProjectionMatrix(projectionMatrix);
 
@@ -809,7 +809,7 @@ void Application::OnShutdown()
 
 	if (m_Scene != nullptr) delete m_Scene;
 	delete m_Renderer;
-	MaterialLibrary::Cleanup();
+	MaterialLibraryLegacy::Cleanup();
 	TextureCook::Shutdown(); // stops cooking: a file not finished isn't written
 	ResourceManager::Shutdown();
 

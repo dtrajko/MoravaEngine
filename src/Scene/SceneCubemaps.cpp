@@ -116,7 +116,7 @@ void SceneCubemaps::SetGeometry()
 
 void SceneCubemaps::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 }
 
 void SceneCubemaps::UpdateImGui(float timestep, Window* mainWindow)

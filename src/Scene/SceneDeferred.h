@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "LearnOpenGL/ModelSSAO.h"
@@ -8,7 +8,7 @@
 #include "Mesh/QuadSSAO.h"
 
 
-class SceneDeferred : public Scene
+class SceneDeferred : public AppScene
 {
 
 public:

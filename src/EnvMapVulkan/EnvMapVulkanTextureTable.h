@@ -12,7 +12,7 @@
 
 
 /**
- * Which element of the array of all textures each texture has (SceneEnvMapVulkan, Phase G of
+ * Which element of the array of all textures each texture has (EditorAppScene, Phase G of
  * docs/rendering/SSAO_GI_RayTracing_Guide.html). A mesh shader gets its material's maps through the material's descriptor
  * set; a ray can hit any material, so its shader has one big array, "texture2D u_Textures[]" in a set of its own
  * (Include/RayTracing.glslh, set 2: an RHI bindless table), and the material buffer's entries say which element each map is.

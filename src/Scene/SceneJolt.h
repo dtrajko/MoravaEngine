@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Game/GameLoop.h"
 #include "Physics/PhysicsWorld.h"
@@ -11,7 +11,7 @@
 
 // Jolt Physics in an OpenGL scene: a walled floor, two crates and a tower of planks; the left mouse button fires spheres
 // (docs/engine/Game_Engine_Runtime_Guide.html, 3.2: formerly SceneBullet, with Bullet)
-class SceneJolt : public Scene, private GameLoopSystems
+class SceneJolt : public AppScene, private GameLoopSystems
 {
 
 public:

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Mesh/Mesh.h"
-#include "Mesh/Model.h"
+#include "Mesh/ModelLegacy.h"
 
 
 class Ring90 : public Mesh
@@ -13,6 +13,6 @@ public:
 	virtual ~Ring90() override;
 
 private:
-	Model* m_Model;
+	ModelLegacy* m_Model;
 
 };

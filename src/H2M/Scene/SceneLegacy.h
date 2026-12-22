@@ -70,26 +70,26 @@ namespace H2M
 	};
 
 	class EntityH2M;
-	class SceneRendererH2M;
+	class SceneRendererLegacy;
 	class Renderer2D_H2M;
 
 	using EntityMapH2M = std::unordered_map<UUID_H2M, entt::entity>;
 
-	// class SceneH2M : public RefCountedH2M
-	class SceneH2M : public AssetH2M
+	// class SceneLegacy : public RefCountedH2M
+	class SceneLegacy : public AssetH2M
 	{
 	public:
-		// Draws a mesh entity in OnUpdate (SCENE_HAZEL_ENV_MAP: EnvMapSceneRenderer::SubmitEntity, set by its Init); nullptr: none
+		// Draws a mesh entity in OnUpdate (SCENE_HAZEL_ENV_MAP: EnvMapSceneRendererLegacy::SubmitEntity, set by its Init); nullptr: none
 		inline static void (*s_SubmitEntity)(EntityH2M entity) = nullptr;
 
-		SceneH2M(const std::string& debugName = "SceneH2M", bool isEditorScene = false, bool initalize = true);
-		~SceneH2M();
+		SceneLegacy(const std::string& debugName = "SceneLegacy", bool isEditorScene = false, bool initalize = true);
+		~SceneLegacy();
 
-		static RefH2M<SceneH2M> Copy(RefH2M<SceneH2M> other);
-		void CopyTo(RefH2M<SceneH2M>& target); // Working on Hazel LIVE! #14
+		static RefH2M<SceneLegacy> Copy(RefH2M<SceneLegacy> other);
+		void CopyTo(RefH2M<SceneLegacy>& target); // Working on Hazel LIVE! #14
 
 		EntityH2M CreateEntity(const std::string& name = "");
-		EntityH2M CreateEntity(const std::string& name, RefH2M<SceneH2M> scene);
+		EntityH2M CreateEntity(const std::string& name, RefH2M<SceneLegacy> scene);
 		EntityH2M CreateEntityWithUUID(UUID_H2M uuid, const std::string& name = "", bool runtimeMap = false);
 		void DestroyEntity(EntityH2M entity);
 		EntityH2M CloneEntity(EntityH2M entity);
@@ -107,8 +107,8 @@ namespace H2M
 		void OnUpdate(TimestepH2M ts); // TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
 		void OnUpdateRuntime(TimestepH2M ts);
 		void OnUpdateEditor(TimestepH2M ts, EditorCameraH2M& camera);
-		void OnRenderRuntime(RefH2M<SceneRendererH2M> renderer, TimestepH2M ts);
-		void OnRenderEditor(RefH2M<SceneRendererH2M> renderer, TimestepH2M ts, const EditorCameraH2M& editorCamera);
+		void OnRenderRuntime(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts);
+		void OnRenderEditor(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts, const EditorCameraH2M& editorCamera);
 		void OnEvent(EventH2M& e);
 
 		void SetViewportSize(uint32_t width, uint32_t height);
@@ -165,7 +165,7 @@ namespace H2M
 
 		UUID_H2M GetUUID() const { return m_SceneID; }
 
-		static RefH2M<SceneH2M> GetScene(UUID_H2M uuid);
+		static RefH2M<SceneLegacy> GetScene(UUID_H2M uuid);
 
 		bool IsEditorScene() const { return m_IsEditorScene; }
 		bool IsPlaying() const { return m_IsPlaying; }
@@ -232,10 +232,10 @@ namespace H2M
 		b2WorldId m_WorldId;
 
 		friend class EntityH2M;
-		friend class SceneRendererH2M;
+		friend class SceneRendererLegacy;
 		friend class SceneHierarchyPanelH2M;
 		friend class SceneSerializerH2M;
-		friend class EnvMapSceneRenderer;
+		friend class EnvMapSceneRendererLegacy;
 
 	};
 

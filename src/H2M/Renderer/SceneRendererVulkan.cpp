@@ -13,7 +13,7 @@
 #include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Renderer/RendererH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 
 
 namespace H2M
@@ -26,7 +26,7 @@ namespace H2M
 	{
 		struct SceneRendererData
 		{
-			const SceneH2M* ActiveScene = nullptr;
+			const SceneLegacy* ActiveScene = nullptr;
 			struct SceneInfo
 			{
 				SceneRendererCameraVulkan SceneCamera;
@@ -89,7 +89,7 @@ namespace H2M
 		static SceneRendererData s_Data;
 	}
 
-	SceneRendererVulkan::SceneRendererVulkan(RefH2M<SceneH2M> scene, SceneRendererSpecificationVulkan specification)
+	SceneRendererVulkan::SceneRendererVulkan(RefH2M<SceneLegacy> scene, SceneRendererSpecificationVulkan specification)
 		: m_Scene(scene), m_Specification(specification)
 	{
 		Init();
@@ -217,7 +217,7 @@ namespace H2M
 		****/
 	}
 
-	void SceneRendererVulkan::SetScene(RefH2M<SceneH2M> scene)
+	void SceneRendererVulkan::SetScene(RefH2M<SceneLegacy> scene)
 	{
 	}
 
@@ -232,7 +232,7 @@ namespace H2M
 		s_Data.NeedsResize = true;
 	}
 
-	void SceneRendererVulkan::BeginScene(const SceneH2M* scene, const SceneRendererCameraVulkan& camera)
+	void SceneRendererVulkan::BeginScene(const SceneLegacy* scene, const SceneRendererCameraVulkan& camera)
 	{
 		H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 

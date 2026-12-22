@@ -20,7 +20,7 @@ std::map<std::string, std::string> ResourceManager::s_TextureInfo;
 std::map<std::string, TextureInfo> ResourceManager::s_MaterialInfo;
 
 std::map<std::string, H2M::RefH2M<MoravaTexture>> ResourceManager::s_Textures;
-std::map<std::string, H2M::RefH2M<Material>> ResourceManager::s_Materials;
+std::map<std::string, H2M::RefH2M<MaterialLegacy>> ResourceManager::s_Materials;
 
 float ResourceManager::s_MaterialSpecular = 1.0f;
 float ResourceManager::s_MaterialShininess = 256.0f;
@@ -303,7 +303,7 @@ void ResourceManager::LoadTexture(std::string name, std::string filePath, GLenum
 
 void ResourceManager::LoadMaterial(std::string name, TextureInfo textureInfo)
 {
-    s_Materials.insert(std::make_pair(name, H2M::RefH2M<Material>::Create(textureInfo, s_MaterialSpecular, s_MaterialShininess)));
+    s_Materials.insert(std::make_pair(name, H2M::RefH2M<MaterialLegacy>::Create(textureInfo, s_MaterialSpecular, s_MaterialShininess)));
 }
 
 H2M::RefH2M<MoravaTexture> ResourceManager::HotLoadTexture(std::string textureName)
@@ -328,14 +328,14 @@ H2M::RefH2M<MoravaTexture> ResourceManager::HotLoadTexture(std::string textureNa
     return textureIterator->second;
 }
 
-H2M::RefH2M<Material> ResourceManager::HotLoadMaterial(std::string materialName)
+H2M::RefH2M<MaterialLegacy> ResourceManager::HotLoadMaterial(std::string materialName)
 {
     // Load Material if not available in materials map
     auto materialInfoIterator = s_MaterialInfo.find(materialName);
     auto materialIterator = s_Materials.find(materialName);
 
     if (materialInfoIterator == s_MaterialInfo.end()) {
-        return H2M::RefH2M<Material>();
+        return H2M::RefH2M<MaterialLegacy>();
     }
 
     if (materialIterator != s_Materials.end()) {
@@ -347,7 +347,7 @@ H2M::RefH2M<Material> ResourceManager::HotLoadMaterial(std::string materialName)
     materialIterator = s_Materials.find(materialName);
 
     if (materialIterator == s_Materials.end()) {
-        return H2M::RefH2M<Material>();
+        return H2M::RefH2M<MaterialLegacy>();
     }
 
     return materialIterator->second;

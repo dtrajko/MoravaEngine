@@ -5,7 +5,7 @@
 #include "Particle/ParticleTexture.h"
 #include "Particle/ParticleSystemThinMatrix.h"
 #include "Particle/ParticleMaster.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
 class SceneObjectParticleSystem : public SceneObject

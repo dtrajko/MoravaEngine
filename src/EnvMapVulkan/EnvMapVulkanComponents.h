@@ -38,7 +38,7 @@ class NavMesh;
 struct NavMeshData;
 
 /**
- * The components of the SceneEnvMapVulkan scene (EnvMapVulkanScene): plain data, no logic beyond small helpers. Every
+ * The components of the EditorAppScene scene (EnvMapVulkanScene): plain data, no logic beyond small helpers. Every
  * entity has an ID, a name, a place in the hierarchy and a transform; the other components say what it is.
  *
  * Conventions:

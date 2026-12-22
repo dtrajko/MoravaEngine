@@ -11,7 +11,7 @@ RendererOmniShadows::~RendererOmniShadows()
 {
 }
 
-void RendererOmniShadows::Init(Scene* scene)
+void RendererOmniShadows::Init(AppScene* scene)
 {
 }
 
@@ -26,7 +26,7 @@ void RendererOmniShadows::SetShaders()
 	Log::GetLogger()->info("RendererOmniShadows: shaderMain compiled [programID={0}]", shaderMain->GetProgramID());
 }
 
-void RendererOmniShadows::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererOmniShadows::RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -47,7 +47,7 @@ void RendererOmniShadows::RenderOmniShadows(Window* mainWindow, Scene* scene, gl
 	}
 }
 
-void RendererOmniShadows::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererOmniShadows::RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	RendererBasic::GetShaders()["omniShadow"]->Bind();
 
@@ -78,7 +78,7 @@ void RendererOmniShadows::RenderPassOmniShadow(PointLight* light, Window* mainWi
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererOmniShadows::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererOmniShadows::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, (GLsizei)mainWindow->GetWidth(), (GLsizei)mainWindow->GetHeight());
 
@@ -169,7 +169,7 @@ void RendererOmniShadows::BeginFrame()
 {
 }
 
-void RendererOmniShadows::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererOmniShadows::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	RenderOmniShadows(mainWindow, scene, projectionMatrix);
 	RenderPassMain(mainWindow, scene, projectionMatrix);

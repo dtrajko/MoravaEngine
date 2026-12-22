@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Terrain/MapGenerator.h"
 #include "Terrain/TerrainVoxel.h"
 
@@ -14,7 +14,7 @@ class TerrainMarchingCubes : public TerrainVoxel
 {
 public:
 	TerrainMarchingCubes();
-	TerrainMarchingCubes(MapGenerator::MapGenConf mapGenConf, int heightMapMultiplier, bool isRequiredMapRebuild, float seaLevel, int levelOfDetail, Scene* scene);
+	TerrainMarchingCubes(MapGenerator::MapGenConf mapGenConf, int heightMapMultiplier, bool isRequiredMapRebuild, float seaLevel, int levelOfDetail, AppScene* scene);
 	~TerrainMarchingCubes();
 
 	virtual void Generate(glm::vec3 scale = glm::vec3(1.0f)) override;
@@ -77,7 +77,7 @@ private:
 
 	std::vector<glm::ivec3> m_CubeEdgeIntersections;
 
-	Scene* m_Scene;
+	AppScene* m_Scene;
 	int m_CubeSize;
 
 };

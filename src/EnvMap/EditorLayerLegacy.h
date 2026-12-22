@@ -4,11 +4,11 @@
 
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 
 #include "Editor_Legacy/EntitySelection.h"
 #include "Editor_Legacy/MaterialEditorPanel.h"
-#include "EnvMap/EnvMapMaterial.h"
+#include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EnvMapSharedData.h"
 #include "Framebuffer/ShadowMap.h"
 
@@ -22,12 +22,12 @@ enum class SelectionMode
 
 using SubmeshUUID = std::string;
 
-class EnvMapEditorLayer
+class EditorLayerLegacy
 {
 public:
-	EnvMapEditorLayer() = default;
-	EnvMapEditorLayer(const std::string& filepath, Scene* scene);
-	~EnvMapEditorLayer();
+	EditorLayerLegacy() = default;
+	EditorLayerLegacy(const std::string& filepath, AppScene* scene);
+	~EditorLayerLegacy();
 
 	void Init();
 
@@ -35,8 +35,8 @@ public:
 	void OnDetach();
 
 	void OnUpdate(float timestep);
-	void OnUpdateEditor(H2M::RefH2M<H2M::SceneH2M> scene, float timestep);
-	void OnUpdateRuntime(H2M::RefH2M<H2M::SceneH2M> scene, float timestep);
+	void OnUpdateEditor(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep);
+	void OnUpdateRuntime(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep);
 
 	void OnRenderShadow(Window* mainWindow);
 	void RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shader);
@@ -59,7 +59,7 @@ public:
 	void OnRenderEditor();
 	void OnRenderRuntime();
 
-	void OnImGuiRender(Window* mainWindow, Scene* scene);
+	void OnImGuiRender(Window* mainWindow, AppScene* scene);
 	void ShowExampleAppDockSpace(bool* p_open, Window* mainWindow);
 
 	void DisplaySubmeshMaterialSelector(bool* p_open);
@@ -81,7 +81,7 @@ public:
 	void SaveScene();
 	void SaveSceneAs();
 
-	void SerializeScene(H2M::RefH2M<H2M::SceneH2M> scene, const std::filesystem::path& path);
+	void SerializeScene(H2M::RefH2M<H2M::SceneLegacy> scene, const std::filesystem::path& path);
 
 	void OnScenePlay();
 	void OnSceneStop();
@@ -130,7 +130,7 @@ public:
 	inline bool* GetDisplayRay() { return &EnvMapSharedData::s_DisplayRay; };
 
 	// Renderer
-	void SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, Material* overrideMaterial);
+	void SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
 
 	// from SceneHazelEnvMap
 	void SetupRenderFramebuffer();
@@ -140,10 +140,10 @@ public:
 
 	H2M::EditorCameraH2M* GetEditorCamera() const { return m_EditorCamera; }
 
-	H2M::RefH2M<H2M::SceneH2M> GetActiveScene() { return m_ActiveScene; }
+	H2M::RefH2M<H2M::SceneLegacy> GetActiveScene() { return m_ActiveScene; }
 
 private:
-	void SetupContextData(Scene* scene);
+	void SetupContextData(AppScene* scene);
 	void SetupShaders();
 	void UpdateUniforms();
 	void SetSkybox(H2M::RefH2M<H2M::TextureCubeH2M> skybox);
@@ -161,13 +161,13 @@ private:
 
 public:
 	std::string m_Filepath;
-	Scene* m_Scene;
+	AppScene* m_Scene;
 
 	static SelectionMode s_SelectionMode;
 	static H2M::RefH2M<H2M::Texture2D_H2M> s_CheckerboardTexture;
 
-	static H2M::RefH2M<EnvMapMaterial> s_DefaultMaterial;
-	static H2M::RefH2M<EnvMapMaterial> s_LightMaterial;
+	static H2M::RefH2M<PBRMaterialLegacy> s_DefaultMaterial;
+	static H2M::RefH2M<PBRMaterialLegacy> s_LightMaterial;
 
 	glm::mat4 m_CurrentlySelectedTransform;
 	glm::mat4* m_RelativeTransform = nullptr;
@@ -207,7 +207,7 @@ public:
 	bool m_ViewportFocused = false;
 	bool m_ViewportHovered = false;
 
-	// Used in EnvMapEditorLayer::CastRay
+	// Used in EditorLayerLegacy::CastRay
 	glm::vec2 m_ViewportBounds[2];
 	glm::vec2 m_ViewportSize = { 0.0f, 0.0f };
 	glm::vec2 m_ViewportSizePrevious = { 0.0f, 0.0f };
@@ -279,8 +279,8 @@ private:
 	RuntimeCamera* m_RuntimeCamera;
 	H2M::CameraH2M* m_ActiveCamera;
 
-	H2M::RefH2M<H2M::SceneH2M> m_ActiveScene;
-	H2M::RefH2M<H2M::SceneH2M> m_EditorScene;
+	H2M::RefH2M<H2M::SceneLegacy> m_ActiveScene;
+	H2M::RefH2M<H2M::SceneLegacy> m_EditorScene;
 
 	std::filesystem::path m_EditorScenePath;
 
@@ -315,6 +315,6 @@ private:
 
 	std::string m_EnvMapFilename = "File Path";
 
-	friend class EnvMapSceneRenderer;
+	friend class EnvMapSceneRendererLegacy;
 
 };

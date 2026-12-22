@@ -31,7 +31,7 @@
 #include "H2M/Renderer/SceneEnvironmentH2M.h"
 #include "H2M/Scene/SceneCameraH2M.h"
 
-#include "EnvMap/EnvMapMaterial.h"
+#include "EnvMap/PBRMaterialLegacy.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
@@ -164,7 +164,7 @@ namespace H2M
 
 	struct MaterialComponentH2M
 	{
-		RefH2M<EnvMapMaterial> Material = RefH2M<EnvMapMaterial>();
+		RefH2M<PBRMaterialLegacy> Material = RefH2M<PBRMaterialLegacy>();
 
 		MaterialComponentH2M() = default;
 		MaterialComponentH2M(const MaterialComponentH2M& other) = default;

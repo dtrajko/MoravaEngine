@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Mesh/Tile2D.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #include "Terrain/TerrainHeightMap.h"
 
 
@@ -83,7 +83,7 @@ void SceneTerrain::SetupModels()
 
 void SceneTerrain::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 
 	m_WaterManager->SetWaterHeight(sceneSettings.waterHeight);
 }

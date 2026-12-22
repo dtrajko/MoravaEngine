@@ -1,4 +1,4 @@
-// The ray-traced debug views (SceneEnvMapVulkan, see EnvMapVulkanRayTracing and Phase G of
+// The ray-traced debug views (see EnvMapVulkanRayTracing and Phase G of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): one ray per pixel from the camera, and what it hit as a display color.
 // The check of everything a ray-traced effect depends on: the acceleration structures (the meshes are where they are
 // drawn, the skinned ones in their pose), the vertices and indices read at the hit, the material buffer and the array

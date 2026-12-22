@@ -11,7 +11,7 @@
 
 
 /**
- * Frame profiler of SceneEnvMapVulkan: what the GPU does in a frame, pass by pass, and how long it takes.
+ * Frame profiler of EditorAppScene: what the GPU does in a frame, pass by pass, and how long it takes.
  *
  * The renderer marks the parts of its frame with scopes (BeginScope / EndScope, nested): "Sun Shadows" with a scope per
  * cascade, "Scene" with "Opaque Meshes", "Water Surface" and so on. For each scope the GPU measures its time (an RHI timer

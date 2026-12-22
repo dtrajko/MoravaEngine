@@ -1,4 +1,4 @@
-// Probe update, step 1 (SceneEnvMapVulkan, see EnvMapVulkanProbes): the static meshes drawn into a small cube map
+// Probe update, step 1 (see EnvMapVulkanProbes): the static meshes drawn into a small cube map
 // around a probe, one cube face per render pass. The fragment stage (Include/ProbeCapture_Fragment.glslh) writes the
 // light each surface sends to the probe and its distance; ProbeResample.glsl then reads the cube in the directions of
 // the probe's rays.

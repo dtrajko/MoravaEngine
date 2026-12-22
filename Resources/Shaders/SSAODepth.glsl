@@ -1,4 +1,4 @@
-// Ambient occlusion, step 1 (SceneEnvMapVulkan, see EnvMapVulkanSSAO and Include/SSAO.glslh): the scene's depth buffer
+// Ambient occlusion, step 1 (see EnvMapVulkanSSAO and Include/SSAO.glslh): the scene's depth buffer
 // into the largest level of the linear depth image, at half the viewport's size. A half-size pixel takes the depth of
 // the full-size pixel it stands for (not a mix of four: the normal read for it later is that pixel's too).
 #type compute

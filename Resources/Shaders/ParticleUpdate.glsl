@@ -1,4 +1,4 @@
-// Particles, step 1 (SceneEnvMapVulkan, see EnvMapVulkanParticles): every particle of the pool a frame older. A living one
+// Particles, step 1 (see EnvMapVulkanParticles): every particle of the pool a frame older. A living one
 // is pulled by its emitter's acceleration, slowed by its drag, moved by its velocity and turned by its spin; one past its
 // lifetime dies (Life 0). The frame's new particles start after this (ParticleSpawn.glsl), already moved for the part of
 // the frame they lived.

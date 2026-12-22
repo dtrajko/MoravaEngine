@@ -16,7 +16,7 @@ RendererVoxelTerrain::~RendererVoxelTerrain()
 {
 }
 
-void RendererVoxelTerrain::Init(Scene* scene)
+void RendererVoxelTerrain::Init(AppScene* scene)
 {
 }
 
@@ -96,7 +96,7 @@ void RendererVoxelTerrain::SetShaders()
 }
 
 // BEGIN shadow render passes
-void RendererVoxelTerrain::RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderPassShadow(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableShadows) return;
 	if (!LightManager::directionalLight.GetEnabled()) return;
@@ -126,7 +126,7 @@ void RendererVoxelTerrain::RenderPassShadow(Window* mainWindow, Scene* scene, gl
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererVoxelTerrain::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -147,7 +147,7 @@ void RendererVoxelTerrain::RenderOmniShadows(Window* mainWindow, Scene* scene, g
 	}
 }
 
-void RendererVoxelTerrain::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -177,7 +177,7 @@ void RendererVoxelTerrain::RenderPassOmniShadow(PointLight* light, Window* mainW
 // END shadow render passes
 
 // BEGIN water render passes
-void RendererVoxelTerrain::RenderWaterEffects(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderWaterEffects(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->HasWaterEffects()) return;
 
@@ -206,7 +206,7 @@ void RendererVoxelTerrain::RenderWaterEffects(float deltaTime, Window* mainWindo
 	RenderPassWaterRefraction(mainWindow, scene, projectionMatrix);
 }
 
-void RendererVoxelTerrain::RenderPassWaterReflection(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderPassWaterReflection(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, scene->GetWaterManager()->GetFramebufferWidth(), scene->GetWaterManager()->GetFramebufferHeight());
 
@@ -258,7 +258,7 @@ void RendererVoxelTerrain::RenderPassWaterReflection(Window* mainWindow, Scene* 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void RendererVoxelTerrain::RenderPassWaterRefraction(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderPassWaterRefraction(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, scene->GetWaterManager()->GetFramebufferWidth(), scene->GetWaterManager()->GetFramebufferHeight());
 
@@ -308,7 +308,7 @@ void RendererVoxelTerrain::RenderPassWaterRefraction(Window* mainWindow, Scene* 
 }
 // END water render passes
 
-void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glDisable(GL_CLIP_DISTANCE0);
 
@@ -573,7 +573,7 @@ void RendererVoxelTerrain::BeginFrame()
 {
 }
 
-void RendererVoxelTerrain::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererVoxelTerrain::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	{
 		Profiler profiler("RVT::RenderPassShadow");

@@ -42,7 +42,7 @@
 #include "Core/Log.h"
 #include "Core/Math.h"
 #include "Core/Util.h"
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 #include <filesystem>
@@ -591,7 +591,7 @@ namespace H2M
 					meshPtr = m_Meshes[i];
 				}
 
-				RefH2M<MaterialData> materialData = MaterialLibrary::AddNewMaterial(m_Materials[i], meshPtr);
+				RefH2M<MaterialData> materialData = MaterialLibraryLegacy::AddNewMaterial(m_Materials[i], meshPtr);
 				// END the material data section
 
 				bool hasAlbedoMap = !sourceMaterial.AlbedoMap.empty();
@@ -631,7 +631,7 @@ namespace H2M
 
 						m_MeshShader->SetFloat("u_MaterialUniforms.AlbedoTexToggle", 1.0f);
 						mi->Set("u_MaterialUniforms.AlbedoTexToggle", 1.0f); // redundant
-						MaterialLibrary::AddTextureToEnvMapMaterial(MaterialTextureType::Albedo, texturePath, materialData->EnvMapMaterialRef);
+						MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType::Albedo, texturePath, materialData->EnvMapMaterialRef);
 					}
 					else
 					{
@@ -713,7 +713,7 @@ namespace H2M
 
 						m_MeshShader->SetFloat("u_MaterialUniforms.NormalTexToggle", 1.0f);
 						mi->Set("u_MaterialUniforms.NormalTexToggle", 1.0f); // redundant
-						MaterialLibrary::AddTextureToEnvMapMaterial(MaterialTextureType::Normal, texturePath, materialData->EnvMapMaterialRef);
+						MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType::Normal, texturePath, materialData->EnvMapMaterialRef);
 					}
 					else
 					{
@@ -790,7 +790,7 @@ namespace H2M
 
 						m_MeshShader->SetFloat("u_MaterialUniforms.RoughnessTexToggle", 1.0f);
 						mi->Set("u_MaterialUniforms.RoughnessTexToggle", 1.0f); // redundant
-						MaterialLibrary::AddTextureToEnvMapMaterial(MaterialTextureType::Roughness, texturePath, materialData->EnvMapMaterialRef);
+						MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType::Roughness, texturePath, materialData->EnvMapMaterialRef);
 					}
 					else
 					{
@@ -853,7 +853,7 @@ namespace H2M
 
 						m_MeshShader->SetFloat("u_MaterialUniforms.MetalnessTexToggle", 1.0f);
 						mi->Set("u_MaterialUniforms.MetalnessTexToggle", 1.0f); // redundant
-						MaterialLibrary::AddTextureToEnvMapMaterial(MaterialTextureType::Metalness, texturePath, materialData->EnvMapMaterialRef);
+						MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType::Metalness, texturePath, materialData->EnvMapMaterialRef);
 					}
 				}
 
@@ -873,7 +873,7 @@ namespace H2M
 						mi->Set("u_MetalnessTexture", texture);
 						AddMaterialTextureWriteDescriptor(i, "u_MetalnessTexture", texture); // TODO: to be removed from ModelH2M
 						mi->Set("u_MaterialUniforms.MetalnessTexToggle", 1.0f);
-						MaterialLibrary::AddTextureToEnvMapMaterial(MaterialTextureType::Metalness, metalnessTexturePath, materialData->EnvMapMaterialRef);
+						MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType::Metalness, metalnessTexturePath, materialData->EnvMapMaterialRef);
 					}
 				}
 
@@ -1352,7 +1352,7 @@ namespace H2M
 		textureInfoDefault.roughness = TEXTURES_DIR "/plain.png";
 		textureInfoDefault.emissive  = TEXTURES_DIR "/plain.png";
 		textureInfoDefault.ao        = TEXTURES_DIR "/plain.png";
-		m_BaseMaterial = RefH2M<Material>::Create(textureInfoDefault, 0.0f, 0.0f);
+		m_BaseMaterial = RefH2M<MaterialLegacy>::Create(textureInfoDefault, 0.0f, 0.0f);
 	}
 
 	RefH2M<Texture2D_H2M> ModelH2M::LoadBaseTexture()
@@ -1484,9 +1484,9 @@ namespace H2M
 		return entry != cache.end() ? entry->second : s_NoTriangles;
 	}
 
-	void ModelH2M::Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials)
+	void ModelH2M::Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials)
 	{
-		RefH2M<EnvMapMaterial> envMapMaterial = RefH2M<EnvMapMaterial>();
+		RefH2M<PBRMaterialLegacy> envMapMaterial = RefH2M<PBRMaterialLegacy>();
 
 		m_VertexBuffer->Bind();
 		m_Pipeline->Bind();
@@ -1508,7 +1508,7 @@ namespace H2M
 			// Manage materials (PBR texture binding)
 			if (m_BaseMaterial)
 			{
-				RefH2M<Material> baseMaterialRef = m_BaseMaterial;
+				RefH2M<MaterialLegacy> baseMaterialRef = m_BaseMaterial;
 				baseMaterialRef->GetTextureAlbedo()->Bind(samplerSlot + 0);
 				baseMaterialRef->GetTextureNormal()->Bind(samplerSlot + 1);
 				baseMaterialRef->GetTextureMetallic()->Bind(samplerSlot + 2);
@@ -1518,7 +1518,7 @@ namespace H2M
 			}
 
 			RefH2M<ModelH2M> instance = this;
-			std::string materialUUID = MaterialLibrary::GetSubmeshMaterialUUID(instance, mesh, EntityH2M{});
+			std::string materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(instance, mesh, EntityH2M{});
 
 			if (envMapMaterials.find(materialUUID) != envMapMaterials.end())
 			{
@@ -1551,7 +1551,7 @@ namespace H2M
 		}
 	}
 
-	void ModelH2M::RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials, EntityH2M entity)
+	void ModelH2M::RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity)
 	{
 		for (RefH2M<MeshH2M> mesh : m_Meshes)
 		{
@@ -1560,9 +1560,9 @@ namespace H2M
 	}
 
 	void MeshH2M::Render(RefH2M<ModelH2M> parentModel, RefH2M<MoravaShader> shader, const glm::mat4& entityTransform, uint32_t samplerSlot,
-		const std::map<std::string, RefH2M<EnvMapMaterial>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene, bool wireframeEnabledModel)
+		const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene, bool wireframeEnabledModel)
 	{
-		RefH2M<EnvMapMaterial> envMapMaterial = RefH2M<EnvMapMaterial>();
+		RefH2M<PBRMaterialLegacy> envMapMaterial = RefH2M<PBRMaterialLegacy>();
 
 		parentModel->GetVertexBuffer()->Bind();
 		parentModel->GetPipeline()->Bind();
@@ -1579,7 +1579,7 @@ namespace H2M
 			m_BaseMaterial->GetTextureAO()->Bind(samplerSlot + 5);
 		}
 
-		std::string materialUUID = MaterialLibrary::GetSubmeshMaterialUUID(parentModel, this, entity);
+		std::string materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(parentModel, this, entity);
 
 		if (envMapMaterials.find(materialUUID) != envMapMaterials.end())
 		{

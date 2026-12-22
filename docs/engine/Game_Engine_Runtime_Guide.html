@@ -2252,7 +2252,7 @@ Build:
     today: { n: [
       { id: 'app', k: 'cpu', x: 10, y: 10, w: 250, t: 'Application::Run', l: ['Timer: delta time', 'layers: OnUpdate', 'Scene::Update, renderer'] },
       { id: 'lay', k: 'mod', x: 10, y: 112, w: 250, t: 'EnvMapVulkanEditorLayer', l: ['OnScenePlay / Stop: empty stubs'] },
-      { id: 'scn', k: 'mod', x: 10, y: 186, w: 250, t: 'SceneEnvMapVulkan', l: ['Update, Render → renderer'] },
+      { id: 'scn', k: 'mod', x: 10, y: 186, w: 250, t: 'EditorAppScene', l: ['Update, Render → renderer'] },
       { id: 'ren', k: 'key', x: 330, y: 10, w: 310, t: 'EnvMapVulkanRenderer.cpp', l: ['about 12,000 lines', 'static s_Scene (EnvMapVulkanScene)', 'all passes: shadows, GI, RT, water ...', 'about 1,100 ImGui calls: panels, gizmos', 'New / Open / Save scene'] },
       { id: 'ser', k: 'mod', x: 330, y: 150, w: 310, t: 'EnvMapVulkanSceneSerializer', l: ['.mscene / .mmat (YAML)'] },
       { id: 'exe', k: 'exe', x: 330, y: 224, w: 310, t: 'MoravaEngine', l: ['one executable: editor + renderer', '+ 28 legacy sample scenes'] },

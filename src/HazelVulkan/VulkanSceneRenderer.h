@@ -7,7 +7,7 @@
 #include "H2M/Renderer/RenderCommandQueueH2M.h"
 #include "H2M/Renderer/RenderPassH2M.h"
 #include "H2M/Renderer/SceneEnvironmentH2M.h"
-#include "H2M/Renderer/SceneRendererH2M.h"
+#include "H2M/Renderer/SceneRendererLegacy.h"
 #include "H2M/Scene/EntityH2M.h"
 
 #include "Camera/Camera.h"
@@ -18,11 +18,11 @@
 class VulkanSceneRenderer
 {
 public:
-	static void Init(std::string filepath, H2M::SceneH2M* scene);
+	static void Init(std::string filepath, H2M::SceneLegacy* scene);
 
 	static void SetViewportSize(uint32_t width, uint32_t height);
 
-	static void BeginScene(H2M::SceneH2M* scene, const H2M::SceneRendererCameraH2M& camera);
+	static void BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera);
 	static void EndScene();
 
 	static void SubmitMesh(H2M::RefH2M<H2M::ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), H2M::RefH2M<H2M::MaterialH2M> overrideMaterial = H2M::RefH2M<H2M::MaterialH2M>());
@@ -38,7 +38,7 @@ public:
 
 	static H2M::SceneRendererOptionsH2M& GetOptions();
 
-	// Temporary methods from EnvMapEditorLayer
+	// Temporary methods from EditorLayerLegacy
 	static H2M::RefH2M<H2M::TextureCubeH2M> GetRadianceMap();
 	static H2M::RefH2M<H2M::TextureCubeH2M> GetIrradianceMap();
 	static H2M::RefH2M<H2M::Texture2D_H2M> GetBRDFLUT();
@@ -62,7 +62,7 @@ public:
 private:
 	static void FlushDrawList();
 
-// Moved from EnvMapEditorLayer back to EnvMapSceneRenderer
+// Moved from EditorLayerLegacy back to EnvMapSceneRendererLegacy
 public:
 	static void GeometryPass();
 	static void CompositePass();
@@ -74,7 +74,7 @@ private:
 	static void RenderSkybox();
 	static void RenderHazelGrid();
 	static void RenderOutline(H2M::RefH2M<H2M::ShaderH2M> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::MeshH2M& submesh);
-	static void UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> shaderHazelPBR, H2M::RefH2M<EnvMapMaterial> envMapMaterial);
+	static void UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> shaderHazelPBR, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial);
 
 public:
 	// From EnvironmentMap

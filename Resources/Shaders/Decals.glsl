@@ -1,4 +1,4 @@
-// Decals, drawn (SceneEnvMapVulkan, see EnvMapVulkanDecals; Shooter E6): bullet holes, scorch marks, posters. Each decal is
+// Decals, drawn (see EnvMapVulkanDecals; Shooter E6): bullet holes, scorch marks, posters. Each decal is
 // its box (a unit cube from -0.5 to 0.5 placed by its transform), drawn by its back faces without a depth test (so it shows
 // with the camera inside it too); each pixel takes the scene's surface there (the depth, back to the world), and when that
 // is inside the box, draws the texture at its place across the box (x and z), in one of two ways (Params.y, each with a

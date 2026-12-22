@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Mesh/Sphere.h"
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #include "Shader/ShaderMain.h"
 #include "Shader/ShaderPBR.h"
 #include "Terrain/TerrainHeightMap.h"
@@ -138,7 +138,7 @@ void ScenePBR::SetupMaterials()
 	textureInfoSilver.ao = TEXTURES_DIR "/PBR/silver/ao.png";
 	textureInfoSilver.emissive = TEXTURES_DIR "/PBR/silver/emissive.png";
 
-	materials.insert(std::make_pair("silver", new Material(textureInfoSilver, materialSpecular, materialShininess)));
+	materials.insert(std::make_pair("silver", new MaterialLegacy(textureInfoSilver, materialSpecular, materialShininess)));
 }
 
 void ScenePBR::SetupModels()
@@ -148,14 +148,14 @@ void ScenePBR::SetupModels()
 
 	if (m_CerberusEnabled)
 	{
-		Model* cerberus = new Model(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
+		ModelLegacy* cerberus = new ModelLegacy(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
 		models.insert(std::make_pair("cerberus", cerberus));
 	}
 }
 
 void ScenePBR::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void ScenePBR::UpdateImGui(float timestep, Window* mainWindow)

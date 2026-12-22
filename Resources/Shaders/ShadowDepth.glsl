@@ -1,4 +1,4 @@
-// Shadow map depth pass (Vulkan, SceneEnvMapVulkan): a static mesh seen from the sun, into one cascade of the shadow map
+// Shadow map depth pass (Vulkan): a static mesh seen from the sun, into one cascade of the shadow map
 // (see EnvMapVulkanShadows.h). Only depth is written: the fragment stage is empty.
 #type vertex
 #version 450 core

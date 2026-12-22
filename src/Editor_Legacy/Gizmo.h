@@ -6,7 +6,7 @@
 #include "Mesh/Cylinder.h"
 #include "Mesh/Mesh.h"
 #include "Mesh/Ring.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Shader/MoravaShader.h"
 
 #include <glm/ext/quaternion_float.hpp>

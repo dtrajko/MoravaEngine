@@ -1,4 +1,4 @@
-// SMAA, last pass (Vulkan, SceneEnvMapVulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): each pixel mixed with its
+// SMAA, last pass (Vulkan, 8.1 of docs/engine/Game_Engine_Runtime_Guide.html): each pixel mixed with its
 // neighbors by the weights. Or, for the Environment panel's debug views, the edges or the weights themselves.
 #type vertex
 #version 450 core

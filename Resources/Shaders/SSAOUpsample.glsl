@@ -1,4 +1,4 @@
-// Ambient occlusion, the last step (SceneEnvMapVulkan, see EnvMapVulkanSSAO and Include/SSAO.glslh): the half-size
+// Ambient occlusion, the last step (see EnvMapVulkanSSAO and Include/SSAO.glslh): the half-size
 // result to the viewport's size, into the image the mesh shaders read (u_AOImage in set 0). With the passes at full
 // size it only copies.
 // A full-size pixel takes the four half-size values around it, each counted by how close it is and by how well its depth

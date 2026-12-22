@@ -14,7 +14,7 @@ DX11RendererBasic::~DX11RendererBasic()
 {
 }
 
-void DX11RendererBasic::Init(Scene* scene)
+void DX11RendererBasic::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
@@ -138,7 +138,7 @@ void DX11RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int h
 	Log::GetLogger()->warn("DX11RendererBasic::SetDefaultFramebuffer: Method not yet supported!");
 }
 
-void DX11RendererBasic::RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
+void DX11RendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
 {
 	// throw std::logic_error("The method or operation is not implemented.");
 	Log::GetLogger()->warn("DX11RendererBasic::RenderPassMain: Method not yet supported!");
@@ -187,7 +187,7 @@ void DX11RendererBasic::SetPolygonMode(PolygonMode polygonMode)
 	Log::GetLogger()->warn("DX11RendererBasic::SetPolygonMode: Method not yet supported!");
 }
 
-void DX11RendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene)
+void DX11RendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene)
 {
 	float aspectRatio = scene->GetCameraController()->GetAspectRatio();
 	*projectionMatrix = glm::perspective(glm::radians(scene->GetFOV()), aspectRatio, scene->GetSettings().nearPlane, scene->GetSettings().farPlane);

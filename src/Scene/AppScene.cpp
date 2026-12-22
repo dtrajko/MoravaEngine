@@ -1,6 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/Core/Events/ApplicationEventH2M.h"
@@ -16,11 +16,11 @@
 
 
 // ImGuizmo
-glm::mat4* Scene::s_ImGuizmoTransform = nullptr;
-int Scene::s_ImGuizmoType = -1; // -1 = no gizmo
+glm::mat4* AppScene::s_ImGuizmoTransform = nullptr;
+int AppScene::s_ImGuizmoType = -1; // -1 = no gizmo
 
 
-Scene::Scene()
+AppScene::AppScene()
 {
 	sceneSettings.enableShadows            = false;
 	sceneSettings.enableOmniShadows        = false;
@@ -156,7 +156,7 @@ Scene::Scene()
 	SetupMeshes();
 }
 
-void Scene::Update(float timestep, Window* mainWindow)
+void AppScene::Update(float timestep, Window* mainWindow)
 {
 	Timer::Get()->Update();
 
@@ -213,13 +213,13 @@ void Scene::Update(float timestep, Window* mainWindow)
 	}
 }
 
-void Scene::OnWindowResize(H2M::WindowResizeEventH2M& e)
+void AppScene::OnWindowResize(H2M::WindowResizeEventH2M& e)
 {
 	m_CameraController->OnResize((uint32_t)e.GetWidth(), (uint32_t)e.GetHeight());
 	m_Camera->SetViewportSize((float)e.GetWidth(), (float)e.GetHeight());
 }
 
-void Scene::SetupTextureSlots()
+void AppScene::SetupTextureSlots()
 {
 	textureSlots.insert(std::make_pair("diffuse",    1));
 	textureSlots.insert(std::make_pair("normal",     2));
@@ -242,42 +242,42 @@ void Scene::SetupTextureSlots()
 	textureSlots.insert(std::make_pair("environmentMap",     7));
 }
 
-void Scene::SetupMaterials()
+void AppScene::SetupMaterials()
 {
 	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
 	{
-		materials.insert(std::make_pair("shiny",      new Material(1.0f,  128.0f)));
-		materials.insert(std::make_pair("dull",       new Material(1.0f,   64.0f)));
-		materials.insert(std::make_pair("superShiny", new Material(1.0f, 1024.0f)));
-		materials.insert(std::make_pair("superDull",  new Material(1.0f,   16.0f)));
+		materials.insert(std::make_pair("shiny",      new MaterialLegacy(1.0f,  128.0f)));
+		materials.insert(std::make_pair("dull",       new MaterialLegacy(1.0f,   64.0f)));
+		materials.insert(std::make_pair("superShiny", new MaterialLegacy(1.0f, 1024.0f)));
+		materials.insert(std::make_pair("superDull",  new MaterialLegacy(1.0f,   16.0f)));
 	}
 }
 
-void Scene::SetupMeshes()
+void AppScene::SetupMeshes()
 {
 }
 
-void Scene::SetupParticles()
+void AppScene::SetupParticles()
 {
 }
 
-void Scene::SetupFramebuffers()
+void AppScene::SetupFramebuffers()
 {
 }
 
-void Scene::SetupShaders()
+void AppScene::SetupShaders()
 {
 }
 
-void Scene::SetupModels()
+void AppScene::SetupModels()
 {
 }
 
-void Scene::SetSkybox()
+void AppScene::SetSkybox()
 {
 }
 
-void Scene::SetupTextures()
+void AppScene::SetupTextures()
 {
 	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::OpenGL)
 	{
@@ -288,7 +288,7 @@ void Scene::SetupTextures()
 	}
 }
 
-void Scene::SetCamera()
+void AppScene::SetCamera()
 {
 	m_Camera = new Camera(sceneSettings.cameraPosition, glm::vec3(0.0f, 1.0f, 0.0f),
 		sceneSettings.cameraStartYaw, sceneSettings.cameraStartPitch);
@@ -296,14 +296,14 @@ void Scene::SetCamera()
 	m_CameraController = new CameraController(m_Camera, m_AspectRatio, sceneSettings.cameraMoveSpeed, 0.1f);
 }
 
-void Scene::SetLightManager()
+void AppScene::SetLightManager()
 {
 	// Skip if Light Manager already initialized
 	if (LightManager::pointLightCount > 0 || LightManager::spotLightCount > 0) return;
 	LightManager::Init(sceneSettings);
 }
 
-void Scene::SetWaterManager(int width, int height)
+void AppScene::SetWaterManager(int width, int height)
 {
 	// Water framebuffers
 	m_WaterManager = new WaterManager(width, height, sceneSettings.waterHeight, sceneSettings.waterWaveSpeed);
@@ -313,7 +313,7 @@ void Scene::SetWaterManager(int width, int height)
 // Note that you already dock windows into each others _without_ a DockSpace() by just moving windows 
 // from their title bar (or by holding SHIFT if io.ConfigDockingWithShift is set).
 // DockSpace() is only useful to construct to a central location for your application.
-void Scene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
+void AppScene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
 	static bool opt_fullscreen_persistant = true;
 	bool opt_fullscreen = opt_fullscreen_persistant;
@@ -377,7 +377,7 @@ void Scene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 	ImGui::End();
 }
 
-void Scene::RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlags)
+void AppScene::RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlags)
 {
 	if (ImGui::BeginMenuBar())
 	{
@@ -438,17 +438,17 @@ void Scene::RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlag
 	}
 }
 
-Camera* Scene::GetCamera()
+Camera* AppScene::GetCamera()
 {
 	return m_Camera;
 }
 
-bool Scene::IsCameraUnderwater()
+bool AppScene::IsCameraUnderwater()
 {
 	return HasWaterEffects() && m_WaterManager && m_Camera && m_Camera->GetPosition().y < m_WaterManager->GetWaterHeight();
 }
 
-Scene::~Scene()
+AppScene::~AppScene()
 {
 	delete m_CameraController;
 	delete m_Camera;

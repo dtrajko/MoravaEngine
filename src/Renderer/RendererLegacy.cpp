@@ -1,4 +1,4 @@
-#include "Renderer/Renderer.h"
+#include "Renderer/RendererLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "Core/Application.h"
@@ -7,21 +7,21 @@
 #include "Water/WaterManager.h"
 
 
-Renderer::Renderer()
+RendererLegacy::RendererLegacy()
 {
 }
 
-Renderer::~Renderer()
+RendererLegacy::~RendererLegacy()
 {
 }
 
-void Renderer::Init(Scene* scene)
+void RendererLegacy::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
 }
 
-void Renderer::SetUniforms()
+void RendererLegacy::SetUniforms()
 {
 	// common
 	RendererBasic::GetUniforms().insert(std::make_pair("model", 0));
@@ -65,7 +65,7 @@ void Renderer::SetUniforms()
 	RendererBasic::GetUniforms().insert(std::make_pair("environmentMap", 0));
 }
 
-void Renderer::SetShaders()
+void RendererLegacy::SetShaders()
 {
 	H2M::RefH2M<ShaderMain> shaderMain = H2M::RefH2M<ShaderMain>::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("main", shaderMain));
@@ -88,7 +88,7 @@ void Renderer::SetShaders()
 	printf("Renderer: PBR shader compiled [programID=%d]\n", shaderPBR->GetProgramID());
 }
 
-void Renderer::RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderPassShadow(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableShadows) return;
 
@@ -115,7 +115,7 @@ void Renderer::RenderPassShadow(Window* mainWindow, Scene* scene, glm::mat4 proj
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderOmniShadows(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -123,7 +123,7 @@ void Renderer::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 pro
 	{
 		if (LightManager::pointLights[i].GetEnabled())
 		{
-			Renderer::RenderPassOmniShadow(&LightManager::pointLights[i], mainWindow, scene, projectionMatrix);
+			RendererLegacy::RenderPassOmniShadow(&LightManager::pointLights[i], mainWindow, scene, projectionMatrix);
 		}
 	}
 
@@ -131,12 +131,12 @@ void Renderer::RenderOmniShadows(Window* mainWindow, Scene* scene, glm::mat4 pro
 	{
 		if (LightManager::spotLights[i].GetBasePL()->GetEnabled())
 		{
-			Renderer::RenderPassOmniShadow((PointLight*)&LightManager::spotLights[i], mainWindow, scene, projectionMatrix);
+			RendererLegacy::RenderPassOmniShadow((PointLight*)&LightManager::spotLights[i], mainWindow, scene, projectionMatrix);
 		}
 	}
 }
 
-void Renderer::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderPassOmniShadow(PointLight* light, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->GetSettings().enableOmniShadows) return;
 
@@ -170,7 +170,7 @@ void Renderer::RenderPassOmniShadow(PointLight* light, Window* mainWindow, Scene
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::RenderWaterEffects(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderWaterEffects(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	if (!scene->HasWaterEffects()) return;
 
@@ -201,7 +201,7 @@ void Renderer::RenderWaterEffects(float deltaTime, Window* mainWindow, Scene* sc
 	RenderPassWaterRefraction(mainWindow, scene, projectionMatrix);
 }
 
-void Renderer::RenderPassWaterReflection(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderPassWaterReflection(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, scene->GetWaterManager()->GetFramebufferWidth(), scene->GetWaterManager()->GetFramebufferHeight());
 
@@ -253,7 +253,7 @@ void Renderer::RenderPassWaterReflection(Window* mainWindow, Scene* scene, glm::
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::RenderPassWaterRefraction(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderPassWaterRefraction(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glViewport(0, 0, scene->GetWaterManager()->GetFramebufferWidth(), scene->GetWaterManager()->GetFramebufferHeight());
 
@@ -313,7 +313,7 @@ void Renderer::RenderPassWaterRefraction(Window* mainWindow, Scene* scene, glm::
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void Renderer::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	glDisable(GL_CLIP_DISTANCE0);
 
@@ -448,11 +448,11 @@ void Renderer::RenderPassMain(Window* mainWindow, Scene* scene, glm::mat4 projec
 	shaderWater->Unbind();
 }
 
-void Renderer::BeginFrame()
+void RendererLegacy::BeginFrame()
 {
 }
 
-void Renderer::WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix)
+void RendererLegacy::WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
 	RendererBasic::UpdateProjectionMatrix(&projectionMatrix, scene);
 

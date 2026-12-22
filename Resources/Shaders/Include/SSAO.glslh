@@ -1,4 +1,4 @@
-// What the ambient occlusion's compute passes share (SceneEnvMapVulkan, see EnvMapVulkanSSAO and Phase F of
+// What the ambient occlusion's compute passes share (see EnvMapVulkanSSAO and Phase F of
 // docs/rendering/SSAO_GI_RayTracing_Guide.html): their push constants, and the way from the depth buffer to a position
 // in view space. The passes work at half the viewport's size (or at its full size: a setting). A half-size pixel stands
 // for the first of the four full-size pixels it covers (FullPixel): its depth and its normal are that pixel's, not a mix.

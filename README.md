@@ -89,7 +89,7 @@ cmake -S . -B build
 cmake --build build --config Debug --parallel
 ```
 
-This builds the default: the scene SceneEnvMapVulkan (the Vulkan editor) with the Vulkan API. Other scenes and graphics APIs: see "Select the scene and the graphics API" below.
+This builds the default: the scene EditorAppScene (the Vulkan editor) with the Vulkan API. Other scenes and graphics APIs: see "Select the scene and the graphics API" below.
 
 The first build takes a while, because it also builds the libraries. `--config Release` builds the optimized version.
 
@@ -189,7 +189,7 @@ cmake -S . -B build -DMORAVA_VULKAN=ON -DMORAVA_OPENGL=OFF -DMORAVA_DIRECTX11=OF
 cmake --build build --config Debug --parallel
 ```
 
-SceneEnvMapVulkan runs (`#define SCENE_ENV_MAP_VULKAN`). A plain `cmake -S . -B build` gives the same: with no API switched on and no `MORAVA_SCENE`, Vulkan is compiled.
+EditorAppScene runs (`#define SCENE_ENV_MAP_VULKAN`). A plain `cmake -S . -B build` gives the same: with no API switched on and no `MORAVA_SCENE`, Vulkan is compiled.
 
 **Example: SceneDX11 with the DirectX 11 API** (Windows only).
 
@@ -229,7 +229,7 @@ The scenes:
 
 | `MORAVA_SCENE` (`SCENE_...` in `config.h`) | Scene class | Graphics API |
 |---|---|---|
-| `ENV_MAP_VULKAN` | SceneEnvMapVulkan (the Vulkan editor) | Vulkan |
+| `ENV_MAP_VULKAN` | EditorAppScene (the Vulkan editor) | Vulkan |
 | `DX11` | SceneDX11 | DirectX 11 |
 | `COTTAGE` | SceneCottage | OpenGL |
 | `EIFFEL` | SceneEiffel | OpenGL |

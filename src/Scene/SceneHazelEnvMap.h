@@ -7,7 +7,7 @@
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Mesh/Grid.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Texture/MoravaTexture.h"
 
 #if defined(MORAVA_MONO)
@@ -18,9 +18,9 @@
 #include <string>
 
 
-class EnvMapEditorLayer;
+class EditorLayerLegacy;
 
-class SceneHazelEnvMap : public Scene
+class SceneHazelEnvMap : public AppScene
 {
 
 public:
@@ -52,7 +52,7 @@ private:
 	virtual void OnEntitySelected(H2M::EntityH2M entity) override;
 
 private:
-	EnvMapEditorLayer* m_EnvMapEditorLayer;
+	EditorLayerLegacy* m_EnvMapEditorLayer;
 
 	H2M::RefH2M<MoravaShader> m_ShaderBackground;
 	H2M::RefH2M<MoravaShader> m_ShaderBasic;
@@ -64,6 +64,6 @@ private:
 	CsGame* m_CsGame; // C# scripting (CMake: MORAVA_MONO)
 #endif
 
-	friend class EnvMapEditorLayer;
+	friend class EditorLayerLegacy;
 
 };

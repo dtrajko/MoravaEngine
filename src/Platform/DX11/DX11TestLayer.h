@@ -20,7 +20,7 @@
 
 #include "Core/MoravaLayer.h"
 #include "Core/Window.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Editor_Legacy/EntitySelection.h"
 #include "Editor_Legacy/MaterialEditorPanel.h"
 
@@ -55,7 +55,7 @@ public:
 	virtual void OnDetach() override;
 
 	virtual void OnUpdate(H2M::TimestepH2M ts) override;
-	virtual void OnImGuiRender(Window* mainWindow, Scene* scene) override;
+	virtual void OnImGuiRender(Window* mainWindow, AppScene* scene) override;
 
 	virtual void OnEvent(H2M::EventH2M& event) override;
 
@@ -101,7 +101,7 @@ public:
 	static bool s_ShowWindowAssetManager;
 	static bool s_ShowWindowMaterialEditor;
 
-	static H2M::RefH2M<H2M::SceneH2M> s_Scene; // the Scene object provides the ECS registry
+	static H2M::RefH2M<H2M::SceneLegacy> s_Scene; // the Scene object provides the ECS registry
 
 	static glm::mat4 s_CurrentlySelectedTransform;
 

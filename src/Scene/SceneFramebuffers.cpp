@@ -92,7 +92,7 @@ void SceneFramebuffers::SetGeometry()
 
 void SceneFramebuffers::Update(float timestep, Window* mainWindow)
 {
-	Scene::Update(timestep, mainWindow);
+	AppScene::Update(timestep, mainWindow);
 }
 
 void SceneFramebuffers::UpdateImGui(float timestep, Window* mainWindow)

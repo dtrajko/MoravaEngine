@@ -290,7 +290,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoM1911.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoM1911.ao        = TEXTURES_DIR "/PBR/silver/ao.png";
 
-    m_BaseMaterial_M1911 = H2M::RefH2M<Material>::Create(textureInfoM1911, materialSpecular, materialShininess);
+    m_BaseMaterial_M1911 = H2M::RefH2M<MaterialLegacy>::Create(textureInfoM1911, materialSpecular, materialShininess);
     m_MeshAnimPBR_M1911 = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/M1911/m1911.fbx", m_ShaderHybridAnimPBR, m_BaseMaterial_M1911, true);
 
     m_MeshAnimPBR_M1911->SetTimeMultiplier(1.0f);
@@ -316,7 +316,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoBobLamp.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoBobLamp.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
-    m_BaseMaterial_BobLamp = H2M::RefH2M<Material>::Create(textureInfoBobLamp, materialSpecular, materialShininess);
+    m_BaseMaterial_BobLamp = H2M::RefH2M<MaterialLegacy>::Create(textureInfoBobLamp, materialSpecular, materialShininess);
     m_MeshAnimPBR_BobLamp = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/OGLdev/BobLamp/boblampclean.md5mesh", m_ShaderHybridAnimPBR, m_BaseMaterial_BobLamp, true);
     m_MeshAnimPBR_BobLamp->SetTimeMultiplier(1.0f);
 
@@ -341,7 +341,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoAnimBoy.emissive  = TEXTURES_DIR "/plain.png";
     textureInfoAnimBoy.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
-    m_BaseMaterial_AnimBoy = H2M::RefH2M<Material>::Create(textureInfoAnimBoy, materialSpecular, materialShininess);
+    m_BaseMaterial_AnimBoy = H2M::RefH2M<MaterialLegacy>::Create(textureInfoAnimBoy, materialSpecular, materialShininess);
     m_MeshAnimPBR_AnimBoy = H2M::RefH2M<H2M::ModelH2M>::Create(MODELS_DIR "/ThinMatrix/AnimatedCharacter/AnimatedCharacter.dae", m_ShaderHybridAnimPBR, m_BaseMaterial_AnimBoy, true);
     m_MeshAnimPBR_AnimBoy->SetTimeMultiplier(800.0f);
 
@@ -366,7 +366,7 @@ void SceneAnimPBR::SetupFramebuffers()
 
 void SceneAnimPBR::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     m_CurrentTimestamp = timestep;
 
@@ -799,7 +799,7 @@ void SceneAnimPBR::UpdateImGuizmo(Window* mainWindow)
 void SceneAnimPBR::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
     if (!m_IsViewportEnabled) {
-        Scene::ShowExampleAppDockSpace(p_open, mainWindow);
+        AppScene::ShowExampleAppDockSpace(p_open, mainWindow);
         return;
     }
 
@@ -1018,12 +1018,12 @@ void SceneAnimPBR::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::s
 
     if (m_Entities["M1911"].Enabled)
     {
-        m_MeshAnimPBR_M1911->Render(m_SamplerSlots["albedo"], m_Entities["M1911"].Transform.Transform, std::map<std::string, H2M::RefH2M<EnvMapMaterial>>());
+        m_MeshAnimPBR_M1911->Render(m_SamplerSlots["albedo"], m_Entities["M1911"].Transform.Transform, std::map<std::string, H2M::RefH2M<PBRMaterialLegacy>>());
     }
 
     if (m_Entities["AnimBoy"].Enabled)
     {
-        m_MeshAnimPBR_AnimBoy->Render(m_SamplerSlots["albedo"], m_Entities["AnimBoy"].Transform.Transform, std::map<std::string, H2M::RefH2M<EnvMapMaterial>>());
+        m_MeshAnimPBR_AnimBoy->Render(m_SamplerSlots["albedo"], m_Entities["AnimBoy"].Transform.Transform, std::map<std::string, H2M::RefH2M<PBRMaterialLegacy>>());
     }
 
     if (m_Entities["BobLamp"].Enabled)

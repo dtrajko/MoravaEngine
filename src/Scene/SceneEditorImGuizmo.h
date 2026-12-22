@@ -11,7 +11,7 @@
 #include "Mesh/Quad.h"
 #include "Mesh/Ring90.h"
 #include "PostProcessing/BlurEffect.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include <glm/ext/quaternion_float.hpp>
 
@@ -19,7 +19,7 @@
 #include <set>
 
 
-class SceneEditorImGuizmo : public Scene
+class SceneEditorImGuizmo : public AppScene
 {
 public:
 	SceneEditorImGuizmo();
@@ -62,9 +62,9 @@ private:
 	void LoadScene();
 	void ResetScene();
 	Mesh* CreateNewMesh(int meshTypeID, glm::vec3 scale, std::string* name);
-	Model* AddNewModel(int modelID, glm::vec3 scale);
+	ModelLegacy* AddNewModel(int modelID, glm::vec3 scale);
 	SceneObjectParticleSystem* AddNewSceneObjectParticleSystem(int objectTypeID, glm::vec3 scale);
-	void SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEditorPBR, H2M::RefH2M<MoravaTexture> texture, H2M::RefH2M<Material> material, SceneObject* sceneObject);
+	void SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEditorPBR, H2M::RefH2M<MoravaTexture> texture, H2M::RefH2M<MaterialLegacy> material, SceneObject* sceneObject);
 	void SetUniformsShaderEditor(H2M::RefH2M<MoravaShader> shaderEditor, H2M::RefH2M<MoravaTexture> texture, SceneObject* sceneObject);
 	void SetUniformsShaderSkinning(H2M::RefH2M<MoravaShader> shaderSkinning, SceneObject* sceneObject, float runningTime);
 	void SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shaderHybridAnimPBR, H2M::RefH2M<MoravaTexture> texture, SceneObject* sceneObject, float runningTime);
@@ -173,7 +173,7 @@ private:
 	std::map<std::string, std::vector<glm::mat4>> m_SkinningTransforms;
 
 	// Model for the Glass shader
-	Model* m_GlassShaderModel;
+	ModelLegacy* m_GlassShaderModel;
 
 	bool m_ViewportFocused;
 	bool m_ViewportHovered;

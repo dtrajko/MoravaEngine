@@ -8,7 +8,7 @@
 
 
 /**
- * Debug drawings in the world (SceneEnvMapVulkan): colored triangles, lines and dots that the editor's debug views hand
+ * Debug drawings in the world (EditorAppScene): colored triangles, lines and dots that the editor's debug views hand
  * to the renderer, drawn into the editor overlay (EnvMapVulkanRenderer's RecordEditorOverlayPasses) and hidden by the
  * scene: each pixel is tested against the scene's depth (the G-buffer's), so what is behind a wall or under a floor is
  * hidden, or shown faintly (HiddenAlpha). The Navigation debug view draws with it (src/Editor/EditorNavigation.cpp).

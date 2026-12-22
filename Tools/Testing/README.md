@@ -321,7 +321,7 @@ wsl bash Tools/Testing/gcc-check.sh src/UI/DebugOverlay.cpp src/Player/PlayerLay
 ```
 
 Files are compiled as the Vulkan build compiles them. Code shared by every graphics API (`src/Core` and the like) is
-also built for OpenGL and DirectX 11, where the Vulkan-only sources (`EnvMapVulkan/` and every path with "Vulkan", as
+also built for OpenGL and DirectX 11, where the Vulkan-only sources (`EnvMapVulkan/`, every path with "Vulkan" and `Scene/EditorAppScene`, as
 `CMakeLists.txt` sorts them) are left out. Such a file still compiles when it includes one of their headers, but the
 build fails when it links: the functions behind the header aren't there. Guard those includes and calls with
 `#if defined(GRAPHICS_API_VULKAN)`. With `--api opengl` (or `directx11`) the check compiles the files for that API and

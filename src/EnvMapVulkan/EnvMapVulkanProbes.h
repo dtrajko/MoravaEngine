@@ -68,7 +68,7 @@ struct EnvMapVulkanProbeVolumeSettings
 };
 
 /**
- * The probe volume on the GPU (SceneEnvMapVulkan): the grid of probes that holds the scene's indirect diffuse light (Phases
+ * The probe volume on the GPU (EditorAppScene): the grid of probes that holds the scene's indirect diffuse light (Phases
  * C and D of docs/rendering/SSAO_GI_RayTracing_Guide.html). Every probe stores, for every direction, the light arriving there
  * (irradiance) and how far it sees (visibility); a surface point is lit by the eight probes around it, each counted by how
  * well it sees the point (SampleProbeIrradiance in Include/Probes.glslh).

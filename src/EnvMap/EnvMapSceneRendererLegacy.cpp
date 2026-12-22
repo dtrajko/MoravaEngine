@@ -1,4 +1,4 @@
-#include "EnvMapSceneRenderer.h"
+#include "EnvMapSceneRendererLegacy.h"
 #include "Core/EnginePaths.h"
 
 #include "H2M/Core/AssertH2M.h"
@@ -15,81 +15,81 @@
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "EnvMap/EnvMapEditorLayer.h"
+#include "EnvMap/EditorLayerLegacy.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 
-EnvMapEditorLayer* EnvMapSceneRenderer::s_EditorLayer;
+EditorLayerLegacy* EnvMapSceneRendererLegacy::s_EditorLayer;
 
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::s_ShaderEquirectangularConversion;
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::s_ShaderEnvFiltering;
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::s_ShaderEnvIrradiance;
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::s_ShaderGrid;
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::s_ShaderSkybox;
-// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRenderer::s_EnvUnfiltered;
-H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRenderer::s_EnvEquirect;
-// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRenderer::s_EnvFiltered;
-// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRenderer::s_IrradianceMap;
-float EnvMapSceneRenderer::s_GridScale = 16.025f;
-float EnvMapSceneRenderer::s_GridSize = 0.025f;
-uint32_t EnvMapSceneRenderer::s_FramebufferWidth = 1280;
-uint32_t EnvMapSceneRenderer::s_FramebufferHeight = 720;
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::s_ShaderEquirectangularConversion;
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::s_ShaderEnvFiltering;
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::s_ShaderEnvIrradiance;
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::s_ShaderGrid;
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::s_ShaderSkybox;
+// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRendererLegacy::s_EnvUnfiltered;
+H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRendererLegacy::s_EnvEquirect;
+// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRendererLegacy::s_EnvFiltered;
+// H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRendererLegacy::s_IrradianceMap;
+float EnvMapSceneRendererLegacy::s_GridScale = 16.025f;
+float EnvMapSceneRendererLegacy::s_GridSize = 0.025f;
+uint32_t EnvMapSceneRendererLegacy::s_FramebufferWidth = 1280;
+uint32_t EnvMapSceneRendererLegacy::s_FramebufferHeight = 720;
 
 // variables from SceneRenderer
-H2M::RefH2M<H2M::RenderCommandBufferH2M> EnvMapSceneRenderer::s_CommandBuffer;
+H2M::RefH2M<H2M::RenderCommandBufferH2M> EnvMapSceneRendererLegacy::s_CommandBuffer;
 
-EnvMapSceneRenderer::UBRendererData EnvMapSceneRenderer::s_RendererDataUB;
+EnvMapSceneRendererLegacy::UBRendererData EnvMapSceneRendererLegacy::s_RendererDataUB;
 
-float EnvMapSceneRenderer::s_CascadeSplitLambda = 0.92f;
-float EnvMapSceneRenderer::s_CascadeFarPlaneOffset = 50.0f;
-float EnvMapSceneRenderer::s_CascadeNearPlaneOffset = -50.0f;
+float EnvMapSceneRendererLegacy::s_CascadeSplitLambda = 0.92f;
+float EnvMapSceneRendererLegacy::s_CascadeFarPlaneOffset = 50.0f;
+float EnvMapSceneRendererLegacy::s_CascadeNearPlaneOffset = -50.0f;
 
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_GeometryPipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_SelectedGeometryPipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_GeometryWireframePipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_GeometryWireframeOnTopPipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_PreDepthPipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_CompositePipeline;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_ShadowPassPipelines[4];
-H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRenderer::s_ShadowPassMaterial;
-H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRenderer::s_PreDepthMaterial;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_SkyboxPipeline;
-H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRenderer::s_SkyboxMaterial;
-H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRenderer::s_DOFPipeline;
-H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRenderer::s_DOFMaterial;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_GeometryPipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_SelectedGeometryPipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_GeometryWireframePipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_GeometryWireframeOnTopPipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_PreDepthPipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_CompositePipeline;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_ShadowPassPipelines[4];
+H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRendererLegacy::s_ShadowPassMaterial;
+H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRendererLegacy::s_PreDepthMaterial;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_SkyboxPipeline;
+H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRendererLegacy::s_SkyboxMaterial;
+H2M::RefH2M<H2M::PipelineH2M> EnvMapSceneRendererLegacy::s_DOFPipeline;
+H2M::RefH2M<H2M::MaterialH2M> EnvMapSceneRendererLegacy::s_DOFMaterial;
 
-SceneRendererOptions EnvMapSceneRenderer::s_Options;
+SceneRendererOptions EnvMapSceneRendererLegacy::s_Options;
 
-H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRenderer::s_BloomComputeTextures[3];
+H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRendererLegacy::s_BloomComputeTextures[3];
 
-bool EnvMapSceneRenderer::s_ResourcesCreated = false;
+bool EnvMapSceneRendererLegacy::s_ResourcesCreated = false;
 
-BloomSettings EnvMapSceneRenderer::s_BloomSettings;
-H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRenderer::s_BloomDirtTexture;
+BloomSettings EnvMapSceneRendererLegacy::s_BloomSettings;
+H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRendererLegacy::s_BloomDirtTexture;
 
-EnvMapSceneRenderer::GPUTimeQueries EnvMapSceneRenderer::s_GPUTimeQueries;
+EnvMapSceneRendererLegacy::GPUTimeQueries EnvMapSceneRendererLegacy::s_GPUTimeQueries;
 
-H2M::RefH2M<H2M::Renderer2D_H2M> EnvMapSceneRenderer::s_Renderer2D;
+H2M::RefH2M<H2M::Renderer2D_H2M> EnvMapSceneRendererLegacy::s_Renderer2D;
 
 
 struct EnvMapSceneRendererData
 {
-    const H2M::SceneH2M* ActiveScene = nullptr;
+    const H2M::SceneLegacy* ActiveScene = nullptr;
     struct SceneInfo
     {
         H2M::SceneRendererCameraH2M SceneCamera;
 
         // Resources
         RefH2M<H2M::MaterialH2M> HazelSkyboxMaterial;
-        Material* SkyboxMaterial;
+        MaterialLegacy* SkyboxMaterial;
         H2M::EnvironmentH2M SceneEnvironment;
         H2M::LightH2M ActiveLight;
     } SceneData;
@@ -106,14 +106,14 @@ struct EnvMapSceneRendererData
     {
         std::string Name;
         H2M::RefH2M<H2M::ModelH2M> MeshPtr;
-        Material* MaterialPtr;
+        MaterialLegacy* MaterialPtr;
         glm::mat4 Transform;
     };
     std::vector<DrawCommand> DrawList;
     std::vector<DrawCommand> SelectedMeshDrawList;
 
     // Grid
-    Material* GridMaterial;
+    MaterialLegacy* GridMaterial;
     // RefH2M<ShaderH2M> HazelGridShader;
     // RefH2M<MoravaShader> GridShader;
     RefH2M<H2M::MaterialH2M> OutlineMaterial;
@@ -126,9 +126,9 @@ struct EnvMapSceneRendererData
 
 static EnvMapSceneRendererData s_Data;
 
-void EnvMapSceneRenderer::Init(std::string filepath, H2M::SceneH2M* scene, EnvMapEditorLayer* editorLayer)
+void EnvMapSceneRendererLegacy::Init(std::string filepath, H2M::SceneLegacy* scene, EditorLayerLegacy* editorLayer)
 {
-    H2M::SceneH2M::s_SubmitEntity = &EnvMapSceneRenderer::SubmitEntity; // the scene's meshes are drawn here
+    H2M::SceneLegacy::s_SubmitEntity = &EnvMapSceneRendererLegacy::SubmitEntity; // the scene's meshes are drawn here
 
     s_EditorLayer = editorLayer;
 
@@ -146,12 +146,12 @@ void EnvMapSceneRenderer::Init(std::string filepath, H2M::SceneH2M* scene, EnvMa
 
     // Grid
     // s_Data.OutlineMaterial = H2M::RefH2M<MaterialH2M>::Create(s_ShaderGrid);
-    s_Data.GridMaterial = new Material(s_ShaderGrid);
+    s_Data.GridMaterial = new MaterialLegacy(s_ShaderGrid);
     s_ShaderGrid->Bind();
     s_ShaderGrid->SetFloat("u_Scale", s_GridScale);
     s_ShaderGrid->SetFloat("u_Res", s_GridSize);
 
-    s_Data.SceneData.SkyboxMaterial = new Material(s_ShaderSkybox);
+    s_Data.SceneData.SkyboxMaterial = new MaterialLegacy(s_ShaderSkybox);
     s_Data.SceneData.SkyboxMaterial->SetFlag(MaterialFlag::DepthTest, true); // false
 
     // s_Data.ActiveScene->m_ViewportWidth = Application::Get()->GetWindow()->GetWidth();
@@ -218,7 +218,7 @@ void EnvMapSceneRenderer::Init(std::string filepath, H2M::SceneH2M* scene, EnvMa
     s_Renderer2D = H2M::RefH2M<H2M::Renderer2D_H2M>::Create();
 }
 
-void EnvMapSceneRenderer::SetupShaders()
+void EnvMapSceneRendererLegacy::SetupShaders()
 {
     MoravaShaderSpecification moravaShaderSpecification;
     moravaShaderSpecification.ShaderType = MoravaShaderSpecification::ShaderType::MoravaShader;
@@ -226,22 +226,22 @@ void EnvMapSceneRenderer::SetupShaders()
     moravaShaderSpecification.FragmentShaderPath = SHADERS_DIR "/Hazel/SceneComposite.fs";
     moravaShaderSpecification.ForceCompile = false;
     s_Data.CompositeShader = MoravaShader::Create(moravaShaderSpecification);
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderComposite compiled [programID={0}]", s_Data.CompositeShader->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderComposite compiled [programID={0}]", s_Data.CompositeShader->GetProgramID());
 
     s_ShaderEquirectangularConversion = MoravaShader::Create(SHADERS_DIR "/Hazel/EquirectangularToCubeMap.cs");
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderEquirectangularConversion compiled [programID={0}]", s_ShaderEquirectangularConversion->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderEquirectangularConversion compiled [programID={0}]", s_ShaderEquirectangularConversion->GetProgramID());
 
     s_ShaderEnvFiltering = MoravaShader::Create(SHADERS_DIR "/Hazel/EnvironmentMipFilter.cs");
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderEnvFiltering compiled [programID={0}]", s_ShaderEnvFiltering->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderEnvFiltering compiled [programID={0}]", s_ShaderEnvFiltering->GetProgramID());
 
     s_ShaderEnvIrradiance = MoravaShader::Create(SHADERS_DIR "/Hazel/EnvironmentIrradiance.cs");
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderEnvIrradiance compiled [programID={0}]", s_ShaderEnvIrradiance->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderEnvIrradiance compiled [programID={0}]", s_ShaderEnvIrradiance->GetProgramID());
 
     s_ShaderSkybox = MoravaShader::Create(SHADERS_DIR "/Hazel/Skybox.vs", SHADERS_DIR "/Hazel/Skybox.fs");
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderSkybox compiled [programID={0}]", s_ShaderSkybox->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderSkybox compiled [programID={0}]", s_ShaderSkybox->GetProgramID());
 
     s_ShaderGrid = MoravaShader::Create(SHADERS_DIR "/Hazel/Grid.vs", SHADERS_DIR "/Hazel/Grid.fs");
-    Log::GetLogger()->info("EnvMapSceneRenderer: s_ShaderGrid compiled [programID={0}]", s_ShaderGrid->GetProgramID());
+    Log::GetLogger()->info("EnvMapSceneRendererLegacy: s_ShaderGrid compiled [programID={0}]", s_ShaderGrid->GetProgramID());
 
     ResourceManager::AddShader("Hazel/SceneComposite", s_Data.CompositeShader);
     ResourceManager::AddShader("Hazel/EquirectangularToCubeMap", s_ShaderEquirectangularConversion.Raw());
@@ -252,20 +252,20 @@ void EnvMapSceneRenderer::SetupShaders()
 }
 
 // Moved from EnvironmentMap
-H2M::EnvironmentH2M EnvMapSceneRenderer::Load(const std::string& filepath)
+H2M::EnvironmentH2M EnvMapSceneRendererLegacy::Load(const std::string& filepath)
 {
     auto [radiance, irradiance] = CreateEnvironmentMap(filepath);
     // auto [radiance, irradiance] = H2M::RendererH2M::CreateEnvironmentMap(filepath);
     return { radiance, irradiance };
 }
 
-void EnvMapSceneRenderer::SetViewportSize(uint32_t width, uint32_t height)
+void EnvMapSceneRendererLegacy::SetViewportSize(uint32_t width, uint32_t height)
 {
     s_Data.GeoPass->GetSpecification().TargetFramebuffer->Resize(width, height, true);
     s_Data.CompositePass->GetSpecification().TargetFramebuffer->Resize(width, height, true);
 }
 
-void EnvMapSceneRenderer::BeginScene(H2M::SceneH2M* scene, const H2M::SceneRendererCameraH2M& camera)
+void EnvMapSceneRendererLegacy::BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera)
 {
     // H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 
@@ -274,7 +274,7 @@ void EnvMapSceneRenderer::BeginScene(H2M::SceneH2M* scene, const H2M::SceneRende
     s_Data.SceneData.SceneCamera = camera;
 }
 
-void EnvMapSceneRenderer::EndScene()
+void EnvMapSceneRendererLegacy::EndScene()
 {
     H2M_CORE_ASSERT(s_Data.ActiveScene, "");
 
@@ -283,15 +283,15 @@ void EnvMapSceneRenderer::EndScene()
     FlushDrawList();
 }
 
-void EnvMapSceneRenderer::SubmitMesh(RefH2M<Mesh> mesh, const glm::mat4& transform, RefH2M<H2M::MaterialH2M> overrideMaterial)
+void EnvMapSceneRendererLegacy::SubmitMesh(RefH2M<Mesh> mesh, const glm::mat4& transform, RefH2M<H2M::MaterialH2M> overrideMaterial)
 {
 }
 
-void EnvMapSceneRenderer::SubmitSelectedMesh(RefH2M<Mesh> mesh, const glm::mat4& transform)
+void EnvMapSceneRendererLegacy::SubmitSelectedMesh(RefH2M<Mesh> mesh, const glm::mat4& transform)
 {
 }
 
-void EnvMapSceneRenderer::SubmitEntity(H2M::EntityH2M entity)
+void EnvMapSceneRendererLegacy::SubmitEntity(H2M::EntityH2M entity)
 {
     // TODO: Culling, sorting, etc.
 
@@ -303,7 +303,7 @@ void EnvMapSceneRenderer::SubmitEntity(H2M::EntityH2M entity)
     // TODO: s_Data.DrawList.push_back({ mesh, entity->GetMaterial(), entity->GetTransform() });
 }
 
-H2M::SceneRendererCameraH2M& EnvMapSceneRenderer::GetCamera()
+H2M::SceneRendererCameraH2M& EnvMapSceneRendererLegacy::GetCamera()
 {
     return s_Data.SceneData.SceneCamera;
 }
@@ -311,7 +311,7 @@ H2M::SceneRendererCameraH2M& EnvMapSceneRenderer::GetCamera()
 static RefH2M<H2M::ShaderH2M> equirectangularConversionShader, envFilteringShader, envIrradianceShader;
 
 // Moved from EnvironmentMap
-void EnvMapSceneRenderer::SetEnvironment(H2M::EnvironmentH2M environment)
+void EnvMapSceneRendererLegacy::SetEnvironment(H2M::EnvironmentH2M environment)
 {
     s_Data.SceneData.SceneEnvironment = environment;
 }
@@ -360,7 +360,7 @@ static float ComputeAutoExposure(const H2M::RefH2M<H2M::Texture2D_H2M>& equirect
  * Moved from EnvironmentMap
  * This version doesn't give satisfying results, OpenGLRenderer::CreateEnvironmentMap() is probably better
  ****/
-std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> EnvMapSceneRenderer::CreateEnvironmentMap(const std::string& filepath)
+std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> EnvMapSceneRendererLegacy::CreateEnvironmentMap(const std::string& filepath)
 {
     Log::GetLogger()->debug("ComputeEnvironmentMaps: {0}", H2M::RendererH2M::GetConfig().ComputeEnvironmentMaps);
 
@@ -464,20 +464,20 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 #endif
 }
 
-void EnvMapSceneRenderer::RenderSkybox()
+void EnvMapSceneRendererLegacy::RenderSkybox()
 {
     RendererBasic::DisableCulling();
     RendererBasic::DisableDepthTest();
 
     // render skybox (render as last to prevent overdraw)
-    EnvMapSceneRenderer::s_ShaderSkybox->Bind();
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->Bind();
 
-    EnvMapSceneRenderer::GetRadianceMap()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    EnvMapSceneRendererLegacy::GetRadianceMap()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
 
     glm::mat4 viewProj = GetViewProjection();
     // Rotate skybox by 180 degrees
     viewProj = glm::rotate(viewProj, glm::radians(180.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-    EnvMapSceneRenderer::s_ShaderSkybox->SetMat4("u_InverseVP", glm::inverse(viewProj));
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetMat4("u_InverseVP", glm::inverse(viewProj));
 
     s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
     s_ShaderSkybox->SetFloat("u_TextureLod", s_EditorLayer->GetActiveScene()->GetSkyboxLod());
@@ -486,10 +486,10 @@ void EnvMapSceneRenderer::RenderSkybox()
 
     EnvMapSharedData::s_SkyboxCube->Render();
 
-    EnvMapSceneRenderer::s_ShaderSkybox->Unbind();
+    EnvMapSceneRendererLegacy::s_ShaderSkybox->Unbind();
 }
 
-void EnvMapSceneRenderer::RenderHazelGrid()
+void EnvMapSceneRendererLegacy::RenderHazelGrid()
 {
     // Grid
     // -- Shaders/Hazel/Grid.vs
@@ -500,8 +500,8 @@ void EnvMapSceneRenderer::RenderHazelGrid()
     // ---- uniform float u_Res;
 
     s_ShaderGrid->Bind();
-    s_ShaderGrid->SetFloat("u_Scale", EnvMapSceneRenderer::s_GridScale);
-    s_ShaderGrid->SetFloat("u_Res", EnvMapSceneRenderer::s_GridSize);
+    s_ShaderGrid->SetFloat("u_Scale", EnvMapSceneRendererLegacy::s_GridScale);
+    s_ShaderGrid->SetFloat("u_Res", EnvMapSceneRendererLegacy::s_GridSize);
 
     glm::mat4 viewProj = GetViewProjection();
     s_ShaderGrid->SetMat4("u_ViewProjection", viewProj);
@@ -519,7 +519,7 @@ void EnvMapSceneRenderer::RenderHazelGrid()
     RendererBasic::EnableMSAA();
 }
 
-void EnvMapSceneRenderer::RenderOutline(H2M::RefH2M<MoravaShader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::RefH2M<H2M::MeshH2M> submesh)
+void EnvMapSceneRendererLegacy::RenderOutline(H2M::RefH2M<MoravaShader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::RefH2M<H2M::MeshH2M> submesh)
 {
     if (!EnvMapSharedData::s_DisplayOutline) return;
 
@@ -536,7 +536,7 @@ void EnvMapSceneRenderer::RenderOutline(H2M::RefH2M<MoravaShader> shader, H2M::E
     }
 }
 
-void EnvMapSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shaderHazelPBR, H2M::RefH2M<EnvMapMaterial> envMapMaterial)
+void EnvMapSceneRendererLegacy::UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shaderHazelPBR, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial)
 {
     /**** BEGIN Shaders/Hazel/HazelPBR_Anim / Shaders/Hazel/HazelPBR_Static ***/
 
@@ -582,9 +582,9 @@ void EnvMapSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shad
     shaderHazelPBR->SetInt("u_BRDFLUTTexture", EnvMapSharedData::s_SamplerSlots.at("BRDF_LUT"));
 
     // Set lights (TODO: move to light environment and don't do per mesh)
-    shaderHazelPBR->SetFloat3("u_DirectionalLights.Direction", EnvMapSceneRenderer::GetActiveLight().Direction);
-    shaderHazelPBR->SetFloat3("u_DirectionalLights.Radiance", EnvMapSceneRenderer::GetActiveLight().Radiance);
-    shaderHazelPBR->SetFloat("u_DirectionalLights.Multiplier", EnvMapSceneRenderer::GetActiveLight().Multiplier);
+    shaderHazelPBR->SetFloat3("u_DirectionalLights.Direction", EnvMapSceneRendererLegacy::GetActiveLight().Direction);
+    shaderHazelPBR->SetFloat3("u_DirectionalLights.Radiance", EnvMapSceneRendererLegacy::GetActiveLight().Radiance);
+    shaderHazelPBR->SetFloat("u_DirectionalLights.Multiplier", EnvMapSceneRendererLegacy::GetActiveLight().Multiplier);
 
     shaderHazelPBR->SetInt("pointLightCount", 1);
     shaderHazelPBR->SetInt("spotLightCount", 1);
@@ -633,14 +633,14 @@ void EnvMapSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<MoravaShader> shad
     /**** END Shaders/Hazel/HazelPBR_Anim / Shaders/Hazel/HazelPBR_Static ***/
 }
 
-glm::mat4 EnvMapSceneRenderer::GetViewProjection()
+glm::mat4 EnvMapSceneRendererLegacy::GetViewProjection()
 {
     glm::mat4 viewProjECS = s_EditorLayer->GetActiveCamera()->GetViewProjection();
     glm::mat4 viewProj = s_EditorLayer->GetActiveCamera()->GetViewProjection();
     return viewProj;
 }
 
-void EnvMapSceneRenderer::OnImGuiRender()
+void EnvMapSceneRendererLegacy::OnImGuiRender()
 {
     // HZ_PROFILE_FUNC();
 
@@ -811,7 +811,7 @@ void EnvMapSceneRenderer::OnImGuiRender()
     ImGui::End();
 }
 
-void EnvMapSceneRenderer::GeometryPass()
+void EnvMapSceneRendererLegacy::GeometryPass()
 {
     RendererBasic::EnableTransparency();
     RendererBasic::EnableMSAA();
@@ -887,20 +887,20 @@ void EnvMapSceneRenderer::GeometryPass()
                     EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps[1].farPlane", farPlane);
                 }
 
-                H2M::RefH2M<EnvMapMaterial> envMapMaterial = H2M::RefH2M<EnvMapMaterial>();
+                H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = H2M::RefH2M<PBRMaterialLegacy>();
                 std::string materialUUID;
 
                 for (H2M::RefH2M<H2M::MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
                 {
-                    materialUUID = MaterialLibrary::GetSubmeshMaterialUUID(meshComponent.Mesh.Raw(), submesh, entity);
+                    materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(meshComponent.Mesh.Raw(), submesh, entity);
 
                     RenderOutline(EnvMapSharedData::s_ShaderOutline, entity, entityTransform, submesh);
 
                     // Render Submesh
                     // load submesh materials for each specific submesh from the s_EnvMapMaterials list
-                    if (MaterialLibrary::s_EnvMapMaterials.find(materialUUID) != MaterialLibrary::s_EnvMapMaterials.end())
+                    if (MaterialLibraryLegacy::s_EnvMapMaterials.find(materialUUID) != MaterialLibraryLegacy::s_EnvMapMaterials.end())
                     {
-                        envMapMaterial = MaterialLibrary::s_EnvMapMaterials.at(materialUUID);
+                        envMapMaterial = MaterialLibraryLegacy::s_EnvMapMaterials.at(materialUUID);
                         UpdateShaderPBRUniforms(EnvMapSharedData::s_ShaderHazelPBR, envMapMaterial);
                     }
 
@@ -910,7 +910,7 @@ void EnvMapSceneRenderer::GeometryPass()
                     // Log::GetLogger()->debug("wireframeEnabledScene: {0}, wireframeEnabledModel: {1}", wireframeEnabledScene, wireframeEnabledModel);
 
                     submesh->Render(meshComponent.Mesh, EnvMapSharedData::s_ShaderHazelPBR, entityTransform, samplerSlot,
-                        MaterialLibrary::s_EnvMapMaterials, entity, wireframeEnabledScene, wireframeEnabledModel);
+                        MaterialLibraryLegacy::s_EnvMapMaterials, entity, wireframeEnabledScene, wireframeEnabledModel);
                 }
             }
         }
@@ -939,7 +939,7 @@ void EnvMapSceneRenderer::GeometryPass()
                     {
                         transform = meshEntity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
                     }
-                    glm::vec4 color = EnvMapEditorLayer::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
+                    glm::vec4 color = EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
                     H2M::RendererH2M::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
                 }
             }
@@ -1002,11 +1002,11 @@ void EnvMapSceneRenderer::GeometryPass()
     H2M::Renderer2D_H2M::EndScene();
     // END Renderer2D_H2M
 
-    /**** BEGIN EnvMapEditorLayer::OnOverlayRender ****/
+    /**** BEGIN EditorLayerLegacy::OnOverlayRender ****/
     // H2M::Renderer2D_H2M::BeginScene(*s_EditorLayer->m_EditorCamera);
     {    
         // NOT WORKING
-        if (s_EditorLayer->m_SceneState == EnvMapEditorLayer::SceneState::Play)
+        if (s_EditorLayer->m_SceneState == EditorLayerLegacy::SceneState::Play)
         {
             H2M::EntityH2M camera = s_EditorLayer->GetActiveScene()->GetPrimaryCameraEntity();
             // H2M::Renderer2D_H2M::BeginScene(camera.GetComponent<H2M::CameraComponentH2M>().Camera, camera.GetComponent<H2M::TransformComponentH2M>().GetTransform());
@@ -1077,14 +1077,14 @@ void EnvMapSceneRenderer::GeometryPass()
 
         H2M::Renderer2D_H2M::EndScene();
     }
-    /**** BEGIN EnvMapEditorLayer::OnOverlayRender ****/
+    /**** BEGIN EditorLayerLegacy::OnOverlayRender ****/
 
     // s_EditorLayer->OnOverlayRender();
 
     GetGeoPass()->GetSpecification().TargetFramebuffer->Bind();
 }
 
-void EnvMapSceneRenderer::CompositePass()
+void EnvMapSceneRendererLegacy::CompositePass()
 {
     // H2M::RendererH2M::BeginRenderPass(s_Data.CompositePass, false); // should we clear the framebuffer at this stage?
 
@@ -1096,7 +1096,7 @@ void EnvMapSceneRenderer::CompositePass()
     s_Data.CompositeShader->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
 
     // ERROR: OpenGLMoravaShader::SetFloat() failed [name='u_Exposure', location='-1']
-    // s_Data.CompositeShader->SetFloat("u_Exposure", EnvMapEditorLayer::GetMainCameraComponent().Camera.GetExposure()); // s_Data.SceneData.SceneCamera.Camera
+    // s_Data.CompositeShader->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure()); // s_Data.SceneData.SceneCamera.Camera
 
     s_Data.CompositeShader->SetInt("u_TextureSamples", s_Data.GeoPass->GetSpecification().TargetFramebuffer->GetSpecification().Samples);
     s_Data.CompositeShader->Validate();
@@ -1105,11 +1105,11 @@ void EnvMapSceneRenderer::CompositePass()
     // H2M::RendererH2M::EndRenderPass();
 }
 
-void EnvMapSceneRenderer::BloomBlurPass()
+void EnvMapSceneRendererLegacy::BloomBlurPass()
 {
 }
 
-void EnvMapSceneRenderer::ShadowMapPass()
+void EnvMapSceneRendererLegacy::ShadowMapPass()
 {
     /****
     auto& directionalLights = s_Data.SceneData.SceneLightEnvironment.DirectionalLights;
@@ -1158,7 +1158,7 @@ void EnvMapSceneRenderer::ShadowMapPass()
     ****/
 }
 
-void EnvMapSceneRenderer::SubmitEntityEnvMap(H2M::EntityH2M entity)
+void EnvMapSceneRendererLegacy::SubmitEntityEnvMap(H2M::EntityH2M entity)
 {
     auto mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
     if (!mesh) {
@@ -1171,7 +1171,7 @@ void EnvMapSceneRenderer::SubmitEntityEnvMap(H2M::EntityH2M entity)
     AddToDrawList(name, mesh, entity, transform);
 }
 
-void EnvMapSceneRenderer::FlushDrawList()
+void EnvMapSceneRendererLegacy::FlushDrawList()
 {
     // H2M_CORE_ASSERT(!s_Data.ActiveScene, "");
 
@@ -1188,49 +1188,49 @@ void EnvMapSceneRenderer::FlushDrawList()
     //  m_Data.SceneData = {};   // TODO: make SceneData update every tick
 }
 
-uint32_t EnvMapSceneRenderer::GetFinalColorBufferRendererID()
+uint32_t EnvMapSceneRendererLegacy::GetFinalColorBufferRendererID()
 {
     auto targetFramebuffer = static_cast<H2M::RefH2M<MoravaFramebuffer>>(s_Data.CompositePass->GetSpecification().TargetFramebuffer);
 
     return (uint32_t)targetFramebuffer->GetTextureAttachmentColor()->GetID();
 }
 
-H2M::SceneRendererOptionsH2M& EnvMapSceneRenderer::GetOptions()
+H2M::SceneRendererOptionsH2M& EnvMapSceneRendererLegacy::GetOptions()
 {
     return s_Data.Options;
 }
 
-H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRenderer::GetRadianceMap()
+H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRendererLegacy::GetRadianceMap()
 {
     return s_Data.SceneData.SceneEnvironment.RadianceMap;
 }
 
-H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRenderer::GetIrradianceMap()
+H2M::RefH2M<H2M::TextureCubeH2M> EnvMapSceneRendererLegacy::GetIrradianceMap()
 {
     return s_Data.SceneData.SceneEnvironment.IrradianceMap;
 }
 
-H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRenderer::GetBRDFLUT()
+H2M::RefH2M<H2M::Texture2D_H2M> EnvMapSceneRendererLegacy::GetBRDFLUT()
 {
     return s_Data.BRDFLUT;
 }
 
-H2M::RefH2M<MoravaShader> EnvMapSceneRenderer::GetShaderComposite()
+H2M::RefH2M<MoravaShader> EnvMapSceneRendererLegacy::GetShaderComposite()
 {
     return s_Data.CompositeShader;
 }
 
-H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRenderer::GetGeoPass()
+H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRendererLegacy::GetGeoPass()
 {
     return s_Data.GeoPass;
 }
 
-H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRenderer::GetCompositePass()
+H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRendererLegacy::GetCompositePass()
 {
     return s_Data.CompositePass;
 }
 
-void EnvMapSceneRenderer::CreateDrawCommand(std::string fileNameNoExt, H2M::RefH2M<H2M::ModelH2M> mesh)
+void EnvMapSceneRendererLegacy::CreateDrawCommand(std::string fileNameNoExt, H2M::RefH2M<H2M::ModelH2M> mesh)
 {
     // s_Data.DrawList.clear(); // doesn't work for multiple meshes on the scene
     EnvMapSceneRendererData::DrawCommand drawCommand;
@@ -1242,27 +1242,27 @@ void EnvMapSceneRenderer::CreateDrawCommand(std::string fileNameNoExt, H2M::RefH
     s_Data.DrawList.push_back(drawCommand);
 }
 
-H2M::LightH2M& EnvMapSceneRenderer::GetActiveLight()
+H2M::LightH2M& EnvMapSceneRendererLegacy::GetActiveLight()
 {
     return s_Data.SceneData.ActiveLight;
 }
 
-void EnvMapSceneRenderer::SetActiveLight(H2M::LightH2M& light)
+void EnvMapSceneRendererLegacy::SetActiveLight(H2M::LightH2M& light)
 {
     s_Data.SceneData.ActiveLight = light;
 }
 
-void EnvMapSceneRenderer::AddToDrawList(std::string name, H2M::RefH2M<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform)
+void EnvMapSceneRendererLegacy::AddToDrawList(std::string name, H2M::RefH2M<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform)
 {
     s_Data.DrawList.push_back({ name, mesh.Raw(), entity.GetMaterial(), transform });
 }
 
-H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRenderer::GetFinalRenderPass()
+H2M::RefH2M<H2M::RenderPassH2M> EnvMapSceneRendererLegacy::GetFinalRenderPass()
 {
     return s_Data.CompositePass;
 }
 
-H2M::RefH2M<FramebufferTexture> EnvMapSceneRenderer::GetFinalColorBuffer()
+H2M::RefH2M<FramebufferTexture> EnvMapSceneRendererLegacy::GetFinalColorBuffer()
 {
     auto targetFramebuffer = static_cast<H2M::RefH2M<MoravaFramebuffer>>(s_Data.CompositePass->GetSpecification().TargetFramebuffer);
 

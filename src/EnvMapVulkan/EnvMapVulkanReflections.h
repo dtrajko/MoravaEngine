@@ -26,7 +26,7 @@ struct EnvMapVulkanReflectionSettings
 };
 
 /**
- * Ray-traced reflections (SceneEnvMapVulkan, Phase H.3 of docs/rendering/SSAO_GI_RayTracing_Guide.html): what every
+ * Ray-traced reflections (EditorAppScene, Phase H.3 of docs/rendering/SSAO_GI_RayTracing_Guide.html): what every
  * pixel's surface reflects, found by a ray against the scene, in place of the environment map's reflection. The
  * environment map shows the sky only: with it a room reflects the sky through its walls, and nothing in the scene shows
  * up in anything else.

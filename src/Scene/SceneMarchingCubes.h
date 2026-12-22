@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Core/Raycast.h"
 #include "Instancing/RenderInstanced.h"
@@ -10,7 +10,7 @@
 #include "Terrain/TerrainMarchingCubes.h"
 
 
-class SceneMarchingCubes : public Scene
+class SceneMarchingCubes : public AppScene
 {
 
 public:

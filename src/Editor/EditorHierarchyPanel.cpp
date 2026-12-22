@@ -15,7 +15,7 @@
 #include "Core/Util.h"
 #include "H2M/Core/Math/RayH2M.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 
 #include "imgui.h"

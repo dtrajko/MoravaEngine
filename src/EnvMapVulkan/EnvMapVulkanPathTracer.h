@@ -22,7 +22,7 @@ struct EnvMapVulkanPathTracerSettings
 };
 
 /**
- * The path tracer (SceneEnvMapVulkan, Phase H.4 of docs/rendering/SSAO_GI_RayTracing_Guide.html): the scene drawn by rays
+ * The path tracer (EditorAppScene, Phase H.4 of docs/rendering/SSAO_GI_RayTracing_Guide.html): the scene drawn by rays
  * alone, each pixel's light followed through all its bounces. Far too slow and noisy for the editor's view, but it is
  * what the probes, the ambient occlusion and the reflections approximate: a reference to compare them with (the Path
  * Traced debug view).

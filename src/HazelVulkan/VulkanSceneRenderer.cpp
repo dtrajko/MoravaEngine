@@ -8,13 +8,13 @@
 #include "H2M/Renderer/RendererH2M.h"
 #include "H2M/Renderer/Renderer2D_H2M.h"
 #include "H2M/Renderer/ShaderH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "EnvMap/EnvMapEditorLayer.h"
-#include "Material/MaterialLibrary.h"
+#include "EnvMap/EditorLayerLegacy.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
@@ -36,14 +36,14 @@ uint32_t VulkanSceneRenderer::s_FramebufferHeight = 720;
 
 struct VulkanSceneRendererData
 {
-    const ::H2M::SceneH2M* ActiveScene = nullptr;
+    const ::H2M::SceneLegacy* ActiveScene = nullptr;
     struct SceneInfo
     {
         H2M::SceneRendererCameraH2M SceneCamera;
 
         // Resources
         H2M::RefH2M<H2M::MaterialH2M> HazelSkyboxMaterial;
-        Material* SkyboxMaterial;
+        MaterialLegacy* SkyboxMaterial;
         H2M::EnvironmentH2M SceneEnvironment;
         H2M::LightH2M ActiveLight;
     } SceneData;
@@ -60,14 +60,14 @@ struct VulkanSceneRendererData
     {
         std::string Name;
         Mesh* MeshPtr;
-        Material* MaterialPtr;
+        MaterialLegacy* MaterialPtr;
         glm::mat4 Transform;
     };
     std::vector<DrawCommand> DrawList;
     std::vector<DrawCommand> SelectedMeshDrawList;
 
     // Grid
-    Material* GridMaterial;
+    MaterialLegacy* GridMaterial;
     // Ref<HazelShader> HazelGridShader;
     // Ref<Shader> GridShader;
     H2M::RefH2M<H2M::MaterialH2M> OutlineMaterial;
@@ -80,7 +80,7 @@ struct VulkanSceneRendererData
 
 static VulkanSceneRendererData s_Data;
 
-void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneH2M* scene)
+void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneLegacy* scene)
 {
     SetupShaders();
 
@@ -94,12 +94,12 @@ void VulkanSceneRenderer::Init(std::string filepath, H2M::SceneH2M* scene)
 
     // Grid
     // s_Data.OutlineMaterial = H2M::RefH2M<HazelMaterial>::Create(s_ShaderGrid);
-    s_Data.GridMaterial = new Material(s_ShaderGrid);
+    s_Data.GridMaterial = new MaterialLegacy(s_ShaderGrid);
     s_ShaderGrid->Bind();
     s_ShaderGrid->SetFloat("u_Scale", s_GridScale);
     s_ShaderGrid->SetFloat("u_Res", s_GridSize);
 
-    s_Data.SceneData.SkyboxMaterial = new Material(s_ShaderSkybox);
+    s_Data.SceneData.SkyboxMaterial = new MaterialLegacy(s_ShaderSkybox);
     s_Data.SceneData.SkyboxMaterial->SetFlag(MaterialFlag::DepthTest, true); // false
 
     // s_Data.ActiveScene->m_ViewportWidth = Application::Get()->GetWindow()->GetWidth();
@@ -205,7 +205,7 @@ void VulkanSceneRenderer::SetViewportSize(uint32_t width, uint32_t height)
     s_Data.CompositePass->GetSpecification().TargetFramebuffer->Resize(width, height, true);
 }
 
-void VulkanSceneRenderer::BeginScene(H2M::SceneH2M* scene, const H2M::SceneRendererCameraH2M& camera)
+void VulkanSceneRenderer::BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCameraH2M& camera)
 {
     // HZ_CORE_ASSERT(!s_Data.ActiveScene, "");
 
@@ -320,7 +320,7 @@ void VulkanSceneRenderer::RenderSkybox()
 
     s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
     // s_ShaderSkybox->SetFloat("u_TextureLod", EnvMapSharedData::s_EditorScene->GetSkyboxLod());
-    // s_ShaderSkybox->SetFloat("u_Exposure", EnvMapEditorLayer::GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
+    // s_ShaderSkybox->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
 
     EnvMapSharedData::s_SkyboxCube->Render();
 
@@ -374,7 +374,7 @@ void VulkanSceneRenderer::RenderOutline(H2M::RefH2M<H2M::ShaderH2M> shader, H2M:
     }
 }
 
-void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> shaderHazelPBR, H2M::RefH2M<EnvMapMaterial> envMapMaterial)
+void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> shaderHazelPBR, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial)
 {
     /**** BEGIN Shaders/Hazel/HazelPBR_Anim / Shaders/Hazel/HazelPBR_Static ***/
 
@@ -404,7 +404,7 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> sh
     shaderHazelPBR->SetFloat("u_MaterialUniforms.AOTexToggle", envMapMaterial->GetAOInput().UseTexture ? 1.0f : 0.0f);
 
     // apply exposure to Shaders/Hazel/HazelPBR_Anim, considering that Shaders/Hazel/SceneComposite is not yet enabled
-    // shaderHazelPBR->SetFloat("u_Exposure", EnvMapEditorLayer::GetMainCameraComponent().Camera.GetExposure()); // originally used in Shaders/Hazel/SceneComposite
+    // shaderHazelPBR->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure()); // originally used in Shaders/Hazel/SceneComposite
 
     shaderHazelPBR->SetFloat("u_TilingFactor", envMapMaterial->GetTilingFactor());
 
@@ -466,7 +466,7 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::RefH2M<H2M::ShaderH2M> sh
 
 glm::mat4 VulkanSceneRenderer::GetViewProjection()
 {
-    // glm::mat4 viewProjECS = EnvMapEditorLayer::GetMainCameraComponent().Camera.GetViewProjection();
+    // glm::mat4 viewProjECS = EditorLayerLegacy::GetMainCameraComponent().Camera.GetViewProjection();
     // glm::mat4 viewProj = EnvMapSharedData::s_ActiveCamera->GetViewProjection();
     // return viewProj;
     return glm::mat4(1.0f);
@@ -538,7 +538,7 @@ void VulkanSceneRenderer::GeometryPass()
     //                  EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps//  [1].farPlane", farPlane);
     //              }
     //  
-    //              H2M::RefH2M<EnvMapMaterial> envMapMaterial = /    H2M::RefH2M<EnvMapMaterial>/();
+    //              H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = /    H2M::RefH2M<PBRMaterialLegacy>/();
     //              std::string materialUUID;
     //  
     //              for (H2M::Submesh& submesh : meshComponent.Mesh->GetMeshes())
@@ -579,7 +579,7 @@ void VulkanSceneRenderer::GeometryPass()
                     if (meshEntity.HasComponent<H2M::TransformComponentH2M>()) {
                         transform = meshEntity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
                     }
-                    glm::vec4 color = EnvMapEditorLayer::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
+                    glm::vec4 color = EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
                     H2M::RendererH2M::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
                 }
             }
@@ -600,7 +600,7 @@ void VulkanSceneRenderer::CompositePass()
 
     // targetFramebuffer->GetTextureAttachmentColor()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
     s_Data.CompositeShader->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
-    // s_Data.CompositeShader->SetFloat("u_Exposure", EnvMapEditorLayer::GetMainCameraComponent().Camera.GetExposure()); // s_Data.SceneData.SceneCamera.Camera
+    // s_Data.CompositeShader->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure()); // s_Data.SceneData.SceneCamera.Camera
     s_Data.CompositeShader->SetInt("u_TextureSamples", s_Data.GeoPass->GetSpecification().TargetFramebuffer->GetSpecification().Samples);
 
     // H2M::HazelRenderer::SubmitFullscreenQuad(H2M::RefH2M<H2M::HazelMaterial>());

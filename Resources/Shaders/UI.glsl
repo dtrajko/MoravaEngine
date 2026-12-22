@@ -1,4 +1,4 @@
-// UI (Vulkan, SceneEnvMapVulkan): the game UI's quads (docs/engine/Game_Engine_Runtime_Guide.html, 7.2), drawn into the
+// UI (Vulkan): the game UI's quads (docs/engine/Game_Engine_Runtime_Guide.html, 7.2), drawn into the
 // viewport composite after tonemapping, so their colors reach the screen as given. Images: the texture times the color.
 // Text: the texture is a multi-channel signed distance field font atlas (UI/UIFont); the median of its three channels is
 // the distance to the glyph's outline, 0.5 on it, and DistancePixels turns the distance into screen pixels for an edge

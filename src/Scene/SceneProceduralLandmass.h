@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Core/Raycast.h"
 #include "Instancing/RenderInstanced.h"
@@ -9,7 +9,7 @@
 #include "Terrain/TerrainSL.h"
 
 
-class SceneProceduralLandmass : public Scene
+class SceneProceduralLandmass : public AppScene
 {
 
 public:

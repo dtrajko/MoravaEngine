@@ -4,7 +4,7 @@
 
 
 // The editor's executable (MoravaEngine) on the application: the scene chosen in src/config.h (or by CMake's MORAVA_SCENE),
-// its renderer, its layers (SceneEnvMapVulkan: the editor, src/Editor) and ImGui
+// its renderer, its layers (EditorAppScene: the editor, src/Editor) and ImGui
 class EditorApplication : public ApplicationClient
 {
 public:

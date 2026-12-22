@@ -2,7 +2,7 @@
 
 #include "Core/AABB.h"
 #include "Mesh/Mesh.h"
-#include "Mesh/Model.h"
+#include "Mesh/ModelLegacy.h"
 #include "Editor_Legacy/Pivot.h"
 
 #include <glm/glm.hpp>
@@ -69,7 +69,7 @@ public:
 	std::string m_Type;
 
 	Mesh* mesh;
-	Model* model;
+	ModelLegacy* model;
 	Pivot* pivot;
 
 	int m_TypeID;

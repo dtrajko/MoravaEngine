@@ -466,7 +466,7 @@ void SceneEditor::LoadScene()
             sceneObject->SetAABB(new AABB(sceneObject->positionAABB, sceneObject->rotation, sceneObject->scaleAABB));
             sceneObject->pivot = new Pivot(sceneObject->position, sceneObject->scale);
             Mesh* mesh = nullptr;
-            Model* model = nullptr;
+            ModelLegacy* model = nullptr;
             if (sceneObject->m_Type == "mesh") {
                 std::string objectName;
                 sceneObject->mesh  = CreateNewMesh(sceneObject->m_TypeID, sceneObject->scale, &objectName);
@@ -1257,7 +1257,7 @@ void SceneEditor::ResizeViewport(glm::vec2 viewportPanelSize)
 void SceneEditor::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
     if (!m_IsViewportEnabled) {
-        Scene::ShowExampleAppDockSpace(p_open, mainWindow);
+        AppScene::ShowExampleAppDockSpace(p_open, mainWindow);
         return;
     }
 
@@ -1470,7 +1470,7 @@ void SceneEditor::RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspa
 
 void SceneEditor::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     m_CurrentTimestamp = timestep;
 
@@ -1746,7 +1746,7 @@ void SceneEditor::AddSceneObject()
     m_Gizmo->SetActive(false);
 
     Mesh* mesh = nullptr;
-    Model* model = nullptr;
+    ModelLegacy* model = nullptr;
     SceneObjectParticleSystem* particle_system = nullptr;
 
     std::string objectName = "";
@@ -1957,7 +1957,7 @@ void SceneEditor::CopySceneObject(Window* mainWindow, std::vector<SceneObject*>*
     if (oldSceneObject == nullptr) return;
 
     Mesh* mesh = nullptr;
-    Model* model = nullptr;
+    ModelLegacy* model = nullptr;
     std::string objectName = oldSceneObject->name;
 
     if (oldSceneObject->m_Type == "mesh" && oldSceneObject->mesh != nullptr) {
@@ -2020,43 +2020,43 @@ void SceneEditor::DeleteSceneObject(Window* mainWindow, std::vector<SceneObject*
         m_Gizmo->SetActive(false);
 }
 
-Model* SceneEditor::AddNewModel(int modelID, glm::vec3 scale)
+ModelLegacy* SceneEditor::AddNewModel(int modelID, glm::vec3 scale)
 {
-    Model* model;
+    ModelLegacy* model;
     switch (modelID)
     {
     case MODEL_STONE_CARVED:
-        model = new Model(MODELS_DIR "/Stone_Carved/tf3pfhzda_LOD0.fbx");
+        model = new ModelLegacy(MODELS_DIR "/Stone_Carved/tf3pfhzda_LOD0.fbx");
         break;
     case MODEL_OLD_STOVE:
-        model = new Model(MODELS_DIR "/Old_Stove/udmheheqx_LOD0.fbx");
+        model = new ModelLegacy(MODELS_DIR "/Old_Stove/udmheheqx_LOD0.fbx");
         break;
     case MODEL_BUDDHA:
-        model = new Model(MODELS_DIR "/OGLdev/buddha/buddha.obj", TEXTURES_DIR "/OGLdev/buddha");
+        model = new ModelLegacy(MODELS_DIR "/OGLdev/buddha/buddha.obj", TEXTURES_DIR "/OGLdev/buddha");
         break;
     case MODEL_HHELI:
-        model = new Model(MODELS_DIR "/OGLdev/hheli/hheli.obj", TEXTURES_DIR "/OGLdev/hheli");
+        model = new ModelLegacy(MODELS_DIR "/OGLdev/hheli/hheli.obj", TEXTURES_DIR "/OGLdev/hheli");
         break;
     case MODEL_JEEP:
-        model = new Model(MODELS_DIR "/OGLdev/jeep/jeep.obj", TEXTURES_DIR "/OGLdev/jeep");
+        model = new ModelLegacy(MODELS_DIR "/OGLdev/jeep/jeep.obj", TEXTURES_DIR "/OGLdev/jeep");
         break;
     case MODEL_DAMAGED_HELMET:
-        model = new Model(MODELS_DIR "/DamagedHelmet.gltf", TEXTURES_DIR "/PBR/DamagedHelmet");
+        model = new ModelLegacy(MODELS_DIR "/DamagedHelmet.gltf", TEXTURES_DIR "/PBR/DamagedHelmet");
         break;
     case MODEL_SF_HELMET:
-        model = new Model(MODELS_DIR "/SciFiHelmet.gltf", TEXTURES_DIR "/PBR/SciFiHelmet");
+        model = new ModelLegacy(MODELS_DIR "/SciFiHelmet.gltf", TEXTURES_DIR "/PBR/SciFiHelmet");
         break;
     case MODEL_CERBERUS:
-        model = new Model(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
+        model = new ModelLegacy(MODELS_DIR "/Cerberus/Cerberus_LP.FBX", MODELS_DIR "/Cerberus/Textures");
         break;
     case MODEL_PINE:
-        model = new Model(MODELS_DIR "/ThinMatrix/pine.obj", TEXTURES_DIR "/ThinMatrix");
+        model = new ModelLegacy(MODELS_DIR "/ThinMatrix/pine.obj", TEXTURES_DIR "/ThinMatrix");
         break;
     case MODEL_BOULDER:
-        model = new Model(MODELS_DIR "/ThinMatrix/boulder.obj", TEXTURES_DIR "/ThinMatrix");
+        model = new ModelLegacy(MODELS_DIR "/ThinMatrix/boulder.obj", TEXTURES_DIR "/ThinMatrix");
         break;
     default:
-        model = new Model(MODELS_DIR "/Stone_Carved/tf3pfhzda_LOD0.fbx");
+        model = new ModelLegacy(MODELS_DIR "/Stone_Carved/tf3pfhzda_LOD0.fbx");
         break;
     }
     return model;
@@ -2108,7 +2108,7 @@ void SceneEditor::SetUniformsShaderEditor(H2M::RefH2M<MoravaShader> shaderEditor
     shaderEditor->SetInt("shadowMap", 2);
 }
 
-void SceneEditor::SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEditorPBR, H2M::RefH2M<MoravaTexture> texture, H2M::RefH2M<Material> material, SceneObject* sceneObject)
+void SceneEditor::SetUniformsShaderEditorPBR(H2M::RefH2M<MoravaShader> shaderEditorPBR, H2M::RefH2M<MoravaTexture> texture, H2M::RefH2M<MaterialLegacy> material, SceneObject* sceneObject)
 {
     shaderEditorPBR->Bind();
 
@@ -2176,7 +2176,7 @@ void SceneEditor::SetUniformsShaderHybridAnimPBR(H2M::RefH2M<MoravaShader> shade
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", RendererBasic::GetProjectionMatrix() * m_Camera->GetViewMatrix());
     shaderHybridAnimPBR->SetFloat3("u_CameraPosition", m_Camera->GetPosition());
 
-    H2M::RefH2M<Material> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
+    H2M::RefH2M<MaterialLegacy> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
 
     baseMaterial->GetTextureAlbedo()->Bind(m_SamplerSlots["albedo"]);
     baseMaterial->GetTextureNormal()->Bind(m_SamplerSlots["normal"]);
@@ -2652,7 +2652,7 @@ void SceneEditor::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::st
         float runningTime = ((float)glfwGetTime() * 1000.0f - m_StartTimestamp) / 1000.0f;
 
         H2M::RefH2M<MoravaTexture> texture = ResourceManager::HotLoadTexture(object->textureName);
-        H2M::RefH2M<Material> material = ResourceManager::HotLoadMaterial(object->materialName);
+        H2M::RefH2M<MaterialLegacy> material = ResourceManager::HotLoadMaterial(object->materialName);
 
         // Don't render Lights (id = 0 to 8), it's done in RenderLightSources()
         if (object->name.substr(0, 6) == "Light.")

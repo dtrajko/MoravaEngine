@@ -29,7 +29,7 @@ namespace H2M
 
 	private:
 		EntityH2M m_Entity;
-		friend class SceneH2M;
+		friend class SceneLegacy;
 	};
 
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "LearnOpenGL/ModelJoey.h"
@@ -8,7 +8,7 @@
 #include "SSAO/SSAO.h"
 
 
-class SceneBloom : public Scene
+class SceneBloom : public AppScene
 {
 
 public:

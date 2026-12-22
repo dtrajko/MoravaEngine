@@ -15,7 +15,7 @@
 #include "Core/Util.h"
 #include "H2M/Core/Math/RayH2M.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 
 #include "imgui.h"
@@ -1148,7 +1148,7 @@ static void ManipulatePrimarySelection()
 	// The probe volume: translate moves its box, scale sizes it along the world's axes; it can't be turned
 	if (s_ProbeVolumeEntity != NoEntity && s_EditorSelection.GetPrimary() == s_ProbeVolumeEntity)
 	{
-		const bool movable = Scene::s_ImGuizmoType == ImGuizmo::OPERATION::TRANSLATE || Scene::s_ImGuizmoType == ImGuizmo::OPERATION::SCALE;
+		const bool movable = AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::TRANSLATE || AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::SCALE;
 		if (movable && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
 			ImGuizmo::SetOrthographic(false);
@@ -1159,7 +1159,7 @@ static void ManipulatePrimarySelection()
 			if (ImGuizmo::Manipulate(
 				glm::value_ptr((*s_Camera).GetViewMatrix()),
 				glm::value_ptr((*s_Camera).GetProjectionMatrix()),
-				(ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+				(ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
 				ImGuizmo::WORLD,
 				glm::value_ptr(world),
 				nullptr,
@@ -1177,13 +1177,13 @@ static void ManipulatePrimarySelection()
 	// An Empty: the gizmo moves, turns and scales it (and so its children), as a model
 	if (const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) && GetEntityKind(primary) == EntityKind::Empty)
 	{
-		if (Scene::s_ImGuizmoType != -1 && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
+		if (AppScene::s_ImGuizmoType != -1 && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
 			ImGuizmo::SetOrthographic(false);
 			ImGuizmo::SetDrawlist();
 			ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
 			float snapValues[3] = { 0.5f, 0.5f, 0.5f };
-			if (Scene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE)
+			if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE)
 			{
 				snapValues[0] = snapValues[1] = snapValues[2] = 45.0f;
 			}
@@ -1191,7 +1191,7 @@ static void ManipulatePrimarySelection()
 			if (ImGuizmo::Manipulate(
 				glm::value_ptr((*s_Camera).GetViewMatrix()),
 				glm::value_ptr((*s_Camera).GetProjectionMatrix()),
-				(ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+				(ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
 				ImGuizmo::WORLD,
 				glm::value_ptr(world),
 				nullptr,
@@ -1208,7 +1208,7 @@ static void ManipulatePrimarySelection()
 	if (const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) &&
 		(GetEntityKind(primary) == EntityKind::Sound || GetEntityKind(primary) == EntityKind::Camera))
 	{
-		if (Scene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE && GetEntityKind(primary) == EntityKind::Camera &&
+		if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE && GetEntityKind(primary) == EntityKind::Camera &&
 			s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
 			ImGuizmo::SetOrthographic(false);
@@ -1216,7 +1216,7 @@ static void ManipulatePrimarySelection()
 			ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
 			ManipulateCameraRotation(primary, Input::IsKeyPressed(KeyH2M::LeftControl));
 		}
-		else if (Scene::s_ImGuizmoType == ImGuizmo::OPERATION::TRANSLATE && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
+		else if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::TRANSLATE && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
 			ImGuizmo::SetOrthographic(false);
 			ImGuizmo::SetDrawlist();
@@ -1239,27 +1239,27 @@ static void ManipulatePrimarySelection()
 	}
 
 	// The gizmo moves the selected point or spot light, or else the model or mesh selected in the Models and Meshes panel (or picked with the mouse)
-	if (Scene::s_ImGuizmoType != -1 && s_SelectedLightKind != LightKind::None && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
+	if (AppScene::s_ImGuizmoType != -1 && s_SelectedLightKind != LightKind::None && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 	{
 		ImGuizmo::SetOrthographic(false);
 		ImGuizmo::SetDrawlist();
 		ImGuizmo::SetRect(s_ViewportImageMin.x, s_ViewportImageMin.y, s_ViewportImageSize.x, s_ViewportImageSize.y);
 		if (s_SelectedLightKind == LightKind::Sun)
 		{
-			ManipulateSun(Scene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
+			ManipulateSun(AppScene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
 		}
 		else
 		{
-			ManipulateSelectedLight(Scene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
+			ManipulateSelectedLight(AppScene::s_ImGuizmoType, Input::IsKeyPressed(KeyH2M::LeftControl));
 		}
 		return;
 	}
 
 	// The water: translate moves it (its position and height), rotate turns it around Y only (it is always level), scale
 	// resizes it along its own X and Z (a flat surface: no height scale)
-	if (Scene::s_ImGuizmoType != -1 && s_WaterSelected && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
+	if (AppScene::s_ImGuizmoType != -1 && s_WaterSelected && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 	{
-		ImGuizmo::OPERATION operation = (ImGuizmo::OPERATION)Scene::s_ImGuizmoType;
+		ImGuizmo::OPERATION operation = (ImGuizmo::OPERATION)AppScene::s_ImGuizmoType;
 		ImGuizmo::MODE mode = ImGuizmo::WORLD;
 		float snap = 1.0f;
 		if (operation == ImGuizmo::OPERATION::ROTATE)
@@ -1301,7 +1301,7 @@ static void ManipulatePrimarySelection()
 	}
 
 	const EnvMapVulkanEntityID selectedModel = GetSelectedModel();
-	if (Scene::s_ImGuizmoType == -1 || selectedModel == NoEntity || s_ViewportImageSize.x <= 0.0f || s_ViewportImageSize.y <= 0.0f)
+	if (AppScene::s_ImGuizmoType == -1 || selectedModel == NoEntity || s_ViewportImageSize.x <= 0.0f || s_ViewportImageSize.y <= 0.0f)
 	{
 		return;
 	}
@@ -1314,7 +1314,7 @@ static void ManipulatePrimarySelection()
 
 	// Snapping with Ctrl: 1 unit for translation/scale, 45 degrees for rotation
 	bool snap = Input::IsKeyPressed(KeyH2M::LeftControl);
-	float snapValue = Scene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE ? 45.0f : 1.0f;
+	float snapValue = AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE ? 45.0f : 1.0f;
 	float snapValues[3] = { snapValue, snapValue, snapValue };
 
 	// A selected part of a multi-part model: the gizmo moves the part. It sits at the center of the part's bounding box
@@ -1329,7 +1329,7 @@ static void ManipulatePrimarySelection()
 		if (ImGuizmo::Manipulate(
 			glm::value_ptr((*s_Camera).GetViewMatrix()),
 			glm::value_ptr((*s_Camera).GetProjectionMatrix()),
-			(ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+			(ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
 			ImGuizmo::WORLD,
 			glm::value_ptr(world),
 			nullptr,
@@ -1344,7 +1344,7 @@ static void ManipulatePrimarySelection()
 	if (ImGuizmo::Manipulate(
 		glm::value_ptr((*s_Camera).GetViewMatrix()),
 		glm::value_ptr((*s_Camera).GetProjectionMatrix()),
-		(ImGuizmo::OPERATION)Scene::s_ImGuizmoType,
+		(ImGuizmo::OPERATION)AppScene::s_ImGuizmoType,
 		ImGuizmo::WORLD,
 		glm::value_ptr(transform),
 		nullptr,
@@ -1468,16 +1468,16 @@ static void UpdateImGuizmo(Window* mainWindow)
 	if (!ImGui::GetIO().WantTextInput)
 	{
 		if (Input::IsKeyPressed(KeyH2M::D1))
-			Scene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
+			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
 
 		if (Input::IsKeyPressed(KeyH2M::D2))
-			Scene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
+			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
 
 		if (Input::IsKeyPressed(KeyH2M::D3))
-			Scene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
+			AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
 
 		if (Input::IsKeyPressed(KeyH2M::D4))
-			Scene::s_ImGuizmoType = -1;
+			AppScene::s_ImGuizmoType = -1;
 	}
 
 	// The gizmo is on the primary selected entity. The other selected entities that can move go along: the change of the

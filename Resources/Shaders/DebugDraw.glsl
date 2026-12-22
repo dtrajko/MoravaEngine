@@ -1,4 +1,4 @@
-// Debug drawings in the world (SceneEnvMapVulkan, see EnvMapVulkanDebugDraw): triangles, lines and dots of the debug
+// Debug drawings in the world (see EnvMapVulkanDebugDraw): triangles, lines and dots of the debug
 // views (the Navigation view), drawn into the editor overlay after tonemapping and hidden by the scene: each pixel is
 // tested here against the scene's depth, and what the scene hides is drawn with a fraction of its alpha.
 //

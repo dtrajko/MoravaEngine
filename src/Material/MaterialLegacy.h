@@ -43,16 +43,16 @@ enum class MaterialFlag
 };
 
 
-class Material : public H2M::MaterialH2M
+class MaterialLegacy : public H2M::MaterialH2M
 {
 public:
-	Material();
-	Material(float specularIntensity, float shininess);
-	Material(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess); // based on LearnOpenGL material classint
-	Material(int albedo, int specular, int normal, float shininess); // used in SceneNanosuit
-	Material(H2M::RefH2M<H2M::ShaderH2M> shader); // based on H2M::Material contructor
-	Material(TextureInfo textureInfoGold, float specularIntensity, float shininess); // PBR/IBL Material Workflow
-	virtual ~Material() override;
+	MaterialLegacy();
+	MaterialLegacy(float specularIntensity, float shininess);
+	MaterialLegacy(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess); // based on LearnOpenGL material classint
+	MaterialLegacy(int albedo, int specular, int normal, float shininess); // used in SceneNanosuit
+	MaterialLegacy(H2M::RefH2M<H2M::ShaderH2M> shader); // based on H2M::Material contructor
+	MaterialLegacy(TextureInfo textureInfoGold, float specularIntensity, float shininess); // PBR/IBL Material Workflow
+	virtual ~MaterialLegacy() override;
 
 	/**** BEGIN virtual methods defined in HazelMaterial ****/
 

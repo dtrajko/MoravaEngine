@@ -1,7 +1,7 @@
 #pragma once
 
 #include "H2M/Core/Events/ApplicationEventH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 
 #include "Camera/Camera.h"
 #include "Camera/CameraController.h"
@@ -17,9 +17,9 @@
 #include "Light/LightManager.h"
 #include "Light/PointLight.h"
 #include "Light/SpotLight.h"
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 #include "Mesh/Mesh.h"
-#include "Mesh/Model.h"
+#include "Mesh/ModelLegacy.h"
 #include "Renderer/RendererBasic.h"
 #include "Skybox/Skybox.h"
 #include "Texture/MoravaTexture.h"
@@ -85,11 +85,11 @@ struct SceneSettings
 
 class LightManager;
 
-class Scene : public H2M::SceneH2M
+class AppScene : public H2M::SceneLegacy
 {
 public:
-	Scene();
-	virtual ~Scene();
+	AppScene();
+	virtual ~AppScene();
 
 	virtual void Update(float timestep, Window* mainWindow);
 	virtual void UpdateImGui(float timestep, Window* mainWindow) = 0;
@@ -119,8 +119,8 @@ public:
 	static inline SceneSettings GetSettings() { return sceneSettings; }
 	std::map<std::string, H2M::RefH2M<MoravaTexture>> GetTextures() const { return textures; }
 	std::map<std::string, GLuint> GetTextureSlots() const { return textureSlots; }
-	inline std::map<std::string, Material*> GetMaterials() const { return materials; }
-	inline std::map<std::string, Model*> GetModels() const { return models; }
+	inline std::map<std::string, MaterialLegacy*> GetMaterials() const { return materials; }
+	inline std::map<std::string, ModelLegacy*> GetModels() const { return models; }
 	inline std::map<std::string, Mesh*> GetMeshes() const { return meshes; }
 	inline WaterManager* GetWaterManager() const { return m_WaterManager; }
 	inline std::shared_ptr<Skybox> GetSkybox() const { return m_Skybox; }
@@ -166,8 +166,8 @@ protected:
 	std::map<std::string, H2M::RefH2M<MoravaTexture>> textures;
 	std::map<std::string, GLuint> textureSlots;
 	std::map<std::string, Mesh*> meshes;
-	std::map<std::string, Model*> models;
-	std::map<std::string, Material*> materials;
+	std::map<std::string, ModelLegacy*> models;
+	std::map<std::string, MaterialLegacy*> materials;
 
 	std::map<std::string, float> m_ProfilerResults;
 

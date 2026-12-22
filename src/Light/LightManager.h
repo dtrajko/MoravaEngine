@@ -4,7 +4,7 @@
 #include "Light/DirectionalLight.h"
 #include "Light/PointLight.h"
 #include "Light/SpotLight.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
 struct SceneSettings;

@@ -102,7 +102,7 @@ void SceneDeferred::SetupLights()
 
 void SceneDeferred::Update(float timestep, Window* mainWindow)
 {
-    Scene::Update(timestep, mainWindow);
+    AppScene::Update(timestep, mainWindow);
 
     UpdateCooldown(timestep);
 }

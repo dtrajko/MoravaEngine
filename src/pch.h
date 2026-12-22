@@ -13,9 +13,9 @@
 #include "Core/ResourceManager.h"
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "ImGui/ImGuiWrapper.h"
-#include "Material/Material.h"
+#include "Material/MaterialLegacy.h"
 #include "Mesh/Mesh.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Shader/MoravaShader.h"
 #if defined(GRAPHICS_API_OPENGL)
 #include "Texture/TextureCubemap.h"
@@ -40,7 +40,7 @@
 #include "H2M/Renderer/VertexArrayH2M.h"
 #include "H2M/Renderer/VertexBufferH2M.h"
 #include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneH2M.h"
+#include "H2M/Scene/SceneLegacy.h"
 #include "H2M/Scene/EntityH2M.h"
 
 // GLM

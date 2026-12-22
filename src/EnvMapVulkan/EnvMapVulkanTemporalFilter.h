@@ -9,7 +9,7 @@
 
 
 /**
- * The temporal filter (SceneEnvMapVulkan, Phase F of docs/rendering/SSAO_GI_RayTracing_Guide.html): averages a noisy
+ * The temporal filter (EditorAppScene, Phase F of docs/rendering/SSAO_GI_RayTracing_Guide.html): averages a noisy
  * image over the frames. Made for the ambient occlusion and meant for every later effect that has a few samples per
  * pixel and frame (ray-traced occlusion and reflections): one filter object per effect.
  *

@@ -163,8 +163,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   textures and framebuffers through their interfaces) built 2026-12-22 on branch <code>rhi-r4.4b</code>
   (<a href="#r44b-built">R4.4b as built</a>), merged; R4.4c (the renderer's constant buffers its own, H2M's shader and
   material through their interfaces, the build check) built 2026-12-22 on branch <code>rhi-r4.4c</code>
-  (<a href="#r44c-built">R4.4c as built</a>): no Vulkan is left in the renderer, and R is complete. Next H (with the
-  folder's name), then <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  (<a href="#r44c-built">R4.4c as built</a>), merged: no Vulkan is left in the renderer, and R is complete. H, the
+  renames, in five PRs: H1 (the old classes give up the plain names) built 2026-12-22 on branch <code>rename-h1</code>
+  (<a href="#h1-built">H1 as built</a>); then H2 to H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -206,6 +207,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-w0">W0 the browser spike</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
+    <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1294,31 +1296,122 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     </ul>
   </div>
   <div class="table-wrap" id="h-names-table"><table>
-    <tr><th>Class today</th><th>What it does (2026-12-20)</th><th>Its name</th></tr>
+    <tr><th>Class today</th><th>What it does (checked 2026-12-22)</th><th>Its name (agreed with the user, 2026-12-22)</th></tr>
     <tr><td><code>EnvMapVulkanRenderer</code></td><td>The renderer</td><td><code>Renderer</code></td></tr>
     <tr><td><code>RendererH2M</code></td><td>The shader library, the render command queue (<code>Submit</code>), the default
-      textures, the configuration and capabilities</td><td><code>RenderResources</code> or <code>RenderServices</code>
-      (open)</td></tr>
+      textures, the environment maps' making, the backend's start and stop, the frames' begin and end, the
+      capabilities: it holds things and does things</td><td><code>RenderServices</code></td></tr>
     <tr><td><code>Renderer</code> (<code>src/Renderer</code>)</td><td>The old OpenGL scenes' base renderer</td>
       <td><code>RendererLegacy</code></td></tr>
     <tr><td><code>EnvMapVulkanScene</code></td><td>The scene (its EnTT registry, the components)</td><td><code>Scene</code></td></tr>
     <tr><td><code>SceneH2M</code></td><td>Hazel's scene: the OpenGL, DirectX 11 and HazelVulkan paths only</td>
       <td><code>SceneLegacy</code></td></tr>
     <tr><td><code>Scene</code> (<code>src/Scene</code>)</td><td>The base of the application's modes (<code>SceneEnvMapVulkan</code>...)</td>
-      <td><code>AppScene</code> (the user)</td></tr>
+      <td><code>AppScene</code></td></tr>
+    <tr><td><code>SceneEnvMapVulkan</code> (<code>src/Scene</code>)</td><td>The editor's application mode: its camera, the
+      user preferences, the environment map's choice (the editor only, not the player)</td><td><code>EditorAppScene</code></td></tr>
     <tr><td><code>EnvMapVulkanMaterial</code></td><td>The material (<code>.mmat</code>)</td><td><code>Material</code></td></tr>
     <tr><td><code>MaterialH2M</code></td><td>Hazel's material of named shader values; the old OpenGL material's base</td>
-      <td><code>ShaderMaterial</code> or <code>MaterialLegacy</code> (the user: either)</td></tr>
+      <td><code>ShaderMaterial</code> (in use: the fullscreen passes and the <code>.mmat</code> material's values)</td></tr>
+    <tr><td><code>EnvMapMaterial</code> (<code>src/EnvMap</code>)</td><td>The old PBR material of texture sets (Hazel's
+      hierarchy panel, the old material library)</td><td><code>PBRMaterialLegacy</code></td></tr>
+    <tr><td><code>EnvMapVulkanMaterialLibrary</code></td><td>The materials of the open scene and project</td>
+      <td><code>MaterialLibrary</code></td></tr>
+    <tr><td><code>MaterialLibrary</code> (<code>src/Material</code>)</td><td>The old OpenGL material library (only its
+      <code>Cleanup</code> runs)</td><td><code>MaterialLibraryLegacy</code></td></tr>
     <tr><td><code>Material</code> (<code>src/Material</code>)</td><td>The OpenGL material</td><td><code>MaterialLegacy</code></td></tr>
     <tr><td><code>ModelH2M</code></td><td>The model (meshes, levels of detail, skeleton, animation)</td><td><code>Model</code></td></tr>
     <tr><td><code>Model</code> (<code>src/Mesh</code>)</td><td>The OpenGL model</td><td><code>ModelLegacy</code></td></tr>
-    <tr><td><code>MeshH2M</code></td><td>A part of a model (as <code>MeshPartComponent</code>)</td><td><code>MeshPart</code> (the user)</td></tr>
+    <tr><td><code>MeshH2M</code></td><td>A part of a model (as <code>MeshPartComponent</code>)</td><td><code>MeshPart</code></td></tr>
+    <tr><td><code>SceneRendererH2M</code></td><td>Hazel's scene renderer; the renderer calls only its
+      <code>Init</code>, which is empty (<code>#if 0</code>)</td><td><code>SceneRendererLegacy</code> (the call goes)</td></tr>
+    <tr><td><code>EnvMapSceneRenderer</code></td><td>The old OpenGL environment map renderer (<code>EnvMapEditorLayer</code>'s)</td>
+      <td><code>EnvMapSceneRendererLegacy</code></td></tr>
+    <tr><td><code>EnvMapVulkanSceneRenderer</code></td><td>A stub that only keeps a line width, made by the editor layer
+      with a null scene, never drawing</td><td>Removed</td></tr>
+    <tr><td><code>EnvMapVulkanEditorLayer</code></td><td>The layer that hosts the editor (<code>src/Editor</code>):
+      <code>Editor::Init</code>, its update and windows, the menu's shortcuts</td><td><code>EditorLayer</code> (its unused
+      H2M members go: 4 <code>SceneH2M</code>, 3 scene renderers, a <code>MaterialH2M</code>, Hazel's panels)</td></tr>
+    <tr><td><code>EnvMapEditorLayer</code></td><td>The old OpenGL environment map editor (made only by
+      <code>SceneHazelEnvMap</code>, which isn't linked)</td><td><code>EditorLayerLegacy</code></td></tr>
+    <tr><td><code>ImGuiLayerH2M</code></td><td>The ImGui layers' base and the factory choosing one for the graphics API</td>
+      <td><code>ImGuiLayer</code></td></tr>
+    <tr><td><code>EnvMapVulkanImGuiLayer</code></td><td>The editor's ImGui layer, through <code>RHI::ImGuiRenderer</code>
+      (no Vulkan in it); the player has none</td><td><code>RHIImGuiLayer</code></td></tr>
   </table></div>
-  <p>The rest of the table (the other collisions of the <a href="../engine/H2M_Rename_Inventory.md">inventory</a> and
-    about 80 <code>EnvMap</code> types: most lose the prefix, a few need a real name, such as <code>EnvMapVulkanRHI</code>,
-    <code>EnvMapVulkanUI</code>, <code>EnvMapVulkanSharedData</code>, <code>EnvMapVulkanStorageScope</code>) is written
-    when the campaign starts, after R4. To check then: <code>src/EnvMapVulkan/EnvMapVulkanEditorLayer</code> is still
-    compiled and holds <code>SceneH2M</code> and <code>MaterialH2M</code> members: maybe unused.</p>
+  <p>Also agreed (2026-12-22): the folders: <code>src/Renderer</code> (the old one) becomes <code>src/Renderer_Legacy</code>
+    (as <code>src/Editor_Legacy</code>) and <code>src/EnvMapVulkan</code> becomes <code>src/Renderer</code>; the namespace
+    <code>H2M</code> goes (its classes join the global namespace, as the rest of the engine's; only the RHI keeps one); the
+    macros <code>H2M_X</code> become <code>MORAVA_X</code> (where a <code>MORAVA_X</code> exists already, the duplicate
+    goes); the namespace <code>EnvMapVulkanRHI</code> (the passes' helpers) becomes <code>PassHelpers</code>
+    (<code>EnvMapVulkanRHIPass.h</code>: <code>PassHelpers.h</code>); <code>EnvMapVulkanUI</code> (the game UI's GPU side)
+    becomes <code>UIRenderer</code>; <code>EnvMapSharedData</code> keeps its name (no other class has it). The cameras: <code>CameraH2M</code> (the base of
+    every camera) becomes <code>Camera</code>, the old <code>Camera</code> (the editor's free-look camera) <code>FlyCamera</code>,
+    <code>SceneCameraH2M</code> <code>SceneCamera</code>, <code>EditorCameraH2M</code> <code>EditorCameraLegacy</code>.
+    <code>LogH2M</code> goes (the <code>H2M_</code> macros log through <code>Log</code>; its lines' <code>HAZEL:</code> and
+    <code>APP:</code> become <code>MORAVA_CORE:</code> and <code>MORAVA:</code>); <code>TimerH2M</code> and
+    <code>FileDialogsH2M</code> (unused) go. The live classes get the plain names: <code>AABB_H2M</code> <code>AABB</code>,
+    <code>EnvMapVulkanPointLight</code>, <code>...SpotLight</code>, <code>...DirectionalLight</code>,
+    <code>...LightEnvironment</code>, <code>...BloomSettings</code> lose the prefix, <code>EnvMapVulkanLightsGPU</code>
+    <code>LightsGPU</code>, <code>FramebufferSpecificationH2M</code>, <code>LayerH2M</code>, <code>EventH2M</code> lose the
+    suffix; their old twins become <code>...Legacy</code> (<code>AABBLegacy</code>, <code>src/Light</code>'s
+    <code>LightLegacy</code>, <code>PointLightLegacy</code>..., <code>FramebufferSpecificationLegacy</code>,
+    <code>BloomSettingsLegacy</code>), and so do Hazel's: <code>SceneLightLegacy</code>, <code>LightEnvironmentLegacy</code>,
+    <code>HazelBloomSettingsLegacy</code>, <code>EntityLegacy</code>, <code>AssetTypeLegacy</code>, the
+    <code>...ComponentH2M</code> components <code>...ComponentLegacy</code>, <code>SceneRendererOptionsLegacy</code>; the old
+    <code>EnvMap</code> renderer's <code>SceneRendererOptions</code> becomes <code>EnvMapOptionsLegacy</code>. A clash found
+    later follows the rule: the live class the plain name, the other <code>...Legacy</code>. The folder <code>src/H2M</code>
+    (the user, 2026-12-22): its classes in use move to the engine's folders (<code>Core</code> and <code>Utilities</code> to
+    <code>src/Core</code>; <code>Renderer</code> to <code>src/Renderer/Resources</code>; <code>Platform/Vulkan</code>,
+    <code>OpenGL</code>, <code>GLFW</code> to <code>src/Platform/...</code>; <code>Scene</code> to <code>src/Scene</code>;
+    <code>Asset</code>, <code>Project</code>, <code>ImGui</code> to <code>src/Assets</code>, <code>src/Project</code>,
+    <code>src/ImGui</code>), and what nothing uses stays where it is: the folder is renamed <code>src/Legacy</code> (with
+    Hazel's editor panels and the two old C# projects, <code>Hazel-ScriptCore</code> and <code>ExampleApp</code>, which no
+    build makes). The PRs: H1 the
+    Legacy renames that free the plain names and the removals; H2 the core and the macros; H3 the renderer and its folder;
+    H4 the scene, the components and the models; H5 the editor, the platform layer and the namespace. The rest of the
+    table (the other collisions of the <a href="../engine/H2M_Rename_Inventory.md">inventory</a> and the other
+    <code>EnvMap</code> types, most of which only lose the prefix) is written with each PR of the campaign. Checked 2026-12-22, by the linker's maps: of the 460 source files, 277 are linked into
+    the editor or the player; 170 of the 212 H2M types and 62 of the 64 <code>EnvMap</code> types are used in linked
+    code. <code>EnvMapVulkanEditorLayer</code> is in use (it hosts the editor); its H2M members aren't.</p>
+  <div class="box ok" id="h1-built"><b>As built: H1 (2026-12-22, branch rename-h1) <a class="permalink" href="#h1-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The README's player section</b> keeps the player's command lines; the rest (projects, input, physics, C#,
+        prefabs, animation, cameras, audio) moved to <code>docs/engine/Projects_And_Gameplay.md</code> (the branch's first
+        commit).</li>
+      <li><b>The old classes give up the plain names</b> (the classes in use get them in H2 to H5):
+        <code>Renderer</code> (<code>src/Renderer</code>) <code>RendererLegacy</code>, <code>Scene</code>
+        (<code>src/Scene</code>) <code>AppScene</code>, <code>SceneEnvMapVulkan</code> <code>EditorAppScene</code>,
+        <code>SceneH2M</code> <code>SceneLegacy</code>, <code>Material</code> and <code>MaterialLibrary</code>
+        (<code>src/Material</code>) <code>MaterialLegacy</code> and <code>MaterialLibraryLegacy</code>, <code>Model</code>
+        (<code>src/Mesh</code>) <code>ModelLegacy</code>, <code>SceneRendererH2M</code> <code>SceneRendererLegacy</code>,
+        and the old OpenGL environment map editor's <code>EnvMapMaterial</code> <code>PBRMaterialLegacy</code>,
+        <code>EnvMapEditorLayer</code> <code>EditorLayerLegacy</code>, <code>EnvMapSceneRenderer</code>
+        <code>EnvMapSceneRendererLegacy</code>; their files too. The folders keep their names until H3 (the old
+        <code>src/Renderer</code> still holds classes in use: <code>QualityTier.h</code>, <code>VulkanSupport</code>).</li>
+      <li><b>Removed</b>: <code>EnvMapVulkanSceneRenderer</code> (a stub that only kept a line width); the editor layer's
+        Hazel leftovers (its four <code>SceneH2M</code> scenes, three scene renderers, a <code>MaterialH2M</code>, Hazel's
+        panels and editor cameras, its empty methods, and the editor textures and icons it loaded and never drew):
+        <code>EnvMapVulkanEditorLayer</code> now only starts, updates and stops the editor; the renderer's call of
+        <code>SceneRendererH2M::Init</code>, which was empty.</li>
+      <li><b>Made by a tool</b>, <code>Tools/Refactoring/rename_identifiers.py</code>, from a list
+        (<code>Tools/Refactoring/Renames/H1.txt</code>), for the rest of the campaign too: a distinctive name
+        (<code>SceneH2M</code>) is replaced everywhere; a common one (<code>Scene</code>, <code>Model</code>) only where the
+        code names the class (not in comments and strings, not after <code>.</code>, <code>-&gt;</code> or another
+        class's <code>::</code>, as <code>AssetType::Scene</code> or <code>tinygltf::Model</code>, not in an enum's braces,
+        not as the name of a variable or field, as <code>glm::mat4 Model;</code>); a moved file's includes are
+        rewritten.</li>
+      <li><b>Builds</b>: <code>Scene/EditorAppScene</code> lost "Vulkan" from its path, by which CMake gives files to the
+        Vulkan build: <code>MORAVA_SOURCES_OF_VULKAN</code> names it (and <code>Tools/Testing/gcc-check.sh</code>). The
+        shaders' first comments no longer name the scene class.</li>
+      <li><b>Checked</b>: built for Vulkan (the editor, the player) and OpenGL; for DirectX 11 compiled (201 sources), its link
+        left to CI (DirectXTex's shader step fails in a local build folder); GCC (81 changed sources, for Vulkan and
+        OpenGL); the renderer still without Vulkan (<code>vulkan-free-check.sh</code>, 88 files); Vulkan's synchronization
+        validation without messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2);
+        the Outpost test section by section (its 17 failing checks fail on master too: the map's camera and arrow, the
+        ragdolls' deaths, the Controls screen's rows, tests older than those changes) and the Racing test driver's lap.</li>
+    </ul>
+  </div>
 </section>
 
 <section id="checks">

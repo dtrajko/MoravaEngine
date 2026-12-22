@@ -14,7 +14,7 @@
 
 
 /**
- * G-buffer (SceneEnvMapVulkan): per-pixel surface data written by a prepass before the scene pass (Phase A of
+ * G-buffer (EditorAppScene): per-pixel surface data written by a prepass before the scene pass (Phase A of
  * docs/rendering/SSAO_GI_RayTracing_Guide.html). SSAO, the probes' debug views and later the ray-traced effects read it,
  * and the scene pass tests against its depth (EQUAL), so the PBR shader runs once per pixel.
  *

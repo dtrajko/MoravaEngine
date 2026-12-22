@@ -11,12 +11,12 @@
 #include <string>
 
 
-class Model
+class ModelLegacy
 {
 public:
-	Model();
-	Model(const std::string& fileName, const std::string& texturesPath = "");
-	~Model();
+	ModelLegacy();
+	ModelLegacy(const std::string& fileName, const std::string& texturesPath = "");
+	~ModelLegacy();
 
 	void Update(glm::vec3 scale);
 	void Render(uint32_t txSlotDiffuse, uint32_t txSlotNormal, bool useNormalMaps);

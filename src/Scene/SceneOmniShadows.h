@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
-class SceneOmniShadows : public Scene
+class SceneOmniShadows : public AppScene
 {
 
 public:

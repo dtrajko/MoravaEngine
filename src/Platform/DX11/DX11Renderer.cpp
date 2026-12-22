@@ -15,7 +15,7 @@
 #include "DX11IndexBuffer.h"
 #include "DX11VertexLayout.h"
 
-#include "Material/MaterialLibrary.h"
+#include "Material/MaterialLibraryLegacy.h"
 #include "Editor_Legacy/MaterialEditorPanel.h"
 
 #include "imgui.h"
@@ -65,14 +65,14 @@ static H2M::RefH2M<DX11Texture2D> s_DepthStencil;
 
 static bool s_DeferredRenderingEnabled = true;
 
-/**** BEGIN variables from the EnvMapEditorLayer ****/
+/**** BEGIN variables from the EditorLayerLegacy ****/
 
 static EventCooldown s_ResizeViewport = { 0.0f, 1.0f };
 
 static H2M::RefH2M<H2M::Texture2D_H2M> s_CheckerboardTexture;
 
-static H2M::RefH2M<EnvMapMaterial> s_DefaultMaterial;
-static H2M::RefH2M<EnvMapMaterial> s_LightMaterial;
+static H2M::RefH2M<PBRMaterialLegacy> s_DefaultMaterial;
+static H2M::RefH2M<PBRMaterialLegacy> s_LightMaterial;
 
 static H2M::RefH2M<MoravaFramebuffer> s_RenderFramebuffer;
 static H2M::RefH2M<MoravaFramebuffer> s_PostProcessingFramebuffer;
@@ -212,20 +212,20 @@ void DX11Renderer::Init()
 
 	/**** END DirectX 11 Init (from DX11TestLayer::OnAttach) ****/
 
-	/**** BEGIN the code from the EnvMapEditorLayer constructor ****/
+	/**** BEGIN the code from the EditorLayerLegacy constructor ****/
 
 	// Create a default material
-	s_DefaultMaterial = MaterialLibrary::CreateDefaultMaterial("MAT_DEF");
-	MaterialLibrary::AddEnvMapMaterial(s_DefaultMaterial->GetUUID(), s_DefaultMaterial);
+	s_DefaultMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_DEF");
+	MaterialLibraryLegacy::AddEnvMapMaterial(s_DefaultMaterial->GetUUID(), s_DefaultMaterial);
 
-	EnvMapEditorLayer::s_DefaultMaterial = s_DefaultMaterial; // try to remove this dependency in SceneHierarchyPanel::DrawComponents
+	EditorLayerLegacy::s_DefaultMaterial = s_DefaultMaterial; // try to remove this dependency in SceneHierarchyPanel::DrawComponents
 
 	// Create the light material
-	s_LightMaterial = MaterialLibrary::CreateDefaultMaterial("MAT_LIGHT");
+	s_LightMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_LIGHT");
 	// Load Hazel/Renderer/HazelTexture
 	s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/light_bulb.png", true);
 	s_LightMaterial->GetAlbedoInput().UseTexture = true;
-	MaterialLibrary::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
+	MaterialLibraryLegacy::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
 
 	s_CheckerboardTexture = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/Hazel/Checkerboard.png", true);
 
@@ -235,7 +235,7 @@ void DX11Renderer::Init()
 
 	SetupRenderFramebuffer();
 
-	/****END the code from the EnvMapEditorLayer constructor ****/
+	/****END the code from the EditorLayerLegacy constructor ****/
 }
 
 void DX11Renderer::Shutdown()
@@ -569,7 +569,7 @@ void DX11Renderer::DisplaySubmeshMaterialSelector(bool* p_open)
 			meshName = (selectedSubmesh.Mesh) ? selectedSubmesh.Mesh->MeshName : "N/A";
 			if (selectedSubmesh.Mesh)
 			{
-				submeshUUID = MaterialLibrary::GetSubmeshUUID(entity, selectedSubmesh.Mesh);
+				submeshUUID = MaterialLibraryLegacy::GetSubmeshUUID(entity, selectedSubmesh.Mesh);
 			}
 		}
 
@@ -584,22 +584,22 @@ void DX11Renderer::DisplaySubmeshMaterialSelector(bool* p_open)
 		// Drop down for selecting a material for a specific submesh
 		std::vector<std::string> materialNameStrings;
 		int index = 0;
-		for (auto& material : MaterialLibrary::s_EnvMapMaterials) {
+		for (auto& material : MaterialLibraryLegacy::s_EnvMapMaterials) {
 			materialNameStrings.push_back(material.second->GetName());
 		}
 
 		std::string submeshMaterialName = materialNameStrings.size() ? materialNameStrings[0] : "N/A";
 
 		MaterialUUID materialUUID;
-		if (MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
-			materialUUID = MaterialLibrary::s_SubmeshMaterialUUIDs.at(submeshUUID);
+		if (MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID) != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
+			materialUUID = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.at(submeshUUID);
 		}
 		int selectedMaterial = -1;
 
 		if (ImGui::BeginCombo("Material", submeshMaterialName.c_str()))
 		{
 			size_t emm_index = 0;
-			for (auto emm_it = MaterialLibrary::s_EnvMapMaterials.begin(); emm_it != MaterialLibrary::s_EnvMapMaterials.end(); emm_it++)
+			for (auto emm_it = MaterialLibraryLegacy::s_EnvMapMaterials.begin(); emm_it != MaterialLibraryLegacy::s_EnvMapMaterials.end(); emm_it++)
 			{
 				bool is_selected = (submeshMaterialName == materialNameStrings[emm_index]);
 
@@ -616,17 +616,17 @@ void DX11Renderer::DisplaySubmeshMaterialSelector(bool* p_open)
 					materialUUID = emm_it->second->GetUUID();
 					if (meshName != "N/A" && submeshMaterialName != "N/A" && submeshUUID != "N/A")
 					{
-						auto sm_it = MaterialLibrary::s_SubmeshMaterialUUIDs.find(submeshUUID);
-						if (sm_it != MaterialLibrary::s_SubmeshMaterialUUIDs.end()) {
+						auto sm_it = MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.find(submeshUUID);
+						if (sm_it != MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.end()) {
 							sm_it->second = materialUUID;
 							Log::GetLogger()->debug("s_SubmeshMaterialUUIDs UPDATE [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-								submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+								submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
 							break;
 						}
 						else {
-							MaterialLibrary::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
+							MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.insert(std::make_pair(submeshUUID, materialUUID));
 							Log::GetLogger()->debug("s_SubmeshMaterialUUIDs INSERT [ SubmeshUUID: '{0}' => MaterialUUID: '{1}', Items: {2} ]",
-								submeshUUID, materialUUID, MaterialLibrary::s_SubmeshMaterialUUIDs.size());
+								submeshUUID, materialUUID, MaterialLibraryLegacy::s_SubmeshMaterialUUIDs.size());
 						}
 					}
 				}
@@ -1314,7 +1314,7 @@ void DX11Renderer::DrawToFramebuffer(H2M::CameraH2M* camera)
 	RenderImGui();
 }
 
-// the code is taken from EnvMapSceneRenderer::GeometryPass()
+// the code is taken from EnvMapSceneRendererLegacy::GeometryPass()
 void DX11Renderer::RenderMeshesECS()
 {
 	// s_PipelineIlluminated->Bind();
@@ -1387,15 +1387,15 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 
 		// Render Submesh
 		// load submesh materials for each specific submesh from the s_EnvMapMaterials list
-		H2M::RefH2M<EnvMapMaterial> envMapMaterial = H2M::RefH2M<EnvMapMaterial>();
+		H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = H2M::RefH2M<PBRMaterialLegacy>();
 		std::string materialUUID;
 
 		if (renderObject.Entity)
 		{
-			materialUUID = MaterialLibrary::GetSubmeshMaterialUUID(renderObject.Mesh, submesh, renderObject.Entity);
-			if (MaterialLibrary::s_EnvMapMaterials.find(materialUUID) != MaterialLibrary::s_EnvMapMaterials.end())
+			materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(renderObject.Mesh, submesh, renderObject.Entity);
+			if (MaterialLibraryLegacy::s_EnvMapMaterials.find(materialUUID) != MaterialLibraryLegacy::s_EnvMapMaterials.end())
 			{
-				envMapMaterial = MaterialLibrary::s_EnvMapMaterials.at(materialUUID);
+				envMapMaterial = MaterialLibraryLegacy::s_EnvMapMaterials.at(materialUUID);
 
 				renderObject.Textures.clear();
 				if (envMapMaterial->GetAlbedoInput().TextureMap)

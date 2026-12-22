@@ -49,9 +49,9 @@ struct ApplicationCommandLine
 	std::string BuildGameProject;  // --build-game <file>: the editor builds this project's game and exits, without a window
 	std::string BuildGameOutput;   // --build-output <folder>: where --build-game writes (default: <Project>/Build/<platform>)
 	std::string BuildGamePlatform; // --build-platform <name>: win-x64, linux-x64, osx-arm64 (default: the editor's own)
-	std::string ScenePath;         // --scene <file>: a scene to open at startup (SceneEnvMapVulkan: an .mscene file)
+	std::string ScenePath;         // --scene <file>: a scene to open at startup (EditorAppScene: an .mscene file)
 	float ExitAfterSeconds = 0.0f; // --exit-after <seconds>: closes the window after this time in the main loop (0: never)
-	int DebugView = 0;             // --debug-view <number>: the debug view at startup (SceneEnvMapVulkan: the entry of the
+	int DebugView = 0;             // --debug-view <number>: the debug view at startup (EditorAppScene: the entry of the
 	                               // Environment panel's Debug View list, 0 = Off)
 	int ModelLod = -1;             // --model-lod <n>: the editor draws the models with levels of detail at this level (-1: by distance)
 	bool ShowModelLod = false;     // --show-model-lod: the editor starts with Show Model LOD
@@ -138,11 +138,11 @@ public:
 
 	// getters
 	inline Window* GetWindow() { return m_Window; }
-	inline Scene* GetScene() { return m_Scene; }
+	inline AppScene* GetScene() { return m_Scene; }
 	inline RendererBasic* GetRenderer() { return m_Renderer; }
 
 	// setters
-	inline void SetScene(Scene* scene) { m_Scene = scene; }
+	inline void SetScene(AppScene* scene) { m_Scene = scene; }
 	inline void SetRenderer(RendererBasic* renderer) { m_Renderer = renderer; }
 
 	void SetCommandLine(const ApplicationCommandLine& commandLine) { m_CommandLine = commandLine; }
@@ -180,7 +180,7 @@ private:
 	std::unique_ptr<ApplicationClient> m_Client;
 	std::string m_ProjectPath;
 
-	Scene* m_Scene = nullptr;
+	AppScene* m_Scene = nullptr;
 	RendererBasic* m_Renderer;
 
 	// Hazel properties

@@ -1,6 +1,6 @@
-// SceneRendererH2M's ImGui window: compiled into the editor (see SceneRendererH2M.cpp for the rest of the class)
+// SceneRendererLegacy's ImGui window: compiled into the editor (see SceneRendererLegacy.cpp for the rest of the class)
 
-#include "SceneRendererH2M.h"
+#include "SceneRendererLegacy.h"
 
 #include "H2M/ImGui/ImGuiH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -15,7 +15,7 @@
 namespace H2M
 {
 
-	void SceneRendererH2M::OnImGuiRender()
+	void SceneRendererLegacy::OnImGuiRender()
 	{
 		// HZ_PROFILE_FUNC();
 

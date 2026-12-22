@@ -197,7 +197,7 @@ namespace H2M
 		enabledFeatures.wideLines = supportedFeatures.wideLines;
 		enabledFeatures.fillModeNonSolid = true;
 		enabledFeatures.pipelineStatisticsQuery = supportedFeatures.pipelineStatisticsQuery;
-		// Cube map arrays (samplerCubeArrayShadow): the point light shadow maps of SceneEnvMapVulkan, when the GPU has them
+		// Cube map arrays (samplerCubeArrayShadow): the point light shadow maps of EditorAppScene, when the GPU has them
 		enabledFeatures.imageCubeArray = supportedFeatures.imageCubeArray;
 		// Cooked textures (Assets/TextureCook); without it material maps load from their source files
 		enabledFeatures.textureCompressionBC = supportedFeatures.textureCompressionBC;

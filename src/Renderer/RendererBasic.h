@@ -4,13 +4,13 @@
 
 #include "Core/Log.h"
 #include "Core/Window.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Shader/MoravaShader.h"
 
 #include "glm/glm.hpp"
 
 
-class Scene;
+class AppScene;
 
 class RendererBasic
 {
@@ -19,12 +19,12 @@ public:
 	RendererBasic();
 	virtual ~RendererBasic();
 
-	virtual void Init(Scene* scene); // Scene param here could be a mistake
+	virtual void Init(AppScene* scene); // Scene param here could be a mistake
 	virtual void SetUniforms();
 	virtual void SetShaders();
 
 	virtual void BeginFrame() = 0;
-	virtual void WaitAndRender(float deltaTime, Window* mainWindow, Scene* scene, glm::mat4 projectionMatrix) = 0;
+	virtual void WaitAndRender(float deltaTime, Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix) = 0;
 
 	static void AppendRendererInfo(WindowSpecification& windowSpecification);
 	static void AppendContextVersion(Window* window); // OpenGL: the context's version, known once the window has it
@@ -55,7 +55,7 @@ public:
 
 	static void SetDefaultFramebuffer(unsigned int width, unsigned int height);
 
-	static void RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow);
+	static void RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow);
 	static void Cleanup();
 	static void Clear();
 	static void Clear(float r, float g, float b, float a);
@@ -86,7 +86,7 @@ public:
 	static void SetPolygonMode(PolygonMode polygonMode);
 
 protected:
-	static void UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene);
+	static void UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene);
 
 public:
 	static glm::mat4 s_ProjectionMatrix;

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 
 
-class SceneInstanced : public Scene
+class SceneInstanced : public AppScene
 {
 
 public:

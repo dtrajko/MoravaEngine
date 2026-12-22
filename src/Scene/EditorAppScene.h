@@ -7,7 +7,7 @@
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Mesh/Grid.h"
-#include "Scene/Scene.h"
+#include "Scene/AppScene.h"
 #include "Texture/MoravaTexture.h"
 
 #if defined(MORAVA_MONO)
@@ -18,12 +18,12 @@
 #include <string>
 
 
-class SceneEnvMapVulkan : public Scene
+class EditorAppScene : public AppScene
 {
 
 public:
-	SceneEnvMapVulkan();
-	virtual ~SceneEnvMapVulkan() override;
+	EditorAppScene();
+	virtual ~EditorAppScene() override;
 
 	virtual void Update(float timestep, Window* mainWindow) override;
 	virtual void UpdateImGui(float timestep, Window* mainWindow) override;

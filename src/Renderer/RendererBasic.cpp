@@ -35,7 +35,7 @@ RendererBasic::~RendererBasic()
 {
 }
 
-void RendererBasic::Init(Scene* scene)
+void RendererBasic::Init(AppScene* scene)
 {
 	SetUniforms();
 	SetShaders();
@@ -478,7 +478,7 @@ void RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int heigh
 	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
-void RendererBasic::RenderPassMain(Scene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
+void RendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
 {
 	switch (H2M::RendererAPI_H2M::Current())
 	{
@@ -667,7 +667,7 @@ void RendererBasic::SetPolygonMode(PolygonMode polygonMode)
 	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
-void RendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, Scene* scene)
+void RendererBasic::UpdateProjectionMatrix(glm::mat4* projectionMatrix, AppScene* scene)
 {
 	float aspectRatio = scene->GetCameraController()->GetAspectRatio();
 	*projectionMatrix = glm::perspective(glm::radians(scene->GetFOV()), aspectRatio, scene->GetSettings().nearPlane, scene->GetSettings().farPlane);
