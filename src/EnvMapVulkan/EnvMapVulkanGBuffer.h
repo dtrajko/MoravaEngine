@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/FramebufferH2M.h"
 #include "H2M/Renderer/PipelineH2M.h"
 #include "RHI/RHIDevice.h"
@@ -44,10 +44,10 @@ public:
 	static constexpr uint32_t InstanceBinding = 1; // the vertex buffer slot of the previous transforms, or of the instances
 
 	// The textures and the prepass pipelines (after EnvMapVulkanBindings::Declare)
-	void Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer);
+	void Create(H2M::Ref<H2M::FramebufferH2M> sceneFramebuffer);
 	void Destroy();
 	// Follows the scene framebuffer: call after it was resized. Rebuilds when the size or the scene's depth texture changed.
-	void Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer);
+	void Resize(H2M::Ref<H2M::FramebufferH2M> sceneFramebuffer);
 
 	// The transform each draw of this frame's prepass had in the previous frame (its own when it's new): the draw whose
 	// first instance is i reads transforms[i]. Call before BeginPass.

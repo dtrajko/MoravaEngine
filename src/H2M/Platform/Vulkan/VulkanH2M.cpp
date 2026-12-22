@@ -22,7 +22,7 @@ namespace H2M::Utils
 		case VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT: return "VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT";
 		default: break;
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return nullptr;
 	}
 
@@ -36,11 +36,11 @@ namespace H2M::Utils
 
 			uint32_t retrievedCount = checkpointCount;
 			// vkGetQueueCheckpointDataNV(::Hazel::VulkanContextH2M::GetCurrentDevice()->GetGraphicsQueue(), &retrievedCount, data); // unresolved external symbol vkGetQueueCheckpointDataNV
-			H2M_CORE_ERROR("RetrieveDiagnosticCheckpoints (Graphics Queue):");
+			MORAVA_CORE_ERROR("RetrieveDiagnosticCheckpoints (Graphics Queue):");
 			for (uint32_t i = 0; i < retrievedCount; i++)
 			{
 				VulkanCheckpointDataH2M* checkpoint = (VulkanCheckpointDataH2M*)data[i].pCheckpointMarker;
-				H2M_CORE_ERROR("Checkpoint: {0} (stage: {1})", checkpoint->Data, StageToString(data[i].stage));
+				MORAVA_CORE_ERROR("Checkpoint: {0} (stage: {1})", checkpoint->Data, StageToString(data[i].stage));
 			}
 		}
 		{
@@ -51,14 +51,14 @@ namespace H2M::Utils
 
 			uint32_t retrievedCount = checkpointCount;
 			// vkGetQueueCheckpointDataNV(::Hazel::VulkanContextH2M::GetCurrentDevice()->GetComputeQueue(), &retrievedCount, data); // unresolved external symbol vkGetQueueCheckpointDataNV
-			H2M_CORE_ERROR("RetrieveDiagnosticCheckpoints (Compute Queue):");
+			MORAVA_CORE_ERROR("RetrieveDiagnosticCheckpoints (Compute Queue):");
 			for (uint32_t i = 0; i < retrievedCount; i++)
 			{
 				VulkanCheckpointDataH2M* checkpoint = (VulkanCheckpointDataH2M*)data[i].pCheckpointMarker;
-				H2M_CORE_ERROR("Checkpoint: {0} (stage: {1})", checkpoint->Data, StageToString(data[i].stage));
+				MORAVA_CORE_ERROR("Checkpoint: {0} (stage: {1})", checkpoint->Data, StageToString(data[i].stage));
 			}
 		}
-		H2M_DEBUGBREAK;
+		MORAVA_DEBUGBREAK;
 	}
 
 	// A duplicate of DumpGPUInfo() in HazelRenderer

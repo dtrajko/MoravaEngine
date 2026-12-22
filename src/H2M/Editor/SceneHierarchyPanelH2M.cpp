@@ -19,14 +19,14 @@
 
 namespace H2M
 {
-	RefH2M<Texture2D_H2M>SceneHierarchyPanelH2M::s_PencilIcon;
-	RefH2M<Texture2D_H2M>SceneHierarchyPanelH2M::s_PlusIcon;
-	RefH2M<Texture2D_H2M>SceneHierarchyPanelH2M::s_GearIcon;
+	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_PencilIcon;
+	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_PlusIcon;
+	Ref<Texture2D_H2M>SceneHierarchyPanelH2M::s_GearIcon;
 
 	// extern const std::filesystem::path g_AssetPath;
 	static const std::filesystem::path g_AssetPath = ".";
 
-	SceneHierarchyPanelH2M::SceneHierarchyPanelH2M(RefH2M<SceneLegacy> scene)
+	SceneHierarchyPanelH2M::SceneHierarchyPanelH2M(Ref<SceneLegacy> scene)
 	{
 		SetContext(scene);
 	}
@@ -49,7 +49,7 @@ namespace H2M
 		s_GearIcon.Reset();
 	}
 
-	void SceneHierarchyPanelH2M::SetContext(RefH2M<SceneLegacy> scene)
+	void SceneHierarchyPanelH2M::SetContext(Ref<SceneLegacy> scene)
 	{
 		m_Context = scene;
 		EntitySelection::s_SelectionContext = {};
@@ -57,7 +57,7 @@ namespace H2M
 		{
 			//	Try and find same entity in new scene
 			auto& entityMap = m_Context->GetEntityMapH2M();
-			UUID_H2M selectedEntityID = EntitySelection::s_SelectionContext[0].Entity.GetUUID();
+			UUIDLegacy selectedEntityID = EntitySelection::s_SelectionContext[0].Entity.GetUUID();
 
 			if (entityMap.find(selectedEntityID) != entityMap.end()) {
 				entt::entity entityID = entityMap.at(selectedEntityID);
@@ -81,7 +81,7 @@ namespace H2M
 				if (EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity)
 				{
 					EntitySelection::s_SelectionContext.clear();
-					for (RefH2M<MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
+					for (Ref<MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
 					{
 						EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submesh, 0 });
 					}
@@ -285,7 +285,7 @@ namespace H2M
 
 		auto mesh = entity.GetComponent<MeshComponentH2M>().Mesh;
 
-		std::vector<RefH2M<MeshH2M>>& submeshes = mesh->GetMeshes();
+		std::vector<Ref<MeshH2M>>& submeshes = mesh->GetMeshes();
 
 		for (int i = 0; i < submeshes.size(); i++)
 		{
@@ -697,7 +697,7 @@ namespace H2M
 			if (!meshFilepath.empty())
 			{
 				mc.FilePath = meshFilepath;
-				mc.Mesh = RefH2M<ModelH2M>::Create(meshFilepath, RefH2M<MoravaShader>(), RefH2M<MaterialH2M>(), false);
+				mc.Mesh = Ref<ModelH2M>::Create(meshFilepath, Ref<MoravaShader>(), Ref<MaterialH2M>(), false);
 
 				auto materialDataVector = MaterialLibraryLegacy::s_MaterialData;
 				for (auto materialData : materialDataVector)
@@ -803,11 +803,11 @@ namespace H2M
 				{
 					const wchar_t* path = (const wchar_t*)payload->Data;
 					std::filesystem::path texturePath = std::filesystem::path(g_AssetPath) / path;
-					RefH2M<Texture2D_H2M> texture = Texture2D_H2M::Create(texturePath.string(), false);
+					Ref<Texture2D_H2M> texture = Texture2D_H2M::Create(texturePath.string(), false);
 					if (texture->Loaded())
 						component.Texture = texture;
 					else
-						H2M_WARN("Could not load texture {0}", texturePath.filename().string());
+						LOG_WARN("Could not load texture {0}", texturePath.filename().string());
 				}
 				ImGui::EndDragDropTarget();
 			}

@@ -39,8 +39,8 @@ public:
 	DX11ImageInfo& GetImageInfo() { return m_Info; }
 	const DX11ImageInfo& GetImageInfo() const { return m_Info; }
 
-	virtual H2M::BufferH2M GetBuffer() const override { return m_ImageData; }
-	virtual H2M::BufferH2M& GetBuffer() override { return m_ImageData; }
+	virtual H2M::ByteBuffer GetBuffer() const override { return m_ImageData; }
+	virtual H2M::ByteBuffer& GetBuffer() override { return m_ImageData; }
 
 	virtual uint64_t GetHash() const override { return m_Info.Image; }
 
@@ -52,7 +52,7 @@ private:
 	H2M::ImageFormatH2M m_Format;
 	uint32_t m_Width = 0, m_Height = 0;
 
-	H2M::BufferH2M m_ImageData;
+	H2M::ByteBuffer m_ImageData;
 
 	DX11ImageInfo m_Info = DX11ImageInfo{};
 

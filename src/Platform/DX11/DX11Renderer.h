@@ -38,22 +38,22 @@ public:
 	virtual void BeginFrame() override;
 	virtual void EndFrame() override;
 
-	virtual void BeginRenderPass(const H2M::RefH2M<H2M::RenderPassH2M>& renderPass) override;
+	virtual void BeginRenderPass(const H2M::Ref<H2M::RenderPassH2M>& renderPass) override;
 	virtual void EndRenderPass() override;
-	virtual void SubmitFullscreenQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material) override;
+	virtual void SubmitFullscreenQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material) override;
 
-	virtual void SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M> environment, H2M::RefH2M<H2M::Image2D_H2M> shadow) override;
+	virtual void SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M> environment, H2M::Ref<H2M::Image2D_H2M> shadow) override;
 
-	virtual void RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
-	virtual void RenderQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material, const glm::mat4& transform) override;
+	virtual void RenderMesh(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
+	virtual void RenderQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material, const glm::mat4& transform) override;
 
 	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveTypeH2M type, bool depthTest = true) override;
-	virtual void DrawLines(H2M::RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount) override;
+	virtual void DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount) override;
 
 	virtual void SetLineWidth(float width) override;
 
-	virtual std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath) override;
+	virtual std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath) override;
 
 	virtual H2M::RendererCapabilitiesH2M GetCapabilities() override;
 
@@ -64,7 +64,7 @@ public:
 
 	static void SubmitMesh(RenderObject renderObject);
 	static void RenderMesh(RenderObject renderObject);
-	static void RenderMeshDX11(RenderObject renderObject, const std::vector<H2M::RefH2M<DX11Material>>& listMaterials);
+	static void RenderMeshDX11(RenderObject renderObject, const std::vector<H2M::Ref<DX11Material>>& listMaterials);
 	static void RenderMeshesECS(); // the code is taken from EnvMapSceneRendererLegacy::GeometryPass()
 
 	static void RenderImGui();
@@ -74,7 +74,7 @@ public:
 	static void ShowExampleAppDockSpace(bool* p_open); // ImGui docking
 	// from EditorLayerLegacy, previously in SceneHazelEnvMap
 	static void SetupRenderFramebuffer();
-	static void ResizeViewport(glm::vec2 viewportPanelSize, H2M::RefH2M<MoravaFramebuffer> renderFramebuffer);
+	static void ResizeViewport(glm::vec2 viewportPanelSize, H2M::Ref<MoravaFramebuffer> renderFramebuffer);
 	static void DisplaySubmeshMaterialSelector(bool* p_open);
 
 	static void SelectEntity(H2M::EntityH2M e);
@@ -85,12 +85,12 @@ public:
 
 	// DirectX 11 drawing methods (moved from DX11Context)
 	static void ClearRenderTargetColorSwapChain(float red, float green, float blue, float alpha);
-	static void ClearRenderTargetColor(H2M::RefH2M<DX11Texture2D> renderTarget, float red, float green, float blue, float alpha);
+	static void ClearRenderTargetColor(H2M::Ref<DX11Texture2D> renderTarget, float red, float green, float blue, float alpha);
 	static void ClearDepthStencilSwapChain();
-	static void ClearDepthStencil(H2M::RefH2M<DX11Texture2D> depthStencil);
+	static void ClearDepthStencil(H2M::Ref<DX11Texture2D> depthStencil);
 
 	// this should probably be DX11Framebuffer->Bind()
-	static void SetRenderTarget(H2M::RefH2M<DX11Texture2D> renderTarget, H2M::RefH2M<DX11Texture2D> depthStencil);
+	static void SetRenderTarget(H2M::Ref<DX11Texture2D> renderTarget, H2M::Ref<DX11Texture2D> depthStencil);
 
 	static void DrawTriangleList(uint32_t vertexCount, uint32_t startVertexIndex);
 	static void DrawIndexedTriangleList(uint32_t indexCount, uint32_t startVertexIndex, uint32_t startIndexLocation);

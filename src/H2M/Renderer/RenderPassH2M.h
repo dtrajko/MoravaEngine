@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Ref.h"
 
 #include <string>
 
@@ -19,11 +19,11 @@ namespace H2M
 
 	struct RenderPassSpecificationH2M
 	{
-		RefH2M<FramebufferH2M> TargetFramebuffer;
+		Ref<FramebufferH2M> TargetFramebuffer;
 		std::string DebugName;
 	};
 
-	class RenderPassH2M : public RefCountedH2M
+	class RenderPassH2M : public RefCounted
 	{
 	public:
 		virtual ~RenderPassH2M() = default;
@@ -31,7 +31,7 @@ namespace H2M
 		virtual RenderPassSpecificationH2M& GetSpecification() = 0;
 		virtual const RenderPassSpecificationH2M& GetSpecification() const = 0;
 
-		static RefH2M<RenderPassH2M> Create(const RenderPassSpecificationH2M& spec);
+		static Ref<RenderPassH2M> Create(const RenderPassSpecificationH2M& spec);
 	};
 
 }

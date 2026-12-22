@@ -643,7 +643,7 @@ std::vector<glm::vec3> SceneProceduralLandmass::GetRayIntersectPositions(float t
     for (auto it = m_TerrainSL->m_Voxels.begin(); it != m_TerrainSL->m_Voxels.end(); it++)
     {
         position = it->second->position;
-        bool isSelected = AABB::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
+        bool isSelected = AABBLegacy::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
             (glm::vec3)position - glm::vec3(1.0f, 1.0f, 1.0f), (glm::vec3)position + glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(0.0f));
         if (isSelected)
         {
@@ -744,12 +744,12 @@ bool SceneProceduralLandmass::IsPositionVacant(glm::ivec3 queryPosition)
 }
 
 void SceneProceduralLandmass::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
-    H2M::RefH2M<MoravaShader> shaderMain = shaders["main"];
-    H2M::RefH2M<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
-    H2M::RefH2M<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
-    H2M::RefH2M<MoravaShader> shaderBasic = shaders["basic"];
+    H2M::Ref<MoravaShader> shaderMain = shaders["main"];
+    H2M::Ref<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
+    H2M::Ref<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
+    H2M::Ref<MoravaShader> shaderBasic = shaders["basic"];
 
     RendererBasic::EnableTransparency();
     RendererBasic::DisableCulling();
@@ -858,11 +858,11 @@ void SceneProceduralLandmass::Render(Window* mainWindow, glm::mat4 projectionMat
 }
 
 void SceneProceduralLandmass::RenderWater(glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (!sceneSettings.enableWaterEffects) return;
 
-    H2M::RefH2M<MoravaShader> shaderWater = shaders["water"];
+    H2M::Ref<MoravaShader> shaderWater = shaders["water"];
 
     /* Water Tile */
     shaderWater->Bind();

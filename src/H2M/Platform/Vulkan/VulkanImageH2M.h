@@ -37,8 +37,8 @@ namespace H2M
 		virtual ImageFormatH2M GetFormat() const override { return m_Format; }
 		virtual float GetAspectRatio() const override { return (float)m_Specification.Width / (float)m_Specification.Height; }
 
-		virtual BufferH2M GetBuffer() const override { return m_ImageData; }
-		virtual BufferH2M& GetBuffer() override { return m_ImageData; }
+		virtual ByteBuffer GetBuffer() const override { return m_ImageData; }
+		virtual ByteBuffer& GetBuffer() override { return m_ImageData; }
 
 		virtual uint64_t GetHash() const override { return (uint64_t)m_Texture.Get(); }
 
@@ -55,7 +55,7 @@ namespace H2M
 		ImageFormatH2M m_Format;
 		uint32_t m_Width = 0, m_Height = 0;
 
-		BufferH2M m_ImageData;
+		ByteBuffer m_ImageData;
 
 		RHI::TextureHandle m_Texture;
 	};

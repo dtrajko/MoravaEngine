@@ -8,7 +8,7 @@
 #include "VulkanFrameSyncH2M.h"
 #include "RHI/Vulkan/VulkanRHI.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanTextureH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -95,7 +95,7 @@ namespace H2M
 				break;
 			default: break;
 		}
-		H2M_CORE_ASSERT(false, "Unknown type!");
+		MORAVA_CORE_ASSERT(false, "Unknown type!");
 		return ShaderUniformTypeH2M::None;
 	}
 
@@ -302,7 +302,7 @@ namespace H2M
 		}
 		else
 		{
-			H2M_CORE_ASSERT(false, "Could not load shader!");
+			MORAVA_CORE_ASSERT(false, "Could not load shader!");
 		}
 		in.close();
 		return result;
@@ -338,8 +338,8 @@ namespace H2M
 			if (!ok)
 			{
 				Log::GetLogger()->error("Shader '{0}' could not be loaded: {1}", m_AssetPath, error);
-				H2M_CORE_ERROR(error);
-				H2M_CORE_ASSERT(false);
+				MORAVA_CORE_ERROR(error);
+				MORAVA_CORE_ASSERT(false);
 				return;
 			}
 			LoadAndCreateShaders(shaderData);
@@ -357,7 +357,7 @@ namespace H2M
 
 		for (auto [stage, data] : shaderData)
 		{
-			H2M_CORE_ASSERT(data.size());
+			MORAVA_CORE_ASSERT(data.size());
 
 			// Create a new shader module that will be used for pipeline creation
 			VkShaderModuleCreateInfo moduleCreateInfo{};
@@ -422,7 +422,7 @@ namespace H2M
 			auto existingBuffer = shaderDescriptorSet.UniformBuffers.find(binding);
 			if (existingBuffer != shaderDescriptorSet.UniformBuffers.end())
 			{
-				H2M_CORE_ASSERT(existingBuffer->second.Size == size, "A uniform block shared by several stages must be declared identically");
+				MORAVA_CORE_ASSERT(existingBuffer->second.Size == size, "A uniform block shared by several stages must be declared identically");
 				existingBuffer->second.ShaderStage = (VkShaderStageFlagBits)(existingBuffer->second.ShaderStage | shaderStage);
 				continue;
 			}
@@ -624,7 +624,7 @@ namespace H2M
 			uint32_t dimension = type.image.dim;
 
 			ShaderDescriptorSetH2M& shaderDescriptorSet = m_ShaderDescriptorSets[descriptorSet];
-			H2M_CORE_ASSERT(shaderDescriptorSet.StorageImages.find(binding) == shaderDescriptorSet.StorageImages.end());
+			MORAVA_CORE_ASSERT(shaderDescriptorSet.StorageImages.find(binding) == shaderDescriptorSet.StorageImages.end());
 
 			auto& imageSampler = shaderDescriptorSet.StorageImages[binding];
 			// ImageSampler imageSampler;
@@ -750,7 +750,7 @@ namespace H2M
 						VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;
 				}
 
-				H2M_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
+				MORAVA_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
 
 				VkWriteDescriptorSet& set = shaderDescriptorSet.WriteDescriptorSets[imageSampler.Name];
 				set = {};
@@ -784,8 +784,8 @@ namespace H2M
 				// uint32_t descriptorSet = (bindingAndSet >> 32);
 				layoutBinding.binding = binding;
 
-				H2M_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
-				H2M_CORE_ASSERT(shaderDescriptorSet.ImageSamplers.find(binding) == shaderDescriptorSet.ImageSamplers.end(), "Binding is already present in m_ImageSamplers!");
+				MORAVA_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
+				MORAVA_CORE_ASSERT(shaderDescriptorSet.ImageSamplers.find(binding) == shaderDescriptorSet.ImageSamplers.end(), "Binding is already present in m_ImageSamplers!");
 
 				VkWriteDescriptorSet& set = shaderDescriptorSet.WriteDescriptorSets[storageImage.Name];
 				set = {};
@@ -805,8 +805,8 @@ namespace H2M
 				layoutBinding.pImmutableSamplers = nullptr;
 				layoutBinding.binding = binding;
 
-				H2M_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
-				H2M_CORE_ASSERT(shaderDescriptorSet.ImageSamplers.find(binding) == shaderDescriptorSet.ImageSamplers.end(), "Binding is already present in m_ImageSamplers!");
+				MORAVA_CORE_ASSERT(shaderDescriptorSet.UniformBuffers.find(binding) == shaderDescriptorSet.UniformBuffers.end(), "Binding is already present in m_UniformBuffers!");
+				MORAVA_CORE_ASSERT(shaderDescriptorSet.ImageSamplers.find(binding) == shaderDescriptorSet.ImageSamplers.end(), "Binding is already present in m_ImageSamplers!");
 
 				// The buffer is the caller's: pBufferInfo is set when the set is written
 				VkWriteDescriptorSet& set = shaderDescriptorSet.WriteDescriptorSets[storageBuffer.Name];
@@ -904,7 +904,7 @@ namespace H2M
 
 		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 
-		H2M_CORE_ASSERT(m_TypeCounts.find(set) != m_TypeCounts.end());
+		MORAVA_CORE_ASSERT(m_TypeCounts.find(set) != m_TypeCounts.end());
 
 		// TODO: Move this to the centralized renderer
 		VkDescriptorPoolCreateInfo descriptorPoolInfo = {};
@@ -973,7 +973,7 @@ namespace H2M
 
 		if (poolSizes.find(set) == poolSizes.end())
 		{
-			// H2M_CORE_ASSERT(poolSizes.find(set) != poolSizes.end());
+			// MORAVA_CORE_ASSERT(poolSizes.find(set) != poolSizes.end());
 			Log::GetLogger()->error("VulkanShaderH2M::CreateDescriptorSets('{0}, {1}') - descriptor set not found in 'poolSizes'!", set, numberOfSets);
 		}
 
@@ -1008,7 +1008,7 @@ namespace H2M
 
 	const VkWriteDescriptorSet* VulkanShaderH2M::GetDescriptorSet(const std::string& name, uint32_t set) const
 	{
-		H2M_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
+		MORAVA_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
 		if (m_ShaderDescriptorSets.at(set).WriteDescriptorSets.find(name) == m_ShaderDescriptorSets.at(set).WriteDescriptorSets.end())
 		{
 			// HZ_CORE_WARN("Shader {0} does not contain requested descriptor set {1}", m_Name, name);
@@ -1054,7 +1054,7 @@ namespace H2M
 	{
 		// Keyed by binding point: bindings don't have to be contiguous (set 0 of the PBR shaders uses 0, 1 and 5)
 		auto& uniformBuffers = m_ShaderDescriptorSets.at(set).UniformBuffers;
-		H2M_CORE_ASSERT(uniformBuffers.find(binding) != uniformBuffers.end());
+		MORAVA_CORE_ASSERT(uniformBuffers.find(binding) != uniformBuffers.end());
 		return uniformBuffers.at(binding);
 	}
 
@@ -1068,7 +1068,7 @@ namespace H2M
 		default: break;
 		}
 		Log::GetLogger()->error("Invalid VkShaderStageFlagBits value '{0}'!", static_cast<int>(stage));
-		H2M_CORE_ASSERT(false, "Invalid VkShaderStageFlagBits value!");
+		MORAVA_CORE_ASSERT(false, "Invalid VkShaderStageFlagBits value!");
 		return "";
 	}
 
@@ -1241,10 +1241,10 @@ namespace H2M
 		while (pos != std::string::npos)
 		{
 			size_t eol = source.find_first_of("\r\n", pos);
-			H2M_CORE_ASSERT(eol != std::string::npos, "Syntax error");
+			MORAVA_CORE_ASSERT(eol != std::string::npos, "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
-			H2M_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
+			MORAVA_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
 
 			size_t nextLinePos = source.find_first_not_of("\r\n", eol);
 			pos = source.find(typeToken, nextLinePos);
@@ -1327,7 +1327,7 @@ namespace H2M
 	// of it, which Present copies into the buffer once that frame is done. With one, into the buffer itself (mapped)
 	void* VulkanShaderH2M::MapUniformBuffer(uint32_t bindingPoint, uint32_t set)
 	{
-		H2M_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
+		MORAVA_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
 		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{
@@ -1338,7 +1338,7 @@ namespace H2M
 
 	void VulkanShaderH2M::UnmapUniformBuffer(uint32_t bindingPoint, uint32_t set)
 	{
-		H2M_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
+		MORAVA_CORE_ASSERT(m_ShaderDescriptorSets.find(set) != m_ShaderDescriptorSets.end());
 		const UniformBufferH2M& buffer = m_ShaderDescriptorSets.at(set).UniformBuffers.at(bindingPoint);
 		if (VulkanFrameSync::IsDeferring())
 		{

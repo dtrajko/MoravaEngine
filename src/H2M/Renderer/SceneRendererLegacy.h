@@ -62,10 +62,10 @@ namespace H2M
 		bool SwapChainTarget = false;
 	};
 
-	class SceneRendererLegacy : public RefCountedH2M
+	class SceneRendererLegacy : public RefCounted
 	{
 	public:
-		SceneRendererLegacy(RefH2M<SceneLegacy> scene, SceneRendererSpecificationH2M specification = SceneRendererSpecificationH2M{});
+		SceneRendererLegacy(Ref<SceneLegacy> scene, SceneRendererSpecificationH2M specification = SceneRendererSpecificationH2M{});
 
 		static void Init();
 		static void Shutdown();
@@ -80,13 +80,13 @@ namespace H2M
 		static void SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
 
 		// new?
-		static void SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), RefH2M<MaterialH2M> overrideMaterial = RefH2M<MaterialH2M>());
-		static void SubmitSelectedMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
+		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<MaterialH2M> overrideMaterial = Ref<MaterialH2M>());
+		static void SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
-		static std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath);
+		static std::pair<Ref<TextureCubeH2M>, Ref<TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath);
 
-		static RefH2M<RenderPassH2M> GetFinalRenderPass();
-		static RefH2M<Texture2D_H2M> GetFinalColorBuffer();
+		static Ref<RenderPassH2M> GetFinalRenderPass();
+		static Ref<Texture2D_H2M> GetFinalColorBuffer();
 
 		// TODO: Temp
 		static uint32_t GetFinalColorBufferRendererID();
@@ -103,7 +103,7 @@ namespace H2M
 		static void ShadowMapPass();
 
 	private:
-		RefH2M<RenderCommandBufferH2M> m_CommandBuffer;
+		Ref<RenderCommandBufferH2M> m_CommandBuffer;
 
 		struct UBRendererData
 		{
@@ -126,32 +126,32 @@ namespace H2M
 		float CascadeSplitLambda = 0.92f;
 		float CascadeFarPlaneOffset = 50.0f, CascadeNearPlaneOffset = -50.0f;
 
-		RefH2M<PipelineH2M> m_GeometryPipeline;
-		RefH2M<PipelineH2M> m_SelectedGeometryPipeline;
-		RefH2M<PipelineH2M> m_GeometryWireframePipeline;
-		RefH2M<PipelineH2M> m_GeometryWireframeOnTopPipeline;
-		RefH2M<PipelineH2M> m_PreDepthPipeline;
-		RefH2M<PipelineH2M> m_CompositePipeline;
-		RefH2M<PipelineH2M> m_ShadowPassPipelines[4];
-		RefH2M<MaterialLegacy> m_ShadowPassMaterial;
-		RefH2M<MaterialLegacy> m_PreDepthMaterial;
-		RefH2M<PipelineH2M> m_SkyboxPipeline;
-		RefH2M<MaterialLegacy> m_SkyboxMaterial;
+		Ref<PipelineH2M> m_GeometryPipeline;
+		Ref<PipelineH2M> m_SelectedGeometryPipeline;
+		Ref<PipelineH2M> m_GeometryWireframePipeline;
+		Ref<PipelineH2M> m_GeometryWireframeOnTopPipeline;
+		Ref<PipelineH2M> m_PreDepthPipeline;
+		Ref<PipelineH2M> m_CompositePipeline;
+		Ref<PipelineH2M> m_ShadowPassPipelines[4];
+		Ref<MaterialLegacy> m_ShadowPassMaterial;
+		Ref<MaterialLegacy> m_PreDepthMaterial;
+		Ref<PipelineH2M> m_SkyboxPipeline;
+		Ref<MaterialLegacy> m_SkyboxMaterial;
 
-		RefH2M<PipelineH2M> m_DOFPipeline;
-		RefH2M<MaterialLegacy> m_DOFMaterial;
+		Ref<PipelineH2M> m_DOFPipeline;
+		Ref<MaterialLegacy> m_DOFMaterial;
 
 		SceneRendererOptionsH2M m_Options;
 
 		// Jump Flood Pass
 
 		// Bloom compute
-		RefH2M<Texture2D_H2M> m_BloomComputeTextures[3];
+		Ref<Texture2D_H2M> m_BloomComputeTextures[3];
 
 		bool m_ResourcesCreated = false;
 
 		BloomSettingsH2M m_BloomSettings;
-		RefH2M<Texture2D_H2M> m_BloomDirtTexture;
+		Ref<Texture2D_H2M> m_BloomDirtTexture;
 
 		struct GPUTimeQueries
 		{

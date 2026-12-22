@@ -5,21 +5,21 @@
 namespace H2M
 {
 
-	enum class FileSystemActionH2M
+	enum class FileSystemAction
 	{
 		Added, Rename, Modified, Delete
 	};
 
-	struct FileSystemChangedEventH2M
+	struct FileSystemChangedEvent
 	{
-		FileSystemActionH2M Action;
+		FileSystemAction Action;
 		std::string FilePath;
 		std::string OldName;
 		std::string NewName;
 		bool IsDirectory;
 	};
 
-	class FileSystemH2M
+	class FileSystem
 	{
 	public:
 		static bool CreateFolder(const std::string& filepath);
@@ -29,7 +29,7 @@ namespace H2M
 		static bool MoveFile(const std::string& filepath, const std::string& dest);
 
 	public:
-		using FileSystemChangedCallbackFn = std::function<void(FileSystemChangedEventH2M)>;
+		using FileSystemChangedCallbackFn = std::function<void(FileSystemChangedEvent)>;
 
 		static void SetChangeCallback(const FileSystemChangedCallbackFn& callback);
 		static void StartWatching();

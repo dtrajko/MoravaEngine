@@ -103,7 +103,7 @@ namespace EnvMapVulkanRHI
 
 	RHI::ShaderHandle LoadShader(const std::string& name, RHI::ShaderType stage)
 	{
-		H2M::RefH2M<H2M::ShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get(name);
+		H2M::Ref<H2M::ShaderH2M> shader = H2M::RendererH2M::GetShaderLibrary()->Get(name);
 		const std::vector<uint32_t>* spirv = shader ? shader->GetSPIRV(stage) : nullptr;
 		if (!spirv)
 		{

@@ -8,10 +8,10 @@
 
 #pragma once
 
-#include "H2M/Core/Events/KeyEventH2M.h"
-#include "H2M/Core/Events/MouseEventH2M.h"
-#include "H2M/Core/LayerH2M.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Events/KeyEvent.h"
+#include "H2M/Core/Events/MouseEvent.h"
+#include "H2M/Core/Layer.h"
+#include "H2M/Core/Math/Ray.h"
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
 #include "H2M/Project/UserPreferencesH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
@@ -22,7 +22,7 @@
 namespace H2M
 {
 
-	class EditorLayerVulkanH2M : public LayerH2M
+	class EditorLayerVulkanH2M : public Layer
 	{
 	public:
 		enum class PropertyFlag
@@ -31,20 +31,20 @@ namespace H2M
 		};
 
 	public:
-		EditorLayerVulkanH2M(const RefH2M<UserPreferencesH2M>& userPreferences);
+		EditorLayerVulkanH2M(const Ref<UserPreferencesH2M>& userPreferences);
 		virtual ~EditorLayerVulkanH2M() override;
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
-		virtual void OnUpdate(TimestepH2M ts) override;
+		virtual void OnUpdate(Timestep ts) override;
 
 		virtual void OnImGuiRender() override;
-		virtual void OnEvent(EventH2M& e) override;
+		virtual void OnEvent(Event& e) override;
 
 		void OnRender2D();
 
-		bool OnKeyPressedEvent(KeyPressedEventH2M& e);
-		bool OnMouseButtonPressed(MouseButtonPressedEventH2M& e);
+		bool OnKeyPressedEvent(KeyPressedEvent& e);
+		bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
 
 		void SelectEntity(EntityH2M entity);
 
@@ -83,7 +83,7 @@ namespace H2M
 
 		void OnSelected(const SelectedSubmesh& selectionContext);
 		void OnEntityDeleted(EntityH2M e);
-		RayH2M CastMouseRay();
+		Ray CastMouseRay();
 
 		void OnScenePlay();
 		void OnSceneStop();
@@ -104,21 +104,21 @@ namespace H2M
 		void UpdateSceneRendererSettings();
 
 	private:
-		RefH2M<UserPreferencesH2M> m_UserPreferences;
-		ScopeH2M<SceneHierarchyPanelH2M> m_SceneHierarchyPanel, m_PrefabHierarchyPanel;
+		Ref<UserPreferencesH2M> m_UserPreferences;
+		Scope<SceneHierarchyPanelH2M> m_SceneHierarchyPanel, m_PrefabHierarchyPanel;
 
-		RefH2M<SceneLegacy> m_RuntimeScene, m_EditorScene, m_SimulationScene, m_CurrentScene;
-		RefH2M<SceneRendererVulkanH2M> m_ViewportRenderer;
-		RefH2M<SceneRendererVulkanH2M> m_SecondViewportRenderer;
-		RefH2M<SceneRendererVulkanH2M> m_FocusedRenderer;
-		RefH2M<Renderer2D_H2M> m_Renderer2D;
+		Ref<SceneLegacy> m_RuntimeScene, m_EditorScene, m_SimulationScene, m_CurrentScene;
+		Ref<SceneRendererVulkanH2M> m_ViewportRenderer;
+		Ref<SceneRendererVulkanH2M> m_SecondViewportRenderer;
+		Ref<SceneRendererVulkanH2M> m_FocusedRenderer;
+		Ref<Renderer2D_H2M> m_Renderer2D;
 		std::string m_SceneFilePath;
 
 		EditorCameraH2M m_EditorCamera;
 		EditorCameraH2M m_SecondEditorCamera;
 
-		RefH2M<ShaderH2M> m_BrushShader;
-		RefH2M<MaterialH2M> m_SphereBaseMaterial;
+		Ref<ShaderH2M> m_BrushShader;
+		Ref<MaterialH2M> m_SphereBaseMaterial;
 
 		float m_LineWidth = 2.0f;
 
@@ -127,7 +127,7 @@ namespace H2M
 		struct AlbedoInput
 		{
 			glm::vec3 Color = { 0.972f, 0.96f, 0.915f }; // Silver, from https://docs.unrealengine.com/en-us/Engine/Rendering/Materials/PhysicallyBased
-			RefH2M<Texture2D_H2M> TextureMap;
+			Ref<Texture2D_H2M> TextureMap;
 			bool SRGB = true;
 			bool UseTexture = false;
 		};
@@ -135,7 +135,7 @@ namespace H2M
 
 		struct NormalInput
 		{
-			RefH2M<Texture2D_H2M> TextureMap;
+			Ref<Texture2D_H2M> TextureMap;
 			bool UseTexture = false;
 		};
 		// NormalInput m_NormalInput;
@@ -143,7 +143,7 @@ namespace H2M
 		struct MetalnessInput
 		{
 			float Value = 1.0f;
-			RefH2M<Texture2D_H2M> TextureMap;
+			Ref<Texture2D_H2M> TextureMap;
 			bool UseTexture = false;
 		};
 		// MetalnessInput m_MetalnessInput;
@@ -151,7 +151,7 @@ namespace H2M
 		struct RoughnessInput
 		{
 			float Value = 0.2f;
-			RefH2M<Texture2D_H2M> TextureMap;
+			Ref<Texture2D_H2M> TextureMap;
 			bool UseTexture = false;
 		};
 		// RoughnessInput m_RoughnessInput;
@@ -159,14 +159,14 @@ namespace H2M
 		float m_EnvMapRotation = 0.0f;
 
 		// Editor resources
-		RefH2M<Texture2D_H2M> m_CheckerboardTex;
-		RefH2M<Texture2D_H2M> m_PlayButtonTex, m_StopButtonTex, m_PauseButtonTex, m_SimulateButtonTex;
-		RefH2M<Texture2D_H2M> m_SelectToolTex, m_MoveToolTex, m_RotateToolTex, m_ScaleToolTex;
-		RefH2M<Texture2D_H2M> m_IconMinimize, m_IconMaximize, m_IconRestore, m_IconClose;
-		RefH2M<Texture2D_H2M> m_LogoTex;
+		Ref<Texture2D_H2M> m_CheckerboardTex;
+		Ref<Texture2D_H2M> m_PlayButtonTex, m_StopButtonTex, m_PauseButtonTex, m_SimulateButtonTex;
+		Ref<Texture2D_H2M> m_SelectToolTex, m_MoveToolTex, m_RotateToolTex, m_ScaleToolTex;
+		Ref<Texture2D_H2M> m_IconMinimize, m_IconMaximize, m_IconRestore, m_IconClose;
+		Ref<Texture2D_H2M> m_LogoTex;
 
 		// Icons
-		RefH2M<Texture2D_H2M> m_PointLightIcon;
+		Ref<Texture2D_H2M> m_PointLightIcon;
 
 		glm::vec2 m_ViewportBounds[2];
 		glm::vec2 m_SecondViewportBounds[2];

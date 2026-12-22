@@ -1,6 +1,6 @@
 #include "VulkanMoravaTexture.h"
 
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Base.h"
 #include "H2M/Platform/Vulkan/VulkanH2M.h"
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanImageH2M.h"
@@ -32,7 +32,7 @@ namespace Utils
 		}
 
 		Log::GetLogger()->error("VulkanImageFormat: ImageFormatH2M not supported: '{0}'!", static_cast<int>(format));
-		// H2M_CORE_ASSERT(false);
+		// MORAVA_CORE_ASSERT(false);
 		return VK_FORMAT_UNDEFINED;
 	}
 
@@ -44,7 +44,7 @@ namespace Utils
 		case H2M::TextureWrapH2M::Repeat:  return VK_SAMPLER_ADDRESS_MODE_REPEAT;
 		default: break;
 		}
-		H2M_CORE_ASSERT(false, "Unknown wrap mode");
+		MORAVA_CORE_ASSERT(false, "Unknown wrap mode");
 		return (VkSamplerAddressMode)0;
 	}
 
@@ -56,7 +56,7 @@ namespace Utils
 		case H2M::TextureFilterH2M::Nearest:  return VK_FILTER_NEAREST;
 		default: break;
 		}
-		H2M_CORE_ASSERT(false, "Unknown filter");
+		MORAVA_CORE_ASSERT(false, "Unknown filter");
 		return (VkFilter)0;
 	}
 
@@ -112,8 +112,8 @@ VulkanMoravaTexture::VulkanMoravaTexture(const char* fileLoc, bool flipVert, boo
 		return;
 	}
 
-	H2M_CORE_ASSERT(channels == 4 || channels == 3);
-	// H2M_CORE_ASSERT(channels == 4);
+	MORAVA_CORE_ASSERT(channels == 4 || channels == 3);
+	// MORAVA_CORE_ASSERT(channels == 4);
 
 	//	Ref<VulkanTexture2D> instance = this;
 	//	HazelRenderer::Submit([instance]() mutable

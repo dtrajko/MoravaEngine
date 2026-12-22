@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 #include "H2M/Renderer/TextureH2M.h"
 
 #include "Texture/MoravaTexture.h"
@@ -29,10 +29,10 @@ public:
 	virtual H2M::ImageFormatH2M GetFormat() override { return m_Format; };
 
 	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D_H2M
-	virtual H2M::RefH2M<H2M::Image2D_H2M> GetImage() const override { return H2M::RefH2M<H2M::Image2D_H2M>(); }
+	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const override { return H2M::Ref<H2M::Image2D_H2M>(); }
 	virtual void Lock() override {}
 	virtual void Unlock() override {}
-	virtual H2M::BufferH2M GetWriteableBuffer() override { return H2M::BufferH2M(); }
+	virtual H2M::ByteBuffer GetWriteableBuffer() override { return H2M::ByteBuffer(); }
 	virtual void Resize(uint32_t width, uint32_t height) override {}
 	virtual bool Loaded() const override { return m_Buffer ? true : false; }
 	virtual std::string GetPath() const override { return std::string(m_FileLocation); }
@@ -82,9 +82,9 @@ protected:
 	uint32_t m_Width;
 	uint32_t m_Height;
 	uint32_t m_Channels;
-	H2M::BufferH2M m_ImageData;
+	H2M::ByteBuffer m_ImageData;
 
-	H2M::RefH2M<H2M::Image2D_H2M> m_Image;
+	H2M::Ref<H2M::Image2D_H2M> m_Image;
 	RHI::TextureHandle m_Texture;
 
 	H2M::TexturePropertiesH2M m_Properties;

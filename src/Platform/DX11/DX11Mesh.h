@@ -7,7 +7,7 @@
 
 #include "DX11Material.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/VertexBufferH2M.h"
 #include "H2M/Renderer/IndexBufferH2M.h"
 
@@ -20,14 +20,14 @@ struct DX11MaterialSlot
 };
 
 
-class DX11Mesh : public H2M::RefCountedH2M
+class DX11Mesh : public H2M::RefCounted
 {
 public:
 	DX11Mesh(const wchar_t* fullPath);
 	~DX11Mesh();
 
-	const H2M::RefH2M<H2M::VertexBufferH2M>& GetVertexBuffer() { return m_VertexBuffer; };
-	const H2M::RefH2M<H2M::IndexBufferH2M>& GetIndexBuffer() { return m_IndexBuffer; };
+	const H2M::Ref<H2M::VertexBufferH2M>& GetVertexBuffer() { return m_VertexBuffer; };
+	const H2M::Ref<H2M::IndexBufferH2M>& GetIndexBuffer() { return m_IndexBuffer; };
 
 	const DX11MaterialSlot GetMaterialSlot(uint32_t slot);
 	size_t GetNumMaterialSlots();
@@ -39,8 +39,8 @@ private:
 		glm::vec3& tangent, glm::vec3& binormal);
 
 private:
-	H2M::RefH2M<H2M::VertexBufferH2M> m_VertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> m_IndexBuffer;
+	H2M::Ref<H2M::VertexBufferH2M> m_VertexBuffer;
+	H2M::Ref<H2M::IndexBufferH2M> m_IndexBuffer;
 
 	std::vector<DX11MaterialSlot> m_MaterialSlots;
 

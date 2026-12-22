@@ -25,7 +25,7 @@ namespace EnvMapVulkanSceneLoader
 		return s_Extensions.find(extension) != s_Extensions.end();
 	}
 
-	static std::string GetMeshName(const H2M::RefH2M<H2M::MeshH2M>& mesh, uint32_t index)
+	static std::string GetMeshName(const H2M::Ref<H2M::MeshH2M>& mesh, uint32_t index)
 	{
 		return !mesh->MeshName.empty() ? mesh->MeshName : (!mesh->NodeName.empty() ? mesh->NodeName : "Mesh " + std::to_string(index));
 	}
@@ -38,7 +38,7 @@ namespace EnvMapVulkanSceneLoader
 			return NoEntity;
 		}
 
-		H2M::RefH2M<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(filepath);
+		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(filepath);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->error("Model '{0}' was not loaded: no geometry found.", filepath);
@@ -61,7 +61,7 @@ namespace EnvMapVulkanSceneLoader
 		std::set<EnvMapVulkanMaterial*> usedMaterials;
 		for (uint32_t m = 0; m < (uint32_t)model->GetMeshes().size(); m++)
 		{
-			const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetMeshes()[m];
+			const H2M::Ref<H2M::MeshH2M>& mesh = model->GetMeshes()[m];
 			EnvMapVulkanEntityID partEntity = scene.CreateEntity(GetMeshName(mesh, m), entity);
 			MeshPartComponent& part = scene.Add<MeshPartComponent>(partEntity);
 			part.MeshIndex = m;
@@ -87,7 +87,7 @@ namespace EnvMapVulkanSceneLoader
 			Log::GetLogger()->error("Scene: model '{0}' was not found", component.FilePath);
 			return false;
 		}
-		H2M::RefH2M<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(component.FilePath);
+		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(component.FilePath);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->error("Scene: model '{0}' could not be loaded", component.FilePath);
@@ -124,7 +124,7 @@ namespace EnvMapVulkanSceneLoader
 			// No parts in the file: one per mesh, as when the model is loaded
 			for (uint32_t m = 0; m < meshCount; m++)
 			{
-				const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetMeshes()[m];
+				const H2M::Ref<H2M::MeshH2M>& mesh = model->GetMeshes()[m];
 				EnvMapVulkanEntityID partEntity = scene.CreateEntity(GetMeshName(mesh, m), entity);
 				MeshPartComponent& part = scene.Add<MeshPartComponent>(partEntity);
 				part.MeshIndex = part.SourceMeshIndex = m;
@@ -158,10 +158,10 @@ namespace EnvMapVulkanSceneLoader
 			part.MeshIndex = (uint32_t)std::distance(kept.begin(), kept.find(part.SourceMeshIndex)); // its place among the kept meshes
 			part.OriginalTransform = originalTransforms[part.SourceMeshIndex];
 			part.AppliedTransform.SetMatrix(part.OriginalTransform); // the mesh keeps its exact matrix unless the part was moved
-			part.Material = H2M::RefH2M<EnvMapVulkanMaterial>();
+			part.Material = H2M::Ref<EnvMapVulkanMaterial>();
 
 			auto ref = materialRefs.find(partEntity);
-			H2M::RefH2M<EnvMapVulkanMaterial> material;
+			H2M::Ref<EnvMapVulkanMaterial> material;
 			if (ref != materialRefs.end())
 			{
 				material = EnvMapVulkanMaterialLibrary::FindByID(ref->second.ID);

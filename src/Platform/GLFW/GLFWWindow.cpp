@@ -1,8 +1,8 @@
 #include "Platform/GLFW/GLFWWindow.h"
 
-#include "H2M/Core/Events/KeyEventH2M.h"
-#include "H2M/Core/Events/MouseEventH2M.h"
-#include "H2M/Core/Events/ApplicationEventH2M.h"
+#include "H2M/Core/Events/KeyEvent.h"
+#include "H2M/Core/Events/MouseEvent.h"
+#include "H2M/Core/Events/ApplicationEvent.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
@@ -88,7 +88,7 @@ void GLFWWindow::Init()
 #if defined(GRAPHICS_API_VULKAN)
 	if (H2M::RendererAPI_H2M::Current() == H2M::RendererAPITypeH2M::Vulkan)
 	{
-		H2M::RefH2M<H2M::VulkanContextH2M> context = m_RendererContext.As<H2M::VulkanContextH2M>();
+		H2M::Ref<H2M::VulkanContextH2M> context = m_RendererContext.As<H2M::VulkanContextH2M>();
 
 		H2M::VulkanAllocatorH2M::Init(context->GetDevice());
 
@@ -503,7 +503,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 			data.Width = width;
 			data.Height = height;
-			H2M::WindowResizeEventH2M event(width, height);
+			H2M::WindowResizeEvent event(width, height);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -513,7 +513,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 	glfwSetWindowCloseCallback(m_GLFW_Window, [](GLFWwindow* window)
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
-			H2M::WindowCloseEventH2M event;
+			H2M::WindowCloseEvent event;
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -528,19 +528,19 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
-				H2M::KeyPressedEventH2M event(key, 0);
+				H2M::KeyPressedEvent event(key, 0);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_RELEASE:
 			{
-				H2M::KeyReleasedEventH2M event(key);
+				H2M::KeyReleasedEvent event(key);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_REPEAT:
 			{
-				H2M::KeyPressedEventH2M event(key, 1);
+				H2M::KeyPressedEvent event(key, 1);
 				data.EventCallback(event);
 				break;
 			}
@@ -554,7 +554,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::KeyTypedEventH2M event(codepoint);
+			H2M::KeyTypedEvent event(codepoint);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -569,13 +569,13 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
-				H2M::MouseButtonPressedEventH2M event(button);
+				H2M::MouseButtonPressedEvent event(button);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_RELEASE:
 			{
-				H2M::MouseButtonReleasedEventH2M event(button);
+				H2M::MouseButtonReleasedEvent event(button);
 				data.EventCallback(event);
 				break;
 			}
@@ -589,7 +589,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::MouseScrolledEventH2M event((float)xoffset, (float)yoffset);
+			H2M::MouseScrolledEvent event((float)xoffset, (float)yoffset);
 			data.EventCallback(event);
 			InputSystem::AddMouseWheel((float)yoffset); // the game's MouseWheel bindings
 
@@ -601,7 +601,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::MouseMovedEventH2M event((float)xpos, (float)ypos);
+			H2M::MouseMovedEvent event((float)xpos, (float)ypos);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include "EnvMapVulkanAntialiasingMode.h"
 #include "EnvMapVulkanRHIPass.h"
@@ -101,6 +101,6 @@ private:
 	EnvMapVulkanRHIPass m_FXAAPass;
 	EnvMapVulkanRHIPass m_TAAResolvePass; // draws into a History (its own format)
 	EnvMapVulkanRHIPass m_TAASharpenPass;
-	H2M::RefH2M<H2M::Texture2D_H2M> m_AreaTexture;
-	H2M::RefH2M<H2M::Texture2D_H2M> m_SearchTexture;
+	H2M::Ref<H2M::Texture2D_H2M> m_AreaTexture;
+	H2M::Ref<H2M::Texture2D_H2M> m_SearchTexture;
 };

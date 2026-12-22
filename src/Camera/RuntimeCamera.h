@@ -13,8 +13,8 @@ public:
 	RuntimeCamera(glm::vec3 position, float yaw, float pitch, float fovDegrees, float aspectRatio, float moveSpeed, float turnSpeed);
 	~RuntimeCamera();
 
-	virtual void OnUpdate(H2M::TimestepH2M ts) override;
-	virtual void OnEvent(H2M::EventH2M& e) override;
+	virtual void OnUpdate(H2M::Timestep ts) override;
+	virtual void OnEvent(H2M::Event& e) override;
 	virtual void SetViewportSize(float width, float height) override;
 
 	virtual void SetPitch(float pitch) override;

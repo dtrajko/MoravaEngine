@@ -13,8 +13,8 @@ public:
 	~VulkanSkyboxCube();
 
 public:
-	H2M::RefH2M<H2M::VertexBufferH2M> m_VertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> m_IndexBuffer;
+	H2M::Ref<H2M::VertexBufferH2M> m_VertexBuffer;
+	H2M::Ref<H2M::IndexBufferH2M> m_IndexBuffer;
 
 	uint32_t m_IndexCount;
 

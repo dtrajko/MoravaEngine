@@ -6,7 +6,7 @@
 
 #include "OpenGLContextH2M.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 
 #include "Core/CommonValues.h"
 #include "Core/Log.h"

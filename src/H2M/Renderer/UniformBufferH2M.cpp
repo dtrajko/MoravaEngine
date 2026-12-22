@@ -18,22 +18,22 @@
 namespace H2M
 {
 
-	RefH2M<UniformBufferH2M> UniformBufferH2M::Create(uint32_t size, uint32_t binding)
+	Ref<UniformBufferH2M> UniformBufferH2M::Create(uint32_t size, uint32_t binding)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   H2M_CORE_ASSERT(false, "RendererAPI::None is currently not supported!"); return RefH2M<UniformBufferH2M>();
+			case RendererAPITypeH2M::None:   MORAVA_CORE_ASSERT(false, "RendererAPI::None is currently not supported!"); return Ref<UniformBufferH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLUniformBufferH2M>::Create(size, binding);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLUniformBufferH2M>::Create(size, binding);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanUniformBufferH2M>::Create(size, binding);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanUniformBufferH2M>::Create(size, binding);
 #endif
 			default: break;
 		}
 
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI!");
-		return RefH2M<UniformBufferH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
+		return Ref<UniformBufferH2M>();
 	}
 
 }

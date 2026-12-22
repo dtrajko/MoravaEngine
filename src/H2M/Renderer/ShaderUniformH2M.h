@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Ref.h"
 
 #include "Core/Log.h"
 
@@ -39,7 +39,7 @@ namespace H2M
 	typedef std::vector<ShaderUniformDeclarationH2M*> ShaderUniformList;
 
 
-	class ShaderUniformBufferDeclarationH2M : public RefCountedH2M
+	class ShaderUniformBufferDeclarationH2M : public RefCounted
 	{
 	public:
 		virtual const std::string& GetName() const = 0;

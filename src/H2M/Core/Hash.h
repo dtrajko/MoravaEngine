@@ -11,7 +11,7 @@
 
 namespace H2M {
 
-	class HashH2M
+	class Hash
 	{
 	public:
 		static uint32_t GenerateFNVHash(const char* str);

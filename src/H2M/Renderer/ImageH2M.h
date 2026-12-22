@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/BufferH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/ByteBuffer.h"
+#include "H2M/Core/Ref.h"
 
 
 namespace H2M
@@ -86,7 +86,7 @@ namespace H2M
 		std::string DebugName;
 	};
 
-	class ImageH2M : public RefCountedH2M
+	class ImageH2M : public RefCounted
 	{
 	public:
 		virtual ~ImageH2M() {}
@@ -100,8 +100,8 @@ namespace H2M
 		virtual ImageFormatH2M GetFormat() const = 0;
 		virtual float GetAspectRatio() const = 0;
 
-		virtual BufferH2M GetBuffer() const = 0;
-		virtual BufferH2M& GetBuffer() = 0;
+		virtual ByteBuffer GetBuffer() const = 0;
+		virtual ByteBuffer& GetBuffer() = 0;
 
 		virtual uint64_t GetHash() const = 0;
 
@@ -111,9 +111,9 @@ namespace H2M
 	class Image2D_H2M : public ImageH2M
 	{
 	public:
-		static RefH2M<Image2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, BufferH2M buffer);
-		static RefH2M<Image2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
-		static RefH2M<Image2D_H2M> Create(ImageSpecificationH2M specification, const void* data = nullptr);
+		static Ref<Image2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, ByteBuffer buffer);
+		static Ref<Image2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
+		static Ref<Image2D_H2M> Create(ImageSpecificationH2M specification, const void* data = nullptr);
 	};
 
 	namespace Utils {
@@ -130,7 +130,7 @@ namespace H2M
 				case ImageFormatH2M::RGBA32F: return 4 * 4;
 				default: break;
 			}
-			H2M_CORE_ASSERT(false);
+			MORAVA_CORE_ASSERT(false);
 			return 0;
 		}
 

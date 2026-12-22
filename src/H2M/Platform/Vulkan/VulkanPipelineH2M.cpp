@@ -32,7 +32,7 @@ namespace H2M
 				default: break;
 			}
 
-			H2M_CORE_ASSERT(false, "Unknown toplogy");
+			MORAVA_CORE_ASSERT(false, "Unknown toplogy");
 			return VK_PRIMITIVE_TOPOLOGY_MAX_ENUM;
 		}
 	}
@@ -51,7 +51,7 @@ namespace H2M
 			case ShaderDataTypeH2M::Int4:   return VK_FORMAT_R32G32B32A32_SINT; // bone IDs (skinned meshes)
 			default: break;
 		}
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return VK_FORMAT_UNDEFINED;
 	}
 
@@ -75,7 +75,7 @@ namespace H2M
 #if defined(SCENE_ENV_MAP_VULKAN)
 		Invalidate();
 		// InvalidateEnvMapVulkan();
-		RendererH2M::RegisterShaderDependency(spec.Shader, RefH2M<PipelineH2M>(this));
+		RendererH2M::RegisterShaderDependency(spec.Shader, Ref<PipelineH2M>(this));
 #else
 		Invalidate();
 #endif
@@ -93,15 +93,15 @@ namespace H2M
 		{
 			VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 
-			// H2M_CORE_ASSERT(m_Specification.Shader);
+			// MORAVA_CORE_ASSERT(m_Specification.Shader);
 			if (!m_Specification.Shader)
 			{
 				Log::GetLogger()->warn("VulkanPipelineH2M::Invalidate: m_Specification.Shader is undefined!");
 			}
 
 			// Ref<VulkanShader> vulkanShader = Ref<VulkanShader>(m_Specification.Shader);
-			RefH2M<VulkanShaderH2M> vulkanShader = m_Specification.Shader.As<VulkanShaderH2M>();
-			RefH2M<VulkanFramebufferH2M> framebuffer = m_Specification.RenderPass->GetSpecification().TargetFramebuffer.As<VulkanFramebufferH2M>();
+			Ref<VulkanShaderH2M> vulkanShader = m_Specification.Shader.As<VulkanShaderH2M>();
+			Ref<VulkanFramebufferH2M> framebuffer = m_Specification.RenderPass->GetSpecification().TargetFramebuffer.As<VulkanFramebufferH2M>();
 
 			// VkDescriptorSetLayout descriptorSetLayout = vulkanShader->GetDescriptorSetLayout(0);
 			std::vector<VkDescriptorSetLayout> descriptorSetLayouts = vulkanShader->GetAllDescriptorSetLayouts();
@@ -380,7 +380,7 @@ namespace H2M
 
 	void VulkanPipelineH2M::InvalidateEnvMapVulkan()
 	{
-		// RefH2M<VulkanPipelineH2M> instance = this;
+		// Ref<VulkanPipelineH2M> instance = this;
 		// RendererH2M::Submit([instance]() mutable {});
 
 		{
@@ -393,8 +393,8 @@ namespace H2M
 				Log::GetLogger()->warn("VulkanPipelineH2M::Invalidate: m_Specification.Shader is undefined!");
 			}
 
-			RefH2M<VulkanShaderH2M> vulkanShader = RefH2M<VulkanShaderH2M>(m_Specification.Shader);
-			RefH2M<VulkanFramebufferH2M> framebuffer = m_Specification.RenderPass->GetSpecification().TargetFramebuffer.As<VulkanFramebufferH2M>();
+			Ref<VulkanShaderH2M> vulkanShader = Ref<VulkanShaderH2M>(m_Specification.Shader);
+			Ref<VulkanFramebufferH2M> framebuffer = m_Specification.RenderPass->GetSpecification().TargetFramebuffer.As<VulkanFramebufferH2M>();
 
 			auto descriptorSetLayouts = vulkanShader->GetAllDescriptorSetLayouts();
 
@@ -512,7 +512,7 @@ namespace H2M
 					}
 					else
 					{
-						H2M_CORE_VERIFY(false);
+						MORAVA_CORE_VERIFY(false);
 					}
 					blendAttachmentStates[i].colorBlendOp = VK_BLEND_OP_ADD;
 					blendAttachmentStates[i].alphaBlendOp = VK_BLEND_OP_ADD;

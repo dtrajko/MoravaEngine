@@ -16,7 +16,7 @@ PBRMaterialLegacy::PBRMaterialLegacy(std::string name)
 	m_UUID = NewMaterialUUID();
 }
 
-PBRMaterialLegacy::PBRMaterialLegacy(std::string name, H2M::RefH2M<PBRMaterialLegacy> other)
+PBRMaterialLegacy::PBRMaterialLegacy(std::string name, H2M::Ref<PBRMaterialLegacy> other)
 	: PBRMaterialLegacy(name)
 {
 	m_AlbedoInput = other->m_AlbedoInput;

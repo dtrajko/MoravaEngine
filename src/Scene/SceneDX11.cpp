@@ -115,7 +115,7 @@ void SceneDX11::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
 }
 
-bool SceneDX11::OnKeyPressed(H2M::KeyPressedEventH2M& e)
+bool SceneDX11::OnKeyPressed(H2M::KeyPressedEvent& e)
 {
     return false;
 }
@@ -125,6 +125,6 @@ void SceneDX11::OnEntitySelected(H2M::EntityH2M entity)
 }
 
 void SceneDX11::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
 }

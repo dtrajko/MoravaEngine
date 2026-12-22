@@ -19,17 +19,17 @@
 std::map<std::string, std::string> ResourceManager::s_TextureInfo;
 std::map<std::string, TextureInfo> ResourceManager::s_MaterialInfo;
 
-std::map<std::string, H2M::RefH2M<MoravaTexture>> ResourceManager::s_Textures;
-std::map<std::string, H2M::RefH2M<MaterialLegacy>> ResourceManager::s_Materials;
+std::map<std::string, H2M::Ref<MoravaTexture>> ResourceManager::s_Textures;
+std::map<std::string, H2M::Ref<MaterialLegacy>> ResourceManager::s_Materials;
 
 float ResourceManager::s_MaterialSpecular = 1.0f;
 float ResourceManager::s_MaterialShininess = 256.0f;
 
-std::map<ResourceManager::TextureCacheKey, H2M::RefH2M<H2M::Texture2D_H2M>> ResourceManager::s_HazelTextures2D;
+std::map<ResourceManager::TextureCacheKey, H2M::Ref<H2M::Texture2D_H2M>> ResourceManager::s_HazelTextures2D;
 
-std::map<std::string, H2M::RefH2M<MoravaShader>> ResourceManager::s_ShaderCacheByTitle;
+std::map<std::string, H2M::Ref<MoravaShader>> ResourceManager::s_ShaderCacheByTitle;
 
-std::map<std::string, H2M::RefH2M<MoravaShader>> ResourceManager::s_ShadersCacheByFilepath;
+std::map<std::string, H2M::Ref<MoravaShader>> ResourceManager::s_ShadersCacheByFilepath;
 
 
 void ResourceManager::Shutdown()
@@ -303,17 +303,17 @@ void ResourceManager::LoadTexture(std::string name, std::string filePath, GLenum
 
 void ResourceManager::LoadMaterial(std::string name, TextureInfo textureInfo)
 {
-    s_Materials.insert(std::make_pair(name, H2M::RefH2M<MaterialLegacy>::Create(textureInfo, s_MaterialSpecular, s_MaterialShininess)));
+    s_Materials.insert(std::make_pair(name, H2M::Ref<MaterialLegacy>::Create(textureInfo, s_MaterialSpecular, s_MaterialShininess)));
 }
 
-H2M::RefH2M<MoravaTexture> ResourceManager::HotLoadTexture(std::string textureName)
+H2M::Ref<MoravaTexture> ResourceManager::HotLoadTexture(std::string textureName)
 {
     // Load texture if not available in textures map
     auto textureInfoIterator = s_TextureInfo.find(textureName);
     auto textureIterator = s_Textures.find(textureName);
 
     if (textureInfoIterator == s_TextureInfo.end())
-        return H2M::RefH2M<MoravaTexture>();
+        return H2M::Ref<MoravaTexture>();
 
     if (textureIterator != s_Textures.end())
         return textureIterator->second;
@@ -323,19 +323,19 @@ H2M::RefH2M<MoravaTexture> ResourceManager::HotLoadTexture(std::string textureNa
     textureIterator = s_Textures.find(textureName);
 
     if (textureIterator == s_Textures.end())
-        return H2M::RefH2M<MoravaTexture>();
+        return H2M::Ref<MoravaTexture>();
 
     return textureIterator->second;
 }
 
-H2M::RefH2M<MaterialLegacy> ResourceManager::HotLoadMaterial(std::string materialName)
+H2M::Ref<MaterialLegacy> ResourceManager::HotLoadMaterial(std::string materialName)
 {
     // Load Material if not available in materials map
     auto materialInfoIterator = s_MaterialInfo.find(materialName);
     auto materialIterator = s_Materials.find(materialName);
 
     if (materialInfoIterator == s_MaterialInfo.end()) {
-        return H2M::RefH2M<MaterialLegacy>();
+        return H2M::Ref<MaterialLegacy>();
     }
 
     if (materialIterator != s_Materials.end()) {
@@ -347,7 +347,7 @@ H2M::RefH2M<MaterialLegacy> ResourceManager::HotLoadMaterial(std::string materia
     materialIterator = s_Materials.find(materialName);
 
     if (materialIterator == s_Materials.end()) {
-        return H2M::RefH2M<MaterialLegacy>();
+        return H2M::Ref<MaterialLegacy>();
     }
 
     return materialIterator->second;
@@ -366,14 +366,14 @@ std::string ResourceManager::NormalizeTexturePath(const std::string& filePath)
     return normalized;
 }
 
-H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string filePath, bool sRGB)
+H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string filePath, bool sRGB)
 {
 #if defined(GRAPHICS_API_VULKAN)
     // A render texture (7.5): its own texture, the same for every color space (its format decides how it is read)
     if (EnvMapVulkanRenderTexture::IsRenderTextureFile(filePath))
     {
         const std::shared_ptr<EnvMapVulkanRenderTexture> renderTexture = EnvMapVulkanRenderTexture::Get(filePath);
-        return renderTexture ? renderTexture->GetTexture() : H2M::RefH2M<H2M::Texture2D_H2M>();
+        return renderTexture ? renderTexture->GetTexture() : H2M::Ref<H2M::Texture2D_H2M>();
     }
 #endif
 
@@ -386,7 +386,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string f
     }
 
     // A cache MISS
-    H2M::RefH2M<H2M::Texture2D_H2M> texture;
+    H2M::Ref<H2M::Texture2D_H2M> texture;
     try
     {
         texture = H2M::Texture2D_H2M::Create(filePath, sRGB);
@@ -394,7 +394,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string f
     catch (...)
     {
         Log::GetLogger()->warn("Failed to create a texture '{0}'!", filePath);
-        return H2M::RefH2M<H2M::Texture2D_H2M>();
+        return H2M::Ref<H2M::Texture2D_H2M>();
     }
 
     // A file that could not be read is not cached, so a later request tries again
@@ -405,7 +405,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadTexture2D_H2M(std::string f
     return texture;
 }
 
-H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind)
+H2M::Ref<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::string& filePath, TextureCook::MapKind kind)
 {
     const bool sRGB = kind == TextureCook::MapKind::Color;
 #if defined(GRAPHICS_API_VULKAN)
@@ -427,7 +427,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::stri
         if (TextureCook::Read(filePath, kind, cooked, milliseconds))
         {
             const auto start = std::chrono::steady_clock::now();
-            H2M::RefH2M<H2M::Texture2D_H2M> texture = H2M::RefH2M<H2M::VulkanTexture2D_H2M>::Create(filePath, cooked);
+            H2M::Ref<H2M::Texture2D_H2M> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(filePath, cooked);
             const double upload = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             Log::GetLogger()->info("ResourceManager: A cooked texture read [key: '{0}', {1} x {2}, read {3:.1f} ms, upload {4:.1f} ms]", key.Path, cooked.Width, cooked.Height, milliseconds, upload);
@@ -436,7 +436,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::stri
 
         const bool alreadyLoaded = s_HazelTextures2D.count({ key.Path, sRGB }) > 0;
         const auto start = std::chrono::steady_clock::now();
-        H2M::RefH2M<H2M::Texture2D_H2M> texture = LoadTexture2D_H2M(filePath, sRGB);
+        H2M::Ref<H2M::Texture2D_H2M> texture = LoadTexture2D_H2M(filePath, sRGB);
         if (texture && texture->Loaded())
         {
             if (!alreadyLoaded)
@@ -461,7 +461,7 @@ H2M::RefH2M<H2M::Texture2D_H2M> ResourceManager::LoadMaterialMap(const std::stri
         uint32_t width = 0, height = 0;
         if (TextureCook::ReadPixels(filePath, kind, rgba, width, height))
         {
-            H2M::RefH2M<H2M::Texture2D_H2M> texture = H2M::RefH2M<H2M::VulkanTexture2D_H2M>::Create(sRGB ? H2M::ImageFormatH2M::SRGB : H2M::ImageFormatH2M::RGBA, width, height, rgba.data());
+            H2M::Ref<H2M::Texture2D_H2M> texture = H2M::Ref<H2M::VulkanTexture2D_H2M>::Create(sRGB ? H2M::ImageFormatH2M::SRGB : H2M::ImageFormatH2M::RGBA, width, height, rgba.data());
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             return texture;
         }
@@ -512,14 +512,14 @@ uint32_t ResourceManager::PurgeUnusedTextures2D()
     return released;
 }
 
-void ResourceManager::AddShader(std::string name, H2M::RefH2M<MoravaShader> shader)
+void ResourceManager::AddShader(std::string name, H2M::Ref<MoravaShader> shader)
 {
     if (s_ShaderCacheByTitle.find(name) == s_ShaderCacheByTitle.end()) {
         s_ShaderCacheByTitle.insert(std::make_pair(name, shader));
     }
 }
 
-H2M::RefH2M<MoravaShader> ResourceManager::GetShader(std::string name)
+H2M::Ref<MoravaShader> ResourceManager::GetShader(std::string name)
 {
     auto it = s_ShaderCacheByTitle.find(name);
     if (it != s_ShaderCacheByTitle.end())
@@ -528,7 +528,7 @@ H2M::RefH2M<MoravaShader> ResourceManager::GetShader(std::string name)
     return {};
 }
 
-H2M::RefH2M<MoravaShader> ResourceManager::CreateOrLoadShader(MoravaShaderSpecification spec)
+H2M::Ref<MoravaShader> ResourceManager::CreateOrLoadShader(MoravaShaderSpecification spec)
 {
     const std::string& key = spec.PixelShaderPath;
 

@@ -13,7 +13,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -577,7 +577,7 @@ void OnImGuiRenderWater()
 // part, and not a rigged part of a skinned model (the skeleton places those, see GetMeshTransform)
 bool CanManipulateMesh(EnvMapVulkanEntityID modelEntity, int meshIndex)
 {
-	H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
 	if (!model)
 	{
 		return false;
@@ -1344,7 +1344,7 @@ static void PhysicsControls(EnvMapVulkanEntityID model)
 static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 {
 	const int selectedMeshIndex = GetSelectedModel() == selectedModel ? GetSelectedMeshIndex() : -1;
-	H2M::RefH2M<H2M::ModelH2M> model = GetModel(s_Scene, selectedModel);
+	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, selectedModel);
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(selectedModel);
 
 	ImGui::Separator();
@@ -1511,7 +1511,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 	const std::vector<EnvMapVulkanEntityID> parts = s_Scene.GetChildren(selectedModel); // a copy: the loop below doesn't change it
 
 	// Assigns a library material to a part; the Material Editor follows if that part is selected
-	auto assignMaterial = [&](EnvMapVulkanEntityID partEntity, H2M::RefH2M<EnvMapVulkanMaterial> material) {
+	auto assignMaterial = [&](EnvMapVulkanEntityID partEntity, H2M::Ref<EnvMapVulkanMaterial> material) {
 		s_Scene.Get<MeshPartComponent>(partEntity).Material = material; // drawn with it from the next frame
 		if (partEntity == s_EditorSelection.GetPrimary())
 		{
@@ -1554,7 +1554,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(-1.0f);
-		const H2M::RefH2M<EnvMapVulkanMaterial> partMaterial = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
+		const H2M::Ref<EnvMapVulkanMaterial> partMaterial = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
 		if (ImGui::BeginCombo("##material", partMaterial->GetName().c_str()))
 		{
 			for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)

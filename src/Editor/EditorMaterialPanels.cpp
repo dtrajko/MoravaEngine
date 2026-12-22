@@ -14,7 +14,7 @@
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
-#include "H2M/Core/Math/RayH2M.h"
+#include "H2M/Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Scene/AppScene.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
@@ -73,7 +73,7 @@ bool IsImageFile(const std::string& filepath)
 }
 
 // Number of meshes, over all loaded models, drawn with the material
-static int CountMaterialUsers(const H2M::RefH2M<EnvMapVulkanMaterial>& material)
+static int CountMaterialUsers(const H2M::Ref<EnvMapVulkanMaterial>& material)
 {
 	int count = 0;
 	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
@@ -102,7 +102,7 @@ static void SyncSelectedMaterial()
 // (called at the start of a frame, see EditorPreFrame)
 void ApplyMaterialTexture(const PendingMaterialTexture& request)
 {
-	H2M::RefH2M<EnvMapVulkanMaterial> material = request.Material;
+	H2M::Ref<EnvMapVulkanMaterial> material = request.Material;
 	if (!material || request.Slot >= EnvMapVulkanMaterial::MapCount)
 	{
 		return;
@@ -123,7 +123,7 @@ void ApplyMaterialTexture(const PendingMaterialTexture& request)
 	}
 
 	// Through the texture cache: an image already loaded (by a model or another material) in this slot's color space is shared
-	H2M::RefH2M<H2M::Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(request.FilePath, EnvMapVulkanMaterial::GetMapKind(request.Slot));
+	H2M::Ref<H2M::Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(request.FilePath, EnvMapVulkanMaterial::GetMapKind(request.Slot));
 	if (!texture || !texture->Loaded())
 	{
 		Log::GetLogger()->error("Map '{0}' could not be loaded.", request.FilePath);
@@ -137,7 +137,7 @@ void ApplyMaterialTexture(const PendingMaterialTexture& request)
 }
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::RefH2M<EnvMapVulkanMaterial> material)
+void DeleteMaterial(H2M::Ref<EnvMapVulkanMaterial> material)
 {
 	EnvMapVulkanRenderer::WaitIdle(); // its descriptor set may be used by frames in flight
 
@@ -145,7 +145,7 @@ void DeleteMaterial(H2M::RefH2M<EnvMapVulkanMaterial> material)
 	EnvMapVulkanMaterialLibrary::Remove(material);
 	if (users > 0)
 	{
-		H2M::RefH2M<EnvMapVulkanMaterial> replacement = EnvMapVulkanMaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
+		H2M::Ref<EnvMapVulkanMaterial> replacement = EnvMapVulkanMaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
 		s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
 			if (part.Material == material)
 			{
@@ -155,7 +155,7 @@ void DeleteMaterial(H2M::RefH2M<EnvMapVulkanMaterial> material)
 	}
 	if (s_SelectedMaterial == material)
 	{
-		s_SelectedMaterial = H2M::RefH2M<EnvMapVulkanMaterial>();
+		s_SelectedMaterial = H2M::Ref<EnvMapVulkanMaterial>();
 	}
 	Log::GetLogger()->info("Material '{0}' deleted ({1} meshes now use the Default material)", material->GetName(), users);
 }
@@ -169,7 +169,7 @@ void MakePartMaterialUnique(EnvMapVulkanEntityID partEntity)
 	{
 		return;
 	}
-	H2M::RefH2M<EnvMapVulkanMaterial> parent = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
+	H2M::Ref<EnvMapVulkanMaterial> parent = part->Material ? part->Material : EnvMapVulkanMaterialLibrary::GetDefaultMaterial();
 	part->Material = EnvMapVulkanMaterialLibrary::CreateVariant(parent); // a new descriptor set: no frame in flight uses it
 	s_SelectedMaterial = part->Material;
 	Log::GetLogger()->info("Part '{0}': its material is now '{1}', a variant of '{2}'",
@@ -188,15 +188,15 @@ void OnImGuiRenderMaterialLibrary()
 	static EnvMapVulkanMaterial* s_RenamingMaterial = nullptr;
 	static bool s_RenameNeedsFocus = false;
 	static char s_RenameBuffer[128] = "";
-	auto startRename = [](const H2M::RefH2M<EnvMapVulkanMaterial>& material) {
+	auto startRename = [](const H2M::Ref<EnvMapVulkanMaterial>& material) {
 		s_RenamingMaterial = const_cast<EnvMapVulkanMaterial*>(material.Raw());
 		s_RenameNeedsFocus = true;
 		snprintf(s_RenameBuffer, sizeof(s_RenameBuffer), "%s", material->GetName().c_str());
 	};
 
 	// Duplicating adds to the material list, so a request from a row is carried out after the list is drawn
-	H2M::RefH2M<EnvMapVulkanMaterial> duplicateRequest = H2M::RefH2M<EnvMapVulkanMaterial>();
-	H2M::RefH2M<EnvMapVulkanMaterial> variantRequest = H2M::RefH2M<EnvMapVulkanMaterial>();
+	H2M::Ref<EnvMapVulkanMaterial> duplicateRequest = H2M::Ref<EnvMapVulkanMaterial>();
+	H2M::Ref<EnvMapVulkanMaterial> variantRequest = H2M::Ref<EnvMapVulkanMaterial>();
 
 	if (ImGui::Button("New Material"))
 	{
@@ -240,7 +240,7 @@ void OnImGuiRenderMaterialLibrary()
 		s_SaveStatus = status;
 		s_SaveStatusTime = ImGui::GetTime();
 	};
-	auto saveOne = [&setStatus](H2M::RefH2M<EnvMapVulkanMaterial> material, const std::string& filepath) {
+	auto saveOne = [&setStatus](H2M::Ref<EnvMapVulkanMaterial> material, const std::string& filepath) {
 		if (EnvMapVulkanMaterialLibrary::Save(material, filepath))
 		{
 			setStatus("Saved '" + material->GetName() + "' to " + material->GetFilePath());
@@ -367,7 +367,7 @@ void OnImGuiRenderMaterialLibrary()
 	for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
 	{
 		const uint32_t m = shown[row];
-		const H2M::RefH2M<EnvMapVulkanMaterial>& material = materials[m];
+		const H2M::Ref<EnvMapVulkanMaterial>& material = materials[m];
 
 		ImGui::PushID((int)m);
 		ImVec2 rowSize(ImGui::GetContentRegionAvail().x - countColumnWidth, 0.0f);
@@ -440,7 +440,7 @@ void OnImGuiRenderMaterialLibrary()
 			std::string origin = material->GetSourceFile().empty() ? "Created in the editor" : "Imported from " + material->GetSourceFile();
 			if (material->IsVariant())
 			{
-				H2M::RefH2M<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
+				H2M::Ref<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
 				origin = "Variant of " + (parent ? "'" + parent->GetName() + "'" : std::string("a material that isn't loaded")) +
 					", " + std::to_string(material->GetOverrideCount()) + " overridden properties";
 			}
@@ -504,7 +504,7 @@ void OnImGuiRenderMaterialEditor()
 
 	SyncSelectedMaterial();
 
-	H2M::RefH2M<EnvMapVulkanMaterial> material = s_SelectedMaterial;
+	H2M::Ref<EnvMapVulkanMaterial> material = s_SelectedMaterial;
 	if (!material)
 	{
 		ImGui::TextDisabled("Select a material in the Material Library,\nor a mesh in the Scene Hierarchy or the viewport");
@@ -555,7 +555,7 @@ void OnImGuiRenderMaterialEditor()
 	// A variant: its parent, and which properties it overrides. Inherited properties are grayed out (editing one overrides
 	// it); overridden ones have a Reset button that makes them inherited again.
 	const bool variant = material->IsVariant();
-	H2M::RefH2M<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
+	H2M::Ref<EnvMapVulkanMaterial> parent = EnvMapVulkanMaterialLibrary::GetParent(material);
 	if (variant)
 	{
 		ImGui::Separator();
@@ -795,7 +795,7 @@ void OnImGuiRenderMaterialEditor()
 		ImGui::Separator();
 
 		const bool mapInherited = beginProperty(EnvMapVulkanMaterial::GetMapProperty(i));
-		H2M::RefH2M<H2M::Texture2D_H2M> map = material->GetMap(i);
+		H2M::Ref<H2M::Texture2D_H2M> map = material->GetMap(i);
 
 		// Thumbnail of the map; also a drop target for images from the Content Browser
 		const ImVec2 thumbnailSize(64.0f, 64.0f);

@@ -28,7 +28,7 @@ namespace H2M
 	public:
 		VulkanAllocatorH2M() = default;
 		VulkanAllocatorH2M(const std::string& tag);
-		VulkanAllocatorH2M(const RefH2M<VulkanDeviceH2M>& device, const std::string& tag = "");
+		VulkanAllocatorH2M(const Ref<VulkanDeviceH2M>& device, const std::string& tag = "");
 		~VulkanAllocatorH2M();
 
 		VmaAllocation AllocateBuffer(VkBufferCreateInfo bufferCreateInfo, VmaMemoryUsage usage, VkBuffer& outBuffer);
@@ -55,13 +55,13 @@ namespace H2M
 		void Allocate(VkMemoryRequirements requirements, VkDeviceMemory* dest, VkMemoryPropertyFlags flags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
 			bool deviceAddress = false);
 
-		static void Init(RefH2M<VulkanDeviceH2M> device);
+		static void Init(Ref<VulkanDeviceH2M> device);
 		static void Shutdown();
 
 		static VmaAllocator& GetVMAAllocator();
 
 	private:
-		RefH2M<VulkanDeviceH2M> m_Device;
+		Ref<VulkanDeviceH2M> m_Device;
 		std::string m_Tag;
 
 	};

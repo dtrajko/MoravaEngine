@@ -147,11 +147,11 @@ void EnvMapVulkanImGuiLayer::RenderDrawData(RHI::CommandList* commandList)
 	}
 }
 
-void EnvMapVulkanImGuiLayer::OnUpdate(H2M::TimestepH2M ts)
+void EnvMapVulkanImGuiLayer::OnUpdate(H2M::Timestep ts)
 {
 }
 
-void EnvMapVulkanImGuiLayer::OnEvent(H2M::EventH2M& event)
+void EnvMapVulkanImGuiLayer::OnEvent(H2M::Event& event)
 {
 }
 

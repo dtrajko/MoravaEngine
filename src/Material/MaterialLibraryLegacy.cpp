@@ -6,8 +6,8 @@
 #include <map>
 
 
-std::vector<H2M::RefH2M<MaterialData>> MaterialLibraryLegacy::s_MaterialData;
-std::map<MaterialUUID, H2M::RefH2M<PBRMaterialLegacy>> MaterialLibraryLegacy::s_EnvMapMaterials;
+std::vector<H2M::Ref<MaterialData>> MaterialLibraryLegacy::s_MaterialData;
+std::map<MaterialUUID, H2M::Ref<PBRMaterialLegacy>> MaterialLibraryLegacy::s_EnvMapMaterials;
 std::map<SubmeshUUID, MaterialUUID> MaterialLibraryLegacy::s_SubmeshMaterialUUIDs;
 TextureInfo MaterialLibraryLegacy::s_TextureInfoDefault;
 std::map<std::string, TextureInfo> MaterialLibraryLegacy::s_TextureInfo;
@@ -26,23 +26,23 @@ void MaterialLibraryLegacy::Init()
     s_TextureInfoDefault.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 }
 
-H2M::RefH2M<MaterialData> MaterialLibraryLegacy::AddNewMaterial(std::string name)
+H2M::Ref<MaterialData> MaterialLibraryLegacy::AddNewMaterial(std::string name)
 {
     if (name == "") {
         name = NewMaterialName();
     }
 
-	return CreateMaterialData(name, H2M::RefH2M<H2M::MeshH2M>());
+	return CreateMaterialData(name, H2M::Ref<H2M::MeshH2M>());
 }
 
-H2M::RefH2M<MaterialData> MaterialLibraryLegacy::AddNewMaterial(H2M::RefH2M<H2M::MaterialH2M> material, H2M::RefH2M<H2M::MeshH2M> submesh)
+H2M::Ref<MaterialData> MaterialLibraryLegacy::AddNewMaterial(H2M::Ref<H2M::MaterialH2M> material, H2M::Ref<H2M::MeshH2M> submesh)
 {
     return CreateMaterialData(material->GetName(), submesh);
 }
 
-H2M::RefH2M<MaterialData> MaterialLibraryLegacy::CreateMaterialData(std::string name, H2M::RefH2M<H2M::MeshH2M> submesh)
+H2M::Ref<MaterialData> MaterialLibraryLegacy::CreateMaterialData(std::string name, H2M::Ref<H2M::MeshH2M> submesh)
 {
-    H2M::RefH2M<MaterialData> materialData = H2M::RefH2M<MaterialData>::Create();
+    H2M::Ref<MaterialData> materialData = H2M::Ref<MaterialData>::Create();
 
     // If material is "DefaultMaterial", try to assign more meaningful name from submesh info
     if ((
@@ -60,14 +60,14 @@ H2M::RefH2M<MaterialData> MaterialLibraryLegacy::CreateMaterialData(std::string 
     materialData->Submesh = submesh;
     s_MaterialData.push_back(materialData);
 
-    H2M::RefH2M<PBRMaterialLegacy> defaultEnvMapMaterial = MaterialLibraryLegacy::CreateDefaultMaterial(materialData->Name);
+    H2M::Ref<PBRMaterialLegacy> defaultEnvMapMaterial = MaterialLibraryLegacy::CreateDefaultMaterial(materialData->Name);
     AddEnvMapMaterial(defaultEnvMapMaterial->GetUUID(), defaultEnvMapMaterial);
     materialData->EnvMapMaterialRef = defaultEnvMapMaterial;
 
     return materialData;
 }
 
-void MaterialLibraryLegacy::AddEnvMapMaterial(MaterialUUID UUID, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial)
+void MaterialLibraryLegacy::AddEnvMapMaterial(MaterialUUID UUID, H2M::Ref<PBRMaterialLegacy> envMapMaterial)
 {
 	if (s_EnvMapMaterials.find(envMapMaterial->GetName()) != s_EnvMapMaterials.end())
 	{
@@ -78,7 +78,7 @@ void MaterialLibraryLegacy::AddEnvMapMaterial(MaterialUUID UUID, H2M::RefH2M<PBR
 	s_EnvMapMaterials.insert(std::make_pair(UUID, envMapMaterial));
 }
 
-void MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType textureType, const std::string& texturePath, H2M::RefH2M<PBRMaterialLegacy> envMapMaterial)
+void MaterialLibraryLegacy::AddTextureToEnvMapMaterial(MaterialTextureType textureType, const std::string& texturePath, H2M::Ref<PBRMaterialLegacy> envMapMaterial)
 {
     switch (textureType)
     {
@@ -116,7 +116,7 @@ void MaterialLibraryLegacy::Cleanup()
 	s_SubmeshMaterialUUIDs.clear();
 }
 
-void MaterialLibraryLegacy::RenameMaterial(H2M::RefH2M<PBRMaterialLegacy> envMapMaterial, std::string newName)
+void MaterialLibraryLegacy::RenameMaterial(H2M::Ref<PBRMaterialLegacy> envMapMaterial, std::string newName)
 {
     Log::GetLogger()->debug("MaterialLibrary::RenameMaterial from '{0}' to '{1}'", envMapMaterial->GetName(), newName);
 
@@ -159,9 +159,9 @@ void MaterialLibraryLegacy::AddSubmeshMaterialRelation(SubmeshUUID submeshUUID, 
     }
 }
 
-H2M::RefH2M<PBRMaterialLegacy> MaterialLibraryLegacy::CreateDefaultMaterial(std::string materialName)
+H2M::Ref<PBRMaterialLegacy> MaterialLibraryLegacy::CreateDefaultMaterial(std::string materialName)
 {
-    H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = H2M::RefH2M<PBRMaterialLegacy>::Create(materialName);
+    H2M::Ref<PBRMaterialLegacy> envMapMaterial = H2M::Ref<PBRMaterialLegacy>::Create(materialName);
 
     TextureInfo textureInfo;
     if (s_TextureInfo.find(materialName) != s_TextureInfo.end()) {
@@ -205,7 +205,7 @@ H2M::RefH2M<PBRMaterialLegacy> MaterialLibraryLegacy::CreateDefaultMaterial(std:
     return envMapMaterial;
 }
 
-void MaterialLibraryLegacy::LoadEnvMapMaterials(H2M::RefH2M<H2M::ModelH2M> mesh, H2M::EntityH2M entity)
+void MaterialLibraryLegacy::LoadEnvMapMaterials(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity)
 {
     //  for (auto material : m_EnvMapMaterials) {
     //      delete material.second;
@@ -213,9 +213,9 @@ void MaterialLibraryLegacy::LoadEnvMapMaterials(H2M::RefH2M<H2M::ModelH2M> mesh,
     //  
     //  m_EnvMapMaterials.clear();
 
-    std::vector<H2M::RefH2M<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
+    std::vector<H2M::Ref<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
 
-    for (H2M::RefH2M<H2M::MeshH2M> submesh : submeshes)
+    for (H2M::Ref<H2M::MeshH2M> submesh : submeshes)
     {
         std::string materialUUID = GetSubmeshMaterialUUID(mesh, submesh, entity);
 
@@ -225,7 +225,7 @@ void MaterialLibraryLegacy::LoadEnvMapMaterials(H2M::RefH2M<H2M::ModelH2M> mesh,
             continue;
         }
 
-        H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = MaterialLibraryLegacy::CreateDefaultMaterial(materialUUID);
+        H2M::Ref<PBRMaterialLegacy> envMapMaterial = MaterialLibraryLegacy::CreateDefaultMaterial(materialUUID);
         MaterialLibraryLegacy::AddEnvMapMaterial(materialUUID, envMapMaterial);
     }
 
@@ -242,7 +242,7 @@ void MaterialLibraryLegacy::LoadEnvMapMaterials(H2M::RefH2M<H2M::ModelH2M> mesh,
     }
 }
 
-SubmeshUUID MaterialLibraryLegacy::GetSubmeshUUID(H2M::EntityH2M entity, H2M::RefH2M<H2M::MeshH2M> submesh)
+SubmeshUUID MaterialLibraryLegacy::GetSubmeshUUID(H2M::EntityH2M entity, H2M::Ref<H2M::MeshH2M> submesh)
 {
     std::string entityHandle = entity ? std::to_string(entity.GetHandle()) : "0000";
     SubmeshUUID submeshUUID = "E_" + entityHandle + "_S_" + submesh->MeshName;
@@ -250,7 +250,7 @@ SubmeshUUID MaterialLibraryLegacy::GetSubmeshUUID(H2M::EntityH2M entity, H2M::Re
     return submeshUUID;
 }
 
-void MaterialLibraryLegacy::SetDefaultMaterialToSubmeshes(H2M::RefH2M<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::RefH2M<PBRMaterialLegacy> defaultMaterial)
+void MaterialLibraryLegacy::SetDefaultMaterialToSubmeshes(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial)
 {
     if (!defaultMaterial)
     {
@@ -271,9 +271,9 @@ void MaterialLibraryLegacy::SetDefaultMaterialToSubmeshes(H2M::RefH2M<H2M::Model
  * Instead of just assigning the default material to each submesh, this method tries to detect the correct material and assign to the submesh
  * If it fails to do so, it loads the default material
  */
-void MaterialLibraryLegacy::SetMaterialsToSubmeshes(H2M::RefH2M<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::RefH2M<PBRMaterialLegacy> defaultMaterial)
+void MaterialLibraryLegacy::SetMaterialsToSubmeshes(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial)
 {
-    for (H2M::RefH2M<H2M::MeshH2M> submesh : mesh->GetMeshes())
+    for (H2M::Ref<H2M::MeshH2M> submesh : mesh->GetMeshes())
     {
         bool correctMaterialFound = false;
         // Let's try to detect a correct material from the list of loaded materials in MaterialLibrary
@@ -314,14 +314,14 @@ void MaterialLibraryLegacy::AddMaterialFromComponent(H2M::EntityH2M entity)
     {
         if (entity.GetComponent<H2M::MaterialComponentH2M>().Material)
         {
-            H2M::RefH2M<MaterialData> newMaterialData = AddNewMaterial("");
+            H2M::Ref<MaterialData> newMaterialData = AddNewMaterial("");
             auto material = entity.GetComponent<H2M::MaterialComponentH2M>().Material;
             material->SetName(newMaterialData->Name);
         }
     }
 }
 
-MaterialUUID MaterialLibraryLegacy::GetSubmeshMaterialUUID(H2M::RefH2M<H2M::ModelH2M> mesh, H2M::RefH2M<H2M::MeshH2M> submesh, H2M::EntityH2M entity)
+MaterialUUID MaterialLibraryLegacy::GetSubmeshMaterialUUID(H2M::Ref<H2M::ModelH2M> mesh, H2M::Ref<H2M::MeshH2M> submesh, H2M::EntityH2M entity)
 {
     MaterialUUID materialUUID = "";
 
@@ -329,7 +329,7 @@ MaterialUUID MaterialLibraryLegacy::GetSubmeshMaterialUUID(H2M::RefH2M<H2M::Mode
     bool hasMaterialComponent = entity && entity.HasComponent<H2M::MaterialComponentH2M>();
     if (hasMaterialComponent) {
         H2M::MaterialComponentH2M materialComponent = entity.GetComponent<H2M::MaterialComponentH2M>();
-        H2M::RefH2M<PBRMaterialLegacy> envMapMaterial = materialComponent.Material;
+        H2M::Ref<PBRMaterialLegacy> envMapMaterial = materialComponent.Material;
     }
 
     std::string submeshUUID = GetSubmeshUUID(entity, submesh);

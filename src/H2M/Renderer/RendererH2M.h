@@ -37,7 +37,7 @@ namespace H2M
 	public:
 		typedef void(*RenderCommandFn)(void*);
 
-		static RefH2M<RendererContextH2M> GetContext();
+		static Ref<RendererContextH2M> GetContext();
 
 		static void Init();
 		static void Shutdown();
@@ -46,17 +46,17 @@ namespace H2M
 		static void EndFrame();
 
 		// ~Actual~ Renderer here... TODO: remove confusion later
-		static void BeginRenderPass(RefH2M<RenderPassH2M> renderPass, bool clear = true);
+		static void BeginRenderPass(Ref<RenderPassH2M> renderPass, bool clear = true);
 		static void EndRenderPass();
-		static void SubmitFullscreenQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material);
+		static void SubmitFullscreenQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material);
 
-		static void SetSceneEnvironment(RefH2M<EnvironmentH2M> environment, RefH2M<Image2D_H2M> shadow);
+		static void SetSceneEnvironment(Ref<EnvironmentH2M> environment, Ref<Image2D_H2M> shadow);
 
-		static void RenderMesh(RefH2M<PipelineH2M> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform);
-		static void RenderMeshWithoutMaterial(RefH2M<PipelineH2M> pipeline, RefH2M<ModelH2M> mesh, const glm::mat4& transform);
-		static void RenderQuad(RefH2M<PipelineH2M> pipeline, RefH2M<MaterialH2M> material, const glm::mat4& transform);
+		static void RenderMesh(Ref<PipelineH2M> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform);
+		static void RenderMeshWithoutMaterial(Ref<PipelineH2M> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform);
+		static void RenderQuad(Ref<PipelineH2M> pipeline, Ref<MaterialH2M> material, const glm::mat4& transform);
 
-		static std::pair<RefH2M<TextureCubeH2M>, RefH2M<TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath);
+		static std::pair<Ref<TextureCubeH2M>, Ref<TextureCubeH2M>> CreateEnvironmentMap(const std::string& filepath);
 
 		static RendererCapabilitiesH2M GetCapabilities();
 
@@ -67,7 +67,7 @@ namespace H2M
 		static void SetLineThickness(float thickness); // For OpenGL                           // TODO: to be removed from HazelRenderer
 		static void ClearMagenta();                                                            // TODO: to be removed from HazelRenderer
 
-		static RefH2M<ShaderLibraryH2M>& GetShaderLibrary();
+		static Ref<ShaderLibraryH2M>& GetShaderLibrary();
 
 		template<typename FuncT>
 		static void Submit(FuncT&& func)
@@ -119,19 +119,19 @@ namespace H2M
 
 		static void WaitAndRender();
 
-		static void SubmitQuad(RefH2M<MaterialH2M> material, const glm::mat4& transform = glm::mat4(1.0f));
-		static void SubmitMesh(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<MaterialInstanceH2M> overrideMaterial = RefH2M<MaterialInstanceH2M>());
-		static void SubmitMeshWithShader(RefH2M<ModelH2M> mesh, const glm::mat4& transform, RefH2M<ShaderH2M> shader);
+		static void SubmitQuad(Ref<MaterialH2M> material, const glm::mat4& transform = glm::mat4(1.0f));
+		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<MaterialInstanceH2M> overrideMaterial = Ref<MaterialInstanceH2M>());
+		static void SubmitMeshWithShader(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<ShaderH2M> shader);
 
-		static void DrawAABB(RefH2M<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
-		static void DrawAABB(const AABB_H2M& aabb, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
+		static void DrawAABB(Ref<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
+		static void DrawAABB(const AABB& aabb, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
 
-		static RefH2M<Texture2D_H2M> GetWhiteTexture();
-		static RefH2M<TextureCubeH2M> GetBlackCubeTexture();
-		static RefH2M<EnvironmentH2M> GetEmptyEnvironment();
+		static Ref<Texture2D_H2M> GetWhiteTexture();
+		static Ref<TextureCubeH2M> GetBlackCubeTexture();
+		static Ref<EnvironmentH2M> GetEmptyEnvironment();
 
-		static void RegisterShaderDependency(RefH2M<ShaderH2M> shader, RefH2M<PipelineH2M> pipeline);
-		static void RegisterShaderDependency(RefH2M<ShaderH2M> shader, RefH2M<MaterialH2M> material);
+		static void RegisterShaderDependency(Ref<ShaderH2M> shader, Ref<PipelineH2M> pipeline);
+		static void RegisterShaderDependency(Ref<ShaderH2M> shader, Ref<MaterialH2M> material);
 		static void OnShaderReloaded(size_t hash);
 
 		static uint32_t GetCurrentFrameIndex();

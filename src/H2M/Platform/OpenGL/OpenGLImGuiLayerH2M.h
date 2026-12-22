@@ -26,8 +26,8 @@ namespace H2M
 
 		virtual void OnAttach() override;
 		virtual void OnDetach() override;
-		virtual void OnUpdate(TimestepH2M ts) override;
-		virtual void OnEvent(EventH2M& event) override;
+		virtual void OnUpdate(Timestep ts) override;
+		virtual void OnEvent(Event& event) override;
 		virtual void OnImGuiRender() override;
 
 	private:

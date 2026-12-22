@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/AABB.h"
+#include "Core/AABBLegacy.h"
 #include "Particle/ParticleTexture.h"
 #include "Particle/ParticleMaster.h"
 
@@ -19,7 +19,7 @@ public:
 
 private:
 	ParticleTexture* m_Texture;
-	AABB* m_AABB;
+	AABBLegacy* m_AABB;
 
 	glm::vec3 m_Position;
 	glm::vec3 m_Rotation;

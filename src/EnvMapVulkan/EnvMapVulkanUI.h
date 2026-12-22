@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include "EnvMapVulkanRHIPass.h"
 
@@ -46,16 +46,16 @@ public:
 private:
 	struct TextureSet
 	{
-		H2M::RefH2M<H2M::Texture2D_H2M> Texture; // kept alive while its set may be read
+		H2M::Ref<H2M::Texture2D_H2M> Texture; // kept alive while its set may be read
 		RHI::BindingSetHandle Set;
 		uint64_t LastFrame = 0;
 	};
 
 	void Reserve(RHI::BufferHandle& buffer, uint64_t size, bool indices);
-	RHI::BindingSet* GetTextureSet(const H2M::RefH2M<H2M::Texture2D_H2M>& texture);
+	RHI::BindingSet* GetTextureSet(const H2M::Ref<H2M::Texture2D_H2M>& texture);
 
 	EnvMapVulkanRHIPass m_Pass;
-	H2M::RefH2M<H2M::Texture2D_H2M> m_White;
+	H2M::Ref<H2M::Texture2D_H2M> m_White;
 	RHI::BufferHandle m_Vertices; // memory the CPU writes (RHI buffers: freed after the frames that read them)
 	RHI::BufferHandle m_Indices;
 	bool m_Written = false;       // this frame's list is in them (Prepare)

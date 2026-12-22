@@ -2,14 +2,14 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include "DX11.h"
 #include "DX11ConstantBuffer.h"
 #include "DX11Texture2D.h"
 
 
-class DX11PixelShader : public H2M::RefCountedH2M
+class DX11PixelShader : public H2M::RefCounted
 {
 
 public:
@@ -22,10 +22,10 @@ public:
 	inline size_t GetBytecodeLength() { return m_BytecodeLength; }
 
 	void Bind();
-	void BindConstantBuffer(H2M::RefH2M<DX11ConstantBuffer> constantBuffer);
+	void BindConstantBuffer(H2M::Ref<DX11ConstantBuffer> constantBuffer);
 
 	// moved from DX11Context
-	void SetTextures(const std::vector<H2M::RefH2M<H2M::TextureH2M>>& textures);
+	void SetTextures(const std::vector<H2M::Ref<H2M::TextureH2M>>& textures);
 
 private:
 	bool CompileDX11Shader(const wchar_t* fileName);

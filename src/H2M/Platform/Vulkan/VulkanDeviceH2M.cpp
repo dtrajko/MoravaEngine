@@ -8,7 +8,7 @@
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
 #include "VulkanContextH2M.h"
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 
 #include "Core/Log.h"
 #include "Renderer/VulkanSupport.h"
@@ -82,13 +82,13 @@ namespace H2M
 		uint32_t gpuCount = 0;
 		// Get number of available physical devices
 		vkEnumeratePhysicalDevices(vkInstance, &gpuCount, nullptr);
-		H2M_CORE_ASSERT(gpuCount > 0, "");
+		MORAVA_CORE_ASSERT(gpuCount > 0, "");
 		// Enumerate devices
 		std::vector<VkPhysicalDevice> physicalDevices(gpuCount);
 		VK_CHECK_RESULT_H2M(vkEnumeratePhysicalDevices(vkInstance, &gpuCount, physicalDevices.data()));
 
 		VkPhysicalDevice selectedPhysicalDevice = VulkanSupport::ChooseDevice(physicalDevices);
-		H2M_CORE_ASSERT(selectedPhysicalDevice, "Could not find any physical devices!");
+		MORAVA_CORE_ASSERT(selectedPhysicalDevice, "Could not find any physical devices!");
 		m_PhysicalDevice = selectedPhysicalDevice;
 		vkGetPhysicalDeviceProperties(m_PhysicalDevice, &m_Properties);
 
@@ -104,7 +104,7 @@ namespace H2M
 
 		uint32_t queueFamilyCount;
 		vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, nullptr);
-		H2M_CORE_ASSERT(queueFamilyCount > 0, "");
+		MORAVA_CORE_ASSERT(queueFamilyCount > 0, "");
 		m_QueueFamilyProperties.resize(queueFamilyCount);
 		vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, m_QueueFamilyProperties.data());
 
@@ -216,7 +216,7 @@ namespace H2M
 		}
 
 		m_DepthFormat = FindDepthFormat();
-		H2M_CORE_ASSERT(m_DepthFormat);
+		MORAVA_CORE_ASSERT(m_DepthFormat);
 	}
 
 	VulkanPhysicalDeviceH2M::~VulkanPhysicalDeviceH2M()
@@ -326,26 +326,26 @@ namespace H2M
 			typeBits >>= 1;
 		}
 
-		H2M_CORE_ASSERT(false, "Could not find a suitable memory type!");
+		MORAVA_CORE_ASSERT(false, "Could not find a suitable memory type!");
 		return UINT32_MAX;
 	}
 
-	RefH2M<VulkanPhysicalDeviceH2M> VulkanPhysicalDeviceH2M::Select()
+	Ref<VulkanPhysicalDeviceH2M> VulkanPhysicalDeviceH2M::Select()
 	{
-		return RefH2M<VulkanPhysicalDeviceH2M>::Create();
+		return Ref<VulkanPhysicalDeviceH2M>::Create();
 	}
 
 	////////////////////////////////////////////////////////////////////////////////////
 	// Vulkan Device
 	////////////////////////////////////////////////////////////////////////////////////
 
-	VulkanDeviceH2M::VulkanDeviceH2M(const RefH2M<VulkanPhysicalDeviceH2M>& physicalDevice, VkPhysicalDeviceFeatures enabledFeatures)
+	VulkanDeviceH2M::VulkanDeviceH2M(const Ref<VulkanPhysicalDeviceH2M>& physicalDevice, VkPhysicalDeviceFeatures enabledFeatures)
 		: m_PhysicalDevice(physicalDevice), m_EnabledFeatures(enabledFeatures)
 	{
 		// Do we need to enable any other extensions (eg. NV_RAYTRACING?)
 		std::vector<const char*> deviceExtensions;
 		// If the device will be used for presenting to a display via a swapchain we need to request the swapchain extension
-		H2M_CORE_ASSERT(m_PhysicalDevice->IsExtensionSupported(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
+		MORAVA_CORE_ASSERT(m_PhysicalDevice->IsExtensionSupported(VK_KHR_SWAPCHAIN_EXTENSION_NAME));
 		deviceExtensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
 
 		// A portability driver (MoltenVK) lists VK_KHR_portability_subset, which must then be enabled (the spec requires it).
@@ -425,7 +425,7 @@ namespace H2M
 		}
 
 		VkResult result = vkCreateDevice(m_PhysicalDevice->GetVulkanPhysicalDevice(), &deviceCreateInfo, nullptr, &m_LogicalDevice);
-		H2M_CORE_ASSERT(result == VK_SUCCESS);
+		MORAVA_CORE_ASSERT(result == VK_SUCCESS);
 
 		VkCommandPoolCreateInfo cmdPoolInfo = {};
 		cmdPoolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
@@ -486,7 +486,7 @@ namespace H2M
 	{
 		const uint64_t DEFAULT_FENCE_TIMEOUT = 100000000000;
 
-		H2M_CORE_ASSERT(commandBuffer != VK_NULL_HANDLE);
+		MORAVA_CORE_ASSERT(commandBuffer != VK_NULL_HANDLE);
 
 		VK_CHECK_RESULT_H2M(vkEndCommandBuffer(commandBuffer));
 

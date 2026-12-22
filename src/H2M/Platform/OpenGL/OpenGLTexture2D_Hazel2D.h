@@ -32,10 +32,10 @@ namespace H2M
 		virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override { return std::pair<uint32_t, uint32_t>(); }
 		virtual uint64_t GetHash() const { return uint64_t(); }
 		virtual uint32_t GetID() const override { return m_RendererID; }
-		virtual RefH2M<Image2D_H2M> GetImage() const override { return RefH2M<Image2D_H2M>(); }
+		virtual Ref<Image2D_H2M> GetImage() const override { return Ref<Image2D_H2M>(); }
 		virtual void Lock() override {};
 		virtual void Unlock() override {};
-		virtual BufferH2M GetWriteableBuffer() override { return BufferH2M(); }
+		virtual ByteBuffer GetWriteableBuffer() override { return ByteBuffer(); }
 		virtual std::string GetPath() const override { return m_Path; }
 
 		virtual bool Loaded() const override { return m_IsLoaded; }

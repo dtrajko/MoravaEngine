@@ -4,7 +4,7 @@
  * @licence Apache License 2.0
  */
 
-#include "UUID_H2M.h"
+#include "UUIDLegacy.h"
 
 #include <random>
 
@@ -19,33 +19,33 @@ namespace H2M
 	static std::mt19937 eng32(s_RandomDevice());
 	static std::uniform_int_distribution<uint32_t> s_UniformDistribution32;
 
-	UUID_H2M::UUID_H2M()
+	UUIDLegacy::UUIDLegacy()
 		: m_UUID(s_UniformDistribution(eng))
 	{
 	}
 
-	UUID_H2M::UUID_H2M(uint64_t uuid)
+	UUIDLegacy::UUIDLegacy(uint64_t uuid)
 		: m_UUID(uuid)
 	{
 	}
 
-	UUID_H2M::UUID_H2M(const UUID_H2M& other)
+	UUIDLegacy::UUIDLegacy(const UUIDLegacy& other)
 		: m_UUID(other.m_UUID)
 	{
 	}
 
 
-	UUID32_H2M::UUID32_H2M()
+	UUID32Legacy::UUID32Legacy()
 		: m_UUID(s_UniformDistribution32(eng32))
 	{
 	}
 
-	UUID32_H2M::UUID32_H2M(uint32_t uuid)
+	UUID32Legacy::UUID32Legacy(uint32_t uuid)
 		: m_UUID(uuid)
 	{
 	}
 
-	UUID32_H2M::UUID32_H2M(const UUID32_H2M& other)
+	UUID32Legacy::UUID32Legacy(const UUID32Legacy& other)
 		: m_UUID(other.m_UUID)
 	{
 	}

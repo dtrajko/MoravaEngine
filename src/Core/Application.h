@@ -4,9 +4,9 @@
 
 #include "config.h"
 
-#include "H2M/Core/LayerStackH2M.h"
-#include "H2M/Core/Events/ApplicationEventH2M.h"
-#include "H2M/Core/Events/EventH2M.h"
+#include "H2M/Core/LayerStack.h"
+#include "H2M/Core/Events/ApplicationEvent.h"
+#include "H2M/Core/Events/Event.h"
 
 #include "Core/Log.h"
 #include "Core/Window.h"
@@ -128,10 +128,10 @@ public:
 	SceneProperties GetSceneProperties() { return m_SceneProperties; }
 	void InitializeScene(SceneProperties sceneProperties); // TODO: Initialize Scene and Renderer here
 
-	void OnEvent(H2M::EventH2M& e);
+	void OnEvent(H2M::Event& e);
 
-	void PushLayer(H2M::LayerH2M* layer);
-	void PushOverlay(H2M::LayerH2M* layer);
+	void PushLayer(H2M::Layer* layer);
+	void PushOverlay(H2M::Layer* layer);
 
 	void RenderImGui(); // Hazel Vulkan Week Day 4 1:26
 	void ClassifyEvents();
@@ -167,8 +167,8 @@ public:
 	void CaptureScreenshot(const std::string& filePath);
 
 private:
-	bool OnWindowClose(H2M::WindowCloseEventH2M& e);
-	bool OnWindowResize(H2M::WindowResizeEventH2M& e);
+	bool OnWindowClose(H2M::WindowCloseEvent& e);
+	bool OnWindowResize(H2M::WindowResizeEvent& e);
 	static void LogFrameStats(std::vector<float> frameTimes, float warmup); // --frame-stats, at exit
 
 private:
@@ -187,7 +187,7 @@ private:
 	Window* m_Window;
 	bool m_Running = true;
 	bool m_Minimized = false;
-	H2M::LayerStackH2M m_LayerStack;
+	H2M::LayerStack m_LayerStack;
 
 	H2M::ImGuiLayerH2M* m_ImGuiLayer = nullptr;
 	bool m_EnableImGui = false; // the client has an ImGui layer (ApplicationClient::CreateImGuiLayer)

@@ -208,6 +208,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
+    <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
+    <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1410,6 +1412,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         validation without messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2);
         the Outpost test section by section (its 17 failing checks fail on master too: the map's camera and arrow, the
         ragdolls' deaths, the Controls screen's rows, tests older than those changes) and the Racing test driver's lap.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="h2-built"><b>As built: H2 (2026-12-22, branch rename-h2) <a class="permalink" href="#h2-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The core's classes lose the suffix</b> (<code>src/H2M/Core</code>, <code>src/H2M/Utilities</code>, their files
+        too, in their folders until H5): <code>RefH2M</code> <code>Ref</code> (Hazel's counted pointer, and the
+        <code>std::shared_ptr</code> alias of the same name outside the namespace: H5 parts them), <code>RefCounted</code>,
+        <code>Scope</code>, <code>CreateRef</code>, <code>CreateScope</code>, <code>Layer</code>, <code>LayerStack</code>,
+        <code>Timestep</code>, <code>Event</code> and the window's, keys' and mouse's events, <code>EventDispatcher</code>,
+        <code>KeyCode</code>, <code>Key</code>, <code>MouseCode</code>, <code>Mouse</code>, <code>Ray</code>,
+        <code>Hash</code>, <code>FileSystem</code>, <code>StringUtils</code>. <code>AABB_H2M</code> (the meshes' bounds)
+        <code>AABB</code>, the old OpenGL <code>AABB</code> <code>AABBLegacy</code>. <code>BufferH2M</code>, a block of
+        bytes (a material's values, a texture's pixels), <code>ByteBuffer</code>: <code>Buffer</code> is the RHI's.
+        <code>UUID_H2M</code>, used only by Hazel's scene and panels, <code>UUIDLegacy</code> (<code>UUID</code> is also
+        Windows' type). <code>AssertH2M.h</code> is <code>Assertions.h</code> (<code>Assert.h</code> would be found for
+        <code>assert.h</code> where file names ignore case).</li>
+      <li><b>The macros</b>: <code>H2M_X</code> <code>MORAVA_X</code> (150 of them: the asserts, the keys' and mouse
+        buttons' codes...); the log macros are the engine's own: <code>H2M_CORE_ERROR</code> <code>MORAVA_CORE_ERROR</code>,
+        <code>H2M_ERROR</code> <code>LOG_ERROR</code> (and so the other levels).</li>
+      <li><b>Removed</b>: <code>LogH2M</code>, Hazel's second pair of loggers: everything logs through <code>Log</code>,
+        and its lines once headed <code>HAZEL:</code> and <code>APP:</code> are headed <code>MORAVA_CORE:</code> and
+        <code>MORAVA:</code>. <code>FileDialogsH2M</code>: the old OpenGL editor opens and saves through
+        <code>FileDialogs</code>. <code>TimerH2M</code>, a stopwatch for two waits of Hazel's compute pipeline: timed there
+        with <code>std::chrono</code>.</li>
+      <li><b>The tool</b> renames the common names before the distinctive ones (the old <code>AABB</code> gives its name
+        up before <code>AABB_H2M</code> takes it), and a name after a <code>}</code> is a variable's (<code>struct { ... }
+        AABB;</code>); the list is <code>Tools/Refactoring/Renames/H2.txt</code>.</li>
+      <li><b>Checked</b> as H1: built for Vulkan and OpenGL; for DirectX 11 compiled (199 sources); GCC (202 changed
+        sources, in six groups at once); <code>vulkan-free-check.sh</code> (88 files); synchronization validation without
+        messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2), the log's lines
+        all <code>MORAVA:</code> and <code>MORAVA_CORE:</code>; the Outpost test section by section (only the 14 checks
+        that fail on master fail) and the Racing test driver's lap (as in H1, to the hundredth).</li>
     </ul>
   </div>
 </section>

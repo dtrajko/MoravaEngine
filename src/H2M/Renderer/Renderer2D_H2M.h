@@ -25,7 +25,7 @@ namespace H2M
 		bool SwapChainTarget = false;
 	};
 
-	class Renderer2D_H2M : public RefCountedH2M
+	class Renderer2D_H2M : public RefCounted
 	{
 	public:
 		Renderer2D_H2M(const Renderer2DSpecificationH2M& specification = Renderer2DSpecificationH2M());
@@ -47,16 +47,16 @@ namespace H2M
 		// Primitives
 		static void DrawQuad(const glm::vec2& position, const glm::vec2& size, const glm::vec4& color);
 		static void DrawQuad(const glm::vec3& position, const glm::vec2& size, const glm::vec4& color);
-		static void DrawQuad(const glm::vec2& position, const glm::vec2& size, const RefH2M<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
-		static void DrawQuad(const glm::vec3& position, const glm::vec2& size, const RefH2M<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawQuad(const glm::vec2& position, const glm::vec2& size, const Ref<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawQuad(const glm::vec3& position, const glm::vec2& size, const Ref<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
 
 		static void DrawQuad(const glm::mat4& transform, const glm::vec4& color, int entityID = -1);
-		static void DrawQuad(const glm::mat4& transform, const RefH2M<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f), int entityID = -1);
+		static void DrawQuad(const glm::mat4& transform, const Ref<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f), int entityID = -1);
 
 		static void DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, float rotation, const glm::vec4& color);
 		static void DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const glm::vec4& color);
-		static void DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, float rotation, const RefH2M<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
-		static void DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const RefH2M<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, float rotation, const Ref<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
+		static void DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const Ref<Texture2D_H2M>& texture, float tilingFactor = 1.0f, const glm::vec4& tintColor = glm::vec4(1.0f));
 
 		static void DrawCircle(const glm::mat4& transform, const glm::vec4& color, float thickness = 1.0f, float fade = 0.005f, int entityID = -1);
 
@@ -143,50 +143,50 @@ namespace H2M
 		static const uint32_t MaxLineIndices = MaxLines * 6;
 
 		Renderer2DSpecificationH2M m_Specification;
-		RefH2M<RenderCommandBufferH2M> m_RenderCommandBuffer;
+		Ref<RenderCommandBufferH2M> m_RenderCommandBuffer;
 
-		RefH2M<Texture2D_H2M> m_WhiteTexture;
+		Ref<Texture2D_H2M> m_WhiteTexture;
 
 		// Quad
-		RefH2M<PipelineH2M> m_QuadPipeline;
-		RefH2M<VertexBufferH2M> m_QuadVertexBuffer;
-		RefH2M<IndexBufferH2M> m_QuadIndexBuffer;
-		RefH2M<MaterialH2M> m_QuadMaterial;
+		Ref<PipelineH2M> m_QuadPipeline;
+		Ref<VertexBufferH2M> m_QuadVertexBuffer;
+		Ref<IndexBufferH2M> m_QuadIndexBuffer;
+		Ref<MaterialH2M> m_QuadMaterial;
 
 		uint32_t m_QuadIndexCount = 0;
 		QuadVertexH2M* m_QuadVertexBufferBase = nullptr;
 		QuadVertexH2M* m_QuadVertexBufferPtr = nullptr;
 
 		// Circle
-		RefH2M<PipelineH2M> m_CirclePipeline;
-		RefH2M<MaterialH2M> m_CircleMaterial;
-		RefH2M<VertexBufferH2M> m_CircleVertexBuffer;
+		Ref<PipelineH2M> m_CirclePipeline;
+		Ref<MaterialH2M> m_CircleMaterial;
+		Ref<VertexBufferH2M> m_CircleVertexBuffer;
 		uint32_t m_CircleIndexCount = 0;
 		CircleVertexH2M* m_CircleVertexBufferBase = nullptr;
 		CircleVertexH2M* m_CircleVertexBufferPtr = nullptr;
 
-		std::array<RefH2M<Texture2D_H2M>, MaxTextureSlots> m_TextureSlots;
+		std::array<Ref<Texture2D_H2M>, MaxTextureSlots> m_TextureSlots;
 		uint32_t m_TextureSlotIndex = 1; // 0 = white texture
 
 		glm::vec4 m_QuadVertexPositions[4];
 
 		// Lines
-		RefH2M<PipelineH2M> m_LinePipeline;
-		RefH2M<PipelineH2M> m_LineOnTopPipeline;
-		RefH2M<VertexBufferH2M> m_LineVertexBuffer;
-		RefH2M<IndexBufferH2M> m_LineIndexBuffer;
-		RefH2M<MaterialH2M> m_LineMaterial;
+		Ref<PipelineH2M> m_LinePipeline;
+		Ref<PipelineH2M> m_LineOnTopPipeline;
+		Ref<VertexBufferH2M> m_LineVertexBuffer;
+		Ref<IndexBufferH2M> m_LineIndexBuffer;
+		Ref<MaterialH2M> m_LineMaterial;
 
 		uint32_t m_LineIndexCount = 0;
 		LineVertexH2M* m_LineVertexBufferBase = nullptr;
 		LineVertexH2M* m_LineVertexBufferPtr = nullptr;
 
 		// Text
-		RefH2M<PipelineH2M> m_TextPipeline;
-		RefH2M<VertexBufferH2M> m_TextVertexBuffer;
-		RefH2M<IndexBufferH2M> m_TextIndexBuffer;
-		RefH2M<MaterialH2M> m_TextMaterial;
-		std::array<RefH2M<Texture2D_H2M>, MaxTextureSlots> m_FontTextureSlots;
+		Ref<PipelineH2M> m_TextPipeline;
+		Ref<VertexBufferH2M> m_TextVertexBuffer;
+		Ref<IndexBufferH2M> m_TextIndexBuffer;
+		Ref<MaterialH2M> m_TextMaterial;
+		std::array<Ref<Texture2D_H2M>, MaxTextureSlots> m_FontTextureSlots;
 		uint32_t m_FontTextureSlotIndex = 0;
 
 		uint32_t m_TextIndexCount = 0;
@@ -201,7 +201,7 @@ namespace H2M
 
 		// Statistics m_Stats;
 
-		RefH2M<UniformBufferSetH2M> m_UniformBufferSet;
+		Ref<UniformBufferSetH2M> m_UniformBufferSet;
 
 		struct UBCamera
 		{

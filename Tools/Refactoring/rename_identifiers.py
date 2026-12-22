@@ -129,7 +129,7 @@ def rename_types(text, types):
             after = text[end:].lstrip()
             follows = after[:1]
             previous = re.search(r'(\w+)$', before)
-            declarator = before.endswith(('*', '&', '>')) or (previous and previous.group(1) not in KEYWORDS)
+            declarator = before.endswith(('*', '&', '>', '}')) or (previous and previous.group(1) not in KEYWORDS)  # '}': struct { ... } Name;
             if declarator and follows and follows in ';=,)[{:' and not after.startswith('::'):
                 continue  # the name of a variable, field or parameter
         out.append(text[last:start])
@@ -188,8 +188,9 @@ def main():
             path = os.path.normpath(os.path.join(dirpath, f))
             data = open(path, 'rb').read()
             text = data.decode('utf-8', 'surrogateescape')
-            new_text, n_names = rename_names(text, names)
-            new_text, n_types = rename_types(new_text, types)
+            # the common names first: the old class gives a name up before a distinctive one takes it (AABB, then AABB_H2M)
+            new_text, n_types = rename_types(text, types)
+            new_text, n_names = rename_names(new_text, names)
             new_text, n_includes = rewrite_includes(new_text, path, moves)
             if new_text != text:
                 changed.append(os.path.relpath(path, ROOT))

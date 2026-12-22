@@ -7,7 +7,7 @@
 #include "VulkanComputePipelineH2M.h"
 #include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
 
-#include "H2M/Core/TimerH2M.h"
+#include <chrono>
 #include "H2M/Platform/Vulkan/VulkanContextH2M.h"
 #include "H2M/Platform/Vulkan/VulkanDiagnosticsH2M.h"
 #include "H2M/Renderer/RendererH2M.h"
@@ -18,7 +18,7 @@ namespace H2M
 
 	static VkFence s_ComputeFence = nullptr;
 
-	VulkanComputePipelineH2M::VulkanComputePipelineH2M(RefH2M<ShaderH2M> computeShader)
+	VulkanComputePipelineH2M::VulkanComputePipelineH2M(Ref<ShaderH2M> computeShader)
 		: m_Shader(computeShader.As<VulkanShaderH2M>())
 	{
 		// Ref<VulkanComputePipeline> instance = this;
@@ -122,15 +122,15 @@ namespace H2M
 		// Wait for execution of compute shader to complete
 		// Currently this is here for "safety"
 		{
-			TimerH2M timer;
+			const auto start = std::chrono::steady_clock::now();
 			vkWaitForFences(device, 1, &s_ComputeFence, VK_TRUE, UINT64_MAX);
-			Log::GetLogger()->trace("Compute shader execution took {0} ms", timer.ElapsedMillis());
+			Log::GetLogger()->trace("Compute shader execution took {0} ms", std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count());
 		}
 	}
 
 	void VulkanComputePipelineH2M::Begin()
 	{
-		H2M_CORE_ASSERT(!m_ActiveComputeCommandBuffer);
+		MORAVA_CORE_ASSERT(!m_ActiveComputeCommandBuffer);
 
 		m_ActiveComputeCommandBuffer = VulkanContextH2M::GetCurrentDevice()->GetCommandBuffer(true, true);
 		vkCmdBindPipeline(m_ActiveComputeCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_ComputePipeline);
@@ -138,7 +138,7 @@ namespace H2M
 
 	void VulkanComputePipelineH2M::Dispatch(VkDescriptorSet descriptorSet, uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ)
 	{
-		H2M_CORE_ASSERT(m_ActiveComputeCommandBuffer);
+		MORAVA_CORE_ASSERT(m_ActiveComputeCommandBuffer);
 
 		vkCmdBindDescriptorSets(m_ActiveComputeCommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, m_ComputePipelineLayout, 0, 1, &descriptorSet, 0, 0);
 		vkCmdDispatch(m_ActiveComputeCommandBuffer, groupCountX, groupCountY, groupCountZ);
@@ -146,7 +146,7 @@ namespace H2M
 
 	void VulkanComputePipelineH2M::End()
 	{
-		H2M_CORE_ASSERT(m_ActiveComputeCommandBuffer);
+		MORAVA_CORE_ASSERT(m_ActiveComputeCommandBuffer);
 
 		VkDevice device = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
 		VkQueue computeQueue = VulkanContextH2M::GetCurrentDevice()->GetComputeQueue();
@@ -173,9 +173,9 @@ namespace H2M
 		// Wait for execution of compute shader to complete
 		// Currently this is here for "safety"
 		{
-			TimerH2M timer;
+			const auto start = std::chrono::steady_clock::now();
 			vkWaitForFences(device, 1, &s_ComputeFence, VK_TRUE, UINT64_MAX);
-			Log::GetLogger()->trace("Compute shader execution took {0} ms", timer.ElapsedMillis());
+			Log::GetLogger()->trace("Compute shader execution took {0} ms", std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count());
 		}
 
 		m_ActiveComputeCommandBuffer = nullptr;

@@ -271,9 +271,9 @@ void SceneOmniShadows::UpdateImGui(float timestep, Window* mainWindow)
 }
 
 void SceneOmniShadows::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-	std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+	std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
-    H2M::RefH2M<MoravaShader> shader;
+    H2M::Ref<MoravaShader> shader;
 
     ResourceManager::GetTexture("crate")->Bind(textureSlots["diffuse"]);
     ResourceManager::GetTexture("crateNormal")->Bind(textureSlots["normal"]);

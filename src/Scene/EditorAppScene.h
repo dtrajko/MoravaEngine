@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Events/KeyEventH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Events/KeyEvent.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Scene/EntityH2M.h"
 
@@ -29,7 +29,7 @@ public:
 	virtual void UpdateImGui(float timestep, Window* mainWindow) override;
 	virtual void ShowExampleAppDockSpace(bool* p_open, Window* mainWindow) override;
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
+		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
 	void SetupUniforms();
 
 private:
@@ -48,8 +48,8 @@ private:
 	virtual void OnEntitySelected(H2M::EntityH2M entity) override;
 
 private:
-	H2M::RefH2M<MoravaShader> m_ShaderBackground;
-	H2M::RefH2M<MoravaShader> m_ShaderBasic;
+	H2M::Ref<MoravaShader> m_ShaderBackground;
+	H2M::Ref<MoravaShader> m_ShaderBasic;
 
 	Grid* m_Grid;
 	Pivot* m_PivotScene;

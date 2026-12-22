@@ -25,31 +25,31 @@ namespace H2M {
 	{
 	}
 
-	MaterialH2M::MaterialH2M(const RefH2M<ShaderH2M>& shader, const std::string& name)
+	MaterialH2M::MaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name)
 		: m_Shader(shader), m_Name(name)
 	{
 		// Create(shader, name);
 	}
 
-	RefH2M<MaterialH2M> MaterialH2M::Create(const RefH2M<ShaderH2M>& shader, const std::string& name)
+	Ref<MaterialH2M> MaterialH2M::Create(const Ref<ShaderH2M>& shader, const std::string& name)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case H2M::RendererAPITypeH2M::None:   return RefH2M<MaterialH2M>();
+			case H2M::RendererAPITypeH2M::None:   return Ref<MaterialH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case H2M::RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLMaterialH2M>::Create(shader, name);
+			case H2M::RendererAPITypeH2M::OpenGL: return Ref<OpenGLMaterialH2M>::Create(shader, name);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case H2M::RendererAPITypeH2M::Vulkan: return RefH2M<VulkanMaterialH2M>::Create(shader, name);
+			case H2M::RendererAPITypeH2M::Vulkan: return Ref<VulkanMaterialH2M>::Create(shader, name);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case H2M::RendererAPITypeH2M::DX11:   return RefH2M<DX11Material>::Create(shader, name);
+			case H2M::RendererAPITypeH2M::DX11:   return Ref<DX11Material>::Create(shader, name);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-		return RefH2M<MaterialH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+		return Ref<MaterialH2M>();
 	}
 
 	MaterialH2M::~MaterialH2M()
@@ -63,7 +63,7 @@ namespace H2M {
 
 		//	const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 		//	
-		//	H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		//	MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 		//	
 		//	if (shaderBuffers.size() > 0)
 		//	{
@@ -80,7 +80,7 @@ namespace H2M {
 		auto& shader = m_Shader;
 		shader->Bind();
 		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		//	if (shaderBuffers.size() > 0)
 		//	{
@@ -162,12 +162,12 @@ namespace H2M {
 	// MaterialInstance
 	//////////////////////////////////////////////////////////////////////////////////
 
-	RefH2M<MaterialInstanceH2M> MaterialInstanceH2M::Create(const RefH2M<MaterialH2M>& material)
+	Ref<MaterialInstanceH2M> MaterialInstanceH2M::Create(const Ref<MaterialH2M>& material)
 	{
-		return RefH2M<MaterialInstanceH2M>::Create(material);
+		return Ref<MaterialInstanceH2M>::Create(material);
 	}
 
-	MaterialInstanceH2M::MaterialInstanceH2M(const RefH2M<MaterialH2M>& material, const std::string& name)
+	MaterialInstanceH2M::MaterialInstanceH2M(const Ref<MaterialH2M>& material, const std::string& name)
 		: m_Material(material), m_Name(name)
 	{
 		m_Material->m_MaterialInstances.insert(this);
@@ -183,7 +183,7 @@ namespace H2M {
 	{
 		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
 
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		if (shaderBuffers.size() > 0)
 		{
@@ -203,7 +203,7 @@ namespace H2M {
 		shader->Bind();
 
 		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		if (shaderBuffers.size() > 0)
 		{

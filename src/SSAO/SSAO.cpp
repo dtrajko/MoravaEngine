@@ -38,7 +38,7 @@ void SSAO::Init()
 	m_GBufferSSAO.Init();
 	GenerateConditional();
 
-	m_QuadSSAO = H2M::RefH2M<QuadSSAO>::Create();
+	m_QuadSSAO = H2M::Ref<QuadSSAO>::Create();
 }
 
 void SSAO::SetupShaders()

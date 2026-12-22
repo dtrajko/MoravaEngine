@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Base.h"
 #include "H2M/Renderer/ShaderH2M.h"
 #include "H2M/Renderer/RenderCommandBufferH2M.h"
 
@@ -14,15 +14,15 @@
 namespace H2M
 {
 
-	class PipelineComputeH2M : public RefCountedH2M
+	class PipelineComputeH2M : public RefCounted
 	{
 	public:
-		virtual void Begin(RefH2M<RenderCommandBufferH2M> renderCommandBuffer = RefH2M<RenderCommandBufferH2M>()) = 0;
+		virtual void Begin(Ref<RenderCommandBufferH2M> renderCommandBuffer = Ref<RenderCommandBufferH2M>()) = 0;
 		virtual void End() = 0;
 
-		virtual RefH2M<ShaderH2M> GetShader() = 0;
+		virtual Ref<ShaderH2M> GetShader() = 0;
 
-		static RefH2M<PipelineComputeH2M> Create(RefH2M<ShaderH2M> computeShader);
+		static Ref<PipelineComputeH2M> Create(Ref<ShaderH2M> computeShader);
 	};
 
 }

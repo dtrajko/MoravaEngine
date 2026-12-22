@@ -14,20 +14,20 @@
 /**
  * Taken from the strifeEngine project
  */
-class AABB
+class AABBLegacy
 {
 public:
-	AABB();
-	AABB(glm::vec3 positionOrigin, glm::quat rotationOrigin, glm::vec3 scaleOrigin);
+	AABBLegacy();
+	AABBLegacy(glm::vec3 positionOrigin, glm::quat rotationOrigin, glm::vec3 scaleOrigin);
 	bool Contains(glm::vec3 position, glm::vec3 scale);
-	bool TestAABBOverlap(AABB* a, AABB* b);
+	bool TestAABBOverlap(AABBLegacy* a, AABBLegacy* b);
 	void UpdatePosition(glm::vec3 positionOrigin);
 	void Update(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject);
 	void TransformBounds(glm::vec3 positionObject, glm::quat rotationObject, glm::vec3 scaleObject);
 	void Draw();
 	glm::vec3 GetMin() const;
 	glm::vec3 GetMax() const;
-	virtual ~AABB();
+	virtual ~AABBLegacy();
 
 	static bool IntersectRayAab(glm::vec3 origin, glm::vec3 dir, glm::vec3 min, glm::vec3 max, glm::vec2 result);
 

@@ -4,7 +4,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 #include "H2M/Renderer/IndexBufferH2M.h"
 
 
@@ -31,6 +31,6 @@ private:
 	ID3D11Buffer* m_Buffer = nullptr; // stays null in the constructors that are not implemented yet
 
 	// uint32_t m_Size = 0;
-	// H2M::BufferH2M m_LocalData;
+	// H2M::ByteBuffer m_LocalData;
 
 };

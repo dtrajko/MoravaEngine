@@ -48,7 +48,7 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 {
 	TerrainComponent::LayerMaterial& slot = terrain.Layers[layer];
 	const auto& materials = EnvMapVulkanMaterialLibrary::GetMaterials();
-	auto assign = [&](const H2M::RefH2M<EnvMapVulkanMaterial>& material)
+	auto assign = [&](const H2M::Ref<EnvMapVulkanMaterial>& material)
 	{
 		slot.Material = material;
 		slot.ID = material ? material->GetID() : 0;
@@ -62,7 +62,7 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 	{
 		if (ImGui::Selectable("(none: a plain color)", !slot.Material))
 		{
-			assign(H2M::RefH2M<EnvMapVulkanMaterial>());
+			assign(H2M::Ref<EnvMapVulkanMaterial>());
 		}
 		for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 		{

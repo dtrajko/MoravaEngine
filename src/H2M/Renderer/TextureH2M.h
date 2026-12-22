@@ -9,9 +9,9 @@
 #pragma once
 
 #include "H2M/Asset/AssetH2M.h"
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/BufferH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/ByteBuffer.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/ImageH2M.h"
 #include "H2M/Renderer/RendererTypesH2M.h"
 
@@ -78,17 +78,17 @@ namespace H2M
 	class Texture2D_H2M : public TextureH2M
 	{
 	public:
-		static RefH2M<Texture2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
-		static RefH2M<Texture2D_H2M> Create(const std::string& path, bool srgb = false);
-		static RefH2M<Texture2D_H2M> Create(const std::string& path, TexturePropertiesH2M properties = TexturePropertiesH2M());
-		// static RefH2M<Texture2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrap wrap = TextureWrapH2M::Clamp);
+		static Ref<Texture2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
+		static Ref<Texture2D_H2M> Create(const std::string& path, bool srgb = false);
+		static Ref<Texture2D_H2M> Create(const std::string& path, TexturePropertiesH2M properties = TexturePropertiesH2M());
+		// static Ref<Texture2D_H2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrap wrap = TextureWrapH2M::Clamp);
 
-		virtual RefH2M<Image2D_H2M> GetImage() const = 0;
+		virtual Ref<Image2D_H2M> GetImage() const = 0;
 
 		virtual void Lock() = 0;
 		virtual void Unlock() = 0;
 
-		virtual BufferH2M GetWriteableBuffer() = 0;
+		virtual ByteBuffer GetWriteableBuffer() = 0;
 
 		// virtual void Resize(uint32_t width, uint32_t height) = 0; // method removed in Hazel Live 18.03.2021 #2
 
@@ -110,11 +110,11 @@ namespace H2M
 	class TextureCubeH2M : public TextureH2M
 	{
 	public:
-		static RefH2M<TextureCubeH2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
-		static RefH2M<TextureCubeH2M> Create(const std::string& path);
+		static Ref<TextureCubeH2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
+		static Ref<TextureCubeH2M> Create(const std::string& path);
 
 		// Used only by the OpenGL EnvMap scene. Scheduled for removal.
-		static RefH2M<TextureCubeH2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed);
+		static Ref<TextureCubeH2M> Create(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed);
 
 		virtual std::string GetPath() const = 0;
 

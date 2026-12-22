@@ -36,7 +36,7 @@ public:
 
 private:
 	// uint32_t m_Size = 0;
-	// H2M::BufferH2M m_LocalData;
+	// H2M::ByteBuffer m_LocalData;
 	H2M::VertexBufferLayoutH2M m_Layout; // OpenGL-specific? Or it belongs to pipeline?
 
 	uint32_t m_Stride = 0;

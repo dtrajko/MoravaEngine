@@ -5,7 +5,7 @@
 #include "EnvMapVulkanRHIPass.h"
 #include "EnvMapVulkanTextureTable.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/ModelH2M.h"
 
 #include "RHI/RHIDevice.h"
@@ -106,8 +106,8 @@ public:
 	// A model that is drawn this frame, at the level of detail it is drawn at (ModelH2M::GetDrawMeshes). meshTransforms: the
 	// world transform each of its meshes is drawn with; materials:
 	// each mesh's material (a mesh without one is left out, as in the mesh passes).
-	void Submit(const H2M::RefH2M<H2M::ModelH2M>& model, const std::vector<glm::mat4>& meshTransforms,
-		const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials);
+	void Submit(const H2M::Ref<H2M::ModelH2M>& model, const std::vector<glm::mat4>& meshTransforms,
+		const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials);
 	// New meshes get their structures, the skinned models are skinned and refitted, the TLAS is built
 	// from the submitted meshes. Afterwards compute shaders can trace rays against this frame's scene.
 	void Record(RHI::CommandList* commandList);
@@ -128,7 +128,7 @@ private:
 	// A skinned model: its vertices in this frame's pose
 	struct SkinnedModel
 	{
-		H2M::RefH2M<H2M::ModelH2M> Model;
+		H2M::Ref<H2M::ModelH2M> Model;
 		RHI::BufferHandle Vertices; // H2M::VertexH2M, one per vertex of the model
 		uint32_t VertexCount = 0;
 		uint32_t FirstVertex = 0, EndVertex = 0; // the vertices of the meshes submitted this frame (one level of detail's)
@@ -139,7 +139,7 @@ private:
 	// A mesh's bottom-level structure
 	struct MeshEntry
 	{
-		H2M::RefH2M<H2M::MeshH2M> Mesh; // keeps the key (its address) from being reused while the entry lives
+		H2M::Ref<H2M::MeshH2M> Mesh; // keeps the key (its address) from being reused while the entry lives
 		RHI::rt::AccelStructHandle BLAS;
 		RHI::BufferHandle Vertices, Indices; // the model's (a skinned one's: the moved vertices): the hits read them by address
 		RHI::rt::GeometryDesc Geometry;      // the mesh in them
@@ -150,8 +150,8 @@ private:
 
 	struct FrameInstance
 	{
-		H2M::RefH2M<H2M::ModelH2M> Model;
-		H2M::RefH2M<H2M::MeshH2M> Mesh;
+		H2M::Ref<H2M::ModelH2M> Model;
+		H2M::Ref<H2M::MeshH2M> Mesh;
 		glm::mat4 Transform;
 		uint32_t MaterialIndex = 0;
 		uint32_t Mask = MaskOpaqueStatic;
@@ -159,7 +159,7 @@ private:
 
 	// newMeshes: gets the entry when it is a new static one (built by Record)
 	MeshEntry* GetMeshEntry(const FrameInstance& instance, std::vector<MeshEntry*>& newMeshes);
-	SkinnedModel& GetSkinnedModel(const H2M::RefH2M<H2M::ModelH2M>& model);
+	SkinnedModel& GetSkinnedModel(const H2M::Ref<H2M::ModelH2M>& model);
 	void RetireUnused();
 	void CreateTopLevel(uint32_t instanceCapacity);
 	void CreateSceneSet();

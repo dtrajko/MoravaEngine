@@ -1,6 +1,6 @@
 #include "OpenGLMoravaShader.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 
 #include "Core/Log.h"
 #include "Core/Util.h"
@@ -49,26 +49,26 @@ OpenGLMoravaShader::OpenGLMoravaShader(const char* computeLocation, bool forceCo
 	CompileProgram();
 }
 
-H2M::RefH2M<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
+H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
 {
-	H2M::RefH2M<OpenGLMoravaShader> result = H2M::RefH2M<OpenGLMoravaShader>::Create(vertexLocation, fragmentLocation, forceCompile);
+	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, fragmentLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 
 	return result;
 }
 
-H2M::RefH2M<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
+H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
 {
-	H2M::RefH2M<OpenGLMoravaShader> result = H2M::RefH2M<OpenGLMoravaShader>::Create(vertexLocation, geometryLocation, fragmentLocation, forceCompile);
+	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, geometryLocation, fragmentLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 	return result;
 }
 
-H2M::RefH2M<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* computeLocation, bool forceCompile)
+H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* computeLocation, bool forceCompile)
 {
-	H2M::RefH2M<OpenGLMoravaShader> result = H2M::RefH2M<OpenGLMoravaShader>::Create(computeLocation, forceCompile);
+	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(computeLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 	return result;
@@ -235,56 +235,56 @@ void OpenGLMoravaShader::SetUniformBuffer(const std::string& name, const void* d
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, float value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform1f(location, value);
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, uint32_t value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform1ui(location, value);
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, int value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform1i(location, value);
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, const glm::vec2& value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform2fv(location, 1, glm::value_ptr(value));
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, const glm::vec3& value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform3fv(location, 1, glm::value_ptr(value));
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, const glm::vec4& value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniform4fv(location, 1, glm::value_ptr(value));
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, const glm::mat3& value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniformMatrix3fv(location, 1, GL_FALSE, glm::value_ptr(value));
 }
 
 void OpenGLMoravaShader::SetUniform(const std::string& fullname, const glm::mat4& value)
 {
-	H2M_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
+	MORAVA_CORE_ASSERT(m_UniformLocations.find(fullname) != m_UniformLocations.end());
 	GLint location = m_UniformLocations.at(fullname);
 	glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
 }

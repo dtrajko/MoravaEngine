@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/LayerH2M.h"
+#include "H2M/Core/Layer.h"
 
 #include "Camera/Camera.h"
 
@@ -36,15 +36,15 @@ struct GLFWwindow;
  * quality tier, the volumes and the bindings are put in place at the start, and what the game's settings menu changes is
  * put in place after the frame and kept (fullscreen by the keys too).
  */
-class PlayerLayer : public H2M::LayerH2M
+class PlayerLayer : public H2M::Layer
 {
 public:
 	PlayerLayer();
 
 	virtual void OnAttach() override;
 	virtual void OnDetach() override;
-	virtual void OnUpdate(H2M::TimestepH2M ts) override;
-	virtual void OnEvent(H2M::EventH2M&) override {}
+	virtual void OnUpdate(H2M::Timestep ts) override;
+	virtual void OnEvent(H2M::Event&) override {}
 	virtual void OnImGuiRender() override {}
 
 	// The frame, after the update (ApplicationClient::Draw)

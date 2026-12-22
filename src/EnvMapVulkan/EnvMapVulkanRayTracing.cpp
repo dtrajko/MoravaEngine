@@ -30,12 +30,12 @@ static constexpr RHI::rt::AccelStructBuildFlags TopLevelFlags = RHI::rt::AccelSt
 // A skinned model's moved vertices between the skinning passes: the structures' updates and the rays' hits read them
 static constexpr RHI::ResourceStates SkinnedVertexState = RHI::ResourceStates::ShaderResource | RHI::ResourceStates::AccelStructBuildInput;
 
-static RHI::Buffer* GetVertices(H2M::RefH2M<H2M::ModelH2M> model)
+static RHI::Buffer* GetVertices(H2M::Ref<H2M::ModelH2M> model)
 {
 	return model->GetVertexBuffer()->GetRHIBuffer();
 }
 
-static RHI::Buffer* GetIndices(H2M::RefH2M<H2M::ModelH2M> model)
+static RHI::Buffer* GetIndices(H2M::Ref<H2M::ModelH2M> model)
 {
 	return model->GetIndexBuffer()->GetRHIBuffer();
 }
@@ -150,14 +150,14 @@ void EnvMapVulkanRayTracing::BeginFrame()
 	m_FrameInstances.clear();
 }
 
-void EnvMapVulkanRayTracing::Submit(const H2M::RefH2M<H2M::ModelH2M>& modelRef, const std::vector<glm::mat4>& meshTransforms,
-	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials)
+void EnvMapVulkanRayTracing::Submit(const H2M::Ref<H2M::ModelH2M>& modelRef, const std::vector<glm::mat4>& meshTransforms,
+	const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials)
 {
 	if (!m_Created)
 	{
 		return;
 	}
-	H2M::RefH2M<H2M::ModelH2M> model = modelRef;
+	H2M::Ref<H2M::ModelH2M> model = modelRef;
 	const bool skinned = model->IsSkinned();
 	// What the mesh passes can't draw has no instance either (see the renderer's CollectModelDraws)
 	if (skinned && !model->GetObjectBindingSet())
@@ -171,7 +171,7 @@ void EnvMapVulkanRayTracing::Submit(const H2M::RefH2M<H2M::ModelH2M>& modelRef, 
 	const auto& meshes = model->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size() && s < materials.size() && s < meshTransforms.size(); s++)
 	{
-		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
+		H2M::Ref<EnvMapVulkanMaterial> material = materials[s];
 		if (meshes[s]->IndexCount < 3)
 		{
 			continue;
@@ -200,9 +200,9 @@ void EnvMapVulkanRayTracing::Submit(const H2M::RefH2M<H2M::ModelH2M>& modelRef, 
 	}
 }
 
-EnvMapVulkanRayTracing::SkinnedModel& EnvMapVulkanRayTracing::GetSkinnedModel(const H2M::RefH2M<H2M::ModelH2M>& modelRef)
+EnvMapVulkanRayTracing::SkinnedModel& EnvMapVulkanRayTracing::GetSkinnedModel(const H2M::Ref<H2M::ModelH2M>& modelRef)
 {
-	H2M::RefH2M<H2M::ModelH2M> model = modelRef;
+	H2M::Ref<H2M::ModelH2M> model = modelRef;
 	auto [found, isNew] = m_SkinnedModels.try_emplace(model.Raw());
 	SkinnedModel& skinned = found->second;
 	if (!isNew)
@@ -234,12 +234,12 @@ EnvMapVulkanRayTracing::SkinnedModel& EnvMapVulkanRayTracing::GetSkinnedModel(co
 
 EnvMapVulkanRayTracing::MeshEntry* EnvMapVulkanRayTracing::GetMeshEntry(const FrameInstance& instance, std::vector<MeshEntry*>& newMeshes)
 {
-	H2M::RefH2M<H2M::ModelH2M> model = instance.Model;
-	H2M::RefH2M<H2M::MeshH2M> mesh = instance.Mesh;
+	H2M::Ref<H2M::ModelH2M> model = instance.Model;
+	H2M::Ref<H2M::MeshH2M> mesh = instance.Mesh;
 	// One structure per mesh of a file for what stands still: the models using the file are instances of it. A skinned model
 	// has its own, of its own moved vertices.
 	const bool skinned = model->IsSkinned();
-	H2M::RefH2M<H2M::MeshH2M> fileMesh = skinned || !mesh->Source ? mesh : mesh->Source;
+	H2M::Ref<H2M::MeshH2M> fileMesh = skinned || !mesh->Source ? mesh : mesh->Source;
 	auto [found, isNew] = m_Meshes.try_emplace({ skinned ? model.Raw() : nullptr, fileMesh.Raw() });
 	MeshEntry& entry = found->second;
 	if (!isNew)

@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Assertions.h"
 
 #include <string>
 
@@ -47,7 +47,7 @@ namespace H2M {
 			if (assetType == "Texture")    return AssetTypeH2M::Texture;
 			if (assetType == "EnvMap")     return AssetTypeH2M::EnvMap;
 
-			H2M_CORE_ASSERT(false, "Unknown Asset Type");
+			MORAVA_CORE_ASSERT(false, "Unknown Asset Type");
 			return AssetTypeH2M::None;
 		}
 
@@ -64,7 +64,7 @@ namespace H2M {
 				default: break;
 			}
 		
-			H2M_CORE_ASSERT(false, "Unknown Asset Type");
+			MORAVA_CORE_ASSERT(false, "Unknown Asset Type");
 			return "None";
 		}
 

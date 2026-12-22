@@ -364,10 +364,10 @@ void EnvMapVulkanWater::Destroy()
 	m_Pipeline = m_VolumePipeline = m_WireframePipeline = nullptr;
 	m_Set = nullptr;
 	m_SetLayout = nullptr;
-	m_FullscreenTriangle = H2M::RefH2M<H2M::VertexBufferH2M>();
-	m_VertexBuffer = H2M::RefH2M<H2M::VertexBufferH2M>();
-	m_IndexBuffer = H2M::RefH2M<H2M::IndexBufferH2M>();
-	m_NormalMap = H2M::RefH2M<H2M::Texture2D_H2M>();
+	m_FullscreenTriangle = H2M::Ref<H2M::VertexBufferH2M>();
+	m_VertexBuffer = H2M::Ref<H2M::VertexBufferH2M>();
+	m_IndexBuffer = H2M::Ref<H2M::IndexBufferH2M>();
+	m_NormalMap = H2M::Ref<H2M::Texture2D_H2M>();
 	m_CopyWidth = m_CopyHeight = 0;
 }
 

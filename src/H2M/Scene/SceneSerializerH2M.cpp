@@ -6,7 +6,7 @@
 
 #include "SceneSerializerH2M.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 #include "EntityH2M.h"
 #include "ComponentsH2M.h"
 
@@ -125,7 +125,7 @@ namespace H2M {
 			case Rigidbody2DComponentH2M::BodyType::Kinematic: return "Kinematic";
 		}
 
-		H2M_CORE_ASSERT(false, "Unknown body type");
+		MORAVA_CORE_ASSERT(false, "Unknown body type");
 		return {};
 	}
 
@@ -135,18 +135,18 @@ namespace H2M {
 		if (bodyTypeString == "Dynamic")   return Rigidbody2DComponentH2M::BodyType::Dynamic;
 		if (bodyTypeString == "Kinematic") return Rigidbody2DComponentH2M::BodyType::Kinematic;
 	
-		H2M_CORE_ASSERT(false, "Unknown body type");
+		MORAVA_CORE_ASSERT(false, "Unknown body type");
 		return Rigidbody2DComponentH2M::BodyType::Static;
 	}
 
-	SceneSerializerH2M::SceneSerializerH2M(const RefH2M<SceneLegacy>& scene)
+	SceneSerializerH2M::SceneSerializerH2M(const Ref<SceneLegacy>& scene)
 		: m_Scene(scene)
 	{
 	}
 
 	static void SerializeEntity(YAML::Emitter& out, EntityH2M entity)
 	{
-		H2M_CORE_ASSERT(entity.HasComponent<IDComponentH2M>());
+		MORAVA_CORE_ASSERT(entity.HasComponent<IDComponentH2M>());
 
 		out << YAML::BeginMap; // Entity
 		out << YAML::Key << "Entity" << YAML::Value << entity.GetUUID();
@@ -362,7 +362,7 @@ namespace H2M {
 	void SceneSerializerH2M::SerializeRuntime(const std::string& filepath)
 	{
 		// Not implemented
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 	}
 
 	bool SceneSerializerH2M::Deserialize(const std::string& filepath)
@@ -383,7 +383,7 @@ namespace H2M {
 		}
 
 		std::string sceneName = data["Scene"].as<std::string>();
-		// H2M_CORE_TRACE("Deserializing scene '{0}'", sceneName);
+		// MORAVA_CORE_TRACE("Deserializing scene '{0}'", sceneName);
 		Log::GetLogger()->trace("Deserializing scene '{0}'", sceneName);
 
 		auto entities = data["Entities"];
@@ -400,7 +400,7 @@ namespace H2M {
 					name = tagComponent["Tag"].as<std::string>();
 				}
 
-				// H2M_CORE_TRACE("Deserialized entity with ID = {0}, name = {1}", uuid, name);
+				// MORAVA_CORE_TRACE("Deserialized entity with ID = {0}, name = {1}", uuid, name);
 				Log::GetLogger()->trace("Deserialized entity with ID = {0}, name = {1}", uuid, name);
 
 				EntityH2M deserializedEntity = m_Scene->CreateEntityWithUUID(uuid, name);
@@ -541,7 +541,7 @@ namespace H2M {
 	bool SceneSerializerH2M::DeserializeRuntime(const std::string& filepath)
 	{
 		// Not implemented
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return false;
 	}
 

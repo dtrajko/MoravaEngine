@@ -86,11 +86,11 @@ void DX11ImGuiLayer::OnDetach()
 	ImGui::DestroyContext();
 }
 
-void DX11ImGuiLayer::OnUpdate(H2M::TimestepH2M ts)
+void DX11ImGuiLayer::OnUpdate(H2M::Timestep ts)
 {
 }
 
-void DX11ImGuiLayer::OnEvent(H2M::EventH2M& event)
+void DX11ImGuiLayer::OnEvent(H2M::Event& event)
 {
 }
 

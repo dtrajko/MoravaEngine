@@ -9,13 +9,13 @@
 
 #pragma once
 
-#include "H2M/Core/LayerH2M.h"
+#include "H2M/Core/Layer.h"
 
 
 namespace H2M
 {
 
-	class ImGuiLayerH2M : public LayerH2M
+	class ImGuiLayerH2M : public Layer
 	{
 	public:
 		ImGuiLayerH2M();

@@ -13,13 +13,13 @@ namespace H2M {
 	struct EnvironmentH2M : public AssetH2M
 	{
 		std::string FilePath;
-		RefH2M<TextureCubeH2M> RadianceMap;
-		RefH2M<TextureCubeH2M> IrradianceMap;
+		Ref<TextureCubeH2M> RadianceMap;
+		Ref<TextureCubeH2M> IrradianceMap;
 
 		EnvironmentH2M() = default;
-		EnvironmentH2M(const RefH2M<TextureCubeH2M>& radianceMap, const RefH2M<TextureCubeH2M>& irradianceMap)
+		EnvironmentH2M(const Ref<TextureCubeH2M>& radianceMap, const Ref<TextureCubeH2M>& irradianceMap)
 			: RadianceMap(radianceMap), IrradianceMap(irradianceMap) {}
-		EnvironmentH2M(std::string filePath, const RefH2M<TextureCubeH2M>& radianceMap, const RefH2M<TextureCubeH2M>& irradianceMap)
+		EnvironmentH2M(std::string filePath, const Ref<TextureCubeH2M>& radianceMap, const Ref<TextureCubeH2M>& irradianceMap)
 			: FilePath(filePath), RadianceMap(radianceMap), IrradianceMap(irradianceMap) {}
 
 		static EnvironmentH2M Load(const std::string& filepath);

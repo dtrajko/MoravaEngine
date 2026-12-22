@@ -13,10 +13,10 @@
 
 static constexpr uint32_t InitialPreviousTransformCapacity = 1024; // draws
 
-void EnvMapVulkanGBuffer::Create(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
+void EnvMapVulkanGBuffer::Create(H2M::Ref<H2M::FramebufferH2M> sceneFramebuffer)
 {
-	H2M::RefH2M<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
-	H2M_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The G-buffer needs a scene framebuffer created with CopySource (its depth is stored)");
+	H2M::Ref<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
+	MORAVA_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The G-buffer needs a scene framebuffer created with CopySource (its depth is stored)");
 	m_DepthFormat = framebuffer->GetRHIDepthTexture() ? framebuffer->GetRHIDepthTexture()->GetDesc().Format : RHI::Format::UNKNOWN;
 
 	SetPreviousTransforms({}); // the buffer, for the first frame
@@ -54,9 +54,9 @@ void EnvMapVulkanGBuffer::DestroyTargets()
 	m_NormalRoughness = m_Motion = m_SceneDepth = nullptr; // (freed after the frames in flight)
 }
 
-void EnvMapVulkanGBuffer::Resize(H2M::RefH2M<H2M::FramebufferH2M> sceneFramebuffer)
+void EnvMapVulkanGBuffer::Resize(H2M::Ref<H2M::FramebufferH2M> sceneFramebuffer)
 {
-	H2M::RefH2M<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
+	H2M::Ref<H2M::FramebufferH2M> framebuffer = sceneFramebuffer;
 	const uint32_t width = framebuffer->GetWidth(), height = framebuffer->GetHeight();
 	RHI::Texture* sceneDepth = framebuffer->GetRHIDepthTexture();
 	if (width == 0 || height == 0 || !sceneDepth ||

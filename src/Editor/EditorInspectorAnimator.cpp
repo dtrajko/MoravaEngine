@@ -30,7 +30,7 @@ static bool IsControllerFile(const std::filesystem::path& path)
 	return path.extension().u8string() == AnimatorController::FileExtension;
 }
 
-static bool ControllerControls(AnimatorComponent& animator, EnvMapVulkanEntityID entity, const H2M::RefH2M<H2M::ModelH2M>& model)
+static bool ControllerControls(AnimatorComponent& animator, EnvMapVulkanEntityID entity, const H2M::Ref<H2M::ModelH2M>& model)
 {
 	bool changed = false;
 	const std::string shown = animator.Controller.empty() ? std::string("(none: choose or make a .manim)") : ProjectPaths::ToStored(animator.Controller);
@@ -305,7 +305,7 @@ void BoneAttachmentControls(EnvMapVulkanEntityID entity)
 
 void AnimatorControls(EnvMapVulkanEntityID entity)
 {
-	const H2M::RefH2M<H2M::ModelH2M> model = s_Scene.Has<ModelComponent>(entity) ? s_Scene.Get<ModelComponent>(entity).Model : H2M::RefH2M<H2M::ModelH2M>();
+	const H2M::Ref<H2M::ModelH2M> model = s_Scene.Has<ModelComponent>(entity) ? s_Scene.Get<ModelComponent>(entity).Model : H2M::Ref<H2M::ModelH2M>();
 	const bool animated = model && model->IsSkinned() && model->GetSkeleton();
 	if (!animated && !s_Scene.Has<AnimatorComponent>(entity))
 	{

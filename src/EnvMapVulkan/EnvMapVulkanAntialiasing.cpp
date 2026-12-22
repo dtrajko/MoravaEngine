@@ -29,7 +29,7 @@ static RHI::TextureHandle CreateTexture(uint32_t width, uint32_t height, const c
 }
 
 // The lookup textures have 1 and 2 channels; the renderer's textures here 4
-static H2M::RefH2M<H2M::Texture2D_H2M> CreateLookupTexture(const unsigned char* bytes, uint32_t width, uint32_t height, uint32_t channels)
+static H2M::Ref<H2M::Texture2D_H2M> CreateLookupTexture(const unsigned char* bytes, uint32_t width, uint32_t height, uint32_t channels)
 {
 	std::vector<unsigned char> pixels((size_t)width * height * 4);
 	for (size_t i = 0; i < (size_t)width * height; i++)
@@ -79,7 +79,7 @@ static RHI::BindingSetHandle PassSet(const EnvMapVulkanRHIPass& pass, std::initi
 static constexpr uint32_t ViewConstantsSize = 16;    // SMAA blend, TAA sharpen: the output (a float)
 static constexpr uint32_t ResolveConstantsSize = 80; // TAA resolve: ResolvePush
 
-static RHI::Texture* GetTexture(const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+static RHI::Texture* GetTexture(const H2M::Ref<H2M::Texture2D_H2M>& texture)
 {
 	return texture->GetRHITexture();
 }

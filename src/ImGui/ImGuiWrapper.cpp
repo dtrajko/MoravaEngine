@@ -138,7 +138,7 @@ bool const ImGuiWrapper::CanViewportReceiveEvents()
 		s_CanViewportReceiveEvents = false;
 	}
 
-	if (s_ViewportHovered && (Input::IsMouseButtonPressed(MouseH2M::ButtonRight) || Input::IsMouseButtonPressed(MouseH2M::ButtonMiddle))) {
+	if (s_ViewportHovered && (Input::IsMouseButtonPressed(Mouse::ButtonRight) || Input::IsMouseButtonPressed(Mouse::ButtonMiddle))) {
 		s_CanViewportReceiveEvents = true;
 	}
 
@@ -157,7 +157,7 @@ void ImGuiWrapper::DrawInputText(std::string text)
 	ImGui::InputText(text.c_str(), buffer, 32);
 }
 
-void ImGuiWrapper::DrawMaterialUI(H2M::RefH2M<PBRMaterialLegacy> material, H2M::RefH2M<H2M::Texture2D_H2M> checkerboardTexture)
+void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref<H2M::Texture2D_H2M> checkerboardTexture)
 {
 	// Display Material UUID
 	ImGui::Columns(2);
@@ -565,7 +565,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::RefH2M<PBRMaterialLegacy> material, H2M::
 	// END PBR Textures
 }
 
-void ImGuiWrapper::DragAndDropTarget(H2M::RefH2M<H2M::Texture2D_H2M>& texture, bool srgb)
+void ImGuiWrapper::DragAndDropTarget(H2M::Ref<H2M::Texture2D_H2M>& texture, bool srgb)
 {
 	if (ImGui::BeginDragDropTarget())
 	{

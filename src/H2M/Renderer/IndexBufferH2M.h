@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/AssertH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Assertions.h"
+#include "H2M/Core/Ref.h"
 #include "RendererTypesH2M.h"
 
 #include "Core/Log.h"
@@ -28,7 +28,7 @@ namespace RHI
 namespace H2M
 {
 
-	class IndexBufferH2M : public RefCountedH2M
+	class IndexBufferH2M : public RefCounted
 	{
 	public:
 		virtual ~IndexBufferH2M() {}
@@ -44,8 +44,8 @@ namespace H2M
 		virtual uint32_t GetSize() const = 0;
 		virtual uint32_t GetRendererID() const = 0;
 
-		static RefH2M<IndexBufferH2M> Create(uint32_t size);
-		static RefH2M<IndexBufferH2M> Create(void* data, uint32_t size = 0);
+		static Ref<IndexBufferH2M> Create(uint32_t size);
+		static Ref<IndexBufferH2M> Create(void* data, uint32_t size = 0);
 
 	};
 

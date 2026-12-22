@@ -8,9 +8,9 @@
 
 #include "H2M/Renderer/CameraH2M.h"
 
-#include "H2M/Core/TimestepH2M.h"
-#include "H2M/Core/Events/EventH2M.h"
-#include "H2M/Core/Events/MouseEventH2M.h"
+#include "H2M/Core/Timestep.h"
+#include "H2M/Core/Events/Event.h"
+#include "H2M/Core/Events/MouseEvent.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/quaternion.hpp>
@@ -33,8 +33,8 @@ namespace H2M
 		EditorCameraH2M(float fov, float aspectRatio, float nearClip, float farClip);
 
 		void Focus(const glm::vec3& focusPoint);
-		virtual void OnUpdate(TimestepH2M ts) override;
-		virtual void OnEvent(EventH2M& e) override;
+		virtual void OnUpdate(Timestep ts) override;
+		virtual void OnEvent(Event& e) override;
 
 		bool IsActive() const { return m_IsActive; }
 		void SetActive(bool active) { m_IsActive = active; }
@@ -59,7 +59,7 @@ namespace H2M
 	private:
 		void UpdateCameraView();
 
-		virtual bool OnMouseScroll(MouseScrolledEventH2M& e) override;
+		virtual bool OnMouseScroll(MouseScrolledEvent& e) override;
 
 		void MousePan(const glm::vec2& delta);
 		void MouseRotate(const glm::vec2& delta);

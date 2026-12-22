@@ -22,7 +22,7 @@ namespace Utils
 			case AttachmentFormat::RED_INTEGER: return GL_RED_INTEGER;
 		}
 
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return 0;
 	}
 
@@ -41,7 +41,7 @@ OpenGLMoravaFramebuffer::OpenGLMoravaFramebuffer()
 	m_FramebufferSpecs.Samples = 1;
 	m_FramebufferSpecs.SwapChainTarget = false;
 
-	m_TextureAttachmentsColor = std::vector<H2M::RefH2M<FramebufferTexture>>();
+	m_TextureAttachmentsColor = std::vector<H2M::Ref<FramebufferTexture>>();
 	m_AttachmentDepth = nullptr;
 	m_AttachmentStencil = nullptr;
 	m_AttachmentDepthAndStencil = nullptr;
@@ -199,7 +199,7 @@ void OpenGLMoravaFramebuffer::Release()
 void OpenGLMoravaFramebuffer::CreateTextureAttachmentColor(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentFormat attachmentFormat)
 {
-	H2M::RefH2M<FramebufferTexture> texture = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample,
+	H2M::Ref<FramebufferTexture> texture = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample,
 		attachmentFormat, (unsigned int)m_TextureAttachmentsColor.size());
 	m_TextureAttachmentsColor.push_back(texture);
 
@@ -211,27 +211,27 @@ void OpenGLMoravaFramebuffer::CreateAttachmentDepth(unsigned int width, unsigned
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentDepth = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentDepth = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentDepth = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentDepth = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void OpenGLMoravaFramebuffer::CreateAttachmentStencil(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentStencil = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentStencil = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void OpenGLMoravaFramebuffer::CreateAttachmentDepthAndStencil(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentDepthAndStencil = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentDepthAndStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentDepthAndStencil = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentDepthAndStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void OpenGLMoravaFramebuffer::Bind() const
@@ -270,7 +270,7 @@ bool OpenGLMoravaFramebuffer::CheckStatus()
 	return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
 }
 
-H2M::RefH2M<FramebufferTexture> OpenGLMoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
+H2M::Ref<FramebufferTexture> OpenGLMoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
 {
 	if (m_TextureAttachmentsColor.size() < (size_t)orderID + 1)
 	{
@@ -280,7 +280,7 @@ H2M::RefH2M<FramebufferTexture> OpenGLMoravaFramebuffer::GetTextureAttachmentCol
 	return m_TextureAttachmentsColor.at(orderID);
 }
 
-H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepth()
+H2M::Ref<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepth()
 {
 	if (!m_AttachmentDepth)
 	{
@@ -290,7 +290,7 @@ H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepth()
 	return m_AttachmentDepth;
 }
 
-H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentStencil()
+H2M::Ref<Attachment> OpenGLMoravaFramebuffer::GetAttachmentStencil()
 {
 	if (!m_AttachmentStencil)
 	{
@@ -299,7 +299,7 @@ H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentStencil()
 	return m_AttachmentStencil;
 }
 
-H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepthAndStencil()
+H2M::Ref<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepthAndStencil()
 {
 	if (!m_AttachmentDepthAndStencil)
 	{
@@ -309,7 +309,7 @@ H2M::RefH2M<Attachment> OpenGLMoravaFramebuffer::GetAttachmentDepthAndStencil()
 	return m_AttachmentDepthAndStencil;
 }
 
-H2M::RefH2M<MoravaFramebuffer> OpenGLMoravaFramebuffer::Create(const FramebufferSpecification& spec)
+H2M::Ref<MoravaFramebuffer> OpenGLMoravaFramebuffer::Create(const FramebufferSpecification& spec)
 {
 	return MoravaFramebuffer::Create(spec);
 }
@@ -387,14 +387,14 @@ uint32_t OpenGLMoravaFramebuffer::GetRendererID() const
 	return m_FBO;
 }
 
-H2M::RefH2M<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
+H2M::Ref<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
 {
-	return H2M::RefH2M<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D_H2M>();
 }
 
-H2M::RefH2M<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetDepthImage() const
+H2M::Ref<H2M::Image2D_H2M> OpenGLMoravaFramebuffer::GetDepthImage() const
 {
-	return H2M::RefH2M<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D_H2M>();
 }
 
 //	uint32_t OpenGLMoravaFramebuffer::GetColorAttachmentRendererID() const

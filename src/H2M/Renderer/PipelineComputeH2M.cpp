@@ -14,20 +14,20 @@
 namespace H2M
 {
 
-	RefH2M<PipelineComputeH2M> PipelineComputeH2M::Create(RefH2M<ShaderH2M> computeShader)
+	Ref<PipelineComputeH2M> PipelineComputeH2M::Create(Ref<ShaderH2M> computeShader)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None: return RefH2M<PipelineComputeH2M>();
+			case RendererAPITypeH2M::None: return Ref<PipelineComputeH2M>();
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanComputePipelineH2M>::Create(computeShader);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanComputePipelineH2M>::Create(computeShader);
 #endif
 			default: break;
 		}
 
 		Log::GetLogger()->error("Unknown RendererAPI");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-		return RefH2M<PipelineComputeH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+		return Ref<PipelineComputeH2M>();
 	}
 
 }

@@ -8,9 +8,9 @@
 
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/AssertH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Assertions.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/RendererTypesH2M.h"
 
 #include "Core/Log.h"
@@ -50,7 +50,7 @@ namespace H2M {
 		default: break;
 		}
 
-		H2M_CORE_ASSERT(false, "Unknown ShaderDataType!");
+		MORAVA_CORE_ASSERT(false, "Unknown ShaderDataType!");
 		return 0;
 	}
 
@@ -87,7 +87,7 @@ namespace H2M {
 			default: break;
 			}
 
-			H2M_CORE_ASSERT(false, "Unknown ShaderDataType!");
+			MORAVA_CORE_ASSERT(false, "Unknown ShaderDataType!");
 			return 0;
 		}
 	};
@@ -133,7 +133,7 @@ namespace H2M {
 		None = 0, Static = 1, Dynamic = 2
 	};
 
-	class VertexBufferH2M : public RefCountedH2M
+	class VertexBufferH2M : public RefCounted
 	{
 	public:
 		virtual ~VertexBufferH2M() {}
@@ -151,10 +151,10 @@ namespace H2M {
 		virtual const VertexBufferLayoutH2M& GetLayout() const = 0;
 		virtual void SetLayout(const VertexBufferLayoutH2M& layout) = 0;
 
-		static RefH2M<VertexBufferH2M> Create(void* data, uint32_t size, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Static);
-		static RefH2M<VertexBufferH2M> Create(uint32_t size, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Dynamic);
+		static Ref<VertexBufferH2M> Create(void* data, uint32_t size, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Static);
+		static Ref<VertexBufferH2M> Create(uint32_t size, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Dynamic);
 		// DirectX 11 vertex buffer
-		static RefH2M<VertexBufferH2M> Create(void* data, uint32_t stride, uint32_t count, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Static);
+		static Ref<VertexBufferH2M> Create(void* data, uint32_t stride, uint32_t count, VertexBufferUsageH2M usage = VertexBufferUsageH2M::Static);
 
 	};
 

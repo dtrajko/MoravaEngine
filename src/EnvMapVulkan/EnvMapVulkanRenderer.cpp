@@ -93,9 +93,9 @@ static uint32_t FrameSlot()
 {
 	return RHI::GetDevice()->GetFrameIndex();
 }
-static H2M::RefH2M<H2M::FramebufferH2M> s_Framebuffer;          // to be removed from VulkanRenderer
+static H2M::Ref<H2M::FramebufferH2M> s_Framebuffer;          // to be removed from VulkanRenderer
 // The Viewport panel shows this image: s_Framebuffer (linear HDR scene) after exposure, tonemapping and gamma
-static H2M::RefH2M<H2M::FramebufferH2M> s_ViewportCompositeFramebuffer;
+static H2M::Ref<H2M::FramebufferH2M> s_ViewportCompositeFramebuffer;
 // Its tone mapping, drawn through the RHI (docs/rendering/RHI_Plan.html, R2.1: the first pass ported): ViewportComposite.glsl
 // as RHI shaders, its binding layout and samplers, a pipeline per target format (the composite's, the antialiasing input's),
 // its binding set (made again when one of its textures is another one); recorded into the frame's command list
@@ -150,7 +150,7 @@ struct BloomRHI
 };
 static BloomRHI s_Bloom;
 static bool s_BloomChainRendered = false; // the composite samples the chain, so it is rendered at least once even when disabled
-static H2M::RefH2M<H2M::Texture2D_H2M> s_BloomDirtTexture;
+static H2M::Ref<H2M::Texture2D_H2M> s_BloomDirtTexture;
 static std::string s_PendingBloomDirtFilename; // requested from the UI, loaded at the start of the next Draw
 
 static void CreateBloomResources();
@@ -162,8 +162,8 @@ static void RecordBloomPasses();
 // owner's, with a ray-traced debug view turned off when no rays can be traced
 static EnvMapVulkanViewOptions s_ViewOptions;
 
-static H2M::RefH2M<H2M::FramebufferH2M> s_OverlayFramebuffer;
-static H2M::RefH2M<H2M::FramebufferH2M> s_SelectionMaskFramebuffer;
+static H2M::Ref<H2M::FramebufferH2M> s_OverlayFramebuffer;
+static H2M::Ref<H2M::FramebufferH2M> s_SelectionMaskFramebuffer;
 // The overlay's and the selection mask's pipelines and their passes (R3.4: through the RHI)
 static EnvMapVulkanOverlayPass s_OverlayPass;
 
@@ -185,13 +185,13 @@ static uint32_t s_ViewportHeight = 720;              // to be removed from Vulka
 // Models submitted for this frame, with their transforms and the material of each mesh
 struct SubmittedModel
 {
-	H2M::RefH2M<H2M::ModelH2M> Model;
+	H2M::Ref<H2M::ModelH2M> Model;
 	glm::mat4 Transform;
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> Materials; // of its meshes at its level of detail (ModelH2M::GetDrawMeshes)
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> Materials; // of its meshes at its level of detail (ModelH2M::GetDrawMeshes)
 	uint32_t FirstDraw = 0; // its first mesh in s_PreviousDrawTransforms (mesh s is at FirstDraw + s)
 	bool HiddenInMainView = false; // ModelComponent's: out of the main view's passes (CullMainView), in all others
 	// At a level of detail above 0: level 0's materials, from which a coarser level's are found (CoarserLod)
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> BaseMaterials;
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> BaseMaterials;
 };
 static std::vector<SubmittedModel> s_SubmittedModels;
 // The view models (ModelComponent::ViewModel, Shooter E2) while the game camera shows the main view (SetViewModelView): apart
@@ -241,17 +241,17 @@ static bool s_CullingFrozen = false; // s_CullingViewProjection is kept from an 
 
 struct VulkanRendererData
 {
-	H2M::RefH2M<H2M::Texture2D_H2M> BRDFLut;
+	H2M::Ref<H2M::Texture2D_H2M> BRDFLut;
 	// Per-frame set of the mesh shaders (set 0, EnvMapVulkanBindings): camera, scene data, environment maps, BRDF LUT,
 	// lights, shadows, probes... An RHI binding set, made again when what it holds changed (UpdateFrameSet, every frame
 	// before anything is recorded); bound once per frame for all meshes (see GeometryPass)
 	EnvMapVulkanBindings::FrameSet FrameSet;
 	EnvMapVulkanBindings::FrameContents FrameContents; // what it holds this frame (the water's reflection and the texture views start from it)
-	H2M::RefH2M<H2M::EnvironmentH2M> FrameEnvironment;  // its environment maps (SetSceneEnvironment)
+	H2M::Ref<H2M::EnvironmentH2M> FrameEnvironment;  // its environment maps (SetSceneEnvironment)
 	// std::unordered_map<SceneRenderer*, std::vector<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet>> RendererDescriptorSet;
 
-	H2M::RefH2M<H2M::VertexBufferH2M> QuadVertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> QuadIndexBuffer;
+	H2M::Ref<H2M::VertexBufferH2M> QuadVertexBuffer;
+	H2M::Ref<H2M::IndexBufferH2M> QuadIndexBuffer;
 
 	// float Exposure = 0.8f; // to be removed from VulkanRenderer
 
@@ -262,13 +262,13 @@ struct VulkanRendererData
 		float SkyboxLod;
 	} SceneData;
 
-	std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> EnvironmentMap;
+	std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> EnvironmentMap;
 
 	/**** BEGIN dtrajko Keep smart references alive ****/
-	H2M::RefH2M<H2M::TextureCubeH2M> envUnfiltered;
-	H2M::RefH2M<H2M::Texture2D_H2M> envEquirect;
-	H2M::RefH2M<H2M::TextureCubeH2M> envFiltered;
-	H2M::RefH2M<H2M::TextureCubeH2M> irradianceMap;
+	H2M::Ref<H2M::TextureCubeH2M> envUnfiltered;
+	H2M::Ref<H2M::Texture2D_H2M> envEquirect;
+	H2M::Ref<H2M::TextureCubeH2M> envFiltered;
+	H2M::Ref<H2M::TextureCubeH2M> irradianceMap;
 	/**** END dtrajko Keep smart references alive ****/
 
 	H2M::RendererCapabilitiesH2M RenderCaps;
@@ -284,10 +284,10 @@ struct VulkanRendererData
 	int32_t SelectedDrawCall = -1;
 	int32_t DrawCallCount = 0;
 
-	// H2M::RefH2M<HazelShaderLibrary> m_ShaderLibrary;
+	// H2M::Ref<HazelShaderLibrary> m_ShaderLibrary;
 
 	// dtrajko vulkan skybox
-	H2M::RefH2M<::VulkanSkyboxCube> VulkanSkyboxCube;
+	H2M::Ref<::VulkanSkyboxCube> VulkanSkyboxCube;
 	RHI::BindingSetHandle SkyboxSet;          // the main view's skybox set (made again when its cube is new)
 	RHI::Texture* SkyboxSetCube = nullptr;
 
@@ -345,9 +345,9 @@ static float s_EnvMapAutoExposure = 1.0f;
  * Returns the exposure that maps the log-average luminance of the equirectangular map to middle grey (0.18),
  * weighted by the solid angle of each row (rows shrink towards the poles). Samples at most ~256x128 pixels.
  ****/
-static float ComputeAutoExposure(H2M::RefH2M<H2M::Texture2D_H2M> equirect, const float* edited = nullptr)
+static float ComputeAutoExposure(H2M::Ref<H2M::Texture2D_H2M> equirect, const float* edited = nullptr)
 {
-	H2M::BufferH2M pixels = equirect->GetWriteableBuffer();
+	H2M::ByteBuffer pixels = equirect->GetWriteableBuffer();
 	uint32_t width = equirect->GetWidth(), height = equirect->GetHeight();
 	if (!pixels.Data || width == 0 || height == 0 || equirect->GetFormat() != H2M::ImageFormatH2M::RGBA32F ||
 		pixels.Size < (uint64_t)width * height * 4 * sizeof(float))
@@ -393,7 +393,7 @@ static void LoadEnvironmentMap(const std::string& filepath)
 	// (The environment cubes are rewritten in place, on a command list after the frames in flight that sample them: the GPU
 	// keeps the order)
 	s_Data.EnvironmentMap = H2M::RendererH2M::CreateEnvironmentMap(filepath);
-	H2M::RendererH2M::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::RefH2M<H2M::Image2D_H2M>());
+	H2M::RendererH2M::SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::Ref<H2M::Image2D_H2M>());
 	s_EnvMapFilename = filepath;
 }
 
@@ -621,7 +621,7 @@ static void ApplyPartTransforms()
 {
 	for (EnvMapVulkanEntityID model : EnvMapVulkanSceneData::GetModels(*s_Scene))
 	{
-		H2M::RefH2M<H2M::ModelH2M> modelRef = EnvMapVulkanSceneData::GetModel(*s_Scene, model);
+		H2M::Ref<H2M::ModelH2M> modelRef = EnvMapVulkanSceneData::GetModel(*s_Scene, model);
 		for (EnvMapVulkanEntityID child : s_Scene->GetChildren(model))
 		{
 			MeshPartComponent* part = s_Scene->TryGet<MeshPartComponent>(child);
@@ -855,7 +855,7 @@ static void WriteFrameConstants(const RHI::BufferHandle& buffer, const void* dat
 static void UpdateFrameSet()
 {
 	namespace Bind = EnvMapVulkanBindings;
-	auto cube = [](const H2M::RefH2M<H2M::TextureCubeH2M>& map) { return map ? map->GetRHITexture() : nullptr; };
+	auto cube = [](const H2M::Ref<H2M::TextureCubeH2M>& map) { return map ? map->GetRHITexture() : nullptr; };
 
 	Bind::FrameContents frame;
 	frame.Set(Bind::Camera, s_FrameConstants.Camera.Get());
@@ -892,10 +892,10 @@ static void UpdateFrameSet()
 
 struct GlassDraw
 {
-	H2M::RefH2M<H2M::ModelH2M> Model; // keeps the buffers alive until the draw is recorded
+	H2M::Ref<H2M::ModelH2M> Model; // keeps the buffers alive until the draw is recorded
 	uint32_t MeshIndex = 0;
 	glm::mat4 Transform = glm::mat4(1.0f); // the mesh's, as drawn
-	H2M::RefH2M<EnvMapVulkanMaterial> Material;
+	H2M::Ref<EnvMapVulkanMaterial> Material;
 	float Distance = 0.0f; // from the camera to the center of the mesh's bounds
 };
 static std::vector<GlassDraw> s_GlassDraws;
@@ -1041,10 +1041,10 @@ static void UpdateFrameUniforms()
 // the previous frame's for the motion vectors (previousBoneTransforms; empty: the pose didn't change). See the BoneTransforms
 // block in Include/MeshVertex_Anim.glslh.
 // Every skinned model has its own bone buffer (ModelH2M::GetBoneBuffer), written through the frame's command list.
-static void UpdateObjectUniforms(const H2M::RefH2M<H2M::ModelH2M>& model, const std::vector<glm::mat4>& previousBoneTransforms = {})
+static void UpdateObjectUniforms(const H2M::Ref<H2M::ModelH2M>& model, const std::vector<glm::mat4>& previousBoneTransforms = {})
 {
 	static constexpr size_t MaxBones = 128;
-	H2M::RefH2M<H2M::ModelH2M> modelRef = model; // (its accessors aren't const)
+	H2M::Ref<H2M::ModelH2M> modelRef = model; // (its accessors aren't const)
 	RHI::Buffer* bones = modelRef->IsSkinned() && modelRef->GetObjectBindingSet() ? modelRef->GetBoneBuffer() : nullptr;
 	if (!bones)
 	{
@@ -1088,11 +1088,11 @@ static float GetModelWorldSize(EnvMapVulkanEntityID entry)
 	glm::vec3 boundsMin(std::numeric_limits<float>::max());
 	glm::vec3 boundsMax(-std::numeric_limits<float>::max());
 	glm::mat4 transform = s_Scene->GetWorldTransform(entry);
-	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
+	H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
 	for (auto& mesh : model->GetMeshes())
 	{
 		glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, transform);
-		const H2M::AABB_H2M& box = mesh->BoundingBox;
+		const H2M::AABB& box = mesh->BoundingBox;
 		for (int corner = 0; corner < 8; corner++)
 		{
 			glm::vec3 point((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z);
@@ -1138,9 +1138,9 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 	{
 		s_OverlayPass.DrawModel(EnvMapVulkanSceneData::GetModel(*s_Scene, entry), s_Scene->GetWorldTransform(entry), onlyMesh, kind, color, viewProjection);
 	};
-	auto target = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer, RHI::Texture*& color, RHI::Texture*& depth)
+	auto target = [](const H2M::Ref<H2M::FramebufferH2M>& framebuffer, RHI::Texture*& color, RHI::Texture*& depth)
 	{
-		H2M::RefH2M<H2M::FramebufferH2M> vulkan = framebuffer;
+		H2M::Ref<H2M::FramebufferH2M> vulkan = framebuffer;
 		color = vulkan->GetRHIColorTexture();
 		depth = vulkan->GetRHIDepthTexture();
 	};
@@ -1224,7 +1224,7 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 				{
 					continue;
 				}
-				H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, m);
+				H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, m);
 				glm::mat4 transform = s_Scene->GetWorldTransform(m);
 				auto& meshes = model->GetMeshes();
 				const std::vector<int>& modelSelection = getSelectedMeshes(m);
@@ -1240,7 +1240,7 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 					}
 
 					// Each mesh's box in its own space, so it turns with the model (as in SceneHazelEnvMap)
-					const H2M::AABB_H2M& box = meshes[s]->BoundingBox;
+					const H2M::AABB& box = meshes[s]->BoundingBox;
 					glm::mat4 mvp = viewProjection * EnvMapVulkanSceneData::GetMeshTransform(model, meshes[s], transform) *
 						glm::translate(glm::mat4(1.0f), box.Min) * glm::scale(glm::mat4(1.0f), box.Max - box.Min);
 
@@ -1346,8 +1346,8 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 		// it is tinted or lost in the water's color
 		for (EnvMapVulkanEntityID entry : models)
 		{
-			const H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
-			const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> materials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entry);
+			const H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entry);
+			const std::vector<H2M::Ref<EnvMapVulkanMaterial>> materials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entry);
 			const int meshCount = (int)model->GetMeshes().size();
 			bool hasGlass = false;
 			for (int s = 0; s < meshCount && s < (int)materials.size(); s++)
@@ -1391,7 +1391,7 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 }
 
 // The level of detail a model is drawn at this frame (see LodDistances); 0 for a model without levels
-static uint32_t PickModelLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& world, const glm::vec3& viewPosition, bool hiddenInMainView)
+static uint32_t PickModelLod(const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& world, const glm::vec3& viewPosition, bool hiddenInMainView)
 {
 	const uint32_t count = model->GetLodCount();
 	if (count <= 1)
@@ -1419,14 +1419,14 @@ static uint32_t PickModelLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm:
 }
 
 // The materials of a level of detail's meshes: those of level 0's meshes (baseMaterials) with the same material in the file
-static std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> GetLodMaterials(const H2M::RefH2M<H2M::ModelH2M>& model, uint32_t lod,
-	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& baseMaterials)
+static std::vector<H2M::Ref<EnvMapVulkanMaterial>> GetLodMaterials(const H2M::Ref<H2M::ModelH2M>& model, uint32_t lod,
+	const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& baseMaterials)
 {
-	const std::vector<H2M::RefH2M<H2M::MeshH2M>>& baseMeshes = model->GetLodMeshes(0);
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> materials;
-	for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetLodMeshes(lod))
+	const std::vector<H2M::Ref<H2M::MeshH2M>>& baseMeshes = model->GetLodMeshes(0);
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> materials;
+	for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetLodMeshes(lod))
 	{
-		H2M::RefH2M<EnvMapVulkanMaterial> material;
+		H2M::Ref<EnvMapVulkanMaterial> material;
 		for (size_t s = 0; s < baseMeshes.size() && s < baseMaterials.size() && !material; s++)
 		{
 			if (baseMeshes[s]->MaterialIndex == mesh->MaterialIndex)
@@ -1459,19 +1459,19 @@ public:
 	CoarserLod(const CoarserLod&) = delete;
 	CoarserLod& operator=(const CoarserLod&) = delete;
 
-	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& GetMaterials() const { return m_Coarser ? m_Materials : m_Submitted.Materials; }
+	const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& GetMaterials() const { return m_Coarser ? m_Materials : m_Submitted.Materials; }
 
 private:
-	H2M::RefH2M<H2M::ModelH2M> m_Model;
+	H2M::Ref<H2M::ModelH2M> m_Model;
 	const SubmittedModel& m_Submitted;
 	uint32_t m_DrawLod;
 	bool m_Coarser = false;
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> m_Materials;
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> m_Materials;
 };
 
 // The level of detail a render texture's view needs: as the main view would pick it at a distance where the model is as
 // large in the main view's picture as it is in this one
-static uint32_t PickTextureViewLod(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& world, const glm::mat4& viewProjection, float viewHeight)
+static uint32_t PickTextureViewLod(const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& world, const glm::mat4& viewProjection, float viewHeight)
 {
 	const uint32_t count = model->GetLodCount();
 	if (count <= 1)
@@ -1495,7 +1495,7 @@ static uint32_t PickTextureViewLod(const H2M::RefH2M<H2M::ModelH2M>& model, cons
 }
 
 /**** BEGIN to be removed from VulkanRenderer ****/
-void EnvMapVulkanRenderer::SubmitModelTemp(const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials,
+void EnvMapVulkanRenderer::SubmitModelTemp(const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials,
 	const std::vector<glm::mat4>& previousMeshTransforms, bool hiddenInMainView, bool viewModel)
 {
 	// A view model in the game's view: drawn only by the main view's passes, with its own camera. Outside the game's view it
@@ -1512,7 +1512,7 @@ void EnvMapVulkanRenderer::SubmitModelTemp(const H2M::RefH2M<H2M::ModelH2M>& mod
 	{
 		s_SubmittedModels.push_back({ model, transform, materials, (uint32_t)s_PreviousDrawTransforms.size(), hiddenInMainView });
 	}
-	H2M::RefH2M<H2M::ModelH2M> modelRef = model;
+	H2M::Ref<H2M::ModelH2M> modelRef = model;
 	const auto& meshes = modelRef->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size(); s++)
 	{
@@ -1638,7 +1638,7 @@ void EnvMapVulkanRenderer::Init()
 
 	/**** BEGIN code from H2M::RendererH2M::Init() ****/
 
-	// s_Data.m_ShaderLibrary = H2M::RefH2M<HazelShaderLibrary>::Create();
+	// s_Data.m_ShaderLibrary = H2M::Ref<HazelShaderLibrary>::Create();
 
 	// s_Data.m_ShaderLibrary->Load("Resources/Shaders/Grid.glsl");
 	// s_Data.m_ShaderLibrary->Load("Resources/Shaders/SceneComposite.glsl");
@@ -1665,7 +1665,7 @@ void EnvMapVulkanRenderer::Init()
 		framebufferSpec.Width = s_ViewportWidth;
 		framebufferSpec.Height = s_ViewportHeight;
 		s_Framebuffer = H2M::FramebufferH2M::Create(framebufferSpec);
-		s_Framebuffer->AddResizeCallback([](H2M::RefH2M<H2M::FramebufferH2M> framebuffer)
+		s_Framebuffer->AddResizeCallback([](H2M::Ref<H2M::FramebufferH2M> framebuffer)
 		{
 			Log::GetLogger()->info("Viewport framebuffer resized: {0} x {1}", framebuffer->GetWidth(), framebuffer->GetHeight());
 		});
@@ -1697,7 +1697,7 @@ void EnvMapVulkanRenderer::Init()
 	// The scene pass through the RHI (the skybox, the opaque meshes, the grid), into the scene framebuffer's textures; the
 	// water, the glass, the trails and the probe balls are drawn in it with their own pipelines for its formats
 	{
-		H2M::RefH2M<H2M::FramebufferH2M> framebuffer = s_Framebuffer;
+		H2M::Ref<H2M::FramebufferH2M> framebuffer = s_Framebuffer;
 		if (!s_ScenePass.Create(framebuffer->GetRHIColorTexture()->GetDesc().Format, framebuffer->GetRHIDepthTexture()->GetDesc().Format))
 		{
 			Log::GetLogger()->error("The scene pass's RHI pipelines weren't all made: the view misses what they draw");
@@ -1789,7 +1789,7 @@ void EnvMapVulkanRenderer::Init()
 	// What the per-frame set (set 0) holds: made in UpdateFrameSet, every frame, from what is made here. It is shared by
 	// all the mesh pipelines: their set 0 has the layout EnvMapVulkanBindings declares
 	{
-		H2M::RefH2M<H2M::ShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
+		H2M::Ref<H2M::ShaderH2M> pbrShader = H2M::RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static");
 		if (pbrShader->GetDeclaredLayout(EnvMapVulkanBindings::FrameSetIndex) != EnvMapVulkanBindings::GetFrameLayout())
 		{
 			Log::GetLogger()->error("HazelPBR_Static's set 0 isn't the declared frame set (Include/FrameSet.glslh and EnvMapVulkanBindings differ)");
@@ -1814,10 +1814,10 @@ void EnvMapVulkanRenderer::Init()
 		// s_Water.Create on, with or without water on the scene)
 	}
 
-	H2M::RendererH2M::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::RefH2M<H2M::Image2D_H2M>());
+	H2M::RendererH2M::SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::Ref<H2M::Image2D_H2M>());
 
 	/*** BEGIN Setup the Skybox ****/
-	s_Data.VulkanSkyboxCube = H2M::RefH2M<VulkanSkyboxCube>::Create();
+	s_Data.VulkanSkyboxCube = H2M::Ref<VulkanSkyboxCube>::Create();
 	/*** END Setup the Skybox ****/
 
 	s_Data.SceneData.SkyboxLod = 0.0f;
@@ -1921,14 +1921,14 @@ static void RecordInstanced(EnvMapVulkanRHI::DrawState& state, const std::vector
 		{
 			continue;
 		}
-		const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
+		const H2M::ByteBuffer values = draw.Material->GetUniformStorageBuffer();
 		EnvMapVulkanRHI::SetMeshDrawConstants(state.CommandList, unused, values.Data, values.Size);
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
+		const H2M::Ref<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
 		EnvMapVulkanRHI::DrawMesh(state.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
 	}
 }
 
-static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB_H2M& box); // (below)
+static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB& box); // (below)
 
 // What a mesh pass draws of a model (CollectModelDraws), the pass's recorder (RecordModel) binds and draws through the RHI
 struct ModelMeshDraw
@@ -1955,7 +1955,7 @@ struct ModelDraws
 };
 
 // The meshes of a model a mesh pass draws, as RecordModel's parameters say. False: none (all culled, no bones)
-static bool CollectModelDraws(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials,
+static bool CollectModelDraws(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform, const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials,
 	EnvMapVulkanRenderer::MeshPass pass, uint32_t firstDraw, bool viewModel, const glm::vec4* cullPlanes, ModelDraws& out)
 {
 	using MeshPass = EnvMapVulkanRenderer::MeshPass;
@@ -1996,8 +1996,8 @@ static bool CollectModelDraws(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4&
 	auto& meshes = model->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
 	{
-		H2M::RefH2M<H2M::MeshH2M> mesh = meshes[s];
-		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
+		H2M::Ref<H2M::MeshH2M> mesh = meshes[s];
+		H2M::Ref<EnvMapVulkanMaterial> material = materials[s];
 		if (material->IsGlass() && !out.Skinned && !out.Terrain)
 		{
 			continue; // drawn after the opaque meshes and the water (see RecordGlass)
@@ -2026,7 +2026,7 @@ static bool CollectModelDraws(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4&
 		{
 			draw.Transform[0][3] = 1.0f; // the view models' camera (the mark in Include/FrameCamera.glslh: 0 in every affine transform)
 		}
-		const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+		const H2M::ByteBuffer values = material->GetUniformStorageBuffer();
 		if (out.Terrain)
 		{
 			terrainUniforms.LodTint = draw.Lod && s_ViewOptions.ShowTerrainLod ? (float)draw.Chunk.Level : -1.0f;
@@ -2069,8 +2069,8 @@ struct MeshPassDraw
 // A model into a mesh pass, through the RHI (the frame set, the material's, the bones; the prepass's previous transforms in
 // slot 1). The main view's scene pass draws a cutout mesh with its usual pipeline (depth EQUAL draws only what the prepass
 // kept); the passes without a prepass with their cutout pipelines, which discard the pixels the material cuts away
-static void RecordModel(EnvMapVulkanRHI::DrawState& state, const H2M::RefH2M<H2M::ModelH2M>& model, const glm::mat4& transform,
-	const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>>& materials, uint32_t firstDraw, const MeshPassDraw& pass)
+static void RecordModel(EnvMapVulkanRHI::DrawState& state, const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& transform,
+	const std::vector<H2M::Ref<EnvMapVulkanMaterial>>& materials, uint32_t firstDraw, const MeshPassDraw& pass)
 {
 	using MeshPass = EnvMapVulkanRenderer::MeshPass;
 	static ModelDraws draws; // (its vector reused)
@@ -2286,14 +2286,14 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 	{
 		if (!submitted.Model->IsSkinned()) // on a skinned model glass is drawn as opaque
 		{
-			for (const H2M::RefH2M<EnvMapVulkanMaterial>& material : submitted.Materials)
+			for (const H2M::Ref<EnvMapVulkanMaterial>& material : submitted.Materials)
 			{
 				s_FrameHasTintedGlass = s_FrameHasTintedGlass || (material->IsGlass() && material->GetGlassShadowMode() == EnvMapVulkanMaterial::GlassShadowMode::Tinted);
 			}
 		}
 		glm::vec3 modelMin(std::numeric_limits<float>::max());
 		glm::vec3 modelMax(-std::numeric_limits<float>::max());
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
+		for (const H2M::Ref<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
 		{
 			glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform);
 			for (int c = 0; c < 8; c++)
@@ -2351,7 +2351,7 @@ static void BeginShadowPass(ShadowPass& pass, const EnvMapVulkanShadowMap& shado
 
 // Whether a mesh's box, turned with the mesh into the world, is outside a frustum: the box's center moved with the mesh,
 // its half size along each world axis
-static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB_H2M& box)
+static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& transform, const H2M::AABB& box)
 {
 	const glm::vec3 center = glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
 	const glm::vec3 localHalf = (box.Max - box.Min) * 0.5f;
@@ -2361,7 +2361,7 @@ static bool IsMeshOutsideFrustum(const glm::vec4 planes[6], const glm::mat4& tra
 }
 
 // Half the diagonal of a mesh's box, in the world
-static float GetMeshRadius(const glm::mat4& transform, const H2M::AABB_H2M& box)
+static float GetMeshRadius(const glm::mat4& transform, const H2M::AABB& box)
 {
 	const glm::vec3 half = (box.Max - box.Min) * 0.5f;
 	return glm::length(glm::vec3(glm::length(glm::vec3(transform[0])) * half.x, glm::length(glm::vec3(transform[1])) * half.y,
@@ -2400,7 +2400,7 @@ static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProj
 		}
 		if (cutout)
 		{
-			const H2M::BufferH2M values = draw.Material->GetUniformStorageBuffer();
+			const H2M::ByteBuffer values = draw.Material->GetUniformStorageBuffer();
 			EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, values.Data, values.Size);
 		}
 		else
@@ -2408,7 +2408,7 @@ static void DrawFoliageShadowCasters(ShadowPass& pass, const glm::mat4& viewProj
 			const glm::mat4 identity(1.0f);
 			EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection, &identity, sizeof(identity));
 		}
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
+		const H2M::Ref<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.Mesh];
 		EnvMapVulkanRHI::DrawMesh(pass.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex, draw.InstanceCount, draw.FirstInstance);
 	}
 }
@@ -2433,7 +2433,7 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 			}
 		}
 
-		H2M::RefH2M<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
+		H2M::Ref<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
 		const bool skinned = model->IsSkinned();
 		// The model's box (a skinned model's looser: ComputeShadowCasterBounds); then each mesh's, not a skinned model's
 		if (s_ViewOptions.FrustumCulling)
@@ -2459,7 +2459,7 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 		const auto& materials = coarser.GetMaterials();
 		for (size_t s = 0; s < meshes.size(); s++)
 		{
-			const H2M::RefH2M<H2M::MeshH2M>& mesh = meshes[s];
+			const H2M::Ref<H2M::MeshH2M>& mesh = meshes[s];
 			// Glass lets the light through (tinted glass has passes of its own: RecordGlassShadowLayer), unless its material
 			// says it casts a full shadow (as an opaque mesh would)
 			if (!skinned && s < materials.size() && materials[s]->IsGlass() && materials[s]->GetGlassShadowMode() != EnvMapVulkanMaterial::GlassShadowMode::Full)
@@ -2474,7 +2474,7 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 			}
 			// A cutout material: its holes let the light through. Its pipeline has the frame set (the material entries,
 			// the samplers), the material's maps and values as in the scene pass, and the bones as set 2
-			H2M::RefH2M<EnvMapVulkanMaterial> material = s < materials.size() ? materials[s] : H2M::RefH2M<EnvMapVulkanMaterial>();
+			H2M::Ref<EnvMapVulkanMaterial> material = s < materials.size() ? materials[s] : H2M::Ref<EnvMapVulkanMaterial>();
 			RHI::BindingSet* materialSet = material && material->IsCutout() ? material->GetBindingSet() : nullptr;
 			const bool cutout = materialSet && cutoutPipeline.IsValid();
 			bool set = false;
@@ -2493,7 +2493,7 @@ static uint32_t DrawShadowCasters(ShadowPass& pass, const glm::mat4& viewProject
 			}
 			if (cutout)
 			{
-				const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+				const H2M::ByteBuffer values = material->GetUniformStorageBuffer();
 				EnvMapVulkanRHI::SetMeshDrawConstants(pass.CommandList, viewProjection * meshTransform, values.Data, values.Size);
 			}
 			else
@@ -2529,7 +2529,7 @@ static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, c
 	EnvMapVulkanShadowPipeline& pipeline = transmittance ? s_GlassTransmittancePipeline : s_ShadowPipeline;
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
-		H2M::RefH2M<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
+		H2M::Ref<H2M::ModelH2M> model = s_SubmittedModels[m].Model;
 		if (model->IsSkinned())
 		{
 			continue; // its glass is drawn as opaque
@@ -2547,7 +2547,7 @@ static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, c
 		const auto& materials = s_SubmittedModels[m].Materials;
 		for (size_t s = 0; s < meshes.size() && s < materials.size(); s++)
 		{
-			H2M::RefH2M<EnvMapVulkanMaterial> material = materials[s];
+			H2M::Ref<EnvMapVulkanMaterial> material = materials[s];
 			if (!material->IsGlass() || material->GetGlassShadowMode() != EnvMapVulkanMaterial::GlassShadowMode::Tinted)
 			{
 				continue;
@@ -2565,7 +2565,7 @@ static void DrawTintedGlass(ShadowPass& pass, const glm::mat4& viewProjection, c
 			{
 				continue;
 			}
-			const H2M::RefH2M<H2M::MeshH2M>& mesh = meshes[s];
+			const H2M::Ref<H2M::MeshH2M>& mesh = meshes[s];
 			const glm::mat4 meshTransform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, s_SubmittedModels[m].Transform);
 			if (transmittance)
 			{
@@ -2916,7 +2916,7 @@ static void CullMainView()
 			{
 				continue;
 			}
-			const H2M::AABB_H2M& box = meshes[s]->BoundingBox;
+			const H2M::AABB& box = meshes[s]->BoundingBox;
 			const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
 			if (IsMeshOutsideFrustum(planes, transform, box) && submitted.FirstDraw + s < s_MeshInView.size())
 			{
@@ -3115,7 +3115,7 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 					push.ProbePositionMaterial = glm::vec4(probePosition, draw.MaterialIndex);
 					state.CommandList->SetDrawConstants(&push, sizeof(push));
 
-					const H2M::RefH2M<H2M::MeshH2M>& mesh = model->GetDrawMeshes()[draw.MeshIndex];
+					const H2M::Ref<H2M::MeshH2M>& mesh = model->GetDrawMeshes()[draw.MeshIndex];
 					// A terrain's chunk: its level for its distance from the probe, with a larger error allowed (a cube
 					// face of 32 x 32 pixels): a far hill is a few triangles. Its triangles and the skirt that hides the
 					// gaps to its neighbors' levels
@@ -3156,9 +3156,9 @@ void EnvMapVulkanRenderer::RenderSkybox(EnvMapVulkanRHI::DrawState& state)
 	skyboxCamera.InverseViewProjection = glm::inverse(skyboxCamera.ViewProjection);
 	WriteFrameConstants(s_FrameConstants.SkyboxCamera, &skyboxCamera, sizeof(skyboxCamera));
 
-	H2M::RefH2M<H2M::TextureCubeH2M> envUnfilteredCubemap = s_Data.envUnfiltered;
-	H2M::RefH2M<H2M::VertexBufferH2M> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
+	H2M::Ref<H2M::TextureCubeH2M> envUnfilteredCubemap = s_Data.envUnfiltered;
+	H2M::Ref<H2M::VertexBufferH2M> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
+	H2M::Ref<H2M::IndexBufferH2M> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
 	if (!envUnfilteredCubemap || !vertices || !indices)
 	{
 		return;
@@ -3176,8 +3176,8 @@ void EnvMapVulkanRenderer::RenderSkybox(EnvMapVulkanRHI::DrawState& state)
 // A render texture view's skybox, with its own set (its camera)
 static void RecordViewSkybox(EnvMapVulkanRHI::DrawState& state, RHI::BindingSet* set)
 {
-	H2M::RefH2M<H2M::VertexBufferH2M> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
-	H2M::RefH2M<H2M::IndexBufferH2M> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
+	H2M::Ref<H2M::VertexBufferH2M> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
+	H2M::Ref<H2M::IndexBufferH2M> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
 	s_ScenePass.DrawSkybox(state, set, vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.VulkanSkyboxCube->m_IndexCount, GetSkyboxConstants());
 }
 
@@ -3208,7 +3208,7 @@ void EnvMapVulkanRenderer::EndFrame()
 {
 }
 
-void EnvMapVulkanRenderer::BeginRenderPass(const H2M::RefH2M<H2M::RenderPassH2M>& renderPass)
+void EnvMapVulkanRenderer::BeginRenderPass(const H2M::Ref<H2M::RenderPassH2M>& renderPass)
 {
 	(void)renderPass;
 }
@@ -3217,7 +3217,7 @@ void EnvMapVulkanRenderer::EndRenderPass()
 {
 }
 
-void EnvMapVulkanRenderer::SetSceneEnvironment(H2M::RefH2M<H2M::EnvironmentH2M> environment, H2M::RefH2M<H2M::Image2D_H2M> shadow)
+void EnvMapVulkanRenderer::SetSceneEnvironment(H2M::Ref<H2M::EnvironmentH2M> environment, H2M::Ref<H2M::Image2D_H2M> shadow)
 {
 	// Its cube maps in the per-frame set (bindings 2 and 3), from the next UpdateFrameSet on
 	s_Data.FrameEnvironment = environment;
@@ -3315,7 +3315,7 @@ static void RecordGlass(EnvMapVulkanRHI::DrawState& state, EnvMapVulkanGlass& gl
 		}
 		const GlassPushConstants values = GetGlassValues(*draw.Material, glass.GetCopyLevels());
 		EnvMapVulkanRHI::SetMeshDrawConstants(state.CommandList, draw.Transform, &values, sizeof(values));
-		const H2M::RefH2M<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.MeshIndex];
+		const H2M::Ref<H2M::MeshH2M>& mesh = draw.Model->GetDrawMeshes()[draw.MeshIndex];
 		EnvMapVulkanRHI::DrawMesh(state.CommandList, mesh->IndexCount, mesh->BaseIndex, mesh->BaseVertex);
 	}
 	draws.clear();
@@ -3364,7 +3364,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 				for (const SubmittedModel& submitted : s_SubmittedModels)
 				{
 					meshTransforms.clear();
-					for (const H2M::RefH2M<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
+					for (const H2M::Ref<H2M::MeshH2M>& mesh : submitted.Model->GetDrawMeshes())
 					{
 						meshTransforms.push_back(EnvMapVulkanSceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform));
 					}
@@ -3569,7 +3569,7 @@ void EnvMapVulkanRenderer::GeometryPass()
 
 		passes.Next("Ambient occlusion, reflections");
 
-		H2M::RefH2M<H2M::FramebufferH2M> framebuffer = s_Framebuffer;
+		H2M::Ref<H2M::FramebufferH2M> framebuffer = s_Framebuffer;
 		uint32_t width = framebuffer->GetWidth();
 		uint32_t height = framebuffer->GetHeight();
 		RHI::Texture* sceneColor = framebuffer->GetRHIColorTexture();
@@ -4224,7 +4224,7 @@ static RHI::GraphicsPipeline* GetViewportCompositePipeline(RHI::Texture* color, 
 // (the G-buffer before it is made): the white texture (only the debug views read these)
 static std::array<RHI::Texture*, ViewportCompositeRHI::TextureCount> GetViewportCompositeTextures()
 {
-	auto color = [](const H2M::RefH2M<H2M::FramebufferH2M>& framebuffer) { return framebuffer->GetRHIColorTexture(); };
+	auto color = [](const H2M::Ref<H2M::FramebufferH2M>& framebuffer) { return framebuffer->GetRHIColorTexture(); };
 	RHI::Texture* white = H2M::RendererH2M::GetWhiteTexture()->GetRHITexture();
 	auto orWhite = [&](RHI::Texture* texture) { return texture ? texture : white; };
 	const bool gbuffer = s_GBuffer.IsValid();
@@ -4266,7 +4266,7 @@ static RHI::BindingSet* GetViewportCompositeBindingSet(const std::array<RHI::Tex
 void EnvMapVulkanRenderer::ViewportCompositePass(RHI::CommandList* commandList)
 {
 	// All through the RHI (R2.1 the tone mapping, R2.3b the antialiasing and the UI), on the frame's command list
-	H2M::RefH2M<H2M::FramebufferH2M> framebuffer = s_ViewportCompositeFramebuffer;
+	H2M::Ref<H2M::FramebufferH2M> framebuffer = s_ViewportCompositeFramebuffer;
 	const uint32_t width = framebuffer->GetWidth();
 	const uint32_t height = framebuffer->GetHeight();
 	const AntialiasingMode antialiasing = s_AntialiasingTarget.Input ? GetViewAntialiasing() : AntialiasingMode::Off;
@@ -4640,7 +4640,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		s_PendingBloomDirtFilename.clear();
 		try
 		{
-			H2M::RefH2M<H2M::Texture2D_H2M> texture = H2M::Texture2D_H2M::Create(filepath, true);
+			H2M::Ref<H2M::Texture2D_H2M> texture = H2M::Texture2D_H2M::Create(filepath, true);
 			s_BloomDirtTexture = texture; // (the composite's binding set is made again for it; the old one is freed after the frames using it)
 		}
 		catch (...)
@@ -4718,17 +4718,17 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		{
 			continue; // not drawn in any pass (ModelComponent::Visible off): not submitted, not in the probes' versions
 		}
-		H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entity);
+		H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(*s_Scene, entity);
 		if (model->IsSkinned())
 		{
-			model->OnUpdate(H2M::TimestepH2M(deltaTime), false); // bone matrices of the current frame (bind pose when not animated)
+			model->OnUpdate(H2M::Timestep(deltaTime), false); // bone matrices of the current frame (bind pose when not animated)
 		}
 		glm::mat4 worldTransform = s_Scene->GetWorldTransform(entity);
 
 		ModelMotionState state;
 		state.Model = model.Raw();
 		state.World = worldTransform;
-		for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
+		for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
 		{
 			state.MeshTransforms.push_back(EnvMapVulkanSceneData::GetMeshTransform(model, mesh, worldTransform));
 		}
@@ -4742,7 +4742,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		const ModelMotionState& previousState = hasPrevious ? previousIt->second : state;
 
 		UpdateObjectUniforms(model, previousState.BoneTransforms);
-		const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> meshMaterials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entity);
+		const std::vector<H2M::Ref<EnvMapVulkanMaterial>> meshMaterials = EnvMapVulkanSceneData::GetMeshMaterials(*s_Scene, entity);
 		const ModelComponent* modelComponent = s_Scene->TryGet<ModelComponent>(entity);
 		const bool viewModel = modelComponent && modelComponent->ViewModel;
 		// Its level of detail: the passes draw the meshes of the level the main view picked (the far shadow cascades and the
@@ -4756,9 +4756,9 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		}
 		else
 		{
-			const std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> lodMaterials = GetLodMaterials(model, model->GetDrawLod(), meshMaterials);
+			const std::vector<H2M::Ref<EnvMapVulkanMaterial>> lodMaterials = GetLodMaterials(model, model->GetDrawLod(), meshMaterials);
 			std::vector<glm::mat4> lodPrevious;
-			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
+			for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
 			{
 				lodPrevious.push_back(EnvMapVulkanSceneData::GetMeshTransform(model, mesh, previousState.World));
 			}
@@ -4768,11 +4768,11 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		if (model->GetLodCount() > 1)
 		{
 			s_LodStats.Models[model->GetDrawLod()]++;
-			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
+			for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetDrawMeshes())
 			{
 				s_LodStats.Triangles += mesh->IndexCount / 3;
 			}
-			for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
+			for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
 			{
 				s_LodStats.FullTriangles += mesh->IndexCount / 3;
 			}
@@ -4790,7 +4790,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		uint64_t& motionVersion = movesByItself ? probeAnimationVersion : probeSceneVersion;
 		motionVersion = HashBytes(motionVersion, state.MeshTransforms.data(), state.MeshTransforms.size() * sizeof(glm::mat4));
 		motionVersion = HashBytes(motionVersion, state.BoneTransforms.data(), state.BoneTransforms.size() * sizeof(glm::mat4));
-		for (const H2M::RefH2M<EnvMapVulkanMaterial>& material : meshMaterials)
+		for (const H2M::Ref<EnvMapVulkanMaterial>& material : meshMaterials)
 		{
 			const EnvMapVulkanMaterial* materialPointer = material.Raw();
 			probeSceneVersion = HashBytes(probeSceneVersion, &materialPointer, sizeof(materialPointer));
@@ -4799,7 +4799,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 		{
 			probeGeometryVersion = HashBytes(probeGeometryVersion, &state.Model, sizeof(state.Model));
 			probeGeometryVersion = HashBytes(probeGeometryVersion, state.MeshTransforms.data(), state.MeshTransforms.size() * sizeof(glm::mat4));
-			for (const H2M::RefH2M<EnvMapVulkanMaterial>& material : meshMaterials)
+			for (const H2M::Ref<EnvMapVulkanMaterial>& material : meshMaterials)
 			{
 				const EnvMapVulkanMaterial* materialPointer = material.Raw();
 				probeGeometryVersion = HashBytes(probeGeometryVersion, &materialPointer, sizeof(materialPointer));
@@ -4917,7 +4917,7 @@ void EnvMapVulkanRenderer::Draw(H2M::CameraH2M* camera)
 	stages.Next("Composite and UI recorded");
 }
 
-std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> EnvMapVulkanRenderer::CreateEnvironmentMap(const std::string& filepath)
+std::pair<H2M::Ref<H2M::TextureCubeH2M>, H2M::Ref<H2M::TextureCubeH2M>> EnvMapVulkanRenderer::CreateEnvironmentMap(const std::string& filepath)
 {
 	const uint32_t cubemapSize = 1024;
 	const uint32_t irradianceMapSize = 32;
@@ -4937,9 +4937,9 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 		s_Data.irradianceMap = H2M::TextureCubeH2M::Create(H2M::ImageFormatH2M::RGBA16F, irradianceMapSize, irradianceMapSize);
 	}
 
-	H2M::RefH2M<H2M::TextureCubeH2M> envUnfilteredCubemap = s_Data.envUnfiltered;
-	H2M::RefH2M<H2M::TextureCubeH2M> envFilteredCubemap = s_Data.envFiltered;
-	H2M::RefH2M<H2M::TextureCubeH2M> irradianceCubemap = s_Data.irradianceMap;
+	H2M::Ref<H2M::TextureCubeH2M> envUnfilteredCubemap = s_Data.envUnfiltered;
+	H2M::Ref<H2M::TextureCubeH2M> envFilteredCubemap = s_Data.envFiltered;
+	H2M::Ref<H2M::TextureCubeH2M> irradianceCubemap = s_Data.irradianceMap;
 
 	// Loaded as 32-bit float (full dynamic range)
 	s_Data.envEquirect = H2M::Texture2D_H2M::Create(filepath, false);
@@ -4950,7 +4950,7 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 	s_EnvMapSunExtracted = s_ExtractSunFromEnvironment;
 	s_EnvMapLoadedIntensity = s_EnvMapIntensity;
 	{
-		H2M::BufferH2M pixels = s_Data.envEquirect->GetWriteableBuffer();
+		H2M::ByteBuffer pixels = s_Data.envEquirect->GetWriteableBuffer();
 		uint32_t width = s_Data.envEquirect->GetWidth(), height = s_Data.envEquirect->GetHeight();
 		const bool editable = pixels.Data && s_Data.envEquirect->GetFormat() == H2M::ImageFormatH2M::RGBA32F &&
 			pixels.Size >= (uint64_t)width * height * 4 * sizeof(float);
@@ -5082,11 +5082,11 @@ std::pair<H2M::RefH2M<H2M::TextureCubeH2M>, H2M::RefH2M<H2M::TextureCubeH2M>> En
 }
 
 
-void EnvMapVulkanRenderer::RenderMeshWithoutMaterial(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform)
+void EnvMapVulkanRenderer::RenderMeshWithoutMaterial(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform)
 {
 }
 
-void EnvMapVulkanRenderer::RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& transform)
+void EnvMapVulkanRenderer::RenderMesh(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform)
 {
 	// (The meshes are submitted (SubmitModelTemp) and drawn by the renderer's passes, through the RHI: R3.3)
 	(void)pipeline;
@@ -5095,7 +5095,7 @@ void EnvMapVulkanRenderer::RenderMesh(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2
 	Log::GetLogger()->error("EnvMapVulkanRenderer::RenderMesh: not on this renderer any more");
 }
 
-void EnvMapVulkanRenderer::RenderQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material, const glm::mat4& transform)
+void EnvMapVulkanRenderer::RenderQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material, const glm::mat4& transform)
 {
 	(void)pipeline;
 	(void)material;
@@ -5108,7 +5108,7 @@ void EnvMapVulkanRenderer::DrawIndexed(uint32_t indexCount, H2M::PrimitiveTypeH2
 	Log::GetLogger()->warn("EnvMapVulkanRenderer::DrawIndexed: Method not yet supported!");
 }
 
-void EnvMapVulkanRenderer::DrawLines(H2M::RefH2M<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
+void EnvMapVulkanRenderer::DrawLines(H2M::Ref<H2M::VertexArrayH2M> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("EnvMapVulkanRenderer::DrawLines: Method not yet supported!");
 }
@@ -5118,7 +5118,7 @@ void EnvMapVulkanRenderer::SetLineWidth(float width)
 	Log::GetLogger()->warn("EnvMapVulkanRenderer::SetLineWidth: Method not yet supported!");
 }
 
-void EnvMapVulkanRenderer::SubmitFullscreenQuad(H2M::RefH2M<H2M::PipelineH2M> pipeline, H2M::RefH2M<H2M::MaterialH2M> material)
+void EnvMapVulkanRenderer::SubmitFullscreenQuad(H2M::Ref<H2M::PipelineH2M> pipeline, H2M::Ref<H2M::MaterialH2M> material)
 {
 	// (The old full-window composite it drew with went with RHI R2.3a: the window is drawn through the RHI, CompositePass)
 	(void)pipeline;
@@ -5218,7 +5218,7 @@ const EnvMapVulkanExtractedSun& EnvMapVulkanRenderer::GetExtractedSun()
 
 bool EnvMapVulkanRenderer::FindEnvironmentSun(EnvMapVulkanExtractedSun& sun)
 {
-	H2M::RefH2M<H2M::Texture2D_H2M> equirect = s_Data.envEquirect;
+	H2M::Ref<H2M::Texture2D_H2M> equirect = s_Data.envEquirect;
 	if (!equirect)
 	{
 		return false;
@@ -5230,7 +5230,7 @@ bool EnvMapVulkanRenderer::FindEnvironmentSun(EnvMapVulkanExtractedSun& sun)
 	}
 	// No sun in the map: the brightest region (a window, bright sky), direction and color only
 	sun = EnvMapVulkanExtractedSun();
-	H2M::BufferH2M pixels = equirect->GetWriteableBuffer();
+	H2M::ByteBuffer pixels = equirect->GetWriteableBuffer();
 	uint32_t width = equirect->GetWidth(), height = equirect->GetHeight();
 	return pixels.Data && equirect->GetFormat() == H2M::ImageFormatH2M::RGBA32F && pixels.Size >= (uint64_t)width * height * 4 * sizeof(float) &&
 		FindBrightestDirection((const float*)pixels.Data, width, height, sun.Direction, sun.Color);

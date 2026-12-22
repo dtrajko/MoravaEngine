@@ -7,7 +7,7 @@
 #include "H2M/Scene/ComponentsH2M.h"
 #include "H2M/Scene/SceneLegacy.h"
 #include "H2M/Scene/SceneSerializerH2M.h"
-#include "H2M/Utilities/FileDialogsH2M.h"
+#include "Core/FileDialogs.h"
 
 #include "Core/MousePicker.h"
 #include "Core/Util.h"
@@ -25,9 +25,9 @@
 
 
 SelectionMode EditorLayerLegacy::s_SelectionMode = SelectionMode::Entity;
-H2M::RefH2M<H2M::Texture2D_H2M> EditorLayerLegacy::s_CheckerboardTexture;
-H2M::RefH2M<PBRMaterialLegacy> EditorLayerLegacy::s_DefaultMaterial;
-H2M::RefH2M<PBRMaterialLegacy> EditorLayerLegacy::s_LightMaterial;
+H2M::Ref<H2M::Texture2D_H2M> EditorLayerLegacy::s_CheckerboardTexture;
+H2M::Ref<PBRMaterialLegacy> EditorLayerLegacy::s_DefaultMaterial;
+H2M::Ref<PBRMaterialLegacy> EditorLayerLegacy::s_LightMaterial;
 
 static const std::filesystem::path g_AssetPath = ".";
 
@@ -97,10 +97,10 @@ void EditorLayerLegacy::Init()
     // SceneComposite.fs - uniform sampler2DMS u_Texture;
     EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("u_Texture", 1));
 
-    EnvMapSharedData::s_SkyboxCube = H2M::RefH2M<CubeSkybox>::Create();
-    EnvMapSharedData::s_Quad = H2M::RefH2M<Quad>::Create();
+    EnvMapSharedData::s_SkyboxCube = H2M::Ref<CubeSkybox>::Create();
+    EnvMapSharedData::s_Quad = H2M::Ref<Quad>::Create();
 
-    m_EditorScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
+    m_EditorScene = H2M::Ref<H2M::SceneLegacy>::Create();
     m_EditorScene->SetSkyboxLod(0.0f);
 
     m_ActiveScene = m_EditorScene;
@@ -121,7 +121,7 @@ void EditorLayerLegacy::Init()
     s_LightMaterial->GetAlbedoInput().UseTexture = true;
     MaterialLibraryLegacy::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
 
-    Application::Get()->GetWindow()->SetEventCallback(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnEvent));
+    Application::Get()->GetWindow()->SetEventCallback(MORAVA_BIND_EVENT_FN(EditorLayerLegacy::OnEvent));
 
     SetupShaders();
 
@@ -160,16 +160,16 @@ void EditorLayerLegacy::Init()
     m_WindowTitleStatic = Application::Get()->GetWindow()->GetTitle();
     UpdateWindowTitle("New Scene");
 
-    EnvMapSharedData::s_ShadowMapDirLight = H2M::RefH2M<ShadowMap>::Create();
+    EnvMapSharedData::s_ShadowMapDirLight = H2M::Ref<ShadowMap>::Create();
     EnvMapSharedData::s_ShadowMapDirLight->Init(m_Scene->GetSettings().shadowMapWidth, m_Scene->GetSettings().shadowMapHeight);
 
     m_LightDirection = glm::normalize(glm::vec3(0.05f, -0.85f, 0.05f));
     m_LightProjectionMatrix = glm::ortho(-64.0f, 64.0f, -64.0f, 64.0f, -64.0f, 64.0f);
 
-    EnvMapSharedData::s_OmniShadowMapPointLight = H2M::RefH2M<OmniShadowMap>::Create();
+    EnvMapSharedData::s_OmniShadowMapPointLight = H2M::Ref<OmniShadowMap>::Create();
     EnvMapSharedData::s_OmniShadowMapPointLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
 
-    EnvMapSharedData::s_OmniShadowMapSpotLight = H2M::RefH2M<OmniShadowMap>::Create();
+    EnvMapSharedData::s_OmniShadowMapSpotLight = H2M::Ref<OmniShadowMap>::Create();
     EnvMapSharedData::s_OmniShadowMapSpotLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
 
     GeometryFactory::Quad::Create();
@@ -294,7 +294,7 @@ H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
 
     Log::GetLogger()->debug("EditorLayerLegacy::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
 
-    H2M::RefH2M<H2M::ModelH2M> mesh = H2M::RefH2M<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::RefH2M<H2M::MaterialH2M>(), isAnimated);
+    H2M::Ref<H2M::ModelH2M> mesh = H2M::Ref<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::Ref<H2M::MaterialH2M>(), isAnimated);
 
     mesh->SetTimeMultiplier(1.0f);
 
@@ -337,17 +337,17 @@ void EditorLayerLegacy::ShowBoundingBoxes(bool showBoundingBoxes, bool showBound
 
 void EditorLayerLegacy::SetupShaders()
 {
-    H2M::RefH2M<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Static.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
+    H2M::Ref<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Static.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
     Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
 
     // PBR shader with the support for Cascaded Shadow Maps
-    // H2M::RefH2M<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create("Shaders/Hazel/HazelPBR_Static.vs", "Shaders/Hazel/HazelPBR_Static_CSM.fs");
+    // H2M::Ref<MoravaShader> shaderHazelPBR_Static = MoravaShader::Create("Shaders/Hazel/HazelPBR_Static.vs", "Shaders/Hazel/HazelPBR_Static_CSM.fs");
     // Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Static compiled [programID={0}]", shaderHazelPBR_Static->GetProgramID());
 
-    H2M::RefH2M<MoravaShader> shaderHazelPBR_Anim = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Anim.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
+    H2M::Ref<MoravaShader> shaderHazelPBR_Anim = MoravaShader::Create(SHADERS_DIR "/Hazel/HazelPBR_Anim.vs", SHADERS_DIR "/Hazel/HazelPBR.fs");
     Log::GetLogger()->info("EditorLayerLegacy: m_ShaderHazelPBR_Anim compiled [programID={0}]", shaderHazelPBR_Anim->GetProgramID());
 
-    H2M::RefH2M<MoravaShader> shaderRenderer2D_Line = MoravaShader::Create(SHADERS_DIR "/Hazel/Renderer2D_Line.vs", SHADERS_DIR "/Hazel/Renderer2D_Line.fs");
+    H2M::Ref<MoravaShader> shaderRenderer2D_Line = MoravaShader::Create(SHADERS_DIR "/Hazel/Renderer2D_Line.vs", SHADERS_DIR "/Hazel/Renderer2D_Line.fs");
     Log::GetLogger()->info("EditorLayerLegacy: m_ShaderRenderer2D_Line compiled [programID={0}]", shaderRenderer2D_Line->GetProgramID());
 
     EnvMapSharedData::s_ShaderOutline = MoravaShader::Create(SHADERS_DIR "/Hazel/Outline.vs", SHADERS_DIR "/Hazel/Outline.fs");
@@ -385,7 +385,7 @@ void EditorLayerLegacy::SetupShaders()
 void EditorLayerLegacy::UpdateUniforms()
 {
     /**** BEGIN Shaders/Hazel/SceneComposite ****/
-    H2M::RefH2M<MoravaShader> shaderComposite = EnvMapSceneRendererLegacy::GetShaderComposite();
+    H2M::Ref<MoravaShader> shaderComposite = EnvMapSceneRendererLegacy::GetShaderComposite();
     shaderComposite->Bind();
     shaderComposite->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
 
@@ -410,7 +410,7 @@ void EditorLayerLegacy::UpdateUniforms()
     /**** BEGIN Shaders/Hazel/Outline ****/
 }
 
-void EditorLayerLegacy::SetSkybox(H2M::RefH2M<H2M::TextureCubeH2M> skybox)
+void EditorLayerLegacy::SetSkybox(H2M::Ref<H2M::TextureCubeH2M> skybox)
 {
     m_SkyboxTexture = skybox;
     m_SkyboxTexture->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
@@ -438,7 +438,7 @@ void EditorLayerLegacy::OnUpdate(float ts)
             // int mouseX = (int)mx;
             // int mouseY = (int)my;
 
-            m_EditorScene->OnRenderEditor(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts, *m_EditorCamera);
+            m_EditorScene->OnRenderEditor(H2M::Ref<H2M::SceneRendererLegacy>(), ts, *m_EditorCamera);
 
             if (m_DrawOnTopBoundingBoxes)
             {
@@ -461,7 +461,7 @@ void EditorLayerLegacy::OnUpdate(float ts)
             m_ActiveScene->OnUpdateRuntime(ts);
 
             // m_RuntimeScene->OnUpdate(timestep);
-            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts);
+            m_ActiveScene->OnRenderRuntime(H2M::Ref<H2M::SceneRendererLegacy>(), ts);
             break;
         }
         case SceneState::Pause:
@@ -471,7 +471,7 @@ void EditorLayerLegacy::OnUpdate(float ts)
                 m_EditorCamera->OnUpdate(ts);
             }
 
-            m_ActiveScene->OnRenderRuntime(H2M::RefH2M<H2M::SceneRendererLegacy>(), ts);
+            m_ActiveScene->OnRenderRuntime(H2M::Ref<H2M::SceneRendererLegacy>(), ts);
             break;
         }
         default: break;
@@ -495,7 +495,7 @@ void EditorLayerLegacy::OnUpdate(float ts)
     // OnUpdateRuntime(s_RuntimeScene, timestep);
 }
 
-void EditorLayerLegacy::OnUpdateEditor(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep)
+void EditorLayerLegacy::OnUpdateEditor(H2M::Ref<H2M::SceneLegacy> scene, float timestep)
 {
     // m_EditorScene = scene;
     // m_ActiveScene = scene;
@@ -509,7 +509,7 @@ void EditorLayerLegacy::OnUpdateEditor(H2M::RefH2M<H2M::SceneLegacy> scene, floa
     for (auto entt : meshEntities)
     {
         H2M::EntityH2M entity{ entt, m_ActiveScene.Raw() };
-        H2M::RefH2M<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+        H2M::Ref<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
         if (mesh)
         {
             mesh->OnUpdate(timestep, false);
@@ -538,7 +538,7 @@ void EditorLayerLegacy::OnUpdateEditor(H2M::RefH2M<H2M::SceneLegacy> scene, floa
     }
 }
 
-void EditorLayerLegacy::OnUpdateRuntime(H2M::RefH2M<H2M::SceneLegacy> scene, float timestep)
+void EditorLayerLegacy::OnUpdateRuntime(H2M::Ref<H2M::SceneLegacy> scene, float timestep)
 {
     m_EditorScene = scene;
 
@@ -551,7 +551,7 @@ void EditorLayerLegacy::OnUpdateRuntime(H2M::RefH2M<H2M::SceneLegacy> scene, flo
     for (auto entt : meshEntities)
     {
         H2M::EntityH2M entity{ entt, m_EditorScene.Raw() };
-        H2M::RefH2M<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+        H2M::Ref<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
 
         mesh->OnUpdate(timestep, false);
     }
@@ -628,12 +628,12 @@ void EditorLayerLegacy::SetSkyboxLOD(float LOD)
     m_EditorScene->SetSkyboxLod(LOD);
 }
 
-H2M::RefH2M<MoravaShader> EditorLayerLegacy::GetShaderPBR_Anim()
+H2M::Ref<MoravaShader> EditorLayerLegacy::GetShaderPBR_Anim()
 {
     return MoravaShaderLibrary::Get("HazelPBR_Anim");
 }
 
-H2M::RefH2M<MoravaShader> EditorLayerLegacy::GetShaderPBR_Static()
+H2M::Ref<MoravaShader> EditorLayerLegacy::GetShaderPBR_Static()
 {
     return MoravaShaderLibrary::Get("HazelPBR_Static");
 }
@@ -1441,7 +1441,7 @@ void EditorLayerLegacy::UI_Toolbar()
 
     float size = ImGui::GetWindowHeight() - 8.0f;
 
-    H2M::RefH2M<H2M::Texture2D_H2M> icon = m_SceneState == SceneState::Edit ? m_IconPlay : m_IconStop;
+    H2M::Ref<H2M::Texture2D_H2M> icon = m_SceneState == SceneState::Edit ? m_IconPlay : m_IconStop;
 
     ImGui::SameLine((ImGui::GetWindowContentRegionMax().x * 0.5f) - (size * 0.5f));
 
@@ -1699,22 +1699,22 @@ void EditorLayerLegacy::UpdateImGuizmo(Window* mainWindow)
     // BEGIN ImGuizmo
 
     // ImGizmo switching modes
-    if (Input::IsKeyPressed(KeyH2M::D1))
+    if (Input::IsKeyPressed(Key::D1))
     {
         AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
     }
 
-    if (Input::IsKeyPressed(KeyH2M::D2))
+    if (Input::IsKeyPressed(Key::D2))
     {
         AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::ROTATE;
     }
 
-    if (Input::IsKeyPressed(KeyH2M::D3))
+    if (Input::IsKeyPressed(Key::D3))
     {
         AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::SCALE;
     }
 
-    if (Input::IsKeyPressed(KeyH2M::D4))
+    if (Input::IsKeyPressed(Key::D4))
     {
         AppScene::s_ImGuizmoType = -1;
     }
@@ -1743,7 +1743,7 @@ void EditorLayerLegacy::UpdateImGuizmo(Window* mainWindow)
         glm::mat4 entityTransform = tc.GetTransform();
 
         // Snapping
-        bool snap = Input::IsKeyPressed(KeyH2M::LeftControl);
+        bool snap = Input::IsKeyPressed(Key::LeftControl);
         float snapValue = 1.0f; // Snap to 0.5m for translation/scale
         // Snap to 45 degrees for rotation
         if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE)
@@ -1935,7 +1935,7 @@ void EditorLayerLegacy::UpdateSubmeshMaterialMap(H2M::EntityH2M entity, H2M::Mes
 
 void EditorLayerLegacy::NewScene()
 {
-    m_ActiveScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
+    m_ActiveScene = H2M::Ref<H2M::SceneLegacy>::Create();
     m_ActiveScene->OnRuntimeStart();
     m_ActiveScene->OnViewportResize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
     m_SceneHierarchyPanel->SetContext(m_ActiveScene);
@@ -1953,7 +1953,7 @@ void EditorLayerLegacy::OpenScene()
         OnSceneStop();
     }
 
-    std::string filepath = H2M::FileDialogsH2M::OpenFile("Hazel Scene (*.hazel)\0*.hazel\0");
+    std::string filepath = FileDialogs::OpenFile(FileDialogs::FiltersFromWindowsString("Hazel Scene (*.hazel)\0*.hazel\0"));
 
     if (!filepath.empty())
     {
@@ -1974,7 +1974,7 @@ void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
         return;
     }
 
-    H2M::RefH2M<H2M::SceneLegacy> newScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
+    H2M::Ref<H2M::SceneLegacy> newScene = H2M::Ref<H2M::SceneLegacy>::Create();
     H2M::SceneSerializerH2M serializer(newScene);
     if (serializer.Deserialize(path.string()))
     {
@@ -1992,7 +1992,7 @@ void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
         {
             H2M::EntityH2M entity{ entt, m_EditorScene.Raw() };
             auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
-            meshComponent.Mesh = H2M::RefH2M<H2M::ModelH2M>::Create(meshComponent.FilePath,
+            meshComponent.Mesh = H2M::Ref<H2M::ModelH2M>::Create(meshComponent.FilePath,
                 EnvMapSharedData::s_ShaderHazelPBR, s_DefaultMaterial, isAnimated);
         }
     }
@@ -2012,7 +2012,7 @@ void EditorLayerLegacy::SaveScene()
 
 void EditorLayerLegacy::SaveSceneAs()
 {
-    std::string filepath = H2M::FileDialogsH2M::SaveFile("Hazel Scene (*.hazel)\0*.hazel\0");
+    std::string filepath = FileDialogs::SaveFile(FileDialogs::FiltersFromWindowsString("Hazel Scene (*.hazel)\0*.hazel\0"));
     if (!filepath.empty())
     {
         SerializeScene(m_ActiveScene, filepath);
@@ -2020,7 +2020,7 @@ void EditorLayerLegacy::SaveSceneAs()
     }
 }
 
-void EditorLayerLegacy::SerializeScene(H2M::RefH2M<H2M::SceneLegacy> scene, const std::filesystem::path& path)
+void EditorLayerLegacy::SerializeScene(H2M::Ref<H2M::SceneLegacy> scene, const std::filesystem::path& path)
 {
     H2M::SceneSerializerH2M serializer(scene);
     serializer.Serialize(path.string());
@@ -2037,7 +2037,7 @@ void EditorLayerLegacy::OnScenePlay()
 
     EntitySelection::s_SelectionContext.clear();
 
-    // m_ActiveScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
+    // m_ActiveScene = H2M::Ref<H2M::SceneLegacy>::Create();
 
 #else // New -- with scene copy -- not working
 
@@ -2056,7 +2056,7 @@ void EditorLayerLegacy::OnScenePlay()
     //      H2M::ScriptEngine::ReloadAssembly("assets/scripts/ExampleApp.dll");
     //  }
     //     
-    //  m_RuntimeScene = H2M::RefH2M<H2M::SceneLegacy>::Create();
+    //  m_RuntimeScene = H2M::Ref<H2M::SceneLegacy>::Create();
     //  m_EditorScene->CopyTo(m_RuntimeScene);
     //  m_RuntimeScene->OnRuntimeStart();
 }
@@ -2101,7 +2101,7 @@ void EditorLayerLegacy::SelectEntity(H2M::EntityH2M e)
 void EditorLayerLegacy::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial)
 {
     auto& materials = mesh->GetMaterials();
-    for (H2M::RefH2M<H2M::MeshH2M> submesh : mesh->GetMeshes())
+    for (H2M::Ref<H2M::MeshH2M> submesh : mesh->GetMeshes())
     {
         // Material
         auto material = materials[submesh->MaterialIndex];
@@ -2143,7 +2143,7 @@ void EditorLayerLegacy::ResizeViewport()
     }
 }
 
-void EditorLayerLegacy::OnEvent(H2M::EventH2M& e)
+void EditorLayerLegacy::OnEvent(H2M::Event& e)
 {
     if (m_SceneState == SceneState::Edit)
     {
@@ -2161,22 +2161,22 @@ void EditorLayerLegacy::OnEvent(H2M::EventH2M& e)
 
     // m_ActiveCamera->OnEvent(e);
 
-    H2M::EventDispatcherH2M dispatcher(e);
-    dispatcher.Dispatch<H2M::KeyPressedEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnKeyPressedEvent));
-    dispatcher.Dispatch<H2M::MouseButtonPressedEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnMouseButtonPressed));
-    dispatcher.Dispatch<H2M::MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(EditorLayerLegacy::OnMouseScrolled));
+    H2M::EventDispatcher dispatcher(e);
+    dispatcher.Dispatch<H2M::KeyPressedEvent>(MORAVA_BIND_EVENT_FN(EditorLayerLegacy::OnKeyPressedEvent));
+    dispatcher.Dispatch<H2M::MouseButtonPressedEvent>(MORAVA_BIND_EVENT_FN(EditorLayerLegacy::OnMouseButtonPressed));
+    dispatcher.Dispatch<H2M::MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(EditorLayerLegacy::OnMouseScrolled));
 }
 
-bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
+bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEvent& e)
 {
-    bool control = Input::IsKeyPressed(KeyH2M::LeftControl) || Input::IsKeyPressed(KeyH2M::RightControl);
-    bool shift = Input::IsKeyPressed(KeyH2M::LeftShift) || Input::IsKeyPressed(KeyH2M::RightShift);
+    bool control = Input::IsKeyPressed(Key::LeftControl) || Input::IsKeyPressed(Key::RightControl);
+    bool shift = Input::IsKeyPressed(Key::LeftShift) || Input::IsKeyPressed(Key::RightShift);
 
     if (m_ViewportFocused)
     {
         switch (e.GetKeyCode())
         {
-            case (int)KeyCodeH2M::Q:
+            case (int)KeyCode::Q:
                 AppScene::s_ImGuizmoType = -1;
                 break;
 
@@ -2192,7 +2192,7 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
                 break;
             END UpdateImGuizmo ****/
 
-            case (int)KeyCodeH2M::Delete:
+            case (int)KeyCode::Delete:
                 if (EntitySelection::s_SelectionContext.size())
                 {
                     H2M::EntityH2M selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
@@ -2205,69 +2205,69 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
         }
     }
 
-    if (Input::IsKeyPressed(H2M_KEY_LEFT_CONTROL))
+    if (Input::IsKeyPressed(MORAVA_KEY_LEFT_CONTROL))
     {
         switch (e.GetKeyCode())
         {
-            case (int)KeyCodeH2M::B:
+            case (int)KeyCode::B:
                 // Toggle bounding boxes
                 m_UIShowBoundingBoxes = !m_UIShowBoundingBoxes;
                 ShowBoundingBoxes(m_UIShowBoundingBoxes, m_UIShowBoundingBoxesOnTop);
                 break;
-            case (int)KeyCodeH2M::D:
+            case (int)KeyCode::D:
                 if (EntitySelection::s_SelectionContext.size())
                 {
                     H2M::EntityH2M selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
                     m_EditorScene->DuplicateEntity(selectedEntity);
                 }
                 break;
-            case (int)KeyCodeH2M::G:
+            case (int)KeyCode::G:
                 // Toggle grid
                 EnvMapSceneRendererLegacy::GetOptions().ShowGrid = !EnvMapSceneRendererLegacy::GetOptions().ShowGrid;
                 break;
 
-            //  case (int)KeyCodeH2M::D:
+            //  case (int)KeyCode::D:
             //      OnDuplicateEntity();
             //      break;
             //  Already defined in SceneHazelEnvMap::OnKeyPressed
-            //  case (int)KeyCodeH2M::O:
+            //  case (int)KeyCode::O:
             //      OpenScene();
             //      break;
             //  Already defined in SceneHazelEnvMap::OnKeyPressed
-            //  case (int)KeyCodeH2M::S:
+            //  case (int)KeyCode::S:
             //      SaveScene();
             //      break;
 
                 // Toggle ImGui windows
-            case (int)KeyCodeH2M::H:
+            case (int)KeyCode::H:
                 // Left CTRL + H: Toggle Scene Hierarchy
                 m_ShowWindowSceneHierarchy = !m_ShowWindowSceneHierarchy;
                 break;
-            case (int)KeyCodeH2M::T:
+            case (int)KeyCode::T:
                 // Left CTRL + T: Toggle Transform
                 m_ShowWindowTransform = !m_ShowWindowTransform;
                 break;
-            case (int)KeyCodeH2M::Space:
+            case (int)KeyCode::Space:
                 // Left CTRL + Space: Toggle Asset Manager
                 m_ShowWindowAssetManager = !m_ShowWindowAssetManager;
                 break;
-            case (int)KeyCodeH2M::M:
+            case (int)KeyCode::M:
                 // Left CTRL + M: Toggle Material Editor
                 m_ShowWindowMaterialEditor = !m_ShowWindowMaterialEditor;
                 break;
-            case (int)KeyCodeH2M::P:
+            case (int)KeyCode::P:
                 // Left CTRL + P: Toggle Post Processing Effects
                 m_ShowWindowPostProcessing = !m_ShowWindowPostProcessing;
                 break;
-            case (int)KeyCodeH2M::V:
+            case (int)KeyCode::V:
                 // Left CTRL + H: Toggle Shader Manager
                 m_ShowWindowShaderManager = !m_ShowWindowShaderManager;
                 break;
-            case (int)KeyCodeH2M::F:
+            case (int)KeyCode::F:
                 // Left CTRL + F: Toggle Framebuffers
                 m_ShowWindowFramebuffers = !m_ShowWindowFramebuffers;
                 break;
-            case (int)KeyCodeH2M::X:
+            case (int)KeyCode::X:
                 // Left CTRL + X: Toggle Settings
                 m_ShowWindowSettings = !m_ShowWindowSettings;
                 break;
@@ -2278,11 +2278,11 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
         }
 
         //  Already defined in SceneHazelEnvMap::OnKeyPressed
-        //  if (Input::IsKeyPressed(H2M_KEY_LEFT_SHIFT))
+        //  if (Input::IsKeyPressed(MORAVA_KEY_LEFT_SHIFT))
         //  {
         //      switch (e.GetKeyCode())
         //      {
-        //          case (int)KeyCodeH2M::S:
+        //          case (int)KeyCode::S:
         //              SaveSceneAs();
         //              break;
         //      }
@@ -2292,10 +2292,10 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEventH2M& e)
     return false;
 }
 
-bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
+bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e)
 {
     auto [mx, my] = Input::GetMousePosition();
-    if (e.GetMouseButton() == (int)MouseH2M::ButtonLeft && !ImGuizmo::IsUsing() && !ImGuizmo::IsOver() && !Input::IsKeyPressed(KeyH2M::LeftAlt))
+    if (e.GetMouseButton() == (int)Mouse::ButtonLeft && !ImGuizmo::IsUsing() && !ImGuizmo::IsOver() && !Input::IsKeyPressed(Key::LeftAlt))
     {
         auto [mouseX, mouseY] = GetMouseViewportSpace();
 
@@ -2315,14 +2315,14 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
                     continue;
                 }
 
-                std::vector<H2M::RefH2M<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
+                std::vector<H2M::Ref<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
                 float lastT = std::numeric_limits<float>::max(); // Distance between camera and intersection in CastRay
                 // for (H2M::Submesh& submesh : submeshes)
                 for (uint32_t i = 0; i < submeshes.size(); i++)
                 {
-                    H2M::RefH2M<H2M::MeshH2M> submesh = submeshes[i];
+                    H2M::Ref<H2M::MeshH2M> submesh = submeshes[i];
                     auto transform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
-                    H2M::RayH2M ray = {
+                    H2M::Ray ray = {
                         glm::inverse(transform * submesh->Transform) * glm::vec4(origin, 1.0f),
                         glm::inverse(glm::mat3(transform) * glm::mat3(submesh->Transform)) * direction
                     };
@@ -2386,7 +2386,7 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
             H2M::EntityH2M entity = { (entt::entity)m_EntityID, m_EditorScene.Raw() };
             if (entity.IsValid())
             {
-                SelectedSubmesh selectedSubmesh = SelectedSubmesh{ entity, H2M::RefH2M<H2M::MeshH2M>(), 0 };
+                SelectedSubmesh selectedSubmesh = SelectedSubmesh{ entity, H2M::Ref<H2M::MeshH2M>(), 0 };
                 AddSubmeshToSelectionContext(selectedSubmesh);
                 if (AppScene::s_ImGuizmoType == -1)
                 {
@@ -2404,7 +2404,7 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEventH2M& e)
  * Camera Zoom in / Zoom out implemented for active camera on (EnvMap)EditorLayer level
  * Better way would be to implement the functionality on camera / camera controller level
  */
-bool EditorLayerLegacy::OnMouseScrolled(H2M::MouseScrolledEventH2M& e)
+bool EditorLayerLegacy::OnMouseScrolled(H2M::MouseScrolledEvent& e)
 {
     float offsetX = e.GetXOffset();
     float offsetY = e.GetYOffset();
@@ -2599,7 +2599,7 @@ void EditorLayerLegacy::OnRenderWaterRefraction(Window* mainWindow)
     // TODO: Render scene object to the water refraction framebuffer, color and depth attachments
 }
 
-void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::RefH2M<OmniShadowMap> omniShadowMap)
+void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap)
 {
     omniShadowMap->BindForWriting();
 
@@ -2647,7 +2647,7 @@ void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::Ent
     RendererBasic::SetDefaultFramebuffer((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
 }
 
-void EditorLayerLegacy::RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shader)
+void EditorLayerLegacy::RenderSubmeshesShadowPass(H2M::Ref<MoravaShader> shader)
 {
     // Rendering all meshes (submeshes) on the scene to a shadow framebuffer
     auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
@@ -2667,7 +2667,7 @@ void EditorLayerLegacy::RenderSubmeshesShadowPass(H2M::RefH2M<MoravaShader> shad
 
             if (meshComponent.Mesh && meshComponent.CastShadows)
             {
-                for (H2M::RefH2M<H2M::MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
+                for (H2M::Ref<H2M::MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
                 {
                     // Render Submesh
                     meshComponent.Mesh->GetVertexBuffer()->Bind();

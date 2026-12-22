@@ -29,7 +29,7 @@ SceneCubemaps::SceneCubemaps()
 
     if (m_AABBEnabled)
     {
-        m_CubeAABB = new AABB(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f));
+        m_CubeAABB = new AABBLegacy(glm::vec3(0.0f), glm::vec3(0.0f), glm::vec3(1.0f));
     }
 
     m_PivotCube = new Pivot(glm::vec3(0.0f), glm::vec3(2.0f));
@@ -168,7 +168,7 @@ void SceneCubemaps::UpdateImGui(float timestep, Window* mainWindow)
 }
 
 void SceneCubemaps::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-	std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+	std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     RendererBasic::EnableTransparency();
 

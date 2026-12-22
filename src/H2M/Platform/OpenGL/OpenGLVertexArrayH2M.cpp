@@ -56,7 +56,7 @@ namespace H2M
 
 	void OpenGLVertexArrayH2M::Bind() const
 	{
-		// RefH2M<const OpenGLVertexArrayH2M> instance = this;
+		// Ref<const OpenGLVertexArrayH2M> instance = this;
 		// RendererH2M::Submit([instance]() {});
 		{
 			glBindVertexArray(m_RendererID);
@@ -65,21 +65,21 @@ namespace H2M
 
 	void OpenGLVertexArrayH2M::Unbind() const
 	{
-		// RefH2M<const OpenGLVertexArrayH2M> instance = this;
+		// Ref<const OpenGLVertexArrayH2M> instance = this;
 		// RendererH2M::Submit([this]() {});
 		{
 			glBindVertexArray(0);
 		}
 	}
 
-	void OpenGLVertexArrayH2M::AddVertexBuffer(const RefH2M<VertexBufferH2M>& vertexBuffer)
+	void OpenGLVertexArrayH2M::AddVertexBuffer(const Ref<VertexBufferH2M>& vertexBuffer)
 	{
-		H2M_CORE_ASSERT(vertexBuffer->GetLayout().GetElements().size(), "Vertex Buffer has no layout!");
+		MORAVA_CORE_ASSERT(vertexBuffer->GetLayout().GetElements().size(), "Vertex Buffer has no layout!");
 
 		Bind();
 		vertexBuffer->Bind();
 
-		RefH2M<OpenGLVertexArrayH2M> instance = this;
+		Ref<OpenGLVertexArrayH2M> instance = this;
 		RendererH2M::Submit([instance, vertexBuffer]() mutable {
 			const auto& layout = vertexBuffer->GetLayout();
 			for (const auto& element : layout)
@@ -109,7 +109,7 @@ namespace H2M
 		m_VertexBuffers.push_back(vertexBuffer);
 	}
 
-	void OpenGLVertexArrayH2M::SetIndexBuffer(const RefH2M<IndexBufferH2M>& indexBuffer)
+	void OpenGLVertexArrayH2M::SetIndexBuffer(const Ref<IndexBufferH2M>& indexBuffer)
 	{
 		Bind();
 		indexBuffer->Bind();

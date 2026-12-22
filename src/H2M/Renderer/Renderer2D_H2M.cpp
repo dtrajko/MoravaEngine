@@ -31,14 +31,14 @@ namespace H2M
 		static const uint32_t MaxIndices = MaxQuads * 6;
 		static const uint32_t MaxTextureSlots = 32; // TODO: RenderCaps
 
-		RefH2M<VertexArrayH2M> QuadVertexArray;
-		RefH2M<VertexBufferH2M> QuadVertexBuffer;
-		RefH2M<ShaderH2M> QuadShader;
-		RefH2M<Texture2D_H2M> WhiteTexture;
+		Ref<VertexArrayH2M> QuadVertexArray;
+		Ref<VertexBufferH2M> QuadVertexBuffer;
+		Ref<ShaderH2M> QuadShader;
+		Ref<Texture2D_H2M> WhiteTexture;
 
-		RefH2M<VertexArrayH2M> CircleVertexArray;
-		RefH2M<VertexBufferH2M> CircleVertexBuffer;
-		RefH2M<ShaderH2M> CircleShader;
+		Ref<VertexArrayH2M> CircleVertexArray;
+		Ref<VertexBufferH2M> CircleVertexBuffer;
+		Ref<ShaderH2M> CircleShader;
 
 		uint32_t QuadIndexCount = 0;
 		Renderer2D_H2M::QuadVertexH2M* QuadVertexBufferBase = nullptr;
@@ -48,9 +48,9 @@ namespace H2M
 		Renderer2D_H2M::CircleVertexH2M* CircleVertexBufferBase = nullptr;
 		Renderer2D_H2M::CircleVertexH2M* CircleVertexBufferPtr = nullptr;
 
-		RefH2M<VertexArrayH2M> LineVertexArray;
-		RefH2M<VertexBufferH2M> LineVertexBuffer;
-		RefH2M<ShaderH2M> LineShader;
+		Ref<VertexArrayH2M> LineVertexArray;
+		Ref<VertexBufferH2M> LineVertexBuffer;
+		Ref<ShaderH2M> LineShader;
 
 		uint32_t LineVertexCount = 0;
 		// uint32_t LineIndexCount = 0;
@@ -63,10 +63,10 @@ namespace H2M
 		static const uint32_t MaxLineVertices = MaxLines * 2;
 		static const uint32_t MaxLineIndices = MaxLines * 6;
 
-		RefH2M<PipelineH2M> LinePipeline;
-		RefH2M<IndexBufferH2M> LineIndexBuffer;
+		Ref<PipelineH2M> LinePipeline;
+		Ref<IndexBufferH2M> LineIndexBuffer;
 
-		std::array<RefH2M<Texture2D_H2M>, MaxTextureSlots> TextureSlots;
+		std::array<Ref<Texture2D_H2M>, MaxTextureSlots> TextureSlots;
 		uint32_t TextureSlotIndex = 1; // 0 = white texture
 
 		glm::vec4 QuadVertexPositions[4];
@@ -78,7 +78,7 @@ namespace H2M
 			glm::mat4 ViewProjection;
 		};
 		CameraData CameraBuffer;
-		RefH2M<UniformBufferH2M> CameraUniformBuffer;
+		Ref<UniformBufferH2M> CameraUniformBuffer;
 	};
 
 	static Renderer2DData s_Data;
@@ -116,11 +116,11 @@ namespace H2M
 		framebufferSpec.ClearColor = { 0.1f, 0.5f, 0.5f, 1.0f };
 		framebufferSpec.DebugName = "Renderer2D_H2M Framebuffer";
 
-		RefH2M<FramebufferH2M> framebuffer = FramebufferH2M::Create(framebufferSpec);
+		Ref<FramebufferH2M> framebuffer = FramebufferH2M::Create(framebufferSpec);
 		RenderPassSpecificationH2M renderPassSpec;
 		renderPassSpec.TargetFramebuffer = framebuffer;
 		renderPassSpec.DebugName = "Renderer2D_H2M";
-		RefH2M<RenderPassH2M> renderPass = RenderPassH2M::Create(renderPassSpec);
+		Ref<RenderPassH2M> renderPass = RenderPassH2M::Create(renderPassSpec);
 
 		{
 			PipelineSpecificationH2M pipelineSpecification;
@@ -273,7 +273,7 @@ namespace H2M
 
 	void Renderer2D_H2M::InitObsolete()
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		// Sprites / quads
 		s_Data.QuadVertexArray = VertexArrayH2M::Create();
@@ -307,7 +307,7 @@ namespace H2M
 			offset += 4;
 		}
 
-		RefH2M<IndexBufferH2M> quadIB = IndexBufferH2M::Create(quadIndices, s_Data.MaxIndices);
+		Ref<IndexBufferH2M> quadIB = IndexBufferH2M::Create(quadIndices, s_Data.MaxIndices);
 		s_Data.QuadVertexArray->SetIndexBuffer(quadIB);
 		delete[] quadIndices;
 
@@ -411,7 +411,7 @@ namespace H2M
 
 	void Renderer2D_H2M::ShutdownObsolete()
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		delete[] s_Data.QuadVertexBufferBase;
 		delete[] s_Data.CircleVertexBufferBase;
@@ -420,7 +420,7 @@ namespace H2M
 
 	//	void Renderer2D_H2M::BeginScene(const OrthographicCamera& camera)
 	//	{
-	//		// H2M_PROFILE_FUNCTION();
+	//		// MORAVA_PROFILE_FUNCTION();
 	//	
 	//		s_Data.CameraBuffer.ViewProjection = camera.GetViewProjectionMatrix();
 	//		s_Data.CameraUniformBuffer->SetData(&s_Data.CameraBuffer, sizeof(Renderer2DData::CameraData));
@@ -430,7 +430,7 @@ namespace H2M
 
 	void Renderer2D_H2M::BeginScene(const CameraH2M& camera, const glm::mat4& transform)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		s_Data.CameraBuffer.ViewProjection = camera.GetProjectionMatrix() * glm::inverse(transform);
 		s_Data.CameraUniformBuffer->SetData(&s_Data.CameraBuffer, sizeof(Renderer2DData::CameraData));
@@ -440,7 +440,7 @@ namespace H2M
 
 	void Renderer2D_H2M::BeginScene(const EditorCameraH2M& camera)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		s_Data.CameraBuffer.ViewProjection = camera.GetViewProjection();
 		s_Data.CameraUniformBuffer->SetData(&s_Data.CameraBuffer, sizeof(Renderer2DData::CameraData));
@@ -461,7 +461,7 @@ namespace H2M
 
 	void Renderer2D_H2M::EndScene()
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		Flush();
 	}
@@ -534,7 +534,7 @@ namespace H2M
 
 	void Renderer2D_H2M::DrawQuad(const glm::vec3& position, const glm::vec2& size, const glm::vec4& color)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
 			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
@@ -542,14 +542,14 @@ namespace H2M
 		DrawQuad(transform, color);
 	}
 
-	void Renderer2D_H2M::DrawQuad(const glm::vec2& position, const glm::vec2& size, const RefH2M<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
+	void Renderer2D_H2M::DrawQuad(const glm::vec2& position, const glm::vec2& size, const Ref<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
 	{
 		DrawQuad({ position.x, position.y, 0.0f }, size, texture, tilingFactor, tintColor);
 	}
 
-	void Renderer2D_H2M::DrawQuad(const glm::vec3& position, const glm::vec2& size, const RefH2M<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
+	void Renderer2D_H2M::DrawQuad(const glm::vec3& position, const glm::vec2& size, const Ref<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
 			* glm::scale(glm::mat4(1.0f), { size.x, size.y, 1.0f });
@@ -559,7 +559,7 @@ namespace H2M
 
 	void Renderer2D_H2M::DrawQuad(const glm::mat4& transform, const glm::vec4& color, int entityID)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		constexpr size_t quadVertexCount = 4;
 		const float textureIndex = 0.0f; // White Texture
@@ -587,9 +587,9 @@ namespace H2M
 		s_Data.Stats.QuadCount++;
 	}
 
-	void Renderer2D_H2M::DrawQuad(const glm::mat4& transform, const RefH2M<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor, int entityID)
+	void Renderer2D_H2M::DrawQuad(const glm::mat4& transform, const Ref<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor, int entityID)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		constexpr size_t quadVertexCount = 4;
 		constexpr glm::vec2 textureCoords[] = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
@@ -640,7 +640,7 @@ namespace H2M
 
 	void Renderer2D_H2M::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const glm::vec4& color)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
 			* glm::rotate(glm::mat4(1.0f), glm::radians(rotation), { 0.0f, 0.0f, 1.0f })
@@ -649,14 +649,14 @@ namespace H2M
 		DrawQuad(transform, color);
 	}
 
-	void Renderer2D_H2M::DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, float rotation, const RefH2M<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
+	void Renderer2D_H2M::DrawRotatedQuad(const glm::vec2& position, const glm::vec2& size, float rotation, const Ref<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
 	{
 		DrawRotatedQuad({ position.x, position.y, 0.0f }, size, rotation, texture, tilingFactor, tintColor);
 	}
 
-	void Renderer2D_H2M::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const RefH2M<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
+	void Renderer2D_H2M::DrawRotatedQuad(const glm::vec3& position, const glm::vec2& size, float rotation, const Ref<Texture2D_H2M>& texture, float tilingFactor, const glm::vec4& tintColor)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		glm::mat4 transform = glm::translate(glm::mat4(1.0f), position)
 			* glm::rotate(glm::mat4(1.0f), glm::radians(rotation), { 0.0f, 0.0f, 1.0f })
@@ -667,7 +667,7 @@ namespace H2M
 
 	void Renderer2D_H2M::DrawCircle(const glm::mat4& transform, const glm::vec4& color, float thickness /*= 1.0f*/, float fade /*= 0.005f*/, int entityID /*= -1*/)
 	{
-		// H2M_PROFILE_FUNCTION();
+		// MORAVA_PROFILE_FUNCTION();
 
 		// TODO: implement for circles
 		// if (s_Data.QuadIndexCount >= Renderer2DData::MaxIndices)

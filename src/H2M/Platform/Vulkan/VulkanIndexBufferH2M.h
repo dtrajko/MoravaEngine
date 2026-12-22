@@ -10,7 +10,7 @@
 
 #include "H2M/Renderer/IndexBufferH2M.h"
 
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 
 #include "VulkanAllocatorH2M.h"
 #include "RHI/Vulkan/VulkanRHI.h"
@@ -39,7 +39,7 @@ namespace H2M
 		RHI::Buffer* GetRHIBuffer() const override { return m_Buffer.Get(); }
 	private:
 		uint32_t m_Size = 0;
-		BufferH2M m_LocalData;
+		ByteBuffer m_LocalData;
 
 		RHI::BufferHandle m_Buffer;
 	};

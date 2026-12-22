@@ -1,13 +1,13 @@
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include <GL/glew.h>
 
 #include <stdio.h>
 
 
-class ShadowMap : public H2M::RefCountedH2M
+class ShadowMap : public H2M::RefCounted
 {
 public:
 	ShadowMap();

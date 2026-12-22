@@ -6,8 +6,8 @@
 
 #include "RenderPassH2M.h"
 
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Assertions.h"
 #if defined(GRAPHICS_API_OPENGL)
 #include "H2M/Platform/OpenGL/OpenGLRenderPassH2M.h"
 #endif
@@ -26,26 +26,26 @@
 namespace H2M
 {
 
-	RefH2M<RenderPassH2M> RenderPassH2M::Create(const RenderPassSpecificationH2M& spec)
+	Ref<RenderPassH2M> RenderPassH2M::Create(const RenderPassSpecificationH2M& spec)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-		case RendererAPITypeH2M::None:    H2M_CORE_ASSERT(false, "RendererAPI_H2M::None is currently not supported!"); return RefH2M<RenderPassH2M>();
+		case RendererAPITypeH2M::None:    MORAVA_CORE_ASSERT(false, "RendererAPI_H2M::None is currently not supported!"); return Ref<RenderPassH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-		case RendererAPITypeH2M::OpenGL:  return RefH2M<OpenGLRenderPassH2M>::Create(spec);
+		case RendererAPITypeH2M::OpenGL:  return Ref<OpenGLRenderPassH2M>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPITypeH2M::Vulkan:  return RefH2M<VulkanRenderPassH2M>::Create(spec);
+		case RendererAPITypeH2M::Vulkan:  return Ref<VulkanRenderPassH2M>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPITypeH2M::DX11:    return RefH2M<DX11RenderPass>::Create(spec);
+		case RendererAPITypeH2M::DX11:    return Ref<DX11RenderPass>::Create(spec);
 #endif
 		default: break;
 		}
 
 		Log::GetLogger()->error("Unknown RendererAPI!");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI!");
-		return RefH2M<RenderPassH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
+		return Ref<RenderPassH2M>();
 	}
 
 }

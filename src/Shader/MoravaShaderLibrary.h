@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Base.h"
 
 #include "Shader/MoravaShader.h"
 
@@ -10,13 +10,13 @@
 class MoravaShaderLibrary
 {
 public:
-	static void Add(H2M::RefH2M<MoravaShader>& shader);
+	static void Add(H2M::Ref<MoravaShader>& shader);
 	static void Load(const std::string& name, const std::string& vertexLocation, const std::string& fragmentLocation);
 	static void Load(const std::string& name, const std::string& vertexLocation, const std::string& geometryLocation, const std::string& fragmentLocation);
 	static void Load(const std::string& name, const std::string& computeLocation);
-	static H2M::RefH2M<MoravaShader> Get(const std::string& name);
+	static H2M::Ref<MoravaShader> Get(const std::string& name);
 
 private:
-	static std::unordered_map<std::string, H2M::RefH2M<MoravaShader>> s_Shaders;
+	static std::unordered_map<std::string, H2M::Ref<MoravaShader>> s_Shaders;
 
 };

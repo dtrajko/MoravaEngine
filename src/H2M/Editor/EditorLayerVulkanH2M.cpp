@@ -24,7 +24,7 @@ namespace H2M
 	static char* s_ProjectFilePathBuffer = new char[MAX_PROJECT_FILEPATH_LENGTH];
 
 
-	EditorLayerVulkanH2M::EditorLayerVulkanH2M(const RefH2M<UserPreferencesH2M>& userPreferences)
+	EditorLayerVulkanH2M::EditorLayerVulkanH2M(const Ref<UserPreferencesH2M>& userPreferences)
 		: m_UserPreferences(userPreferences)
 	{
 		Log::GetLogger()->info("EditorLayerVulkanH2M::EditorLayerVulkan method called!");
@@ -128,7 +128,7 @@ namespace H2M
 	{
 	}
 
-	void EditorLayerVulkanH2M::OnUpdate(TimestepH2M ts)
+	void EditorLayerVulkanH2M::OnUpdate(Timestep ts)
 	{
 	}
 
@@ -136,7 +136,7 @@ namespace H2M
 	{
 	}
 
-	void EditorLayerVulkanH2M::OnEvent(EventH2M& e)
+	void EditorLayerVulkanH2M::OnEvent(Event& e)
 	{
 	}
 
@@ -144,12 +144,12 @@ namespace H2M
 	{
 	}
 
-	bool EditorLayerVulkanH2M::OnKeyPressedEvent(KeyPressedEventH2M& e)
+	bool EditorLayerVulkanH2M::OnKeyPressedEvent(KeyPressedEvent& e)
 	{
 		return false;
 	}
 
-	bool EditorLayerVulkanH2M::OnMouseButtonPressed(MouseButtonPressedEventH2M& e)
+	bool EditorLayerVulkanH2M::OnMouseButtonPressed(MouseButtonPressedEvent& e)
 	{
 		return false;
 	}
@@ -240,9 +240,9 @@ namespace H2M
 	{
 	}
 
-	RayH2M EditorLayerVulkanH2M::CastMouseRay()
+	Ray EditorLayerVulkanH2M::CastMouseRay()
 	{
-		return RayH2M();
+		return Ray();
 	}
 
 }

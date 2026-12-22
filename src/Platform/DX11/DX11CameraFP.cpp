@@ -36,7 +36,7 @@ DX11CameraFP::~DX11CameraFP()
 {
 }
 
-void DX11CameraFP::OnUpdate(H2M::TimestepH2M ts)
+void DX11CameraFP::OnUpdate(H2M::Timestep ts)
 {
 	// Always consume the raw motion, so movement made before a drag starts is not applied
 	glm::vec2 rawMouseDelta = DX11InputSystem::Get()->ConsumeRawMouseDelta();
@@ -102,7 +102,7 @@ void DX11CameraFP::EndRotation()
 //		return &camera;
 //	}
 
-void DX11CameraFP::OnEvent(H2M::EventH2M& e)
+void DX11CameraFP::OnEvent(H2M::Event& e)
 {
 }
 

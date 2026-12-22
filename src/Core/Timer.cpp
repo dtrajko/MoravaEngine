@@ -63,7 +63,7 @@ void Timer::Update()
 		default:
 		{
 			Log::GetLogger()->error("Unknown RendererAPI");
-			H2M_CORE_ASSERT(false, "Unknown RendererAPI");
+			MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 			break;
 		}
 	}

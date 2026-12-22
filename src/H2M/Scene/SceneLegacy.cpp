@@ -7,7 +7,7 @@
 #include "SceneLegacy.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/BaseH2M.h"
+#include "H2M/Core/Base.h"
 #if defined(GRAPHICS_API_VULKAN)
 #endif
 #include "H2M/Renderer/ModelH2M.h"
@@ -34,14 +34,14 @@ namespace H2M
 
 	static const std::string DefaultEntityName = "Entity";
 
-	std::unordered_map<UUID_H2M, SceneLegacy*> s_ActiveScenes;
-	std::unordered_map<UUID_H2M, EntityH2M> s_EntityIDMap;
-	std::unordered_map<UUID_H2M, EntityH2M> s_RuntimeEntityIDMap;
-	std::unordered_map<UUID_H2M, EntityH2M>* s_ScriptEntityIDMap = &s_EntityIDMap;
+	std::unordered_map<UUIDLegacy, SceneLegacy*> s_ActiveScenes;
+	std::unordered_map<UUIDLegacy, EntityH2M> s_EntityIDMap;
+	std::unordered_map<UUIDLegacy, EntityH2M> s_RuntimeEntityIDMap;
+	std::unordered_map<UUIDLegacy, EntityH2M>* s_ScriptEntityIDMap = &s_EntityIDMap;
 
 	struct SceneComponent
 	{
-		UUID_H2M SceneID;
+		UUIDLegacy SceneID;
 	};
 
 	struct Box2DWorldComponent
@@ -65,12 +65,12 @@ namespace H2M
 		case Rigidbody2DComponentH2M::BodyType::Dynamic:	return b2_dynamicBody;
 		case Rigidbody2DComponentH2M::BodyType::Kinematic:	return b2_kinematicBody;
 		}
-		H2M_CORE_ASSERT(false, "Unknown body type!");
+		MORAVA_CORE_ASSERT(false, "Unknown body type!");
 		return b2_staticBody;
 	}
 
 	template<typename T>
-	static void CopyComponent(entt::registry& srcRegistry, entt::registry& dstRegistry, std::unordered_map<UUID_H2M, entt::entity>& enttMap)
+	static void CopyComponent(entt::registry& srcRegistry, entt::registry& dstRegistry, std::unordered_map<UUIDLegacy, entt::entity>& enttMap)
 	{
 		auto components = srcRegistry.view<T>();
 		for (auto srcEntity : components)
@@ -93,13 +93,13 @@ namespace H2M
 	}
 
 	template<typename Component>
-	static void CopyComponentHazel2D(entt::registry& dst, entt::registry& src, const std::unordered_map<UUID_H2M, entt::entity>& enttMap)
+	static void CopyComponentHazel2D(entt::registry& dst, entt::registry& src, const std::unordered_map<UUIDLegacy, entt::entity>& enttMap)
 	{
 		auto view = src.view<Component>();
 		for (auto e : view)
 		{
-			UUID_H2M uuid = src.get<IDComponentH2M>(e).ID;
-			H2M_CORE_ASSERT(enttMap.find(uuid) != enttMap.end());
+			UUIDLegacy uuid = src.get<IDComponentH2M>(e).ID;
+			MORAVA_CORE_ASSERT(enttMap.find(uuid) != enttMap.end());
 			entt::entity dstEnttID = enttMap.at(uuid);
 
 			auto& component = src.get<Component>(e);
@@ -134,22 +134,22 @@ namespace H2M
 		// s_ActiveScenes.erase(m_SceneID);
 	}
 
-	RefH2M<SceneLegacy> SceneLegacy::Copy(RefH2M<SceneLegacy> other)
+	Ref<SceneLegacy> SceneLegacy::Copy(Ref<SceneLegacy> other)
 	{
-		RefH2M<SceneLegacy> newScene = RefH2M<SceneLegacy>::Create();
+		Ref<SceneLegacy> newScene = Ref<SceneLegacy>::Create();
 
 		newScene->m_ViewportWidth = other->m_ViewportWidth;
 		newScene->m_ViewportHeight = other->m_ViewportHeight;
 
 		auto& srcSceneRegistry = other->m_Registry;
 		auto& dstSceneRegistry = newScene->m_Registry;
-		std::unordered_map<UUID_H2M, entt::entity> enttMap;
+		std::unordered_map<UUIDLegacy, entt::entity> enttMap;
 
 		// Create entities in new scene
 		auto idView = srcSceneRegistry.view<IDComponentH2M>();
 		for (auto e : idView)
 		{
-			UUID_H2M uuid = srcSceneRegistry.get<IDComponentH2M>(e).ID;
+			UUIDLegacy uuid = srcSceneRegistry.get<IDComponentH2M>(e).ID;
 			const auto& name = srcSceneRegistry.get<TagComponentH2M>(e).Tag;
 			EntityH2M newEntity = newScene->CreateEntityWithUUID(uuid, name);
 			enttMap[uuid] = (entt::entity)newEntity;
@@ -209,7 +209,7 @@ namespace H2M
 	 *
 	 * Copy to runtime
 	 */
-	void SceneLegacy::CopyTo(RefH2M<SceneLegacy>& target)
+	void SceneLegacy::CopyTo(Ref<SceneLegacy>& target)
 	{
 		// Environment
 		target->m_Light = m_Light;
@@ -220,7 +220,7 @@ namespace H2M
 		target->m_SkyboxMaterial = m_SkyboxMaterial;
 		target->m_SkyboxLod = m_SkyboxLod;
 
-		std::unordered_map<UUID_H2M, entt::entity> enttMap;
+		std::unordered_map<UUIDLegacy, entt::entity> enttMap;
 		auto idComponents = m_Registry.view<IDComponentH2M>();
 		for (auto entity : idComponents)
 		{
@@ -248,7 +248,7 @@ namespace H2M
 		target->SetPhysics2DGravity(GetPhysics2DGravity());
 	}
 
-	EntityH2M SceneLegacy::CreateEntity(const std::string& name, RefH2M<SceneLegacy> scene)
+	EntityH2M SceneLegacy::CreateEntity(const std::string& name, Ref<SceneLegacy> scene)
 	{
 		EntityH2M entity = CreateEntity(name);
 		entity.m_Scene = scene.Raw();
@@ -260,7 +260,7 @@ namespace H2M
 	{
 #if 1 // New -- not working for point/spot lights in EditorLayerLegacy
 
-		return CreateEntityWithUUID(UUID_H2M(), name);
+		return CreateEntityWithUUID(UUIDLegacy(), name);
 
 #else // Old -- working for point/spot lights in EditorLayerLegacy
 
@@ -284,7 +284,7 @@ namespace H2M
 #endif
 	}
 
-	EntityH2M SceneLegacy::CreateEntityWithUUID(UUID_H2M uuid, const std::string& name, bool runtimeMap)
+	EntityH2M SceneLegacy::CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name, bool runtimeMap)
 	{
 		const std::string& entityName = name.empty() ? DefaultEntityName : name;
 
@@ -299,7 +299,7 @@ namespace H2M
 
 		Log::GetLogger()->debug("CreateEntityWithID uuid = '{0}', name = '{1}'", static_cast<int>(uuid), name);
 
-		// H2M_CORE_ASSERT(EntityMapH2M.find(uuid) == EntityMapH2M.end());
+		// MORAVA_CORE_ASSERT(EntityMapH2M.find(uuid) == EntityMapH2M.end());
 		auto& entityMapH2M = runtimeMap ? s_RuntimeEntityIDMap : s_EntityIDMap;
 		entityMapH2M[uuid] = entity;
 		return entity;
@@ -447,7 +447,7 @@ namespace H2M
 
 	// TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
 	// Merge OnUpdate/Render into one function?
-	void SceneLegacy::OnUpdate(TimestepH2M ts)
+	void SceneLegacy::OnUpdate(Timestep ts)
 	{
 		// Box2D physics
 		int32_t velocityIterations = 6;
@@ -529,7 +529,7 @@ namespace H2M
 		}
 	}
 
-	void SceneLegacy::OnUpdateRuntime(TimestepH2M ts)
+	void SceneLegacy::OnUpdateRuntime(Timestep ts)
 	{
 		// Update scripts
 		{
@@ -619,7 +619,7 @@ namespace H2M
 		}
 	}
 
-	void SceneLegacy::OnUpdateEditor(TimestepH2M ts, EditorCameraH2M& camera)
+	void SceneLegacy::OnUpdateEditor(Timestep ts, EditorCameraH2M& camera)
 	{
 		Renderer2D_H2M::BeginScene(camera);
 
@@ -677,7 +677,7 @@ namespace H2M
 		return {};
 	}
 
-	void SceneLegacy::OnRenderRuntime(RefH2M<SceneRendererLegacy> renderer, TimestepH2M ts)
+	void SceneLegacy::OnRenderRuntime(Ref<SceneRendererLegacy> renderer, Timestep ts)
 	{
 		/////////////////////////////////////////////////////////////////////
 		// RENDER 3D SCENE
@@ -688,7 +688,7 @@ namespace H2M
 
 		// Process camera entity
 		glm::mat4 cameraViewMatrix = glm::inverse(cameraEntity.GetComponent<TransformComponentH2M>().Transform);
-		H2M_CORE_ASSERT(cameraEntity, "Scene does not contain any cameras!");
+		MORAVA_CORE_ASSERT(cameraEntity, "Scene does not contain any cameras!");
 		SceneCameraH2M& camera = cameraEntity.GetComponent<CameraComponentH2M>();
 		camera.SetViewportSize((float)m_ViewportWidth, (float)m_ViewportHeight);
 
@@ -724,7 +724,7 @@ namespace H2M
 		}
 	}
 
-	void SceneLegacy::OnRenderEditor(RefH2M<SceneRendererLegacy>, TimestepH2M ts, const EditorCameraH2M& editorCamera)
+	void SceneLegacy::OnRenderEditor(Ref<SceneRendererLegacy>, Timestep ts, const EditorCameraH2M& editorCamera)
 	{
 		/////////////////////////////////////////////////////////////////////
 		// RENDER 3D SCENE
@@ -803,7 +803,7 @@ namespace H2M
 		SetSkybox(environment.RadianceMap);
 	}
 
-	void SceneLegacy::SetSkybox(const RefH2M<TextureCubeH2M>& skybox)
+	void SceneLegacy::SetSkybox(const Ref<TextureCubeH2M>& skybox)
 	{
 		m_SkyboxTexture = skybox;
 
@@ -829,7 +829,7 @@ namespace H2M
 		return {};
 	}
 
-	EntityH2M SceneLegacy::FindEntityByUUID(UUID_H2M id)
+	EntityH2M SceneLegacy::FindEntityByUUID(UUIDLegacy id)
 	{
 		auto view = m_Registry.view<IDComponentH2M>();
 		for (auto entity : view)
@@ -971,7 +971,7 @@ namespace H2M
 		return EntityH2M{};
 	}
 
-	RefH2M<SceneLegacy> SceneLegacy::GetScene(UUID_H2M uuid)
+	Ref<SceneLegacy> SceneLegacy::GetScene(UUIDLegacy uuid)
 	{
 		if (s_ActiveScenes.find(uuid) != s_ActiveScenes.end()) {
 			return s_ActiveScenes.at(uuid);
@@ -1067,7 +1067,7 @@ namespace H2M
 		return entityClone;
 	}
 
-	void SceneLegacy::OnEvent(EventH2M& e)
+	void SceneLegacy::OnEvent(Event& e)
 	{
 	}
 

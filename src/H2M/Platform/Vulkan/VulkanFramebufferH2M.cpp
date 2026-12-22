@@ -114,7 +114,7 @@ namespace H2M
 
 		if (!m_Specification.SwapChainTarget)
 		{
-			// RefH2M<VulkanFramebuffer> instance = this;
+			// Ref<VulkanFramebuffer> instance = this;
 			// RendererH2M::Submit([instance, width, height]() mutable
 			// {
 			// });
@@ -317,7 +317,7 @@ namespace H2M
 		return 0;
 	}
 
-	void VulkanFramebufferH2M::AddResizeCallback(const std::function<void(RefH2M<FramebufferH2M>)>& func)
+	void VulkanFramebufferH2M::AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func)
 	{
 		m_ResizeCallbacks.push_back(func);
 	}

@@ -21,87 +21,87 @@
 namespace H2M
 {
 
-	RefH2M<Texture2D_H2M> Texture2D_H2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	Ref<Texture2D_H2M> Texture2D_H2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<Texture2D_H2M>();
+			case RendererAPITypeH2M::None:   return Ref<Texture2D_H2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTexture2D_Hazel2D>::Create(width, height);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTexture2D_Hazel2D>::Create(width, height);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTexture2D_H2M>::Create(format, width, height, data);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanTexture2D_H2M>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return RefH2M<DX11Texture2D>::Create(format, width, height, data);
+			case RendererAPITypeH2M::DX11:   return Ref<DX11Texture2D>::Create(format, width, height, data);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<Texture2D_H2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
+		return Ref<Texture2D_H2M>();
 	}
 
-	RefH2M<Texture2D_H2M> Texture2D_H2M::Create(const std::string& path, bool srgb)
+	Ref<Texture2D_H2M> Texture2D_H2M::Create(const std::string& path, bool srgb)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<Texture2D_H2M>();
+			case RendererAPITypeH2M::None:   return Ref<Texture2D_H2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTexture2D_H2M>::Create(path, srgb);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTexture2D_H2M>::Create(path, srgb);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTexture2D_H2M>::Create(path, srgb);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanTexture2D_H2M>::Create(path, srgb);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return RefH2M<DX11Texture2D>::Create(path, srgb);
+			case RendererAPITypeH2M::DX11:   return Ref<DX11Texture2D>::Create(path, srgb);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<Texture2D_H2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
+		return Ref<Texture2D_H2M>();
 	}
 
-	RefH2M<Texture2D_H2M> Texture2D_H2M::Create(const std::string& path, TexturePropertiesH2M properties)
+	Ref<Texture2D_H2M> Texture2D_H2M::Create(const std::string& path, TexturePropertiesH2M properties)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-		case RendererAPITypeH2M::None: return RefH2M<Texture2D_H2M>();
+		case RendererAPITypeH2M::None: return Ref<Texture2D_H2M>();
 #if defined(GRAPHICS_API_OPENGL)
-		case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTexture2D_H2M>::Create(path, properties);
+		case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTexture2D_H2M>::Create(path, properties);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTexture2D_H2M>::Create(path, properties);
+		case RendererAPITypeH2M::Vulkan: return Ref<VulkanTexture2D_H2M>::Create(path, properties);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPITypeH2M::DX11: return RefH2M<DX11Texture2D>::Create(path, properties);
+		case RendererAPITypeH2M::DX11: return Ref<DX11Texture2D>::Create(path, properties);
 #endif
 		default: break;
 		}
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-		return RefH2M<Texture2D_H2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+		return Ref<Texture2D_H2M>();
 	}
 
 	/**** BEGIN Method removed in Vulkan branch ****
-	RefH2M<Texture2D_H2M> Texture2D_H2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrap wrap)
+	Ref<Texture2D_H2M> Texture2D_H2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, TextureWrap wrap)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-		case RendererAPITypeH2M::None:   return RefH2M<Texture2D_H2M>();
+		case RendererAPITypeH2M::None:   return Ref<Texture2D_H2M>();
 #if defined(GRAPHICS_API_OPENGL)
-		case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTexture2D>::Create(format, width, height, wrap);
+		case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTexture2D>::Create(format, width, height, wrap);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTexture2D>::Create(format, width, height, wrap);
+		case RendererAPITypeH2M::Vulkan: return Ref<VulkanTexture2D>::Create(format, width, height, wrap);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPITypeH2M::DX11:   return RefH2M<DX11Texture2D>::Create(format, width, height, wrap);
+		case RendererAPITypeH2M::DX11:   return Ref<DX11Texture2D>::Create(format, width, height, wrap);
 #endif
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
 		HZ_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<Texture2D_H2M>();
+		return Ref<Texture2D_H2M>();
 	}
 	 **** END Method removed in Vulkan branch ****/
 
@@ -110,68 +110,68 @@ namespace H2M
 		return (uint64_t)GetID(); // OpenGL's ImGui backend: the texture's name
 	}
 
-	RefH2M<TextureCubeH2M> TextureCubeH2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
+	Ref<TextureCubeH2M> TextureCubeH2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<TextureCubeH2M>();
+			case RendererAPITypeH2M::None:   return Ref<TextureCubeH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTextureCubeH2M>::Create(format, width, height, data);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTextureCubeH2M>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTextureCubeH2M>::Create(format, width, height, data);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanTextureCubeH2M>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return RefH2M<DX11TextureCube>::Create(format, width, height, data);
+			case RendererAPITypeH2M::DX11:   return Ref<DX11TextureCube>::Create(format, width, height, data);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<TextureCubeH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
+		return Ref<TextureCubeH2M>();
 	}
 
-	RefH2M<TextureCubeH2M> TextureCubeH2M::Create(const std::string& path)
+	Ref<TextureCubeH2M> TextureCubeH2M::Create(const std::string& path)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<TextureCubeH2M>();
+			case RendererAPITypeH2M::None:   return Ref<TextureCubeH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTextureCubeH2M>::Create(path);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTextureCubeH2M>::Create(path);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTextureCubeH2M>::Create(path);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanTextureCubeH2M>::Create(path);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return RefH2M<DX11TextureCube>::Create(path);
+			case RendererAPITypeH2M::DX11:   return Ref<DX11TextureCube>::Create(path);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<TextureCubeH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
+		return Ref<TextureCubeH2M>();
 	}
 
 	// Used only by the OpenGL EnvMap scene. Scheduled for removal.
-	RefH2M<TextureCubeH2M> TextureCubeH2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed)
+	Ref<TextureCubeH2M> TextureCubeH2M::Create(ImageFormatH2M format, uint32_t width, uint32_t height, bool notUsed)
 	{
 		switch (RendererAPI_H2M::Current())
 		{
-			case RendererAPITypeH2M::None:   return RefH2M<TextureCubeH2M>();
+			case RendererAPITypeH2M::None:   return Ref<TextureCubeH2M>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPITypeH2M::OpenGL: return RefH2M<OpenGLTextureCubeH2M>::Create(format, width, height, true);
+			case RendererAPITypeH2M::OpenGL: return Ref<OpenGLTextureCubeH2M>::Create(format, width, height, true);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPITypeH2M::Vulkan: return RefH2M<VulkanTextureCubeH2M>::Create(format, width, height, nullptr);
+			case RendererAPITypeH2M::Vulkan: return Ref<VulkanTextureCubeH2M>::Create(format, width, height, nullptr);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPITypeH2M::DX11:   return RefH2M<DX11TextureCube>::Create(format, width, height, nullptr);
+			case RendererAPITypeH2M::DX11:   return Ref<DX11TextureCube>::Create(format, width, height, nullptr);
 #endif
 			default: break;
 		}
 		Log::GetLogger()->error("Unknown RendererAPI_H2M");
-		H2M_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
-		return RefH2M<TextureCubeH2M>();
+		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI_H2M");
+		return Ref<TextureCubeH2M>();
 	}
 
 	void TextureH2M::SetData(void* data, uint32_t size)

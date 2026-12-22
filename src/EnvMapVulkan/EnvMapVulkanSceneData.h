@@ -27,13 +27,13 @@ namespace EnvMapVulkanSceneData
 	// The model entities, in the order of the hierarchy, and the terrains (TerrainComponent: their chunks are a model too,
 	// once made: EnvMapVulkanTerrain)
 	std::vector<EnvMapVulkanEntityID> GetModels(const EnvMapVulkanScene& scene);
-	H2M::RefH2M<H2M::ModelH2M> GetModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
+	H2M::Ref<H2M::ModelH2M> GetModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
 	// The part entity of a model's mesh (NoEntity: none)
 	EnvMapVulkanEntityID FindPart(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model, int meshIndex);
 	// The material each mesh of a model is drawn with (in the model's mesh order; the Default material for a mesh without a part)
-	std::vector<H2M::RefH2M<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
+	std::vector<H2M::Ref<EnvMapVulkanMaterial>> GetMeshMaterials(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID model);
 	// Where a mesh of a model with this transform is drawn (a rigged mesh of a skinned model: by its bones, from the root)
-	glm::mat4 GetMeshTransform(const H2M::RefH2M<H2M::ModelH2M>& model, const H2M::RefH2M<H2M::MeshH2M>& mesh, const glm::mat4& transform);
+	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::ModelH2M>& model, const H2M::Ref<H2M::MeshH2M>& mesh, const glm::mat4& transform);
 
 	// --- Lights
 

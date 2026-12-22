@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 
 class Window;
@@ -17,7 +17,7 @@ struct GLFWwindow;
 namespace H2M
 {
 
-	class RendererContextH2M : public RefCountedH2M
+	class RendererContextH2M : public RefCounted
 	{
 	public:
 		RendererContextH2M() = default;
@@ -25,7 +25,7 @@ namespace H2M
 
 		virtual void Init() = 0;
 
-		static RefH2M<RendererContextH2M> Create(Window* window);
+		static Ref<RendererContextH2M> Create(Window* window);
 
 		// virtual void Create() = 0;                               // TODO: remove the method (replace with Init)
 		virtual void SwapBuffers() = 0;                             // TODO: remove the method

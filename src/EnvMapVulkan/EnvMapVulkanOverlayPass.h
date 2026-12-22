@@ -2,7 +2,7 @@
 
 #include "EnvMapVulkanRHIPass.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include <glm/glm.hpp>
 
@@ -48,11 +48,11 @@ public:
 	void SetLineWidth(float width) { m_LineWidth = width; }
 
 	// A loaded model (all meshes, or only mesh onlyMesh), in one color (draw constants: mvp, then the color at byte 64)
-	void DrawModel(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
+	void DrawModel(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 		const glm::mat4& viewProjection);
 	// A loaded model's normal, tangent or bitangent lines (vectorIndex 0, 1, 2): one line per vertex of every mesh (or only of
 	// mesh onlyMesh), lineLength long in world units
-	void DrawVectors(H2M::RefH2M<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex, float lineLength,
+	void DrawVectors(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex, float lineLength,
 		int colorMode, const glm::mat4& viewProjection);
 	// The edges of the unit cube (0 to 1) moved by mvp, not depth tested
 	void DrawBox(const glm::mat4& mvp, const glm::vec4& color);

@@ -6,9 +6,9 @@
 
 #include "EditorCameraH2M.h"
 
-#include "H2M/Core/KeyCodesH2M.h"
-#include "H2M/Core/MouseCodesH2M.h"
-#include "H2M/Core/Events/ApplicationEventH2M.h"
+#include "H2M/Core/KeyCodes.h"
+#include "H2M/Core/MouseCodes.h"
+#include "H2M/Core/Events/ApplicationEvent.h"
 
 #include "Core/Input.h"
 
@@ -111,21 +111,21 @@ namespace H2M {
 		m_ProjectionMatrix = glm::perspective(m_PerspectiveFOV, m_AspectRatio, m_PerspectiveNear, m_PerspectiveFar);
 	}
 
-	void EditorCameraH2M::OnUpdate(TimestepH2M ts)
+	void EditorCameraH2M::OnUpdate(Timestep ts)
 	{
-		if (Input::IsKeyPressed(KeyH2M::LeftAlt))
+		if (Input::IsKeyPressed(Key::LeftAlt))
 		{
 			const glm::vec2& mouse{ Input::GetMouseX(), Input::GetMouseY() };
 			glm::vec2 delta = (mouse - m_InitialMousePosition) * 0.003f;
 			m_InitialMousePosition = mouse;
 
-			if (Input::IsMouseButtonPressed(MouseH2M::ButtonMiddle)) {
+			if (Input::IsMouseButtonPressed(Mouse::ButtonMiddle)) {
 				MousePan(delta);
 			}
-			else if (Input::IsMouseButtonPressed(MouseH2M::ButtonLeft)) {
+			else if (Input::IsMouseButtonPressed(Mouse::ButtonLeft)) {
 				MouseRotate(delta);
 			}
-			else if (Input::IsMouseButtonPressed(MouseH2M::ButtonRight)) {
+			else if (Input::IsMouseButtonPressed(Mouse::ButtonRight)) {
 				MouseZoom(delta.y);
 			}
 		}
@@ -136,14 +136,14 @@ namespace H2M {
 		UpdateView();
 	}
 
-	void EditorCameraH2M::OnEvent(EventH2M& e)
+	void EditorCameraH2M::OnEvent(Event& e)
 	{
-		EventDispatcherH2M dispatcher(e);
-		dispatcher.Dispatch<MouseScrolledEventH2M>(H2M_BIND_EVENT_FN(EditorCameraH2M::OnMouseScroll));
+		EventDispatcher dispatcher(e);
+		dispatcher.Dispatch<MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(EditorCameraH2M::OnMouseScroll));
 
-		if (e.GetEventType() == EventTypeH2M::WindowResize)
+		if (e.GetEventType() == EventType::WindowResize)
 		{
-			WindowResizeEventH2M& event = (WindowResizeEventH2M&)e;
+			WindowResizeEvent& event = (WindowResizeEvent&)e;
 			if (event.GetWidth() != 0 && event.GetHeight() != 0)
 			{
 				SetViewportSize((float)event.GetWidth(), (float)event.GetHeight());
@@ -162,7 +162,7 @@ namespace H2M {
 		UpdateProjection();
 	}
 
-	bool EditorCameraH2M::OnMouseScroll(MouseScrolledEventH2M& e)
+	bool EditorCameraH2M::OnMouseScroll(MouseScrolledEvent& e)
 	{
 		float delta = e.GetYOffset() * 0.1f;
 		MouseZoom(delta);

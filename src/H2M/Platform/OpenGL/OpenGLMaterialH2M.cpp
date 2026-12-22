@@ -16,7 +16,7 @@
 namespace H2M
 {
 
-	OpenGLMaterialH2M::OpenGLMaterialH2M(const RefH2M<ShaderH2M>& shader, const std::string& name)
+	OpenGLMaterialH2M::OpenGLMaterialH2M(const Ref<ShaderH2M>& shader, const std::string& name)
 		: m_Shader(shader), m_Name(name)
 	{
 		m_Shader->AddShaderReloadedCallback(std::bind(&OpenGLMaterialH2M::OnShaderReloaded, this));
@@ -67,7 +67,7 @@ namespace H2M
 	{
 		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
 
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		if (shaderBuffers.size() > 0)
 		{
@@ -163,11 +163,11 @@ namespace H2M
 		Set<glm::mat4>(name, value);
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const RefH2M<Texture2D_H2M>& texture, uint32_t arrayIndex)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture, uint32_t arrayIndex)
 	{
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const RefH2M<Texture2D_H2M>& texture)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Texture2D_H2M>& texture)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -180,7 +180,7 @@ namespace H2M
 		m_Texture2Ds[slot] = texture;
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const RefH2M<TextureCubeH2M>& texture)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<TextureCubeH2M>& texture)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -197,7 +197,7 @@ namespace H2M
 		m_Textures[slot] = texture;
 	}
 
-	void OpenGLMaterialH2M::Set(const std::string& name, const RefH2M<Image2D_H2M>& image)
+	void OpenGLMaterialH2M::Set(const std::string& name, const Ref<Image2D_H2M>& image)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
@@ -255,56 +255,56 @@ namespace H2M
 		return Get<glm::mat4>(name);
 	}
 
-	RefH2M<Texture2D_H2M> OpenGLMaterialH2M::GetTexture2D(const std::string& name)
+	Ref<Texture2D_H2M> OpenGLMaterialH2M::GetTexture2D(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
 		{
-			// H2M_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
+			// MORAVA_CORE_ASSERT(decl, "Could not find uniform with name 'x'");
 			Log::GetLogger()->error("Could not find uniform with name '{0}'!", name);
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 		uint32_t slot = decl->GetRegister();
 		if (slot >= m_Texture2Ds.size())
 		{
-			// H2M_CORE_ASSERT(slot < m_Texture2Ds.size(), "Texture slot is invalid");
+			// MORAVA_CORE_ASSERT(slot < m_Texture2Ds.size(), "Texture slot is invalid");
 			Log::GetLogger()->error("Texture slot '{0}' is invalid!", slot);
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 
 		return m_Texture2Ds[slot];
 	}
 
-	RefH2M<TextureCubeH2M> OpenGLMaterialH2M::TryGetTextureCube(const std::string& name)
+	Ref<TextureCubeH2M> OpenGLMaterialH2M::TryGetTextureCube(const std::string& name)
 	{
 		return TryGetResource<TextureCubeH2M>(name);
 	}
 
-	RefH2M<Texture2D_H2M> OpenGLMaterialH2M::TryGetTexture2D(const std::string& name)
+	Ref<Texture2D_H2M> OpenGLMaterialH2M::TryGetTexture2D(const std::string& name)
 	{
 		auto decl = FindResourceDeclaration(name);
 		if (!decl)
 		{
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 
 		uint32_t slot = decl->GetRegister();
 		if (m_Texture2Ds.find(slot) == m_Texture2Ds.end())
 		{
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 
 		return m_Texture2Ds[slot];
 	}
 
-	RefH2M<TextureCubeH2M> OpenGLMaterialH2M::GetTextureCube(const std::string& name)
+	Ref<TextureCubeH2M> OpenGLMaterialH2M::GetTextureCube(const std::string& name)
 	{
 		return GetResource<TextureCubeH2M>(name);
 	}
 
 	void OpenGLMaterialH2M::UpdateForRendering()
 	{
-		RefH2M<OpenGLShaderH2M> shader = m_Shader.As<OpenGLShaderH2M>();
+		Ref<OpenGLShaderH2M> shader = m_Shader.As<OpenGLShaderH2M>();
 
 		// HazelRenderer::Submit([shader]() {});
 		{
@@ -312,7 +312,7 @@ namespace H2M
 		}
 
 		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
-		H2M_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
+		MORAVA_CORE_ASSERT(shaderBuffers.size() <= 1, "We currently only support ONE material buffer!");
 
 		if (shaderBuffers.size() > 0)
 		{
@@ -373,7 +373,7 @@ namespace H2M
 				}
 				default:
 				{
-					H2M_CORE_ASSERT(false);
+					MORAVA_CORE_ASSERT(false);
 					break;
 				}
 				}
@@ -390,13 +390,13 @@ namespace H2M
 				{
 					if (texture->GetType() == TextureTypeH2M::TextureCube)
 					{
-						RefH2M<OpenGLTextureCubeH2M> glTexture = texture.As<OpenGLTextureCubeH2M>();
+						Ref<OpenGLTextureCubeH2M> glTexture = texture.As<OpenGLTextureCubeH2M>();
 						glBindTextureUnit((GLuint)i, glTexture->GetRendererID());
 					}
 					else
 					{
-						RefH2M<OpenGLTexture2D_H2M> glTexture = texture.As<OpenGLTexture2D_H2M>();
-						RefH2M<OpenGLImage2D_H2M> image = glTexture->GetImage().As<OpenGLImage2D_H2M>();
+						Ref<OpenGLTexture2D_H2M> glTexture = texture.As<OpenGLTexture2D_H2M>();
+						Ref<OpenGLImage2D_H2M> image = glTexture->GetImage().As<OpenGLImage2D_H2M>();
 						glBindTextureUnit((GLuint)i, image->GetRendererID());
 					}
 				}
@@ -411,8 +411,8 @@ namespace H2M
 			{
 				// HazelRenderer::Submit([i, texture]() {});
 				{
-					H2M_CORE_ASSERT(texture->GetType() == TextureType::TextureCube);
-					RefH2M<OpenGLTextureCube> glTexture = texture.As<OpenGLTextureCube>();
+					MORAVA_CORE_ASSERT(texture->GetType() == TextureType::TextureCube);
+					Ref<OpenGLTextureCube> glTexture = texture.As<OpenGLTextureCube>();
 					glBindTextureUnit((GLuint)i, glTexture->GetID());
 				}
 			}
@@ -423,8 +423,8 @@ namespace H2M
 			if (texture)
 			{
 				uint32_t textureSlot = slot;
-				RefH2M<Image2D_H2M> image = texture->GetImage();
-				RefH2M<OpenGLImage2D> glImage = image.As<OpenGLImage2D>();
+				Ref<Image2D_H2M> image = texture->GetImage();
+				Ref<OpenGLImage2D> glImage = image.As<OpenGLImage2D>();
 				// HazelRenderer::Submit([textureSlot, glImage]() {});
 				{
 					glBindSampler(textureSlot, glImage->GetSamplerRendererID());
@@ -438,7 +438,7 @@ namespace H2M
 			if (image)
 			{
 				uint32_t textureSlot = slot;
-				RefH2M<OpenGLImage2D> glImage = image.As<OpenGLImage2D>();
+				Ref<OpenGLImage2D> glImage = image.As<OpenGLImage2D>();
 				// HazelRenderer::Submit([textureSlot, glImage]() {});
 				{
 					glBindSampler(textureSlot, glImage->GetSamplerRendererID());

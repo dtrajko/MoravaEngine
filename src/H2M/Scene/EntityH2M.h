@@ -8,7 +8,7 @@
 
 #include "entt.hpp"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 #include "H2M/Scene/ComponentsH2M.h"
 
 #include "H2M/Renderer/ModelH2M.h"
@@ -33,7 +33,7 @@ namespace H2M
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)
 		{
-			H2M_CORE_ASSERT(!HasComponent<T>(), "Entity already has component!");
+			MORAVA_CORE_ASSERT(!HasComponent<T>(), "Entity already has component!");
 			T& component = m_Scene->m_Registry.emplace<T>(m_EntityHandle, std::forward<Args>(args)...);
 			m_Scene->OnComponentAdded<T>(*this, component);
 			return component;
@@ -50,7 +50,7 @@ namespace H2M
 		template<typename T>
 		T& GetComponent()
 		{
-			H2M_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
+			MORAVA_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
 			return m_Scene->m_Registry.get<T>(m_EntityHandle);
 		}
 
@@ -70,7 +70,7 @@ namespace H2M
 		template<typename T>
 		void RemoveComponent()
 		{
-			H2M_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
+			MORAVA_CORE_ASSERT(HasComponent<T>(), "Entity does not have component!");
 			m_Scene->m_Registry.remove<T>(m_EntityHandle);
 		}
 
@@ -91,9 +91,9 @@ namespace H2M
 			return !(*this == other);
 		};
 
-		void SetParentUUID(UUID_H2M parent) { GetComponent<RelationshipComponentH2M>().ParentHandle = parent; }
-		UUID_H2M GetParentUUID() { return GetComponent<RelationshipComponentH2M>().ParentHandle; }
-		std::vector<UUID_H2M>& Children() { return GetComponent<RelationshipComponentH2M>().Children; }
+		void SetParentUUID(UUIDLegacy parent) { GetComponent<RelationshipComponentH2M>().ParentHandle = parent; }
+		UUIDLegacy GetParentUUID() { return GetComponent<RelationshipComponentH2M>().ParentHandle; }
+		std::vector<UUIDLegacy>& Children() { return GetComponent<RelationshipComponentH2M>().Children; }
 
 		bool HasParent();
 
@@ -104,10 +104,10 @@ namespace H2M
 			return entity.IsAncesterOf(*this);
 		}
 
-		UUID_H2M GetUUID() { return GetComponent<IDComponentH2M>().ID; }
+		UUIDLegacy GetUUID() { return GetComponent<IDComponentH2M>().ID; }
 		const std::string& GetName() { return GetComponent<TagComponentH2M>().Tag; }
 
-		UUID_H2M GetSceneUUID();
+		UUIDLegacy GetSceneUUID();
 
 		inline uint32_t GetHandle() { return (uint32_t)m_EntityHandle; }
 

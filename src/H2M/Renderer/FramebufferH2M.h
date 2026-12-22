@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
 
 #include <glm/glm.hpp>
@@ -85,16 +85,16 @@ namespace H2M
 		bool SwapChainTarget = false;
 
 		// Note: these are used to attach multi-layered depth images and color image arrays
-		RefH2M<Image2D_H2M> ExistingImage;
+		Ref<Image2D_H2M> ExistingImage;
 		std::vector<uint32_t> ExistingImageLayers;
 
 		// Specify existing images to attach instead of creating
 		// new images. attachment index -> image
-		std::map<uint32_t, RefH2M<Image2D_H2M>> ExistingImages;
+		std::map<uint32_t, Ref<Image2D_H2M>> ExistingImages;
 
 		// At the moment this will just create a new render pass
 		// with an existing framebuffer
-		RefH2M<FramebufferH2M> ExistingFramebuffer;
+		Ref<FramebufferH2M> ExistingFramebuffer;
 
 		// Vulkan: the color and depth attachments can be copied from between two render passes, and a second render pass
 		// continues drawing into them (VulkanFramebufferH2M::GetContinueRenderPass). Depth is kept after the render pass.
@@ -107,7 +107,7 @@ namespace H2M
 		std::string DebugName;
 	};
 
-	class FramebufferH2M : public RefCountedH2M
+	class FramebufferH2M : public RefCounted
 	{
 	public:
 		virtual ~FramebufferH2M() {}
@@ -120,20 +120,20 @@ namespace H2M
 		virtual void Unbind() const = 0;
 		virtual void Resize(uint32_t width, uint32_t height, bool forceRecreate = false) = 0;
 		virtual int ReadPixel(uint32_t attachmentIndex, int x, int y) = 0;
-		virtual void AddResizeCallback(const std::function<void(RefH2M<FramebufferH2M>)>& func) = 0;
+		virtual void AddResizeCallback(const std::function<void(Ref<FramebufferH2M>)>& func) = 0;
 		virtual void BindTexture(uint32_t attachmentIndex = 0, uint32_t slot = 0) const = 0;
 		virtual uint32_t GetWidth() const = 0;
 		virtual uint32_t GetHeight() const = 0;
 		virtual uint32_t GetRendererID() const = 0;
-		virtual RefH2M<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const = 0;
-		virtual RefH2M<Image2D_H2M> GetDepthImage() const = 0;
+		virtual Ref<Image2D_H2M> GetImage(uint32_t attachmentIndex = 0) const = 0;
+		virtual Ref<Image2D_H2M> GetDepthImage() const = 0;
 		virtual const FramebufferSpecificationH2M& GetSpecification() const = 0;
 
 		// virtual methods from OpenGLFramebufferHazel2D
 		virtual void ClearAttachment(uint32_t attachmentIndex, int value) = 0;
 		virtual uint32_t GetColorAttachmentRendererID(uint32_t index = 0) const = 0;
 
-		static RefH2M<FramebufferH2M> Create(const FramebufferSpecificationH2M& spec);
+		static Ref<FramebufferH2M> Create(const FramebufferSpecificationH2M& spec);
 
 	};
 
@@ -144,14 +144,14 @@ namespace H2M
 		~FramebufferPoolH2M();
 
 		std::weak_ptr<FramebufferH2M> AllocateBuffer();
-		void Add(const RefH2M<FramebufferH2M>& framebuffer);
+		void Add(const Ref<FramebufferH2M>& framebuffer);
 
-		std::vector<RefH2M<FramebufferH2M>>& GetAll() { return m_Pool; }
-		const std::vector<RefH2M<FramebufferH2M>>& GetAll() const { return m_Pool; }
+		std::vector<Ref<FramebufferH2M>>& GetAll() { return m_Pool; }
+		const std::vector<Ref<FramebufferH2M>>& GetAll() const { return m_Pool; }
 
 		inline static FramebufferPoolH2M* GetGlobal() { return s_Instance; }
 	private:
-		std::vector<RefH2M<FramebufferH2M>> m_Pool;
+		std::vector<Ref<FramebufferH2M>> m_Pool;
 
 		static FramebufferPoolH2M* s_Instance;
 	};

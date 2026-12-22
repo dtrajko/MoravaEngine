@@ -52,7 +52,7 @@ namespace H2M
 
 	void OpenGLPipelineH2M::Invalidate()
 	{
-		H2M_CORE_ASSERT(m_Specification.Layout.GetElements().size(), "Layout is empty!");
+		MORAVA_CORE_ASSERT(m_Specification.Layout.GetElements().size(), "Layout is empty!");
 
 		// Ref<OpenGLPipeline> instance = this;
 		// HazelRenderer::Submit([instance]() mutable
@@ -98,7 +98,7 @@ namespace H2M
 
 	void OpenGLPipelineH2M::Bind()
 	{
-		RefH2M<OpenGLPipelineH2M> instance = this;
+		Ref<OpenGLPipelineH2M> instance = this;
 		RendererH2M::Submit([instance]()
 		{
 			glBindVertexArray(instance->m_VertexArrayRendererID);

@@ -32,7 +32,7 @@
 
 
 PlayerLayer::PlayerLayer()
-	: H2M::LayerH2M("PlayerLayer")
+	: H2M::Layer("PlayerLayer")
 {
 }
 
@@ -440,7 +440,7 @@ void PlayerLayer::OnDetach()
 	m_Scene.Clear();
 }
 
-void PlayerLayer::OnUpdate(H2M::TimestepH2M ts)
+void PlayerLayer::OnUpdate(H2M::Timestep ts)
 {
 	if (!m_Playing)
 	{

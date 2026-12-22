@@ -24,10 +24,10 @@ public:
 	virtual H2M::ImageFormatH2M GetFormat() { return m_Format; };
 
 	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D_H2M
-	virtual H2M::RefH2M<H2M::Image2D_H2M> GetImage() const override { return H2M::RefH2M<H2M::Image2D_H2M>(); }
+	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const override { return H2M::Ref<H2M::Image2D_H2M>(); }
 	virtual void Lock() override {}
 	virtual void Unlock() override {}
-	virtual H2M::BufferH2M GetWriteableBuffer() override { return H2M::BufferH2M(); }
+	virtual H2M::ByteBuffer GetWriteableBuffer() override { return H2M::ByteBuffer(); }
 	virtual void Resize(uint32_t width, uint32_t height) override {}
 	virtual bool Loaded() const override { return m_Buffer ? true : false; }
 	virtual std::string GetPath() const override { return m_FileLocation; }

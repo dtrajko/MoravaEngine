@@ -87,9 +87,9 @@ void EnvMapVulkanUI::Reserve(RHI::BufferHandle& buffer, uint64_t size, bool indi
 	buffer = RHI::GetDevice()->CreateBuffer(desc);
 }
 
-RHI::BindingSet* EnvMapVulkanUI::GetTextureSet(const H2M::RefH2M<H2M::Texture2D_H2M>& texture)
+RHI::BindingSet* EnvMapVulkanUI::GetTextureSet(const H2M::Ref<H2M::Texture2D_H2M>& texture)
 {
-	const H2M::RefH2M<H2M::Texture2D_H2M>& used = texture ? texture : m_White;
+	const H2M::Ref<H2M::Texture2D_H2M>& used = texture ? texture : m_White;
 	auto it = m_TextureSets.find(used.Raw());
 	if (it == m_TextureSets.end())
 	{

@@ -15,10 +15,10 @@
 namespace H2M
 {
 
-	class VulkanComputePipelineH2M : public RefCountedH2M
+	class VulkanComputePipelineH2M : public RefCounted
 	{
 	public:
-		VulkanComputePipelineH2M(RefH2M<ShaderH2M> computeShader);
+		VulkanComputePipelineH2M(Ref<ShaderH2M> computeShader);
 		~VulkanComputePipelineH2M();
 
 		void Execute(VkDescriptorSet* descriptorSets, uint32_t descriptorSetCount, uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ);
@@ -27,7 +27,7 @@ namespace H2M
 		void Dispatch(VkDescriptorSet descriptorSet, uint32_t groupCountX, uint32_t groupCountY, uint32_t groupCountZ);
 		void End();
 
-		RefH2M<VulkanShaderH2M> GetShader() { return m_Shader; }
+		Ref<VulkanShaderH2M> GetShader() { return m_Shader; }
 
 		// For a dispatch recorded into the caller's own command buffer (Begin / Dispatch / End record into, and submit, one of
 		// the pipeline's)
@@ -38,7 +38,7 @@ namespace H2M
 		void CreatePipeline();
 
 	private:
-		RefH2M<VulkanShaderH2M> m_Shader;
+		Ref<VulkanShaderH2M> m_Shader;
 
 		VkPipelineLayout m_ComputePipelineLayout = nullptr;
 		VkPipelineCache m_PipelineCache = nullptr;

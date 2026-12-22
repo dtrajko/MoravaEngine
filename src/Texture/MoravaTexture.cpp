@@ -1,7 +1,7 @@
 #include "Texture/MoravaTexture.h"
 
-#include "H2M/Core/AssertH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Assertions.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/RendererAPI_H2M.h"
 
 #if defined(GRAPHICS_API_OPENGL)
@@ -15,70 +15,70 @@
 #endif
 
 
-H2M::RefH2M<MoravaTexture> MoravaTexture::Create(const char* fileLoc, bool flipVert, bool isSampler, int filter)
+H2M::Ref<MoravaTexture> MoravaTexture::Create(const char* fileLoc, bool flipVert, bool isSampler, int filter)
 {
 	switch (H2M::RendererAPI_H2M::Current())
 	{
-		case H2M::RendererAPITypeH2M::None:   return H2M::RefH2M<MoravaTexture>();
+		case H2M::RendererAPITypeH2M::None:   return H2M::Ref<MoravaTexture>();
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPITypeH2M::OpenGL: return H2M::RefH2M<OpenGLMoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
+		case H2M::RendererAPITypeH2M::OpenGL: return H2M::Ref<OpenGLMoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan: return H2M::RefH2M<VulkanMoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
+		case H2M::RendererAPITypeH2M::Vulkan: return H2M::Ref<VulkanMoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:   return H2M::RefH2M<DX11MoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
+		case H2M::RendererAPITypeH2M::DX11:   return H2M::Ref<DX11MoravaTexture>::Create(fileLoc, flipVert, isSampler, filter);
 #endif
 		default: break;
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-	return H2M::RefH2M<MoravaTexture>();
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return H2M::Ref<MoravaTexture>();
 }
 
-H2M::RefH2M<MoravaTexture> MoravaTexture::Create(const char* fileLoc, uint32_t width, uint32_t height, bool isSampler, int filter)
+H2M::Ref<MoravaTexture> MoravaTexture::Create(const char* fileLoc, uint32_t width, uint32_t height, bool isSampler, int filter)
 {
 	switch (H2M::RendererAPI_H2M::Current())
 	{
-		case H2M::RendererAPITypeH2M::None:   return H2M::RefH2M<MoravaTexture>();
+		case H2M::RendererAPITypeH2M::None:   return H2M::Ref<MoravaTexture>();
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPITypeH2M::OpenGL: return H2M::RefH2M<OpenGLMoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
+		case H2M::RendererAPITypeH2M::OpenGL: return H2M::Ref<OpenGLMoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan: return H2M::RefH2M<VulkanMoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
+		case H2M::RendererAPITypeH2M::Vulkan: return H2M::Ref<VulkanMoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:   return H2M::RefH2M<DX11MoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
+		case H2M::RendererAPITypeH2M::DX11:   return H2M::Ref<DX11MoravaTexture>::Create(fileLoc, width, height, isSampler, filter);
 #endif
 		default: break;
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-	return H2M::RefH2M<MoravaTexture>();
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return H2M::Ref<MoravaTexture>();
 }
 
-H2M::RefH2M<MoravaTexture> MoravaTexture::Create(const char* fileLoc, Specification spec)
+H2M::Ref<MoravaTexture> MoravaTexture::Create(const char* fileLoc, Specification spec)
 {
 	switch (H2M::RendererAPI_H2M::Current())
 	{
-		case H2M::RendererAPITypeH2M::None:   return H2M::RefH2M<MoravaTexture>();
+		case H2M::RendererAPITypeH2M::None:   return H2M::Ref<MoravaTexture>();
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPITypeH2M::OpenGL: return H2M::RefH2M<OpenGLMoravaTexture>::Create(fileLoc, spec);
+		case H2M::RendererAPITypeH2M::OpenGL: return H2M::Ref<OpenGLMoravaTexture>::Create(fileLoc, spec);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPITypeH2M::Vulkan: return H2M::RefH2M<VulkanMoravaTexture>::Create(fileLoc, spec);
+		case H2M::RendererAPITypeH2M::Vulkan: return H2M::Ref<VulkanMoravaTexture>::Create(fileLoc, spec);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPITypeH2M::DX11:   return H2M::RefH2M<DX11MoravaTexture>::Create(fileLoc, spec);
+		case H2M::RendererAPITypeH2M::DX11:   return H2M::Ref<DX11MoravaTexture>::Create(fileLoc, spec);
 #endif
 		default: break;
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
-	H2M_CORE_ASSERT(false, "Unknown RendererAPI");
-	return H2M::RefH2M<MoravaTexture>();
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return H2M::Ref<MoravaTexture>();
 }
 
 void MoravaTexture::Unbind()

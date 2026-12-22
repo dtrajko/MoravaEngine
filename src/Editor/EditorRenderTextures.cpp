@@ -55,11 +55,11 @@ void ProcessRenderTextureChanges()
 
 		// The materials that show it get its new texture (they hold the old one)
 		uint32_t maps = 0;
-		for (H2M::RefH2M<EnvMapVulkanMaterial> material : EnvMapVulkanMaterialLibrary::GetMaterials())
+		for (H2M::Ref<EnvMapVulkanMaterial> material : EnvMapVulkanMaterialLibrary::GetMaterials())
 		{
 			for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
 			{
-				const H2M::RefH2M<H2M::Texture2D_H2M> map = material->GetMap(slot);
+				const H2M::Ref<H2M::Texture2D_H2M> map = material->GetMap(slot);
 				if (map && map != renderTexture->GetTexture() && map->GetPath() == renderTexture->GetFilePath())
 				{
 					material->SetMap(slot, renderTexture->GetTexture());

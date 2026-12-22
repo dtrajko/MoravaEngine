@@ -12,7 +12,7 @@
 
 #include "VulkanAllocatorH2M.h"
 #include "RHI/Vulkan/VulkanRHI.h"
-#include "H2M/Core/BufferH2M.h"
+#include "H2M/Core/ByteBuffer.h"
 
 
 namespace H2M
@@ -41,7 +41,7 @@ namespace H2M
 
 	private:
 		uint32_t m_Size = 0;
-		BufferH2M m_LocalData;
+		ByteBuffer m_LocalData;
 
 		RHI::BufferHandle m_Buffer;
 

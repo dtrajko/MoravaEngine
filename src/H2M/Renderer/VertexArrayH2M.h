@@ -15,7 +15,7 @@
 namespace H2M
 {
 
-	class VertexArrayH2M : public RefCountedH2M
+	class VertexArrayH2M : public RefCounted
 	{
 	public:
 		virtual ~VertexArrayH2M() {}
@@ -23,15 +23,15 @@ namespace H2M
 		virtual void Bind() const = 0;
 		virtual void Unbind() const = 0;
 
-		virtual void AddVertexBuffer(const RefH2M<VertexBufferH2M>& vertexBuffer) = 0;
-		virtual void SetIndexBuffer(const RefH2M<IndexBufferH2M>& indexBuffer) = 0;
+		virtual void AddVertexBuffer(const Ref<VertexBufferH2M>& vertexBuffer) = 0;
+		virtual void SetIndexBuffer(const Ref<IndexBufferH2M>& indexBuffer) = 0;
 
-		virtual const std::vector<RefH2M<VertexBufferH2M>>& GetVertexBuffers() const = 0;
-		virtual const RefH2M<IndexBufferH2M>& GetIndexBuffer() const = 0;
+		virtual const std::vector<Ref<VertexBufferH2M>>& GetVertexBuffers() const = 0;
+		virtual const Ref<IndexBufferH2M>& GetIndexBuffer() const = 0;
 
 		virtual uint32_t GetRendererID() const = 0;
 
-		static RefH2M<VertexArrayH2M> Create();
+		static Ref<VertexArrayH2M> Create();
 
 	};
 

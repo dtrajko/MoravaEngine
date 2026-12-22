@@ -25,7 +25,7 @@ namespace H2M
 	protected:
 		virtual void OnCreate() {}
 		virtual void OnDestroy() {}
-		virtual void OnUpdate(TimestepH2M ts) {}
+		virtual void OnUpdate(Timestep ts) {}
 
 	private:
 		EntityH2M m_Entity;

@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Renderer/PipelineH2M.h"
 
 #include <string>
@@ -15,7 +15,7 @@
 namespace H2M
 {
 
-	class RenderCommandBufferH2M : public RefCountedH2M
+	class RenderCommandBufferH2M : public RefCounted
 	{
 	public:
 		virtual ~RenderCommandBufferH2M() {}
@@ -30,8 +30,8 @@ namespace H2M
 		virtual uint64_t BeginTimestampQuery() = 0;
 		virtual void EndTimestampQuery(uint64_t queryID) = 0;
 
-		static RefH2M<RenderCommandBufferH2M> Create(uint32_t count = 0, const std::string& debugName = "");
-		static RefH2M<RenderCommandBufferH2M> CreateFromSwapChain(const std::string& debugName = "");
+		static Ref<RenderCommandBufferH2M> Create(uint32_t count = 0, const std::string& debugName = "");
+		static Ref<RenderCommandBufferH2M> CreateFromSwapChain(const std::string& debugName = "");
 
 	};
 

@@ -142,7 +142,7 @@ static glm::mat4 ComposeWorld(const glm::vec3& position, const glm::quat& rotati
 static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
 {
 	std::vector<std::array<glm::vec3, 3>> triangles;
-	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
+	H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
 	if (!model)
 	{
 		return triangles;
@@ -163,14 +163,14 @@ static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const EnvMapVulka
 // The box around a model entity's meshes, in its own space (false: no model, or no meshes)
 static bool GetModelBounds(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
 {
-	H2M::RefH2M<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
+	H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
 	if (!model || model->GetMeshes().empty())
 	{
 		return false;
 	}
 	boundsMin = glm::vec3(std::numeric_limits<float>::max());
 	boundsMax = glm::vec3(-std::numeric_limits<float>::max());
-	for (const H2M::RefH2M<H2M::MeshH2M>& mesh : model->GetMeshes())
+	for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
 	{
 		const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, glm::mat4(1.0f));
 		for (int c = 0; c < 8; c++)

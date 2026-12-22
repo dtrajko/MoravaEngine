@@ -22,12 +22,12 @@
 #endif
 
 // H2M classes
-#include "H2M/Core/BaseH2M.h"
-#include "H2M/Core/Events/KeyEventH2M.h"
-#include "H2M/Core/Events/MouseEventH2M.h"
-#include "H2M/Core/Math/AABB_H2M.h"
-#include "H2M/Core/Math/RayH2M.h"
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Base.h"
+#include "H2M/Core/Events/KeyEvent.h"
+#include "H2M/Core/Events/MouseEvent.h"
+#include "H2M/Core/Math/AABB.h"
+#include "H2M/Core/Math/Ray.h"
+#include "H2M/Core/Ref.h"
 #include "H2M/Editor/EditorCameraH2M.h"
 #include "H2M/Renderer/ModelH2M.h"
 #include "H2M/Renderer/MaterialH2M.h"

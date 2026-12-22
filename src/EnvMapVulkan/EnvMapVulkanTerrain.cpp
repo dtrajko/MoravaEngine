@@ -28,7 +28,7 @@ namespace EnvMapVulkanTerrain
 	struct TerrainGPU
 	{
 		RHI::BindingSetHandle Set; // a material set (EnvMapVulkanBindings) of the layers' maps: made again when one changed
-		std::array<H2M::RefH2M<H2M::Texture2D_H2M>, BindingCount> Bound; // what each binding has (keeps the textures alive)
+		std::array<H2M::Ref<H2M::Texture2D_H2M>, BindingCount> Bound; // what each binding has (keeps the textures alive)
 		const H2M::ModelH2M* Model = nullptr;
 		std::shared_ptr<const TerrainLods> Lods;
 		float LodTolerance = 1.0f;
@@ -47,14 +47,14 @@ namespace EnvMapVulkanTerrain
 	{
 		if (layer.ID == 0)
 		{
-			layer.Material = H2M::RefH2M<EnvMapVulkanMaterial>();
+			layer.Material = H2M::Ref<EnvMapVulkanMaterial>();
 			return;
 		}
 		if (layer.Material && layer.Material->GetID() == layer.ID)
 		{
 			return;
 		}
-		H2M::RefH2M<EnvMapVulkanMaterial> material = EnvMapVulkanMaterialLibrary::FindByID(layer.ID);
+		H2M::Ref<EnvMapVulkanMaterial> material = EnvMapVulkanMaterialLibrary::FindByID(layer.ID);
 		if (!material && !layer.File.empty() && AssetFiles::Exists(layer.File))
 		{
 			material = EnvMapVulkanMaterialLibrary::Load(layer.File);
@@ -92,8 +92,8 @@ namespace EnvMapVulkanTerrain
 		bool any = false;
 		for (EnvMapVulkanEntityID guide : terrain.Guides)
 		{
-			H2M::RefH2M<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::RefH2M<H2M::ModelH2M>();
+			H2M::Ref<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::Ref<H2M::ModelH2M>();
 			if (!model)
 			{
 				continue; // gone, or not a model: nothing to follow
@@ -118,8 +118,8 @@ namespace EnvMapVulkanTerrain
 		guides.Hash = GetGuidesHash(scene, entity, terrain);
 		for (EnvMapVulkanEntityID guide : terrain.Guides)
 		{
-			H2M::RefH2M<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::RefH2M<H2M::ModelH2M>();
+			H2M::Ref<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::Ref<H2M::ModelH2M>();
 			if (!model)
 			{
 				continue;
@@ -237,7 +237,7 @@ namespace EnvMapVulkanTerrain
 		}
 		const size_t chunks = data.Meshes.size(), vertices = data.StaticVertices.size(), levelTriangles = data.Indices.size() - triangles;
 		terrain.Lods = lods;
-		terrain.Model = H2M::RefH2M<H2M::ModelH2M>::Create("Terrain '" + name + "'", std::move(data));
+		terrain.Model = H2M::Ref<H2M::ModelH2M>::Create("Terrain '" + name + "'", std::move(data));
 		terrain.ModelShapeHash = terrain.Heights->ShapeHash;
 		const float meshMilliseconds = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
 		const glm::vec2 flat = terrain.Settings.FlatCenter;
@@ -247,7 +247,7 @@ namespace EnvMapVulkanTerrain
 			terrain.Heights->Milliseconds, meshMilliseconds);
 	}
 
-	static float MaterialValue(H2M::RefH2M<EnvMapVulkanMaterial> material, const char* name)
+	static float MaterialValue(H2M::Ref<EnvMapVulkanMaterial> material, const char* name)
 	{
 		return material ? material->Get<float>(name) : 0.0f;
 	}
@@ -285,13 +285,13 @@ namespace EnvMapVulkanTerrain
 			bool changed = !gpu.Set;
 			for (uint32_t layer = 0; layer < TerrainComponent::LayerCount; layer++)
 			{
-				const H2M::RefH2M<EnvMapVulkanMaterial>& material = terrain.Layers[layer].Material;
+				const H2M::Ref<EnvMapVulkanMaterial>& material = terrain.Layers[layer].Material;
 				values.LayerMaterial[layer] = material ? MaterialValue(material, "u_MaterialUniforms.MaterialIndex") : -1.0f;
 				for (uint32_t map = 0; map < 2; map++)
 				{
 					const uint32_t slot = map == 0 ? EnvMapVulkanMaterial::Albedo : EnvMapVulkanMaterial::Normal;
 					const bool used = material && material->HasMap(slot) && MaterialValue(material, EnvMapVulkanMaterial::GetMapToggleName(slot)) > 0.5f;
-					H2M::RefH2M<H2M::Texture2D_H2M> texture = used ? material->GetMap(slot) : H2M::RendererH2M::GetWhiteTexture();
+					H2M::Ref<H2M::Texture2D_H2M> texture = used ? material->GetMap(slot) : H2M::RendererH2M::GetWhiteTexture();
 					if (used)
 					{
 						toggles |= 1u << (layer * 2 + map);
@@ -315,7 +315,7 @@ namespace EnvMapVulkanTerrain
 			}
 			values.MapToggles = (float)toggles;
 			values.LodTint = -1.0f;
-			const H2M::RefH2M<EnvMapVulkanMaterial>& grass = terrain.Layers[TerrainComponent::Grass].Material;
+			const H2M::Ref<EnvMapVulkanMaterial>& grass = terrain.Layers[TerrainComponent::Grass].Material;
 			values.MaterialIndex = grass ? MaterialValue(grass, "u_MaterialUniforms.MaterialIndex") :
 				MaterialValue(EnvMapVulkanMaterialLibrary::GetDefaultMaterial(), "u_MaterialUniforms.MaterialIndex");
 
@@ -362,7 +362,7 @@ namespace EnvMapVulkanTerrain
 			return false;
 		}
 		// The distance from the camera to the chunk's box in the world (the box turned and scaled with the terrain)
-		const H2M::AABB_H2M& box = model->GetMeshes()[meshIndex]->BoundingBox;
+		const H2M::AABB& box = model->GetMeshes()[meshIndex]->BoundingBox;
 		const glm::vec3 center = glm::vec3(meshTransform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
 		const glm::vec3 half = (box.Max - box.Min) * 0.5f;
 		const glm::vec3 extent = glm::abs(glm::vec3(meshTransform[0])) * half.x + glm::abs(glm::vec3(meshTransform[1])) * half.y +

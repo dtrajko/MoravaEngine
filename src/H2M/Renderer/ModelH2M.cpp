@@ -67,22 +67,22 @@ namespace H2M
 	// glm::mat4 Mat4FromAssimpMat4(const aiMatrix4x4& matrix) moved to Math class
 
 	// Loads a material map for the Vulkan-only maps below; returns an empty reference if the file is missing or fails to load
-	static RefH2M<Texture2D_H2M> LoadMaterialMap(const std::string& texturePath, TextureCook::MapKind kind)
+	static Ref<Texture2D_H2M> LoadMaterialMap(const std::string& texturePath, TextureCook::MapKind kind)
 	{
 		if (!AssetFiles::Exists(texturePath))
 		{
 			Log::GetLogger()->error("    Could not load texture: {0}", texturePath);
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 		try
 		{
-			RefH2M<Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(texturePath, kind);
-			return texture && texture->Loaded() ? texture : RefH2M<Texture2D_H2M>();
+			Ref<Texture2D_H2M> texture = ResourceManager::LoadMaterialMap(texturePath, kind);
+			return texture && texture->Loaded() ? texture : Ref<Texture2D_H2M>();
 		}
 		catch (...)
 		{
 			Log::GetLogger()->error("    Could not load texture: {0}", texturePath);
-			return RefH2M<Texture2D_H2M>();
+			return Ref<Texture2D_H2M>();
 		}
 	}
 
@@ -130,7 +130,7 @@ namespace H2M
 		Create();
 	}
 
-	ModelH2M::ModelH2M(const std::string& filename, RefH2M<MoravaShader> shader, RefH2M<MaterialH2M> material, bool isAnimated)
+	ModelH2M::ModelH2M(const std::string& filename, Ref<MoravaShader> shader, Ref<MaterialH2M> material, bool isAnimated)
 		: m_MeshShader(shader), m_BaseMaterial(material), m_IsAnimated(isAnimated)
 	{
 		m_FilePath = filename;
@@ -153,11 +153,11 @@ namespace H2M
 
 	// Vulkan's mesh shader for a model file: a skinned model needs one for itself, the uniform buffer of its bone matrices
 	// belongs to the shader (set 2). A static model has nothing of its own in it, so every static model shares the library's.
-	static RefH2M<MoravaShader> CreateVulkanMeshShader(bool animated)
+	static Ref<MoravaShader> CreateVulkanMeshShader(bool animated)
 	{
 		if (!animated)
 		{
-			return RefH2M<MoravaShader>(RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static"));
+			return Ref<MoravaShader>(RendererH2M::GetShaderLibrary()->Get("HazelPBR_Static"));
 		}
 		MoravaShaderSpecification specification;
 		specification.ShaderType = MoravaShaderSpecification::ShaderType::HazelShader;
@@ -166,7 +166,7 @@ namespace H2M
 		return MoravaShader::Create(specification);
 	}
 
-	ModelH2M::ModelH2M(const RefH2M<ModelH2M>& source, const std::string& filename)
+	ModelH2M::ModelH2M(const Ref<ModelH2M>& source, const std::string& filename)
 		: m_FileModel(source)
 	{
 		const ModelH2M& file = *m_FileModel.Raw();
@@ -180,9 +180,9 @@ namespace H2M
 		m_Skeleton = file.m_Skeleton;
 
 		m_Meshes.reserve(file.m_Meshes.size());
-		for (const RefH2M<MeshH2M>& sourceMesh : file.m_Meshes)
+		for (const Ref<MeshH2M>& sourceMesh : file.m_Meshes)
 		{
-			RefH2M<MeshH2M> mesh = RefH2M<MeshH2M>::Create();
+			Ref<MeshH2M> mesh = Ref<MeshH2M>::Create();
 			mesh->BaseVertex = sourceMesh->BaseVertex;
 			mesh->BaseIndex = sourceMesh->BaseIndex;
 			mesh->MaterialIndex = sourceMesh->MaterialIndex;
@@ -208,7 +208,7 @@ namespace H2M
 
 	struct SharedModelFile
 	{
-		RefH2M<ModelH2M> Model;
+		Ref<ModelH2M> Model;
 		std::filesystem::file_time_type WriteTime;
 	};
 
@@ -230,7 +230,7 @@ namespace H2M
 		return files;
 	}
 
-	RefH2M<ModelH2M> ModelH2M::LoadShared(const std::string& filepath)
+	Ref<ModelH2M> ModelH2M::LoadShared(const std::string& filepath)
 	{
 		std::error_code error;
 		const std::filesystem::path file(filepath);
@@ -240,7 +240,7 @@ namespace H2M
 		auto shared = s_SharedModels.find(key);
 		if (shared == s_SharedModels.end() || shared->second.WriteTime != writeTime)
 		{
-			RefH2M<ModelH2M> model = RefH2M<ModelH2M>::Create(filepath);
+			Ref<ModelH2M> model = Ref<ModelH2M>::Create(filepath);
 			if (model->GetMeshes().empty())
 			{
 				return model;
@@ -248,7 +248,7 @@ namespace H2M
 			// A file that changed replaces the entry: the models made before keep the old one until they go
 			shared = s_SharedModels.insert_or_assign(key, SharedModelFile{ model, writeTime }).first;
 		}
-		return RefH2M<ModelH2M>::Create(shared->second.Model, filepath);
+		return Ref<ModelH2M>::Create(shared->second.Model, filepath);
 	}
 
 	static int s_FramesUntilRelease = 0;
@@ -375,7 +375,7 @@ namespace H2M
 		{
 			const ModelMeshData& sourceMesh = data.Meshes[m];
 
-			RefH2M<MeshH2M> mesh = RefH2M<MeshH2M>::Create();
+			Ref<MeshH2M> mesh = Ref<MeshH2M>::Create();
 			mesh->BaseVertex = sourceMesh.BaseVertex;
 			mesh->BaseIndex = sourceMesh.BaseIndex;
 			mesh->MaterialIndex = sourceMesh.MaterialIndex;
@@ -482,7 +482,7 @@ namespace H2M
 		//		}
 		//	}
 
-		// RefH2M<Mesh> instance = this;
+		// Ref<Mesh> instance = this;
 
 		// Bones
 		if (m_IsAnimated)
@@ -530,7 +530,7 @@ namespace H2M
 			m_MaterialDescriptors.resize(data.Materials.size()); // TODO: to be removed from ModelH2M
 #endif
 
-			RefH2M<Texture2D_H2M> whiteTexture = RendererH2M::GetWhiteTexture();
+			Ref<Texture2D_H2M> whiteTexture = RendererH2M::GetWhiteTexture();
 
 			for (uint32_t i = 0; i < (uint32_t)data.Materials.size(); i++)
 			{
@@ -538,7 +538,7 @@ namespace H2M
 
 				auto mi = MaterialH2M::Create(m_MeshShader, sourceMaterial.Name);
 				// auto mi = HazelMaterial::Create(m_BaseMaterial, aiMaterialName.data);
-				// auto mi = RefH2M<MaterialInstanceH2M>::Create(m_BaseMaterial, aiMaterialName.data);
+				// auto mi = Ref<MaterialInstanceH2M>::Create(m_BaseMaterial, aiMaterialName.data);
 				m_Materials[i] = mi;
 
 				/**** BEGIN to be removed from ModelH2M ****/
@@ -586,12 +586,12 @@ namespace H2M
 				mi->Set("u_MaterialUniforms.Metalness", metalness);
 
 				// BEGIN the material data section
-				RefH2M<MeshH2M> meshPtr = RefH2M<MeshH2M>();
+				Ref<MeshH2M> meshPtr = Ref<MeshH2M>();
 				if (i < m_Meshes.size()) {
 					meshPtr = m_Meshes[i];
 				}
 
-				RefH2M<MaterialData> materialData = MaterialLibraryLegacy::AddNewMaterial(m_Materials[i], meshPtr);
+				Ref<MaterialData> materialData = MaterialLibraryLegacy::AddNewMaterial(m_Materials[i], meshPtr);
 				// END the material data section
 
 				bool hasAlbedoMap = !sourceMaterial.AlbedoMap.empty();
@@ -603,7 +603,7 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.AlbedoMap);
 					HZ_MESH_LOG("    Albedo map path = '{0}'", texturePath);
 
-					RefH2M<Texture2D_H2M> texture = RefH2M<Texture2D_H2M>();
+					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
 					try {
 						// texture = Texture2D_H2M::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Color);
@@ -683,7 +683,7 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.NormalMap);
 					HZ_MESH_LOG("    Normal map path = '{0}'", texturePath);
 
-					RefH2M<Texture2D_H2M> texture = RefH2M<Texture2D_H2M>();
+					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
 					try {
 						// texture = Texture2D_H2M::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Normal);
@@ -762,7 +762,7 @@ namespace H2M
 					HZ_MESH_LOG("    Roughness map path = '{0}'", texturePath);
 					roughnessTexturePath = texturePath;
 
-					RefH2M<Texture2D_H2M> texture = RefH2M<Texture2D_H2M>();
+					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
 					try {
 						// texture = Texture2D_H2M::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Data);
@@ -823,7 +823,7 @@ namespace H2M
 					std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.ReflectionFactorMap);
 					HZ_MESH_LOG("    Metalness map path = '{0}'", texturePath);
 
-					RefH2M<Texture2D_H2M> texture = RefH2M<Texture2D_H2M>();
+					Ref<Texture2D_H2M> texture = Ref<Texture2D_H2M>();
 					try {
 						// texture = Texture2D_H2M::Create(texturePath, false);
 						texture = ResourceManager::LoadMaterialMap(texturePath, TextureCook::MapKind::Data);
@@ -865,7 +865,7 @@ namespace H2M
 					metalnessTexturePath = ResolveTexturePath(m_FilePath, sourceMaterial.MetalnessMap);
 					HZ_MESH_LOG("    Metalness map path = '{0}'", metalnessTexturePath);
 
-					RefH2M<Texture2D_H2M> texture = LoadMaterialMap(metalnessTexturePath, TextureCook::MapKind::Data);
+					Ref<Texture2D_H2M> texture = LoadMaterialMap(metalnessTexturePath, TextureCook::MapKind::Data);
 					if (texture)
 					{
 						metalnessTextureFound = true;
@@ -914,7 +914,7 @@ namespace H2M
 					mi->Set("u_MaterialUniforms.MetalRoughPacked", packed ? 1.0f : 0.0f);
 
 					// Emissive map: color data (sRGB)
-					RefH2M<Texture2D_H2M> emissiveTexture;
+					Ref<Texture2D_H2M> emissiveTexture;
 					if (!sourceMaterial.EmissiveMap.empty())
 					{
 						std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.EmissiveMap);
@@ -943,7 +943,7 @@ namespace H2M
 					}
 
 					// Ambient occlusion map: linear data. glTF's occlusionTexture arrives as LIGHTMAP
-					RefH2M<Texture2D_H2M> aoTexture;
+					Ref<Texture2D_H2M> aoTexture;
 					if (!sourceMaterial.AmbientOcclusionMap.empty())
 					{
 						std::string texturePath = ResolveTexturePath(m_FilePath, sourceMaterial.AmbientOcclusionMap);
@@ -968,7 +968,7 @@ namespace H2M
 		else
 		{
 			// auto mi = HazelMaterial::Create(m_MeshShader, aiMaterialName.data);
-			auto mi = RefH2M<MaterialInstanceH2M>::Create(m_BaseMaterial, "Hazel-Default");
+			auto mi = Ref<MaterialInstanceH2M>::Create(m_BaseMaterial, "Hazel-Default");
 			mi->Set("u_MaterialUniforms.AlbedoTexToggle", 0.0f);
 			mi->Set("u_MaterialUniforms.NormalTexToggle", 0.0f);
 			mi->Set("u_MaterialUniforms.MetalnessTexToggle", 0.0f);
@@ -1032,7 +1032,7 @@ namespace H2M
 			framebufferSpec.ClearColor = { 0.1f, 0.5f, 0.5f, 1.0f };
 			framebufferSpec.DebugName = "ModelH2M Framebuffer";
 
-			RefH2M<FramebufferH2M> framebuffer = FramebufferH2M::Create(framebufferSpec);
+			Ref<FramebufferH2M> framebuffer = FramebufferH2M::Create(framebufferSpec);
 
 			RenderPassSpecificationH2M renderPassSpec = {};
 			renderPassSpec.TargetFramebuffer = framebuffer;
@@ -1057,7 +1057,7 @@ namespace H2M
 #if defined(GRAPHICS_API_VULKAN)
 		if (RendererAPI_H2M::Current() == RendererAPITypeH2M::Vulkan && m_IsAnimated)
 		{
-			RefH2M<VulkanShaderH2M> vulkanShader = m_MeshShader.As<VulkanShaderH2M>();
+			Ref<VulkanShaderH2M> vulkanShader = m_MeshShader.As<VulkanShaderH2M>();
 			if (vulkanShader->HasDescriptorSet(VulkanShaderH2M::ObjectDescriptorSet))
 			{
 				// A binding set of the layout declared for set 2 (the shader's set 2 has its bindings: EnvMapVulkanBindings)
@@ -1088,10 +1088,10 @@ namespace H2M
 	}
 
 
-	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, RefH2M<Texture2D_H2M> texture)
+	void ModelH2M::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string& name, Ref<Texture2D_H2M> texture)
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		// RefH2M<ModelH2M> instance = this;
+		// Ref<ModelH2M> instance = this;
 		// HazelRenderer::Submit([instance, index, name, texture]() mutable {});
 		{
 			m_MaterialDescriptors[index].Textures[name] = texture;
@@ -1102,7 +1102,7 @@ namespace H2M
 	/**** BEGIN removed in Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****
 	void ModelH2M::UpdateAllDescriptors()
 	{
-		// RefH2M<ModelH2M> instance = this;
+		// Ref<ModelH2M> instance = this;
 		// HazelRenderer::Submit([instance]() mutable {});
 		{
 			auto vulkanDevice = VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice();
@@ -1157,7 +1157,7 @@ namespace H2M
 		return GetClips()[m_AnimationIndex].GetTicksPerSecond();
 	}
 
-	void ModelH2M::OnUpdate(TimestepH2M ts, bool debug)
+	void ModelH2M::OnUpdate(Timestep ts, bool debug)
 	{
 		if (m_PosedByAnimator)
 		{
@@ -1253,13 +1253,13 @@ namespace H2M
 		}
 		// Level 0's meshes stay, numbered again (SourceIndex: the parts' saved index, the triangle cache's key); the levels'
 		// meshes go, with their triangles (picking tests level 0)
-		std::vector<RefH2M<MeshH2M>> kept;
-		std::vector<std::vector<RefH2M<MeshH2M>>> lods(MaxLods - 1);
+		std::vector<Ref<MeshH2M>> kept;
+		std::vector<std::vector<Ref<MeshH2M>>> lods(MaxLods - 1);
 		std::vector<int> newIndex(m_Meshes.size(), -1);
 		std::unordered_map<uint32_t, std::vector<TriangleH2M>> triangles;
 		for (size_t m = 0; m < m_Meshes.size(); m++)
 		{
-			RefH2M<MeshH2M> mesh = m_Meshes[m];
+			Ref<MeshH2M> mesh = m_Meshes[m];
 			if (levels[m] == 0)
 			{
 				newIndex[m] = (int)kept.size();
@@ -1291,7 +1291,7 @@ namespace H2M
 			nodeMeshes = std::move(remaining);
 		}
 		m_LodMeshes.clear();
-		for (std::vector<RefH2M<MeshH2M>>& level : lods)
+		for (std::vector<Ref<MeshH2M>>& level : lods)
 		{
 			if (!level.empty())
 			{
@@ -1299,10 +1299,10 @@ namespace H2M
 			}
 		}
 		std::string counts;
-		for (const std::vector<RefH2M<MeshH2M>>& level : m_LodMeshes)
+		for (const std::vector<Ref<MeshH2M>>& level : m_LodMeshes)
 		{
 			uint32_t indices = 0;
-			for (const RefH2M<MeshH2M>& mesh : level)
+			for (const Ref<MeshH2M>& mesh : level)
 			{
 				indices += mesh->IndexCount;
 			}
@@ -1310,7 +1310,7 @@ namespace H2M
 				std::to_string(indices / 3) + " triangles";
 		}
 		uint32_t baseIndices = 0;
-		for (const RefH2M<MeshH2M>& mesh : m_Meshes)
+		for (const Ref<MeshH2M>& mesh : m_Meshes)
 		{
 			baseIndices += mesh->IndexCount;
 		}
@@ -1325,7 +1325,7 @@ namespace H2M
 			glm::vec3 boundsMin(std::numeric_limits<float>::max());
 			glm::vec3 boundsMax(-std::numeric_limits<float>::max());
 			const glm::mat4 root = glm::inverse(file.m_InverseTransform);
-			for (const RefH2M<MeshH2M>& mesh : file.m_Meshes)
+			for (const Ref<MeshH2M>& mesh : file.m_Meshes)
 			{
 				const glm::mat4 transform = (IsSkinned() && mesh->IsRigged) ? root : mesh->Transform;
 				for (int c = 0; c < 8; c++)
@@ -1352,10 +1352,10 @@ namespace H2M
 		textureInfoDefault.roughness = TEXTURES_DIR "/plain.png";
 		textureInfoDefault.emissive  = TEXTURES_DIR "/plain.png";
 		textureInfoDefault.ao        = TEXTURES_DIR "/plain.png";
-		m_BaseMaterial = RefH2M<MaterialLegacy>::Create(textureInfoDefault, 0.0f, 0.0f);
+		m_BaseMaterial = Ref<MaterialLegacy>::Create(textureInfoDefault, 0.0f, 0.0f);
 	}
 
-	RefH2M<Texture2D_H2M> ModelH2M::LoadBaseTexture()
+	Ref<Texture2D_H2M> ModelH2M::LoadBaseTexture()
 	{
 		if (!m_BaseTexture) {
 			try {
@@ -1370,7 +1370,7 @@ namespace H2M
 		return m_BaseTexture;
 	}
 
-	void ModelH2M::DeleteMesh(RefH2M<MeshH2M> mesh)
+	void ModelH2M::DeleteMesh(Ref<MeshH2M> mesh)
 	{
 		for (auto iterator = m_Meshes.cbegin(); iterator != m_Meshes.cend();)
 		{
@@ -1395,10 +1395,10 @@ namespace H2M
 		m_Meshes.erase(m_Meshes.begin() + index);
 	}
 
-	void ModelH2M::CloneMesh(RefH2M<MeshH2M> mesh)
+	void ModelH2M::CloneMesh(Ref<MeshH2M> mesh)
 	{
 		// Ref<MeshH2M> submeshCopy = Ref<MeshH2M>::Create(submesh);
-		RefH2M<MeshH2M> meshCopy = RefH2M<MeshH2M>::Create();
+		Ref<MeshH2M> meshCopy = Ref<MeshH2M>::Create();
 		std::string appendix = Util::randomString(2);
 		meshCopy->MeshName += "." + appendix;
 		meshCopy->NodeName += "." + appendix;
@@ -1484,15 +1484,15 @@ namespace H2M
 		return entry != cache.end() ? entry->second : s_NoTriangles;
 	}
 
-	void ModelH2M::Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials)
+	void ModelH2M::Render(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, Ref<PBRMaterialLegacy>>& envMapMaterials)
 	{
-		RefH2M<PBRMaterialLegacy> envMapMaterial = RefH2M<PBRMaterialLegacy>();
+		Ref<PBRMaterialLegacy> envMapMaterial = Ref<PBRMaterialLegacy>();
 
 		m_VertexBuffer->Bind();
 		m_Pipeline->Bind();
 		m_IndexBuffer->Bind();
 
-		for (RefH2M<MeshH2M> mesh : m_Meshes)
+		for (Ref<MeshH2M> mesh : m_Meshes)
 		{
 			m_MeshShader->Bind();
 
@@ -1508,7 +1508,7 @@ namespace H2M
 			// Manage materials (PBR texture binding)
 			if (m_BaseMaterial)
 			{
-				RefH2M<MaterialLegacy> baseMaterialRef = m_BaseMaterial;
+				Ref<MaterialLegacy> baseMaterialRef = m_BaseMaterial;
 				baseMaterialRef->GetTextureAlbedo()->Bind(samplerSlot + 0);
 				baseMaterialRef->GetTextureNormal()->Bind(samplerSlot + 1);
 				baseMaterialRef->GetTextureMetallic()->Bind(samplerSlot + 2);
@@ -1517,7 +1517,7 @@ namespace H2M
 				baseMaterialRef->GetTextureAO()->Bind(samplerSlot + 5);
 			}
 
-			RefH2M<ModelH2M> instance = this;
+			Ref<ModelH2M> instance = this;
 			std::string materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(instance, mesh, EntityH2M{});
 
 			if (envMapMaterials.find(materialUUID) != envMapMaterials.end())
@@ -1531,8 +1531,8 @@ namespace H2M
 				envMapMaterial->GetAOInput().TextureMap->Bind(samplerSlot + 5);
 			}
 
-			// RefH2M<MaterialInstanceH2M> material = RefH2M<MaterialInstanceH2M>();
-			RefH2M<MaterialH2M> material = RefH2M<MaterialH2M>();
+			// Ref<MaterialInstanceH2M> material = Ref<MaterialInstanceH2M>();
+			Ref<MaterialH2M> material = Ref<MaterialH2M>();
 			if (m_Materials.size())
 			{
 				material = m_Materials[mesh->MaterialIndex];
@@ -1551,18 +1551,18 @@ namespace H2M
 		}
 	}
 
-	void ModelH2M::RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity)
+	void ModelH2M::RenderMeshes(uint32_t samplerSlot, const glm::mat4& transform, const std::map<std::string, Ref<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity)
 	{
-		for (RefH2M<MeshH2M> mesh : m_Meshes)
+		for (Ref<MeshH2M> mesh : m_Meshes)
 		{
 			mesh->Render(this, m_MeshShader, transform, samplerSlot, envMapMaterials, entity);
 		}
 	}
 
-	void MeshH2M::Render(RefH2M<ModelH2M> parentModel, RefH2M<MoravaShader> shader, const glm::mat4& entityTransform, uint32_t samplerSlot,
-		const std::map<std::string, RefH2M<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene, bool wireframeEnabledModel)
+	void MeshH2M::Render(Ref<ModelH2M> parentModel, Ref<MoravaShader> shader, const glm::mat4& entityTransform, uint32_t samplerSlot,
+		const std::map<std::string, Ref<PBRMaterialLegacy>>& envMapMaterials, EntityH2M entity, bool wireframeEnabledScene, bool wireframeEnabledModel)
 	{
-		RefH2M<PBRMaterialLegacy> envMapMaterial = RefH2M<PBRMaterialLegacy>();
+		Ref<PBRMaterialLegacy> envMapMaterial = Ref<PBRMaterialLegacy>();
 
 		parentModel->GetVertexBuffer()->Bind();
 		parentModel->GetPipeline()->Bind();
@@ -1639,7 +1639,7 @@ namespace H2M
 		shader->Unbind();
 	}
 
-	void MeshH2M::RenderOutline(RefH2M<ModelH2M> parentModel, RefH2M<MoravaShader> shader, const glm::mat4& entityTransform, EntityH2M entity)
+	void MeshH2M::RenderOutline(Ref<ModelH2M> parentModel, Ref<MoravaShader> shader, const glm::mat4& entityTransform, EntityH2M entity)
 	{
 		parentModel->GetVertexBuffer()->Bind();
 		parentModel->GetPipeline()->Bind();

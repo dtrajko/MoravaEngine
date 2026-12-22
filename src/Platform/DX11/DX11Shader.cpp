@@ -1,6 +1,6 @@
 #include "DX11Shader.h"
 
-#include "H2M/Core/AssertH2M.h"
+#include "H2M/Core/Assertions.h"
 #include "H2M/Renderer/RendererH2M.h"
 
 #include "Core/Log.h"
@@ -37,8 +37,8 @@ DX11Shader::DX11Shader(const wchar_t* vertexShaderPath, const wchar_t* pixelShad
 	s_Specification.VertexShaderPath = Util::to_str(vertexShaderPath);
 	s_Specification.PixelShaderPath = Util::to_str(pixelShaderPath);
 
-	m_VertexShader = H2M::RefH2M<DX11VertexShader>::Create(vertexShaderPath);
-	m_PixelShader = H2M::RefH2M<DX11PixelShader>::Create(pixelShaderPath);
+	m_VertexShader = H2M::Ref<DX11VertexShader>::Create(vertexShaderPath);
+	m_PixelShader = H2M::Ref<DX11PixelShader>::Create(pixelShaderPath);
 }
 
 DX11Shader::~DX11Shader()
@@ -46,11 +46,11 @@ DX11Shader::~DX11Shader()
 	ClearShader();
 }
 
-H2M::RefH2M<DX11Shader> DX11Shader::CreateFromString(const std::string& source)
+H2M::Ref<DX11Shader> DX11Shader::CreateFromString(const std::string& source)
 {
 	Log::GetLogger()->error("DX11Shader::CreateFromString - method not implemented!");
 
-	H2M::RefH2M<DX11Shader> shader = H2M::RefH2M<DX11Shader>::Create();
+	H2M::Ref<DX11Shader> shader = H2M::Ref<DX11Shader>::Create();
 	// shader->Load(source, true);
 	return shader;
 }
@@ -76,7 +76,7 @@ static std::string ReadShaderFromFile(const std::string& filepath)
 	}
 	else
 	{
-		H2M_CORE_ASSERT(false, "Could not load shader!");
+		MORAVA_CORE_ASSERT(false, "Could not load shader!");
 	}
 	in.close();
 	return result;
@@ -105,7 +105,7 @@ void DX11Shader::LoadAndCreateVertexShader(const std::vector<uint32_t>& shaderDa
 {
 	// DX11Device device = DX11Context::GetCurrentDevice()->GetDX11Device();
 
-	H2M_CORE_ASSERT(shaderData.size());
+	MORAVA_CORE_ASSERT(shaderData.size());
 	// Create a new shader module that will be used for pipeline creation
 
 	// TODO: CreateShaderModule
@@ -115,7 +115,7 @@ void DX11Shader::LoadAndCreatePixelShader(const std::vector<uint32_t>& shaderDat
 {
 	// DX11Device device = DX11Context::GetCurrentDevice()->GetDX11Device();
 
-	H2M_CORE_ASSERT(shaderData.size());
+	MORAVA_CORE_ASSERT(shaderData.size());
 	// Create a new shader module that will be used for pipeline creation
 	
 	// TODO: CreateShaderModule
@@ -143,7 +143,7 @@ void DX11Shader::Reflect(const std::string& shaderStage, const std::vector<uint3
 		uint32_t bindingPoint = compiler.get_decoration(resource.id, spv::DecorationBinding);
 		uint32_t size = static_cast<uint32_t>(compiler.get_declared_struct_size(bufferType));
 
-		H2M_CORE_ASSERT(m_UniformBuffers.find(bindingPoint) == m_UniformBuffers.end());
+		MORAVA_CORE_ASSERT(m_UniformBuffers.find(bindingPoint) == m_UniformBuffers.end());
 
 		UniformBuffer& buffer = m_UniformBuffers[bindingPoint];
 		// UniformBuffer buffer;
@@ -214,7 +214,7 @@ void DX11Shader::Reflect(const std::string& shaderStage, const std::vector<uint3
 		uint32_t binding = compiler.get_decoration(resource.id, spv::DecorationBinding);
 		uint32_t dimension = type.image.dim;
 
-		// H2M_CORE_ASSERT(m_ImageSamplers.find(binding) == m_ImageSamplers.end());
+		// MORAVA_CORE_ASSERT(m_ImageSamplers.find(binding) == m_ImageSamplers.end());
 
 		auto& imageSampler = m_ImageSamplers[binding];
 		// ImageSampler imageSampler;
@@ -421,7 +421,7 @@ static uint32_t ShaderTypeFromString(const std::string& type)
 	if (type == "fragment" || type == "pixel")  return 2;
 	if (type == "compute")
 	{
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 	}
 
 	return 0;
@@ -437,10 +437,10 @@ std::unordered_map<uint32_t, std::string> DX11Shader::PreProcess(const std::stri
 	while (pos != std::string::npos)
 	{
 		size_t eol = source.find_first_of("\r\n", pos);
-		H2M_CORE_ASSERT(eol != std::string::npos, "Syntax error");
+		MORAVA_CORE_ASSERT(eol != std::string::npos, "Syntax error");
 		size_t begin = pos + typeTokenLength + 1;
 		std::string type = source.substr(begin, eol - begin);
-		H2M_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
+		MORAVA_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
 
 		size_t nextLinePos = source.find_first_not_of("\r\n", eol);
 		pos = source.find(typeToken, nextLinePos);

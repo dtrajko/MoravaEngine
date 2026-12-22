@@ -1,11 +1,11 @@
 #pragma once
 
-#include "H2M/Core/Events/ApplicationEventH2M.h"
+#include "H2M/Core/Events/ApplicationEvent.h"
 #include "H2M/Scene/SceneLegacy.h"
 
 #include "Camera/Camera.h"
 #include "Camera/CameraController.h"
-#include "Core/AABB.h"
+#include "Core/AABBLegacy.h"
 #include "Core/CommonStructs.h"
 #include "Core/CommonValues.h"
 #include "Core/ResourceManager.h"
@@ -98,11 +98,11 @@ public:
 	virtual void RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlags);
 
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms) = 0;
+		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) = 0;
 	virtual void RenderWater(glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms) {}
+		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) {}
 
-	virtual void OnWindowResize(H2M::WindowResizeEventH2M& e);
+	virtual void OnWindowResize(H2M::WindowResizeEvent& e);
 
 	// The scene has a water surface: scenes that draw one override this (a quad or a ground plane is not water)
 	virtual inline bool IsWaterOnScene() { return false; }
@@ -117,7 +117,7 @@ public:
 	Camera* GetCamera();
 	inline CameraController* GetCameraController() const { return m_CameraController; }
 	static inline SceneSettings GetSettings() { return sceneSettings; }
-	std::map<std::string, H2M::RefH2M<MoravaTexture>> GetTextures() const { return textures; }
+	std::map<std::string, H2M::Ref<MoravaTexture>> GetTextures() const { return textures; }
 	std::map<std::string, GLuint> GetTextureSlots() const { return textureSlots; }
 	inline std::map<std::string, MaterialLegacy*> GetMaterials() const { return materials; }
 	inline std::map<std::string, ModelLegacy*> GetModels() const { return models; }
@@ -163,7 +163,7 @@ protected:
 
 	WaterManager* m_WaterManager = nullptr; // stays null in scenes whose SetWaterManager() creates none
 
-	std::map<std::string, H2M::RefH2M<MoravaTexture>> textures;
+	std::map<std::string, H2M::Ref<MoravaTexture>> textures;
 	std::map<std::string, GLuint> textureSlots;
 	std::map<std::string, Mesh*> meshes;
 	std::map<std::string, ModelLegacy*> models;
@@ -178,7 +178,7 @@ private:
 	PointLight pointLights[MAX_POINT_LIGHTS];
 	SpotLight spotLights[MAX_SPOT_LIGHTS];
 
-	std::map<std::string, H2M::RefH2M<MoravaShader>> shaders;
+	std::map<std::string, H2M::Ref<MoravaShader>> shaders;
 	std::map<std::string, int> uniforms;
 
 	unsigned int shadowMapWidth;

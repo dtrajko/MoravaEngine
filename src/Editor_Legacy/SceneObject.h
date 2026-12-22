@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Core/AABB.h"
+#include "Core/AABBLegacy.h"
 #include "Mesh/Mesh.h"
 #include "Mesh/ModelLegacy.h"
 #include "Editor_Legacy/Pivot.h"
@@ -49,8 +49,8 @@ public:
 
 	virtual void Render();
 
-	inline AABB* const GetAABB() const { return m_AABB; };
-	inline void SetAABB(AABB* inAABB) { m_AABB = inAABB; };
+	inline AABBLegacy* const GetAABB() const { return m_AABB; };
+	inline void SetAABB(AABBLegacy* inAABB) { m_AABB = inAABB; };
 
 public:
 	int id;
@@ -83,6 +83,6 @@ public:
 	bool receiveShadows;
 
 private:
-	AABB* m_AABB;
+	AABBLegacy* m_AABB;
 
 };

@@ -46,7 +46,7 @@ namespace H2M
 
 	struct IDComponentH2M
 	{
-		UUID_H2M ID = 0;
+		UUIDLegacy ID = 0;
 	};
 
 	struct TagComponentH2M
@@ -65,12 +65,12 @@ namespace H2M
 
 	struct RelationshipComponentH2M
 	{
-		UUID_H2M ParentHandle = 0;
-		std::vector<UUID_H2M> Children;
+		UUIDLegacy ParentHandle = 0;
+		std::vector<UUIDLegacy> Children;
 
 		RelationshipComponentH2M() = default;
 		RelationshipComponentH2M(const RelationshipComponentH2M& other) = default;
-		RelationshipComponentH2M(UUID_H2M parent)
+		RelationshipComponentH2M(UUIDLegacy parent)
 			: ParentHandle(parent) {}
 	};
 
@@ -114,14 +114,14 @@ namespace H2M
 		bool CastShadows = true;    // MeshRenderer property in Unity
 		bool ReceiveShadows = true; // MeshRenderer property in Unity
 
-		RefH2M<ModelH2M> Mesh;
+		Ref<ModelH2M> Mesh;
 
 		MeshComponentH2M() = default;
 		MeshComponentH2M(const MeshComponentH2M& other) = default;
-		MeshComponentH2M(const RefH2M<ModelH2M>& mesh)
+		MeshComponentH2M(const Ref<ModelH2M>& mesh)
 			: Mesh(mesh) {}
 
-		operator RefH2M<ModelH2M>() { return Mesh; }
+		operator Ref<ModelH2M>() { return Mesh; }
 	};
 
 	struct CameraComponentH2M
@@ -164,7 +164,7 @@ namespace H2M
 
 	struct MaterialComponentH2M
 	{
-		RefH2M<PBRMaterialLegacy> Material = RefH2M<PBRMaterialLegacy>();
+		Ref<PBRMaterialLegacy> Material = Ref<PBRMaterialLegacy>();
 
 		MaterialComponentH2M() = default;
 		MaterialComponentH2M(const MaterialComponentH2M& other) = default;
@@ -218,7 +218,7 @@ namespace H2M
 	struct SpriteRendererComponentH2M
 	{
 		glm::vec4 Color{ 1.0f, 1.0f, 1.0f, 1.0f };
-		RefH2M<Texture2D_H2M> Texture;
+		Ref<Texture2D_H2M> Texture;
 		float TilingFactor = 1.0f;
 
 		SpriteRendererComponentH2M() = default;

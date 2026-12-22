@@ -5,7 +5,7 @@
 
 #include "EnvMapVulkan/EnvMapVulkanComponents.h"
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include <map>
 #include <memory>
@@ -134,7 +134,7 @@ private:
 	struct Animator
 	{
 		EnvMapVulkanEntityID Entity = NoEntity;
-		H2M::RefH2M<H2M::ModelH2M> Model;
+		H2M::Ref<H2M::ModelH2M> Model;
 		const H2M::ModelH2M* SourceModel = nullptr; // the entity's model when added, animated or not (Sync)
 		std::shared_ptr<AnimatorController> Controller;
 		std::string ControllerFile;

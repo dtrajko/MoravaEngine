@@ -34,13 +34,13 @@ public:
 	virtual uint32_t GetWidth() const override { return m_Width; }
 	virtual uint32_t GetHeight() const override { return m_Height; }
 	virtual void Bind(uint32_t slot = 0) const override;
-	virtual H2M::RefH2M<H2M::Image2D_H2M> GetImage() const override;
+	virtual H2M::Ref<H2M::Image2D_H2M> GetImage() const override;
 	void Lock() override;
 	void Unlock() override;
 
 	// virtual void Resize(uint32_t width, uint32_t height) override;
 
-	H2M::BufferH2M GetWriteableBuffer() override;
+	H2M::ByteBuffer GetWriteableBuffer() override;
 	bool Loaded() const override;
 	std::string GetPath() const override;
 	H2M::ImageFormatH2M GetFormat() const override;
@@ -71,7 +71,7 @@ private:
 	uint32_t m_Height;
 	uint32_t m_Channels;
 
-	H2M::BufferH2M m_ImageData;
+	H2M::ByteBuffer m_ImageData;
 
 	H2M::ImageFormatH2M m_Format = H2M::ImageFormatH2M::None;
 

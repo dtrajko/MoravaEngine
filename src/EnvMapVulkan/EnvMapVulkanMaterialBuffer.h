@@ -79,9 +79,9 @@ public:
 private:
 	void CreateBuffer(uint32_t capacity);
 	void DestroyBuffer();
-	GPUMaterial Pack(const H2M::RefH2M<EnvMapVulkanMaterial>& material, EnvMapVulkanTextureTable* textures);
+	GPUMaterial Pack(const H2M::Ref<EnvMapVulkanMaterial>& material, EnvMapVulkanTextureTable* textures);
 	// The average of the map's pixels (color maps: of their linear colors), computed once per image file
-	glm::vec4 GetAverageColor(const H2M::RefH2M<H2M::Texture2D_H2M>& texture, bool srgb);
+	glm::vec4 GetAverageColor(const H2M::Ref<H2M::Texture2D_H2M>& texture, bool srgb);
 
 	RHI::BufferHandle m_Buffer; // memory the CPU writes
 	uint32_t m_Capacity = 0; // entries

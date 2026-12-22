@@ -19,14 +19,14 @@ namespace H2M
 		switch (severity)
 		{
 			case GL_DEBUG_SEVERITY_HIGH:
-				H2M_CORE_ERROR("[OpenGL Debug HIGH] {0}", message);
-				H2M_CORE_ASSERT(false, "GL_DEBUG_SEVERITY_HIGH");
+				MORAVA_CORE_ERROR("[OpenGL Debug HIGH] {0}", message);
+				MORAVA_CORE_ASSERT(false, "GL_DEBUG_SEVERITY_HIGH");
 				break;
 			case GL_DEBUG_SEVERITY_MEDIUM:
-				H2M_CORE_WARN("[OpenGL Debug MEDIUM] {0}", message);
+				MORAVA_CORE_WARN("[OpenGL Debug MEDIUM] {0}", message);
 				break;
 			case GL_DEBUG_SEVERITY_LOW:
-				H2M_CORE_INFO("[OpenGL Debug LOW] {0}", message);
+				MORAVA_CORE_INFO("[OpenGL Debug LOW] {0}", message);
 				break;
 			case GL_DEBUG_SEVERITY_NOTIFICATION:
 				// HZ_CORE_TRACE("[OpenGL Debug NOTIFICATION] {0}", message);
@@ -70,7 +70,7 @@ namespace H2M
 		GLenum error = glGetError();
 		while (error != GL_NO_ERROR)
 		{
-			H2M_CORE_ERROR("OpenGL Error {0}", error);
+			MORAVA_CORE_ERROR("OpenGL Error {0}", error);
 			error = glGetError();
 		}
 
@@ -127,7 +127,7 @@ namespace H2M
 		}
 	}
 
-	void RendererAPI_H2M::DrawLines(RefH2M<VertexArrayH2M> vertexArray, uint32_t vertexCount)
+	void RendererAPI_H2M::DrawLines(Ref<VertexArrayH2M> vertexArray, uint32_t vertexCount)
 	{
 		vertexArray->Bind();
 		glDrawArrays(GL_LINES, 0, vertexCount);

@@ -617,7 +617,7 @@ std::vector<glm::vec3> SceneVoxelTerrainSL::GetRayIntersectPositions(float times
 
     for (auto it = m_TerrainSL->m_Voxels.begin(); it != m_TerrainSL->m_Voxels.end(); it++) {
         position = it->second->position;
-        bool isSelected = AABB::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
+        bool isSelected = AABBLegacy::IntersectRayAab(m_Camera->GetPosition(), MousePicker::Get()->GetCurrentRay(),
             (glm::vec3)position - glm::vec3(0.5f, 0.5f, 0.5f), (glm::vec3)position + glm::vec3(0.5f, 0.5f, 0.5f), glm::vec2(0.0f));
         if (isSelected) {
             rayIntersectPositions.push_back(position);
@@ -709,12 +709,12 @@ bool SceneVoxelTerrainSL::IsPositionVacant(glm::ivec3 queryPosition)
 }
 
 void SceneVoxelTerrainSL::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::RefH2M<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
-    H2M::RefH2M<MoravaShader> shaderMain = shaders["main"];
-    H2M::RefH2M<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
-    H2M::RefH2M<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
-    H2M::RefH2M<MoravaShader> shaderBasic = shaders["basic"];
+    H2M::Ref<MoravaShader> shaderMain = shaders["main"];
+    H2M::Ref<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
+    H2M::Ref<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
+    H2M::Ref<MoravaShader> shaderBasic = shaders["basic"];
 
     RendererBasic::EnableTransparency();
 

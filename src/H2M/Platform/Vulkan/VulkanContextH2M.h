@@ -28,12 +28,12 @@ namespace H2M
 
 		virtual void Init() override;
 
-		RefH2M<VulkanDeviceH2M> GetDevice() { return m_Device; }
+		Ref<VulkanDeviceH2M> GetDevice() { return m_Device; }
 
 		static VkInstance GetInstance() { return s_VulkanInstance; }
 
-		static RefH2M<VulkanContextH2M> Get() { return RefH2M<VulkanContextH2M>(RendererH2M::GetContext()); }
-		static RefH2M<VulkanDeviceH2M> GetCurrentDevice() { return Get()->GetDevice(); }
+		static Ref<VulkanContextH2M> Get() { return Ref<VulkanContextH2M>(RendererH2M::GetContext()); }
+		static Ref<VulkanDeviceH2M> GetCurrentDevice() { return Get()->GetDevice(); }
 
 		// virtual void Create() override;                               // TODO: remove the method (replace with Init)
 		virtual void SwapBuffers() override;                             // TODO: remove the method
@@ -44,8 +44,8 @@ namespace H2M
 		Window* m_Window;
 
 		// Devices
-		RefH2M<VulkanPhysicalDeviceH2M> m_PhysicalDevice;
-		RefH2M<VulkanDeviceH2M> m_Device;
+		Ref<VulkanPhysicalDeviceH2M> m_PhysicalDevice;
+		Ref<VulkanDeviceH2M> m_Device;
 
 		// Vulkan instance
 		inline static VkInstance s_VulkanInstance;

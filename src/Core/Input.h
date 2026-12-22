@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/KeyCodesH2M.h"
-#include "H2M/Core/MouseCodesH2M.h"
+#include "H2M/Core/KeyCodes.h"
+#include "H2M/Core/MouseCodes.h"
 
 #include <utility>
 
@@ -35,9 +35,9 @@ inline std::ostream& operator<<(std::ostream& os, MouseButtonH2M button)
 class Input
 {
 public:
-	static bool IsKeyPressed(KeyCodeH2M key);               // KeyCode key
-	static bool IsMouseButtonPressed(MouseCodeH2M button);  // MouseCode button
-	static bool IsMouseButtonReleased(MouseCodeH2M button); // MouseCode button
+	static bool IsKeyPressed(KeyCode key);               // KeyCode key
+	static bool IsMouseButtonPressed(MouseCode button);  // MouseCode button
+	static bool IsMouseButtonReleased(MouseCode button); // MouseCode button
 	static std::pair<float, float> GetMousePosition();
 	static float GetMouseX();
 	static float GetMouseY();

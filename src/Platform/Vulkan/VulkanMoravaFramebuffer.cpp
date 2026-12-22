@@ -22,7 +22,7 @@ VulkanMoravaFramebuffer::VulkanMoravaFramebuffer()
 	m_FramebufferSpecs.Samples = 1;
 	m_FramebufferSpecs.SwapChainTarget = false;
 
-	m_TextureAttachmentsColor = std::vector<H2M::RefH2M<FramebufferTexture>>();
+	m_TextureAttachmentsColor = std::vector<H2M::Ref<FramebufferTexture>>();
 	m_AttachmentDepth = nullptr;
 	m_AttachmentStencil = nullptr;
 	m_AttachmentDepthAndStencil = nullptr;
@@ -191,7 +191,7 @@ void VulkanMoravaFramebuffer::Release()
 void VulkanMoravaFramebuffer::CreateTextureAttachmentColor(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentFormat attachmentFormat)
 {
-	H2M::RefH2M<FramebufferTexture> texture = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample,
+	H2M::Ref<FramebufferTexture> texture = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample,
 		attachmentFormat, (unsigned int)m_TextureAttachmentsColor.size());
 	m_TextureAttachmentsColor.push_back(texture);
 
@@ -203,27 +203,27 @@ void VulkanMoravaFramebuffer::CreateAttachmentDepth(unsigned int width, unsigned
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentDepth = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentDepth = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentDepth = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentDepth = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void VulkanMoravaFramebuffer::CreateAttachmentStencil(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentStencil = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentStencil = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void VulkanMoravaFramebuffer::CreateAttachmentDepthAndStencil(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentType attachmentType, AttachmentFormat attachmentFormat)
 {
 	if (attachmentType == AttachmentType::Texture)
-		m_AttachmentDepthAndStencil = H2M::RefH2M<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentDepthAndStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	else if (attachmentType == AttachmentType::Renderbuffer)
-		m_AttachmentDepthAndStencil = H2M::RefH2M<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentDepthAndStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 }
 
 void VulkanMoravaFramebuffer::Bind() const
@@ -264,7 +264,7 @@ bool VulkanMoravaFramebuffer::CheckStatus()
 	return false;
 }
 
-H2M::RefH2M<FramebufferTexture> VulkanMoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
+H2M::Ref<FramebufferTexture> VulkanMoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
 {
 	if (m_TextureAttachmentsColor.size() < (size_t)orderID + 1)
 	{
@@ -275,7 +275,7 @@ H2M::RefH2M<FramebufferTexture> VulkanMoravaFramebuffer::GetTextureAttachmentCol
 	return m_TextureAttachmentsColor.at(orderID);
 }
 
-H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepth()
+H2M::Ref<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepth()
 {
 	if (!m_AttachmentDepth)
 	{
@@ -285,7 +285,7 @@ H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepth()
 	return m_AttachmentDepth;
 }
 
-H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentStencil()
+H2M::Ref<Attachment> VulkanMoravaFramebuffer::GetAttachmentStencil()
 {
 	if (!m_AttachmentStencil)
 	{
@@ -294,7 +294,7 @@ H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentStencil()
 	return m_AttachmentStencil;
 }
 
-H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepthAndStencil()
+H2M::Ref<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepthAndStencil()
 {
 	if (!m_AttachmentDepthAndStencil)
 	{
@@ -304,7 +304,7 @@ H2M::RefH2M<Attachment> VulkanMoravaFramebuffer::GetAttachmentDepthAndStencil()
 	return m_AttachmentDepthAndStencil;
 }
 
-H2M::RefH2M<MoravaFramebuffer> VulkanMoravaFramebuffer::Create(const FramebufferSpecification& spec)
+H2M::Ref<MoravaFramebuffer> VulkanMoravaFramebuffer::Create(const FramebufferSpecification& spec)
 {
 	return MoravaFramebuffer::Create(spec);
 }
@@ -355,14 +355,14 @@ uint32_t VulkanMoravaFramebuffer::GetRendererID() const
 	return m_FBO;
 }
 
-H2M::RefH2M<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
+H2M::Ref<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
 {
-	return H2M::RefH2M<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D_H2M>();
 }
 
-H2M::RefH2M<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetDepthImage() const
+H2M::Ref<H2M::Image2D_H2M> VulkanMoravaFramebuffer::GetDepthImage() const
 {
-	return H2M::RefH2M<H2M::Image2D_H2M>();
+	return H2M::Ref<H2M::Image2D_H2M>();
 }
 
 //	uint32_t VulkanMoravaFramebuffer::GetColorAttachmentRendererID() const

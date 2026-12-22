@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "H2M/Core/LogH2M.h"
-#include "H2M/Core/AssertH2M.h"
+#include "Core/Log.h"
+#include "H2M/Core/Assertions.h"
 
 #include <vulkan/vulkan.h>
 
@@ -61,7 +61,7 @@ namespace H2M::Utils {
 		default: break;
 		}
 
-		H2M_CORE_ASSERT(false);
+		MORAVA_CORE_ASSERT(false);
 		return nullptr;
 	}
 
@@ -73,13 +73,13 @@ namespace H2M::Utils {
 	{
 		if (result != VK_SUCCESS)
 		{
-			H2M_CORE_ERROR("VkResult is '{0}' in {1}:{2}", ::H2M::Utils::VKResultToString(result), __FILE__, __LINE__);
+			MORAVA_CORE_ERROR("VkResult is '{0}' in {1}:{2}", ::H2M::Utils::VKResultToString(result), __FILE__, __LINE__);
 			if (result == VK_ERROR_DEVICE_LOST)
 			{
 				H2M::Utils::RetrieveDiagnosticCheckpoints();
 				H2M::Utils::DumpGPUInfoDuplicate();
 			}
-			H2M_CORE_ASSERT(result == VK_SUCCESS);
+			MORAVA_CORE_ASSERT(result == VK_SUCCESS);
 		}
 	}
 
@@ -90,7 +90,7 @@ namespace H2M::Utils {
 	VkResult res = (f);												              \
 	if (res != VK_SUCCESS)											              \
 	{																              \
-		H2M_CORE_ERROR("VkResult is '{0}' in {1}:{2}", (int)res, __FILE__ , __LINE__); \
-		H2M_CORE_ASSERT(res == VK_SUCCESS);										  \
+		MORAVA_CORE_ERROR("VkResult is '{0}' in {1}:{2}", (int)res, __FILE__ , __LINE__); \
+		MORAVA_CORE_ASSERT(res == VK_SUCCESS);										  \
 	}																			  \
 }

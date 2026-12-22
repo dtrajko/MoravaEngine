@@ -29,10 +29,10 @@ namespace H2M
 	{
 	public:
 		OpenGLImage2D_H2M(ImageSpecificationH2M specification);
-		OpenGLImage2D_H2M(ImageSpecificationH2M specification, BufferH2M buffer);
+		OpenGLImage2D_H2M(ImageSpecificationH2M specification, ByteBuffer buffer);
 		OpenGLImage2D_H2M(ImageSpecificationH2M specification, const void* data);
 
-		OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, BufferH2M buffer);
+		OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, ByteBuffer buffer);
 		OpenGLImage2D_H2M(ImageFormatH2M format, uint32_t width, uint32_t height, const void* data = nullptr);
 		virtual ~OpenGLImage2D_H2M();
 
@@ -48,8 +48,8 @@ namespace H2M
 
 		void RT_Invalidate() {}
 
-		virtual BufferH2M GetBuffer() const override { return m_ImageData; }
-		virtual BufferH2M& GetBuffer() override { return m_ImageData; }
+		virtual ByteBuffer GetBuffer() const override { return m_ImageData; }
+		virtual ByteBuffer& GetBuffer() override { return m_ImageData; }
 
 		virtual uint64_t GetHash() const override { return (uint64_t)m_RendererID; }
 
@@ -67,7 +67,7 @@ namespace H2M
 		uint32_t m_Width, m_Height;
 		ImageFormatH2M m_Format;
 
-		BufferH2M m_ImageData;
+		ByteBuffer m_ImageData;
 	};
 
 	namespace Utils {
@@ -82,7 +82,7 @@ namespace H2M
 				case ImageFormatH2M::RGBA16F:
 				case ImageFormatH2M::RGBA32F: return GL_RGBA;
 			}
-			H2M_CORE_ASSERT(false, "Unknown image format");
+			MORAVA_CORE_ASSERT(false, "Unknown image format");
 			return 0;
 		}
 
@@ -98,7 +98,7 @@ namespace H2M
 				case ImageFormatH2M::DEPTH24STENCIL8: return GL_DEPTH24_STENCIL8;
 				case ImageFormatH2M::DEPTH32F:        return GL_DEPTH_COMPONENT32F;
 			}
-			H2M_CORE_ASSERT(false, "Unknown image format");
+			MORAVA_CORE_ASSERT(false, "Unknown image format");
 			return 0;
 		}
 
@@ -112,7 +112,7 @@ namespace H2M
 				case ImageFormatH2M::RGBA16F:
 				case ImageFormatH2M::RGBA32F: return GL_FLOAT;
 			}
-			H2M_CORE_ASSERT(false, "Unknown image format");
+			MORAVA_CORE_ASSERT(false, "Unknown image format");
 			return 0;
 		}
 
@@ -123,7 +123,7 @@ namespace H2M
 				case TextureWrapH2M::Clamp:   return GL_CLAMP_TO_EDGE;
 				case TextureWrapH2M::Repeat:  return GL_REPEAT;
 			}
-			H2M_CORE_ASSERT(false, "Unknown wrap mode");
+			MORAVA_CORE_ASSERT(false, "Unknown wrap mode");
 			return 0;
 		}
 
@@ -136,7 +136,7 @@ namespace H2M
 				case TextureFilter::Linear:   return mipmap ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR;
 				case TextureFilter::Nearest:  return mipmap ? GL_NEAREST_MIPMAP_NEAREST : GL_NEAREST;
 			}
-			H2M_CORE_ASSERT(false, "Unknown filter");
+			MORAVA_CORE_ASSERT(false, "Unknown filter");
 			return 0;
 		}
 		****/

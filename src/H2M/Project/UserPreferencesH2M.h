@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "H2M/Core/RefH2M.h"
+#include "H2M/Core/Ref.h"
 
 #include <string>
 #include <map>
@@ -23,7 +23,7 @@ namespace H2M
 		time_t LastOpened;
 	};
 
-	struct UserPreferencesH2M : public RefCountedH2M
+	struct UserPreferencesH2M : public RefCounted
 	{
 		bool ShowWelcomeScreen = true;
 		std::string StartupProject;
@@ -36,14 +36,14 @@ namespace H2M
 	class UserPreferencesSerializerH2M
 	{
 	public:
-		UserPreferencesSerializerH2M(const RefH2M<UserPreferencesH2M>& preferences);
+		UserPreferencesSerializerH2M(const Ref<UserPreferencesH2M>& preferences);
 		~UserPreferencesSerializerH2M();
 
 		void Serialize(const std::filesystem::path& filepath);
 		void Deserialize(const std::filesystem::path& filepath);
 
 	private:
-		RefH2M<UserPreferencesH2M> m_Preferences;
+		Ref<UserPreferencesH2M> m_Preferences;
 
 	};
 }

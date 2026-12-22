@@ -56,12 +56,12 @@ bool EnvMapVulkanMaterialBuffer::Update(EnvMapVulkanTextureTable* textures)
 	m_Packed.resize(materials.size());
 	for (size_t i = 0; i < materials.size(); i++)
 	{
-		H2M::RefH2M<EnvMapVulkanMaterial> material = materials[i];
+		H2M::Ref<EnvMapVulkanMaterial> material = materials[i];
 		material->Get<float>("u_MaterialUniforms.MaterialIndex") = (float)i;
 		// Packed again only when something it is packed from changed
 		Packed state;
 		state.Material = material.Raw();
-		const H2M::BufferH2M values = material->GetUniformStorageBuffer();
+		const H2M::ByteBuffer values = material->GetUniformStorageBuffer();
 		state.Values.assign((const uint8_t*)values.Data, (const uint8_t*)values.Data + values.Size);
 		for (uint32_t slot = 0; slot < EnvMapVulkanMaterial::MapCount; slot++)
 		{
@@ -130,14 +130,14 @@ bool EnvMapVulkanMaterialBuffer::Update(EnvMapVulkanTextureTable* textures)
 	return replaced;
 }
 
-EnvMapVulkanMaterialBuffer::GPUMaterial EnvMapVulkanMaterialBuffer::Pack(const H2M::RefH2M<EnvMapVulkanMaterial>& materialRef, EnvMapVulkanTextureTable* textures)
+EnvMapVulkanMaterialBuffer::GPUMaterial EnvMapVulkanMaterialBuffer::Pack(const H2M::Ref<EnvMapVulkanMaterial>& materialRef, EnvMapVulkanTextureTable* textures)
 {
-	H2M::RefH2M<EnvMapVulkanMaterial> material = materialRef;
+	H2M::Ref<EnvMapVulkanMaterial> material = materialRef;
 	// A map counts when it is bound and its toggle is on: what the shaders test too (Include/MeshMaterial.glslh)
-	auto usedMap = [&](uint32_t slot) -> H2M::RefH2M<H2M::Texture2D_H2M>
+	auto usedMap = [&](uint32_t slot) -> H2M::Ref<H2M::Texture2D_H2M>
 	{
 		const bool on = material->Get<float>(EnvMapVulkanMaterial::GetMapToggleName(slot)) > 0.5f;
-		return on ? material->GetMap(slot) : H2M::RefH2M<H2M::Texture2D_H2M>();
+		return on ? material->GetMap(slot) : H2M::Ref<H2M::Texture2D_H2M>();
 	};
 	const bool packed = material->Get<float>("u_MaterialUniforms.MetalRoughPacked") > 0.5f; // glTF: roughness in G, metalness in B
 
@@ -203,9 +203,9 @@ EnvMapVulkanMaterialBuffer::GPUMaterial EnvMapVulkanMaterialBuffer::Pack(const H
 	return entry;
 }
 
-glm::vec4 EnvMapVulkanMaterialBuffer::GetAverageColor(const H2M::RefH2M<H2M::Texture2D_H2M>& textureRef, bool srgb)
+glm::vec4 EnvMapVulkanMaterialBuffer::GetAverageColor(const H2M::Ref<H2M::Texture2D_H2M>& textureRef, bool srgb)
 {
-	H2M::RefH2M<H2M::Texture2D_H2M> texture = textureRef;
+	H2M::Ref<H2M::Texture2D_H2M> texture = textureRef;
 	// By file (the same image as a color map and as a data map averages differently); a texture without a file by itself
 	std::string key = texture->GetPath();
 	if (key.empty())
@@ -228,7 +228,7 @@ glm::vec4 EnvMapVulkanMaterialBuffer::GetAverageColor(const H2M::RefH2M<H2M::Tex
 	}
 
 	// The pixels the texture was created from (kept by the texture): 8 bits or a float per channel, 4 channels
-	const H2M::BufferH2M pixels = texture->GetWriteableBuffer();
+	const H2M::ByteBuffer pixels = texture->GetWriteableBuffer();
 	const uint32_t width = texture->GetWidth(), height = texture->GetHeight();
 	const uint64_t pixelCount = (uint64_t)width * height;
 	const bool bytes = pixels.Data && pixelCount > 0 && pixels.Size == pixelCount * 4;
