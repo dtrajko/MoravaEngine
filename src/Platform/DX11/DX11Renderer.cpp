@@ -422,14 +422,6 @@ void DX11Renderer::CreateQuad()
 	s_IndexBufferQuad = H2M::RefH2M<DX11IndexBuffer>::Create(indexList, (uint32_t)(indexCount * sizeof(uint32_t)));
 }
 
-static void CompositeRenderPass(VkCommandBufferInheritanceInfo& inheritanceInfo)
-{
-	H2M::RefH2M<DX11Context> dx11Context = Application::Get()->GetWindow()->GetRenderContext().As<DX11Context>();
-	// DX11SwapChain& swapChain = context->GetSwapChain();
-
-	// TODO
-}
-
 void DX11Renderer::Update()
 {
 	s_ViewportWidth = 1280;
