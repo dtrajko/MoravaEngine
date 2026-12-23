@@ -36,8 +36,8 @@ namespace H2M
 				Environment SceneEnvironment;
 				float SkyboxLod = 0.0f;
 				float SceneEnvironmentIntensity;
-				LightEnvironmentH2M SceneLightEnvironment;
-				LightH2M ActiveLight;
+				LightEnvironmentLegacy SceneLightEnvironment;
+				SceneLightLegacy ActiveLight;
 				glm::vec3 LightDirectionTemp;
 			} SceneData;
 
@@ -60,7 +60,7 @@ namespace H2M
 
 			struct DrawCommand
 			{
-				Ref<ModelH2M> Mesh;
+				Ref<Model> Mesh;
 				Ref<ShaderMaterial> Material;
 				glm::mat4 Transform;
 			};
@@ -288,23 +288,23 @@ namespace H2M
 		s_ThreadPool.clear();
 	}
 
-	void SceneRendererVulkan::SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererVulkan::SubmitMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent)
 	{
 		SubmitMesh(meshComponent.Mesh, transformComponent.GetTransform(), Ref<ShaderMaterial>());
 	}
 
-	void SceneRendererVulkan::SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererVulkan::SubmitSelectedMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent)
 	{
 		SubmitSelectedMesh(meshComponent.Mesh, transformComponent.GetTransform());
 	}
 
-	void SceneRendererVulkan::SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<ShaderMaterial> overrideMaterial)
+	void SceneRendererVulkan::SubmitMesh(Ref<Model> mesh, const glm::mat4& transform, Ref<ShaderMaterial> overrideMaterial)
 	{
 		// TODO: Culling, sorting, etc.
 		s_Data.DrawList.push_back({ mesh, overrideMaterial, transform });
 	}
 
-	void SceneRendererVulkan::SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void SceneRendererVulkan::SubmitSelectedMesh(Ref<Model> mesh, const glm::mat4& transform)
 	{
 		s_Data.SelectedMeshDrawList.push_back({ mesh, Ref<ShaderMaterial>(), transform });
 		// s_Data.ShadowPassDrawList.push_back({ mesh, Ref<ShaderMaterial>, transform });

@@ -45,7 +45,7 @@ struct VulkanSceneRendererData
         H2M::Ref<H2M::ShaderMaterial> HazelSkyboxMaterial;
         MaterialLegacy* SkyboxMaterial;
         H2M::Environment SceneEnvironment;
-        H2M::LightH2M ActiveLight;
+        H2M::SceneLightLegacy ActiveLight;
     } SceneData;
 
     H2M::Ref<H2M::Texture2D> BRDFLUT;
@@ -223,19 +223,19 @@ void VulkanSceneRenderer::EndScene()
     FlushDrawList();
 }
 
-void VulkanSceneRenderer::SubmitMesh(H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform, H2M::Ref<H2M::ShaderMaterial> overrideMaterial)
+void VulkanSceneRenderer::SubmitMesh(H2M::Ref<H2M::Model> mesh, const glm::mat4& transform, H2M::Ref<H2M::ShaderMaterial> overrideMaterial)
 {
 }
 
-void VulkanSceneRenderer::SubmitSelectedMesh(H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform)
+void VulkanSceneRenderer::SubmitSelectedMesh(H2M::Ref<H2M::Model> mesh, const glm::mat4& transform)
 {
 }
 
-void VulkanSceneRenderer::SubmitEntity(H2M::EntityH2M entity)
+void VulkanSceneRenderer::SubmitEntity(H2M::EntityLegacy entity)
 {
     // TODO: Culling, sorting, etc.
 
-    auto& mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+    auto& mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
     if (!mesh) {
         return;
     }
@@ -357,11 +357,11 @@ void VulkanSceneRenderer::RenderHazelGrid()
     RendererBasic::EnableMSAA();
 }
 
-void VulkanSceneRenderer::RenderOutline(H2M::Ref<H2M::Shader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::MeshH2M& submesh)
+void VulkanSceneRenderer::RenderOutline(H2M::Ref<H2M::Shader> shader, H2M::EntityLegacy entity, const glm::mat4& entityTransform, H2M::MeshPart& submesh)
 {
     if (!EnvMapSharedData::s_DisplayOutline) return;
 
-    auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+    auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
 
     // Render outline
     if (EntitySelection::s_SelectionContext.size()) {
@@ -427,10 +427,10 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::Ref<H2M::Shader> shaderHa
     shaderHazelPBR->SetInt("spotLightCount", 1);
 
     // Point lights / Omni directional shadows
-    //  if (EnvMapSharedData::s_PointLightEntity.HasComponent<H2M::PointLightComponentH2M>/   ())
+    //  if (EnvMapSharedData::s_PointLightEntity.HasComponent<H2M::PointLightComponentLegacy>/   ())
     //  {
-    //      auto& plc = //    EnvMapSharedData::s_PointLightEntity.GetComponent<H2M::PointLightComponentH2M>/();
-    //      auto& tc = // EnvMapSharedData::s_PointLightEntity.GetComponent<H2M::TransformComponentH2M>/();
+    //      auto& plc = //    EnvMapSharedData::s_PointLightEntity.GetComponent<H2M::PointLightComponentLegacy>/();
+    //      auto& tc = // EnvMapSharedData::s_PointLightEntity.GetComponent<H2M::TransformComponentLegacy>/();
     //      shaderHazelPBR->SetBool("pointLights[0].base.enabled", plc.Enabled);
     //      shaderHazelPBR->SetFloat3("pointLights[0].base.color", plc.Color);
     //      shaderHazelPBR->SetFloat("pointLights[0].base.ambientIntensity", //   plc.AmbientIntensity);
@@ -442,10 +442,10 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(H2M::Ref<H2M::Shader> shaderHa
     //  }
 
     // Spot lights / Omni directional shadows
-    //  if (EnvMapSharedData::s_SpotLightEntity.HasComponent<H2M::SpotLightComponentH2M>())
+    //  if (EnvMapSharedData::s_SpotLightEntity.HasComponent<H2M::SpotLightComponentLegacy>())
     //  {
-    //      // auto& slc = // EnvMapSharedData::s_SpotLightEntity.GetComponent<H2M::SpotLightComponentH2M>();
-    //      // auto& tc = //  EnvMapSharedData::s_SpotLightEntity.GetComponent<H2M::TransformComponentH2M>();
+    //      // auto& slc = // EnvMapSharedData::s_SpotLightEntity.GetComponent<H2M::SpotLightComponentLegacy>();
+    //      // auto& tc = //  EnvMapSharedData::s_SpotLightEntity.GetComponent<H2M::TransformComponentLegacy>();
     //      // shaderHazelPBR->SetBool("spotLights[0].base.base.enabled", slc.Enabled);
     //      shaderHazelPBR->SetFloat3("spotLights[0].base.base.color", slc.Color);
     //      shaderHazelPBR->SetFloat("spotLights[0].base.base.ambientIntensity", //   slc.AmbientIntensity);
@@ -491,7 +491,7 @@ void VulkanSceneRenderer::GeometryPass()
         RenderHazelGrid();
     }
 
-    // auto meshEntities = EnvMapSharedData::s_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    // auto meshEntities = EnvMapSharedData::s_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     // auto meshEntities = m_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponent>();
 
     // Render all entities with mesh component
@@ -499,7 +499,7 @@ void VulkanSceneRenderer::GeometryPass()
     //  {
     //      for (auto entt : meshEntities)
     //      {
-    //          H2M::EntityH2M entity = { entt, EnvMapSharedData::s_EditorScene.Raw() };
+    //          H2M::EntityLegacy entity = { entt, EnvMapSharedData::s_EditorScene.Raw() };
     //          auto& meshComponent = entity.GetComponent<H2M::MeshComponent>();
     //  
     //          if (meshComponent.Mesh)
@@ -574,10 +574,10 @@ void VulkanSceneRenderer::GeometryPass()
             for (auto selection : EntitySelection::s_SelectionContext)
             {
                 if (selection.Mesh) {
-                    H2M::EntityH2M meshEntity = selection.Entity;
+                    H2M::EntityLegacy meshEntity = selection.Entity;
                     glm::mat4 transform = glm::mat4(1.0f);
-                    if (meshEntity.HasComponent<H2M::TransformComponentH2M>()) {
-                        transform = meshEntity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+                    if (meshEntity.HasComponent<H2M::TransformComponentLegacy>()) {
+                        transform = meshEntity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
                     }
                     glm::vec4 color = EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
                     H2M::RenderServices::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
@@ -608,16 +608,16 @@ void VulkanSceneRenderer::CompositePass()
     // H2M::HazelRenderer::EndRenderPass();
 }
 
-void VulkanSceneRenderer::SubmitEntityEnvMap(H2M::EntityH2M entity)
+void VulkanSceneRenderer::SubmitEntityEnvMap(H2M::EntityLegacy entity)
 {
-    auto mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+    auto mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
     if (!mesh) {
         return;
     }
 
-    auto transform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+    auto transform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
 
-    auto name = entity.GetComponent<H2M::TagComponentH2M>().Tag;
+    auto name = entity.GetComponent<H2M::TagComponentLegacy>().Tag;
     AddToDrawList(name, mesh, entity, transform);
 }
 
@@ -681,7 +681,7 @@ H2M::Ref<H2M::RenderPass> VulkanSceneRenderer::GetCompositePass()
     return s_Data.CompositePass;
 }
 
-void VulkanSceneRenderer::CreateDrawCommand(std::string fileNameNoExt, H2M::ModelH2M* mesh)
+void VulkanSceneRenderer::CreateDrawCommand(std::string fileNameNoExt, H2M::Model* mesh)
 {
     // s_Data.DrawList.clear(); // doesn't work for multiple meshes on the scene
     VulkanSceneRendererData::DrawCommand drawCommand;
@@ -693,17 +693,17 @@ void VulkanSceneRenderer::CreateDrawCommand(std::string fileNameNoExt, H2M::Mode
     s_Data.DrawList.push_back(drawCommand);
 }
 
-H2M::LightH2M& VulkanSceneRenderer::GetActiveLight()
+H2M::SceneLightLegacy& VulkanSceneRenderer::GetActiveLight()
 {
     return s_Data.SceneData.ActiveLight;
 }
 
-void VulkanSceneRenderer::SetActiveLight(H2M::LightH2M& light)
+void VulkanSceneRenderer::SetActiveLight(H2M::SceneLightLegacy& light)
 {
     s_Data.SceneData.ActiveLight = light;
 }
 
-void VulkanSceneRenderer::AddToDrawList(std::string name, H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform)
+void VulkanSceneRenderer::AddToDrawList(std::string name, H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, glm::mat4 transform)
 {
     s_Data.DrawList.push_back({ name, mesh.Raw(), entity.GetMaterial(), transform });
 }

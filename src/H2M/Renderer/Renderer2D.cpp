@@ -428,7 +428,7 @@ namespace H2M
 	//		StartBatch();
 	//	}
 
-	void Renderer2D::BeginScene(const CameraH2M& camera, const glm::mat4& transform)
+	void Renderer2D::BeginScene(const Camera& camera, const glm::mat4& transform)
 	{
 		// MORAVA_PROFILE_FUNCTION();
 
@@ -438,7 +438,7 @@ namespace H2M
 		StartBatch();
 	}
 
-	void Renderer2D::BeginScene(const EditorCameraH2M& camera)
+	void Renderer2D::BeginScene(const EditorCameraLegacy& camera)
 	{
 		// MORAVA_PROFILE_FUNCTION();
 
@@ -691,7 +691,7 @@ namespace H2M
 		s_Data.Stats.QuadCount++;
 	}
 
-	void Renderer2D::DrawSprite(const glm::mat4& transform, SpriteRendererComponentH2M& src, int entityID)
+	void Renderer2D::DrawSprite(const glm::mat4& transform, SpriteRendererComponentLegacy& src, int entityID)
 	{
 		if (src.Texture)
 		{

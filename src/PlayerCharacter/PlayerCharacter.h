@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 #include "Mesh/Mesh.h"
 
 #include <glm/ext/quaternion_float.hpp>
@@ -10,7 +10,7 @@ class PlayerCharacter
 {
 public:
 	PlayerCharacter();
-	PlayerCharacter(glm::vec3 position, Mesh* mesh, Camera* camera);
+	PlayerCharacter(glm::vec3 position, Mesh* mesh, FlyCamera* camera);
 	~PlayerCharacter();
 
 	// getters
@@ -41,7 +41,7 @@ private:
 	glm::vec3 m_WorldUp;
 
 	Mesh* m_Mesh;
-	Camera* m_Camera;
+	FlyCamera* m_Camera;
 
 	glm::vec4 m_Color;
 

@@ -9,7 +9,7 @@
 #include "Core/Log.h"
 #include "Renderer/MaterialLibrary.h"
 #include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "Navigation/NavMeshFile.h"
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
@@ -31,7 +31,7 @@ namespace fs = std::filesystem;
 
 namespace PackBuilder
 {
-	// What the renderer loads by name, whichever scene runs (src/EnvMapVulkan, src/H2M/Renderer/ModelH2M.cpp)
+	// What the renderer loads by name, whichever scene runs (src/Renderer, src/H2M/Renderer/Model.cpp)
 	static const char* const s_EngineFiles[] = {
 		ASSETS_DIR "/textures/BRDF_LUT.tga",
 		FONTS_DIR "/opensans/OpenSans-Regular.ttf",
@@ -294,7 +294,7 @@ namespace PackBuilder
 				return;
 			}
 			PackFile& file = GetOrAdd(path);
-			if (!H2M::ModelH2M::IsModelFilePath(path))
+			if (!H2M::Model::IsModelFilePath(path))
 			{
 				file.AsFile = true;
 			}
@@ -321,7 +321,7 @@ namespace PackBuilder
 		void Process(const std::string& key)
 		{
 			const std::string path = m_Files[key].DiskPath;
-			if (H2M::ModelH2M::IsModelFilePath(path))
+			if (H2M::Model::IsModelFilePath(path))
 			{
 				ProcessModel(key, path);
 			}
@@ -357,15 +357,15 @@ namespace PackBuilder
 			(info.FromCache ? m_ModelsCached : m_ModelsImported)++;
 			m_Files[key].Kinds.insert(AssetPack::Kind::Model);
 
-			// Its maps, each in the use ModelH2M loads it for. A missing one isn't an error: the model loads without it, and its
+			// Its maps, each in the use Model loads it for. A missing one isn't an error: the model loads without it, and its
 			// file may name what was never on this machine
 			auto addMap = [&](const std::string& map, TextureCook::MapKind kind)
 			{
-				if (map.empty() || map[0] == '*') // '*': embedded in the model file, which ModelH2M doesn't read
+				if (map.empty() || map[0] == '*') // '*': embedded in the model file, which Model doesn't read
 				{
 					return;
 				}
-				const std::string resolved = H2M::ModelH2M::ResolveMapPath(path, map);
+				const std::string resolved = H2M::Model::ResolveMapPath(path, map);
 				if (AssetFiles::Exists(resolved))
 				{
 					AddMap(resolved, kind, "Model '" + key + "'");

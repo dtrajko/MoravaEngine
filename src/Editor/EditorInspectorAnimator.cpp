@@ -7,7 +7,7 @@
 #include "Animation/AnimatorController.h"
 #include "Animation/SceneAnimation.h"
 
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include "Project/Project.h"
 
@@ -30,7 +30,7 @@ static bool IsControllerFile(const std::filesystem::path& path)
 	return path.extension().u8string() == AnimatorController::FileExtension;
 }
 
-static bool ControllerControls(AnimatorComponent& animator, EnvMapVulkanEntityID entity, const H2M::Ref<H2M::ModelH2M>& model)
+static bool ControllerControls(AnimatorComponent& animator, EntityID entity, const H2M::Ref<H2M::Model>& model)
 {
 	bool changed = false;
 	const std::string shown = animator.Controller.empty() ? std::string("(none: choose or make a .manim)") : ProjectPaths::ToStored(animator.Controller);
@@ -100,7 +100,7 @@ static bool ControllerControls(AnimatorComponent& animator, EnvMapVulkanEntityID
 }
 
 // The running animator: its state, crossfade and parameters (set here as a script would)
-static void LiveControls(EnvMapVulkanEntityID entity, SceneAnimation& game)
+static void LiveControls(EntityID entity, SceneAnimation& game)
 {
 	SceneAnimation::Info info;
 	if (!game.GetInfo(entity, info))
@@ -179,7 +179,7 @@ static void LiveControls(EnvMapVulkanEntityID entity, SceneAnimation& game)
 }
 
 // The bone's place in the parent's space now: as the game or the editor's preview poses the parent, else its bind pose
-static glm::mat4 GetBoneTransformNow(EnvMapVulkanEntityID parent, const std::string& bone)
+static glm::mat4 GetBoneTransformNow(EntityID parent, const std::string& bone)
 {
 	glm::mat4 world;
 	SceneAnimation* animation = GetShownAnimation();
@@ -187,9 +187,9 @@ static glm::mat4 GetBoneTransformNow(EnvMapVulkanEntityID parent, const std::str
 	return found ? glm::inverse(s_Scene.GetWorldTransform(parent)) * world : glm::mat4(1.0f);
 }
 
-void BoneAttachmentControls(EnvMapVulkanEntityID entity)
+void BoneAttachmentControls(EntityID entity)
 {
-	const EnvMapVulkanEntityID parent = s_Scene.GetParent(entity);
+	const EntityID parent = s_Scene.GetParent(entity);
 	const ModelComponent* model = parent != NoEntity ? s_Scene.TryGet<ModelComponent>(parent) : nullptr;
 	const AnimationSkeleton* skeleton = model && model->Model ? model->Model->GetSkeleton() : nullptr;
 	BoneAttachmentComponent* attachment = s_Scene.TryGet<BoneAttachmentComponent>(entity);
@@ -303,9 +303,9 @@ void BoneAttachmentControls(EnvMapVulkanEntityID entity)
 	ImGui::PopID();
 }
 
-void AnimatorControls(EnvMapVulkanEntityID entity)
+void AnimatorControls(EntityID entity)
 {
-	const H2M::Ref<H2M::ModelH2M> model = s_Scene.Has<ModelComponent>(entity) ? s_Scene.Get<ModelComponent>(entity).Model : H2M::Ref<H2M::ModelH2M>();
+	const H2M::Ref<H2M::Model> model = s_Scene.Has<ModelComponent>(entity) ? s_Scene.Get<ModelComponent>(entity).Model : H2M::Ref<H2M::Model>();
 	const bool animated = model && model->IsSkinned() && model->GetSkeleton();
 	if (!animated && !s_Scene.Has<AnimatorComponent>(entity))
 	{

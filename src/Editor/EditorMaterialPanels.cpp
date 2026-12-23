@@ -5,9 +5,9 @@
 #include "Renderer/RenderTexture.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -40,7 +40,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // Where materials never saved go, as the tooltips show it (the project's: relative to the project folder)
 static std::string GetMaterialsFolderShown()
@@ -76,7 +76,7 @@ bool IsImageFile(const std::string& filepath)
 static int CountMaterialUsers(const H2M::Ref<Material>& material)
 {
 	int count = 0;
-	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
+	s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
 		count += part.Material == material ? 1 : 0;
 	});
 	return count;
@@ -85,7 +85,7 @@ static int CountMaterialUsers(const H2M::Ref<Material>& material)
 // The Material Editor follows the selection: selecting a mesh (Models and Meshes panel or viewport) selects the material it is drawn with
 static void SyncSelectedMaterial()
 {
-	static EnvMapVulkanEntityID s_LastSelected = NoEntity;
+	static EntityID s_LastSelected = NoEntity;
 	if (s_EditorSelection.GetPrimary() == s_LastSelected)
 	{
 		return;
@@ -146,7 +146,7 @@ void DeleteMaterial(H2M::Ref<Material> material)
 	if (users > 0)
 	{
 		H2M::Ref<Material> replacement = MaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
-		s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
+		s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
 			if (part.Material == material)
 			{
 				part.Material = replacement;
@@ -162,7 +162,7 @@ void DeleteMaterial(H2M::Ref<Material> material)
 
 // "Make Unique": the part gets a new variant of its material. It looks the same and follows the material until one of its
 // properties is edited, which then applies to this part only (and to other parts given the variant).
-void MakePartMaterialUnique(EnvMapVulkanEntityID partEntity)
+void MakePartMaterialUnique(EntityID partEntity)
 {
 	MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(partEntity);
 	if (!part)
@@ -336,7 +336,7 @@ void OnImGuiRenderMaterialLibrary()
 	// Each material's users: one pass over the mesh parts, not one for each row (a scene has hundreds of materials and
 	// thousands of parts)
 	std::unordered_map<const Material*, int> usersOf;
-	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
+	s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
 		if (part.Material)
 		{
 			usersOf[part.Material.Raw()]++;

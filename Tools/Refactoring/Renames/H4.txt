@@ -1,0 +1,101 @@
+# H4 (docs/rendering/RHI_Plan.html, #phase-h): the scene, its components, the models, the cameras and Hazel's asset base.
+# src/EnvMapVulkan's scene files go to src/Scene without the prefix (its editor layers stay for H5); the model, mesh, camera
+# and asset files of src/H2M lose the suffix in their folders (until H5); Hazel's scene, entities and components: ...Legacy.
+# Run: python Tools/Refactoring/rename_identifiers.py Tools/Refactoring/Renames/H4.txt --also Resources/Shaders
+
+# the editor's free-look camera gives the plain name up to the cameras' base (the debug overlay has a struct Camera of its own)
+type  Camera                             FlyCamera                          ^src/UI/DebugOverlay\.
+
+# the scene
+name  EnvMapVulkanScene                  Scene
+name  EnvMapVulkanEntityID               EntityID
+name  EnvMapVulkanSceneData              SceneData
+name  EnvMapVulkanSceneLoader            SceneLoader
+name  EnvMapVulkanSceneSerializer        SceneSerializer
+name  EnvMapVulkanPrefab                 Prefab
+name  EnvMapVulkanComponents             Components
+# comments that still name the renderer's files as they were before H3
+name  EnvMapVulkanShadows                Shadows
+name  EnvMapVulkanLights                 Lights
+
+# the models and the cameras
+name  ModelH2M                           Model
+name  MeshH2M                            MeshPart
+name  VertexH2M                          Vertex
+name  TriangleH2M                        Triangle
+name  ModelVerticesH2M                   ModelVertices
+name  CameraH2M                          Camera
+name  SceneCameraH2M                     SceneCamera
+name  EditorCameraH2M                    EditorCameraLegacy
+
+# the assets' base (the models, textures and materials in use derive from it)
+name  AssetH2M                           Asset
+name  AssetHandleH2M                     AssetHandle
+name  AssetFlagH2M                       AssetFlag
+name  AssetMetadataH2M                   AssetMetadata
+name  AssetTypesH2M                      AssetTypes
+name  AssetTypeH2M                       AssetTypeLegacy
+
+# Hazel's scene
+name  EntityH2M                          EntityLegacy
+name  ScriptableEntityH2M                ScriptableEntityLegacy
+name  EntityMapH2M                       EntityMapLegacy
+name  GetEntityMapH2M                    GetEntityMap
+name  entityMapH2M                       entityMap
+name  SceneSerializerH2M                 SceneSerializerLegacy
+name  LightH2M                           SceneLightLegacy
+name  DirectionalLightH2M                SceneDirectionalLightLegacy
+name  PointLightH2M                      ScenePointLightLegacy
+name  LightEnvironmentH2M                LightEnvironmentLegacy
+name  ComponentsH2M                      ComponentsLegacy
+name  BoxCollider2DComponentH2M          BoxCollider2DComponentLegacy
+name  CameraComponentH2M                 CameraComponentLegacy
+name  CircleCollider2DComponentH2M       CircleCollider2DComponentLegacy
+name  CircleRendererComponentH2M         CircleRendererComponentLegacy
+name  DirectionalLightComponentH2M       DirectionalLightComponentLegacy
+name  IDComponentH2M                     IDComponentLegacy
+name  MaterialComponentH2M               MaterialComponentLegacy
+name  MeshComponentH2M                   MeshComponentLegacy
+name  NativeScriptComponentH2M           NativeScriptComponentLegacy
+name  PointLightComponentH2M             PointLightComponentLegacy
+name  RelationshipComponentH2M           RelationshipComponentLegacy
+name  Rigidbody2DComponentH2M            Rigidbody2DComponentLegacy
+name  SkyLightComponentH2M               SkyLightComponentLegacy
+name  SpotLightComponentH2M              SpotLightComponentLegacy
+name  SpriteRendererComponentH2M         SpriteRendererComponentLegacy
+name  TagComponentH2M                    TagComponentLegacy
+name  TransformComponentH2M              TransformComponentLegacy
+
+# the files
+file  src/EnvMapVulkan/EnvMapVulkanComponents.h          src/Scene/Components.h
+file  src/EnvMapVulkan/EnvMapVulkanScene.cpp             src/Scene/Scene.cpp
+file  src/EnvMapVulkan/EnvMapVulkanScene.h               src/Scene/Scene.h
+file  src/EnvMapVulkan/EnvMapVulkanSceneData.cpp         src/Scene/SceneData.cpp
+file  src/EnvMapVulkan/EnvMapVulkanSceneData.h           src/Scene/SceneData.h
+file  src/EnvMapVulkan/EnvMapVulkanSceneLoader.cpp       src/Scene/SceneLoader.cpp
+file  src/EnvMapVulkan/EnvMapVulkanSceneLoader.h         src/Scene/SceneLoader.h
+file  src/EnvMapVulkan/EnvMapVulkanSceneSerializer.cpp   src/Scene/SceneSerializer.cpp
+file  src/EnvMapVulkan/EnvMapVulkanSceneSerializer.h     src/Scene/SceneSerializer.h
+file  src/EnvMapVulkan/EnvMapVulkanPrefab.cpp            src/Scene/Prefab.cpp
+file  src/EnvMapVulkan/EnvMapVulkanPrefab.h              src/Scene/Prefab.h
+file  src/Camera/Camera.cpp                              src/Camera/FlyCamera.cpp
+file  src/Camera/Camera.h                                src/Camera/FlyCamera.h
+file  src/H2M/Renderer/CameraH2M.cpp                     src/H2M/Renderer/Camera.cpp
+file  src/H2M/Renderer/CameraH2M.h                       src/H2M/Renderer/Camera.h
+file  src/H2M/Renderer/ModelH2M.cpp                      src/H2M/Renderer/Model.cpp
+file  src/H2M/Renderer/ModelH2M.h                        src/H2M/Renderer/Model.h
+file  src/H2M/Renderer/ModelH2M_ImGui.cpp                src/H2M/Renderer/Model_ImGui.cpp
+file  src/H2M/Renderer/ModelVerticesH2M.h                src/H2M/Renderer/ModelVertices.h
+file  src/H2M/Editor/EditorCameraH2M.cpp                 src/H2M/Editor/EditorCameraLegacy.cpp
+file  src/H2M/Editor/EditorCameraH2M.h                   src/H2M/Editor/EditorCameraLegacy.h
+file  src/H2M/Asset/AssetH2M.h                           src/H2M/Asset/Asset.h
+file  src/H2M/Asset/AssetMetadataH2M.h                   src/H2M/Asset/AssetMetadata.h
+file  src/H2M/Asset/AssetTypesH2M.h                      src/H2M/Asset/AssetTypes.h
+file  src/H2M/Scene/ComponentsH2M.h                      src/H2M/Scene/ComponentsLegacy.h
+file  src/H2M/Scene/ScriptableEntityH2M.h                src/H2M/Scene/ScriptableEntityLegacy.h
+file  src/H2M/Scene/EntityH2M.cpp                        src/H2M/Scene/EntityLegacy.cpp
+file  src/H2M/Scene/EntityH2M.h                          src/H2M/Scene/EntityLegacy.h
+file  src/H2M/Scene/SceneCameraH2M.cpp                   src/H2M/Scene/SceneCamera.cpp
+file  src/H2M/Scene/SceneCameraH2M.h                     src/H2M/Scene/SceneCamera.h
+file  src/H2M/Scene/SceneSerializerH2M.cpp               src/H2M/Scene/SceneSerializerLegacy.cpp
+file  src/H2M/Scene/SceneSerializerH2M.h                 src/H2M/Scene/SceneSerializerLegacy.h

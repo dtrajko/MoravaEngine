@@ -1021,7 +1021,7 @@ namespace Terrain
 							const int gx = (int)(x0 + x), gz = (int)(z0 + z);
 							const float y = at(gx, gz);
 							const float dx = at(gx + 1, gz) - at(gx - 1, gz), dz = at(gx, gz + 1) - at(gx, gz - 1);
-							H2M::VertexH2M& vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
+							H2M::Vertex& vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
 							vertex.Position = glm::vec3(-half + gx * spacing, y, -half + gz * spacing);
 							vertex.Normal = glm::normalize(glm::vec3(-dx, 2.0f * spacing, -dz));
 							vertex.Tangent = glm::normalize(glm::vec3(2.0f * spacing, dx, 0.0f));
@@ -1074,7 +1074,7 @@ namespace Terrain
 						{
 							uint32_t x, z;
 							edgePoint(edge, i, x, z);
-							H2M::VertexH2M vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
+							H2M::Vertex vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
 							vertex.Position.y -= depth;
 							data.StaticVertices[mesh.BaseVertex + skirtIndex(edge, x, z)] = vertex;
 						}

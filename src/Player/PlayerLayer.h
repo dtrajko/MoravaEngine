@@ -2,10 +2,10 @@
 
 #include "H2M/Core/Layer.h"
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 
 #include "Renderer/RenderSettings.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Game/GameLoop.h"
 #include "Game/GameSystems.h"
@@ -79,11 +79,11 @@ private:
 	// chosen: the project's window), centered on the monitor's work area, not maximized
 	void PlaceWindow(GLFWwindow* window);
 
-	EnvMapVulkanScene m_Scene;
+	Scene m_Scene;
 	std::string m_ScenePath; // the scene's file: Scene.Reload opens it again
 	std::string m_SceneName;
 	RenderSettings m_RenderSettings;
-	Camera m_Camera;
+	FlyCamera m_Camera;
 	GameLoop m_GameLoop;
 	GameSystems m_Systems;
 	InputSystem m_Input;

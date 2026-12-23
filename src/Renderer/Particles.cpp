@@ -4,7 +4,7 @@
 #include "GBuffer.h"
 #include "Profiler.h"
 #include "PassHelpers.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
@@ -93,7 +93,7 @@ namespace Particles
 	// An emitter's slice of the pool and what the CPU knows of it between frames
 	struct Slot
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		uint32_t First = 0, Count = 0; // its particles in the pool
 		uint32_t Head = 0;             // where the ring's next particle goes
 		float Pending = 0.0f;          // a part of a particle owed from the last frames (rates don't come in whole numbers)
@@ -152,7 +152,7 @@ namespace Particles
 		std::array<Buffer, FramesInFlight> Emitters;     // host visible, one per frame in flight
 
 		std::vector<Slot> Slots;
-		std::unordered_map<EnvMapVulkanEntityID, uint32_t> SlotOf;
+		std::unordered_map<EntityID, uint32_t> SlotOf;
 		uint32_t Capacity = 0;
 		std::vector<GPUEmitter> FrameEmitters;  // the slots' (in their order), then this frame's placed bursts
 		std::vector<std::pair<uint32_t, uint32_t>> BurstSpawns; // a placed burst's entry in FrameEmitters, and how many it starts
@@ -308,9 +308,9 @@ namespace Particles
 
 	// ---- Each frame
 
-	static bool IsPreviewed(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const std::unordered_set<EnvMapVulkanEntityID>& selected)
+	static bool IsPreviewed(const Scene& scene, EntityID entity, const std::unordered_set<EntityID>& selected)
 	{
-		for (EnvMapVulkanEntityID e = entity; e != NoEntity; e = scene.GetParent(e))
+		for (EntityID e = entity; e != NoEntity; e = scene.GetParent(e))
 		{
 			if (selected.count(e))
 			{
@@ -321,9 +321,9 @@ namespace Particles
 	}
 
 	// The slices again: a new emitter, one gone, or a changed MaxParticles. The particles alive go (a new pool)
-	static void Relayout(const std::vector<std::pair<EnvMapVulkanEntityID, uint32_t>>& emitters)
+	static void Relayout(const std::vector<std::pair<EntityID, uint32_t>>& emitters)
 	{
-		std::unordered_map<EnvMapVulkanEntityID, Slot> previous;
+		std::unordered_map<EntityID, Slot> previous;
 		for (Slot& slot : s.Slots)
 		{
 			previous[slot.Entity] = std::move(slot);
@@ -364,7 +364,7 @@ namespace Particles
 		s.PoolCleared = false; // all dead: the slices hold other emitters' particles now
 	}
 
-	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
+	void Update(Scene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EntityID>& selection,
 		float rateScale, uint32_t frameSlot)
 	{
 		s.FrameStats = Stats();
@@ -374,8 +374,8 @@ namespace Particles
 		s.Seed = s.Seed * 1664525u + 1013904223u;
 
 		// The emitters and their slices, in the order of their IDs (the same layout every frame while nothing changes)
-		std::vector<std::pair<EnvMapVulkanEntityID, uint32_t>> emitters;
-		scene.Each<ParticleEmitterComponent>([&](EnvMapVulkanEntityID entity, ParticleEmitterComponent& emitter)
+		std::vector<std::pair<EntityID, uint32_t>> emitters;
+		scene.Each<ParticleEmitterComponent>([&](EntityID entity, ParticleEmitterComponent& emitter)
 		{
 			const uint32_t count = (uint32_t)std::ceil((float)std::min(emitter.Settings.MaxParticles, ParticleEmitterSettings::MaxParticlesLimit) *
 				glm::clamp(rateScale, 0.0f, 1.0f));
@@ -406,7 +406,7 @@ namespace Particles
 			return;
 		}
 
-		const std::unordered_set<EnvMapVulkanEntityID> selected(selection.begin(), selection.end());
+		const std::unordered_set<EntityID> selected(selection.begin(), selection.end());
 		s.FrameEmitters.resize(s.Slots.size());
 		s.BurstSpawns.clear();
 		for (uint32_t i = 0; i < (uint32_t)s.Slots.size(); i++)

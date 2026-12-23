@@ -6,9 +6,9 @@
 #include "Core/EnginePaths.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -43,7 +43,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 static std::string s_SavedSceneText;          // the scene as last saved, opened or created (unsaved changes: it differs)
 
@@ -59,15 +59,15 @@ static bool s_AskAboutUnsavedChanges = false;  // opens the question (see OnImGu
 // The scene's file: with the editor's view, so it opens as it was seen
 static std::string SerializeCurrentScene()
 {
-	const EnvMapVulkanSceneSerializer::EditorView view = GetEditorView();
-	return EnvMapVulkanSceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings, &view);
+	const SceneSerializer::EditorView view = GetEditorView();
+	return SceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings, &view);
 }
 
 // The scene's text for telling whether it has unsaved changes: without the editor's view, so that looking around isn't
 // a change (moving a game camera is)
 static std::string SerializeSceneForComparison()
 {
-	return EnvMapVulkanSceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings);
+	return SceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings);
 }
 
 // A short message over the bottom of the window that fades away by itself: what a command did when nothing else on the
@@ -124,14 +124,14 @@ static void MarkSceneSaved()
 static bool SaveSceneTo(const std::string& requestedPath)
 {
 	std::filesystem::path path(requestedPath);
-	path.replace_filename(MaterialLibrary::MakeFileName(path.stem().string(), "Scene") + EnvMapVulkanSceneSerializer::FileExtension);
+	path.replace_filename(MaterialLibrary::MakeFileName(path.stem().string(), "Scene") + SceneSerializer::FileExtension);
 
 	// The parts' materials, and the parents of variants (a variant inherits from its parent's saved file when it is
 	// loaded), parents first: a variant's file refers to its parent's file
 	std::set<Material*> visited;
 	bool materialsOk = true;
 	uint32_t savedCount = 0;
-	s_Scene.Each<MeshPartComponent>([&](EnvMapVulkanEntityID, MeshPartComponent& part) {
+	s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
 		std::vector<H2M::Ref<Material>> chain;
 		for (H2M::Ref<Material> material = part.Material; material && visited.insert(material.Raw()).second;
 			material = MaterialLibrary::GetParent(material))
@@ -185,7 +185,7 @@ static bool SaveSceneTo(const std::string& requestedPath)
 static std::string GetScenesFolderForDialog()
 {
 	const Project* project = Project::GetOpen();
-	const std::string folder = project ? project->GetScenesFolder() : std::string(EnvMapVulkanSceneSerializer::ScenesFolder);
+	const std::string folder = project ? project->GetScenesFolder() : std::string(SceneSerializer::ScenesFolder);
 	std::error_code error;
 	std::filesystem::create_directories(folder, error);
 	return std::filesystem::absolute(folder, error).u8string();
@@ -289,8 +289,8 @@ static bool OpenSceneNow(const std::string& filepath)
 	Renderer::WaitIdle();
 	std::string name, error;
 	RenderSettings settings;
-	std::optional<EnvMapVulkanSceneSerializer::EditorView> savedView;
-	if (!EnvMapVulkanSceneLoader::Open(filepath, s_Scene, name, settings, error, &savedView))
+	std::optional<SceneSerializer::EditorView> savedView;
+	if (!SceneLoader::Open(filepath, s_Scene, name, settings, error, &savedView))
 	{
 		Log::GetLogger()->error("Scene '{0}' could not be opened: {1}", filepath, error);
 		return false;
@@ -312,9 +312,9 @@ static bool OpenSceneNow(const std::string& filepath)
 	{
 		SetEditorView(*savedView);
 	}
-	else if (const EnvMapVulkanEntityID camera = FindPrimaryCamera(s_Scene); camera != NoEntity)
+	else if (const EntityID camera = FindPrimaryCamera(s_Scene); camera != NoEntity)
 	{
-		EnvMapVulkanSceneSerializer::EditorView view;
+		SceneSerializer::EditorView view;
 		const TransformComponent& transform = s_Scene.Get<TransformComponent>(camera);
 		view.Translation = transform.Translation;
 		view.Rotation = transform.Rotation;
@@ -412,7 +412,7 @@ static void NewProjectNow(const std::string& folder)
 	ShowProjectInWindowTitle();
 	GameSystems::LoadScripts();
 	NewSceneNow();
-	if (SaveSceneTo(project.GetScenesFolder() + "/Main" + EnvMapVulkanSceneSerializer::FileExtension))
+	if (SaveSceneTo(project.GetScenesFolder() + "/Main" + SceneSerializer::FileExtension))
 	{
 		Project::GetOpen()->StartScene = ProjectPaths::ToStored(s_SceneFilePath);
 		SaveProject();
@@ -601,15 +601,15 @@ void HandleSceneShortcutKeys()
 }
 
 // The first entity of this name, in the Scene Hierarchy's order (NoEntity: none)
-static EnvMapVulkanEntityID FindEntityByName(const std::vector<EnvMapVulkanEntityID>& entities, const std::string& name)
+static EntityID FindEntityByName(const std::vector<EntityID>& entities, const std::string& name)
 {
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (s_Scene.Get<NameComponent>(entity).Name == name)
 		{
 			return entity;
 		}
-		const EnvMapVulkanEntityID found = FindEntityByName(s_Scene.GetChildren(entity), name);
+		const EntityID found = FindEntityByName(s_Scene.GetChildren(entity), name);
 		if (found != NoEntity)
 		{
 			return found;
@@ -710,7 +710,7 @@ void ProcessSceneOperations()
 		{
 			s_StartupNavPathDone = true;
 			const float* p = commandLine.NavPathPoints;
-			const EnvMapVulkanEntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
+			const EntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
 			if (navMesh != NoEntity)
 			{
 				s_EditorSelection.SelectOnly(navMesh);
@@ -735,7 +735,7 @@ void ProcessSceneOperations()
 		{
 			s_StartupCameraDone = true;
 			const float* c = Application::Get()->GetCommandLine().CameraView;
-			EnvMapVulkanSceneSerializer::EditorView view;
+			SceneSerializer::EditorView view;
 			view.Translation = glm::vec3(c[0], c[1], c[2]);
 			view.Rotation = glm::vec3(c[3], c[4], 0.0f);
 			view.FieldOfView = s_EditorFieldOfView;
@@ -747,7 +747,7 @@ void ProcessSceneOperations()
 		if (!s_StartupSelectionDone && !selectName.empty())
 		{
 			s_StartupSelectionDone = true;
-			const EnvMapVulkanEntityID entity = FindEntityByName(s_Scene.GetRoots(), selectName);
+			const EntityID entity = FindEntityByName(s_Scene.GetRoots(), selectName);
 			if (entity != NoEntity)
 			{
 				s_EditorSelection.SelectOnly(entity);

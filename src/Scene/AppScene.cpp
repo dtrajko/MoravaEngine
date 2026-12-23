@@ -4,7 +4,7 @@
 #include "Core/EnginePaths.h"
 
 #include "H2M/Core/Events/ApplicationEvent.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 
 #include "Core/Application.h"
 #include "Mesh/MeshData.h"
@@ -290,7 +290,7 @@ void AppScene::SetupTextures()
 
 void AppScene::SetCamera()
 {
-	m_Camera = new Camera(sceneSettings.cameraPosition, glm::vec3(0.0f, 1.0f, 0.0f),
+	m_Camera = new FlyCamera(sceneSettings.cameraPosition, glm::vec3(0.0f, 1.0f, 0.0f),
 		sceneSettings.cameraStartYaw, sceneSettings.cameraStartPitch);
 	
 	m_CameraController = new CameraController(m_Camera, m_AspectRatio, sceneSettings.cameraMoveSpeed, 0.1f);
@@ -438,7 +438,7 @@ void AppScene::RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceF
 	}
 }
 
-Camera* AppScene::GetCamera()
+FlyCamera* AppScene::GetCamera()
 {
 	return m_Camera;
 }

@@ -41,7 +41,7 @@ layout (set = 0, binding = 3) uniform textureCube u_EnvIrradianceTex;
 #define u_EnvIrradianceTex samplerCube(u_EnvIrradianceTex, s_LinearRepeat)
 layout (set = 0, binding = 4) uniform texture2D u_BRDFLUTTexture;
 #define u_BRDFLUTTexture sampler2D(u_BRDFLUTTexture, s_LinearRepeat)
-// The sun's cascaded shadow map (EnvMapVulkanShadows.h): a layer per cascade, compared in the sampler (1 lit, 0 shadow)
+// The sun's cascaded shadow map (Shadows.h): a layer per cascade, compared in the sampler (1 lit, 0 shadow)
 layout (set = 0, binding = 6) uniform texture2DArray u_ShadowMap;
 #define u_ShadowMap sampler2DArrayShadow(u_ShadowMap, s_ShadowCompare)
 layout (std140, set = 0, binding = 7) uniform Shadows

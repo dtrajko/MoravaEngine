@@ -7,10 +7,10 @@
 
 #include "H2M/Core/Timestep.h"
 #include "H2M/Core/Events/Event.h"
-#include "H2M/Renderer/CameraH2M.h"
+#include "H2M/Renderer/Camera.h"
 
 
-class DX11CameraFP : public H2M::CameraH2M, public DX11InputListener
+class DX11CameraFP : public H2M::Camera, public DX11InputListener
 {
 public:
 	DX11CameraFP();

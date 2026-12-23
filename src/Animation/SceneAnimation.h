@@ -3,7 +3,7 @@
 #include "AnimationClip.h"
 #include "AnimatorController.h"
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include "H2M/Core/Ref.h"
 
@@ -13,7 +13,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 
 /**
  * A running game's animators (docs/engine/Game_Engine_Runtime_Guide.html, 6.4): for each entity with an AnimatorComponent
@@ -24,7 +24,7 @@ class EnvMapVulkanScene;
  * transition that may be taken is (those from Any State first, then the current state's), the states' clips move on by
  * the frame's time, the current state's clip (or a blend state's clips, by its parameter) is sampled and, while a
  * crossfade runs, blended with the state it came from. The layers then take over the nodes of their masks from the pose
- * under them, each by its weight; the model takes the pose (ModelH2M::SetPose) and draws it until Stop gives it back. A
+ * under them, each by its weight; the model takes the pose (Model::SetPose) and draws it until Stop gives it back. A
  * crossfade started during another one fades from the pose shown then, so there is no jump. A controller edited during
  * the game (the Animator panel) is taken at the next frame, its states and layers kept by name. The editor also runs one
  * outside the game (Sync each frame): its scene's animators in their entry states, as the game starts them.
@@ -39,9 +39,9 @@ class EnvMapVulkanScene;
 class SceneAnimation
 {
 public:
-	void Start(EnvMapVulkanScene& scene);
+	void Start(Scene& scene);
 	// Entities new in the running game (a prefab placed, 6.2): their animators, in their entry states
-	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
+	void AddEntities(const std::vector<EntityID>& entities);
 	// The editor's preview (edit mode: the entry states): the scene as edited since the last frame. Entities that got an
 	// Animator come in, and those that lost it, or whose controller file or model changed, go (or start again)
 	void Sync();
@@ -51,24 +51,24 @@ public:
 
 	enum class Result { Done, NoAnimator, NoParameter, NoState, NoLayer };
 	// A parameter, by name and type (a trigger: set, or reset with value 0)
-	Result SetParameter(EnvMapVulkanEntityID entity, const std::string& name, AnimatorParameterType type, float value);
-	Result GetParameter(EnvMapVulkanEntityID entity, const std::string& name, AnimatorParameterType type, float& value) const;
+	Result SetParameter(EntityID entity, const std::string& name, AnimatorParameterType type, float value);
+	Result GetParameter(EntityID entity, const std::string& name, AnimatorParameterType type, float& value) const;
 	// To a state at once, crossfading for fade seconds (0: a cut), whatever the transitions say; in the base (layer "") or
 	// in the layer of that name
-	Result Play(EnvMapVulkanEntityID entity, const std::string& state, float fade, const std::string& layer = std::string());
+	Result Play(EntityID entity, const std::string& state, float fade, const std::string& layer = std::string());
 
 	// A node of the entity's model (a bone: hand_r) in the world, as the frame's pose has it (its bind pose without an
 	// animator). False: the entity has no model with a skeleton, or no such node
-	bool GetNodeTransform(EnvMapVulkanEntityID entity, const std::string& node, glm::mat4& world) const;
+	bool GetNodeTransform(EntityID entity, const std::string& node, glm::mat4& world) const;
 	// The same in the model's bind pose, without a running animation (the Inspector placing an attachment)
-	static bool GetBindNodeTransform(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const std::string& node, glm::mat4& world);
+	static bool GetBindNodeTransform(const Scene& scene, EntityID entity, const std::string& node, glm::mat4& world);
 
 	// A pose from outside (SceneRagdolls: a ragdoll's), shown instead of the states' until cleared: the states stand still
 	// and fire no events; the attachments and GetNodeTransform follow it. False: the entity has no animator
-	bool SetPoseOverride(EnvMapVulkanEntityID entity, const AnimationPose& pose);
-	void ClearPoseOverride(EnvMapVulkanEntityID entity);
+	bool SetPoseOverride(EntityID entity, const AnimationPose& pose);
+	void ClearPoseOverride(EntityID entity);
 	// The pose an entity's animator shows (the last frame's; nullptr: no animator, or no pose yet)
-	const AnimationPose* GetPose(EnvMapVulkanEntityID entity) const;
+	const AnimationPose* GetPose(EntityID entity) const;
 
 	// What a layer does now
 	struct LayerInfo
@@ -94,13 +94,13 @@ public:
 		std::vector<LayerInfo> Layers;       // the layers over the base, in order
 		std::string Problem;                 // why it doesn't animate ("" when it does)
 	};
-	bool GetInfo(EnvMapVulkanEntityID entity, Info& info) const;
-	std::shared_ptr<AnimatorController> GetController(EnvMapVulkanEntityID entity) const;
+	bool GetInfo(EntityID entity, Info& info) const;
+	std::shared_ptr<AnimatorController> GetController(EntityID entity) const;
 
 	// The events the last Update fired, in order (cleared by the next one)
 	struct Event
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		std::string Name;
 		std::string State;
 	};
@@ -133,9 +133,9 @@ private:
 	};
 	struct Animator
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
-		H2M::Ref<H2M::ModelH2M> Model;
-		const H2M::ModelH2M* SourceModel = nullptr; // the entity's model when added, animated or not (Sync)
+		EntityID Entity = NoEntity;
+		H2M::Ref<H2M::Model> Model;
+		const H2M::Model* SourceModel = nullptr; // the entity's model when added, animated or not (Sync)
 		std::shared_ptr<AnimatorController> Controller;
 		std::string ControllerFile;
 		uint64_t Revision = 0;         // the controller's when bound (0: not yet)
@@ -150,7 +150,7 @@ private:
 		std::string Problem;
 	};
 
-	void AddEntity(EnvMapVulkanEntityID entity);
+	void AddEntity(EntityID entity);
 	// The controller's parameters, layers and states (again, after an edit): values, layers and states kept by name
 	void Bind(Animator& animator);
 	void BindMachine(Animator& animator, const AnimatorStateMachine& states, Machine& machine, bool rebinding);
@@ -168,8 +168,8 @@ private:
 	// The attachments' bones, where the frame's poses put them
 	void UpdateAttachments();
 
-	EnvMapVulkanScene* m_Scene = nullptr;
-	std::map<EnvMapVulkanEntityID, Animator> m_Animators;
+	Scene* m_Scene = nullptr;
+	std::map<EntityID, Animator> m_Animators;
 	std::vector<Event> m_Events;
 	std::vector<size_t> m_PassedEvents; // FireEvents' (kept: no allocation per frame)
 	AnimationPose m_BlendA, m_BlendB;   // a blend state's two clips (kept)

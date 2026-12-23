@@ -4,7 +4,7 @@
 #type vertex
 #version 450 core
 
-// The mesh vertex (ModelH2M's Vertex): the position and the texture coordinate
+// The mesh vertex (Model's Vertex): the position and the texture coordinate
 layout(location = 0) in vec3 a_Position;
 layout(location = 4) in vec2 a_TexCoord;
 layout(location = 7) in mat4 a_InstanceTransform;

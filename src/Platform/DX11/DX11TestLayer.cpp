@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "H2M/Renderer/Texture.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 
 #include "DX11Context.h"
 #include "DX11SwapChain.h"
@@ -18,8 +18,8 @@
 std::shared_ptr<DX11CameraFP> DX11TestLayer::s_Camera;
 glm::vec2 DX11TestLayer::s_StartMousePosition;
 H2M::Ref<DX11Mesh> DX11TestLayer::s_Mesh;
-H2M::Ref<H2M::ModelH2M> DX11TestLayer::s_MeshLight;
-H2M::Ref<H2M::ModelH2M> DX11TestLayer::s_SkyboxSphere;
+H2M::Ref<H2M::Model> DX11TestLayer::s_MeshLight;
+H2M::Ref<H2M::Model> DX11TestLayer::s_SkyboxSphere;
 // Render meshes with materials
 std::vector<RenderObject> DX11TestLayer::s_RenderObjectsWithMaterials;
 std::vector<H2M::Ref<DX11Material>> DX11TestLayer::s_ListMaterials;
@@ -76,11 +76,11 @@ void DX11TestLayer::OnAttach()
 
 	DX11InputSystem::Get()->ShowCursor(m_ShowMouseCursor = true);
 
-	H2M::Ref<H2M::ModelH2M> meshSphere = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/PardCode/sphere_hq.obj");
+	H2M::Ref<H2M::Model> meshSphere = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/PardCode/sphere_hq.obj");
 
 	/*
 	RenderObject renderObjectGladiator;
-	renderObjectGladiator.Mesh = H2M::Ref<H2M::ModelH2M>::Create("Models/Gladiator/Gladiator.fbx");
+	renderObjectGladiator.Mesh = H2M::Ref<H2M::Model>::Create("Models/Gladiator/Gladiator.fbx");
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_weapon_BaseColor.jpg"));
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_weapon_Normal.jpg"));
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_BaseColor.jpg"));
@@ -92,7 +92,7 @@ void DX11TestLayer::OnAttach()
 	m_RenderObjects.push_back(renderObjectGladiator);
 
 	RenderObject renderObjectCerberus;
-	renderObjectCerberus.Mesh = H2M::Ref<H2M::ModelH2M>::Create("Models/Cerberus/CerberusMaterials.fbx");
+	renderObjectCerberus.Mesh = H2M::Ref<H2M::Model>::Create("Models/Cerberus/CerberusMaterials.fbx");
 	renderObjectCerberus.Textures.push_back(renderObjectCerberus.Mesh->GetTextures().at(0));
 	renderObjectCerberus.Textures.push_back(renderObjectCerberus.Mesh->GetTextures().at(1));
 	renderObjectCerberus.Transform = glm::mat4(1.0f);
@@ -123,7 +123,7 @@ void DX11TestLayer::OnAttach()
 	*/
 
 	RenderObject renderObjectTerrain;
-	renderObjectTerrain.Mesh = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/PardCode/terrain.obj");
+	renderObjectTerrain.Mesh = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/PardCode/terrain.obj");
 	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/sand.jpg", true));
 	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/normal_blank.png", false));
 	renderObjectTerrain.Transform = glm::mat4(1.0f);
@@ -419,22 +419,22 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 
 			EntitySelection::s_SelectionContext.clear();
 
-			auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+			auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
 			for (auto e : meshEntities)
 			{
-				H2M::EntityH2M entity = { e, s_Scene.Raw() };
-				auto mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+				H2M::EntityLegacy entity = { e, s_Scene.Raw() };
+				auto mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
 				if (!mesh) {
 					continue;
 				}
 
-				std::vector<H2M::Ref<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
+				std::vector<H2M::Ref<H2M::MeshPart>>& submeshes = mesh->GetMeshes();
 				float lastT = std::numeric_limits<float>::max(); // Distance between camera and intersection in CastRay
 				// for (Hazel::Submesh& submesh : submeshes)
 				for (uint32_t i = 0; i < submeshes.size(); i++)
 				{
-					H2M::Ref<H2M::MeshH2M> submesh = submeshes[i];
-					auto transform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+					H2M::Ref<H2M::MeshPart> submesh = submeshes[i];
+					auto transform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
 					H2M::Ray ray = {
 						glm::inverse(transform * submesh->Transform) * glm::vec4(origin, 1.0f),
 						glm::inverse(glm::mat3(transform) * glm::mat3(submesh->Transform)) * direction
@@ -444,7 +444,7 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 					bool intersects = ray.IntersectsAABB(submesh->BoundingBox, t);
 					if (intersects)
 					{
-						const auto& triangleCache = ((H2M::ModelH2M*)mesh.Raw())->GetTriangleCache(i);
+						const auto& triangleCache = ((H2M::Model*)mesh.Raw())->GetTriangleCache(i);
 						if (triangleCache.size())
 						{
 							for (const auto& triangle : triangleCache)
@@ -473,7 +473,7 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 				OnSelected(EntitySelection::s_SelectionContext[0]);
 			}
 			else {
-				Ref<H2M::EntityH2M> meshEntity = GetMeshEntity();
+				Ref<H2M::EntityLegacy> meshEntity = GetMeshEntity();
 				if (meshEntity) {
 					s_CurrentlySelectedTransform = meshEntity->Transform().GetTransform();
 				}
@@ -532,14 +532,14 @@ void DX11TestLayer::OnSelected(const SelectedSubmesh& selectionContext)
 	s_Scene->SetSelectedEntity(selectionContext.Entity);
 }
 
-Ref<H2M::EntityH2M> DX11TestLayer::GetMeshEntity()
+Ref<H2M::EntityLegacy> DX11TestLayer::GetMeshEntity()
 {
-	Ref<H2M::EntityH2M> meshEntity;
-	auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+	Ref<H2M::EntityLegacy> meshEntity;
+	auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
 	if (meshEntities.size()) {
 		for (auto entt : meshEntities)
 		{
-			meshEntity = CreateRef<H2M::EntityH2M>(entt, s_Scene.Raw());
+			meshEntity = CreateRef<H2M::EntityLegacy>(entt, s_Scene.Raw());
 		}
 		return meshEntity;
 	}

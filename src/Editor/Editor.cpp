@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -39,7 +39,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 static uint32_t s_SeenEnvironmentVersion = 0; // the renderer's environment map the sun was last checked against
 
@@ -367,7 +367,7 @@ void Editor::OnImGuiRender()
 // The editor's part of a frame, before the renderer draws it (see OnUpdate): the camera entity and the sun follow the
 // editor's camera and the environment, and what the panels asked for in the last frame happens now, while the renderer
 // records nothing: models removed and loaded, pasting, New and Open, material files loaded, maps assigned, materials deleted.
-void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
+void EditorPreFrame(H2M::Camera* camera, float frameTime)
 {
 	// Play, Step and Stop asked for in the last frame, then the game's frame (see EditorPlayMode.cpp)
 	UpdatePlayMode(camera, frameTime);
@@ -418,9 +418,9 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 	bool texturesMayBeUnused = false;
 
 	// Model / mesh removal and model loading requested from the Models and Meshes panel
-	const std::vector<EnvMapVulkanEntityID> removeEntities = std::move(s_PendingRemoveEntities);
+	const std::vector<EntityID> removeEntities = std::move(s_PendingRemoveEntities);
 	s_PendingRemoveEntities.clear();
-	for (EnvMapVulkanEntityID entity : removeEntities)
+	for (EntityID entity : removeEntities)
 	{
 		if (!s_Scene.Exists(entity))
 		{
@@ -430,8 +430,8 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 		// so the model goes
 		if (s_Scene.Has<MeshPartComponent>(entity))
 		{
-			const EnvMapVulkanEntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+			const EntityID modelEntity = s_Scene.GetParent(entity);
+			H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
 			if (model && model->GetMeshes().size() <= 1 && s_Scene.Has<ModelComponent>(modelEntity))
 			{
 				Log::GetLogger()->info("Mesh '{0}' was the last one of model '{1}': the model is removed", s_Scene.Get<NameComponent>(entity).Name,
@@ -449,15 +449,15 @@ void EditorPreFrame(H2M::CameraH2M* camera, float frameTime)
 			}
 			// Only a part of a model: its geometry stays in the model's buffers, so nothing on the GPU is freed. The mesh
 			// leaves the model's list, so the parts after it move up by one.
-			const EnvMapVulkanEntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+			const EntityID modelEntity = s_Scene.GetParent(entity);
+			H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
 			const uint32_t index = part->MeshIndex;
 			if (model && index < model->GetMeshes().size() && model->GetMeshes().size() > 1)
 			{
 				Log::GetLogger()->info("Mesh '{0}' removed from model '{1}'", s_Scene.Get<NameComponent>(entity).Name, s_Scene.Get<ModelComponent>(modelEntity).FilePath);
 				model->RemoveMesh(index);
 				s_Scene.DestroyEntity(entity);
-				for (EnvMapVulkanEntityID sibling : s_Scene.GetChildren(modelEntity))
+				for (EntityID sibling : s_Scene.GetChildren(modelEntity))
 				{
 					MeshPartComponent* other = s_Scene.TryGet<MeshPartComponent>(sibling);
 					if (other && other->MeshIndex > index)
@@ -555,14 +555,14 @@ void ExtractLights()
 }
 
 // The water is an entity with a WaterComponent: its settings, and its placement as the entity's transform (see
-// EnvMapVulkanSceneData::ReadWater). The editing code (Water panel, gizmo) edits s_WaterSettings and writes it back with CommitWater.
+// SceneData::ReadWater). The editing code (Water panel, gizmo) edits s_WaterSettings and writes it back with CommitWater.
 void ExtractWater()
 {
 	s_WaterEntity = ReadWater(s_Scene, s_WaterSettings);
 	s_WaterSelected = s_WaterEntity != NoEntity && s_EditorSelection.GetPrimary() == s_WaterEntity;
 }
 
-// The probe volume, handled like the water (see EnvMapVulkanSceneData::ReadProbeVolume): the Inspector and the
+// The probe volume, handled like the water (see SceneData::ReadProbeVolume): the Inspector and the
 // gizmo edit s_ProbeVolumeSettings and write it back with CommitProbeVolume
 void ExtractProbeVolume()
 {
@@ -605,7 +605,7 @@ void Editor::Shutdown()
 	s_PendingMaterialTextures.clear();
 }
 
-void Editor::OnUpdate(H2M::CameraH2M* camera, float frameTime)
+void Editor::OnUpdate(H2M::Camera* camera, float frameTime)
 {
 	s_Camera = camera;
 	EditorPreFrame(camera, frameTime);

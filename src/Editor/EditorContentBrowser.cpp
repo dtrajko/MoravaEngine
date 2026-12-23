@@ -11,8 +11,8 @@
 #include "Core/EnginePaths.h"
 
 #include "Renderer/RenderTexture.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Project/Project.h"
 
@@ -114,8 +114,8 @@ static void Scan(const fs::path& folder)
 static ImU32 GetFileColor(const ContentEntry& entry)
 {
 	const std::string& e = entry.Extension;
-	if (e == EnvMapVulkanSceneSerializer::PrefabExtension)                return IM_COL32(115, 190, 255, 255);
-	if (e == EnvMapVulkanSceneSerializer::FileExtension)                  return IM_COL32(110, 200, 120, 255);
+	if (e == SceneSerializer::PrefabExtension)                return IM_COL32(115, 190, 255, 255);
+	if (e == SceneSerializer::FileExtension)                  return IM_COL32(110, 200, 120, 255);
 	if (e == ".cs" || e == ".csproj")                                    return IM_COL32(180, 140, 255, 255);
 	if (e == ".wav" || e == ".mp3" || e == ".ogg" || e == ".flac")       return IM_COL32(80, 220, 200, 255);
 	if (e == ".png" || e == ".jpg" || e == ".jpeg" || e == ".tga" || e == ".hdr" || e == ".bmp") return IM_COL32(240, 170, 90, 255);
@@ -123,7 +123,7 @@ static ImU32 GetFileColor(const ContentEntry& entry)
 	if (e == RenderTexture::FileExtension)                   return IM_COL32(240, 200, 110, 255);
 	if (e == AnimatorController::FileExtension)                          return IM_COL32(255, 160, 220, 255);
 	if (e == Project::FileExtension || e == ".minput")                   return IM_COL32(220, 220, 120, 255);
-	if (EnvMapVulkanSceneLoader::IsModelFile(entry.Path.u8string()))     return IM_COL32(200, 200, 215, 255);
+	if (SceneLoader::IsModelFile(entry.Path.u8string()))     return IM_COL32(200, 200, 215, 255);
 	return IM_COL32(150, 150, 155, 255);
 }
 
@@ -162,7 +162,7 @@ static void DrawIcon(ImDrawList* drawList, const ImVec2& min, float size, const 
 static void OpenEntry(const ContentEntry& entry)
 {
 	const std::string path = entry.Path.lexically_normal().generic_u8string();
-	if (entry.Extension == EnvMapVulkanSceneSerializer::FileExtension)
+	if (entry.Extension == SceneSerializer::FileExtension)
 	{
 		RequestOpenScene(path);
 	}
@@ -190,7 +190,7 @@ static void OpenEntry(const ContentEntry& entry)
 	{
 		RequestOpenProject(path);
 	}
-	else if (EnvMapVulkanSceneLoader::IsModelFile(path))
+	else if (SceneLoader::IsModelFile(path))
 	{
 		s_PendingModelFilename = path; // loaded at the start of the next frame, where the camera looks
 		s_PendingModelGroundPosition.reset();
@@ -208,14 +208,14 @@ static void OpenEntry(const ContentEntry& entry)
 static const char* GetOpenHint(const ContentEntry& entry)
 {
 	if (entry.Directory)                                                 return "Double-click: open the folder";
-	if (entry.Extension == EnvMapVulkanSceneSerializer::FileExtension)  return "Double-click: open the scene";
+	if (entry.Extension == SceneSerializer::FileExtension)  return "Double-click: open the scene";
 	if (IsPrefabFile(entry.Path.u8string()))                            return "Double-click: place it where the camera looks.\nDrag it onto the viewport or the Scene Hierarchy";
 	if (entry.Extension == ".cs")                                        return "Double-click: open it in the code editor";
 	if (entry.Extension == ".hdr")                                       return "Double-click: the environment map";
 	if (entry.Extension == ".mmat")                                      return "Double-click: load it into the Material Library";
 	if (entry.Extension == AnimatorController::FileExtension)            return "Double-click: edit it in the Animator panel.\nDrag it onto an Animator's controller (Inspector)";
 	if (entry.Extension == Project::FileExtension)                       return "Double-click: open the project";
-	if (EnvMapVulkanSceneLoader::IsModelFile(entry.Path.u8string()))    return "Double-click: load the model.\nDrag it onto the viewport to place it";
+	if (SceneLoader::IsModelFile(entry.Path.u8string()))    return "Double-click: load the model.\nDrag it onto the viewport to place it";
 	return "Double-click: open it in the system's program. Drag it onto a field that takes it";
 }
 
@@ -366,7 +366,7 @@ void OnImGuiRenderContentBrowser()
 	{
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(s_EntityPayload))
 		{
-			const EnvMapVulkanEntityID entity = *(const EnvMapVulkanEntityID*)payload->Data;
+			const EntityID entity = *(const EntityID*)payload->Data;
 			if (s_Scene.Exists(entity))
 			{
 				RequestPrefabOperation(PrefabOperation::Save, entity, GetNewPrefabFile(folder.generic_u8string(), s_Scene.Get<NameComponent>(entity).Name));

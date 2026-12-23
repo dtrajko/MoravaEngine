@@ -81,7 +81,7 @@ static H2M::Ref<MoravaFramebuffer> s_PostProcessingFramebuffer;
 
 // ImGuizmo
 static glm::mat4* s_ImGuizmoTransform = nullptr;
-static H2M::Ref<H2M::MeshH2M> s_SelectedSubmesh;
+static H2M::Ref<H2M::MeshPart> s_SelectedSubmesh;
 static SelectionMode s_SelectionMode = SelectionMode::Entity;
 
 /**** END variables from Scene.cpp ****/
@@ -107,7 +107,7 @@ static glm::vec2 s_ImGuiViewportMain;
 void DX11Renderer::SubmitMesh(RenderObject renderObject)
 {
 	// Temporary code - populate selected submesh
-	std::vector<H2M::Ref<H2M::MeshH2M>>& submeshes = renderObject.Mesh->GetMeshes();
+	std::vector<H2M::Ref<H2M::MeshPart>>& submeshes = renderObject.Mesh->GetMeshes();
 	s_SelectedSubmesh = submeshes[0];
 
 	s_RenderObjects.push_back(renderObject);
@@ -242,12 +242,12 @@ void DX11Renderer::Shutdown()
 {
 }
 
-void DX11Renderer::SelectEntity(H2M::EntityH2M e)
+void DX11Renderer::SelectEntity(H2M::EntityLegacy e)
 {
 	Log::GetLogger()->info("DX11Renderer::SelectEntity called!");
 }
 
-void DX11Renderer::OnEntityDeleted(H2M::EntityH2M e)
+void DX11Renderer::OnEntityDeleted(H2M::EntityLegacy e)
 {
 	if (EntitySelection::s_SelectionContext.size())
 	{
@@ -435,7 +435,7 @@ void DX11Renderer::Update()
 }
 
 // TODO: Temporary method until composite rendering is enabled
-void DX11Renderer::Draw(H2M::CameraH2M* camera)
+void DX11Renderer::Draw(H2M::Camera* camera)
 {
 	Update(); // Ideally, it should be called separately, before the Draw() method
 
@@ -558,14 +558,14 @@ void DX11Renderer::DisplaySubmeshMaterialSelector(bool* p_open)
 		std::string entityTag = "N/A";
 		std::string meshName = "N/A";
 		SubmeshUUID submeshUUID = "N/A";
-		H2M::EntityH2M entity = {};
+		H2M::EntityLegacy entity = {};
 
 		if (EntitySelection::s_SelectionContext.size())
 		{
 			SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
 			entity = selectedSubmesh.Entity;
-			entityTag = selectedSubmesh.Entity.GetComponent<H2M::TagComponentH2M>().Tag;
+			entityTag = selectedSubmesh.Entity.GetComponent<H2M::TagComponentLegacy>().Tag;
 			meshName = (selectedSubmesh.Mesh) ? selectedSubmesh.Mesh->MeshName : "N/A";
 			if (selectedSubmesh.Mesh)
 			{
@@ -715,7 +715,7 @@ void DX11Renderer::UpdateImGuizmo()
 		SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
 		// Entity transform
-		auto& transformComponent = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentH2M>();
+		auto& transformComponent = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentLegacy>();
 		glm::mat4 entityTransform = transformComponent.GetTransform();
 
 		// Snapping
@@ -832,7 +832,7 @@ void DX11Renderer::DrawEntityNode(const std::string name)
 	}
 }
 
-void DX11Renderer::DrawToScreen(H2M::CameraH2M* camera)
+void DX11Renderer::DrawToScreen(H2M::Camera* camera)
 {
 	ClearRenderTargetColorSwapChain(0.2f, 0.2f, 0.2f, 1.0f); // dark gray
 	ClearDepthStencilSwapChain();
@@ -976,11 +976,11 @@ std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> DX11Renderer::
 	return std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>>();
 }
 
-void DX11Renderer::RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform)
+void DX11Renderer::RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform)
 {
 }
 
-void DX11Renderer::RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform)
+void DX11Renderer::RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform)
 {
 }
 
@@ -1170,7 +1170,7 @@ void DX11Renderer::DrawTriangleStrip(uint32_t vertexCount, uint32_t startVertexI
 	DX11Context::Get()->GetDX11DeviceContext()->Draw((UINT)vertexCount, (UINT)startVertexIndex);
 }
 
-void DX11Renderer::DrawToFramebuffer(H2M::CameraH2M* camera)
+void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 {
 	/**** BEGIN DirectX 11 rendering ****/
 
@@ -1321,21 +1321,21 @@ void DX11Renderer::RenderMeshesECS()
 
 	H2M::Ref<DX11Shader> dx11Shader = s_PipelineIlluminated->GetSpecification().Shader.As<DX11Shader>();
 
-	auto meshEntities = DX11TestLayer::s_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+	auto meshEntities = DX11TestLayer::s_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
 
 	// Render all entities with mesh component
 	if (meshEntities.size())
 	{
 		for (auto entt : meshEntities)
 		{
-			H2M::EntityH2M entity = { entt, DX11TestLayer::s_Scene.Raw() };
-			auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+			H2M::EntityLegacy entity = { entt, DX11TestLayer::s_Scene.Raw() };
+			auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
 
 			if (meshComponent.Mesh)
 			{
 				glm::mat4 entityTransform = glm::mat4(1.0f);
-				if (entity && entity.HasComponent<H2M::TransformComponentH2M>()) {
-					entityTransform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+				if (entity && entity.HasComponent<H2M::TransformComponentLegacy>()) {
+					entityTransform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
 				}
 
 				RenderObject renderObject = {};
@@ -1376,7 +1376,7 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 	pipeline->Bind();
 	dx11meshIB->Bind();
 
-	for (H2M::Ref<H2M::MeshH2M> submesh : renderObject.Mesh->GetMeshes())
+	for (H2M::Ref<H2M::MeshPart> submesh : renderObject.Mesh->GetMeshes())
 	{
 		// World/Model/Transform matrix
 		s_ConstantBufferLayout.Model = renderObject.Transform;

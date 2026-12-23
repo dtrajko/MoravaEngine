@@ -9,7 +9,7 @@
 #include "H2M/Renderer/SceneRendererLegacy.h"
 #include "H2M/Scene/SceneLegacy.h"
 
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 
 
 namespace H2M {
@@ -41,7 +41,7 @@ namespace H2M {
 
 	struct SceneRendererCameraVulkan
 	{
-		CameraH2M Camera;
+		H2M::Camera Camera;
 		glm::mat4 ViewMatrix;
 		float Near, Far;
 		float FOV;
@@ -78,11 +78,11 @@ namespace H2M {
 		static void EndScene();
 		void UpdateHBAOData();
 
-		static void SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
-		static void SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent);
+		static void SubmitMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent);
+		static void SubmitSelectedMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent);
 
-		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<ShaderMaterial> overrideMaterial = Ref<ShaderMaterial>());
-		static void SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform = glm::mat4(1.0f));
+		static void SubmitMesh(Ref<Model> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<ShaderMaterial> overrideMaterial = Ref<ShaderMaterial>());
+		static void SubmitSelectedMesh(Ref<Model> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
 		static Ref<RenderPass> GetFinalRenderPass();
 		static Ref<Texture2D> GetFinalPassImage(); // previously: GetFinalColorBuffer

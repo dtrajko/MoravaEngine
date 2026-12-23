@@ -1,13 +1,13 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 #include "RHI/RHIDevice.h"
 
 #include <cstdint>
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 
 namespace PassHelpers
 {
@@ -39,7 +39,7 @@ namespace Trails
 
 	// Each frame, before the frame's commands are recorded. deltaTime: real seconds since the last frame; gameRunning and
 	// timeScale: the game's (SetGameTime); selection: the editor's (the preview's trails); frameSlot: the frame in flight
-	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
+	void Update(Scene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EntityID>& selection,
 		uint32_t frameSlot);
 
 	// Inside the scene pass (target: its formats, the pipeline is made for them), after the opaque meshes: the marks, over

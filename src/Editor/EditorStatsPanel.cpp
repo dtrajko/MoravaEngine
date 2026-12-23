@@ -6,9 +6,9 @@
 #include "Renderer/MeshInstancing.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/CpuStats.h"
@@ -40,7 +40,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // Colors of the top-level passes (the timeline and the table's markers)
 static ImU32 GetPassColor(int index)
@@ -511,9 +511,9 @@ void OnImGuiRenderRendererStats()
 	ImGui::SeparatorText("Scene");
 	uint32_t modelCount = 0, meshCount = 0;
 	uint64_t triangleCount = 0;
-	for (EnvMapVulkanEntityID model : GetModels(s_Scene))
+	for (EntityID model : GetModels(s_Scene))
 	{
-		if (H2M::Ref<H2M::ModelH2M> modelRef = GetModel(s_Scene, model))
+		if (H2M::Ref<H2M::Model> modelRef = GetModel(s_Scene, model))
 		{
 			modelCount++;
 			for (const auto& mesh : modelRef->GetMeshes())

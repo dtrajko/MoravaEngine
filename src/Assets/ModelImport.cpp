@@ -93,7 +93,7 @@ namespace ModelImport
 
 		for (uint32_t i = 0; i < source->mNumVertices; i++)
 		{
-			H2M::VertexH2M vertex = {};
+			H2M::Vertex vertex = {};
 			vertex.Position = { source->mVertices[i].x, source->mVertices[i].y, source->mVertices[i].z };
 			if (source->HasNormals())
 			{
@@ -132,7 +132,7 @@ namespace ModelImport
 			const aiFace& face = source->mFaces[i];
 			if (face.mNumIndices != 3)
 			{
-				Log::GetLogger()->error("ModelH2M: the face contains invalid number of indices (expected: 3, detected: {0})!", face.mNumIndices);
+				Log::GetLogger()->error("Model: the face contains invalid number of indices (expected: 3, detected: {0})!", face.mNumIndices);
 				continue;
 			}
 			data.Indices.push_back({ face.mIndices[0], face.mIndices[1], face.mIndices[2] });
@@ -180,7 +180,7 @@ namespace ModelImport
 			{
 				data.AnimatedVertices[vertex].NormalizeWeights();
 			}
-			Log::GetLogger()->info("ModelH2M: '{0}': {1} vertices have more than four bone weights: the largest four are kept", path, trimmedVertices.size());
+			Log::GetLogger()->info("Model: '{0}': {1} vertices have more than four bone weights: the largest four are kept", path, trimmedVertices.size());
 		}
 	}
 

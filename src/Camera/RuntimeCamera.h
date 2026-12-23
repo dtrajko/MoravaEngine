@@ -6,7 +6,7 @@
 /**
  * RuntimeCamera bundles Camera and CameraController and shares the interface with EditorCamera  
  */
-class RuntimeCamera : public H2M::CameraH2M
+class RuntimeCamera : public H2M::Camera
 {
 public:
 	RuntimeCamera();

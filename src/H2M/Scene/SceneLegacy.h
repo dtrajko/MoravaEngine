@@ -10,12 +10,12 @@
 
 #include "H2M/Core/Ref.h"
 #include "H2M/Core/UUIDLegacy.h"
-#include "H2M/Editor/EditorCameraH2M.h"
+#include "H2M/Editor/EditorCameraLegacy.h"
 #include "H2M/Renderer/ShaderMaterial.h"
 #include "H2M/Renderer/SceneEnvironment.h"
 #include "H2M/Renderer/Texture.h"
-#include "H2M/Scene/ComponentsH2M.h"
-#include "H2M/Scene/SceneCameraH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
+#include "H2M/Scene/SceneCamera.h"
 
 #include "Shader/MoravaShader.h"
 
@@ -33,14 +33,14 @@ class b2World;
 namespace H2M
 {
 
-	struct LightH2M
+	struct SceneLightLegacy
 	{
 		glm::vec3 Direction;
 		glm::vec3 Radiance;
 		float Multiplier = 1.0f;
 	};
 
-	struct DirectionalLightH2M
+	struct SceneDirectionalLightLegacy
 	{
 		glm::vec3 Direction = { 0.0f, 0.0f, 0.0f };
 		glm::vec3 Radiance = { 0.0f, 0.0f, 0.0f };
@@ -50,7 +50,7 @@ namespace H2M
 		bool CastShadows = true;
 	};
 
-	struct PointLightH2M
+	struct ScenePointLightLegacy
 	{
 		glm::vec3 Position = { 0.0f, 0.0f, 0.0f };
 		float Multiplier = 0.0f;
@@ -63,24 +63,24 @@ namespace H2M
 		char Padding[3]{ 0, 0, 0 };
 	};
 
-	struct LightEnvironmentH2M
+	struct LightEnvironmentLegacy
 	{
-		DirectionalLightH2M DirectionalLights[4];
-		std::vector<PointLightH2M> PointLights;
+		SceneDirectionalLightLegacy DirectionalLights[4];
+		std::vector<ScenePointLightLegacy> PointLights;
 	};
 
-	class EntityH2M;
+	class EntityLegacy;
 	class SceneRendererLegacy;
 	class Renderer2D;
 
-	using EntityMapH2M = std::unordered_map<UUIDLegacy, entt::entity>;
+	using EntityMapLegacy = std::unordered_map<UUIDLegacy, entt::entity>;
 
 	// class SceneLegacy : public RefCounted
-	class SceneLegacy : public AssetH2M
+	class SceneLegacy : public Asset
 	{
 	public:
 		// Draws a mesh entity in OnUpdate (SCENE_HAZEL_ENV_MAP: EnvMapSceneRendererLegacy::SubmitEntity, set by its Init); nullptr: none
-		inline static void (*s_SubmitEntity)(EntityH2M entity) = nullptr;
+		inline static void (*s_SubmitEntity)(EntityLegacy entity) = nullptr;
 
 		SceneLegacy(const std::string& debugName = "SceneLegacy", bool isEditorScene = false, bool initalize = true);
 		~SceneLegacy();
@@ -88,12 +88,12 @@ namespace H2M
 		static Ref<SceneLegacy> Copy(Ref<SceneLegacy> other);
 		void CopyTo(Ref<SceneLegacy>& target); // Working on Hazel LIVE! #14
 
-		EntityH2M CreateEntity(const std::string& name = "");
-		EntityH2M CreateEntity(const std::string& name, Ref<SceneLegacy> scene);
-		EntityH2M CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name = "", bool runtimeMap = false);
-		void DestroyEntity(EntityH2M entity);
-		EntityH2M CloneEntity(EntityH2M entity);
-		void DuplicateEntity(EntityH2M entity); // Cherno's version, same as CloneEntity
+		EntityLegacy CreateEntity(const std::string& name = "");
+		EntityLegacy CreateEntity(const std::string& name, Ref<SceneLegacy> scene);
+		EntityLegacy CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name = "", bool runtimeMap = false);
+		void DestroyEntity(EntityLegacy entity);
+		EntityLegacy CloneEntity(EntityLegacy entity);
+		void DuplicateEntity(EntityLegacy entity); // Cherno's version, same as CloneEntity
 
 		void Init();
 
@@ -106,22 +106,22 @@ namespace H2M
 
 		void OnUpdate(Timestep ts); // TODO: replaced by OnUpdateRuntime/OnUpdateEditor, should be removed
 		void OnUpdateRuntime(Timestep ts);
-		void OnUpdateEditor(Timestep ts, EditorCameraH2M& camera);
+		void OnUpdateEditor(Timestep ts, EditorCameraLegacy& camera);
 		void OnRenderRuntime(Ref<SceneRendererLegacy> renderer, Timestep ts);
-		void OnRenderEditor(Ref<SceneRendererLegacy> renderer, Timestep ts, const EditorCameraH2M& editorCamera);
+		void OnRenderEditor(Ref<SceneRendererLegacy> renderer, Timestep ts, const EditorCameraLegacy& editorCamera);
 		void OnEvent(Event& e);
 
 		void SetViewportSize(uint32_t width, uint32_t height);
 
 		void OnViewportResize(uint32_t width, uint32_t height);
 
-		EntityH2M GetPrimaryCameraEntity();
+		EntityLegacy GetPrimaryCameraEntity();
 
 		template<typename T>
-		void OnComponentAdded(EntityH2M entity, T& component);
+		void OnComponentAdded(EntityLegacy entity, T& component);
 
-		inline void SetCamera(const CameraH2M& camera) { m_Camera = camera; };
-		inline CameraH2M* GetCamera() { return &m_Camera; }
+		inline void SetCamera(const Camera& camera) { m_Camera = camera; };
+		inline Camera* GetCamera() { return &m_Camera; }
 
 		void SetSkyboxMaterial(Ref<ShaderMaterial> skyboxMaterial) { m_SkyboxMaterial = skyboxMaterial; }
 		Ref<ShaderMaterial> GetSkyboxMaterial() { return m_SkyboxMaterial; }
@@ -130,11 +130,11 @@ namespace H2M
 		inline const Environment& GetEnvironment() const { return m_Environment; }
 		void SetSkybox(const Ref<TextureCube>& skybox);
 
-		LightH2M& GetLight() { return m_Light; }
-		inline const LightH2M& GetLight() const { return m_Light; }
-		inline void SetLight(LightH2M light) { m_Light = light; };
+		SceneLightLegacy& GetLight() { return m_Light; }
+		inline const SceneLightLegacy& GetLight() const { return m_Light; }
+		inline void SetLight(SceneLightLegacy light) { m_Light = light; };
 
-		EntityH2M GetMainCameraEntity();
+		EntityLegacy GetMainCameraEntity();
 
 		inline void SetSkyboxLod(float LOD) { m_SkyboxLod = LOD; }
 		float& GetSkyboxLod() { return m_SkyboxLod; }
@@ -146,22 +146,22 @@ namespace H2M
 			return m_Registry.view<Components...>();
 		}
 
-		EntityH2M FindEntityByTag(const std::string& tag);
-		EntityH2M FindEntityByUUID(UUIDLegacy id);
+		EntityLegacy FindEntityByTag(const std::string& tag);
+		EntityLegacy FindEntityByUUID(UUIDLegacy id);
 
-		void ConvertToLocalSpace(EntityH2M entity);
-		void ConvertToWorldSpace(EntityH2M entity);
-		glm::mat4 GetTransformRelativeToParent(EntityH2M entity);
-		glm::mat4 GetWorldSpaceTransformMatrix(EntityH2M entity);
-		TransformComponentH2M GetWorldSpaceTransform(EntityH2M entity);
+		void ConvertToLocalSpace(EntityLegacy entity);
+		void ConvertToWorldSpace(EntityLegacy entity);
+		glm::mat4 GetTransformRelativeToParent(EntityLegacy entity);
+		glm::mat4 GetWorldSpaceTransformMatrix(EntityLegacy entity);
+		TransformComponentLegacy GetWorldSpaceTransform(EntityLegacy entity);
 
-		void ParentEntity(EntityH2M entity, EntityH2M parent);
-		void UnparentEntity(EntityH2M entity, bool convertToWorldSpace = true);
+		void ParentEntity(EntityLegacy entity, EntityLegacy parent);
+		void UnparentEntity(EntityLegacy entity, bool convertToWorldSpace = true);
 
-		const EntityMapH2M& GetEntityMapH2M() const { return m_EntityIDMap; }
+		const EntityMapLegacy& GetEntityMap() const { return m_EntityIDMap; }
 		
 		// Temporary/experimental
-		virtual void OnEntitySelected(EntityH2M entity);
+		virtual void OnEntitySelected(EntityLegacy entity);
 
 		UUIDLegacy GetUUID() const { return m_SceneID; }
 
@@ -178,8 +178,8 @@ namespace H2M
 		// Editor-specific
 		void SetSelectedEntity(entt::entity entity) { m_SelectedEntity = entity; }
 
-		static AssetTypeH2M GetStaticType() { return AssetTypeH2M::Scene; }
-		// virtual AssetTypeH2M GetAssetType() const override { return GetStaticType(); }
+		static AssetTypeLegacy GetStaticType() { return AssetTypeLegacy::Scene; }
+		// virtual AssetTypeLegacy GetAssetType() const override { return GetStaticType(); }
 
 		const std::string& GetName() const { return m_Name; }
 		void SetName(const std::string& name) { m_Name = name; }
@@ -197,11 +197,11 @@ namespace H2M
 		uint32_t m_ViewportWidth = 0;
 		uint32_t m_ViewportHeight = 0;
 
-		EntityMapH2M m_EntityIDMap;
+		EntityMapLegacy m_EntityIDMap;
 
 	private:
-		CameraH2M m_Camera;
-		LightH2M m_Light;
+		Camera m_Camera;
+		SceneLightLegacy m_Light;
 		float m_LightMultiplier = 0.3f;
 
 		Environment m_Environment;
@@ -213,13 +213,13 @@ namespace H2M
 
 		entt::entity m_SelectedEntity;
 
-		EntityH2M* m_PhysicsBodyEntityBuffer = nullptr;
+		EntityLegacy* m_PhysicsBodyEntityBuffer = nullptr;
 
 		std::string m_DebugName;
 
-		LightEnvironmentH2M m_LightEnvironment;
+		LightEnvironmentLegacy m_LightEnvironment;
 
-		EntityH2M* m_Physics2DBodyEntityBuffer = nullptr;
+		EntityLegacy* m_Physics2DBodyEntityBuffer = nullptr;
 
 		std::vector<std::function<void()>> m_PostUpdateQueue;
 
@@ -231,10 +231,10 @@ namespace H2M
 
 		b2WorldId m_WorldId;
 
-		friend class EntityH2M;
+		friend class EntityLegacy;
 		friend class SceneRendererLegacy;
 		friend class SceneHierarchyPanelH2M;
-		friend class SceneSerializerH2M;
+		friend class SceneSerializerLegacy;
 		friend class EnvMapSceneRendererLegacy;
 
 	};

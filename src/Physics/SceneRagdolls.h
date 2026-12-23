@@ -2,7 +2,7 @@
 
 #include "Animation/AnimationClip.h"
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include <Jolt/Jolt.h>
 #include <Jolt/Physics/Ragdoll/Ragdoll.h>
@@ -15,7 +15,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 class RagdollGroupFilter;
 class SceneAnimation;
 class ScenePhysics;
@@ -58,7 +58,7 @@ public:
 	SceneRagdolls(const SceneRagdolls&) = delete;
 	SceneRagdolls& operator=(const SceneRagdolls&) = delete;
 
-	void Start(EnvMapVulkanScene& scene, ScenePhysics& physics, SceneAnimation& animation);
+	void Start(Scene& scene, ScenePhysics& physics, SceneAnimation& animation);
 	void Stop();
 	bool IsRunning() const { return m_Scene != nullptr; }
 
@@ -68,16 +68,16 @@ public:
 	// The model entity's ragdoll (it has one already: true, nothing changes), pushed by impulse (N s, 0: none) at point
 	// (in the world: the part nearest to it takes it), falling as fall says. False: no game runs, the entity has no
 	// animated model, or fewer than two hitboxes on its bones
-	bool Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall = Fall());
+	bool Create(EntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall = Fall());
 	// Gone: the model animated again by its animator (false: it had no ragdoll)
-	bool Remove(EnvMapVulkanEntityID entity);
-	bool Has(EnvMapVulkanEntityID entity) const { return m_Ragdolls.count(entity) != 0; }
+	bool Remove(EntityID entity);
+	bool Has(EntityID entity) const { return m_Ragdolls.count(entity) != 0; }
 	// Every part at rest (asleep). False: no ragdoll
-	bool IsResting(EnvMapVulkanEntityID entity, bool& resting) const;
+	bool IsResting(EntityID entity, bool& resting) const;
 	// A bone of it (a part's, or a bone between parts: its part is the nearest one up the skeleton) toward target in the
 	// world: its part given the speed that takes the bone there in about a tenth of a second, at most maxSpeed (m/s). Each
 	// frame it is pulled; let go, it falls as it will. False: no ragdoll, or no such bone
-	bool Pull(EnvMapVulkanEntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed);
+	bool Pull(EntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed);
 
 	// After each physics step of dt seconds: where the parts are (and were, for drawing between the steps); the muscles
 	// that hold a slumping one weaker
@@ -91,7 +91,7 @@ private:
 	struct Part
 	{
 		int Node = -1;                                 // the skeleton's node it moves
-		EnvMapVulkanEntityID Hitbox = NoEntity;        // the hitbox it was made from (and stands in for)
+		EntityID Hitbox = NoEntity;        // the hitbox it was made from (and stands in for)
 		JPH::BodyID Body;
 		glm::mat4 BodyToNode = glm::mat4(1.0f);        // the node in the body's space (its scale too)
 		glm::vec3 PreviousPosition = glm::vec3(0.0f), Position = glm::vec3(0.0f);
@@ -99,7 +99,7 @@ private:
 	};
 	struct Instance
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		uint32_t Group = 0;                            // its collision group
 		JPH::Ref<JPH::RagdollSettings> Settings;
 		JPH::Ref<JPH::Ragdoll> Ragdoll;
@@ -125,10 +125,10 @@ private:
 	// The part that moves a node: its own, or the nearest one up the skeleton's (-1: none)
 	static int FindPart(const AnimationSkeleton& skeleton, const Instance& instance, int node);
 
-	EnvMapVulkanScene* m_Scene = nullptr;
+	Scene* m_Scene = nullptr;
 	ScenePhysics* m_Physics = nullptr;
 	SceneAnimation* m_Animation = nullptr;
 	JPH::Ref<RagdollGroupFilter> m_Filter;
-	std::map<EnvMapVulkanEntityID, Instance> m_Ragdolls;
+	std::map<EntityID, Instance> m_Ragdolls;
 	uint32_t m_NextGroup = 1;
 };

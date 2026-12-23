@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/glm.hpp>
@@ -13,7 +13,7 @@ class CameraController
 
 public:
 	CameraController() = default;
-	CameraController(H2M::CameraH2M* camera, float aspectRatio, float moveSpeed, float turnSpeed);
+	CameraController(H2M::Camera* camera, float aspectRatio, float moveSpeed, float turnSpeed);
 	virtual ~CameraController();
 
 	virtual void Update();
@@ -22,7 +22,7 @@ public:
 	virtual void KeyControl(bool* keys, float deltaTime);
 	virtual void MouseControl(bool* buttons, float xChange, float yChange);
 	virtual void MouseScrollControl(bool* keys, float deltaTime, float xOffset, float yOffset);
-	inline H2M::CameraH2M* GetCamera() { return m_Camera; };
+	inline H2M::Camera* GetCamera() { return m_Camera; };
 	void InvertPitch();
 	void InvertRoll();
 	inline void SetUnlockRotation(bool unlockRotation) { m_UnlockRotation = unlockRotation; };
@@ -37,7 +37,7 @@ protected:
 	void CalculateFront();
 
 protected:
-	H2M::CameraH2M* m_Camera;
+	H2M::Camera* m_Camera;
 
 	float m_ZoomLevel = 1.0f;
 

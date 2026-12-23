@@ -43,7 +43,7 @@ void ParticleSystemCherno::OnUpdate(float ts)
 	}
 }
 
-void ParticleSystemCherno::OnRender(Camera* camera, H2M::Ref<MoravaShader> shader)
+void ParticleSystemCherno::OnRender(FlyCamera* camera, H2M::Ref<MoravaShader> shader)
 {
 	for (auto& particle : m_ParticlePool)
 	{

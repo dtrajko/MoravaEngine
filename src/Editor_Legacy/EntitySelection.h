@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Renderer/Model.h"
+#include "H2M/Scene/EntityLegacy.h"
 #include "H2M/Scene/SceneLegacy.h"
 
 #include <vector>
@@ -9,8 +9,8 @@
 
 struct SelectedSubmesh
 {
-	H2M::EntityH2M Entity;
-	H2M::Ref<H2M::MeshH2M> Mesh;
+	H2M::EntityLegacy Entity;
+	H2M::Ref<H2M::MeshPart> Mesh;
 	float Distance;
 };
 

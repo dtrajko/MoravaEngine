@@ -57,7 +57,7 @@ const std::vector<std::string>& GetProjectScenes(const Project& project)
 		std::error_code error;
 		for (std::filesystem::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error))
 		{
-			if (it->is_regular_file(error) && it->path().extension() == EnvMapVulkanSceneSerializer::FileExtension)
+			if (it->is_regular_file(error) && it->path().extension() == SceneSerializer::FileExtension)
 			{
 				scenes.push_back(ProjectPaths::Normalize(it->path().generic_string()));
 			}

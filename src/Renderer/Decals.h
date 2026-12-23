@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include <glm/glm.hpp>
 
@@ -9,7 +9,7 @@
 
 namespace RHI { class BindingSet; class CommandList; class Texture; }
 
-class EnvMapVulkanScene;
+class Scene;
 class GBuffer;
 
 /**
@@ -34,7 +34,7 @@ namespace Decals
 	void Shutdown();
 
 	// Each frame, before the frame's commands are recorded: the decals into the frame slot's buffer
-	void Update(EnvMapVulkanScene& scene, uint32_t frameSlot);
+	void Update(Scene& scene, uint32_t frameSlot);
 
 	// Outside the scene's render pass, its depth in DepthRead | ShaderResource (tested read-only, sampled): the decals into
 	// the scene's color (left in ShaderResource). frameSet: set 0 (per frame); viewProjection: the main view's as drawn

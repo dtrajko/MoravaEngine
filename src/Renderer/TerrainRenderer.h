@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 
 namespace RHI { class BindingSet; }
@@ -10,16 +10,16 @@ namespace RHI { class BindingSet; }
 #include <cstdint>
 
 
-class EnvMapVulkanScene;
+class Scene;
 namespace H2M
 {
-	class ModelH2M;
+	class Model;
 }
 
 /**
  * The terrains of the scene in the renderer (EditorAppScene; TerrainComponent, World/Terrain.h). Update, at the start of
- * each frame, makes what a terrain's settings ask for: its heights and its chunks (a ModelH2M made in memory) when the shape
- * changed, and its layers' materials found by ID. The chunks are then drawn as any model's meshes (EnvMapVulkanSceneData
+ * each frame, makes what a terrain's settings ask for: its heights and its chunks (a Model made in memory) when the shape
+ * changed, and its layers' materials found by ID. The chunks are then drawn as any model's meshes (SceneData
  * lists the terrains with the models): the shadows, the culling, the ray tracing and the probes take them as they are.
  *
  * What differs is the look. The passes that shade a mesh's surface (the G-buffer prepass, the scene pass, the water's
@@ -35,16 +35,16 @@ namespace TerrainRenderer
 {
 	// The terrains' heights, chunks and layer materials, as their settings ask. Before any command buffer of the frame is
 	// recorded (a changed map waits for the GPU before the set is written)
-	void Update(EnvMapVulkanScene& scene);
+	void Update(Scene& scene);
 	void Shutdown();
 
 	// The guides of a terrain (TerrainComponent::Guides): what they are now, cheaply (each frame: their models and where they
 	// are from the terrain, not their triangles; 0: none), and their triangles in the terrain's space
-	uint64_t GetGuidesHash(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const TerrainComponent& terrain);
-	TerrainGuides GatherGuides(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const TerrainComponent& terrain);
+	uint64_t GetGuidesHash(const Scene& scene, EntityID entity, const TerrainComponent& terrain);
+	TerrainGuides GatherGuides(const Scene& scene, EntityID entity, const TerrainComponent& terrain);
 	// The heights its settings and guides give, made again when either changed (the renderer, physics: a game can start
 	// before the first frame is drawn). True: made now
-	bool UpdateHeights(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, TerrainComponent& terrain);
+	bool UpdateHeights(const Scene& scene, EntityID entity, TerrainComponent& terrain);
 	// A terrain's height map file (TerrainSettings::HeightMap), read once and again when the file on the disk changes (a
 	// second after it was last looked at). Null: none, or it can't be read (logged once)
 	std::shared_ptr<const TerrainHeightMap> GetHeightMap(const std::string& file, const std::string& terrainName);
@@ -66,7 +66,7 @@ namespace TerrainRenderer
 	static_assert(sizeof(Uniforms) == 64, "the terrain block of Include/TerrainMaterial.glslh is 64 bytes");
 
 	// The terrain a model is (the chunks of one): its set and values for this frame. False: the model isn't a terrain's
-	bool Find(const H2M::ModelH2M* model, RHI::BindingSet*& set, Uniforms& uniforms);
+	bool Find(const H2M::Model* model, RHI::BindingSet*& set, Uniforms& uniforms);
 
 	// Levels of detail (TerrainLods): a chunk farther from the camera is drawn with fewer of its heights. The levels are
 	// chosen from the main view's camera in every pass (the shadow maps too), so the passes see the same ground
@@ -82,6 +82,6 @@ namespace TerrainRenderer
 	// False: the model isn't a terrain's with levels (draw the mesh as it is). meshTransform: the chunk's, in the world.
 	// viewPosition: where the level is chosen from instead of the camera (a probe's capture), toleranceScale: the error
 	// allowed, times the terrain's own (a probe's small cube faces show much less)
-	bool ChooseChunk(const H2M::ModelH2M* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
+	bool ChooseChunk(const H2M::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
 		const glm::vec3* viewPosition = nullptr, float toleranceScale = 1.0f);
 }

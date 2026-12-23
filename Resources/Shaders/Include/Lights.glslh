@@ -1,4 +1,4 @@
-// The lights (EnvMapVulkanLights.h): the sun, the point and the spot lights in a uniform block (set 0, binding 5), and the
+// The lights (Lights.h): the sun, the point and the spot lights in a uniform block (set 0, binding 5), and the
 // light grid's layout (LightGrid, LightGrid.glsl). The std140 layouts must match LightsGPU byte for
 // byte. Included by Include/FrameSet.glslh, and by LightGrid.glsl, which reads the same block in its own set.
 #ifndef LIGHTS_GLSLH

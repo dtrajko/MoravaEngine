@@ -294,13 +294,13 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS RELATIVE ${SRC_DIR}
 )
 
 # Only the classes of the build's graphics APIs are compiled. A source file belongs to an API by its name:
-#   Vulkan      "Vulkan" anywhere in its path        (H2M/Platform/Vulkan/, EnvMapVulkan/ ...), the renderer (Renderer/: it
-#               draws through the RHI, whose only backend so far is Vulkan's) and the editor's application
-#               scene (Scene/EditorAppScene: made only in builds with Vulkan)
+#   Vulkan      "Vulkan" anywhere in its path        (H2M/Platform/Vulkan/, RHI/Vulkan/ ...), the renderer (Renderer/: it
+#               draws through the RHI, whose only backend so far is Vulkan's), the scene it draws (Scene/Scene, its
+#               components and files) and the editor's application scene (Scene/EditorAppScene)
 #   OpenGL      a folder or file name that starts with "OpenGL"   (Platform/OpenGL/, .../OpenGLTextureH2M.cpp ...)
 #   DirectX 11  "DX11" anywhere in its path          (Platform/DX11/, Scene/SceneDX11.cpp)
 # Every other file is shared. Shared code that names a class of one API does so inside #if defined(GRAPHICS_API_...).
-set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Renderer/|^Scene/EditorAppScene\\.")
+set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Renderer/|^Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\\.")
 set(MORAVA_SOURCES_OF_OPENGL "(^|/)OpenGL")
 set(MORAVA_SOURCES_OF_DIRECTX11 "DX11")
 foreach(api VULKAN OPENGL DIRECTX11)
@@ -310,7 +310,7 @@ foreach(api VULKAN OPENGL DIRECTX11)
     endif()
 endforeach()
 
-# The editor (src/Editor) edits the scene of EditorAppScene (EnvMapVulkanScene), and the player (src/Player) runs it:
+# The editor (src/Editor) edits the scene of EditorAppScene (src/Scene/Scene.h), and the player (src/Player) runs it:
 # so far only in Vulkan builds
 if(NOT "VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
     list(FILTER SRC EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\.")
@@ -357,7 +357,7 @@ set(MORAVA_EDITOR_SOURCES
     "^HazelVulkan/"
     "^ImGui/"
     "^Mono/"
-    "^Scene/"                                     # the older scenes, with ImGui windows in their base class
+    "^Scene/(AppScene|EditorAppScene|SceneDX11)\\." # the application's modes, with ImGui windows in their base class (the OpenGL scenes: below)
     "^Camera/CameraController\\."                 # the older scenes' camera control (asks ImGui whether the viewport has the mouse)
     "^H2M/Editor/"
     "^H2M/ImGui/"

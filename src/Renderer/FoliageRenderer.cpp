@@ -2,11 +2,11 @@
 #include "Upload.h"
 
 #include "MaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "Physics/ScenePhysics.h"
 
 #include <glm/gtc/constants.hpp>
@@ -28,7 +28,7 @@ namespace FoliageRenderer
 	struct Species
 	{
 		std::string File;
-		H2M::Ref<H2M::ModelH2M> Model;
+		H2M::Ref<H2M::Model> Model;
 		std::vector<H2M::Ref<Material>> Materials; // per mesh
 		glm::mat4 Local = glm::mat4(1.0f);
 		glm::vec3 BoundsMin = glm::vec3(0.0f), BoundsMax = glm::vec3(0.0f); // the meshes' boxes, in the copy's space
@@ -37,7 +37,7 @@ namespace FoliageRenderer
 		// k seen from k * 360 / 16 degrees about the vertical axis (0: from +z, 90: from +x). The shaders turn each card to the
 		// camera and pick its view (Include/MeshInstance.glslh), so a species' cards are one draw of its copies' transforms
 		std::string ImpostorFile;
-		H2M::Ref<H2M::ModelH2M> Impostor;
+		H2M::Ref<H2M::Model> Impostor;
 		H2M::Ref<Material> ImpostorMaterial;
 		float ImpostorDistance = 0.0f; // the settings' (drawing only: read each frame)
 	};
@@ -59,7 +59,7 @@ namespace FoliageRenderer
 		uint32_t Cell = 0; // in s_CellBoxes
 	};
 
-	static std::unordered_map<EnvMapVulkanEntityID, ComponentState> s_Components;
+	static std::unordered_map<EntityID, ComponentState> s_Components;
 	static std::vector<Range> s_Ranges;     // species by species, each one's cells in order
 	static std::vector<CellBox> s_CellBoxes;
 	static H2M::Ref<H2M::VertexBuffer> s_InstanceBuffer;
@@ -111,7 +111,7 @@ namespace FoliageRenderer
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
+		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(file);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' could not be loaded", owner, file);
@@ -127,7 +127,7 @@ namespace FoliageRenderer
 		species.Local = meshes[0]->Transform;
 		bool sameTransforms = true;
 		glm::vec3 boundsMin(1e30f), boundsMax(-1e30f);
-		for (const H2M::Ref<H2M::MeshH2M>& mesh : meshes)
+		for (const H2M::Ref<H2M::MeshPart>& mesh : meshes)
 		{
 			species.Materials.push_back(MaterialLibrary::ImportModelMaterial(model, mesh->MaterialIndex));
 			sameTransforms = sameTransforms && mesh->Transform == species.Local;
@@ -157,7 +157,7 @@ namespace FoliageRenderer
 			return;
 		}
 		species.ImpostorFile = file;
-		species.Impostor = H2M::Ref<H2M::ModelH2M>();
+		species.Impostor = H2M::Ref<H2M::Model>();
 		species.ImpostorMaterial = H2M::Ref<Material>();
 		if (file.empty())
 		{
@@ -168,7 +168,7 @@ namespace FoliageRenderer
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(file);
+		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(file);
 		if (!model || model->GetMeshes().empty() || model->IsSkinned())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' could not be loaded (a model of one card: bake_impostors.py)", owner, file);
@@ -190,7 +190,7 @@ namespace FoliageRenderer
 	}
 
 	// The copies of a component, made again when its settings or its terrain's shape changed, or it has none (Scatter Again)
-	static void Scatter(EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, FoliageComponent& foliage, const TerrainComponent& terrain,
+	static void Scatter(Scene& scene, EntityID entity, FoliageComponent& foliage, const TerrainComponent& terrain,
 		std::unique_ptr<ScenePhysics>& physics)
 	{
 		const uint64_t hash = Foliage::GetScatterHash(foliage.Settings, *terrain.Heights);
@@ -240,10 +240,10 @@ namespace FoliageRenderer
 	}
 
 	// What the instance buffer is written from: every drawn component's copies, its place, its species' models
-	static uint64_t MakeBufferKey(EnvMapVulkanScene& scene)
+	static uint64_t MakeBufferKey(Scene& scene)
 	{
 		uint64_t key = 0x5EED;
-		scene.Each<FoliageComponent>([&](EnvMapVulkanEntityID entity, FoliageComponent& foliage)
+		scene.Each<FoliageComponent>([&](EntityID entity, FoliageComponent& foliage)
 		{
 			auto it = s_Components.find(entity);
 			if (!foliage.Enabled || !foliage.Instances || it == s_Components.end())
@@ -266,14 +266,14 @@ namespace FoliageRenderer
 		return key;
 	}
 
-	static void WriteInstanceBuffer(EnvMapVulkanScene& scene)
+	static void WriteInstanceBuffer(Scene& scene)
 	{
 		std::vector<glm::mat4>& transforms = s_Transforms;
 		transforms.clear();
 		s_Cards.clear();
 		s_Ranges.clear();
 		s_CellBoxes.clear();
-		scene.Each<FoliageComponent>([&](EnvMapVulkanEntityID entity, FoliageComponent& foliage)
+		scene.Each<FoliageComponent>([&](EntityID entity, FoliageComponent& foliage)
 		{
 			auto it = s_Components.find(entity);
 			if (!foliage.Enabled || !foliage.Instances || it == s_Components.end())
@@ -357,7 +357,7 @@ namespace FoliageRenderer
 		s_Stats.Cells = (uint32_t)s_CellBoxes.size();
 	}
 
-	void Update(EnvMapVulkanScene& scene)
+	void Update(Scene& scene)
 	{
 		for (auto& [entity, state] : s_Components)
 		{
@@ -365,7 +365,7 @@ namespace FoliageRenderer
 		}
 		std::unique_ptr<ScenePhysics> physics; // made the first time a component scatters
 		uint32_t speciesCount = 0;
-		scene.Each<FoliageComponent>([&](EnvMapVulkanEntityID entity, FoliageComponent& foliage)
+		scene.Each<FoliageComponent>([&](EntityID entity, FoliageComponent& foliage)
 		{
 			const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(entity);
 			if (!foliage.Enabled || !terrain || !terrain->Heights)

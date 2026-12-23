@@ -12,7 +12,7 @@
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Platform/Vulkan/VulkanIndexBufferH2M.h"
 #endif
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/RendererAPI.h"
 
 #if defined(GRAPHICS_API_DIRECTX11)

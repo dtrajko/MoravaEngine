@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include "H2M/Core/Ref.h"
 #include "H2M/Renderer/Texture.h"
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-class EnvMapVulkanScene;
+class Scene;
 class UIFont;
 
 
@@ -56,8 +56,8 @@ struct UITransform
 // rectangle and the anchors in ParentTransform's; without one both are the view itself
 struct UIElementRect
 {
-	EnvMapVulkanEntityID Entity = NoEntity;
-	EnvMapVulkanEntityID Canvas = NoEntity;
+	EntityID Entity = NoEntity;
+	EntityID Canvas = NoEntity;
 	glm::vec2 Min = glm::vec2(0.0f);
 	glm::vec2 Max = glm::vec2(0.0f);
 	glm::vec2 ParentMin = glm::vec2(0.0f);    // the rectangle it is laid out in
@@ -138,13 +138,13 @@ struct UIDropdownListGeometry
 namespace UILayout
 {
 	// elementsOnly: only the elements' rectangles, no quads (the mouse's and the navigation's, UI/SceneUI)
-	void Build(const EnvMapVulkanScene& scene, const glm::vec2& viewSize, UIDrawList& out, bool elementsOnly = false);
+	void Build(const Scene& scene, const glm::vec2& viewSize, UIDrawList& out, bool elementsOnly = false);
 
 	// The debug view, added to the list: the selected element's rectangle, the rectangle it is laid out in, its anchors and
 	// its pivot
-	void AddSelectionOverlay(UIDrawList& list, EnvMapVulkanEntityID selected);
+	void AddSelectionOverlay(UIDrawList& list, EntityID selected);
 	// The debug view in a running game: the element under the mouse (green) and the selected button (yellow)
-	void AddInteractionOverlay(UIDrawList& list, EnvMapVulkanEntityID hovered, EnvMapVulkanEntityID selected);
+	void AddInteractionOverlay(UIDrawList& list, EntityID hovered, EntityID selected);
 
 	// Text in a rectangle of view pixels, as a UI Text draws it (its Size times scale pixels per em): for text that isn't a
 	// UI entity (the debug overlay, 7.4). Tabular digits: every digit (and the figure space U+2007) as wide as the widest
@@ -164,7 +164,7 @@ namespace UILayout
 	float GetCanvasScale(const UICanvasComponent& canvas, const glm::vec2& viewSize);
 
 	// The canvas the entity is drawn under (NoEntity: none, the entity isn't drawn); the entity itself when it is one
-	EnvMapVulkanEntityID FindCanvas(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity);
+	EntityID FindCanvas(const Scene& scene, EntityID entity);
 
 	// Forgets the textures of UI images (and the files that couldn't be read, so they are tried again)
 	void ClearImageCache();

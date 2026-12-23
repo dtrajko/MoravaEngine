@@ -9,6 +9,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `Run-Engine.ps1` | Starts the editor or the player with a project or scene, closes it after some seconds, captures its window, summarizes the log | PowerShell |
 | `Capture-Window.ps1` | Saves a running window as a PNG (all of it, or a part enlarged) | PowerShell |
 | `gcc-check.sh` | Compiles source files with GCC for errors only | WSL (Ubuntu with `g++`) |
+| `gcc-check-changed.sh` | `gcc-check.sh` and `vulkan-free-check.sh` on every source changed since master, in parallel | WSL (Ubuntu with `g++`, `rsync`) |
 | `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
 | `Sync-RacingTest.ps1` | Brings the Racing test copy (`D:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
 | `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`D:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
@@ -300,8 +301,8 @@ The renderer talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c). This l
 preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for H2M's frames in flight
 shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
 `H2M/Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
-it checks all of `src/Renderer` and what is left of `src/EnvMapVulkan`, the scene's files (88 files, about two minutes,
-four at a time); the CI's Linux GCC Vulkan job runs it.
+it checks all of `src/Renderer`, the scene's files in `src/Scene` and what is left of `src/EnvMapVulkan` (89 files, one on
+each processor); the CI's Linux GCC Vulkan job runs it.
 
 ```bash
 MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/vulkan-free-check.sh
@@ -310,6 +311,20 @@ MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/vulkan-free-check.sh src/Renderer/Wate
 
 A failure names the header and the line: find where it comes from with `g++ -H` (the include tree), usually an engine
 header that includes more than it needs.
+
+## gcc-check-changed.sh
+
+A branch's changed sources (against master, or the commit given), each compiled as the Vulkan and the OpenGL build compile
+it, then `vulkan-free-check.sh`. It works on a mirror of the sources and headers on WSL's own disk
+(`~/morava-gcc-mirror`) and uses two thirds of the processors: 138 compiles in a little over a minute
+(2026-12-23), where about 200 through `/mnt/d`, in six groups, had taken about 18 minutes. The first run fills the mirror (about two minutes more).
+
+```bash
+MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/gcc-check-changed.sh
+MSYS_NO_PATHCONV=1 wsl bash Tools/Testing/gcc-check-changed.sh HEAD~1
+```
+
+Don't run it beside a game test: it takes the processors the test's timing needs.
 
 ## gcc-check.sh
 

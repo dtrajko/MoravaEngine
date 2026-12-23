@@ -4,7 +4,7 @@
 #include "GBuffer.h"
 #include "Profiler.h"
 #include "PassHelpers.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
@@ -212,7 +212,7 @@ namespace Decals
 
 	// ---- Each frame
 
-	void Update(EnvMapVulkanScene& scene, uint32_t frameSlot)
+	void Update(Scene& scene, uint32_t frameSlot)
 	{
 		s.FrameStats = Stats();
 		s.FrameDecals.clear();
@@ -242,7 +242,7 @@ namespace Decals
 			item.Decal.Params = glm::vec4(settings.Texture.empty() ? 0.0f : 1.0f, settings.Blend == BlendMode::Paint ? 1.0f : 0.0f, 0.0f, 0.0f);
 			items.push_back(item);
 		};
-		scene.Each<DecalComponent>([&](EnvMapVulkanEntityID entity, DecalComponent& decal)
+		scene.Each<DecalComponent>([&](EntityID entity, DecalComponent& decal)
 		{
 			s.FrameStats.Placed++;
 			add(decal.Settings, scene.GetWorldTransform(entity), decal.Settings.Color);

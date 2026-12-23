@@ -9,12 +9,12 @@
 
 // #include "Hazel/Renderer/OrthographicCamera.h"
 
-#include "H2M/Editor/EditorCameraH2M.h"
-#include "H2M/Renderer/CameraH2M.h"
+#include "H2M/Editor/EditorCameraLegacy.h"
+#include "H2M/Renderer/Camera.h"
 #include "H2M/Renderer/RenderCommandBuffer.h"
 #include "H2M/Renderer/Texture.h"
 #include "H2M/Renderer/UniformBufferSet.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 
 
 namespace H2M
@@ -37,8 +37,8 @@ namespace H2M
 		static void InitObsolete();
 		static void ShutdownObsolete();
 
-		static void BeginScene(const CameraH2M& camera, const glm::mat4& transform);
-		static void BeginScene(const EditorCameraH2M& camera);
+		static void BeginScene(const Camera& camera, const glm::mat4& transform);
+		static void BeginScene(const EditorCameraLegacy& camera);
 		// static void BeginScene(const OrthographicCamera& camera); // TODO: Remove
 		static void BeginScene(const glm::mat4& viewProj, bool depthTest);
 		static void EndScene();
@@ -71,7 +71,7 @@ namespace H2M
 		static float GetLineWidth();
 		static void SetLineWidth(float width);
 
-		static void DrawSprite(const glm::mat4& transform, SpriteRendererComponentH2M& src, int entityID);
+		static void DrawSprite(const glm::mat4& transform, SpriteRendererComponentLegacy& src, int entityID);
 
 
 		// Stats

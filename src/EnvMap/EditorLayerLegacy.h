@@ -42,7 +42,7 @@ public:
 	void RenderSubmeshesShadowPass(H2M::Ref<MoravaShader> shader);
 
 	void OnRenderShadowOmni(Window* mainWindow);
-	void RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap);
+	void RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityLegacy lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap);
 
 	void OnRenderCascadedShadowMaps(Window* mainWindow);
 
@@ -64,7 +64,7 @@ public:
 
 	void DisplaySubmeshMaterialSelector(bool* p_open);
 
-	void UpdateSubmeshMaterialMap(H2M::EntityH2M entity, H2M::MeshH2M* submesh);
+	void UpdateSubmeshMaterialMap(H2M::EntityLegacy entity, H2M::MeshPart* submesh);
 
 	// EditorLayer
 	void OnEvent(H2M::Event& e);
@@ -96,15 +96,15 @@ public:
 	void UpdateWindowTitle(const std::string& sceneName);
 
 	void OnSelected(const SelectedSubmesh& selectionContext);
-	void OnEntityDeleted(H2M::EntityH2M e);
+	void OnEntityDeleted(H2M::EntityLegacy e);
 
-	void SelectEntity(H2M::EntityH2M e);
+	void SelectEntity(H2M::EntityLegacy e);
 
 	void CameraSyncECS();
 	void UpdateImGuizmo(Window* mainWindow);
-	H2M::EntityH2M CreateEntity(const std::string& name);
-	H2M::EntityH2M LoadEntity(std::string fullPath);
-	H2M::CameraComponentH2M GetMainCameraComponent();
+	H2M::EntityLegacy CreateEntity(const std::string& name);
+	H2M::EntityLegacy LoadEntity(std::string fullPath);
+	H2M::CameraComponentLegacy GetMainCameraComponent();
 
 	void ShowBoundingBoxes(bool showBoundingBoxes, bool showBoundingBoxesOnTop);
 
@@ -121,7 +121,7 @@ public:
 	inline float& GetEnvMapRotation() { return EnvMapSharedData::s_EnvMapRotation; }
 	inline H2M::Ref<H2M::Texture2D> GetCheckerboardTexture() { return s_CheckerboardTexture; }
 	inline H2M::Ref<H2M::TextureCube> GetSkyboxTexture() { return m_SkyboxTexture; }
-	H2M::EntityH2M GetMeshEntity();
+	H2M::EntityLegacy GetMeshEntity();
 	inline float& GetSkyboxExposureFactor() { return EnvMapSharedData::s_SkyboxExposureFactor; };
 	float& GetSkyboxLOD();
 	void SetViewportBounds(glm::vec2* viewportBounds);
@@ -130,15 +130,15 @@ public:
 	inline bool* GetDisplayRay() { return &EnvMapSharedData::s_DisplayRay; };
 
 	// Renderer
-	void SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
+	void SubmitMesh(H2M::Model* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
 
 	// from SceneHazelEnvMap
 	void SetupRenderFramebuffer();
 	void ResizeViewport();
 
-	H2M::CameraH2M* GetActiveCamera() const { return m_ActiveCamera; }
+	H2M::Camera* GetActiveCamera() const { return m_ActiveCamera; }
 
-	H2M::EditorCameraH2M* GetEditorCamera() const { return m_EditorCamera; }
+	H2M::EditorCameraLegacy* GetEditorCamera() const { return m_EditorCamera; }
 
 	H2M::Ref<H2M::SceneLegacy> GetActiveScene() { return m_ActiveScene; }
 
@@ -155,9 +155,9 @@ private:
 	std::pair<int, int> GetMouseCoordsInViewport();
 	std::pair<int, int> GetMouseCoordsInViewportFlipY();
 
-	std::vector<H2M::EntityH2M> GetDirectionalLightEntities();
-	std::vector<H2M::EntityH2M> GetPointLightEntities();
-	std::vector<H2M::EntityH2M> GetSpotLightEntities();
+	std::vector<H2M::EntityLegacy> GetDirectionalLightEntities();
+	std::vector<H2M::EntityLegacy> GetPointLightEntities();
+	std::vector<H2M::EntityLegacy> GetSpotLightEntities();
 
 public:
 	std::string m_Filepath;
@@ -233,7 +233,7 @@ private:
 
 	H2M::Ref<H2M::TextureCube> m_SkyboxTexture;
 
-	// H2M::EntityH2M m_DirectionalLightEntity;
+	// H2M::EntityLegacy m_DirectionalLightEntity;
 	glm::mat4 m_LightProjectionMatrix;
 	glm::vec3 m_LightDirection; // temporary, use DirectionalLightComponent
 	/** END properties Hazelnut/EditorLayer **/
@@ -275,9 +275,9 @@ private:
 	H2M::Ref<H2M::Texture2D> m_IconPlay;
 	H2M::Ref<H2M::Texture2D> m_IconStop;
 
-	H2M::EditorCameraH2M* m_EditorCamera;
+	H2M::EditorCameraLegacy* m_EditorCamera;
 	RuntimeCamera* m_RuntimeCamera;
-	H2M::CameraH2M* m_ActiveCamera;
+	H2M::Camera* m_ActiveCamera;
 
 	H2M::Ref<H2M::SceneLegacy> m_ActiveScene;
 	H2M::Ref<H2M::SceneLegacy> m_EditorScene;

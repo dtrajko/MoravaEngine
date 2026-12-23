@@ -37,7 +37,7 @@ static const char* s_ImageExtensions = "png,jpg,jpeg,tga,bmp,mrtex";
 static glm::vec2 s_UIViewSize = glm::vec2(1280.0f, 720.0f);
 
 // An element being dragged in the viewport: where the mouse and the element were when it started
-static EnvMapVulkanEntityID s_DraggedElement = NoEntity;
+static EntityID s_DraggedElement = NoEntity;
 static glm::vec2 s_DragStartMouse = glm::vec2(0.0f);
 static glm::vec2 s_DragStartPosition = glm::vec2(0.0f);
 static float s_DragScale = 1.0f;
@@ -50,7 +50,7 @@ static bool HasExtension(const std::filesystem::path& path, std::initializer_lis
 	return std::any_of(extensions.begin(), extensions.end(), [&](const char* e) { return extension == e; });
 }
 
-static const UIElementRect* FindElementRect(const UIDrawList& list, EnvMapVulkanEntityID entity)
+static const UIElementRect* FindElementRect(const UIDrawList& list, EntityID entity)
 {
 	for (const UIElementRect& element : list.Elements)
 	{
@@ -65,36 +65,36 @@ static const UIElementRect* FindElementRect(const UIDrawList& list, EnvMapVulkan
 // ---- Adding
 
 // Where a new element goes: under the selected UI entity, else under the scene's first canvas, else under a new canvas
-static EnvMapVulkanEntityID GetUIParentForNewElement()
+static EntityID GetUIParentForNewElement()
 {
-	const EnvMapVulkanEntityID selected = s_EditorSelection.GetPrimary();
+	const EntityID selected = s_EditorSelection.GetPrimary();
 	const EntityKind kind = s_Scene.Exists(selected) ? GetEntityKind(selected) : EntityKind::Empty;
 	if (kind == EntityKind::UICanvas || kind == EntityKind::UIElement)
 	{
 		return selected;
 	}
-	const EnvMapVulkanEntityID canvas = s_Scene.FindFirst<UICanvasComponent>();
+	const EntityID canvas = s_Scene.FindFirst<UICanvasComponent>();
 	if (canvas != NoEntity)
 	{
 		return canvas;
 	}
-	const EnvMapVulkanEntityID created = s_Scene.CreateEntity("Canvas");
+	const EntityID created = s_Scene.CreateEntity("Canvas");
 	s_Scene.Add<UICanvasComponent>(created);
 	return created;
 }
 
-EnvMapVulkanEntityID AddUIEntity(UIEntityPreset preset)
+EntityID AddUIEntity(UIEntityPreset preset)
 {
 	if (preset == UIEntityPreset::Canvas)
 	{
-		const EnvMapVulkanEntityID canvas = s_Scene.CreateEntity("Canvas");
+		const EntityID canvas = s_Scene.CreateEntity("Canvas");
 		s_Scene.Add<UICanvasComponent>(canvas);
 		s_EditorSelection.SetPrimary(canvas);
 		return canvas;
 	}
-	const EnvMapVulkanEntityID parent = GetUIParentForNewElement();
+	const EntityID parent = GetUIParentForNewElement();
 	const char* names[] = { "Canvas", "Panel", "Text", "Image", "Button", "Slider", "Dropdown" };
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity(names[(int)preset], parent);
+	const EntityID entity = s_Scene.CreateEntity(names[(int)preset], parent);
 	UIRectComponent& rect = s_Scene.Add<UIRectComponent>(entity);
 	switch (preset)
 	{
@@ -116,7 +116,7 @@ EnvMapVulkanEntityID AddUIEntity(UIEntityPreset preset)
 			rect.Size = glm::vec2(320.0f, 72.0f);
 			s_Scene.Add<UIImageComponent>(entity).Color = glm::vec4(0.16f, 0.42f, 0.78f, 1.0f);
 			s_Scene.Add<UIButtonComponent>(entity);
-			const EnvMapVulkanEntityID label = s_Scene.CreateEntity("Label", entity);
+			const EntityID label = s_Scene.CreateEntity("Label", entity);
 			UIRectComponent& labelRect = s_Scene.Add<UIRectComponent>(label);
 			labelRect.AnchorMin = glm::vec2(0.0f);
 			labelRect.AnchorMax = glm::vec2(1.0f);
@@ -211,7 +211,7 @@ bool FileControls(const char* id, const char* label, std::string& path, const ch
 	return changed;
 }
 
-static void CanvasControls(EnvMapVulkanEntityID entity)
+static void CanvasControls(EntityID entity)
 {
 	UICanvasComponent& canvas = s_Scene.Get<UICanvasComponent>(entity);
 	ImGui::DragFloat2("Reference Resolution", &canvas.ReferenceResolution.x, 1.0f, 1.0f, 16384.0f, "%.0f");
@@ -318,7 +318,7 @@ static void ApplyAnchorPreset(UIRectComponent& rect, const UIElementRect* placed
 	rect.Pivot = pivot;
 }
 
-static void RectControls(EnvMapVulkanEntityID entity, const UIDrawList& layout)
+static void RectControls(EntityID entity, const UIDrawList& layout)
 {
 	UIRectComponent& rect = s_Scene.Get<UIRectComponent>(entity);
 	const UIElementRect* placed = FindElementRect(layout, entity);
@@ -490,7 +490,7 @@ static void TextControls(UITextComponent& text)
 	}
 }
 
-static void ImageControls(EnvMapVulkanEntityID entity, UIImageComponent& image)
+static void ImageControls(EntityID entity, UIImageComponent& image)
 {
 	if (FileControls("Texture", "Texture", image.Texture, "(none: a plain rectangle)", "Image", s_ImageExtensions,
 		{ ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".mrtex" }, "A picture for the rectangle (or a render texture: what a camera draws into it). Drop one from the Content Browser here, or choose one with ..."))
@@ -520,7 +520,7 @@ static void ImageControls(EnvMapVulkanEntityID entity, UIImageComponent& image)
 	}
 }
 
-static std::string ButtonTargetLabel(EnvMapVulkanEntityID target, const char* what = "button")
+static std::string ButtonTargetLabel(EntityID target, const char* what = "button")
 {
 	if (target == NoEntity)
 	{
@@ -531,9 +531,9 @@ static std::string ButtonTargetLabel(EnvMapVulkanEntityID target, const char* wh
 }
 
 // The entities with a script, in the Scene Hierarchy's order, indented by depth
-static void ButtonTargetChoices(const std::vector<EnvMapVulkanEntityID>& entities, int depth, EnvMapVulkanEntityID& target)
+static void ButtonTargetChoices(const std::vector<EntityID>& entities, int depth, EntityID& target)
 {
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (const ScriptComponent* script = s_Scene.TryGet<ScriptComponent>(entity))
 		{
@@ -566,11 +566,11 @@ struct SeenUIListener
 	ScriptHost::UIListener Listener;
 	std::string EntityName;
 };
-static std::unordered_map<std::string, std::unordered_map<EnvMapVulkanEntityID, std::vector<SeenUIListener>>> s_SeenUIListeners;
+static std::unordered_map<std::string, std::unordered_map<EntityID, std::vector<SeenUIListener>>> s_SeenUIListeners;
 
 void RememberUIListeners(const std::string& scenePath)
 {
-	std::unordered_map<EnvMapVulkanEntityID, std::vector<SeenUIListener>>& scene = s_SeenUIListeners[scenePath];
+	std::unordered_map<EntityID, std::vector<SeenUIListener>>& scene = s_SeenUIListeners[scenePath];
 	scene.clear();
 	for (const ScriptHost::UIListener& listener : ScriptHost::DescribeUIListeners())
 	{
@@ -653,7 +653,7 @@ static std::string ListenerLabel(const ScriptHost::UIListener& listener, const s
 
 // Scripts that listen to the element's event in code (Clicked += Race): during Play the listeners themselves, after Play
 // those of the last Play, and always the scripts whose fields refer to the element, with what their code adds to the event
-static void UIHandlersInCode(EnvMapVulkanEntityID element, const UIEventKind& event)
+static void UIHandlersInCode(EntityID element, const UIEventKind& event)
 {
 	ImGui::TextDisabled("Handled in code");
 	if (ImGui::IsItemHovered())
@@ -714,7 +714,7 @@ static void UIHandlersInCode(EnvMapVulkanEntityID element, const UIEventKind& ev
 	}
 
 	// The scripts whose fields refer to the element, and the line of their code that listens (read from the .cs file)
-	s_Scene.Each<ScriptComponent>([&](EnvMapVulkanEntityID owner, ScriptComponent& ownerScript)
+	s_Scene.Each<ScriptComponent>([&](EntityID owner, ScriptComponent& ownerScript)
 	{
 		const ScriptComponent* script = &ownerScript;
 		if (script->ClassName.empty())
@@ -775,10 +775,10 @@ static void UIHandlersInCode(EnvMapVulkanEntityID element, const UIEventKind& ev
 	ImGui::Unindent();
 }
 
-static void UIMethodControls(EnvMapVulkanEntityID element, const UIEventKind& event, EnvMapVulkanEntityID& target, std::string& methodName,
+static void UIMethodControls(EntityID element, const UIEventKind& event, EntityID& target, std::string& methodName,
 	const char* methodTooltip);
 
-static void ButtonControls(EnvMapVulkanEntityID entity, UIButtonComponent& button, const SceneUI* gameUI)
+static void ButtonControls(EntityID entity, UIButtonComponent& button, const SceneUI* gameUI)
 {
 	if (gameUI)
 	{
@@ -822,10 +822,10 @@ static void ButtonControls(EnvMapVulkanEntityID entity, UIButtonComponent& butto
 }
 
 // The scripts a method without a target is looked for in: the element's and its parents' up to its canvas, nearest first
-static std::vector<EnvMapVulkanEntityID> ScriptsUpToCanvas(EnvMapVulkanEntityID element)
+static std::vector<EntityID> ScriptsUpToCanvas(EntityID element)
 {
-	std::vector<EnvMapVulkanEntityID> scripts;
-	for (EnvMapVulkanEntityID entity = element; entity != NoEntity; entity = s_Scene.GetParent(entity))
+	std::vector<EntityID> scripts;
+	for (EntityID entity = element; entity != NoEntity; entity = s_Scene.GetParent(entity))
 	{
 		if (s_Scene.Has<ScriptComponent>(entity) && !s_Scene.Get<ScriptComponent>(entity).ClassName.empty())
 		{
@@ -841,7 +841,7 @@ static std::vector<EnvMapVulkanEntityID> ScriptsUpToCanvas(EnvMapVulkanEntityID 
 
 // The script method a UI element calls (a button's On Click, a slider's On Value Changed): its target and its name, then
 // the scripts that listen to it in code
-static void UIMethodControls(EnvMapVulkanEntityID element, const UIEventKind& event, EnvMapVulkanEntityID& target, std::string& methodName,
+static void UIMethodControls(EntityID element, const UIEventKind& event, EntityID& target, std::string& methodName,
 	const char* methodTooltip)
 {
 	// Target: none set reads "(none)" while there is no method either (nothing is called); with a method, where it is looked for
@@ -860,7 +860,7 @@ static void UIMethodControls(EnvMapVulkanEntityID element, const UIEventKind& ev
 	{
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("VULKAN_SCENE_ENTITY"))
 		{
-			target = *static_cast<const EnvMapVulkanEntityID*>(payload->Data);
+			target = *static_cast<const EntityID*>(payload->Data);
 		}
 		ImGui::EndDragDropTarget();
 	}
@@ -878,8 +878,8 @@ static void UIMethodControls(EnvMapVulkanEntityID element, const UIEventKind& ev
 		std::string ClassName;
 	};
 	std::vector<Choice> choices;
-	const std::vector<EnvMapVulkanEntityID> scripts = target != NoEntity ? std::vector<EnvMapVulkanEntityID>{ target } : ScriptsUpToCanvas(element);
-	for (EnvMapVulkanEntityID entity : scripts)
+	const std::vector<EntityID> scripts = target != NoEntity ? std::vector<EntityID>{ target } : ScriptsUpToCanvas(element);
+	for (EntityID entity : scripts)
 	{
 		const ScriptComponent* script = s_Scene.TryGet<ScriptComponent>(entity);
 		if (!script || script->ClassName.empty())
@@ -966,7 +966,7 @@ static void UIMethodControls(EnvMapVulkanEntityID element, const UIEventKind& ev
 	UIHandlersInCode(element, event);
 }
 
-static void SliderControls(EnvMapVulkanEntityID entity, UISliderComponent& slider, const SceneUI* gameUI)
+static void SliderControls(EntityID entity, UISliderComponent& slider, const SceneUI* gameUI)
 {
 	if (gameUI)
 	{
@@ -1045,7 +1045,7 @@ static void SliderControls(EnvMapVulkanEntityID entity, UISliderComponent& slide
 		"Scripts can also listen: GetComponent<UISlider>().ValueChanged += OnVolume");
 }
 
-static void DropdownControls(EnvMapVulkanEntityID entity, UIDropdownComponent& dropdown, const SceneUI* gameUI)
+static void DropdownControls(EntityID entity, UIDropdownComponent& dropdown, const SceneUI* gameUI)
 {
 	if (gameUI)
 	{
@@ -1170,7 +1170,7 @@ static void DropdownControls(EnvMapVulkanEntityID entity, UIDropdownComponent& d
 		"Scripts can also listen: GetComponent<UIDropdown>().ValueChanged += OnQuality");
 }
 
-void UIControls(EnvMapVulkanEntityID entity)
+void UIControls(EntityID entity)
 {
 	const EntityKind kind = GetEntityKind(entity);
 	if (kind != EntityKind::UICanvas && kind != EntityKind::UIElement)

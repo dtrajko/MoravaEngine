@@ -4,7 +4,7 @@
 #type vertex
 #version 450 core
 
-// The mesh vertex (ModelH2M's Vertex): only the position is read
+// The mesh vertex (Model's Vertex): only the position is read
 layout(location = 0) in vec3 a_Position;
 layout(location = 7) in mat4 a_InstanceTransform;
 

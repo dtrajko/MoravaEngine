@@ -20,7 +20,7 @@ struct SkinningSourceVertex
 	vec4 BoneWeights;
 };
 
-// H2M::VertexH2M, 56 bytes: RayTracingVertex in Include/RayTracing.glslh
+// H2M::Vertex, 56 bytes: RayTracingVertex in Include/RayTracing.glslh
 struct SkinnedVertex
 {
 	vec3 Position;

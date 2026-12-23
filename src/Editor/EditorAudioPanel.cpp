@@ -101,7 +101,7 @@ static void GameSoundsControls(SceneAudio& audio)
 		ImGui::TableSetupColumn("Bus", ImGuiTableColumnFlags_WidthFixed, 60.0f);
 		ImGui::TableSetupColumn("Muffled", ImGuiTableColumnFlags_WidthFixed, 60.0f);
 		ImGui::TableHeadersRow();
-		s_Scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent& source)
+		s_Scene.Each<AudioSourceComponent>([&](EntityID entity, AudioSourceComponent& source)
 		{
 			ImGui::TableNextRow();
 			ImGui::TableNextColumn();

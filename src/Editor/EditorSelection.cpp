@@ -15,7 +15,7 @@ static bool Contains(const std::vector<T>& values, const T& value)
 void EditorSelection::Sync()
 {
 	m_Selection.erase(std::remove_if(m_Selection.begin(), m_Selection.end(),
-		[this](EnvMapVulkanEntityID entity) { return !m_Scene.Exists(entity); }), m_Selection.end());
+		[this](EntityID entity) { return !m_Scene.Exists(entity); }), m_Selection.end());
 	if (m_Primary != NoEntity && !m_Scene.Exists(m_Primary))
 	{
 		m_Primary = m_Selection.empty() ? NoEntity : m_Selection.back();
@@ -30,7 +30,7 @@ void EditorSelection::Sync()
 	}
 }
 
-bool EditorSelection::IsSelected(EnvMapVulkanEntityID entity) const
+bool EditorSelection::IsSelected(EntityID entity) const
 {
 	if (entity == NoEntity)
 	{
@@ -40,13 +40,13 @@ bool EditorSelection::IsSelected(EnvMapVulkanEntityID entity) const
 	return entity == m_Primary || (Contains(m_Selection, m_Primary) && Contains(m_Selection, entity));
 }
 
-const std::vector<EnvMapVulkanEntityID>& EditorSelection::GetAll()
+const std::vector<EntityID>& EditorSelection::GetAll()
 {
 	Sync();
 	return m_Selection;
 }
 
-void EditorSelection::SelectOnly(EnvMapVulkanEntityID entity)
+void EditorSelection::SelectOnly(EntityID entity)
 {
 	m_Primary = entity;
 	m_Selection.clear();
@@ -57,7 +57,7 @@ void EditorSelection::SelectOnly(EnvMapVulkanEntityID entity)
 	m_Anchor = entity;
 }
 
-void EditorSelection::Toggle(EnvMapVulkanEntityID entity)
+void EditorSelection::Toggle(EntityID entity)
 {
 	if (entity == NoEntity)
 	{
@@ -78,11 +78,11 @@ void EditorSelection::Toggle(EnvMapVulkanEntityID entity)
 	m_Anchor = entity;
 }
 
-void EditorSelection::AddModelParts(EnvMapVulkanEntityID model, EnvMapVulkanEntityID clicked)
+void EditorSelection::AddModelParts(EntityID model, EntityID clicked)
 {
 	Sync();
-	std::vector<EnvMapVulkanEntityID> parts;
-	for (EnvMapVulkanEntityID child : m_Scene.GetChildren(model))
+	std::vector<EntityID> parts;
+	for (EntityID child : m_Scene.GetChildren(model))
 	{
 		if (m_Scene.Has<MeshPartComponent>(child))
 		{
@@ -97,8 +97,8 @@ void EditorSelection::AddModelParts(EnvMapVulkanEntityID model, EnvMapVulkanEnti
 	{
 		m_Selection.erase(std::remove(m_Selection.begin(), m_Selection.end(), model), m_Selection.end());
 	}
-	EnvMapVulkanEntityID primary = Contains(parts, clicked) ? clicked : parts.back();
-	for (EnvMapVulkanEntityID part : parts)
+	EntityID primary = Contains(parts, clicked) ? clicked : parts.back();
+	for (EntityID part : parts)
 	{
 		if (part != primary && !Contains(m_Selection, part))
 		{
@@ -111,7 +111,7 @@ void EditorSelection::AddModelParts(EnvMapVulkanEntityID model, EnvMapVulkanEnti
 	m_Anchor = primary;
 }
 
-void EditorSelection::SelectRange(const std::vector<EnvMapVulkanEntityID>& rows, EnvMapVulkanEntityID entity, bool add)
+void EditorSelection::SelectRange(const std::vector<EntityID>& rows, EntityID entity, bool add)
 {
 	auto anchor = std::find(rows.begin(), rows.end(), m_Anchor);
 	auto clicked = std::find(rows.begin(), rows.end(), entity);
@@ -138,21 +138,21 @@ void EditorSelection::SelectRange(const std::vector<EnvMapVulkanEntityID>& rows,
 	m_Primary = entity; // the anchor stays where it was
 }
 
-void EditorSelection::Set(const std::vector<EnvMapVulkanEntityID>& entities)
+void EditorSelection::Set(const std::vector<EntityID>& entities)
 {
 	m_Selection = entities;
 	m_Primary = entities.empty() ? NoEntity : entities.back();
 	m_Anchor = m_Primary;
 }
 
-std::vector<int> EditorSelection::GetSelectedMeshes(EnvMapVulkanEntityID model) const
+std::vector<int> EditorSelection::GetSelectedMeshes(EntityID model) const
 {
 	if (IsSelected(model))
 	{
 		return { -1 };
 	}
 	std::vector<int> meshes;
-	for (EnvMapVulkanEntityID child : m_Scene.GetChildren(model))
+	for (EntityID child : m_Scene.GetChildren(model))
 	{
 		const MeshPartComponent* part = m_Scene.TryGet<MeshPartComponent>(child);
 		if (part && IsSelected(child))

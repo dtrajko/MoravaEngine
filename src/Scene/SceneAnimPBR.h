@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Material/MaterialWorkflowPBR.h"
@@ -67,9 +67,9 @@ private:
 	H2M::Ref<MoravaShader> m_ShaderEnvIrradiance;
 	H2M::Ref<MoravaShader> m_ShaderBasic;
 
-	H2M::Ref<H2M::ModelH2M> m_MeshAnimPBR_M1911;
-	H2M::Ref<H2M::ModelH2M> m_MeshAnimPBR_BobLamp;
-	H2M::Ref<H2M::ModelH2M> m_MeshAnimPBR_AnimBoy;
+	H2M::Ref<H2M::Model> m_MeshAnimPBR_M1911;
+	H2M::Ref<H2M::Model> m_MeshAnimPBR_BobLamp;
+	H2M::Ref<H2M::Model> m_MeshAnimPBR_AnimBoy;
 
 	H2M::Ref<MaterialLegacy> m_BaseMaterial_M1911;
 	H2M::Ref<MaterialLegacy> m_BaseMaterial_BobLamp;

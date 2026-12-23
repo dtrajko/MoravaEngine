@@ -4,7 +4,7 @@
 #type vertex
 #version 450 core
 
-// The mesh vertex (ModelH2M's AnimatedVertex)
+// The mesh vertex (Model's AnimatedVertex)
 layout(location = 0) in vec3 a_Position;
 layout(location = 4) in vec2 a_TexCoord;
 layout(location = 5) in ivec4 a_BoneIndices;

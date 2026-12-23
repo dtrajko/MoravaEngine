@@ -12,9 +12,9 @@
 #endif
 #include "H2M/Renderer/Shader.h"
 #include "H2M/Renderer/Renderer2D.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/RenderServices.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 #include "H2M/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
@@ -91,7 +91,7 @@ struct EnvMapSceneRendererData
         Ref<H2M::ShaderMaterial> HazelSkyboxMaterial;
         MaterialLegacy* SkyboxMaterial;
         H2M::Environment SceneEnvironment;
-        H2M::LightH2M ActiveLight;
+        H2M::SceneLightLegacy ActiveLight;
     } SceneData;
 
     H2M::Ref<H2M::Texture2D> BRDFLUT;
@@ -105,7 +105,7 @@ struct EnvMapSceneRendererData
     struct DrawCommand
     {
         std::string Name;
-        H2M::Ref<H2M::ModelH2M> MeshPtr;
+        H2M::Ref<H2M::Model> MeshPtr;
         MaterialLegacy* MaterialPtr;
         glm::mat4 Transform;
     };
@@ -291,11 +291,11 @@ void EnvMapSceneRendererLegacy::SubmitSelectedMesh(Ref<Mesh> mesh, const glm::ma
 {
 }
 
-void EnvMapSceneRendererLegacy::SubmitEntity(H2M::EntityH2M entity)
+void EnvMapSceneRendererLegacy::SubmitEntity(H2M::EntityLegacy entity)
 {
     // TODO: Culling, sorting, etc.
 
-    auto& mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+    auto& mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
     if (!mesh) {
         return;
     }
@@ -519,11 +519,11 @@ void EnvMapSceneRendererLegacy::RenderHazelGrid()
     RendererBasic::EnableMSAA();
 }
 
-void EnvMapSceneRendererLegacy::RenderOutline(H2M::Ref<MoravaShader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::Ref<H2M::MeshH2M> submesh)
+void EnvMapSceneRendererLegacy::RenderOutline(H2M::Ref<MoravaShader> shader, H2M::EntityLegacy entity, const glm::mat4& entityTransform, H2M::Ref<H2M::MeshPart> submesh)
 {
     if (!EnvMapSharedData::s_DisplayOutline) return;
 
-    auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+    auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
 
     // Render outline
     if (EntitySelection::s_SelectionContext.size()) {
@@ -592,10 +592,10 @@ void EnvMapSceneRendererLegacy::UpdateShaderPBRUniforms(H2M::Ref<MoravaShader> s
     // Point lights / Omni directional shadows
     if (s_EditorLayer->GetPointLightEntities().size() > 0)
     {
-        if (s_EditorLayer->GetPointLightEntities().at(0).HasComponent<H2M::PointLightComponentH2M>())
+        if (s_EditorLayer->GetPointLightEntities().at(0).HasComponent<H2M::PointLightComponentLegacy>())
         {
-            auto& plc = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::PointLightComponentH2M>();
-            auto& tc = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::TransformComponentH2M>();
+            auto& plc = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::PointLightComponentLegacy>();
+            auto& tc = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::TransformComponentLegacy>();
             shaderHazelPBR->SetBool("pointLights[0].base.enabled", plc.Enabled);
             shaderHazelPBR->SetFloat3("pointLights[0].base.color", plc.Color);
             shaderHazelPBR->SetFloat("pointLights[0].base.ambientIntensity", plc.AmbientIntensity);
@@ -610,10 +610,10 @@ void EnvMapSceneRendererLegacy::UpdateShaderPBRUniforms(H2M::Ref<MoravaShader> s
     // Spot lights / Omni directional shadows
     if (s_EditorLayer->GetSpotLightEntities().size() > 0)
     {
-        if (s_EditorLayer->GetSpotLightEntities().at(0).HasComponent<H2M::SpotLightComponentH2M>())
+        if (s_EditorLayer->GetSpotLightEntities().at(0).HasComponent<H2M::SpotLightComponentLegacy>())
         {
-            auto& slc = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::SpotLightComponentH2M>();
-            auto& tc = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::TransformComponentH2M>();
+            auto& slc = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::SpotLightComponentLegacy>();
+            auto& tc = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::TransformComponentLegacy>();
             shaderHazelPBR->SetBool("spotLights[0].base.base.enabled", slc.Enabled);
             shaderHazelPBR->SetFloat3("spotLights[0].base.base.color", slc.Color);
             shaderHazelPBR->SetFloat("spotLights[0].base.base.ambientIntensity", slc.AmbientIntensity);
@@ -830,22 +830,22 @@ void EnvMapSceneRendererLegacy::GeometryPass()
         RenderHazelGrid();
     }
 
-    auto meshEntities = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::MeshComponentH2M>();
-    // auto meshEntities = m_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    auto meshEntities = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
+    // auto meshEntities = m_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
 
     // Render all entities with mesh component
     if (meshEntities.size())
     {
         for (auto entt : meshEntities)
         {
-            H2M::EntityH2M entity = { entt, s_EditorLayer->GetActiveScene().Raw() };
-            auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+            H2M::EntityLegacy entity = { entt, s_EditorLayer->GetActiveScene().Raw() };
+            auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
 
             if (meshComponent.Mesh)
             {
                 glm::mat4 entityTransform = glm::mat4(1.0f);
-                if (entity && entity.HasComponent<H2M::TransformComponentH2M>()) {
-                    entityTransform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+                if (entity && entity.HasComponent<H2M::TransformComponentLegacy>()) {
+                    entityTransform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
                 }
 
                 EnvMapSharedData::s_ShaderHazelPBR = meshComponent.Mesh->IsAnimated() ? MoravaShaderLibrary::Get("HazelPBR_Anim") : MoravaShaderLibrary::Get("HazelPBR_Static");
@@ -864,9 +864,9 @@ void EnvMapSceneRendererLegacy::GeometryPass()
                     float farPlane = 1000.0f;
                     if (s_EditorLayer->GetPointLightEntities().size() > 0)
                     {
-                        if (s_EditorLayer->GetPointLightEntities().at(0).HasComponent<H2M::PointLightComponentH2M>())
+                        if (s_EditorLayer->GetPointLightEntities().at(0).HasComponent<H2M::PointLightComponentLegacy>())
                         {
-                            farPlane = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::PointLightComponentH2M>().FarPlane;
+                            farPlane = s_EditorLayer->GetPointLightEntities().at(0).GetComponent<H2M::PointLightComponentLegacy>().FarPlane;
                         }
                     }
                     EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps[0].farPlane", farPlane);
@@ -879,9 +879,9 @@ void EnvMapSceneRendererLegacy::GeometryPass()
                     float farPlane = 1000.0f;
                     if (s_EditorLayer->GetSpotLightEntities().size() > 0)
                     {
-                        if (s_EditorLayer->GetSpotLightEntities().at(0).HasComponent<H2M::SpotLightComponentH2M>())
+                        if (s_EditorLayer->GetSpotLightEntities().at(0).HasComponent<H2M::SpotLightComponentLegacy>())
                         {
-                            farPlane = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::SpotLightComponentH2M>().FarPlane;
+                            farPlane = s_EditorLayer->GetSpotLightEntities().at(0).GetComponent<H2M::SpotLightComponentLegacy>().FarPlane;
                         }
                     }
                     EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps[1].farPlane", farPlane);
@@ -890,7 +890,7 @@ void EnvMapSceneRendererLegacy::GeometryPass()
                 H2M::Ref<PBRMaterialLegacy> envMapMaterial = H2M::Ref<PBRMaterialLegacy>();
                 std::string materialUUID;
 
-                for (H2M::Ref<H2M::MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
+                for (H2M::Ref<H2M::MeshPart> submesh : meshComponent.Mesh->GetMeshes())
                 {
                     materialUUID = MaterialLibraryLegacy::GetSubmeshMaterialUUID(meshComponent.Mesh.Raw(), submesh, entity);
 
@@ -933,11 +933,11 @@ void EnvMapSceneRendererLegacy::GeometryPass()
             for (auto selection : EntitySelection::s_SelectionContext)
             {
                 if (selection.Mesh) {
-                    H2M::EntityH2M meshEntity = selection.Entity;
+                    H2M::EntityLegacy meshEntity = selection.Entity;
                     glm::mat4 transform = glm::mat4(1.0f);
-                    if (meshEntity.HasComponent<H2M::TransformComponentH2M>())
+                    if (meshEntity.HasComponent<H2M::TransformComponentLegacy>())
                     {
-                        transform = meshEntity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+                        transform = meshEntity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
                     }
                     glm::vec4 color = EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity ? glm::vec4(1.0f, 1.0f, 1.0f, 1.0f) : glm::vec4(0.2f, 0.9f, 0.2f, 1.0f);
                     H2M::RenderServices::DrawAABB(selection.Mesh->BoundingBox, transform * selection.Mesh->Transform, color);
@@ -957,10 +957,10 @@ void EnvMapSceneRendererLegacy::GeometryPass()
 
         // BEGIN Draw Sprites
         {
-            auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentH2M, H2M::SpriteRendererComponentH2M>();
+            auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentLegacy, H2M::SpriteRendererComponentLegacy>();
             for (auto entity : view)
             {
-                auto [transform, sprite] = view.get<H2M::TransformComponentH2M, H2M::SpriteRendererComponentH2M>(entity);
+                auto [transform, sprite] = view.get<H2M::TransformComponentLegacy, H2M::SpriteRendererComponentLegacy>(entity);
 
                 H2M::Renderer2D::DrawSprite(transform.GetTransform(), sprite, (int)entity);
                 // H2M::Renderer2D::DrawRect(transform.GetTransform(), glm::vec4(8.0f, 6.0f, 4.0f, 1.0f), (int)entity);
@@ -970,10 +970,10 @@ void EnvMapSceneRendererLegacy::GeometryPass()
 
         // BEGIN Draw Circles
         {
-            auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentH2M, H2M::CircleRendererComponentH2M>();
+            auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentLegacy, H2M::CircleRendererComponentLegacy>();
             for (auto entity : view)
             {
-                auto [transform, circle] = view.get<H2M::TransformComponentH2M, H2M::CircleRendererComponentH2M>(entity);
+                auto [transform, circle] = view.get<H2M::TransformComponentLegacy, H2M::CircleRendererComponentLegacy>(entity);
 
                 H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
             }
@@ -988,10 +988,10 @@ void EnvMapSceneRendererLegacy::GeometryPass()
 
             // H2M::Renderer2D::DrawLineWithTriangles(glm::vec3(0.0f), glm::vec3(5.0f), glm::vec4(1.0f, 0.0f, 1.0f, 1.0f), -1);
 
-            //  auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentH2M, H2M::CircleRendererComponentH2M>();
+            //  auto view = s_EditorLayer->GetActiveScene()->GetRegistry().view<H2M::TransformComponentLegacy, H2M::CircleRendererComponentLegacy>();
             //  for (auto entity : view)
             //  {
-            //      auto [transform, circle] = view.get<H2M::TransformComponentH2M, H2M::CircleRendererComponentH2M>(entity);
+            //      auto [transform, circle] = view.get<H2M::TransformComponentLegacy, H2M::CircleRendererComponentLegacy>(entity);
             //  
             //      H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
             //  }
@@ -1008,8 +1008,8 @@ void EnvMapSceneRendererLegacy::GeometryPass()
         // NOT WORKING
         if (s_EditorLayer->m_SceneState == EditorLayerLegacy::SceneState::Play)
         {
-            H2M::EntityH2M camera = s_EditorLayer->GetActiveScene()->GetPrimaryCameraEntity();
-            // H2M::Renderer2D::BeginScene(camera.GetComponent<H2M::CameraComponentH2M>().Camera, camera.GetComponent<H2M::TransformComponentH2M>().GetTransform());
+            H2M::EntityLegacy camera = s_EditorLayer->GetActiveScene()->GetPrimaryCameraEntity();
+            // H2M::Renderer2D::BeginScene(camera.GetComponent<H2M::CameraComponentLegacy>().Camera, camera.GetComponent<H2M::TransformComponentLegacy>().GetTransform());
         }
         else
         {
@@ -1017,7 +1017,7 @@ void EnvMapSceneRendererLegacy::GeometryPass()
         }
 
         // NOT WORKING
-        // H2M::CameraH2M camera = *s_EditorLayer->GetActiveCamera();
+        // H2M::Camera camera = *s_EditorLayer->GetActiveCamera();
         // H2M::Renderer2D::BeginScene(camera, camera.GetViewMatrix());
 
         // NOT WORKING
@@ -1035,11 +1035,11 @@ void EnvMapSceneRendererLegacy::GeometryPass()
         {
             // BEGIN Box Colliders
             {
-                auto view = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::TransformComponentH2M, H2M::BoxCollider2DComponentH2M>();
+                auto view = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::TransformComponentLegacy, H2M::BoxCollider2DComponentLegacy>();
 
                 for (auto entity : view)
                 {
-                    auto [tc, bc2d] = view.get<H2M::TransformComponentH2M, H2M::BoxCollider2DComponentH2M>(entity);
+                    auto [tc, bc2d] = view.get<H2M::TransformComponentLegacy, H2M::BoxCollider2DComponentLegacy>(entity);
 
                     glm::vec3 translation = tc.Translation + glm::vec3(bc2d.Offset, 0.05f);
                     float rotation = tc.Rotation.z;
@@ -1057,11 +1057,11 @@ void EnvMapSceneRendererLegacy::GeometryPass()
 
             // BEGIN Circle Colliders
             {
-                auto view = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::TransformComponentH2M, H2M::CircleCollider2DComponentH2M>();
+                auto view = s_EditorLayer->GetActiveScene()->GetAllEntitiesWith<H2M::TransformComponentLegacy, H2M::CircleCollider2DComponentLegacy>();
 
                 for (auto entity : view)
                 {
-                    auto [tc, cc2d] = view.get<H2M::TransformComponentH2M, H2M::CircleCollider2DComponentH2M>(entity);
+                    auto [tc, cc2d] = view.get<H2M::TransformComponentLegacy, H2M::CircleCollider2DComponentLegacy>(entity);
 
                     glm::vec3 translation = tc.Translation + glm::vec3(cc2d.Offset, 0.05f);
                     glm::vec3 scale = tc.Scale * glm::vec3(cc2d.Radius * 2.0f);
@@ -1158,16 +1158,16 @@ void EnvMapSceneRendererLegacy::ShadowMapPass()
     ****/
 }
 
-void EnvMapSceneRendererLegacy::SubmitEntityEnvMap(H2M::EntityH2M entity)
+void EnvMapSceneRendererLegacy::SubmitEntityEnvMap(H2M::EntityLegacy entity)
 {
-    auto mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+    auto mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
     if (!mesh) {
         return;
     }
 
-    auto transform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+    auto transform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
 
-    auto name = entity.GetComponent<H2M::TagComponentH2M>().Tag;
+    auto name = entity.GetComponent<H2M::TagComponentLegacy>().Tag;
     AddToDrawList(name, mesh, entity, transform);
 }
 
@@ -1230,7 +1230,7 @@ H2M::Ref<H2M::RenderPass> EnvMapSceneRendererLegacy::GetCompositePass()
     return s_Data.CompositePass;
 }
 
-void EnvMapSceneRendererLegacy::CreateDrawCommand(std::string fileNameNoExt, H2M::Ref<H2M::ModelH2M> mesh)
+void EnvMapSceneRendererLegacy::CreateDrawCommand(std::string fileNameNoExt, H2M::Ref<H2M::Model> mesh)
 {
     // s_Data.DrawList.clear(); // doesn't work for multiple meshes on the scene
     EnvMapSceneRendererData::DrawCommand drawCommand;
@@ -1242,17 +1242,17 @@ void EnvMapSceneRendererLegacy::CreateDrawCommand(std::string fileNameNoExt, H2M
     s_Data.DrawList.push_back(drawCommand);
 }
 
-H2M::LightH2M& EnvMapSceneRendererLegacy::GetActiveLight()
+H2M::SceneLightLegacy& EnvMapSceneRendererLegacy::GetActiveLight()
 {
     return s_Data.SceneData.ActiveLight;
 }
 
-void EnvMapSceneRendererLegacy::SetActiveLight(H2M::LightH2M& light)
+void EnvMapSceneRendererLegacy::SetActiveLight(H2M::SceneLightLegacy& light)
 {
     s_Data.SceneData.ActiveLight = light;
 }
 
-void EnvMapSceneRendererLegacy::AddToDrawList(std::string name, H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform)
+void EnvMapSceneRendererLegacy::AddToDrawList(std::string name, H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, glm::mat4 transform)
 {
     s_Data.DrawList.push_back({ name, mesh.Raw(), entity.GetMaterial(), transform });
 }

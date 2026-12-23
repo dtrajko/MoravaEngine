@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -37,12 +37,12 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
-static const char* s_EntityPayload = "VULKAN_SCENE_ENTITY"; // drag & drop payload: an EnvMapVulkanEntityID
+static const char* s_EntityPayload = "VULKAN_SCENE_ENTITY"; // drag & drop payload: an EntityID
 static bool s_RevealSelection = false; // this frame: open the selected entity's parents in the tree and scroll to it
 
-static void StartRenaming(EnvMapVulkanEntityID entity)
+static void StartRenaming(EntityID entity)
 {
 	s_RenamingEntity = entity;
 	snprintf(s_RenameBuffer, sizeof(s_RenameBuffer), "%s", s_Scene.Get<NameComponent>(entity).Name.c_str());
@@ -50,11 +50,11 @@ static void StartRenaming(EnvMapVulkanEntityID entity)
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> material)
+void AssignMaterialToDropTarget(EntityID target, H2M::Ref<Material> material)
 {
 	const bool toSelection = s_EditorSelection.IsSelected(target) && s_EditorSelection.GetAll().size() > 1;
-	const std::vector<EnvMapVulkanEntityID> targets = toSelection ? s_EditorSelection.GetAll() : std::vector<EnvMapVulkanEntityID>{ target };
-	for (EnvMapVulkanEntityID entity : targets)
+	const std::vector<EntityID> targets = toSelection ? s_EditorSelection.GetAll() : std::vector<EntityID>{ target };
+	for (EntityID entity : targets)
 	{
 		if (MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(entity))
 		{
@@ -62,7 +62,7 @@ void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> 
 		}
 		else if (s_Scene.Has<ModelComponent>(entity))
 		{
-			for (EnvMapVulkanEntityID child : s_Scene.GetChildren(entity))
+			for (EntityID child : s_Scene.GetChildren(entity))
 			{
 				if (MeshPartComponent* childPart = s_Scene.TryGet<MeshPartComponent>(child))
 				{
@@ -83,7 +83,7 @@ void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> 
 }
 
 // A material dropped onto a part (that part) or a model (all its parts)
-static void AcceptMaterialDropOnEntity(EnvMapVulkanEntityID entity)
+static void AcceptMaterialDropOnEntity(EntityID entity)
 {
 	const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(s_MaterialPayload);
 	if (!payload)
@@ -107,8 +107,8 @@ static void AcceptMaterialDropOnEntity(EnvMapVulkanEntityID entity)
 // away, models and parts at the start of the next frame (see DeleteEntity).
 void DeleteSelectedEntities()
 {
-	const std::vector<EnvMapVulkanEntityID> selection = s_EditorSelection.GetAll(); // a copy: deleting changes the selection
-	for (EnvMapVulkanEntityID entity : selection)
+	const std::vector<EntityID> selection = s_EditorSelection.GetAll(); // a copy: deleting changes the selection
+	for (EntityID entity : selection)
 	{
 		if (s_Scene.Exists(entity) && CanBeDeleted(GetEntityKind(entity)))
 		{
@@ -121,25 +121,25 @@ void DeleteSelectedEntities()
 struct HierarchyRequests
 {
 	bool DeleteSelection = false; // every selected entity that can be deleted
-	EnvMapVulkanEntityID Reparent = NoEntity;
-	EnvMapVulkanEntityID NewParent = NoEntity;
+	EntityID Reparent = NoEntity;
+	EntityID NewParent = NoEntity;
 };
 
 // The rows of the tree as drawn (open nodes only), top to bottom: last frame's, for Shift + click ranges, and this frame's
-static std::vector<EnvMapVulkanEntityID> s_HierarchyRows;
-static std::vector<EnvMapVulkanEntityID> s_HierarchyRowsDrawing;
+static std::vector<EntityID> s_HierarchyRows;
+static std::vector<EntityID> s_HierarchyRowsDrawing;
 
 // Shift + click: the rows from the anchor (the last plain or Ctrl click) to the clicked one; Ctrl + Shift adds them
-static void SelectHierarchyRange(EnvMapVulkanEntityID entity, bool add)
+static void SelectHierarchyRange(EntityID entity, bool add)
 {
 	s_EditorSelection.SelectRange(s_HierarchyRows, entity, add);
 }
 
-static void DrawHierarchyNode(EnvMapVulkanEntityID entity, HierarchyRequests& requests)
+static void DrawHierarchyNode(EntityID entity, HierarchyRequests& requests)
 {
 	const EntityKind kind = GetEntityKind(entity);
 	const std::string& name = s_Scene.Get<NameComponent>(entity).Name;
-	const std::vector<EnvMapVulkanEntityID>& children = s_Scene.GetChildren(entity);
+	const std::vector<EntityID>& children = s_Scene.GetChildren(entity);
 	const bool selected = s_EditorSelection.IsSelected(entity);
 	s_HierarchyRowsDrawing.push_back(entity);
 
@@ -225,10 +225,10 @@ static void DrawHierarchyNode(EnvMapVulkanEntityID entity, HierarchyRequests& re
 		{
 			const ImGuiPayload* dragged = ImGui::GetDragDropPayload();
 			const bool allowed = !dragged || !dragged->IsDataType(s_EntityPayload) ||
-				CanBeChildOf(GetEntityKind(*(const EnvMapVulkanEntityID*)dragged->Data), kind);
+				CanBeChildOf(GetEntityKind(*(const EntityID*)dragged->Data), kind);
 			if (const ImGuiPayload* payload = allowed ? ImGui::AcceptDragDropPayload(s_EntityPayload) : nullptr)
 			{
-				requests.Reparent = *(const EnvMapVulkanEntityID*)payload->Data;
+				requests.Reparent = *(const EntityID*)payload->Data;
 				requests.NewParent = entity;
 			}
 		}
@@ -338,7 +338,7 @@ static void DrawHierarchyNode(EnvMapVulkanEntityID entity, HierarchyRequests& re
 
 	if (open)
 	{
-		for (EnvMapVulkanEntityID child : std::vector<EnvMapVulkanEntityID>(children)) // a copy: the tree isn't changed while it's drawn, but be safe
+		for (EntityID child : std::vector<EntityID>(children)) // a copy: the tree isn't changed while it's drawn, but be safe
 		{
 			DrawHierarchyNode(child, requests);
 		}
@@ -552,14 +552,14 @@ void OnImGuiRenderSceneHierarchy()
 	ImGui::Separator();
 
 	// The tree; a new selection (from anywhere: the viewport, the Inspector) is revealed in it
-	static EnvMapVulkanEntityID s_LastSelected = NoEntity;
+	static EntityID s_LastSelected = NoEntity;
 	s_RevealSelection = s_EditorSelection.GetPrimary() != s_LastSelected && s_EditorSelection.GetPrimary() != NoEntity;
 	s_LastSelected = s_EditorSelection.GetPrimary();
 	HierarchyRequests requests;
 	ImGui::BeginChild("##HierarchyTree", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
 	s_EditorSelection.Sync();
 	s_HierarchyRowsDrawing.clear();
-	for (EnvMapVulkanEntityID root : std::vector<EnvMapVulkanEntityID>(s_Scene.GetRoots()))
+	for (EntityID root : std::vector<EntityID>(s_Scene.GetRoots()))
 	{
 		DrawHierarchyNode(root, requests);
 	}
@@ -575,14 +575,14 @@ void OnImGuiRenderSceneHierarchy()
 	{
 		const ImGuiPayload* dragged = ImGui::GetDragDropPayload();
 		const bool allowed = !dragged || !dragged->IsDataType(s_EntityPayload) ||
-			CanBeChildOf(GetEntityKind(*(const EnvMapVulkanEntityID*)dragged->Data), EntityKind::Empty);
+			CanBeChildOf(GetEntityKind(*(const EntityID*)dragged->Data), EntityKind::Empty);
 		if (const ImGuiPayload* payload = allowed ? ImGui::AcceptDragDropPayload(s_EntityPayload) : nullptr)
 		{
-			requests.Reparent = *(const EnvMapVulkanEntityID*)payload->Data;
+			requests.Reparent = *(const EntityID*)payload->Data;
 			requests.NewParent = NoEntity;
 		}
 		std::string filepath;
-		auto isModelOrPrefab = [](const std::string& path) { return EnvMapVulkanSceneLoader::IsModelFile(path) || IsPrefabFile(path); };
+		auto isModelOrPrefab = [](const std::string& path) { return SceneLoader::IsModelFile(path) || IsPrefabFile(path); };
 		if (AcceptFileDrop(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), isModelOrPrefab, "a model file or a prefab", filepath))
 		{
 			if (IsPrefabFile(filepath))

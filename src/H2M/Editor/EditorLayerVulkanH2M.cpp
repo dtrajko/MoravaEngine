@@ -120,7 +120,7 @@ namespace H2M
 		return 0.0f;
 	}
 
-	void EditorLayerVulkanH2M::DeleteEntity(EntityH2M entity)
+	void EditorLayerVulkanH2M::DeleteEntity(EntityLegacy entity)
 	{
 	}
 
@@ -154,7 +154,7 @@ namespace H2M
 		return false;
 	}
 
-	void EditorLayerVulkanH2M::SelectEntity(EntityH2M entity)
+	void EditorLayerVulkanH2M::SelectEntity(EntityLegacy entity)
 	{
 	}
 
@@ -223,12 +223,12 @@ namespace H2M
 		return std::pair<float, float>();
 	}
 
-	std::pair<glm::vec3, glm::vec3> EditorLayerVulkanH2M::CastRay(const EditorCameraH2M& camera, float mx, float my)
+	std::pair<glm::vec3, glm::vec3> EditorLayerVulkanH2M::CastRay(const EditorCameraLegacy& camera, float mx, float my)
 	{
 		return std::pair<glm::vec3, glm::vec3>();
 	}
 
-	void EditorLayerVulkanH2M::SceneHierarchyInvalidMetadataCallback(EntityH2M entity, AssetHandleH2M handle)
+	void EditorLayerVulkanH2M::SceneHierarchyInvalidMetadataCallback(EntityLegacy entity, AssetHandle handle)
 	{
 	}
 
@@ -236,7 +236,7 @@ namespace H2M
 	{
 	}
 
-	void EditorLayerVulkanH2M::OnEntityDeleted(EntityH2M e)
+	void EditorLayerVulkanH2M::OnEntityDeleted(EntityLegacy e)
 	{
 	}
 

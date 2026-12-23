@@ -4,8 +4,8 @@
 #include "PhysicsMath.h"
 
 #include "Renderer/MaterialLibrary.h" // a terrain's layer materials (TerrainComponent)
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneData.h"
 #include "Renderer/TerrainRenderer.h"
 
 #include "Core/Log.h"
@@ -139,10 +139,10 @@ static glm::mat4 ComposeWorld(const glm::vec3& position, const glm::quat& rotati
 }
 
 // The triangles of a model entity's meshes in the entity's own space, as they are drawn (each mesh at its place in the model)
-static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const Scene& scene, EntityID entity)
 {
 	std::vector<std::array<glm::vec3, 3>> triangles;
-	H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
+	H2M::Ref<H2M::Model> model = SceneData::GetModel(scene, entity);
 	if (!model)
 	{
 		return triangles;
@@ -150,8 +150,8 @@ static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const EnvMapVulka
 	const auto& meshes = model->GetMeshes();
 	for (uint32_t m = 0; m < (uint32_t)meshes.size(); m++)
 	{
-		const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(model, meshes[m], glm::mat4(1.0f));
-		for (const H2M::TriangleH2M& triangle : model->GetTriangleCache(m))
+		const glm::mat4 transform = SceneData::GetMeshTransform(model, meshes[m], glm::mat4(1.0f));
+		for (const H2M::Triangle& triangle : model->GetTriangleCache(m))
 		{
 			triangles.push_back({ glm::vec3(transform * glm::vec4(triangle.V0.Position, 1.0f)),
 				glm::vec3(transform * glm::vec4(triangle.V1.Position, 1.0f)), glm::vec3(transform * glm::vec4(triangle.V2.Position, 1.0f)) });
@@ -161,18 +161,18 @@ static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const EnvMapVulka
 }
 
 // The box around a model entity's meshes, in its own space (false: no model, or no meshes)
-static bool GetModelBounds(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
+static bool GetModelBounds(const Scene& scene, EntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
 {
-	H2M::Ref<H2M::ModelH2M> model = EnvMapVulkanSceneData::GetModel(scene, entity);
+	H2M::Ref<H2M::Model> model = SceneData::GetModel(scene, entity);
 	if (!model || model->GetMeshes().empty())
 	{
 		return false;
 	}
 	boundsMin = glm::vec3(std::numeric_limits<float>::max());
 	boundsMax = glm::vec3(-std::numeric_limits<float>::max());
-	for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
+	for (const H2M::Ref<H2M::MeshPart>& mesh : model->GetMeshes())
 	{
-		const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(model, mesh, glm::mat4(1.0f));
+		const glm::mat4 transform = SceneData::GetMeshTransform(model, mesh, glm::mat4(1.0f));
 		for (int c = 0; c < 8; c++)
 		{
 			const glm::vec3 corner((c & 1) ? mesh->BoundingBox.Max.x : mesh->BoundingBox.Min.x, (c & 2) ? mesh->BoundingBox.Max.y : mesh->BoundingBox.Min.y,
@@ -186,10 +186,10 @@ static bool GetModelBounds(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID 
 }
 
 // The entities a vehicle draws as its wheels (VehicleComponent::Wheel::Entity) of the vehicle entity, or of any (NoEntity)
-static bool IsVehicleWheel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, EnvMapVulkanEntityID vehicleEntity = NoEntity)
+static bool IsVehicleWheel(const Scene& scene, EntityID entity, EntityID vehicleEntity = NoEntity)
 {
 	bool found = false;
-	scene.Each<VehicleComponent>([&](EnvMapVulkanEntityID owner, const VehicleComponent& vehicle)
+	scene.Each<VehicleComponent>([&](EntityID owner, const VehicleComponent& vehicle)
 	{
 		if (vehicleEntity == NoEntity || owner == vehicleEntity)
 		{
@@ -204,13 +204,13 @@ static bool IsVehicleWheel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID 
 
 // The box around the models under an entity without a model of its own (an Empty: a vehicle's root, its body a child),
 // in the entity's own space; a vehicle's wheels aren't in it (they aren't its body). False: no models under it
-static bool GetChildModelBounds(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
+static bool GetChildModelBounds(const Scene& scene, EntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
 {
 	const glm::mat4 toEntity = glm::inverse(scene.GetWorldTransform(entity));
 	boundsMin = glm::vec3(std::numeric_limits<float>::max());
 	boundsMax = glm::vec3(-std::numeric_limits<float>::max());
 	bool any = false;
-	for (EnvMapVulkanEntityID child : scene.GetSubtree(entity))
+	for (EntityID child : scene.GetSubtree(entity))
 	{
 		glm::vec3 childMin, childMax;
 		if (child == entity || IsVehicleWheel(scene, child, entity) || !GetModelBounds(scene, child, childMin, childMax))
@@ -230,10 +230,10 @@ static bool GetChildModelBounds(const EnvMapVulkanScene& scene, EnvMapVulkanEnti
 	return any;
 }
 
-bool ScenePhysics::FitCollider(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, ColliderComponent& collider)
+bool ScenePhysics::FitCollider(const Scene& scene, EntityID entity, ColliderComponent& collider)
 {
 	glm::vec3 boundsMin, boundsMax;
-	const bool ownModel = (bool)EnvMapVulkanSceneData::GetModel(scene, entity);
+	const bool ownModel = (bool)SceneData::GetModel(scene, entity);
 	if (ownModel ? !GetModelBounds(scene, entity, boundsMin, boundsMax) : !GetChildModelBounds(scene, entity, boundsMin, boundsMax))
 	{
 		return false;
@@ -257,7 +257,7 @@ bool ScenePhysics::FitCollider(const EnvMapVulkanScene& scene, EnvMapVulkanEntit
 	return true;
 }
 
-bool ScenePhysics::FitCharacter(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, CharacterControllerComponent& character)
+bool ScenePhysics::FitCharacter(const Scene& scene, EntityID entity, CharacterControllerComponent& character)
 {
 	glm::vec3 boundsMin, boundsMax;
 	if (!GetModelBounds(scene, entity, boundsMin, boundsMax))
@@ -274,7 +274,7 @@ bool ScenePhysics::FitCharacter(const EnvMapVulkanScene& scene, EnvMapVulkanEnti
 }
 
 // The collider's shape at a scale (the entity's world scale), with its offset; nullptr when it can't be made (logged)
-static JPH::RefConst<JPH::Shape> CreateShape(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const ColliderComponent& collider,
+static JPH::RefConst<JPH::Shape> CreateShape(const Scene& scene, EntityID entity, const ColliderComponent& collider,
 	ColliderComponent::Shape type, const glm::vec3& scale)
 {
 	const std::string& name = scene.Get<NameComponent>(entity).Name;
@@ -787,7 +787,7 @@ void ScenePhysics::RemoveVehicle(Vehicle& vehicle)
 	}
 }
 
-const ScenePhysics::Vehicle* ScenePhysics::FindVehicle(EnvMapVulkanEntityID entity) const
+const ScenePhysics::Vehicle* ScenePhysics::FindVehicle(EntityID entity) const
 {
 	for (const Vehicle& vehicle : m_Vehicles)
 	{
@@ -799,7 +799,7 @@ const ScenePhysics::Vehicle* ScenePhysics::FindVehicle(EnvMapVulkanEntityID enti
 	return nullptr;
 }
 
-bool ScenePhysics::SetVehicleInput(EnvMapVulkanEntityID entity, const VehicleInput& input)
+bool ScenePhysics::SetVehicleInput(EntityID entity, const VehicleInput& input)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle)
@@ -814,7 +814,7 @@ bool ScenePhysics::SetVehicleInput(EnvMapVulkanEntityID entity, const VehicleInp
 	return true;
 }
 
-bool ScenePhysics::SetVehicleGrip(EnvMapVulkanEntityID entity, float front, float rear)
+bool ScenePhysics::SetVehicleGrip(EntityID entity, float front, float rear)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle || !vehicle->WheelGrip)
@@ -830,7 +830,7 @@ bool ScenePhysics::SetVehicleGrip(EnvMapVulkanEntityID entity, float front, floa
 	return true;
 }
 
-bool ScenePhysics::SetVehicleEngineTorque(EnvMapVulkanEntityID entity, float times)
+bool ScenePhysics::SetVehicleEngineTorque(EntityID entity, float times)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle)
@@ -842,7 +842,7 @@ bool ScenePhysics::SetVehicleEngineTorque(EnvMapVulkanEntityID entity, float tim
 	return true;
 }
 
-bool ScenePhysics::SetVehicleManual(EnvMapVulkanEntityID entity, bool manual)
+bool ScenePhysics::SetVehicleManual(EntityID entity, bool manual)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle)
@@ -867,7 +867,7 @@ void ScenePhysics::PutInGear(Vehicle& vehicle, int gear)
 	transmission.Set(gear, 0.0f);
 }
 
-ScenePhysics::ShiftResult ScenePhysics::ShiftVehicleGear(EnvMapVulkanEntityID entity, int direction)
+ScenePhysics::ShiftResult ScenePhysics::ShiftVehicleGear(EntityID entity, int direction)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle)
@@ -915,7 +915,7 @@ ScenePhysics::ShiftResult ScenePhysics::ShiftVehicleGear(EnvMapVulkanEntityID en
 	return ShiftResult::Shifted;
 }
 
-bool ScenePhysics::SetVehicleGear(EnvMapVulkanEntityID entity, int gear)
+bool ScenePhysics::SetVehicleGear(EntityID entity, int gear)
 {
 	Vehicle* vehicle = const_cast<Vehicle*>(FindVehicle(entity));
 	if (!vehicle)
@@ -991,7 +991,7 @@ void ScenePhysics::UpdateManualGearbox(Vehicle& vehicle, VehicleInput& applied, 
 	bodies.AddForce(vehicle.Body, -forward * force);
 }
 
-bool ScenePhysics::GetVehicleState(EnvMapVulkanEntityID entity, VehicleState& state) const
+bool ScenePhysics::GetVehicleState(EntityID entity, VehicleState& state) const
 {
 	const Vehicle* vehicle = m_World ? FindVehicle(entity) : nullptr;
 	if (!vehicle)
@@ -1025,7 +1025,7 @@ bool ScenePhysics::GetVehicleState(EnvMapVulkanEntityID entity, VehicleState& st
 	return true;
 }
 
-bool ScenePhysics::GetVehicleWheel(EnvMapVulkanEntityID entity, uint32_t wheelIndex, VehicleWheelState& state) const
+bool ScenePhysics::GetVehicleWheel(EntityID entity, uint32_t wheelIndex, VehicleWheelState& state) const
 {
 	const Vehicle* vehicle = m_World ? FindVehicle(entity) : nullptr;
 	if (!vehicle || wheelIndex >= (uint32_t)vehicle->Constraint->GetWheels().size())
@@ -1099,7 +1099,7 @@ void ScenePhysics::WriteWheels(const Vehicle& vehicle, const glm::vec3& position
 	}
 }
 
-bool ScenePhysics::FitWheels(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, VehicleComponent& vehicle)
+bool ScenePhysics::FitWheels(const Scene& scene, EntityID entity, VehicleComponent& vehicle)
 {
 	glm::vec3 position, scale;
 	glm::quat rotation;
@@ -1107,7 +1107,7 @@ bool ScenePhysics::FitWheels(const EnvMapVulkanScene& scene, EnvMapVulkanEntityI
 	const glm::quat toVehicle = glm::inverse(rotation);
 
 	std::vector<VehicleComponent::Wheel> wheels;
-	for (EnvMapVulkanEntityID child : scene.GetSubtree(entity))
+	for (EntityID child : scene.GetSubtree(entity))
 	{
 		std::string name = scene.Get<NameComponent>(child).Name;
 		std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -1158,7 +1158,7 @@ bool ScenePhysics::FitWheels(const EnvMapVulkanScene& scene, EnvMapVulkanEntityI
 	return true;
 }
 
-void ScenePhysics::Start(EnvMapVulkanScene& scene, const PhysicsCollisionMatrix& collisions)
+void ScenePhysics::Start(Scene& scene, const PhysicsCollisionMatrix& collisions)
 {
 	Stop();
 	m_Scene = &scene;
@@ -1170,32 +1170,32 @@ void ScenePhysics::Start(EnvMapVulkanScene& scene, const PhysicsCollisionMatrix&
 	m_World->GetSystem().SetContactListener(m_Listener.get());
 
 	AddCounts counts;
-	scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, TerrainComponent&)
+	scene.Each<TerrainComponent>([&](EntityID entity, TerrainComponent&)
 	{
 		AddEntity(entity, counts);
 	});
-	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, ColliderComponent&)
+	scene.Each<ColliderComponent>([&](EntityID entity, ColliderComponent&)
 	{
 		if (!scene.Has<TerrainComponent>(entity))
 		{
 			AddEntity(entity, counts);
 		}
 	});
-	scene.Each<RigidBodyComponent>([&](EnvMapVulkanEntityID entity, RigidBodyComponent&)
+	scene.Each<RigidBodyComponent>([&](EntityID entity, RigidBodyComponent&)
 	{
 		if (!scene.Has<ColliderComponent>(entity))
 		{
 			AddEntity(entity, counts); // a warning, or a character
 		}
 	});
-	scene.Each<CharacterControllerComponent>([&](EnvMapVulkanEntityID entity, CharacterControllerComponent&)
+	scene.Each<CharacterControllerComponent>([&](EntityID entity, CharacterControllerComponent&)
 	{
 		if (!scene.Has<ColliderComponent>(entity) && !scene.Has<RigidBodyComponent>(entity))
 		{
 			AddEntity(entity, counts);
 		}
 	});
-	scene.Each<VehicleComponent>([&](EnvMapVulkanEntityID entity, VehicleComponent&)
+	scene.Each<VehicleComponent>([&](EntityID entity, VehicleComponent&)
 	{
 		if (!scene.Has<ColliderComponent>(entity))
 		{
@@ -1214,13 +1214,13 @@ void ScenePhysics::Start(EnvMapVulkanScene& scene, const PhysicsCollisionMatrix&
 		counts.Failed > 0 ? ", " + std::to_string(counts.Failed) + " could not be made" : std::string());
 }
 
-void ScenePhysics::StartStatic(EnvMapVulkanScene& scene)
+void ScenePhysics::StartStatic(Scene& scene)
 {
 	Stop();
 	m_Scene = &scene;
 	m_World = std::make_unique<PhysicsWorld>(PhysicsWorldSettings());
 	AddCounts counts;
-	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, ColliderComponent&)
+	scene.Each<ColliderComponent>([&](EntityID entity, ColliderComponent&)
 	{
 		if (!scene.Has<TerrainComponent>(entity) && !scene.Has<RigidBodyComponent>(entity) && !scene.Has<CharacterControllerComponent>(entity) &&
 			!scene.Has<VehicleComponent>(entity))
@@ -1231,14 +1231,14 @@ void ScenePhysics::StartStatic(EnvMapVulkanScene& scene)
 	m_World->GetSystem().OptimizeBroadPhase();
 }
 
-void ScenePhysics::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities)
+void ScenePhysics::AddEntities(const std::vector<EntityID>& entities)
 {
 	if (!m_World)
 	{
 		return;
 	}
 	AddCounts counts;
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		AddEntity(entity, counts);
 	}
@@ -1267,9 +1267,9 @@ namespace
 	};
 }
 
-bool ScenePhysics::IsUnderCharacter(EnvMapVulkanEntityID entity) const
+bool ScenePhysics::IsUnderCharacter(EntityID entity) const
 {
-	for (EnvMapVulkanEntityID up = m_Scene->Exists(entity) ? m_Scene->GetParent(entity) : NoEntity; up != NoEntity && m_Scene->Exists(up);
+	for (EntityID up = m_Scene->Exists(entity) ? m_Scene->GetParent(entity) : NoEntity; up != NoEntity && m_Scene->Exists(up);
 		up = m_Scene->GetParent(up))
 	{
 		if (m_Scene->Has<CharacterControllerComponent>(up))
@@ -1319,7 +1319,7 @@ void ScenePhysics::FindOwnBodies()
 	std::sort(m_BodyParts.begin(), m_BodyParts.end());
 }
 
-void ScenePhysics::AddExternalBodies(const std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>>& bodies)
+void ScenePhysics::AddExternalBodies(const std::vector<std::pair<JPH::BodyID, EntityID>>& bodies)
 {
 	if (!m_World || bodies.empty())
 	{
@@ -1343,12 +1343,12 @@ void ScenePhysics::RemoveExternalBodies(const std::vector<JPH::BodyID>& bodies)
 	{
 		m_BodyInfo.erase(id.GetIndexAndSequenceNumber());
 		m_ExternalBodies.erase(std::remove_if(m_ExternalBodies.begin(), m_ExternalBodies.end(),
-			[id](const std::pair<JPH::BodyID, EnvMapVulkanEntityID>& body) { return body.first == id; }), m_ExternalBodies.end());
+			[id](const std::pair<JPH::BodyID, EntityID>& body) { return body.first == id; }), m_ExternalBodies.end());
 	}
 	FindOwnBodies();
 }
 
-JPH::BodyID ScenePhysics::GetEntityBody(EnvMapVulkanEntityID entity) const
+JPH::BodyID ScenePhysics::GetEntityBody(EntityID entity) const
 {
 	for (const Body& body : m_Bodies)
 	{
@@ -1369,9 +1369,9 @@ void ScenePhysics::GetCharacterBodies(std::vector<JPH::BodyID>& bodies) const
 	}
 }
 
-void ScenePhysics::AddEntity(EnvMapVulkanEntityID entity, AddCounts& counts)
+void ScenePhysics::AddEntity(EntityID entity, AddCounts& counts)
 {
-	EnvMapVulkanScene& scene = *m_Scene;
+	Scene& scene = *m_Scene;
 	// A terrain: its height field (a Collider or Rigid Body on it isn't used)
 	if (TerrainComponent* terrain = scene.TryGet<TerrainComponent>(entity))
 	{
@@ -1712,7 +1712,7 @@ void ScenePhysics::RemoveDestroyedEntities()
 	}
 }
 
-const ScenePhysics::Body* ScenePhysics::FindDynamicBody(EnvMapVulkanEntityID entity) const
+const ScenePhysics::Body* ScenePhysics::FindDynamicBody(EntityID entity) const
 {
 	for (const Body& body : m_Bodies)
 	{
@@ -1724,7 +1724,7 @@ const ScenePhysics::Body* ScenePhysics::FindDynamicBody(EnvMapVulkanEntityID ent
 	return nullptr;
 }
 
-bool ScenePhysics::AddForce(EnvMapVulkanEntityID entity, const glm::vec3& force, ForceMode mode)
+bool ScenePhysics::AddForce(EntityID entity, const glm::vec3& force, ForceMode mode)
 {
 	const Body* body = m_World ? FindDynamicBody(entity) : nullptr;
 	if (!body)
@@ -1742,7 +1742,7 @@ bool ScenePhysics::AddForce(EnvMapVulkanEntityID entity, const glm::vec3& force,
 	return true;
 }
 
-bool ScenePhysics::AddTorque(EnvMapVulkanEntityID entity, const glm::vec3& torque, ForceMode mode)
+bool ScenePhysics::AddTorque(EntityID entity, const glm::vec3& torque, ForceMode mode)
 {
 	const Body* body = m_World ? FindDynamicBody(entity) : nullptr;
 	if (!body)
@@ -1766,7 +1766,7 @@ bool ScenePhysics::AddTorque(EnvMapVulkanEntityID entity, const glm::vec3& torqu
 	return true;
 }
 
-bool ScenePhysics::GetVelocity(EnvMapVulkanEntityID entity, glm::vec3& linear, glm::vec3& angular) const
+bool ScenePhysics::GetVelocity(EntityID entity, glm::vec3& linear, glm::vec3& angular) const
 {
 	const Body* body = m_World ? FindDynamicBody(entity) : nullptr;
 	if (!body)
@@ -1779,7 +1779,7 @@ bool ScenePhysics::GetVelocity(EnvMapVulkanEntityID entity, glm::vec3& linear, g
 	return true;
 }
 
-bool ScenePhysics::SetLinearVelocity(EnvMapVulkanEntityID entity, const glm::vec3& velocity)
+bool ScenePhysics::SetLinearVelocity(EntityID entity, const glm::vec3& velocity)
 {
 	const Body* body = m_World ? FindDynamicBody(entity) : nullptr;
 	if (!body)
@@ -1790,7 +1790,7 @@ bool ScenePhysics::SetLinearVelocity(EnvMapVulkanEntityID entity, const glm::vec
 	return true;
 }
 
-bool ScenePhysics::SetAngularVelocity(EnvMapVulkanEntityID entity, const glm::vec3& velocity)
+bool ScenePhysics::SetAngularVelocity(EntityID entity, const glm::vec3& velocity)
 {
 	const Body* body = m_World ? FindDynamicBody(entity) : nullptr;
 	if (!body)
@@ -1803,15 +1803,15 @@ bool ScenePhysics::SetAngularVelocity(EnvMapVulkanEntityID entity, const glm::ve
 	return true;
 }
 
-void ScenePhysics::SetEntityPosition(EnvMapVulkanEntityID entity, const glm::vec3& position)
+void ScenePhysics::SetEntityPosition(EntityID entity, const glm::vec3& position)
 {
 	// The translation alone: the rotation (the game's) isn't decomposed again, so it can't drift
-	const EnvMapVulkanEntityID parent = m_Scene->GetParent(entity);
+	const EntityID parent = m_Scene->GetParent(entity);
 	m_Scene->Get<TransformComponent>(entity).Translation = parent != NoEntity
 		? glm::vec3(glm::inverse(m_Scene->GetWorldTransform(parent)) * glm::vec4(position, 1.0f)) : position;
 }
 
-void ScenePhysics::CarryCharacter(EnvMapVulkanEntityID entity, const glm::vec3& position)
+void ScenePhysics::CarryCharacter(EntityID entity, const glm::vec3& position)
 {
 	for (Character& character : m_Characters)
 	{
@@ -1824,7 +1824,7 @@ void ScenePhysics::CarryCharacter(EnvMapVulkanEntityID entity, const glm::vec3& 
 	}
 }
 
-void ScenePhysics::SetCharacterVelocity(EnvMapVulkanEntityID entity, const glm::vec3& velocity)
+void ScenePhysics::SetCharacterVelocity(EntityID entity, const glm::vec3& velocity)
 {
 	for (Character& character : m_Characters)
 	{
@@ -1847,7 +1847,7 @@ static ScenePhysics::CharacterGround ToCharacterGround(JPH::CharacterBase::EGrou
 	}
 }
 
-bool ScenePhysics::GetCharacterState(EnvMapVulkanEntityID entity, CharacterState& state) const
+bool ScenePhysics::GetCharacterState(EntityID entity, CharacterState& state) const
 {
 	for (const Character& character : m_Characters)
 	{
@@ -1870,7 +1870,7 @@ bool ScenePhysics::GetCharacterState(EnvMapVulkanEntityID entity, CharacterState
 	return false;
 }
 
-bool ScenePhysics::SetCharacterEnabled(EnvMapVulkanEntityID entity, bool enabled)
+bool ScenePhysics::SetCharacterEnabled(EntityID entity, bool enabled)
 {
 	if (!m_World || !m_Scene || !m_Scene->Exists(entity) || !m_Scene->Has<CharacterControllerComponent>(entity))
 	{
@@ -1903,7 +1903,7 @@ bool ScenePhysics::SetCharacterEnabled(EnvMapVulkanEntityID entity, bool enabled
 	return true;
 }
 
-bool ScenePhysics::SetCharacterHeight(EnvMapVulkanEntityID entity, float height)
+bool ScenePhysics::SetCharacterHeight(EntityID entity, float height)
 {
 	for (Character& character : m_Characters)
 	{
@@ -1996,7 +1996,7 @@ void ScenePhysics::WriteTransforms(float alpha)
 		}
 	}
 	// The kinematic bodies' entities: one under another (a lift's railings) is drawn where its parent is
-	std::unordered_set<EnvMapVulkanEntityID> kinematic;
+	std::unordered_set<EntityID> kinematic;
 	for (const Body& body : m_Bodies)
 	{
 		if (body.Motion == JPH::EMotionType::Kinematic)
@@ -2004,9 +2004,9 @@ void ScenePhysics::WriteTransforms(float alpha)
 			kinematic.insert(body.Entity);
 		}
 	}
-	const auto underKinematic = [&](EnvMapVulkanEntityID entity)
+	const auto underKinematic = [&](EntityID entity)
 	{
-		for (EnvMapVulkanEntityID parent = m_Scene->GetParent(entity); parent != NoEntity; parent = m_Scene->GetParent(parent))
+		for (EntityID parent = m_Scene->GetParent(entity); parent != NoEntity; parent = m_Scene->GetParent(parent))
 		{
 			if (kinematic.count(parent))
 			{
@@ -2052,7 +2052,7 @@ void ScenePhysics::WriteTransforms(float alpha)
 
 // ---- Events
 
-EnvMapVulkanEntityID ScenePhysics::GetBodyEntity(JPH::BodyID body) const
+EntityID ScenePhysics::GetBodyEntity(JPH::BodyID body) const
 {
 	const auto found = m_BodyInfo.find(body.GetIndexAndSequenceNumber());
 	return found != m_BodyInfo.end() ? found->second.Entity : NoEntity;
@@ -2109,7 +2109,7 @@ void ScenePhysics::DispatchContacts()
 	// A character's own bodies (its hitboxes on its bones: under an entity with a Character Controller, its capsule
 	// out of the world or not, a dead guard's) don't set off triggers: its capsule does (Shooter Phase 5.2: the player's
 	// hitboxes entered and left a pickup's trigger many times a second as the bones moved)
-	auto isOwnBody = [this](EnvMapVulkanEntityID entity) { return IsUnderCharacter(entity); };
+	auto isOwnBody = [this](EntityID entity) { return IsUnderCharacter(entity); };
 
 	// In the same order whatever the threads did
 	std::sort(pairs.begin(), pairs.end(), [](const PairChange& x, const PairChange& y) { return x.Key < y.Key; });
@@ -2191,7 +2191,7 @@ private:
 	uint32_t m_Layers;
 };
 
-std::vector<JPH::BodyID> ScenePhysics::GetEntityBodies(EnvMapVulkanEntityID entity) const
+std::vector<JPH::BodyID> ScenePhysics::GetEntityBodies(EntityID entity) const
 {
 	std::vector<JPH::BodyID> bodies;
 	if (entity == NoEntity)
@@ -2218,7 +2218,7 @@ std::vector<JPH::BodyID> ScenePhysics::GetEntityBodies(EnvMapVulkanEntityID enti
 }
 
 bool ScenePhysics::Raycast(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, Hit& hit, uint32_t layers,
-	EnvMapVulkanEntityID ignore) const
+	EntityID ignore) const
 {
 	const float length = glm::length(direction);
 	if (!m_World || length < 1e-6f || maxDistance <= 0.0f)
@@ -2282,7 +2282,7 @@ bool ScenePhysics::RaycastBarrier(const glm::vec3& origin, const glm::vec3& dire
 }
 
 bool ScenePhysics::SphereCast(const glm::vec3& origin, float radius, const glm::vec3& direction, float maxDistance, Hit& hit,
-	uint32_t layers, EnvMapVulkanEntityID ignore) const
+	uint32_t layers, EntityID ignore) const
 {
 	const float length = glm::length(direction);
 	if (!m_World || length < 1e-6f || maxDistance <= 0.0f || radius <= 0.0f)
@@ -2317,9 +2317,9 @@ bool ScenePhysics::SphereCast(const glm::vec3& origin, float radius, const glm::
 	return true;
 }
 
-std::vector<EnvMapVulkanEntityID> ScenePhysics::Overlap(const JPH::Shape& shape, const JPH::RMat44& transform, uint32_t layers) const
+std::vector<EntityID> ScenePhysics::Overlap(const JPH::Shape& shape, const JPH::RMat44& transform, uint32_t layers) const
 {
-	std::vector<EnvMapVulkanEntityID> entities;
+	std::vector<EntityID> entities;
 	if (!m_World)
 	{
 		return entities;
@@ -2331,7 +2331,7 @@ std::vector<EnvMapVulkanEntityID> ScenePhysics::Overlap(const JPH::Shape& shape,
 		JPH::BroadPhaseLayerFilter(), layerFilter);
 	for (const JPH::CollideShapeResult& result : collector.mHits)
 	{
-		const EnvMapVulkanEntityID entity = GetBodyEntity(result.mBodyID2);
+		const EntityID entity = GetBodyEntity(result.mBodyID2);
 		if (entity != NoEntity && std::find(entities.begin(), entities.end(), entity) == entities.end())
 		{
 			entities.push_back(entity);
@@ -2340,14 +2340,14 @@ std::vector<EnvMapVulkanEntityID> ScenePhysics::Overlap(const JPH::Shape& shape,
 	return entities;
 }
 
-std::vector<EnvMapVulkanEntityID> ScenePhysics::OverlapSphere(const glm::vec3& center, float radius, uint32_t layers) const
+std::vector<EntityID> ScenePhysics::OverlapSphere(const glm::vec3& center, float radius, uint32_t layers) const
 {
 	JPH::SphereShape sphere(std::max(radius, 0.001f));
 	sphere.SetEmbedded();
 	return Overlap(sphere, JPH::RMat44::sTranslation(ToJolt(center)), layers);
 }
 
-std::vector<EnvMapVulkanEntityID> ScenePhysics::OverlapBox(const glm::vec3& center, const glm::vec3& halfExtents, const glm::quat& rotation,
+std::vector<EntityID> ScenePhysics::OverlapBox(const glm::vec3& center, const glm::vec3& halfExtents, const glm::quat& rotation,
 	uint32_t layers) const
 {
 	JPH::BoxShape box(ToJolt(glm::max(halfExtents, glm::vec3(0.001f))), 0.0f);
@@ -2650,10 +2650,10 @@ void ScenePhysics::GetDebugLines(bool colliders, bool contacts, std::vector<Debu
 	}
 }
 
-void ScenePhysics::GetColliderLines(const EnvMapVulkanScene& scene, std::vector<DebugLine>& lines)
+void ScenePhysics::GetColliderLines(const Scene& scene, std::vector<DebugLine>& lines)
 {
 	// As CreateShape makes them from the world scale (the mesh shapes aren't made here: they take time)
-	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, const ColliderComponent& collider)
+	scene.Each<ColliderComponent>([&](EntityID entity, const ColliderComponent& collider)
 	{
 		if (scene.Has<CharacterControllerComponent>(entity))
 		{
@@ -2683,7 +2683,7 @@ void ScenePhysics::GetColliderLines(const EnvMapVulkanScene& scene, std::vector<
 				break;
 		}
 	});
-	scene.Each<CharacterControllerComponent>([&](EnvMapVulkanEntityID entity, const CharacterControllerComponent& character)
+	scene.Each<CharacterControllerComponent>([&](EntityID entity, const CharacterControllerComponent& character)
 	{
 		const float radius = std::max(character.Radius, 0.01f);
 		const glm::vec3 position = glm::vec3(scene.GetWorldTransform(entity)[3]) + character.Offset;
@@ -2691,7 +2691,7 @@ void ScenePhysics::GetColliderLines(const EnvMapVulkanScene& scene, std::vector<
 			DebugLineKind::Character);
 	});
 	// The vehicles' wheels as placed (their springs fully out), each with its spring's travel above it
-	scene.Each<VehicleComponent>([&](EnvMapVulkanEntityID entity, const VehicleComponent& vehicle)
+	scene.Each<VehicleComponent>([&](EntityID entity, const VehicleComponent& vehicle)
 	{
 		glm::vec3 position, scale;
 		glm::quat rotation;
@@ -2709,7 +2709,7 @@ void ScenePhysics::GetColliderLines(const EnvMapVulkanScene& scene, std::vector<
 // ------------------------------------------------------------------------------------------------- the navmesh's source
 
 // A collider Start makes a static, solid body of (a terrain apart)
-static bool IsStaticSolidCollider(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const ColliderComponent& collider)
+static bool IsStaticSolidCollider(const Scene& scene, EntityID entity, const ColliderComponent& collider)
 {
 	if (collider.IsTrigger || scene.Has<TerrainComponent>(entity) || scene.Has<CharacterControllerComponent>(entity) ||
 		scene.Has<VehicleComponent>(entity) || IsVehicleWheel(scene, entity))
@@ -2779,7 +2779,7 @@ static void AddBoxTriangles(const glm::mat4& transform, const glm::vec3& half, s
 	}
 }
 
-void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, uint32_t* entityCount,
+void ScenePhysics::GetStaticGeometry(Scene& scene, std::vector<glm::vec3>& vertices, std::vector<uint32_t>& indices, uint32_t* entityCount,
 	std::vector<uint8_t>* notWalkable, std::vector<std::array<glm::vec3, 8>>* solidBoxes)
 {
 	vertices.clear();
@@ -2795,7 +2795,7 @@ void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::
 	uint32_t entities = 0;
 
 	// The terrains' height fields, as CreateTerrainBody makes them: sample (x, z) at offset + (x, height, z) * spacing
-	scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, TerrainComponent& terrain)
+	scene.Each<TerrainComponent>([&](EntityID entity, TerrainComponent& terrain)
 	{
 		TerrainRenderer::UpdateHeights(scene, entity, terrain);
 		if (!terrain.Heights || terrain.Heights->SampleCount < 2)
@@ -2834,7 +2834,7 @@ void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::
 		notWalkable->resize(indices.size() / 3, 0);
 	}
 
-	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, const ColliderComponent& collider)
+	scene.Each<ColliderComponent>([&](EntityID entity, const ColliderComponent& collider)
 	{
 		if (!IsStaticSolidCollider(scene, entity, collider))
 		{
@@ -2908,7 +2908,7 @@ void ScenePhysics::GetStaticGeometry(EnvMapVulkanScene& scene, std::vector<glm::
 	}
 }
 
-uint64_t ScenePhysics::GetStaticGeometryHash(const EnvMapVulkanScene& scene)
+uint64_t ScenePhysics::GetStaticGeometryHash(const Scene& scene)
 {
 	// FNV-1a over the values that make the triangles. The entities in the registry's order, which only a new or removed
 	// entity changes
@@ -2921,7 +2921,7 @@ uint64_t ScenePhysics::GetStaticGeometryHash(const EnvMapVulkanScene& scene)
 			hash = (hash ^ bytes[i]) * 1099511628211ull;
 		}
 	};
-	scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, const TerrainComponent& terrain)
+	scene.Each<TerrainComponent>([&](EntityID entity, const TerrainComponent& terrain)
 	{
 		const glm::vec3 position = glm::vec3(scene.GetWorldTransform(entity)[3]);
 		const uint64_t shape = terrain.Heights ? terrain.Heights->ShapeHash : terrain.Settings.GetShapeHash();
@@ -2929,7 +2929,7 @@ uint64_t ScenePhysics::GetStaticGeometryHash(const EnvMapVulkanScene& scene)
 		add(&position, sizeof(position));
 		add(&shape, sizeof(shape));
 	});
-	scene.Each<ColliderComponent>([&](EnvMapVulkanEntityID entity, const ColliderComponent& collider)
+	scene.Each<ColliderComponent>([&](EntityID entity, const ColliderComponent& collider)
 	{
 		if (!IsStaticSolidCollider(scene, entity, collider))
 		{
@@ -2955,7 +2955,7 @@ uint64_t ScenePhysics::GetStaticGeometryHash(const EnvMapVulkanScene& scene)
 					const auto& meshes = model->Model->GetMeshes();
 					for (uint32_t m = 0; m < (uint32_t)meshes.size(); m++)
 					{
-						const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(model->Model, meshes[m], glm::mat4(1.0f));
+						const glm::mat4 transform = SceneData::GetMeshTransform(model->Model, meshes[m], glm::mat4(1.0f));
 						const size_t triangles = model->Model->GetTriangleCache(m).size();
 						add(&transform, sizeof(transform));
 						add(&triangles, sizeof(triangles));

@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -38,7 +38,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // Screen rectangle of the scene image in the Viewport window (for the gizmo and mouse picking)
 static ImVec2 s_ViewportImageMin = ImVec2(0.0f, 0.0f);
@@ -56,7 +56,7 @@ static glm::vec2 GetViewportMouseNdc()
 // World space ray from the camera through a point of the viewport (NDC)
 void GetCameraRay(float ndcX, float ndcY, glm::vec3& origin, glm::vec3& direction)
 {
-	H2M::CameraH2M& camera = *s_Camera;
+	H2M::Camera& camera = *s_Camera;
 	glm::mat4 view = camera.GetViewMatrix();
 	glm::mat4 inverseViewProjection = glm::inverse(camera.GetProjectionMatrix() * view);
 
@@ -88,7 +88,7 @@ static glm::vec3 GetDropGroundPosition(float ndcX, float ndcY)
 // then its triangles (as in SceneHazelEnvMap); the nearest hit wins. hitModel is NoEntity and hitMesh -1 when nothing is hit.
 // ndcX, ndcY: cursor position in normalized device coordinates of the viewport (-1..1, +y up)
 // hitPosition (optional): the world position of the hit, when something is hit
-void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hitMesh, glm::vec3* hitPosition)
+void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::vec3* hitPosition)
 {
 	glm::vec3 origin, direction;
 	GetCameraRay(ndcX, ndcY, origin, direction);
@@ -97,9 +97,9 @@ void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hi
 	hitModel = NoEntity;
 	hitMesh = -1;
 
-	for (EnvMapVulkanEntityID m : GetModels(s_Scene))
+	for (EntityID m : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, m);
+		H2M::Ref<H2M::Model> model = GetModel(s_Scene, m);
 		glm::mat4 modelTransform = s_Scene.GetWorldTransform(m);
 		auto& meshes = model->GetMeshes();
 
@@ -432,9 +432,9 @@ static void DrawAudioGizmos()
 	const glm::mat4 viewProjection = (*s_Camera).GetViewProjection();
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
 	drawList->PushClipRect(s_ViewportImageMin, ImVec2(s_ViewportImageMin.x + s_ViewportImageSize.x, s_ViewportImageMin.y + s_ViewportImageSize.y), true);
-	const EnvMapVulkanEntityID selected = s_EditorSelection.GetPrimary();
+	const EntityID selected = s_EditorSelection.GetPrimary();
 	SceneAudio* game = GetGameAudio();
-	s_Scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent& source)
+	s_Scene.Each<AudioSourceComponent>([&](EntityID entity, AudioSourceComponent& source)
 	{
 		const glm::vec3 position = glm::vec3(s_Scene.GetWorldTransform(entity)[3]);
 		if (entity == selected && source.Spatial)
@@ -483,9 +483,9 @@ static void DrawCameraGizmos()
 	const glm::mat4 viewProjection = (*s_Camera).GetViewProjection();
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
 	drawList->PushClipRect(s_ViewportImageMin, ImVec2(s_ViewportImageMin.x + s_ViewportImageSize.x, s_ViewportImageMin.y + s_ViewportImageSize.y), true);
-	const EnvMapVulkanEntityID primary = FindPrimaryCamera(s_Scene);
+	const EntityID primary = FindPrimaryCamera(s_Scene);
 	const float aspect = s_ViewportImageSize.x / s_ViewportImageSize.y;
-	s_Scene.Each<CameraComponent>([&](EnvMapVulkanEntityID entity, CameraComponent& camera)
+	s_Scene.Each<CameraComponent>([&](EntityID entity, CameraComponent& camera)
 	{
 		const TransformComponent placement = GetGameCameraPlacement(s_Scene, entity);
 		const bool selected = s_EditorSelection.IsSelected(entity);
@@ -518,7 +518,7 @@ static void DrawCameraGizmos()
 }
 
 // The camera whose icon is under the mouse (the nearest one within 12 pixels)
-static EnvMapVulkanEntityID PickCameraIcon()
+static EntityID PickCameraIcon()
 {
 	if (!s_ShowLightGizmos)
 	{
@@ -527,8 +527,8 @@ static EnvMapVulkanEntityID PickCameraIcon()
 	const glm::mat4 viewProjection = (*s_Camera).GetViewProjection();
 	const ImVec2 mouse = ImGui::GetMousePos();
 	float nearest = 12.0f * 12.0f;
-	EnvMapVulkanEntityID found = NoEntity;
-	s_Scene.Each<CameraComponent>([&](EnvMapVulkanEntityID entity, CameraComponent&)
+	EntityID found = NoEntity;
+	s_Scene.Each<CameraComponent>([&](EntityID entity, CameraComponent&)
 	{
 		ImVec2 pixel;
 		if (ProjectToViewport(viewProjection, GetGameCameraPlacement(s_Scene, entity).Translation, pixel))
@@ -545,7 +545,7 @@ static EnvMapVulkanEntityID PickCameraIcon()
 }
 
 // The sound whose icon is under the mouse (the nearest one within 12 pixels)
-static EnvMapVulkanEntityID PickSoundIcon()
+static EntityID PickSoundIcon()
 {
 	if (!s_ShowAudioGizmos)
 	{
@@ -554,8 +554,8 @@ static EnvMapVulkanEntityID PickSoundIcon()
 	const glm::mat4 viewProjection = (*s_Camera).GetViewProjection();
 	const ImVec2 mouse = ImGui::GetMousePos();
 	float nearest = 12.0f * 12.0f;
-	EnvMapVulkanEntityID found = NoEntity;
-	s_Scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent&)
+	EntityID found = NoEntity;
+	s_Scene.Each<AudioSourceComponent>([&](EntityID entity, AudioSourceComponent&)
 	{
 		ImVec2 pixel;
 		if (ProjectToViewport(viewProjection, glm::vec3(s_Scene.GetWorldTransform(entity)[3]), pixel))
@@ -698,7 +698,7 @@ static void ManipulateSun(int gizmoType, bool snap)
 }
 
 // The Range of a point or spot light entity (null: not one)
-static float* GetLightRange(EnvMapVulkanEntityID entity)
+static float* GetLightRange(EntityID entity)
 {
 	if (PointLightComponent* point = s_Scene.TryGet<PointLightComponent>(entity))
 	{
@@ -716,9 +716,9 @@ static constexpr float MaxLightRange = 1000.0f; // the Range drag's limit
 
 // The point and spot lights under a scaled entity (a model) are scaled with it, by the hierarchy; their Range then too,
 // by the uniform scale (see MoveLightWith). Not under a light: its children don't scale with it (its matrix isn't scaled).
-void ScaleChildLightRanges(EnvMapVulkanEntityID entity, float scale)
+void ScaleChildLightRanges(EntityID entity, float scale)
 {
-	for (EnvMapVulkanEntityID child : s_Scene.GetChildren(entity))
+	for (EntityID child : s_Scene.GetChildren(entity))
 	{
 		if (float* range = GetLightRange(child))
 		{
@@ -739,7 +739,7 @@ static float s_LightGizmoScale = 1.0f;
 static void ManipulateSelectedLight(int gizmoType, bool snap)
 {
 	s_LightGizmoScale = 1.0f;
-	const EnvMapVulkanEntityID entity = s_LightEntities.Get(s_SelectedLightKind, s_SelectedLightIndex);
+	const EntityID entity = s_LightEntities.Get(s_SelectedLightKind, s_SelectedLightIndex);
 	float* range = GetLightRange(entity);
 	if (!range)
 	{
@@ -935,11 +935,11 @@ void OnImGuiRenderViewport()
 			uint32_t index = *(const uint32_t*)payload->Data;
 			const auto& materials = MaterialLibrary::GetMaterials();
 
-			EnvMapVulkanEntityID hitModel;
+			EntityID hitModel;
 			int hitMesh;
 			RaycastMesh(ndc.x, ndc.y, hitModel, hitMesh);
 
-			EnvMapVulkanEntityID hitPart = hitModel != NoEntity ? FindPart(s_Scene, hitModel, hitMesh) : NoEntity;
+			EntityID hitPart = hitModel != NoEntity ? FindPart(s_Scene, hitModel, hitMesh) : NoEntity;
 			if (index < materials.size() && hitPart != NoEntity)
 			{
 				AssignMaterialToDropTarget(hitPart, materials[index]);
@@ -947,7 +947,7 @@ void OnImGuiRenderViewport()
 		}
 
 		ImVec2 imageMax(s_ViewportImageMin.x + s_ViewportImageSize.x, s_ViewportImageMin.y + s_ViewportImageSize.y);
-		auto isSceneFile = [](const std::string& path) { return EnvMapVulkanSceneLoader::IsModelFile(path) || IsEnvironmentMapFile(path) || IsPrefabFile(path); };
+		auto isSceneFile = [](const std::string& path) { return SceneLoader::IsModelFile(path) || IsEnvironmentMapFile(path) || IsPrefabFile(path); };
 		std::string droppedPath;
 		if (AcceptFileDrop(s_ViewportImageMin, imageMax, isSceneFile, "a model file, a prefab or an .hdr environment map", droppedPath))
 		{
@@ -1039,12 +1039,12 @@ void OnImGuiRenderViewport()
 	}
 	else if (clickedSelect)
 	{
-		EnvMapVulkanEntityID clicked = NoEntity;
-		EnvMapVulkanEntityID clickedModel = NoEntity;
+		EntityID clicked = NoEntity;
+		EntityID clickedModel = NoEntity;
 		LightKind lightKind;
 		int lightIndex;
-		const EnvMapVulkanEntityID clickedSound = PickSoundIcon();
-		const EnvMapVulkanEntityID clickedCamera = PickCameraIcon();
+		const EntityID clickedSound = PickSoundIcon();
+		const EntityID clickedCamera = PickCameraIcon();
 		if (PickLightIcon(lightKind, lightIndex))
 		{
 			clicked = s_LightEntities.Get(lightKind, lightIndex);
@@ -1102,7 +1102,7 @@ void OnImGuiRenderViewport()
 // The rotate gizmo on a game camera: two rings, pitch around the camera's own right axis (red) and yaw around the
 // world's vertical axis (green), in a frame that turns with the camera but stays level, so the yaw ring stays flat
 // however far it looks down. No roll ring: only scripts roll a camera. Ctrl snaps to 15 degrees
-static void ManipulateCameraRotation(EnvMapVulkanEntityID entity, bool snap)
+static void ManipulateCameraRotation(EntityID entity, bool snap)
 {
 	TransformComponent& local = s_Scene.Get<TransformComponent>(entity);
 	const TransformComponent placement = GetGameCameraPlacement(s_Scene, entity);
@@ -1175,7 +1175,7 @@ static void ManipulatePrimarySelection()
 	}
 
 	// An Empty: the gizmo moves, turns and scales it (and so its children), as a model
-	if (const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) && GetEntityKind(primary) == EntityKind::Empty)
+	if (const EntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) && GetEntityKind(primary) == EntityKind::Empty)
 	{
 		if (AppScene::s_ImGuizmoType != -1 && s_ViewportImageSize.x > 0.0f && s_ViewportImageSize.y > 0.0f)
 		{
@@ -1205,7 +1205,7 @@ static void ManipulatePrimarySelection()
 
 	// A sound alone or a game camera: translate moves it (a sound has no size, and only its place is heard); rotate aims a
 	// camera (pitch and yaw only: it isn't rolled)
-	if (const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) &&
+	if (const EntityID primary = s_EditorSelection.GetPrimary(); s_Scene.Exists(primary) &&
 		(GetEntityKind(primary) == EntityKind::Sound || GetEntityKind(primary) == EntityKind::Camera))
 	{
 		if (AppScene::s_ImGuizmoType == ImGuizmo::OPERATION::ROTATE && GetEntityKind(primary) == EntityKind::Camera &&
@@ -1300,7 +1300,7 @@ static void ManipulatePrimarySelection()
 		return;
 	}
 
-	const EnvMapVulkanEntityID selectedModel = GetSelectedModel();
+	const EntityID selectedModel = GetSelectedModel();
 	if (AppScene::s_ImGuizmoType == -1 || selectedModel == NoEntity || s_ViewportImageSize.x <= 0.0f || s_ViewportImageSize.y <= 0.0f)
 	{
 		return;
@@ -1322,7 +1322,7 @@ static void ManipulatePrimarySelection()
 	// turn around it. world = model * part * T(center); after the gizmo: part = model^-1 * world * T(-center)
 	if (CanManipulateMesh(selectedModel, selectedMesh))
 	{
-		H2M::Ref<H2M::MeshH2M> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
+		H2M::Ref<H2M::MeshPart> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
 		const glm::mat4 modelMatrix = s_Scene.GetWorldTransform(selectedModel);
 		const glm::vec3 center = (part->BoundingBox.Min + part->BoundingBox.Max) * 0.5f;
 		glm::mat4 world = modelMatrix * part->Transform * glm::translate(glm::mat4(1.0f), center);
@@ -1358,7 +1358,7 @@ static void ManipulatePrimarySelection()
 // Multi-selection: what the gizmo moves for a selected entity, as it does for the primary one (see
 // ManipulatePrimarySelection): a model, a point or spot light, the water, a part the gizmo can move on its own, or else
 // the part's model (a part of a single-mesh model, a rigged part). NoEntity: it doesn't move (the sun, the environment).
-static EnvMapVulkanEntityID GetMovedEntity(EnvMapVulkanEntityID entity)
+static EntityID GetMovedEntity(EntityID entity)
 {
 	switch (GetEntityKind(entity))
 	{
@@ -1370,7 +1370,7 @@ static EnvMapVulkanEntityID GetMovedEntity(EnvMapVulkanEntityID entity)
 			return entity;
 		case EntityKind::Part:
 		{
-			const EnvMapVulkanEntityID model = s_Scene.GetParent(entity);
+			const EntityID model = s_Scene.GetParent(entity);
 			return CanManipulateMesh(model, (int)s_Scene.Get<MeshPartComponent>(entity).MeshIndex) ? entity : model;
 		}
 		default:
@@ -1380,17 +1380,17 @@ static EnvMapVulkanEntityID GetMovedEntity(EnvMapVulkanEntityID entity)
 
 // The world matrix of a moved entity (a part's: its mesh matrix, which drawing uses, in its model)
 
-static glm::mat4 GetMovableWorldMatrix(EnvMapVulkanEntityID entity)
+static glm::mat4 GetMovableWorldMatrix(EntityID entity)
 {
 	if (const MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(entity))
 	{
-		const EnvMapVulkanEntityID model = s_Scene.GetParent(entity);
+		const EntityID model = s_Scene.GetParent(entity);
 		return s_Scene.GetWorldTransform(model) * GetModel(s_Scene, model)->GetMeshes()[part->MeshIndex]->Transform;
 	}
 	return s_Scene.GetWorldTransform(entity);
 }
 
-static void SetMovableWorldMatrix(EnvMapVulkanEntityID entity, const glm::mat4& world)
+static void SetMovableWorldMatrix(EntityID entity, const glm::mat4& world)
 {
 	if (s_Scene.Has<MeshPartComponent>(entity))
 	{
@@ -1404,7 +1404,7 @@ static void SetMovableWorldMatrix(EnvMapVulkanEntityID entity, const glm::mat4& 
 
 // A point or spot light moved with a multi-selection: it moves and turns with it, but isn't scaled: its Range is, by the
 // change's uniform scale (the cube root of its volume change: a light's reach is the same in every direction)
-static void MoveLightWith(EnvMapVulkanEntityID entity, const glm::mat4& delta)
+static void MoveLightWith(EntityID entity, const glm::mat4& delta)
 {
 	const glm::mat4 old = s_Scene.GetWorldTransform(entity);
 	const glm::mat4 moved = delta * old;
@@ -1431,7 +1431,7 @@ static void MoveLightWith(EnvMapVulkanEntityID entity, const glm::mat4& delta)
 // The water moved with a multi-selection, only as its own gizmo can move it: translated in X, Y and Z, turned only
 // around Y (the part of the change that turns its X side around Y; it stays level), sized only along its own X and Z
 // (its sides' new lengths; never in height)
-static void MoveWaterWith(EnvMapVulkanEntityID entity, const glm::mat4& delta)
+static void MoveWaterWith(EntityID entity, const glm::mat4& delta)
 {
 	const glm::mat4 moved = delta * s_Scene.GetWorldTransform(entity);
 	const glm::vec3 sideX = glm::vec3(moved[0]);
@@ -1448,9 +1448,9 @@ static void MoveWaterWith(EnvMapVulkanEntityID entity, const glm::mat4& delta)
 }
 
 // An entity under another moved entity moves with that one (it isn't moved twice)
-static bool HasMovedAncestor(EnvMapVulkanEntityID entity, const std::vector<EnvMapVulkanEntityID>& moved)
+static bool HasMovedAncestor(EntityID entity, const std::vector<EntityID>& moved)
 {
-	for (EnvMapVulkanEntityID parent = s_Scene.GetParent(entity); parent != NoEntity; parent = s_Scene.GetParent(parent))
+	for (EntityID parent = s_Scene.GetParent(entity); parent != NoEntity; parent = s_Scene.GetParent(parent))
 	{
 		if (Contains(moved, parent))
 		{
@@ -1482,16 +1482,16 @@ static void UpdateImGuizmo(Window* mainWindow)
 
 	// The gizmo is on the primary selected entity. The other selected entities that can move go along: the change of the
 	// primary entity's world matrix (a translation, a rotation around the gizmo, a scale) is applied to each of them.
-	std::vector<EnvMapVulkanEntityID> moved; // what moves for the selected entities, once each
-	for (EnvMapVulkanEntityID entity : s_EditorSelection.GetAll())
+	std::vector<EntityID> moved; // what moves for the selected entities, once each
+	for (EntityID entity : s_EditorSelection.GetAll())
 	{
-		const EnvMapVulkanEntityID movedEntity = GetMovedEntity(entity);
+		const EntityID movedEntity = GetMovedEntity(entity);
 		if (movedEntity != NoEntity && !Contains(moved, movedEntity))
 		{
 			moved.push_back(movedEntity);
 		}
 	}
-	const EnvMapVulkanEntityID primary = GetMovedEntity(s_EditorSelection.GetPrimary());
+	const EntityID primary = GetMovedEntity(s_EditorSelection.GetPrimary());
 	const bool moveOthers = moved.size() > 1 && primary != NoEntity;
 	const glm::mat4 before = primary != NoEntity ? GetMovableWorldMatrix(primary) : glm::mat4(1.0f);
 	s_LightGizmoScale = 1.0f; // set by the light gizmo when it scales a light's Range
@@ -1532,7 +1532,7 @@ static void UpdateImGuizmo(Window* mainWindow)
 	{
 		SetMovableWorldMatrix(primary, before); // a moved parent of it moves it (below)
 	}
-	for (EnvMapVulkanEntityID entity : moved)
+	for (EntityID entity : moved)
 	{
 		if (!s_Scene.Exists(entity) || HasMovedAncestor(entity, moved))
 		{

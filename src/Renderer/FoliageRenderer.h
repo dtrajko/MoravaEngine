@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include "H2M/Core/Ref.h"
 
@@ -13,17 +13,17 @@ namespace RHI { class Buffer; }
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 class Material;
 namespace H2M
 {
-	class ModelH2M;
+	class Model;
 }
 
 /**
  * The foliage of the scene in the renderer (FoliageComponent, World/Foliage.h; the racing game's Phase 8). Update, at the start
  * of each frame, scatters what a component's settings ask for when they or its terrain changed (the keep-out asks a physics
- * world of the scene's static colliders: ScenePhysics::StartStatic), loads each species' model (ModelH2M::LoadShared, its own
+ * world of the scene's static colliders: ScenePhysics::StartStatic), loads each species' model (Model::LoadShared, its own
  * materials from the Material Library) and writes every copy's transform into one instance buffer, species by species and
  * cell by cell.
  *
@@ -48,14 +48,14 @@ namespace H2M
 namespace FoliageRenderer
 {
 	// Before any command buffer of the frame is recorded (a new instance buffer waits for the GPU before the old one goes)
-	void Update(EnvMapVulkanScene& scene);
+	void Update(Scene& scene);
 	void Shutdown();
 	// (A component without copies is scattered again: the Inspector's Scatter Again resets FoliageComponent::Instances)
 
 	// One instanced draw: a mesh of a species' model, for a range of its copies in the instance buffer
 	struct Draw
 	{
-		const H2M::ModelH2M* Model = nullptr; // a species' model, or its impostor's (a view's card)
+		const H2M::Model* Model = nullptr; // a species' model, or its impostor's (a view's card)
 		uint32_t Mesh = 0;
 		::Material* Material = nullptr;
 		uint32_t FirstInstance = 0, InstanceCount = 0;

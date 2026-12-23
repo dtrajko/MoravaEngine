@@ -5,7 +5,7 @@
 #include "Physics/ScenePhysics.h"
 #include "Project/Project.h"
 
-#include "H2M/Renderer/CameraH2M.h"
+#include "H2M/Renderer/Camera.h"
 
 #include "imgui.h"
 
@@ -28,10 +28,10 @@ static float s_QueryDistance = 50.0f;       // how far the ray and the cast go; 
 static uint32_t s_QueryLayers = ObjectLayers::Solid;
 static bool s_QueryHadHit = false;
 static ScenePhysics::Hit s_QueryHit;
-static std::vector<EnvMapVulkanEntityID> s_QueryOverlaps;
+static std::vector<EntityID> s_QueryOverlaps;
 static glm::vec3 s_QueryOrigin = glm::vec3(0.0f), s_QueryDirection = glm::vec3(0.0f, 0.0f, -1.0f);
 
-static const char* GetEntityName(EnvMapVulkanEntityID entity)
+static const char* GetEntityName(EntityID entity)
 {
 	const NameComponent* name = s_Scene.TryGet<NameComponent>(entity);
 	return name ? name->Name.c_str() : "(gone)";
@@ -307,7 +307,7 @@ static void QueryControls(bool running)
 		{
 			ImGui::TextDisabled("Nothing in the sphere");
 		}
-		for (EnvMapVulkanEntityID entity : s_QueryOverlaps)
+		for (EntityID entity : s_QueryOverlaps)
 		{
 			ImGui::BulletText("%s", GetEntityName(entity));
 		}

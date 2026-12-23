@@ -20,7 +20,7 @@ static void Tooltip(const char* text)
 	}
 }
 
-void TrailControls(EnvMapVulkanEntityID entity)
+void TrailControls(EntityID entity)
 {
 	ImGui::Separator();
 	ImGui::PushID("Trail");
@@ -85,7 +85,7 @@ void TrailControls(EnvMapVulkanEntityID entity)
 	ImGui::PopID();
 }
 
-void DecalControls(EnvMapVulkanEntityID entity)
+void DecalControls(EntityID entity)
 {
 	ImGui::Separator();
 	ImGui::PushID("Decal");

@@ -6,7 +6,7 @@ PlayerCharacter::PlayerCharacter()
 {
 }
 
-PlayerCharacter::PlayerCharacter(glm::vec3 position, Mesh* mesh, Camera* camera)
+PlayerCharacter::PlayerCharacter(glm::vec3 position, Mesh* mesh, FlyCamera* camera)
 {
 	m_Position = position;
 	m_Rotation = glm::vec3(0.0f, 0.0f, 0.0f);

@@ -640,11 +640,11 @@ bool Editor::ReadValidationSetting()
 // ---- New Script: its name, then the file
 
 static bool s_NewScriptRequested = false;
-static EnvMapVulkanEntityID s_NewScriptEntity = NoEntity;
+static EntityID s_NewScriptEntity = NoEntity;
 static char s_NewScriptName[64] = {};
 static std::string s_NewScriptError;
 
-void OpenNewScriptDialog(EnvMapVulkanEntityID entity)
+void OpenNewScriptDialog(EntityID entity)
 {
 	s_NewScriptRequested = true;
 	s_NewScriptEntity = entity;

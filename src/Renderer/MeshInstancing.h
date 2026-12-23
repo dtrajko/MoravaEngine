@@ -14,7 +14,7 @@ namespace RHI { class Buffer; }
 class Material;
 namespace H2M
 {
-	class ModelH2M;
+	class Model;
 }
 
 /**
@@ -35,16 +35,16 @@ namespace H2M
 namespace MeshInstancing
 {
 	// A static mesh in the main view this frame: Draw is its index among the submitted models' meshes (s_PreviousDrawTransforms).
-	// Geometry: its model's vertex buffer (each entity has a model of its own, ModelH2M::LoadShared, on the file's buffers)
+	// Geometry: its model's vertex buffer (each entity has a model of its own, Model::LoadShared, on the file's buffers)
 	struct Copy
 	{
 		const void* Geometry = nullptr;
-		const H2M::ModelH2M* Model = nullptr;
+		const H2M::Model* Model = nullptr;
 		uint32_t Mesh = 0;
 		::Material* Material = nullptr;
 		uint32_t Draw = 0;
 		glm::mat4 Transform = glm::mat4(1.0f);
-		uint32_t Lod = 0; // its model's level of detail: Mesh is among that level's meshes (ModelH2M::GetDrawMeshes)
+		uint32_t Lod = 0; // its model's level of detail: Mesh is among that level's meshes (Model::GetDrawMeshes)
 	};
 
 	struct Stats

@@ -4,9 +4,9 @@
 #include "H2M/Renderer/RendererAPI.h"
 #include "H2M/Renderer/RenderPass.h"
 #include "H2M/Renderer/Renderer2D.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 #include "H2M/Scene/SceneLegacy.h"
-#include "H2M/Scene/SceneSerializerH2M.h"
+#include "H2M/Scene/SceneSerializerLegacy.h"
 #include "Core/FileDialogs.h"
 
 #include "Core/MousePicker.h"
@@ -207,21 +207,21 @@ void EditorLayerLegacy::SetupContextData(AppScene* scene)
 
     float fov = 60.0f;
     float aspectRatio = 1.778f; // 16/9
-    m_EditorCamera = new H2M::EditorCameraH2M(fov, aspectRatio, 0.1f, 1000.0f);
+    m_EditorCamera = new H2M::EditorCameraLegacy(fov, aspectRatio, 0.1f, 1000.0f);
     m_RuntimeCamera = new RuntimeCamera(scene->GetSettings().cameraPosition, scene->GetSettings().cameraStartYaw, scene->GetSettings().cameraStartPitch,
         fov, aspectRatio, scene->GetSettings().cameraMoveSpeed, 0.1f);
 
-    m_EditorCamera->SetProjectionType(H2M::SceneCameraH2M::ProjectionType::Perspective);
-    m_RuntimeCamera->SetProjectionType(H2M::SceneCameraH2M::ProjectionType::Perspective);
+    m_EditorCamera->SetProjectionType(H2M::SceneCamera::ProjectionType::Perspective);
+    m_RuntimeCamera->SetProjectionType(H2M::SceneCamera::ProjectionType::Perspective);
 
     m_EditorCamera->SetViewportSize((float)Application::Get()->GetWindow()->GetWidth(), (float)Application::Get()->GetWindow()->GetHeight());
     m_RuntimeCamera->SetViewportSize((float)Application::Get()->GetWindow()->GetWidth(), (float)Application::Get()->GetWindow()->GetHeight());
 
-    H2M::EntityH2M cameraEntity = CreateEntity("Camera");
-    cameraEntity.AddComponent<H2M::CameraComponentH2M>(*m_RuntimeCamera);
+    H2M::EntityLegacy cameraEntity = CreateEntity("Camera");
+    cameraEntity.AddComponent<H2M::CameraComponentLegacy>(*m_RuntimeCamera);
     m_ActiveCamera = m_RuntimeCamera;
 
-    // cameraEntity.AddComponent<H2M::CameraComponentH2M>(*m_EditorCamera);
+    // cameraEntity.AddComponent<H2M::CameraComponentLegacy>(*m_EditorCamera);
     // m_ActiveCamera = m_EditorCamera;
 
     Log::GetLogger()->debug("cameraEntity UUID: {0}", static_cast<uint64_t>(cameraEntity.GetUUID()));
@@ -229,25 +229,25 @@ void EditorLayerLegacy::SetupContextData(AppScene* scene)
     // auto mapGenerator = CreateEntity("Map Generator");
     // mapGenerator.AddComponent<H2M::ScriptComponent>("Example.MapGenerator");
 
-    // H2M::ModelH2M* meshQuad = new H2M::ModelH2M("Models/Primitives/quad.obj", m_ShaderHazelPBR, nullptr, false);
+    // H2M::Model* meshQuad = new H2M::Model("Models/Primitives/quad.obj", m_ShaderHazelPBR, nullptr, false);
 
     SetupLights();
 }
 
 void EditorLayerLegacy::SetupLights()
 {
-    H2M::EntityH2M directionalLightEntity = CreateEntity("Directional Light");
-    auto& dlc = directionalLightEntity.AddComponent<H2M::DirectionalLightComponentH2M>();
-    auto& tc = directionalLightEntity.GetComponent<H2M::TransformComponentH2M>();
+    H2M::EntityLegacy directionalLightEntity = CreateEntity("Directional Light");
+    auto& dlc = directionalLightEntity.AddComponent<H2M::DirectionalLightComponentLegacy>();
+    auto& tc = directionalLightEntity.GetComponent<H2M::TransformComponentLegacy>();
     tc.Rotation = glm::normalize(glm::vec3(-0.05f, -0.85f, -0.05f));
     tc.Translation = glm::vec3(0.0f, 15.0f, 0.0f);
 
-    // H2M::EntityH2M pointLightEntity = CreateEntity("Point Light");
-    // auto& plc = pointLightEntity.AddComponent<H2M::PointLightComponentH2M>();
+    // H2M::EntityLegacy pointLightEntity = CreateEntity("Point Light");
+    // auto& plc = pointLightEntity.AddComponent<H2M::PointLightComponentLegacy>();
 
-    // H2M::EntityH2M spotLightEntity = CreateEntity("Spot Light");
-    // auto& slc = spotLightEntity.AddComponent<H2M::SpotLightComponentH2M>();
-    // auto& sltc = spotLightEntity.GetComponent<H2M::TransformComponentH2M>();
+    // H2M::EntityLegacy spotLightEntity = CreateEntity("Spot Light");
+    // auto& slc = spotLightEntity.AddComponent<H2M::SpotLightComponentLegacy>();
+    // auto& sltc = spotLightEntity.GetComponent<H2M::TransformComponentLegacy>();
     // sltc.Rotation = glm::normalize(glm::vec3(0.0f, -1.0f, 0.0f));
 }
 
@@ -276,15 +276,15 @@ void EditorLayerLegacy::SetupRenderFramebuffer()
     // m_RenderFramebufferTempH2M = H2M::Framebuffer::Create(framebufferSpecH2M);
 }
 
-H2M::EntityH2M EditorLayerLegacy::CreateEntity(const std::string& name)
+H2M::EntityLegacy EditorLayerLegacy::CreateEntity(const std::string& name)
 {
     // Both NoECS and ECS
-    H2M::EntityH2M entity = m_EditorScene->CreateEntity(name, m_EditorScene);
+    H2M::EntityLegacy entity = m_EditorScene->CreateEntity(name, m_EditorScene);
 
     return entity;
 }
 
-H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
+H2M::EntityLegacy EditorLayerLegacy::LoadEntity(std::string fullPath)
 {
     std::string fileName = Util::GetFileNameFromFullPath(fullPath);
     std::string fileNameNoExt = Util::StripExtensionFromFileName(fileName);
@@ -294,15 +294,15 @@ H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
 
     Log::GetLogger()->debug("EditorLayerLegacy::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
 
-    H2M::Ref<H2M::ModelH2M> mesh = H2M::Ref<H2M::ModelH2M>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::Ref<H2M::ShaderMaterial>(), isAnimated);
+    H2M::Ref<H2M::Model> mesh = H2M::Ref<H2M::Model>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, H2M::Ref<H2M::ShaderMaterial>(), isAnimated);
 
     mesh->SetTimeMultiplier(1.0f);
 
     EnvMapSceneRendererLegacy::CreateDrawCommand(fileNameNoExt, mesh);
 
-    H2M::EntityH2M meshEntity = CreateEntity(fileNameNoExt);
+    H2M::EntityLegacy meshEntity = CreateEntity(fileNameNoExt);
     // m_MeshEntity: NoECS version
-    meshEntity.AddComponent<H2M::MeshComponentH2M>(mesh);
+    meshEntity.AddComponent<H2M::MeshComponentLegacy>(mesh);
 
     EnvMapSceneRendererLegacy::SubmitEntityEnvMap(meshEntity);
     // LoadEnvMapMaterials(mesh, meshEntity);
@@ -310,12 +310,12 @@ H2M::EntityH2M EditorLayerLegacy::LoadEntity(std::string fullPath)
     return meshEntity;
 }
 
-H2M::CameraComponentH2M EditorLayerLegacy::GetMainCameraComponent()
+H2M::CameraComponentLegacy EditorLayerLegacy::GetMainCameraComponent()
 {
     auto mainCameraEntity = m_EditorScene->GetMainCameraEntity();
-    if (mainCameraEntity && mainCameraEntity.HasComponent<H2M::CameraComponentH2M>())
+    if (mainCameraEntity && mainCameraEntity.HasComponent<H2M::CameraComponentLegacy>())
     {
-        auto mainCameraComponent = mainCameraEntity.GetComponent<H2M::CameraComponentH2M>();
+        auto mainCameraComponent = mainCameraEntity.GetComponent<H2M::CameraComponentLegacy>();
         return mainCameraComponent;
     }
     return {};
@@ -445,7 +445,7 @@ void EditorLayerLegacy::OnUpdate(float ts)
                 // H2M::RenderServices::BeginRenderPass(H2M::SceneRendererLegacy::GetFinalRenderPass(), false);
                 // auto viewProj = s_EditorCamera->GetViewProjection();
                 // H2M::Renderer2D::BeginScene(viewProj, false);
-                // // TODO: Renderer::DrawAABB(m_MeshEntity.GetComponent<MeshComponentH2M>(), m_MeshEntity.GetComponent<TransformComponentH2M>());
+                // // TODO: Renderer::DrawAABB(m_MeshEntity.GetComponent<MeshComponentLegacy>(), m_MeshEntity.GetComponent<TransformComponentLegacy>());
                 // H2M::Renderer2D::EndScene();
                 // H2M::RenderServices::EndRenderPass();
             }
@@ -481,9 +481,9 @@ void EditorLayerLegacy::OnUpdate(float ts)
 
     if (GetDirectionalLightEntities().size())
     {
-        if (GetDirectionalLightEntities().at(0).HasComponent<H2M::TransformComponentH2M>())
+        if (GetDirectionalLightEntities().at(0).HasComponent<H2M::TransformComponentLegacy>())
         {
-            auto& tc = GetDirectionalLightEntities().at(0).GetComponent<H2M::TransformComponentH2M>();
+            auto& tc = GetDirectionalLightEntities().at(0).GetComponent<H2M::TransformComponentLegacy>();
             EnvMapSceneRendererLegacy::GetActiveLight().Direction = glm::eulerAngles(glm::quat(tc.Rotation));
 
             m_LightDirection = glm::eulerAngles(glm::quat(tc.Rotation));
@@ -505,11 +505,11 @@ void EditorLayerLegacy::OnUpdateEditor(H2M::Ref<H2M::SceneLegacy> scene, float t
     UpdateUniforms();
 
     // Update HazelMesh List
-    auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     for (auto entt : meshEntities)
     {
-        H2M::EntityH2M entity{ entt, m_ActiveScene.Raw() };
-        H2M::Ref<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+        H2M::EntityLegacy entity{ entt, m_ActiveScene.Raw() };
+        H2M::Ref<H2M::Model> mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
         if (mesh)
         {
             mesh->OnUpdate(timestep, false);
@@ -547,11 +547,11 @@ void EditorLayerLegacy::OnUpdateRuntime(H2M::Ref<H2M::SceneLegacy> scene, float 
     UpdateUniforms();
 
     // Update HazelMesh List
-    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     for (auto entt : meshEntities)
     {
-        H2M::EntityH2M entity{ entt, m_EditorScene.Raw() };
-        H2M::Ref<H2M::ModelH2M> mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+        H2M::EntityLegacy entity{ entt, m_EditorScene.Raw() };
+        H2M::Ref<H2M::Model> mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
 
         mesh->OnUpdate(timestep, false);
     }
@@ -598,14 +598,14 @@ void EditorLayerLegacy::CameraSyncECS()
     // s_ActiveCamera->SetProjectionMatrix(GetMainCameraComponent().Camera.GetProjectionMatrix());
 }
 
-H2M::EntityH2M EditorLayerLegacy::GetMeshEntity()
+H2M::EntityLegacy EditorLayerLegacy::GetMeshEntity()
 {
-    H2M::EntityH2M meshEntity;
-    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    H2M::EntityLegacy meshEntity;
+    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     if (meshEntities.size()) {
         for (auto entt : meshEntities)
         {
-            meshEntity = H2M::EntityH2M(entt, m_EditorScene.Raw());
+            meshEntity = H2M::EntityLegacy(entt, m_EditorScene.Raw());
         }
         return meshEntity;
     }
@@ -698,11 +698,11 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
         /****************************************************************************************************/
 
         uint32_t id = 0;
-        auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+        auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
         for (auto entt : meshEntities)
         {
-            H2M::EntityH2M entity = { entt, m_ActiveScene.Raw() };
-            auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+            H2M::EntityLegacy entity = { entt, m_ActiveScene.Raw() };
+            auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
             if (meshComponent.Mesh)
             {
                 meshComponent.Mesh->OnImGuiRender(++id, &m_ShowWindowSceneHierarchy);
@@ -739,7 +739,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                 SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
                 // Entity transform
-                auto& tc = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentH2M>();
+                auto& tc = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentLegacy>();
                 glm::mat4 entityTransform = tc.GetTransform();
 
                 if (s_SelectionMode == SelectionMode::Entity || !selectedSubmesh.Mesh)
@@ -864,8 +864,8 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
             if (ImGui::Button(label))
             {
                 m_ActiveCamera = (m_ActiveCamera == m_EditorCamera) ?
-                    (H2M::CameraH2M*)m_RuntimeCamera :
-                    (H2M::CameraH2M*)m_EditorCamera;
+                    (H2M::Camera*)m_RuntimeCamera :
+                    (H2M::Camera*)m_EditorCamera;
             }
         }
         ImGui::End();
@@ -1003,8 +1003,8 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                         SetSkyboxLOD(skyboxLOD);
                     }
 
-                    H2M::LightH2M light = EnvMapSceneRendererLegacy::GetActiveLight();
-                    H2M::LightH2M lightPrev = light;
+                    H2M::SceneLightLegacy light = EnvMapSceneRendererLegacy::GetActiveLight();
+                    H2M::SceneLightLegacy lightPrev = light;
 
                     ImGuiWrapper::Property("Light Direction", light.Direction, -180.0f, 180.0f, PropertyFlag::DragProperty);
                     ImGuiWrapper::Property("Light Radiance", light.Radiance, PropertyFlag::ColorProperty);
@@ -1037,7 +1037,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                     {
                         if (GetDirectionalLightEntities().size())
                         {
-                            auto& tc = GetDirectionalLightEntities().at(0).GetComponent<H2M::TransformComponentH2M>();
+                            auto& tc = GetDirectionalLightEntities().at(0).GetComponent<H2M::TransformComponentLegacy>();
                             tc.Rotation = glm::eulerAngles(glm::quat(glm::radians(light.Direction)));
                             lightPrev = light;
                         }
@@ -1051,7 +1051,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                 {
                     ImGui::Text("Mesh");
 
-                    H2M::EntityH2M meshEntity = {};
+                    H2M::EntityLegacy meshEntity = {};
                     std::string meshFullPath = "None";
 
                     std::string fileName = Util::GetFileNameFromFullPath(meshFullPath);
@@ -1062,20 +1062,20 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                         std::string fullPath = Util::ToUtf8(fullPathW);
                         if (fullPath != "")
                         {
-                            H2M::EntityH2M entity = LoadEntity(fullPath);
+                            H2M::EntityLegacy entity = LoadEntity(fullPath);
                         }
                     }
 
-                    auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+                    auto meshEntities = m_ActiveScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
                     if (meshEntities.size())
                     {
                         meshEntity = GetMeshEntity();
-                        auto& meshComponent = meshEntity.GetComponent<H2M::MeshComponentH2M>();
+                        auto& meshComponent = meshEntity.GetComponent<H2M::MeshComponentLegacy>();
                         if (meshComponent.Mesh)
                         {
                             ImGui::SameLine();
                             // Only meaningful for models that contain animations (switching it on for a static
-                            // model made ModelH2M::OnUpdate read an animation that doesn't exist)
+                            // model made Model::OnUpdate read an animation that doesn't exist)
                             ImGui::BeginDisabled(!meshComponent.Mesh->HasAnimations());
                             ImGui::Checkbox("Is Animated", &meshComponent.Mesh->IsAnimated());
                             ImGui::EndDisabled();
@@ -1721,7 +1721,7 @@ void EditorLayerLegacy::UpdateImGuizmo(Window* mainWindow)
 
     // Dirty fix: m_SelectionContext not decremented when mesh entity is removed from the scene
     size_t selectionContextSize = EntitySelection::s_SelectionContext.size();
-    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     if (selectionContextSize > meshEntities.size())
     {
         selectionContextSize = meshEntities.size();
@@ -1739,7 +1739,7 @@ void EditorLayerLegacy::UpdateImGuizmo(Window* mainWindow)
         SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
         // Entity transform
-        auto& tc = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentH2M>();
+        auto& tc = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentLegacy>();
         glm::mat4 entityTransform = tc.GetTransform();
 
         // Snapping
@@ -1827,14 +1827,14 @@ void EditorLayerLegacy::DisplaySubmeshMaterialSelector(bool* p_open)
         std::string entityTag = "N/A";
         std::string meshName = "N/A";
         SubmeshUUID submeshUUID = "N/A";
-        H2M::EntityH2M entity = {};
+        H2M::EntityLegacy entity = {};
 
         if (EntitySelection::s_SelectionContext.size())
         {
             SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
             entity = selectedSubmesh.Entity;
-            entityTag = selectedSubmesh.Entity.GetComponent<H2M::TagComponentH2M>().Tag;
+            entityTag = selectedSubmesh.Entity.GetComponent<H2M::TagComponentLegacy>().Tag;
             meshName = (selectedSubmesh.Mesh) ? selectedSubmesh.Mesh->MeshName : "N/A";
             if (selectedSubmesh.Mesh)
             {
@@ -1910,7 +1910,7 @@ void EditorLayerLegacy::DisplaySubmeshMaterialSelector(bool* p_open)
     ImGui::End();
 }
 
-void EditorLayerLegacy::UpdateSubmeshMaterialMap(H2M::EntityH2M entity, H2M::MeshH2M* submesh)
+void EditorLayerLegacy::UpdateSubmeshMaterialMap(H2M::EntityLegacy entity, H2M::MeshPart* submesh)
 {
     SubmeshUUID submeshUUID = MaterialLibraryLegacy::GetSubmeshUUID(entity, submesh);
 
@@ -1975,7 +1975,7 @@ void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
     }
 
     H2M::Ref<H2M::SceneLegacy> newScene = H2M::Ref<H2M::SceneLegacy>::Create();
-    H2M::SceneSerializerH2M serializer(newScene);
+    H2M::SceneSerializerLegacy serializer(newScene);
     if (serializer.Deserialize(path.string()))
     {
         m_EditorScene = newScene;
@@ -1985,14 +1985,14 @@ void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
         m_ActiveScene = m_EditorScene;
         m_EditorScenePath = path;
 
-        // Create ModelH2M objects for each deserialized MeshComponentH2M
+        // Create Model objects for each deserialized MeshComponentLegacy
         bool isAnimated = false;
-        auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+        auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
         for (auto entt : meshEntities)
         {
-            H2M::EntityH2M entity{ entt, m_EditorScene.Raw() };
-            auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
-            meshComponent.Mesh = H2M::Ref<H2M::ModelH2M>::Create(meshComponent.FilePath,
+            H2M::EntityLegacy entity{ entt, m_EditorScene.Raw() };
+            auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
+            meshComponent.Mesh = H2M::Ref<H2M::Model>::Create(meshComponent.FilePath,
                 EnvMapSharedData::s_ShaderHazelPBR, s_DefaultMaterial, isAnimated);
         }
     }
@@ -2022,7 +2022,7 @@ void EditorLayerLegacy::SaveSceneAs()
 
 void EditorLayerLegacy::SerializeScene(H2M::Ref<H2M::SceneLegacy> scene, const std::filesystem::path& path)
 {
-    H2M::SceneSerializerH2M serializer(scene);
+    H2M::SceneSerializerLegacy serializer(scene);
     serializer.Serialize(path.string());
 }
 
@@ -2080,7 +2080,7 @@ void EditorLayerLegacy::OnDuplicateEntity()
 {
     if (m_SceneState != SceneState::Edit) return;
 
-    H2M::EntityH2M selectedEntity = m_SceneHierarchyPanel->GetSelectedEntity();
+    H2M::EntityLegacy selectedEntity = m_SceneHierarchyPanel->GetSelectedEntity();
     if (selectedEntity)
     {
         m_EditorScene->DuplicateEntity(selectedEntity);
@@ -2094,14 +2094,14 @@ void EditorLayerLegacy::OnNewScene(glm::vec2 viewportSize)
     m_SceneHierarchyPanel->SetContext(m_EditorScene);
 }
 
-void EditorLayerLegacy::SelectEntity(H2M::EntityH2M e)
+void EditorLayerLegacy::SelectEntity(H2M::EntityLegacy e)
 {
 }
 
-void EditorLayerLegacy::SubmitMesh(H2M::ModelH2M* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial)
+void EditorLayerLegacy::SubmitMesh(H2M::Model* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial)
 {
     auto& materials = mesh->GetMaterials();
-    for (H2M::Ref<H2M::MeshH2M> submesh : mesh->GetMeshes())
+    for (H2M::Ref<H2M::MeshPart> submesh : mesh->GetMeshes())
     {
         // Material
         auto material = materials[submesh->MaterialIndex];
@@ -2195,7 +2195,7 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEvent& e)
             case (int)KeyCode::Delete:
                 if (EntitySelection::s_SelectionContext.size())
                 {
-                    H2M::EntityH2M selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
+                    H2M::EntityLegacy selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
                     m_EditorScene->DestroyEntity(selectedEntity);
                     EntitySelection::s_SelectionContext.clear();
                     m_EditorScene->SetSelectedEntity({});
@@ -2217,7 +2217,7 @@ bool EditorLayerLegacy::OnKeyPressedEvent(H2M::KeyPressedEvent& e)
             case (int)KeyCode::D:
                 if (EntitySelection::s_SelectionContext.size())
                 {
-                    H2M::EntityH2M selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
+                    H2M::EntityLegacy selectedEntity = EntitySelection::s_SelectionContext[0].Entity;
                     m_EditorScene->DuplicateEntity(selectedEntity);
                 }
                 break;
@@ -2305,23 +2305,23 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e)
 
             EntitySelection::s_SelectionContext.clear();
 
-            auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+            auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
             for (auto e : meshEntities)
             {
-                H2M::EntityH2M entity = { e, m_EditorScene.Raw() };
-                auto mesh = entity.GetComponent<H2M::MeshComponentH2M>().Mesh;
+                H2M::EntityLegacy entity = { e, m_EditorScene.Raw() };
+                auto mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
                 if (!mesh)
                 {
                     continue;
                 }
 
-                std::vector<H2M::Ref<H2M::MeshH2M>>& submeshes = mesh->GetMeshes();
+                std::vector<H2M::Ref<H2M::MeshPart>>& submeshes = mesh->GetMeshes();
                 float lastT = std::numeric_limits<float>::max(); // Distance between camera and intersection in CastRay
                 // for (H2M::Submesh& submesh : submeshes)
                 for (uint32_t i = 0; i < submeshes.size(); i++)
                 {
-                    H2M::Ref<H2M::MeshH2M> submesh = submeshes[i];
-                    auto transform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+                    H2M::Ref<H2M::MeshPart> submesh = submeshes[i];
+                    auto transform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
                     H2M::Ray ray = {
                         glm::inverse(transform * submesh->Transform) * glm::vec4(origin, 1.0f),
                         glm::inverse(glm::mat3(transform) * glm::mat3(submesh->Transform)) * direction
@@ -2331,7 +2331,7 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e)
                     bool intersects = ray.IntersectsAABB(submesh->BoundingBox, t);
                     if (intersects)
                     {
-                        const auto& triangleCache = ((H2M::ModelH2M*)mesh.Raw())->GetTriangleCache(i);
+                        const auto& triangleCache = ((H2M::Model*)mesh.Raw())->GetTriangleCache(i);
                         if (triangleCache.size())
                         {
                             for (const auto& triangle : triangleCache)
@@ -2361,7 +2361,7 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e)
                 OnSelected(EntitySelection::s_SelectionContext[0]);
             }
             else {
-                H2M::EntityH2M meshEntity = GetMeshEntity();
+                H2M::EntityLegacy meshEntity = GetMeshEntity();
                 if (meshEntity)
                 {
                     m_CurrentlySelectedTransform = meshEntity.Transform().GetTransform();
@@ -2383,10 +2383,10 @@ bool EditorLayerLegacy::OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e)
     
         if (m_EntityID > -1 && m_EntityID < std::numeric_limits<short>::max())
         {
-            H2M::EntityH2M entity = { (entt::entity)m_EntityID, m_EditorScene.Raw() };
+            H2M::EntityLegacy entity = { (entt::entity)m_EntityID, m_EditorScene.Raw() };
             if (entity.IsValid())
             {
-                SelectedSubmesh selectedSubmesh = SelectedSubmesh{ entity, H2M::Ref<H2M::MeshH2M>(), 0 };
+                SelectedSubmesh selectedSubmesh = SelectedSubmesh{ entity, H2M::Ref<H2M::MeshPart>(), 0 };
                 AddSubmeshToSelectionContext(selectedSubmesh);
                 if (AppScene::s_ImGuizmoType == -1)
                 {
@@ -2436,11 +2436,11 @@ void EditorLayerLegacy::OnOverlayRender()
     //  // H2M::Renderer2D::BeginScene(*m_EditorCamera);
     //  H2M::Renderer2D::BeginScene(viewProj, true);
     //  {
-    //      auto view = m_ActiveScene->GetAllEntitiesWith<H2M::TransformComponentH2M, H2M::CircleCollider2DComponentH2M>();
+    //      auto view = m_ActiveScene->GetAllEntitiesWith<H2M::TransformComponentLegacy, H2M::CircleCollider2DComponentLegacy>();
     //  
     //      for (auto entity : view)
     //      {
-    //          auto [tc, cc2d] = view.get<H2M::TransformComponentH2M, H2M::CircleCollider2DComponentH2M>(entity);
+    //          auto [tc, cc2d] = view.get<H2M::TransformComponentLegacy, H2M::CircleCollider2DComponentLegacy>(entity);
     //  
     //          glm::vec3 translation = tc.Translation + glm::vec3(cc2d.Offset, 0.001f);
     //          glm::vec3 scale = tc.Scale * glm::vec3(cc2d.Radius * 2.0f);
@@ -2462,7 +2462,7 @@ void EditorLayerLegacy::OnSelected(const SelectedSubmesh& selectionContext)
     m_EditorScene->SetSelectedEntity(selectionContext.Entity);
 }
 
-void EditorLayerLegacy::OnEntityDeleted(H2M::EntityH2M e)
+void EditorLayerLegacy::OnEntityDeleted(H2M::EntityLegacy e)
 {
     if (EntitySelection::s_SelectionContext.size())
     {
@@ -2599,7 +2599,7 @@ void EditorLayerLegacy::OnRenderWaterRefraction(Window* mainWindow)
     // TODO: Render scene object to the water refraction framebuffer, color and depth attachments
 }
 
-void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityH2M lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap)
+void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityLegacy lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap)
 {
     omniShadowMap->BindForWriting();
 
@@ -2616,16 +2616,16 @@ void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::Ent
     m_ShaderOmniShadow->Bind();
 
     glm::vec3 lightPosition = glm::vec3(0.0f);
-    if (lightEntity.HasComponent<H2M::TransformComponentH2M>())
+    if (lightEntity.HasComponent<H2M::TransformComponentLegacy>())
     {
-        auto& tc = lightEntity.GetComponent<H2M::TransformComponentH2M>();
+        auto& tc = lightEntity.GetComponent<H2M::TransformComponentLegacy>();
         lightPosition = tc.Translation;
     }
 
     float farPlane = 1000.0f;
-    if (lightEntity.HasComponent<H2M::PointLightComponentH2M>())
+    if (lightEntity.HasComponent<H2M::PointLightComponentLegacy>())
     {
-        auto& plc = lightEntity.GetComponent<H2M::PointLightComponentH2M>();
+        auto& plc = lightEntity.GetComponent<H2M::PointLightComponentLegacy>();
         farPlane = plc.FarPlane;
     }
 
@@ -2650,24 +2650,24 @@ void EditorLayerLegacy::RenderShadowOmniSingleLight(Window* mainWindow, H2M::Ent
 void EditorLayerLegacy::RenderSubmeshesShadowPass(H2M::Ref<MoravaShader> shader)
 {
     // Rendering all meshes (submeshes) on the scene to a shadow framebuffer
-    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentH2M>();
+    auto meshEntities = m_EditorScene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
     // Render all entities with mesh component
     if (meshEntities.size())
     {
         for (auto entt : meshEntities)
         {
-            H2M::EntityH2M entity = { entt, m_EditorScene.Raw() };
-            auto& meshComponent = entity.GetComponent<H2M::MeshComponentH2M>();
+            H2M::EntityLegacy entity = { entt, m_EditorScene.Raw() };
+            auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
 
             glm::mat4 entityTransform = glm::mat4(1.0f);
-            if (entity && entity.HasComponent<H2M::TransformComponentH2M>())
+            if (entity && entity.HasComponent<H2M::TransformComponentLegacy>())
             {
-                entityTransform = entity.GetComponent<H2M::TransformComponentH2M>().GetTransform();
+                entityTransform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
             }
 
             if (meshComponent.Mesh && meshComponent.CastShadows)
             {
-                for (H2M::Ref<H2M::MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
+                for (H2M::Ref<H2M::MeshPart> submesh : meshComponent.Mesh->GetMeshes())
                 {
                     // Render Submesh
                     meshComponent.Mesh->GetVertexBuffer()->Bind();
@@ -2830,13 +2830,13 @@ void EditorLayerLegacy::OnRenderRuntime()
     EnvMapSceneRendererLegacy::CompositePass();
 }
 
-std::vector<H2M::EntityH2M> EditorLayerLegacy::GetDirectionalLightEntities()
+std::vector<H2M::EntityLegacy> EditorLayerLegacy::GetDirectionalLightEntities()
 {
-    std::vector<H2M::EntityH2M> directionalLightEntities = std::vector<H2M::EntityH2M>();
-    auto view = m_ActiveScene->GetRegistry().view<H2M::DirectionalLightComponentH2M>();
+    std::vector<H2M::EntityLegacy> directionalLightEntities = std::vector<H2M::EntityLegacy>();
+    auto view = m_ActiveScene->GetRegistry().view<H2M::DirectionalLightComponentLegacy>();
     for (auto entity : view)
     {
-        directionalLightEntities.push_back(H2M::EntityH2M{ entity, m_ActiveScene.Raw() });
+        directionalLightEntities.push_back(H2M::EntityLegacy{ entity, m_ActiveScene.Raw() });
     }
 
     if (directionalLightEntities.size() == 0)
@@ -2847,24 +2847,24 @@ std::vector<H2M::EntityH2M> EditorLayerLegacy::GetDirectionalLightEntities()
     return directionalLightEntities;
 }
 
-std::vector<H2M::EntityH2M> EditorLayerLegacy::GetPointLightEntities()
+std::vector<H2M::EntityLegacy> EditorLayerLegacy::GetPointLightEntities()
 {
-    std::vector<H2M::EntityH2M> pointLightEntities = std::vector<H2M::EntityH2M>();
-    auto view = m_ActiveScene->GetRegistry().view<H2M::PointLightComponentH2M>();
+    std::vector<H2M::EntityLegacy> pointLightEntities = std::vector<H2M::EntityLegacy>();
+    auto view = m_ActiveScene->GetRegistry().view<H2M::PointLightComponentLegacy>();
     for (auto entity : view)
     {
-        pointLightEntities.push_back(H2M::EntityH2M{ entity, m_ActiveScene.Raw() });
+        pointLightEntities.push_back(H2M::EntityLegacy{ entity, m_ActiveScene.Raw() });
     }
     return pointLightEntities;
 }
 
-std::vector<H2M::EntityH2M> EditorLayerLegacy::GetSpotLightEntities()
+std::vector<H2M::EntityLegacy> EditorLayerLegacy::GetSpotLightEntities()
 {
-    std::vector<H2M::EntityH2M> spotLightEntities = std::vector<H2M::EntityH2M>();
-    auto view = m_ActiveScene->GetRegistry().view<H2M::SpotLightComponentH2M>();
+    std::vector<H2M::EntityLegacy> spotLightEntities = std::vector<H2M::EntityLegacy>();
+    auto view = m_ActiveScene->GetRegistry().view<H2M::SpotLightComponentLegacy>();
     for (auto entity : view)
     {
-        spotLightEntities.push_back(H2M::EntityH2M{ entity, m_ActiveScene.Raw() });
+        spotLightEntities.push_back(H2M::EntityLegacy{ entity, m_ActiveScene.Raw() });
     }
     return spotLightEntities;
 }

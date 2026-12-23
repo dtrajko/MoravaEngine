@@ -67,7 +67,7 @@ struct DirectionalLight
 	// Turns with the environment map: rotating the skybox by N degrees adds N degrees to the azimuth, so a sun aligned
 	// to the HDR map stays on the sun of the map
 	bool FollowEnvironmentRotation = true;
-	bool CastShadows = true; // cascaded shadow maps, see EnvMapVulkanShadows.h
+	bool CastShadows = true; // cascaded shadow maps, see Shadows.h
 	// Editor only (a directional light has no position; this doesn't change the light): the icon is drawn in the sky until
 	// it is moved with the gizmo, then at IconPosition
 	bool IconMoved = false;
@@ -85,7 +85,7 @@ struct PointLight
 	float Intensity = 3.0f; // added 1.5 units above a surface: about 1.3 arrives there (a brighter light saturates a white surface)
 	glm::vec3 Position = glm::vec3(0.0f);
 	float Range = 10.0f; // the light reaches exactly zero here
-	bool CastShadows = false; // see MaxShadowedPointLights (EnvMapVulkanShadows.h)
+	bool CastShadows = false; // see MaxShadowedPointLights (Shadows.h)
 	// A box the light stays in (PointLightComponent::Bounded): a lamp without shadows doesn't light the next room through
 	// the wall. Relative to Position, along the world's axes
 	bool Bounded = false;
@@ -107,7 +107,7 @@ struct SpotLight
 	// Half-angles of the cone (degrees): full intensity inside InnerAngle, fading to zero at OuterAngle
 	float InnerAngle = 20.0f;
 	float OuterAngle = 30.0f;
-	bool CastShadows = false; // see MaxShadowedSpotLights (EnvMapVulkanShadows.h)
+	bool CastShadows = false; // see MaxShadowedSpotLights (Shadows.h)
 
 	glm::vec3 GetDirection() const { return DirectionFromAngles(Azimuth, Elevation); }
 	void SetDirection(const glm::vec3& direction) { AnglesFromDirection(direction, Azimuth, Elevation); }

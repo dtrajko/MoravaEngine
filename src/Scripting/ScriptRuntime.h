@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include "Animation/SceneAnimation.h"
 #include "Physics/ScenePhysics.h"
@@ -14,7 +14,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 
 /**
  * The scripts of a running game (docs/engine/Game_Engine_Runtime_Guide.html, 4.5): an instance of its class for each
@@ -32,11 +32,11 @@ class ScriptRuntime
 public:
 	~ScriptRuntime() { Stop(); }
 
-	void Start(EnvMapVulkanScene& scene);
+	void Start(Scene& scene);
 	void Stop();
 	// Entities new in the running game (in the Scene Hierarchy's order): the scripts of those that have one, with their
 	// fields, then each one's OnCreate, before it returns
-	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
+	void AddEntities(const std::vector<EntityID>& entities);
 	bool IsRunning() const { return m_Scene != nullptr; }
 
 	void FixedUpdate(float fixedStep);
@@ -57,7 +57,7 @@ public:
 	void RemoveDestroyed();
 
 	// The instance of an entity's script (nullptr: none): the Inspector shows its fields as they are now
-	void* GetInstance(EnvMapVulkanEntityID entity) const;
+	void* GetInstance(EntityID entity) const;
 	size_t GetInstanceCount() const { return m_Instances.size(); }
 
 	// How many calls threw since Start, and the last one: "Sample.PlayerController.OnFixedUpdate"
@@ -66,7 +66,7 @@ public:
 
 	struct Instance
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		void* Handle = nullptr;
 		std::string ClassName;
 		size_t Class = 0; // its class in m_ClassTimes
@@ -79,20 +79,20 @@ public:
 
 private:
 	// Instances of the entities' scripts, their fields, then their OnCreate (atStart: logged as the game's scripts)
-	void CreateInstances(const std::vector<EnvMapVulkanEntityID>& scripted, bool atStart);
+	void CreateInstances(const std::vector<EntityID>& scripted, bool atStart);
 	void ApplyFields(const Instance& instance, const ScriptComponent& script);
 	void Threw(const Instance& instance, const char* method);
 	// Counted as an exception without an instance (what: "UIButton.Clicked")
-	void Threw(const std::string& what, EnvMapVulkanEntityID entity);
-	const Instance* Find(EnvMapVulkanEntityID entity) const;
+	void Threw(const std::string& what, EntityID entity);
+	const Instance* Find(EntityID entity) const;
 	// A UI element's method (a button's On Click, a slider's On Value Changed): of target's script, or (no target) of the
 	// first script from the element up to its canvas that has it; value: the slider's (nullptr: a method without
 	// parameters). Logged once per element and method when no script has it
 	// value: a slider's (one float parameter), choice: a drop-down's (one int parameter), neither: a button's (none)
-	void CallUIMethod(EnvMapVulkanEntityID element, EnvMapVulkanEntityID target, const std::string& method, const float* value,
+	void CallUIMethod(EntityID element, EntityID target, const std::string& method, const float* value,
 		const int32_t* choice = nullptr);
 
-	EnvMapVulkanScene* m_Scene = nullptr;
+	Scene* m_Scene = nullptr;
 	// The time each class's scripts took in the update that runs (CpuStats: the stages inside "Scripts' OnUpdate" and
 	// "Scripts' OnFixedUpdate")
 	struct ClassTime
@@ -105,8 +105,8 @@ private:
 	std::vector<ClassTime> m_ClassTimes;
 
 	std::vector<Instance> m_Instances; // in the order they were made: the order they are called in
-	std::unordered_map<EnvMapVulkanEntityID, size_t> m_ByEntity;
+	std::unordered_map<EntityID, size_t> m_ByEntity;
 	uint64_t m_ExceptionCount = 0;
 	std::string m_LastException;
-	std::set<std::pair<EnvMapVulkanEntityID, std::string>> m_MissingMethods; // a button's method no script has: logged once
+	std::set<std::pair<EntityID, std::string>> m_MissingMethods; // a button's method no script has: logged once
 };

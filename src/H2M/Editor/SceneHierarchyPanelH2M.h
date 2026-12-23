@@ -8,9 +8,9 @@
 
 #include "pch.h"
 
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Scene/SceneLegacy.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 // ImGui
 #define _CRT_SECURE_NO_WARNINGS
@@ -37,32 +37,32 @@ namespace H2M
 
 		void SetContext(Ref<SceneLegacy> scene);
 		Ref<SceneLegacy> GetContext() { return m_Context; };
-		void SetSelected(EntityH2M entity);
-		void SetSelectionChangedCallback(const std::function<void(EntityH2M)>& func) { m_SelectionChangedCallback = func; }
-		void SetEntityDeletedCallback(const std::function<void(EntityH2M)>& func) { m_EntityDeletedCallback = func; }
-		void SetMeshAssetConvertCallback(const std::function<void(EntityH2M, Ref<ModelH2M>)>& func) { m_MeshAssetConvertCallback = func; } // TODO: ModelH2M => MeshSourceH2M
-		void SetInvalidMetadataCallback(const std::function<void(EntityH2M, AssetHandleH2M)>& func) { m_InvalidMetadataCallback = func; }
+		void SetSelected(EntityLegacy entity);
+		void SetSelectionChangedCallback(const std::function<void(EntityLegacy)>& func) { m_SelectionChangedCallback = func; }
+		void SetEntityDeletedCallback(const std::function<void(EntityLegacy)>& func) { m_EntityDeletedCallback = func; }
+		void SetMeshAssetConvertCallback(const std::function<void(EntityLegacy, Ref<Model>)>& func) { m_MeshAssetConvertCallback = func; } // TODO: Model => MeshSourceH2M
+		void SetInvalidMetadataCallback(const std::function<void(EntityLegacy, AssetHandle)>& func) { m_InvalidMetadataCallback = func; }
 
-		EntityH2M GetSelectedEntity() const { return m_SelectionContext; }
-		void SetSelectedEntity(EntityH2M entity) { m_SelectionContext = entity; }
+		EntityLegacy GetSelectedEntity() const { return m_SelectionContext; }
+		void SetSelectedEntity(EntityLegacy entity) { m_SelectionContext = entity; }
 
 		void OnImGuiRender(bool* p_open = (bool*)0);
 
 	private:
-		void DrawEntityNode(EntityH2M entity);
+		void DrawEntityNode(EntityLegacy entity);
 		void DrawMeshNode(Mesh* mesh, uint32_t& imguiMeshID);
 		void MeshNodeHierarchy(Mesh* mesh, aiNode* node, const glm::mat4& parentTransform, uint32_t level);
-		void DrawComponents(EntityH2M entity);
-		void DrawEntitySubmeshes(EntityH2M entity);
+		void DrawComponents(EntityLegacy entity);
+		void DrawEntitySubmeshes(EntityLegacy entity);
 
 	private:
 		Ref<SceneLegacy> m_Context;
-		EntityH2M m_SelectionContext;
+		EntityLegacy m_SelectionContext;
 
-		std::function<void(EntityH2M)> m_SelectionChangedCallback;
-		std::function<void(EntityH2M)> m_EntityDeletedCallback;
-		std::function<void(EntityH2M, Ref<ModelH2M>)> m_MeshAssetConvertCallback; // TODO: ModelH2M => MeshSourceH2M
-		std::function<void(EntityH2M, AssetHandleH2M)> m_InvalidMetadataCallback;
+		std::function<void(EntityLegacy)> m_SelectionChangedCallback;
+		std::function<void(EntityLegacy)> m_EntityDeletedCallback;
+		std::function<void(EntityLegacy, Ref<Model>)> m_MeshAssetConvertCallback; // TODO: Model => MeshSourceH2M
+		std::function<void(EntityLegacy, AssetHandle)> m_InvalidMetadataCallback;
 
 		static Ref<Texture2D> s_PencilIcon;
 		static Ref<Texture2D> s_PlusIcon;

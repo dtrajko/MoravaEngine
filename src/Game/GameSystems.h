@@ -20,7 +20,7 @@
 #include "UI/SceneUI.h"
 
 
-class EnvMapVulkanScene;
+class Scene;
 class InputSystem;
 
 /**
@@ -49,7 +49,7 @@ public:
 	// physics bodies are made, then the scripts' instances). Begin(nullptr, nullptr): the game is over (the scripts and
 	// the bodies are gone). Begin(scene, nullptr): Simulate (3.7): physics only, without the game's logic (the input test
 	// and the scripts); a character stands where it is, since its game moves it.
-	void Begin(EnvMapVulkanScene* scene, InputSystem* input);
+	void Begin(Scene* scene, InputSystem* input);
 	~GameSystems() override;
 	// The scene's name and file (absolute; empty: never saved), for the scripts' Scene.Name and Scene.Path: before Begin
 	// and Restart (OnCreate may ask for them)
@@ -120,7 +120,7 @@ private:
 	// The player's input to the vehicles it drives (VehicleComponent::ControlMode::Player), each fixed step
 	void DrivePlayerVehicles();
 
-	EnvMapVulkanScene* m_Scene = nullptr;
+	Scene* m_Scene = nullptr;
 	InputSystem* m_Input = nullptr;
 	ScenePhysics m_Physics;
 	SceneNavigation m_Navigation;

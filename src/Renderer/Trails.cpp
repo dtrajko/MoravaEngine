@@ -3,7 +3,7 @@
 #include "Bindings.h"
 #include "Profiler.h"
 #include "PassHelpers.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
@@ -196,9 +196,9 @@ namespace Trails
 
 	// ---- Each frame
 
-	static bool IsPreviewed(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const std::unordered_set<EnvMapVulkanEntityID>& selected)
+	static bool IsPreviewed(const Scene& scene, EntityID entity, const std::unordered_set<EntityID>& selected)
 	{
-		for (EnvMapVulkanEntityID e = entity; e != NoEntity; e = scene.GetParent(e))
+		for (EntityID e = entity; e != NoEntity; e = scene.GetParent(e))
 		{
 			if (selected.count(e))
 			{
@@ -326,7 +326,7 @@ namespace Trails
 		s.Draws.push_back(std::move(draw));
 	}
 
-	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
+	void Update(Scene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EntityID>& selection,
 		uint32_t frameSlot)
 	{
 		s.FrameStats = Stats();
@@ -334,8 +334,8 @@ namespace Trails
 		s.Draws.clear();
 		s.Clock += (double)(std::max(deltaTime, 0.0f) * std::max(timeScale, 0.0f));
 
-		const std::unordered_set<EnvMapVulkanEntityID> selected(selection.begin(), selection.end());
-		scene.Each<TrailComponent>([&](EnvMapVulkanEntityID entity, TrailComponent& trail)
+		const std::unordered_set<EntityID> selected(selection.begin(), selection.end());
+		scene.Each<TrailComponent>([&](EntityID entity, TrailComponent& trail)
 		{
 			s.FrameStats.Trails++;
 			TrailSettings& p = trail.Settings;

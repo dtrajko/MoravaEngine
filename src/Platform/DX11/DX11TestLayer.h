@@ -7,8 +7,8 @@
 #include "H2M/Core/Timestep.h"
 #include "H2M/Editor/ContentBrowserPanelH2M.h"
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Renderer/Model.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 #include "DX11Pipeline.h"
 #include "DX11Shader.h"
@@ -35,12 +35,12 @@ struct RenderObject
 		Unlit,
 		Light,
 	};
-	H2M::Ref<H2M::ModelH2M> Mesh;
+	H2M::Ref<H2M::Model> Mesh;
 	H2M::Ref<DX11Mesh> MeshDX11;
 	std::vector<H2M::Ref<H2M::Texture2D>> Textures;
 	glm::mat4 Transform;
 	PipelineType PipelineType;
-	H2M::EntityH2M Entity;
+	H2M::EntityLegacy Entity;
 	// std::vector<H2M::Ref<DX11Material>> Materials; // we probably need some kind of <Submesh, Material> map here
 };
 
@@ -84,12 +84,12 @@ public:
 	std::pair<glm::vec3, glm::vec3> CastRay(float mx, float my);
 	void AddSubmeshToSelectionContext(SelectedSubmesh submesh);
 	void OnSelected(const SelectedSubmesh& selectionContext);
-	Ref<H2M::EntityH2M> GetMeshEntity();
+	Ref<H2M::EntityLegacy> GetMeshEntity();
 
 public:
 	static H2M::Ref<DX11Mesh> s_Mesh;
-	static H2M::Ref<H2M::ModelH2M> s_MeshLight;
-	static H2M::Ref<H2M::ModelH2M> s_SkyboxSphere;
+	static H2M::Ref<H2M::Model> s_MeshLight;
+	static H2M::Ref<H2M::Model> s_SkyboxSphere;
 	// render meshes with materials
 	static std::vector<RenderObject> s_RenderObjectsWithMaterials;
 	static std::vector<H2M::Ref<DX11Material>> s_ListMaterials;

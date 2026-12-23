@@ -183,7 +183,7 @@ SceneProceduralLandmass::SceneProceduralLandmass()
 
 void SceneProceduralLandmass::SetCamera()
 {
-    m_Camera = new Camera(sceneSettings.cameraPosition, glm::vec3(0.0f, 1.0f, 0.0f),
+    m_Camera = new FlyCamera(sceneSettings.cameraPosition, glm::vec3(0.0f, 1.0f, 0.0f),
         sceneSettings.cameraStartYaw, sceneSettings.cameraStartPitch);
 
 	m_CameraController = new CameraControllerVoxelTerrain(m_Camera, m_Player, m_AspectRatio, sceneSettings.cameraMoveSpeed, 0.1f, 10.0f);
@@ -627,7 +627,7 @@ void SceneProceduralLandmass::CastRay(bool* keys, bool* buttons, float timestep)
     }
 }
 
-std::vector<glm::vec3> SceneProceduralLandmass::GetRayIntersectPositions(float timestep, Camera* camera)
+std::vector<glm::vec3> SceneProceduralLandmass::GetRayIntersectPositions(float timestep, FlyCamera* camera)
 {
     std::vector<glm::vec3> rayIntersectPositions = std::vector<glm::vec3>();
 

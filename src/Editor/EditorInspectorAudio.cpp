@@ -83,7 +83,7 @@ static bool ClipControls(AudioSourceComponent& source)
 }
 
 // Plays the clip as the editor's preview (not spatial), or the running game's sound
-static void PlayControls(EnvMapVulkanEntityID entity, const AudioSourceComponent& source)
+static void PlayControls(EntityID entity, const AudioSourceComponent& source)
 {
 	SceneAudio* game = GetGameAudio();
 	if (game)
@@ -132,7 +132,7 @@ static void PlayControls(EnvMapVulkanEntityID entity, const AudioSourceComponent
 	}
 }
 
-void AudioControls(EnvMapVulkanEntityID entity)
+void AudioControls(EntityID entity)
 {
 	ImGui::Separator();
 	ImGui::PushID("Audio");

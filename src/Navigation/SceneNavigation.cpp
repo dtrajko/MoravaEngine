@@ -4,7 +4,7 @@
 
 #include "Core/Log.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Physics/ScenePhysics.h"
 
@@ -65,9 +65,9 @@ void SceneNavigation::Stop()
 	m_UpdateCount = 0;
 }
 
-void SceneNavigation::SyncStates(const EnvMapVulkanScene& scene)
+void SceneNavigation::SyncStates(const Scene& scene)
 {
-	const EnvMapVulkanEntityID navMeshEntity = scene.FindFirst<NavMeshComponent>();
+	const EntityID navMeshEntity = scene.FindFirst<NavMeshComponent>();
 	if (navMeshEntity == NoEntity)
 	{
 		return;
@@ -82,7 +82,7 @@ void SceneNavigation::SyncStates(const EnvMapVulkanScene& scene)
 	// An entity gone since the bake (deleted, another scene's): its polygons stay as baked
 	for (size_t i = 0; i < data.AreaEntities.size(); i++)
 	{
-		const EnvMapVulkanEntityID entity = data.AreaEntities[i];
+		const EntityID entity = data.AreaEntities[i];
 		if (const NavAreaComponent* area = scene.Exists(entity) ? scene.TryGet<NavAreaComponent>(entity) : nullptr)
 		{
 			const uint8_t id = (uint8_t)(NavAreaIds::FirstArea + i);
@@ -92,7 +92,7 @@ void SceneNavigation::SyncStates(const EnvMapVulkanScene& scene)
 	}
 	for (size_t i = 0; i < data.LinkEntities.size(); i++)
 	{
-		const EnvMapVulkanEntityID entity = data.LinkEntities[i];
+		const EntityID entity = data.LinkEntities[i];
 		if (const NavLinkComponent* link = scene.Exists(entity) ? scene.TryGet<NavLinkComponent>(entity) : nullptr)
 		{
 			mesh.SetLinkEnabled((uint32_t)i, link->Enabled);
@@ -100,7 +100,7 @@ void SceneNavigation::SyncStates(const EnvMapVulkanScene& scene)
 	}
 }
 
-void SceneNavigation::Start(EnvMapVulkanScene& scene, ScenePhysics& physics)
+void SceneNavigation::Start(Scene& scene, ScenePhysics& physics)
 {
 	Stop();
 	SyncStates(scene); // the queries' too (a script's Navigation.FindPath), also without agents
@@ -108,14 +108,14 @@ void SceneNavigation::Start(EnvMapVulkanScene& scene, ScenePhysics& physics)
 	// The characters: the agents (with a Nav Agent) and the others they walk around
 	uint32_t characters = 0, agents = 0;
 	float maxRadius = 0.0f;
-	scene.Each<CharacterControllerComponent>([&](EnvMapVulkanEntityID entity, const CharacterControllerComponent& character)
+	scene.Each<CharacterControllerComponent>([&](EntityID entity, const CharacterControllerComponent& character)
 	{
 		characters++;
 		agents += scene.Has<NavAgentComponent>(entity) ? 1 : 0;
 		maxRadius = std::max(maxRadius, character.Radius);
 	});
 
-	const EnvMapVulkanEntityID navMeshEntity = scene.FindFirst<NavMeshComponent>();
+	const EntityID navMeshEntity = scene.FindFirst<NavMeshComponent>();
 	std::shared_ptr<const NavMesh> mesh = navMeshEntity != NoEntity ? scene.Get<NavMeshComponent>(navMeshEntity).Mesh : nullptr;
 	if (!mesh || !mesh->IsReady())
 	{
@@ -160,7 +160,7 @@ void SceneNavigation::Start(EnvMapVulkanScene& scene, ScenePhysics& physics)
 		m_Crowd->setObstacleAvoidanceParams(i, &params);
 	}
 
-	scene.Each<CharacterControllerComponent>([&](EnvMapVulkanEntityID entity, const CharacterControllerComponent&)
+	scene.Each<CharacterControllerComponent>([&](EntityID entity, const CharacterControllerComponent&)
 	{
 		AddAgent(entity);
 	});
@@ -175,13 +175,13 @@ void SceneNavigation::Start(EnvMapVulkanScene& scene, ScenePhysics& physics)
 	}
 }
 
-void SceneNavigation::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities)
+void SceneNavigation::AddEntities(const std::vector<EntityID>& entities)
 {
 	if (!m_Crowd)
 	{
 		return;
 	}
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (m_Scene->Exists(entity) && m_Scene->Has<CharacterControllerComponent>(entity))
 		{
@@ -226,7 +226,7 @@ void SceneNavigation::ApplyParameters(const Agent& agent)
 	m_Crowd->updateAgentParameters(agent.Index, &params);
 }
 
-void SceneNavigation::AddAgent(EnvMapVulkanEntityID entity)
+void SceneNavigation::AddAgent(EntityID entity)
 {
 	ScenePhysics::CharacterState state;
 	if (Find(entity) || !m_Physics->GetCharacterState(entity, state))
@@ -286,7 +286,7 @@ void SceneNavigation::RemoveAgent(Agent& agent)
 	agent.Index = -1;
 }
 
-SceneNavigation::Agent* SceneNavigation::Find(EnvMapVulkanEntityID entity)
+SceneNavigation::Agent* SceneNavigation::Find(EntityID entity)
 {
 	for (Agent& agent : m_Agents)
 	{
@@ -298,7 +298,7 @@ SceneNavigation::Agent* SceneNavigation::Find(EnvMapVulkanEntityID entity)
 	return nullptr;
 }
 
-const SceneNavigation::Agent* SceneNavigation::Find(EnvMapVulkanEntityID entity) const
+const SceneNavigation::Agent* SceneNavigation::Find(EntityID entity) const
 {
 	return const_cast<SceneNavigation*>(this)->Find(entity);
 }
@@ -721,7 +721,7 @@ void SceneNavigation::MakeWay()
 	}
 }
 
-bool SceneNavigation::SetDestination(EnvMapVulkanEntityID entity, const glm::vec3& destination, bool* found)
+bool SceneNavigation::SetDestination(EntityID entity, const glm::vec3& destination, bool* found)
 {
 	Agent* agent = Find(entity);
 	if (found)
@@ -755,7 +755,7 @@ bool SceneNavigation::SetDestination(EnvMapVulkanEntityID entity, const glm::vec
 	return true;
 }
 
-bool SceneNavigation::StopAgent(EnvMapVulkanEntityID entity)
+bool SceneNavigation::StopAgent(EntityID entity)
 {
 	Agent* agent = Find(entity);
 	if (!agent || agent->Passive)
@@ -771,7 +771,7 @@ bool SceneNavigation::StopAgent(EnvMapVulkanEntityID entity)
 	return true;
 }
 
-bool SceneNavigation::SetControlled(EnvMapVulkanEntityID entity, bool controlled)
+bool SceneNavigation::SetControlled(EntityID entity, bool controlled)
 {
 	Agent* agent = Find(entity);
 	if (!agent || agent->Passive || agent->OnLink)
@@ -786,7 +786,7 @@ bool SceneNavigation::SetControlled(EnvMapVulkanEntityID entity, bool controlled
 	return true;
 }
 
-bool SceneNavigation::SetSettings(EnvMapVulkanEntityID entity, float speed, float acceleration, float stoppingDistance)
+bool SceneNavigation::SetSettings(EntityID entity, float speed, float acceleration, float stoppingDistance)
 {
 	Agent* agent = Find(entity);
 	NavAgentComponent* settings = m_Scene ? m_Scene->TryGet<NavAgentComponent>(entity) : nullptr;
@@ -802,7 +802,7 @@ bool SceneNavigation::SetSettings(EnvMapVulkanEntityID entity, float speed, floa
 	return true;
 }
 
-bool SceneNavigation::GetAgentPath(EnvMapVulkanEntityID entity, std::vector<glm::vec3>& corners, bool* complete) const
+bool SceneNavigation::GetAgentPath(EntityID entity, std::vector<glm::vec3>& corners, bool* complete) const
 {
 	corners.clear();
 	const Agent* agent = Find(entity);
@@ -867,7 +867,7 @@ void SceneNavigation::FillState(const Agent& agent, AgentState& state) const
 	}
 }
 
-bool SceneNavigation::GetAgentState(EnvMapVulkanEntityID entity, AgentState& state) const
+bool SceneNavigation::GetAgentState(EntityID entity, AgentState& state) const
 {
 	const Agent* agent = Find(entity);
 	if (!agent || agent->Passive)

@@ -4,7 +4,7 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include <algorithm>
 #include <cmath>
@@ -136,9 +136,9 @@ UIDropdownListGeometry UILayout::GetDropdownList(const UIDropdownComponent& drop
 	return list;
 }
 
-EnvMapVulkanEntityID UILayout::FindCanvas(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+EntityID UILayout::FindCanvas(const Scene& scene, EntityID entity)
 {
-	for (EnvMapVulkanEntityID id = entity; id != NoEntity; id = scene.GetParent(id))
+	for (EntityID id = entity; id != NoEntity; id = scene.GetParent(id))
 	{
 		if (scene.Has<UICanvasComponent>(id))
 		{
@@ -376,7 +376,7 @@ namespace
 
 	// A drop-down's text: the style of its element's UI Text (none: the engine's font, white, sized to the element), the
 	// option's words in it, and a margin at the left end for left-aligned text
-	UITextComponent DropdownTextStyle(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, float rowHeight, float scale)
+	UITextComponent DropdownTextStyle(const Scene& scene, EntityID entity, float rowHeight, float scale)
 	{
 		UITextComponent style;
 		if (const UITextComponent* text = scene.TryGet<UITextComponent>(entity))
@@ -417,7 +417,7 @@ namespace
 	}
 
 	// An open drop-down's list, over everything (UILayout::Build draws it last)
-	void AddDropdownList(const EnvMapVulkanScene& scene, UIDrawList& out, const UIElementRect& element, const UIDropdownComponent& dropdown,
+	void AddDropdownList(const Scene& scene, UIDrawList& out, const UIElementRect& element, const UIDropdownComponent& dropdown,
 		const glm::vec2& viewSize)
 	{
 		const UIDropdownListGeometry list = UILayout::GetDropdownList(dropdown, element.Min, element.Max, viewSize);
@@ -455,18 +455,18 @@ namespace
 
 	struct LayoutContext
 	{
-		const EnvMapVulkanScene& Scene;
+		const ::Scene& Scene;
 		UIDrawList& Out;
-		EnvMapVulkanEntityID Canvas;
+		EntityID Canvas;
 		float Scale;
 		bool ElementsOnly;
 	};
 
 	// parentTransform: where the parent's local points are on the screen (its rotation and its parents')
-	void LayoutElement(LayoutContext& context, EnvMapVulkanEntityID entity, const glm::vec2& parentMin, const glm::vec2& parentMax,
+	void LayoutElement(LayoutContext& context, EntityID entity, const glm::vec2& parentMin, const glm::vec2& parentMax,
 		const UITransform& parentTransform)
 	{
-		const EnvMapVulkanScene& scene = context.Scene;
+		const Scene& scene = context.Scene;
 		glm::vec2 min = parentMin, max = parentMax;
 		UITransform transform = parentTransform;
 		if (const UIRectComponent* rect = scene.TryGet<UIRectComponent>(entity))
@@ -570,7 +570,7 @@ namespace
 		// Its own quads were made in its local space; its children turn theirs on their own
 		context.Out.TransformVertices(firstVertex, transform);
 
-		for (EnvMapVulkanEntityID child : scene.GetChildren(entity))
+		for (EntityID child : scene.GetChildren(entity))
 		{
 			if (!scene.Has<UICanvasComponent>(child)) // a canvas of its own: drawn with the canvases
 			{
@@ -579,40 +579,40 @@ namespace
 		}
 	}
 
-	void CollectCanvases(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, std::vector<EnvMapVulkanEntityID>& canvases)
+	void CollectCanvases(const Scene& scene, EntityID entity, std::vector<EntityID>& canvases)
 	{
 		if (scene.Has<UICanvasComponent>(entity))
 		{
 			canvases.push_back(entity);
 		}
-		for (EnvMapVulkanEntityID child : scene.GetChildren(entity))
+		for (EntityID child : scene.GetChildren(entity))
 		{
 			CollectCanvases(scene, child, canvases);
 		}
 	}
 }
 
-void UILayout::Build(const EnvMapVulkanScene& scene, const glm::vec2& viewSize, UIDrawList& out, bool elementsOnly)
+void UILayout::Build(const Scene& scene, const glm::vec2& viewSize, UIDrawList& out, bool elementsOnly)
 {
 	out.Clear();
 	if (viewSize.x < 1.0f || viewSize.y < 1.0f)
 	{
 		return;
 	}
-	std::vector<EnvMapVulkanEntityID> canvases;
-	for (EnvMapVulkanEntityID root : scene.GetRoots())
+	std::vector<EntityID> canvases;
+	for (EntityID root : scene.GetRoots())
 	{
 		CollectCanvases(scene, root, canvases);
 	}
-	std::stable_sort(canvases.begin(), canvases.end(), [&](EnvMapVulkanEntityID a, EnvMapVulkanEntityID b)
+	std::stable_sort(canvases.begin(), canvases.end(), [&](EntityID a, EntityID b)
 	{
 		return scene.Get<UICanvasComponent>(a).SortOrder < scene.Get<UICanvasComponent>(b).SortOrder;
 	});
-	for (EnvMapVulkanEntityID canvas : canvases)
+	for (EntityID canvas : canvases)
 	{
 		// A hidden ancestor (a UI Rect with Visible off above a nested canvas) hides it too
 		bool hidden = false;
-		for (EnvMapVulkanEntityID id = canvas; id != NoEntity && !hidden; id = scene.GetParent(id))
+		for (EntityID id = canvas; id != NoEntity && !hidden; id = scene.GetParent(id))
 		{
 			const UIRectComponent* rect = scene.TryGet<UIRectComponent>(id);
 			hidden = rect && !rect->Visible;
@@ -650,7 +650,7 @@ float UILayout::MeasureText(const UIFont& font, const std::string& line, bool ta
 	return MeasureRun(font, line, 0, line.size(), tabularDigits);
 }
 
-void UILayout::AddSelectionOverlay(UIDrawList& out, EnvMapVulkanEntityID selected)
+void UILayout::AddSelectionOverlay(UIDrawList& out, EntityID selected)
 {
 	const H2M::Ref<H2M::Texture2D> none;
 	for (size_t i = 0; i < out.Elements.size(); i++)
@@ -682,7 +682,7 @@ void UILayout::AddSelectionOverlay(UIDrawList& out, EnvMapVulkanEntityID selecte
 	}
 }
 
-void UILayout::AddInteractionOverlay(UIDrawList& out, EnvMapVulkanEntityID hovered, EnvMapVulkanEntityID selected)
+void UILayout::AddInteractionOverlay(UIDrawList& out, EntityID hovered, EntityID selected)
 {
 	const size_t count = out.Elements.size();
 	for (size_t i = 0; i < count; i++)

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include "Game/PlayerSettings.h"
 
@@ -10,7 +10,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 class GameSettings;
 class InputSystem;
 class SceneAnimation;
@@ -60,7 +60,7 @@ struct ScriptDrawings
  */
 struct ScriptContext
 {
-	EnvMapVulkanScene* Scene = nullptr;
+	::Scene* Scene = nullptr;
 	ScenePhysics* Physics = nullptr;
 	SceneNavigation* Navigation = nullptr; // the walking agents (E1.4: NavAgent)
 	SceneAudio* Audio = nullptr;
@@ -104,7 +104,7 @@ struct ScriptContext
 	double UnscaledTime = 0.0;      // real time since the game started (the frames')
 	bool CursorLocked = false;      // Input.CursorLocked: the game wants the mouse (kept when a scene is loaded or reloaded)
 
-	std::vector<EnvMapVulkanEntityID> DestroyQueue; // Entity.Destroy: at the end of the update it was called in
+	std::vector<EntityID> DestroyQueue; // Entity.Destroy: at the end of the update it was called in
 	std::set<std::string> InstantiatedPrefabs;     // Scene.Instantiate: the files placed (the first of each is logged)
 	ScriptDrawings Drawings;                        // Debug.Draw*: for the editor's viewport (Shooter Phase 5.2)
 };
