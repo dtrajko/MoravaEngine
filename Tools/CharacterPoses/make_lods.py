@@ -1,4 +1,4 @@
-# Makes a model's levels of detail (the engine's model LODs, ModelH2M::GetLodCount): lower-detail copies of its meshes,
+# Makes a model's levels of detail (the engine's model LODs, Model::GetLodCount): lower-detail copies of its meshes,
 # written into its glTF beside the full-detail ones, in Blender without its window. The engine draws a model's level n
 # (its meshes named <name>_LODn) when the model is far from the camera; level 0 is the model as it is.
 #

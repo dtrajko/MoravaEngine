@@ -87,7 +87,7 @@ static SceneAnimation s_EditAnimation;
 // (the renderer's ApplyPartTransforms, the gizmo), so the meshes' matrices are kept too.
 static Scene s_EditedScene;
 static RenderSettings s_EditedRenderSettings;
-static std::vector<std::pair<H2M::Ref<H2M::Model>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
+static std::vector<std::pair<Ref<Model>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
 static std::string s_EditedSceneText; // the edited scene as text: at Stop, the scene that came back must be the same
 static std::string s_PlayedScenePath; // a scene the game loaded (Scene.Load), empty: the edited one
 static std::string s_PlayedSceneName; // the scene the game plays: the edited one's name, or the one Scene.Load opened
@@ -160,7 +160,7 @@ static void UpdateViewModelView()
 }
 
 // The view of the primary game camera, with its lens: the game's view (none: the editor's view stays)
-static void PlaceGameCamera(H2M::Camera* camera)
+static void PlaceGameCamera(Camera* camera)
 {
 	const EntityID cameraEntity = FindPrimaryCamera(s_Scene);
 	if (cameraEntity != NoEntity)
@@ -189,7 +189,7 @@ static void UpdatePlayDisplayState()
 	s_GameSystems.SetDisplayState({}, PlayerResolution(), false, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
 }
 
-static void StartPlay(H2M::Camera* camera, PlayState state)
+static void StartPlay(Camera* camera, PlayState state)
 {
 	ClearConsoleIfAskedOnPlay();
 
@@ -208,9 +208,9 @@ static void StartPlay(H2M::Camera* camera, PlayState state)
 	s_PlayedScenePath.clear();
 	for (EntityID model : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::Model> modelRef = GetModel(s_Scene, model);
+		Ref<Model> modelRef = GetModel(s_Scene, model);
 		std::vector<glm::mat4> transforms;
-		for (const H2M::Ref<H2M::MeshPart>& mesh : modelRef->GetMeshes())
+		for (const Ref<MeshPart>& mesh : modelRef->GetMeshes())
 		{
 			transforms.push_back(mesh->Transform);
 		}
@@ -254,7 +254,7 @@ static void CopyEditedScene()
 	s_RenderSettings = s_EditedRenderSettings;
 	for (auto& [model, transforms] : s_EditedMeshTransforms)
 	{
-		std::vector<H2M::Ref<H2M::MeshPart>>& meshes = model->GetMeshes();
+		std::vector<Ref<MeshPart>>& meshes = model->GetMeshes();
 		for (size_t i = 0; i < meshes.size() && i < transforms.size(); i++)
 		{
 			meshes[i]->Transform = transforms[i];
@@ -476,7 +476,7 @@ static void PauseOnScriptException()
 	ShowNotification(scripts.GetLastException() + " threw an exception: Play is paused (the log has the file and line)", true);
 }
 
-void UpdatePlayMode(H2M::Camera* camera, float frameTime)
+void UpdatePlayMode(Camera* camera, float frameTime)
 {
 	const PlayRequest request = s_PlayRequest;
 	s_PlayRequest = PlayRequest::None;

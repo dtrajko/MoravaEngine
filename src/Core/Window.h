@@ -32,7 +32,7 @@ class Window
 {
 	/**** BEGIN Window Hazel version - a platform independent Window interface ****/
 public:
-	using EventCallbackFn = std::function<void(H2M::Event&)>;
+	using EventCallbackFn = std::function<void(Event&)>;
 
 	virtual ~Window() {};
 
@@ -95,6 +95,6 @@ public:
 	virtual void SetEventLogging(bool enabled) = 0;
 	virtual const bool GetEventLogging() const = 0;
 
-	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() = 0;
+	virtual Ref<RendererContext> GetRenderContext() = 0;
 
 };

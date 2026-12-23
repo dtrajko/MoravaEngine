@@ -134,8 +134,8 @@ private:
 	struct Animator
 	{
 		EntityID Entity = NoEntity;
-		H2M::Ref<H2M::Model> Model;
-		const H2M::Model* SourceModel = nullptr; // the entity's model when added, animated or not (Sync)
+		Ref<::Model> Model;
+		const ::Model* SourceModel = nullptr; // the entity's model when added, animated or not (Sync)
 		std::shared_ptr<AnimatorController> Controller;
 		std::string ControllerFile;
 		uint64_t Revision = 0;         // the controller's when bound (0: not yet)

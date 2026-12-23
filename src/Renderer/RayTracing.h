@@ -66,7 +66,7 @@ public:
 	// An entry of the instance table. std430, 24 bytes: must match RayTracingInstance in Include/RayTracing.glslh
 	struct GPUInstance
 	{
-		uint64_t VertexAddress = 0; // the mesh's first vertex (56 bytes each: H2M::Vertex)
+		uint64_t VertexAddress = 0; // the mesh's first vertex (56 bytes each: Vertex)
 		uint64_t IndexAddress = 0;  // the mesh's first index
 		uint32_t MaterialIndex = 0; // the mesh's entry in the material buffer
 		uint32_t Flags = 0;
@@ -106,8 +106,8 @@ public:
 	// A model that is drawn this frame, at the level of detail it is drawn at (Model::GetDrawMeshes). meshTransforms: the
 	// world transform each of its meshes is drawn with; materials:
 	// each mesh's material (a mesh without one is left out, as in the mesh passes).
-	void Submit(const H2M::Ref<H2M::Model>& model, const std::vector<glm::mat4>& meshTransforms,
-		const std::vector<H2M::Ref<Material>>& materials);
+	void Submit(const Ref<::Model>& model, const std::vector<glm::mat4>& meshTransforms,
+		const std::vector<Ref<Material>>& materials);
 	// New meshes get their structures, the skinned models are skinned and refitted, the TLAS is built
 	// from the submitted meshes. Afterwards compute shaders can trace rays against this frame's scene.
 	void Record(RHI::CommandList* commandList);
@@ -128,8 +128,8 @@ private:
 	// A skinned model: its vertices in this frame's pose
 	struct SkinnedModel
 	{
-		H2M::Ref<H2M::Model> Model;
-		RHI::BufferHandle Vertices; // H2M::Vertex, one per vertex of the model
+		Ref<::Model> Model;
+		RHI::BufferHandle Vertices; // Vertex, one per vertex of the model
 		uint32_t VertexCount = 0;
 		uint32_t FirstVertex = 0, EndVertex = 0; // the vertices of the meshes submitted this frame (one level of detail's)
 		RHI::BindingSetHandle Set; // the skinning pass's: bones, source, destination
@@ -139,7 +139,7 @@ private:
 	// A mesh's bottom-level structure
 	struct MeshEntry
 	{
-		H2M::Ref<H2M::MeshPart> Mesh; // keeps the key (its address) from being reused while the entry lives
+		Ref<MeshPart> Mesh; // keeps the key (its address) from being reused while the entry lives
 		RHI::rt::AccelStructHandle BLAS;
 		RHI::BufferHandle Vertices, Indices; // the model's (a skinned one's: the moved vertices): the hits read them by address
 		RHI::rt::GeometryDesc Geometry;      // the mesh in them
@@ -150,8 +150,8 @@ private:
 
 	struct FrameInstance
 	{
-		H2M::Ref<H2M::Model> Model;
-		H2M::Ref<H2M::MeshPart> Mesh;
+		Ref<::Model> Model;
+		Ref<MeshPart> Mesh;
 		glm::mat4 Transform;
 		uint32_t MaterialIndex = 0;
 		uint32_t Mask = MaskOpaqueStatic;
@@ -159,7 +159,7 @@ private:
 
 	// newMeshes: gets the entry when it is a new static one (built by Record)
 	MeshEntry* GetMeshEntry(const FrameInstance& instance, std::vector<MeshEntry*>& newMeshes);
-	SkinnedModel& GetSkinnedModel(const H2M::Ref<H2M::Model>& model);
+	SkinnedModel& GetSkinnedModel(const Ref<::Model>& model);
 	void RetireUnused();
 	void CreateTopLevel(uint32_t instanceCapacity);
 	void CreateSceneSet();
@@ -168,8 +168,8 @@ private:
 	uint64_t m_Frame = 0;   // counts the calls of Record
 
 	// By mesh; a skinned model's by the model too (its levels of detail above 0 are the file's, shared by its entities)
-	std::map<std::pair<const H2M::Model*, const H2M::MeshPart*>, MeshEntry> m_Meshes;
-	std::unordered_map<const H2M::Model*, SkinnedModel> m_SkinnedModels;
+	std::map<std::pair<const ::Model*, const MeshPart*>, MeshEntry> m_Meshes;
+	std::unordered_map<const ::Model*, SkinnedModel> m_SkinnedModels;
 	std::vector<FrameInstance> m_FrameInstances;
 
 	RHI::rt::AccelStructHandle m_TLAS;

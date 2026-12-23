@@ -17,43 +17,24 @@
 
 namespace Utils
 {
-	// H2M::VulkanImage
-	VkFormat VulkanImageFormat(H2M::ImageFormat format)
-	{
-		switch (format)
-		{
-		case H2M::ImageFormat::RG32F:    return VK_FORMAT_R32G32_SFLOAT;
-		case H2M::ImageFormat::RGBA:     return VK_FORMAT_R8G8B8A8_UNORM;
-		case H2M::ImageFormat::RGBA16F:  return VK_FORMAT_R16G16B16A16_SFLOAT;
-		case H2M::ImageFormat::RGBA32F:  return VK_FORMAT_R32G32B32A32_SFLOAT;
-		case H2M::ImageFormat::DEPTH32F: return VK_FORMAT_D32_SFLOAT;
-		case H2M::ImageFormat::DEPTH24STENCIL8: return H2M::VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
-		default: break;
-		}
-
-		Log::GetLogger()->error("VulkanImageFormat: ImageFormat not supported: '{0}'!", static_cast<int>(format));
-		// MORAVA_CORE_ASSERT(false);
-		return VK_FORMAT_UNDEFINED;
-	}
-
-	static VkSamplerAddressMode VulkanSamplerWrap(H2M::TextureWrap wrap)
+	static VkSamplerAddressMode VulkanSamplerWrap(TextureWrap wrap)
 	{
 		switch (wrap)
 		{
-		case H2M::TextureWrap::Clamp:   return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-		case H2M::TextureWrap::Repeat:  return VK_SAMPLER_ADDRESS_MODE_REPEAT;
+		case TextureWrap::Clamp:   return VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+		case TextureWrap::Repeat:  return VK_SAMPLER_ADDRESS_MODE_REPEAT;
 		default: break;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown wrap mode");
 		return (VkSamplerAddressMode)0;
 	}
 
-	static VkFilter VulkanSamplerFilter(H2M::TextureFilter filter)
+	static VkFilter VulkanSamplerFilter(TextureFilter filter)
 	{
 		switch (filter)
 		{
-		case H2M::TextureFilter::Linear:   return VK_FILTER_LINEAR;
-		case H2M::TextureFilter::Nearest:  return VK_FILTER_NEAREST;
+		case TextureFilter::Linear:   return VK_FILTER_LINEAR;
+		case TextureFilter::Nearest:  return VK_FILTER_NEAREST;
 		default: break;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown filter");
@@ -84,7 +65,7 @@ VulkanMoravaTexture::VulkanMoravaTexture()
 	m_ID = 0;
 	m_FileLocation = "";
 	m_Buffer = nullptr;
-	m_Format = H2M::ImageFormat::RGBA;
+	m_Format = ImageFormat::RGBA;
 }
 
 /**
@@ -213,7 +194,7 @@ void VulkanMoravaTexture::Invalidate()
 	samplerDesc.MaxLod = 1.0f;
 	samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
 	samplerDesc.DebugName = "Morava texture";
-	m_DescriptorImageInfo.sampler = H2M::VulkanShader::GetSampler(samplerDesc); // shared: not destroyed here
+	m_DescriptorImageInfo.sampler = VulkanShader::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// The view of its level
 	m_DescriptorImageInfo.imageView = RHI::Vulkan::GetVkImageView(m_Texture.Get());
@@ -233,12 +214,12 @@ bool VulkanMoravaTexture::Load(bool flipVert)
 	{
 		Log::GetLogger()->info("Loading an HDR texture '{0}'", m_FileLocation);
 		m_Buffer = (byte*)stbi_loadf(m_FileLocation, (int*)&m_Spec.Width, (int*)&m_Spec.Height, &m_Spec.BitDepth, 0);
-		m_Format = H2M::ImageFormat::RGBA16F;
+		m_Format = ImageFormat::RGBA16F;
 	}
 	else
 	{
 		m_Buffer = stbi_load(m_FileLocation, (int*)&m_Spec.Width, (int*)&m_Spec.Height, &m_Spec.BitDepth, 0);
-		m_Format = H2M::ImageFormat::RGBA;
+		m_Format = ImageFormat::RGBA;
 	}
 
 	if (!m_Buffer)

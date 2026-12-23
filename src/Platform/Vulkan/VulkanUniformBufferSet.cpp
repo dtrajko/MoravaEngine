@@ -6,9 +6,4 @@
 #include "VulkanUniformBufferSet.h"
 
 
-namespace H2M
-{
 
-
-
-}

@@ -21,7 +21,7 @@
 #include "Texture/TextureCubemap.h"
 #endif
 
-// H2M classes
+// The classes that came from Hazel
 #include "Core/Base.h"
 #include "Core/Events/KeyEvent.h"
 #include "Core/Events/MouseEvent.h"

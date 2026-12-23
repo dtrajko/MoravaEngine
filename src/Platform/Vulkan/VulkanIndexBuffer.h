@@ -16,32 +16,27 @@
 #include "RHI/Vulkan/VulkanRHI.h"
 
 
-namespace H2M
+class VulkanIndexBuffer : public IndexBuffer
 {
+public:
+	VulkanIndexBuffer(uint32_t size);
+	VulkanIndexBuffer(void* data, uint32_t size = 0);
+	virtual ~VulkanIndexBuffer() override;
 
-	class VulkanIndexBuffer : public IndexBuffer
-	{
-	public:
-		VulkanIndexBuffer(uint32_t size);
-		VulkanIndexBuffer(void* data, uint32_t size = 0);
-		virtual ~VulkanIndexBuffer() override;
+	virtual void SetData(void* buffer, uint32_t size, uint32_t offset = 0) override;
+	virtual void Bind() const override;
 
-		virtual void SetData(void* buffer, uint32_t size, uint32_t offset = 0) override;
-		virtual void Bind() const override;
+	virtual uint32_t GetCount() const override { return m_Size / sizeof(uint32_t); }
 
-		virtual uint32_t GetCount() const override { return m_Size / sizeof(uint32_t); }
+	virtual uint32_t GetSize() const override { return m_Size; }
+	virtual uint32_t GetRendererID() const override;
 
-		virtual uint32_t GetSize() const override { return m_Size; }
-		virtual uint32_t GetRendererID() const override;
+	VkBuffer GetVulkanBuffer() { return RHI::Vulkan::GetVkBuffer(m_Buffer.Get()); }
+	RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
+	RHI::Buffer* GetRHIBuffer() const override { return m_Buffer.Get(); }
+private:
+	uint32_t m_Size = 0;
+	ByteBuffer m_LocalData;
 
-		VkBuffer GetVulkanBuffer() { return RHI::Vulkan::GetVkBuffer(m_Buffer.Get()); }
-		RHI::Buffer* GetBuffer() const { return m_Buffer.Get(); }
-		RHI::Buffer* GetRHIBuffer() const override { return m_Buffer.Get(); }
-	private:
-		uint32_t m_Size = 0;
-		ByteBuffer m_LocalData;
-
-		RHI::BufferHandle m_Buffer;
-	};
-
-}
+	RHI::BufferHandle m_Buffer;
+};

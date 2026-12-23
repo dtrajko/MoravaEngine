@@ -23,29 +23,24 @@
 #include "Core/Log.h"
 
 
-namespace H2M
+Ref<RenderPass> RenderPass::Create(const RenderPassSpecification& spec)
 {
-
-	Ref<RenderPass> RenderPass::Create(const RenderPassSpecification& spec)
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-		case RendererAPIType::None:    MORAVA_CORE_ASSERT(false, "RendererAPI::None is currently not supported!"); return Ref<RenderPass>();
+	case RendererAPIType::None:    MORAVA_CORE_ASSERT(false, "RendererAPI::None is currently not supported!"); return Ref<RenderPass>();
 #if defined(GRAPHICS_API_OPENGL)
-		case RendererAPIType::OpenGL:  return Ref<OpenGLRenderPass>::Create(spec);
+	case RendererAPIType::OpenGL:  return Ref<OpenGLRenderPass>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan:  return Ref<VulkanRenderPass>::Create(spec);
+	case RendererAPIType::Vulkan:  return Ref<VulkanRenderPass>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case RendererAPIType::DX11:    return Ref<DX11RenderPass>::Create(spec);
+	case RendererAPIType::DX11:    return Ref<DX11RenderPass>::Create(spec);
 #endif
-		default: break;
-		}
-
-		Log::GetLogger()->error("Unknown RendererAPI!");
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
-		return Ref<RenderPass>();
+	default: break;
 	}
 
+	Log::GetLogger()->error("Unknown RendererAPI!");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
+	return Ref<RenderPass>();
 }

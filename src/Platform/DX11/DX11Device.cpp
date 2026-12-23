@@ -16,16 +16,16 @@ DX11PhysicalDevice::~DX11PhysicalDevice()
 {
 }
 
-H2M::Ref<DX11PhysicalDevice> DX11PhysicalDevice::Select()
+Ref<DX11PhysicalDevice> DX11PhysicalDevice::Select()
 {
-	return H2M::Ref<DX11PhysicalDevice>::Create();
+	return Ref<DX11PhysicalDevice>::Create();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////
 // DX11 Device
 ////////////////////////////////////////////////////////////////////////////////////
 
-DX11Device::DX11Device(const H2M::Ref<DX11PhysicalDevice>& physicalDevice)
+DX11Device::DX11Device(const Ref<DX11PhysicalDevice>& physicalDevice)
 	: m_PhysicalDevice(physicalDevice)
 {
 }

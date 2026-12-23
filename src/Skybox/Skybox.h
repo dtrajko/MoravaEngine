@@ -26,7 +26,7 @@ public:
 
 private:
 	Mesh* skyMesh;
-	H2M::Ref<MoravaShader> m_SkyShader;
+	Ref<MoravaShader> m_SkyShader;
 	GLuint textureID;
 
 };

@@ -9,8 +9,8 @@
 
 struct SelectedSubmesh
 {
-	H2M::EntityLegacy Entity;
-	H2M::Ref<H2M::MeshPart> Mesh;
+	EntityLegacy Entity;
+	Ref<MeshPart> Mesh;
 	float Distance;
 };
 

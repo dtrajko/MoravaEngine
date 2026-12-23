@@ -6,7 +6,7 @@
 #include <GL/glew.h>
 
 
-MaterialLegacy::MaterialLegacy() : H2M::ShaderMaterial(H2M::Ref<H2M::Shader>())
+MaterialLegacy::MaterialLegacy() : ShaderMaterial(Ref<Shader>())
 {
 	m_SpecularIntensity = 0.0f;
 	m_Shininess = 0.0f;
@@ -65,7 +65,7 @@ MaterialLegacy::MaterialLegacy(int txSlotAlbedo, int txSlotSpecular, int txSlotN
 	m_Shininess = shininess;
 }
 
-MaterialLegacy::MaterialLegacy(H2M::Ref<H2M::Shader> shader) : MaterialLegacy()
+MaterialLegacy::MaterialLegacy(Ref<Shader> shader) : MaterialLegacy()
 {
 	m_Shader = shader;
 

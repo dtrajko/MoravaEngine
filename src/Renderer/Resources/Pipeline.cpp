@@ -19,28 +19,24 @@
 #endif
 
 
-namespace H2M
+Ref<Pipeline> Pipeline::Create(const PipelineSpecification& spec)
 {
-
-	Ref<Pipeline> Pipeline::Create(const PipelineSpecification& spec)
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-			case RendererAPIType::None:   return Ref<Pipeline>();
+		case RendererAPIType::None:   return Ref<Pipeline>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPIType::OpenGL: return Ref<OpenGLPipeline>::Create(spec);
+		case RendererAPIType::OpenGL: return Ref<OpenGLPipeline>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPIType::Vulkan: return Ref<VulkanPipeline>::Create(spec);
+		case RendererAPIType::Vulkan: return Ref<VulkanPipeline>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPIType::DX11:   return Ref<DX11Pipeline>::Create(spec);
+		case RendererAPIType::DX11:   return Ref<DX11Pipeline>::Create(spec);
 #endif
-			default: break;
-		}
-
-		Log::GetLogger()->error("Unknown RendererAPI");
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-		return Ref<Pipeline>();
+		default: break;
 	}
+
+	Log::GetLogger()->error("Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return Ref<Pipeline>();
 }

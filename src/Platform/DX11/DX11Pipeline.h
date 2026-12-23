@@ -8,14 +8,14 @@
 #include "DX11Shader.h"
 
 
-class DX11Pipeline : public H2M::Pipeline
+class DX11Pipeline : public Pipeline
 {
 public:
-	DX11Pipeline(const H2M::PipelineSpecification& spec);
+	DX11Pipeline(const PipelineSpecification& spec);
 	virtual ~DX11Pipeline();
 
-	virtual H2M::PipelineSpecification& GetSpecification() { return m_Specification; }
-	virtual const H2M::PipelineSpecification& GetSpecification() const { return m_Specification; }
+	virtual PipelineSpecification& GetSpecification() { return m_Specification; }
+	virtual const PipelineSpecification& GetSpecification() const { return m_Specification; }
 
 	virtual void Invalidate() override;
 
@@ -24,7 +24,7 @@ public:
 	inline ID3D11InputLayout* GetInputLayout() { return m_InputLayout; }
 
 private:
-	H2M::PipelineSpecification m_Specification;
+	PipelineSpecification m_Specification;
 
 	ID3D11InputLayout* m_InputLayout;
 

@@ -23,15 +23,15 @@ enum class AttachmentFormat
 	RGBA                = 7,
 	RGBA16F             = 8,
 	RGBA8               = 9,
-	RGB                 = 10, // H2M::ImageFormat
-	RGBA32F             = 11, // H2M::ImageFormat
-	RG32F               = 12, // H2M::ImageFormat
-	SRGB                = 13, // H2M::ImageFormat
-	DEPTH32F            = 14, // H2M::ImageFormat
+	RGB                 = 10, // ImageFormat
+	RGBA32F             = 11, // ImageFormat
+	RG32F               = 12, // ImageFormat
+	SRGB                = 13, // ImageFormat
+	DEPTH32F            = 14, // ImageFormat
 	RED_INTEGER         = 15, // For storing EntityIDs
 };
 
-class Attachment : public H2M::Texture
+class Attachment : public Texture
 {
 public:
 	Attachment();
@@ -46,10 +46,10 @@ public:
 	virtual void Bind(uint32_t slot) const override = 0;
 	virtual void Unbind() = 0;
 
-	// virtual methods from H2M::HazelTexture
-	virtual H2M::ImageFormat GetFormat() const override;
+	// virtual methods from HazelTexture
+	virtual ImageFormat GetFormat() const override;
 	virtual uint64_t GetHash() const override { Log::GetLogger()->error("Attachment::GetHash - method not implemented!"); return 0; }
-	virtual H2M::TextureType GetType() const override { Log::GetLogger()->error("Attachment::GetType - method not implemented!"); return H2M::TextureType(); }
+	virtual TextureType GetType() const override { Log::GetLogger()->error("Attachment::GetType - method not implemented!"); return TextureType(); }
 	virtual bool operator==(const Texture& other) const override { Log::GetLogger()->error("Attachment::operator== - method not implemented!"); return false; }
 	virtual void SetData(void* data, uint32_t size) override { Log::GetLogger()->error("Attachment::SetData - method not implemented!"); }
 	virtual uint32_t GetMipLevelCount() const override { Log::GetLogger()->error("Attachment::GetMipLevelCount - method not implemented!"); return 0; }

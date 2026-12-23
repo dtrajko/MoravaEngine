@@ -29,7 +29,7 @@ static RHI::TextureHandle CreateTexture(uint32_t width, uint32_t height, const c
 }
 
 // The lookup textures have 1 and 2 channels; the renderer's textures here 4
-static H2M::Ref<H2M::Texture2D> CreateLookupTexture(const unsigned char* bytes, uint32_t width, uint32_t height, uint32_t channels)
+static Ref<Texture2D> CreateLookupTexture(const unsigned char* bytes, uint32_t width, uint32_t height, uint32_t channels)
 {
 	std::vector<unsigned char> pixels((size_t)width * height * 4);
 	for (size_t i = 0; i < (size_t)width * height; i++)
@@ -39,7 +39,7 @@ static H2M::Ref<H2M::Texture2D> CreateLookupTexture(const unsigned char* bytes, 
 		pixels[i * 4 + 2] = 0;
 		pixels[i * 4 + 3] = 255;
 	}
-	return H2M::Texture2D::Create(H2M::ImageFormat::RGBA, width, height, pixels.data());
+	return Texture2D::Create(ImageFormat::RGBA, width, height, pixels.data());
 }
 
 // A pass's binding layout: its textures (bindings 0 on), the linear clamp sampler, its draw constants (bytes; 0: none)
@@ -79,7 +79,7 @@ static RHI::BindingSetHandle PassSet(const RHIPass& pass, std::initializer_list<
 static constexpr uint32_t ViewConstantsSize = 16;    // SMAA blend, TAA sharpen: the output (a float)
 static constexpr uint32_t ResolveConstantsSize = 80; // TAA resolve: ResolvePush
 
-static RHI::Texture* GetTexture(const H2M::Ref<H2M::Texture2D>& texture)
+static RHI::Texture* GetTexture(const Ref<Texture2D>& texture)
 {
 	return texture->GetRHITexture();
 }

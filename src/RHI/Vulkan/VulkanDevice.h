@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 	class VulkanDevice final : public Device
 	{
 	public:
-		VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDevice> contextDevice);
+		VulkanDevice(const DeviceDesc& desc, ::Ref<::VulkanDevice> contextDevice);
 		~VulkanDevice() override;
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::VULKAN; }
@@ -31,7 +31,7 @@ namespace RHI::Vulkan
 
 		Swapchain* GetSwapchain() override { return m_Swapchain.Get(); }
 
-		uint32_t GetFramesInFlight() const override { return H2M::VulkanFrameSync::GetFramesInFlight(); }
+		uint32_t GetFramesInFlight() const override { return ::VulkanFrameSync::GetFramesInFlight(); }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }
 		uint64_t GetFrameNumber() const override { return m_FrameNumber; }
 
@@ -132,7 +132,7 @@ namespace RHI::Vulkan
 		static void Free(Resource* resource);
 
 		DeviceDesc m_Desc;
-		H2M::Ref<H2M::VulkanDevice> m_ContextDevice;
+		::Ref<::VulkanDevice> m_ContextDevice;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 		VkQueue m_Queue = VK_NULL_HANDLE;

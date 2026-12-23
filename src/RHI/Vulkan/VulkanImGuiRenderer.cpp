@@ -68,7 +68,7 @@ namespace RHI::Vulkan
 		}
 
 		ImGui_ImplVulkan_InitInfo info = {};
-		info.Instance = H2M::VulkanContext::GetInstance();
+		info.Instance = ::VulkanContext::GetInstance();
 		info.PhysicalDevice = m_Device.GetVkPhysicalDevice();
 		info.Device = m_Device.GetVkDevice();
 		info.QueueFamily = m_Device.GetGraphicsQueueFamily();

@@ -46,7 +46,7 @@ public:
 	// DirectX 11
 	DX11Shader(const wchar_t* vertexShaderPath, const wchar_t* pixelShaderPath);
 	virtual ~DX11Shader();
-	static H2M::Ref<DX11Shader> CreateFromString(const std::string& source);
+	static Ref<DX11Shader> CreateFromString(const std::string& source);
 
 	virtual void Bind() override {};
 	virtual uint32_t GetRendererID() const override { return (uint32_t)0; };
@@ -94,8 +94,8 @@ public:
 
 	virtual void Unbind() override;
 
-	virtual const std::unordered_map<std::string, H2M::ShaderBuffer>& GetShaderBuffers() const override;
-	virtual const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& GetResources() const override;
+	virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override;
+	virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override;
 
 	virtual void CreateFromString(const char* vertexCode, const char* fragmentCode) override;
 	virtual void CreateFromFiles(const char* vertexLocation, const char* fragmentLocation) override;
@@ -144,8 +144,8 @@ public:
 
 	static void ClearUniformBuffers();
 
-	H2M::Ref<DX11VertexShader> GetVertexShader() { return m_VertexShader; }
-	H2M::Ref<DX11PixelShader> GetPixelShader() { return m_PixelShader; }
+	Ref<DX11VertexShader> GetVertexShader() { return m_VertexShader; }
+	Ref<DX11PixelShader> GetPixelShader() { return m_PixelShader; }
 
 private:
 	void CompileOrGetDX11Binary(std::array<std::vector<uint32_t>, 2>& outputBinary, bool forceCompile);
@@ -167,10 +167,10 @@ private:
 	std::unordered_map<uint32_t, ImageSampler> m_ImageSamplers;
 	std::vector<PushConstantRange> m_PushConstantRanges;
 
-	std::unordered_map<std::string, H2M::ShaderBuffer> m_Buffers;
+	std::unordered_map<std::string, ShaderBuffer> m_Buffers;
 
-	H2M::Ref<DX11VertexShader> m_VertexShader;
-	H2M::Ref<DX11PixelShader> m_PixelShader;
+	Ref<DX11VertexShader> m_VertexShader;
+	Ref<DX11PixelShader> m_PixelShader;
 
 	friend class DX11Material;
 

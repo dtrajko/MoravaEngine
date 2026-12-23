@@ -5,7 +5,7 @@
 #include "ImGui/ImGuiLayer.h"
 
 
-class DX11ImGuiLayer : public H2M::ImGuiLayer
+class DX11ImGuiLayer : public ImGuiLayer
 {
 public:
 	DX11ImGuiLayer();
@@ -17,8 +17,8 @@ public:
 
 	virtual void OnAttach();
 	virtual void OnDetach();
-	virtual void OnUpdate(H2M::Timestep ts) override;
-	virtual void OnEvent(H2M::Event& event) override;
+	virtual void OnUpdate(Timestep ts) override;
+	virtual void OnEvent(Event& event) override;
 	virtual void OnImGuiRender() override;
 
 private:

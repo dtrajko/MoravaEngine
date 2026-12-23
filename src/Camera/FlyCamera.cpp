@@ -6,7 +6,7 @@
 FlyCamera::FlyCamera() : FlyCamera(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f), 0.0f, 0.0f) {}
 
 FlyCamera::FlyCamera(glm::vec3 position, glm::vec3 up, float yaw, float pitch)
-	: H2M::SceneCamera()
+	: SceneCamera()
 {
 	m_Position = position;
 	m_Yaw = yaw;
@@ -53,7 +53,7 @@ void FlyCamera::UpdateView()
 	m_ViewMatrix = glm::lookAt(m_Position, m_Position + glm::normalize(m_Front), m_Up);
 }
 
-void FlyCamera::OnUpdate(H2M::Timestep ts)
+void FlyCamera::OnUpdate(Timestep ts)
 {
 	// Straight up or down (a map's camera: Shooter Phase 7.2.3) the front has no side: the right from the yaw (from +X
 	// toward +Z, as the front's), the same right a slightly tilted camera has
@@ -68,10 +68,10 @@ void FlyCamera::OnUpdate(H2M::Timestep ts)
 	UpdateView();
 }
 
-void FlyCamera::OnEvent(H2M::Event& e)
+void FlyCamera::OnEvent(Event& e)
 {
-	H2M::EventDispatcher dispatcher(e);
-	dispatcher.Dispatch<H2M::MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(FlyCamera::OnMouseScroll));
+	EventDispatcher dispatcher(e);
+	dispatcher.Dispatch<MouseScrolledEvent>(MORAVA_BIND_EVENT_FN(FlyCamera::OnMouseScroll));
 }
 
 void FlyCamera::SetViewportSize(float width, float height)

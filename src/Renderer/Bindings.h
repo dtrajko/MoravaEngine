@@ -16,7 +16,7 @@
  * - set 2, an object: a skinned model's bone matrices (the BoneTransforms block).
  *
  * The layouts are declared to the shader library before the shaders are loaded (Declare, from the renderer's constructor;
- * H2M::Shader::DeclareSharedSetLayout):
+ * Shader::DeclareSharedSetLayout):
  * a shader whose set has exactly these bindings uses the declared layout, so the sets made here bind to its pipeline.
  *
  * Binding sets are immutable: a set whose contents change is made again (FrameSet::Update), the old one freed after the
@@ -77,7 +77,7 @@ namespace Bindings
 	RHI::BindingLayout* GetObjectLayout();
 	// The draw constants (Include/DrawConstants.glslh: up to 128 bytes, every stage), a layout of their own in register
 	// space 3 with no resources: a pipeline made through the RHI takes it beside the sets it binds. Not declared to
-	// VulkanShader (the H2M pipelines make their push constant ranges from the shaders)
+	// VulkanShader (the Pipeline class makes its push constant ranges from the shaders)
 	RHI::BindingLayout* GetDrawLayout();
 	// The ray tracing passes' sets (compute stage): the array of all textures, and the scene for the rays, whose layout has
 	// the draw constants too (its register space is theirs). Null without ray tracing (RHI::Feature::RayQuery)

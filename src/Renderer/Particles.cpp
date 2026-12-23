@@ -111,7 +111,7 @@ namespace Particles
 
 	struct TextureEntry
 	{
-		H2M::Ref<H2M::Texture2D> Texture;
+		Ref<Texture2D> Texture;
 		RHI::BindingSetHandle Set;
 		bool Failed = false;
 	};
@@ -161,7 +161,7 @@ namespace Particles
 		uint32_t Seed = 1;
 		bool Warned = false;
 
-		H2M::Ref<H2M::Texture2D> White;
+		Ref<Texture2D> White;
 		RHI::BindingSetHandle WhiteSet;
 		std::map<std::string, TextureEntry> Textures;
 
@@ -272,7 +272,7 @@ namespace Particles
 
 	static RHI::BindingSet* GetTextureSet(const std::string& path)
 	{
-		auto makeSet = [](const H2M::Ref<H2M::Texture2D>& texture)
+		auto makeSet = [](const Ref<Texture2D>& texture)
 		{
 			RHI::BindingSetDesc desc;
 			desc.Bindings = { RHI::BindingSetItem::Texture(0, texture->GetRHITexture()) };
@@ -283,7 +283,7 @@ namespace Particles
 			if (!s.WhiteSet)
 			{
 				const uint32_t white = 0xFFFFFFFF;
-				s.White = H2M::Texture2D::Create(H2M::ImageFormat::RGBA, 1, 1, &white);
+				s.White = Texture2D::Create(ImageFormat::RGBA, 1, 1, &white);
 				s.WhiteSet = makeSet(s.White);
 			}
 			return s.WhiteSet.Get();

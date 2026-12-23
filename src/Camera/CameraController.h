@@ -13,16 +13,16 @@ class CameraController
 
 public:
 	CameraController() = default;
-	CameraController(H2M::Camera* camera, float aspectRatio, float moveSpeed, float turnSpeed);
+	CameraController(Camera* camera, float aspectRatio, float moveSpeed, float turnSpeed);
 	virtual ~CameraController();
 
 	virtual void Update();
-	void OnEvent(H2M::Event& e);
+	void OnEvent(Event& e);
 
 	virtual void KeyControl(bool* keys, float deltaTime);
 	virtual void MouseControl(bool* buttons, float xChange, float yChange);
 	virtual void MouseScrollControl(bool* keys, float deltaTime, float xOffset, float yOffset);
-	inline H2M::Camera* GetCamera() { return m_Camera; };
+	inline Camera* GetCamera() { return m_Camera; };
 	void InvertPitch();
 	void InvertRoll();
 	inline void SetUnlockRotation(bool unlockRotation) { m_UnlockRotation = unlockRotation; };
@@ -37,7 +37,7 @@ protected:
 	void CalculateFront();
 
 protected:
-	H2M::Camera* m_Camera;
+	Camera* m_Camera;
 
 	float m_ZoomLevel = 1.0f;
 

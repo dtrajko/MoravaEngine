@@ -119,7 +119,7 @@ EditorAppScene::EditorAppScene()
     SetupMaterials();
     SetupFramebuffers();
 
-    H2M::Ref<H2M::UserPreferences> userPreferences = H2M::Ref<H2M::UserPreferences>::Create();
+    Ref<UserPreferences> userPreferences = Ref<UserPreferences>::Create();
     userPreferences->FilePath = TEXTURES_DIR "/HDR/quarry_04_puresky_2k.hdr";
     Renderer::SetEnvironmentMapFile(userPreferences->FilePath); // the scene is created before the renderer's Init
 
@@ -129,7 +129,7 @@ EditorAppScene::EditorAppScene()
     // m_Grid = new Grid(20);
     m_PivotScene = new Pivot(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(50.0f, 50.0f, 50.0f));
 
-    // H2M::RendererAPI::Init();
+    // RendererAPI::Init();
 
 #if defined(MORAVA_MONO)
     m_CsGame = new CsGame();
@@ -202,14 +202,14 @@ void EditorAppScene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
     // m_EditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
 }
 
-void EditorAppScene::OnEntitySelected(H2M::EntityLegacy entity)
+void EditorAppScene::OnEntitySelected(EntityLegacy entity)
 {
-    // auto& tc = entity.GetComponent<H2M::TransformComponent>();
+    // auto& tc = entity.GetComponent<TransformComponent>();
     // m_EnvMapEditorLayer->SetMeshEntity(entity);
 }
 
 void EditorAppScene::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {
         // m_EditorLayer->OnRenderShadow(mainWindow);

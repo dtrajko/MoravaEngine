@@ -120,7 +120,7 @@ DX11Texture2D::DX11Texture2D(const wchar_t* fullPath)
 	);
 }
 
-DX11Texture2D::DX11Texture2D(const std::string& path, bool srgb, H2M::TextureWrap wrap)
+DX11Texture2D::DX11Texture2D(const std::string& path, bool srgb, TextureWrap wrap)
 	:
 	DX11Texture2D(Util::to_wstr(path).c_str())
 {
@@ -214,7 +214,7 @@ DX11Texture2D::DX11Texture2D(const glm::vec2& size, DX11Texture2D::Type type)
 	// Invalidate(); // do we need an Invalidate method?
 }
 
-DX11Texture2D::DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t height, const void* data, H2M::TextureWrap wrap) :
+DX11Texture2D::DX11Texture2D(ImageFormat format, uint32_t width, uint32_t height, const void* data, TextureWrap wrap) :
 	DX11Texture2D(glm::vec2(width, height), DX11Texture2D::Type::Normal)
 {
 	m_Format = format;
@@ -224,7 +224,7 @@ DX11Texture2D::DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t h
 	// MORAVA_CORE_ASSERT(false);
 }
 
-DX11Texture2D::DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t height, H2M::TextureWrap wrap)
+DX11Texture2D::DX11Texture2D(ImageFormat format, uint32_t width, uint32_t height, TextureWrap wrap)
 {
 	Log::GetLogger()->error("This version of DX11Texture2D constructor is not used in DirectX 11!");
 
@@ -233,7 +233,7 @@ DX11Texture2D::DX11Texture2D(H2M::ImageFormat format, uint32_t width, uint32_t h
 	MORAVA_CORE_ASSERT(false);
 }
 
-DX11Texture2D::DX11Texture2D(const std::string& path, H2M::TextureProperties properties)
+DX11Texture2D::DX11Texture2D(const std::string& path, TextureProperties properties)
 {
 }
 
@@ -265,9 +265,9 @@ void DX11Texture2D::Bind(uint32_t slot) const
 {
 }
 
-H2M::Ref<H2M::Image2D> DX11Texture2D::GetImage() const
+Ref<Image2D> DX11Texture2D::GetImage() const
 {
-	return H2M::Ref<H2M::Image2D>();
+	return Ref<Image2D>();
 }
 
 void DX11Texture2D::Lock()
@@ -280,7 +280,7 @@ void DX11Texture2D::Unlock()
 
 // void DX11Texture2D::Resize(uint32_t width, uint32_t height) {}
 
-H2M::ByteBuffer DX11Texture2D::GetWriteableBuffer()
+ByteBuffer DX11Texture2D::GetWriteableBuffer()
 {
 	return m_ImageData;
 }
@@ -295,9 +295,9 @@ std::string DX11Texture2D::GetPath() const
 	return m_Path;
 }
 
-H2M::ImageFormat DX11Texture2D::GetFormat() const
+ImageFormat DX11Texture2D::GetFormat() const
 {
-	return H2M::ImageFormat::None;
+	return ImageFormat::None;
 }
 
 uint32_t DX11Texture2D::GetMipLevelCount() const

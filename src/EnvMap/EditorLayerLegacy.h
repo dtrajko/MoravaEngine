@@ -35,14 +35,14 @@ public:
 	void OnDetach();
 
 	void OnUpdate(float timestep);
-	void OnUpdateEditor(H2M::Ref<H2M::SceneLegacy> scene, float timestep);
-	void OnUpdateRuntime(H2M::Ref<H2M::SceneLegacy> scene, float timestep);
+	void OnUpdateEditor(Ref<SceneLegacy> scene, float timestep);
+	void OnUpdateRuntime(Ref<SceneLegacy> scene, float timestep);
 
 	void OnRenderShadow(Window* mainWindow);
-	void RenderSubmeshesShadowPass(H2M::Ref<MoravaShader> shader);
+	void RenderSubmeshesShadowPass(Ref<MoravaShader> shader);
 
 	void OnRenderShadowOmni(Window* mainWindow);
-	void RenderShadowOmniSingleLight(Window* mainWindow, H2M::EntityLegacy lightEntity, H2M::Ref<OmniShadowMap> omniShadowMap);
+	void RenderShadowOmniSingleLight(Window* mainWindow, EntityLegacy lightEntity, Ref<OmniShadowMap> omniShadowMap);
 
 	void OnRenderCascadedShadowMaps(Window* mainWindow);
 
@@ -64,14 +64,14 @@ public:
 
 	void DisplaySubmeshMaterialSelector(bool* p_open);
 
-	void UpdateSubmeshMaterialMap(H2M::EntityLegacy entity, H2M::MeshPart* submesh);
+	void UpdateSubmeshMaterialMap(EntityLegacy entity, MeshPart* submesh);
 
 	// EditorLayer
-	void OnEvent(H2M::Event& e);
+	void OnEvent(Event& e);
 
-	bool OnKeyPressedEvent(H2M::KeyPressedEvent& e); // EditorLayer::OnKeyPressedEvent()
-	bool OnMouseButtonPressed(H2M::MouseButtonPressedEvent& e); // EditorLayer::OnMouseButtonPressedEvent()
-	bool OnMouseScrolled(H2M::MouseScrolledEvent& e);
+	bool OnKeyPressedEvent(KeyPressedEvent& e); // EditorLayer::OnKeyPressedEvent()
+	bool OnMouseButtonPressed(MouseButtonPressedEvent& e); // EditorLayer::OnMouseButtonPressedEvent()
+	bool OnMouseScrolled(MouseScrolledEvent& e);
 
 	void OnOverlayRender();
 
@@ -81,7 +81,7 @@ public:
 	void SaveScene();
 	void SaveSceneAs();
 
-	void SerializeScene(H2M::Ref<H2M::SceneLegacy> scene, const std::filesystem::path& path);
+	void SerializeScene(Ref<SceneLegacy> scene, const std::filesystem::path& path);
 
 	void OnScenePlay();
 	void OnSceneStop();
@@ -96,15 +96,15 @@ public:
 	void UpdateWindowTitle(const std::string& sceneName);
 
 	void OnSelected(const SelectedSubmesh& selectionContext);
-	void OnEntityDeleted(H2M::EntityLegacy e);
+	void OnEntityDeleted(EntityLegacy e);
 
-	void SelectEntity(H2M::EntityLegacy e);
+	void SelectEntity(EntityLegacy e);
 
 	void CameraSyncECS();
 	void UpdateImGuizmo(Window* mainWindow);
-	H2M::EntityLegacy CreateEntity(const std::string& name);
-	H2M::EntityLegacy LoadEntity(std::string fullPath);
-	H2M::CameraComponentLegacy GetMainCameraComponent();
+	EntityLegacy CreateEntity(const std::string& name);
+	EntityLegacy LoadEntity(std::string fullPath);
+	CameraComponentLegacy GetMainCameraComponent();
 
 	void ShowBoundingBoxes(bool showBoundingBoxes, bool showBoundingBoxesOnTop);
 
@@ -114,14 +114,14 @@ public:
 	void SetSkyboxLOD(float LOD);
 
 	// Getters
-	H2M::Ref<MoravaShader> GetShaderPBR_Anim();
-	H2M::Ref<MoravaShader> GetShaderPBR_Static();
+	Ref<MoravaShader> GetShaderPBR_Anim();
+	Ref<MoravaShader> GetShaderPBR_Static();
 	inline std::map<std::string, unsigned int>& GetSamplerSlots() { return EnvMapSharedData::s_SamplerSlots; }
 	inline bool& GetRadiancePrefilter() { return EnvMapSharedData::s_RadiancePrefilter; }
 	inline float& GetEnvMapRotation() { return EnvMapSharedData::s_EnvMapRotation; }
-	inline H2M::Ref<H2M::Texture2D> GetCheckerboardTexture() { return s_CheckerboardTexture; }
-	inline H2M::Ref<H2M::TextureCube> GetSkyboxTexture() { return m_SkyboxTexture; }
-	H2M::EntityLegacy GetMeshEntity();
+	inline Ref<Texture2D> GetCheckerboardTexture() { return s_CheckerboardTexture; }
+	inline Ref<TextureCube> GetSkyboxTexture() { return m_SkyboxTexture; }
+	EntityLegacy GetMeshEntity();
 	inline float& GetSkyboxExposureFactor() { return EnvMapSharedData::s_SkyboxExposureFactor; };
 	float& GetSkyboxLOD();
 	void SetViewportBounds(glm::vec2* viewportBounds);
@@ -130,23 +130,23 @@ public:
 	inline bool* GetDisplayRay() { return &EnvMapSharedData::s_DisplayRay; };
 
 	// Renderer
-	void SubmitMesh(H2M::Model* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
+	void SubmitMesh(Model* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
 
 	// from SceneHazelEnvMap
 	void SetupRenderFramebuffer();
 	void ResizeViewport();
 
-	H2M::Camera* GetActiveCamera() const { return m_ActiveCamera; }
+	Camera* GetActiveCamera() const { return m_ActiveCamera; }
 
-	H2M::EditorCameraLegacy* GetEditorCamera() const { return m_EditorCamera; }
+	EditorCameraLegacy* GetEditorCamera() const { return m_EditorCamera; }
 
-	H2M::Ref<H2M::SceneLegacy> GetActiveScene() { return m_ActiveScene; }
+	Ref<SceneLegacy> GetActiveScene() { return m_ActiveScene; }
 
 private:
 	void SetupContextData(AppScene* scene);
 	void SetupShaders();
 	void UpdateUniforms();
-	void SetSkybox(H2M::Ref<H2M::TextureCube> skybox);
+	void SetSkybox(Ref<TextureCube> skybox);
 	void SetupLights(); // temporary solution until lights are properly deserialized
 
 	std::pair<glm::vec3, glm::vec3> CastRay(float mx, float my); // EditorLayer::CastRay()
@@ -155,29 +155,29 @@ private:
 	std::pair<int, int> GetMouseCoordsInViewport();
 	std::pair<int, int> GetMouseCoordsInViewportFlipY();
 
-	std::vector<H2M::EntityLegacy> GetDirectionalLightEntities();
-	std::vector<H2M::EntityLegacy> GetPointLightEntities();
-	std::vector<H2M::EntityLegacy> GetSpotLightEntities();
+	std::vector<EntityLegacy> GetDirectionalLightEntities();
+	std::vector<EntityLegacy> GetPointLightEntities();
+	std::vector<EntityLegacy> GetSpotLightEntities();
 
 public:
 	std::string m_Filepath;
 	AppScene* m_Scene;
 
 	static SelectionMode s_SelectionMode;
-	static H2M::Ref<H2M::Texture2D> s_CheckerboardTexture;
+	static Ref<Texture2D> s_CheckerboardTexture;
 
-	static H2M::Ref<PBRMaterialLegacy> s_DefaultMaterial;
-	static H2M::Ref<PBRMaterialLegacy> s_LightMaterial;
+	static Ref<PBRMaterialLegacy> s_DefaultMaterial;
+	static Ref<PBRMaterialLegacy> s_LightMaterial;
 
 	glm::mat4 m_CurrentlySelectedTransform;
 	glm::mat4* m_RelativeTransform = nullptr;
 	bool m_AllowViewportCameraEvents = true; // EditorLayer (Raypicking)
 
 	// BEGIN Render Framebuffers
-	H2M::Ref<MoravaFramebuffer> m_RenderFramebuffer;
-	H2M::Ref<MoravaFramebuffer> m_PostProcessingFramebuffer;
+	Ref<MoravaFramebuffer> m_RenderFramebuffer;
+	Ref<MoravaFramebuffer> m_PostProcessingFramebuffer;
 
-	H2M::Ref<H2M::Framebuffer> m_RenderFramebufferTemp;
+	Ref<Framebuffer> m_RenderFramebufferTemp;
 	// END Render Framebuffers
 
 	// BEGIN Viewport
@@ -223,17 +223,17 @@ public:
 	int m_EntityID = -1;
 
 private:
-	H2M::Ref<MoravaShader> m_ShaderShadow;
-	H2M::Ref<MoravaShader> m_ShaderOmniShadow;
-	H2M::Ref<MoravaShader> m_ShaderPostProcessing;
-	H2M::Ref<MoravaShader> m_ShaderBloomBlur;
+	Ref<MoravaShader> m_ShaderShadow;
+	Ref<MoravaShader> m_ShaderOmniShadow;
+	Ref<MoravaShader> m_ShaderPostProcessing;
+	Ref<MoravaShader> m_ShaderBloomBlur;
 
 	int m_PostProcessingEffect = 0;
 	bool m_PostProcessingEnabled = false;
 
-	H2M::Ref<H2M::TextureCube> m_SkyboxTexture;
+	Ref<TextureCube> m_SkyboxTexture;
 
-	// H2M::EntityLegacy m_DirectionalLightEntity;
+	// EntityLegacy m_DirectionalLightEntity;
 	glm::mat4 m_LightProjectionMatrix;
 	glm::vec3 m_LightDirection; // temporary, use DirectionalLightComponent
 	/** END properties Hazelnut/EditorLayer **/
@@ -265,22 +265,22 @@ private:
 	bool m_ReloadScriptOnPlay = true;
 
 	// Panels
-	H2M::SceneHierarchyPanel* m_SceneHierarchyPanel;
-	H2M::ContentBrowserPanel* m_ContentBrowserPanel;
+	SceneHierarchyPanel* m_SceneHierarchyPanel;
+	ContentBrowserPanel* m_ContentBrowserPanel;
 	MaterialEditorPanel* m_MaterialEditorPanel;
 
 	// Editor resources (BEGIN properties Hazelnut/EditorLayer)
-	H2M::Ref<H2M::Texture2D> m_PlayButtonTex;
+	Ref<Texture2D> m_PlayButtonTex;
 
-	H2M::Ref<H2M::Texture2D> m_IconPlay;
-	H2M::Ref<H2M::Texture2D> m_IconStop;
+	Ref<Texture2D> m_IconPlay;
+	Ref<Texture2D> m_IconStop;
 
-	H2M::EditorCameraLegacy* m_EditorCamera;
+	EditorCameraLegacy* m_EditorCamera;
 	RuntimeCamera* m_RuntimeCamera;
-	H2M::Camera* m_ActiveCamera;
+	Camera* m_ActiveCamera;
 
-	H2M::Ref<H2M::SceneLegacy> m_ActiveScene;
-	H2M::Ref<H2M::SceneLegacy> m_EditorScene;
+	Ref<SceneLegacy> m_ActiveScene;
+	Ref<SceneLegacy> m_EditorScene;
 
 	std::filesystem::path m_EditorScenePath;
 

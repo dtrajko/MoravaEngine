@@ -22,7 +22,7 @@ void MaterialEditorPanel::OnImGuiRender(bool* p_open)
 	unsigned int materialIndex = 0;
 	for (auto material_it = MaterialLibraryLegacy::s_EnvMapMaterials.begin(); material_it != MaterialLibraryLegacy::s_EnvMapMaterials.end();)
 	{
-		H2M::Ref<PBRMaterialLegacy> material = material_it->second;
+		Ref<PBRMaterialLegacy> material = material_it->second;
 		std::string materialName = material->GetName();
 		MaterialUUID materialUUID = material->GetUUID();
 
@@ -57,7 +57,7 @@ void MaterialEditorPanel::OnImGuiRender(bool* p_open)
 
 		if (materialClone) {
 			auto envMapMaterialSrc = MaterialLibraryLegacy::s_EnvMapMaterials.at(materialUUID);
-			H2M::Ref<PBRMaterialLegacy> envMapMaterialDst = H2M::Ref<PBRMaterialLegacy>::Create(MaterialLibraryLegacy::NewMaterialName(), envMapMaterialSrc);
+			Ref<PBRMaterialLegacy> envMapMaterialDst = Ref<PBRMaterialLegacy>::Create(MaterialLibraryLegacy::NewMaterialName(), envMapMaterialSrc);
 			MaterialLibraryLegacy::AddEnvMapMaterial(envMapMaterialDst->GetUUID(), envMapMaterialDst);
 		}
 

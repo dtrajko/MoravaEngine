@@ -49,12 +49,12 @@ public:
 	static void Clear(float r, float g, float b, float a);
 
 	// Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-	static void DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest);
+	static void DrawIndexed(uint32_t count, PrimitiveType type, bool depthTest);
 
 	static void SetLineThickness(float thickness); // RendererAPI::SetLineThickness
 
 	static void DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation, uint32_t baseVertexLocation, void* indicesPtr = nullptr);
-	static void DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount);
+	static void DrawLines(std::shared_ptr<VertexArray> vertexArray, uint32_t vertexCount);
 
 	static void SetLineWidth(float width);
 

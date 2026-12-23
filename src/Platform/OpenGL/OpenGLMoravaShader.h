@@ -22,9 +22,9 @@ public:
 	OpenGLMoravaShader(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile = false);
 	OpenGLMoravaShader(const char* computeLocation, bool forceCompile = false);
 
-	static H2M::Ref<OpenGLMoravaShader> Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile = false);
-	static H2M::Ref<OpenGLMoravaShader> Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile = false);
-	static H2M::Ref<OpenGLMoravaShader> Create(const char* computeLocation, bool forceCompile = false);
+	static Ref<OpenGLMoravaShader> Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile = false);
+	static Ref<OpenGLMoravaShader> Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile = false);
+	static Ref<OpenGLMoravaShader> Create(const char* computeLocation, bool forceCompile = false);
 
 	// virtual methods
 	virtual void Bind() override;
@@ -72,8 +72,8 @@ public:
 
 	virtual void Unbind() override;
 
-	virtual const std::unordered_map<std::string, H2M::ShaderBuffer>& GetShaderBuffers() const override;
-	virtual const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& GetResources() const override;
+	virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override;
+	virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override;
 
 	virtual void CreateFromString(const char* vertexCode, const char* fragmentCode) override;
 	virtual void CreateFromFiles(const char* vertexLocation, const char* fragmentLocation) override;

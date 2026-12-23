@@ -54,7 +54,7 @@ public:
 
 	// The atlas: RGBA (the distances in RGB), Distance Range texels of distance from the outline to where the field
 	// saturates, EmSize texels per em
-	const H2M::Ref<H2M::Texture2D>& GetAtlas() const { return m_Atlas; }
+	const Ref<Texture2D>& GetAtlas() const { return m_Atlas; }
 	uint32_t GetAtlasWidth() const { return m_AtlasWidth; }
 	uint32_t GetAtlasHeight() const { return m_AtlasHeight; }
 	float GetDistanceRange() const { return m_DistanceRange; }
@@ -79,7 +79,7 @@ private:
 	float m_Ascender = 0.9f;
 	float m_Descender = 0.3f;
 
-	H2M::Ref<H2M::Texture2D> m_Atlas;
+	Ref<Texture2D> m_Atlas;
 	std::vector<uint8_t> m_PendingPixels; // the texels ReadCache read, until Load makes the texture
 	uint32_t m_AtlasWidth = 0;
 	uint32_t m_AtlasHeight = 0;

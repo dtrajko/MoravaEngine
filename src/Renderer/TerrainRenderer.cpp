@@ -28,15 +28,15 @@ namespace TerrainRenderer
 	struct TerrainGPU
 	{
 		RHI::BindingSetHandle Set; // a material set (Bindings) of the layers' maps: made again when one changed
-		std::array<H2M::Ref<H2M::Texture2D>, BindingCount> Bound; // what each binding has (keeps the textures alive)
-		const H2M::Model* Model = nullptr;
+		std::array<Ref<Texture2D>, BindingCount> Bound; // what each binding has (keeps the textures alive)
+		const ::Model* Model = nullptr;
 		std::shared_ptr<const TerrainLods> Lods;
 		float LodTolerance = 1.0f;
 		Uniforms Values;
 		bool Seen = false; // in this frame's scene
 	};
 	static std::unordered_map<EntityID, TerrainGPU> s_Terrains;
-	static std::unordered_map<const H2M::Model*, EntityID> s_ByModel;
+	static std::unordered_map<const ::Model*, EntityID> s_ByModel;
 	static glm::vec3 s_ViewPosition = glm::vec3(0.0f);
 	static float s_DetailZoom = 1.0f; // the main view's distances' scale (SetViewPosition)
 
@@ -47,14 +47,14 @@ namespace TerrainRenderer
 	{
 		if (layer.ID == 0)
 		{
-			layer.Material = H2M::Ref<Material>();
+			layer.Material = Ref<Material>();
 			return;
 		}
 		if (layer.Material && layer.Material->GetID() == layer.ID)
 		{
 			return;
 		}
-		H2M::Ref<Material> material = MaterialLibrary::FindByID(layer.ID);
+		Ref<Material> material = MaterialLibrary::FindByID(layer.ID);
 		if (!material && !layer.File.empty() && AssetFiles::Exists(layer.File))
 		{
 			material = MaterialLibrary::Load(layer.File);
@@ -92,15 +92,15 @@ namespace TerrainRenderer
 		bool any = false;
 		for (EntityID guide : terrain.Guides)
 		{
-			H2M::Ref<H2M::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				SceneData::GetModel(scene, guide) : H2M::Ref<H2M::Model>();
+			Ref<::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				SceneData::GetModel(scene, guide) : Ref<::Model>();
 			if (!model)
 			{
 				continue; // gone, or not a model: nothing to follow
 			}
 			any = true;
 			const glm::mat4 transform = GuideTransform(scene, entity, guide);
-			const H2M::Model* raw = model.Raw();
+			const ::Model* raw = model.Raw();
 			const size_t meshes = model->GetMeshes().size();
 			hash = MixHash(hash, &guide, sizeof(guide));
 			hash = MixHash(hash, &raw, sizeof(raw));
@@ -118,8 +118,8 @@ namespace TerrainRenderer
 		guides.Hash = GetGuidesHash(scene, entity, terrain);
 		for (EntityID guide : terrain.Guides)
 		{
-			H2M::Ref<H2M::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				SceneData::GetModel(scene, guide) : H2M::Ref<H2M::Model>();
+			Ref<::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				SceneData::GetModel(scene, guide) : Ref<::Model>();
 			if (!model)
 			{
 				continue;
@@ -130,7 +130,7 @@ namespace TerrainRenderer
 			{
 				// Each mesh where it is drawn (as physics makes a mesh collider of it)
 				const glm::mat4 transform = SceneData::GetMeshTransform(model, meshes[m], guideTransform);
-				for (const H2M::Triangle& triangle : model->GetTriangleCache(m))
+				for (const Triangle& triangle : model->GetTriangleCache(m))
 				{
 					guides.Triangles.push_back({ glm::vec3(transform * glm::vec4(triangle.V0.Position, 1.0f)),
 						glm::vec3(transform * glm::vec4(triangle.V1.Position, 1.0f)), glm::vec3(transform * glm::vec4(triangle.V2.Position, 1.0f)) });
@@ -237,7 +237,7 @@ namespace TerrainRenderer
 		}
 		const size_t chunks = data.Meshes.size(), vertices = data.StaticVertices.size(), levelTriangles = data.Indices.size() - triangles;
 		terrain.Lods = lods;
-		terrain.Model = H2M::Ref<H2M::Model>::Create("Terrain '" + name + "'", std::move(data));
+		terrain.Model = Ref<::Model>::Create("Terrain '" + name + "'", std::move(data));
 		terrain.ModelShapeHash = terrain.Heights->ShapeHash;
 		const float meshMilliseconds = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
 		const glm::vec2 flat = terrain.Settings.FlatCenter;
@@ -247,7 +247,7 @@ namespace TerrainRenderer
 			terrain.Heights->Milliseconds, meshMilliseconds);
 	}
 
-	static float MaterialValue(H2M::Ref<Material> material, const char* name)
+	static float MaterialValue(Ref<Material> material, const char* name)
 	{
 		return material ? material->Get<float>(name) : 0.0f;
 	}
@@ -285,13 +285,13 @@ namespace TerrainRenderer
 			bool changed = !gpu.Set;
 			for (uint32_t layer = 0; layer < TerrainComponent::LayerCount; layer++)
 			{
-				const H2M::Ref<Material>& material = terrain.Layers[layer].Material;
+				const Ref<Material>& material = terrain.Layers[layer].Material;
 				values.LayerMaterial[layer] = material ? MaterialValue(material, "u_MaterialUniforms.MaterialIndex") : -1.0f;
 				for (uint32_t map = 0; map < 2; map++)
 				{
 					const uint32_t slot = map == 0 ? Material::Albedo : Material::Normal;
 					const bool used = material && material->HasMap(slot) && MaterialValue(material, Material::GetMapToggleName(slot)) > 0.5f;
-					H2M::Ref<H2M::Texture2D> texture = used ? material->GetMap(slot) : H2M::RenderServices::GetWhiteTexture();
+					Ref<Texture2D> texture = used ? material->GetMap(slot) : RenderServices::GetWhiteTexture();
 					if (used)
 					{
 						toggles |= 1u << (layer * 2 + map);
@@ -315,7 +315,7 @@ namespace TerrainRenderer
 			}
 			values.MapToggles = (float)toggles;
 			values.LodTint = -1.0f;
-			const H2M::Ref<Material>& grass = terrain.Layers[TerrainComponent::Grass].Material;
+			const Ref<Material>& grass = terrain.Layers[TerrainComponent::Grass].Material;
 			values.MaterialIndex = grass ? MaterialValue(grass, "u_MaterialUniforms.MaterialIndex") :
 				MaterialValue(MaterialLibrary::GetDefaultMaterial(), "u_MaterialUniforms.MaterialIndex");
 
@@ -348,7 +348,7 @@ namespace TerrainRenderer
 		s_DetailZoom = glm::clamp(detailZoom, 0.01f, 100.0f);
 	}
 
-	bool ChooseChunk(const H2M::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
+	bool ChooseChunk(const ::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
 		const glm::vec3* viewPosition, float toleranceScale)
 	{
 		auto entity = s_ByModel.find(model);
@@ -362,7 +362,7 @@ namespace TerrainRenderer
 			return false;
 		}
 		// The distance from the camera to the chunk's box in the world (the box turned and scaled with the terrain)
-		const H2M::AABB& box = model->GetMeshes()[meshIndex]->BoundingBox;
+		const AABB& box = model->GetMeshes()[meshIndex]->BoundingBox;
 		const glm::vec3 center = glm::vec3(meshTransform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
 		const glm::vec3 half = (box.Max - box.Min) * 0.5f;
 		const glm::vec3 extent = glm::abs(glm::vec3(meshTransform[0])) * half.x + glm::abs(glm::vec3(meshTransform[1])) * half.y +
@@ -378,7 +378,7 @@ namespace TerrainRenderer
 		return true;
 	}
 
-	bool Find(const H2M::Model* model, RHI::BindingSet*& set, Uniforms& uniforms)
+	bool Find(const ::Model* model, RHI::BindingSet*& set, Uniforms& uniforms)
 	{
 		auto entity = s_ByModel.find(model);
 		if (entity == s_ByModel.end())

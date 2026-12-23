@@ -10,10 +10,7 @@
 #include <unordered_map>
 
 
-namespace H2M
-{
-	class Texture2D;
-}
+class Texture2D;
 
 struct UIDrawList;
 
@@ -46,19 +43,19 @@ public:
 private:
 	struct TextureSet
 	{
-		H2M::Ref<H2M::Texture2D> Texture; // kept alive while its set may be read
+		Ref<Texture2D> Texture; // kept alive while its set may be read
 		RHI::BindingSetHandle Set;
 		uint64_t LastFrame = 0;
 	};
 
 	void Reserve(RHI::BufferHandle& buffer, uint64_t size, bool indices);
-	RHI::BindingSet* GetTextureSet(const H2M::Ref<H2M::Texture2D>& texture);
+	RHI::BindingSet* GetTextureSet(const Ref<Texture2D>& texture);
 
 	RHIPass m_Pass;
-	H2M::Ref<H2M::Texture2D> m_White;
+	Ref<Texture2D> m_White;
 	RHI::BufferHandle m_Vertices; // memory the CPU writes (RHI buffers: freed after the frames that read them)
 	RHI::BufferHandle m_Indices;
 	bool m_Written = false;       // this frame's list is in them (Prepare)
-	std::unordered_map<const H2M::Texture2D*, TextureSet> m_TextureSets;
+	std::unordered_map<const Texture2D*, TextureSet> m_TextureSets;
 	uint64_t m_Frame = 0;
 };

@@ -10,7 +10,7 @@
 #include <cstdio>
 
 
-CameraController::CameraController(H2M::Camera* camera, float aspectRatio, float moveSpeed, float turnSpeed)
+CameraController::CameraController(Camera* camera, float aspectRatio, float moveSpeed, float turnSpeed)
 {
 	m_Camera = camera;
 	m_Camera->SetAspectRatio(aspectRatio);
@@ -157,7 +157,7 @@ void CameraController::Update()
 	CalculateFront();
 }
 
-void CameraController::OnEvent(H2M::Event& e)
+void CameraController::OnEvent(Event& e)
 {
 }
 
@@ -178,7 +178,7 @@ void CameraController::InvertRoll()
 
 void CameraController::OnResize(uint32_t width, uint32_t height)
 {
-	// TODO (void H2M::OrthographicCameraController::OnResize(float width, float height))
+	// TODO (void OrthographicCameraController::OnResize(float width, float height))
 	m_Camera->SetAspectRatio((float)width / (float)height);
 }
 

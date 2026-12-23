@@ -18,46 +18,46 @@
 class VulkanSceneRenderer
 {
 public:
-	static void Init(std::string filepath, H2M::SceneLegacy* scene);
+	static void Init(std::string filepath, SceneLegacy* scene);
 
 	static void SetViewportSize(uint32_t width, uint32_t height);
 
-	static void BeginScene(H2M::SceneLegacy* scene, const H2M::SceneRendererCamera& camera);
+	static void BeginScene(SceneLegacy* scene, const SceneRendererCamera& camera);
 	static void EndScene();
 
-	static void SubmitMesh(H2M::Ref<H2M::Model> mesh, const glm::mat4& transform = glm::mat4(1.0f), H2M::Ref<H2M::ShaderMaterial> overrideMaterial = H2M::Ref<H2M::ShaderMaterial>());
-	static void SubmitSelectedMesh(H2M::Ref<H2M::Model> mesh, const glm::mat4& transform = glm::mat4(1.0f));
+	static void SubmitMesh(Ref<Model> mesh, const glm::mat4& transform = glm::mat4(1.0f), Ref<ShaderMaterial> overrideMaterial = Ref<ShaderMaterial>());
+	static void SubmitSelectedMesh(Ref<Model> mesh, const glm::mat4& transform = glm::mat4(1.0f));
 
-	static std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> CreateEnvironmentMap(const std::string& filepath);
+	static std::pair<Ref<TextureCube>, Ref<TextureCube>> CreateEnvironmentMap(const std::string& filepath);
 
-	static H2M::Ref<H2M::RenderPass> GetFinalRenderPass();
-	static FramebufferTexture* GetFinalColorBuffer(); // originally returns H2M::Ref<H2M::Texture2D>
+	static Ref<RenderPass> GetFinalRenderPass();
+	static FramebufferTexture* GetFinalColorBuffer(); // originally returns Ref<Texture2D>
 
 	// TODO: Temp
 	static uint32_t GetFinalColorBufferRendererID();
 
-	static H2M::SceneRendererOptionsLegacy& GetOptions();
+	static SceneRendererOptionsLegacy& GetOptions();
 
 	// Temporary methods from EditorLayerLegacy
-	static H2M::Ref<H2M::TextureCube> GetRadianceMap();
-	static H2M::Ref<H2M::TextureCube> GetIrradianceMap();
-	static H2M::Ref<H2M::Texture2D> GetBRDFLUT();
-	static H2M::Ref<H2M::Shader> GetShaderComposite();
-	static H2M::Ref<H2M::RenderPass> GetGeoPass();
-	static H2M::Ref<H2M::RenderPass> GetCompositePass();
-	static void CreateDrawCommand(std::string fileNameNoExt, H2M::Model* mesh);
-	static H2M::SceneLightLegacy& GetActiveLight();
-	static void SetActiveLight(H2M::SceneLightLegacy& light);
-	static void AddToDrawList(std::string name, H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, glm::mat4 transform);
-	static H2M::Environment Load(const std::string& filepath);
-	static void SetEnvironment(H2M::Environment environment);
-	static H2M::Ref<H2M::Shader> GetShaderSkybox() { return s_ShaderSkybox; }
-	static H2M::Ref<H2M::Shader> GetShaderGrid() { return s_ShaderGrid; }
-	static H2M::Ref<H2M::Texture2D> GetEnvEquirect() { return s_EnvEquirect; }
+	static Ref<TextureCube> GetRadianceMap();
+	static Ref<TextureCube> GetIrradianceMap();
+	static Ref<Texture2D> GetBRDFLUT();
+	static Ref<Shader> GetShaderComposite();
+	static Ref<RenderPass> GetGeoPass();
+	static Ref<RenderPass> GetCompositePass();
+	static void CreateDrawCommand(std::string fileNameNoExt, Model* mesh);
+	static SceneLightLegacy& GetActiveLight();
+	static void SetActiveLight(SceneLightLegacy& light);
+	static void AddToDrawList(std::string name, Ref<Model> mesh, EntityLegacy entity, glm::mat4 transform);
+	static Environment Load(const std::string& filepath);
+	static void SetEnvironment(Environment environment);
+	static Ref<Shader> GetShaderSkybox() { return s_ShaderSkybox; }
+	static Ref<Shader> GetShaderGrid() { return s_ShaderGrid; }
+	static Ref<Texture2D> GetEnvEquirect() { return s_EnvEquirect; }
 	static void SetupShaders();
-	static H2M::SceneRendererCamera& GetCamera();
+	static SceneRendererCamera& GetCamera();
 
-	static void SubmitEntity(H2M::EntityLegacy entity);
+	static void SubmitEntity(EntityLegacy entity);
 
 private:
 	static void FlushDrawList();
@@ -67,28 +67,28 @@ public:
 	static void GeometryPass();
 	static void CompositePass();
 
-	static void SubmitEntityEnvMap(H2M::EntityLegacy entity);
+	static void SubmitEntityEnvMap(EntityLegacy entity);
 	static glm::mat4 GetViewProjection();
 
 private:
 	static void RenderSkybox();
 	static void RenderHazelGrid();
-	static void RenderOutline(H2M::Ref<H2M::Shader> shader, H2M::EntityLegacy entity, const glm::mat4& entityTransform, H2M::MeshPart& submesh);
-	static void UpdateShaderPBRUniforms(H2M::Ref<H2M::Shader> shaderHazelPBR, H2M::Ref<PBRMaterialLegacy> envMapMaterial);
+	static void RenderOutline(Ref<Shader> shader, EntityLegacy entity, const glm::mat4& entityTransform, MeshPart& submesh);
+	static void UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Ref<PBRMaterialLegacy> envMapMaterial);
 
 public:
 	// From EnvironmentMap
-	static H2M::Ref<H2M::Shader> s_ShaderEquirectangularConversion;
-	static H2M::Ref<H2M::Shader> s_ShaderEnvFiltering;
-	static H2M::Ref<H2M::Shader> s_ShaderEnvIrradiance;
-	static H2M::Ref<H2M::Shader> s_ShaderGrid;
-	static H2M::Ref<H2M::Shader> s_ShaderSkybox;
+	static Ref<Shader> s_ShaderEquirectangularConversion;
+	static Ref<Shader> s_ShaderEnvFiltering;
+	static Ref<Shader> s_ShaderEnvIrradiance;
+	static Ref<Shader> s_ShaderGrid;
+	static Ref<Shader> s_ShaderSkybox;
 
 	// Intermediate textures
-	static H2M::Ref<H2M::TextureCube> s_EnvUnfiltered;
-	static H2M::Ref<H2M::Texture2D> s_EnvEquirect;
-	static H2M::Ref<H2M::TextureCube> s_EnvFiltered;
-	static H2M::Ref<H2M::TextureCube> s_IrradianceMap;
+	static Ref<TextureCube> s_EnvUnfiltered;
+	static Ref<Texture2D> s_EnvEquirect;
+	static Ref<TextureCube> s_EnvFiltered;
+	static Ref<TextureCube> s_IrradianceMap;
 
 	static float s_GridScale;
 	static float s_GridSize;

@@ -10,61 +10,57 @@
 #include "Legacy/Scene/SceneLegacy.h"
 
 
-namespace H2M {
+EntityLegacy::EntityLegacy()
+{
+	m_Material = nullptr;
 
-	EntityLegacy::EntityLegacy()
-	{
-		m_Material = nullptr;
+	m_EntityHandle = entt::null;
+	m_Scene = nullptr;
+}
 
-		m_EntityHandle = entt::null;
-		m_Scene = nullptr;
-	}
+EntityLegacy::EntityLegacy(entt::entity handle, SceneLegacy* scene)
+	: m_EntityHandle(handle), m_Scene(scene)
+{
+}
 
-	EntityLegacy::EntityLegacy(entt::entity handle, SceneLegacy* scene)
-		: m_EntityHandle(handle), m_Scene(scene)
-	{
-	}
+TransformComponentLegacy& EntityLegacy::Transform()
+{
+	return m_Scene->m_Registry.get<TransformComponentLegacy>(m_EntityHandle);
+}
 
-	TransformComponentLegacy& EntityLegacy::Transform()
-	{
-		return m_Scene->m_Registry.get<TransformComponentLegacy>(m_EntityHandle);
-	}
+glm::mat4 EntityLegacy::Transform() const
+{
+	return m_Scene->m_Registry.get<TransformComponentLegacy>(m_EntityHandle).GetTransform();
+}
 
-	glm::mat4 EntityLegacy::Transform() const
-	{
-		return m_Scene->m_Registry.get<TransformComponentLegacy>(m_EntityHandle).GetTransform();
-	}
+bool EntityLegacy::HasParent()
+{
+	return m_Scene->FindEntityByUUID(GetParentUUID());
+}
 
-	bool EntityLegacy::HasParent()
-	{
-		return m_Scene->FindEntityByUUID(GetParentUUID());
-	}
+bool EntityLegacy::IsAncesterOf(EntityLegacy entity)
+{
+	const auto& children = Children();
 
-	bool EntityLegacy::IsAncesterOf(EntityLegacy entity)
-	{
-		const auto& children = Children();
-
-		if (children.size() == 0)
-			return false;
-
-		for (UUIDLegacy child : children)
-		{
-			if (child == entity.GetUUID())
-				return true;
-		}
-
-		for (UUIDLegacy child : children)
-		{
-			if (m_Scene->FindEntityByUUID(child).IsAncesterOf(entity))
-				return true;
-		}
-
+	if (children.size() == 0)
 		return false;
-	}
 
-	UUIDLegacy EntityLegacy::GetSceneUUID()
+	for (UUIDLegacy child : children)
 	{
-		return m_Scene->GetUUID();
+		if (child == entity.GetUUID())
+			return true;
 	}
 
+	for (UUIDLegacy child : children)
+	{
+		if (m_Scene->FindEntityByUUID(child).IsAncesterOf(entity))
+			return true;
+	}
+
+	return false;
+}
+
+UUIDLegacy EntityLegacy::GetSceneUUID()
+{
+	return m_Scene->GetUUID();
 }

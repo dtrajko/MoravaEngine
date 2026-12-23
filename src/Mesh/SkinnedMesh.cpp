@@ -309,7 +309,7 @@ void SkinnedMesh::LoadBones(unsigned int MeshIndex, const aiMesh* paiMesh, std::
             // Allocate an index for a new bone
             BoneIndex = m_NumBones;
             m_NumBones++;
-            BoneInfo bi;
+            BoneInfoLegacy bi;
             m_BoneInfo.push_back(bi);
             m_BoneInfo[BoneIndex].BoneOffset = Math::aiMatrix4x4ToGlm(&paiMesh->mBones[i]->mOffsetMatrix);
             m_BoneMapping[BoneName] = BoneIndex;

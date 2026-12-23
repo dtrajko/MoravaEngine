@@ -49,26 +49,26 @@ OpenGLMoravaShader::OpenGLMoravaShader(const char* computeLocation, bool forceCo
 	CompileProgram();
 }
 
-H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
+Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
 {
-	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, fragmentLocation, forceCompile);
+	Ref<OpenGLMoravaShader> result = Ref<OpenGLMoravaShader>::Create(vertexLocation, fragmentLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 
 	return result;
 }
 
-H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
+Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
 {
-	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(vertexLocation, geometryLocation, fragmentLocation, forceCompile);
+	Ref<OpenGLMoravaShader> result = Ref<OpenGLMoravaShader>::Create(vertexLocation, geometryLocation, fragmentLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 	return result;
 }
 
-H2M::Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* computeLocation, bool forceCompile)
+Ref<OpenGLMoravaShader> OpenGLMoravaShader::Create(const char* computeLocation, bool forceCompile)
 {
-	H2M::Ref<OpenGLMoravaShader> result = H2M::Ref<OpenGLMoravaShader>::Create(computeLocation, forceCompile);
+	Ref<OpenGLMoravaShader> result = Ref<OpenGLMoravaShader>::Create(computeLocation, forceCompile);
 
 	s_AllShaders.push_back(result);
 	return result;
@@ -200,19 +200,19 @@ void OpenGLMoravaShader::SetIntArray(const std::string& name, int* values, uint3
 	glUniform1iv(GetUniformLocation(name), size, values);
 }
 
-const std::unordered_map<std::string, H2M::ShaderBuffer>& OpenGLMoravaShader::GetShaderBuffers() const
+const std::unordered_map<std::string, ShaderBuffer>& OpenGLMoravaShader::GetShaderBuffers() const
 {
 	// OpenGLMaterial::FindUniformDeclaration requires at least 2 shader buffers
-	// std::unordered_map<std::string, H2M::ShaderBuffer> shaderBuffers = std::unordered_map<std::string, H2M::ShaderBuffer>();
-	// shaderBuffers.insert(std::make_pair("One", H2M::ShaderBuffer()));
-	// shaderBuffers.insert(std::make_pair("Two", H2M::ShaderBuffer()));
-	static const std::unordered_map<std::string, H2M::ShaderBuffer> s_Empty;
+	// std::unordered_map<std::string, ShaderBuffer> shaderBuffers = std::unordered_map<std::string, ShaderBuffer>();
+	// shaderBuffers.insert(std::make_pair("One", ShaderBuffer()));
+	// shaderBuffers.insert(std::make_pair("Two", ShaderBuffer()));
+	static const std::unordered_map<std::string, ShaderBuffer> s_Empty;
 	return s_Empty;
 }
 
-const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& OpenGLMoravaShader::GetResources() const
+const std::unordered_map<std::string, ShaderResourceDeclaration>& OpenGLMoravaShader::GetResources() const
 {
-	static const std::unordered_map<std::string, H2M::ShaderResourceDeclaration> s_Empty; return s_Empty;
+	static const std::unordered_map<std::string, ShaderResourceDeclaration> s_Empty; return s_Empty;
 }
 
 void OpenGLMoravaShader::AddShaderReloadedCallback(const ShaderReloadedCallback& callback)

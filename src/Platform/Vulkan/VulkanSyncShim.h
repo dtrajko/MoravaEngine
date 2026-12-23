@@ -10,14 +10,14 @@
 
 #include <vulkan/vulkan.h>
 
-namespace H2M::VulkanFrameSync
+namespace VulkanFrameSync
 {
 	void WaitForGpu();
 	void ForgetMemory(VkDeviceMemory memory);
 	void CountDescriptorUpdate();
 }
 
-#define MORAVA_VK_WAIT_THEN(call) (::H2M::VulkanFrameSync::WaitForGpu(), call)
+#define MORAVA_VK_WAIT_THEN(call) (::VulkanFrameSync::WaitForGpu(), call)
 
 #define vkDestroyBuffer(...) MORAVA_VK_WAIT_THEN(vkDestroyBuffer(__VA_ARGS__))
 #define vkDestroyBufferView(...) MORAVA_VK_WAIT_THEN(vkDestroyBufferView(__VA_ARGS__))
@@ -36,7 +36,7 @@ namespace H2M::VulkanFrameSync
 #define vkFreeDescriptorSets(...) MORAVA_VK_WAIT_THEN(vkFreeDescriptorSets(__VA_ARGS__))
 #define vkResetDescriptorPool(...) MORAVA_VK_WAIT_THEN(vkResetDescriptorPool(__VA_ARGS__))
 // Counted: a copy of a descriptor set can be skipped while nothing was written since (GetDescriptorUpdateCount)
-#define vkUpdateDescriptorSets(...) (::H2M::VulkanFrameSync::WaitForGpu(), ::H2M::VulkanFrameSync::CountDescriptorUpdate(), vkUpdateDescriptorSets(__VA_ARGS__))
+#define vkUpdateDescriptorSets(...) (::VulkanFrameSync::WaitForGpu(), ::VulkanFrameSync::CountDescriptorUpdate(), vkUpdateDescriptorSets(__VA_ARGS__))
 // Freed memory: also its kept writes go (a new allocation may get the same handle)
 #define vkFreeMemory(device, memory, allocator) \
-	(::H2M::VulkanFrameSync::WaitForGpu(), ::H2M::VulkanFrameSync::ForgetMemory(memory), vkFreeMemory(device, memory, allocator))
+	(::VulkanFrameSync::WaitForGpu(), ::VulkanFrameSync::ForgetMemory(memory), vkFreeMemory(device, memory, allocator))

@@ -156,7 +156,7 @@ void Editor::OnImGuiRender()
 			// ImGui::End();
 
 			bool showSceneHierarchyPanel = true;
-			// H2M::VulkanTestLayer::s_SceneHierarchyPanel->OnImGuiRender(&showSceneHierarchyPanel);
+			// VulkanTestLayer::s_SceneHierarchyPanel->OnImGuiRender(&showSceneHierarchyPanel);
 
 			// Content Browser (6.1): the project's files (or the engine's), dragged onto the panels; entities dropped on it
 			// become prefabs
@@ -166,7 +166,7 @@ void Editor::OnImGuiRender()
 			}
 
 			bool showMaterialEditorPanel = true;
-			// H2M::VulkanTestLayer::s_MaterialEditorPanel->OnImGuiRender(&showMaterialEditorPanel);
+			// VulkanTestLayer::s_MaterialEditorPanel->OnImGuiRender(&showMaterialEditorPanel);
 
 			/**** END ImGui panels ****/
 
@@ -366,7 +366,7 @@ void Editor::OnImGuiRender()
 // The editor's part of a frame, before the renderer draws it (see OnUpdate): the camera entity and the sun follow the
 // editor's camera and the environment, and what the panels asked for in the last frame happens now, while the renderer
 // records nothing: models removed and loaded, pasting, New and Open, material files loaded, maps assigned, materials deleted.
-void EditorPreFrame(H2M::Camera* camera, float frameTime)
+void EditorPreFrame(Camera* camera, float frameTime)
 {
 	// Play, Step and Stop asked for in the last frame, then the game's frame (see EditorPlayMode.cpp)
 	UpdatePlayMode(camera, frameTime);
@@ -430,7 +430,7 @@ void EditorPreFrame(H2M::Camera* camera, float frameTime)
 		if (s_Scene.Has<MeshPartComponent>(entity))
 		{
 			const EntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
+			Ref<Model> model = GetModel(s_Scene, modelEntity);
 			if (model && model->GetMeshes().size() <= 1 && s_Scene.Has<ModelComponent>(modelEntity))
 			{
 				Log::GetLogger()->info("Mesh '{0}' was the last one of model '{1}': the model is removed", s_Scene.Get<NameComponent>(entity).Name,
@@ -449,7 +449,7 @@ void EditorPreFrame(H2M::Camera* camera, float frameTime)
 			// Only a part of a model: its geometry stays in the model's buffers, so nothing on the GPU is freed. The mesh
 			// leaves the model's list, so the parts after it move up by one.
 			const EntityID modelEntity = s_Scene.GetParent(entity);
-			H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
+			Ref<Model> model = GetModel(s_Scene, modelEntity);
 			const uint32_t index = part->MeshIndex;
 			if (model && index < model->GetMeshes().size() && model->GetMeshes().size() > 1)
 			{
@@ -505,7 +505,7 @@ void EditorPreFrame(H2M::Camera* camera, float frameTime)
 		Renderer::WaitIdle(); // a material's descriptor set may be in use
 		for (const std::string& filepath : s_PendingMaterialFiles)
 		{
-			if (H2M::Ref<Material> material = MaterialLibrary::Load(filepath))
+			if (Ref<Material> material = MaterialLibrary::Load(filepath))
 			{
 				s_SelectedMaterial = material;
 				Log::GetLogger()->info("Material '{0}' loaded from '{1}'", material->GetName(), filepath);
@@ -524,7 +524,7 @@ void EditorPreFrame(H2M::Camera* camera, float frameTime)
 	if (s_PendingDeleteMaterial)
 	{
 		DeleteMaterial(s_PendingDeleteMaterial);
-		s_PendingDeleteMaterial = H2M::Ref<Material>();
+		s_PendingDeleteMaterial = Ref<Material>();
 		texturesMayBeUnused = true;
 	}
 	// Free the GPU memory of textures nothing uses any more. Each change above waited for the device to be idle, and no
@@ -604,7 +604,7 @@ void Editor::Shutdown()
 	s_PendingMaterialTextures.clear();
 }
 
-void Editor::OnUpdate(H2M::Camera* camera, float frameTime)
+void Editor::OnUpdate(Camera* camera, float frameTime)
 {
 	s_Camera = camera;
 	EditorPreFrame(camera, frameTime);

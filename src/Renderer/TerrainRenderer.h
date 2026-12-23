@@ -11,10 +11,7 @@ namespace RHI { class BindingSet; }
 
 
 class Scene;
-namespace H2M
-{
-	class Model;
-}
+class Model;
 
 /**
  * The terrains of the scene in the renderer (EditorAppScene; TerrainComponent, World/Terrain.h). Update, at the start of
@@ -66,7 +63,7 @@ namespace TerrainRenderer
 	static_assert(sizeof(Uniforms) == 64, "the terrain block of Include/TerrainMaterial.glslh is 64 bytes");
 
 	// The terrain a model is (the chunks of one): its set and values for this frame. False: the model isn't a terrain's
-	bool Find(const H2M::Model* model, RHI::BindingSet*& set, Uniforms& uniforms);
+	bool Find(const ::Model* model, RHI::BindingSet*& set, Uniforms& uniforms);
 
 	// Levels of detail (TerrainLods): a chunk farther from the camera is drawn with fewer of its heights. The levels are
 	// chosen from the main view's camera in every pass (the shadow maps too), so the passes see the same ground
@@ -82,6 +79,6 @@ namespace TerrainRenderer
 	// False: the model isn't a terrain's with levels (draw the mesh as it is). meshTransform: the chunk's, in the world.
 	// viewPosition: where the level is chosen from instead of the camera (a probe's capture), toleranceScale: the error
 	// allowed, times the terrain's own (a probe's small cube faces show much less)
-	bool ChooseChunk(const H2M::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
+	bool ChooseChunk(const ::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
 		const glm::vec3* viewPosition = nullptr, float toleranceScale = 1.0f);
 }

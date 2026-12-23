@@ -18,17 +18,17 @@ struct DX11ImageInfo
 	uint64_t Image;
 };
 
-class DX11Image2D : public H2M::Image2D
+class DX11Image2D : public Image2D
 {
 public:
-	DX11Image2D(H2M::ImageSpecification specification);
-	DX11Image2D(H2M::ImageFormat format, uint32_t width, uint32_t height);
+	DX11Image2D(ImageSpecification specification);
+	DX11Image2D(ImageFormat format, uint32_t width, uint32_t height);
 	virtual ~DX11Image2D();
 
 	virtual void Invalidate() override;
 	virtual void Release() override;
 
-	virtual H2M::ImageFormat GetFormat() const override { return m_Format; }
+	virtual ImageFormat GetFormat() const override { return m_Format; }
 	virtual uint32_t GetWidth() const override { return m_Width; }
 	virtual uint32_t GetHeight() const override { return m_Height; }
 
@@ -39,20 +39,20 @@ public:
 	DX11ImageInfo& GetImageInfo() { return m_Info; }
 	const DX11ImageInfo& GetImageInfo() const { return m_Info; }
 
-	virtual H2M::ByteBuffer GetBuffer() const override { return m_ImageData; }
-	virtual H2M::ByteBuffer& GetBuffer() override { return m_ImageData; }
+	virtual ByteBuffer GetBuffer() const override { return m_ImageData; }
+	virtual ByteBuffer& GetBuffer() override { return m_ImageData; }
 
 	virtual uint64_t GetHash() const override { return m_Info.Image; }
 
 	void UpdateDescriptor();
 
 private:
-	H2M::ImageSpecification m_Specification;
+	ImageSpecification m_Specification;
 
-	H2M::ImageFormat m_Format;
+	ImageFormat m_Format;
 	uint32_t m_Width = 0, m_Height = 0;
 
-	H2M::ByteBuffer m_ImageData;
+	ByteBuffer m_ImageData;
 
 	DX11ImageInfo m_Info = DX11ImageInfo{};
 

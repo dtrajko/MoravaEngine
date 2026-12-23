@@ -12,26 +12,21 @@
 #include <string>
 
 
-namespace H2M
+class Framebuffer;
+
+struct RenderPassSpecification
 {
+	Ref<Framebuffer> TargetFramebuffer;
+	std::string DebugName;
+};
 
-	class Framebuffer;
+class RenderPass : public RefCounted
+{
+public:
+	virtual ~RenderPass() = default;
 
-	struct RenderPassSpecification
-	{
-		Ref<Framebuffer> TargetFramebuffer;
-		std::string DebugName;
-	};
+	virtual RenderPassSpecification& GetSpecification() = 0;
+	virtual const RenderPassSpecification& GetSpecification() const = 0;
 
-	class RenderPass : public RefCounted
-	{
-	public:
-		virtual ~RenderPass() = default;
-
-		virtual RenderPassSpecification& GetSpecification() = 0;
-		virtual const RenderPassSpecification& GetSpecification() const = 0;
-
-		static Ref<RenderPass> Create(const RenderPassSpecification& spec);
-	};
-
-}
+	static Ref<RenderPass> Create(const RenderPassSpecification& spec);
+};

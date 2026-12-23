@@ -13,12 +13,9 @@ namespace PassHelpers
 	struct DrawState;
 }
 
-namespace H2M
-{
-	class VertexBuffer;
-	class IndexBuffer;
-	class Texture2D;
-}
+class VertexBuffer;
+class IndexBuffer;
+class Texture2D;
 
 // std140 layout of the SceneData uniform block (set 0, binding 1, Include/FrameSet.glslh): the camera position, the
 // environment rotation, the scene's water (the light under it, see FillWaterSceneData), the water volume the meshes
@@ -179,12 +176,12 @@ private:
 	RHI::GraphicsPipelineHandle m_Pipeline;                      // Water.glsl
 	RHI::GraphicsPipelineHandle m_VolumePipeline;                // WaterFog.glsl
 	RHI::GraphicsPipelineHandle m_WireframePipeline;             // WaterWireframe.glsl
-	H2M::Ref<H2M::VertexBuffer> m_FullscreenTriangle;     // for the volume pass
-	H2M::Ref<H2M::VertexBuffer> m_VertexBuffer;           // the surface's grid over the unit square
-	H2M::Ref<H2M::IndexBuffer> m_IndexBuffer;
+	Ref<VertexBuffer> m_FullscreenTriangle;     // for the volume pass
+	Ref<VertexBuffer> m_VertexBuffer;           // the surface's grid over the unit square
+	Ref<IndexBuffer> m_IndexBuffer;
 	uint32_t m_IndexCount = 0;
 	float m_SwellPhases[4] = {};                                 // radians, advanced every frame (wrapped)
-	H2M::Ref<H2M::Texture2D> m_NormalMap;
+	Ref<Texture2D> m_NormalMap;
 	// Set 1: the normal map, the settings, the scene copies, the reflection image (made again when an image is new)
 	RHI::BindingSet* GetSet();
 	RHI::BindingLayoutHandle m_SetLayout;

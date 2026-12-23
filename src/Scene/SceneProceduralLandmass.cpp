@@ -744,12 +744,12 @@ bool SceneProceduralLandmass::IsPositionVacant(glm::ivec3 queryPosition)
 }
 
 void SceneProceduralLandmass::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
-    H2M::Ref<MoravaShader> shaderMain = shaders["main"];
-    H2M::Ref<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
-    H2M::Ref<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
-    H2M::Ref<MoravaShader> shaderBasic = shaders["basic"];
+    Ref<MoravaShader> shaderMain = shaders["main"];
+    Ref<MoravaShader> shaderOmniShadow = shaders["omniShadow"];
+    Ref<MoravaShader> shaderRenderInstanced = shaders["render_instanced"];
+    Ref<MoravaShader> shaderBasic = shaders["basic"];
 
     RendererBasic::EnableTransparency();
     RendererBasic::DisableCulling();
@@ -858,11 +858,11 @@ void SceneProceduralLandmass::Render(Window* mainWindow, glm::mat4 projectionMat
 }
 
 void SceneProceduralLandmass::RenderWater(glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (!sceneSettings.enableWaterEffects) return;
 
-    H2M::Ref<MoravaShader> shaderWater = shaders["water"];
+    Ref<MoravaShader> shaderWater = shaders["water"];
 
     /* Water Tile */
     shaderWater->Bind();

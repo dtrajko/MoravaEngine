@@ -11,22 +11,17 @@
 #endif
 
 
-namespace H2M
+Ref<UniformBufferSet> UniformBufferSet::Create(uint32_t frames)
 {
-
-	Ref<UniformBufferSet> UniformBufferSet::Create(uint32_t frames)
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-		case RendererAPIType::None:   return Ref<UniformBufferSet>();
+	case RendererAPIType::None:   return Ref<UniformBufferSet>();
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanUniformBufferSet>::Create(frames);
+	case RendererAPIType::Vulkan: return Ref<VulkanUniformBufferSet>::Create(frames);
 #endif
-		default: break;
-		}
-
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
-		return Ref<UniformBufferSet>();
+	default: break;
 	}
 
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI!");
+	return Ref<UniformBufferSet>();
 }

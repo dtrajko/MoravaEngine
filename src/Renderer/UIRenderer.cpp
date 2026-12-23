@@ -53,7 +53,7 @@ void UIRenderer::Create()
 	m_Pass.Create("UI", { layoutDesc }, state, vertexInput.Get());
 
 	const uint32_t white = 0xFFFFFFFF;
-	m_White = H2M::Texture2D::Create(H2M::ImageFormat::RGBA, 1, 1, &white);
+	m_White = Texture2D::Create(ImageFormat::RGBA, 1, 1, &white);
 }
 
 void UIRenderer::Destroy()
@@ -87,9 +87,9 @@ void UIRenderer::Reserve(RHI::BufferHandle& buffer, uint64_t size, bool indices)
 	buffer = RHI::GetDevice()->CreateBuffer(desc);
 }
 
-RHI::BindingSet* UIRenderer::GetTextureSet(const H2M::Ref<H2M::Texture2D>& texture)
+RHI::BindingSet* UIRenderer::GetTextureSet(const Ref<Texture2D>& texture)
 {
-	const H2M::Ref<H2M::Texture2D>& used = texture ? texture : m_White;
+	const Ref<Texture2D>& used = texture ? texture : m_White;
 	auto it = m_TextureSets.find(used.Raw());
 	if (it == m_TextureSets.end())
 	{

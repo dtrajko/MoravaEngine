@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace H2M::Utils
+namespace Utils
 {
 
 	std::string GetFilename(const std::string& filepath);

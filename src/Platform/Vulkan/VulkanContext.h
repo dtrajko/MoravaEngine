@@ -17,46 +17,42 @@
 
 struct GLFWwindow;
 
-namespace H2M
+class VulkanContext : public RendererContext
 {
+public:
+	VulkanContext(Window* window);
+	virtual ~VulkanContext();
 
-	class VulkanContext : public RendererContext
-	{
-	public:
-		VulkanContext(Window* window);
-		virtual ~VulkanContext();
+	virtual void Init() override;
 
-		virtual void Init() override;
+	Ref<VulkanDevice> GetDevice() { return m_Device; }
 
-		Ref<VulkanDevice> GetDevice() { return m_Device; }
+	static VkInstance GetInstance() { return s_VulkanInstance; }
 
-		static VkInstance GetInstance() { return s_VulkanInstance; }
+	static Ref<VulkanContext> Get() { return Ref<VulkanContext>(RenderServices::GetContext()); }
+	static Ref<VulkanDevice> GetCurrentDevice() { return Get()->GetDevice(); }
 
-		static Ref<VulkanContext> Get() { return Ref<VulkanContext>(RenderServices::GetContext()); }
-		static Ref<VulkanDevice> GetCurrentDevice() { return Get()->GetDevice(); }
+	// virtual void Create() override;                               // TODO: remove the method (replace with Init)
+	virtual void SwapBuffers() override;                             // TODO: remove the method
+	virtual void OnResize(uint32_t width, uint32_t height) override; // TODO: remove the method
+	virtual void BeginFrame() override;                              // TODO: remove the method
 
-		// virtual void Create() override;                               // TODO: remove the method (replace with Init)
-		virtual void SwapBuffers() override;                             // TODO: remove the method
-		virtual void OnResize(uint32_t width, uint32_t height) override; // TODO: remove the method
-		virtual void BeginFrame() override;                              // TODO: remove the method
+private:
+	Window* m_Window;
 
-	private:
-		Window* m_Window;
+	// Devices
+	Ref<VulkanPhysicalDevice> m_PhysicalDevice;
+	Ref<VulkanDevice> m_Device;
 
-		// Devices
-		Ref<VulkanPhysicalDevice> m_PhysicalDevice;
-		Ref<VulkanDevice> m_Device;
+	// Vulkan instance
+	inline static VkInstance s_VulkanInstance;
+	VkDebugReportCallbackEXT m_DebugReportCallback = VK_NULL_HANDLE;
+	VkPipelineCache m_PipelineCache;
 
-		// Vulkan instance
-		inline static VkInstance s_VulkanInstance;
-		VkDebugReportCallbackEXT m_DebugReportCallback = VK_NULL_HANDLE;
-		VkPipelineCache m_PipelineCache;
+	// Swapchain recreation requested by OnResize, applied in BeginFrame (see there)
+	bool m_ResizePending = false;
+	uint32_t m_PendingWidth = 0, m_PendingHeight = 0;
 
-		// Swapchain recreation requested by OnResize, applied in BeginFrame (see there)
-		bool m_ResizePending = false;
-		uint32_t m_PendingWidth = 0, m_PendingHeight = 0;
+	VulkanAllocator m_Allocator;
 
-		VulkanAllocator m_Allocator;
-
-	};
-}
+};

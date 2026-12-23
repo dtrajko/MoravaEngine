@@ -15,7 +15,7 @@
  * - their shaders, from the shader library's SPIR-V (compiled, cached and packed as before: VulkanShader);
  * - the shared samplers of Include/Samplers.glslh (set 0, bindings 18 to 21), as RHI samplers made once;
  * - the fullscreen quad (the renderer's buffers) and its vertex input layout;
- * - render passes into an H2M framebuffer's RHI textures (a color target, and a depth target when asked for).
+ * - render passes into a Framebuffer's RHI textures (a color target, and a depth target when asked for).
  */
 namespace PassHelpers
 {
@@ -120,7 +120,7 @@ namespace PassHelpers
 	void DispatchOver(RHI::CommandList* commandList, RHI::ComputePipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings,
 		const void* constants, size_t constantsSize, uint32_t width, uint32_t height);
 
-	// The state the scene pass's draws had as H2M pipelines (kept by their RHI pipelines, R3.3b): no culling (front faces
+	// The state the scene pass's draws had as Pipeline objects (kept by their RHI pipelines, R3.3b): no culling (front faces
 	// counter-clockwise, for gl_FrontFacing), the depth tested and written (less or equal), the color blended by its alpha
 	// (source alpha, one minus source alpha) and the alpha written as it comes
 	RHI::RenderState BlendedRenderState();

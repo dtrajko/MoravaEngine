@@ -31,7 +31,7 @@ void EditorLayer::OnDetach()
 }
 
 // Before the frame is drawn (Application::Run updates the layers, then draws)
-void EditorLayer::OnUpdate(H2M::Timestep ts)
+void EditorLayer::OnUpdate(Timestep ts)
 {
 	Editor::OnUpdate(Application::Get()->GetScene()->GetCamera(), ts.GetSeconds());
 }

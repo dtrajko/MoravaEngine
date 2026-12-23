@@ -11,46 +11,46 @@
 #endif
 
 
-H2M::Ref<MoravaFramebuffer> MoravaFramebuffer::Create(uint32_t width, uint32_t height)
+Ref<MoravaFramebuffer> MoravaFramebuffer::Create(uint32_t width, uint32_t height)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None: return H2M::Ref<MoravaFramebuffer>();
+		case RendererAPIType::None: return Ref<MoravaFramebuffer>();
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return H2M::Ref<OpenGLMoravaFramebuffer>::Create(width, height);
+		case RendererAPIType::OpenGL: return Ref<OpenGLMoravaFramebuffer>::Create(width, height);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: return H2M::Ref<VulkanMoravaFramebuffer>::Create(width, height);
+		case RendererAPIType::Vulkan: return Ref<VulkanMoravaFramebuffer>::Create(width, height);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11: return H2M::Ref<DX11MoravaFramebuffer>::Create(width, height);
+		case RendererAPIType::DX11: return Ref<DX11MoravaFramebuffer>::Create(width, height);
 #endif
 		default: break;
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
 	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-	return H2M::Ref<MoravaFramebuffer>();
+	return Ref<MoravaFramebuffer>();
 }
 
-H2M::Ref<MoravaFramebuffer> MoravaFramebuffer::Create(FramebufferSpecificationLegacy spec)
+Ref<MoravaFramebuffer> MoravaFramebuffer::Create(FramebufferSpecificationLegacy spec)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None: return H2M::Ref<MoravaFramebuffer>();
+		case RendererAPIType::None: return Ref<MoravaFramebuffer>();
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return H2M::Ref<OpenGLMoravaFramebuffer>::Create(spec);
+		case RendererAPIType::OpenGL: return Ref<OpenGLMoravaFramebuffer>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: return H2M::Ref<VulkanMoravaFramebuffer>::Create(spec);
+		case RendererAPIType::Vulkan: return Ref<VulkanMoravaFramebuffer>::Create(spec);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11: return H2M::Ref<DX11MoravaFramebuffer>::Create(spec);
+		case RendererAPIType::DX11: return Ref<DX11MoravaFramebuffer>::Create(spec);
 #endif
 		default: break;
 	}
 
 	Log::GetLogger()->error("Unknown RendererAPI");
 	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-	return H2M::Ref<MoravaFramebuffer>();
+	return Ref<MoravaFramebuffer>();
 }

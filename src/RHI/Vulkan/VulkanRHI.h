@@ -4,11 +4,11 @@
 
 #include <vulkan/vulkan.h>
 
-namespace H2M { class VulkanDevice; }
+class VulkanDevice;
 
 
 /**
- * The RHI's Vulkan backend (docs/rendering/RHI_Plan.html, phase R1 on): resources made with VMA on the device of H2M's
+ * The RHI's Vulkan backend (docs/rendering/RHI_Plan.html, phase R1 on): resources made with VMA on the device of the
  * VulkanContext, freed by Device::RunGarbageCollection once no frame in flight uses them.
  *
  * The helpers below reach the Vulkan objects behind RHI resources (Resource::GetNativeObject): the escape hatch of the
@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 {
 	// Phase R1: the Vulkan device the RHI works on, the one the window's context made (before RHI::CreateDevice; the
 	// renderer's context isn't registered yet then). R2 moves the device's making behind the RHI
-	void UseContextDevice(H2M::VulkanDevice* device);
+	void UseContextDevice(::VulkanDevice* device);
 
 	Device* CreateDevice(const DeviceDesc& desc);
 

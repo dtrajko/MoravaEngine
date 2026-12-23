@@ -9,23 +9,18 @@
 #include "Renderer/Resources/Camera.h"
 
 
-namespace H2M
+class SceneCamera : public Camera
 {
+public:
+	SceneCamera();
+	virtual ~SceneCamera() = default;
 
-	class SceneCamera : public Camera
-	{
-	public:
-		SceneCamera();
-		virtual ~SceneCamera() = default;
+	void SetOrthographic(float size, float nearClip, float farClip);
+	void SetPerspective(float verticalFOV, float nearClip, float farClip);
 
-		void SetOrthographic(float size, float nearClip, float farClip);
-		void SetPerspective(float verticalFOV, float nearClip, float farClip);
+	virtual void SetViewportSize(float width, float height) override;
 
-		virtual void SetViewportSize(float width, float height) override;
+private:
+	virtual void RecalculateProjection() override;
 
-	private:
-		virtual void RecalculateProjection() override;
-
-	};
-
-}
+};

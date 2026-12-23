@@ -9,7 +9,4 @@
 #include "Core/Assertions.h"
 
 
-namespace H2M
-{
 
-}

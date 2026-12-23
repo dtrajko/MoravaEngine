@@ -9,14 +9,10 @@
 #include "Platform/Vulkan/VulkanChecks.h"
 
 
-namespace H2M {
+class VulkanRendererAPI
+{
+public:
+	VulkanRendererAPI();
+	~VulkanRendererAPI();
 
-	class VulkanRendererAPI
-	{
-	public:
-		VulkanRendererAPI();
-		~VulkanRendererAPI();
-
-	};
-
-}
+};

@@ -43,14 +43,14 @@ enum class MaterialFlagLegacy
 };
 
 
-class MaterialLegacy : public H2M::ShaderMaterial
+class MaterialLegacy : public ShaderMaterial
 {
 public:
 	MaterialLegacy();
 	MaterialLegacy(float specularIntensity, float shininess);
 	MaterialLegacy(glm::vec3 ambient, glm::vec3 diffuse, glm::vec3 specular, float shininess); // based on LearnOpenGL material classint
 	MaterialLegacy(int albedo, int specular, int normal, float shininess); // used in SceneNanosuit
-	MaterialLegacy(H2M::Ref<H2M::Shader> shader); // based on H2M::Material contructor
+	MaterialLegacy(Ref<Shader> shader); // based on Material contructor
 	MaterialLegacy(TextureInfo textureInfoGold, float specularIntensity, float shininess); // PBR/IBL Material Workflow
 	virtual ~MaterialLegacy() override;
 
@@ -71,10 +71,10 @@ public:
 	virtual void Set(const std::string& name, const glm::mat3& value) override {};
 	virtual void Set(const std::string& name, const glm::mat4& value) override {};
 
-	virtual void Set(const std::string& name, const H2M::Ref<H2M::Texture2D>& texture) override {};
-	virtual void Set(const std::string& name, const H2M::Ref<H2M::Texture2D>& texture, uint32_t arrayIndex) override {};
-	virtual void Set(const std::string& name, const H2M::Ref<H2M::TextureCube>& texture) override {};
-	virtual void Set(const std::string& name, const H2M::Ref<H2M::Image2D>& image) override {};
+	virtual void Set(const std::string& name, const Ref<Texture2D>& texture) override {};
+	virtual void Set(const std::string& name, const Ref<Texture2D>& texture, uint32_t arrayIndex) override {};
+	virtual void Set(const std::string& name, const Ref<TextureCube>& texture) override {};
+	virtual void Set(const std::string& name, const Ref<Image2D>& image) override {};
 
 	virtual float GetFloat(const std::string& name) override { return m_Float; }
 	virtual int32_t GetInt(const std::string& name) override { return m_int32_t; }
@@ -86,17 +86,17 @@ public:
 	virtual glm::mat3 GetMatrix3(const std::string& name) override { return m_glm_mat3; }
 	virtual glm::mat4 GetMatrix4(const std::string& name) override { return m_glm_mat4; }
 
-	virtual H2M::Ref<H2M::Texture2D> GetTexture2D(const std::string& name) override { return H2M::Ref<H2M::Texture2D>(); };
-	virtual H2M::Ref<H2M::TextureCube> GetTextureCube(const std::string& name) override { return H2M::Ref<H2M::TextureCube>(); };
+	virtual Ref<Texture2D> GetTexture2D(const std::string& name) override { return Ref<Texture2D>(); };
+	virtual Ref<TextureCube> GetTextureCube(const std::string& name) override { return Ref<TextureCube>(); };
 
-	virtual H2M::Ref<H2M::Texture2D> TryGetTexture2D(const std::string& name) override { return H2M::Ref<H2M::Texture2D>(); };
-	virtual H2M::Ref<H2M::TextureCube> TryGetTextureCube(const std::string& name) override { return H2M::Ref<H2M::TextureCube>(); };
+	virtual Ref<Texture2D> TryGetTexture2D(const std::string& name) override { return Ref<Texture2D>(); };
+	virtual Ref<TextureCube> TryGetTextureCube(const std::string& name) override { return Ref<TextureCube>(); };
 
 	virtual uint32_t GetFlags() const override { return uint32_t(); };
-	virtual bool GetFlag(H2M::MaterialFlag flag) const override { return bool(); }
-	virtual void SetFlag(H2M::MaterialFlag flag, bool value = true) override {}
+	virtual bool GetFlag(MaterialFlag flag) const override { return bool(); }
+	virtual void SetFlag(MaterialFlag flag, bool value = true) override {}
 
-	virtual H2M::Ref<H2M::Shader> GetShader() override { return H2M::Ref<H2M::Shader>(); }
+	virtual Ref<Shader> GetShader() override { return Ref<Shader>(); }
 	virtual const std::string& GetName() const override { return m_Name; }
 
 	/**** END virtual methods defined in HazelMaterial ****/
@@ -106,12 +106,12 @@ public:
 
 	// PBR/IBL Material Workflow
 	void BindTextures(unsigned int slot);
-	inline H2M::Ref<MoravaTexture> GetTextureAlbedo()    const { return m_TextureAlbedo;    };
-	inline H2M::Ref<MoravaTexture> GetTextureNormal()    const { return m_TextureNormal;    };
-	inline H2M::Ref<MoravaTexture> GetTextureMetallic()  const { return m_TextureMetallic;  };
-	inline H2M::Ref<MoravaTexture> GetTextureRoughness() const { return m_TextureRoughness; };
-	inline H2M::Ref<MoravaTexture> GetTextureEmissive()  const { return m_TextureEmissive;  };
-	inline H2M::Ref<MoravaTexture> GetTextureAO()        const { return m_TextureAO;        };
+	inline Ref<MoravaTexture> GetTextureAlbedo()    const { return m_TextureAlbedo;    };
+	inline Ref<MoravaTexture> GetTextureNormal()    const { return m_TextureNormal;    };
+	inline Ref<MoravaTexture> GetTextureMetallic()  const { return m_TextureMetallic;  };
+	inline Ref<MoravaTexture> GetTextureRoughness() const { return m_TextureRoughness; };
+	inline Ref<MoravaTexture> GetTextureEmissive()  const { return m_TextureEmissive;  };
+	inline Ref<MoravaTexture> GetTextureAO()        const { return m_TextureAO;        };
 
 	// From Hazel/Renderer/Material
 	bool GetFlag(MaterialFlagLegacy flag) const { return (uint32_t)flag & m_MaterialFlags; }
@@ -129,14 +129,14 @@ public:
 	float m_SpecularIntensity;
 
 private:
-	H2M::Ref<MoravaTexture> m_TextureAlbedo;
-	H2M::Ref<MoravaTexture> m_TextureNormal;
-	H2M::Ref<MoravaTexture> m_TextureMetallic;
-	H2M::Ref<MoravaTexture> m_TextureRoughness;
-	H2M::Ref<MoravaTexture> m_TextureEmissive;
-	H2M::Ref<MoravaTexture> m_TextureAO;
+	Ref<MoravaTexture> m_TextureAlbedo;
+	Ref<MoravaTexture> m_TextureNormal;
+	Ref<MoravaTexture> m_TextureMetallic;
+	Ref<MoravaTexture> m_TextureRoughness;
+	Ref<MoravaTexture> m_TextureEmissive;
+	Ref<MoravaTexture> m_TextureAO;
 
-	H2M::Ref<MoravaTexture> m_TexturePlaceholder;
+	Ref<MoravaTexture> m_TexturePlaceholder;
 
 	std::map<int, MapType> m_Maps;
 
@@ -154,7 +154,7 @@ private:
 
 	// From Hazel/Renderer/Material
 	uint32_t m_MaterialFlags;
-	H2M::Ref<H2M::Shader> m_Shader;
+	Ref<Shader> m_Shader;
 
 	float m_Float;
 	int32_t m_int32_t;

@@ -192,7 +192,7 @@ void RenderTexture::CreateTexture()
 				pixel[3] = 1.0f;
 			}
 		}
-		m_Texture = H2M::Texture2D::Create(H2M::ImageFormat::RGBA32F, width, height, pixels.data());
+		m_Texture = Texture2D::Create(ImageFormat::RGBA32F, width, height, pixels.data());
 	}
 	else
 	{
@@ -210,7 +210,7 @@ void RenderTexture::CreateTexture()
 				pixel[3] = 255;
 			}
 		}
-		m_Texture = H2M::Texture2D::Create(H2M::ImageFormat::SRGB, width, height, pixels.data());
+		m_Texture = Texture2D::Create(ImageFormat::SRGB, width, height, pixels.data());
 	}
 	if (m_Texture)
 	{

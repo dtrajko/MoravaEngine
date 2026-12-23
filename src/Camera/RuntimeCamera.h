@@ -6,15 +6,15 @@
 /**
  * RuntimeCamera bundles Camera and CameraController and shares the interface with EditorCamera  
  */
-class RuntimeCamera : public H2M::Camera
+class RuntimeCamera : public Camera
 {
 public:
 	RuntimeCamera();
 	RuntimeCamera(glm::vec3 position, float yaw, float pitch, float fovDegrees, float aspectRatio, float moveSpeed, float turnSpeed);
 	~RuntimeCamera();
 
-	virtual void OnUpdate(H2M::Timestep ts) override;
-	virtual void OnEvent(H2M::Event& e) override;
+	virtual void OnUpdate(Timestep ts) override;
+	virtual void OnEvent(Event& e) override;
 	virtual void SetViewportSize(float width, float height) override;
 
 	virtual void SetPitch(float pitch) override;

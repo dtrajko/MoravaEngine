@@ -49,7 +49,7 @@ static void StartRenaming(EntityID entity)
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EntityID target, H2M::Ref<Material> material)
+void AssignMaterialToDropTarget(EntityID target, Ref<Material> material)
 {
 	const bool toSelection = s_EditorSelection.IsSelected(target) && s_EditorSelection.GetAll().size() > 1;
 	const std::vector<EntityID> targets = toSelection ? s_EditorSelection.GetAll() : std::vector<EntityID>{ target };

@@ -9,8 +9,4 @@
 #include <stdint.h>
 
 
-namespace H2M {
-
-	// using uint32_t = uint32_t;
-
-}
+// using uint32_t = uint32_t;

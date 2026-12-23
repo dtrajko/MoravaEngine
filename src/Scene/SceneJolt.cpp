@@ -308,7 +308,7 @@ void SceneJolt::UpdateImGui(float timestep, Window* mainWindow)
 }
 
 void SceneJolt::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-	std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+	std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
 	glm::mat4 model;
 	for (JPH::BodyID sphere : m_Spheres)

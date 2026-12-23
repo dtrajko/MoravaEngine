@@ -55,11 +55,11 @@ void ProcessRenderTextureChanges()
 
 		// The materials that show it get its new texture (they hold the old one)
 		uint32_t maps = 0;
-		for (H2M::Ref<Material> material : MaterialLibrary::GetMaterials())
+		for (Ref<Material> material : MaterialLibrary::GetMaterials())
 		{
 			for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 			{
-				const H2M::Ref<H2M::Texture2D> map = material->GetMap(slot);
+				const Ref<Texture2D> map = material->GetMap(slot);
 				if (map && map != renderTexture->GetTexture() && map->GetPath() == renderTexture->GetFilePath())
 				{
 					material->SetMap(slot, renderTexture->GetTexture());

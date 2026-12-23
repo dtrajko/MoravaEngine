@@ -37,9 +37,9 @@ private:
 
 	uint32_t m_NoiseTexture;
 
-	H2M::Ref<MoravaShader> m_ShaderSSAO;
+	Ref<MoravaShader> m_ShaderSSAO;
 
-	H2M::Ref<QuadSSAO> m_QuadSSAO;
+	Ref<QuadSSAO> m_QuadSSAO;
 
 	std::vector<glm::vec3> m_SSAO_Kernel;
 

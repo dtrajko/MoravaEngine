@@ -36,47 +36,47 @@ void RendererEditor::SetUniforms()
 
 void RendererEditor::SetShaders()
 {
-    H2M::Ref<OpenGLMoravaShader> shaderEditor = MoravaShader::Create(SHADERS_DIR "/editor_object.vs", SHADERS_DIR "/editor_object.fs");
+    Ref<OpenGLMoravaShader> shaderEditor = MoravaShader::Create(SHADERS_DIR "/editor_object.vs", SHADERS_DIR "/editor_object.fs");
     RendererBasic::GetShaders().insert(std::make_pair("editor_object", shaderEditor));
     Log::GetLogger()->info("RendererEditor: shaderEditor compiled [programID={0}]", shaderEditor->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderEditorPBR = MoravaShader::Create(SHADERS_DIR "/editor_object.vs", SHADERS_DIR "/PBR/editor_object_pbr.fs");
+    Ref<OpenGLMoravaShader> shaderEditorPBR = MoravaShader::Create(SHADERS_DIR "/editor_object.vs", SHADERS_DIR "/PBR/editor_object_pbr.fs");
     RendererBasic::GetShaders().insert(std::make_pair("editor_object_pbr", shaderEditorPBR));
     Log::GetLogger()->info("RendererEditor: shaderEditorPBR compiled [programID={0}]", shaderEditorPBR->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderSkinning = MoravaShader::Create(SHADERS_DIR "/OGLdev/skinning.vs", SHADERS_DIR "/OGLdev/skinning.fs");
+    Ref<OpenGLMoravaShader> shaderSkinning = MoravaShader::Create(SHADERS_DIR "/OGLdev/skinning.vs", SHADERS_DIR "/OGLdev/skinning.fs");
     RendererBasic::GetShaders().insert(std::make_pair("skinning", shaderSkinning));
     Log::GetLogger()->info("RendererEditor: shaderSkinning compiled [programID={0}]", shaderSkinning->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderHybridAnimPBR = MoravaShader::Create(SHADERS_DIR "/HybridAnimPBR.vs", SHADERS_DIR "/HybridAnimPBR.fs");
+    Ref<OpenGLMoravaShader> shaderHybridAnimPBR = MoravaShader::Create(SHADERS_DIR "/HybridAnimPBR.vs", SHADERS_DIR "/HybridAnimPBR.fs");
     RendererBasic::GetShaders().insert(std::make_pair("hybrid_anim_pbr", shaderHybridAnimPBR));
     Log::GetLogger()->info("RendererEditor: shaderHybridAnimPBR compiled [programID={0}]", shaderHybridAnimPBR->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderShadowMap = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
+    Ref<OpenGLMoravaShader> shaderShadowMap = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
     RendererBasic::GetShaders().insert(std::make_pair("shadow_map", shaderShadowMap));
     Log::GetLogger()->info("RendererEditor: shaderShadowMap compiled [programID={0}]", shaderShadowMap->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderOmniShadowMap = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
+    Ref<OpenGLMoravaShader> shaderOmniShadowMap = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
     RendererBasic::GetShaders().insert(std::make_pair("omni_shadow_map", shaderOmniShadowMap));
     Log::GetLogger()->info("RendererEditor: shaderOmniShadowMap compiled [programID={0}]", shaderOmniShadowMap->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/water.vert", SHADERS_DIR "/water.frag");
+    Ref<OpenGLMoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/water.vert", SHADERS_DIR "/water.frag");
     RendererBasic::GetShaders().insert(std::make_pair("water", shaderWater));
     Log::GetLogger()->info("RendererEditor: shaderWater compiled [programID={0}]", shaderWater->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderBackground = MoravaShader::Create(SHADERS_DIR "/LearnOpenGL/2.2.2.background.vs", SHADERS_DIR "/LearnOpenGL/2.2.2.background.fs");
+    Ref<OpenGLMoravaShader> shaderBackground = MoravaShader::Create(SHADERS_DIR "/LearnOpenGL/2.2.2.background.vs", SHADERS_DIR "/LearnOpenGL/2.2.2.background.fs");
     RendererBasic::GetShaders().insert(std::make_pair("background", shaderBackground));
     Log::GetLogger()->info("RendererEditor: shaderBackground compiled [programID={0}]", shaderBackground->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderBasic = MoravaShader::Create(SHADERS_DIR "/basic.vs", SHADERS_DIR "/basic.fs");
+    Ref<OpenGLMoravaShader> shaderBasic = MoravaShader::Create(SHADERS_DIR "/basic.vs", SHADERS_DIR "/basic.fs");
     RendererBasic::GetShaders().insert(std::make_pair("basic", shaderBasic));
     Log::GetLogger()->info("RendererEditor: shaderBasic compiled [programID={0}]", shaderBasic->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderGizmo = MoravaShader::Create(SHADERS_DIR "/gizmo.vs", SHADERS_DIR "/gizmo.fs");
+    Ref<OpenGLMoravaShader> shaderGizmo = MoravaShader::Create(SHADERS_DIR "/gizmo.vs", SHADERS_DIR "/gizmo.fs");
     RendererBasic::GetShaders().insert(std::make_pair("gizmo", shaderGizmo));
     Log::GetLogger()->info("RendererEditor: shaderGizmo compiled [programID={0}]", shaderGizmo->GetProgramID());
 
-    H2M::Ref<OpenGLMoravaShader> shaderGlass = MoravaShader::Create(SHADERS_DIR "/glass.vs", SHADERS_DIR "/glass.fs");
+    Ref<OpenGLMoravaShader> shaderGlass = MoravaShader::Create(SHADERS_DIR "/glass.vs", SHADERS_DIR "/glass.fs");
     RendererBasic::GetShaders().insert(std::make_pair("glass", shaderGlass));
     Log::GetLogger()->info("RendererEditor: shaderGlass compiled [programID={0}]", shaderGlass->GetProgramID());
 
@@ -114,7 +114,7 @@ void RendererEditor::RenderPassShadow(Window* mainWindow, AppScene* scene, glm::
     if (!LightManager::directionalLight.GetEnabled()) return;
     if (LightManager::directionalLight.GetShadowMap() == nullptr) return;
 
-    H2M::Ref<OpenGLMoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
+    Ref<OpenGLMoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
     shaderShadowMap->Bind();
 
     DirectionalLightLegacy* light = &LightManager::directionalLight;
@@ -141,7 +141,7 @@ void RendererEditor::RenderPassOmniShadow(PointLightLegacy* light, Window* mainW
 {
     if (!scene->GetSettings().enableOmniShadows) return;
 
-    H2M::Ref<MoravaShader> shaderOmniShadow = RendererBasic::GetShaders()["omni_shadow_map"];
+    Ref<MoravaShader> shaderOmniShadow = RendererBasic::GetShaders()["omni_shadow_map"];
     shaderOmniShadow->Bind();
 
     glViewport(0, 0, light->GetShadowMap()->GetShadowWidth(), light->GetShadowMap()->GetShadowHeight());
@@ -175,7 +175,7 @@ void RendererEditor::RenderPassWaterReflection(Window* mainWindow, AppScene* sce
     // Clear the window
     RendererBasic::Clear();
 
-    H2M::Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
+    Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
     shaderEditor->Bind();
     shaderEditor->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderEditor->SetMat4("projection", projectionMatrix);
@@ -183,7 +183,7 @@ void RendererEditor::RenderPassWaterReflection(Window* mainWindow, AppScene* sce
     shaderEditor->SetMat4("dirLightTransform", LightManager::directionalLight.CalculateLightTransform());
     shaderEditor->SetFloat4("clipPlane", glm::vec4(0.0f, 1.0f, 0.0f, -scene->GetWaterManager()->GetWaterHeight())); // reflection clip plane
     
-    H2M::Ref<MoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
+    Ref<MoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
     shaderEditorPBR->Bind();
     shaderEditorPBR->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderEditorPBR->SetMat4("projection", projectionMatrix);
@@ -191,13 +191,13 @@ void RendererEditor::RenderPassWaterReflection(Window* mainWindow, AppScene* sce
     shaderEditorPBR->SetMat4("dirLightTransform", LightManager::directionalLight.CalculateLightTransform());
     shaderEditorPBR->SetFloat4("clipPlane", glm::vec4(0.0f, 1.0f, 0.0f, -scene->GetWaterManager()->GetWaterHeight())); // reflection clip plane
 
-    H2M::Ref<MoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
+    Ref<MoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
     shaderSkinning->Bind();
     shaderSkinning->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderSkinning->SetMat4("projection", projectionMatrix);
     shaderSkinning->SetFloat4("clipPlane", glm::vec4(0.0f, 1.0f, 0.0f, -scene->GetWaterManager()->GetWaterHeight())); // reflection clip plane
 
-    H2M::Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
+    Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
     shaderHybridAnimPBR->Bind();
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", projectionMatrix * scene->GetCamera()->GetViewMatrix());
 
@@ -221,7 +221,7 @@ void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, AppScene* sce
     // Clear the window
     RendererBasic::Clear();
 
-    H2M::Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
+    Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
     shaderEditor->Bind();
     shaderEditor->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderEditor->SetMat4("projection", projectionMatrix);
@@ -229,7 +229,7 @@ void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, AppScene* sce
     shaderEditor->SetMat4("dirLightTransform", LightManager::directionalLight.CalculateLightTransform());
     shaderEditor->SetFloat4("clipPlane", glm::vec4(0.0f, -1.0f, 0.0f, scene->GetWaterManager()->GetWaterHeight())); // refraction clip plane
 
-    H2M::Ref<OpenGLMoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
+    Ref<OpenGLMoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
     shaderEditorPBR->Bind();
     shaderEditorPBR->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderEditorPBR->SetMat4("projection", projectionMatrix);
@@ -237,13 +237,13 @@ void RendererEditor::RenderPassWaterRefraction(Window* mainWindow, AppScene* sce
     shaderEditorPBR->SetMat4("dirLightTransform", LightManager::directionalLight.CalculateLightTransform());
     shaderEditorPBR->SetFloat4("clipPlane", glm::vec4(0.0f, -1.0f, 0.0f, scene->GetWaterManager()->GetWaterHeight())); // refraction clip plane
 
-    H2M::Ref<OpenGLMoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
+    Ref<OpenGLMoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
     shaderSkinning->Bind();
     shaderSkinning->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderSkinning->SetMat4("projection", projectionMatrix);
     shaderSkinning->SetFloat4("clipPlane", glm::vec4(0.0f, -1.0f, 0.0f, scene->GetWaterManager()->GetWaterHeight())); // refraction clip plane
 
-    H2M::Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
+    Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
     shaderHybridAnimPBR->Bind();
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", projectionMatrix * scene->GetCamera()->GetViewMatrix());
 
@@ -315,7 +315,7 @@ void RendererEditor::RenderWaterEffects(float deltaTime, Window* mainWindow, App
 void RendererEditor::RenderPassMain(Window* mainWindow, AppScene* scene, glm::mat4 projectionMatrix)
 {
     SceneEditor* sceneEditor = (SceneEditor*)scene;
-    H2M::Ref<MoravaFramebuffer> renderFramebuffer;
+    Ref<MoravaFramebuffer> renderFramebuffer;
 
     if (m_IsViewportEnabled)
     {
@@ -366,7 +366,7 @@ void RendererEditor::RenderPassMain(Window* mainWindow, AppScene* scene, glm::ma
 void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projectionMatrix)
 {
     /**** Begin editor_object ****/
-    H2M::Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
+    Ref<OpenGLMoravaShader> shaderEditor = RendererBasic::GetShaders()["editor_object"];
     shaderEditor->Bind();
 
     shaderEditor->SetMat4("model", glm::mat4(1.0f));
@@ -476,7 +476,7 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
 
     /**** Begin editor_object_pbr ****/
     // Init shaderEditorPBR
-    H2M::Ref<OpenGLMoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
+    Ref<OpenGLMoravaShader> shaderEditorPBR = RendererBasic::GetShaders()["editor_object_pbr"];
     shaderEditorPBR->Bind();
 
     // initialize static shader uniforms before rendering
@@ -567,7 +567,7 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
     /**** End editor_object_pbr ****/
 
     /**** Begin skinning ****/
-    H2M::Ref<OpenGLMoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
+    Ref<OpenGLMoravaShader> shaderSkinning = RendererBasic::GetShaders()["skinning"];
     shaderSkinning->Bind();
 
     shaderSkinning->SetMat4("view", scene->GetCamera()->GetViewMatrix());
@@ -592,7 +592,7 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
     /**** End skinning ****/
 
     /**** Begin Hybrid Anim PBR ****/
-    H2M::Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
+    Ref<OpenGLMoravaShader> shaderHybridAnimPBR = RendererBasic::GetShaders()["hybrid_anim_pbr"];
     shaderHybridAnimPBR->Bind();
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", *projectionMatrix * scene->GetCamera()->GetViewMatrix());
     shaderHybridAnimPBR->SetFloat3("u_CameraPosition", scene->GetCamera()->GetPosition());
@@ -621,21 +621,21 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
     /**** End Hybrid Anim PBR ****/
 
     /**** Begin shadow_map ****/
-    H2M::Ref<OpenGLMoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
+    Ref<OpenGLMoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
     shaderShadowMap->Bind();
     shaderShadowMap->SetMat4("u_DirLightTransform", LightManager::directionalLight.CalculateLightTransform());
     shaderShadowMap->SetBool("u_Animated", false);
     /**** End shadow_map ****/
 
     /**** Begin omni_shadow_map ****/
-    H2M::Ref<OpenGLMoravaShader> shaderOmniShadowMap = RendererBasic::GetShaders()["omni_shadow_map"];
+    Ref<OpenGLMoravaShader> shaderOmniShadowMap = RendererBasic::GetShaders()["omni_shadow_map"];
     shaderOmniShadowMap->Bind();
     shaderOmniShadowMap->SetFloat3("lightPosition", LightManager::directionalLight.GetPosition());
     shaderOmniShadowMap->SetFloat("farPlane", scene->GetSettings().farPlane);
     /**** End omni_shadow_map ****/
 
     /**** Begin shaderWater ****/
-    H2M::Ref<OpenGLMoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
+    Ref<OpenGLMoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
     shaderWater->Bind();
 
     shaderWater->SetMat4("projection", *projectionMatrix);
@@ -652,21 +652,21 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
     /**** End shaderWater ****/
 
     /**** Begin Background shader ****/
-    H2M::Ref<OpenGLMoravaShader> shaderBackground = RendererBasic::GetShaders()["background"];
+    Ref<OpenGLMoravaShader> shaderBackground = RendererBasic::GetShaders()["background"];
     shaderBackground->Bind();
     shaderBackground->SetMat4("projection", *projectionMatrix);
     shaderBackground->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     /**** End Background shader ****/
 
     /**** Begin of shaderBasic ****/
-    H2M::Ref<OpenGLMoravaShader> shaderBasic = RendererBasic::GetShaders()["basic"];
+    Ref<OpenGLMoravaShader> shaderBasic = RendererBasic::GetShaders()["basic"];
     shaderBasic->Bind();
     shaderBasic->SetMat4("projection", *projectionMatrix);
     shaderBasic->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     /**** End of shaderBasic ****/
 
     /**** Begin gizmo shader ****/
-    H2M::Ref<OpenGLMoravaShader> shaderGizmo = RendererBasic::GetShaders()["gizmo"];
+    Ref<OpenGLMoravaShader> shaderGizmo = RendererBasic::GetShaders()["gizmo"];
     shaderGizmo->Bind();
     // shaderGizmo->SetMat4("projection", *projectionMatrix);
 
@@ -692,7 +692,7 @@ void RendererEditor::RenderStageSetUniforms(AppScene* scene, glm::mat4* projecti
     /**** End gizmo shader ****/
 
     /**** Begin glass ****/
-    H2M::Ref<OpenGLMoravaShader> shaderGlass = RendererBasic::GetShaders()["glass"];
+    Ref<OpenGLMoravaShader> shaderGlass = RendererBasic::GetShaders()["glass"];
     shaderGlass->Bind();
     shaderGlass->SetMat4("view", scene->GetCamera()->GetViewMatrix());
     shaderGlass->SetMat4("projection", *projectionMatrix);

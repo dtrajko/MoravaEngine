@@ -167,8 +167,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   renames, in five PRs: H1 (the old classes give up the plain names) built 2026-12-22 on branch <code>rename-h1</code>
   (<a href="#h1-built">H1 as built</a>), merged; H2 (the core and the macros, <a href="#h2-built">as built</a>), merged;
   H3 (the renderer and its folder, <a href="#h3-built">as built</a>), merged; H4 (the scene, its components, the models,
-  <a href="#h4-built">as built</a>), merged; H5 (the editor, the platform layer, the namespace): its first part built 2026-12-23
-  on branch <code>rename-h5</code> (<a href="#h5-built">as built</a>); then its second part, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  <a href="#h4-built">as built</a>), merged; H5 (the editor, the platform layer, the namespace): its first part
+  (<a href="#h5-built">as built</a>) merged, its second, the namespace, built 2026-12-23 on branch
+  <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): H is complete. Next <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -214,7 +215,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
     <li class="sub2"><a href="#h3-built">H3 the renderer and its folder</a></li>
     <li class="sub2"><a href="#h4-built">H4 the scene, the components and the models</a></li>
-    <li class="sub2"><a href="#h5-built">H5 the editor, the platform layer, the namespace</a></li>
+    <li class="sub2"><a href="#h5-built">H5 the editor, the platform layer</a></li>
+    <li class="sub2"><a href="#h5-namespace-built">H5 the namespace</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1566,6 +1568,31 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Left, the second part</b>: the namespace <code>H2M</code>. Two clashes: <code>Ref</code> (Hazel's counted pointer
         and the <code>std::shared_ptr</code> alias in <code>Core/Base.h</code>) and <code>BoneInfo</code> (the model's and the
         old <code>SkinnedMesh</code>'s).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="h5-namespace-built"><b>As built: H5, second part (2026-12-23, branch rename-h5-namespace) <a class="permalink" href="#h5-namespace-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The namespace <code>H2M</code> is gone</b>: 190 blocks in 516 files, their bodies one tab to the left, the
+        <code>H2M::</code> qualifications dropped, by <code>Tools/Refactoring/remove_namespace.py</code>. Git shows the
+        change without the moved lines with <code>git diff -w</code>.</li>
+      <li><b><code>::Name</code> where another class has the plain name nearer</b> (164 places): in <code>src/RHI</code>
+        (<code>RHI::Vulkan</code> has its own <code>VulkanDevice</code>, <code>VulkanShader</code>...) and in classes with a
+        type or a member of that name.</li>
+      <li><b>One <code>Ref</code></b>, the counted pointer of <code>Core/Ref.h</code>. The aliases of
+        <code>std::shared_ptr</code> and <code>std::unique_ptr</code> in <code>Core/Base.h</code> are removed; the old
+        OpenGL and DirectX 11 code that used them says <code>std::shared_ptr</code> itself.</li>
+      <li><b>Other clashes</b>: the old <code>SkinnedMesh</code>'s <code>BoneInfo</code> is <code>BoneInfoLegacy</code>, the
+        event categories' <code>None</code> <code>EventCategoryNone</code>. Two duplicate helpers removed:
+        <code>VulkanImageFormat</code> in <code>VulkanMoravaTexture.cpp</code> (unused) and <code>IsDepthFormat</code> in
+        <code>DX11Framebuffer.cpp</code> (the same as <code>Image.h</code>'s).</li>
+      <li><b><code>spirv_glsl.hpp</code> comes before the engine's headers</b> in the three shader classes: SPIRV-Cross has a
+        <code>using namespace spv</code> in its own headers, and its <code>ImageFormat</code> would be ambiguous with the
+        engine's.</li>
+      <li><b>Kept</b>: <code>@package H2M</code> in the headers of the files that came from Hazel (author and licence).</li>
+      <li><b>Checked</b>: built for Vulkan (editor and player), OpenGL and DirectX 11; GCC (236 sources, 317 compiles for
+        Vulkan and OpenGL); <code>vulkan-free-check.sh</code> (91 files); synchronization validation without messages (the
+        editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and the Sample's Level2); the Racing lap (checkpoint 1
+        at 14.783 s); the 14 Outpost test sections: 14 failures, all among H4's 15.</li>
     </ul>
   </div>
 </section>

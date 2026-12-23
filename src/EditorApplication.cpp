@@ -235,15 +235,15 @@ SceneProperties EditorApplication::CreateScene()
 	return sceneProperties;
 }
 
-H2M::RendererAPI* EditorApplication::CreateRendererAPI()
+RendererAPI* EditorApplication::CreateRendererAPI()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return new H2M::OpenGLRenderer();
+		case RendererAPIType::OpenGL: return new OpenGLRenderer();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan:
+		case RendererAPIType::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
 				case SceneName::ENV_MAP_VULKAN: return new Renderer();
@@ -252,24 +252,24 @@ H2M::RendererAPI* EditorApplication::CreateRendererAPI()
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11: return new DX11Renderer();
+		case RendererAPIType::DX11: return new DX11Renderer();
 #endif
 		default: break;
 	}
 	return nullptr;
 }
 
-H2M::ImGuiLayer* EditorApplication::CreateImGuiLayer()
+ImGuiLayer* EditorApplication::CreateImGuiLayer()
 {
-	return H2M::ImGuiLayer::Create();
+	return ImGuiLayer::Create();
 }
 
 void EditorApplication::PushLayers(Application& application)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan:
+		case RendererAPIType::Vulkan:
 			switch (application.GetSceneProperties().Name)
 			{
 				case SceneName::ENV_MAP_VULKAN:
@@ -283,7 +283,7 @@ void EditorApplication::PushLayers(Application& application)
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:
+		case RendererAPIType::DX11:
 			application.PushLayer(new DX11TestLayer("DX11TestLayer"));
 			break;
 #endif
@@ -294,10 +294,10 @@ void EditorApplication::PushLayers(Application& application)
 void EditorApplication::Draw()
 {
 	AppScene* scene = Application::Get()->GetScene();
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan:
+		case RendererAPIType::Vulkan:
 			switch (Application::Get()->GetSceneProperties().Name)
 			{
 				case SceneName::ENV_MAP_VULKAN:
@@ -308,7 +308,7 @@ void EditorApplication::Draw()
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:
+		case RendererAPIType::DX11:
 			DX11Renderer::Draw(scene->GetCamera());
 			break;
 #endif
@@ -320,7 +320,7 @@ void EditorApplication::Draw()
 bool EditorApplication::OnCloseRequested()
 {
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
 		Editor::RequestExit();
 		return false;
@@ -332,7 +332,7 @@ bool EditorApplication::OnCloseRequested()
 void EditorApplication::OnWindowResize(uint32_t width, uint32_t height)
 {
 #if defined(GRAPHICS_API_DIRECTX11)
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::DX11)
+	if (RendererAPI::Current() == RendererAPIType::DX11)
 	{
 		DX11Renderer::OnResize(width, height);
 	}

@@ -36,7 +36,7 @@ namespace PassHelpers
 	struct DrawState;
 }
 
-class Renderer : public H2M::RendererAPI
+class Renderer : public RendererAPI
 {
 public:
 	// Made before the shaders are loaded (RenderServices::Init): declares the shared binding layouts (Bindings)
@@ -48,30 +48,30 @@ public:
 	virtual void BeginFrame() override;
 	virtual void EndFrame() override;
 
-	virtual void BeginRenderPass(const H2M::Ref<H2M::RenderPass>& renderPass) override;
+	virtual void BeginRenderPass(const Ref<RenderPass>& renderPass) override;
 	virtual void EndRenderPass() override;
-	virtual void SubmitFullscreenQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material) override;
+	virtual void SubmitFullscreenQuad(Ref<::Pipeline> pipeline, Ref<ShaderMaterial> material) override;
 
-	virtual void SetSceneEnvironment(H2M::Ref<H2M::Environment> environment, H2M::Ref<H2M::Image2D> shadow) override;
+	virtual void SetSceneEnvironment(Ref<Environment> environment, Ref<Image2D> shadow) override;
 
-	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> model, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> model, const glm::mat4& transform) override;
-	virtual void RenderQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material, const glm::mat4& transform) override;
+	virtual void RenderMesh(Ref<::Pipeline> pipeline, Ref<::Model> model, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(Ref<::Pipeline> pipeline, Ref<::Model> model, const glm::mat4& transform) override;
+	virtual void RenderQuad(Ref<::Pipeline> pipeline, Ref<ShaderMaterial> material, const glm::mat4& transform) override;
 
-	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveType type, bool depthTest = true) override;
-	virtual void DrawLines(H2M::Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount) override;
+	virtual void DrawIndexed(uint32_t indexCount, PrimitiveType type, bool depthTest = true) override;
+	virtual void DrawLines(Ref<VertexArray> vertexArray, uint32_t vertexCount) override;
 
 	virtual void SetLineWidth(float width) override;
 
-	virtual std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> CreateEnvironmentMap(const std::string& filepath) override;
+	virtual std::pair<Ref<TextureCube>, Ref<TextureCube>> CreateEnvironmentMap(const std::string& filepath) override;
 
-	virtual H2M::RendererCapabilities GetCapabilities() override;
+	virtual RendererCapabilities GetCapabilities() override;
 
 	// materials: the Material Library material of each mesh (same order as the model's meshes)
 	// previousMeshTransforms: where each mesh of the model was drawn in the previous frame, for the motion vectors (empty: where
 	// it's drawn now). hiddenInMainView: not in the main view's passes (ModelComponent::HiddenInMainView). viewModel: a view
 	// model (ModelComponent::ViewModel): while SetViewModelView is active only in the main view, with the view models' camera
-	static void SubmitModelTemp(const H2M::Ref<H2M::Model>& model, const glm::mat4& transform, const std::vector<H2M::Ref<Material>>& materials,
+	static void SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& transform, const std::vector<Ref<Material>>& materials,
 		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from Renderer
 	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from Renderer
 	static uint32_t GetViewportWidth();                                                                    // to be removed from Renderer
@@ -85,7 +85,7 @@ public:
 
 	static void RenderSkybox(PassHelpers::DrawState& state); // the main view's, in its scene pass
 
-	static void Draw(H2M::Camera* camera); // TODO: there should be no parameters
+	static void Draw(::Camera* camera); // TODO: there should be no parameters
 
 	// The scene Draw draws, how (the settings saved with it) and what the view shows besides it (debug views, the
 	// selection): its owner's, read at the start of every Draw. The owner changes the scene only between frames.
@@ -221,10 +221,10 @@ public:
 
 	static int32_t& GetSelectedDrawCall();
 
-	static void SetCamera(H2M::Camera& camera);
+	static void SetCamera(::Camera& camera);
 
 	/**** BEGIN methods moved from VulkanTestLayer to Renderer ****/
-	static H2M::SceneRendererOptionsLegacy& GetOptions(); // moved from VulkanTestLayer to Renderer
+	static SceneRendererOptionsLegacy& GetOptions(); // moved from VulkanTestLayer to Renderer
 	/**** END methods moved from VulkanTestLayer to Renderer ****/
 
 public:

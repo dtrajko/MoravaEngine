@@ -48,7 +48,7 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 {
 	TerrainComponent::LayerMaterial& slot = terrain.Layers[layer];
 	const auto& materials = MaterialLibrary::GetMaterials();
-	auto assign = [&](const H2M::Ref<Material>& material)
+	auto assign = [&](const Ref<Material>& material)
 	{
 		slot.Material = material;
 		slot.ID = material ? material->GetID() : 0;
@@ -62,7 +62,7 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 	{
 		if (ImGui::Selectable("(none: a plain color)", !slot.Material))
 		{
-			assign(H2M::Ref<Material>());
+			assign(Ref<Material>());
 		}
 		for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 		{

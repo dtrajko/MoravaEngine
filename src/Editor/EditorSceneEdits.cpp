@@ -140,7 +140,7 @@ EntityID CreateCameraAtView(const std::string& name)
 	return entity;
 }
 
-void UpdateEditorCamera(H2M::Camera* camera)
+void UpdateEditorCamera(Camera* camera)
 {
 	if (s_PendingEditorView)
 	{
@@ -176,7 +176,7 @@ void UpdateEditorCamera(H2M::Camera* camera)
 void SetPartMatrix(EntityID partEntity, const glm::mat4& matrix)
 {
 	MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(partEntity);
-	H2M::Ref<H2M::Model> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
+	Ref<Model> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
 	if (!part || !model || part->MeshIndex >= model->GetMeshes().size())
 	{
 		return;
@@ -197,7 +197,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 	{
 		return;
 	}
-	H2M::Ref<H2M::Model> model = s_Scene.Get<ModelComponent>(entity).Model;
+	Ref<Model> model = s_Scene.Get<ModelComponent>(entity).Model;
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(entity);
 
 	if (groundPosition)
@@ -208,7 +208,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 		for (auto& mesh : model->GetMeshes())
 		{
 			glm::mat4 meshTransform = GetMeshTransform(model, mesh, glm::mat4(1.0f));
-			const H2M::AABB& box = mesh->BoundingBox;
+			const AABB& box = mesh->BoundingBox;
 			for (int corner = 0; corner < 8; corner++)
 			{
 				glm::vec3 point((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z);
@@ -419,9 +419,9 @@ bool GetSceneModelBounds(glm::vec3& boundsMin, glm::vec3& boundsMax)
 	bool any = false;
 	for (EntityID entity : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::Model> model = GetModel(s_Scene, entity);
+		Ref<Model> model = GetModel(s_Scene, entity);
 		const glm::mat4 world = s_Scene.GetWorldTransform(entity);
-		for (const H2M::Ref<H2M::MeshPart>& mesh : model->GetMeshes())
+		for (const Ref<MeshPart>& mesh : model->GetMeshes())
 		{
 			const glm::mat4 transform = GetMeshTransform(model, mesh, world);
 			for (int c = 0; c < 8; c++)

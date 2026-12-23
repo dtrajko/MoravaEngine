@@ -6,7 +6,7 @@
 #include "glm/glm.hpp"
 
 
-class FlyCamera : public H2M::SceneCamera
+class FlyCamera : public SceneCamera
 {
 
 public:
@@ -15,8 +15,8 @@ public:
 	FlyCamera(glm::vec3 position, float yaw, float pitch, float fovDegrees, float aspectRatio, float moveSpeed, float turnSpeed);
 	~FlyCamera();
 
-	virtual void OnUpdate(H2M::Timestep ts) override;
-	virtual void OnEvent(H2M::Event& e) override;
+	virtual void OnUpdate(Timestep ts) override;
+	virtual void OnEvent(Event& e) override;
 
 	virtual void SetViewportSize(float width, float height) override;
 	virtual void SetPitch(float pitch) override;

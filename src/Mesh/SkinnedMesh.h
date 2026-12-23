@@ -36,12 +36,12 @@ enum VB_TYPES {
     NUM_VBs
 };
 
-struct BoneInfo
+struct BoneInfoLegacy
 {
     glm::mat4 BoneOffset;
     glm::mat4 FinalTransformation;
 
-    BoneInfo()
+    BoneInfoLegacy()
     {
         BoneOffset = glm::mat4(0.0f);
         FinalTransformation = glm::mat4(0.0f);
@@ -116,11 +116,11 @@ private:
     };
 
     std::vector<MeshEntry> m_Entries;
-    std::vector<H2M::Ref<MoravaTexture>> m_Textures;
+    std::vector<Ref<MoravaTexture>> m_Textures;
 
     std::map<std::string, unsigned int> m_BoneMapping; // maps a bone name to its index
     unsigned int m_NumBones = 0;
-    std::vector<BoneInfo> m_BoneInfo;
+    std::vector<BoneInfoLegacy> m_BoneInfo;
     glm::mat4 m_GlobalInverseTransform;
 
     const aiScene* m_pScene;

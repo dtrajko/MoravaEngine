@@ -512,7 +512,7 @@ void OnImGuiRenderRendererStats()
 	uint64_t triangleCount = 0;
 	for (EntityID model : GetModels(s_Scene))
 	{
-		if (H2M::Ref<H2M::Model> modelRef = GetModel(s_Scene, model))
+		if (Ref<Model> modelRef = GetModel(s_Scene, model))
 		{
 			modelCount++;
 			for (const auto& mesh : modelRef->GetMeshes())

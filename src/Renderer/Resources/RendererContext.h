@@ -14,24 +14,19 @@
 class Window;
 struct GLFWwindow;
 
-namespace H2M
+class RendererContext : public RefCounted
 {
+public:
+	RendererContext() = default;
+	virtual ~RendererContext() = default;
 
-	class RendererContext : public RefCounted
-	{
-	public:
-		RendererContext() = default;
-		virtual ~RendererContext() = default;
+	virtual void Init() = 0;
 
-		virtual void Init() = 0;
+	static Ref<RendererContext> Create(Window* window);
 
-		static Ref<RendererContext> Create(Window* window);
+	// virtual void Create() = 0;                               // TODO: remove the method (replace with Init)
+	virtual void SwapBuffers() = 0;                             // TODO: remove the method
+	virtual void OnResize(uint32_t width, uint32_t height) = 0; // TODO: remove the method
+	virtual void BeginFrame() = 0;                              // TODO: remove the method
 
-		// virtual void Create() = 0;                               // TODO: remove the method (replace with Init)
-		virtual void SwapBuffers() = 0;                             // TODO: remove the method
-		virtual void OnResize(uint32_t width, uint32_t height) = 0; // TODO: remove the method
-		virtual void BeginFrame() = 0;                              // TODO: remove the method
-
-	};
-
-}
+};

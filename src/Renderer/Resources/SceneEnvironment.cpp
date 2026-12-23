@@ -8,14 +8,10 @@
 
 #include "Legacy/Renderer/SceneRendererLegacy.h"
 
-namespace H2M
+Environment Environment::Load(const std::string& filepath)
 {
-
-	Environment Environment::Load(const std::string& filepath)
-	{
-		// FilePath = filepath;
-		auto [radiance, irradiance] = SceneRendererLegacy::CreateEnvironmentMap(filepath);
-		// return { filepath, radiance, irradiance };
-		return { filepath, radiance, irradiance };
-	}
+	// FilePath = filepath;
+	auto [radiance, irradiance] = SceneRendererLegacy::CreateEnvironmentMap(filepath);
+	// return { filepath, radiance, irradiance };
+	return { filepath, radiance, irradiance };
 }

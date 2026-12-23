@@ -3,29 +3,24 @@
 #include <unordered_map>
 
 
-namespace H2M
+struct PanelData
 {
+	const char* ID = "";
+	const char* Name = "";
+	// Ref<EditorPanel> Panel = nullptr;
+	bool IsOpen = false;
+};
 
-	struct PanelData
+class PanelManager
+{
+public:
+	PanelManager() = default;
+	~PanelManager()
 	{
-		const char* ID = "";
-		const char* Name = "";
-		// Ref<EditorPanel> Panel = nullptr;
-		bool IsOpen = false;
-	};
+		m_Panels.clear();
+	}
 
-	class PanelManager
-	{
-	public:
-		PanelManager() = default;
-		~PanelManager()
-		{
-			m_Panels.clear();
-		}
+private:
+	std::unordered_map<uint32_t, PanelData> m_Panels;
 
-	private:
-		std::unordered_map<uint32_t, PanelData> m_Panels;
-
-	};
-
-}
+};

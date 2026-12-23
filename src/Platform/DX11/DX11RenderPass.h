@@ -7,16 +7,16 @@
 #include "Renderer/Resources/RenderPass.h"
 
 
-class DX11RenderPass : public H2M::RenderPass
+class DX11RenderPass : public RenderPass
 {
 public:
-	DX11RenderPass(const H2M::RenderPassSpecification& spec);
+	DX11RenderPass(const RenderPassSpecification& spec);
 	virtual ~DX11RenderPass();
 
-	virtual H2M::RenderPassSpecification& GetSpecification() override { return m_Specification; }
-	virtual const H2M::RenderPassSpecification& GetSpecification() const override { return m_Specification; }
+	virtual RenderPassSpecification& GetSpecification() override { return m_Specification; }
+	virtual const RenderPassSpecification& GetSpecification() const override { return m_Specification; }
 
 private:
-	H2M::RenderPassSpecification m_Specification;
+	RenderPassSpecification m_Specification;
 
 };

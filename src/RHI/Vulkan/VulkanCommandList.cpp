@@ -332,7 +332,7 @@ namespace RHI::Vulkan
 			// Into its memory when no frame in flight reads it any more: at Present (VulkanFrameSync; at once with one frame in
 			// flight)
 			uint8_t* destination = (uint8_t*)vulkanBuffer->GetMapped() + destOffsetBytes;
-			H2M::VulkanFrameSync::WriteMapped(vulkanBuffer->GetMemory(), destination, data, byteSize);
+			::VulkanFrameSync::WriteMapped(vulkanBuffer->GetMemory(), destination, data, byteSize);
 			return;
 		}
 
@@ -368,7 +368,7 @@ namespace RHI::Vulkan
 		StagingBuffer staging;
 		staging.ByteSize = byteSize;
 		VmaAllocationInfo allocated = {};
-		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &staging.Buffer,
+		const VkResult result = vmaCreateBuffer(::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &staging.Buffer,
 			&staging.Allocation, &allocated);
 		if (result != VK_SUCCESS || !allocated.pMappedData)
 		{
@@ -1477,14 +1477,14 @@ namespace RHI::Vulkan
 
 	static PFN_vkCmdBeginDebugUtilsLabelEXT GetBeginLabel()
 	{
-		static PFN_vkCmdBeginDebugUtilsLabelEXT s_Begin = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContext::GetInstance(),
+		static PFN_vkCmdBeginDebugUtilsLabelEXT s_Begin = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(::VulkanContext::GetInstance(),
 			"vkCmdBeginDebugUtilsLabelEXT");
 		return s_Begin;
 	}
 
 	static PFN_vkCmdEndDebugUtilsLabelEXT GetEndLabel()
 	{
-		static PFN_vkCmdEndDebugUtilsLabelEXT s_End = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContext::GetInstance(),
+		static PFN_vkCmdEndDebugUtilsLabelEXT s_End = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetInstanceProcAddr(::VulkanContext::GetInstance(),
 			"vkCmdEndDebugUtilsLabelEXT");
 		return s_End;
 	}

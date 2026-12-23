@@ -40,7 +40,7 @@ public:
 
 	void BeginUse();
 	// The texture's element, a new one when it has none. NoSlot: the table is full (the caller's value takes over).
-	uint32_t GetSlot(const H2M::Ref<H2M::Texture2D>& texture);
+	uint32_t GetSlot(const Ref<Texture2D>& texture);
 	void EndUse();
 
 	// The elements given out since the last call, with what to write into them
@@ -52,12 +52,12 @@ public:
 private:
 	struct Slot
 	{
-		H2M::Ref<H2M::Texture2D> Texture;
+		Ref<Texture2D> Texture;
 		bool Used = false;
 	};
 	std::vector<Slot> m_Slots;
 	std::vector<uint32_t> m_FreeSlots;
 	std::vector<std::pair<uint32_t, uint32_t>> m_RetiredSlots; // given up: the element, the passes until it is free
-	std::unordered_map<const H2M::Texture2D*, uint32_t> m_Index;
+	std::unordered_map<const Texture2D*, uint32_t> m_Index;
 	std::vector<Write> m_Writes;
 };

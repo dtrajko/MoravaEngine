@@ -21,11 +21,11 @@
 void SelectRendererAPI()
 {
 #if defined(SCENE_ENV_MAP_VULKAN)
-	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::Vulkan);
+	RendererAPI::SetAPI(RendererAPIType::Vulkan);
 #elif defined(SCENE_DX11) 
-	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::DX11);
+	RendererAPI::SetAPI(RendererAPIType::DX11);
 #else
-	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::OpenGL);
+	RendererAPI::SetAPI(RendererAPIType::OpenGL);
 #endif
 }
 
@@ -83,14 +83,14 @@ int main(int argc, char** argv)
 	}
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
-		H2M::VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
+		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
 	}
-	H2M::VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
+	VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
 #endif
 
 	WindowSpecification window("Morava Engine", 1280, 720);
 	// Vulkan presents without waiting for the display (mailbox or immediate): the editor shows how fast a frame really is
-	window.VSync = H2M::RendererAPI::Current() != H2M::RendererAPIType::Vulkan;
+	window.VSync = RendererAPI::Current() != RendererAPIType::Vulkan;
 	Application::Get()->InitWindow(window);
 
 	Application::Get()->Run();

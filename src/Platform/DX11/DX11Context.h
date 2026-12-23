@@ -21,7 +21,7 @@
 
 struct GLFWwindow;
 
-class DX11Context : public H2M::RendererContext
+class DX11Context : public RendererContext
 {
 public:
 	DX11Context(Window* window);
@@ -34,17 +34,17 @@ public:
 	virtual void OnResize(uint32_t width, uint32_t height) override; // TODO: remove the method
 	virtual void BeginFrame() override;                              // TODO: remove the method
 
-	H2M::Ref<DX11Device> GetDevice() { return m_Device; }
+	Ref<DX11Device> GetDevice() { return m_Device; }
 	std::shared_ptr<DX11SwapChain> GetSwapChain() { return m_SwapChain; }
 
-	// static H2M::Ref<DX11Context> Get() { return H2M::Ref<DX11Context>(H2M::HazelRenderer::GetContext()); }
-	H2M::Ref<DX11Device> GetCurrentDevice() { return Get()->GetDevice(); }
+	// static Ref<DX11Context> Get() { return Ref<DX11Context>(HazelRenderer::GetContext()); }
+	Ref<DX11Device> GetCurrentDevice() { return Get()->GetDevice(); }
 	IDXGIFactory* GetIDXGIFactory() { return m_IDXGI_Factory; };
 	ID3D11DeviceContext* GetDX11DeviceContext() { return m_DX11DeviceContext; };
 
 	// ---------------------------------------------------------------
 
-	static H2M::Ref<DX11Context> Get() { return H2M::Ref<DX11Context>(H2M::RenderServices::GetContext()); }
+	static Ref<DX11Context> Get() { return Ref<DX11Context>(RenderServices::GetContext()); }
 
 	ID3D11Device* GetDX11Device() { return m_DX11Device; }
 
@@ -67,8 +67,8 @@ private:
 	Window* m_Window;
 
 	// Devices
-	H2M::Ref<DX11PhysicalDevice> m_PhysicalDevice;
-	H2M::Ref<DX11Device> m_Device;
+	Ref<DX11PhysicalDevice> m_PhysicalDevice;
+	Ref<DX11Device> m_Device;
 
 	std::shared_ptr<DX11SwapChain> m_SwapChain;
 

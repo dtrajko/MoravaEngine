@@ -268,17 +268,17 @@ void SceneEditorImGuizmo::SetupRenderFramebuffer()
 void SceneEditorImGuizmo::SetupECS()
 {
     // Entity
-    H2M::Entity squareA = CreateEntity("Square A");
-    H2M::Entity squareB = CreateEntity("Square B");
+    Entity squareA = CreateEntity("Square A");
+    Entity squareB = CreateEntity("Square B");
 
-    H2M::Entity cameraEntityA = CreateEntity("Camera A");
-    cameraEntityA.AddComponent<H2M::CameraComponent>();
+    Entity cameraEntityA = CreateEntity("Camera A");
+    cameraEntityA.AddComponent<CameraComponent>();
 
-    H2M::Entity cameraEntityB = CreateEntity("Camera B");
-    H2M::CameraComponent& cameraComponentB = cameraEntityB.AddComponent<H2M::CameraComponent>();
+    Entity cameraEntityB = CreateEntity("Camera B");
+    CameraComponent& cameraComponentB = cameraEntityB.AddComponent<CameraComponent>();
     cameraComponentB.Primary = false;
 
-    class CameraController : public H2M::ScriptableEntity
+    class CameraController : public ScriptableEntity
     {
     public:
         void OnCreate()
@@ -286,7 +286,7 @@ void SceneEditorImGuizmo::SetupECS()
             std::cout << "CameraController::OnCreate!" << std::endl;
 
             // two cameras on different locations
-            auto& transform = GetComponent<H2M::TransformComponent>().Transform;
+            auto& transform = GetComponent<TransformComponent>().Transform;
             transform[3][0] = rand() % 10 - 5.0f;
         }
 
@@ -299,7 +299,7 @@ void SceneEditorImGuizmo::SetupECS()
         {
             // std::cout << "CameraController::Timestep: " << ts << std::endl;
 
-            auto& transform = GetComponent<H2M::TransformComponent>().Transform;
+            auto& transform = GetComponent<TransformComponent>().Transform;
             float speed = 5.0f;
 
             if (Input::IsKeyPressed(KeyCode::A))
@@ -313,8 +313,8 @@ void SceneEditorImGuizmo::SetupECS()
         }
     };
 
-    cameraEntityA.AddComponent<H2M::NativeScriptComponent>().Bind<CameraController>();
-    cameraEntityB.AddComponent<H2M::NativeScriptComponent>().Bind<CameraController>();
+    cameraEntityA.AddComponent<NativeScriptComponent>().Bind<CameraController>();
+    cameraEntityB.AddComponent<NativeScriptComponent>().Bind<CameraController>();
 
     m_SceneHierarchyPanel.SetContext(std::shared_ptr<Scene>(this));
 }
@@ -918,7 +918,7 @@ void SceneEditorImGuizmo::UpdateImGui(float timestep, Window* mainWindow)
             {
                 ImVec2 imageSize(96.0f, 96.0f);
 
-                for (std::map<std::string, H2M::Ref<MoravaTexture>>::iterator it = textures.begin(); it != textures.end(); ++it)
+                for (std::map<std::string, Ref<MoravaTexture>>::iterator it = textures.begin(); it != textures.end(); ++it)
                 {
                     ImGui::TextUnformatted(it->first.c_str());
                     ImGui::Image((void*)(intptr_t)it->second->GetID(), imageSize);
@@ -1335,7 +1335,7 @@ void SceneEditorImGuizmo::UpdateImGui(float timestep, Window* mainWindow)
     // Mesh Hierarchy / Mesh Debug
     for (auto& object : m_SceneObjects) {
         if (m_AnimPBRMeshes.find(object->m_TypeID) != m_AnimPBRMeshes.end()) { // is it a animated PBR mesh?
-            ((H2M::Model*)object->mesh)->OnImGuiRender();
+            ((Model*)object->mesh)->OnImGuiRender();
         }
     }
 
@@ -1887,7 +1887,7 @@ Mesh* SceneEditorImGuizmo::CreateNewMesh(int meshTypeID, glm::vec3 scale, std::s
         *name = "drone";
         break;
     case MESH_TYPE_M1911:
-        mesh = new H2M::Model(MODELS_DIR "/M1911/m1911.fbx", H2M::Ref<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
+        mesh = new Model(MODELS_DIR "/M1911/m1911.fbx", Ref<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
         *name = "M1911";
         break;
     default:
@@ -2254,7 +2254,7 @@ SceneObjectParticleSystem* SceneEditorImGuizmo::AddNewSceneObjectParticleSystem(
     return particle_system;
 }
 
-void SceneEditorImGuizmo::SetUniformsShaderEditor(H2M::Ref<MoravaShader> shaderEditor, H2M::Ref<MoravaTexture> texture, SceneObject* sceneObject)
+void SceneEditorImGuizmo::SetUniformsShaderEditor(Ref<MoravaShader> shaderEditor, Ref<MoravaTexture> texture, SceneObject* sceneObject)
 {
     shaderEditor->Bind();
 
@@ -2289,7 +2289,7 @@ void SceneEditorImGuizmo::SetUniformsShaderEditor(H2M::Ref<MoravaShader> shaderE
     shaderEditor->SetInt("shadowMap", 2);
 }
 
-void SceneEditorImGuizmo::SetUniformsShaderEditorPBR(H2M::Ref<MoravaShader> shaderEditorPBR, H2M::Ref<MoravaTexture> texture, H2M::Ref<MaterialLegacy> material, SceneObject* sceneObject)
+void SceneEditorImGuizmo::SetUniformsShaderEditorPBR(Ref<MoravaShader> shaderEditorPBR, Ref<MoravaTexture> texture, Ref<MaterialLegacy> material, SceneObject* sceneObject)
 {
     shaderEditorPBR->Bind();
 
@@ -2317,7 +2317,7 @@ void SceneEditorImGuizmo::SetUniformsShaderEditorPBR(H2M::Ref<MoravaShader> shad
     shaderEditorPBR->SetInt("shadowMap", 8);
 }
 
-void SceneEditorImGuizmo::SetUniformsShaderSkinning(H2M::Ref<MoravaShader> shaderSkinning, SceneObject* sceneObject, float runningTime)
+void SceneEditorImGuizmo::SetUniformsShaderSkinning(Ref<MoravaShader> shaderSkinning, SceneObject* sceneObject, float runningTime)
 {
     RendererBasic::DisableCulling();
 
@@ -2340,7 +2340,7 @@ void SceneEditorImGuizmo::SetUniformsShaderSkinning(H2M::Ref<MoravaShader> shade
     }
 }
 
-void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> shaderHybridAnimPBR, H2M::Ref<MoravaTexture> texture, SceneObject* sceneObject, float runningTime)
+void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(Ref<MoravaShader> shaderHybridAnimPBR, Ref<MoravaTexture> texture, SceneObject* sceneObject, float runningTime)
 {
     RendererBasic::DisableCulling();
 
@@ -2358,7 +2358,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
     shaderHybridAnimPBR->SetMat4("u_ViewProjectionMatrix", RendererBasic::GetProjectionMatrix() * m_Camera->GetViewMatrix());
     shaderHybridAnimPBR->SetFloat3("u_CameraPosition", m_Camera->GetPosition());
 
-    H2M::Ref<MaterialLegacy> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
+    Ref<MaterialLegacy> baseMaterial = ResourceManager::HotLoadMaterial(sceneObject->materialName);
 
     baseMaterial->GetTextureAlbedo()->Bind(m_SamplerSlots["albedo"]);
     baseMaterial->GetTextureNormal()->Bind(m_SamplerSlots["normal"]);
@@ -2377,7 +2377,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
 
     m_MaterialWorkflowPBR->BindTextures(m_SamplerSlots["irradiance"]);
 
-    H2M::Model* meshAnimPBR = (H2M::Model*)sceneObject->mesh;
+    Model* meshAnimPBR = (Model*)sceneObject->mesh;
 
     float deltaTime = Timer::Get()->GetDeltaTime();
     meshAnimPBR->OnUpdate(deltaTime);
@@ -2389,7 +2389,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
     auto& materials = meshAnimPBR->GetMaterials();
 
     int submeshIndex = 0;
-    for (H2M::Ref<H2M::MeshPart> submesh : meshAnimPBR->GetMeshes())
+    for (Ref<MeshPart> submesh : meshAnimPBR->GetMeshes())
     {
         // Material
         auto material = materials[submesh->MaterialIndex];
@@ -2413,7 +2413,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
     }
 }
 
-void SceneEditorImGuizmo::SetUniformsShaderWater(H2M::Ref<MoravaShader> shaderWater, SceneObject* sceneObject, glm::mat4& projectionMatrix)
+void SceneEditorImGuizmo::SetUniformsShaderWater(Ref<MoravaShader> shaderWater, SceneObject* sceneObject, glm::mat4& projectionMatrix)
 {
     RendererBasic::EnableTransparency();
 
@@ -2591,7 +2591,7 @@ void SceneEditorImGuizmo::AddLightsToSceneObjects()
     }
 }
 
-void SceneEditorImGuizmo::RenderLightSources(H2M::Ref<MoravaShader> shaderGizmo)
+void SceneEditorImGuizmo::RenderLightSources(Ref<MoravaShader> shaderGizmo)
 {
     shaderGizmo->Bind();
 
@@ -2631,7 +2631,7 @@ void SceneEditorImGuizmo::RenderLightSources(H2M::Ref<MoravaShader> shaderGizmo)
     }
 }
 
-void SceneEditorImGuizmo::RenderSkybox(H2M::Ref<MoravaShader> shaderBackground)
+void SceneEditorImGuizmo::RenderSkybox(Ref<MoravaShader> shaderBackground)
 {
     // m_BlurEffect->Render();
 
@@ -2669,7 +2669,7 @@ void SceneEditorImGuizmo::RenderSkybox(H2M::Ref<MoravaShader> shaderBackground)
     m_MaterialWorkflowPBR->GetSkyboxCube()->Render();
 }
 
-void SceneEditorImGuizmo::RenderLineElements(H2M::Ref<MoravaShader> shaderBasic, glm::mat4 projectionMatrix)
+void SceneEditorImGuizmo::RenderLineElements(Ref<MoravaShader> shaderBasic, glm::mat4 projectionMatrix)
 {
     if (!m_DisplayLineElements) return;
 
@@ -2703,7 +2703,7 @@ void SceneEditorImGuizmo::RenderLineElements(H2M::Ref<MoravaShader> shaderBasic,
 }
 
 void SceneEditorImGuizmo::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     m_ActiveRenderPasses.push_back(passType); // for displaying all render passes in ImGui
 
@@ -2749,8 +2749,8 @@ void SceneEditorImGuizmo::Render(Window* mainWindow, glm::mat4 projectionMatrix,
 
         float runningTime = ((float)glfwGetTime() * 1000.0f - m_StartTimestamp) / 1000.0f;
 
-        H2M::Ref<MoravaTexture> texture = ResourceManager::HotLoadTexture(object->textureName);
-        H2M::Ref<MaterialLegacy> material = ResourceManager::HotLoadMaterial(object->materialName);
+        Ref<MoravaTexture> texture = ResourceManager::HotLoadTexture(object->textureName);
+        Ref<MaterialLegacy> material = ResourceManager::HotLoadMaterial(object->materialName);
 
         // Don't render Lights (id = 0 to 8), it's done in RenderLightSources()
         if (object->name.substr(0, 6) == "Light.")

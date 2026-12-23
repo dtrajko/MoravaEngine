@@ -7,7 +7,7 @@
 
 DX11VertexBuffer::DX11VertexBuffer(void* data, uint32_t stride, uint32_t count)
 {
-	// m_LocalData = H2M::Buffer::Copy(data, size);
+	// m_LocalData = Buffer::Copy(data, size);
 	ID3D11Device* dx11Device = DX11Context::Get()->GetDX11Device();
 
 	D3D11_BUFFER_DESC buff_desc = {};
@@ -32,12 +32,12 @@ DX11VertexBuffer::DX11VertexBuffer(void* data, uint32_t stride, uint32_t count)
 	Log::GetLogger()->info("DX11VertexBuffer successfully created!");
 }
 
-DX11VertexBuffer::DX11VertexBuffer(void* data, uint32_t size, H2M::VertexBufferUsage usage)
+DX11VertexBuffer::DX11VertexBuffer(void* data, uint32_t size, VertexBufferUsage usage)
 {
 	Log::GetLogger()->warn("DX11VertexBuffer::DX11VertexBuffer not implemented yet!");
 }
 
-DX11VertexBuffer::DX11VertexBuffer(uint32_t size, H2M::VertexBufferUsage usage)
+DX11VertexBuffer::DX11VertexBuffer(uint32_t size, VertexBufferUsage usage)
 {
 	Log::GetLogger()->warn("DX11VertexBuffer::DX11VertexBuffer not implemented yet!");
 }

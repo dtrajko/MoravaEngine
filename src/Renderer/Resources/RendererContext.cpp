@@ -19,28 +19,23 @@
 #include "Platform/DX11/DX11Context.h"
 #endif
 
-namespace H2M
+Ref<RendererContext> RendererContext::Create(Window* window)
 {
-
-	Ref<RendererContext> RendererContext::Create(Window* window)
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-			case RendererAPIType::None:    MORAVA_CORE_ASSERT(false, "RendererAPIType:None is currently not supported!"); return Ref<RendererContext>();
+		case RendererAPIType::None:    MORAVA_CORE_ASSERT(false, "RendererAPIType:None is currently not supported!"); return Ref<RendererContext>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPIType::OpenGL:  return Ref<OpenGLContext>::Create(window);
+		case RendererAPIType::OpenGL:  return Ref<OpenGLContext>::Create(window);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPIType::Vulkan:  return Ref<VulkanContext>::Create(window);
+		case RendererAPIType::Vulkan:  return Ref<VulkanContext>::Create(window);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPIType::DX11:    return Ref<DX11Context>::Create(window);
+		case RendererAPIType::DX11:    return Ref<DX11Context>::Create(window);
 #endif
-			default: break;
-		}
-		Log::GetLogger()->error("Unknown RendererAPI");
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-		return Ref<RendererContext>();
+		default: break;
 	}
-
+	Log::GetLogger()->error("Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return Ref<RendererContext>();
 }

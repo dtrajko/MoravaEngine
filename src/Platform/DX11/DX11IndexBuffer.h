@@ -8,7 +8,7 @@
 #include "Renderer/Resources/IndexBuffer.h"
 
 
-class DX11IndexBuffer : public H2M::IndexBuffer
+class DX11IndexBuffer : public IndexBuffer
 {
 public:
 	DX11IndexBuffer(void* data, uint32_t size);
@@ -31,6 +31,6 @@ private:
 	ID3D11Buffer* m_Buffer = nullptr; // stays null in the constructors that are not implemented yet
 
 	// uint32_t m_Size = 0;
-	// H2M::ByteBuffer m_LocalData;
+	// ByteBuffer m_LocalData;
 
 };

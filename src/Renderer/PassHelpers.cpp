@@ -103,7 +103,7 @@ namespace PassHelpers
 
 	RHI::ShaderHandle LoadShader(const std::string& name, RHI::ShaderType stage)
 	{
-		H2M::Ref<H2M::Shader> shader = H2M::RenderServices::GetShaderLibrary()->Get(name);
+		Ref<Shader> shader = RenderServices::GetShaderLibrary()->Get(name);
 		const std::vector<uint32_t>* spirv = shader ? shader->GetSPIRV(stage) : nullptr;
 		if (!spirv)
 		{

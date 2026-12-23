@@ -16,8 +16,8 @@ public:
 
 	static AppScene* s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
 
-	static H2M::Ref<CubeSkybox>s_SkyboxCube;
-	static H2M::Ref<Quad> s_Quad;
+	static Ref<CubeSkybox>s_SkyboxCube;
+	static Ref<Quad> s_Quad;
 	static bool s_DisplayOutline;
 	static bool s_DisplayWireframe;
 	static float s_SkyboxExposureFactor;
@@ -34,15 +34,15 @@ public:
 	static bool s_DisplayRay;
 	static glm::vec3 s_NewRay;
 
-	static H2M::Ref<MoravaShader> s_ShaderHazelPBR; // currently used PBR shader, m_ShaderHazelPBR_Anim or m_ShaderHazelPBR_Static
-	static H2M::Ref<MoravaShader> s_ShaderOutline;
+	static Ref<MoravaShader> s_ShaderHazelPBR; // currently used PBR shader, m_ShaderHazelPBR_Anim or m_ShaderHazelPBR_Static
+	static Ref<MoravaShader> s_ShaderOutline;
 
-	// static H2M::EntityLegacy s_PointLightEntity; // temporary, for experimental use
-	// static H2M::EntityLegacy s_SpotLightEntity;  // temporary, for experimental use
+	// static EntityLegacy s_PointLightEntity; // temporary, for experimental use
+	// static EntityLegacy s_SpotLightEntity;  // temporary, for experimental use
 
-	static H2M::Ref<OmniShadowMap> s_OmniShadowMapPointLight;
-	static H2M::Ref<OmniShadowMap> s_OmniShadowMapSpotLight;
+	static Ref<OmniShadowMap> s_OmniShadowMapPointLight;
+	static Ref<OmniShadowMap> s_OmniShadowMapSpotLight;
 
-	static H2M::Ref<ShadowMapLegacy> s_ShadowMapDirLight;
+	static Ref<ShadowMapLegacy> s_ShadowMapDirLight;
 
 };

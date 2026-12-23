@@ -108,7 +108,7 @@ struct SceneProperties
 	::AppScene* Scene;
 	RendererBasic* Renderer;
 	SceneName Name;
-	// H2M::RendererAPIType RendererAPI;
+	// RendererAPIType RendererAPI;
 };
 
 // The scenes that use 'ultramodern' OpenGL 4.5+ functions, e.g. glCreateTextures (their headers are included where the

@@ -9,7 +9,7 @@
 #include "DX11Texture2D.h"
 
 
-class DX11PixelShader : public H2M::RefCounted
+class DX11PixelShader : public RefCounted
 {
 
 public:
@@ -22,10 +22,10 @@ public:
 	inline size_t GetBytecodeLength() { return m_BytecodeLength; }
 
 	void Bind();
-	void BindConstantBuffer(H2M::Ref<DX11ConstantBuffer> constantBuffer);
+	void BindConstantBuffer(Ref<DX11ConstantBuffer> constantBuffer);
 
 	// moved from DX11Context
-	void SetTextures(const std::vector<H2M::Ref<H2M::Texture>>& textures);
+	void SetTextures(const std::vector<Ref<Texture>>& textures);
 
 private:
 	bool CompileDX11Shader(const wchar_t* fileName);

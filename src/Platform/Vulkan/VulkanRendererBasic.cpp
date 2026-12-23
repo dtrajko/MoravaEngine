@@ -183,7 +183,7 @@ void VulkanRendererBasic::Clear(float r, float g, float b, float a)
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-void VulkanRendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest)
+void VulkanRendererBasic::DrawIndexed(uint32_t count, PrimitiveType type, bool depthTest)
 {
 	// throw std::logic_error("The method or operation is not implemented.");
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawIndexed: Method not yet supported!");
@@ -199,7 +199,7 @@ void VulkanRendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLo
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawIndexed: Method not yet implemented!");
 }
 
-void VulkanRendererBasic::DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
+void VulkanRendererBasic::DrawLines(std::shared_ptr<VertexArray> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("VulkanRendererBasic::DrawLines: Method not yet supported!");
 }

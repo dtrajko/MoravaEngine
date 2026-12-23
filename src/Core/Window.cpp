@@ -12,7 +12,7 @@
 Window* Window::Create(const WindowSpecification& windowSpecification)
 {
 #if defined(GRAPHICS_API_DIRECTX11)
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::DX11)
+	if (RendererAPI::Current() == RendererAPIType::DX11)
 	{
 		return new DX11Window(windowSpecification);
 	}

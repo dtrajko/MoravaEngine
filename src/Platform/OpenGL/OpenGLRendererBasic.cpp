@@ -180,7 +180,7 @@ void OpenGLRendererBasic::Clear(float r, float g, float b, float a)
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-void OpenGLRendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest)
+void OpenGLRendererBasic::DrawIndexed(uint32_t count, PrimitiveType type, bool depthTest)
 {
 	if (!depthTest) {
 		glDisable(GL_DEPTH_TEST);
@@ -189,10 +189,10 @@ void OpenGLRendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, b
 	GLenum glPrimitiveType = 0;
 	switch (type)
 	{
-	case H2M::PrimitiveType::Triangles:
+	case PrimitiveType::Triangles:
 		glPrimitiveType = GL_TRIANGLES;
 		break;
-	case H2M::PrimitiveType::Lines:
+	case PrimitiveType::Lines:
 		glPrimitiveType = GL_LINES;
 		break;
 	}
@@ -215,7 +215,7 @@ void OpenGLRendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLo
 	glDrawElementsBaseVertex(GL_TRIANGLES, indexCount, GL_UNSIGNED_INT, indicesPtr, baseVertexLocation);
 }
 
-void OpenGLRendererBasic::DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
+void OpenGLRendererBasic::DrawLines(std::shared_ptr<VertexArray> vertexArray, uint32_t vertexCount)
 {
 	vertexArray->Bind();
 	glDrawArrays(GL_LINES, 0, vertexCount);

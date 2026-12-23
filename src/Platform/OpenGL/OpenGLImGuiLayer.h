@@ -11,28 +11,23 @@
 #include "ImGui/ImGuiLayer.h"
 
 
-namespace H2M
+class OpenGLImGuiLayer : public ImGuiLayer
 {
+public:
+	OpenGLImGuiLayer();
+	OpenGLImGuiLayer(const std::string& name);
+	virtual ~OpenGLImGuiLayer();
 
-	class OpenGLImGuiLayer : public ImGuiLayer
-	{
-	public:
-		OpenGLImGuiLayer();
-		OpenGLImGuiLayer(const std::string& name);
-		virtual ~OpenGLImGuiLayer();
+	virtual void Begin() override;
+	virtual void End() override;
 
-		virtual void Begin() override;
-		virtual void End() override;
+	virtual void OnAttach() override;
+	virtual void OnDetach() override;
+	virtual void OnUpdate(Timestep ts) override;
+	virtual void OnEvent(Event& event) override;
+	virtual void OnImGuiRender() override;
 
-		virtual void OnAttach() override;
-		virtual void OnDetach() override;
-		virtual void OnUpdate(Timestep ts) override;
-		virtual void OnEvent(Event& event) override;
-		virtual void OnImGuiRender() override;
+private:
+	float m_Time = 0.0f;
 
-	private:
-		float m_Time = 0.0f;
-
-	};
-
-}
+};

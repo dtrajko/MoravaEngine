@@ -9,17 +9,17 @@
 #include <array>
 
 
-namespace H2M { class Model; }
+class Model;
 
 /**
  * The editor overlays' passes through the RHI (docs/rendering/RHI_Plan.html, R3.4): the overlay (wireframes, normal, tangent
  * and bitangent lines, bounding boxes, the probes' and the culling's boxes) and the selection mask (the selection's
- * silhouette: the composite turns it into the outline). Each pass draws into an H2M framebuffer's color and depth (both
+ * silhouette: the composite turns it into the outline). Each pass draws into a Framebuffer's color and depth (both
  * framebuffers have the same formats: the pipelines serve both), cleared, and leaves its color sampled (ShaderResource).
  * What is drawn and where is the renderer's (RecordEditorOverlayPasses); this owns the pipelines, the unit cube's edges and
  * the water's square.
  *
- * The draw state the H2M pipelines had is kept: no culling, the color blended by its alpha (a color of alpha 0 writes only
+ * The draw state the Pipeline class had is kept: no culling, the color blended by its alpha (a color of alpha 0 writes only
  * the depth), the depth tested less or equal. Lines as wide as the GPU draws them (SetLineWidth).
  */
 class OverlayPass
@@ -48,11 +48,11 @@ public:
 	void SetLineWidth(float width) { m_LineWidth = width; }
 
 	// A loaded model (all meshes, or only mesh onlyMesh), in one color (draw constants: mvp, then the color at byte 64)
-	void DrawModel(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
+	void DrawModel(Ref<::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 		const glm::mat4& viewProjection);
 	// A loaded model's normal, tangent or bitangent lines (vectorIndex 0, 1, 2): one line per vertex of every mesh (or only of
 	// mesh onlyMesh), lineLength long in world units
-	void DrawVectors(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex, float lineLength,
+	void DrawVectors(Ref<::Model> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex, float lineLength,
 		int colorMode, const glm::mat4& viewProjection);
 	// The edges of the unit cube (0 to 1) moved by mvp, not depth tested
 	void DrawBox(const glm::mat4& mvp, const glm::vec4& color);

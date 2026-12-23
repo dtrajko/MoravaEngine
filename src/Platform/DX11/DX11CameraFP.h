@@ -10,14 +10,14 @@
 #include "Renderer/Resources/Camera.h"
 
 
-class DX11CameraFP : public H2M::Camera, public DX11InputListener
+class DX11CameraFP : public Camera, public DX11InputListener
 {
 public:
 	DX11CameraFP();
 	DX11CameraFP(glm::mat4 projection);
 	~DX11CameraFP();
 
-	void OnUpdate(H2M::Timestep ts);
+	void OnUpdate(Timestep ts);
 
 	// static DX11CameraFP* Get();
 
@@ -37,7 +37,7 @@ public:
 	virtual void SetViewportSize(float width, float height) override;
 
 	// Methods from EditorCamera (Hazel)
-	virtual void OnEvent(H2M::Event& e) override;
+	virtual void OnEvent(Event& e) override;
 
 	void SetEnabled(bool enabled) { m_Enabled = enabled; }
 	bool IsEnabled() { return m_Enabled; }

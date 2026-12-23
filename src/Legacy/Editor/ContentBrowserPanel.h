@@ -13,36 +13,31 @@
 #include <filesystem>
 
 
-namespace H2M
+class ContentBrowserPanel : public RefCounted // TODO: ContentBrowserPanel => EditorPanel => RefCounted
 {
+public:
+	ContentBrowserPanel();
+	~ContentBrowserPanel();
 
-	class ContentBrowserPanel : public RefCounted // TODO: ContentBrowserPanel => EditorPanel => RefCounted
-	{
-	public:
-		ContentBrowserPanel();
-		~ContentBrowserPanel();
+	void OnImGuiRender(bool* p_open = (bool*)0);
 
-		void OnImGuiRender(bool* p_open = (bool*)0);
+private:
+	std::vector<std::filesystem::directory_entry> GetDirectoryEntriesCached(std::filesystem::path currentDirectory);
 
-	private:
-		std::vector<std::filesystem::directory_entry> GetDirectoryEntriesCached(std::filesystem::path currentDirectory);
+private:
+	std::filesystem::path m_CurrentDirectory;
+	std::filesystem::path m_CurrentDirectoryOld;
 
-	private:
-		std::filesystem::path m_CurrentDirectory;
-		std::filesystem::path m_CurrentDirectoryOld;
+	Ref<Texture2D> m_TextureDirectory;
+	Ref<Texture2D> m_TextureFile;
 
-		Ref<Texture2D> m_TextureDirectory;
-		Ref<Texture2D> m_TextureFile;
+	float m_TableCellWidth = 48.0f;
 
-		float m_TableCellWidth = 48.0f;
+	// EventCooldown m_FilesystemIO = { 0.0f, 0.5f };
+	// std::filesystem::directory_iterator m_DirectoryIteratorCached;
 
-		// EventCooldown m_FilesystemIO = { 0.0f, 0.5f };
-		// std::filesystem::directory_iterator m_DirectoryIteratorCached;
+	std::vector<std::filesystem::directory_entry> m_DirectoryEntriesCached;
 
-		std::vector<std::filesystem::directory_entry> m_DirectoryEntriesCached;
+	bool m_RefreshPressed = false;
 
-		bool m_RefreshPressed = false;
-
-	};
-
-}
+};

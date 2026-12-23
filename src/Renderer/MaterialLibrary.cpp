@@ -21,8 +21,8 @@
 #include <unordered_map>
 
 
-std::vector<H2M::Ref<Material>> MaterialLibrary::s_Materials;
-H2M::Ref<Material> MaterialLibrary::s_DefaultMaterial;
+std::vector<Ref<Material>> MaterialLibrary::s_Materials;
+Ref<Material> MaterialLibrary::s_DefaultMaterial;
 
 static const char* s_MapTextureNames[Material::MapCount] = {
 	"u_AlbedoTexture", "u_NormalTexture", "u_MetalnessTexture", "u_RoughnessTexture", "u_EmissiveTexture", "u_AOTexture" };
@@ -54,9 +54,9 @@ static const char* s_FloatValueNames[] = {
 
 // Library materials are created with the shared HazelPBR_Static shader (shader library), so their descriptor sets don't depend
 // on any model's own shader instance. Set 1 is declared identically in HazelPBR_Anim, so skinned models can bind them too.
-static H2M::Ref<H2M::Shader> GetMaterialShader()
+static Ref<Shader> GetMaterialShader()
 {
-	return H2M::RenderServices::GetShaderLibrary()->Get("HazelPBR_Static");
+	return RenderServices::GetShaderLibrary()->Get("HazelPBR_Static");
 }
 
 const char* Material::GetMapTextureName(uint32_t slot)
@@ -84,8 +84,8 @@ static uint64_t NewMaterialID()
 Material::Material(const std::string& name)
 	: m_ID(NewMaterialID()), m_Name(name)
 {
-	H2M::Ref<H2M::Shader> shader = GetMaterialShader().As<H2M::Shader>();
-	m_Values = H2M::ShaderMaterial::Create(shader, name);
+	Ref<Shader> shader = GetMaterialShader().As<Shader>();
+	m_Values = ShaderMaterial::Create(shader, name);
 
 	// Defaults (the storage starts zeroed: no maps, metalness 0)
 	Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = glm::vec3(0.8f);
@@ -99,10 +99,10 @@ RHI::BindingSet* Material::GetBindingSet()
 	if (!m_BindingSet)
 	{
 		std::array<RHI::Texture*, Bindings::MaterialMapCount> maps = {};
-		H2M::Ref<H2M::Texture2D> white = H2M::RenderServices::GetWhiteTexture();
+		Ref<Texture2D> white = RenderServices::GetWhiteTexture();
 		for (uint32_t slot = 0; slot < MapCount; slot++)
 		{
-			const H2M::Ref<H2M::Texture2D>& texture = m_Maps[slot] ? m_Maps[slot] : white;
+			const Ref<Texture2D>& texture = m_Maps[slot] ? m_Maps[slot] : white;
 			maps[slot] = texture ? texture->GetRHITexture() : nullptr;
 		}
 		m_BindingSet = Bindings::CreateMaterialSet(maps);
@@ -114,7 +114,7 @@ RHI::BindingSet* Material::GetBindingSet()
 	return m_BindingSet.Get();
 }
 
-void Material::SetMap(uint32_t slot, H2M::Ref<H2M::Texture2D> texture)
+void Material::SetMap(uint32_t slot, Ref<Texture2D> texture)
 {
 	if (slot >= MapCount || !texture)
 	{
@@ -131,20 +131,20 @@ void Material::RemoveMap(uint32_t slot)
 	{
 		return;
 	}
-	m_Maps[slot] = H2M::Ref<H2M::Texture2D>();
+	m_Maps[slot] = Ref<Texture2D>();
 	m_BindingSet = nullptr;
 	Get<float>(s_MapToggleNames[slot]) = 0.0f;
 }
 
-H2M::Ref<Material> MaterialLibrary::CreateMaterial(const std::string& name)
+Ref<Material> MaterialLibrary::CreateMaterial(const std::string& name)
 {
-	H2M::Ref<Material> material = H2M::Ref<Material>::Create(MakeUniqueName(name));
+	Ref<Material> material = Ref<Material>::Create(MakeUniqueName(name));
 	s_Materials.push_back(material);
 	return material;
 }
 
 // The values and maps of source into a new material (its descriptor set isn't in use yet)
-static void CopyValuesAndMaps(H2M::Ref<Material> material, H2M::Ref<Material> source)
+static void CopyValuesAndMaps(Ref<Material> material, Ref<Material> source)
 {
 	material->SetSurface(source->GetSurface());
 	material->GetCutoff() = source->GetCutoff();
@@ -169,9 +169,9 @@ static void CopyValuesAndMaps(H2M::Ref<Material> material, H2M::Ref<Material> so
 	}
 }
 
-H2M::Ref<Material> MaterialLibrary::Duplicate(H2M::Ref<Material> source)
+Ref<Material> MaterialLibrary::Duplicate(Ref<Material> source)
 {
-	H2M::Ref<Material> material = CreateMaterial(source->GetName());
+	Ref<Material> material = CreateMaterial(source->GetName());
 	CopyValuesAndMaps(material, source);
 	material->m_ParentID = source->m_ParentID;
 	material->m_Overrides = source->m_Overrides;
@@ -179,25 +179,25 @@ H2M::Ref<Material> MaterialLibrary::Duplicate(H2M::Ref<Material> source)
 	return material;
 }
 
-H2M::Ref<Material> MaterialLibrary::CreateVariant(H2M::Ref<Material> parent)
+Ref<Material> MaterialLibrary::CreateVariant(Ref<Material> parent)
 {
 	if (!parent)
 	{
-		return H2M::Ref<Material>();
+		return Ref<Material>();
 	}
-	H2M::Ref<Material> material = CreateMaterial(parent->GetName() + " (Variant)");
+	Ref<Material> material = CreateMaterial(parent->GetName() + " (Variant)");
 	CopyValuesAndMaps(material, parent); // identical to its parent: nothing overridden yet
 	material->m_ParentID = parent->m_ID;
 	material->TakeResolvedSnapshot();
 	return material;
 }
 
-H2M::Ref<Material> MaterialLibrary::GetParent(const H2M::Ref<Material>& material)
+Ref<Material> MaterialLibrary::GetParent(const Ref<Material>& material)
 {
-	return material && material->m_ParentID != 0 ? FindByID(material->m_ParentID) : H2M::Ref<Material>();
+	return material && material->m_ParentID != 0 ? FindByID(material->m_ParentID) : Ref<Material>();
 }
 
-void MaterialLibrary::ResetOverride(H2M::Ref<Material> material, Material::Property property)
+void MaterialLibrary::ResetOverride(Ref<Material> material, Material::Property property)
 {
 	if (!material || !material->IsOverridden(property))
 	{
@@ -208,7 +208,7 @@ void MaterialLibrary::ResetOverride(H2M::Ref<Material> material, Material::Prope
 	Material::CopyProperty(material->m_Resolved, material->CaptureState(), property);
 }
 
-void MaterialLibrary::Detach(H2M::Ref<Material> material)
+void MaterialLibrary::Detach(Ref<Material> material)
 {
 	if (material)
 	{
@@ -222,12 +222,12 @@ bool MaterialLibrary::ResolveVariants(const std::function<void()>& beforeMapChan
 	bool mapChanged = false;
 	bool waited = false;
 	std::set<Material*> visited; // also ends a loop of parents (only possible with edited files)
-	std::function<void(H2M::Ref<Material>)> resolve = [&](H2M::Ref<Material> material) {
+	std::function<void(Ref<Material>)> resolve = [&](Ref<Material> material) {
 		if (!material->IsVariant() || !visited.insert(material.Raw()).second)
 		{
 			return;
 		}
-		H2M::Ref<Material> parent = GetParent(material);
+		Ref<Material> parent = GetParent(material);
 		if (!parent)
 		{
 			return; // its parent isn't in the library: it keeps its values
@@ -269,7 +269,7 @@ bool MaterialLibrary::ResolveVariants(const std::function<void()>& beforeMapChan
 		}
 		material->TakeResolvedSnapshot();
 	};
-	for (const auto& material : std::vector<H2M::Ref<Material>>(s_Materials))
+	for (const auto& material : std::vector<Ref<Material>>(s_Materials))
 	{
 		resolve(material);
 	}
@@ -290,14 +290,14 @@ static const std::filesystem::path& CanonicalPath(const std::string& file)
 	return found->second;
 }
 
-H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::Model> model, uint32_t i)
+Ref<Material> MaterialLibrary::ImportModelMaterial(Ref<Model> model, uint32_t i)
 {
 	auto& modelMaterials = model->GetMaterials();
 	if (i >= (uint32_t)modelMaterials.size())
 	{
 		return GetDefaultMaterial();
 	}
-	H2M::Texture2D* whiteTexture = H2M::RenderServices::GetWhiteTexture().Raw();
+	Texture2D* whiteTexture = RenderServices::GetWhiteTexture().Raw();
 
 	// Already imported with an earlier copy of this model (or loaded from its saved file)
 	const std::filesystem::path& modelFile = CanonicalPath(model->GetFilePath());
@@ -308,17 +308,17 @@ H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::Model> mod
 			return existing;
 		}
 	}
-	H2M::Ref<H2M::ShaderMaterial> source = modelMaterials[i];
+	Ref<ShaderMaterial> source = modelMaterials[i];
 	// Unnamed materials are named after the model ("boblampclean Material 2"), so they can be told apart in the library
 	std::string name = !source->GetName().empty() ? source->GetName() :
 		std::filesystem::path(model->GetFilePath()).stem().string() + " Material " + std::to_string(i);
-	H2M::Ref<Material> material = CreateMaterial(name);
+	Ref<Material> material = CreateMaterial(name);
 	material->m_SourceFile = model->GetFilePath();
 	material->m_SourceIndex = i;
 
 	material->Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = source->Value<glm::vec3>("u_MaterialUniforms.AlbedoColor");
 	// A glTF alpha mask (leaves, fences): a cutout surface with the file's cutoff
-	const H2M::Model::MaterialAlpha alpha = model->GetMaterialAlpha(i);
+	const Model::MaterialAlpha alpha = model->GetMaterialAlpha(i);
 	if (alpha.Mask)
 	{
 		material->SetSurface(Material::Surface::Cutout);
@@ -330,11 +330,11 @@ H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::Model> mod
 	}
 
 	// The maps the model loader bound to the model's own material set (missing maps got the white placeholder)
-	const H2M::Model::MaterialDescriptor* modelDescriptor = model->FindDescriptorSet(i);
+	const Model::MaterialDescriptor* modelDescriptor = model->FindDescriptorSet(i);
 	for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 	{
 		float toggle = material->Get<float>(s_MapToggleNames[slot]);
-		H2M::Ref<H2M::Texture2D> texture;
+		Ref<Texture2D> texture;
 		if (modelDescriptor)
 		{
 			auto textureIt = modelDescriptor->Textures.find(s_MapTextureNames[slot]);
@@ -354,7 +354,7 @@ H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::Model> mod
 	return material;
 }
 
-H2M::Ref<Material> MaterialLibrary::GetDefaultMaterial()
+Ref<Material> MaterialLibrary::GetDefaultMaterial()
 {
 	if (!s_DefaultMaterial)
 	{
@@ -363,7 +363,7 @@ H2M::Ref<Material> MaterialLibrary::GetDefaultMaterial()
 	return s_DefaultMaterial;
 }
 
-void MaterialLibrary::Remove(H2M::Ref<Material> material)
+void MaterialLibrary::Remove(Ref<Material> material)
 {
 	for (auto& other : s_Materials)
 	{
@@ -375,17 +375,17 @@ void MaterialLibrary::Remove(H2M::Ref<Material> material)
 	s_Materials.erase(std::remove(s_Materials.begin(), s_Materials.end(), material), s_Materials.end());
 	if (s_DefaultMaterial == material)
 	{
-		s_DefaultMaterial = H2M::Ref<Material>();
+		s_DefaultMaterial = Ref<Material>();
 	}
 }
 
 void MaterialLibrary::Clear()
 {
 	s_Materials.clear();
-	s_DefaultMaterial = H2M::Ref<Material>();
+	s_DefaultMaterial = Ref<Material>();
 }
 
-void MaterialLibrary::Rename(H2M::Ref<Material> material, const std::string& name)
+void MaterialLibrary::Rename(Ref<Material> material, const std::string& name)
 {
 	size_t first = name.find_first_not_of(" \t");
 	if (!material || first == std::string::npos)
@@ -718,7 +718,7 @@ bool Material::HasUnsavedChanges() const
 	return m_FilePath.empty() || ComputeContentHash() != m_SavedHash || !FileFollowsName(m_FilePath, m_Name);
 }
 
-H2M::Ref<Material> MaterialLibrary::FindByID(uint64_t id)
+Ref<Material> MaterialLibrary::FindByID(uint64_t id)
 {
 	for (auto& material : s_Materials)
 	{
@@ -727,7 +727,7 @@ H2M::Ref<Material> MaterialLibrary::FindByID(uint64_t id)
 			return material;
 		}
 	}
-	return H2M::Ref<Material>();
+	return Ref<Material>();
 }
 
 std::string MaterialLibrary::MakeFileName(const std::string& name, const std::string& fallback)
@@ -752,14 +752,14 @@ std::string MaterialLibrary::MakeFileName(const std::string& name, const std::st
 	return result.empty() ? fallback : result;
 }
 
-bool MaterialLibrary::Save(H2M::Ref<Material> material, const std::string& filepath)
+bool MaterialLibrary::Save(Ref<Material> material, const std::string& filepath)
 {
 	if (!material)
 	{
 		return false;
 	}
 	// A variant refers to its parent by ID: a parent never saved would be missing when the variant is loaded again
-	H2M::Ref<Material> parentMaterial = GetParent(material);
+	Ref<Material> parentMaterial = GetParent(material);
 	if (parentMaterial && parentMaterial->m_FilePath.empty() && parentMaterial != material)
 	{
 		Log::GetLogger()->info("Material '{0}': its parent '{1}' was never saved; saving it first", material->m_Name, parentMaterial->m_Name);
@@ -862,7 +862,7 @@ bool MaterialLibrary::Save(H2M::Ref<Material> material, const std::string& filep
 	out << YAML::Key << "Maps" << YAML::Value << YAML::BeginMap;
 	for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 	{
-		H2M::Ref<H2M::Texture2D> map = material->m_Maps[slot];
+		Ref<Texture2D> map = material->m_Maps[slot];
 		if (!map)
 		{
 			continue;
@@ -922,7 +922,7 @@ bool Material::FindMapKind(const std::string& key, TextureCook::MapKind& kind)
 	return false;
 }
 
-H2M::Ref<Material> MaterialLibrary::Load(const std::string& filepath)
+Ref<Material> MaterialLibrary::Load(const std::string& filepath)
 {
 	YAML::Node root;
 	try
@@ -932,20 +932,20 @@ H2M::Ref<Material> MaterialLibrary::Load(const std::string& filepath)
 	catch (const std::exception& e)
 	{
 		Log::GetLogger()->error("Material file '{0}' could not be read: {1}", filepath, e.what());
-		return H2M::Ref<Material>();
+		return Ref<Material>();
 	}
 	YAML::Node node = root["Material"];
 	if (!node || !node["ID"])
 	{
 		Log::GetLogger()->error("'{0}' is not a material file (it has no Material with an ID)", filepath);
-		return H2M::Ref<Material>();
+		return Ref<Material>();
 	}
 
 	const uint64_t id = node["ID"].as<uint64_t>();
 	const std::string name = node["Name"] ? node["Name"].as<std::string>() : std::filesystem::path(filepath).stem().string();
 
 	// The library's material with this ID (reloaded in place), or a new one
-	H2M::Ref<Material> material = FindByID(id);
+	Ref<Material> material = FindByID(id);
 	if (material)
 	{
 		if (material->m_Name != name)
@@ -996,7 +996,7 @@ H2M::Ref<Material> MaterialLibrary::Load(const std::string& filepath)
 	{
 		YAML::Node map = maps ? maps[s_MapKeys[slot]] : YAML::Node();
 		const std::string mapFile = AssetReference::Read(map, "File");
-		H2M::Ref<H2M::Texture2D> texture;
+		Ref<Texture2D> texture;
 		if (!mapFile.empty())
 		{
 			if (AssetFiles::Exists(mapFile))
@@ -1007,7 +1007,7 @@ H2M::Ref<Material> MaterialLibrary::Load(const std::string& filepath)
 			if (!texture || !texture->Loaded())
 			{
 				Log::GetLogger()->warn("Material '{0}': its {1} map '{2}' could not be loaded", material->m_Name, s_MapKeys[slot], mapFile);
-				texture = H2M::Ref<H2M::Texture2D>();
+				texture = Ref<Texture2D>();
 			}
 		}
 		if (texture)

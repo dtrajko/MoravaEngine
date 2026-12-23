@@ -181,7 +181,7 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	state.DepthStencilState.DepthWriteEnable = false;
 	m_VolumePipeline = pipeline("WaterFog", state);
 	glm::vec3 triangle[3] = { { -1.0f, -1.0f, 0.0f }, { 3.0f, -1.0f, 0.0f }, { -1.0f, 3.0f, 0.0f } };
-	m_FullscreenTriangle = H2M::VertexBuffer::Create(triangle, sizeof(triangle));
+	m_FullscreenTriangle = VertexBuffer::Create(triangle, sizeof(triangle));
 
 	// The wireframe: the surface's triangles as lines, over the surface (pulled toward the camera by a depth bias, so the
 	// lines win against the surface they lie on), not hiding anything
@@ -213,12 +213,12 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 			indices.insert(indices.end(), cell, cell + 6);
 		}
 	}
-	m_VertexBuffer = H2M::VertexBuffer::Create(vertices.data(), (uint32_t)(vertices.size() * sizeof(glm::vec3)));
-	m_IndexBuffer = H2M::IndexBuffer::Create(indices.data(), (uint32_t)(indices.size() * sizeof(uint32_t)));
+	m_VertexBuffer = VertexBuffer::Create(vertices.data(), (uint32_t)(vertices.size() * sizeof(glm::vec3)));
+	m_IndexBuffer = IndexBuffer::Create(indices.data(), (uint32_t)(indices.size() * sizeof(uint32_t)));
 	m_IndexCount = (uint32_t)indices.size();
 
 	// Linear data (the slopes of the waves), not sRGB color
-	m_NormalMap = H2M::Texture2D::Create(TEXTURES_DIR "/water/waterNormal.png", false);
+	m_NormalMap = Texture2D::Create(TEXTURES_DIR "/water/waterNormal.png", false);
 
 	// The scene copies and the reflection: the scene's formats (a copy is between equal formats)
 	m_ColorFormat = target.ColorFormats.empty() ? RHI::Format::UNKNOWN : target.ColorFormats[0];
@@ -364,10 +364,10 @@ void Water::Destroy()
 	m_Pipeline = m_VolumePipeline = m_WireframePipeline = nullptr;
 	m_Set = nullptr;
 	m_SetLayout = nullptr;
-	m_FullscreenTriangle = H2M::Ref<H2M::VertexBuffer>();
-	m_VertexBuffer = H2M::Ref<H2M::VertexBuffer>();
-	m_IndexBuffer = H2M::Ref<H2M::IndexBuffer>();
-	m_NormalMap = H2M::Ref<H2M::Texture2D>();
+	m_FullscreenTriangle = Ref<VertexBuffer>();
+	m_VertexBuffer = Ref<VertexBuffer>();
+	m_IndexBuffer = Ref<IndexBuffer>();
+	m_NormalMap = Ref<Texture2D>();
 	m_CopyWidth = m_CopyHeight = 0;
 }
 

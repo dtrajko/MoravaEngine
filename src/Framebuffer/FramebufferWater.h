@@ -25,12 +25,12 @@ public:
 	FramebufferWater(unsigned int width, unsigned int height);
 	~FramebufferWater();
 
-	void AddColorAttachment(H2M::Ref<FramebufferTexture> colorAttachment);
-	void AddDepthAttachment(H2M::Ref<FramebufferTexture> depthAttachment);
-	void AddDepthBuffer(H2M::Ref<Renderbuffer> depthBuffer);
-	inline H2M::Ref<FramebufferTexture> GetColorAttachment() const { return m_ColorAttachment; };
-	inline H2M::Ref<FramebufferTexture> GetDepthAttachment() const { return m_DepthAttachment; };
-	inline H2M::Ref<Renderbuffer> GetDepthBuffer() const { return m_DepthBuffer; };
+	void AddColorAttachment(Ref<FramebufferTexture> colorAttachment);
+	void AddDepthAttachment(Ref<FramebufferTexture> depthAttachment);
+	void AddDepthBuffer(Ref<Renderbuffer> depthBuffer);
+	inline Ref<FramebufferTexture> GetColorAttachment() const { return m_ColorAttachment; };
+	inline Ref<FramebufferTexture> GetDepthAttachment() const { return m_DepthAttachment; };
+	inline Ref<Renderbuffer> GetDepthBuffer() const { return m_DepthBuffer; };
 	inline unsigned int GetID() const { return m_FBO; };
 	void Bind();
 	void Unbind();
@@ -40,11 +40,11 @@ private:
 	unsigned int m_Width = -1;
 	unsigned int m_Height = -1;
 
-	H2M::Ref<FramebufferTexture> m_ColorAttachment = H2M::Ref<FramebufferTexture>();
-	H2M::Ref<FramebufferTexture> m_DepthAttachment = H2M::Ref<FramebufferTexture>();
+	Ref<FramebufferTexture> m_ColorAttachment = Ref<FramebufferTexture>();
+	Ref<FramebufferTexture> m_DepthAttachment = Ref<FramebufferTexture>();
 
-	H2M::Ref<Renderbuffer> m_DepthBuffer = H2M::Ref<Renderbuffer>();
-	H2M::Ref<FramebufferTexture> m_StencilAttachment = H2M::Ref<FramebufferTexture>(); // still not in use
+	Ref<Renderbuffer> m_DepthBuffer = Ref<Renderbuffer>();
+	Ref<FramebufferTexture> m_StencilAttachment = Ref<FramebufferTexture>(); // still not in use
 
 };
 

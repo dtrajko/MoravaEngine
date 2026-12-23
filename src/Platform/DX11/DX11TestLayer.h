@@ -35,13 +35,13 @@ struct RenderObject
 		Unlit,
 		Light,
 	};
-	H2M::Ref<H2M::Model> Mesh;
-	H2M::Ref<DX11Mesh> MeshDX11;
-	std::vector<H2M::Ref<H2M::Texture2D>> Textures;
+	Ref<Model> Mesh;
+	Ref<DX11Mesh> MeshDX11;
+	std::vector<Ref<Texture2D>> Textures;
 	glm::mat4 Transform;
 	PipelineType PipelineType;
-	H2M::EntityLegacy Entity;
-	// std::vector<H2M::Ref<DX11Material>> Materials; // we probably need some kind of <Submesh, Material> map here
+	EntityLegacy Entity;
+	// std::vector<Ref<DX11Material>> Materials; // we probably need some kind of <Submesh, Material> map here
 };
 
 class DX11TestLayer : public MoravaLayer, public DX11InputListener
@@ -54,10 +54,10 @@ public:
 	virtual void OnAttach() override;
 	virtual void OnDetach() override;
 
-	virtual void OnUpdate(H2M::Timestep ts) override;
+	virtual void OnUpdate(Timestep ts) override;
 	virtual void OnImGuiRender(Window* mainWindow, AppScene* scene) override;
 
-	virtual void OnEvent(H2M::Event& event) override;
+	virtual void OnEvent(Event& event) override;
 
 	void ShowExampleAppDockSpace(bool* p_open, Window* mainWindow);
 
@@ -84,15 +84,15 @@ public:
 	std::pair<glm::vec3, glm::vec3> CastRay(float mx, float my);
 	void AddSubmeshToSelectionContext(SelectedSubmesh submesh);
 	void OnSelected(const SelectedSubmesh& selectionContext);
-	Ref<H2M::EntityLegacy> GetMeshEntity();
+	std::shared_ptr<EntityLegacy> GetMeshEntity();
 
 public:
-	static H2M::Ref<DX11Mesh> s_Mesh;
-	static H2M::Ref<H2M::Model> s_MeshLight;
-	static H2M::Ref<H2M::Model> s_SkyboxSphere;
+	static Ref<DX11Mesh> s_Mesh;
+	static Ref<Model> s_MeshLight;
+	static Ref<Model> s_SkyboxSphere;
 	// render meshes with materials
 	static std::vector<RenderObject> s_RenderObjectsWithMaterials;
-	static std::vector<H2M::Ref<DX11Material>> s_ListMaterials;
+	static std::vector<Ref<DX11Material>> s_ListMaterials;
 
 	static ImGuizmo::OPERATION s_ImGuizmoType;
 	static bool s_LeftControlKeyPressed;
@@ -101,7 +101,7 @@ public:
 	static bool s_ShowWindowAssetManager;
 	static bool s_ShowWindowMaterialEditor;
 
-	static H2M::Ref<H2M::SceneLegacy> s_Scene; // the Scene object provides the ECS registry
+	static Ref<SceneLegacy> s_Scene; // the Scene object provides the ECS registry
 
 	static glm::mat4 s_CurrentlySelectedTransform;
 
@@ -110,8 +110,8 @@ public:
 	static glm::vec2 s_ViewportBounds[2];
 	static bool s_AllowViewportCameraEvents; // EditorLayer (Raypicking)
 
-	static H2M::SceneHierarchyPanel* s_SceneHierarchyPanel;
-	static H2M::ContentBrowserPanel* s_ContentBrowserPanel;
+	static SceneHierarchyPanel* s_SceneHierarchyPanel;
+	static ContentBrowserPanel* s_ContentBrowserPanel;
 	static MaterialEditorPanel* s_MaterialEditorPanel;
 
 private:

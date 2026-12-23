@@ -50,7 +50,7 @@ public:
 	static glm::vec4 GetBgColor() { return s_BgColor; }
 	static glm::mat4 GetProjectionMatrix() { return s_ProjectionMatrix; }
 	static void SetProjectionMatrix(glm::mat4 projectionMatrix) { s_ProjectionMatrix = projectionMatrix; }
-	static std::map<std::string, H2M::Ref<MoravaShader>>& GetShaders() { return s_Shaders; };
+	static std::map<std::string, Ref<MoravaShader>>& GetShaders() { return s_Shaders; };
 	static std::map<std::string, int>& GetUniforms() { return s_Uniforms; }
 
 	static void SetDefaultFramebuffer(unsigned int width, unsigned int height);
@@ -65,16 +65,16 @@ public:
 	static void SetLineThickness(float thickness); // RendererAPI::SetLineThickness
 
 	// Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-	static void DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest);
-	static void DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount);
+	static void DrawIndexed(uint32_t count, PrimitiveType type, bool depthTest);
+	static void DrawLines(std::shared_ptr<VertexArray> vertexArray, uint32_t vertexCount);
 
 	static void SetLineWidth(float width);
 
 	// static void SetSpirVEnabled(bool enabled) { s_SpirV_Enabled = enabled; }
 	static bool GetVulkanSupported();
 
-	static void SetRendererContext(H2M::Ref<H2M::RendererContext> rendererContext) { s_RendererContext = rendererContext; }
-	static H2M::Ref<H2M::RendererContext> GetRendererContext() { return s_RendererContext; }
+	static void SetRendererContext(Ref<RendererContext> rendererContext) { s_RendererContext = rendererContext; }
+	static Ref<RendererContext> GetRendererContext() { return s_RendererContext; }
 
 	enum class PolygonMode
 	{
@@ -90,11 +90,11 @@ protected:
 
 public:
 	static glm::mat4 s_ProjectionMatrix;
-	static std::map<std::string, H2M::Ref<MoravaShader>> s_Shaders;
+	static std::map<std::string, Ref<MoravaShader>> s_Shaders;
 	static std::map<std::string, int> s_Uniforms;
 	static glm::vec4 s_BgColor;
 	// static bool s_SpirV_Enabled;
 
-	static H2M::Ref<H2M::RendererContext> s_RendererContext;
+	static Ref<RendererContext> s_RendererContext;
 
 };

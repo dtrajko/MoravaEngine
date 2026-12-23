@@ -67,23 +67,23 @@ void RendererLegacy::SetUniforms()
 
 void RendererLegacy::SetShaders()
 {
-	H2M::Ref<ShaderMain> shaderMain = H2M::Ref<ShaderMain>::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
+	Ref<ShaderMain> shaderMain = Ref<ShaderMain>::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("main", shaderMain));
 	printf("Renderer: Main shader compiled [programID=%d]\n", shaderMain->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderDirectionalShadow = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
+	Ref<MoravaShader> shaderDirectionalShadow = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("directionalShadow", shaderDirectionalShadow));
 	printf("Renderer: Shadow shader compiled [programID=%d]\n", shaderDirectionalShadow->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
+	Ref<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("omniShadow", shaderOmniShadow));
 	printf("Renderer: OmniShadow shader compiled [programID=%d]\n", shaderOmniShadow->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/waterOriginal.vert", SHADERS_DIR "/waterOriginal.frag");
+	Ref<MoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/waterOriginal.vert", SHADERS_DIR "/waterOriginal.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("water", shaderWater));
 	printf("Renderer: Water shader compiled [programID=%d]\n", shaderWater->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderPBR = MoravaShader::Create(SHADERS_DIR "/PBR.vert", SHADERS_DIR "/PBR.frag");
+	Ref<MoravaShader> shaderPBR = MoravaShader::Create(SHADERS_DIR "/PBR.vert", SHADERS_DIR "/PBR.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("pbr", shaderPBR));
 	printf("Renderer: PBR shader compiled [programID=%d]\n", shaderPBR->GetProgramID());
 }
@@ -215,7 +215,7 @@ void RendererLegacy::RenderPassWaterReflection(Window* mainWindow, AppScene* sce
 	modelMatrixSkybox = glm::rotate(modelMatrixSkybox, angleRadians, glm::vec3(0.0f, 1.0f, 0.0f));
 	scene->GetSkybox()->Draw(modelMatrixSkybox, scene->GetCamera()->GetViewMatrix(), projectionMatrix);
 
-	H2M::Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"]       = shaderMain->GetUniformLocation("model");
@@ -277,7 +277,7 @@ void RendererLegacy::RenderPassWaterRefraction(Window* mainWindow, AppScene* sce
 		scene->GetSkybox()->Draw(modelMatrixSkybox, scene->GetCamera()->GetViewMatrix(), projectionMatrix);
 	}
 
-	H2M::Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"]       = shaderMain->GetUniformLocation("model");
@@ -345,7 +345,7 @@ void RendererLegacy::RenderPassMain(Window* mainWindow, AppScene* scene, glm::ma
 
 	/**** BEGIN shaderMain ****/
 
-	H2M::Ref<ShaderMain> shaderMain = (H2M::Ref<ShaderMain>)RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = (Ref<ShaderMain>)RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"] = shaderMain->GetUniformLocation("model");
@@ -405,7 +405,7 @@ void RendererLegacy::RenderPassMain(Window* mainWindow, AppScene* scene, glm::ma
 
 	EnableTransparency();
 
-	H2M::Ref<MoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
+	Ref<MoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
 	shaderWater->Bind();
 	RendererBasic::GetUniforms()["model"] = shaderWater->GetUniformLocation("model");
 	RendererBasic::GetUniforms()["projection"] = shaderWater->GetUniformLocation("projection");

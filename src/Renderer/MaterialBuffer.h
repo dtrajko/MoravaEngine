@@ -79,9 +79,9 @@ public:
 private:
 	void CreateBuffer(uint32_t capacity);
 	void DestroyBuffer();
-	GPUMaterial Pack(const H2M::Ref<Material>& material, TextureTable* textures);
+	GPUMaterial Pack(const Ref<Material>& material, TextureTable* textures);
 	// The average of the map's pixels (color maps: of their linear colors), computed once per image file
-	glm::vec4 GetAverageColor(const H2M::Ref<H2M::Texture2D>& texture, bool srgb);
+	glm::vec4 GetAverageColor(const Ref<Texture2D>& texture, bool srgb);
 
 	RHI::BufferHandle m_Buffer; // memory the CPU writes
 	uint32_t m_Capacity = 0; // entries
@@ -92,7 +92,7 @@ private:
 	{
 		const ::Material* Material = nullptr;
 		std::vector<uint8_t> Values; // the uniform storage
-		std::array<const H2M::Texture2D*, Material::MapCount> Maps{};
+		std::array<const Texture2D*, Material::MapCount> Maps{};
 		uint32_t Surface = 0;
 		std::array<float, Material::GlassValueCount> Glass{};
 		float Cutoff = 0.0f;

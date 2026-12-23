@@ -34,13 +34,13 @@ namespace RHI::Vulkan
 		}
 		if (m_Surface)
 		{
-			vkDestroySurfaceKHR(H2M::VulkanContext::GetInstance(), m_Surface, nullptr);
+			vkDestroySurfaceKHR(::VulkanContext::GetInstance(), m_Surface, nullptr);
 		}
 	}
 
 	bool VulkanSwapchain::Create()
 	{
-		const VkInstance instance = H2M::VulkanContext::GetInstance();
+		const VkInstance instance = ::VulkanContext::GetInstance();
 		if (glfwCreateWindowSurface(instance, m_Window, nullptr, &m_Surface) != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: the window's surface not made");
@@ -90,7 +90,7 @@ namespace RHI::Vulkan
 		// The semaphores: an acquire one per frame slot (they don't depend on the size)
 		VkSemaphoreCreateInfo semaphoreInfo = {};
 		semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
-		m_AcquireSemaphores.resize(H2M::VulkanFrameSync::MaxFramesInFlight);
+		m_AcquireSemaphores.resize(::VulkanFrameSync::MaxFramesInFlight);
 		for (VkSemaphore& semaphore : m_AcquireSemaphores)
 		{
 			vkCreateSemaphore(m_Device.GetVkDevice(), &semaphoreInfo, nullptr, &semaphore);

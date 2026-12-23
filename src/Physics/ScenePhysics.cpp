@@ -142,7 +142,7 @@ static glm::mat4 ComposeWorld(const glm::vec3& position, const glm::quat& rotati
 static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const Scene& scene, EntityID entity)
 {
 	std::vector<std::array<glm::vec3, 3>> triangles;
-	H2M::Ref<H2M::Model> model = SceneData::GetModel(scene, entity);
+	Ref<Model> model = SceneData::GetModel(scene, entity);
 	if (!model)
 	{
 		return triangles;
@@ -151,7 +151,7 @@ static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const Scene& scen
 	for (uint32_t m = 0; m < (uint32_t)meshes.size(); m++)
 	{
 		const glm::mat4 transform = SceneData::GetMeshTransform(model, meshes[m], glm::mat4(1.0f));
-		for (const H2M::Triangle& triangle : model->GetTriangleCache(m))
+		for (const Triangle& triangle : model->GetTriangleCache(m))
 		{
 			triangles.push_back({ glm::vec3(transform * glm::vec4(triangle.V0.Position, 1.0f)),
 				glm::vec3(transform * glm::vec4(triangle.V1.Position, 1.0f)), glm::vec3(transform * glm::vec4(triangle.V2.Position, 1.0f)) });
@@ -163,14 +163,14 @@ static std::vector<std::array<glm::vec3, 3>> GetModelTriangles(const Scene& scen
 // The box around a model entity's meshes, in its own space (false: no model, or no meshes)
 static bool GetModelBounds(const Scene& scene, EntityID entity, glm::vec3& boundsMin, glm::vec3& boundsMax)
 {
-	H2M::Ref<H2M::Model> model = SceneData::GetModel(scene, entity);
+	Ref<Model> model = SceneData::GetModel(scene, entity);
 	if (!model || model->GetMeshes().empty())
 	{
 		return false;
 	}
 	boundsMin = glm::vec3(std::numeric_limits<float>::max());
 	boundsMax = glm::vec3(-std::numeric_limits<float>::max());
-	for (const H2M::Ref<H2M::MeshPart>& mesh : model->GetMeshes())
+	for (const Ref<MeshPart>& mesh : model->GetMeshes())
 	{
 		const glm::mat4 transform = SceneData::GetMeshTransform(model, mesh, glm::mat4(1.0f));
 		for (int c = 0; c < 8; c++)

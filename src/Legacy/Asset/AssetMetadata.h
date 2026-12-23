@@ -11,17 +11,13 @@
 #include <filesystem>
 
 
-namespace H2M
+struct AssetMetadata
 {
+	AssetHandle Handle = 0;
+	AssetTypeLegacy Type;
 
-	struct AssetMetadata
-	{
-		AssetHandle Handle = 0;
-		AssetTypeLegacy Type;
+	std::filesystem::path FilePath;
+	bool IsDataLoaded = false;
 
-		std::filesystem::path FilePath;
-		bool IsDataLoaded = false;
-
-		bool IsValid() const { return Handle != 0; }
-	};
-}
+	bool IsValid() const { return Handle != 0; }
+};

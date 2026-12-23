@@ -35,12 +35,12 @@ void DX11PixelShader::Bind()
 	DX11Context::Get()->GetDX11DeviceContext()->PSSetShader(m_DX11PixelShader, nullptr, 0);
 }
 
-void DX11PixelShader::BindConstantBuffer(H2M::Ref<DX11ConstantBuffer> constantBuffer)
+void DX11PixelShader::BindConstantBuffer(Ref<DX11ConstantBuffer> constantBuffer)
 {
 	DX11Context::Get()->GetDX11DeviceContext()->PSSetConstantBuffers(0, 1, &constantBuffer->m_Buffer);
 }
 
-void DX11PixelShader::SetTextures(const std::vector<H2M::Ref<H2M::Texture>>& textures)
+void DX11PixelShader::SetTextures(const std::vector<Ref<Texture>>& textures)
 {
 	constexpr size_t MaxTextures = 32;
 	

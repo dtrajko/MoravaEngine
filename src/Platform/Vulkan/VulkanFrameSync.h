@@ -18,7 +18,7 @@
 #include <cstdint>
 
 
-namespace H2M::VulkanFrameSync
+namespace VulkanFrameSync
 {
 	constexpr uint32_t MaxFramesInFlight = 2;
 

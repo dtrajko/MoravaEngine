@@ -358,8 +358,8 @@ namespace ModelCook
 		out.Bytes.reserve(payload.Bytes.size() + 256);
 		out.Raw(Magic, sizeof(Magic));
 		out.Value(CookerVersion);
-		out.Value((uint32_t)sizeof(H2M::Vertex));
-		out.Value((uint32_t)sizeof(H2M::AnimatedVertex));
+		out.Value((uint32_t)sizeof(Vertex));
+		out.Value((uint32_t)sizeof(AnimatedVertex));
 		out.Value((uint32_t)sources.size());
 		for (const SourceFile& source : sources)
 		{
@@ -380,8 +380,8 @@ namespace ModelCook
 		char magic[4] = {};
 		uint32_t version = 0, staticVertexSize = 0, animatedVertexSize = 0, count = 0;
 		if (!in.Raw(magic, sizeof(magic)) || memcmp(magic, Magic, sizeof(Magic)) != 0 || !in.Value(version) || version != CookerVersion ||
-			!in.Value(staticVertexSize) || staticVertexSize != sizeof(H2M::Vertex) ||
-			!in.Value(animatedVertexSize) || animatedVertexSize != sizeof(H2M::AnimatedVertex) || !in.Value(count) || count > in.GetRemaining())
+			!in.Value(staticVertexSize) || staticVertexSize != sizeof(Vertex) ||
+			!in.Value(animatedVertexSize) || animatedVertexSize != sizeof(AnimatedVertex) || !in.Value(count) || count > in.GetRemaining())
 		{
 			return false;
 		}
@@ -609,7 +609,7 @@ namespace ModelCook
 
 		ModelData data;
 		data.IsAnimated = true;
-		H2M::AnimatedVertex vertex;
+		AnimatedVertex vertex;
 		vertex.Position = glm::vec3(1.0f, 2.0f, 3.0f);
 		vertex.Normal = glm::vec3(0.0f, 1.0f, 0.0f);
 		vertex.Tangent = glm::vec3(1.0f, 0.0f, 0.0f);

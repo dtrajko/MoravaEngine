@@ -619,7 +619,7 @@ void Probes::CreateCaptureResources()
 	// loaded here): the per-frame set, the ray buffer (set 1), the ray tracing sets
 	if (Bindings::GetRayTracingLayout())
 	{
-		H2M::RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeTrace.glsl");
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ProbeTrace.glsl");
 		m_RayBufferLayout = PassHelpers::ComputeLayout::Create(1, 0, 1);
 		m_TracePipeline = PassHelpers::CreateComputePipeline("ProbeTrace", { Bindings::GetFrameLayout(), m_RayBufferLayout.Layout,
 			Bindings::GetTextureTableLayout(), Bindings::GetRayTracingLayout() });

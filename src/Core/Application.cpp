@@ -504,15 +504,15 @@ void Application::OnInit()
 		PushOverlay(m_ImGuiLayer);
 	}
 
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
 	{
 #if defined(OPENGL_4_5_PLUS)
-		H2M::RenderServices::Init();
+		RenderServices::Init();
 #endif
 	}
 	else
 	{
-		H2M::RenderServices::Init();
+		RenderServices::Init();
 	}
 
 	m_Client->PushLayers(*this);
@@ -527,13 +527,13 @@ Application::~Application()
 	delete m_Window;
 }
 
-void Application::PushLayer(H2M::Layer* layer)
+void Application::PushLayer(Layer* layer)
 {
 	m_LayerStack.PushLayer(layer);
 	layer->OnAttach();
 }
 
-void Application::PushOverlay(H2M::Layer* layer)
+void Application::PushOverlay(Layer* layer)
 {
 	m_LayerStack.PushOverlay(layer);
 	layer->OnAttach();
@@ -544,14 +544,14 @@ void Application::RenderImGui()
 	m_ImGuiLayer->Begin();
 
 	// ImGui::Begin("Renderer");
-	// auto caps = H2M::RenderServices::GetCapabilities();
+	// auto caps = RenderServices::GetCapabilities();
 	// ImGui::Text("Vendor: %s", caps.Vendor.c_str());
 	// ImGui::Text("Device: %s", caps.Device.c_str());
 	// ImGui::Text("Version: %s", caps.Version.c_str());
 	// ImGui::Text("Frame Time: %.2fms\n", Timer::Get()->GetDeltaTime() * 1000.0f);
 	// ImGui::End();
 
-	for (H2M::Layer* layer : m_LayerStack)
+	for (Layer* layer : m_LayerStack)
 	{
 		layer->OnImGuiRender();
 	}
@@ -579,7 +579,7 @@ void Application::Run()
 			m_Window->SetShouldClose(true); // as if the window was closed: this frame is the last
 		}
 
-		float deltaTime = Timer::Get()->GetDeltaTime(); // can be used as H2M::Timestep
+		float deltaTime = Timer::Get()->GetDeltaTime(); // can be used as Timestep
 
 		// The CPU's time in the frame's stages (CpuStats: the Stats panel, F3, --frame-stats); the renderer's Draw and the
 		// game add their own stages inside these (CpuStats::ParentDraw, CpuStats::ParentUpdate)
@@ -589,9 +589,9 @@ void Application::Run()
 
 		if (!m_Minimized)
 		{
-			// H2M::RenderServices::BeginFrame();
+			// RenderServices::BeginFrame();
 			{
-				for (H2M::Layer* layer : m_LayerStack)
+				for (Layer* layer : m_LayerStack)
 				{
 					layer->OnUpdate(m_TimeStep);
 				}
@@ -608,10 +608,10 @@ void Application::Run()
 			Application* app = this;
 			if (m_EnableImGui)
 			{
-				H2M::RenderServices::Submit([app]() { app->RenderImGui(); });
-				// H2M::RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
+				RenderServices::Submit([app]() { app->RenderImGui(); });
+				// RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
 			}
-			// H2M::RenderServices::EndFrame();
+			// RenderServices::EndFrame();
 
 			// On Render thread
 			m_Window->GetRenderContext()->BeginFrame();
@@ -630,7 +630,7 @@ void Application::Run()
 
 			if (m_EnableImGui)
 			{
-				H2M::RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
+				RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
 			}
 			stages.Next(CpuStats::ParentDraw);
 
@@ -699,21 +699,21 @@ void Application::LogFrameStats(std::vector<float> frameTimes, float warmup)
 #if defined(GRAPHICS_API_VULKAN)
 	// Frames in flight: the waits for the GPU outside Present (each loses part of the overlap of the CPU's next frame with
 	// the GPU's last) and the bytes written at Present; over the whole run
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
-		const H2M::VulkanFrameSync::Stats sync = H2M::VulkanFrameSync::GetStats();
+		const VulkanFrameSync::Stats sync = VulkanFrameSync::GetStats();
 		const double frames = (double)std::max<uint64_t>(sync.Frames, 1);
 		Log::GetLogger()->info("Frames in flight: {0}; waits for the GPU outside Present: {1} ({2:.3f} a frame, {3:.1f} ms in all); written at Present: {4:.1f} KB a frame",
-			H2M::VulkanFrameSync::GetFramesInFlight(), sync.BlockingWaits, sync.BlockingWaits / frames, sync.BlockedMs, sync.DeferredBytes / frames / 1024.0);
+			VulkanFrameSync::GetFramesInFlight(), sync.BlockingWaits, sync.BlockingWaits / frames, sync.BlockedMs, sync.DeferredBytes / frames / 1024.0);
 	}
 #endif
 }
 
-void Application::OnEvent(H2M::Event& e)
+void Application::OnEvent(Event& e)
 {
-	H2M::EventDispatcher dispatcher(e);
-	dispatcher.Dispatch<H2M::WindowCloseEvent>(APP_BIND_EVENT_FN(OnWindowClose));
-	dispatcher.Dispatch<H2M::WindowResizeEvent>(APP_BIND_EVENT_FN(OnWindowResize));
+	EventDispatcher dispatcher(e);
+	dispatcher.Dispatch<WindowCloseEvent>(APP_BIND_EVENT_FN(OnWindowClose));
+	dispatcher.Dispatch<WindowResizeEvent>(APP_BIND_EVENT_FN(OnWindowResize));
 
 	for (auto it = m_LayerStack.end(); it != m_LayerStack.begin(); )
 	{
@@ -723,7 +723,7 @@ void Application::OnEvent(H2M::Event& e)
 	}
 }
 
-bool Application::OnWindowResize(H2M::WindowResizeEvent& e)
+bool Application::OnWindowResize(WindowResizeEvent& e)
 {
 	int width = e.GetWidth(), height = e.GetHeight();
 
@@ -734,7 +734,7 @@ bool Application::OnWindowResize(H2M::WindowResizeEvent& e)
 	}
 
 	m_Minimized = false;
-	H2M::RenderServices::Submit([=]() { glViewport(0, 0, width, height); });
+	RenderServices::Submit([=]() { glViewport(0, 0, width, height); });
 
 	if (m_Scene)
 	{
@@ -742,12 +742,12 @@ bool Application::OnWindowResize(H2M::WindowResizeEvent& e)
 	}
 	m_Window->GetRenderContext()->OnResize(width, height);
 
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan:
+		case RendererAPIType::Vulkan:
 		{
-			auto& fbs = H2M::FramebufferPool::GetGlobal()->GetAll();
+			auto& fbs = FramebufferPool::GetGlobal()->GetAll();
 			for (auto& fb : fbs)
 			{
 				const auto& spec = fb->GetSpecification();
@@ -773,7 +773,7 @@ void Application::Close(int exitCode)
 	m_Window->SetShouldClose(true);
 }
 
-bool Application::OnWindowClose(H2M::WindowCloseEvent& e)
+bool Application::OnWindowClose(WindowCloseEvent& e)
 {
 	if (m_Client && !m_Client->OnCloseRequested())
 	{
@@ -787,9 +787,9 @@ bool Application::OnWindowClose(H2M::WindowCloseEvent& e)
 void Application::OnShutdown()
 {
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
-		vkDeviceWaitIdle(H2M::VulkanContext::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
+		vkDeviceWaitIdle(VulkanContext::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
 	}
 #endif
 
@@ -816,15 +816,15 @@ void Application::OnShutdown()
 	// The renderer's resources are released here, while main still runs: kept until the static variables are
 	// destroyed (after main returns), they would call into a graphics API that may already be torn down.
 	// Same condition as RenderServices::Init in Application::Init.
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
 	{
 #if defined(OPENGL_4_5_PLUS)
-		H2M::RenderServices::Shutdown();
+		RenderServices::Shutdown();
 #endif
 	}
 	else
 	{
-		H2M::RenderServices::Shutdown();
+		RenderServices::Shutdown();
 	}
 
 	PhysicsWorld::Shutdown(); // after the scene and the layers, whose physics worlds are gone with them
@@ -850,15 +850,15 @@ void Application::InitializeScene(SceneProperties sceneProperties)
 // Event handling code extracted and removed from Application::Run(). Currently not in use.
 void Application::ClassifyEvents()
 {
-	H2M::WindowResizeEvent e(1280, 720);
+	WindowResizeEvent e(1280, 720);
 	Log::GetLogger()->debug("WindowResizeEvent: {}x{}", e.GetWidth(), e.GetHeight());
 
-	if (e.IsInCategory(H2M::EventCategoryApplication))
+	if (e.IsInCategory(EventCategoryApplication))
 	{
 		Log::GetLogger()->debug("Event 'WindowResizeEvent' belongs to category 'EventCategoryApplication'");
 	}
 
-	if (e.IsInCategory(H2M::EventCategoryInput))
+	if (e.IsInCategory(EventCategoryInput))
 	{
 		Log::GetLogger()->debug("Event 'WindowResizeEvent' belongs to category 'EventCategoryInput'");
 	}
@@ -949,7 +949,7 @@ const char* Application::GetBuildConfig()
 
 void Application::CaptureScreenshot(const std::string& filePath)
 {
-	if (H2M::RendererAPI::Current() != H2M::RendererAPIType::OpenGL) return;
+	if (RendererAPI::Current() != RendererAPIType::OpenGL) return;
 
 	int width, height;
 	glfwGetFramebufferSize(m_Window->GetHandle(), &width, &height);

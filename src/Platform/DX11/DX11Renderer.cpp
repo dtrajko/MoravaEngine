@@ -31,11 +31,11 @@
 #include "ImGuizmo.h"
 
 
-static H2M::Ref<H2M::Framebuffer> s_Framebuffer;
-static H2M::Ref<H2M::Pipeline> s_MeshPipeline;
-static H2M::Ref<H2M::Pipeline> s_CompositePipeline;
-static H2M::Ref<H2M::VertexBuffer> s_QuadVertexBuffer;
-static H2M::Ref<H2M::IndexBuffer> s_QuadIndexBuffer;
+static Ref<Framebuffer> s_Framebuffer;
+static Ref<Pipeline> s_MeshPipeline;
+static Ref<Pipeline> s_CompositePipeline;
+static Ref<VertexBuffer> s_QuadVertexBuffer;
+static Ref<IndexBuffer> s_QuadIndexBuffer;
 static ImTextureID s_TextureID;
 static uint32_t s_ViewportWidth = 1280;
 static uint32_t s_ViewportHeight = 720;
@@ -43,25 +43,25 @@ static uint32_t s_ViewportHeight = 720;
 static std::vector<RenderObject> s_RenderObjects;
 
 // temporary DX11 objects
-static H2M::Ref<DX11VertexBuffer> s_VertexBufferCube;
-static H2M::Ref<DX11IndexBuffer> s_IndexBufferCube;
+static Ref<DX11VertexBuffer> s_VertexBufferCube;
+static Ref<DX11IndexBuffer> s_IndexBufferCube;
 
-static H2M::Ref<DX11VertexBuffer> s_VertexBufferQuad;
-static H2M::Ref<DX11IndexBuffer> s_IndexBufferQuad;
+static Ref<DX11VertexBuffer> s_VertexBufferQuad;
+static Ref<DX11IndexBuffer> s_IndexBufferQuad;
 
-static H2M::Ref<H2M::Pipeline> s_PipelineIlluminated;
-static H2M::Ref<H2M::Pipeline> s_PipelineUnlit;
+static Ref<Pipeline> s_PipelineIlluminated;
+static Ref<Pipeline> s_PipelineUnlit;
 
 static DX11ConstantBufferLayout s_ConstantBufferLayout;
 static DX11ConstantBufferLayout s_ConstantBufferLayoutDeferred;
 
-static H2M::Ref<DX11ConstantBuffer> s_ConstantBuffer;
+static Ref<DX11ConstantBuffer> s_ConstantBuffer;
 
 static glm::vec3 s_LightPosition;
 static glm::vec3 s_LightDirection;
 
-static H2M::Ref<DX11Texture2D> s_RenderTarget;
-static H2M::Ref<DX11Texture2D> s_DepthStencil;
+static Ref<DX11Texture2D> s_RenderTarget;
+static Ref<DX11Texture2D> s_DepthStencil;
 
 static bool s_DeferredRenderingEnabled = true;
 
@@ -69,19 +69,19 @@ static bool s_DeferredRenderingEnabled = true;
 
 static EventCooldown s_ResizeViewport = { 0.0f, 1.0f };
 
-static H2M::Ref<H2M::Texture2D> s_CheckerboardTexture;
+static Ref<Texture2D> s_CheckerboardTexture;
 
-static H2M::Ref<PBRMaterialLegacy> s_DefaultMaterial;
-static H2M::Ref<PBRMaterialLegacy> s_LightMaterial;
+static Ref<PBRMaterialLegacy> s_DefaultMaterial;
+static Ref<PBRMaterialLegacy> s_LightMaterial;
 
-static H2M::Ref<MoravaFramebuffer> s_RenderFramebuffer;
-static H2M::Ref<MoravaFramebuffer> s_PostProcessingFramebuffer;
+static Ref<MoravaFramebuffer> s_RenderFramebuffer;
+static Ref<MoravaFramebuffer> s_PostProcessingFramebuffer;
 
 /**** BEGIN variables from Scene.cpp ****/
 
 // ImGuizmo
 static glm::mat4* s_ImGuizmoTransform = nullptr;
-static H2M::Ref<H2M::MeshPart> s_SelectedSubmesh;
+static Ref<MeshPart> s_SelectedSubmesh;
 static SelectionMode s_SelectionMode = SelectionMode::Entity;
 
 /**** END variables from Scene.cpp ****/
@@ -107,7 +107,7 @@ static glm::vec2 s_ImGuiViewportMain;
 void DX11Renderer::SubmitMesh(RenderObject renderObject)
 {
 	// Temporary code - populate selected submesh
-	std::vector<H2M::Ref<H2M::MeshPart>>& submeshes = renderObject.Mesh->GetMeshes();
+	std::vector<Ref<MeshPart>>& submeshes = renderObject.Mesh->GetMeshes();
 	s_SelectedSubmesh = submeshes[0];
 
 	s_RenderObjects.push_back(renderObject);
@@ -125,8 +125,8 @@ void DX11Renderer::OnResize(uint32_t width, uint32_t height)
 		s_RenderTarget->Release();
 		s_DepthStencil->Release();
 
-		s_RenderTarget = H2M::Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::RenderTarget);
-		s_DepthStencil = H2M::Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::DepthStencil);
+		s_RenderTarget = Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::RenderTarget);
+		s_DepthStencil = Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::DepthStencil);
 	}
 
 	// HazelRenderer::Submit([=]() {});
@@ -137,16 +137,16 @@ void DX11Renderer::Init()
 {
 	/**** BEGIN DirectX 11 Init (from DX11TestLayer::OnAttach) ****/
 
-	H2M::FramebufferTextureSpecification framebufferTextureSpecification;
-	framebufferTextureSpecification.Format = H2M::ImageFormat::RGBA;
+	FramebufferTextureSpecification framebufferTextureSpecification;
+	framebufferTextureSpecification.Format = ImageFormat::RGBA;
 
-	std::vector<H2M::FramebufferTextureSpecification> framebufferTextureSpecifications;
+	std::vector<FramebufferTextureSpecification> framebufferTextureSpecifications;
 	framebufferTextureSpecifications.push_back(framebufferTextureSpecification);
 
-	H2M::FramebufferAttachmentSpecification framebufferAttachmentSpecification{};
+	FramebufferAttachmentSpecification framebufferAttachmentSpecification{};
 	framebufferAttachmentSpecification.Attachments = framebufferTextureSpecifications;
 
-	H2M::FramebufferSpecification framebufferSpec{};
+	FramebufferSpecification framebufferSpec{};
 	framebufferSpec.ClearColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 	framebufferSpec.DebugName = "DX11 Framebuffer specification";
 	framebufferSpec.Width = Application::Get()->GetWindow()->GetWidth();
@@ -157,14 +157,14 @@ void DX11Renderer::Init()
 	framebufferSpec.SwapChainTarget = true; // render to screen or to offscreen render target
 	framebufferSpec.Attachments = framebufferAttachmentSpecification;
 
-	H2M::RenderPassSpecification renderPassSpecification{};
+	RenderPassSpecification renderPassSpecification{};
 	renderPassSpecification.DebugName = "DX11 Render Pass specificartion";
-	renderPassSpecification.TargetFramebuffer = H2M::Framebuffer::Create(framebufferSpec);
+	renderPassSpecification.TargetFramebuffer = Framebuffer::Create(framebufferSpec);
 
-	H2M::PipelineSpecification pipelineSpecIlluminated{};
+	PipelineSpecification pipelineSpecIlluminated{};
 	pipelineSpecIlluminated.DebugName = "DX11 Pipeline specification";
-	pipelineSpecIlluminated.Layout = H2M::VertexBufferLayout{};
-	pipelineSpecIlluminated.RenderPass = H2M::RenderPass::Create(renderPassSpecification);
+	pipelineSpecIlluminated.Layout = VertexBufferLayout{};
+	pipelineSpecIlluminated.RenderPass = RenderPass::Create(renderPassSpecification);
 
 	MoravaShaderSpecification moravaShaderSpecIlluminated;
 	moravaShaderSpecIlluminated.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -173,13 +173,13 @@ void DX11Renderer::Init()
 	moravaShaderSpecIlluminated.ForceCompile = false;
 	pipelineSpecIlluminated.Shader = ResourceManager::CreateOrLoadShader(moravaShaderSpecIlluminated);
 
-	s_PipelineIlluminated = H2M::Pipeline::Create(pipelineSpecIlluminated);
+	s_PipelineIlluminated = Pipeline::Create(pipelineSpecIlluminated);
 
 	// ---- BEGIN Unlit Pipeline ----
-	H2M::PipelineSpecification pipelineSpecUnlit;
+	PipelineSpecification pipelineSpecUnlit;
 	pipelineSpecUnlit.DebugName = "DX11 Unlit Pipeline specification";
-	pipelineSpecUnlit.Layout = H2M::VertexBufferLayout{};
-	pipelineSpecUnlit.RenderPass = H2M::RenderPass::Create(renderPassSpecification);
+	pipelineSpecUnlit.Layout = VertexBufferLayout{};
+	pipelineSpecUnlit.RenderPass = RenderPass::Create(renderPassSpecification);
 
 	MoravaShaderSpecification moravaShaderSpecUnlit;
 	moravaShaderSpecUnlit.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -188,7 +188,7 @@ void DX11Renderer::Init()
 	moravaShaderSpecUnlit.ForceCompile = false;
 	pipelineSpecUnlit.Shader = ResourceManager::CreateOrLoadShader(moravaShaderSpecUnlit);
 
-	s_PipelineUnlit = H2M::Pipeline::Create(pipelineSpecUnlit);
+	s_PipelineUnlit = Pipeline::Create(pipelineSpecUnlit);
 	// ---- END Unlit Pipeline ----
 
 	CreateCube();
@@ -198,7 +198,7 @@ void DX11Renderer::Init()
 		CreateQuad(); // to render a render target framebuffer to
 	}
 
-	s_ConstantBuffer = H2M::Ref<DX11ConstantBuffer>::Create(&s_ConstantBufferLayout, sizeof(DX11ConstantBufferLayout));
+	s_ConstantBuffer = Ref<DX11ConstantBuffer>::Create(&s_ConstantBufferLayout, sizeof(DX11ConstantBufferLayout));
 
 	// Create a render target texture and a depth stencil texture
 	s_ViewportWidth = Application::Get()->GetWindow()->GetWidth(); // should we use framebufferSpec.Width?
@@ -206,8 +206,8 @@ void DX11Renderer::Init()
 
 	if (s_DeferredRenderingEnabled)
 	{
-		s_RenderTarget = H2M::Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::RenderTarget);
-		s_DepthStencil = H2M::Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::DepthStencil);
+		s_RenderTarget = Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::RenderTarget);
+		s_DepthStencil = Ref<DX11Texture2D>::Create(glm::vec2((float)s_ViewportWidth, (float)s_ViewportHeight), DX11Texture2D::Type::DepthStencil);
 	}
 
 	/**** END DirectX 11 Init (from DX11TestLayer::OnAttach) ****/
@@ -242,12 +242,12 @@ void DX11Renderer::Shutdown()
 {
 }
 
-void DX11Renderer::SelectEntity(H2M::EntityLegacy e)
+void DX11Renderer::SelectEntity(EntityLegacy e)
 {
 	Log::GetLogger()->info("DX11Renderer::SelectEntity called!");
 }
 
-void DX11Renderer::OnEntityDeleted(H2M::EntityLegacy e)
+void DX11Renderer::OnEntityDeleted(EntityLegacy e)
 {
 	if (EntitySelection::s_SelectionContext.size())
 	{
@@ -346,7 +346,7 @@ void DX11Renderer::CreateCube()
 	// temporary DX11 objects and data structures
 	uint32_t vertexStride = sizeof(DX11VertexLayout);
 	uint32_t vertexCount = ARRAYSIZE(vertexList);
-	s_VertexBufferCube = H2M::Ref<DX11VertexBuffer>::Create(vertexList, vertexStride, vertexCount);
+	s_VertexBufferCube = Ref<DX11VertexBuffer>::Create(vertexList, vertexStride, vertexCount);
 
 	uint32_t indexList[] =
 	{
@@ -371,7 +371,7 @@ void DX11Renderer::CreateCube()
 	};
 
 	uint32_t indexCount = ARRAYSIZE(indexList);
-	s_IndexBufferCube = H2M::Ref<DX11IndexBuffer>::Create(indexList, (uint32_t)(indexCount * sizeof(uint32_t)));
+	s_IndexBufferCube = Ref<DX11IndexBuffer>::Create(indexList, (uint32_t)(indexCount * sizeof(uint32_t)));
 }
 
 void DX11Renderer::CreateQuad()
@@ -409,7 +409,7 @@ void DX11Renderer::CreateQuad()
 	// temporary DX11 objects and data structures
 	uint32_t vertexStride = sizeof(DX11VertexLayout);
 	uint32_t vertexCount = ARRAYSIZE(vertexList);
-	s_VertexBufferQuad = H2M::Ref<DX11VertexBuffer>::Create(vertexList, vertexStride, vertexCount);
+	s_VertexBufferQuad = Ref<DX11VertexBuffer>::Create(vertexList, vertexStride, vertexCount);
 
 	uint32_t indexList[] =
 	{
@@ -419,7 +419,7 @@ void DX11Renderer::CreateQuad()
 	};
 
 	uint32_t indexCount = ARRAYSIZE(indexList);
-	s_IndexBufferQuad = H2M::Ref<DX11IndexBuffer>::Create(indexList, (uint32_t)(indexCount * sizeof(uint32_t)));
+	s_IndexBufferQuad = Ref<DX11IndexBuffer>::Create(indexList, (uint32_t)(indexCount * sizeof(uint32_t)));
 }
 
 void DX11Renderer::Update()
@@ -435,7 +435,7 @@ void DX11Renderer::Update()
 }
 
 // TODO: Temporary method until composite rendering is enabled
-void DX11Renderer::Draw(H2M::Camera* camera)
+void DX11Renderer::Draw(Camera* camera)
 {
 	Update(); // Ideally, it should be called separately, before the Draw() method
 
@@ -558,14 +558,14 @@ void DX11Renderer::DisplaySubmeshMaterialSelector(bool* p_open)
 		std::string entityTag = "N/A";
 		std::string meshName = "N/A";
 		SubmeshUUID submeshUUID = "N/A";
-		H2M::EntityLegacy entity = {};
+		EntityLegacy entity = {};
 
 		if (EntitySelection::s_SelectionContext.size())
 		{
 			SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
 			entity = selectedSubmesh.Entity;
-			entityTag = selectedSubmesh.Entity.GetComponent<H2M::TagComponentLegacy>().Tag;
+			entityTag = selectedSubmesh.Entity.GetComponent<TagComponentLegacy>().Tag;
 			meshName = (selectedSubmesh.Mesh) ? selectedSubmesh.Mesh->MeshName : "N/A";
 			if (selectedSubmesh.Mesh)
 			{
@@ -715,7 +715,7 @@ void DX11Renderer::UpdateImGuizmo()
 		SelectedSubmesh selectedSubmesh = EntitySelection::s_SelectionContext[0];
 
 		// Entity transform
-		auto& transformComponent = selectedSubmesh.Entity.GetComponent<H2M::TransformComponentLegacy>();
+		auto& transformComponent = selectedSubmesh.Entity.GetComponent<TransformComponentLegacy>();
 		glm::mat4 entityTransform = transformComponent.GetTransform();
 
 		// Snapping
@@ -832,7 +832,7 @@ void DX11Renderer::DrawEntityNode(const std::string name)
 	}
 }
 
-void DX11Renderer::DrawToScreen(H2M::Camera* camera)
+void DX11Renderer::DrawToScreen(Camera* camera)
 {
 	ClearRenderTargetColorSwapChain(0.2f, 0.2f, 0.2f, 1.0f); // dark gray
 	ClearDepthStencilSwapChain();
@@ -844,7 +844,7 @@ void DX11Renderer::DrawToScreen(H2M::Camera* camera)
 	DX11Context::Get()->SetViewportSize(viewportWidth, viewportHeight);
 	DX11TestLayer::GetCamera()->SetViewportSize((float)viewportWidth, (float)viewportHeight);
 
-	H2M::Ref<DX11Shader> dx11ShaderUnlit = s_PipelineUnlit->GetSpecification().Shader.As<DX11Shader>();
+	Ref<DX11Shader> dx11ShaderUnlit = s_PipelineUnlit->GetSpecification().Shader.As<DX11Shader>();
 
 	dx11ShaderUnlit->GetVertexShader()->Bind();
 	dx11ShaderUnlit->GetPixelShader()->Bind();
@@ -874,9 +874,9 @@ void DX11Renderer::DrawToScreen(H2M::Camera* camera)
 	dx11ShaderUnlit->GetVertexShader()->BindConstantBuffer(s_ConstantBuffer);
 	dx11ShaderUnlit->GetPixelShader()->BindConstantBuffer(s_ConstantBuffer);
 
-	std::vector<H2M::Ref<H2M::Texture>> textures;
-	H2M::Ref<H2M::Texture2D> textureDiffuse = s_RenderTarget;
-	H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+	std::vector<Ref<Texture>> textures;
+	Ref<Texture2D> textureDiffuse = s_RenderTarget;
+	Ref<Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 	textures.push_back(textureDiffuse.As<DX11Texture2D>());
 	textures.push_back(textureNormal.As<DX11Texture2D>());
 	dx11ShaderUnlit->GetVertexShader()->SetTextures(textures);
@@ -887,7 +887,7 @@ void DX11Renderer::DrawToScreen(H2M::Camera* camera)
 	DX11Renderer::DrawIndexedTriangleList(s_IndexBufferQuad->GetIndexCount(), startVertexIndex, startIndexLocation);
 }
 
-void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<H2M::Ref<DX11Material>>& listMaterials)
+void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<Ref<DX11Material>>& listMaterials)
 {
 	// Drawing meshes with materials
 
@@ -900,7 +900,7 @@ void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<H
 
 	DX11Context::Get()->SetRasterizerState(DX11CullMode::None);
 
-	H2M::Ref<H2M::Pipeline> pipeline;
+	Ref<Pipeline> pipeline;
 
 	if (renderObject.PipelineType == RenderObject::PipelineType::Light)
 	{
@@ -911,7 +911,7 @@ void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<H
 		pipeline = s_PipelineUnlit;
 	}
 
-	H2M::Ref<DX11Mesh> dx11Mesh = renderObject.MeshDX11;
+	Ref<DX11Mesh> dx11Mesh = renderObject.MeshDX11;
 
 	dx11Mesh->GetVertexBuffer()->Bind();
 	pipeline->Bind();
@@ -923,7 +923,7 @@ void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<H
 
 		DX11MaterialSlot materialSlot = dx11Mesh->GetMaterialSlot((uint32_t)m);
 
-		H2M::Ref<DX11Material> material = listMaterials[m];
+		Ref<DX11Material> material = listMaterials[m];
 
 		material->Bind();
 
@@ -937,20 +937,20 @@ void DX11Renderer::RenderMeshDX11(RenderObject renderObject, const std::vector<H
 
 void DX11Renderer::BeginFrame()
 {
-	// H2M::HazelRenderer::Submit([]() {});
-	// H2M::Ref<DX11Context> context = DX11Context::Get();
+	// HazelRenderer::Submit([]() {});
+	// Ref<DX11Context> context = DX11Context::Get();
 
 	// TODO
 }
 
 void DX11Renderer::EndFrame()
 {
-	// H2M::HazelRenderer::Submit([]() {});
+	// HazelRenderer::Submit([]() {});
 }
 
-void DX11Renderer::BeginRenderPass(const H2M::Ref<H2M::RenderPass>& renderPass)
+void DX11Renderer::BeginRenderPass(const Ref<RenderPass>& renderPass)
 {
-	// H2M::HazelRenderer::Submit([]() {});
+	// HazelRenderer::Submit([]() {});
 
 	BeginFrame();
 
@@ -959,41 +959,41 @@ void DX11Renderer::BeginRenderPass(const H2M::Ref<H2M::RenderPass>& renderPass)
 
 void DX11Renderer::EndRenderPass()
 {
-	// H2M::HazelRenderer::Submit([]() {});
+	// HazelRenderer::Submit([]() {});
 }
 
-void DX11Renderer::SubmitFullscreenQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material)
+void DX11Renderer::SubmitFullscreenQuad(Ref<Pipeline> pipeline, Ref<ShaderMaterial> material)
 {
-	// H2M::HazelRenderer::Submit([]() {});
+	// HazelRenderer::Submit([]() {});
 }
 
-void DX11Renderer::SetSceneEnvironment(H2M::Ref<H2M::Environment> environment, H2M::Ref<H2M::Image2D> shadow)
-{
-}
-
-std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> DX11Renderer::CreateEnvironmentMap(const std::string& filepath)
-{
-	return std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>>();
-}
-
-void DX11Renderer::RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform)
+void DX11Renderer::SetSceneEnvironment(Ref<Environment> environment, Ref<Image2D> shadow)
 {
 }
 
-void DX11Renderer::RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform)
+std::pair<Ref<TextureCube>, Ref<TextureCube>> DX11Renderer::CreateEnvironmentMap(const std::string& filepath)
+{
+	return std::pair<Ref<TextureCube>, Ref<TextureCube>>();
+}
+
+void DX11Renderer::RenderMesh(Ref<Pipeline> pipeline, Ref<::Model> mesh, const glm::mat4& transform)
 {
 }
 
-void DX11Renderer::RenderQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material, const glm::mat4& transform)
+void DX11Renderer::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<::Model> mesh, const glm::mat4& transform)
 {
 }
 
-void DX11Renderer::DrawIndexed(uint32_t indexCount, H2M::PrimitiveType type, bool depthTest)
+void DX11Renderer::RenderQuad(Ref<Pipeline> pipeline, Ref<ShaderMaterial> material, const glm::mat4& transform)
+{
+}
+
+void DX11Renderer::DrawIndexed(uint32_t indexCount, PrimitiveType type, bool depthTest)
 {
 	Log::GetLogger()->warn("DX11Renderer::DrawIndexed: Method not yet supported!");
 }
 
-void DX11Renderer::DrawLines(H2M::Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
+void DX11Renderer::DrawLines(Ref<VertexArray> vertexArray, uint32_t vertexCount)
 {
 	Log::GetLogger()->warn("DX11Renderer::DrawLines: Method not yet supported!");
 }
@@ -1003,7 +1003,7 @@ void DX11Renderer::SetLineWidth(float width)
 	Log::GetLogger()->warn("DX11Renderer::SetLineWidth: Method not yet supported!");
 }
 
-H2M::RendererCapabilities DX11Renderer::GetCapabilities()
+RendererCapabilities DX11Renderer::GetCapabilities()
 {
 	return {};
 }
@@ -1104,7 +1104,7 @@ void DX11Renderer::ShowExampleAppDockSpace(bool* p_open)
 	ImGui::End();
 }
 
-void DX11Renderer::ResizeViewport(glm::vec2 viewportPanelSize, H2M::Ref<MoravaFramebuffer> renderFramebuffer)
+void DX11Renderer::ResizeViewport(glm::vec2 viewportPanelSize, Ref<MoravaFramebuffer> renderFramebuffer)
 {
 }
 
@@ -1124,7 +1124,7 @@ void DX11Renderer::ClearRenderTargetColorSwapChain(float red, float green, float
 	DX11Context::Get()->GetSwapChain()->ClearRenderTargetColor(red, green, blue, alpha);
 }
 
-void DX11Renderer::ClearRenderTargetColor(H2M::Ref<DX11Texture2D> renderTarget, float red, float green, float blue, float alpha)
+void DX11Renderer::ClearRenderTargetColor(Ref<DX11Texture2D> renderTarget, float red, float green, float blue, float alpha)
 {
 	if (renderTarget->GetType() != DX11Texture2D::Type::RenderTarget) return;
 	FLOAT clear_color[] = { red, green, blue, alpha };
@@ -1138,13 +1138,13 @@ void DX11Renderer::ClearDepthStencilSwapChain()
 	DX11Context::Get()->GetDX11DeviceContext()->ClearDepthStencilView(dx11SwapChain->GetDepthStencilViewDX11(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1, 0);
 }
 
-void DX11Renderer::ClearDepthStencil(H2M::Ref<DX11Texture2D> depthStencil)
+void DX11Renderer::ClearDepthStencil(Ref<DX11Texture2D> depthStencil)
 {
 	if (depthStencil->GetType() != DX11Texture2D::Type::DepthStencil) return;
 	DX11Context::Get()->GetDX11DeviceContext()->ClearDepthStencilView(depthStencil->GetDepthStencilViewDX11(), D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1, 0);
 }
 
-void DX11Renderer::SetRenderTarget(H2M::Ref<DX11Texture2D> renderTarget, H2M::Ref<DX11Texture2D> depthStencil)
+void DX11Renderer::SetRenderTarget(Ref<DX11Texture2D> renderTarget, Ref<DX11Texture2D> depthStencil)
 {
 	if (renderTarget->GetType() != DX11Texture2D::Type::RenderTarget) return;
 	if (depthStencil->GetType() != DX11Texture2D::Type::DepthStencil) return;
@@ -1170,7 +1170,7 @@ void DX11Renderer::DrawTriangleStrip(uint32_t vertexCount, uint32_t startVertexI
 	DX11Context::Get()->GetDX11DeviceContext()->Draw((UINT)vertexCount, (UINT)startVertexIndex);
 }
 
-void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
+void DX11Renderer::DrawToFramebuffer(Camera* camera)
 {
 	/**** BEGIN DirectX 11 rendering ****/
 
@@ -1193,7 +1193,7 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 
 	DX11Context::Get()->SetRasterizerState(DX11CullMode::None);
 
-	H2M::Ref<DX11Shader> dx11Shader = s_PipelineIlluminated->GetSpecification().Shader.As<DX11Shader>();
+	Ref<DX11Shader> dx11Shader = s_PipelineIlluminated->GetSpecification().Shader.As<DX11Shader>();
 
 	uint32_t viewportWidth = Application::Get()->GetWindow()->GetWidth();
 	uint32_t viewportHeight = Application::Get()->GetWindow()->GetHeight();
@@ -1216,13 +1216,13 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 
 	// BEGIN render skybox
 	{
-		H2M::Ref<DX11Shader> dx11ShaderUnlit = s_PipelineUnlit->GetSpecification().Shader.As<DX11Shader>();
+		Ref<DX11Shader> dx11ShaderUnlit = s_PipelineUnlit->GetSpecification().Shader.As<DX11Shader>();
 
 		dx11ShaderUnlit->GetVertexShader()->Bind();
 		dx11ShaderUnlit->GetPixelShader()->Bind();
 
-		H2M::Ref<DX11VertexBuffer> skyboxVB = DX11TestLayer::s_SkyboxSphere->GetVertexBuffer().As<DX11VertexBuffer>();
-		H2M::Ref<DX11IndexBuffer> skyboxIB = DX11TestLayer::s_SkyboxSphere->GetIndexBuffer().As<DX11IndexBuffer>();
+		Ref<DX11VertexBuffer> skyboxVB = DX11TestLayer::s_SkyboxSphere->GetVertexBuffer().As<DX11VertexBuffer>();
+		Ref<DX11IndexBuffer> skyboxIB = DX11TestLayer::s_SkyboxSphere->GetIndexBuffer().As<DX11IndexBuffer>();
 		skyboxVB->Bind();
 		skyboxIB->Bind();
 		s_PipelineUnlit->Bind();
@@ -1238,9 +1238,9 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 		dx11ShaderUnlit->GetVertexShader()->BindConstantBuffer(s_ConstantBuffer);
 		dx11ShaderUnlit->GetPixelShader()->BindConstantBuffer(s_ConstantBuffer);
 
-		std::vector<H2M::Ref<H2M::Texture>> textures;
-		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/umhlanga_sunrise_4k.jpg", true);
-		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+		std::vector<Ref<Texture>> textures;
+		Ref<Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/umhlanga_sunrise_4k.jpg", true);
+		Ref<Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 		textures.push_back(textureDiffuse.As<DX11Texture2D>());
 		textures.push_back(textureNormal.As<DX11Texture2D>());
 
@@ -1258,8 +1258,8 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 		dx11Shader->GetVertexShader()->Bind();
 		dx11Shader->GetPixelShader()->Bind();
 
-		H2M::Ref<DX11VertexBuffer> vertexBuffer = DX11TestLayer::s_MeshLight->GetVertexBuffer().As<DX11VertexBuffer>();
-		H2M::Ref<DX11IndexBuffer> indexBuffer = DX11TestLayer::s_MeshLight->GetIndexBuffer().As<DX11IndexBuffer>();
+		Ref<DX11VertexBuffer> vertexBuffer = DX11TestLayer::s_MeshLight->GetVertexBuffer().As<DX11VertexBuffer>();
+		Ref<DX11IndexBuffer> indexBuffer = DX11TestLayer::s_MeshLight->GetIndexBuffer().As<DX11IndexBuffer>();
 
 		vertexBuffer->Bind();
 		s_PipelineIlluminated->Bind(); // TODO: DX11TestLayer::s_Mesh->GetPipeline()->Bind();
@@ -1275,9 +1275,9 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 		dx11Shader->GetVertexShader()->BindConstantBuffer(s_ConstantBuffer);
 		dx11Shader->GetPixelShader()->BindConstantBuffer(s_ConstantBuffer);
 
-		std::vector<H2M::Ref<H2M::Texture>> textures;
-		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/gold.png", true);
-		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+		std::vector<Ref<Texture>> textures;
+		Ref<Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/gold.png", true);
+		Ref<Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 
 		textures.push_back(textureDiffuse.As<DX11Texture2D>());
 		textures.push_back(textureNormal.As<DX11Texture2D>());
@@ -1319,23 +1319,23 @@ void DX11Renderer::RenderMeshesECS()
 {
 	// s_PipelineIlluminated->Bind();
 
-	H2M::Ref<DX11Shader> dx11Shader = s_PipelineIlluminated->GetSpecification().Shader.As<DX11Shader>();
+	Ref<DX11Shader> dx11Shader = s_PipelineIlluminated->GetSpecification().Shader.As<DX11Shader>();
 
-	auto meshEntities = DX11TestLayer::s_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
+	auto meshEntities = DX11TestLayer::s_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<MeshComponentLegacy>();
 
 	// Render all entities with mesh component
 	if (meshEntities.size())
 	{
 		for (auto entt : meshEntities)
 		{
-			H2M::EntityLegacy entity = { entt, DX11TestLayer::s_Scene.Raw() };
-			auto& meshComponent = entity.GetComponent<H2M::MeshComponentLegacy>();
+			EntityLegacy entity = { entt, DX11TestLayer::s_Scene.Raw() };
+			auto& meshComponent = entity.GetComponent<MeshComponentLegacy>();
 
 			if (meshComponent.Mesh)
 			{
 				glm::mat4 entityTransform = glm::mat4(1.0f);
-				if (entity && entity.HasComponent<H2M::TransformComponentLegacy>()) {
-					entityTransform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
+				if (entity && entity.HasComponent<TransformComponentLegacy>()) {
+					entityTransform = entity.GetComponent<TransformComponentLegacy>().GetTransform();
 				}
 
 				RenderObject renderObject = {};
@@ -1352,7 +1352,7 @@ void DX11Renderer::RenderMeshesECS()
 
 void DX11Renderer::RenderMesh(RenderObject renderObject)
 {
-	H2M::Ref<H2M::Pipeline> pipeline;
+	Ref<Pipeline> pipeline;
 
 	if (renderObject.PipelineType == RenderObject::PipelineType::Light)
 	{
@@ -1363,20 +1363,20 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 		pipeline = s_PipelineUnlit;
 	}
 
-	H2M::Ref<DX11Shader> dx11Shader = pipeline->GetSpecification().Shader.As<DX11Shader>();
+	Ref<DX11Shader> dx11Shader = pipeline->GetSpecification().Shader.As<DX11Shader>();
 
 	dx11Shader->GetVertexShader()->Bind();
 	dx11Shader->GetPixelShader()->Bind();
 
-	H2M::Ref<DX11VertexBuffer> dx11MeshVB = renderObject.Mesh->GetVertexBuffer().As<DX11VertexBuffer>();
-	H2M::Ref<DX11IndexBuffer> dx11meshIB = renderObject.Mesh->GetIndexBuffer().As<DX11IndexBuffer>();
-	// H2M::Ref<DX11Pipeline> dx11Pipeline = renderObject.Mesh->GetPipeline().As<DX11Pipeline>();
+	Ref<DX11VertexBuffer> dx11MeshVB = renderObject.Mesh->GetVertexBuffer().As<DX11VertexBuffer>();
+	Ref<DX11IndexBuffer> dx11meshIB = renderObject.Mesh->GetIndexBuffer().As<DX11IndexBuffer>();
+	// Ref<DX11Pipeline> dx11Pipeline = renderObject.Mesh->GetPipeline().As<DX11Pipeline>();
 
 	dx11MeshVB->Bind();
 	pipeline->Bind();
 	dx11meshIB->Bind();
 
-	for (H2M::Ref<H2M::MeshPart> submesh : renderObject.Mesh->GetMeshes())
+	for (Ref<MeshPart> submesh : renderObject.Mesh->GetMeshes())
 	{
 		// World/Model/Transform matrix
 		s_ConstantBufferLayout.Model = renderObject.Transform;
@@ -1387,7 +1387,7 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 
 		// Render Submesh
 		// load submesh materials for each specific submesh from the s_EnvMapMaterials list
-		H2M::Ref<PBRMaterialLegacy> envMapMaterial = H2M::Ref<PBRMaterialLegacy>();
+		Ref<PBRMaterialLegacy> envMapMaterial = Ref<PBRMaterialLegacy>();
 		std::string materialUUID;
 
 		if (renderObject.Entity)
@@ -1411,7 +1411,7 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 		}
 
 		// Load textures for submesh material
-		std::vector<H2M::Ref<H2M::Texture>> textures = {};
+		std::vector<Ref<Texture>> textures = {};
 
 		if (renderObject.Textures.size() < 1)
 		{

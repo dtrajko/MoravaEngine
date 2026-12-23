@@ -9,23 +9,18 @@
 #include "SceneLegacy.h"
 
 
-namespace H2M
+class SceneSerializerLegacy
 {
+public:
+	SceneSerializerLegacy(const Ref<SceneLegacy>& scene);
 
-	class SceneSerializerLegacy
-	{
-	public:
-		SceneSerializerLegacy(const Ref<SceneLegacy>& scene);
+	void Serialize(const std::string& filepath);
+	void SerializeRuntime(const std::string& filepath);
 
-		void Serialize(const std::string& filepath);
-		void SerializeRuntime(const std::string& filepath);
+	bool Deserialize(const std::string& filepath);
+	bool DeserializeRuntime(const std::string& filepath);
 
-		bool Deserialize(const std::string& filepath);
-		bool DeserializeRuntime(const std::string& filepath);
+private:
+	Ref<SceneLegacy> m_Scene;
 
-	private:
-		Ref<SceneLegacy> m_Scene;
-
-	};
-
-}
+};

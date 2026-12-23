@@ -14,235 +14,230 @@
 #include "ImGuizmo.h"
 
 
-namespace H2M
-{
-
 #define MAX_PROJECT_NAME_LENGTH 255
 #define MAX_PROJECT_FILEPATH_LENGTH 512
 
-	static char* s_ProjectNameBuffer = new char[MAX_PROJECT_NAME_LENGTH];
-	static char* s_ProjectFilePathBuffer = new char[MAX_PROJECT_FILEPATH_LENGTH];
+static char* s_ProjectNameBuffer = new char[MAX_PROJECT_NAME_LENGTH];
+static char* s_ProjectFilePathBuffer = new char[MAX_PROJECT_FILEPATH_LENGTH];
 
 
-	EditorLayerVulkanLegacy::EditorLayerVulkanLegacy(const Ref<UserPreferences>& userPreferences)
-		: m_UserPreferences(userPreferences)
+EditorLayerVulkanLegacy::EditorLayerVulkanLegacy(const Ref<UserPreferences>& userPreferences)
+	: m_UserPreferences(userPreferences)
+{
+	Log::GetLogger()->info("EditorLayerVulkanLegacy::EditorLayerVulkan method called!");
+}
+
+EditorLayerVulkanLegacy::~EditorLayerVulkanLegacy()
+{
+	Log::GetLogger()->info("EditorLayerVulkanLegacy::~EditorLayerVulkan method called!");
+}
+
+auto operator < (const ImVec2& lhs, const ImVec2 rhs)
+{
+	return lhs.x < rhs.x&& lhs.y < rhs.y;
+}
+
+static std::string s_HazelInstallPath = "";
+
+void EditorLayerVulkanLegacy::OnAttach()
+{
+	Log::GetLogger()->info("EditorLayerVulkanLegacy::OnAttach method called!");
+}
+
+void EditorLayerVulkanLegacy::OnDetach()
+{
+	Log::GetLogger()->info("EditorLayerVulkanLegacy::OnAttach method called!");
+}
+
+void EditorLayerVulkanLegacy::OnScenePlay()
+{
+}
+
+void EditorLayerVulkanLegacy::OnSceneStop()
+{
+}
+
+void EditorLayerVulkanLegacy::OnSceneStartSimulation()
+{
+}
+
+void EditorLayerVulkanLegacy::OnSceneStopSimulation()
+{
+}
+
+void EditorLayerVulkanLegacy::UpdateWindowTitle(const std::string& sceneName)
+{
+	std::string rendererAPI = "";
+	
+	switch (RendererAPI::Current())
 	{
-		Log::GetLogger()->info("EditorLayerVulkanLegacy::EditorLayerVulkan method called!");
-	}
-
-	EditorLayerVulkanLegacy::~EditorLayerVulkanLegacy()
-	{
-		Log::GetLogger()->info("EditorLayerVulkanLegacy::~EditorLayerVulkan method called!");
-	}
-
-	auto operator < (const ImVec2& lhs, const ImVec2 rhs)
-	{
-		return lhs.x < rhs.x&& lhs.y < rhs.y;
-	}
-
-	static std::string s_HazelInstallPath = "";
-
-	void EditorLayerVulkanLegacy::OnAttach()
-	{
-		Log::GetLogger()->info("EditorLayerVulkanLegacy::OnAttach method called!");
-	}
-
-	void EditorLayerVulkanLegacy::OnDetach()
-	{
-		Log::GetLogger()->info("EditorLayerVulkanLegacy::OnAttach method called!");
-	}
-
-	void EditorLayerVulkanLegacy::OnScenePlay()
-	{
-	}
-
-	void EditorLayerVulkanLegacy::OnSceneStop()
-	{
-	}
-
-	void EditorLayerVulkanLegacy::OnSceneStartSimulation()
-	{
-	}
-
-	void EditorLayerVulkanLegacy::OnSceneStopSimulation()
-	{
-	}
-
-	void EditorLayerVulkanLegacy::UpdateWindowTitle(const std::string& sceneName)
-	{
-		std::string rendererAPI = "";
-		
-		switch (RendererAPI::Current())
-		{
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPIType::OpenGL:
-				rendererAPI = "OpenGL";
-				break;
+		case RendererAPIType::OpenGL:
+			rendererAPI = "OpenGL";
+			break;
 #endif
-			case RendererAPIType::Vulkan:
-				rendererAPI = "Vulkan";
-				break;
+		case RendererAPIType::Vulkan:
+			rendererAPI = "Vulkan";
+			break;
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPIType::DX11:
-				rendererAPI = "DirectX 11";
-				break;
+		case RendererAPIType::DX11:
+			rendererAPI = "DirectX 11";
+			break;
 #endif
-			default: break;
-		}
+		default: break;
 	}
+}
 
-	void EditorLayerVulkanLegacy::UI_DrawMenubar()
+void EditorLayerVulkanLegacy::UI_DrawMenubar()
+{
+}
+
+float EditorLayerVulkanLegacy::UI_DrawTitlebar()
+{
+	return 0.0f;
+}
+
+void EditorLayerVulkanLegacy::UI_HandleManualWindowResize()
+{
+}
+
+bool EditorLayerVulkanLegacy::UI_TitleBarHitTest(int x, int y) const
+{
+	return m_TitleBarHovered;
+}
+
+float EditorLayerVulkanLegacy::GetSnapValue()
+{
+	switch (m_GizmoType)
 	{
+		case ImGuizmo::OPERATION::TRANSLATE: return 0.5f;
+		case ImGuizmo::OPERATION::ROTATE: return 45.0f;
+		case ImGuizmo::OPERATION::SCALE: return 0.5f;
 	}
+	return 0.0f;
+}
 
-	float EditorLayerVulkanLegacy::UI_DrawTitlebar()
-	{
-		return 0.0f;
-	}
+void EditorLayerVulkanLegacy::DeleteEntity(EntityLegacy entity)
+{
+}
 
-	void EditorLayerVulkanLegacy::UI_HandleManualWindowResize()
-	{
-	}
+void EditorLayerVulkanLegacy::UpdateSceneRendererSettings()
+{
+}
 
-	bool EditorLayerVulkanLegacy::UI_TitleBarHitTest(int x, int y) const
-	{
-		return m_TitleBarHovered;
-	}
+void EditorLayerVulkanLegacy::OnUpdate(Timestep ts)
+{
+}
 
-	float EditorLayerVulkanLegacy::GetSnapValue()
-	{
-		switch (m_GizmoType)
-		{
-			case ImGuizmo::OPERATION::TRANSLATE: return 0.5f;
-			case ImGuizmo::OPERATION::ROTATE: return 45.0f;
-			case ImGuizmo::OPERATION::SCALE: return 0.5f;
-		}
-		return 0.0f;
-	}
+void EditorLayerVulkanLegacy::OnImGuiRender()
+{
+}
 
-	void EditorLayerVulkanLegacy::DeleteEntity(EntityLegacy entity)
-	{
-	}
+void EditorLayerVulkanLegacy::OnEvent(Event& e)
+{
+}
 
-	void EditorLayerVulkanLegacy::UpdateSceneRendererSettings()
-	{
-	}
+void EditorLayerVulkanLegacy::OnRender2D()
+{
+}
 
-	void EditorLayerVulkanLegacy::OnUpdate(Timestep ts)
-	{
-	}
+bool EditorLayerVulkanLegacy::OnKeyPressedEvent(KeyPressedEvent& e)
+{
+	return false;
+}
 
-	void EditorLayerVulkanLegacy::OnImGuiRender()
-	{
-	}
+bool EditorLayerVulkanLegacy::OnMouseButtonPressed(MouseButtonPressedEvent& e)
+{
+	return false;
+}
 
-	void EditorLayerVulkanLegacy::OnEvent(Event& e)
-	{
-	}
+void EditorLayerVulkanLegacy::SelectEntity(EntityLegacy entity)
+{
+}
 
-	void EditorLayerVulkanLegacy::OnRender2D()
-	{
-	}
+void EditorLayerVulkanLegacy::OpenProject()
+{
+}
 
-	bool EditorLayerVulkanLegacy::OnKeyPressedEvent(KeyPressedEvent& e)
-	{
-		return false;
-	}
+void EditorLayerVulkanLegacy::OpenProject(const std::string& filepath)
+{
+}
 
-	bool EditorLayerVulkanLegacy::OnMouseButtonPressed(MouseButtonPressedEvent& e)
-	{
-		return false;
-	}
+void EditorLayerVulkanLegacy::CreateProject(std::filesystem::path projectPath)
+{
+}
 
-	void EditorLayerVulkanLegacy::SelectEntity(EntityLegacy entity)
-	{
-	}
+void EditorLayerVulkanLegacy::SaveProject()
+{
+}
 
-	void EditorLayerVulkanLegacy::OpenProject()
-	{
-	}
+void EditorLayerVulkanLegacy::CloseProject(bool unloadProject)
+{
+}
 
-	void EditorLayerVulkanLegacy::OpenProject(const std::string& filepath)
-	{
-	}
+void EditorLayerVulkanLegacy::NewScene(const std::string& name)
+{
+}
 
-	void EditorLayerVulkanLegacy::CreateProject(std::filesystem::path projectPath)
-	{
-	}
+void EditorLayerVulkanLegacy::OpenScene()
+{
+}
 
-	void EditorLayerVulkanLegacy::SaveProject()
-	{
-	}
+void EditorLayerVulkanLegacy::OpenScene(const std::string& filepath)
+{
+}
 
-	void EditorLayerVulkanLegacy::CloseProject(bool unloadProject)
-	{
-	}
+void EditorLayerVulkanLegacy::SaveScene()
+{
+}
 
-	void EditorLayerVulkanLegacy::NewScene(const std::string& name)
-	{
-	}
+void EditorLayerVulkanLegacy::SaveSceneAs()
+{
+}
 
-	void EditorLayerVulkanLegacy::OpenScene()
-	{
-	}
+void EditorLayerVulkanLegacy::UI_WelcomePopup()
+{
+}
 
-	void EditorLayerVulkanLegacy::OpenScene(const std::string& filepath)
-	{
-	}
+void EditorLayerVulkanLegacy::UI_AboutPopup()
+{
+}
 
-	void EditorLayerVulkanLegacy::SaveScene()
-	{
-	}
+void EditorLayerVulkanLegacy::UI_CreateNewMeshPopup()
+{
+}
 
-	void EditorLayerVulkanLegacy::SaveSceneAs()
-	{
-	}
+void EditorLayerVulkanLegacy::UI_InvalidAssetMetadataPopup()
+{
+}
 
-	void EditorLayerVulkanLegacy::UI_WelcomePopup()
-	{
-	}
+void EditorLayerVulkanLegacy::UI_NewScene()
+{
+}
 
-	void EditorLayerVulkanLegacy::UI_AboutPopup()
-	{
-	}
+std::pair<float, float> EditorLayerVulkanLegacy::GetMouseViewportSpace(bool primaryViewport)
+{
+	return std::pair<float, float>();
+}
 
-	void EditorLayerVulkanLegacy::UI_CreateNewMeshPopup()
-	{
-	}
+std::pair<glm::vec3, glm::vec3> EditorLayerVulkanLegacy::CastRay(const EditorCameraLegacy& camera, float mx, float my)
+{
+	return std::pair<glm::vec3, glm::vec3>();
+}
 
-	void EditorLayerVulkanLegacy::UI_InvalidAssetMetadataPopup()
-	{
-	}
+void EditorLayerVulkanLegacy::SceneHierarchyInvalidMetadataCallback(EntityLegacy entity, AssetHandle handle)
+{
+}
 
-	void EditorLayerVulkanLegacy::UI_NewScene()
-	{
-	}
+void EditorLayerVulkanLegacy::OnSelected(const SelectedSubmesh& selectionContext)
+{
+}
 
-	std::pair<float, float> EditorLayerVulkanLegacy::GetMouseViewportSpace(bool primaryViewport)
-	{
-		return std::pair<float, float>();
-	}
+void EditorLayerVulkanLegacy::OnEntityDeleted(EntityLegacy e)
+{
+}
 
-	std::pair<glm::vec3, glm::vec3> EditorLayerVulkanLegacy::CastRay(const EditorCameraLegacy& camera, float mx, float my)
-	{
-		return std::pair<glm::vec3, glm::vec3>();
-	}
-
-	void EditorLayerVulkanLegacy::SceneHierarchyInvalidMetadataCallback(EntityLegacy entity, AssetHandle handle)
-	{
-	}
-
-	void EditorLayerVulkanLegacy::OnSelected(const SelectedSubmesh& selectionContext)
-	{
-	}
-
-	void EditorLayerVulkanLegacy::OnEntityDeleted(EntityLegacy e)
-	{
-	}
-
-	Ray EditorLayerVulkanLegacy::CastMouseRay()
-	{
-		return Ray();
-	}
-
+Ray EditorLayerVulkanLegacy::CastMouseRay()
+{
+	return Ray();
 }
