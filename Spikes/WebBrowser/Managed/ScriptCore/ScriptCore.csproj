@@ -1,0 +1,20 @@
+<!-- The engine's ScriptCore, its sources but for two changes a browser needs: Interop.Initialize is internal, as the
+     program there passes its address itself (the desktop's hostfxr finds a private one), and no thread prepares the game's
+     methods (a browser build without threads can't start one) -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>Morava.ScriptCore</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <PropertyGroup><InteropCopy>$(BaseIntermediateOutputPath)Interop.web.cs</InteropCopy></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(EngineRoot)ScriptCore/*.cs" Exclude="$(EngineRoot)ScriptCore/Interop.cs" />
+    <Compile Include="$(InteropCopy)" />
+  </ItemGroup>
+  <Target Name="CopyInterop" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(InteropCopy)" Overwrite="true" WriteOnlyWhenDifferent="true"
+        Lines="$([System.IO.File]::ReadAllText('$(EngineRoot)ScriptCore/Interop.cs').Replace('static int Initialize(NativeApi*', 'internal static int Initialize(NativeApi*').Replace('                StartPreparing(s_Game);', '                if (!OperatingSystem.IsBrowser()) StartPreparing(s_Game);').Replace(';', '%3B'))" />
+  </Target>
+  <ItemGroup><InternalsVisibleTo Include="WebHost;DesktopHost" /></ItemGroup>
+</Project>

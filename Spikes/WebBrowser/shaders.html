@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>MoravaEngine shaders in WGSL</title></head><body><pre id="log"></pre>
+<script type="module">
+// Each converted shader through the browser's compiler; the compute ones also as pipelines (their bindings and limits checked)
+const lines = []
+const send = async text => { document.getElementById('log').textContent += text + '\n'; await fetch('/log', { method: 'POST', body: text }) }
+try {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
+    const wanted = ['float32-filterable', 'texture-formats-tier1', 'texture-formats-tier2', 'timestamp-query', 'texture-compression-bc', 'rg11b10ufloat-renderable', 'depth-clip-control', 'float32-blendable']
+    const features = wanted.filter(f => adapter.features.has(f))
+    const names = ['maxBindGroups', 'maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage', 'maxStorageBuffersPerShaderStage', 'maxStorageTexturesPerShaderStage', 'maxUniformBuffersPerShaderStage', 'maxImmediateSize', 'maxBufferSize', 'maxStorageBufferBindingSize']
+    const limits = {}
+    for (const n of names) if (adapter.limits[n] !== undefined) limits[n] = adapter.limits[n]
+    await send(`${adapter.info.vendor} ${adapter.info.architecture} ${adapter.info.description}`)
+    await send('features: ' + features.join(' ') + '; missing: ' + wanted.filter(f => !features.includes(f)).join(' '))
+    await send('limits: ' + JSON.stringify(limits))
+    await send('WGSL: ' + [...navigator.gpu.wgslLanguageFeatures].join(' '))
+    const device = await adapter.requestDevice({ requiredFeatures: features, requiredLimits: limits })
+    let good = 0, pipelines = 0, compute = 0, most = 0
+    const shaders = await (await fetch('wgsl/index.json')).json()
+    for (const s of shaders) {
+        const code = await (await fetch('wgsl/' + s.file)).text()
+        most = Math.max(most, (code.match(/: texture_(2d|3d|cube|depth|multisampled)/g) ?? []).length)
+        device.pushErrorScope('validation')
+        const module = device.createShaderModule({ code })
+        const errors = (await module.getCompilationInfo()).messages.filter(m => m.type === 'error')
+        const error = await device.popErrorScope()
+        if (errors.length || error) { await send(`refused ${s.file}: ${(errors[0]?.message ?? error.message).slice(0, 200)}`); continue }
+        good++
+        if (s.stage === 'compute') {
+            compute++
+            try { await device.createComputePipelineAsync({ layout: 'auto', compute: { module } }); pipelines++ }
+            catch (e) { await send(`no pipeline ${s.file}: ${e.message.slice(0, 260)}`) }
+        }
+    }
+    await send(`the browser takes ${good} of ${shaders.length} shaders; ${pipelines} of ${compute} compute pipelines; at most ${most} sampled textures in a stage`)
+} catch (e) { await send('ERROR ' + (e.stack ?? e)) }
+await send('PAGE DONE')
+</script></body></html>

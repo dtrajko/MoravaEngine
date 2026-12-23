@@ -169,7 +169,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   H3 (the renderer and its folder, <a href="#h3-built">as built</a>), merged; H4 (the scene, its components, the models,
   <a href="#h4-built">as built</a>), merged; H5 (the editor, the platform layer, the namespace): its first part
   (<a href="#h5-built">as built</a>) merged, its second, the namespace, built 2026-12-23 on branch
-  <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): H is complete. Next <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): merged: H is complete. <a href="#phase-w0">W0</a>, the browser spike,
+  done 2026-12-23 on branch <code>webgpu-w0-browser-spike</code> (<a href="#w0-built">its report</a>): <b>go</b>. Next W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -209,6 +210,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#r44c-built">R4.4c the constant buffers, no Vulkan in the renderer</a></li>
     <li class="sub"><a href="#phase-w">W: the WebGPU backend</a></li>
     <li class="sub2"><a href="#phase-w0">W0 the browser spike</a></li>
+    <li class="sub2"><a href="#w0-built">W0 the report: go</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -394,7 +396,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td>Shaders</td><td>Tint: WGSL, and SPIR-V in (native builds); SPIR-V to WGSL offline</td><td>naga: WGSL, SPIR-V,
       GLSL in</td></tr>
     <tr><td>Runs on</td><td>Vulkan, D3D12, Metal (and D3D11, GL)</td><td>Vulkan, D3D12, Metal, GL</td></tr>
-    <tr><td>Browser later</td><td>Emscripten's <code>emdawnwebgpu</code> (the same header)</td><td>the browser's own WebGPU</td></tr>
+    <tr><td>Browser</td><td>Emscripten's <code>emdawnwebgpu</code> (the same header)</td><td>the browser's own WebGPU</td></tr>
   </table></div>
   <p><b>Recommended: Dawn</b>, as prebuilt binaries (or built once, outside the engine's CMake), behind a CMake option
   <code>MORAVA_WEBGPU</code>: it matches Chrome's behavior and errors (the browser later), and Tint converts the shaders.
@@ -458,7 +460,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         WGSL, the browsers take it) all 10 convert: the shader compile for WebGPU uses it, as GLSL on Vulkan allows the
         same; a sample found wrong on WebGPU is moved out of its branch (or given an explicit level) then.</li>
       <li><b>Push constants become WebGPU immediates</b> (<code>var&lt;immediate&gt;</code>): the draw constants'
-        native form on WebGPU too; the uniform ring stays the fallback where a device has no immediates.</li>
+        native form on WebGPU too; the uniform ring stays the fallback where a device has no immediates.
+        (<a href="#w0-built">W0</a> found otherwise: 64 bytes at most in Chrome, so it is always the ring.)</li>
       <li><b>Combined samplers: Tint splits them and renumbers the bindings</b> (GTAO's depth at 0, normals at 1, the
         output at 2 became 0 to 4). So R2's step stands: the GLSL splits them itself (as 33 shaders already do), and
         the bindings stay the same on every backend.</li>
@@ -1228,9 +1231,68 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Checked</b> in Chrome from a local server (screenshots and the console's log through the browser).</li>
     </ul>
   </div>
+  <div class="box ok" id="w0-built"><b>W0 the report: go (2026-12-23, branch webgpu-w0-browser-spike) <a class="permalink" href="#w0-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Go, in every area.</b> One page in Chrome ran, in one WebAssembly module: .NET with the engine's ScriptCore and
+        the Sample game's scripts, the engine's own pack reader and cooked models on Outpost's 120 MB pack, Jolt, miniaudio
+        and WebGPU. The code and how to run it: <code>Spikes/WebBrowser</code> (README.md); nothing of it is in the engine's
+        build. Measured on the desktop (RTX 3070 Ti, Chrome without a window). Not tried: Firefox, Safari, a phone, a
+        weak GPU, and the engine's renderer itself (that is W1 and W2).</li>
+      <li><b>The finding that decides the shape: .NET 11.</b> Its WebAssembly tools bring Emscripten 6.0, .NET 10's 3.1.56;
+        <code>emdawnwebgpu</code> needs 4.0.10 or newer. So with .NET 11 the engine is a C++ library linked into .NET's own
+        module, and C++ and C# call each other through the same two function tables as on the desktop
+        (<code>ScriptApi.h</code>), without JavaScript between them. .NET starts first there and calls the engine. The
+        scripts stay built for .NET 10; the desktop's runtime needn't change.
+        <table>
+          <tr><th></th><th>Desktop (.NET 10)</th><th>Browser, compiled ahead (AOT)</th><th>Browser, interpreter</th><th>Browser, interpreter with threads</th><th>Browser, CoreCLR</th></tr>
+          <tr><td>C++ calls C# (an empty OnUpdate)</td><td>11 ns</td><td>110 ns</td><td>208 ns</td><td>293 ns</td><td>792 ns</td></tr>
+          <tr><td>C# calls C++ (Entity.Exists)</td><td>4 ns</td><td>122 ns</td><td>89 ns</td><td>111 ns</td><td>131 ns</td></tr>
+          <tr><td>Spinner.OnUpdate</td><td>37 ns</td><td>500 ns</td><td>805 ns</td><td>1508 ns</td><td>41,158 ns</td></tr>
+          <tr><td>A step of vector math in C#</td><td>12.6 ns</td><td>9.5 ns</td><td>149 ns</td><td>532 ns</td><td>23,456 ns</td></tr>
+        </table>
+        <b>Mono compiled ahead is the one to use</b>: a call costs 10 to 30 times the desktop's, the code between the calls
+        nothing more; 10,000 calls a frame are about 1.2 ms. CoreCLR in the browser is not ready: slow, and the Spinner's
+        rotation came out wrong (0 degrees instead of 45; not looked into).</li>
+      <li><b>What the scripts need in a browser</b>: the calls' 38 signatures known when it is built (generated from
+        <code>NativeApi.cs</code>, 191 functions); the game's assembly linked in and never unloaded, so no hot reload (loaded
+        from bytes, it failed: the build had trimmed what it refers to); <code>Interop.Initialize</code> visible to the
+        program; no thread in <code>StartPreparing</code>. .NET's incremental build doesn't recompile the calls' glue
+        (<code>runtime.o</code>) when the signatures change: the build must delete it.</li>
+      <li><b>The engine's core compiles</b>: of 178 sources without the Vulkan backend 170 pass as they are
+        (<code>check_engine.py</code>; compiled, not linked or run). 7 of the other 8 are <code>Renderer/Resources</code>,
+        which include Vulkan classes to create them; the last is the file dialogs. Built without
+        <code>GRAPHICS_API_VULKAN</code> more will show: Vulkan's headers were there for this check.</li>
+      <li><b>Files and size</b>: the pack, fetched whole into the module's file system, was mounted in 2 ms and its 187
+        cooked models under 3 MB read in 30 ms. The download without the pack is 10.6 MB, 3.3 MB compressed. The pack is
+        the weight: W4 needs a smaller one, or one read in parts.</li>
+      <li><b>WebGPU: the draw constants can't be immediates.</b> Chrome allows 64 bytes, the engine's are 128, and
+        <code>emdawnwebgpu</code> has no call to set them yet (this replaces R0's finding). Of the two ways with a buffer
+        written once a frame, 2,000 draws: a uniform buffer bound per draw at its offset 0.86 to 1.20 ms of CPU, a storage
+        buffer found by the instance index 0.32 to 0.44 ms. <b>W1: the ring, as planned, for every pass</b> (the shaders
+        change in one place, <code>DrawConstants.glslh</code>); the storage buffer where a pass has thousands of draws.</li>
+      <li><b>The shaders</b> (<code>convert_shaders.py</code>, the constants in a uniform buffer): of 180 stages 155 become WGSL,
+        and Chrome's compiler takes all 155. 9 are old OpenGL ones, which don't compile for Vulkan either; 6 are ray tracing
+        (never there). <b>To change, 10 stages and 2 pipelines</b>: cube maps written as storage images (4: the sky and the
+        environment maps; as 2D arrays instead), arrays of textures (3: the mip filter, the 2D renderer), write-only buffers
+        (2: light culling; readable instead), a shadow map read through a filtering sampler (1: ParticleLight), and the
+        probes' visibility in <code>rg16f</code> read and written at once (2 pipelines). At most 26 sampled textures in a
+        stage, as R0 counted: this desktop allows 48, WebGPU guarantees 16.</li>
+      <li><b>Compute</b>: 100,000 particles stepped 60 times and read back right. <b>Jolt</b>: 200 falling boxes on one thread,
+        0.42 ms a step, 3.2 ms the worst. <b>miniaudio</b>: a sound of the pack through Web Audio; a real page needs a click
+        first.</li>
+      <li><b>Threads: start without.</b> .NET's threaded runtime ran the script test, but Microsoft calls it experimental, and
+        the page must be served with the COOP and COEP headers. The engine's threads are few: Jolt's (its job system without
+        threads instead), the terrain's and the fonts' making.</li>
+      <li><b>Nothing may block</b>: WebGPU's answers (the adapter, the device, reading a buffer back) come in a later frame.
+        The RHI's readbacks must be asked for and collected, never waited for: W1 checks each place that waits.</li>
+    </ul>
+  </div>
   <div class="box note" id="phase-w1"><b>W1 WebGPU starts <a class="permalink" href="#phase-w1" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring.</li>
+      <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring (W0:
+        always the ring; no immediates).</li>
+      <li>From W0: no wait for the GPU in the RHI's shared code (a browser can't), and the build without
+        <code>GRAPHICS_API_VULKAN</code>: <code>Renderer/Resources</code> creates its objects through the RHI's factories.</li>
       <li>Shaders: SPIR-V to WGSL by Tint, cached beside SPIR-V; the variants without ray tracing and bindless.</li>
       <li>The editor starts with <code>--rhi webgpu</code>: ImGui (its WebGPU backend), the sky, simple meshes.</li>
     </ul>
@@ -1252,8 +1314,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan) <a class="permalink" href="#phase-w4" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The player built with Emscripten: not only rendering. Jolt, miniaudio (Web Audio), files (the pack over HTTP),
-        input, and above all C# scripting (.NET's WebAssembly runtime next to the engine's) each need their own work.</li>
-      <li>Worth a feasibility study before it is promised.</li>
+        input, and C# scripting (the engine linked into .NET 11's module) each need their own work.</li>
+      <li>The feasibility study is done: <a href="#w0-built">W0's report</a>.</li>
     </ul>
   </div>
 
