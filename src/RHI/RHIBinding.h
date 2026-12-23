@@ -14,8 +14,8 @@
  * of a descriptor heap). The bindless texture table is a BindlessTable (Feature::BindlessResources).
  *
  * Draw constants: up to 128 bytes set per draw (CommandList::SetDrawConstants), declared as a DrawConstants item of a
- * binding layout (Vulkan: push constants, as now; DirectX 12: root constants; WebGPU: immediates where the device has
- * them, otherwise a volatile constant buffer). The shaders declare them with one macro (DRAW_CONSTANTS).
+ * binding layout (Vulkan: push constants, as now; DirectX 12: root constants; WebGPU: a constant buffer the
+ * backend writes, as its immediates hold 64 bytes in browsers). The shaders declare them with one macro (DRAW_CONSTANTS).
  */
 namespace RHI
 {

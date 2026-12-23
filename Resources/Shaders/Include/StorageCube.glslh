@@ -1,0 +1,12 @@
+// A cube map a compute shader writes: STORAGE_CUBE instead of imageCube, a face as the third coordinate (imageStore's
+// ivec3). WebGPU has no cube maps as storage images: there it is an array of 6 images, written the same way.
+#ifndef STORAGE_CUBE_GLSLH
+#define STORAGE_CUBE_GLSLH
+
+#ifdef RHI_WEBGPU
+#define STORAGE_CUBE image2DArray
+#else
+#define STORAGE_CUBE imageCube
+#endif
+
+#endif

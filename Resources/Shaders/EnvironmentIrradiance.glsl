@@ -13,7 +13,8 @@ const float Epsilon = 0.00001;
 const uint NumSamples = 64 * 1024;
 const float InvNumSamples = 1.0 / float(NumSamples);
 
-layout(binding = 0, rgba32f) restrict writeonly uniform imageCube o_IrradianceMap;
+#include "Include/StorageCube.glslh"
+layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE o_IrradianceMap;
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 1) uniform textureCube u_RadianceMap;
 
@@ -47,7 +48,7 @@ vec3 sampleHemisphere(float u1, float u2)
 
 vec3 GetCubeMapTexCoord()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_IrradianceMap));
+    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_IrradianceMap).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;

@@ -26,6 +26,9 @@ namespace RHI::WebGPU
 {
 	constexpr uint32_t DrawConstantsGroup = 3;
 	constexpr uint32_t DrawConstantsBinding = 127;
+	// WGSL has no combined samplers: the texture keeps the binding, its sampler is at the binding plus this. A binding layout and
+	// a binding set have the two at the one slot, a Texture and a Sampler, or the sampler at its own (slot + 128)
+	constexpr uint32_t CombinedSamplerOffset = 128;
 
 	// One "@group(g) @binding(b) var" of a shader
 	struct ShaderBinding

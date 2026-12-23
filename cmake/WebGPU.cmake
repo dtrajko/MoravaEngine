@@ -46,6 +46,16 @@ file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/dawn/MoravaDawn.def CONTENT "${MORAVA_
 add_library(MoravaDawn SHARED ${SRC_DIR}/RHI/WebGPU/Dawn/DawnLibrary.cpp ${SRC_DIR}/RHI/WebGPU/Dawn/DawnLibrary.h ${CMAKE_BINARY_DIR}/dawn/MoravaDawn.def)
 set_target_properties(MoravaDawn PROPERTIES CXX_STANDARD 20 MSVC_RUNTIME_LIBRARY MultiThreadedDLL DEBUG_POSTFIX "")
 target_link_libraries(MoravaDawn PRIVATE dawn::webgpu_dawn)
+# Tint's own headers (SPIR-V to WGSL): Dawn's sources include each other from this folder
+target_compile_options(MoravaDawn PRIVATE /Zc:preprocessor) # (Tint's headers use __VA_OPT__)
+# One header they need isn't in the release, Dawn's src/utils/compiler.h: the three of its macros they use
+file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/dawn/missing/src/utils/compiler.h CONTENT
+"#pragma once
+#define DAWN_LIKELY(x) (x)
+#define DAWN_UNLIKELY(x) (x)
+#define DAWN_UNSAFE_BUFFERS(...) __VA_ARGS__
+" @ONLY)
+target_include_directories(MoravaDawn SYSTEM PRIVATE ${MORAVA_DAWN_ROOT}/include/src/tint ${MORAVA_DAWN_ROOT}/include ${CMAKE_BINARY_DIR}/dawn/missing)
 # Dawn on Direct3D 12 compiles its shaders with Microsoft's DXC, looked for beside it: the Vulkan SDK has one
 if(EXISTS "$ENV{VULKAN_SDK}/Bin/dxcompiler.dll")
     add_custom_command(TARGET MoravaDawn POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VULKAN_SDK}/Bin/dxcompiler.dll" $<TARGET_FILE_DIR:MoravaDawn>)
@@ -56,7 +66,7 @@ add_library(MoravaRHIWebGPU STATIC ${MORAVA_WEBGPU_SOURCES})
 set_target_properties(MoravaRHIWebGPU PROPERTIES CXX_STANDARD 20)
 target_include_directories(MoravaRHIWebGPU PRIVATE ${SRC_DIR})
 target_include_directories(MoravaRHIWebGPU SYSTEM PRIVATE ${MORAVA_DAWN_ROOT}/include)
-target_link_libraries(MoravaRHIWebGPU PRIVATE spdlog)
+target_link_libraries(MoravaRHIWebGPU PRIVATE spdlog glfw) # (glfw: the window's native handle, for its surface)
 target_link_libraries(MoravaRHIWebGPU PUBLIC MoravaDawn)
 target_compile_options(MoravaRHIWebGPU PRIVATE /utf-8 $<$<BOOL:${MORAVA_WARNINGS_AS_ERRORS}>:/WX>)
 target_compile_definitions(MoravaRHIWebGPU PRIVATE NOMINMAX)

@@ -44,6 +44,15 @@ namespace RHI::WebGPU
 			return false;
 		}
 
+		if (desc.WindowHandle)
+		{
+			m_Swapchain = std::make_unique<WebGPUSwapchain>(*this, desc.Swapchain);
+			if (!m_Swapchain->CreateSurface(m_Instance, desc.WindowHandle))
+			{
+				return false;
+			}
+		}
+
 		// Vulkan first: the least overhead on Windows (plan, R0), and the same driver as the Vulkan backend's
 		std::vector<wgpu::BackendType> backends;
 		if (nativeAPI == "vulkan" || nativeAPI.empty()) backends.push_back(wgpu::BackendType::Vulkan);
@@ -53,6 +62,7 @@ namespace RHI::WebGPU
 		{
 			wgpu::RequestAdapterOptions options = {};
 			options.backendType = backend;
+			options.compatibleSurface = m_Swapchain ? m_Swapchain->GetSurface() : nullptr;
 			options.powerPreference = desc.PreferDiscreteGpu ? wgpu::PowerPreference::HighPerformance : wgpu::PowerPreference::Undefined;
 			Wait(m_Instance.RequestAdapter(&options, wgpu::CallbackMode::AllowProcessEvents,
 				[this](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message)
@@ -170,7 +180,7 @@ namespace RHI::WebGPU
 		wgpu::SamplerDescriptor linear = {};
 		linear.minFilter = linear.magFilter = wgpu::FilterMode::Linear;
 		m_LinearSampler = m_Device.CreateSampler(&linear);
-		return true;
+		return !m_Swapchain || m_Swapchain->Create(m_Adapter);
 	}
 
 	WebGPUDevice::~WebGPUDevice()
@@ -179,6 +189,7 @@ namespace RHI::WebGPU
 		{
 			WaitForIdle();
 		}
+		m_Swapchain = nullptr;   // (before the device it is configured with)
 	}
 
 	void WebGPUDevice::Wait(wgpu::Future future)

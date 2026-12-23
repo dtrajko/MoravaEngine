@@ -8,7 +8,8 @@
 
 const float PI = 3.141592;
 
-layout(binding = 0, rgba32f) restrict writeonly uniform imageCube o_CubeMap;
+#include "Include/StorageCube.glslh"
+layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE o_CubeMap;
 
 #include "Include/DrawConstants.glslh"
 DRAW_CONSTANTS Uniforms
@@ -18,7 +19,7 @@ DRAW_CONSTANTS Uniforms
 
 vec3 GetCubeMapTexCoord()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_CubeMap));
+    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_CubeMap).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;

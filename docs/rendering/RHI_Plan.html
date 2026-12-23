@@ -170,9 +170,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <a href="#h4-built">as built</a>), merged; H5 (the editor, the platform layer, the namespace): its first part
   (<a href="#h5-built">as built</a>) merged, its second, the namespace, built 2026-12-23 on branch
   <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): merged: H is complete. <a href="#phase-w0">W0</a>, the browser spike,
-  done 2026-12-23 on branch <code>webgpu-w0-browser-spike</code> (<a href="#w0-built">its report</a>): <b>go</b>, merged. <a href="#phase-w1">W1</a> in three
-  PRs: W1.1, the backend without a window, built 2026-12-23 on branch <code>webgpu-w1-backend</code>
-  (<a href="#w11-built">as built</a>). Next W1.2, the shaders and the window.
+  done 2026-12-23 on branch <code>webgpu-w0-browser-spike</code> (<a href="#w0-built">its report</a>): <b>go</b>, merged. <a href="#phase-w1">W1</a> in four
+  PRs: W1.1, the backend without a window (<a href="#w11-built">as built</a>), merged; W1.2, the shaders and the window, built
+  2026-12-23 on branch <code>webgpu-w1.2-shaders-window</code> (<a href="#w12-built">as built</a>). Next W1.3,
+  <code>Renderer/Resources</code> without Vulkan.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -215,6 +216,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w0-built">W0 the report: go</a></li>
     <li class="sub2"><a href="#phase-w1">W1 WebGPU starts</a></li>
     <li class="sub2"><a href="#w11-built">W1.1 the backend without a window</a></li>
+    <li class="sub2"><a href="#w12-built">W1.2 the shaders and the window</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1293,9 +1295,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
   <div class="box note" id="phase-w1"><b>W1 WebGPU starts <a class="permalink" href="#phase-w1" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li><b>In three PRs.</b> <b>W1.1</b>: Dawn in the build and the backend, checked by the RHI's self-test without a window.
+      <li><b>In four PRs.</b> <b>W1.1</b>: Dawn in the build and the backend, checked by the RHI's self-test without a window.
         <b>W1.2</b>: the shader library makes WGSL (Tint in <code>MoravaDawn.dll</code>, cached beside the SPIR-V), the window's
-        swapchain, <code>Renderer/Resources</code> through the RHI's factories. <b>W1.3</b>: ImGui, and the editor starts with
+        swapchain. <b>W1.3</b>: <code>Renderer/Resources</code> through the RHI's factories (about 3,500 lines of Vulkan classes
+        behind them: shaders, pipelines, framebuffers, textures, materials). <b>W1.4</b>: ImGui, and the editor starts with
         <code>--rhi webgpu</code>: the sky and simple meshes.</li>
       <li>The backend: device, surface, resources, uploads, passes, pipelines, bind groups, the draw constants' ring (W0:
         always the ring; no immediates).</li>
@@ -1305,7 +1308,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>The editor starts with <code>--rhi webgpu</code>: ImGui (its WebGPU backend), the sky, simple meshes.</li>
     </ul>
   </div>
-  <div class="box ok" id="w11-built"><b>As built: W1.1 (2026-12-23, branch webgpu-w1-backend) <a class="permalink" href="#w11-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w11-built"><b>As built: W1.1 (2026-12-23, merged) <a class="permalink" href="#w11-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The switch</b>: <code>cmake -DMORAVA_WEBGPU=ON build</code> (off by default; Windows so far). The first configure downloads
         Dawn's release (105 MB, its version and checksum in <code>cmake/WebGPU.cmake</code>) into the build folder;
@@ -1338,6 +1341,34 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Open, for the passes</b>: what the CPU writes into a mapped buffer reaches WebGPU's at <code>UnmapBuffer</code>, and
         several passes (decals, particles, trails) keep theirs mapped and never call it; a depth texture sampled as a color one
         needs its layout to say so (logged as an error now); a color target the shader doesn't write must be masked.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w12-built"><b>As built: W1.2 (2026-12-23, branch webgpu-w1.2-shaders-window) <a class="permalink" href="#w12-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One set of shaders.</b> The same <code>.glsl</code> files, with <code>RHI_WEBGPU</code> defined: shaderc makes SPIR-V for
+        Vulkan 1.1, Tint (in <code>MoravaDawn.dll</code>) makes WGSL of it, and <code>ShaderCompile::GetWGSL</code> keeps that beside the
+        SPIR-V (<code>cached/*.cached_webgpu.*.wgsl</code>). The first line of a cached file has a version: a change of the
+        conversion makes them again.</li>
+      <li><b>What the shaders don't have to know</b>: their <code>main</code> is called by one that turns y for the backend (so an early
+        return does no harm); the draw constants are a constant buffer (<code>DrawConstants.glslh</code>); a combined sampler
+        (<code>sampler2D</code>) keeps its binding as a texture and has its sampler at binding + 128; bindings an include
+        declares and the shader doesn't use are taken out.</li>
+      <li><b>Changed in the shaders</b>: a cube map written by a compute shader is <code>STORAGE_CUBE</code>
+        (<code>StorageCube.glslh</code>: an array of 6 images on WebGPU), light culling's and the light grid's buffers aren't
+        <code>writeonly</code>, and the particles' light compares the shadow map at level 0.</li>
+      <li><b>Every shader checked</b>: <code>MoravaEngine --webgpu-shaders vulkan</code>. <b>92 of 107 files (159 stages) are good</b>, and
+        their draw constants are at the same offsets as Vulkan's. Not for WebGPU: 6 with ray tracing, 6 of the old OpenGL
+        scenes, and 3 with arrays of textures, which change with their passes in W2 (the environment's mip filter, the 2D
+        renderer, its text).</li>
+      <li><b>The window</b>: WebGPU gives another texture for each frame, so the swapchain has one back buffer, asked for anew
+        after each <code>BeginFrame</code>: a pass must not keep framebuffers per back buffer (W1.4). No VSync: mailbox, else
+        immediate.</li>
+      <li><b>The first picture</b>: <code>MoravaEngine --webgpu-window vulkan</code> (or <code>d3d12</code>) draws the engine's sky with three of
+        its shaders: <code>PreethamSky</code> computes the cube map, <code>Skybox</code> draws it into an HDR image,
+        <code>ViewportComposite</code> tonemaps that into the window. It reads its first frame back and checks that it is the sky and
+        the right way up; with <code>--exit-after</code> it also changes the window's size and turns VSync off. Vulkan and Direct3D
+        12 give the same colors at the two places read.</li>
+      <li><b>Not yet</b>: a pack holds SPIR-V only (WGSL in it: W4, as a player can't convert).</li>
     </ul>
   </div>
   <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU <a class="permalink" href="#phase-w2" aria-label="Permalink to this section">#</a></b>

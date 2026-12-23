@@ -6,7 +6,7 @@
 
 #include "Include/Lights.glslh"
 
-layout (std430, set = 0, binding = 28) writeonly buffer LightGrid
+layout (std430, set = 0, binding = 28) buffer LightGrid
 {
 	uint o_LightGrid[];
 };

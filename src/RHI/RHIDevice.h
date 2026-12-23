@@ -32,7 +32,7 @@ namespace RHI
 		DepthClamp,            // RasterState::DepthClipEnable false (WebGPU: unclippedDepth)
 		WireframeFill,         // RasterFillMode::Wireframe (not WebGPU)
 		WideLines,             // GraphicsState::LineWidth above 1 (Vulkan's wideLines; not DirectX 12, WebGPU or MoltenVK)
-		DrawConstants,         // native draw constants (push constants, root constants, WebGPU immediates); without: a volatile constant buffer
+		DrawConstants,         // native draw constants (push constants, root constants); without (WebGPU): from a constant buffer, inside the backend
 		MultiDrawIndirect,
 		TextureCubeArray,      // TextureDimension::TextureCubeArray (Vulkan's imageCubeArray; WebGPU core, not its compatibility mode)
 		PipelineStatistics,    // PipelineStatisticsQuery (Vulkan's pipelineStatisticsQuery, DirectX 12; not WebGPU)

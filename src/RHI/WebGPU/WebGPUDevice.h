@@ -2,6 +2,7 @@
 
 #include "RHI/WebGPU/WebGPUPipeline.h"
 #include "RHI/WebGPU/WebGPURHI.h"
+#include "RHI/WebGPU/WebGPUSwapchain.h"
 
 #include <set>
 
@@ -40,7 +41,7 @@ namespace RHI::WebGPU
 		const Limits& GetLimits() const override { return m_Limits; }
 		FormatSupport QueryFormatSupport(Format format) const override;
 		NativeObject GetNativeObject(ObjectType) override { return NativeObject(); }
-		Swapchain* GetSwapchain() override { return nullptr; }   // (W1.2)
+		Swapchain* GetSwapchain() override { return m_Swapchain.get(); }
 
 		uint32_t GetFramesInFlight() const override { return m_FramesInFlight; }
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % m_FramesInFlight); }
@@ -121,6 +122,7 @@ namespace RHI::WebGPU
 		wgpu::Adapter m_Adapter;
 		wgpu::Device m_Device;
 		wgpu::Queue m_Queue;
+		std::unique_ptr<WebGPUSwapchain> m_Swapchain;   // (null: no window)
 		DeviceInfo m_Info;
 		Limits m_Limits;
 		uint64_t m_ErrorCount = 0;

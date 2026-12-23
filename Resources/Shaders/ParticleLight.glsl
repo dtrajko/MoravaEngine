@@ -12,6 +12,12 @@
 // layout is this compute shader's own). Set 1: the pool and the emitters.
 #type compute
 #version 450 core
+#ifdef RHI_WEBGPU
+#extension GL_EXT_texture_shadow_lod : require // WebGPU compares a depth texture's level 0 only, without gradients
+#define SHADOW_LEVEL_0(map, coord) textureLod(map, coord, 0.0)
+#else
+#define SHADOW_LEVEL_0(map, coord) textureGrad(map, coord, vec2(0.0), vec2(0.0))
+#endif
 
 #include "Include/FrameSet.glslh"
 #include "Include/Particles.glslh"
@@ -75,7 +81,7 @@ float ParticleSunShadow(vec3 P)
 	{
 		for (int x = -1; x <= 1; x++)
 		{
-			lit += textureGrad(u_ShadowMap, vec4(uv + vec2(x, y) * step, float(cascade), coord.z), vec2(0.0), vec2(0.0));
+			lit += SHADOW_LEVEL_0(u_ShadowMap, vec4(uv + vec2(x, y) * step, float(cascade), coord.z));
 		}
 	}
 	lit /= 9.0;

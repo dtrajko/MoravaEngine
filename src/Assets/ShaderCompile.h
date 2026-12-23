@@ -1,5 +1,10 @@
 #pragma once
 
+#include "RHI/RHITypes.h"
+
+#include <map>
+#include <string>
+
 
 /**
  * GLSL to SPIR-V through shaderc: in the editor's part of the engine, not in the core. A player reads the shaders a pack holds
@@ -9,4 +14,23 @@ namespace ShaderCompile
 {
 	// Gives VulkanShader the compiler, at the editor's startup
 	void Install();
+
+#if defined(GRAPHICS_API_WEBGPU)
+	/**
+	 * A shader file's stages in WGSL, for the RHI's WebGPU backend (docs/rendering/RHI_Plan.html, W1.2): GLSL to SPIR-V by shaderc,
+	 * then to WGSL by Tint (in MoravaDawn.dll), kept beside the SPIR-V in the shaders' cache. The same files as for Vulkan;
+	 * RHI_WEBGPU is defined in them. What is done for the shaders, so none of them has to:
+	 * - the draw constants are a constant buffer (Include/DrawConstants.glslh);
+	 * - a combined sampler ("sampler2D") becomes a texture at its binding and a sampler at its binding + 128;
+	 * - a vertex shader's position gets the backend's direction of y (RHI/WebGPU/WebGPUPipeline.h).
+	 * Can run on several threads. False: error says why.
+	 */
+	bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error);
+
+	// For the check of all shaders (Editor/WebGPUTests): what differs in the draw constants' memory between Vulkan's push
+	// constants and WebGPU's constant buffer (whose arrays have 16 bytes an element); empty: nothing. And whether the shader
+	// compiles for Vulkan at all (the old OpenGL ones don't)
+	std::string CompareDrawConstants(const std::string& path);
+	bool CompilesForVulkan(const std::string& path);
+#endif
 }
