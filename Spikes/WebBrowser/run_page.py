@@ -1,6 +1,6 @@
 """Serves a published page, opens it in Chrome with a profile of its own and prints what the page logged.
-Usage: python run_page.py <folder> <port> <seconds> [--page shaders.html] [--window] [chrome flags]
-Ends when the page logs PAGE DONE, or after the seconds."""
+Usage: python run_page.py <folder> <port> <seconds> [--page shaders.html] [--window] [--keep-open] [chrome flags]
+Ends when the page logs PAGE DONE, or after the seconds; --keep-open: a window, until it is closed."""
 import os
 import subprocess
 import sys
@@ -11,9 +11,9 @@ CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 args = sys.argv[1:]
 folder, port, seconds = args[0], args[1], float(args[2])
 rest = args[3:]
-window = "--window" in rest
-if window:
-    rest.remove("--window")
+keep_open = "--keep-open" in rest
+window = keep_open or "--window" in rest
+rest = [option for option in rest if option not in ("--window", "--keep-open")]
 page = rest.pop(rest.index("--page") + 1) if "--page" in rest else "index.html"
 if "--page" in rest:
     rest.remove("--page")
@@ -33,7 +33,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
     while time.time() < deadline and end not in text:
         time.sleep(0.3)
         text = open(log, encoding="utf-8").read() if os.path.exists(log) else ""
-    chrome.terminate()
+    if keep_open:
+        print("Close the window to end", flush=True)
+    else:
+        chrome.terminate()
     chrome.wait()
     server.terminate()
     server.wait()

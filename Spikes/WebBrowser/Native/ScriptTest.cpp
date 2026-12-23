@@ -98,7 +98,7 @@ extern "C" SPIKE_EXPORT int Spike_ScriptTest(int (*initialize)(ScriptNativeApi*,
 	void* thrower = Create(u"SpikeThrower", 3);
 	s_Errors = 0;
 	int result = s_Managed.InvokeUpdate(thrower, 0.0f);
-	SpikeLog("  %s", s_LastError.substr(0, 160).c_str());
+	SpikeLog("EXPECTED a script throws on purpose: %s", s_LastError.substr(0, s_LastError.find('\n')).c_str());
 	SpikeCheck("a script's exception is caught at the boundary", result == 1 && s_Errors == 1);
 
 	void* empty = Create(u"SpikeEmpty", 4);
@@ -120,12 +120,12 @@ extern "C" SPIKE_EXPORT int Spike_LoadGameTest(const char16_t* path, int length)
 	s_Errors = 0;
 	s_LastError.clear();
 	int result = s_Managed.LoadGameAssembly(path, length);
-	SpikeLog("LoadGameAssembly from bytes, as the desktop does: %s %s", result == 0 ? "works" : "fails:", s_LastError.c_str());
+	SpikeLog("A game loaded from a separate file, as the desktop does (hot reload): %s", result == 0 ? "the file is read" : s_LastError.c_str());
 	if (result == 0)
 	{
 		void* spinner = Create(u"Sample.Spinner", 7);
 		bool runs = spinner && s_Managed.InvokeUpdate(spinner, 1.0f) == 0;
-		SpikeLog("  its Spinner: %s", runs ? "runs" : ("doesn't run: " + s_LastError).c_str());
+		SpikeLog(runs ? "  its scripts run" : "KNOWN LIMIT its scripts don't run in a browser: the build leaves out the parts of .NET that only they need");
 		if (spinner) s_Managed.DestroyInstance(spinner);
 		SpikeLog("  unloaded: %d (0: collected, 1: still alive)", s_Managed.UnloadGameAssembly());
 	}
