@@ -1,0 +1,12 @@
+# The last classes of src/EnvMap with the first scene's name, after H (docs/rendering/RHI_Plan.html, #phase-h): the OpenGL editor of
+# SCENE_HAZEL_ENV_MAP. SceneRendererLegacy is taken (src/Legacy/Renderer). The files stay in src/EnvMap, beside EditorLayerLegacy.
+# Run: python Tools/Refactoring/rename_identifiers.py Tools/Refactoring/Renames/EnvMapLegacy.txt
+
+name  EnvMapSceneRendererLegacy  SceneRendererOpenGLLegacy
+name  EnvMapSceneRendererData    SceneRendererOpenGLData
+name  EnvMapSharedData           EditorSharedDataLegacy
+
+file  src/EnvMap/EnvMapSceneRendererLegacy.h    src/EnvMap/SceneRendererOpenGLLegacy.h
+file  src/EnvMap/EnvMapSceneRendererLegacy.cpp  src/EnvMap/SceneRendererOpenGLLegacy.cpp
+file  src/EnvMap/EnvMapSharedData.h             src/EnvMap/EditorSharedDataLegacy.h
+file  src/EnvMap/EnvMapSharedData.cpp           src/EnvMap/EditorSharedDataLegacy.cpp

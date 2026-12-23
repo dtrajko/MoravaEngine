@@ -65,7 +65,7 @@ public:
 	static void SubmitMesh(RenderObject renderObject);
 	static void RenderMesh(RenderObject renderObject);
 	static void RenderMeshDX11(RenderObject renderObject, const std::vector<Ref<DX11Material>>& listMaterials);
-	static void RenderMeshesECS(); // the code is taken from EnvMapSceneRendererLegacy::GeometryPass()
+	static void RenderMeshesECS(); // the code is taken from SceneRendererOpenGLLegacy::GeometryPass()
 
 	static void RenderImGui();
 	static void UpdateImGuizmo();

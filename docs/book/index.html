@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From Disk to Screen</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">MoravaEngine · the book · working title</div>
+<h1>From Disk to Screen</h1>
+<p class="lede">How a game engine works inside, and how data moves between the CPU and the GPU.</p>
+
+<p>This book follows one question: <b>how does a piece of data get from the disk to the screen?</b> And the other way round:
+how does a mouse click on the screen find the object under it? The examples are the real code of MoravaEngine, a game engine
+with its own renderer, editor and games.</p>
+
+<p>It is for anyone who wants to learn graphics programming or build an engine. You should know some C++; you don't need to know
+a graphics API.</p>
+
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: why this engine, and why this book.</p></div>
+
+<h2 id="contents">Contents</h2>
+<p class="meta">The book grows with the engine. <span class="status">planned</span>: not written yet.
+<span class="status draft">draft</span>: readable, still changing. <span class="status finished">finished</span>: complete and checked.</p>
+
+<h3>Part I: Foundations</h3>
+<ul class="toc">
+  <li><span class="n">1</span><span>Two processors: the CPU, the GPU and their memory</span><span class="status planned">planned</span></li>
+  <li><span class="n">2</span><span>One frame from start to end</span><span class="status planned">planned</span></li>
+  <li><span class="n">3</span><span>The graphics APIs and why they differ</span><span class="status planned">planned</span></li>
+</ul>
+
+<h3>Part II: How the CPU and the GPU communicate</h3>
+<ul class="toc">
+  <li><span class="n">4</span><span>Buffers and memory: mapping, staging, upload</span><span class="status planned">planned</span></li>
+  <li><span class="n">5</span><span>Data layouts: std140, std430, scalar and C++ structs</span><span class="status planned">planned</span></li>
+  <li><span class="n">6</span><span><a href="06-draw-constants-ubo-ssbo.html">Draw constants, UBOs and SSBOs</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">7</span><span>Textures and samplers</span><span class="status planned">planned</span></li>
+  <li><span class="n">8</span><span>Bindings: descriptor sets, root signatures, argument buffers, bindless</span><span class="status planned">planned</span></li>
+  <li><span class="n">9</span><span>Command lists, pipelines and submission</span><span class="status planned">planned</span></li>
+  <li><span class="n">10</span><span>Synchronization: barriers, fences, frames in flight</span><span class="status planned">planned</span></li>
+  <li><span class="n">11</span><span>The way back: reading results from the GPU</span><span class="status planned">planned</span></li>
+  <li><span class="n">12</span><span>The RHI: one interface over many APIs</span><span class="status planned">planned</span></li>
+</ul>
+
+<h3>Part III: The renderer</h3>
+<ul class="toc">
+  <li><span class="n">13</span><span>Spaces and transformations: from model space to the screen</span><span class="status planned">planned</span></li>
+  <li><span class="n">14</span><span>From a mouse click to an object: the transformations in reverse</span><span class="status planned">planned</span></li>
+  <li><span class="n">15</span><span>Meshes: vertices, indices, triangles, bounding boxes</span><span class="status planned">planned</span></li>
+  <li><span class="n">16</span><span>Normal mapping: normals, tangents, bitangents and the TBN matrix</span><span class="status planned">planned</span></li>
+  <li><span class="n">17</span><span>Materials and PBR</span><span class="status planned">planned</span></li>
+  <li><span class="n">18</span><span>Light from the environment: IBL</span><span class="status planned">planned</span></li>
+  <li><span class="n">19</span><span>Lights, shadows and the light grid</span><span class="status planned">planned</span></li>
+  <li><span class="n">20</span><span>Glass, water, decals and trails</span><span class="status planned">planned</span></li>
+  <li><span class="n">21</span><span>Terrain and foliage</span><span class="status planned">planned</span></li>
+  <li><span class="n">22</span><span>Compute shaders and particles</span><span class="status planned">planned</span></li>
+  <li><span class="n">23</span><span>Culling, instancing and levels of detail</span><span class="status planned">planned</span></li>
+  <li><span class="n">24</span><span>Indirect light: ambient occlusion and probes</span><span class="status planned">planned</span></li>
+  <li><span class="n">25</span><span>Ray tracing: reflections and the path tracer</span><span class="status planned">planned</span></li>
+  <li><span class="n">26</span><span>Antialiasing and post-processing</span><span class="status planned">planned</span></li>
+</ul>
+
+<h3>Part IV: The engine around the renderer</h3>
+<ul class="toc">
+  <li><span class="n">27</span><span>Scenes, entities and prefabs</span><span class="status planned">planned</span></li>
+  <li><span class="n">28</span><span>Assets and cooking</span><span class="status planned">planned</span></li>
+  <li><span class="n">29</span><span>Animation: bones, weights and bone matrices</span><span class="status planned">planned</span></li>
+  <li><span class="n">30</span><span>Physics: colliders, characters, ragdolls, vehicles</span><span class="status planned">planned</span></li>
+  <li><span class="n">31</span><span>Navigation</span><span class="status planned">planned</span></li>
+  <li><span class="n">32</span><span>C# scripts</span><span class="status planned">planned</span></li>
+  <li><span class="n">33</span><span>Input</span><span class="status planned">planned</span></li>
+  <li><span class="n">34</span><span>Audio</span><span class="status planned">planned</span></li>
+  <li><span class="n">35</span><span>Game UI and text</span><span class="status planned">planned</span></li>
+  <li><span class="n">36</span><span>The editor</span><span class="status planned">planned</span></li>
+  <li><span class="n">37</span><span>The player, settings, save data and the game build</span><span class="status planned">planned</span></li>
+</ul>
+
+<h3>Part V: Putting it together</h3>
+<ul class="toc">
+  <li><span class="n">38</span><span>One frame of Outpost</span><span class="status planned">planned</span></li>
+  <li><span class="n">39</span><span>Racing: another game, other needs</span><span class="status planned">planned</span></li>
+  <li><span class="n">40</span><span>Generating content with scripts</span><span class="status planned">planned</span></li>
+  <li><span class="n">41</span><span>Measuring, optimizing and quality tiers</span><span class="status planned">planned</span></li>
+  <li><span class="n">42</span><span>Testing, and porting to Linux and macOS</span><span class="status planned">planned</span></li>
+</ul>
+
+<h3>Appendices</h3>
+<ul class="toc">
+  <li><span class="n">A</span><span>The engine&#x27;s history: OpenGL, DirectX 11, Hazel, Vulkan</span><span class="status planned">planned</span></li>
+  <li><span class="n">B</span><span>Glossary</span><span class="status planned">planned</span></li>
+</ul>
+
+<h2 id="reading">How a chapter is built</h2>
+<ul>
+  <li><b>The problem</b>, in plain words, then <b>the idea</b>, with a diagram.</li>
+  <li><b>In our engine</b>: real code. The gray line above an excerpt is its file; <code>...</code> marks lines left out.</li>
+  <li><b>In other APIs</b>: what is the same in Vulkan, DirectX 12, Metal and WebGPU, and what isn't. The engine's renderer
+    runs on Vulkan (on macOS through MoltenVK). What is said about the others comes from their documentation and is not
+    tested in this engine.</li>
+  <li><b>What can go wrong</b>, and an exercise.</li>
+</ul>
+
+<h2 id="correct">How the book stays correct</h2>
+<p>Each chapter names the commit it was last checked against. A script compares the code excerpts with the source files and
+checks this table of contents and the links; run it from the repository's root:</p>
+<pre>python Tools/Book/check_book.py</pre>
+<p>It can't tell whether an explanation is still right: when a chapter's code changes, the chapter is read again.</p>
+</main>
+</body>
+</html>

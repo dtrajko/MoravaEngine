@@ -790,7 +790,7 @@ void SceneLegacy::OnRenderEditor(Ref<SceneRendererLegacy>, Timestep ts, const Ed
 
 		// Meshes are not submitted to SceneRendererLegacy here: it is not initialized for OpenGL
 		// (SceneRendererLegacy::Init() is disabled), and OpenGL scenes draw their meshes with their own
-		// renderer (e.g. EnvMapSceneRendererLegacy). Before May 2026 this submission only ran for Vulkan.
+		// renderer (e.g. SceneRendererOpenGLLegacy). Before May 2026 this submission only ran for Vulkan.
 	}
 }
 

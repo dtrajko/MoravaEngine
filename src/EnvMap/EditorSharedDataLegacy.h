@@ -9,7 +9,7 @@
 #include "Legacy/Scene/SceneLegacy.h"
 
 
-class EnvMapSharedData
+class EditorSharedDataLegacy
 {
 public:
 	static std::map<std::string, unsigned int> s_SamplerSlots;

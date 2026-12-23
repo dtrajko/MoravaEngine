@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Draw constants, UBOs and SSBOs</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 6</div>
+<h1>Draw constants, UBOs and SSBOs</h1>
+<p class="lede">Three ways to hand numbers to a shader, and how to choose between them.</p>
+<p class="meta" data-checked="da592610"><span class="status draft">draft</span> · Last checked against commit <code>da592610</code>
+  (December 23, 2026) and the log line added together with this chapter.</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A shader is a small program that runs on the GPU. To draw a wooden box it needs to know where the box is, where the camera is,
+what the wood looks like and which lights shine on it. The CPU knows all of this. The shader can't see the CPU's variables, so
+the CPU has to put the numbers somewhere the shader can read them.</p>
+<p>The numbers are not alike:</p>
+<div class="table"><table>
+  <tr><th>Data</th><th>Size</th><th>Changes</th></tr>
+  <tr><td>The box's transform</td><td>64 bytes</td><td>for every mesh drawn</td></tr>
+  <tr><td>The camera, the lights</td><td>hundreds of bytes to 32 KB</td><td>once per frame</td></tr>
+  <tr><td>All materials, the lights of every part of the view</td><td>KB to MB, the length not known in advance</td><td>seldom, or written by the GPU itself</td></tr>
+</table></div>
+<p>One way of passing data can't be good at all three, so graphics APIs have three ways.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="The CPU passes draw constants inside the command list, writes a UBO and an SSBO into memory; the shader reads all three">
+  <rect class="node" x="10" y="20" width="150" height="230" rx="6"/>
+  <text class="title" x="85" y="125" text-anchor="middle">CPU</text>
+  <text class="small" x="85" y="145" text-anchor="middle">C++ structs</text>
+  <rect class="node" x="270" y="20" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="46" text-anchor="middle">Draw constants</text>
+  <text class="small" x="395" y="66" text-anchor="middle">inside the command list, up to 128 bytes</text>
+  <rect class="node" x="270" y="104" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="130" text-anchor="middle">UBO</text>
+  <text class="small" x="395" y="150" text-anchor="middle">a small buffer, read only, fixed size</text>
+  <rect class="node" x="270" y="188" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="214" text-anchor="middle">SSBO</text>
+  <text class="small" x="395" y="234" text-anchor="middle">a large buffer, any length, writable</text>
+  <rect class="gpu" x="630" y="20" width="120" height="230" rx="6"/>
+  <text class="title" x="690" y="125" text-anchor="middle">GPU</text>
+  <text class="small" x="690" y="145" text-anchor="middle">shaders</text>
+  <path class="arrow" d="M160 51 H262 M160 135 H262 M160 219 H262 M520 51 H622 M520 135 H622 M528 219 H622"/>
+  <path class="head" d="M270 51 l-9 -5 v10z M270 135 l-9 -5 v10z M270 219 l-9 -5 v10z M630 51 l-9 -5 v10z M630 135 l-9 -5 v10z M630 219 l-9 -5 v10z M520 219 l9 -5 v10z"/>
+  <text class="small" x="211" y="43" text-anchor="middle">per draw</text>
+  <text class="small" x="211" y="127" text-anchor="middle">per frame</text>
+  <text class="small" x="211" y="211" text-anchor="middle">on change</text>
+  <text class="small" x="575" y="211" text-anchor="middle">read, write</text>
+</svg>
+</div>
+<figcaption>The three ways. Only an SSBO's arrow goes both ways: shaders can write into it.</figcaption>
+</figure>
+<ul>
+  <li><b>Draw constants</b> (Vulkan: <i>push constants</i>) travel inside the command list, right before the draw that uses them.
+    There is no buffer to create and nothing to keep in sync. The price: very little room.</li>
+  <li>A <b>UBO</b> (<i>uniform buffer object</i>) is a small buffer with a fixed layout that shaders only read. "Uniform" means the
+    same for every vertex and pixel of a draw.</li>
+  <li>An <b>SSBO</b> (<i>shader storage buffer object</i>) can be large, its arrays need no fixed length, and shaders can write
+    into it.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="draw-constants">Draw constants: where the mesh is, what it looks like</h3>
+<p>Every mesh gets 128 bytes: a 64-byte matrix for the vertex shader, and 64 bytes of material values (color, roughness, which
+maps to use) for the fragment shader. The CPU puts both into one struct:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">struct Constants
+{
+	glm::mat4 Transform;
+	uint8_t Values[64];
+} constants;
+static_assert(sizeof(Constants) == RHI::MaxDrawConstantsSize, "the mesh shaders' draw constants are 128 bytes");
+constants.Transform = transform;
+...
+commandList-&gt;SetDrawConstants(&amp;constants, (sizeof(glm::mat4) + valuesSize + 3) &amp; ~size_t(3));</pre>
+<p>In the Vulkan backend this ends in a single call. The numbers are copied into the command buffer:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdPushConstants(GetCommandBuffer(), m_DrawConstantsLayout, m_DrawConstantsStages, 0, (uint32_t)byteSize, data);</pre>
+<p>The vertex shader reads the matrix. <code>DRAW_CONSTANTS</code> is our macro for
+<code>layout (push_constant) uniform</code>:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Static.glslh">DRAW_CONSTANTS Transform
+{
+	mat4 u_Transform;
+};</pre>
+
+<h3 id="ubo">A UBO: the camera</h3>
+<p>The camera is the same for every mesh of the frame. Pushing its matrices with each draw would waste most of the 128 bytes, so
+they go into a buffer once per frame. On the C++ side it is a plain struct:</p>
+<pre data-source="src/Renderer/Renderer.cpp">struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
+{
+	glm::mat4 ViewProjection, PreviousViewProjection;
+	glm::vec4 Position;
+	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
+};
+...
+WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
+<p>The shader declares the same members in the same order, 272 bytes in both:</p>
+<pre data-source="Resources/Shaders/Include/FrameCamera.glslh">layout (std140, set = 0, binding = 0) uniform Camera
+{
+	mat4 u_ViewProjectionMatrix;
+	mat4 u_PreviousViewProjectionMatrix; // the previous frame's, for the motion vectors (Include/MeshVertexMotion.glslh)
+	vec4 u_CameraWorldPosition;          // xyz: where the camera is (the foliage's impostor cards face it: Include/MeshInstance.glslh)
+...
+	mat4 u_ViewModelViewProjectionMatrix;
+	mat4 u_PreviousViewModelViewProjectionMatrix;
+};</pre>
+<p>Nothing connects the two declarations by name. The GPU only sees bytes, so the CPU and the shader must agree on where each
+number is. <code>std140</code> is the set of rules for that; chapter 5 explains it.</p>
+
+<h3 id="ssbo">An SSBO: all materials at once</h3>
+<p>A ray that hits a wall needs the wall's material, and it can hit any of them. So the engine keeps all materials in one array.
+Their number depends on the scene, which is why the array has no length in the shader:</p>
+<pre data-source="Resources/Shaders/Include/FrameSet.glslh">layout (std430, set = 0, binding = 17) readonly buffer Materials
+{
+	GPUMaterial u_Materials[];
+};</pre>
+<p>The buffer starts with room for 64 materials of 96 bytes. When a scene needs more, a new one at least twice as large takes its
+place. It is written only when a material changed:</p>
+<pre data-source="src/Renderer/MaterialBuffer.cpp">const bool changed = entries.size() != m_Entries.size() ||
+	(!entries.empty() &amp;&amp; memcmp(entries.data(), m_Entries.data(), entries.size() * sizeof(GPUMaterial)) != 0);
+if (changed)</pre>
+
+<h3 id="gpu-writes">An SSBO the GPU writes: the light grid</h3>
+<p>The view is cut into 10,752 cells, and each cell lists the lights that reach it. A compute shader makes the lists every frame:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">layout (std430, set = 0, binding = 28) writeonly buffer LightGrid
+{
+	uint o_LightGrid[];
+};
+...
+o_LightGrid[base + 1u + count] = uint(i);</pre>
+<p>The fragment shaders then declare the same buffer as <code>readonly</code>. These 2.6 MB are written and read by the GPU and never
+pass through the CPU.</p>
+
+<h3 id="together">The three together</h3>
+<p>The mesh shader uses all three ways in one line of thought: the draw constants hold a <b>number</b>,
+<code>MaterialIndex</code>, and that number picks an entry of the SSBO:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">float MaterialIndex;      // the material's entry in u_Materials (Include/FrameSet.glslh), set by MaterialBuffer</pre>
+<p>Passing a small index instead of the data is one of the most useful ideas in modern rendering.</p>
+
+<h3 id="log">See it yourself</h3>
+<p>When a shader is loaded, the engine writes what it binds to the log. For the static mesh shader, set 0:</p>
+<pre>Descriptor set layout 0 of HazelPBR_Static:
+    5 uniform buffers (0-1, 5, 7, 13), 18 textures (2-4, 6, 8-12, 14-16, 22-27),
+    4 samplers (18-21), 2 storage buffers (17, 28)</pre>
+<p>The numbers in parentheses are the bindings: 0 is <code>Camera</code>, 17 is <code>Materials</code>, 28 is
+<code>LightGrid</code>. Draw constants aren't in the line, because they aren't a binding.</p>
+</section>
+
+<section>
+<h2 id="which">Which one when</h2>
+<div class="table"><table>
+  <tr><th></th><th>Draw constants</th><th>UBO</th><th>SSBO</th></tr>
+  <tr><th>Room</th><td>128 bytes guaranteed by Vulkan</td><td>16 KB guaranteed, 64 KB on most desktop GPUs</td><td>128 MB guaranteed</td></tr>
+  <tr><th>Shaders can write</th><td>no</td><td>no</td><td>yes</td></tr>
+  <tr><th>Arrays without a length</th><td>no</td><td>no</td><td>yes</td></tr>
+  <tr><th>Good for</th><td>a transform, an index, a few settings</td><td>the camera, the lights, a pass's settings</td><td>long lists, results of compute shaders</td></tr>
+</table></div>
+<p>A simple rule: <b>changes with every draw and is tiny: draw constants. Small and the same for many draws: UBO. Large, of unknown
+length, or written by a shader: SSBO.</b></p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The three ways exist nearly everywhere; mostly the names change.</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td>push constants</td><td>uniform buffer</td><td>storage buffer</td></tr>
+  <tr><th>DirectX 12</th><td>root constants</td><td>constant buffer (CBV)</td><td>structured buffer (SRV), writable: UAV</td></tr>
+  <tr><th>Metal</th><td><code>setVertexBytes</code> and the like</td><td>a buffer in the <code>constant</code> address space</td><td>a buffer in the <code>device</code> address space</td></tr>
+  <tr><th>WebGPU</th><td>immediates, where supported</td><td>uniform buffer</td><td>storage buffer</td></tr>
+  <tr><th>OpenGL 4.3</th><td>plain uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
+</table></div>
+<p class="meta">Only Vulkan's row is tested with this engine's renderer.</p>
+<p>Because WebGPU doesn't have draw constants everywhere, our shaders never write <code>push_constant</code> themselves: the
+<code>DRAW_CONSTANTS</code> macro leaves room for another solution there.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The 128 bytes run out</b>
+<p>Ours are full: the comment in <code>MeshMaterial.glslh</code> says so. New material properties, such as the cutoff of a material
+with holes, went into the <code>Materials</code> buffer instead, where the index finds them.</p></div>
+<div class="box warn"><b>The struct and the shader disagree</b>
+<p>Add a member on one side only and everything after it is read from the wrong place. There is no error message, only a strange
+picture. The engine compares the sizes while it compiles (<code>static_assert</code>), which catches most of these mistakes, but
+not two members that changed places.</p></div>
+<div class="box warn"><b>The CPU overwrites what the GPU is still reading</b>
+<p>While the CPU prepares a frame, the GPU may still draw the last one from the same buffer. Our engine keeps such writes back until
+the GPU is done with that frame. Chapter 10 is about this.</p></div>
+<div class="box warn"><b>A UBO larger than the guaranteed size</b>
+<p>Our <code>Lights</code> block has 32,816 bytes: fine where 64 KB are allowed, but twice what Vulkan guarantees.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: when did the communication between the CPU and the GPU start to make sense?</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A scene draws 500 meshes. How many bytes of draw constants does the CPU send per frame? How many if the camera's 272 bytes
+    were sent with every mesh too?</li>
+  <li>A game has 2,000 torches, each with a position, color and range (32 bytes). Draw constants, UBO or SSBO? Why?</li>
+  <li>Start the engine and find <code>LightGrid</code>'s own layout line in the log. Why does it have so few bindings?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>500 × 128 = 64,000 bytes. With the camera: 500 × 400 = 200,000 bytes, and it wouldn't fit into 128 bytes per draw anyway.</li>
+  <li>An SSBO: 64,000 bytes are more than the 16 KB guaranteed for a UBO, and the number of torches can change.</li>
+  <li>The compute shader only needs the lights (a UBO) and the buffer it writes (an SSBO).</li>
+</ol></details>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

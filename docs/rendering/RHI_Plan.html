@@ -1335,7 +1335,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <tr><td><code>SceneRendererH2M</code></td><td>Hazel's scene renderer; the renderer calls only its
       <code>Init</code>, which is empty (<code>#if 0</code>)</td><td><code>SceneRendererLegacy</code> (the call goes)</td></tr>
     <tr><td><code>EnvMapSceneRenderer</code></td><td>The old OpenGL environment map renderer (<code>EnvMapEditorLayer</code>'s)</td>
-      <td><code>EnvMapSceneRendererLegacy</code></td></tr>
+      <td><code>EnvMapSceneRendererLegacy</code>, after H <code>SceneRendererOpenGLLegacy</code></td></tr>
     <tr><td><code>EnvMapVulkanSceneRenderer</code></td><td>A stub that only keeps a line width, made by the editor layer
       with a null scene, never drawing</td><td>Removed</td></tr>
     <tr><td><code>EnvMapVulkanEditorLayer</code></td><td>The layer that hosts the editor (<code>src/Editor</code>):
@@ -1354,7 +1354,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     macros <code>H2M_X</code> become <code>MORAVA_X</code> (where a <code>MORAVA_X</code> exists already, the duplicate
     goes); the namespace <code>EnvMapVulkanRHI</code> (the passes' helpers) becomes <code>PassHelpers</code>
     (<code>EnvMapVulkanRHIPass.h</code>: <code>PassHelpers.h</code>); <code>EnvMapVulkanUI</code> (the game UI's GPU side)
-    becomes <code>UIRenderer</code>; <code>EnvMapSharedData</code> keeps its name (no other class has it). The cameras: <code>CameraH2M</code> (the base of
+    becomes <code>UIRenderer</code>; <code>EnvMapSharedData</code> kept its name in H and
+    became <code>EditorSharedDataLegacy</code> after it. The cameras: <code>CameraH2M</code> (the base of
     every camera) becomes <code>Camera</code>, the old <code>Camera</code> (the editor's free-look camera) <code>FlyCamera</code>,
     <code>SceneCameraH2M</code> <code>SceneCamera</code>, <code>EditorCameraH2M</code> <code>EditorCameraLegacy</code>.
     <code>LogH2M</code> goes (the <code>H2M_</code> macros log through <code>Log</code>; its lines' <code>HAZEL:</code> and

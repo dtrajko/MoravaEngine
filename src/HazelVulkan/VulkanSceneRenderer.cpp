@@ -313,16 +313,16 @@ void VulkanSceneRenderer::RenderSkybox()
     // render skybox (render as last to prevent overdraw)
     VulkanSceneRenderer::s_ShaderSkybox->Bind();
 
-    VulkanSceneRenderer::GetRadianceMap()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    VulkanSceneRenderer::GetRadianceMap()->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
 
     glm::mat4 viewProj = GetViewProjection();
     VulkanSceneRenderer::s_ShaderSkybox->SetMat4("u_InverseVP", glm::inverse(viewProj));
 
-    s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
-    // s_ShaderSkybox->SetFloat("u_TextureLod", EnvMapSharedData::s_EditorScene->GetSkyboxLod());
-    // s_ShaderSkybox->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
+    s_ShaderSkybox->SetInt("u_Texture", EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
+    // s_ShaderSkybox->SetFloat("u_TextureLod", EditorSharedDataLegacy::s_EditorScene->GetSkyboxLod());
+    // s_ShaderSkybox->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure() * EditorSharedDataLegacy::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
 
-    EnvMapSharedData::s_SkyboxCube->Render();
+    EditorSharedDataLegacy::s_SkyboxCube->Render();
 
     // VulkanSceneRenderer::s_ShaderSkybox->Unbind();
 }
@@ -351,7 +351,7 @@ void VulkanSceneRenderer::RenderHazelGrid()
     transform = glm::rotate(transform, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
     s_ShaderGrid->SetMat4("u_Transform", transform);
 
-    EnvMapSharedData::s_Quad->Render();
+    EditorSharedDataLegacy::s_Quad->Render();
 
     RendererBasic::EnableTransparency();
     RendererBasic::EnableMSAA();
@@ -359,7 +359,7 @@ void VulkanSceneRenderer::RenderHazelGrid()
 
 void VulkanSceneRenderer::RenderOutline(Ref<Shader> shader, EntityLegacy entity, const glm::mat4& entityTransform, MeshPart& submesh)
 {
-    if (!EnvMapSharedData::s_DisplayOutline) return;
+    if (!EditorSharedDataLegacy::s_DisplayOutline) return;
 
     auto& meshComponent = entity.GetComponent<MeshComponentLegacy>();
 
@@ -380,12 +380,12 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
 
     shaderHazelPBR->Bind();
 
-    shaderHazelPBR->SetInt("u_AlbedoTexture", EnvMapSharedData::s_SamplerSlots.at("albedo"));
-    shaderHazelPBR->SetInt("u_NormalTexture", EnvMapSharedData::s_SamplerSlots.at("normal"));
-    shaderHazelPBR->SetInt("u_MetalnessTexture", EnvMapSharedData::s_SamplerSlots.at("metalness"));
-    shaderHazelPBR->SetInt("u_RoughnessTexture", EnvMapSharedData::s_SamplerSlots.at("roughness"));
-    shaderHazelPBR->SetInt("u_EmissiveTexture", EnvMapSharedData::s_SamplerSlots.at("emissive"));
-    shaderHazelPBR->SetInt("u_AOTexture", EnvMapSharedData::s_SamplerSlots.at("ao"));
+    shaderHazelPBR->SetInt("u_AlbedoTexture", EditorSharedDataLegacy::s_SamplerSlots.at("albedo"));
+    shaderHazelPBR->SetInt("u_NormalTexture", EditorSharedDataLegacy::s_SamplerSlots.at("normal"));
+    shaderHazelPBR->SetInt("u_MetalnessTexture", EditorSharedDataLegacy::s_SamplerSlots.at("metalness"));
+    shaderHazelPBR->SetInt("u_RoughnessTexture", EditorSharedDataLegacy::s_SamplerSlots.at("roughness"));
+    shaderHazelPBR->SetInt("u_EmissiveTexture", EditorSharedDataLegacy::s_SamplerSlots.at("emissive"));
+    shaderHazelPBR->SetInt("u_AOTexture", EditorSharedDataLegacy::s_SamplerSlots.at("ao"));
 
     shaderHazelPBR->SetFloat3("u_MaterialUniforms.AlbedoColor", envMapMaterial->GetAlbedoInput().Color);
     shaderHazelPBR->SetFloat("u_MaterialUniforms.Metalness", envMapMaterial->GetMetalnessInput().Value);
@@ -393,9 +393,9 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
     shaderHazelPBR->SetFloat("u_MaterialUniforms.Emissive", envMapMaterial->GetEmissiveInput().Value);
     shaderHazelPBR->SetFloat("u_MaterialUniforms.AO", envMapMaterial->GetAOInput().Value);
 
-    shaderHazelPBR->SetFloat("u_MaterialUniforms.EnvMapRotation", EnvMapSharedData::s_EnvMapRotation);
+    shaderHazelPBR->SetFloat("u_MaterialUniforms.EnvMapRotation", EditorSharedDataLegacy::s_EnvMapRotation);
 
-    shaderHazelPBR->SetFloat("u_MaterialUniforms.RadiancePrefilter", EnvMapSharedData::s_RadiancePrefilter ? 1.0f : 0.0f);
+    shaderHazelPBR->SetFloat("u_MaterialUniforms.RadiancePrefilter", EditorSharedDataLegacy::s_RadiancePrefilter ? 1.0f : 0.0f);
     shaderHazelPBR->SetFloat("u_MaterialUniforms.AlbedoTexToggle", envMapMaterial->GetAlbedoInput().UseTexture ? 1.0f : 0.0f);
     shaderHazelPBR->SetFloat("u_MaterialUniforms.NormalTexToggle", envMapMaterial->GetNormalInput().UseTexture ? 1.0f : 0.0f);
     shaderHazelPBR->SetFloat("u_MaterialUniforms.MetalnessTexToggle", envMapMaterial->GetMetalnessInput().UseTexture ? 1.0f : 0.0f);
@@ -410,13 +410,13 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
 
     glm::mat4 viewProj = GetViewProjection();
     shaderHazelPBR->SetMat4("u_ViewProjectionMatrix", viewProj);
-    // shaderHazelPBR->SetFloat3("u_CameraPosition", EnvMapSharedData::s_ActiveCamera->GetPosition());
-    shaderHazelPBR->SetMat4("u_DirLightTransform", EnvMapSharedData::s_DirLightTransform);
+    // shaderHazelPBR->SetFloat3("u_CameraPosition", EditorSharedDataLegacy::s_ActiveCamera->GetPosition());
+    shaderHazelPBR->SetMat4("u_DirLightTransform", EditorSharedDataLegacy::s_DirLightTransform);
 
     // Environment (TODO: don't do this per mesh)
-    shaderHazelPBR->SetInt("u_EnvRadianceTex", EnvMapSharedData::s_SamplerSlots.at("radiance"));
-    shaderHazelPBR->SetInt("u_EnvIrradianceTex", EnvMapSharedData::s_SamplerSlots.at("irradiance"));
-    shaderHazelPBR->SetInt("u_BRDFLUTTexture", EnvMapSharedData::s_SamplerSlots.at("BRDF_LUT"));
+    shaderHazelPBR->SetInt("u_EnvRadianceTex", EditorSharedDataLegacy::s_SamplerSlots.at("radiance"));
+    shaderHazelPBR->SetInt("u_EnvIrradianceTex", EditorSharedDataLegacy::s_SamplerSlots.at("irradiance"));
+    shaderHazelPBR->SetInt("u_BRDFLUTTexture", EditorSharedDataLegacy::s_SamplerSlots.at("BRDF_LUT"));
 
     // Set lights (TODO: move to light environment and don't do per mesh)
     shaderHazelPBR->SetFloat3("lights.Direction", VulkanSceneRenderer::GetActiveLight().Direction);
@@ -427,10 +427,10 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
     shaderHazelPBR->SetInt("spotLightCount", 1);
 
     // Point lights / Omni directional shadows
-    //  if (EnvMapSharedData::s_PointLightEntity.HasComponent<PointLightComponentLegacy>/   ())
+    //  if (EditorSharedDataLegacy::s_PointLightEntity.HasComponent<PointLightComponentLegacy>/   ())
     //  {
-    //      auto& plc = //    EnvMapSharedData::s_PointLightEntity.GetComponent<PointLightComponentLegacy>/();
-    //      auto& tc = // EnvMapSharedData::s_PointLightEntity.GetComponent<TransformComponentLegacy>/();
+    //      auto& plc = //    EditorSharedDataLegacy::s_PointLightEntity.GetComponent<PointLightComponentLegacy>/();
+    //      auto& tc = // EditorSharedDataLegacy::s_PointLightEntity.GetComponent<TransformComponentLegacy>/();
     //      shaderHazelPBR->SetBool("pointLights[0].base.enabled", plc.Enabled);
     //      shaderHazelPBR->SetFloat3("pointLights[0].base.color", plc.Color);
     //      shaderHazelPBR->SetFloat("pointLights[0].base.ambientIntensity", //   plc.AmbientIntensity);
@@ -442,10 +442,10 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
     //  }
 
     // Spot lights / Omni directional shadows
-    //  if (EnvMapSharedData::s_SpotLightEntity.HasComponent<SpotLightComponentLegacy>())
+    //  if (EditorSharedDataLegacy::s_SpotLightEntity.HasComponent<SpotLightComponentLegacy>())
     //  {
-    //      // auto& slc = // EnvMapSharedData::s_SpotLightEntity.GetComponent<SpotLightComponentLegacy>();
-    //      // auto& tc = //  EnvMapSharedData::s_SpotLightEntity.GetComponent<TransformComponentLegacy>();
+    //      // auto& slc = // EditorSharedDataLegacy::s_SpotLightEntity.GetComponent<SpotLightComponentLegacy>();
+    //      // auto& tc = //  EditorSharedDataLegacy::s_SpotLightEntity.GetComponent<TransformComponentLegacy>();
     //      // shaderHazelPBR->SetBool("spotLights[0].base.base.enabled", slc.Enabled);
     //      shaderHazelPBR->SetFloat3("spotLights[0].base.base.color", slc.Color);
     //      shaderHazelPBR->SetFloat("spotLights[0].base.base.ambientIntensity", //   slc.AmbientIntensity);
@@ -467,7 +467,7 @@ void VulkanSceneRenderer::UpdateShaderPBRUniforms(Ref<Shader> shaderHazelPBR, Re
 glm::mat4 VulkanSceneRenderer::GetViewProjection()
 {
     // glm::mat4 viewProjECS = EditorLayerLegacy::GetMainCameraComponent().Camera.GetViewProjection();
-    // glm::mat4 viewProj = EnvMapSharedData::s_ActiveCamera->GetViewProjection();
+    // glm::mat4 viewProj = EditorSharedDataLegacy::s_ActiveCamera->GetViewProjection();
     // return viewProj;
     return glm::mat4(1.0f);
 }
@@ -479,19 +479,19 @@ void VulkanSceneRenderer::GeometryPass()
 
     glm::mat4 viewProj = GetViewProjection();
 
-    GetRadianceMap()->Bind(EnvMapSharedData::s_SamplerSlots.at("radiance"));
-    GetIrradianceMap()->Bind(EnvMapSharedData::s_SamplerSlots.at("irradiance"));
-    GetBRDFLUT()->Bind(EnvMapSharedData::s_SamplerSlots.at("BRDF_LUT"));
+    GetRadianceMap()->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("radiance"));
+    GetIrradianceMap()->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("irradiance"));
+    GetBRDFLUT()->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("BRDF_LUT"));
 
-    uint32_t samplerSlot = EnvMapSharedData::s_SamplerSlots.at("albedo");
+    uint32_t samplerSlot = EditorSharedDataLegacy::s_SamplerSlots.at("albedo");
 
     RenderSkybox();
 
-    if (EnvMapSharedData::s_DisplayHazelGrid) {
+    if (EditorSharedDataLegacy::s_DisplayHazelGrid) {
         RenderHazelGrid();
     }
 
-    // auto meshEntities = EnvMapSharedData::s_EditorScene->GetAllEntitiesWith<MeshComponentLegacy>();
+    // auto meshEntities = EditorSharedDataLegacy::s_EditorScene->GetAllEntitiesWith<MeshComponentLegacy>();
     // auto meshEntities = m_SceneHierarchyPanel->GetContext()->GetAllEntitiesWith<MeshComponent>();
 
     // Render all entities with mesh component
@@ -499,7 +499,7 @@ void VulkanSceneRenderer::GeometryPass()
     //  {
     //      for (auto entt : meshEntities)
     //      {
-    //          EntityLegacy entity = { entt, EnvMapSharedData::s_EditorScene.Raw() };
+    //          EntityLegacy entity = { entt, EditorSharedDataLegacy::s_EditorScene.Raw() };
     //          auto& meshComponent = entity.GetComponent<MeshComponent>();
     //  
     //          if (meshComponent.Mesh)
@@ -509,33 +509,33 @@ void VulkanSceneRenderer::GeometryPass()
     //                  entityTransform = entity.GetComponent<TransformComponent>//  ().GetTransform();
     //              }
     //  
-    //              EnvMapSharedData::s_ShaderHazelPBR = meshComponent.Mesh->IsAnimated/  () ? /ShaderLibrary::Get("HazelPBR_Anim") : ShaderLibrary::Get/("HazelPBR_Static");
+    //              EditorSharedDataLegacy::s_ShaderHazelPBR = meshComponent.Mesh->IsAnimated/  () ? /ShaderLibrary::Get("HazelPBR_Anim") : ShaderLibrary::Get/("HazelPBR_Static");
     //  
-    //              EnvMapSharedData::s_ShaderHazelPBR->Bind();
+    //              EditorSharedDataLegacy::s_ShaderHazelPBR->Bind();
     //  
-    //              EnvMapSharedData::s_ShadowMapDirLight->ReadTexture//  (EnvMapSharedData::s_SamplerSlots.at("shadow"));
-    //              EnvMapSharedData::s_ShaderHazelPBR->SetInt("u_ShadowMap", //  EnvMapSharedData::s_SamplerSlots.at("shadow"));
+    //              EditorSharedDataLegacy::s_ShadowMapDirLight->ReadTexture//  (EditorSharedDataLegacy::s_SamplerSlots.at("shadow"));
+    //              EditorSharedDataLegacy::s_ShaderHazelPBR->SetInt("u_ShadowMap", //  EditorSharedDataLegacy::s_SamplerSlots.at("shadow"));
     //  
     //              {
-    //                  EnvMapSharedData::s_OmniShadowMapPointLight->ReadTexture//    (EnvMapSharedData::s_SamplerSlots.at("shadow_omni"));
-    //                  EnvMapSharedData::s_ShaderHazelPBR->SetInt("u_OmniShadowMaps//    [0].shadowMap", EnvMapSharedData::s_SamplerSlots.at/("shadow_omni"));
+    //                  EditorSharedDataLegacy::s_OmniShadowMapPointLight->ReadTexture//    (EditorSharedDataLegacy::s_SamplerSlots.at("shadow_omni"));
+    //                  EditorSharedDataLegacy::s_ShaderHazelPBR->SetInt("u_OmniShadowMaps//    [0].shadowMap", EditorSharedDataLegacy::s_SamplerSlots.at/("shadow_omni"));
     //  
     //                  float farPlane = 1000.0f;
-    //                  if // (EnvMapSharedData::s_PointLightEntity.HasComponent<PointLightC/omponent>()) {
-    //                      farPlane = // EnvMapSharedData::s_PointLightEntity.GetComponent<PointLightCo/mponent>/    ().FarPlane;
+    //                  if // (EditorSharedDataLegacy::s_PointLightEntity.HasComponent<PointLightC/omponent>()) {
+    //                      farPlane = // EditorSharedDataLegacy::s_PointLightEntity.GetComponent<PointLightCo/mponent>/    ().FarPlane;
     //                  }
-    //                  EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps//  [0].farPlane", farPlane);
+    //                  EditorSharedDataLegacy::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps//  [0].farPlane", farPlane);
     //              }
     //  
     //              {
-    //                  EnvMapSharedData::s_OmniShadowMapSpotLight->ReadTexture// (EnvMapSharedData::s_SamplerSlots.at("shadow_omni") + 1);
-    //                  EnvMapSharedData::s_ShaderHazelPBR->SetInt("u_OmniShadowMaps//    [1].shadowMap", EnvMapSharedData::s_SamplerSlots.at("shadow_omni") /+ 1);
+    //                  EditorSharedDataLegacy::s_OmniShadowMapSpotLight->ReadTexture// (EditorSharedDataLegacy::s_SamplerSlots.at("shadow_omni") + 1);
+    //                  EditorSharedDataLegacy::s_ShaderHazelPBR->SetInt("u_OmniShadowMaps//    [1].shadowMap", EditorSharedDataLegacy::s_SamplerSlots.at("shadow_omni") /+ 1);
     //  
     //                  float farPlane = 1000.0f;
-    //                  if // (EnvMapSharedData::s_SpotLightEntity.HasComponent<SpotLightCom/ponent>()) {
-    //                      farPlane = // EnvMapSharedData::s_SpotLightEntity.GetComponent<SpotLightComp/onent>/  ().FarPlane;
+    //                  if // (EditorSharedDataLegacy::s_SpotLightEntity.HasComponent<SpotLightCom/ponent>()) {
+    //                      farPlane = // EditorSharedDataLegacy::s_SpotLightEntity.GetComponent<SpotLightComp/onent>/  ().FarPlane;
     //                  }
-    //                  EnvMapSharedData::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps//  [1].farPlane", farPlane);
+    //                  EditorSharedDataLegacy::s_ShaderHazelPBR->SetFloat("u_OmniShadowMaps//  [1].farPlane", farPlane);
     //              }
     //  
     //              Ref<PBRMaterialLegacy> envMapMaterial = /    Ref<PBRMaterialLegacy>/();
@@ -545,16 +545,16 @@ void VulkanSceneRenderer::GeometryPass()
     //              {
     //                  materialUUID = MaterialLibrary::GetSubmeshMaterialUUID//  (meshComponent.Mesh.Raw(), submesh, &entity);
     //  
-    //                  RenderOutline(EnvMapSharedData::s_ShaderOutline, entity, //   entityTransform, submesh);
+    //                  RenderOutline(EditorSharedDataLegacy::s_ShaderOutline, entity, //   entityTransform, submesh);
     //  
     //                  // Render Submesh
     //                  // load submesh materials for each specific submesh from the //   s_EnvMapMaterials list
     //                  if (MaterialLibrary::s_EnvMapMaterials.find(materialUUID) != //   MaterialLibrary::s_EnvMapMaterials.end()) {
     //                      envMapMaterial = MaterialLibrary::s_EnvMapMaterials.at//  (materialUUID);
-    //                      UpdateShaderPBRUniforms(EnvMapSharedData::s_ShaderHazelPBR, //    envMapMaterial);
+    //                      UpdateShaderPBRUniforms(EditorSharedDataLegacy::s_ShaderHazelPBR, //    envMapMaterial);
     //                  }
     //  
-    //                  submesh.Render(meshComponent.Mesh, // EnvMapSharedData::s_ShaderHazelPBR, entityTransform, samplerSlot, // MaterialLibrary::s_EnvMapMaterials, entity);
+    //                  submesh.Render(meshComponent.Mesh, // EditorSharedDataLegacy::s_ShaderHazelPBR, entityTransform, samplerSlot, // MaterialLibrary::s_EnvMapMaterials, entity);
     //              }
     //          }
     //      }
@@ -564,10 +564,10 @@ void VulkanSceneRenderer::GeometryPass()
     {
         // RendererBasic::SetLineThickness(2.0f);
 
-        if (EnvMapSharedData::s_DisplayRay)
+        if (EditorSharedDataLegacy::s_DisplayRay)
         {
-            // glm::vec3 camPosition = EnvMapSharedData::s_ActiveCamera->GetPosition();
-            Renderer2D::DrawLine(EnvMapSharedData::s_NewRay, EnvMapSharedData::s_NewRay + glm::vec3(1.0f, 0.0f, 0.0f) * 100.0f, glm::vec4(0.0f, 1.0f, 1.0f, 1.0f));
+            // glm::vec3 camPosition = EditorSharedDataLegacy::s_ActiveCamera->GetPosition();
+            Renderer2D::DrawLine(EditorSharedDataLegacy::s_NewRay, EditorSharedDataLegacy::s_NewRay + glm::vec3(1.0f, 0.0f, 0.0f) * 100.0f, glm::vec4(0.0f, 1.0f, 1.0f, 1.0f));
         }
 
         if (EntitySelection::s_SelectionContext.size()) {
@@ -598,8 +598,8 @@ void VulkanSceneRenderer::CompositePass()
 
     auto targetFramebuffer = static_cast<Ref<Framebuffer>>(s_Data.GeoPass->GetSpecification().TargetFramebuffer);
 
-    // targetFramebuffer->GetTextureAttachmentColor()->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
-    s_Data.CompositeShader->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    // targetFramebuffer->GetTextureAttachmentColor()->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
+    s_Data.CompositeShader->SetInt("u_Texture", EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
     // s_Data.CompositeShader->SetFloat("u_Exposure", EditorLayerLegacy::GetMainCameraComponent().Camera.GetExposure()); // s_Data.SceneData.SceneCamera.Camera
     s_Data.CompositeShader->SetInt("u_TextureSamples", s_Data.GeoPass->GetSpecification().TargetFramebuffer->GetSpecification().Samples);
 

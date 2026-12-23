@@ -11,7 +11,7 @@
 #include "Legacy/Scene/EntityLegacy.h"
 
 #include "Camera/FlyCamera.h"
-#include "EnvMap/EnvMapSharedData.h"
+#include "EnvMap/EditorSharedDataLegacy.h"
 #include "Mesh/HazelFullscreenQuad.h"
 
 
@@ -62,7 +62,7 @@ public:
 private:
 	static void FlushDrawList();
 
-// Moved from EditorLayerLegacy back to EnvMapSceneRendererLegacy
+// Moved from EditorLayerLegacy back to SceneRendererOpenGLLegacy
 public:
 	static void GeometryPass();
 	static void CompositePass();

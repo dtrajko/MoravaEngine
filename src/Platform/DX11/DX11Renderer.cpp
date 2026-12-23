@@ -1314,7 +1314,7 @@ void DX11Renderer::DrawToFramebuffer(Camera* camera)
 	RenderImGui();
 }
 
-// the code is taken from EnvMapSceneRendererLegacy::GeometryPass()
+// the code is taken from SceneRendererOpenGLLegacy::GeometryPass()
 void DX11Renderer::RenderMeshesECS()
 {
 	// s_PipelineIlluminated->Bind();

@@ -11,7 +11,7 @@
 
 #include "Core/MousePicker.h"
 #include "Core/Util.h"
-#include "EnvMap/EnvMapSceneRendererLegacy.h"
+#include "EnvMap/SceneRendererOpenGLLegacy.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Light/PointLightLegacy.h"
 #include "Material/MaterialLibraryLegacy.h"
@@ -73,40 +73,40 @@ void EditorLayerLegacy::Init()
 
     // glEnable(GL_LINE_SMOOTH);
 
-    EnvMapSharedData::s_Scene = m_Scene;
+    EditorSharedDataLegacy::s_Scene = m_Scene;
 
-    EnvMapSharedData::s_SamplerSlots = std::map<std::string, unsigned int>();
+    EditorSharedDataLegacy::s_SamplerSlots = std::map<std::string, unsigned int>();
 
     // PBR texture inputs
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("albedo",       1)); // uniform sampler2D u_AlbedoTexture
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("normal",       2)); // uniform sampler2D u_NormalTexture
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("metalness",    3)); // uniform sampler2D u_MetalnessTexture
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("roughness",    4)); // uniform sampler2D u_RoughnessTexture
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("emissive",     5)); // uniform sampler2D u_EmissiveTexture
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("ao",           6)); // uniform sampler2D u_AOTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("albedo",       1)); // uniform sampler2D u_AlbedoTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("normal",       2)); // uniform sampler2D u_NormalTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("metalness",    3)); // uniform sampler2D u_MetalnessTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("roughness",    4)); // uniform sampler2D u_RoughnessTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("emissive",     5)); // uniform sampler2D u_EmissiveTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("ao",           6)); // uniform sampler2D u_AOTexture
     // Environment maps
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("radiance",     7)); // uniform samplerCube u_EnvRadianceTex
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("irradiance",   8)); // uniform samplerCube u_EnvIrradianceTex
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("radiance",     7)); // uniform samplerCube u_EnvRadianceTex
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("irradiance",   8)); // uniform samplerCube u_EnvIrradianceTex
     // BRDF LUT
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("BRDF_LUT",     9)); // uniform sampler2D u_BRDFLUTTexture
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("BRDF_LUT",     9)); // uniform sampler2D u_BRDFLUTTexture
     // Shadow Map Directional Light
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("shadow",      10)); // uniform sampler2D u_ShadowMap
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("shadow_omni", 11)); // uniform samplerCube omniShadowMaps[i].shadowMap
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("shadow",      10)); // uniform sampler2D u_ShadowMap
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("shadow_omni", 11)); // uniform samplerCube omniShadowMaps[i].shadowMap
 
     // Skybox.fs         - uniform samplerCube u_Texture;
     // SceneComposite.fs - uniform sampler2DMS u_Texture;
-    EnvMapSharedData::s_SamplerSlots.insert(std::make_pair("u_Texture", 1));
+    EditorSharedDataLegacy::s_SamplerSlots.insert(std::make_pair("u_Texture", 1));
 
-    EnvMapSharedData::s_SkyboxCube = Ref<CubeSkybox>::Create();
-    EnvMapSharedData::s_Quad = Ref<Quad>::Create();
+    EditorSharedDataLegacy::s_SkyboxCube = Ref<CubeSkybox>::Create();
+    EditorSharedDataLegacy::s_Quad = Ref<Quad>::Create();
 
     m_EditorScene = Ref<SceneLegacy>::Create();
     m_EditorScene->SetSkyboxLod(0.0f);
 
     m_ActiveScene = m_EditorScene;
 
-    EnvMapSceneRendererLegacy::Init(m_Filepath, m_ActiveScene.Raw(), this);
-    SetSkybox(EnvMapSceneRendererLegacy::GetRadianceMap());
+    SceneRendererOpenGLLegacy::Init(m_Filepath, m_ActiveScene.Raw(), this);
+    SetSkybox(SceneRendererOpenGLLegacy::GetRadianceMap());
 
     SetupContextData(m_Scene);
 
@@ -142,13 +142,13 @@ void EditorLayerLegacy::Init()
     m_DrawOnTopBoundingBoxes = true; // obsolete?
     m_DisplayLineElements = false;
 
-    EnvMapSharedData::s_DisplayOutline = false;
-    EnvMapSharedData::s_DisplayWireframe = false;
-    EnvMapSharedData::s_SkyboxExposureFactor = 1.0f;
-    EnvMapSharedData::s_RadiancePrefilter = false;
-    EnvMapSharedData::s_EnvMapRotation = 180.0f;
-    EnvMapSharedData::s_DisplayHazelGrid = true;
-    EnvMapSharedData::s_DisplayRay = false;
+    EditorSharedDataLegacy::s_DisplayOutline = false;
+    EditorSharedDataLegacy::s_DisplayWireframe = false;
+    EditorSharedDataLegacy::s_SkyboxExposureFactor = 1.0f;
+    EditorSharedDataLegacy::s_RadiancePrefilter = false;
+    EditorSharedDataLegacy::s_EnvMapRotation = 180.0f;
+    EditorSharedDataLegacy::s_DisplayHazelGrid = true;
+    EditorSharedDataLegacy::s_DisplayRay = false;
 
     AppScene::s_ImGuizmoTransform = nullptr; // &GetMeshEntity()->Transform();
     AppScene::s_ImGuizmoType = ImGuizmo::OPERATION::TRANSLATE;
@@ -160,17 +160,17 @@ void EditorLayerLegacy::Init()
     m_WindowTitleStatic = Application::Get()->GetWindow()->GetTitle();
     UpdateWindowTitle("New Scene");
 
-    EnvMapSharedData::s_ShadowMapDirLight = Ref<ShadowMapLegacy>::Create();
-    EnvMapSharedData::s_ShadowMapDirLight->Init(m_Scene->GetSettings().shadowMapWidth, m_Scene->GetSettings().shadowMapHeight);
+    EditorSharedDataLegacy::s_ShadowMapDirLight = Ref<ShadowMapLegacy>::Create();
+    EditorSharedDataLegacy::s_ShadowMapDirLight->Init(m_Scene->GetSettings().shadowMapWidth, m_Scene->GetSettings().shadowMapHeight);
 
     m_LightDirection = glm::normalize(glm::vec3(0.05f, -0.85f, 0.05f));
     m_LightProjectionMatrix = glm::ortho(-64.0f, 64.0f, -64.0f, 64.0f, -64.0f, 64.0f);
 
-    EnvMapSharedData::s_OmniShadowMapPointLight = Ref<OmniShadowMap>::Create();
-    EnvMapSharedData::s_OmniShadowMapPointLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
+    EditorSharedDataLegacy::s_OmniShadowMapPointLight = Ref<OmniShadowMap>::Create();
+    EditorSharedDataLegacy::s_OmniShadowMapPointLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
 
-    EnvMapSharedData::s_OmniShadowMapSpotLight = Ref<OmniShadowMap>::Create();
-    EnvMapSharedData::s_OmniShadowMapSpotLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
+    EditorSharedDataLegacy::s_OmniShadowMapSpotLight = Ref<OmniShadowMap>::Create();
+    EditorSharedDataLegacy::s_OmniShadowMapSpotLight->Init(m_Scene->GetSettings().omniShadowMapWidth, m_Scene->GetSettings().omniShadowMapHeight);
 
     GeometryFactory::Quad::Create();
 }
@@ -290,21 +290,21 @@ EntityLegacy EditorLayerLegacy::LoadEntity(std::string fullPath)
     std::string fileNameNoExt = Util::StripExtensionFromFileName(fileName);
 
     bool isAnimated = false;
-    EnvMapSharedData::s_ShaderHazelPBR = MoravaShaderLibrary::Get("HazelPBR_Static");
+    EditorSharedDataLegacy::s_ShaderHazelPBR = MoravaShaderLibrary::Get("HazelPBR_Static");
 
     Log::GetLogger()->debug("EditorLayerLegacy::LoadMesh: fullPath '{0}' fileName '{1}' fileNameNoExt '{2}'", fullPath, fileName, fileNameNoExt);
 
-    Ref<Model> mesh = Ref<Model>::Create(fullPath, EnvMapSharedData::s_ShaderHazelPBR, Ref<ShaderMaterial>(), isAnimated);
+    Ref<Model> mesh = Ref<Model>::Create(fullPath, EditorSharedDataLegacy::s_ShaderHazelPBR, Ref<ShaderMaterial>(), isAnimated);
 
     mesh->SetTimeMultiplier(1.0f);
 
-    EnvMapSceneRendererLegacy::CreateDrawCommand(fileNameNoExt, mesh);
+    SceneRendererOpenGLLegacy::CreateDrawCommand(fileNameNoExt, mesh);
 
     EntityLegacy meshEntity = CreateEntity(fileNameNoExt);
     // m_MeshEntity: NoECS version
     meshEntity.AddComponent<MeshComponentLegacy>(mesh);
 
-    EnvMapSceneRendererLegacy::SubmitEntityEnvMap(meshEntity);
+    SceneRendererOpenGLLegacy::SubmitEntityEnvMap(meshEntity);
     // LoadEnvMapMaterials(mesh, meshEntity);
 
     return meshEntity;
@@ -350,8 +350,8 @@ void EditorLayerLegacy::SetupShaders()
     Ref<MoravaShader> shaderRenderer2D_Line = MoravaShader::Create(SHADERS_DIR "/Hazel/Renderer2D_Line.vs", SHADERS_DIR "/Hazel/Renderer2D_Line.fs");
     Log::GetLogger()->info("EditorLayerLegacy: m_ShaderRenderer2D_Line compiled [programID={0}]", shaderRenderer2D_Line->GetProgramID());
 
-    EnvMapSharedData::s_ShaderOutline = MoravaShader::Create(SHADERS_DIR "/Hazel/Outline.vs", SHADERS_DIR "/Hazel/Outline.fs");
-    Log::GetLogger()->info("EditorLayerLegacy: shaderOutline compiled [programID={0}]", EnvMapSharedData::s_ShaderOutline->GetProgramID());
+    EditorSharedDataLegacy::s_ShaderOutline = MoravaShader::Create(SHADERS_DIR "/Hazel/Outline.vs", SHADERS_DIR "/Hazel/Outline.fs");
+    Log::GetLogger()->info("EditorLayerLegacy: shaderOutline compiled [programID={0}]", EditorSharedDataLegacy::s_ShaderOutline->GetProgramID());
 
     m_ShaderShadow = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
     Log::GetLogger()->info("EditorLayerLegacy: m_ShaderShadow compiled [programID={0}]", m_ShaderShadow->GetProgramID());
@@ -368,7 +368,7 @@ void EditorLayerLegacy::SetupShaders()
     ResourceManager::AddShader("Hazel/HazelPBR_Static", shaderHazelPBR_Static);
     ResourceManager::AddShader("Hazel/HazelPBR_Anim", shaderHazelPBR_Anim);
     ResourceManager::AddShader("Hazel/Renderer2D_Line", shaderRenderer2D_Line);
-    ResourceManager::AddShader("Hazel/Outline", EnvMapSharedData::s_ShaderOutline);
+    ResourceManager::AddShader("Hazel/Outline", EditorSharedDataLegacy::s_ShaderOutline);
     ResourceManager::AddShader("directional_shadow_map", m_ShaderShadow);
     ResourceManager::AddShader("env_map_post_processing", m_ShaderPostProcessing);
     ResourceManager::AddShader("env_map_post_processing_bloom_blur", m_ShaderBloomBlur);
@@ -376,7 +376,7 @@ void EditorLayerLegacy::SetupShaders()
     MoravaShaderLibrary::Add(shaderHazelPBR_Static);
     MoravaShaderLibrary::Add(shaderHazelPBR_Anim);
     MoravaShaderLibrary::Add(shaderRenderer2D_Line);
-    MoravaShaderLibrary::Add(EnvMapSharedData::s_ShaderOutline);
+    MoravaShaderLibrary::Add(EditorSharedDataLegacy::s_ShaderOutline);
     MoravaShaderLibrary::Add(m_ShaderShadow);
     MoravaShaderLibrary::Add(m_ShaderPostProcessing);
     MoravaShaderLibrary::Add(m_ShaderBloomBlur);
@@ -385,9 +385,9 @@ void EditorLayerLegacy::SetupShaders()
 void EditorLayerLegacy::UpdateUniforms()
 {
     /**** BEGIN Shaders/Hazel/SceneComposite ****/
-    Ref<MoravaShader> shaderComposite = EnvMapSceneRendererLegacy::GetShaderComposite();
+    Ref<MoravaShader> shaderComposite = SceneRendererOpenGLLegacy::GetShaderComposite();
     shaderComposite->Bind();
-    shaderComposite->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    shaderComposite->SetInt("u_Texture", EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
 
     // ERROR: OpenGLMoravaShader::SetFloat() failed [name='u_Exposure', location='-1']
     // shaderComposite->SetFloat("u_Exposure", GetMainCameraComponent().Camera.GetExposure());
@@ -395,25 +395,25 @@ void EditorLayerLegacy::UpdateUniforms()
     /**** END Shaders/Hazel/SceneComposite ****/
 
     /**** BEGIN Shaders/Hazel/Skybox ****/
-    EnvMapSceneRendererLegacy::s_ShaderSkybox->Bind();
-    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetInt("u_Texture", EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
-    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_TextureLod", m_EditorScene->GetSkyboxLod());
+    SceneRendererOpenGLLegacy::s_ShaderSkybox->Bind();
+    SceneRendererOpenGLLegacy::s_ShaderSkybox->SetInt("u_Texture", EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
+    SceneRendererOpenGLLegacy::s_ShaderSkybox->SetFloat("u_TextureLod", m_EditorScene->GetSkyboxLod());
     // apply exposure to Shaders/Hazel/Skybox, considering that Shaders/Hazel/SceneComposite is not yet enabled
-    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_Exposure", GetMainCameraComponent().Camera.GetExposure() * EnvMapSharedData::GetAutoExposure() * EnvMapSharedData::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
-    EnvMapSceneRendererLegacy::s_ShaderSkybox->SetFloat("u_Gamma", EnvMapSharedData::s_DisplayGamma);
+    SceneRendererOpenGLLegacy::s_ShaderSkybox->SetFloat("u_Exposure", GetMainCameraComponent().Camera.GetExposure() * EditorSharedDataLegacy::GetAutoExposure() * EditorSharedDataLegacy::s_SkyboxExposureFactor); // originally used in Shaders/Hazel/SceneComposite
+    SceneRendererOpenGLLegacy::s_ShaderSkybox->SetFloat("u_Gamma", EditorSharedDataLegacy::s_DisplayGamma);
     /**** END Shaders/Hazel/Skybox ****/
 
     /**** BEGIN Shaders/Hazel/Outline ****/
-    EnvMapSharedData::s_ShaderOutline->Bind();
-    glm::mat4 viewProj = EnvMapSceneRendererLegacy::GetViewProjection();
-    EnvMapSharedData::s_ShaderOutline->SetMat4("u_ViewProjection", viewProj);
+    EditorSharedDataLegacy::s_ShaderOutline->Bind();
+    glm::mat4 viewProj = SceneRendererOpenGLLegacy::GetViewProjection();
+    EditorSharedDataLegacy::s_ShaderOutline->SetMat4("u_ViewProjection", viewProj);
     /**** BEGIN Shaders/Hazel/Outline ****/
 }
 
 void EditorLayerLegacy::SetSkybox(Ref<TextureCube> skybox)
 {
     m_SkyboxTexture = skybox;
-    m_SkyboxTexture->Bind(EnvMapSharedData::s_SamplerSlots.at("u_Texture"));
+    m_SkyboxTexture->Bind(EditorSharedDataLegacy::s_SamplerSlots.at("u_Texture"));
 }
 
 void EditorLayerLegacy::OnUpdate(float ts)
@@ -484,10 +484,10 @@ void EditorLayerLegacy::OnUpdate(float ts)
         if (GetDirectionalLightEntities().at(0).HasComponent<TransformComponentLegacy>())
         {
             auto& tc = GetDirectionalLightEntities().at(0).GetComponent<TransformComponentLegacy>();
-            EnvMapSceneRendererLegacy::GetActiveLight().Direction = glm::eulerAngles(glm::quat(tc.Rotation));
+            SceneRendererOpenGLLegacy::GetActiveLight().Direction = glm::eulerAngles(glm::quat(tc.Rotation));
 
             m_LightDirection = glm::eulerAngles(glm::quat(tc.Rotation));
-            EnvMapSharedData::s_DirLightTransform = Util::CalculateLightTransform(m_LightProjectionMatrix, m_LightDirection);
+            EditorSharedDataLegacy::s_DirLightTransform = Util::CalculateLightTransform(m_LightProjectionMatrix, m_LightDirection);
         }
     }
 
@@ -500,7 +500,7 @@ void EditorLayerLegacy::OnUpdateEditor(Ref<SceneLegacy> scene, float timestep)
     // m_EditorScene = scene;
     // m_ActiveScene = scene;
 
-    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), SceneRendererCamera{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
+    SceneRendererOpenGLLegacy::BeginScene(m_EditorScene.Raw(), SceneRendererCamera{ GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
 
     UpdateUniforms();
 
@@ -542,7 +542,7 @@ void EditorLayerLegacy::OnUpdateRuntime(Ref<SceneLegacy> scene, float timestep)
 {
     m_EditorScene = scene;
 
-    EnvMapSceneRendererLegacy::BeginScene(m_EditorScene.Raw(), { GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
+    SceneRendererOpenGLLegacy::BeginScene(m_EditorScene.Raw(), { GetMainCameraComponent().Camera, GetMainCameraComponent().Camera.GetViewMatrix() });
 
     UpdateUniforms();
 
@@ -691,7 +691,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
 
     if (m_ShowWindowSceneHierarchy)
     {
-        EnvMapSceneRendererLegacy::OnImGuiRender();
+        SceneRendererOpenGLLegacy::OnImGuiRender();
 
         m_SceneHierarchyPanel->OnImGuiRender(&m_ShowWindowSceneHierarchy);
 
@@ -972,8 +972,8 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
 
                             if (!m_EnvMapFilename.empty())
                             {
-                                EnvMapSceneRendererLegacy::SetEnvironment(
-                                    EnvMapSceneRendererLegacy::Load(m_EnvMapFilename)
+                                SceneRendererOpenGLLegacy::SetEnvironment(
+                                    SceneRendererOpenGLLegacy::Load(m_EnvMapFilename)
                                 );
                             }
                         }
@@ -989,7 +989,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                         m_EnvMapFilename = Util::ToUtf8(envMapFilenameW);
                         if (m_EnvMapFilename != "")
                         {
-                            EnvMapSceneRendererLegacy::SetEnvironment(EnvMapSceneRendererLegacy::Load(m_EnvMapFilename));
+                            SceneRendererOpenGLLegacy::SetEnvironment(SceneRendererOpenGLLegacy::Load(m_EnvMapFilename));
                         }
                     }
 
@@ -1003,18 +1003,18 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                         SetSkyboxLOD(skyboxLOD);
                     }
 
-                    SceneLightLegacy light = EnvMapSceneRendererLegacy::GetActiveLight();
+                    SceneLightLegacy light = SceneRendererOpenGLLegacy::GetActiveLight();
                     SceneLightLegacy lightPrev = light;
 
                     ImGuiWrapper::Property("Light Direction", light.Direction, -180.0f, 180.0f, PropertyFlag::DragProperty);
                     ImGuiWrapper::Property("Light Radiance", light.Radiance, PropertyFlag::ColorProperty);
                     ImGuiWrapper::Property("Light Multiplier", light.Multiplier, 0.01f, 0.0f, 5.0f, PropertyFlag::DragProperty);
                     ImGuiWrapper::Property("Exposure", GetMainCameraComponent().Camera.GetExposure(), 0.01f, 0.0f, 40.0f, PropertyFlag::DragProperty);
-                    ImGuiWrapper::Property("Skybox Exposure Factor", EnvMapSharedData::s_SkyboxExposureFactor, 0.01f, 0.0f, 10.0f, PropertyFlag::DragProperty);
-                    ImGuiWrapper::Property("Auto Exposure", EnvMapSharedData::s_AutoExposureEnabled);
+                    ImGuiWrapper::Property("Skybox Exposure Factor", EditorSharedDataLegacy::s_SkyboxExposureFactor, 0.01f, 0.0f, 10.0f, PropertyFlag::DragProperty);
+                    ImGuiWrapper::Property("Auto Exposure", EditorSharedDataLegacy::s_AutoExposureEnabled);
 
-                    ImGuiWrapper::Property("Radiance Prefiltering", EnvMapSharedData::s_RadiancePrefilter);
-                    ImGuiWrapper::Property("Env Map Rotation", EnvMapSharedData::s_EnvMapRotation, 1.0f, -360.0f, 360.0f, PropertyFlag::DragProperty);
+                    ImGuiWrapper::Property("Radiance Prefiltering", EditorSharedDataLegacy::s_RadiancePrefilter);
+                    ImGuiWrapper::Property("Env Map Rotation", EditorSharedDataLegacy::s_EnvMapRotation, 1.0f, -360.0f, 360.0f, PropertyFlag::DragProperty);
 
                     if (m_SceneState == SceneState::Edit)
                     {
@@ -1031,7 +1031,7 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
                         }
                     }
 
-                    EnvMapSceneRendererLegacy::SetActiveLight(light);
+                    SceneRendererOpenGLLegacy::SetActiveLight(light);
 
                     if (light.Direction != lightPrev.Direction)
                     {
@@ -1166,10 +1166,10 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
             ImGui::Image((void*)(intptr_t)m_PostProcessingFramebuffer->GetTextureAttachmentColor()->GetID(), imageSize);
 
             ImGui::Text("Equirectangular");
-            ImGui::Image((void*)(intptr_t)EnvMapSceneRendererLegacy::GetEnvEquirect()->GetID(), imageSize);
+            ImGui::Image((void*)(intptr_t)SceneRendererOpenGLLegacy::GetEnvEquirect()->GetID(), imageSize);
 
             ImGui::Text("Shadow Map");
-            ImGui::Image((void*)(intptr_t)EnvMapSharedData::s_ShadowMapDirLight->GetTextureID(), imageSize);
+            ImGui::Image((void*)(intptr_t)EditorSharedDataLegacy::s_ShadowMapDirLight->GetTextureID(), imageSize);
             // ImGui::Image((void*)(intptr_t)LightManager::directionalLight.GetShadowMap()->GetTextureID(), imageSize);
         }
         ImGui::End();
@@ -1187,12 +1187,12 @@ void EditorLayerLegacy::OnImGuiRender(Window* mainWindow, AppScene* scene)
 
                 ImGui::Separator();
 
-                ImGui::Checkbox("Display Outline", &EnvMapSharedData::s_DisplayOutline);
-                ImGui::Checkbox("Display Wireframe", &EnvMapSharedData::s_DisplayWireframe);
+                ImGui::Checkbox("Display Outline", &EditorSharedDataLegacy::s_DisplayOutline);
+                ImGui::Checkbox("Display Wireframe", &EditorSharedDataLegacy::s_DisplayWireframe);
                 ImGui::Checkbox("Display Bounding Boxes", &m_DisplayBoundingBoxes);
-                ImGui::Checkbox("Display Hazel Grid", &EnvMapSharedData::s_DisplayHazelGrid);
+                ImGui::Checkbox("Display Hazel Grid", &EditorSharedDataLegacy::s_DisplayHazelGrid);
                 ImGui::Checkbox("Display Line Elements", &m_DisplayLineElements);
-                ImGui::Checkbox("Display Ray", &EnvMapSharedData::s_DisplayRay);
+                ImGui::Checkbox("Display Ray", &EditorSharedDataLegacy::s_DisplayRay);
 
                 bool eventLoggingEnabled = Application::Get()->GetWindow()->GetEventLogging();
                 if (ImGui::Checkbox("Enable Event Logging", &eventLoggingEnabled)) {
@@ -1993,7 +1993,7 @@ void EditorLayerLegacy::OpenScene(const std::filesystem::path& path)
             EntityLegacy entity{ entt, m_EditorScene.Raw() };
             auto& meshComponent = entity.GetComponent<MeshComponentLegacy>();
             meshComponent.Mesh = Ref<Model>::Create(meshComponent.FilePath,
-                EnvMapSharedData::s_ShaderHazelPBR, s_DefaultMaterial, isAnimated);
+                EditorSharedDataLegacy::s_ShaderHazelPBR, s_DefaultMaterial, isAnimated);
         }
     }
 }
@@ -2109,10 +2109,10 @@ void EditorLayerLegacy::SubmitMesh(Model* mesh, const glm::mat4& transform, Mate
         for (size_t i = 0; i < mesh->GetBoneTransforms().size(); i++)
         {
             std::string uniformName = std::string("u_BoneTransforms[") + std::to_string(i) + std::string("]");
-            EnvMapSharedData::s_ShaderHazelPBR->SetMat4(uniformName, mesh->GetBoneTransforms()[i]);
+            EditorSharedDataLegacy::s_ShaderHazelPBR->SetMat4(uniformName, mesh->GetBoneTransforms()[i]);
         }
 
-        EnvMapSharedData::s_ShaderHazelPBR->SetMat4("u_Transform", transform * submesh->Transform);
+        EditorSharedDataLegacy::s_ShaderHazelPBR->SetMat4("u_Transform", transform * submesh->Transform);
 
         if (material->GetFlag(MaterialFlag::DepthTest)) { // TODO: Fix Material flags
             RendererBasic::EnableDepthTest();
@@ -2223,7 +2223,7 @@ bool EditorLayerLegacy::OnKeyPressedEvent(KeyPressedEvent& e)
                 break;
             case (int)KeyCode::G:
                 // Toggle grid
-                EnvMapSceneRendererLegacy::GetOptions().ShowGrid = !EnvMapSceneRendererLegacy::GetOptions().ShowGrid;
+                SceneRendererOpenGLLegacy::GetOptions().ShowGrid = !SceneRendererOpenGLLegacy::GetOptions().ShowGrid;
                 break;
 
             //  case (int)KeyCode::D:
@@ -2546,10 +2546,10 @@ std::vector<glm::mat4> EditorLayerLegacy::CalculateLightTransform(glm::mat4 ligh
 
 void EditorLayerLegacy::OnRenderShadow(Window* mainWindow)
 {
-    EnvMapSharedData::s_ShadowMapDirLight->BindForWriting();
+    EditorSharedDataLegacy::s_ShadowMapDirLight->BindForWriting();
 
-    uint32_t width = EnvMapSharedData::s_ShadowMapDirLight->GetShadowWidth();
-    uint32_t height = EnvMapSharedData::s_ShadowMapDirLight->GetShadowHeight();
+    uint32_t width = EditorSharedDataLegacy::s_ShadowMapDirLight->GetShadowWidth();
+    uint32_t height = EditorSharedDataLegacy::s_ShadowMapDirLight->GetShadowHeight();
 
     RendererBasic::SetViewportSize(width, height);
 
@@ -2560,12 +2560,12 @@ void EditorLayerLegacy::OnRenderShadow(Window* mainWindow)
 
     m_ShaderShadow->Bind();
 
-    m_ShaderShadow->SetMat4("u_DirLightTransform", EnvMapSharedData::s_DirLightTransform);
+    m_ShaderShadow->SetMat4("u_DirLightTransform", EditorSharedDataLegacy::s_DirLightTransform);
 
     RenderSubmeshesShadowPass(m_ShaderShadow);
 
     m_ShaderShadow->Unbind();
-    EnvMapSharedData::s_ShadowMapDirLight->Unbind((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
+    EditorSharedDataLegacy::s_ShadowMapDirLight->Unbind((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
     RendererBasic::SetDefaultFramebuffer((unsigned int)mainWindow->GetWidth(), (unsigned int)mainWindow->GetHeight());
 }
 
@@ -2574,19 +2574,19 @@ void EditorLayerLegacy::OnRenderShadowOmni(Window* mainWindow)
     // render all point and spot lights here, create a loop for multiple lights
     if (GetPointLightEntities().size())
     {
-        RenderShadowOmniSingleLight(mainWindow, GetPointLightEntities().at(0), EnvMapSharedData::s_OmniShadowMapPointLight);
+        RenderShadowOmniSingleLight(mainWindow, GetPointLightEntities().at(0), EditorSharedDataLegacy::s_OmniShadowMapPointLight);
     }
     if (GetSpotLightEntities().size())
     {
-        RenderShadowOmniSingleLight(mainWindow, GetSpotLightEntities().at(0), EnvMapSharedData::s_OmniShadowMapSpotLight);
+        RenderShadowOmniSingleLight(mainWindow, GetSpotLightEntities().at(0), EditorSharedDataLegacy::s_OmniShadowMapSpotLight);
     }
 }
 
 void EditorLayerLegacy::OnRenderCascadedShadowMaps(Window* mainWindow)
 {
     // Entry point for rendering meshes to cascaded shadow framebuffers
-    // Triggers EnvMapSceneRendererLegacy::ShadowMapPass(), a copy of SceneRendererLegacy::ShadowMapPass()
-    EnvMapSceneRendererLegacy::ShadowMapPass();
+    // Triggers SceneRendererOpenGLLegacy::ShadowMapPass(), a copy of SceneRendererLegacy::ShadowMapPass()
+    SceneRendererOpenGLLegacy::ShadowMapPass();
 }
 
 void EditorLayerLegacy::OnRenderWaterReflection(Window* mainWindow)
@@ -2701,7 +2701,7 @@ void EditorLayerLegacy::OnRender(Window* mainWindow)
     // Clear entity ID attachment to -1
     m_RenderFramebuffer->ClearAttachment(1, -1);
 
-    EnvMapSceneRendererLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_RenderFramebuffer;
+    SceneRendererOpenGLLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_RenderFramebuffer;
 
     OnRenderEditor();
     // OnRenderRuntime()
@@ -2721,7 +2721,7 @@ void EditorLayerLegacy::PostProcessing(Window* mainWindow)
 
     RendererBasic::Clear(0.0f, 1.0f, 1.0f, 1.0f);
 
-    EnvMapSceneRendererLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_PostProcessingFramebuffer;
+    SceneRendererOpenGLLegacy::GetGeoPass()->GetSpecification().TargetFramebuffer = m_PostProcessingFramebuffer;
 
     m_RenderFramebuffer->GetTextureAttachmentColor()->Bind(1);
 
@@ -2820,14 +2820,14 @@ void EditorLayerLegacy::RenderFullscreen(Window* mainWindow)
 
 void EditorLayerLegacy::OnRenderEditor()
 {
-    EnvMapSceneRendererLegacy::GeometryPass();
-    EnvMapSceneRendererLegacy::CompositePass();
+    SceneRendererOpenGLLegacy::GeometryPass();
+    SceneRendererOpenGLLegacy::CompositePass();
 }
 
 void EditorLayerLegacy::OnRenderRuntime()
 {
-    EnvMapSceneRendererLegacy::GeometryPass();
-    EnvMapSceneRendererLegacy::CompositePass();
+    SceneRendererOpenGLLegacy::GeometryPass();
+    SceneRendererOpenGLLegacy::CompositePass();
 }
 
 std::vector<EntityLegacy> EditorLayerLegacy::GetDirectionalLightEntities()
