@@ -165,7 +165,7 @@ static H2M::Ref<H2M::Texture2D> GetImage(const std::string& path)
 		return {};
 	}
 	// Not sRGB: the texels reach the screen as they are in the file (the UI is drawn after tonemapping, into the 8-bit image)
-	H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D_H2M(path, false);
+	H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D(path, false);
 	if (!texture || !texture->Loaded())
 	{
 		Log::GetLogger()->error("UI image: can't read '{}'", path);

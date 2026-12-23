@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Renderer/Shader.h"
-#include "H2M/Renderer/ShaderUniform.h"
+#include "Renderer/Resources/Shader.h"
+#include "Renderer/Resources/ShaderUniform.h"
 
 #include "Core/CommonValues.h"
 #include "Shader/MoravaShader.h"

@@ -1,21 +1,21 @@
 ﻿#include "VulkanSceneRenderer.h"
 
-#include "H2M/Core/Assertions.h"
+#include "Core/Assertions.h"
 #include "Core/EnginePaths.h"
 #if defined(GRAPHICS_API_OPENGL)
-#include "H2M/Platform/OpenGL/OpenGLRenderPassH2M.h"
+#include "Platform/OpenGL/OpenGLRenderPass.h"
 #endif
-#include "H2M/Renderer/RenderServices.h"
-#include "H2M/Renderer/Renderer2D.h"
-#include "H2M/Renderer/Shader.h"
-#include "H2M/Scene/SceneLegacy.h"
+#include "Renderer/Resources/RenderServices.h"
+#include "Renderer/Resources/Renderer2D.h"
+#include "Renderer/Resources/Shader.h"
+#include "Legacy/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
 #include "EnvMap/EditorLayerLegacy.h"
 #include "Material/MaterialLibraryLegacy.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 
@@ -713,7 +713,7 @@ H2M::Ref<H2M::RenderPass> VulkanSceneRenderer::GetFinalRenderPass()
     return s_Data.CompositePass;
 }
 
-//  H2M::FramebufferTextureH2M* VulkanSceneRenderer::GetFinalColorBuffer()
+//  H2M::FramebufferTexture* VulkanSceneRenderer::GetFinalColorBuffer()
 //  {
 //      auto targetFramebuffer = static_cast<H2M::Ref<H2M::Framebuffer>>//  (s_Data.CompositePass->GetSpecification().TargetFramebuffer);
 //  

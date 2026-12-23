@@ -3,8 +3,8 @@
 #include "RHI/Vulkan/VulkanResources.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "Platform/Vulkan/VulkanAllocator.h"
+#include "Platform/Vulkan/VulkanContext.h"
 
 #include "Core/Log.h"
 
@@ -16,14 +16,14 @@
 namespace RHI::Vulkan
 {
 	static VulkanDevice* s_Device = nullptr; // the device alive (null after DestroyDevice: resources released then are left)
-	static H2M::Ref<H2M::VulkanDeviceH2M> s_ContextDevice; // UseContextDevice
+	static H2M::Ref<H2M::VulkanDevice> s_ContextDevice; // UseContextDevice
 
 	// Staging buffers the GPU hasn't read yet, at most (loading a scene: the CPU waits for the GPU's oldest uploads past it)
 	static constexpr uint64_t MaxPendingStagingBytes = 256ull * 1024 * 1024;
 
-	void UseContextDevice(H2M::VulkanDeviceH2M* device)
+	void UseContextDevice(H2M::VulkanDevice* device)
 	{
-		s_ContextDevice = H2M::Ref<H2M::VulkanDeviceH2M>(device);
+		s_ContextDevice = H2M::Ref<H2M::VulkanDevice>(device);
 	}
 
 	VulkanDevice* GetBackendDevice()
@@ -50,7 +50,7 @@ namespace RHI::Vulkan
 	void SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, const std::string& name)
 	{
 		static PFN_vkSetDebugUtilsObjectNameEXT s_SetName = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetInstanceProcAddr(
-			H2M::VulkanContextH2M::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
+			H2M::VulkanContext::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
 		if (!s_SetName || name.empty() || !handle)
 		{
 			return;
@@ -77,20 +77,20 @@ namespace RHI::Vulkan
 
 	void DestroyStaging(const StagingBuffer& staging)
 	{
-		vmaDestroyBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), staging.Buffer, staging.Allocation);
+		vmaDestroyBuffer(H2M::VulkanAllocator::GetVMAAllocator(), staging.Buffer, staging.Allocation);
 	}
 
 	// ---- The device
 
-	VulkanDevice::VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDeviceH2M> contextDevice) : m_Desc(desc)
+	VulkanDevice::VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDevice> contextDevice) : m_Desc(desc)
 	{
-		m_H2MDevice = contextDevice;
-		m_Device = m_H2MDevice->GetVulkanDevice();
-		m_PhysicalDevice = m_H2MDevice->GetPhysicalDevice()->GetVulkanPhysicalDevice();
-		m_Queue = m_H2MDevice->GetGraphicsQueue();
-		m_RayTracing = desc.EnableRayTracing && m_H2MDevice->IsRayTracingSupported();
+		m_ContextDevice = contextDevice;
+		m_Device = m_ContextDevice->GetVulkanDevice();
+		m_PhysicalDevice = m_ContextDevice->GetPhysicalDevice()->GetVulkanPhysicalDevice();
+		m_Queue = m_ContextDevice->GetGraphicsQueue();
+		m_RayTracing = desc.EnableRayTracing && m_ContextDevice->IsRayTracingSupported();
 
-		const VkPhysicalDeviceProperties& properties = m_H2MDevice->GetPhysicalDevice()->GetProperties();
+		const VkPhysicalDeviceProperties& properties = m_ContextDevice->GetPhysicalDevice()->GetProperties();
 		m_DeviceInfo.Name = properties.deviceName;
 		switch (properties.vendorID)
 		{
@@ -144,24 +144,24 @@ namespace RHI::Vulkan
 			vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, nullptr);
 			std::vector<VkQueueFamilyProperties> families(familyCount);
 			vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, families.data());
-			const int32_t graphics = m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+			const int32_t graphics = m_ContextDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
 			const uint32_t validBits = graphics >= 0 && graphics < (int32_t)familyCount ? families[graphics].timestampValidBits : 64;
 			m_TimestampMask = validBits >= 64 ? ~0ull : ((1ull << validBits) - 1ull);
 		}
 		// (Timer queries are reset by the CPU: Vulkan 1.2's hostQueryReset)
-		m_TimerQueries = limits.timestampComputeAndGraphics == VK_TRUE && m_H2MDevice->IsHostQueryResetEnabled();
+		m_TimerQueries = limits.timestampComputeAndGraphics == VK_TRUE && m_ContextDevice->IsHostQueryResetEnabled();
 
-		const VkPhysicalDeviceFeatures& enabled = m_H2MDevice->GetEnabledFeatures();
+		const VkPhysicalDeviceFeatures& enabled = m_ContextDevice->GetEnabledFeatures();
 		m_DepthClamp = enabled.depthClamp == VK_TRUE;
 		m_Wireframe = enabled.fillModeNonSolid == VK_TRUE;
 		m_WideLines = enabled.wideLines == VK_TRUE;
 		m_Limits.MaxLineWidth = m_WideLines ? std::max(limits.lineWidthRange[1], 1.0f) : 1.0f;
 		m_MultiDrawIndirect = enabled.multiDrawIndirect == VK_TRUE;
 		m_CubeArrays = enabled.imageCubeArray == VK_TRUE;
-		m_PipelineStatistics = enabled.pipelineStatisticsQuery == VK_TRUE && m_H2MDevice->IsHostQueryResetEnabled();
+		m_PipelineStatistics = enabled.pipelineStatisticsQuery == VK_TRUE && m_ContextDevice->IsHostQueryResetEnabled();
 		m_CompressionBC = enabled.textureCompressionBC == VK_TRUE;
 
-		m_StoreOpNone = m_H2MDevice->IsStoreOpNoneEnabled();
+		m_StoreOpNone = m_ContextDevice->IsStoreOpNoneEnabled();
 		if (m_RayTracing)
 		{
 			VkPhysicalDeviceAccelerationStructurePropertiesKHR structureProperties = {};
@@ -178,7 +178,7 @@ namespace RHI::Vulkan
 			}
 		}
 		// (A compaction asks for a structure's size with a query the CPU resets)
-		m_Compactions.Init(m_Device, m_RayTracing && m_H2MDevice->IsHostQueryResetEnabled());
+		m_Compactions.Init(m_Device, m_RayTracing && m_ContextDevice->IsHostQueryResetEnabled());
 
 		m_RenderPasses.Init(m_Device);
 
@@ -189,12 +189,12 @@ namespace RHI::Vulkan
 		// The command lists' command buffers, each freed once the GPU has run it
 		VkCommandPoolCreateInfo poolInfo = {};
 		poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
-		poolInfo.queueFamilyIndex = (uint32_t)m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+		poolInfo.queueFamilyIndex = (uint32_t)m_ContextDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
 		poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
 		vkCreateCommandPool(m_Device, &poolInfo, nullptr, &m_CommandPool);
 
 		// The submissions' numbers: each signals its number when the GPU has finished it
-		if (m_H2MDevice->IsTimelineSemaphoreEnabled())
+		if (m_ContextDevice->IsTimelineSemaphoreEnabled())
 		{
 			VkSemaphoreTypeCreateInfo typeInfo = {};
 			typeInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
@@ -251,7 +251,7 @@ namespace RHI::Vulkan
 
 	uint32_t VulkanDevice::GetGraphicsQueueFamily() const
 	{
-		return (uint32_t)m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+		return (uint32_t)m_ContextDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
 	}
 
 	bool VulkanDevice::QueryFeatureSupport(Feature feature) const
@@ -260,7 +260,7 @@ namespace RHI::Vulkan
 		{
 		case Feature::RayQuery:
 		case Feature::RayTracingAccelStruct:
-		case Feature::BindlessResources:     // (the engine enables descriptor indexing with ray tracing: VulkanDeviceH2M)
+		case Feature::BindlessResources:     // (the engine enables descriptor indexing with ray tracing: VulkanDevice)
 		case Feature::BufferDeviceAddress:
 			return m_RayTracing;
 		case Feature::TimerQueries: return m_TimerQueries;
@@ -308,7 +308,7 @@ namespace RHI::Vulkan
 		{
 		case ObjectType::VK_Device: return NativeObject((void*)m_Device);
 		case ObjectType::VK_PhysicalDevice: return NativeObject((void*)m_PhysicalDevice);
-		case ObjectType::VK_Instance: return NativeObject((void*)H2M::VulkanContextH2M::GetInstance());
+		case ObjectType::VK_Instance: return NativeObject((void*)H2M::VulkanContext::GetInstance());
 		case ObjectType::VK_Queue: return NativeObject((void*)m_Queue);
 		default: return NativeObject();
 		}
@@ -544,7 +544,7 @@ namespace RHI::Vulkan
 
 	uint32_t VulkanDevice::GetQueueFamily() const
 	{
-		return (uint32_t)m_H2MDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
+		return (uint32_t)m_ContextDevice->GetPhysicalDevice()->GetQueueFamilyIndices().Graphics;
 	}
 
 	void VulkanDevice::SubmitFrameEnd(VkSemaphore signal)
@@ -913,7 +913,7 @@ namespace RHI::Vulkan
 
 	Device* CreateDevice(const DeviceDesc& desc)
 	{
-		if (!s_ContextDevice || !H2M::VulkanContextH2M::GetInstance())
+		if (!s_ContextDevice || !H2M::VulkanContext::GetInstance())
 		{
 			Log::GetLogger()->error("RHI Vulkan: no Vulkan device (the window's context makes it first: UseContextDevice)");
 			return nullptr;

@@ -1,8 +1,8 @@
 #include "DX11Renderer.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Editor/SceneHierarchyPanelH2M.h"
-#include "H2M/Renderer/RenderServices.h"
+#include "Legacy/Editor/SceneHierarchyPanel.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "DX11.h"
 #include "DX11Context.h"
@@ -16,7 +16,7 @@
 #include "DX11VertexLayout.h"
 
 #include "Material/MaterialLibraryLegacy.h"
-#include "Editor_Legacy/MaterialEditorPanel.h"
+#include "Legacy/Editor/MaterialEditorPanel.h"
 
 #include "imgui.h"
 
@@ -223,11 +223,11 @@ void DX11Renderer::Init()
 	// Create the light material
 	s_LightMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_LIGHT");
 	// Load Hazel/Renderer/HazelTexture
-	s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/light_bulb.png", true);
+	s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D(TEXTURES_DIR "/light_bulb.png", true);
 	s_LightMaterial->GetAlbedoInput().UseTexture = true;
 	MaterialLibraryLegacy::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
 
-	s_CheckerboardTexture = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/Hazel/Checkerboard.png", true);
+	s_CheckerboardTexture = ResourceManager::LoadTexture2D(TEXTURES_DIR "/Hazel/Checkerboard.png", true);
 
 	s_ImGuizmoTransform = nullptr;
 
@@ -876,7 +876,7 @@ void DX11Renderer::DrawToScreen(H2M::Camera* camera)
 
 	std::vector<H2M::Ref<H2M::Texture>> textures;
 	H2M::Ref<H2M::Texture2D> textureDiffuse = s_RenderTarget;
-	H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+	H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 	textures.push_back(textureDiffuse.As<DX11Texture2D>());
 	textures.push_back(textureNormal.As<DX11Texture2D>());
 	dx11ShaderUnlit->GetVertexShader()->SetTextures(textures);
@@ -1239,8 +1239,8 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 		dx11ShaderUnlit->GetPixelShader()->BindConstantBuffer(s_ConstantBuffer);
 
 		std::vector<H2M::Ref<H2M::Texture>> textures;
-		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/umhlanga_sunrise_4k.jpg", true);
-		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/umhlanga_sunrise_4k.jpg", true);
+		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 		textures.push_back(textureDiffuse.As<DX11Texture2D>());
 		textures.push_back(textureNormal.As<DX11Texture2D>());
 
@@ -1276,8 +1276,8 @@ void DX11Renderer::DrawToFramebuffer(H2M::Camera* camera)
 		dx11Shader->GetPixelShader()->BindConstantBuffer(s_ConstantBuffer);
 
 		std::vector<H2M::Ref<H2M::Texture>> textures;
-		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/gold.png", true);
-		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/normal_blank.png", false);
+		H2M::Ref<H2M::Texture2D> textureDiffuse = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/gold.png", true);
+		H2M::Ref<H2M::Texture2D> textureNormal = ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false);
 
 		textures.push_back(textureDiffuse.As<DX11Texture2D>());
 		textures.push_back(textureNormal.As<DX11Texture2D>());
@@ -1415,11 +1415,11 @@ void DX11Renderer::RenderMesh(RenderObject renderObject)
 
 		if (renderObject.Textures.size() < 1)
 		{
-			renderObject.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/default_material_albedo.png", true));
+			renderObject.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/default_material_albedo.png", true));
 		}
 		if (renderObject.Textures.size() < 2)
 		{
-			renderObject.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/normal_map_default.png", false));
+			renderObject.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/normal_map_default.png", false));
 		}
 
 		textures.push_back(renderObject.Textures.at(0).As<DX11Texture2D>()); // Albedo Map

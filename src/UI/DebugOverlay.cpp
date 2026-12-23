@@ -10,7 +10,7 @@
 #include "Game/GameLoop.h"
 #include "Game/GameSystems.h"
 
-#include "H2M/Renderer/Model.h" // the scene's components hold models
+#include "Renderer/Resources/Model.h" // the scene's components hold models
 
 #include "Scripting/ScriptHost.h"
 

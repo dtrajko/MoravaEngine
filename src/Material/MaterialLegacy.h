@@ -1,8 +1,8 @@
 #pragma once
 
-#include "H2M/Core/Base.h"
-#include "H2M/Renderer/ShaderMaterial.h"
-#include "H2M/Renderer/Shader.h"
+#include "Core/Base.h"
+#include "Renderer/Resources/ShaderMaterial.h"
+#include "Renderer/Resources/Shader.h"
 
 #include "Shader/MoravaShader.h"
 #include "Texture/MoravaTexture.h"

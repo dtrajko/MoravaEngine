@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Scene/ComponentsLegacy.h"
+#include "Core/Ref.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
 
 #include "Core/CommonValues.h"
 #include "Core/Window.h"

@@ -17,9 +17,9 @@ set(MORAVA_SOURCES_OF_OPENGL_SCENES
     Camera/CameraControllerVoxelTerrain.
     Core/InsertionSort.
     Core/Raycast.
-    Editor_Legacy/Gizmo.
-    Editor_Legacy/SceneObjectLight.
-    Editor_Legacy/SceneObjectParticleSystem.
+    Legacy/Editor/Gizmo.
+    Legacy/Editor/SceneObjectLight.
+    Legacy/Editor/SceneObjectParticleSystem.
     Framebuffer/Cubemap.
     Framebuffer/FramebufferTextureCubemap.
     Material/MaterialInstanceLegacy.
@@ -37,12 +37,12 @@ set(MORAVA_SOURCES_OF_OPENGL_SCENES
     Mesh/Ring90.
     Mesh/SkinnedMesh.
     Mesh/Sphere.
-    Renderer_Legacy/RendererLegacy.
-    Renderer_Legacy/RendererDeferredOGL.
-    Renderer_Legacy/RendererEditor.
-    Renderer_Legacy/RendererOmniShadows.
-    Renderer_Legacy/RendererPBR.
-    Renderer_Legacy/RendererVoxelTerrain.
+    Legacy/Renderer/RendererLegacy.
+    Legacy/Renderer/RendererDeferredOGL.
+    Legacy/Renderer/RendererEditor.
+    Legacy/Renderer/RendererOmniShadows.
+    Legacy/Renderer/RendererPBR.
+    Legacy/Renderer/RendererVoxelTerrain.
     Scene/SceneAnimPBR.
     Scene/SceneAsteroids.
     Scene/SceneBloom.

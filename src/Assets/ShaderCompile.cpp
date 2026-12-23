@@ -1,6 +1,6 @@
 #include "ShaderCompile.h"
 
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
+#include "Platform/Vulkan/VulkanShader.h"
 #include "RHI/Vulkan/VulkanTarget.h"
 
 #include <shaderc/shaderc.hpp>
@@ -89,6 +89,6 @@ namespace ShaderCompile
 
 	void Install()
 	{
-		H2M::VulkanShaderH2M::SetCompiler(&Compile);
+		H2M::VulkanShader::SetCompiler(&Compile);
 	}
 }

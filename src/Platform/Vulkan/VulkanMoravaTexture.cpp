@@ -1,11 +1,11 @@
 #include "VulkanMoravaTexture.h"
 
-#include "H2M/Core/Base.h"
-#include "H2M/Platform/Vulkan/VulkanH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanImageH2M.h"
-#include "H2M/Platform/Vulkan/VulkanShaderH2M.h"
-#include "H2M/Renderer/Image.h"
+#include "Core/Base.h"
+#include "Platform/Vulkan/VulkanChecks.h"
+#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanImage.h"
+#include "Platform/Vulkan/VulkanShader.h"
+#include "Renderer/Resources/Image.h"
 
 #include "Core/Log.h"
 #include "RHI/RHIDevice.h"
@@ -27,7 +27,7 @@ namespace Utils
 		case H2M::ImageFormat::RGBA16F:  return VK_FORMAT_R16G16B16A16_SFLOAT;
 		case H2M::ImageFormat::RGBA32F:  return VK_FORMAT_R32G32B32A32_SFLOAT;
 		case H2M::ImageFormat::DEPTH32F: return VK_FORMAT_D32_SFLOAT;
-		case H2M::ImageFormat::DEPTH24STENCIL8: return H2M::VulkanContextH2M::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
+		case H2M::ImageFormat::DEPTH24STENCIL8: return H2M::VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
 		default: break;
 		}
 
@@ -213,7 +213,7 @@ void VulkanMoravaTexture::Invalidate()
 	samplerDesc.MaxLod = 1.0f;
 	samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
 	samplerDesc.DebugName = "Morava texture";
-	m_DescriptorImageInfo.sampler = H2M::VulkanShaderH2M::GetSampler(samplerDesc); // shared: not destroyed here
+	m_DescriptorImageInfo.sampler = H2M::VulkanShader::GetSampler(samplerDesc); // shared: not destroyed here
 
 	// The view of its level
 	m_DescriptorImageInfo.imageView = RHI::Vulkan::GetVkImageView(m_Texture.Get());

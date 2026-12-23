@@ -13,9 +13,9 @@
 
 #include "Game/GameSettings.h"
 
-#include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "Platform/Vulkan/VulkanDevice.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
+#include "Renderer/Resources/RendererAPI.h"
 
 #include "Project/Project.h"
 
@@ -78,7 +78,7 @@ int main(int argc, char** argv)
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
-		H2M::VulkanPhysicalDeviceH2M::DisableRayTracing(); // before the window creates the Vulkan device
+		H2M::VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
 	}
 	H2M::VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
 	FrameLimiter::ForceOnBattery(commandLine.OnBattery);

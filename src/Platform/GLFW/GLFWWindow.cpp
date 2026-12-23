@@ -1,11 +1,11 @@
 #include "Platform/GLFW/GLFWWindow.h"
 
-#include "H2M/Core/Events/KeyEvent.h"
-#include "H2M/Core/Events/MouseEvent.h"
-#include "H2M/Core/Events/ApplicationEvent.h"
+#include "Core/Events/KeyEvent.h"
+#include "Core/Events/MouseEvent.h"
+#include "Core/Events/ApplicationEvent.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 #include "RHI/Vulkan/VulkanRHI.h"
 #endif
 
@@ -14,8 +14,8 @@
 
 #include "Input/InputSystem.h"
 
-#include "H2M/Renderer/RendererAPI.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Renderer/Resources/RendererAPI.h"
+#include "Legacy/Renderer/RendererBasic.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -88,9 +88,9 @@ void GLFWWindow::Init()
 #if defined(GRAPHICS_API_VULKAN)
 	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
-		H2M::Ref<H2M::VulkanContextH2M> context = m_RendererContext.As<H2M::VulkanContextH2M>();
+		H2M::Ref<H2M::VulkanContext> context = m_RendererContext.As<H2M::VulkanContext>();
 
-		H2M::VulkanAllocatorH2M::Init(context->GetDevice());
+		H2M::VulkanAllocator::Init(context->GetDevice());
 
 		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1), with the window's swapchain (R2.3a)
 		RHI::DeviceDesc deviceDesc;

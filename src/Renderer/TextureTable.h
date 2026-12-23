@@ -2,8 +2,8 @@
 
 #include "Bindings.h"
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Texture.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Texture.h"
 
 #include <cstdint>
 #include <unordered_map>

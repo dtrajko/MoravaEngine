@@ -4,9 +4,9 @@
 #include "RHI/Vulkan/VulkanResources.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanAllocator.h"
+#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 
 #include "Core/Log.h"
 
@@ -368,7 +368,7 @@ namespace RHI::Vulkan
 		StagingBuffer staging;
 		staging.ByteSize = byteSize;
 		VmaAllocationInfo allocated = {};
-		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), &bufferInfo, &allocationInfo, &staging.Buffer,
+		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &staging.Buffer,
 			&staging.Allocation, &allocated);
 		if (result != VK_SUCCESS || !allocated.pMappedData)
 		{
@@ -1477,14 +1477,14 @@ namespace RHI::Vulkan
 
 	static PFN_vkCmdBeginDebugUtilsLabelEXT GetBeginLabel()
 	{
-		static PFN_vkCmdBeginDebugUtilsLabelEXT s_Begin = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContextH2M::GetInstance(),
+		static PFN_vkCmdBeginDebugUtilsLabelEXT s_Begin = (PFN_vkCmdBeginDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContext::GetInstance(),
 			"vkCmdBeginDebugUtilsLabelEXT");
 		return s_Begin;
 	}
 
 	static PFN_vkCmdEndDebugUtilsLabelEXT GetEndLabel()
 	{
-		static PFN_vkCmdEndDebugUtilsLabelEXT s_End = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContextH2M::GetInstance(),
+		static PFN_vkCmdEndDebugUtilsLabelEXT s_End = (PFN_vkCmdEndDebugUtilsLabelEXT)vkGetInstanceProcAddr(H2M::VulkanContext::GetInstance(),
 			"vkCmdEndDebugUtilsLabelEXT");
 		return s_End;
 	}

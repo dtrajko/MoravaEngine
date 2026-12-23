@@ -2,9 +2,9 @@
 
 #include "Scene/SceneDX11.h"
 
-#include "H2M/Scene/ComponentsLegacy.h"
-#include "H2M/Renderer/Texture.h"
-#include "H2M/Scene/EntityLegacy.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
+#include "Renderer/Resources/Texture.h"
+#include "Legacy/Scene/EntityLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Input.h"

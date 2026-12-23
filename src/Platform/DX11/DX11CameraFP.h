@@ -5,9 +5,9 @@
 #include "DX11.h"
 #include "DX11InputListener.h"
 
-#include "H2M/Core/Timestep.h"
-#include "H2M/Core/Events/Event.h"
-#include "H2M/Renderer/Camera.h"
+#include "Core/Timestep.h"
+#include "Core/Events/Event.h"
+#include "Renderer/Resources/Camera.h"
 
 
 class DX11CameraFP : public H2M::Camera, public DX11InputListener

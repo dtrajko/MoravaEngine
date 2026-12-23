@@ -8,7 +8,7 @@
 #include "DX11Material.h"
 
 #include "Shader/MoravaShader.h"
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/Texture.h"
 
 
 class DX11Shader : public MoravaShader

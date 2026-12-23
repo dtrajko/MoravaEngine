@@ -1,6 +1,6 @@
 #include "DX11ComputePipeline.h"
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "Platform/DX11/DX11Context.h"
 

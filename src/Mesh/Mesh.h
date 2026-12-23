@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Core/Timestep.h"
+#include "Core/Ref.h"
+#include "Core/Timestep.h"
 
 #include "Core/Transform.h"
 #include "Material/MaterialLegacy.h"

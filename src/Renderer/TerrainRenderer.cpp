@@ -7,8 +7,8 @@
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/Model.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include <glm/gtc/constants.hpp>
 

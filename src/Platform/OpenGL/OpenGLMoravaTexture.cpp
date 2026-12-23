@@ -1,6 +1,6 @@
 #include "OpenGLMoravaTexture.h"
 
-#include "H2M/Core/Base.h"
+#include "Core/Base.h"
 
 #include "Core/Log.h"
 #include "Core/Util.h"

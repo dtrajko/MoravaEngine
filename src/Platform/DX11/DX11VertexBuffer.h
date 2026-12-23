@@ -5,9 +5,9 @@
 #include "DX11.h"
 #include "DX11Device.h"
 
-#include "H2M/Renderer/VertexBuffer.h"
+#include "Renderer/Resources/VertexBuffer.h"
 
-// #include "H2M/Core/Buffer.h"
+// #include "Core/ByteBuffer.h"
 // #include "DX11Allocator.h"
 
 

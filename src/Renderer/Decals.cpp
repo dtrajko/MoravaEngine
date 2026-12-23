@@ -195,7 +195,7 @@ namespace Decals
 		TextureEntry& entry = s.Textures[path];
 		if (!entry.Set && !entry.Failed)
 		{
-			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
+			entry.Texture = ResourceManager::LoadTexture2D(path, true);
 			if (!entry.Texture || !entry.Texture->Loaded() || !entry.Texture->GetRHITexture())
 			{
 				Log::GetLogger()->error("Decals: can't read the texture '{}' (a soft spot instead)", path);

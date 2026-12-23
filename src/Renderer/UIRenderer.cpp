@@ -4,7 +4,7 @@
 #include "Profiler.h"
 #include "UI/UILayout.h"
 
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/Texture.h"
 
 
 static_assert(sizeof(UIVertex) == 48, "UIVertex must match the vertex inputs of Resources/Shaders/UI.glsl");

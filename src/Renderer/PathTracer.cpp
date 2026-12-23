@@ -1,7 +1,7 @@
 #include "PathTracer.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include <algorithm>
 #include <cmath>

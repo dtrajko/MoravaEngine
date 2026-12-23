@@ -3,8 +3,8 @@
 #include "Renderer/Lights.h"
 #include "Scene.h"
 
-#include "H2M/Renderer/Camera.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Camera.h"
+#include "Renderer/Resources/Model.h"
 
 #include <glm/glm.hpp>
 

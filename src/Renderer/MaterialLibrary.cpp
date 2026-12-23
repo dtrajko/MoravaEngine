@@ -2,7 +2,7 @@
 #include "Assets/AssetFiles.h"
 #include "Bindings.h"
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"

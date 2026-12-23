@@ -4,7 +4,7 @@
 #include "SceneLoader.h"
 #include "SceneSerializer.h"
 
-#include "H2M/Renderer/Model.h" // a scene's copy shares the models: destroying it releases them
+#include "Renderer/Resources/Model.h" // a scene's copy shares the models: destroying it releases them
 
 #include "Core/Log.h"
 

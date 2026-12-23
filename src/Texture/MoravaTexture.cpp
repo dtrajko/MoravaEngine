@@ -1,8 +1,8 @@
 #include "Texture/MoravaTexture.h"
 
-#include "H2M/Core/Assertions.h"
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "Core/Assertions.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/RendererAPI.h"
 
 #if defined(GRAPHICS_API_OPENGL)
 #include "Platform/OpenGL/OpenGLMoravaTexture.h"

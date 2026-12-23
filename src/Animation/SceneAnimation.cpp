@@ -2,7 +2,7 @@
 
 #include "Scene/Scene.h"
 
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "Core/Log.h"
 

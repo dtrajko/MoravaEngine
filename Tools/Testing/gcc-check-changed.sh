@@ -32,7 +32,7 @@ cd "$mirror" || exit 2
 sed -i 's/\r$//' Tools/Testing/*.sh
 
 # Which builds compile a source: as CMakeLists.txt sorts them
-vulkanOnly='Vulkan|^src/(Renderer|Editor|Player)/|^src/Scene/(EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\.|^src/Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\.'
+vulkanOnly='Vulkan|^src/Renderer/[^/]*$|^src/(Editor|Player)/|^src/Scene/(EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\.|^src/Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\.'
 openglScenes=$(tr -d '\r' < cmake/OpenGLSceneSources.cmake | grep -oE '^ +[A-Za-z0-9_]+/[A-Za-z0-9_./]*' | sed 's/^ */^src\//; s/\./\\./g' | paste -sd'|')
 list=$(for file in "${files[@]}"; do
 	echo "$file" | grep -qE "(/|^)OpenGL|$openglScenes" || echo "vulkan $file"

@@ -8,12 +8,12 @@
 
 #pragma once
 
-#include "H2M/Renderer/Camera.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Camera.h"
+#include "Renderer/Resources/Model.h"
 #include "Renderer/MaterialLibrary.h"
-#include "H2M/Renderer/RendererAPI.h"
-#include "H2M/Renderer/RendererCapabilities.h"
-#include "H2M/Renderer/SceneRendererLegacy.h"
+#include "Renderer/Resources/RendererAPI.h"
+#include "Renderer/Resources/RendererCapabilities.h"
+#include "Legacy/Renderer/SceneRendererLegacy.h"
 
 #include "Core/Window.h"
 
@@ -72,10 +72,10 @@ public:
 	// it's drawn now). hiddenInMainView: not in the main view's passes (ModelComponent::HiddenInMainView). viewModel: a view
 	// model (ModelComponent::ViewModel): while SetViewModelView is active only in the main view, with the view models' camera
 	static void SubmitModelTemp(const H2M::Ref<H2M::Model>& model, const glm::mat4& transform, const std::vector<H2M::Ref<Material>>& materials,
-		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from VulkanRendererH2M
-	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from VulkanRendererH2M
-	static uint32_t GetViewportWidth();                                                                    // to be removed from VulkanRendererH2M
-	static uint32_t GetViewportHeight();                                                                   // to be removed from VulkanRendererH2M
+		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from Renderer
+	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from Renderer
+	static uint32_t GetViewportWidth();                                                                    // to be removed from Renderer
+	static uint32_t GetViewportHeight();                                                                   // to be removed from Renderer
 
 	// Which pipelines draw a model's opaque meshes (all with the same layouts, so the same descriptor sets and push constants):
 	// Scene: the PBR shaders, depth EQUAL against the G-buffer prepass; WaterReflection and TextureView (a camera that draws
@@ -223,9 +223,9 @@ public:
 
 	static void SetCamera(H2M::Camera& camera);
 
-	/**** BEGIN methods moved from VulkanTestLayer to VulkanRendererH2M ****/
-	static H2M::SceneRendererOptionsLegacy& GetOptions(); // moved from VulkanTestLayer to VulkanRendererH2M
-	/**** END methods moved from VulkanTestLayer to VulkanRendererH2M ****/
+	/**** BEGIN methods moved from VulkanTestLayer to Renderer ****/
+	static H2M::SceneRendererOptionsLegacy& GetOptions(); // moved from VulkanTestLayer to Renderer
+	/**** END methods moved from VulkanTestLayer to Renderer ****/
 
 public:
 	static bool s_MipMapsEnabled;

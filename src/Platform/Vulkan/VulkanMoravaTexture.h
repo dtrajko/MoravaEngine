@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "H2M/Core/ByteBuffer.h"
-#include "H2M/Renderer/Texture.h"
+#include "Core/ByteBuffer.h"
+#include "Renderer/Resources/Texture.h"
 
 #include "Texture/MoravaTexture.h"
 #include "Core/CommonValues.h"

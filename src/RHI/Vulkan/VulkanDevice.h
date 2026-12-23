@@ -5,8 +5,8 @@
 #include "RHI/Vulkan/VulkanPipeline.h"
 #include "RHI/Vulkan/VulkanSwapchain.h"
 
-#include "H2M/Platform/Vulkan/VulkanDeviceH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanDevice.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 
 #include <atomic>
 #include <deque>
@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 	class VulkanDevice final : public Device
 	{
 	public:
-		VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDeviceH2M> contextDevice);
+		VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDevice> contextDevice);
 		~VulkanDevice() override;
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::VULKAN; }
@@ -132,7 +132,7 @@ namespace RHI::Vulkan
 		static void Free(Resource* resource);
 
 		DeviceDesc m_Desc;
-		H2M::Ref<H2M::VulkanDeviceH2M> m_H2MDevice;
+		H2M::Ref<H2M::VulkanDevice> m_ContextDevice;
 		VkDevice m_Device = VK_NULL_HANDLE;
 		VkPhysicalDevice m_PhysicalDevice = VK_NULL_HANDLE;
 		VkQueue m_Queue = VK_NULL_HANDLE;

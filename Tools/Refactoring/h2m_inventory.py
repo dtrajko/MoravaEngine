@@ -123,7 +123,7 @@ w('Names by what a class does today (the user, 2026-12-20): a plain name (`Rende
   'names of the classes in use are reviewed; the legacy ones\' aren\'t.')
 w('')
 w('A collision here is any declaration of the new name: also a type nested in a class (a pass\'s own `struct Buffer`, '
-  'which wouldn\'t clash) and a C# class (`ScriptCore/`, the old Hazel script core under `src/H2M/`). Each one is '
+  'which wouldn\'t clash) and a C# class (`ScriptCore/`, the old Hazel script core under `src/Legacy/`). Each one is '
   'reviewed before it is renamed; the list errs on the side of too many.')
 w('')
 w('## Collisions')

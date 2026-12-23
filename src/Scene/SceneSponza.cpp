@@ -3,7 +3,7 @@
 
 #include "Mesh/MeshData.h"
 #include "Mesh/Tile2D.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 
 
 SceneSponza::SceneSponza()

@@ -2,8 +2,8 @@
 
 #include "Framebuffer/MoravaFramebuffer.h"
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Framebuffer.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Framebuffer.h"
 
 #include "Framebuffer/FramebufferTexture.h"
 #include "Framebuffer/Renderbuffer.h"

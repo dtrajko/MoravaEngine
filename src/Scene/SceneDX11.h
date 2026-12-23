@@ -2,7 +2,7 @@
 
 #include "Scene/AppScene.h"
 
-#include "H2M/Core/Events/KeyEvent.h"
+#include "Core/Events/KeyEvent.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Mesh/Grid.h"

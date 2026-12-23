@@ -1,6 +1,6 @@
 #include "Antialiasing.h"
 
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/Texture.h"
 
 
 #include "Profiler.h"

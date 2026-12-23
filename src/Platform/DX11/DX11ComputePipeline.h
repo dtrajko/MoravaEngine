@@ -2,7 +2,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Renderer/Shader.h"
+#include "Renderer/Resources/Shader.h"
 
 #include "DX11Shader.h"
 #include "DX11Texture2D.h"

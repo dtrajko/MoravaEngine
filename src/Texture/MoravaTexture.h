@@ -2,7 +2,7 @@
 
 #include "Core/CommonValues.h"
 
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/Texture.h"
 
 #include <string>
 

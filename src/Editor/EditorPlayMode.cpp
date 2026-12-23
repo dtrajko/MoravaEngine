@@ -42,7 +42,7 @@
 
 #include "UI/DebugOverlay.h"
 
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // the menu bar's rectangle

@@ -3,9 +3,9 @@
 #include "Scene/SceneHazelEnvMap.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Scene/ComponentsLegacy.h"
-#include "H2M/Renderer/Texture.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
+#include "Renderer/Resources/Texture.h"
+#include "Renderer/Resources/RendererAPI.h"
 
 #include "../../ImGuizmo/src/ImGuizmo.h"
 

@@ -7,12 +7,12 @@
  * Manages relations between materials and submeshes
  */
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/ShaderMaterial.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/ShaderMaterial.h"
 
 #include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EditorLayerLegacy.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include <vector>
 #include <string>

@@ -7,6 +7,6 @@
  */
 namespace ShaderCompile
 {
-	// Gives VulkanShaderH2M the compiler, at the editor's startup
+	// Gives VulkanShader the compiler, at the editor's startup
 	void Install();
 }

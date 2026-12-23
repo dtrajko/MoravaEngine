@@ -2,7 +2,7 @@
 
 #include "PassHelpers.h"
 
-#include "H2M/Core/Ref.h"
+#include "Core/Ref.h"
 
 #include <glm/glm.hpp>
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Texture.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Texture.h"
 
 #include <cstdint>
 #include <memory>
@@ -35,7 +35,7 @@ struct RenderTextureSettings
  * A render texture (docs/engine/Game_Engine_Runtime_Guide.html, 7.5): a picture a camera draws into instead of the screen
  * (CameraComponent::Target), shown on a mesh (a material's map: a monitor, a mirror) or by a UI image (a minimap). Its
  * file (.mrtex) holds its size and format; materials and UI images name the file as they name an image's, and get its
- * texture through the texture cache (ResourceManager::LoadTexture2D_H2M), an ordinary texture whose path is the file.
+ * texture through the texture cache (ResourceManager::LoadTexture2D), an ordinary texture whose path is the file.
  *
  * The renderer copies the camera's picture into the texture each frame it draws (7.5.2). Until a camera has drawn it,
  * the texture shows a placeholder: dark diagonal stripes in a light frame.

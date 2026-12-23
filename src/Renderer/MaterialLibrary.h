@@ -1,11 +1,11 @@
 #pragma once
 
 #include "Assets/TextureCook.h"
-#include "H2M/Core/Ref.h"
+#include "Core/Ref.h"
 #include "Core/EnginePaths.h"
-#include "H2M/Renderer/ShaderMaterial.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/ShaderMaterial.h"
+#include "Renderer/Resources/Model.h"
+#include "Renderer/Resources/Texture.h"
 
 #include <array>
 #include <functional>

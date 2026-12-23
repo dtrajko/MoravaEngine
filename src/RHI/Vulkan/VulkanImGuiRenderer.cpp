@@ -2,7 +2,7 @@
 #include "RHI/Vulkan/VulkanDevice.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
+#include "Platform/Vulkan/VulkanContext.h"
 
 #include "Core/Log.h"
 
@@ -68,7 +68,7 @@ namespace RHI::Vulkan
 		}
 
 		ImGui_ImplVulkan_InitInfo info = {};
-		info.Instance = H2M::VulkanContextH2M::GetInstance();
+		info.Instance = H2M::VulkanContext::GetInstance();
 		info.PhysicalDevice = m_Device.GetVkPhysicalDevice();
 		info.Device = m_Device.GetVkDevice();
 		info.QueueFamily = m_Device.GetGraphicsQueueFamily();

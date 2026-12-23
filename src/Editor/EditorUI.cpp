@@ -507,7 +507,7 @@ static void ImageControls(EntityID entity, UIImageComponent& image)
 	ImGui::BeginDisabled(image.Texture.empty() || !rect);
 	if (ImGui::Button("Native Size"))
 	{
-		H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D_H2M(image.Texture, false);
+		H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D(image.Texture, false);
 		if (texture && texture->Loaded() && rect)
 		{
 			rect->Size = glm::vec2((float)texture->GetWidth(), (float)texture->GetHeight());

@@ -1,8 +1,8 @@
 #include "RHI/Vulkan/VulkanResources.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
-#include "H2M/Platform/Vulkan/VulkanAllocatorH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanAllocator.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 
 #include "Core/Log.h"
 
@@ -68,7 +68,7 @@ namespace RHI::Vulkan
 			break;
 		}
 
-		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), &bufferInfo, &allocationInfo, &m_Buffer, &m_Allocation,
+		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &m_Buffer, &m_Allocation,
 			&m_AllocationInfo);
 		if (result != VK_SUCCESS)
 		{
@@ -90,7 +90,7 @@ namespace RHI::Vulkan
 	{
 		if (m_Buffer)
 		{
-			vmaDestroyBuffer(H2M::VulkanAllocatorH2M::GetVMAAllocator(), m_Buffer, m_Allocation);
+			vmaDestroyBuffer(H2M::VulkanAllocator::GetVMAAllocator(), m_Buffer, m_Allocation);
 			m_Buffer = VK_NULL_HANDLE;
 			m_Allocation = nullptr;
 		}

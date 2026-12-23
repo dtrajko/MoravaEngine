@@ -7,7 +7,7 @@
 #include "Animation/AnimatorController.h"
 #include "Animation/SceneAnimation.h"
 
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "Project/Project.h"
 

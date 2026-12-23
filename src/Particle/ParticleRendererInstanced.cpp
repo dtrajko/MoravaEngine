@@ -3,7 +3,7 @@
 
 #include "Core/Log.h"
 #include "Core/Util.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 
 
 ParticleRendererInstanced::ParticleRendererInstanced() : ParticleRendererInstanced(10000)

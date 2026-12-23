@@ -4,7 +4,7 @@
 #include "Core/CommonStructs.h"
 #include "Platform/DX11/DX11InputListener.h"
 
-#include "H2M/Renderer/RendererContext.h"
+#include "Renderer/Resources/RendererContext.h"
 
 
 /**

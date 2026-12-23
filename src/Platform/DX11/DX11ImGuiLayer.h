@@ -2,10 +2,10 @@
 
 #pragma once
 
-#include "H2M/ImGui/ImGuiLayerH2M.h"
+#include "ImGui/ImGuiLayer.h"
 
 
-class DX11ImGuiLayer : public H2M::ImGuiLayerH2M
+class DX11ImGuiLayer : public H2M::ImGuiLayer
 {
 public:
 	DX11ImGuiLayer();

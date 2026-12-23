@@ -1,21 +1,21 @@
 #include "EnvMapSceneRendererLegacy.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/Assertions.h"
-#include "H2M/ImGui/ImGuiH2M.h"
+#include "Core/Assertions.h"
+#include "Legacy/Editor/ImGuiProperties.h"
 #if defined(GRAPHICS_API_OPENGL)
-#include "H2M/Platform/OpenGL/OpenGLRenderPassH2M.h"
-#include "H2M/Platform/OpenGL/OpenGLShaderH2M.h"
-#include "H2M/Platform/OpenGL/OpenGLTextureH2M.h"
+#include "Platform/OpenGL/OpenGLRenderPass.h"
+#include "Platform/OpenGL/OpenGLShader.h"
+#include "Platform/OpenGL/OpenGLTexture.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 #endif
-#include "H2M/Renderer/Shader.h"
-#include "H2M/Renderer/Renderer2D.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Renderer/RenderServices.h"
-#include "H2M/Scene/ComponentsLegacy.h"
-#include "H2M/Scene/SceneLegacy.h"
+#include "Renderer/Resources/Shader.h"
+#include "Renderer/Resources/Renderer2D.h"
+#include "Renderer/Resources/Model.h"
+#include "Renderer/Resources/RenderServices.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
+#include "Legacy/Scene/SceneLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
@@ -23,7 +23,7 @@
 #include "EnvMap/EditorLayerLegacy.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Material/MaterialLibraryLegacy.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 
@@ -373,9 +373,9 @@ std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> EnvMapSceneRen
     const uint32_t cubemapSize = H2M::RenderServices::GetConfig().EnvironmentMapResolution;
     const uint32_t irradianceMapSize = 32;
 
-    H2M::Ref<H2M::OpenGLTextureCubeH2M> envUnfiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize).As<H2M::OpenGLTextureCubeH2M>();
-    // Ref<OpenGLShaderH2M> equirectangularConversionShader = RenderServices::GetShaderLibrary()->Get("EquirectangularToCubeMap").As<OpenGLShaderH2M>();
-    H2M::Ref<H2M::OpenGLShaderH2M> equirectangularConversionShader = ResourceManager::GetShader("Hazel/EquirectangularToCubeMap").As<H2M::OpenGLShaderH2M>();
+    H2M::Ref<H2M::OpenGLTextureCube> envUnfiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize).As<H2M::OpenGLTextureCube>();
+    // Ref<OpenGLShader> equirectangularConversionShader = RenderServices::GetShaderLibrary()->Get("EquirectangularToCubeMap").As<OpenGLShader>();
+    H2M::Ref<H2M::OpenGLShader> equirectangularConversionShader = ResourceManager::GetShader("Hazel/EquirectangularToCubeMap").As<H2M::OpenGLShader>();
     s_EnvEquirect = H2M::Texture2D::Create(filepath, false);
 
     // MORAVA_CORE_ASSERT(envEquirect->GetFormat() == ImageFormat::RGBA32F, "Texture is not HDR!");
@@ -396,11 +396,11 @@ std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> EnvMapSceneRen
         glGenerateTextureMipmap(envUnfiltered->GetRendererID());
     }
 
-    // Ref<OpenGLShaderH2M> envFilteringShader = RenderServices::GetShaderLibrary()->Get("EnvironmentMipFilter").As<OpenGLShaderH2M>();
-    H2M::Ref<H2M::OpenGLShaderH2M> envFilteringShader = ResourceManager::GetShader("Hazel/EnvironmentMipFilter").As<H2M::OpenGLShaderH2M>();
+    // Ref<OpenGLShader> envFilteringShader = RenderServices::GetShaderLibrary()->Get("EnvironmentMipFilter").As<OpenGLShader>();
+    H2M::Ref<H2M::OpenGLShader> envFilteringShader = ResourceManager::GetShader("Hazel/EnvironmentMipFilter").As<H2M::OpenGLShader>();
 
     // s_EnvFiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize, true);
-    H2M::Ref<H2M::OpenGLTextureCubeH2M> envFiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize).As<H2M::OpenGLTextureCubeH2M>();
+    H2M::Ref<H2M::OpenGLTextureCube> envFiltered = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, cubemapSize, cubemapSize).As<H2M::OpenGLTextureCube>();
 
     // RenderServices::Submit([envUnfiltered, envFiltered]() {});
     {
@@ -434,11 +434,11 @@ std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> EnvMapSceneRen
         }
     }
 
-    // Ref<OpenGLShaderH2M> envIrradianceShader = RenderServices::GetShaderLibrary()->Get("EnvironmentIrradiance").As<OpenGLShaderH2M>();
-    H2M::Ref<H2M::OpenGLShaderH2M> envIrradianceShader = ResourceManager::GetShader("Hazel/EnvironmentIrradiance").As<H2M::OpenGLShaderH2M>();
+    // Ref<OpenGLShader> envIrradianceShader = RenderServices::GetShaderLibrary()->Get("EnvironmentIrradiance").As<OpenGLShader>();
+    H2M::Ref<H2M::OpenGLShader> envIrradianceShader = ResourceManager::GetShader("Hazel/EnvironmentIrradiance").As<H2M::OpenGLShader>();
 
     // s_IrradianceMap = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, irradianceMapSize, irradianceMapSize, true);
-    H2M::Ref<H2M::OpenGLTextureCubeH2M> irradianceMap = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, irradianceMapSize, irradianceMapSize).As<H2M::OpenGLTextureCubeH2M>();
+    H2M::Ref<H2M::OpenGLTextureCube> irradianceMap = H2M::TextureCube::Create(H2M::ImageFormat::RGBA16F, irradianceMapSize, irradianceMapSize).As<H2M::OpenGLTextureCube>();
 
     envIrradianceShader->Bind();
     envFiltered->Bind(1);

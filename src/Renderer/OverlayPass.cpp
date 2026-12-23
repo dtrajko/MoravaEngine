@@ -6,7 +6,7 @@
 #include "Upload.h"
 
 #include "Core/Log.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include <cstring>
 
