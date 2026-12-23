@@ -179,7 +179,7 @@ namespace Trails
 		TextureEntry& entry = s.Textures[path];
 		if (!entry.Set && !entry.Failed)
 		{
-			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
+			entry.Texture = ResourceManager::LoadTexture2D(path, true);
 			if (!entry.Texture || !entry.Texture->Loaded())
 			{
 				Log::GetLogger()->error("Trails: can't read the texture '{}' (a plain band instead)", path);

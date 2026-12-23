@@ -155,14 +155,14 @@ static void PreloadTextures(const Scene& scene)
 	{
 		if (!image.Texture.empty())
 		{
-			ResourceManager::LoadTexture2D_H2M(image.Texture, false); // as UILayout
+			ResourceManager::LoadTexture2D(image.Texture, false); // as UILayout
 		}
 	});
 	scene.Each<ParticleEmitterComponent>([](EntityID, const ParticleEmitterComponent& emitter)
 	{
 		if (!emitter.Settings.Texture.empty())
 		{
-			ResourceManager::LoadTexture2D_H2M(emitter.Settings.Texture, true); // as Particles
+			ResourceManager::LoadTexture2D(emitter.Settings.Texture, true); // as Particles
 		}
 	});
 }

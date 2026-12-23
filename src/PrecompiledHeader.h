@@ -46,7 +46,7 @@
 
 // Vulkan: the calls that change or destroy what a frame on the GPU may still use wait for it first (frames in flight).
 // The one engine header here, on purpose: it must come before any source file calls those functions, and it is small
-// and rarely changed (src/H2M/Platform/Vulkan/VulkanSyncShimH2M.h)
+// and rarely changed (src/Platform/Vulkan/VulkanSyncShim.h)
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanSyncShimH2M.h"
+#include "Platform/Vulkan/VulkanSyncShim.h"
 #endif

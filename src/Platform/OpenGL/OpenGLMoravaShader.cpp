@@ -1,6 +1,6 @@
 #include "OpenGLMoravaShader.h"
 
-#include "H2M/Core/Assertions.h"
+#include "Core/Assertions.h"
 
 #include "Core/Log.h"
 #include "Core/Util.h"

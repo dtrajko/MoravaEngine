@@ -2,8 +2,8 @@
 
 #include "Core/Raycast.h"
 #include "Core/EnginePaths.h"
-#include "Editor_Legacy/Gizmo.h"
-#include "Editor_Legacy/SceneObjectParticleSystem.h"
+#include "Legacy/Editor/Gizmo.h"
+#include "Legacy/Editor/SceneObjectParticleSystem.h"
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Material/MaterialWorkflowPBR.h"
 #include "Mesh/Grid.h"

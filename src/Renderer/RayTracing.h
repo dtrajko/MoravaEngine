@@ -5,8 +5,8 @@
 #include "PassHelpers.h"
 #include "TextureTable.h"
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Model.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Model.h"
 
 #include "RHI/RHIDevice.h"
 

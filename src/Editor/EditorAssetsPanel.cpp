@@ -4,7 +4,7 @@
 
 #include "Assets/ModelCook.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 #include "Assets/TextureCook.h"
 #include "Core/Application.h"
 #include "Core/Log.h"

@@ -59,11 +59,11 @@
 #include "Core/ResourceManager.h"
 
 #include "Upload.h"
-#include "H2M/Renderer/RenderServices.h"
-#include "H2M/Renderer/Renderer2D.h"
+#include "Renderer/Resources/RenderServices.h"
+#include "Renderer/Resources/Renderer2D.h"
 
 
-#include "Platform/Vulkan/VulkanSkyboxCube.h"
+#include "Renderer/SkyboxCube.h"
 
 #include "stb_image.h"
 
@@ -248,7 +248,7 @@ struct VulkanRendererData
 	Bindings::FrameSet FrameSet;
 	Bindings::FrameContents FrameContents; // what it holds this frame (the water's reflection and the texture views start from it)
 	H2M::Ref<H2M::Environment> FrameEnvironment;  // its environment maps (SetSceneEnvironment)
-	// std::unordered_map<SceneRenderer*, std::vector<H2M::VulkanShaderH2M::ShaderMaterialDescriptorSet>> RendererDescriptorSet;
+	// std::unordered_map<SceneRenderer*, std::vector<H2M::VulkanShader::ShaderMaterialDescriptorSet>> RendererDescriptorSet;
 
 	H2M::Ref<H2M::VertexBuffer> QuadVertexBuffer;
 	H2M::Ref<H2M::IndexBuffer> QuadIndexBuffer;
@@ -287,7 +287,7 @@ struct VulkanRendererData
 	// H2M::Ref<HazelShaderLibrary> m_ShaderLibrary;
 
 	// dtrajko vulkan skybox
-	H2M::Ref<::VulkanSkyboxCube> VulkanSkyboxCube;
+	H2M::Ref<::SkyboxCube> SkyboxCube;
 	RHI::BindingSetHandle SkyboxSet;          // the main view's skybox set (made again when its cube is new)
 	RHI::Texture* SkyboxSetCube = nullptr;
 
@@ -1817,7 +1817,7 @@ void Renderer::Init()
 	H2M::RenderServices::SetSceneEnvironment(H2M::Ref<H2M::Environment>::Create(s_Data.EnvironmentMap.first, s_Data.EnvironmentMap.second), H2M::Ref<H2M::Image2D>());
 
 	/*** BEGIN Setup the Skybox ****/
-	s_Data.VulkanSkyboxCube = H2M::Ref<VulkanSkyboxCube>::Create();
+	s_Data.SkyboxCube = H2M::Ref<SkyboxCube>::Create();
 	/*** END Setup the Skybox ****/
 
 	s_Data.SceneData.SkyboxLod = 0.0f;
@@ -1878,7 +1878,7 @@ void Renderer::Shutdown()
 	s_SubmittedModels.clear();
 	s_GlassDraws.clear();
 	H2M::Model::ReleaseAllShared();
-	// (the RHI device goes with the Vulkan context: VulkanContextH2M's destructor)
+	// (the RHI device goes with the Vulkan context: VulkanContext's destructor)
 	Upload::Shutdown();
 	s_Data.FrameSet.Reset();
 	s_Data.FrameContents = Bindings::FrameContents();
@@ -3157,8 +3157,8 @@ void Renderer::RenderSkybox(PassHelpers::DrawState& state)
 	WriteFrameConstants(s_FrameConstants.SkyboxCamera, &skyboxCamera, sizeof(skyboxCamera));
 
 	H2M::Ref<H2M::TextureCube> envUnfilteredCubemap = s_Data.envUnfiltered;
-	H2M::Ref<H2M::VertexBuffer> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
-	H2M::Ref<H2M::IndexBuffer> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
+	H2M::Ref<H2M::VertexBuffer> vertices = s_Data.SkyboxCube->m_VertexBuffer;
+	H2M::Ref<H2M::IndexBuffer> indices = s_Data.SkyboxCube->m_IndexBuffer;
 	if (!envUnfilteredCubemap || !vertices || !indices)
 	{
 		return;
@@ -3169,16 +3169,16 @@ void Renderer::RenderSkybox(PassHelpers::DrawState& state)
 		s_Data.SkyboxSet = s_ScenePass.CreateSkyboxSet(s_FrameConstants.SkyboxCamera.Get(), cube);
 		s_Data.SkyboxSetCube = cube;
 	}
-	s_ScenePass.DrawSkybox(state, s_Data.SkyboxSet.Get(), vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.VulkanSkyboxCube->m_IndexCount,
+	s_ScenePass.DrawSkybox(state, s_Data.SkyboxSet.Get(), vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.SkyboxCube->m_IndexCount,
 		GetSkyboxConstants());
 }
 
 // A render texture view's skybox, with its own set (its camera)
 static void RecordViewSkybox(PassHelpers::DrawState& state, RHI::BindingSet* set)
 {
-	H2M::Ref<H2M::VertexBuffer> vertices = s_Data.VulkanSkyboxCube->m_VertexBuffer;
-	H2M::Ref<H2M::IndexBuffer> indices = s_Data.VulkanSkyboxCube->m_IndexBuffer;
-	s_ScenePass.DrawSkybox(state, set, vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.VulkanSkyboxCube->m_IndexCount, GetSkyboxConstants());
+	H2M::Ref<H2M::VertexBuffer> vertices = s_Data.SkyboxCube->m_VertexBuffer;
+	H2M::Ref<H2M::IndexBuffer> indices = s_Data.SkyboxCube->m_IndexBuffer;
+	s_ScenePass.DrawSkybox(state, set, vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.SkyboxCube->m_IndexCount, GetSkyboxConstants());
 }
 
 // Skybox.glsl's draw constants: the level of detail, the environment's rotation and the extracted sun's disc
@@ -5022,7 +5022,7 @@ std::pair<H2M::Ref<H2M::TextureCube>, H2M::Ref<H2M::TextureCube>> Renderer::Crea
 	{
 		if (!s_EnvMapCompute.CubesTracked)
 		{
-			// New cubes: made in GENERAL by VulkanTextureCubeH2M (the RHI's Storage)
+			// New cubes: made in GENERAL by VulkanTextureCube (the RHI's Storage)
 			for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 			{
 				commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::Storage);

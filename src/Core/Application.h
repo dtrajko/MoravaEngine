@@ -4,9 +4,9 @@
 
 #include "config.h"
 
-#include "H2M/Core/LayerStack.h"
-#include "H2M/Core/Events/ApplicationEvent.h"
-#include "H2M/Core/Events/Event.h"
+#include "Core/LayerStack.h"
+#include "Core/Events/ApplicationEvent.h"
+#include "Core/Events/Event.h"
 
 #include "Core/Log.h"
 #include "Core/Window.h"
@@ -17,7 +17,7 @@
 
 namespace H2M
 {
-	class ImGuiLayerH2M;
+	class ImGuiLayer;
 	class RendererAPI;
 }
 
@@ -90,7 +90,7 @@ public:
 	// The graphics API's renderer, created by H2M::RenderServices::Init
 	virtual H2M::RendererAPI* CreateRendererAPI() = 0;
 	// The ImGui layer, over the other layers (nullptr: no ImGui)
-	virtual H2M::ImGuiLayerH2M* CreateImGuiLayer() { return nullptr; }
+	virtual H2M::ImGuiLayer* CreateImGuiLayer() { return nullptr; }
 	// The layers, once the renderer is initialized
 	virtual void PushLayers(Application& application) {}
 	// Draws the frame with the graphics API's renderer, after the layers' updates
@@ -189,7 +189,7 @@ private:
 	bool m_Minimized = false;
 	H2M::LayerStack m_LayerStack;
 
-	H2M::ImGuiLayerH2M* m_ImGuiLayer = nullptr;
+	H2M::ImGuiLayer* m_ImGuiLayer = nullptr;
 	bool m_EnableImGui = false; // the client has an ImGui layer (ApplicationClient::CreateImGuiLayer)
 
 	float m_TimeStep = 0; // the last frame's time, in seconds, the layers' OnUpdate gets

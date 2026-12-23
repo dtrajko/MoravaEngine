@@ -2,9 +2,9 @@
 
 #pragma once
 
-#include "H2M/Renderer/Image.h"
-#include "H2M/Renderer/ShaderMaterial.h"
-#include "H2M/Renderer/Pipeline.h"
+#include "Renderer/Resources/Image.h"
+#include "Renderer/Resources/ShaderMaterial.h"
+#include "Renderer/Resources/Pipeline.h"
 
 #include "DX11ConstantBuffer.h"
 #include "DX11Texture2D.h"

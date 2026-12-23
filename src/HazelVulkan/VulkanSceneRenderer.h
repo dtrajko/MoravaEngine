@@ -1,14 +1,14 @@
 #pragma once
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Editor/EditorCameraLegacy.h"
-#include "H2M/Renderer/ShaderMaterial.h"
-#include "H2M/Renderer/Texture.h"
-#include "H2M/Renderer/RenderCommandQueue.h"
-#include "H2M/Renderer/RenderPass.h"
-#include "H2M/Renderer/SceneEnvironment.h"
-#include "H2M/Renderer/SceneRendererLegacy.h"
-#include "H2M/Scene/EntityLegacy.h"
+#include "Core/Ref.h"
+#include "Legacy/Editor/EditorCameraLegacy.h"
+#include "Renderer/Resources/ShaderMaterial.h"
+#include "Renderer/Resources/Texture.h"
+#include "Renderer/Resources/RenderCommandQueue.h"
+#include "Renderer/Resources/RenderPass.h"
+#include "Renderer/Resources/SceneEnvironment.h"
+#include "Legacy/Renderer/SceneRendererLegacy.h"
+#include "Legacy/Scene/EntityLegacy.h"
 
 #include "Camera/FlyCamera.h"
 #include "EnvMap/EnvMapSharedData.h"

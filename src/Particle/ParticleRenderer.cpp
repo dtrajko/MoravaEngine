@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Core/Util.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 
 
 ParticleRenderer::ParticleRenderer()

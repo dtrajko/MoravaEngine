@@ -253,7 +253,7 @@ namespace RHI
 	};
 
 	// The device of the graphics API desc asks for. Null: that API isn't built in (MORAVA_WEBGPU off) or found no GPU (a
-	// log says why). Vulkan: the device is the one the window's context made (H2M's VulkanContextH2M); the swapchain is
+	// log says why). Vulkan: the device is the one the window's context made (H2M's VulkanContext); the swapchain is
 	// the RHI's (R2.3a), made for desc.WindowHandle
 	Device* CreateDevice(const DeviceDesc& desc);
 	// Every resource released before is freed (the GPU waited for); one released after it is left to the process's end

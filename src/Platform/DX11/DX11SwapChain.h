@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "H2M/Core/Base.h"
-#include "H2M/Core/Assertions.h"
+#include "Core/Base.h"
+#include "Core/Assertions.h"
 
 #include "DX11.h"
 #include "DX11Device.h"

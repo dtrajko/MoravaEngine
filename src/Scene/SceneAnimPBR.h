@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Material/MaterialWorkflowPBR.h"

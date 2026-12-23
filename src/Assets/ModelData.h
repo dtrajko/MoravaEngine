@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Animation/AnimationClip.h"
-#include "H2M/Renderer/ModelVertices.h"
+#include "Renderer/Resources/ModelVertices.h"
 
 #include <glm/glm.hpp>
 

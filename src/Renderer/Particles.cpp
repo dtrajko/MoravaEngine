@@ -291,7 +291,7 @@ namespace Particles
 		TextureEntry& entry = s.Textures[path];
 		if (!entry.Set && !entry.Failed)
 		{
-			entry.Texture = ResourceManager::LoadTexture2D_H2M(path, true);
+			entry.Texture = ResourceManager::LoadTexture2D(path, true);
 			if (!entry.Texture || !entry.Texture->Loaded() || !entry.Texture->GetRHITexture())
 			{
 				Log::GetLogger()->error("Particles: can't read the texture '{}' (a round puff instead)", path);

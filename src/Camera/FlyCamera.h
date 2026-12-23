@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Scene/SceneCamera.h"
+#include "Scene/SceneCamera.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include "glm/glm.hpp"

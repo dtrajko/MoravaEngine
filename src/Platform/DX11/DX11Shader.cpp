@@ -1,7 +1,7 @@
 #include "DX11Shader.h"
 
-#include "H2M/Core/Assertions.h"
-#include "H2M/Renderer/RenderServices.h"
+#include "Core/Assertions.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "Core/Log.h"
 #include "DX11Context.h"

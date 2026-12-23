@@ -1,14 +1,14 @@
 #!/bin/bash
-# The renderer (src/Renderer, the scene in src/Scene, and src/EnvMapVulkan's editor layers until they move) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
+# The renderer (src/Renderer, the scene in src/Scene, and the editor's layers in src/Editor) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
 # sources, directly or through another header, and its code calls no Vulkan function and names no Vulkan type. Run in WSL
 # from the repository root (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...):
 #
-#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/Renderer, the scene and src/EnvMapVulkan)
+#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/Renderer, the scene and the editor's layers)
 #   wsl bash Tools/Testing/vulkan-free-check.sh src/Renderer/Water.cpp
 #
 # Each source's include closure (g++ -M, without the precompiled header: that one brings Vulkan to every file of the build,
-# through H2M's frames in flight shim) must have no Vulkan header (vulkan/, the Vulkan Memory Allocator, RHI/Vulkan/,
-# H2M/Platform/Vulkan/); its own code (comments left out) no vk...( call, Vk... type or VK_ constant. Prints the files that
+# through the frames in flight shim, Platform/Vulkan/VulkanSyncShim.h) must have no Vulkan header (vulkan/, the Vulkan Memory Allocator, RHI/Vulkan/,
+# Platform/Vulkan/); its own code (comments left out) no vk...( call, Vk... type or VK_ constant. Prints the files that
 # break the rule and why; exit code 1 when there is one. Preprocessing only: a few seconds a file, one on
 # each processor (MORAVA_JOBS=n: n at a time).
 
@@ -19,7 +19,7 @@ includes=$(sed -n '/^includes=(/,/^)/p' Tools/Testing/gcc-check.sh | grep -o -- 
 
 files=("$@")
 if [ ${#files[@]} -eq 0 ]; then
-	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/EnvMapVulkan/*.cpp src/EnvMapVulkan/*.h \
+	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/Editor/{EditorLayer,RHIImGuiLayer}.{cpp,h} \
 		src/Scene/{Prefab,Scene,SceneData,SceneLoader,SceneSerializer}.{cpp,h} src/Scene/Components.h)
 fi
 
@@ -31,7 +31,7 @@ check() {
 		if ! deps=$(g++ -std=c++17 -M -w -DGRAPHICS_API_VULKAN -DMORAVA_SCRIPTING $INCLUDES "$file" 2>&1); then
 			problems+="  Not preprocessed (so not checked): $(echo "$deps" | grep -m1 -E 'error' )"$'\n'
 		else
-			headers=$(echo "$deps" | tr ' \\' '\n\n' | grep -E '(^|/)vulkan/|vk_mem_alloc|/RHI/Vulkan/|^src/RHI/Vulkan/|H2M/Platform/Vulkan/' |
+			headers=$(echo "$deps" | tr ' \\' '\n\n' | grep -E '(^|/)vulkan/|vk_mem_alloc|/RHI/Vulkan/|^src/RHI/Vulkan/|(^|/)Platform/Vulkan/' |
 				sort -u | head -5)
 			[ -n "$headers" ] && problems+=$(echo "$headers" | sed 's/^/  Vulkan header in its includes: /')$'\n'
 		fi

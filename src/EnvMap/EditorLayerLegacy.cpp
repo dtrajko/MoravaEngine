@@ -1,12 +1,12 @@
 #include "EditorLayerLegacy.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/RendererAPI.h"
-#include "H2M/Renderer/RenderPass.h"
-#include "H2M/Renderer/Renderer2D.h"
-#include "H2M/Scene/ComponentsLegacy.h"
-#include "H2M/Scene/SceneLegacy.h"
-#include "H2M/Scene/SceneSerializerLegacy.h"
+#include "Renderer/Resources/RendererAPI.h"
+#include "Renderer/Resources/RenderPass.h"
+#include "Renderer/Resources/Renderer2D.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
+#include "Legacy/Scene/SceneLegacy.h"
+#include "Legacy/Scene/SceneSerializerLegacy.h"
 #include "Core/FileDialogs.h"
 
 #include "Core/MousePicker.h"
@@ -16,7 +16,7 @@
 #include "Light/PointLightLegacy.h"
 #include "Material/MaterialLibraryLegacy.h"
 #include "Mesh/GeometryFactory.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 #include "Shader/MoravaShaderLibrary.h"
 
 #include "cross-platform/ImGuizmo/src/ImGuizmo.h"
@@ -117,7 +117,7 @@ void EditorLayerLegacy::Init()
     // Create the light material
     s_LightMaterial = MaterialLibraryLegacy::CreateDefaultMaterial("MAT_LIGHT");
     // Load Hazel/Renderer/HazelTexture
-    s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/light_bulb.png", true);
+    s_LightMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D(TEXTURES_DIR "/light_bulb.png", true);
     s_LightMaterial->GetAlbedoInput().UseTexture = true;
     MaterialLibraryLegacy::AddEnvMapMaterial(s_LightMaterial->GetUUID(), s_LightMaterial);
 
@@ -128,13 +128,13 @@ void EditorLayerLegacy::Init()
     bool depthTest = true;
     H2M::Renderer2D::InitObsolete();
 
-    m_SceneHierarchyPanel = new H2M::SceneHierarchyPanelH2M(m_EditorScene);
+    m_SceneHierarchyPanel = new H2M::SceneHierarchyPanel(m_EditorScene);
     m_SceneHierarchyPanel->SetSelectionChangedCallback(std::bind(&EditorLayerLegacy::SelectEntity, this, std::placeholders::_1));
     m_SceneHierarchyPanel->SetEntityDeletedCallback(std::bind(&EditorLayerLegacy::OnEntityDeleted, this, std::placeholders::_1));
     m_SceneHierarchyPanel->SetContext(m_ActiveScene); // already done in constructor
     m_EditorScene->SetSelectedEntity({});
 
-    m_ContentBrowserPanel = new H2M::ContentBrowserPanelH2M();
+    m_ContentBrowserPanel = new H2M::ContentBrowserPanel();
 
     m_MaterialEditorPanel = new MaterialEditorPanel();
 
@@ -269,11 +269,11 @@ void EditorLayerLegacy::SetupRenderFramebuffer()
     m_PostProcessingFramebuffer->Generate(width, height);
 
     // Framebuffer with multiple attachments Hazel2D style
-    // H2M::FramebufferSpecification framebufferSpecH2M;
-    // framebufferSpecH2M.Width = width;
-    // framebufferSpecH2M.Height = height;
-    // framebufferSpecH2M.Attachments = { H2M::ImageFormat::RGBA8, H2M::ImageFormat::RED_INTEGER, H2M::ImageFormat::Depth };
-    // m_RenderFramebufferTempH2M = H2M::Framebuffer::Create(framebufferSpecH2M);
+    // H2M::FramebufferSpecification framebufferSpec;
+    // framebufferSpec.Width = width;
+    // framebufferSpec.Height = height;
+    // framebufferSpec.Attachments = { H2M::ImageFormat::RGBA8, H2M::ImageFormat::RED_INTEGER, H2M::ImageFormat::Depth };
+    // m_RenderFramebufferTemp = H2M::Framebuffer::Create(framebufferSpec);
 }
 
 H2M::EntityLegacy EditorLayerLegacy::CreateEntity(const std::string& name)
@@ -2137,7 +2137,7 @@ void EditorLayerLegacy::ResizeViewport()
     {
         m_RenderFramebuffer->Resize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
         m_PostProcessingFramebuffer->Resize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
-        // m_RenderFramebufferTempH2M->Resize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
+        // m_RenderFramebufferTemp->Resize((uint32_t)m_ViewportSize.x, (uint32_t)m_ViewportSize.y);
 
         m_ViewportSizePrevious = glm::vec2(m_ViewportSize.x, m_ViewportSize.y);
     }

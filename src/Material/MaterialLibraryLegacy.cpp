@@ -1,7 +1,7 @@
 #include "MaterialLibraryLegacy.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Scene/ComponentsLegacy.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
 
 #include <map>
 
@@ -173,32 +173,32 @@ H2M::Ref<PBRMaterialLegacy> MaterialLibraryLegacy::CreateDefaultMaterial(std::st
 
     // Load Hazel/Renderer/HazelTexture
     if (textureInfo.albedo != "") {
-        envMapMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.albedo, true);
+        envMapMaterial->GetAlbedoInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.albedo, true);
         envMapMaterial->GetAlbedoInput().UseTexture = true;
     }
     if (textureInfo.normal != "")
     {
-        envMapMaterial->GetNormalInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.normal, false);
+        envMapMaterial->GetNormalInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.normal, false);
         envMapMaterial->GetNormalInput().UseTexture = true;    
     }
     if (textureInfo.metallic != "")
     {
-        envMapMaterial->GetMetalnessInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.metallic, false);
+        envMapMaterial->GetMetalnessInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.metallic, false);
         envMapMaterial->GetMetalnessInput().UseTexture = true;
     }
     if (textureInfo.roughness != "")
     {
-        envMapMaterial->GetRoughnessInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.roughness, false);
+        envMapMaterial->GetRoughnessInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.roughness, false);
         envMapMaterial->GetRoughnessInput().UseTexture = true;
     }
     if (textureInfo.emissive != "")
     {
-        envMapMaterial->GetEmissiveInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.emissive, false);
+        envMapMaterial->GetEmissiveInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.emissive, false);
         envMapMaterial->GetEmissiveInput().UseTexture = true;
     }
     if (textureInfo.ao != "")
     {
-        envMapMaterial->GetAOInput().TextureMap = ResourceManager::LoadTexture2D_H2M(textureInfo.ao, false);
+        envMapMaterial->GetAOInput().TextureMap = ResourceManager::LoadTexture2D(textureInfo.ao, false);
         envMapMaterial->GetAOInput().UseTexture = true;
     }
 

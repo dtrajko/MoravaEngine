@@ -1,14 +1,14 @@
 #include "Core/Application.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/Base.h"
-#include "H2M/ImGui/ImGuiLayerH2M.h"
+#include "Core/Base.h"
+#include "ImGui/ImGuiLayer.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 #endif
-#include "H2M/Renderer/RendererAPI.h"
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RendererAPI.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "Core/CpuStats.h"
 #include "Core/FrameLimiter.h"
@@ -20,7 +20,7 @@
 #include "Audio/AudioEngine.h"
 #include "Physics/PhysicsWorld.h"
 #include "Scripting/ScriptHost.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 #include "Scene/AppScene.h"
 
 #include <algorithm>
@@ -789,7 +789,7 @@ void Application::OnShutdown()
 #if defined(GRAPHICS_API_VULKAN)
 	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
 	{
-		vkDeviceWaitIdle(H2M::VulkanContextH2M::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
+		vkDeviceWaitIdle(H2M::VulkanContext::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
 	}
 #endif
 

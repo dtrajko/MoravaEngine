@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Renderer/ShaderMaterial.h"
+#include "Renderer/Resources/ShaderMaterial.h"
 
 #include "Material/MaterialLegacy.h"
 

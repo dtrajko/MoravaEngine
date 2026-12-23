@@ -7,9 +7,9 @@
 
 #include "DX11Material.h"
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/VertexBuffer.h"
-#include "H2M/Renderer/IndexBuffer.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/VertexBuffer.h"
+#include "Renderer/Resources/IndexBuffer.h"
 
 
 struct DX11MaterialSlot

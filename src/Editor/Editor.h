@@ -4,7 +4,7 @@
 #include "Scene/Scene.h"
 #include "Renderer/ViewOptions.h"
 
-#include "H2M/Renderer/Camera.h"
+#include "Renderer/Resources/Camera.h"
 
 
 /**

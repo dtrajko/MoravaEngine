@@ -1,7 +1,7 @@
 #include "Scene.h"
 
 #include "Renderer/MaterialLibrary.h" // the components' references, copied by CopyFrom
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "Core/Log.h"
 

@@ -1,9 +1,9 @@
 #pragma once
 
-#include "H2M/Core/Events/KeyEvent.h"
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Scene/EntityLegacy.h"
+#include "Core/Events/KeyEvent.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Model.h"
+#include "Legacy/Scene/EntityLegacy.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Mesh/Grid.h"

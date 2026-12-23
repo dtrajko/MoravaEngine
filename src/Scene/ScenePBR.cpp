@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "Mesh/Sphere.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #include "Shader/ShaderMain.h"
 #include "Shader/ShaderPBR.h"
 #include "Terrain/TerrainHeightMap.h"

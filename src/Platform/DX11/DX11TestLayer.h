@@ -2,13 +2,13 @@
 
 #pragma once
 
-#include "H2M/Core/Events/Event.h"
-#include "H2M/Core/Layer.h"
-#include "H2M/Core/Timestep.h"
-#include "H2M/Editor/ContentBrowserPanelH2M.h"
-#include "H2M/Editor/SceneHierarchyPanelH2M.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Scene/EntityLegacy.h"
+#include "Core/Events/Event.h"
+#include "Core/Layer.h"
+#include "Core/Timestep.h"
+#include "Legacy/Editor/ContentBrowserPanel.h"
+#include "Legacy/Editor/SceneHierarchyPanel.h"
+#include "Renderer/Resources/Model.h"
+#include "Legacy/Scene/EntityLegacy.h"
 
 #include "DX11Pipeline.h"
 #include "DX11Shader.h"
@@ -21,8 +21,8 @@
 #include "Core/MoravaLayer.h"
 #include "Core/Window.h"
 #include "Scene/AppScene.h"
-#include "Editor_Legacy/EntitySelection.h"
-#include "Editor_Legacy/MaterialEditorPanel.h"
+#include "Legacy/Editor/EntitySelection.h"
+#include "Legacy/Editor/MaterialEditorPanel.h"
 
 #include "ImGuizmo.h"
 
@@ -110,8 +110,8 @@ public:
 	static glm::vec2 s_ViewportBounds[2];
 	static bool s_AllowViewportCameraEvents; // EditorLayer (Raypicking)
 
-	static H2M::SceneHierarchyPanelH2M* s_SceneHierarchyPanel;
-	static H2M::ContentBrowserPanelH2M* s_ContentBrowserPanel;
+	static H2M::SceneHierarchyPanel* s_SceneHierarchyPanel;
+	static H2M::ContentBrowserPanel* s_ContentBrowserPanel;
 	static MaterialEditorPanel* s_MaterialEditorPanel;
 
 private:

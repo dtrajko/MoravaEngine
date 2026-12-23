@@ -4,7 +4,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Renderer/RenderPass.h"
+#include "Renderer/Resources/RenderPass.h"
 
 
 class DX11RenderPass : public H2M::RenderPass

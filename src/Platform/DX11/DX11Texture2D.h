@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "H2M/Renderer/Texture.h"
+#include "Renderer/Resources/Texture.h"
 
 #include "DX11.h"
 

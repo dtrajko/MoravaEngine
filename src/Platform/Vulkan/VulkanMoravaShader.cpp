@@ -1,7 +1,7 @@
 #include "VulkanMoravaShader.h"
 
-#include "H2M/Core/Assertions.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "Core/Assertions.h"
+#include "Renderer/Resources/RendererAPI.h"
 
 #include "Core/Log.h"
 #include "Core/Util.h"

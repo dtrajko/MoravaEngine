@@ -67,7 +67,7 @@ namespace Bindings
 	// The material set's maps, in the order of Material::Map
 	constexpr uint32_t MaterialMapCount = 6;
 
-	// The layouts made and declared to VulkanShaderH2M: before the first shader is loaded
+	// The layouts made and declared to VulkanShader: before the first shader is loaded
 	void Declare();
 	// Before the device goes
 	void Shutdown();
@@ -77,7 +77,7 @@ namespace Bindings
 	RHI::BindingLayout* GetObjectLayout();
 	// The draw constants (Include/DrawConstants.glslh: up to 128 bytes, every stage), a layout of their own in register
 	// space 3 with no resources: a pipeline made through the RHI takes it beside the sets it binds. Not declared to
-	// VulkanShaderH2M (the H2M pipelines make their push constant ranges from the shaders)
+	// VulkanShader (the H2M pipelines make their push constant ranges from the shaders)
 	RHI::BindingLayout* GetDrawLayout();
 	// The ray tracing passes' sets (compute stage): the array of all textures, and the scene for the rays, whose layout has
 	// the draw constants too (its register space is theirs). Null without ray tracing (RHI::Feature::RayQuery)

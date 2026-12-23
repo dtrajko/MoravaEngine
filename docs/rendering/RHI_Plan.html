@@ -166,8 +166,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r44c-built">R4.4c as built</a>), merged: no Vulkan is left in the renderer, and R is complete. H, the
   renames, in five PRs: H1 (the old classes give up the plain names) built 2026-12-22 on branch <code>rename-h1</code>
   (<a href="#h1-built">H1 as built</a>), merged; H2 (the core and the macros, <a href="#h2-built">as built</a>), merged;
-  H3 (the renderer and its folder, <a href="#h3-built">as built</a>), merged; H4 (the scene, its components, the models)
-  built 2026-12-23 on branch <code>rename-h4</code> (<a href="#h4-built">H4 as built</a>); then H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  H3 (the renderer and its folder, <a href="#h3-built">as built</a>), merged; H4 (the scene, its components, the models,
+  <a href="#h4-built">as built</a>), merged; H5 (the editor, the platform layer, the namespace): its first part built 2026-12-23
+  on branch <code>rename-h5</code> (<a href="#h5-built">as built</a>); then its second part, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -213,6 +214,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
     <li class="sub2"><a href="#h3-built">H3 the renderer and its folder</a></li>
     <li class="sub2"><a href="#h4-built">H4 the scene, the components and the models</a></li>
+    <li class="sub2"><a href="#h5-built">H5 the editor, the platform layer, the namespace</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1532,6 +1534,38 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2); the Outpost test
         section by section (only the 14 checks that fail on master fail) and the Racing lap (14.816 s at its first
         checkpoint).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="h5-built"><b>As built: H5, first part (2026-12-23, branch rename-h5) <a class="permalink" href="#h5-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>In two parts</b>, a commit each: the names, files and folders first, then the namespace. Removing the namespace
+        moves every line of its files one tab to the left; in one commit with the moves, Git would no longer see the files as
+        renamed, and their history would end here.</li>
+      <li><b>The folder <code>src/H2M</code> is gone.</b> Its classes in use: <code>src/Core</code> (Core and Utilities),
+        <code>src/Renderer/Resources</code>, <code>src/Platform/Vulkan</code>, <code>OpenGL</code> and <code>GLFW</code>,
+        <code>src/Scene</code> (<code>SceneCamera</code>), <code>src/Assets</code>, <code>src/Project</code>,
+        <code>src/ImGui</code>. <b><code>src/Legacy</code></b> has the rest: Hazel's scene, its scene renderers and its
+        editor panels, the C# projects, and the former <code>src/Editor_Legacy</code> (<code>Legacy/Editor</code>) and
+        <code>src/Renderer_Legacy</code> (<code>Legacy/Renderer</code>).</li>
+      <li><b>The editor's layers</b>, from <code>src/EnvMapVulkan</code> (gone too) to <code>src/Editor</code>:
+        <code>EditorLayer</code> and <code>RHIImGuiLayer</code>. The editor no longer includes Hazel's content browser.</li>
+      <li><b>The platform layer</b> loses the suffix (<code>VulkanShaderH2M</code> <code>VulkanShader</code>,
+        <code>OpenGLTexture2D_H2M</code> <code>OpenGLTexture2D</code>...). Not only the suffix: <code>VulkanH2M.h</code> is
+        <code>VulkanChecks.h</code> and <code>ImGuiH2M.h</code> <code>ImGuiProperties.h</code> (<code>vulkan.h</code> and
+        <code>imgui.h</code> would find them where file names ignore case), <code>LoadImageH2M</code>
+        <code>LoadImageFile</code> (<code>LoadImage</code> is a macro of Windows), the RHI device's <code>m_H2MDevice</code>
+        <code>m_ContextDevice</code>, <code>EditorLayerVulkanH2M</code> <code>EditorLayerVulkanLegacy</code>.
+        <code>VulkanSkyboxCube</code>, the sky's mesh, with no Vulkan in it, is the renderer's <code>SkyboxCube</code>.</li>
+      <li><b>Builds and checks</b>: only the files in <code>src/Renderer</code> itself are Vulkan-only, not those in its
+        <code>Resources</code>: <code>CMakeLists.txt</code>, <code>gcc-check.sh</code> and
+        <code>gcc-check-changed.sh</code> say so.</li>
+      <li><b>Checked</b>: built for Vulkan, OpenGL and DirectX 11; GCC (186 changed sources, 258 compiles for Vulkan and
+        OpenGL); <code>vulkan-free-check.sh</code> (91 files); synchronization validation without messages (the editor in
+        Old_Stove_Corner, the player in Bob_Lamp_Gladiator). The game tests (Outpost, Racing, Sample) run after the second
+        part.</li>
+      <li><b>Left, the second part</b>: the namespace <code>H2M</code>. Two clashes: <code>Ref</code> (Hazel's counted pointer
+        and the <code>std::shared_ptr</code> alias in <code>Core/Base.h</code>) and <code>BoneInfo</code> (the model's and the
+        old <code>SkinnedMesh</code>'s).</li>
     </ul>
   </div>
 </section>

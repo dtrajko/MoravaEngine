@@ -1,8 +1,8 @@
 #pragma once
 
-#include "H2M/Core/Ref.h"
-#include "H2M/Renderer/Framebuffer.h"
-#include "H2M/Renderer/Pipeline.h"
+#include "Core/Ref.h"
+#include "Renderer/Resources/Framebuffer.h"
+#include "Renderer/Resources/Pipeline.h"
 #include "RHI/RHIDevice.h"
 
 

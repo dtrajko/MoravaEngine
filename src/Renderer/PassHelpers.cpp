@@ -3,7 +3,7 @@
 #include "Profiler.h"
 #include "Upload.h"
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "Core/Log.h"
 
@@ -40,7 +40,7 @@ namespace PassHelpers
 
 	}
 
-	// As VulkanShaderH2M::GetSharedSampler makes them for the passes that still bind them themselves
+	// As VulkanShader::GetSharedSampler makes them for the passes that still bind them themselves
 	static void CreateSamplers()
 	{
 		RHI::Device* device = RHI::GetDevice();

@@ -10,7 +10,7 @@
 
 #include "DX11.h"
 
-#include "H2M/Renderer/Image.h"
+#include "Renderer/Resources/Image.h"
 
 
 struct DX11ImageInfo

@@ -3,10 +3,10 @@
 #include "Scene/EditorAppScene.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Scene/ComponentsLegacy.h"
-#include "H2M/Renderer/Texture.h"
-#include "H2M/Renderer/RendererAPI.h"
-#include "H2M/Project/UserPreferencesH2M.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
+#include "Renderer/Resources/Texture.h"
+#include "Renderer/Resources/RendererAPI.h"
+#include "Project/UserPreferences.h"
 
 #include "../../ImGuizmo/src/ImGuizmo.h"
 
@@ -119,7 +119,7 @@ EditorAppScene::EditorAppScene()
     SetupMaterials();
     SetupFramebuffers();
 
-    H2M::Ref<H2M::UserPreferencesH2M> userPreferences = H2M::Ref<H2M::UserPreferencesH2M>::Create();
+    H2M::Ref<H2M::UserPreferences> userPreferences = H2M::Ref<H2M::UserPreferences>::Create();
     userPreferences->FilePath = TEXTURES_DIR "/HDR/quarry_04_puresky_2k.hdr";
     Renderer::SetEnvironmentMapFile(userPreferences->FilePath); // the scene is created before the renderer's Init
 
@@ -194,12 +194,12 @@ void EditorAppScene::Update(float timestep, Window* mainWindow)
 
 void EditorAppScene::UpdateImGui(float timestep, Window* mainWindow)
 {
-    // The editor's windows: the editor layer (EnvMapVulkanEditorLayer, pushed by EditorApplication)
+    // The editor's windows: the editor layer (EditorLayer, pushed by EditorApplication)
 }
 
 void EditorAppScene::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
 {
-    // m_EnvMapVulkanEditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
+    // m_EditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
 }
 
 void EditorAppScene::OnEntitySelected(H2M::EntityLegacy entity)
@@ -212,27 +212,27 @@ void EditorAppScene::Render(Window* mainWindow, glm::mat4 projectionMatrix, std:
     std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {
-        // m_EnvMapVulkanEditorLayer->OnRenderShadow(mainWindow);
+        // m_EditorLayer->OnRenderShadow(mainWindow);
     }
 
     if (passType == "shadow_omni" && sceneSettings.enableOmniShadows) {
-        // m_EnvMapVulkanEditorLayer->OnRenderShadowOmni(mainWindow);
+        // m_EditorLayer->OnRenderShadowOmni(mainWindow);
     }
 
     if (passType == "cascaded_shadow_maps" && sceneSettings.enableCascadedShadowMaps) {
-        // m_EnvMapVulkanEditorLayer->OnRenderCascadedShadowMaps(mainWindow);
+        // m_EditorLayer->OnRenderCascadedShadowMaps(mainWindow);
     }
 
     if (passType == "water_reflection" && sceneSettings.enableWaterEffects) {
-        // m_EnvMapVulkanEditorLayer->OnRenderWaterReflection(mainWindow);
+        // m_EditorLayer->OnRenderWaterReflection(mainWindow);
     }
 
     if (passType == "water_refraction" && sceneSettings.enableWaterEffects) {
-        // m_EnvMapVulkanEditorLayer->OnRenderWaterRefraction(mainWindow);
+        // m_EditorLayer->OnRenderWaterRefraction(mainWindow);
     }
 
     if (passType == "post_processing") {
-        // m_EnvMapVulkanEditorLayer->PostProcessing(mainWindow);
+        // m_EditorLayer->PostProcessing(mainWindow);
     }
 
     // m_EnvMapEditorLayer->RenderFullscreen(mainWindow);

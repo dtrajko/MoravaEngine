@@ -1,0 +1,29 @@
+/**
+ * @package H2M
+ * @author  Yan Chernikov (TheCherno)
+ * @licence Apache License 2.0
+ */
+
+#pragma once
+
+#include "Core/Base.h"
+#include "Core/Ref.h"
+
+
+namespace H2M
+{
+
+	class UniformBuffer : public RefCounted
+	{
+	public:
+		virtual ~UniformBuffer() {}
+
+		virtual void SetData(const void* data, uint32_t size, uint32_t offset = 0) = 0;
+		virtual void RT_SetData(const void* data, uint32_t size, uint32_t offset = 0) = 0;
+		virtual uint32_t GetBinding() const = 0;
+
+		static Ref<UniformBuffer> Create(uint32_t size, uint32_t binding);
+
+	};
+
+}

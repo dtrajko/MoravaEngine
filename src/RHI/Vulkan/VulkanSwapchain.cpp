@@ -2,8 +2,8 @@
 #include "RHI/Vulkan/VulkanDevice.h"
 #include "RHI/Vulkan/VulkanTexture.h"
 
-#include "H2M/Platform/Vulkan/VulkanContextH2M.h"
-#include "H2M/Platform/Vulkan/VulkanFrameSyncH2M.h"
+#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/Vulkan/VulkanFrameSync.h"
 
 #include "Core/Log.h"
 
@@ -34,13 +34,13 @@ namespace RHI::Vulkan
 		}
 		if (m_Surface)
 		{
-			vkDestroySurfaceKHR(H2M::VulkanContextH2M::GetInstance(), m_Surface, nullptr);
+			vkDestroySurfaceKHR(H2M::VulkanContext::GetInstance(), m_Surface, nullptr);
 		}
 	}
 
 	bool VulkanSwapchain::Create()
 	{
-		const VkInstance instance = H2M::VulkanContextH2M::GetInstance();
+		const VkInstance instance = H2M::VulkanContext::GetInstance();
 		if (glfwCreateWindowSurface(instance, m_Window, nullptr, &m_Surface) != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: the window's surface not made");

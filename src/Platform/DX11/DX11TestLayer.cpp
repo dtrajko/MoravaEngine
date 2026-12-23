@@ -1,8 +1,8 @@
 #include "DX11TestLayer.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Renderer/Texture.h"
-#include "H2M/Scene/ComponentsLegacy.h"
+#include "Renderer/Resources/Texture.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
 
 #include "DX11Context.h"
 #include "DX11SwapChain.h"
@@ -41,8 +41,8 @@ float DX11TestLayer::s_ViewportHeight = 0.0f;
 glm::vec2 DX11TestLayer::s_ViewportBounds[2];
 bool DX11TestLayer::s_AllowViewportCameraEvents = true;
 
-H2M::SceneHierarchyPanelH2M* DX11TestLayer::s_SceneHierarchyPanel;
-H2M::ContentBrowserPanelH2M* DX11TestLayer::s_ContentBrowserPanel;
+H2M::SceneHierarchyPanel* DX11TestLayer::s_SceneHierarchyPanel;
+H2M::ContentBrowserPanel* DX11TestLayer::s_ContentBrowserPanel;
 MaterialEditorPanel* DX11TestLayer::s_MaterialEditorPanel;
 
 
@@ -66,9 +66,9 @@ void DX11TestLayer::OnAttach()
 
 	s_Scene = H2M::Ref<H2M::SceneLegacy>::Create();
 
-	s_SceneHierarchyPanel = new H2M::SceneHierarchyPanelH2M(s_Scene);
+	s_SceneHierarchyPanel = new H2M::SceneHierarchyPanel(s_Scene);
 
-	s_ContentBrowserPanel = new H2M::ContentBrowserPanelH2M();
+	s_ContentBrowserPanel = new H2M::ContentBrowserPanel();
 
 	s_MaterialEditorPanel = new MaterialEditorPanel();
 
@@ -124,15 +124,15 @@ void DX11TestLayer::OnAttach()
 
 	RenderObject renderObjectTerrain;
 	renderObjectTerrain.Mesh = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/PardCode/terrain.obj");
-	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/sand.jpg", true));
-	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/normal_blank.png", false));
+	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/sand.jpg", true));
+	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false));
 	renderObjectTerrain.Transform = glm::mat4(1.0f);
 	renderObjectTerrain.Transform = glm::scale(renderObjectTerrain.Transform, glm::vec3(4.0f));
 	renderObjectTerrain.PipelineType = RenderObject::PipelineType::Unlit;
 	m_RenderObjects.push_back(renderObjectTerrain);
 
 	// ---- other assets ----
-	ResourceManager::LoadTexture2D_H2M(TEXTURES_DIR "/PardCode/sky.jpg", true);
+	ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/sky.jpg", true);
 
 	// ResourceManager::LoadHazelTexture2D("Textures/PardCode/wood.jpg");
 	// ResourceManager::LoadHazelTexture2D("Textures/PardCode/normal_blank.png");

@@ -8,7 +8,7 @@
 #include "DX11SwapChain.h"
 #include "DX11Window.h"
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 // ImGui includes
 #if !defined(IMGUI_IMPL_API)
@@ -32,7 +32,7 @@ DX11ImGuiLayer::DX11ImGuiLayer()
 }
 
 DX11ImGuiLayer::DX11ImGuiLayer(const std::string& name)
-	: ImGuiLayerH2M(name)
+	: ImGuiLayer(name)
 {
 	Log::GetLogger()->info("DX11ImGuiLayer('{0}') created!", name);
 }

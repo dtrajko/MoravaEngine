@@ -6,7 +6,7 @@
 #include "Mesh/CubeSkybox.h"
 #include "Mesh/Quad.h"
 
-#include "H2M/Scene/SceneLegacy.h"
+#include "Legacy/Scene/SceneLegacy.h"
 
 
 class EnvMapSharedData

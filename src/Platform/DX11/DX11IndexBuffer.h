@@ -4,8 +4,8 @@
 
 #include "DX11.h"
 
-#include "H2M/Core/ByteBuffer.h"
-#include "H2M/Renderer/IndexBuffer.h"
+#include "Core/ByteBuffer.h"
+#include "Renderer/Resources/IndexBuffer.h"
 
 
 class DX11IndexBuffer : public H2M::IndexBuffer

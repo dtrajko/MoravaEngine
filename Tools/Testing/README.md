@@ -298,10 +298,10 @@ preview frames from the Blender scripts, or a series of captures, to look at as 
 ## vulkan-free-check.sh
 
 The renderer talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c). This lists each of its sources' includes, as the
-preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for H2M's frames in flight
-shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
-`H2M/Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
-it checks all of `src/Renderer`, the scene's files in `src/Scene` and what is left of `src/EnvMapVulkan` (89 files, one on
+preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for the frames in
+flight shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
+`Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
+it checks all of `src/Renderer`, the scene's files in `src/Scene` and the editor's layers in `src/Editor` (89 files, one on
 each processor); the CI's Linux GCC Vulkan job runs it.
 
 ```bash

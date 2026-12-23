@@ -3,8 +3,8 @@
 #include "Scene/AppScene.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Core/Events/ApplicationEvent.h"
-#include "H2M/Scene/ComponentsLegacy.h"
+#include "Core/Events/ApplicationEvent.h"
+#include "Legacy/Scene/ComponentsLegacy.h"
 
 #include "Core/Application.h"
 #include "Mesh/MeshData.h"

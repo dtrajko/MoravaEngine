@@ -4,7 +4,7 @@
 // to the Material Library, anything else opens in the system's program. Drag a file onto the viewport, the Scene
 // Hierarchy, the Inspector or a panel that takes it; drag an entity from the Scene Hierarchy here to save it as a
 // prefab in the folder shown. The folder is read again every second, so files made elsewhere show up by themselves.
-// Replaces H2M's ContentBrowserPanelH2M, which only knew the engine's folder.
+// Replaces Hazel's ContentBrowserPanel (src/Legacy/Editor), which only knew the engine's folder.
 
 
 #include "Animation/AnimatorController.h"

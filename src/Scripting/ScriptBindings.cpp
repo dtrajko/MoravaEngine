@@ -853,7 +853,7 @@ static int32_t AssetReadText(const char16_t* path, int length, char16_t* buffer,
 static int32_t AssetPreloadTexture(const char16_t* path, int length, int32_t color)
 {
 	// The path as the decals and the UI keep it: their first draw finds it in the texture cache
-	const H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D_H2M(ProjectPaths::Resolve(ToUtf8(path, length)), color != 0);
+	const H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D(ProjectPaths::Resolve(ToUtf8(path, length)), color != 0);
 	return texture && const_cast<H2M::Texture2D*>(texture.Raw())->Loaded() ? 1 : 0;
 }
 

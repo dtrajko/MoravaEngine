@@ -14,7 +14,7 @@
 
 #include "Scene/SceneLoader.h"
 
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 
 #include "Project/Project.h"
 

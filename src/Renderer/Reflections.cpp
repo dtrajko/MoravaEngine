@@ -2,7 +2,7 @@
 #include "Core/EnginePaths.h"
 
 #include "GBuffer.h"
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include <algorithm>
 #include <cmath>

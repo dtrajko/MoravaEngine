@@ -2,12 +2,12 @@
 
 #include "pch.h"
 
-#include "H2M/Editor/ContentBrowserPanelH2M.h"
-#include "H2M/Editor/SceneHierarchyPanelH2M.h"
-#include "H2M/Renderer/SceneRendererLegacy.h"
+#include "Legacy/Editor/ContentBrowserPanel.h"
+#include "Legacy/Editor/SceneHierarchyPanel.h"
+#include "Legacy/Renderer/SceneRendererLegacy.h"
 
-#include "Editor_Legacy/EntitySelection.h"
-#include "Editor_Legacy/MaterialEditorPanel.h"
+#include "Legacy/Editor/EntitySelection.h"
+#include "Legacy/Editor/MaterialEditorPanel.h"
 #include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EnvMapSharedData.h"
 #include "Framebuffer/ShadowMapLegacy.h"
@@ -177,7 +177,7 @@ public:
 	H2M::Ref<MoravaFramebuffer> m_RenderFramebuffer;
 	H2M::Ref<MoravaFramebuffer> m_PostProcessingFramebuffer;
 
-	H2M::Ref<H2M::Framebuffer> m_RenderFramebufferTempH2M;
+	H2M::Ref<H2M::Framebuffer> m_RenderFramebufferTemp;
 	// END Render Framebuffers
 
 	// BEGIN Viewport
@@ -265,8 +265,8 @@ private:
 	bool m_ReloadScriptOnPlay = true;
 
 	// Panels
-	H2M::SceneHierarchyPanelH2M* m_SceneHierarchyPanel;
-	H2M::ContentBrowserPanelH2M* m_ContentBrowserPanel;
+	H2M::SceneHierarchyPanel* m_SceneHierarchyPanel;
+	H2M::ContentBrowserPanel* m_ContentBrowserPanel;
 	MaterialEditorPanel* m_MaterialEditorPanel;
 
 	// Editor resources (BEGIN properties Hazelnut/EditorLayer)

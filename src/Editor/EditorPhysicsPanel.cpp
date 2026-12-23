@@ -5,7 +5,7 @@
 #include "Physics/ScenePhysics.h"
 #include "Project/Project.h"
 
-#include "H2M/Renderer/Camera.h"
+#include "Renderer/Resources/Camera.h"
 
 #include "imgui.h"
 

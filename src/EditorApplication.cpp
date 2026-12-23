@@ -1,14 +1,14 @@
 #include "EditorApplication.h"
 
-#include "H2M/ImGui/ImGuiLayerH2M.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "ImGui/ImGuiLayer.h"
+#include "Renderer/Resources/RendererAPI.h"
 #include "Navigation/NavMeshBuilder.h"
 #if defined(GRAPHICS_API_OPENGL)
-#include "H2M/Platform/OpenGL/OpenGLRendererH2M.h"
+#include "Platform/OpenGL/OpenGLRenderer.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 
-#include "EnvMapVulkan/EnvMapVulkanEditorLayer.h"
+#include "Editor/EditorLayer.h"
 #include "Renderer/Renderer.h"
 #include "Editor/Editor.h"
 #endif
@@ -20,92 +20,92 @@
 // The scene chosen in config.h (or by CMake's MORAVA_SCENE), and its renderer
 #if defined(SCENE_COTTAGE)
 #include "Scene/SceneCottage.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #elif defined(SCENE_EIFFEL)
 #include "Scene/SceneEiffel.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #elif defined(SCENE_SPONZA)
 #include "Scene/SceneSponza.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #elif defined(SCENE_TERRAIN)
 #include "Scene/SceneTerrain.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #elif defined(SCENE_PBR)
 #include "Scene/ScenePBR.h"
-#include "Renderer_Legacy/RendererPBR.h"
+#include "Legacy/Renderer/RendererPBR.h"
 #elif defined(SCENE_LEARN_OPENGL)
 #include "Scene/SceneJoey.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_JOLT)
 #include "Scene/SceneJolt.h"
-#include "Renderer_Legacy/RendererLegacy.h"
+#include "Legacy/Renderer/RendererLegacy.h"
 #elif defined(SCENE_INSTANCED)
 #include "Scene/SceneInstanced.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_ASTEROIDS)
 #include "Scene/SceneAsteroids.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_NANOSUIT)
 #include "Scene/SceneNanosuit.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_FRAMEBUFFERS)
 #include "Scene/SceneFramebuffers.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_CUBEMAPS)
 #include "Scene/SceneCubemaps.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_PARTICLES)
 #include "Scene/SceneParticles.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_OMNI_SHADOWS)
 #include "Scene/SceneOmniShadows.h"
-#include "Renderer_Legacy/RendererOmniShadows.h"
+#include "Legacy/Renderer/RendererOmniShadows.h"
 #elif defined(SCENE_VOXEL_TERRAIN)
 #include "Scene/SceneVoxelTerrain.h"
-#include "Renderer_Legacy/RendererVoxelTerrain.h"
+#include "Legacy/Renderer/RendererVoxelTerrain.h"
 #elif defined(SCENE_PROCEDURAL_LANDMASS)
 #include "Scene/SceneProceduralLandmass.h"
-#include "Renderer_Legacy/RendererVoxelTerrain.h"
+#include "Legacy/Renderer/RendererVoxelTerrain.h"
 #elif defined(SCENE_VOXEL_TERRAIN_SL)
 #include "Scene/SceneVoxelTerrainSL.h"
-#include "Renderer_Legacy/RendererVoxelTerrain.h"
+#include "Legacy/Renderer/RendererVoxelTerrain.h"
 #elif defined(SCENE_MARCHING_CUBES)
 #include "Scene/SceneMarchingCubes.h"
-#include "Renderer_Legacy/RendererVoxelTerrain.h"
+#include "Legacy/Renderer/RendererVoxelTerrain.h"
 #elif defined(SCENE_SSAO)
 #include "Scene/SceneSSAO.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_BLOOM)
 #include "Scene/SceneBloom.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_DEFERRED)
 #include "Scene/SceneDeferred.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_DEFERRED_OGL)
 #include "Scene/SceneDeferredOGL.h"
-#include "Renderer_Legacy/RendererDeferredOGL.h"
+#include "Legacy/Renderer/RendererDeferredOGL.h"
 #elif defined(SCENE_EDITOR)
 #include "Scene/SceneEditor.h"
-#include "Renderer_Legacy/RendererEditor.h"
+#include "Legacy/Renderer/RendererEditor.h"
 #elif defined(SCENE_EDITOR_IMGUIZMO)
 #include "Scene/SceneEditorImGuizmo.h"
-#include "Renderer_Legacy/RendererEditor.h"
+#include "Legacy/Renderer/RendererEditor.h"
 #elif defined(SCENE_ANIM_PBR)
 #include "Scene/SceneAnimPBR.h"
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_HAZEL_ENV_MAP)
 #include "Scene/SceneHazelEnvMap.h"
-#include "Renderer_Legacy/RendererECS.h"
+#include "Legacy/Renderer/RendererECS.h"
 #elif defined(SCENE_DX11)
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Scene/SceneDX11.h"
 #endif
-#include "Renderer_Legacy/RendererTrivial.h"
+#include "Legacy/Renderer/RendererTrivial.h"
 #elif defined(SCENE_ENV_MAP_VULKAN)
 #if defined(GRAPHICS_API_VULKAN)
 #include "Scene/EditorAppScene.h"
 #endif
-#include "Renderer_Legacy/RendererECS.h"
+#include "Legacy/Renderer/RendererECS.h"
 #endif
 
 
@@ -240,7 +240,7 @@ H2M::RendererAPI* EditorApplication::CreateRendererAPI()
 	switch (H2M::RendererAPI::Current())
 	{
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return new H2M::OpenGLRendererH2M();
+		case H2M::RendererAPIType::OpenGL: return new H2M::OpenGLRenderer();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 		case H2M::RendererAPIType::Vulkan:
@@ -259,9 +259,9 @@ H2M::RendererAPI* EditorApplication::CreateRendererAPI()
 	return nullptr;
 }
 
-H2M::ImGuiLayerH2M* EditorApplication::CreateImGuiLayer()
+H2M::ImGuiLayer* EditorApplication::CreateImGuiLayer()
 {
-	return H2M::ImGuiLayerH2M::Create();
+	return H2M::ImGuiLayer::Create();
 }
 
 void EditorApplication::PushLayers(Application& application)
@@ -275,7 +275,7 @@ void EditorApplication::PushLayers(Application& application)
 				case SceneName::ENV_MAP_VULKAN:
 					// The navmesh's bake (Recast) is the editor's: its self-test runs here, not with the renderer's (the player's too)
 					NavMeshBuilder::SelfTest();
-					application.PushLayer(new EnvMapVulkanEditorLayer()); // the editor (src/Editor)
+					application.PushLayer(new EditorLayer()); // the editor (src/Editor)
 					break;
 				default:
 					break;

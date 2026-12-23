@@ -4,12 +4,12 @@
 
 #include <vulkan/vulkan.h>
 
-namespace H2M { class VulkanDeviceH2M; }
+namespace H2M { class VulkanDevice; }
 
 
 /**
  * The RHI's Vulkan backend (docs/rendering/RHI_Plan.html, phase R1 on): resources made with VMA on the device of H2M's
- * VulkanContextH2M, freed by Device::RunGarbageCollection once no frame in flight uses them.
+ * VulkanContext, freed by Device::RunGarbageCollection once no frame in flight uses them.
  *
  * The helpers below reach the Vulkan objects behind RHI resources (Resource::GetNativeObject): the escape hatch of the
  * port, for the passes that still record Vulkan commands themselves (phases R1 to R3). R4 removes them with the last
@@ -19,7 +19,7 @@ namespace RHI::Vulkan
 {
 	// Phase R1: the Vulkan device the RHI works on, the one the window's context made (before RHI::CreateDevice; the
 	// renderer's context isn't registered yet then). R2 moves the device's making behind the RHI
-	void UseContextDevice(H2M::VulkanDeviceH2M* device);
+	void UseContextDevice(H2M::VulkanDevice* device);
 
 	Device* CreateDevice(const DeviceDesc& desc);
 
@@ -66,7 +66,7 @@ namespace RHI::Vulkan
 	}
 
 	// A binding layout's descriptor set layout: for the pipelines made outside the RHI whose sets are RHI binding sets
-	// (VulkanShaderH2M's declared layouts, phase R3)
+	// (VulkanShader's declared layouts, phase R3)
 	inline VkDescriptorSetLayout GetVkDescriptorSetLayout(BindingLayout* layout)
 	{
 		return layout ? layout->GetNativeObject(ObjectType::VK_DescriptorSetLayout).As<VkDescriptorSetLayout>() : VK_NULL_HANDLE;

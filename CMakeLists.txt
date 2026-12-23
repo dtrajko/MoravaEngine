@@ -294,13 +294,13 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS RELATIVE ${SRC_DIR}
 )
 
 # Only the classes of the build's graphics APIs are compiled. A source file belongs to an API by its name:
-#   Vulkan      "Vulkan" anywhere in its path        (H2M/Platform/Vulkan/, RHI/Vulkan/ ...), the renderer (Renderer/: it
-#               draws through the RHI, whose only backend so far is Vulkan's), the scene it draws (Scene/Scene, its
+#   Vulkan      "Vulkan" anywhere in its path        (Platform/Vulkan/, RHI/Vulkan/ ...), the renderer (the files in
+#               Renderer/ itself, not its Resources/: it draws through the RHI, whose only backend so far is Vulkan's), the scene it draws (Scene/Scene, its
 #               components and files) and the editor's application scene (Scene/EditorAppScene)
-#   OpenGL      a folder or file name that starts with "OpenGL"   (Platform/OpenGL/, .../OpenGLTextureH2M.cpp ...)
+#   OpenGL      a folder or file name that starts with "OpenGL"   (Platform/OpenGL/, .../OpenGLTexture.cpp ...)
 #   DirectX 11  "DX11" anywhere in its path          (Platform/DX11/, Scene/SceneDX11.cpp)
 # Every other file is shared. Shared code that names a class of one API does so inside #if defined(GRAPHICS_API_...).
-set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Renderer/|^Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\\.")
+set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Renderer/[^/]*$|^Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\\.")
 set(MORAVA_SOURCES_OF_OPENGL "(^|/)OpenGL")
 set(MORAVA_SOURCES_OF_DIRECTX11 "DX11")
 foreach(api VULKAN OPENGL DIRECTX11)
@@ -335,8 +335,8 @@ endif()
 
 # =========================================================
 # TARGETS
-#   MoravaCore    static library: what a game runs on. The platform layer (window, input, files), the H2M classes, the
-#                 renderers, the scene and its files
+#   MoravaCore    static library: what a game runs on. The platform layer (window, input, files), the renderer and
+#                 its resources, the scene and its files, and what the old paths still use of src/Legacy
 #   MoravaEngine  executable: the editor (src/Editor), the older scenes and their editors, and everything else that draws
 #                 with ImGui, on MoravaCore
 #   MoravaPlayer  executable: runs a game on MoravaCore alone, without the editor and without ImGui (src/Player; in builds
@@ -350,7 +350,7 @@ set(MORAVA_EDITOR_SOURCES
     "^main\\.cpp$"
     "^EditorApplication\\."
     "^Editor/"
-    "^Editor_Legacy/"
+    "^Legacy/Editor/"
     "^Assets/(ModelImport|ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\."  # what makes cooked files and games: a player only reads them
     "^Navigation/NavMeshBuilder\\."                # the navmesh's bake (Recast): a player loads what was baked
     "^EnvMap/EnvMap(SceneRendererLegacy|SharedData)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
@@ -359,8 +359,6 @@ set(MORAVA_EDITOR_SOURCES
     "^Mono/"
     "^Scene/(AppScene|EditorAppScene|SceneDX11)\\." # the application's modes, with ImGui windows in their base class (the OpenGL scenes: below)
     "^Camera/CameraController\\."                 # the older scenes' camera control (asks ImGui whether the viewport has the mouse)
-    "^H2M/Editor/"
-    "^H2M/ImGui/"
     "ImGuiLayer"                                  # the ImGui layers of every graphics API
     "TestLayer"                                   # the test scenes of Hazel Vulkan and DirectX 11
     "EditorLayer"

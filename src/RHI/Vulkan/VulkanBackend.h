@@ -14,7 +14,7 @@
  * passes), VulkanSwapchain.h (the window's swapchain), VulkanAccelStruct.h (ray tracing), and VulkanResources.h for the
  * small ones.
  *
- * Where it stands (docs/rendering/RHI_Plan.html): the device (on H2M's VulkanContextH2M), buffers, textures, samplers,
+ * Where it stands (docs/rendering/RHI_Plan.html): the device (on H2M's VulkanContext), buffers, textures, samplers,
  * shaders, binding layouts and sets, graphics and compute pipelines, timer queries; command lists that upload, clear,
  * copy, set states (barriers), and draw and dispatch in render passes; submissions that don't wait, freed by a timeline
  * semaphore; acceleration structures and bindless tables (R4.2). A call that isn't there yet (volatile constant buffers,

@@ -2,7 +2,7 @@
 
 #include "PassHelpers.h"
 
-#include "H2M/Renderer/Shader.h"
+#include "Renderer/Resources/Shader.h"
 
 #include "Core/Log.h"
 

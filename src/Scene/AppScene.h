@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Events/ApplicationEvent.h"
-#include "H2M/Scene/SceneLegacy.h"
+#include "Core/Events/ApplicationEvent.h"
+#include "Legacy/Scene/SceneLegacy.h"
 
 #include "Camera/FlyCamera.h"
 #include "Camera/CameraController.h"
@@ -10,8 +10,8 @@
 #include "Core/CommonValues.h"
 #include "Core/ResourceManager.h"
 #include "Core/Window.h"
-#include "Editor_Legacy/Pivot.h"
-#include "Editor_Legacy/SceneObject.h"
+#include "Legacy/Editor/Pivot.h"
+#include "Legacy/Editor/SceneObject.h"
 #include "ImGui/ImGuiWrapper.h"
 #include "Light/DirectionalLightLegacy.h"
 #include "Light/LightManager.h"
@@ -20,7 +20,7 @@
 #include "Material/MaterialLegacy.h"
 #include "Mesh/Mesh.h"
 #include "Mesh/ModelLegacy.h"
-#include "Renderer_Legacy/RendererBasic.h"
+#include "Legacy/Renderer/RendererBasic.h"
 #include "Skybox/Skybox.h"
 #include "Texture/MoravaTexture.h"
 #include "Texture/TextureLoader.h"

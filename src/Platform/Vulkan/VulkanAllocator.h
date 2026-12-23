@@ -1,0 +1,69 @@
+/**
+ * @package H2M
+ * @author  Yan Chernikov (TheCherno)
+ * @licence Apache License 2.0
+ */
+#pragma once
+
+#include "Platform/Vulkan/VulkanChecks.h"
+#include "Platform/Vulkan/VulkanDevice.h"
+
+#pragma once
+#include "VulkanMemoryAllocator/vk_mem_alloc.h"
+
+#include <string>
+
+
+namespace H2M
+{
+
+	struct GPUMemoryStats
+	{
+		uint64_t Used = 0;
+		uint64_t Free = 0;
+	};
+
+	class VulkanAllocator
+	{
+	public:
+		VulkanAllocator() = default;
+		VulkanAllocator(const std::string& tag);
+		VulkanAllocator(const Ref<VulkanDevice>& device, const std::string& tag = "");
+		~VulkanAllocator();
+
+		VmaAllocation AllocateBuffer(VkBufferCreateInfo bufferCreateInfo, VmaMemoryUsage usage, VkBuffer& outBuffer);
+		VmaAllocation AllocateImage(VkImageCreateInfo imageCreateInfo, VmaMemoryUsage usage, VkImage& outImage);
+		void Free(VmaAllocation allocation);
+		void DestroyImage(VkImage image, VmaAllocation allocation);
+		void DestroyBuffer(VkBuffer buffer, VmaAllocation allocation);
+
+		template<typename T>
+		T* MapMemory(VmaAllocation allocation)
+		{
+			T* mappedMemory;
+			vmaMapMemory(VulkanAllocator::GetVMAAllocator(), allocation, (void**)&mappedMemory);
+			return mappedMemory;
+		}
+
+		void UnmapMemory(VmaAllocation allocation);
+
+		static void DumpStats();
+		static GPUMemoryStats GetStats();
+
+		// deviceAddress: memory for a buffer created with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT (its address can be taken:
+		// what ray tracing reads vertices and indices through)
+		void Allocate(VkMemoryRequirements requirements, VkDeviceMemory* dest, VkMemoryPropertyFlags flags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+			bool deviceAddress = false);
+
+		static void Init(Ref<VulkanDevice> device);
+		static void Shutdown();
+
+		static VmaAllocator& GetVMAAllocator();
+
+	private:
+		Ref<VulkanDevice> m_Device;
+		std::string m_Tag;
+
+	};
+
+}

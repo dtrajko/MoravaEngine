@@ -6,7 +6,7 @@
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Renderer/Model.h"
+#include "Renderer/Resources/Model.h"
 #include "Physics/ScenePhysics.h"
 
 #include <glm/gtc/constants.hpp>

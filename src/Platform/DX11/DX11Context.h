@@ -1,6 +1,6 @@
 #pragma once
 
-#include "H2M/Renderer/RenderServices.h"
+#include "Renderer/Resources/RenderServices.h"
 
 #include "DX11.h"
 #include "DX11Device.h"

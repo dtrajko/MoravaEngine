@@ -2,9 +2,9 @@
 
 #pragma once
 
-#include "H2M/Renderer/Camera.h"
-#include "H2M/Renderer/Model.h"
-#include "H2M/Renderer/RendererAPI.h"
+#include "Renderer/Resources/Camera.h"
+#include "Renderer/Resources/Model.h"
+#include "Renderer/Resources/RendererAPI.h"
 
 #include "DX11Texture2D.h"
 #include "DX11ConstantBuffer.h"

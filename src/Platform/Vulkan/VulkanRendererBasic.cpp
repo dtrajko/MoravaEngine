@@ -52,7 +52,7 @@ const char* VulkanRendererBasic::RendererName()
 void VulkanRendererBasic::InitDebug()
 {
 	// Nothing to do: in Vulkan, debug output comes from the validation layers,
-	// whose messenger callback is set up by VulkanContextH2M (VulkanDebugCallback)
+	// whose messenger callback is set up by VulkanContext (VulkanDebugCallback)
 }
 
 void VulkanRendererBasic::EnableCulling()

@@ -1,0 +1,46 @@
+/**
+ * @package H2M
+ * @author  Yan Chernikov (TheCherno)
+ * @licence Apache License 2.0
+ */
+
+#define _CRT_SECURE_NO_WARNINGS
+
+#pragma once
+
+#include "ImGui/ImGuiLayer.h"
+
+#include <memory>
+
+namespace RHI
+{
+	class CommandList;
+	class ImGuiRenderer;
+}
+
+
+class RHIImGuiLayer : public H2M::ImGuiLayer
+{
+public:
+	RHIImGuiLayer();
+	RHIImGuiLayer(const std::string& name);
+	~RHIImGuiLayer();
+
+	virtual void Begin() override;
+	virtual void End() override;
+
+	virtual void OnAttach() override;
+	virtual void OnDetach() override;
+	virtual void OnUpdate(H2M::Timestep ts) override;
+	virtual void OnEvent(H2M::Event& event) override;
+	virtual void OnImGuiRender() override;
+
+	// Ends the ImGui frame (the windows built since Begin) and records it into the command list, in the window's render pass
+	static void RenderDrawData(RHI::CommandList* commandList);
+
+private:
+	float m_Time = 0.0f;
+	// ImGui's backends for the graphics API (RHI::CreateImGuiRenderer), attached to the device while the layer is
+	std::unique_ptr<RHI::ImGuiRenderer> m_Renderer;
+
+};

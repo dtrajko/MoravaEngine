@@ -1,7 +1,7 @@
 #pragma once
 
-#include "H2M/Core/Events/Event.h"
-#include "H2M/Renderer/RendererContext.h"
+#include "Core/Events/Event.h"
+#include "Renderer/Resources/RendererContext.h"
 #if defined(GRAPHICS_API_VULKAN)
 #endif
 
