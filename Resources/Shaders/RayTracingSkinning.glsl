@@ -8,7 +8,7 @@
 #version 450 core
 #extension GL_EXT_scalar_block_layout : require
 
-// H2M::AnimatedVertex, 88 bytes (scalar layout: no padding)
+// AnimatedVertex, 88 bytes (scalar layout: no padding)
 struct SkinningSourceVertex
 {
 	vec3 Position;
@@ -20,7 +20,7 @@ struct SkinningSourceVertex
 	vec4 BoneWeights;
 };
 
-// H2M::Vertex, 56 bytes: RayTracingVertex in Include/RayTracing.glslh
+// Vertex, 56 bytes: RayTracingVertex in Include/RayTracing.glslh
 struct SkinnedVertex
 {
 	vec3 Position;

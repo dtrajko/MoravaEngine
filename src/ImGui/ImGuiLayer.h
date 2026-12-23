@@ -12,23 +12,18 @@
 #include "Core/Layer.h"
 
 
-namespace H2M
+class ImGuiLayer : public Layer
 {
+public:
+	ImGuiLayer();
+	ImGuiLayer(const std::string& name);
+	virtual ~ImGuiLayer();
 
-	class ImGuiLayer : public Layer
-	{
-	public:
-		ImGuiLayer();
-		ImGuiLayer(const std::string& name);
-		virtual ~ImGuiLayer();
+	virtual void Begin() = 0;
+	virtual void End() = 0;
 
-		virtual void Begin() = 0;
-		virtual void End() = 0;
+	void SetDarkThemeColors();
 
-		void SetDarkThemeColors();
+	static ImGuiLayer* Create();
 
-		static ImGuiLayer* Create();
-
-	};
-
-}
+};

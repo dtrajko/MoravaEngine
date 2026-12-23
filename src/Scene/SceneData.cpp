@@ -33,14 +33,14 @@ namespace SceneData
 		return models;
 	}
 
-	H2M::Ref<H2M::Model> GetModel(const Scene& scene, EntityID model)
+	Ref<Model> GetModel(const Scene& scene, EntityID model)
 	{
 		if (const ModelComponent* component = scene.TryGet<ModelComponent>(model))
 		{
 			return component->Model;
 		}
 		const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model);
-		return terrain ? terrain->Model : H2M::Ref<H2M::Model>();
+		return terrain ? terrain->Model : Ref<Model>();
 	}
 
 	EntityID FindPart(const Scene& scene, EntityID model, int meshIndex)
@@ -56,18 +56,18 @@ namespace SceneData
 		return NoEntity;
 	}
 
-	std::vector<H2M::Ref<Material>> GetMeshMaterials(const Scene& scene, EntityID model)
+	std::vector<Ref<Material>> GetMeshMaterials(const Scene& scene, EntityID model)
 	{
-		H2M::Ref<H2M::Model> modelRef = GetModel(scene, model);
-		std::vector<H2M::Ref<Material>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
+		Ref<Model> modelRef = GetModel(scene, model);
+		std::vector<Ref<Material>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
 		// A terrain's chunks: its grass layer's, for what reads a material by itself (the rays, the probes; the terrain
 		// shaders mix the three layers: TerrainRenderer). An opaque one: a terrain is never glass or cut out
 		if (const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model); terrain && !scene.Has<ModelComponent>(model))
 		{
-			H2M::Ref<Material> grass = terrain->Layers[TerrainComponent::Grass].Material;
+			Ref<Material> grass = terrain->Layers[TerrainComponent::Grass].Material;
 			if (grass && grass->GetSurface() != Material::Surface::Opaque)
 			{
-				grass = H2M::Ref<Material>();
+				grass = Ref<Material>();
 			}
 			for (auto& material : materials)
 			{
@@ -93,7 +93,7 @@ namespace SceneData
 		return materials;
 	}
 
-	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::Model>& model, const H2M::Ref<H2M::MeshPart>& mesh, const glm::mat4& transform)
+	glm::mat4 GetMeshTransform(const Ref<Model>& model, const Ref<MeshPart>& mesh, const glm::mat4& transform)
 	{
 		return (model->IsSkinned() && mesh->IsRigged) ? transform * model->GetRootTransform() : transform * mesh->Transform;
 	}
@@ -361,7 +361,7 @@ namespace SceneData
 		return glm::translate(glm::mat4(1.0f), settings.Center) * glm::scale(glm::mat4(1.0f), settings.Size);
 	}
 
-	void PlaceCamera(H2M::Camera& camera, const TransformComponent& transform)
+	void PlaceCamera(Camera& camera, const TransformComponent& transform)
 	{
 		// The camera's yaw is measured from +X towards +Z (-90 looks along -Z); straight down (90) the yaw still turns it
 		// (Shooter Phase 7.2.3: a map's camera, its cut level)
@@ -375,10 +375,10 @@ namespace SceneData
 		// looks down)
 		camera.SetFront(glm::normalize(glm::vec3(std::cos(glm::radians(yaw)) * std::cos(glm::radians(pitch)),
 			-std::sin(glm::radians(pitch)), std::sin(glm::radians(yaw)) * std::cos(glm::radians(pitch)))));
-		camera.OnUpdate(H2M::Timestep(0.0f));
+		camera.OnUpdate(Timestep(0.0f));
 	}
 
-	TransformComponent GetCameraPlacement(const H2M::Camera& camera)
+	TransformComponent GetCameraPlacement(const Camera& camera)
 	{
 		// The turn around the vertical axis, kept within -180 to 180
 		float turn = std::fmod(-camera.GetYaw() - 90.0f, 360.0f);
@@ -427,7 +427,7 @@ namespace SceneData
 		return glm::normalize(glm::vec3(std::cos(yaw) * std::cos(pitch), -std::sin(pitch), std::sin(yaw) * std::cos(pitch)));
 	}
 
-	void PlaceGameCamera(H2M::Camera& camera, const Scene& scene, EntityID cameraEntity)
+	void PlaceGameCamera(Camera& camera, const Scene& scene, EntityID cameraEntity)
 	{
 		const CameraComponent* lens = scene.TryGet<CameraComponent>(cameraEntity);
 		if (!lens)
@@ -440,7 +440,7 @@ namespace SceneData
 		if (const float roll = glm::radians(scene.Get<TransformComponent>(cameraEntity).Rotation.z); roll != 0.0f)
 		{
 			camera.SetWorldUp(camera.GetUp() * std::cos(roll) - camera.GetRight() * std::sin(roll));
-			camera.OnUpdate(H2M::Timestep(0.0f));
+			camera.OnUpdate(Timestep(0.0f));
 		}
 		camera.SetPerspectiveVerticalFOV(glm::clamp(lens->FieldOfView, CameraComponent::MinFieldOfView, CameraComponent::MaxFieldOfView));
 		const float nearClip = std::max(lens->NearClip, CameraComponent::MinNearClip);

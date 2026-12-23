@@ -147,11 +147,11 @@ void RHIImGuiLayer::RenderDrawData(RHI::CommandList* commandList)
 	}
 }
 
-void RHIImGuiLayer::OnUpdate(H2M::Timestep ts)
+void RHIImGuiLayer::OnUpdate(Timestep ts)
 {
 }
 
-void RHIImGuiLayer::OnEvent(H2M::Event& event)
+void RHIImGuiLayer::OnEvent(Event& event)
 {
 }
 

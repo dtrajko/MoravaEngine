@@ -181,7 +181,7 @@ bool UIFont::Load(const std::string& filePath)
 	Log::GetLogger()->info("UI font: '{}' {} ({}x{} atlas, {} glyphs, {:.0f} ms)", filePath, m_MadeNow ? "made" : "from the cache",
 		m_AtlasWidth, m_AtlasHeight, m_Glyphs.size(), ms);
 
-	m_Atlas = H2M::Texture2D::Create(H2M::ImageFormat::RGBA, m_AtlasWidth, m_AtlasHeight, pixels.data());
+	m_Atlas = Texture2D::Create(ImageFormat::RGBA, m_AtlasWidth, m_AtlasHeight, pixels.data());
 	m_Fallback = GetGlyph('?');
 	return true;
 }

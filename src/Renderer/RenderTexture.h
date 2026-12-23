@@ -71,13 +71,13 @@ public:
 	// Changes with every new texture (SetSettings)
 	uint64_t GetRevision() const { return m_Revision; }
 
-	const H2M::Ref<H2M::Texture2D>& GetTexture() const { return m_Texture; }
+	const Ref<Texture2D>& GetTexture() const { return m_Texture; }
 
 private:
 	void CreateTexture();
 
 	std::string m_FilePath;
 	RenderTextureSettings m_Settings;
-	H2M::Ref<H2M::Texture2D> m_Texture;
+	Ref<Texture2D> m_Texture;
 	uint64_t m_Revision = 1;
 };

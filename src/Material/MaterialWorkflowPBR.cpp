@@ -99,37 +99,37 @@ void MaterialWorkflowPBR::SetupShaders()
 {
 	if (!m_ShaderEquirectangularToCubemap)
 	{
-		m_ShaderEquirectangularToCubemap = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/equirectangular_to_cubemap.fs"));
+		m_ShaderEquirectangularToCubemap = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/equirectangular_to_cubemap.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderEquirectangularToCubemap compiled [programID={0}]", m_ShaderEquirectangularToCubemap->GetProgramID());
 	}
 
 	if (!m_ShaderIrradiance)
 	{
-		m_ShaderIrradiance = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/irradiance_convolution.fs"));
+		m_ShaderIrradiance = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/irradiance_convolution.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderIrradiance compiled [programID={0}]", m_ShaderIrradiance->GetProgramID());
 	}
 
 	if (!m_ShaderPrefilter)
 	{
-		m_ShaderPrefilter = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/prefilter.fs"));
+		m_ShaderPrefilter = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/cubemap.vs", SHADERS_DIR "/PBR/prefilter.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderPrefilter compiled [programID={0}]", m_ShaderPrefilter->GetProgramID());
 	}
 
 	if (!m_ShaderBRDF)
 	{
-		m_ShaderBRDF = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/brdf.vs", SHADERS_DIR "/PBR/brdf.fs"));
+		m_ShaderBRDF = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/PBR/brdf.vs", SHADERS_DIR "/PBR/brdf.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderBRDF compiled [programID={0}]", m_ShaderBRDF->GetProgramID());
 	}
 
 	if (!m_ShaderHorizontalBlur)
 	{
-		m_ShaderHorizontalBlur = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/ThinMatrix/blur_horizontal.vs", SHADERS_DIR "/ThinMatrix/blur.fs"));
+		m_ShaderHorizontalBlur = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/ThinMatrix/blur_horizontal.vs", SHADERS_DIR "/ThinMatrix/blur.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderHorizontalBlur compiled [programID={0}]", m_ShaderHorizontalBlur->GetProgramID());
 	}
 
 	if (!m_ShaderVerticalBlur)
 	{
-		m_ShaderVerticalBlur = H2M::Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/ThinMatrix/blur_vertical.vs", SHADERS_DIR "/ThinMatrix/blur.fs"));
+		m_ShaderVerticalBlur = Ref<OpenGLMoravaShader>(MoravaShader::Create(SHADERS_DIR "/ThinMatrix/blur_vertical.vs", SHADERS_DIR "/ThinMatrix/blur.fs"));
 		Log::GetLogger()->info("MaterialWorkflowPBR: m_ShaderVerticalBlur compiled [programID={0}]", m_ShaderVerticalBlur->GetProgramID());
 	}
 }

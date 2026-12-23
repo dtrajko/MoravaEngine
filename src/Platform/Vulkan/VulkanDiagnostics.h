@@ -9,7 +9,7 @@
 #include "VulkanChecks.h"
 
 
-namespace H2M::Utils
+namespace Utils
 {
 
 	struct VulkanCheckpointData

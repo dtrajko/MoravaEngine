@@ -20,11 +20,11 @@
 
 
 glm::mat4 RendererBasic::s_ProjectionMatrix;
-std::map<std::string, H2M::Ref<MoravaShader>> RendererBasic::s_Shaders;
+std::map<std::string, Ref<MoravaShader>> RendererBasic::s_Shaders;
 std::map<std::string, int> RendererBasic::s_Uniforms;
 glm::vec4 RendererBasic::s_BgColor;
 // bool RendererBasic::s_SpirV_Enabled;
-H2M::Ref<H2M::RendererContext> RendererBasic::s_RendererContext;
+Ref<RendererContext> RendererBasic::s_RendererContext;
 
 
 RendererBasic::RendererBasic()
@@ -64,17 +64,17 @@ void RendererBasic::SetShaders()
 void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 {
 	const char* rendererName = nullptr;
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None:   return;
+		case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: rendererName = OpenGLRendererBasic::RendererName(); break;
+		case RendererAPIType::OpenGL: rendererName = OpenGLRendererBasic::RendererName(); break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: rendererName = VulkanRendererBasic::RendererName(); break;
+		case RendererAPIType::Vulkan: rendererName = VulkanRendererBasic::RendererName(); break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:   rendererName = DX11RendererBasic::RendererName(); break;
+		case RendererAPIType::DX11:   rendererName = DX11RendererBasic::RendererName(); break;
 #endif
 		default: break;
 	}
@@ -96,7 +96,7 @@ void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 void RendererBasic::AppendContextVersion(Window* window)
 {
 #if defined(GRAPHICS_API_OPENGL)
-	if (H2M::RendererAPI::Current() != H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() != RendererAPIType::OpenGL)
 	{
 		return;
 	}
@@ -119,17 +119,17 @@ void RendererBasic::AppendContextVersion(Window* window)
 
 void RendererBasic::InitDebug()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::InitDebug();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::InitDebug();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::InitDebug();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::InitDebug();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::InitDebug();
+	case RendererAPIType::DX11:   return DX11RendererBasic::InitDebug();
 #endif
 	default: break;
 	}
@@ -139,17 +139,17 @@ void RendererBasic::InitDebug()
 
 void RendererBasic::EnableCulling()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableCulling();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableCulling();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableCulling();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableCulling();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableCulling();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableCulling();
 #endif
 	default: break;
 	}
@@ -159,17 +159,17 @@ void RendererBasic::EnableCulling()
 
 void RendererBasic::DisableCulling()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableCulling();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableCulling();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableCulling();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableCulling();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableCulling();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableCulling();
 #endif
 	default: break;
 	}
@@ -179,17 +179,17 @@ void RendererBasic::DisableCulling()
 
 void RendererBasic::EnableTransparency()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableTransparency();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableTransparency();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableTransparency();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableTransparency();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableTransparency();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableTransparency();
 #endif
 	default: break;
 	}
@@ -199,17 +199,17 @@ void RendererBasic::EnableTransparency()
 
 void RendererBasic::DisableTransparency()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableTransparency();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableTransparency();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableTransparency();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableTransparency();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableTransparency();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableTransparency();
 #endif
 	default: break;
 	}
@@ -219,17 +219,17 @@ void RendererBasic::DisableTransparency()
 
 void RendererBasic::EnableDepthBuffer()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableDepthBuffer();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableDepthBuffer();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableDepthBuffer();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableDepthBuffer();
 #endif
 	default: break;
 	}
@@ -239,17 +239,17 @@ void RendererBasic::EnableDepthBuffer()
 
 void RendererBasic::DisableDepthBuffer()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableDepthBuffer();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableDepthBuffer();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableDepthBuffer();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableDepthBuffer();
 #endif
 	default: break;
 	}
@@ -259,17 +259,17 @@ void RendererBasic::DisableDepthBuffer()
 
 void RendererBasic::ClearDepthBuffer()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::ClearDepthBuffer();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::ClearDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::ClearDepthBuffer();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::ClearDepthBuffer();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::ClearDepthBuffer();
+	case RendererAPIType::DX11:   return DX11RendererBasic::ClearDepthBuffer();
 #endif
 	default: break;
 	}
@@ -279,17 +279,17 @@ void RendererBasic::ClearDepthBuffer()
 
 void RendererBasic::EnableDepthTest()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableDepthTest();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableDepthTest();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableDepthTest();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableDepthTest();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableDepthTest();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableDepthTest();
 #endif
 	default: break;
 	}
@@ -299,17 +299,17 @@ void RendererBasic::EnableDepthTest()
 
 void RendererBasic::DisableDepthTest()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableDepthTest();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableDepthTest();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableDepthTest();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableDepthTest();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableDepthTest();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableDepthTest();
 #endif
 	default: break;
 	}
@@ -319,17 +319,17 @@ void RendererBasic::DisableDepthTest()
 
 void RendererBasic::EnableMSAA()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableMSAA();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableMSAA();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableMSAA();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableMSAA();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableMSAA();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableMSAA();
 #endif
 	default: break;
 	}
@@ -339,17 +339,17 @@ void RendererBasic::EnableMSAA()
 
 void RendererBasic::DisableMSAA()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableMSAA();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableMSAA();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableMSAA();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableMSAA();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableMSAA();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableMSAA();
 #endif
 	default: break;
 	}
@@ -359,17 +359,17 @@ void RendererBasic::DisableMSAA()
 
 void RendererBasic::EnableBlend()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableBlend();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableBlend();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableBlend();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableBlend();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableBlend();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableBlend();
 #endif
 	default: break;
 	}
@@ -379,17 +379,17 @@ void RendererBasic::EnableBlend()
 
 void RendererBasic::DisableBlend()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableBlend();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableBlend();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableBlend();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableBlend();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableBlend();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableBlend();
 #endif
 	default: break;
 	}
@@ -400,17 +400,17 @@ void RendererBasic::DisableBlend()
 
 void RendererBasic::EnableWireframe()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableWireframe();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::EnableWireframe();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::EnableWireframe();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::EnableWireframe();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::EnableWireframe();
+	case RendererAPIType::DX11:   return DX11RendererBasic::EnableWireframe();
 #endif
 	default: break;
 	}
@@ -420,17 +420,17 @@ void RendererBasic::EnableWireframe()
 
 void RendererBasic::DisableWireframe()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableWireframe();
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DisableWireframe();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DisableWireframe();
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DisableWireframe();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DisableWireframe();
+	case RendererAPIType::DX11:   return DX11RendererBasic::DisableWireframe();
 #endif
 	default: break;
 	}
@@ -440,17 +440,17 @@ void RendererBasic::DisableWireframe()
 
 void RendererBasic::SetViewportSize(uint32_t width, uint32_t height)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::SetViewportSize(width, height);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::SetViewportSize(width, height);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::SetViewportSize(width, height);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::SetViewportSize(width, height);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::SetViewportSize(width, height);
+	case RendererAPIType::DX11:   return DX11RendererBasic::SetViewportSize(width, height);
 #endif
 	default: break;
 	}
@@ -460,17 +460,17 @@ void RendererBasic::SetViewportSize(uint32_t width, uint32_t height)
 
 void RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int height)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::SetDefaultFramebuffer(width, height);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::SetDefaultFramebuffer(width, height);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::SetDefaultFramebuffer(width, height);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::SetDefaultFramebuffer(width, height);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::SetDefaultFramebuffer(width, height);
+	case RendererAPIType::DX11:   return DX11RendererBasic::SetDefaultFramebuffer(width, height);
 #endif
 	default: break;
 	}
@@ -480,17 +480,17 @@ void RendererBasic::SetDefaultFramebuffer(unsigned int width, unsigned int heigh
 
 void RendererBasic::RenderPassMain(AppScene* scene, glm::mat4 projectionMatrix, Window* mainWindow)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None:   return;
+		case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
+		case RendererAPIType::OpenGL: return OpenGLRendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
+		case RendererAPIType::Vulkan: return VulkanRendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:   return DX11RendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
+		case RendererAPIType::DX11:   return DX11RendererBasic::RenderPassMain(scene, projectionMatrix, mainWindow);
 #endif
 		default: break;
 	}
@@ -506,17 +506,17 @@ void RendererBasic::Cleanup()
 
 void RendererBasic::Clear()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None:   return;
+		case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::Clear();
+		case RendererAPIType::OpenGL: return OpenGLRendererBasic::Clear();
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::Clear();
+		case RendererAPIType::Vulkan: return VulkanRendererBasic::Clear();
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:   return DX11RendererBasic::Clear();
+		case RendererAPIType::DX11:   return DX11RendererBasic::Clear();
 #endif
 		default: break;
 	}
@@ -526,17 +526,17 @@ void RendererBasic::Clear()
 
 void RendererBasic::Clear(float r, float g, float b, float a)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::None:   return;
+		case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-		case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::Clear(r, g, b, a);
+		case RendererAPIType::OpenGL: return OpenGLRendererBasic::Clear(r, g, b, a);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::Clear(r, g, b, a);
+		case RendererAPIType::Vulkan: return VulkanRendererBasic::Clear(r, g, b, a);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:   return DX11RendererBasic::Clear(r, g, b, a);
+		case RendererAPIType::DX11:   return DX11RendererBasic::Clear(r, g, b, a);
 #endif
 		default: break;
 	}
@@ -546,17 +546,17 @@ void RendererBasic::Clear(float r, float g, float b, float a)
 
 void RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation, uint32_t baseVertexLocation, void* indicesPtr)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
+	case RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(indexCount, startIndexLocation, baseVertexLocation, indicesPtr);
 #endif
 	default: break;
 	}
@@ -567,17 +567,17 @@ void RendererBasic::DrawIndexed(uint32_t indexCount, uint32_t startIndexLocation
 
 void RendererBasic::SetLineThickness(float thickness)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::SetLineThickness(thickness);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::SetLineThickness(thickness);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::SetLineThickness(thickness);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::SetLineThickness(thickness);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::SetLineThickness(thickness);
+	case RendererAPIType::DX11:   return DX11RendererBasic::SetLineThickness(thickness);
 #endif
 	default: break;
 	}
@@ -586,36 +586,36 @@ void RendererBasic::SetLineThickness(float thickness)
 }
 
 // Obsolete method in vulkan branch 237c6703 (OpenGL-specific)
-void RendererBasic::DrawIndexed(uint32_t count, H2M::PrimitiveType type, bool depthTest)
+void RendererBasic::DrawIndexed(uint32_t count, PrimitiveType type, bool depthTest)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawIndexed(count, type, depthTest);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawIndexed(count, type, depthTest);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DrawIndexed(count, type, depthTest);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DrawIndexed(count, type, depthTest);
 #endif
-		// case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(count, type, depthTest);
+		// case RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(count, type, depthTest);
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
 	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
 }
 
-void RendererBasic::DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertexCount)
+void RendererBasic::DrawLines(std::shared_ptr<VertexArray> vertexArray, uint32_t vertexCount)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawLines(vertexArray, vertexCount);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::DrawLines(vertexArray, vertexCount);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::DrawLines(vertexArray, vertexCount);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::DrawLines(vertexArray, vertexCount);
 #endif
-		// case H2M::RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(count, type, depthTest);
+		// case RendererAPIType::DX11:   return DX11RendererBasic::DrawIndexed(count, type, depthTest);
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");
@@ -624,17 +624,17 @@ void RendererBasic::DrawLines(Ref<H2M::VertexArray> vertexArray, uint32_t vertex
 
 void RendererBasic::SetLineWidth(float width)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::SetLineWidth(width);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::SetLineWidth(width);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::SetLineWidth(width);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::SetLineWidth(width);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-	case H2M::RendererAPIType::DX11:   return DX11RendererBasic::SetLineWidth(width);
+	case RendererAPIType::DX11:   return DX11RendererBasic::SetLineWidth(width);
 #endif
 	default: break;
 	}
@@ -651,16 +651,16 @@ bool RendererBasic::GetVulkanSupported()
 
 void RendererBasic::SetPolygonMode(PolygonMode polygonMode)
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-	case H2M::RendererAPIType::None:   return;
+	case RendererAPIType::None:   return;
 #if defined(GRAPHICS_API_OPENGL)
-	case H2M::RendererAPIType::OpenGL: return OpenGLRendererBasic::SetPolygonMode(polygonMode);
+	case RendererAPIType::OpenGL: return OpenGLRendererBasic::SetPolygonMode(polygonMode);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case H2M::RendererAPIType::Vulkan: return VulkanRendererBasic::SetPolygonMode(polygonMode);
+	case RendererAPIType::Vulkan: return VulkanRendererBasic::SetPolygonMode(polygonMode);
 #endif
-		// case H2M::RendererAPIType::DX11:   return DX11RendererBasic::SetPolygonMode(polygonMode);
+		// case RendererAPIType::DX11:   return DX11RendererBasic::SetPolygonMode(polygonMode);
 	default: break;
 	}
 	Log::GetLogger()->error("Unknown RendererAPI");

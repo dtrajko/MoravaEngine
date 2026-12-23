@@ -55,7 +55,7 @@ static glm::vec2 GetViewportMouseNdc()
 // World space ray from the camera through a point of the viewport (NDC)
 void GetCameraRay(float ndcX, float ndcY, glm::vec3& origin, glm::vec3& direction)
 {
-	H2M::Camera& camera = *s_Camera;
+	Camera& camera = *s_Camera;
 	glm::mat4 view = camera.GetViewMatrix();
 	glm::mat4 inverseViewProjection = glm::inverse(camera.GetProjectionMatrix() * view);
 
@@ -98,7 +98,7 @@ void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::
 
 	for (EntityID m : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::Model> model = GetModel(s_Scene, m);
+		Ref<Model> model = GetModel(s_Scene, m);
 		glm::mat4 modelTransform = s_Scene.GetWorldTransform(m);
 		auto& meshes = model->GetMeshes();
 
@@ -115,7 +115,7 @@ void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::
 				hitMesh = 0;
 				for (int s = 0; s < (int)meshes.size(); s++)
 				{
-					const H2M::AABB& box = meshes[s]->BoundingBox;
+					const AABB& box = meshes[s]->BoundingBox;
 					if (local.x >= box.Min.x && local.x <= box.Max.x && local.z >= box.Min.z && local.z <= box.Max.z)
 					{
 						hitMesh = s;
@@ -131,7 +131,7 @@ void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::
 			// Ray in the mesh's local space; the direction is not renormalized, so t is the same distance
 			// along the world ray for every mesh and the hits can be compared
 			glm::mat4 toLocal = glm::inverse(modelTransform * meshes[s]->Transform);
-			H2M::Ray ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };
+			Ray ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };
 
 			float t;
 			if (!ray.IntersectsAABB(meshes[s]->BoundingBox, t) || t < 0.0f || t >= nearestT)
@@ -1321,7 +1321,7 @@ static void ManipulatePrimarySelection()
 	// turn around it. world = model * part * T(center); after the gizmo: part = model^-1 * world * T(-center)
 	if (CanManipulateMesh(selectedModel, selectedMesh))
 	{
-		H2M::Ref<H2M::MeshPart> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
+		Ref<MeshPart> part = GetModel(s_Scene, selectedModel)->GetMeshes()[selectedMesh];
 		const glm::mat4 modelMatrix = s_Scene.GetWorldTransform(selectedModel);
 		const glm::vec3 center = (part->BoundingBox.Min + part->BoundingBox.Max) * 0.5f;
 		glm::mat4 world = modelMatrix * part->Transform * glm::translate(glm::mat4(1.0f), center);

@@ -1021,7 +1021,7 @@ namespace Terrain
 							const int gx = (int)(x0 + x), gz = (int)(z0 + z);
 							const float y = at(gx, gz);
 							const float dx = at(gx + 1, gz) - at(gx - 1, gz), dz = at(gx, gz + 1) - at(gx, gz - 1);
-							H2M::Vertex& vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
+							Vertex& vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
 							vertex.Position = glm::vec3(-half + gx * spacing, y, -half + gz * spacing);
 							vertex.Normal = glm::normalize(glm::vec3(-dx, 2.0f * spacing, -dz));
 							vertex.Tangent = glm::normalize(glm::vec3(2.0f * spacing, dx, 0.0f));
@@ -1029,7 +1029,7 @@ namespace Terrain
 							vertex.Texcoord = glm::vec2(vertex.Position.x, vertex.Position.z);
 						}
 					}
-					H2M::Index* index = &data.Indices[mesh.BaseIndex / 3];
+					Index* index = &data.Indices[mesh.BaseIndex / 3];
 					for (uint32_t z = 0; z < d; z += base)
 					{
 						for (uint32_t x = 0; x < w; x += base)
@@ -1074,7 +1074,7 @@ namespace Terrain
 						{
 							uint32_t x, z;
 							edgePoint(edge, i, x, z);
-							H2M::Vertex vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
+							Vertex vertex = data.StaticVertices[mesh.BaseVertex + gridIndex(x, z)];
 							vertex.Position.y -= depth;
 							data.StaticVertices[mesh.BaseVertex + skirtIndex(edge, x, z)] = vertex;
 						}
@@ -1091,7 +1091,7 @@ namespace Terrain
 						const uint32_t step = 1u << level;
 						if (level > shape.Base)
 						{
-							H2M::Index* surface = &data.Indices[chunk.Surface[level].BaseIndex / 3];
+							Index* surface = &data.Indices[chunk.Surface[level].BaseIndex / 3];
 							for (uint32_t z = 0; z < d; z += step)
 							{
 								for (uint32_t x = 0; x < w; x += step)
@@ -1102,7 +1102,7 @@ namespace Terrain
 								}
 							}
 						}
-						H2M::Index* skirt = &data.Indices[chunk.Skirt[level].BaseIndex / 3];
+						Index* skirt = &data.Indices[chunk.Skirt[level].BaseIndex / 3];
 						for (uint32_t edge = 0; edge < 4; edge++)
 						{
 							const uint32_t n = edge < 2 ? w : d;

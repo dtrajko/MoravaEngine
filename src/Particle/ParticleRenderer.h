@@ -23,6 +23,6 @@ public:
 
 protected:
 	Mesh* m_Mesh;
-	H2M::Ref<MoravaShader> m_Shader;
+	Ref<MoravaShader> m_Shader;
 
 };

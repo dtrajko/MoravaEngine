@@ -1,3 +1,7 @@
+// Before the engine's headers: SPIRV-Cross brings namespace spv into its own, and with the engine's ImageFormat declared
+// already, its ImageFormat would be ambiguous
+#include <spirv_glsl.hpp>
+
 #include "DX11Shader.h"
 
 #include "Core/Assertions.h"
@@ -8,7 +12,6 @@
 #include "DX11Texture2D.h"
 
 #include <shaderc/shaderc.hpp>
-#include <spirv_glsl.hpp>
 
 #include <filesystem>
 
@@ -37,8 +40,8 @@ DX11Shader::DX11Shader(const wchar_t* vertexShaderPath, const wchar_t* pixelShad
 	s_Specification.VertexShaderPath = Util::to_str(vertexShaderPath);
 	s_Specification.PixelShaderPath = Util::to_str(pixelShaderPath);
 
-	m_VertexShader = H2M::Ref<DX11VertexShader>::Create(vertexShaderPath);
-	m_PixelShader = H2M::Ref<DX11PixelShader>::Create(pixelShaderPath);
+	m_VertexShader = Ref<DX11VertexShader>::Create(vertexShaderPath);
+	m_PixelShader = Ref<DX11PixelShader>::Create(pixelShaderPath);
 }
 
 DX11Shader::~DX11Shader()
@@ -46,11 +49,11 @@ DX11Shader::~DX11Shader()
 	ClearShader();
 }
 
-H2M::Ref<DX11Shader> DX11Shader::CreateFromString(const std::string& source)
+Ref<DX11Shader> DX11Shader::CreateFromString(const std::string& source)
 {
 	Log::GetLogger()->error("DX11Shader::CreateFromString - method not implemented!");
 
-	H2M::Ref<DX11Shader> shader = H2M::Ref<DX11Shader>::Create();
+	Ref<DX11Shader> shader = Ref<DX11Shader>::Create();
 	// shader->Load(source, true);
 	return shader;
 }
@@ -183,7 +186,7 @@ void DX11Shader::Reflect(const std::string& shaderStage, const std::vector<uint3
 		if (bufferName.empty())
 			continue;
 
-		H2M::ShaderBuffer& buffer = m_Buffers[bufferName];
+		ShaderBuffer& buffer = m_Buffers[bufferName];
 		buffer.Name = bufferName;
 		buffer.Size = static_cast<uint32_t>(bufferSize);
 
@@ -196,13 +199,13 @@ void DX11Shader::Reflect(const std::string& shaderStage, const std::vector<uint3
 		for (int i = 0; i < memberCount; i++)
 		{
 			// auto type = compiler.get_type(bufferType.member_types[i]);
-			H2M::ShaderUniformType type{};
+			ShaderUniformType type{};
 			const auto& memberName = compiler.get_member_name(bufferType.self, i);
 			auto size = compiler.get_declared_struct_member_size(bufferType, i);
 			auto offset = compiler.type_struct_member_offset(bufferType, i);
 
 			std::string uniformName = bufferName + "." + memberName;
-			buffer.Uniforms[uniformName] = H2M::ShaderUniform(uniformName, type, static_cast<uint32_t>(size), offset);
+			buffer.Uniforms[uniformName] = ShaderUniform(uniformName, type, static_cast<uint32_t>(size), offset);
 		}
 	}
 
@@ -499,9 +502,9 @@ void DX11Shader::SetMat4FromRenderThread(const std::string& name, const glm::mat
 
 void DX11Shader::SetIntArray(const std::string& name, int* values, uint32_t size) {}
 
-const std::unordered_map<std::string, H2M::ShaderBuffer>& DX11Shader::GetShaderBuffers() const { static const std::unordered_map<std::string, H2M::ShaderBuffer> s_Empty; return s_Empty; }
+const std::unordered_map<std::string, ShaderBuffer>& DX11Shader::GetShaderBuffers() const { static const std::unordered_map<std::string, ShaderBuffer> s_Empty; return s_Empty; }
 
-const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& DX11Shader::GetResources() const { static const std::unordered_map<std::string, H2M::ShaderResourceDeclaration> s_Empty; return s_Empty; }
+const std::unordered_map<std::string, ShaderResourceDeclaration>& DX11Shader::GetResources() const { static const std::unordered_map<std::string, ShaderResourceDeclaration> s_Empty; return s_Empty; }
 
 void DX11Shader::AddShaderReloadedCallback(const ShaderReloadedCallback& callback) {}
 

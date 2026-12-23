@@ -418,7 +418,7 @@ static void FontAtlasView(const UIFont& font)
 			"so corners stay sharp. The shader turns the distance into coverage: text is crisp at any size from this one image.\n"
 			"Made by msdf-atlas-gen on first use and kept in a cache file (Library/FontCache of the project).");
 	}
-	if (H2M::Ref<H2M::Texture2D> atlas = font.GetAtlas()) // GetImTextureID registers it with ImGui: not const
+	if (Ref<Texture2D> atlas = font.GetAtlas()) // GetImTextureID registers it with ImGui: not const
 	{
 		const float width = std::min(ImGui::GetContentRegionAvail().x, (float)font.GetAtlasWidth());
 		const float height = width * (float)font.GetAtlasHeight() / (float)std::max(font.GetAtlasWidth(), 1u);
@@ -507,7 +507,7 @@ static void ImageControls(EntityID entity, UIImageComponent& image)
 	ImGui::BeginDisabled(image.Texture.empty() || !rect);
 	if (ImGui::Button("Native Size"))
 	{
-		H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D(image.Texture, false);
+		Ref<Texture2D> texture = ResourceManager::LoadTexture2D(image.Texture, false);
 		if (texture && texture->Loaded() && rect)
 		{
 			rect->Size = glm::vec2((float)texture->GetWidth(), (float)texture->GetHeight());

@@ -39,7 +39,7 @@ public:
 
 	virtual void SetInputMode(bool cursorEnabled) override {}
 
-	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() override { return m_RendererContext; }
+	virtual Ref<RendererContext> GetRenderContext() override { return m_RendererContext; }
 
 	virtual void OnUpdate() override;
 
@@ -119,7 +119,7 @@ private:
 	};
 
 	WindowData m_Data;
-	H2M::Ref<H2M::RendererContext> m_RendererContext;
+	Ref<RendererContext> m_RendererContext;
 
 	HWND m_HWND = nullptr; // windef.h
 

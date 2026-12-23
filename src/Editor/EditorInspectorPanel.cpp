@@ -576,7 +576,7 @@ void OnImGuiRenderWater()
 // part, and not a rigged part of a skinned model (the skeleton places those, see GetMeshTransform)
 bool CanManipulateMesh(EntityID modelEntity, int meshIndex)
 {
-	H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
+	Ref<Model> model = GetModel(s_Scene, modelEntity);
 	if (!model)
 	{
 		return false;
@@ -1343,7 +1343,7 @@ static void PhysicsControls(EntityID model)
 static void ModelPropertiesControls(EntityID selectedModel)
 {
 	const int selectedMeshIndex = GetSelectedModel() == selectedModel ? GetSelectedMeshIndex() : -1;
-	H2M::Ref<H2M::Model> model = GetModel(s_Scene, selectedModel);
+	Ref<Model> model = GetModel(s_Scene, selectedModel);
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(selectedModel);
 
 	ImGui::Separator();
@@ -1510,7 +1510,7 @@ static void ModelPropertiesControls(EntityID selectedModel)
 	const std::vector<EntityID> parts = s_Scene.GetChildren(selectedModel); // a copy: the loop below doesn't change it
 
 	// Assigns a library material to a part; the Material Editor follows if that part is selected
-	auto assignMaterial = [&](EntityID partEntity, H2M::Ref<Material> material) {
+	auto assignMaterial = [&](EntityID partEntity, Ref<Material> material) {
 		s_Scene.Get<MeshPartComponent>(partEntity).Material = material; // drawn with it from the next frame
 		if (partEntity == s_EditorSelection.GetPrimary())
 		{
@@ -1553,7 +1553,7 @@ static void ModelPropertiesControls(EntityID selectedModel)
 
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(-1.0f);
-		const H2M::Ref<Material> partMaterial = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
+		const Ref<Material> partMaterial = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
 		if (ImGui::BeginCombo("##material", partMaterial->GetName().c_str()))
 		{
 			for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)

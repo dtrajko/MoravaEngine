@@ -24,8 +24,8 @@ public:
 
 	void OnStart();
 	void OnUpdate(float ts);
-	void OnRender(FlyCamera* camera, H2M::Ref<MoravaShader> shader);
-	void DrawRotatedQuad(glm::vec3 position, glm::vec3 size, float rotation, glm::vec4 color, H2M::Ref<MoravaShader> shader);
+	void OnRender(FlyCamera* camera, Ref<MoravaShader> shader);
+	void DrawRotatedQuad(glm::vec3 position, glm::vec3 size, float rotation, glm::vec4 color, Ref<MoravaShader> shader);
 
 	void Emit(const ParticleProps& particleProps);
 private:
@@ -45,6 +45,6 @@ private:
 	std::vector<Particle> m_ParticlePool;
 	uint32_t m_PoolIndex;
 
-	H2M::Ref<MoravaShader> m_Shader;
+	Ref<MoravaShader> m_Shader;
 	Quad* m_Quad;
 };

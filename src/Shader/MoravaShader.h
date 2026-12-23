@@ -38,14 +38,14 @@ struct MoravaShaderSpecification
 };
 
 
-class MoravaShader : public H2M::Shader
+class MoravaShader : public Shader
 {
 public:
 	// the ultimate Create method that can create both MoravaShader and HazelShader shader types
-	static H2M::Ref<MoravaShader> Create(MoravaShaderSpecification moravaShaderSpecification);
-	static H2M::Ref<MoravaShader> Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile = false);
-	static H2M::Ref<MoravaShader> Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile = false);
-	static H2M::Ref<MoravaShader> Create(const char* computeLocation, bool forceCompile = false);
+	static Ref<MoravaShader> Create(MoravaShaderSpecification moravaShaderSpecification);
+	static Ref<MoravaShader> Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile = false);
+	static Ref<MoravaShader> Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile = false);
+	static Ref<MoravaShader> Create(const char* computeLocation, bool forceCompile = false);
 
 	MoravaShader();
 	MoravaShader(const char* vertexLocation, const char* fragmentLocation, bool forceCompile = false);
@@ -99,8 +99,8 @@ public:
 	virtual void Unbind();
 
 	virtual const std::string& GetName() const override { return m_Name; }
-	virtual const std::unordered_map<std::string, H2M::ShaderBuffer>& GetShaderBuffers() const override;
-	virtual const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& GetResources() const override;
+	virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override;
+	virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override;
 
 	virtual void CreateFromString(const char* vertexCode, const char* fragmentCode);
 	virtual void CreateFromFiles(const char* vertexLocation, const char* fragmentLocation);
@@ -138,12 +138,12 @@ protected:
 	const char* GetShaderTypeNameFromEnum(const GLenum shaderType);
 
 	// Vulkan Week Day 1 (removed later)
-	// virtual const H2M::ShaderUniformBufferList& GetVSRendererUniforms() const override { return m_VSRendererUniformBuffers; }
-	// virtual const H2M::ShaderUniformBufferList& GetPSRendererUniforms() const override { return m_PSRendererUniformBuffers; }
+	// virtual const ShaderUniformBufferList& GetVSRendererUniforms() const override { return m_VSRendererUniformBuffers; }
+	// virtual const ShaderUniformBufferList& GetPSRendererUniforms() const override { return m_PSRendererUniformBuffers; }
 	// virtual bool HasVSMaterialUniformBuffer() const override { return (bool)m_VSMaterialUniformBuffer; }
 	// virtual bool HasPSMaterialUniformBuffer() const override { return (bool)m_PSMaterialUniformBuffer; }
-	// virtual const H2M::ShaderUniformBufferDeclaration& GetVSMaterialUniformBuffer() const override { return *m_VSMaterialUniformBuffer; }
-	// virtual const H2M::ShaderUniformBufferDeclaration& GetPSMaterialUniformBuffer() const override { return *m_PSMaterialUniformBuffer; }
+	// virtual const ShaderUniformBufferDeclaration& GetVSMaterialUniformBuffer() const override { return *m_VSMaterialUniformBuffer; }
+	// virtual const ShaderUniformBufferDeclaration& GetPSMaterialUniformBuffer() const override { return *m_PSMaterialUniformBuffer; }
 	// virtual const ShaderResourceList& GetResources() const override { return m_Resources; }
 
 protected:
@@ -172,13 +172,13 @@ protected:
 	std::string m_ShaderFilepath_TessEvaluation;
 
 	// Temporary, before we have an asset manager
-	static std::vector<H2M::Ref<MoravaShader>> s_AllShaders;
+	static std::vector<Ref<MoravaShader>> s_AllShaders;
 
 	// Vulkan Week Day 1
-	H2M::ShaderUniformBufferList m_VSRendererUniformBuffers;
-	H2M::ShaderUniformBufferList m_PSRendererUniformBuffers;
-	H2M::Ref<H2M::ShaderUniformBufferDeclaration> m_VSMaterialUniformBuffer;
-	H2M::Ref<H2M::ShaderUniformBufferDeclaration> m_PSMaterialUniformBuffer;
+	ShaderUniformBufferList m_VSRendererUniformBuffers;
+	ShaderUniformBufferList m_PSRendererUniformBuffers;
+	Ref<ShaderUniformBufferDeclaration> m_VSMaterialUniformBuffer;
+	Ref<ShaderUniformBufferDeclaration> m_PSMaterialUniformBuffer;
 
 	static MoravaShaderSpecification s_Specification;
 

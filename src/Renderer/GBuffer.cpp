@@ -13,9 +13,9 @@
 
 static constexpr uint32_t InitialPreviousTransformCapacity = 1024; // draws
 
-void GBuffer::Create(H2M::Ref<H2M::Framebuffer> sceneFramebuffer)
+void GBuffer::Create(Ref<Framebuffer> sceneFramebuffer)
 {
-	H2M::Ref<H2M::Framebuffer> framebuffer = sceneFramebuffer;
+	Ref<Framebuffer> framebuffer = sceneFramebuffer;
 	MORAVA_CORE_ASSERT(framebuffer->GetSpecification().CopySource, "The G-buffer needs a scene framebuffer created with CopySource (its depth is stored)");
 	m_DepthFormat = framebuffer->GetRHIDepthTexture() ? framebuffer->GetRHIDepthTexture()->GetDesc().Format : RHI::Format::UNKNOWN;
 
@@ -54,9 +54,9 @@ void GBuffer::DestroyTargets()
 	m_NormalRoughness = m_Motion = m_SceneDepth = nullptr; // (freed after the frames in flight)
 }
 
-void GBuffer::Resize(H2M::Ref<H2M::Framebuffer> sceneFramebuffer)
+void GBuffer::Resize(Ref<Framebuffer> sceneFramebuffer)
 {
-	H2M::Ref<H2M::Framebuffer> framebuffer = sceneFramebuffer;
+	Ref<Framebuffer> framebuffer = sceneFramebuffer;
 	const uint32_t width = framebuffer->GetWidth(), height = framebuffer->GetHeight();
 	RHI::Texture* sceneDepth = framebuffer->GetRHIDepthTexture();
 	if (width == 0 || height == 0 || !sceneDepth ||

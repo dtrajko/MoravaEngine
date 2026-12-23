@@ -72,7 +72,7 @@ bool IsImageFile(const std::string& filepath)
 }
 
 // Number of meshes, over all loaded models, drawn with the material
-static int CountMaterialUsers(const H2M::Ref<Material>& material)
+static int CountMaterialUsers(const Ref<Material>& material)
 {
 	int count = 0;
 	s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
@@ -101,7 +101,7 @@ static void SyncSelectedMaterial()
 // (called at the start of a frame, see EditorPreFrame)
 void ApplyMaterialTexture(const PendingMaterialTexture& request)
 {
-	H2M::Ref<Material> material = request.Material;
+	Ref<Material> material = request.Material;
 	if (!material || request.Slot >= Material::MapCount)
 	{
 		return;
@@ -122,7 +122,7 @@ void ApplyMaterialTexture(const PendingMaterialTexture& request)
 	}
 
 	// Through the texture cache: an image already loaded (by a model or another material) in this slot's color space is shared
-	H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadMaterialMap(request.FilePath, Material::GetMapKind(request.Slot));
+	Ref<Texture2D> texture = ResourceManager::LoadMaterialMap(request.FilePath, Material::GetMapKind(request.Slot));
 	if (!texture || !texture->Loaded())
 	{
 		Log::GetLogger()->error("Map '{0}' could not be loaded.", request.FilePath);
@@ -136,7 +136,7 @@ void ApplyMaterialTexture(const PendingMaterialTexture& request)
 }
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::Ref<Material> material)
+void DeleteMaterial(Ref<Material> material)
 {
 	Renderer::WaitIdle(); // its descriptor set may be used by frames in flight
 
@@ -144,7 +144,7 @@ void DeleteMaterial(H2M::Ref<Material> material)
 	MaterialLibrary::Remove(material);
 	if (users > 0)
 	{
-		H2M::Ref<Material> replacement = MaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
+		Ref<Material> replacement = MaterialLibrary::GetDefaultMaterial(); // a new one if the Default was deleted
 		s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
 			if (part.Material == material)
 			{
@@ -154,7 +154,7 @@ void DeleteMaterial(H2M::Ref<Material> material)
 	}
 	if (s_SelectedMaterial == material)
 	{
-		s_SelectedMaterial = H2M::Ref<Material>();
+		s_SelectedMaterial = Ref<Material>();
 	}
 	Log::GetLogger()->info("Material '{0}' deleted ({1} meshes now use the Default material)", material->GetName(), users);
 }
@@ -168,7 +168,7 @@ void MakePartMaterialUnique(EntityID partEntity)
 	{
 		return;
 	}
-	H2M::Ref<Material> parent = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
+	Ref<Material> parent = part->Material ? part->Material : MaterialLibrary::GetDefaultMaterial();
 	part->Material = MaterialLibrary::CreateVariant(parent); // a new descriptor set: no frame in flight uses it
 	s_SelectedMaterial = part->Material;
 	Log::GetLogger()->info("Part '{0}': its material is now '{1}', a variant of '{2}'",
@@ -187,15 +187,15 @@ void OnImGuiRenderMaterialLibrary()
 	static Material* s_RenamingMaterial = nullptr;
 	static bool s_RenameNeedsFocus = false;
 	static char s_RenameBuffer[128] = "";
-	auto startRename = [](const H2M::Ref<Material>& material) {
+	auto startRename = [](const Ref<Material>& material) {
 		s_RenamingMaterial = const_cast<Material*>(material.Raw());
 		s_RenameNeedsFocus = true;
 		snprintf(s_RenameBuffer, sizeof(s_RenameBuffer), "%s", material->GetName().c_str());
 	};
 
 	// Duplicating adds to the material list, so a request from a row is carried out after the list is drawn
-	H2M::Ref<Material> duplicateRequest = H2M::Ref<Material>();
-	H2M::Ref<Material> variantRequest = H2M::Ref<Material>();
+	Ref<Material> duplicateRequest = Ref<Material>();
+	Ref<Material> variantRequest = Ref<Material>();
 
 	if (ImGui::Button("New Material"))
 	{
@@ -239,7 +239,7 @@ void OnImGuiRenderMaterialLibrary()
 		s_SaveStatus = status;
 		s_SaveStatusTime = ImGui::GetTime();
 	};
-	auto saveOne = [&setStatus](H2M::Ref<Material> material, const std::string& filepath) {
+	auto saveOne = [&setStatus](Ref<Material> material, const std::string& filepath) {
 		if (MaterialLibrary::Save(material, filepath))
 		{
 			setStatus("Saved '" + material->GetName() + "' to " + material->GetFilePath());
@@ -366,7 +366,7 @@ void OnImGuiRenderMaterialLibrary()
 	for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; row++)
 	{
 		const uint32_t m = shown[row];
-		const H2M::Ref<Material>& material = materials[m];
+		const Ref<Material>& material = materials[m];
 
 		ImGui::PushID((int)m);
 		ImVec2 rowSize(ImGui::GetContentRegionAvail().x - countColumnWidth, 0.0f);
@@ -439,7 +439,7 @@ void OnImGuiRenderMaterialLibrary()
 			std::string origin = material->GetSourceFile().empty() ? "Created in the editor" : "Imported from " + material->GetSourceFile();
 			if (material->IsVariant())
 			{
-				H2M::Ref<Material> parent = MaterialLibrary::GetParent(material);
+				Ref<Material> parent = MaterialLibrary::GetParent(material);
 				origin = "Variant of " + (parent ? "'" + parent->GetName() + "'" : std::string("a material that isn't loaded")) +
 					", " + std::to_string(material->GetOverrideCount()) + " overridden properties";
 			}
@@ -503,7 +503,7 @@ void OnImGuiRenderMaterialEditor()
 
 	SyncSelectedMaterial();
 
-	H2M::Ref<Material> material = s_SelectedMaterial;
+	Ref<Material> material = s_SelectedMaterial;
 	if (!material)
 	{
 		ImGui::TextDisabled("Select a material in the Material Library,\nor a mesh in the Scene Hierarchy or the viewport");
@@ -554,7 +554,7 @@ void OnImGuiRenderMaterialEditor()
 	// A variant: its parent, and which properties it overrides. Inherited properties are grayed out (editing one overrides
 	// it); overridden ones have a Reset button that makes them inherited again.
 	const bool variant = material->IsVariant();
-	H2M::Ref<Material> parent = MaterialLibrary::GetParent(material);
+	Ref<Material> parent = MaterialLibrary::GetParent(material);
 	if (variant)
 	{
 		ImGui::Separator();
@@ -794,7 +794,7 @@ void OnImGuiRenderMaterialEditor()
 		ImGui::Separator();
 
 		const bool mapInherited = beginProperty(Material::GetMapProperty(i));
-		H2M::Ref<H2M::Texture2D> map = material->GetMap(i);
+		Ref<Texture2D> map = material->GetMap(i);
 
 		// Thumbnail of the map; also a drop target for images from the Content Browser
 		const ImVec2 thumbnailSize(64.0f, 64.0f);
@@ -828,9 +828,9 @@ void OnImGuiRenderMaterialEditor()
 			const char* colorSpace = Material::IsColorMap(i) ? "sRGB (color data)" : "linear (raw data)";
 			if (map)
 			{
-				const H2M::ImageFormat format = map->GetFormat();
-				const char* cooked = format == H2M::ImageFormat::BC5 ? "cooked: BC5, red and green" :
-					format == H2M::ImageFormat::BC7 || format == H2M::ImageFormat::BC7_SRGB ? "cooked: BC7" : "not cooked: from the source image";
+				const ImageFormat format = map->GetFormat();
+				const char* cooked = format == ImageFormat::BC5 ? "cooked: BC5, red and green" :
+					format == ImageFormat::BC7 || format == ImageFormat::BC7_SRGB ? "cooked: BC7" : "not cooked: from the source image";
 				ImGui::SetTooltip("%s\n%s\n%u x %u, %s", map->GetPath().c_str(), colorSpace, map->GetWidth(), map->GetHeight(), cooked);
 			}
 			else

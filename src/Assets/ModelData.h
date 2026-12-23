@@ -64,9 +64,9 @@ struct ModelMaterialData
 struct ModelData
 {
 	bool IsAnimated = false; // the file has animations or a rigged mesh: AnimatedVertices, else StaticVertices
-	std::vector<H2M::Vertex> StaticVertices;
-	std::vector<H2M::AnimatedVertex> AnimatedVertices;
-	std::vector<H2M::Index> Indices;
+	std::vector<Vertex> StaticVertices;
+	std::vector<AnimatedVertex> AnimatedVertices;
+	std::vector<Index> Indices;
 	std::vector<ModelMeshData> Meshes;
 	std::vector<ModelMaterialData> Materials;
 

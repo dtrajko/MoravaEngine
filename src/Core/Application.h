@@ -15,11 +15,8 @@
 #include <vector>
 
 
-namespace H2M
-{
-	class ImGuiLayer;
-	class RendererAPI;
-}
+class ImGuiLayer;
+class RendererAPI;
 
 struct ApplicationSpecification
 {
@@ -87,10 +84,10 @@ public:
 
 	// The older scene class the main loop updates every frame, and its renderer (both nullptr: none)
 	virtual SceneProperties CreateScene() = 0;
-	// The graphics API's renderer, created by H2M::RenderServices::Init
-	virtual H2M::RendererAPI* CreateRendererAPI() = 0;
+	// The graphics API's renderer, created by RenderServices::Init
+	virtual RendererAPI* CreateRendererAPI() = 0;
 	// The ImGui layer, over the other layers (nullptr: no ImGui)
-	virtual H2M::ImGuiLayer* CreateImGuiLayer() { return nullptr; }
+	virtual ImGuiLayer* CreateImGuiLayer() { return nullptr; }
 	// The layers, once the renderer is initialized
 	virtual void PushLayers(Application& application) {}
 	// Draws the frame with the graphics API's renderer, after the layers' updates
@@ -128,10 +125,10 @@ public:
 	SceneProperties GetSceneProperties() { return m_SceneProperties; }
 	void InitializeScene(SceneProperties sceneProperties); // TODO: Initialize Scene and Renderer here
 
-	void OnEvent(H2M::Event& e);
+	void OnEvent(Event& e);
 
-	void PushLayer(H2M::Layer* layer);
-	void PushOverlay(H2M::Layer* layer);
+	void PushLayer(Layer* layer);
+	void PushOverlay(Layer* layer);
 
 	void RenderImGui(); // Hazel Vulkan Week Day 4 1:26
 	void ClassifyEvents();
@@ -167,8 +164,8 @@ public:
 	void CaptureScreenshot(const std::string& filePath);
 
 private:
-	bool OnWindowClose(H2M::WindowCloseEvent& e);
-	bool OnWindowResize(H2M::WindowResizeEvent& e);
+	bool OnWindowClose(WindowCloseEvent& e);
+	bool OnWindowResize(WindowResizeEvent& e);
 	static void LogFrameStats(std::vector<float> frameTimes, float warmup); // --frame-stats, at exit
 
 private:
@@ -187,9 +184,9 @@ private:
 	Window* m_Window;
 	bool m_Running = true;
 	bool m_Minimized = false;
-	H2M::LayerStack m_LayerStack;
+	LayerStack m_LayerStack;
 
-	H2M::ImGuiLayer* m_ImGuiLayer = nullptr;
+	ImGuiLayer* m_ImGuiLayer = nullptr;
 	bool m_EnableImGui = false; // the client has an ImGui layer (ApplicationClient::CreateImGuiLayer)
 
 	float m_TimeStep = 0; // the last frame's time, in seconds, the layers' OnUpdate gets

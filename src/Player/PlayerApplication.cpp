@@ -10,7 +10,7 @@ SceneProperties PlayerApplication::CreateScene()
 	return { nullptr, nullptr, SceneName::ENV_MAP_VULKAN };
 }
 
-H2M::RendererAPI* PlayerApplication::CreateRendererAPI()
+RendererAPI* PlayerApplication::CreateRendererAPI()
 {
 	return new Renderer();
 }

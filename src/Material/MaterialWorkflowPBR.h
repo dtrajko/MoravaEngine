@@ -67,12 +67,12 @@ private:
 	unsigned int m_BRDF_LUT_Texture;
 
 	// Shaders
-	H2M::Ref<OpenGLMoravaShader> m_ShaderEquirectangularToCubemap;
-	H2M::Ref<OpenGLMoravaShader> m_ShaderIrradiance;
-	H2M::Ref<OpenGLMoravaShader> m_ShaderPrefilter;
-	H2M::Ref<OpenGLMoravaShader> m_ShaderBRDF;
-	H2M::Ref<OpenGLMoravaShader> m_ShaderHorizontalBlur;
-	H2M::Ref<OpenGLMoravaShader> m_ShaderVerticalBlur;
+	Ref<OpenGLMoravaShader> m_ShaderEquirectangularToCubemap;
+	Ref<OpenGLMoravaShader> m_ShaderIrradiance;
+	Ref<OpenGLMoravaShader> m_ShaderPrefilter;
+	Ref<OpenGLMoravaShader> m_ShaderBRDF;
+	Ref<OpenGLMoravaShader> m_ShaderHorizontalBlur;
+	Ref<OpenGLMoravaShader> m_ShaderVerticalBlur;
 
 	uint32_t m_BlurLevel;
 	int m_HDR_Map_Width;

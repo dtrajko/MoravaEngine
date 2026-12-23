@@ -72,15 +72,15 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
-	H2M::RendererAPI::SetAPI(H2M::RendererAPIType::Vulkan);
+	RendererAPI::SetAPI(RendererAPIType::Vulkan);
 
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
-		H2M::VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
+		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
 	}
-	H2M::VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
+	VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
 	FrameLimiter::ForceOnBattery(commandLine.OnBattery);
 
 	// The project's window; without a project (a scene alone, as in tests) a window that presents without waiting for the

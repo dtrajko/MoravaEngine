@@ -54,7 +54,7 @@ bool OverlayPass::CreatePipelines(const RHI::FramebufferInfo& target)
 		{
 			desc.BindingLayouts.insert(desc.BindingLayouts.begin(), Bindings::GetObjectLayout());
 		}
-		// As the H2M pipelines drew them: no culling (the whole silhouette, all edges, also of open or single-sided meshes),
+		// As the Pipeline class drew them: no culling (the whole silhouette, all edges, also of open or single-sided meshes),
 		// blended by the color's alpha
 		desc.RenderState = PassHelpers::BlendedRenderState();
 		desc.RenderState.RasterState.FillMode = fill;
@@ -186,7 +186,7 @@ void OverlayPass::SetColorConstants(const glm::mat4& mvp, const glm::vec4& color
 	m_CommandList->SetDrawConstants(&constants, sizeof(constants));
 }
 
-void OverlayPass::DrawModel(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
+void OverlayPass::DrawModel(Ref<::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 	const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)
@@ -220,7 +220,7 @@ void OverlayPass::DrawModel(H2M::Ref<H2M::Model> model, const glm::mat4& world, 
 	}
 }
 
-void OverlayPass::DrawVectors(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
+void OverlayPass::DrawVectors(Ref<::Model> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
 	float lineLength, int colorMode, const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)

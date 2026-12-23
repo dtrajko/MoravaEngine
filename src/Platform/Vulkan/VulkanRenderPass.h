@@ -13,19 +13,15 @@
 #include "VulkanChecks.h"
 
 
-namespace H2M {
+class VulkanRenderPass : public RenderPass
+{
+public:
+	VulkanRenderPass(const RenderPassSpecification& spec);
+	virtual ~VulkanRenderPass();
 
-	class VulkanRenderPass : public RenderPass
-	{
-	public:
-		VulkanRenderPass(const RenderPassSpecification& spec);
-		virtual ~VulkanRenderPass();
+	virtual RenderPassSpecification& GetSpecification() override { return m_Specification; }
+	virtual const RenderPassSpecification& GetSpecification() const override { return m_Specification; }
 
-		virtual RenderPassSpecification& GetSpecification() override { return m_Specification; }
-		virtual const RenderPassSpecification& GetSpecification() const override { return m_Specification; }
-
-	private:
-		RenderPassSpecification m_Specification;
-	};
-
-}
+private:
+	RenderPassSpecification m_Specification;
+};

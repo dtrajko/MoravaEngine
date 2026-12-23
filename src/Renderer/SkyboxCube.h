@@ -13,8 +13,8 @@ public:
 	~SkyboxCube();
 
 public:
-	H2M::Ref<H2M::VertexBuffer> m_VertexBuffer;
-	H2M::Ref<H2M::IndexBuffer> m_IndexBuffer;
+	Ref<VertexBuffer> m_VertexBuffer;
+	Ref<IndexBuffer> m_IndexBuffer;
 
 	uint32_t m_IndexCount;
 

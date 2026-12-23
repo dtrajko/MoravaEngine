@@ -89,6 +89,6 @@ namespace ShaderCompile
 
 	void Install()
 	{
-		H2M::VulkanShader::SetCompiler(&Compile);
+		VulkanShader::SetCompiler(&Compile);
 	}
 }

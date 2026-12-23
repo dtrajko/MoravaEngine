@@ -9,27 +9,22 @@
 #include "EntityLegacy.h"
 
 
-namespace H2M
+class ScriptableEntityLegacy
 {
+public:
+	virtual ~ScriptableEntityLegacy() {}
 
-	class ScriptableEntityLegacy
+	template<typename T>
+	T& GetComponent()
 	{
-	public:
-		virtual ~ScriptableEntityLegacy() {}
+		return m_Entity.GetComponent<T>();
+	}
+protected:
+	virtual void OnCreate() {}
+	virtual void OnDestroy() {}
+	virtual void OnUpdate(Timestep ts) {}
 
-		template<typename T>
-		T& GetComponent()
-		{
-			return m_Entity.GetComponent<T>();
-		}
-	protected:
-		virtual void OnCreate() {}
-		virtual void OnDestroy() {}
-		virtual void OnUpdate(Timestep ts) {}
-
-	private:
-		EntityLegacy m_Entity;
-		friend class SceneLegacy;
-	};
-
-}
+private:
+	EntityLegacy m_Entity;
+	friend class SceneLegacy;
+};

@@ -35,7 +35,7 @@ public:
 
 	// Before the renderer draws the frame. camera: the editor's camera (the viewport's); frameTime: the last frame's time,
 	// in seconds (the game's frame, while it runs)
-	static void OnUpdate(H2M::Camera* camera, float frameTime);
+	static void OnUpdate(Camera* camera, float frameTime);
 	// The editor's windows (ImGui), built while the renderer records the window's image
 	static void OnImGuiRender();
 

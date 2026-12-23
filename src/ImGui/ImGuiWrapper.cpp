@@ -157,7 +157,7 @@ void ImGuiWrapper::DrawInputText(std::string text)
 	ImGui::InputText(text.c_str(), buffer, 32);
 }
 
-void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref<H2M::Texture2D> checkerboardTexture)
+void ImGuiWrapper::DrawMaterialUI(Ref<PBRMaterialLegacy> material, Ref<Texture2D> checkerboardTexture)
 {
 	// Display Material UUID
 	ImGui::Columns(2);
@@ -188,7 +188,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " Albedo";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetAlbedoInput().TextureMap ?
@@ -212,7 +212,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetAlbedoInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetAlbedoInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -229,9 +229,9 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// material->GetAlbedoInput().TextureMap = H2M::Texture2D::Create(filename, material->GetAlbedoInput().SRGB);
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, material->GetAlbedoInput().SRGB, false, "AlbedoMap" };
-						material->GetAlbedoInput().TextureMap = H2M::Texture2D::Create(filename, material->GetAlbedoInput().SRGB);
+						// material->GetAlbedoInput().TextureMap = Texture2D::Create(filename, material->GetAlbedoInput().SRGB);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, material->GetAlbedoInput().SRGB, false, "AlbedoMap" };
+						material->GetAlbedoInput().TextureMap = Texture2D::Create(filename, material->GetAlbedoInput().SRGB);
 					}
 				}
 			}
@@ -246,8 +246,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 				{
 					if (material->GetAlbedoInput().TextureMap)
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, material->GetAlbedoInput().SRGB, false, "AlbedoMap" };
-						material->GetAlbedoInput().TextureMap = H2M::Texture2D::Create(material->GetAlbedoInput().TextureMap->GetPath(), material->GetAlbedoInput().SRGB);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, material->GetAlbedoInput().SRGB, false, "AlbedoMap" };
+						material->GetAlbedoInput().TextureMap = Texture2D::Create(material->GetAlbedoInput().TextureMap->GetPath(), material->GetAlbedoInput().SRGB);
 					}
 				}
 			}
@@ -262,7 +262,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " Normals";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetNormalInput().TextureMap ?
@@ -286,7 +286,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetNormalInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetNormalInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -303,8 +303,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, false, false, "NormalMap" };
-						material->GetNormalInput().TextureMap = H2M::Texture2D::Create(filename, false);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, false, false, "NormalMap" };
+						material->GetNormalInput().TextureMap = Texture2D::Create(filename, false);
 					}
 				}
 			}
@@ -318,7 +318,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " Metalness";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetMetalnessInput().TextureMap ?
@@ -342,7 +342,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetMetalnessInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetMetalnessInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -359,8 +359,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, false, false, "MetalnessMap" };
-						material->GetMetalnessInput().TextureMap = H2M::Texture2D::Create(filename, false);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, false, false, "MetalnessMap" };
+						material->GetMetalnessInput().TextureMap = Texture2D::Create(filename, false);
 					}
 				}
 			}
@@ -377,7 +377,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " Roughness";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetRoughnessInput().TextureMap ?
@@ -401,7 +401,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetRoughnessInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetRoughnessInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -418,8 +418,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, false, false, "RoughnessMap" };
-						material->GetRoughnessInput().TextureMap = H2M::Texture2D::Create(filename, false);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, false, false, "RoughnessMap" };
+						material->GetRoughnessInput().TextureMap = Texture2D::Create(filename, false);
 					}
 				}
 			}
@@ -436,7 +436,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " AO";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetAOInput().TextureMap ?
@@ -460,7 +460,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetAOInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetAOInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -477,8 +477,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, false, false, "AOMap" };
-						material->GetAOInput().TextureMap = H2M::Texture2D::Create(filename, false);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, false, false, "AOMap" };
+						material->GetAOInput().TextureMap = Texture2D::Create(filename, false);
 					}
 				}
 			}
@@ -495,7 +495,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 		std::string textureLabel = material->GetName() + " Emissive";
 		if (ImGui::CollapsingHeader(textureLabel.c_str(), nullptr, ImGuiTreeNodeFlags_DefaultOpen))
 		{
-			if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+			if (RendererAPI::Current() == RendererAPIType::OpenGL)
 			{
 				ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 10));
 				ImGui::Image(material->GetEmissiveInput().TextureMap ?
@@ -519,7 +519,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					ImGui::TextUnformatted(material->GetEmissiveInput().TextureMap->GetPath().c_str());
 					ImGui::PopTextWrapPos();
 
-					if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+					if (RendererAPI::Current() == RendererAPIType::OpenGL)
 					{
 						ImGui::Image((void*)(intptr_t)material->GetEmissiveInput().TextureMap->GetImTextureID(), ImVec2(384, 384));
 					}
@@ -536,8 +536,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 					std::string filename = Util::ToUtf8(filenameW);
 					if (filename != "")
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, material->GetEmissiveInput().SRGB, false, "EmissiveMap" };
-						material->GetEmissiveInput().TextureMap = H2M::Texture2D::Create(filename, material->GetEmissiveInput().SRGB);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, material->GetEmissiveInput().SRGB, false, "EmissiveMap" };
+						material->GetEmissiveInput().TextureMap = Texture2D::Create(filename, material->GetEmissiveInput().SRGB);
 					}
 				}
 			}
@@ -551,8 +551,8 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 				{
 					if (material->GetEmissiveInput().TextureMap)
 					{
-						// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, material->GetEmissiveInput().SRGB, false, "EmissiveMap" };
-						material->GetEmissiveInput().TextureMap = H2M::Texture2D::Create(material->GetEmissiveInput().TextureMap->GetPath(), material->GetEmissiveInput().SRGB);
+						// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, material->GetEmissiveInput().SRGB, false, "EmissiveMap" };
+						material->GetEmissiveInput().TextureMap = Texture2D::Create(material->GetEmissiveInput().TextureMap->GetPath(), material->GetEmissiveInput().SRGB);
 					}
 				}
 			}
@@ -565,7 +565,7 @@ void ImGuiWrapper::DrawMaterialUI(H2M::Ref<PBRMaterialLegacy> material, H2M::Ref
 	// END PBR Textures
 }
 
-void ImGuiWrapper::DragAndDropTarget(H2M::Ref<H2M::Texture2D>& texture, bool srgb)
+void ImGuiWrapper::DragAndDropTarget(Ref<Texture2D>& texture, bool srgb)
 {
 	if (ImGui::BeginDragDropTarget())
 	{
@@ -581,8 +581,8 @@ void ImGuiWrapper::DragAndDropTarget(H2M::Ref<H2M::Texture2D>& texture, bool srg
 			std::string filename = Util::to_str(itemPath.c_str());
 			if (filename != "")
 			{
-				// H2M::TextureProperties textureProperties = { H2M::TextureWrap::Repeat, H2M::TextureFilter::Linear, true, srgb, false, "DragAndDropTarget" };
-				texture = H2M::Texture2D::Create(filename, srgb);
+				// TextureProperties textureProperties = { TextureWrap::Repeat, TextureFilter::Linear, true, srgb, false, "DragAndDropTarget" };
+				texture = Texture2D::Create(filename, srgb);
 			}
 		}
 		ImGui::EndDragDropTarget();

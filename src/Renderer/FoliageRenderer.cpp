@@ -28,8 +28,8 @@ namespace FoliageRenderer
 	struct Species
 	{
 		std::string File;
-		H2M::Ref<H2M::Model> Model;
-		std::vector<H2M::Ref<Material>> Materials; // per mesh
+		Ref<::Model> Model;
+		std::vector<Ref<Material>> Materials; // per mesh
 		glm::mat4 Local = glm::mat4(1.0f);
 		glm::vec3 BoundsMin = glm::vec3(0.0f), BoundsMax = glm::vec3(0.0f); // the meshes' boxes, in the copy's space
 
@@ -37,8 +37,8 @@ namespace FoliageRenderer
 		// k seen from k * 360 / 16 degrees about the vertical axis (0: from +z, 90: from +x). The shaders turn each card to the
 		// camera and pick its view (Include/MeshInstance.glslh), so a species' cards are one draw of its copies' transforms
 		std::string ImpostorFile;
-		H2M::Ref<H2M::Model> Impostor;
-		H2M::Ref<Material> ImpostorMaterial;
+		Ref<::Model> Impostor;
+		Ref<Material> ImpostorMaterial;
 		float ImpostorDistance = 0.0f; // the settings' (drawing only: read each frame)
 	};
 
@@ -62,7 +62,7 @@ namespace FoliageRenderer
 	static std::unordered_map<EntityID, ComponentState> s_Components;
 	static std::vector<Range> s_Ranges;     // species by species, each one's cells in order
 	static std::vector<CellBox> s_CellBoxes;
-	static H2M::Ref<H2M::VertexBuffer> s_InstanceBuffer;
+	static Ref<VertexBuffer> s_InstanceBuffer;
 	static uint64_t s_BufferKey = 0;        // what the buffer was written from (MakeBufferKey)
 	static std::vector<glm::mat4> s_Transforms; // what the instance buffer holds, kept for the main view's
 	static std::vector<glm::mat4> s_Cards;      // the same copies as their impostors' cards: each copy's own transform,
@@ -111,7 +111,7 @@ namespace FoliageRenderer
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(file);
+		Ref<::Model> model = ::Model::LoadShared(file);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the model '{1}' could not be loaded", owner, file);
@@ -127,11 +127,11 @@ namespace FoliageRenderer
 		species.Local = meshes[0]->Transform;
 		bool sameTransforms = true;
 		glm::vec3 boundsMin(1e30f), boundsMax(-1e30f);
-		for (const H2M::Ref<H2M::MeshPart>& mesh : meshes)
+		for (const Ref<MeshPart>& mesh : meshes)
 		{
 			species.Materials.push_back(MaterialLibrary::ImportModelMaterial(model, mesh->MaterialIndex));
 			sameTransforms = sameTransforms && mesh->Transform == species.Local;
-			const H2M::AABB& box = mesh->BoundingBox;
+			const AABB& box = mesh->BoundingBox;
 			for (int corner = 0; corner < 8; corner++)
 			{
 				const glm::vec3 point((corner & 1) ? box.Max.x : box.Min.x, (corner & 2) ? box.Max.y : box.Min.y, (corner & 4) ? box.Max.z : box.Min.z);
@@ -157,8 +157,8 @@ namespace FoliageRenderer
 			return;
 		}
 		species.ImpostorFile = file;
-		species.Impostor = H2M::Ref<H2M::Model>();
-		species.ImpostorMaterial = H2M::Ref<Material>();
+		species.Impostor = Ref<::Model>();
+		species.ImpostorMaterial = Ref<Material>();
 		if (file.empty())
 		{
 			return;
@@ -168,7 +168,7 @@ namespace FoliageRenderer
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' was not found", owner, file);
 			return;
 		}
-		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(file);
+		Ref<::Model> model = ::Model::LoadShared(file);
 		if (!model || model->GetMeshes().empty() || model->IsSkinned())
 		{
 			Log::GetLogger()->warn("Foliage '{0}': the impostor '{1}' could not be loaded (a model of one card: bake_impostors.py)", owner, file);
@@ -348,10 +348,10 @@ namespace FoliageRenderer
 
 		// The buffer is used by the frames in flight: replaced only when the GPU is done with them (a scatter, a moved terrain)
 		RHI::GetDevice()->WaitForIdle();
-		s_InstanceBuffer = H2M::Ref<H2M::VertexBuffer>();
+		s_InstanceBuffer = Ref<VertexBuffer>();
 		if (!transforms.empty())
 		{
-			s_InstanceBuffer = H2M::VertexBuffer::Create(transforms.data(), (uint32_t)(transforms.size() * sizeof(glm::mat4)));
+			s_InstanceBuffer = VertexBuffer::Create(transforms.data(), (uint32_t)(transforms.size() * sizeof(glm::mat4)));
 		}
 		s_Stats.Copies = (uint32_t)transforms.size();
 		s_Stats.Cells = (uint32_t)s_CellBoxes.size();
@@ -405,7 +405,7 @@ namespace FoliageRenderer
 
 	void Shutdown()
 	{
-		s_InstanceBuffer = H2M::Ref<H2M::VertexBuffer>();
+		s_InstanceBuffer = Ref<VertexBuffer>();
 		DestroyMainBuffer();
 		s_MainCount = 0;
 		s_MainTransforms.clear();

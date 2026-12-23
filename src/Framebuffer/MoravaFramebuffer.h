@@ -23,25 +23,25 @@ struct FramebufferSpecificationLegacy
 };
 
 
-class MoravaFramebuffer : public H2M::Framebuffer
+class MoravaFramebuffer : public Framebuffer
 {
 public:
-	static H2M::Ref<MoravaFramebuffer> Create(uint32_t width, uint32_t height);
-	static H2M::Ref<MoravaFramebuffer> Create(FramebufferSpecificationLegacy spec);
+	static Ref<MoravaFramebuffer> Create(uint32_t width, uint32_t height);
+	static Ref<MoravaFramebuffer> Create(FramebufferSpecificationLegacy spec);
 
-	// virtual methods from H2M::Framebuffer
+	// virtual methods from Framebuffer
 	virtual void Bind() const = 0;
 	virtual void Unbind() const = 0;
 	virtual void Resize(uint32_t width, uint32_t height, bool forceRecreate = false) = 0;
 	virtual int ReadPixel(uint32_t attachmentIndex, int x, int y) = 0;
-	virtual void AddResizeCallback(const std::function<void(H2M::Ref<H2M::Framebuffer>)>& func) = 0;
+	virtual void AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func) = 0;
 	virtual void BindTexture(uint32_t attachmentIndex = 0, uint32_t slot = 0) const = 0;
 	virtual uint32_t GetWidth() const = 0;
 	virtual uint32_t GetHeight() const = 0;
 	virtual uint32_t GetRendererID() const = 0;
-	virtual H2M::Ref<H2M::Image2D> GetImage(uint32_t attachmentIndex = 0) const = 0;
-	virtual H2M::Ref<H2M::Image2D> GetDepthImage() const = 0;
-	virtual const H2M::FramebufferSpecification& GetSpecification() const = 0;
+	virtual Ref<Image2D> GetImage(uint32_t attachmentIndex = 0) const = 0;
+	virtual Ref<Image2D> GetDepthImage() const = 0;
+	virtual const FramebufferSpecification& GetSpecification() const = 0;
 
 	// virtual methods MoravaFramebufer
 	virtual void Generate(unsigned int width, unsigned int height) = 0; // Invalidate() in Hazel
@@ -49,10 +49,10 @@ public:
 	virtual void AddDepthAttachmentSpecification(unsigned int width, unsigned int height, AttachmentType attachmentType, AttachmentFormat attachmentFormat) = 0;
 	virtual void AddColorAttachment(FramebufferSpecificationLegacy specs) = 0; // the generic one based on FramebufferSpecification
 	virtual void AddDepthAttachment(FramebufferSpecificationLegacy specs) = 0;
-	virtual H2M::Ref<FramebufferTexture> GetTextureAttachmentColor(unsigned int orderID = 0) = 0;
-	virtual H2M::Ref<Attachment> GetAttachmentDepth() = 0;
-	virtual H2M::Ref<Attachment> GetAttachmentStencil() = 0;
-	virtual H2M::Ref<Attachment> GetAttachmentDepthAndStencil() = 0;
+	virtual Ref<FramebufferTexture> GetTextureAttachmentColor(unsigned int orderID = 0) = 0;
+	virtual Ref<Attachment> GetAttachmentDepth() = 0;
+	virtual Ref<Attachment> GetAttachmentStencil() = 0;
+	virtual Ref<Attachment> GetAttachmentDepthAndStencil() = 0;
 	virtual void Bind(unsigned int width, unsigned int height) = 0;
 	virtual void Unbind(unsigned int width, unsigned int height) = 0;
 	virtual bool CheckStatus() = 0;

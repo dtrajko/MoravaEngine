@@ -25,7 +25,7 @@ namespace SceneLoader
 		return s_Extensions.find(extension) != s_Extensions.end();
 	}
 
-	static std::string GetMeshName(const H2M::Ref<H2M::MeshPart>& mesh, uint32_t index)
+	static std::string GetMeshName(const Ref<MeshPart>& mesh, uint32_t index)
 	{
 		return !mesh->MeshName.empty() ? mesh->MeshName : (!mesh->NodeName.empty() ? mesh->NodeName : "Mesh " + std::to_string(index));
 	}
@@ -38,7 +38,7 @@ namespace SceneLoader
 			return NoEntity;
 		}
 
-		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(filepath);
+		Ref<Model> model = Model::LoadShared(filepath);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->error("Model '{0}' was not loaded: no geometry found.", filepath);
@@ -61,7 +61,7 @@ namespace SceneLoader
 		std::set<Material*> usedMaterials;
 		for (uint32_t m = 0; m < (uint32_t)model->GetMeshes().size(); m++)
 		{
-			const H2M::Ref<H2M::MeshPart>& mesh = model->GetMeshes()[m];
+			const Ref<MeshPart>& mesh = model->GetMeshes()[m];
 			EntityID partEntity = scene.CreateEntity(GetMeshName(mesh, m), entity);
 			MeshPartComponent& part = scene.Add<MeshPartComponent>(partEntity);
 			part.MeshIndex = m;
@@ -87,7 +87,7 @@ namespace SceneLoader
 			Log::GetLogger()->error("Scene: model '{0}' was not found", component.FilePath);
 			return false;
 		}
-		H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(component.FilePath);
+		Ref<Model> model = Model::LoadShared(component.FilePath);
 		if (!model || model->GetMeshes().empty())
 		{
 			Log::GetLogger()->error("Scene: model '{0}' could not be loaded", component.FilePath);
@@ -124,7 +124,7 @@ namespace SceneLoader
 			// No parts in the file: one per mesh, as when the model is loaded
 			for (uint32_t m = 0; m < meshCount; m++)
 			{
-				const H2M::Ref<H2M::MeshPart>& mesh = model->GetMeshes()[m];
+				const Ref<MeshPart>& mesh = model->GetMeshes()[m];
 				EntityID partEntity = scene.CreateEntity(GetMeshName(mesh, m), entity);
 				MeshPartComponent& part = scene.Add<MeshPartComponent>(partEntity);
 				part.MeshIndex = part.SourceMeshIndex = m;
@@ -158,10 +158,10 @@ namespace SceneLoader
 			part.MeshIndex = (uint32_t)std::distance(kept.begin(), kept.find(part.SourceMeshIndex)); // its place among the kept meshes
 			part.OriginalTransform = originalTransforms[part.SourceMeshIndex];
 			part.AppliedTransform.SetMatrix(part.OriginalTransform); // the mesh keeps its exact matrix unless the part was moved
-			part.Material = H2M::Ref<Material>();
+			part.Material = Ref<Material>();
 
 			auto ref = materialRefs.find(partEntity);
-			H2M::Ref<Material> material;
+			Ref<Material> material;
 			if (ref != materialRefs.end())
 			{
 				material = MaterialLibrary::FindByID(ref->second.ID);
@@ -231,7 +231,7 @@ namespace SceneLoader
 		}
 		const double modelsMs = lap();
 		// After the loading, so that a file the last scene used too wasn't read again
-		H2M::Model::ReleaseUnusedShared();
+		Model::ReleaseUnusedShared();
 		const double releaseMs = lap();
 		LoadNavMesh(filepath, scene);
 		const double navMeshMs = lap();

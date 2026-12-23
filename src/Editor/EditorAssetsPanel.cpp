@@ -121,10 +121,10 @@ void OnImGuiRenderAssetsPanel()
 	}
 
 	// What is loaded now, and what uses it
-	const std::vector<H2M::Model::LoadedFile> loadedModels = H2M::Model::GetLoadedFiles();
+	const std::vector<Model::LoadedFile> loadedModels = Model::GetLoadedFiles();
 	const std::vector<ResourceManager::LoadedTexture> loadedTextures = ResourceManager::GetLoadedTextures();
 	uint64_t modelBytes = 0, textureBytes = 0;
-	for (const H2M::Model::LoadedFile& file : loadedModels)
+	for (const Model::LoadedFile& file : loadedModels)
 	{
 		modelBytes += file.Bytes;
 	}

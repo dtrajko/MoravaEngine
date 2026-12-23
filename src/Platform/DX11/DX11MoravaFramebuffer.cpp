@@ -189,7 +189,7 @@ void DX11MoravaFramebuffer::Release()
 void DX11MoravaFramebuffer::CreateTextureAttachmentColor(unsigned int width, unsigned int height, bool isMultisample,
 	AttachmentFormat attachmentFormat)
 {
-	//	H2M::Ref<FramebufferTexture> texture = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample,
+	//	Ref<FramebufferTexture> texture = Ref<FramebufferTexture>::Create(width, height, isMultisample,
 	//		attachmentFormat, (unsigned int)m_TextureAttachmentsColor.size());
 	//	m_TextureAttachmentsColor.push_back(texture);
 	//	
@@ -202,11 +202,11 @@ void DX11MoravaFramebuffer::CreateAttachmentDepth(unsigned int width, unsigned i
 {
 	//	if (attachmentType == AttachmentType::Texture)
 	//	{
-	//		m_AttachmentDepth = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+	//		m_AttachmentDepth = Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	//	}
 	//	else if (attachmentType == AttachmentType::Renderbuffer)
 	//	{
-	//		m_AttachmentDepth = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+	//		m_AttachmentDepth = Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 	//	}
 }
 
@@ -215,11 +215,11 @@ void DX11MoravaFramebuffer::CreateAttachmentStencil(unsigned int width, unsigned
 {
 	if (attachmentType == AttachmentType::Texture)
 	{
-		m_AttachmentStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentStencil = Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	}
 	else if (attachmentType == AttachmentType::Renderbuffer)
 	{
-		m_AttachmentStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentStencil = Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 	}
 }
 
@@ -228,11 +228,11 @@ void DX11MoravaFramebuffer::CreateAttachmentDepthAndStencil(unsigned int width, 
 {
 	if (attachmentType == AttachmentType::Texture)
 	{
-		m_AttachmentDepthAndStencil = H2M::Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
+		m_AttachmentDepthAndStencil = Ref<FramebufferTexture>::Create(width, height, isMultisample, attachmentFormat, 0);
 	}
 	else if (attachmentType == AttachmentType::Renderbuffer)
 	{
-		m_AttachmentDepthAndStencil = H2M::Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
+		m_AttachmentDepthAndStencil = Ref<Renderbuffer>::Create(width, height, attachmentFormat, 0, m_FBO);
 	}
 }
 
@@ -274,7 +274,7 @@ bool DX11MoravaFramebuffer::CheckStatus()
 	return false;
 }
 
-H2M::Ref<FramebufferTexture> DX11MoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
+Ref<FramebufferTexture> DX11MoravaFramebuffer::GetTextureAttachmentColor(unsigned int orderID)
 {
 	if (m_TextureAttachmentsColor.size() < (size_t)orderID + 1)
 	{
@@ -285,7 +285,7 @@ H2M::Ref<FramebufferTexture> DX11MoravaFramebuffer::GetTextureAttachmentColor(un
 	return m_TextureAttachmentsColor.at(orderID);
 }
 
-H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepth()
+Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepth()
 {
 	if (!m_AttachmentDepth)
 	{
@@ -295,7 +295,7 @@ H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepth()
 	return m_AttachmentDepth;
 }
 
-H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentStencil()
+Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentStencil()
 {
 	if (!m_AttachmentStencil)
 	{
@@ -304,7 +304,7 @@ H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentStencil()
 	return m_AttachmentStencil;
 }
 
-H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepthAndStencil()
+Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepthAndStencil()
 {
 	if (!m_AttachmentDepthAndStencil)
 	{
@@ -314,7 +314,7 @@ H2M::Ref<Attachment> DX11MoravaFramebuffer::GetAttachmentDepthAndStencil()
 	return m_AttachmentDepthAndStencil;
 }
 
-H2M::Ref<MoravaFramebuffer> DX11MoravaFramebuffer::Create(const FramebufferSpecificationLegacy& spec)
+Ref<MoravaFramebuffer> DX11MoravaFramebuffer::Create(const FramebufferSpecificationLegacy& spec)
 {
 	return MoravaFramebuffer::Create(spec);
 }
@@ -365,27 +365,27 @@ uint32_t DX11MoravaFramebuffer::GetRendererID() const
 	return m_FBO;
 }
 
-H2M::Ref<H2M::Image2D> DX11MoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
+Ref<Image2D> DX11MoravaFramebuffer::GetImage(uint32_t attachmentIndex) const
 {
-	return H2M::Ref<H2M::Image2D>();
+	return Ref<Image2D>();
 }
 
-H2M::Ref<H2M::Image2D> DX11MoravaFramebuffer::GetDepthImage() const
+Ref<Image2D> DX11MoravaFramebuffer::GetDepthImage() const
 {
-	return H2M::Ref<H2M::Image2D>();
+	return Ref<Image2D>();
 }
 
 //	uint32_t DX11MoravaFramebuffer::GetColorAttachmentRendererID() const
 //	{
-//		return H2M::RendererID();
+//		return RendererID();
 //	}
 
 //	uint32_t DX11MoravaFramebuffer::GetDepthAttachmentRendererID() const
 //	{
-//		return H2M::RendererID();
+//		return RendererID();
 //	}
 
-const H2M::FramebufferSpecification& DX11MoravaFramebuffer::GetSpecification() const
+const FramebufferSpecification& DX11MoravaFramebuffer::GetSpecification() const
 {
 	return m_HazelFramebufferSpecs;
 }

@@ -68,7 +68,7 @@ namespace RHI::Vulkan
 			break;
 		}
 
-		const VkResult result = vmaCreateBuffer(H2M::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &m_Buffer, &m_Allocation,
+		const VkResult result = vmaCreateBuffer(::VulkanAllocator::GetVMAAllocator(), &bufferInfo, &allocationInfo, &m_Buffer, &m_Allocation,
 			&m_AllocationInfo);
 		if (result != VK_SUCCESS)
 		{
@@ -90,7 +90,7 @@ namespace RHI::Vulkan
 	{
 		if (m_Buffer)
 		{
-			vmaDestroyBuffer(H2M::VulkanAllocator::GetVMAAllocator(), m_Buffer, m_Allocation);
+			vmaDestroyBuffer(::VulkanAllocator::GetVMAAllocator(), m_Buffer, m_Allocation);
 			m_Buffer = VK_NULL_HANDLE;
 			m_Allocation = nullptr;
 		}
@@ -580,7 +580,7 @@ namespace RHI::Vulkan
 		// as the shim counts: the pass that copies descriptors from a set (the probes CopyFrameSet) copies again after any write, and a new
 		// set may get the handle of one freed before
 		(vkUpdateDescriptorSets)(device, (uint32_t)writes.size(), writes.data(), 0, nullptr);
-		H2M::VulkanFrameSync::CountDescriptorUpdate();
+		::VulkanFrameSync::CountDescriptorUpdate();
 		return true;
 	}
 

@@ -38,7 +38,7 @@ void SSAO::Create()
 	// The ray-traced occlusion: a shader that only compiles for a device with ray tracing, so it is loaded here
 	if (Bindings::GetRayTracingLayout())
 	{
-		H2M::RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAORayTraced.glsl");
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAORayTraced.glsl");
 		m_RayTracedPass.Create("SSAORayTraced", 2, { SharedSampler::LinearRepeat }, true);
 	}
 }

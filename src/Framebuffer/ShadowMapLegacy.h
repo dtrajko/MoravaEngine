@@ -7,7 +7,7 @@
 #include <stdio.h>
 
 
-class ShadowMapLegacy : public H2M::RefCounted
+class ShadowMapLegacy : public RefCounted
 {
 public:
 	ShadowMapLegacy();

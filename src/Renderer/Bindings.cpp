@@ -104,14 +104,14 @@ namespace Bindings
 			s_RayTracingLayout = device->CreateBindingLayout(rayTracing);
 		}
 
-		H2M::Shader::DeclareSharedSetLayout(FrameSetIndex, s_FrameLayout.Get());
-		H2M::Shader::DeclareSharedSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
-		H2M::Shader::DeclareSharedSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
+		Shader::DeclareSharedSetLayout(FrameSetIndex, s_FrameLayout.Get());
+		Shader::DeclareSharedSetLayout(MaterialSetIndex, s_MaterialLayout.Get());
+		Shader::DeclareSharedSetLayout(ObjectSetIndex, s_ObjectLayout.Get());
 	}
 
 	void Shutdown()
 	{
-		H2M::Shader::ClearSharedSetLayouts();
+		Shader::ClearSharedSetLayouts();
 		s_FrameLayout = s_MaterialLayout = s_ObjectLayout = s_DrawLayout = s_TextureTableLayout = s_RayTracingLayout = nullptr;
 	}
 

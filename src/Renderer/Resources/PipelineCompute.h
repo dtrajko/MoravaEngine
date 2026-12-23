@@ -11,18 +11,13 @@
 #include "Renderer/Resources/RenderCommandBuffer.h"
 
 
-namespace H2M
+class PipelineCompute : public RefCounted
 {
+public:
+	virtual void Begin(Ref<RenderCommandBuffer> renderCommandBuffer = Ref<RenderCommandBuffer>()) = 0;
+	virtual void End() = 0;
 
-	class PipelineCompute : public RefCounted
-	{
-	public:
-		virtual void Begin(Ref<RenderCommandBuffer> renderCommandBuffer = Ref<RenderCommandBuffer>()) = 0;
-		virtual void End() = 0;
+	virtual Ref<Shader> GetShader() = 0;
 
-		virtual Ref<Shader> GetShader() = 0;
-
-		static Ref<PipelineCompute> Create(Ref<Shader> computeShader);
-	};
-
-}
+	static Ref<PipelineCompute> Create(Ref<Shader> computeShader);
+};

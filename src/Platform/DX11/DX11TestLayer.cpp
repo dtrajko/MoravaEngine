@@ -17,12 +17,12 @@
 
 std::shared_ptr<DX11CameraFP> DX11TestLayer::s_Camera;
 glm::vec2 DX11TestLayer::s_StartMousePosition;
-H2M::Ref<DX11Mesh> DX11TestLayer::s_Mesh;
-H2M::Ref<H2M::Model> DX11TestLayer::s_MeshLight;
-H2M::Ref<H2M::Model> DX11TestLayer::s_SkyboxSphere;
+Ref<DX11Mesh> DX11TestLayer::s_Mesh;
+Ref<Model> DX11TestLayer::s_MeshLight;
+Ref<Model> DX11TestLayer::s_SkyboxSphere;
 // Render meshes with materials
 std::vector<RenderObject> DX11TestLayer::s_RenderObjectsWithMaterials;
-std::vector<H2M::Ref<DX11Material>> DX11TestLayer::s_ListMaterials;
+std::vector<Ref<DX11Material>> DX11TestLayer::s_ListMaterials;
 
 ImGuizmo::OPERATION DX11TestLayer::s_ImGuizmoType;
 
@@ -32,7 +32,7 @@ bool DX11TestLayer::s_ShowWindowSceneHierarchy = true;
 bool DX11TestLayer::s_ShowWindowAssetManager = true;
 bool DX11TestLayer::s_ShowWindowMaterialEditor = true;
 
-H2M::Ref<H2M::SceneLegacy> DX11TestLayer::s_Scene;
+Ref<SceneLegacy> DX11TestLayer::s_Scene;
 
 glm::mat4 DX11TestLayer::s_CurrentlySelectedTransform;
 
@@ -41,8 +41,8 @@ float DX11TestLayer::s_ViewportHeight = 0.0f;
 glm::vec2 DX11TestLayer::s_ViewportBounds[2];
 bool DX11TestLayer::s_AllowViewportCameraEvents = true;
 
-H2M::SceneHierarchyPanel* DX11TestLayer::s_SceneHierarchyPanel;
-H2M::ContentBrowserPanel* DX11TestLayer::s_ContentBrowserPanel;
+SceneHierarchyPanel* DX11TestLayer::s_SceneHierarchyPanel;
+ContentBrowserPanel* DX11TestLayer::s_ContentBrowserPanel;
 MaterialEditorPanel* DX11TestLayer::s_MaterialEditorPanel;
 
 
@@ -64,11 +64,11 @@ void DX11TestLayer::OnAttach()
 {
 	DX11InputSystem::Get()->AddListener(this);
 
-	s_Scene = H2M::Ref<H2M::SceneLegacy>::Create();
+	s_Scene = Ref<SceneLegacy>::Create();
 
-	s_SceneHierarchyPanel = new H2M::SceneHierarchyPanel(s_Scene);
+	s_SceneHierarchyPanel = new SceneHierarchyPanel(s_Scene);
 
-	s_ContentBrowserPanel = new H2M::ContentBrowserPanel();
+	s_ContentBrowserPanel = new ContentBrowserPanel();
 
 	s_MaterialEditorPanel = new MaterialEditorPanel();
 
@@ -76,11 +76,11 @@ void DX11TestLayer::OnAttach()
 
 	DX11InputSystem::Get()->ShowCursor(m_ShowMouseCursor = true);
 
-	H2M::Ref<H2M::Model> meshSphere = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/PardCode/sphere_hq.obj");
+	Ref<Model> meshSphere = Ref<Model>::Create(MODELS_DIR "/PardCode/sphere_hq.obj");
 
 	/*
 	RenderObject renderObjectGladiator;
-	renderObjectGladiator.Mesh = H2M::Ref<H2M::Model>::Create("Models/Gladiator/Gladiator.fbx");
+	renderObjectGladiator.Mesh = Ref<Model>::Create("Models/Gladiator/Gladiator.fbx");
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_weapon_BaseColor.jpg"));
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_weapon_Normal.jpg"));
 	renderObjectGladiator.Textures.push_back(ResourceManager::LoadHazelTexture2D("Models/Gladiator/Gladiator_BaseColor.jpg"));
@@ -92,7 +92,7 @@ void DX11TestLayer::OnAttach()
 	m_RenderObjects.push_back(renderObjectGladiator);
 
 	RenderObject renderObjectCerberus;
-	renderObjectCerberus.Mesh = H2M::Ref<H2M::Model>::Create("Models/Cerberus/CerberusMaterials.fbx");
+	renderObjectCerberus.Mesh = Ref<Model>::Create("Models/Cerberus/CerberusMaterials.fbx");
 	renderObjectCerberus.Textures.push_back(renderObjectCerberus.Mesh->GetTextures().at(0));
 	renderObjectCerberus.Textures.push_back(renderObjectCerberus.Mesh->GetTextures().at(1));
 	renderObjectCerberus.Transform = glm::mat4(1.0f);
@@ -123,7 +123,7 @@ void DX11TestLayer::OnAttach()
 	*/
 
 	RenderObject renderObjectTerrain;
-	renderObjectTerrain.Mesh = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/PardCode/terrain.obj");
+	renderObjectTerrain.Mesh = Ref<Model>::Create(MODELS_DIR "/PardCode/terrain.obj");
 	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/sand.jpg", true));
 	renderObjectTerrain.Textures.push_back(ResourceManager::LoadTexture2D(TEXTURES_DIR "/PardCode/normal_blank.png", false));
 	renderObjectTerrain.Transform = glm::mat4(1.0f);
@@ -146,17 +146,17 @@ void DX11TestLayer::OnAttach()
 	// ResourceManager::LoadHazelTexture2D("Textures/container/container2.png");
 	// ResourceManager::LoadHazelTexture2D("Textures/container/container2_normal.png");
 
-	s_Mesh = H2M::Ref<DX11Mesh>::Create(L"" MODELS_DIR "/PardCode/teapot.obj");
-	// s_Mesh = H2M::Ref<DX11Mesh>::Create(L"Models/PardCode/spaceship.obj");
+	s_Mesh = Ref<DX11Mesh>::Create(L"" MODELS_DIR "/PardCode/teapot.obj");
+	// s_Mesh = Ref<DX11Mesh>::Create(L"Models/PardCode/spaceship.obj");
 
 	s_MeshLight = meshSphere;
 	s_SkyboxSphere = meshSphere;
 
 	/**** BEGIN Pipeline Unlit ****/
 
-	H2M::PipelineSpecification pipelineSpecUnlit;
+	PipelineSpecification pipelineSpecUnlit;
 	pipelineSpecUnlit.DebugName = "Pipeline Unlit";
-	pipelineSpecUnlit.Layout = H2M::VertexBufferLayout{};
+	pipelineSpecUnlit.Layout = VertexBufferLayout{};
 
 	MoravaShaderSpecification moravaShaderSpecificationUnlit;
 	moravaShaderSpecificationUnlit.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -166,15 +166,15 @@ void DX11TestLayer::OnAttach()
 	ResourceManager::CreateOrLoadShader(moravaShaderSpecificationUnlit);
 	pipelineSpecUnlit.Shader = ResourceManager::CreateOrLoadShader(moravaShaderSpecificationUnlit);
 
-	H2M::Ref<DX11Pipeline> pipelineUnlit = DX11Pipeline::Create(pipelineSpecUnlit);
+	Ref<DX11Pipeline> pipelineUnlit = DX11Pipeline::Create(pipelineSpecUnlit);
 
 	/**** END Pipeline Unlit ****/
 
 	/**** BEGIN Pipeline Illuminated ****/
 
-	H2M::PipelineSpecification pipelineSpecIlluminated;
+	PipelineSpecification pipelineSpecIlluminated;
 	pipelineSpecIlluminated.DebugName = "Pipeline Illuminated";
-	pipelineSpecIlluminated.Layout = H2M::VertexBufferLayout{};
+	pipelineSpecIlluminated.Layout = VertexBufferLayout{};
 
 	MoravaShaderSpecification moravaShaderSpecificationIlluminated;
 	moravaShaderSpecificationIlluminated.ShaderType = MoravaShaderSpecification::ShaderType::DX11Shader;
@@ -183,33 +183,33 @@ void DX11TestLayer::OnAttach()
 	moravaShaderSpecificationIlluminated.ForceCompile = false;
 	pipelineSpecIlluminated.Shader = ResourceManager::CreateOrLoadShader(moravaShaderSpecificationIlluminated);
 
-	H2M::Ref<DX11Pipeline> pipelineIlluminated = DX11Pipeline::Create(pipelineSpecIlluminated);
+	Ref<DX11Pipeline> pipelineIlluminated = DX11Pipeline::Create(pipelineSpecIlluminated);
 
 	/**** END Pipeline Illuminated ****/
 
 	/**** BEGIN Create meshes with materials ****
 
-	H2M::Ref<DX11Material> materialIlluminated = H2M::Ref<DX11Material>::Create(pipelineIlluminated, "Material Illuminated");
-	H2M::Ref<DX11Material> materialUnlit = H2M::Ref<DX11Material>::Create(pipelineIlluminated, "Material Unlit");
+	Ref<DX11Material> materialIlluminated = Ref<DX11Material>::Create(pipelineIlluminated, "Material Illuminated");
+	Ref<DX11Material> materialUnlit = Ref<DX11Material>::Create(pipelineIlluminated, "Material Unlit");
 
-	H2M::Ref<DX11Material> materialIlluminatedDerived = H2M::Ref<DX11Material>::Create(materialIlluminated, "Material Illuminated Derived");
-	H2M::Ref<DX11Material> materialUnlitDerived = H2M::Ref<DX11Material>::Create(materialUnlit, "Material Unlit Derived");
+	Ref<DX11Material> materialIlluminatedDerived = Ref<DX11Material>::Create(materialIlluminated, "Material Illuminated Derived");
+	Ref<DX11Material> materialUnlitDerived = Ref<DX11Material>::Create(materialUnlit, "Material Unlit Derived");
 
 	// BEGIN prepare data for rendering meshes with materials (render objects and the list of materials)
 	// std::vector<RenderObject> DX11TestLayer::s_RenderObjectsWithMaterials;
-	// std::vector<H2M::Ref<DX11Material>> DX11TestLayer::s_ListMaterials;
+	// std::vector<Ref<DX11Material>> DX11TestLayer::s_ListMaterials;
 
 	s_ListMaterials.reserve(32); // reserve 32 slots
 
-	H2M::Ref<Hazel::HazelTexture2D> textureBarrel       = ResourceManager::LoadHazelTexture2D("Textures/PardCode/barrel.jpg");
-	H2M::Ref<Hazel::HazelTexture2D> textureHouseBrick   = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_brick.jpg");
-	H2M::Ref<Hazel::HazelTexture2D> textureHouseWindows = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_windows.jpg");
-	H2M::Ref<Hazel::HazelTexture2D> textureHouseWood    = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_wood.jpg");
+	Ref<Hazel::HazelTexture2D> textureBarrel       = ResourceManager::LoadHazelTexture2D("Textures/PardCode/barrel.jpg");
+	Ref<Hazel::HazelTexture2D> textureHouseBrick   = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_brick.jpg");
+	Ref<Hazel::HazelTexture2D> textureHouseWindows = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_windows.jpg");
+	Ref<Hazel::HazelTexture2D> textureHouseWood    = ResourceManager::LoadHazelTexture2D("Textures/PardCode/house_wood.jpg");
 
-	H2M::Ref<DX11Material> materialBarrel       = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material Barrel");
-	H2M::Ref<DX11Material> materialHouseBrick   = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Brick");
-	H2M::Ref<DX11Material> materialHouseWindows = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Windows");
-	H2M::Ref<DX11Material> materialHouseWood    = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Wood");
+	Ref<DX11Material> materialBarrel       = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material Barrel");
+	Ref<DX11Material> materialHouseBrick   = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Brick");
+	Ref<DX11Material> materialHouseWindows = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Windows");
+	Ref<DX11Material> materialHouseWood    = DX11Material::Create(pipelineSpecIlluminated.Shader, "Material House Wood");
 
 	materialBarrel->AddTexture(textureBarrel.As<DX11Texture2D>());
 	materialHouseBrick->AddTexture(textureHouseBrick.As<DX11Texture2D>());
@@ -222,7 +222,7 @@ void DX11TestLayer::OnAttach()
 	s_ListMaterials.push_back(materialHouseWood);
 
 	RenderObject renderObjectHouse;
-	renderObjectHouse.MeshDX11 = H2M::Ref<DX11Mesh>::Create(L"Models/PardCode/house.obj");
+	renderObjectHouse.MeshDX11 = Ref<DX11Mesh>::Create(L"Models/PardCode/house.obj");
 	renderObjectHouse.Transform = glm::mat4(1.0f);
 	renderObjectHouse.Transform = glm::translate(renderObjectHouse.Transform, glm::vec3(0.0f, 0.0f, -20.0f));
 	renderObjectHouse.Transform = glm::scale(renderObjectHouse.Transform, glm::vec3(6.0f));
@@ -237,7 +237,7 @@ void DX11TestLayer::OnDetach()
 {
 }
 
-void DX11TestLayer::OnUpdate(H2M::Timestep ts)
+void DX11TestLayer::OnUpdate(Timestep ts)
 {
 	bool windowInFocus = Application::Get()->GetWindow()->IsInFocus();
 	bool cameraEnabled = windowInFocus; // && !m_ShowMouseCursor;
@@ -262,13 +262,13 @@ void DX11TestLayer::OnUpdate(H2M::Timestep ts)
 	}
 }
 
-void DX11TestLayer::OnEvent(H2M::Event& event)
+void DX11TestLayer::OnEvent(Event& event)
 {
 	s_Camera->OnEvent(event);
 
-	if (event.GetEventType() == H2M::EventType::WindowResize)
+	if (event.GetEventType() == EventType::WindowResize)
 	{
-		H2M::WindowResizeEvent& e = (H2M::WindowResizeEvent&)event;
+		WindowResizeEvent& e = (WindowResizeEvent&)event;
 		if (e.GetWidth() != 0 && e.GetHeight() != 0)
 		{
 			s_Camera->SetViewportSize((float)e.GetWidth(), (float)e.GetHeight());
@@ -419,23 +419,23 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 
 			EntitySelection::s_SelectionContext.clear();
 
-			auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
+			auto meshEntities = s_Scene->GetAllEntitiesWith<MeshComponentLegacy>();
 			for (auto e : meshEntities)
 			{
-				H2M::EntityLegacy entity = { e, s_Scene.Raw() };
-				auto mesh = entity.GetComponent<H2M::MeshComponentLegacy>().Mesh;
+				EntityLegacy entity = { e, s_Scene.Raw() };
+				auto mesh = entity.GetComponent<MeshComponentLegacy>().Mesh;
 				if (!mesh) {
 					continue;
 				}
 
-				std::vector<H2M::Ref<H2M::MeshPart>>& submeshes = mesh->GetMeshes();
+				std::vector<Ref<MeshPart>>& submeshes = mesh->GetMeshes();
 				float lastT = std::numeric_limits<float>::max(); // Distance between camera and intersection in CastRay
 				// for (Hazel::Submesh& submesh : submeshes)
 				for (uint32_t i = 0; i < submeshes.size(); i++)
 				{
-					H2M::Ref<H2M::MeshPart> submesh = submeshes[i];
-					auto transform = entity.GetComponent<H2M::TransformComponentLegacy>().GetTransform();
-					H2M::Ray ray = {
+					Ref<MeshPart> submesh = submeshes[i];
+					auto transform = entity.GetComponent<TransformComponentLegacy>().GetTransform();
+					Ray ray = {
 						glm::inverse(transform * submesh->Transform) * glm::vec4(origin, 1.0f),
 						glm::inverse(glm::mat3(transform) * glm::mat3(submesh->Transform)) * direction
 					};
@@ -444,7 +444,7 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 					bool intersects = ray.IntersectsAABB(submesh->BoundingBox, t);
 					if (intersects)
 					{
-						const auto& triangleCache = ((H2M::Model*)mesh.Raw())->GetTriangleCache(i);
+						const auto& triangleCache = ((Model*)mesh.Raw())->GetTriangleCache(i);
 						if (triangleCache.size())
 						{
 							for (const auto& triangle : triangleCache)
@@ -473,7 +473,7 @@ bool DX11TestLayer::OnLeftMouseDownEventHandler(const glm::vec2& mousePos)
 				OnSelected(EntitySelection::s_SelectionContext[0]);
 			}
 			else {
-				Ref<H2M::EntityLegacy> meshEntity = GetMeshEntity();
+				std::shared_ptr<EntityLegacy> meshEntity = GetMeshEntity();
 				if (meshEntity) {
 					s_CurrentlySelectedTransform = meshEntity->Transform().GetTransform();
 				}
@@ -532,14 +532,14 @@ void DX11TestLayer::OnSelected(const SelectedSubmesh& selectionContext)
 	s_Scene->SetSelectedEntity(selectionContext.Entity);
 }
 
-Ref<H2M::EntityLegacy> DX11TestLayer::GetMeshEntity()
+std::shared_ptr<EntityLegacy> DX11TestLayer::GetMeshEntity()
 {
-	Ref<H2M::EntityLegacy> meshEntity;
-	auto meshEntities = s_Scene->GetAllEntitiesWith<H2M::MeshComponentLegacy>();
+	std::shared_ptr<EntityLegacy> meshEntity;
+	auto meshEntities = s_Scene->GetAllEntitiesWith<MeshComponentLegacy>();
 	if (meshEntities.size()) {
 		for (auto entt : meshEntities)
 		{
-			meshEntity = CreateRef<H2M::EntityLegacy>(entt, s_Scene.Raw());
+			meshEntity = std::make_shared<EntityLegacy>(entt, s_Scene.Raw());
 		}
 		return meshEntity;
 	}

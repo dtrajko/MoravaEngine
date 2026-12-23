@@ -16,14 +16,14 @@
 namespace RHI::Vulkan
 {
 	static VulkanDevice* s_Device = nullptr; // the device alive (null after DestroyDevice: resources released then are left)
-	static H2M::Ref<H2M::VulkanDevice> s_ContextDevice; // UseContextDevice
+	static ::Ref<::VulkanDevice> s_ContextDevice; // UseContextDevice
 
 	// Staging buffers the GPU hasn't read yet, at most (loading a scene: the CPU waits for the GPU's oldest uploads past it)
 	static constexpr uint64_t MaxPendingStagingBytes = 256ull * 1024 * 1024;
 
-	void UseContextDevice(H2M::VulkanDevice* device)
+	void UseContextDevice(::VulkanDevice* device)
 	{
-		s_ContextDevice = H2M::Ref<H2M::VulkanDevice>(device);
+		s_ContextDevice = ::Ref<::VulkanDevice>(device);
 	}
 
 	VulkanDevice* GetBackendDevice()
@@ -50,7 +50,7 @@ namespace RHI::Vulkan
 	void SetObjectName(VkDevice device, VkObjectType type, uint64_t handle, const std::string& name)
 	{
 		static PFN_vkSetDebugUtilsObjectNameEXT s_SetName = (PFN_vkSetDebugUtilsObjectNameEXT)vkGetInstanceProcAddr(
-			H2M::VulkanContext::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
+			::VulkanContext::GetInstance(), "vkSetDebugUtilsObjectNameEXT");
 		if (!s_SetName || name.empty() || !handle)
 		{
 			return;
@@ -77,12 +77,12 @@ namespace RHI::Vulkan
 
 	void DestroyStaging(const StagingBuffer& staging)
 	{
-		vmaDestroyBuffer(H2M::VulkanAllocator::GetVMAAllocator(), staging.Buffer, staging.Allocation);
+		vmaDestroyBuffer(::VulkanAllocator::GetVMAAllocator(), staging.Buffer, staging.Allocation);
 	}
 
 	// ---- The device
 
-	VulkanDevice::VulkanDevice(const DeviceDesc& desc, H2M::Ref<H2M::VulkanDevice> contextDevice) : m_Desc(desc)
+	VulkanDevice::VulkanDevice(const DeviceDesc& desc, ::Ref<::VulkanDevice> contextDevice) : m_Desc(desc)
 	{
 		m_ContextDevice = contextDevice;
 		m_Device = m_ContextDevice->GetVulkanDevice();
@@ -247,7 +247,7 @@ namespace RHI::Vulkan
 		s_ContextDevice = nullptr;
 	}
 
-	static_assert(MaxFramesInFlight == H2M::VulkanFrameSync::MaxFramesInFlight, "the RHI's frames in flight are the frame sync's");
+	static_assert(MaxFramesInFlight == ::VulkanFrameSync::MaxFramesInFlight, "the RHI's frames in flight are the frame sync's");
 
 	uint32_t VulkanDevice::GetGraphicsQueueFamily() const
 	{
@@ -308,7 +308,7 @@ namespace RHI::Vulkan
 		{
 		case ObjectType::VK_Device: return NativeObject((void*)m_Device);
 		case ObjectType::VK_PhysicalDevice: return NativeObject((void*)m_PhysicalDevice);
-		case ObjectType::VK_Instance: return NativeObject((void*)H2M::VulkanContext::GetInstance());
+		case ObjectType::VK_Instance: return NativeObject((void*)::VulkanContext::GetInstance());
 		case ObjectType::VK_Queue: return NativeObject((void*)m_Queue);
 		default: return NativeObject();
 		}
@@ -444,8 +444,8 @@ namespace RHI::Vulkan
 		const VkPipelineStageFlags acquireStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
 		if (acquire)
 		{
-			H2M::VulkanFrameSync::WaitForLastFrame();
-			H2M::VulkanFrameSync::FlushWrites();
+			::VulkanFrameSync::WaitForLastFrame();
+			::VulkanFrameSync::FlushWrites();
 		}
 		const uint64_t number = ++m_LastSubmission;
 		VkTimelineSemaphoreSubmitInfo timelineInfo = {};
@@ -573,24 +573,24 @@ namespace RHI::Vulkan
 		// The frame in flight: the next one's submission waits for it (VulkanFrameSync: the writes kept for the next)
 		if (m_Timeline)
 		{
-			H2M::VulkanFrameSync::SetInFlight(m_Timeline, number);
+			::VulkanFrameSync::SetInFlight(m_Timeline, number);
 		}
 		else
 		{
 			vkQueueWaitIdle(m_Queue);
 		}
-		H2M::VulkanFrameSync::CountFrame();
+		::VulkanFrameSync::CountFrame();
 		m_FrameNumber++;
 		// One frame in flight: the CPU waits for each frame before the next (--frames-in-flight 1)
 		if (GetFramesInFlight() == 1)
 		{
-			H2M::VulkanFrameSync::WaitForLastFrame();
+			::VulkanFrameSync::WaitForLastFrame();
 		}
 	}
 
 	bool VulkanDevice::CreateSwapchain(void* window, const SwapchainDesc& desc)
 	{
-		H2M::VulkanFrameSync::SetDevice(m_Device);
+		::VulkanFrameSync::SetDevice(m_Device);
 		RefCountPtr<VulkanSwapchain> swapchain(new VulkanSwapchain(*this, (GLFWwindow*)window, desc));
 		if (!swapchain->Create())
 		{
@@ -913,7 +913,7 @@ namespace RHI::Vulkan
 
 	Device* CreateDevice(const DeviceDesc& desc)
 	{
-		if (!s_ContextDevice || !H2M::VulkanContext::GetInstance())
+		if (!s_ContextDevice || !::VulkanContext::GetInstance())
 		{
 			Log::GetLogger()->error("RHI Vulkan: no Vulkan device (the window's context makes it first: UseContextDevice)");
 			return nullptr;

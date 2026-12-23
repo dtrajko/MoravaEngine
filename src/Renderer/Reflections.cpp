@@ -23,7 +23,7 @@ void Reflections::Create()
 	}
 	// The trace only compiles for a device with ray tracing, so it is loaded here, not with the other shaders. Every pass
 	// reads single texels and weighs them itself, and the mesh shaders read their own pixel: no samplers of their own
-	H2M::RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionTrace.glsl");
+	RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionTrace.glsl");
 	m_TraceLayout = PassHelpers::ComputeLayout::Create(1, 2, 2);
 	m_TracePipeline = PassHelpers::CreateComputePipeline("ReflectionTrace", { Bindings::GetFrameLayout(), m_TraceLayout.Layout,
 		Bindings::GetTextureTableLayout(), Bindings::GetRayTracingLayout() });

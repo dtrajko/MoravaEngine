@@ -126,7 +126,7 @@ SceneHazelEnvMap::SceneHazelEnvMap()
     m_Grid = new Grid(20);
     m_PivotScene = new Pivot(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(50.0f, 50.0f, 50.0f));
 
-    // H2M::RendererAPI::Init();
+    // RendererAPI::Init();
 
 #if defined(MORAVA_MONO)
     m_CsGame = new CsGame();
@@ -211,7 +211,7 @@ void SceneHazelEnvMap::ShowExampleAppDockSpace(bool* p_open, Window* mainWindow)
     m_EnvMapEditorLayer->ShowExampleAppDockSpace(p_open, mainWindow);
 }
 
-bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEvent& e)
+bool SceneHazelEnvMap::OnKeyPressed(KeyPressedEvent& e)
 {
     // Shortcuts
     if (e.GetRepeatCount() > 0) {
@@ -258,14 +258,14 @@ bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEvent& e)
     return true;
 }
 
-void SceneHazelEnvMap::OnEntitySelected(H2M::EntityLegacy entity)
+void SceneHazelEnvMap::OnEntitySelected(EntityLegacy entity)
 {
-    // auto& tc = entity.GetComponent<H2M::TransformComponent>();
+    // auto& tc = entity.GetComponent<TransformComponent>();
     // m_EnvMapEditorLayer->SetMeshEntity(entity);
 }
 
 void SceneHazelEnvMap::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-    std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
+    std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms)
 {
     if (passType == "shadow" && sceneSettings.enableShadows) {
         m_EnvMapEditorLayer->OnRenderShadow(mainWindow);

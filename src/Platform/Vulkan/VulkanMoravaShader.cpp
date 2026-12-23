@@ -23,17 +23,17 @@ VulkanMoravaShader::VulkanMoravaShader(const char* vertexLocation, const char* g
 VulkanMoravaShader::VulkanMoravaShader(const char* computeLocation, bool forceCompile)
 	: VulkanMoravaShader() {}
 
-H2M::Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
+Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* vertexLocation, const char* fragmentLocation, bool forceCompile)
 {
-	return H2M::Ref<VulkanMoravaShader>();
+	return Ref<VulkanMoravaShader>();
 }
 
-H2M::Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
+Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* vertexLocation, const char* geometryLocation, const char* fragmentLocation, bool forceCompile)
 {
-	return H2M::Ref<VulkanMoravaShader>();
+	return Ref<VulkanMoravaShader>();
 }
 
-H2M::Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* computeLocation, bool forceCompile) { return H2M::Ref<VulkanMoravaShader>(); }
+Ref<VulkanMoravaShader> VulkanMoravaShader::Create(const char* computeLocation, bool forceCompile) { return Ref<VulkanMoravaShader>(); }
 
 VulkanMoravaShader::~VulkanMoravaShader() {}
 
@@ -110,14 +110,14 @@ void VulkanMoravaShader::SetMat3(const std::string& name, const glm::mat3& mat)
 
 void VulkanMoravaShader::SetIntArray(const std::string& name, int* values, uint32_t size) {}
 
-const std::unordered_map<std::string, H2M::ShaderBuffer>& VulkanMoravaShader::GetShaderBuffers() const
+const std::unordered_map<std::string, ShaderBuffer>& VulkanMoravaShader::GetShaderBuffers() const
 {
-	static const std::unordered_map<std::string, H2M::ShaderBuffer> s_Empty; return s_Empty;
+	static const std::unordered_map<std::string, ShaderBuffer> s_Empty; return s_Empty;
 }
 
-const std::unordered_map<std::string, H2M::ShaderResourceDeclaration>& VulkanMoravaShader::GetResources() const
+const std::unordered_map<std::string, ShaderResourceDeclaration>& VulkanMoravaShader::GetResources() const
 {
-	static const std::unordered_map<std::string, H2M::ShaderResourceDeclaration> s_Empty; return s_Empty;
+	static const std::unordered_map<std::string, ShaderResourceDeclaration> s_Empty; return s_Empty;
 }
 
 void VulkanMoravaShader::AddShaderReloadedCallback(const ShaderReloadedCallback& callback) {}

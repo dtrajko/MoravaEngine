@@ -294,7 +294,7 @@ namespace PackBuilder
 				return;
 			}
 			PackFile& file = GetOrAdd(path);
-			if (!H2M::Model::IsModelFilePath(path))
+			if (!Model::IsModelFilePath(path))
 			{
 				file.AsFile = true;
 			}
@@ -321,7 +321,7 @@ namespace PackBuilder
 		void Process(const std::string& key)
 		{
 			const std::string path = m_Files[key].DiskPath;
-			if (H2M::Model::IsModelFilePath(path))
+			if (Model::IsModelFilePath(path))
 			{
 				ProcessModel(key, path);
 			}
@@ -365,7 +365,7 @@ namespace PackBuilder
 				{
 					return;
 				}
-				const std::string resolved = H2M::Model::ResolveMapPath(path, map);
+				const std::string resolved = Model::ResolveMapPath(path, map);
 				if (AssetFiles::Exists(resolved))
 				{
 					AddMap(resolved, kind, "Model '" + key + "'");
@@ -504,7 +504,7 @@ namespace PackBuilder
 			{
 				std::vector<uint8_t> bytes;
 				std::string shaderError;
-				if (!H2M::VulkanShader::Cook(shader, bytes, shaderError))
+				if (!VulkanShader::Cook(shader, bytes, shaderError))
 				{
 					// The folder also holds the older scenes' shaders, which aren't Vulkan's. One the renderer loads compiles in the
 					// editor every day, and a game missing one says so when it starts

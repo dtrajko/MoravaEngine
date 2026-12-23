@@ -38,7 +38,7 @@ void SSAOLegacy::Init()
 	m_GBufferSSAO.Init();
 	GenerateConditional();
 
-	m_QuadSSAO = H2M::Ref<QuadSSAO>::Create();
+	m_QuadSSAO = Ref<QuadSSAO>::Create();
 }
 
 void SSAOLegacy::SetupShaders()

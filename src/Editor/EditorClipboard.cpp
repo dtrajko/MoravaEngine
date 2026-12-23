@@ -153,7 +153,7 @@ static void CopyChildren(EntityID entity, std::vector<ClipboardEntity>& out)
 	}
 }
 
-static ClipboardEntity::Part CopyPart(EntityID partEntity, const H2M::Ref<H2M::Model>& model)
+static ClipboardEntity::Part CopyPart(EntityID partEntity, const Ref<Model>& model)
 {
 	ClipboardEntity::Part part;
 	part.Name = s_Scene.Get<NameComponent>(partEntity).Name;
@@ -190,7 +190,7 @@ static std::optional<ClipboardEntity> CopyEntity(EntityID entity)
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(entity).HiddenInMainView;
 			copy.ModelViewModel = s_Scene.Get<ModelComponent>(entity).ViewModel;
 			copy.ModelVisible = s_Scene.Get<ModelComponent>(entity).Visible;
-			const H2M::Ref<H2M::Model> model = GetModel(s_Scene, entity);
+			const Ref<Model> model = GetModel(s_Scene, entity);
 			for (EntityID child : s_Scene.GetChildren(entity))
 			{
 				if (s_Scene.Has<MeshPartComponent>(child))
@@ -307,7 +307,7 @@ static EntityID PasteModel(const ClipboardEntity& copy, EntityID parent, PasteLi
 		Log::GetLogger()->error("Paste: model '{0}' was not found", copy.ModelPath);
 		return NoEntity;
 	}
-	H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(copy.ModelPath);
+	Ref<Model> model = Model::LoadShared(copy.ModelPath);
 	if (!model || model->GetMeshes().empty())
 	{
 		Log::GetLogger()->error("Paste: model '{0}' could not be loaded", copy.ModelPath);

@@ -93,7 +93,7 @@ namespace ModelImport
 
 		for (uint32_t i = 0; i < source->mNumVertices; i++)
 		{
-			H2M::Vertex vertex = {};
+			Vertex vertex = {};
 			vertex.Position = { source->mVertices[i].x, source->mVertices[i].y, source->mVertices[i].z };
 			if (source->HasNormals())
 			{
@@ -113,7 +113,7 @@ namespace ModelImport
 
 			if (data.IsAnimated)
 			{
-				H2M::AnimatedVertex animated;
+				AnimatedVertex animated;
 				animated.Position = vertex.Position;
 				animated.Normal = vertex.Normal;
 				animated.Tangent = vertex.Tangent;

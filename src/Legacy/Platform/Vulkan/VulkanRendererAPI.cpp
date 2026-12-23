@@ -7,14 +7,10 @@
 #include "VulkanRendererAPI.h"
 
 
-namespace H2M {
+VulkanRendererAPI::VulkanRendererAPI()
+{
+}
 
-	VulkanRendererAPI::VulkanRendererAPI()
-	{
-	}
-
-	VulkanRendererAPI::~VulkanRendererAPI()
-	{
-	}
-
+VulkanRendererAPI::~VulkanRendererAPI()
+{
 }

@@ -15,10 +15,7 @@ namespace RHI { class Buffer; }
 
 class Scene;
 class Material;
-namespace H2M
-{
-	class Model;
-}
+class Model;
 
 /**
  * The foliage of the scene in the renderer (FoliageComponent, World/Foliage.h; the racing game's Phase 8). Update, at the start
@@ -55,7 +52,7 @@ namespace FoliageRenderer
 	// One instanced draw: a mesh of a species' model, for a range of its copies in the instance buffer
 	struct Draw
 	{
-		const H2M::Model* Model = nullptr; // a species' model, or its impostor's (a view's card)
+		const ::Model* Model = nullptr; // a species' model, or its impostor's (a view's card)
 		uint32_t Mesh = 0;
 		::Material* Material = nullptr;
 		uint32_t FirstInstance = 0, InstanceCount = 0;

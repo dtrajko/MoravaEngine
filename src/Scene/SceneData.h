@@ -27,13 +27,13 @@ namespace SceneData
 	// The model entities, in the order of the hierarchy, and the terrains (TerrainComponent: their chunks are a model too,
 	// once made: TerrainRenderer)
 	std::vector<EntityID> GetModels(const Scene& scene);
-	H2M::Ref<H2M::Model> GetModel(const Scene& scene, EntityID model);
+	Ref<Model> GetModel(const Scene& scene, EntityID model);
 	// The part entity of a model's mesh (NoEntity: none)
 	EntityID FindPart(const Scene& scene, EntityID model, int meshIndex);
 	// The material each mesh of a model is drawn with (in the model's mesh order; the Default material for a mesh without a part)
-	std::vector<H2M::Ref<Material>> GetMeshMaterials(const Scene& scene, EntityID model);
+	std::vector<Ref<Material>> GetMeshMaterials(const Scene& scene, EntityID model);
 	// Where a mesh of a model with this transform is drawn (a rigged mesh of a skinned model: by its bones, from the root)
-	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::Model>& model, const H2M::Ref<H2M::MeshPart>& mesh, const glm::mat4& transform);
+	glm::mat4 GetMeshTransform(const Ref<Model>& model, const Ref<MeshPart>& mesh, const glm::mat4& transform);
 
 	// --- Lights
 
@@ -84,9 +84,9 @@ namespace SceneData
 	// Puts a camera where the transform says: at its translation, looking as its rotation says (x: down (positive) and up,
 	// as the editor's camera; y: around the vertical axis, 0 looking along -Z). The pitch is limited to -89..89 degrees,
 	// as the camera's own.
-	void PlaceCamera(H2M::Camera& camera, const TransformComponent& transform);
+	void PlaceCamera(Camera& camera, const TransformComponent& transform);
 	// Where a camera is and looks, as a transform PlaceCamera takes back (y within -180..180, no roll, scale 1)
-	TransformComponent GetCameraPlacement(const H2M::Camera& camera);
+	TransformComponent GetCameraPlacement(const Camera& camera);
 
 	// The camera the game is seen through: the first with Primary, else the first there is (NoEntity: none); cameras that
 	// draw into a render texture (CameraComponent::Target) are left out
@@ -100,5 +100,5 @@ namespace SceneData
 	// The camera placed as the game camera's entity is in the world, with its lens (field of view, near and far planes).
 	// Its rotation's Z rolls it about where it looks, positive to the left (its top leans left): a script's, while the game
 	// plays (the editor keeps a camera level)
-	void PlaceGameCamera(H2M::Camera& camera, const Scene& scene, EntityID cameraEntity);
+	void PlaceGameCamera(Camera& camera, const Scene& scene, EntityID cameraEntity);
 }

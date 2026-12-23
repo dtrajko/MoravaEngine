@@ -85,7 +85,7 @@ struct SceneSettings
 
 class LightManager;
 
-class AppScene : public H2M::SceneLegacy
+class AppScene : public SceneLegacy
 {
 public:
 	AppScene();
@@ -98,11 +98,11 @@ public:
 	virtual void RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlags);
 
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) = 0;
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) = 0;
 	virtual void RenderWater(glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) {}
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) {}
 
-	virtual void OnWindowResize(H2M::WindowResizeEvent& e);
+	virtual void OnWindowResize(WindowResizeEvent& e);
 
 	// The scene has a water surface: scenes that draw one override this (a quad or a ground plane is not water)
 	virtual inline bool IsWaterOnScene() { return false; }
@@ -117,7 +117,7 @@ public:
 	FlyCamera* GetCamera();
 	inline CameraController* GetCameraController() const { return m_CameraController; }
 	static inline SceneSettings GetSettings() { return sceneSettings; }
-	std::map<std::string, H2M::Ref<MoravaTexture>> GetTextures() const { return textures; }
+	std::map<std::string, Ref<MoravaTexture>> GetTextures() const { return textures; }
 	std::map<std::string, GLuint> GetTextureSlots() const { return textureSlots; }
 	inline std::map<std::string, MaterialLegacy*> GetMaterials() const { return materials; }
 	inline std::map<std::string, ModelLegacy*> GetModels() const { return models; }
@@ -163,7 +163,7 @@ protected:
 
 	WaterManager* m_WaterManager = nullptr; // stays null in scenes whose SetWaterManager() creates none
 
-	std::map<std::string, H2M::Ref<MoravaTexture>> textures;
+	std::map<std::string, Ref<MoravaTexture>> textures;
 	std::map<std::string, GLuint> textureSlots;
 	std::map<std::string, Mesh*> meshes;
 	std::map<std::string, ModelLegacy*> models;
@@ -178,7 +178,7 @@ private:
 	PointLightLegacy pointLights[MAX_POINT_LIGHTS];
 	SpotLightLegacy spotLights[MAX_SPOT_LIGHTS];
 
-	std::map<std::string, H2M::Ref<MoravaShader>> shaders;
+	std::map<std::string, Ref<MoravaShader>> shaders;
 	std::map<std::string, int> uniforms;
 
 	unsigned int shadowMapWidth;

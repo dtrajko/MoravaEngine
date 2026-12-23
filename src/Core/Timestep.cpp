@@ -7,12 +7,7 @@
 #include "Timestep.h"
 
 
-namespace H2M
+Timestep::Timestep(float time)
+	: m_Time(time)
 {
-
-	Timestep::Timestep(float time)
-		: m_Time(time)
-	{
-	}
-
 }

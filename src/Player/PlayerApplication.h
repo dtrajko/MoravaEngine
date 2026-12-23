@@ -10,7 +10,7 @@ class PlayerApplication : public ApplicationClient
 {
 public:
 	virtual SceneProperties CreateScene() override;
-	virtual H2M::RendererAPI* CreateRendererAPI() override;
+	virtual RendererAPI* CreateRendererAPI() override;
 	virtual void PushLayers(Application& application) override;
 	virtual void Draw() override;
 

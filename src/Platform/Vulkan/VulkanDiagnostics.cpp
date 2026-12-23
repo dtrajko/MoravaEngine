@@ -9,7 +9,7 @@
 #include "VulkanDiagnostics.h"
 
 
-namespace H2M::Utils
+namespace Utils
 {
 
 	static std::vector<VulkanCheckpointData> s_CheckpointStorage(1024);

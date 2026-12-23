@@ -9,10 +9,10 @@
 #include "DX11Image.h"
 
 
-class DX11TextureCube : public H2M::TextureCube
+class DX11TextureCube : public TextureCube
 {
 public:
-	DX11TextureCube(H2M::ImageFormat format, uint32_t width, uint32_t height, const void* data = nullptr);
+	DX11TextureCube(ImageFormat format, uint32_t width, uint32_t height, const void* data = nullptr);
 	DX11TextureCube(const std::string& path);
 	virtual ~DX11TextureCube();
 
@@ -20,7 +20,7 @@ public:
 
 	virtual void Bind(uint32_t slot = 0) const override {}
 
-	virtual H2M::ImageFormat GetFormat() const { return m_Format; }
+	virtual ImageFormat GetFormat() const { return m_Format; }
 
 	virtual uint32_t GetWidth() const override { return m_Width; }
 	virtual uint32_t GetHeight() const override { return m_Height; }
@@ -43,11 +43,11 @@ private:
 	void Invalidate();
 
 private:
-	H2M::ImageFormat m_Format = H2M::ImageFormat::None;
+	ImageFormat m_Format = ImageFormat::None;
 	uint32_t m_Width = 0, m_Height = 0;
 
 	bool m_MipsGenerated = false;
 
-	H2M::ByteBuffer m_LocalStorage;
+	ByteBuffer m_LocalStorage;
 
 };

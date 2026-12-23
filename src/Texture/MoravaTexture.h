@@ -7,7 +7,7 @@
 #include <string>
 
 
-class MoravaTexture : public H2M::Texture2D
+class MoravaTexture : public Texture2D
 {
 public:
 	struct Specification
@@ -33,28 +33,28 @@ public:
 	} m_Spec;
 
 public:
-	static H2M::Ref<MoravaTexture> Create(const char* fileLoc, bool flipVert = false, bool isSampler = false, int filter = 0);
-	static H2M::Ref<MoravaTexture> Create(const char* fileLoc, uint32_t width, uint32_t height, bool isSampler, int filter);
-	static H2M::Ref<MoravaTexture> Create(const char* fileLoc, Specification spec);
+	static Ref<MoravaTexture> Create(const char* fileLoc, bool flipVert = false, bool isSampler = false, int filter = 0);
+	static Ref<MoravaTexture> Create(const char* fileLoc, uint32_t width, uint32_t height, bool isSampler, int filter);
+	static Ref<MoravaTexture> Create(const char* fileLoc, Specification spec);
 
 	virtual bool Load(bool flipVert = false) = 0;
 	virtual void CreateAPISpecific() = 0;
 	virtual void Save() = 0;
-	virtual H2M::ImageFormat GetFormat() = 0;
+	virtual ImageFormat GetFormat() = 0;
 
 	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D
-	virtual H2M::Ref<H2M::Image2D> GetImage() const = 0;
+	virtual Ref<Image2D> GetImage() const = 0;
 	virtual void Lock() = 0;
 	virtual void Unlock() = 0;
-	virtual H2M::ByteBuffer GetWriteableBuffer() = 0;
+	virtual ByteBuffer GetWriteableBuffer() = 0;
 	virtual void Resize(uint32_t width, uint32_t height) = 0;
 	virtual bool Loaded() const = 0;
 	virtual std::string GetPath() const = 0;
 	virtual void Bind(uint32_t textureSlot = 0) const = 0;
-	virtual H2M::ImageFormat GetFormat() const = 0;
+	virtual ImageFormat GetFormat() const = 0;
 	virtual uint32_t GetMipLevelCount() const = 0;
 	virtual uint64_t GetHash() const = 0;
-	virtual bool operator==(const H2M::Texture& other) const = 0;
+	virtual bool operator==(const Texture& other) const = 0;
 	virtual uint32_t GetRendererID() const = 0;
 	// END pure virtual methods inherited from HazelTexture/Texture2D
 
@@ -66,7 +66,7 @@ public:
 
 	virtual void Unbind();
 	virtual void Clear();
-	virtual uint32_t CalculateMipMapCount(uint32_t width, uint32_t height); // used in H2M::SceneRenderer
+	virtual uint32_t CalculateMipMapCount(uint32_t width, uint32_t height); // used in SceneRenderer
 	virtual uint32_t GetMipLevelCount();
 	virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const;
 

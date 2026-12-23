@@ -26,7 +26,7 @@ public:
 	void UpdateImGuizmo(Window* mainWindow);
 	virtual void ShowExampleAppDockSpace(bool* p_open, Window* mainWindow) override;
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
 	void SetupUniforms();
 
 private:
@@ -58,22 +58,22 @@ private:
 		int MouseY;
 	} m_ImGuiViewport;
 
-	H2M::Ref<MoravaShader> m_ShaderMain;
-	H2M::Ref<MoravaShader> m_ShaderBackground;
-	H2M::Ref<MoravaShader> m_ShaderHybridAnimPBR;
-	H2M::Ref<MoravaShader> m_ShaderHDR;
-	H2M::Ref<MoravaShader> m_ShaderEquirectangularConversion;
-	H2M::Ref<MoravaShader> m_ShaderEnvFiltering;
-	H2M::Ref<MoravaShader> m_ShaderEnvIrradiance;
-	H2M::Ref<MoravaShader> m_ShaderBasic;
+	Ref<MoravaShader> m_ShaderMain;
+	Ref<MoravaShader> m_ShaderBackground;
+	Ref<MoravaShader> m_ShaderHybridAnimPBR;
+	Ref<MoravaShader> m_ShaderHDR;
+	Ref<MoravaShader> m_ShaderEquirectangularConversion;
+	Ref<MoravaShader> m_ShaderEnvFiltering;
+	Ref<MoravaShader> m_ShaderEnvIrradiance;
+	Ref<MoravaShader> m_ShaderBasic;
 
-	H2M::Ref<H2M::Model> m_MeshAnimPBR_M1911;
-	H2M::Ref<H2M::Model> m_MeshAnimPBR_BobLamp;
-	H2M::Ref<H2M::Model> m_MeshAnimPBR_AnimBoy;
+	Ref<Model> m_MeshAnimPBR_M1911;
+	Ref<Model> m_MeshAnimPBR_BobLamp;
+	Ref<Model> m_MeshAnimPBR_AnimBoy;
 
-	H2M::Ref<MaterialLegacy> m_BaseMaterial_M1911;
-	H2M::Ref<MaterialLegacy> m_BaseMaterial_BobLamp;
-	H2M::Ref<MaterialLegacy> m_BaseMaterial_AnimBoy;
+	Ref<MaterialLegacy> m_BaseMaterial_M1911;
+	Ref<MaterialLegacy> m_BaseMaterial_BobLamp;
+	Ref<MaterialLegacy> m_BaseMaterial_AnimBoy;
 
 	struct Entity {
 		struct Transform {
@@ -124,7 +124,7 @@ private:
 	bool m_ViewportFocused;
 	bool m_ViewportHovered;
 	glm::vec2 m_ViewportSize;
-	H2M::Ref<MoravaFramebuffer> m_RenderFramebuffer;
+	Ref<MoravaFramebuffer> m_RenderFramebuffer;
 	float m_CurrentTimestamp;
 	EventCooldown m_ResizeViewport;
 

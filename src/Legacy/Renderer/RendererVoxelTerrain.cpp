@@ -66,31 +66,31 @@ void RendererVoxelTerrain::SetUniforms()
 
 void RendererVoxelTerrain::SetShaders()
 {
-	H2M::Ref<MoravaShader> shaderMain = MoravaShader::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
+	Ref<MoravaShader> shaderMain = MoravaShader::Create(SHADERS_DIR "/shader.vert", SHADERS_DIR "/shader.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("main", shaderMain));
 	Log::GetLogger()->info("RendererVoxelTerrain: shaderMain compiled [programID={0}]", shaderMain->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderRenderInstanced  = MoravaShader::Create(SHADERS_DIR "/render_instanced.vs", SHADERS_DIR "/render_instanced.fs");
+	Ref<MoravaShader> shaderRenderInstanced  = MoravaShader::Create(SHADERS_DIR "/render_instanced.vs", SHADERS_DIR "/render_instanced.fs");
 	RendererBasic::GetShaders().insert(std::make_pair("render_instanced", shaderRenderInstanced));
 	Log::GetLogger()->info("RendererVoxelTerrain: shaderRenderInstanced compiled [programID={0}]", shaderRenderInstanced->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderBasic = MoravaShader::Create(SHADERS_DIR "/basic.vs", SHADERS_DIR "/basic.fs");
+	Ref<MoravaShader> shaderBasic = MoravaShader::Create(SHADERS_DIR "/basic.vs", SHADERS_DIR "/basic.fs");
 	RendererBasic::GetShaders().insert(std::make_pair("basic", shaderBasic));
 	Log::GetLogger()->info("RendererVoxelTerrain: shaderBasic compiled [programID={0}]", shaderBasic->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderMarchingCubes = MoravaShader::Create(SHADERS_DIR "/marching_cubes.vs", SHADERS_DIR "/marching_cubes.fs");
+	Ref<MoravaShader> shaderMarchingCubes = MoravaShader::Create(SHADERS_DIR "/marching_cubes.vs", SHADERS_DIR "/marching_cubes.fs");
 	RendererBasic::GetShaders().insert(std::make_pair("marching_cubes", shaderMarchingCubes));
 	Log::GetLogger()->info("RendererVoxelTerrain: shaderMarchingCubes compiled [programID={0}]", shaderMarchingCubes->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderShadowMap = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
+	Ref<MoravaShader> shaderShadowMap = MoravaShader::Create(SHADERS_DIR "/directional_shadow_map.vert", SHADERS_DIR "/directional_shadow_map.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("shadow_map", shaderShadowMap));
 	Log::GetLogger()->info("RendererEditor: shaderShadowMap compiled [programID={0}]", shaderShadowMap->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
+	Ref<MoravaShader> shaderOmniShadow = MoravaShader::Create(SHADERS_DIR "/omni_shadow_map.vert", SHADERS_DIR "/omni_shadow_map.geom", SHADERS_DIR "/omni_shadow_map.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("omniShadow", shaderOmniShadow));
 	Log::GetLogger()->info("RendererVoxelTerrain: shaderOmniShadow compiled [programID={0}]", shaderOmniShadow->GetProgramID());
 
-	H2M::Ref<MoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/water.vert", SHADERS_DIR "/water.frag");
+	Ref<MoravaShader> shaderWater = MoravaShader::Create(SHADERS_DIR "/water.vert", SHADERS_DIR "/water.frag");
 	RendererBasic::GetShaders().insert(std::make_pair("water", shaderWater));
 	printf("Renderer: Water shader compiled [programID=%d]\n", shaderWater->GetProgramID());
 }
@@ -102,7 +102,7 @@ void RendererVoxelTerrain::RenderPassShadow(Window* mainWindow, AppScene* scene,
 	if (!LightManager::directionalLight.GetEnabled()) return;
 	if (LightManager::directionalLight.GetShadowMap() == nullptr) return;
 
-	H2M::Ref<MoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
+	Ref<MoravaShader> shaderShadowMap = RendererBasic::GetShaders()["shadow_map"];
 	shaderShadowMap->Bind();
 
 	DirectionalLightLegacy* light = &LightManager::directionalLight;
@@ -215,7 +215,7 @@ void RendererVoxelTerrain::RenderPassWaterReflection(Window* mainWindow, AppScen
 	// Clear the window																									
 	RendererBasic::Clear();
 
-	H2M::Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"] = shaderMain->GetUniformLocation("model");
@@ -246,7 +246,7 @@ void RendererVoxelTerrain::RenderPassWaterReflection(Window* mainWindow, AppScen
 	shaderMain->SetFloat4("tintColor", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
 	shaderMain->Validate();
 
-	H2M::Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
+	Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
 	shaderRenderInstanced->Bind();
 	shaderRenderInstanced->SetFloat4("clipPlane", glm::vec4(0.0f, 1.0f, 0.0f, -scene->GetSettings().waterHeight)); // reflection clip plane
 	shaderRenderInstanced->Validate();
@@ -269,7 +269,7 @@ void RendererVoxelTerrain::RenderPassWaterRefraction(Window* mainWindow, AppScen
 	// Clear the window
 	RendererBasic::Clear();
 
-	H2M::Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"] = shaderMain->GetUniformLocation("model");
@@ -296,7 +296,7 @@ void RendererVoxelTerrain::RenderPassWaterRefraction(Window* mainWindow, AppScen
 	shaderMain->SetFloat4("tintColor", glm::vec4(1.0f, 1.0f, 1.0f, 1.0f));
 	shaderMain->Validate();
 
-	H2M::Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
+	Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
 	shaderRenderInstanced->Bind();
 	shaderRenderInstanced->SetFloat4("clipPlane", glm::vec4(0.0f, -1.0f, 0.0f, scene->GetSettings().waterHeight)); // refraction clip plane
 	shaderRenderInstanced->Validate();
@@ -318,7 +318,7 @@ void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, g
 	RendererBasic::Clear();
 
 	/**** BEGIN shaderMain ****/
-	H2M::Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
+	Ref<ShaderMain> shaderMain = RendererBasic::GetShaders()["main"];
 	shaderMain->Bind();
 
 	RendererBasic::GetUniforms()["model"] = shaderMain->GetUniformLocation("model");
@@ -405,7 +405,7 @@ void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, g
 	/**** END shaderMain ****/
 
 	/**** BEGIN shaderMarchingCubes ****/
-	H2M::Ref<MoravaShader> shaderMarchingCubes = RendererBasic::GetShaders()["marching_cubes"];
+	Ref<MoravaShader> shaderMarchingCubes = RendererBasic::GetShaders()["marching_cubes"];
 	shaderMarchingCubes->Bind();
 
 	shaderMarchingCubes->SetMat4("model", glm::mat4(1.0f));
@@ -482,7 +482,7 @@ void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, g
 	/**** END shaderMarchingCubes ****/
 
 	/**** BEGIN shaderRenderInstanced ****/
-	H2M::Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
+	Ref<MoravaShader> shaderRenderInstanced = RendererBasic::GetShaders()["render_instanced"];
 	shaderRenderInstanced->Bind();
 
 	shaderRenderInstanced->SetMat4("projection", projectionMatrix);
@@ -506,7 +506,7 @@ void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, g
 	/**** END shaderRenderInstanced ****/
 
 	/**** BEGIN shaderBasic ****/
-	H2M::Ref<MoravaShader> shaderBasic = RendererBasic::GetShaders()["basic"];
+	Ref<MoravaShader> shaderBasic = RendererBasic::GetShaders()["basic"];
 	shaderBasic->Bind();
 	shaderBasic->SetMat4("projection", projectionMatrix);
 	shaderBasic->SetMat4("view", scene->GetCamera()->GetViewMatrix());
@@ -525,7 +525,7 @@ void RendererVoxelTerrain::RenderPassMain(Window* mainWindow, AppScene* scene, g
 	/**** BEGIN render water ****/
 	EnableTransparency();
 
-	H2M::Ref<MoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
+	Ref<MoravaShader> shaderWater = RendererBasic::GetShaders()["water"];
 	shaderWater->Bind();
 	RendererBasic::GetUniforms()["model"] = shaderWater->GetUniformLocation("model");
 	RendererBasic::GetUniforms()["projection"] = shaderWater->GetUniformLocation("projection");

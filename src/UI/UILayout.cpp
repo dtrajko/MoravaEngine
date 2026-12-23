@@ -12,7 +12,7 @@
 #include <unordered_set>
 
 
-static std::unordered_map<std::string, H2M::Ref<H2M::Texture2D>> s_Images;
+static std::unordered_map<std::string, Ref<Texture2D>> s_Images;
 static std::unordered_set<std::string> s_FailedImages; // logged once, not tried again every frame
 
 void UIDrawList::Clear()
@@ -26,7 +26,7 @@ void UIDrawList::Clear()
 }
 
 void UIDrawList::AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::vec2& uvMin, const glm::vec2& uvMax, const glm::vec4& color,
-	const H2M::Ref<H2M::Texture2D>& texture, float mode, float distancePixels, const glm::vec2& edge)
+	const Ref<Texture2D>& texture, float mode, float distancePixels, const glm::vec2& edge)
 {
 	if (Batches.empty() || Batches.back().Texture != texture)
 	{
@@ -48,7 +48,7 @@ void UIDrawList::AddQuad(const glm::vec2& min, const glm::vec2& max, const glm::
 
 void UIDrawList::AddOutline(const glm::vec2& min, const glm::vec2& max, float width, const glm::vec4& color)
 {
-	const H2M::Ref<H2M::Texture2D> none;
+	const Ref<Texture2D> none;
 	const float w = std::min(width, std::min(max.x - min.x, max.y - min.y) * 0.5f);
 	if (w <= 0.0f)
 	{
@@ -154,7 +154,7 @@ void UILayout::ClearImageCache()
 	s_FailedImages.clear();
 }
 
-static H2M::Ref<H2M::Texture2D> GetImage(const std::string& path)
+static Ref<Texture2D> GetImage(const std::string& path)
 {
 	if (auto it = s_Images.find(path); it != s_Images.end())
 	{
@@ -165,7 +165,7 @@ static H2M::Ref<H2M::Texture2D> GetImage(const std::string& path)
 		return {};
 	}
 	// Not sRGB: the texels reach the screen as they are in the file (the UI is drawn after tonemapping, into the 8-bit image)
-	H2M::Ref<H2M::Texture2D> texture = ResourceManager::LoadTexture2D(path, false);
+	Ref<Texture2D> texture = ResourceManager::LoadTexture2D(path, false);
 	if (!texture || !texture->Loaded())
 	{
 		Log::GetLogger()->error("UI image: can't read '{}'", path);
@@ -405,7 +405,7 @@ namespace
 	// A triangle pointing down, centered at center: a quad per pixel row (crisp at any size, no texture)
 	void AddArrow(UIDrawList& out, const glm::vec2& center, float width, const glm::vec4& color)
 	{
-		const H2M::Ref<H2M::Texture2D> none;
+		const Ref<Texture2D> none;
 		const int rows = std::max(1, (int)std::round(width * 0.5f));
 		const float top = std::round(center.y - rows * 0.5f);
 		for (int i = 0; i < rows; i++)
@@ -426,7 +426,7 @@ namespace
 			return;
 		}
 		const size_t firstVertex = out.Vertices.size();
-		const H2M::Ref<H2M::Texture2D> none;
+		const Ref<Texture2D> none;
 		const UITextComponent style = DropdownTextStyle(scene, element.Entity, list.RowHeight, element.Scale);
 		out.AddQuad(list.Min, list.Max, glm::vec2(0.0f), glm::vec2(0.0f), dropdown.ListColor, none);
 		out.ImageQuads++;
@@ -503,7 +503,7 @@ namespace
 		const UIImageComponent* image = context.ElementsOnly ? nullptr : scene.TryGet<UIImageComponent>(entity);
 		if (image)
 		{
-			H2M::Ref<H2M::Texture2D> texture = image->Texture.empty() ? H2M::Ref<H2M::Texture2D>() : GetImage(image->Texture);
+			Ref<Texture2D> texture = image->Texture.empty() ? Ref<Texture2D>() : GetImage(image->Texture);
 			// A button's image: times the color of its state (UIButtonComponent). A slider's (its track): dimmed when it
 			// can't be used, as its fill is
 			const UIButtonComponent* button = scene.TryGet<UIButtonComponent>(entity);
@@ -513,12 +513,12 @@ namespace
 				(slider && !slider->Interactable ? image->Color * slider->Disabled : image->Color);
 			if (color.a > 0.0f && (texture || image->Texture.empty()))
 			{
-				// Image files are loaded with their bottom row first (H2M's textures): the top-left corner reads v = 1. A
+				// Image files are loaded with their bottom row first (Texture2D): the top-left corner reads v = 1. A
 				// render texture (7.5) as an image: a Color one is sRGB (encoded again in the shader), an HDR one is light
 				// (exposed and tonemapped as the scene)
-				const H2M::ImageFormat format = texture ? texture->GetFormat() : H2M::ImageFormat::RGBA;
-				const float mode = format == H2M::ImageFormat::SRGB ? 2.0f :
-					(format == H2M::ImageFormat::RGBA16F || format == H2M::ImageFormat::RGBA32F ? 3.0f : 0.0f);
+				const ImageFormat format = texture ? texture->GetFormat() : ImageFormat::RGBA;
+				const float mode = format == ImageFormat::SRGB ? 2.0f :
+					(format == ImageFormat::RGBA16F || format == ImageFormat::RGBA32F ? 3.0f : 0.0f);
 				context.Out.AddQuad(min, max, glm::vec2(0.0f, 1.0f), glm::vec2(1.0f, 0.0f), color, texture, mode);
 				context.Out.ImageQuads++;
 			}
@@ -530,7 +530,7 @@ namespace
 			const UISliderGeometry geometry = UILayout::GetSliderGeometry(*slider, min, max, context.Scale);
 			const float x = geometry.TravelMin + (geometry.TravelMax - geometry.TravelMin) * slider->GetNormalized();
 			const glm::vec4 fill = slider->Interactable ? slider->FillColor : slider->FillColor * slider->Disabled;
-			const H2M::Ref<H2M::Texture2D> none; // plain rectangles: the white texel
+			const Ref<Texture2D> none; // plain rectangles: the white texel
 			if (fill.a > 0.0f && x > min.x)
 			{
 				context.Out.AddQuad(min, glm::vec2(x, max.y), glm::vec2(0.0f), glm::vec2(0.0f), fill, none);
@@ -652,7 +652,7 @@ float UILayout::MeasureText(const UIFont& font, const std::string& line, bool ta
 
 void UILayout::AddSelectionOverlay(UIDrawList& out, EntityID selected)
 {
-	const H2M::Ref<H2M::Texture2D> none;
+	const Ref<Texture2D> none;
 	for (size_t i = 0; i < out.Elements.size(); i++)
 	{
 		const UIElementRect element = out.Elements[i];

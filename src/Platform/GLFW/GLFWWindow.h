@@ -7,7 +7,7 @@
 
 /**
  * The application's window on every platform GLFW supports (Windows, Linux, macOS), for the OpenGL and Vulkan renderers:
- * the window itself, its events (as H2M events, and the older key / button / mouse state the Morava scenes read) and, in a
+ * the window itself, its events (as Event objects, and the older key / button / mouse state the Morava scenes read) and, in a
  * Vulkan build, the swap chain. The DirectX 11 renderer has its own window (DX11Window, Windows only).
  */
 class GLFWWindow : public Window
@@ -36,7 +36,7 @@ public:
 	virtual const std::string& GetTitle() const override { return m_Data.Title; }
 	virtual void SetTitle(std::string title) override;
 
-	virtual H2M::Ref<H2M::RendererContext> GetRenderContext() override { return m_RendererContext; }
+	virtual Ref<RendererContext> GetRenderContext() override { return m_RendererContext; }
 
 	void SetInputMode(bool cursorEnabled) override;
 
@@ -105,7 +105,7 @@ private:
 	};
 
 	WindowData m_Data;
-	H2M::Ref<H2M::RendererContext> m_RendererContext;
+	Ref<RendererContext> m_RendererContext;
 
 	bool keys[1024];
 	bool buttons[32];

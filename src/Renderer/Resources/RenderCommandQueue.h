@@ -9,25 +9,20 @@
 #include <cstdint>
 
 
-namespace H2M
+class RenderCommandQueue
 {
+public:
+	typedef void(*RenderCommandFn)(void*);
 
-	class RenderCommandQueue
-	{
-	public:
-		typedef void(*RenderCommandFn)(void*);
+	RenderCommandQueue();
+	~RenderCommandQueue();
 
-		RenderCommandQueue();
-		~RenderCommandQueue();
+	void* Allocate(RenderCommandFn fn, uint32_t size);
+	void Execute();
 
-		void* Allocate(RenderCommandFn fn, uint32_t size);
-		void Execute();
+private:
+	uint8_t* m_CommandBuffer = nullptr;
+	uint8_t* m_CommandBufferPtr = nullptr;
+	uint32_t m_CommandCount = 0;
 
-	private:
-		uint8_t* m_CommandBuffer = nullptr;
-		uint8_t* m_CommandBufferPtr = nullptr;
-		uint32_t m_CommandCount = 0;
-
-	};
-
-}
+};

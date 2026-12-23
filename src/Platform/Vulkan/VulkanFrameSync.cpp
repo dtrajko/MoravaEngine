@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace H2M::VulkanFrameSync
+namespace VulkanFrameSync
 {
 	namespace
 	{

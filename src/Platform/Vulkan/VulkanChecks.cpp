@@ -11,7 +11,7 @@
 #include "Renderer/Resources/RenderServices.h"
 
 
-namespace H2M::Utils
+namespace Utils
 {
 
 	static const char* StageToString(VkPipelineStageFlagBits stage)

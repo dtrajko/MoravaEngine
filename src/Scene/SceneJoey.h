@@ -21,9 +21,9 @@ public:
 	virtual void RenderImGuiMenu(Window* mainWindow, ImGuiDockNodeFlags dockspaceFlags) override;
 
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
 	virtual void RenderWater(glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
 
 private:
 	virtual void SetupMaterials() override;
@@ -45,11 +45,11 @@ public:
 	float m_RotationFactor;
 
 private:
-	H2M::Ref<MoravaShader> m_Shader_PBR;
-	H2M::Ref<MoravaShader> m_Shader_PBR_MRE;
-	H2M::Ref<MoravaShader> m_ShaderBackground;
-	H2M::Ref<MoravaShader> m_ShaderBlurHorizontal;
-	H2M::Ref<MoravaShader> m_ShaderBlurVertical;
+	Ref<MoravaShader> m_Shader_PBR;
+	Ref<MoravaShader> m_Shader_PBR_MRE;
+	Ref<MoravaShader> m_ShaderBackground;
+	Ref<MoravaShader> m_ShaderBlurHorizontal;
+	Ref<MoravaShader> m_ShaderBlurVertical;
 
 	glm::vec3 m_CameraPosition;
 	glm::vec3 m_LightPositionOffset[SCENE_JOEY_LIGHT_COUNT];

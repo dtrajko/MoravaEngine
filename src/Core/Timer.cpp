@@ -43,16 +43,16 @@ Timer::Timer(float targetFPS, float targetUpdateRate) : Timer()
 
 void Timer::Update()
 {
-	switch (H2M::RendererAPI::Current())
+	switch (RendererAPI::Current())
 	{
-		case H2M::RendererAPIType::OpenGL:
-		case H2M::RendererAPIType::Vulkan:
+		case RendererAPIType::OpenGL:
+		case RendererAPIType::Vulkan:
 		{
 			m_CurrentTimestamp = (float)glfwGetTime(); // returns seconds, as a double
 			break;
 		}
 #if defined(GRAPHICS_API_DIRECTX11)
-		case H2M::RendererAPIType::DX11:
+		case RendererAPIType::DX11:
 		{
 			auto elapsedMilliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - m_StartTimeChrono);
 			float elapsedSeconds = (float)(elapsedMilliseconds.count() / 1000.0f);

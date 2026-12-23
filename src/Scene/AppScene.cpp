@@ -213,7 +213,7 @@ void AppScene::Update(float timestep, Window* mainWindow)
 	}
 }
 
-void AppScene::OnWindowResize(H2M::WindowResizeEvent& e)
+void AppScene::OnWindowResize(WindowResizeEvent& e)
 {
 	m_CameraController->OnResize((uint32_t)e.GetWidth(), (uint32_t)e.GetHeight());
 	m_Camera->SetViewportSize((float)e.GetWidth(), (float)e.GetHeight());
@@ -244,7 +244,7 @@ void AppScene::SetupTextureSlots()
 
 void AppScene::SetupMaterials()
 {
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
 	{
 		materials.insert(std::make_pair("shiny",      new MaterialLegacy(1.0f,  128.0f)));
 		materials.insert(std::make_pair("dull",       new MaterialLegacy(1.0f,   64.0f)));
@@ -279,7 +279,7 @@ void AppScene::SetSkybox()
 
 void AppScene::SetupTextures()
 {
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
 	{
 		textures.insert(std::make_pair("normalMapDefault", TextureLoader::Get()->GetTexture(TEXTURES_DIR "/normal_map_default.png", false, false)));
 		textures.insert(std::make_pair("shadowMapDefault", TextureLoader::Get()->GetTexture(TEXTURES_DIR "/shadow_map_default.png", false, false)));

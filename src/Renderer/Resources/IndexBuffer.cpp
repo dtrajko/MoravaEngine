@@ -20,49 +20,44 @@
 #endif
 
 
-namespace H2M
+Ref<IndexBuffer> IndexBuffer::Create(uint32_t size)
 {
-
-	Ref<IndexBuffer> IndexBuffer::Create(uint32_t size)
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-			case RendererAPIType::None:    return Ref<IndexBuffer>();
+		case RendererAPIType::None:    return Ref<IndexBuffer>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(size);
+		case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(size);
+		case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(size);
+		case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(size);
 #endif
-			default: break;
-		}
-		Log::GetLogger()->error("Unknown RendererAPI");
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-		return Ref<IndexBuffer>();
+		default: break;
 	}
+	Log::GetLogger()->error("Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return Ref<IndexBuffer>();
+}
 
-	Ref<IndexBuffer> IndexBuffer::Create(void* data, uint32_t size)
+Ref<IndexBuffer> IndexBuffer::Create(void* data, uint32_t size)
+{
+	switch (RendererAPI::Current())
 	{
-		switch (RendererAPI::Current())
-		{
-			case RendererAPIType::None:    return Ref<IndexBuffer>();
+		case RendererAPIType::None:    return Ref<IndexBuffer>();
 #if defined(GRAPHICS_API_OPENGL)
-			case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(data, size);
+		case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-			case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(data, size);
+		case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
-			case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(data, size);
+		case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(data, size);
 #endif
-			default: break;
-		}
-		Log::GetLogger()->error("Unknown RendererAPI");
-		MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
-		return Ref<IndexBuffer>();
+		default: break;
 	}
-
+	Log::GetLogger()->error("Unknown RendererAPI");
+	MORAVA_CORE_ASSERT(false, "Unknown RendererAPI");
+	return Ref<IndexBuffer>();
 }

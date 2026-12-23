@@ -10,10 +10,7 @@
 #include <glm/glm.hpp>
 
 
-namespace H2M
-{
-	class Texture2D;
-}
+class Texture2D;
 
 /**
  * Antialiasing of a finished picture (docs/engine/Game_Engine_Runtime_Guide.html, 8.1): after the composite (exposure,
@@ -101,6 +98,6 @@ private:
 	RHIPass m_FXAAPass;
 	RHIPass m_TAAResolvePass; // draws into a History (its own format)
 	RHIPass m_TAASharpenPass;
-	H2M::Ref<H2M::Texture2D> m_AreaTexture;
-	H2M::Ref<H2M::Texture2D> m_SearchTexture;
+	Ref<Texture2D> m_AreaTexture;
+	Ref<Texture2D> m_SearchTexture;
 };

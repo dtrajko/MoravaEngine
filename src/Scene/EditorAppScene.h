@@ -29,7 +29,7 @@ public:
 	virtual void UpdateImGui(float timestep, Window* mainWindow) override;
 	virtual void ShowExampleAppDockSpace(bool* p_open, Window* mainWindow) override;
 	virtual void Render(Window* mainWindow, glm::mat4 projectionMatrix, std::string passType,
-		std::map<std::string, H2M::Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
+		std::map<std::string, Ref<MoravaShader>> shaders, std::map<std::string, int> uniforms) override;
 	void SetupUniforms();
 
 private:
@@ -45,11 +45,11 @@ private:
 	void SetupShaders() override; // Usually in Renderer* classes
 
 	// Temporary/experimental
-	virtual void OnEntitySelected(H2M::EntityLegacy entity) override;
+	virtual void OnEntitySelected(EntityLegacy entity) override;
 
 private:
-	H2M::Ref<MoravaShader> m_ShaderBackground;
-	H2M::Ref<MoravaShader> m_ShaderBasic;
+	Ref<MoravaShader> m_ShaderBackground;
+	Ref<MoravaShader> m_ShaderBasic;
 
 	Grid* m_Grid;
 	Pivot* m_PivotScene;

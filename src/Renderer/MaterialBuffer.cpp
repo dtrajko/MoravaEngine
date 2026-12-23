@@ -56,12 +56,12 @@ bool MaterialBuffer::Update(TextureTable* textures)
 	m_Packed.resize(materials.size());
 	for (size_t i = 0; i < materials.size(); i++)
 	{
-		H2M::Ref<Material> material = materials[i];
+		Ref<Material> material = materials[i];
 		material->Get<float>("u_MaterialUniforms.MaterialIndex") = (float)i;
 		// Packed again only when something it is packed from changed
 		Packed state;
 		state.Material = material.Raw();
-		const H2M::ByteBuffer values = material->GetUniformStorageBuffer();
+		const ByteBuffer values = material->GetUniformStorageBuffer();
 		state.Values.assign((const uint8_t*)values.Data, (const uint8_t*)values.Data + values.Size);
 		for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 		{
@@ -130,14 +130,14 @@ bool MaterialBuffer::Update(TextureTable* textures)
 	return replaced;
 }
 
-MaterialBuffer::GPUMaterial MaterialBuffer::Pack(const H2M::Ref<Material>& materialRef, TextureTable* textures)
+MaterialBuffer::GPUMaterial MaterialBuffer::Pack(const Ref<Material>& materialRef, TextureTable* textures)
 {
-	H2M::Ref<Material> material = materialRef;
+	Ref<Material> material = materialRef;
 	// A map counts when it is bound and its toggle is on: what the shaders test too (Include/MeshMaterial.glslh)
-	auto usedMap = [&](uint32_t slot) -> H2M::Ref<H2M::Texture2D>
+	auto usedMap = [&](uint32_t slot) -> Ref<Texture2D>
 	{
 		const bool on = material->Get<float>(Material::GetMapToggleName(slot)) > 0.5f;
-		return on ? material->GetMap(slot) : H2M::Ref<H2M::Texture2D>();
+		return on ? material->GetMap(slot) : Ref<Texture2D>();
 	};
 	const bool packed = material->Get<float>("u_MaterialUniforms.MetalRoughPacked") > 0.5f; // glTF: roughness in G, metalness in B
 
@@ -203,9 +203,9 @@ MaterialBuffer::GPUMaterial MaterialBuffer::Pack(const H2M::Ref<Material>& mater
 	return entry;
 }
 
-glm::vec4 MaterialBuffer::GetAverageColor(const H2M::Ref<H2M::Texture2D>& textureRef, bool srgb)
+glm::vec4 MaterialBuffer::GetAverageColor(const Ref<Texture2D>& textureRef, bool srgb)
 {
-	H2M::Ref<H2M::Texture2D> texture = textureRef;
+	Ref<Texture2D> texture = textureRef;
 	// By file (the same image as a color map and as a data map averages differently); a texture without a file by itself
 	std::string key = texture->GetPath();
 	if (key.empty())
@@ -228,7 +228,7 @@ glm::vec4 MaterialBuffer::GetAverageColor(const H2M::Ref<H2M::Texture2D>& textur
 	}
 
 	// The pixels the texture was created from (kept by the texture): 8 bits or a float per channel, 4 channels
-	const H2M::ByteBuffer pixels = texture->GetWriteableBuffer();
+	const ByteBuffer pixels = texture->GetWriteableBuffer();
 	const uint32_t width = texture->GetWidth(), height = texture->GetHeight();
 	const uint64_t pixelCount = (uint64_t)width * height;
 	const bool bytes = pixels.Data && pixelCount > 0 && pixels.Size == pixelCount * 4;

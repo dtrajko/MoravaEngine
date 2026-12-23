@@ -14,56 +14,51 @@
 #include <string>
 
 
-namespace H2M
+struct GPUMemoryStats
 {
+	uint64_t Used = 0;
+	uint64_t Free = 0;
+};
 
-	struct GPUMemoryStats
+class VulkanAllocator
+{
+public:
+	VulkanAllocator() = default;
+	VulkanAllocator(const std::string& tag);
+	VulkanAllocator(const Ref<VulkanDevice>& device, const std::string& tag = "");
+	~VulkanAllocator();
+
+	VmaAllocation AllocateBuffer(VkBufferCreateInfo bufferCreateInfo, VmaMemoryUsage usage, VkBuffer& outBuffer);
+	VmaAllocation AllocateImage(VkImageCreateInfo imageCreateInfo, VmaMemoryUsage usage, VkImage& outImage);
+	void Free(VmaAllocation allocation);
+	void DestroyImage(VkImage image, VmaAllocation allocation);
+	void DestroyBuffer(VkBuffer buffer, VmaAllocation allocation);
+
+	template<typename T>
+	T* MapMemory(VmaAllocation allocation)
 	{
-		uint64_t Used = 0;
-		uint64_t Free = 0;
-	};
+		T* mappedMemory;
+		vmaMapMemory(VulkanAllocator::GetVMAAllocator(), allocation, (void**)&mappedMemory);
+		return mappedMemory;
+	}
 
-	class VulkanAllocator
-	{
-	public:
-		VulkanAllocator() = default;
-		VulkanAllocator(const std::string& tag);
-		VulkanAllocator(const Ref<VulkanDevice>& device, const std::string& tag = "");
-		~VulkanAllocator();
+	void UnmapMemory(VmaAllocation allocation);
 
-		VmaAllocation AllocateBuffer(VkBufferCreateInfo bufferCreateInfo, VmaMemoryUsage usage, VkBuffer& outBuffer);
-		VmaAllocation AllocateImage(VkImageCreateInfo imageCreateInfo, VmaMemoryUsage usage, VkImage& outImage);
-		void Free(VmaAllocation allocation);
-		void DestroyImage(VkImage image, VmaAllocation allocation);
-		void DestroyBuffer(VkBuffer buffer, VmaAllocation allocation);
+	static void DumpStats();
+	static GPUMemoryStats GetStats();
 
-		template<typename T>
-		T* MapMemory(VmaAllocation allocation)
-		{
-			T* mappedMemory;
-			vmaMapMemory(VulkanAllocator::GetVMAAllocator(), allocation, (void**)&mappedMemory);
-			return mappedMemory;
-		}
+	// deviceAddress: memory for a buffer created with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT (its address can be taken:
+	// what ray tracing reads vertices and indices through)
+	void Allocate(VkMemoryRequirements requirements, VkDeviceMemory* dest, VkMemoryPropertyFlags flags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+		bool deviceAddress = false);
 
-		void UnmapMemory(VmaAllocation allocation);
+	static void Init(Ref<VulkanDevice> device);
+	static void Shutdown();
 
-		static void DumpStats();
-		static GPUMemoryStats GetStats();
+	static VmaAllocator& GetVMAAllocator();
 
-		// deviceAddress: memory for a buffer created with VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT (its address can be taken:
-		// what ray tracing reads vertices and indices through)
-		void Allocate(VkMemoryRequirements requirements, VkDeviceMemory* dest, VkMemoryPropertyFlags flags = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
-			bool deviceAddress = false);
+private:
+	Ref<VulkanDevice> m_Device;
+	std::string m_Tag;
 
-		static void Init(Ref<VulkanDevice> device);
-		static void Shutdown();
-
-		static VmaAllocator& GetVMAAllocator();
-
-	private:
-		Ref<VulkanDevice> m_Device;
-		std::string m_Tag;
-
-	};
-
-}
+};

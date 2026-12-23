@@ -14,7 +14,7 @@
 #include <vulkan/vulkan.h>
 
 
-namespace H2M::Utils {
+namespace Utils {
 
 	inline const char* VKResultToString(VkResult result)
 	{
@@ -73,11 +73,11 @@ namespace H2M::Utils {
 	{
 		if (result != VK_SUCCESS)
 		{
-			MORAVA_CORE_ERROR("VkResult is '{0}' in {1}:{2}", ::H2M::Utils::VKResultToString(result), __FILE__, __LINE__);
+			MORAVA_CORE_ERROR("VkResult is '{0}' in {1}:{2}", ::Utils::VKResultToString(result), __FILE__, __LINE__);
 			if (result == VK_ERROR_DEVICE_LOST)
 			{
-				H2M::Utils::RetrieveDiagnosticCheckpoints();
-				H2M::Utils::DumpGPUInfoDuplicate();
+				Utils::RetrieveDiagnosticCheckpoints();
+				Utils::DumpGPUInfoDuplicate();
 			}
 			MORAVA_CORE_ASSERT(result == VK_SUCCESS);
 		}

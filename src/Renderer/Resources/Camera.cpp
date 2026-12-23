@@ -9,19 +9,14 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 
-namespace H2M
+void Camera::RecalculateProjection()
 {
-
-	void Camera::RecalculateProjection()
+	if (m_ProjectionType == ProjectionType::Perspective)
 	{
-		if (m_ProjectionType == ProjectionType::Perspective)
-		{
-			// TODO...
-		}
-		else if (m_ProjectionType == ProjectionType::Orthographic)
-		{
-			// TODO...
-		}
+		// TODO...
 	}
-
+	else if (m_ProjectionType == ProjectionType::Orthographic)
+	{
+		// TODO...
+	}
 }

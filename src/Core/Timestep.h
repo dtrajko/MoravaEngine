@@ -7,22 +7,17 @@
 #pragma once
 
 
-namespace H2M
+class Timestep
 {
+public:
+	Timestep() {}
+	Timestep(float time);
 
-	class Timestep
-	{
-	public:
-		Timestep() {}
-		Timestep(float time);
+	inline float GetSeconds() const { return m_Time; }
+	inline float GetMilliseconds() const { return m_Time * 1000.0f; }
 
-		inline float GetSeconds() const { return m_Time; }
-		inline float GetMilliseconds() const { return m_Time * 1000.0f; }
+	operator float() { return m_Time; }
 
-		operator float() { return m_Time; }
-
-	private:
-		float m_Time = 0.0f;
-	};
-
-}
+private:
+	float m_Time = 0.0f;
+};

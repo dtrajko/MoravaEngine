@@ -16,317 +16,313 @@
 #include "Core/Application.h"
 
 
-namespace H2M
+VulkanFramebuffer::VulkanFramebuffer(const FramebufferSpecification& spec)
+	: m_Specification(spec)
 {
-
-	VulkanFramebuffer::VulkanFramebuffer(const FramebufferSpecification& spec)
-		: m_Specification(spec)
+	if (spec.Width == 0 || spec.Height == 0)
 	{
-		if (spec.Width == 0 || spec.Height == 0)
-		{
-			m_Width = Application::Get()->GetWindow()->GetWidth();
-			m_Height = Application::Get()->GetWindow()->GetHeight();
-		}
-		else
-		{
-			m_Width = spec.Width;
-			m_Height = spec.Height;
-		}
-
-		// Create attachment descriptors immediately
-		m_Attachments.emplace_back(Image2D::Create(ImageFormat::RGBA32F, m_Width, m_Height));
-		m_Attachments.emplace_back(Image2D::Create(ImageFormat::Depth, m_Width, m_Height));
-
-		Resize((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
-		// ResizeVulkan((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
+		m_Width = Application::Get()->GetWindow()->GetWidth();
+		m_Height = Application::Get()->GetWindow()->GetHeight();
+	}
+	else
+	{
+		m_Width = spec.Width;
+		m_Height = spec.Height;
 	}
 
-	void VulkanFramebuffer::ResizeVulkan(uint32_t width, uint32_t height, bool forceRecreate)
+	// Create attachment descriptors immediately
+	m_Attachments.emplace_back(Image2D::Create(ImageFormat::RGBA32F, m_Width, m_Height));
+	m_Attachments.emplace_back(Image2D::Create(ImageFormat::Depth, m_Width, m_Height));
+
+	Resize((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
+	// ResizeVulkan((uint32_t)(m_Width * spec.Scale), (uint32_t)(m_Height * spec.Scale), true);
+}
+
+void VulkanFramebuffer::ResizeVulkan(uint32_t width, uint32_t height, bool forceRecreate)
+{
+	if (!forceRecreate && (m_Width == width && m_Height == height))
+		return;
+
+	m_Width = width * m_Specification.Scale;
+	m_Height = height * m_Specification.Scale;
+	if (!m_Specification.SwapChainTarget)
 	{
-		if (!forceRecreate && (m_Width == width && m_Height == height))
-			return;
-
-		m_Width = width * m_Specification.Scale;
-		m_Height = height * m_Specification.Scale;
-		if (!m_Specification.SwapChainTarget)
-		{
-			Invalidate();
-		}
-		else
-		{
-			// (The window's back buffers are the RHI swapchain's, drawn into through the RHI: R2.3a)
-			Log::GetLogger()->error("VulkanFramebuffer '{0}': SwapChainTarget isn't supported on Vulkan any more", m_Specification.DebugName);
-		}
-
-		for (auto& callback : m_ResizeCallbacks)
-		{
-			callback(this);
-		}
+		Invalidate();
+	}
+	else
+	{
+		// (The window's back buffers are the RHI swapchain's, drawn into through the RHI: R2.3a)
+		Log::GetLogger()->error("VulkanFramebuffer '{0}': SwapChainTarget isn't supported on Vulkan any more", m_Specification.DebugName);
 	}
 
-	// Color attachment format from the specification (first non-depth attachment). Scene framebuffers use a float
-	// format so HDR values above 1.0 survive until exposure/tonemapping; specs without a color format stay 8-bit.
-	static VkFormat GetColorAttachmentFormat(const FramebufferSpecification& spec)
+	for (auto& callback : m_ResizeCallbacks)
 	{
-		ImageFormat format = ImageFormat::RGBA;
-		for (const auto& attachment : spec.Attachments.Attachments)
-		{
-			if (attachment.Format != ImageFormat::None && !Utils::IsDepthFormat(attachment.Format))
-			{
-				format = attachment.Format;
-				break;
-			}
-		}
+		callback(this);
+	}
+}
 
-		switch (format)
+// Color attachment format from the specification (first non-depth attachment). Scene framebuffers use a float
+// format so HDR values above 1.0 survive until exposure/tonemapping; specs without a color format stay 8-bit.
+static VkFormat GetColorAttachmentFormat(const FramebufferSpecification& spec)
+{
+	ImageFormat format = ImageFormat::RGBA;
+	for (const auto& attachment : spec.Attachments.Attachments)
+	{
+		if (attachment.Format != ImageFormat::None && !Utils::IsDepthFormat(attachment.Format))
 		{
-			case ImageFormat::RGBA16F:
-				return VK_FORMAT_R16G16B16A16_SFLOAT;
-			case ImageFormat::RGBA32F:
-			{
-				// The pipelines blend into the color attachment and the composite pass samples it with linear filtering:
-				// guaranteed for 16-bit float, optional for 32-bit float
-				VkFormatProperties properties;
-				vkGetPhysicalDeviceFormatProperties(VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetVulkanPhysicalDevice(),
-					VK_FORMAT_R32G32B32A32_SFLOAT, &properties);
-				const VkFormatFeatureFlags required = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
-				return (properties.optimalTilingFeatures & required) == required ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R16G16B16A16_SFLOAT;
-			}
-			default:
-				return VK_FORMAT_R8G8B8A8_UNORM;
+			format = attachment.Format;
+			break;
 		}
 	}
 
-	void VulkanFramebuffer::Resize(uint32_t width, uint32_t height, bool forceRecreate)
+	switch (format)
 	{
-		// A zero-sized image is invalid (and allocating 0 bytes fails), e.g. when the viewport panel is collapsed
-		if (width == 0 || height == 0)
+		case ImageFormat::RGBA16F:
+			return VK_FORMAT_R16G16B16A16_SFLOAT;
+		case ImageFormat::RGBA32F:
 		{
-			return;
+			// The pipelines blend into the color attachment and the composite pass samples it with linear filtering:
+			// guaranteed for 16-bit float, optional for 32-bit float
+			VkFormatProperties properties;
+			vkGetPhysicalDeviceFormatProperties(VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetVulkanPhysicalDevice(),
+				VK_FORMAT_R32G32B32A32_SFLOAT, &properties);
+			const VkFormatFeatureFlags required = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+			return (properties.optimalTilingFeatures & required) == required ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R16G16B16A16_SFLOAT;
 		}
-		if (!forceRecreate && m_Framebuffer && width == m_Width && height == m_Height)
+		default:
+			return VK_FORMAT_R8G8B8A8_UNORM;
+	}
+}
+
+void VulkanFramebuffer::Resize(uint32_t width, uint32_t height, bool forceRecreate)
+{
+	// A zero-sized image is invalid (and allocating 0 bytes fails), e.g. when the viewport panel is collapsed
+	if (width == 0 || height == 0)
+	{
+		return;
+	}
+	if (!forceRecreate && m_Framebuffer && width == m_Width && height == m_Height)
+	{
+		return;
+	}
+
+	m_Width = width;
+	m_Height = height;
+
+	if (!m_Specification.SwapChainTarget)
+	{
+		// Ref<VulkanFramebuffer> instance = this;
+		// RenderServices::Submit([instance, width, height]() mutable
+		// {
+		// });
 		{
-			return;
-		}
+			auto device = VulkanContext::GetCurrentDevice()->GetVulkanDevice();
 
-		m_Width = width;
-		m_Height = height;
+			// Release everything the previous size created (previously only the VkFramebuffer was destroyed, so every
+			// resize leaked the images, their memory, views, sampler and render pass until the GPU ran out of memory)
+			if (m_Framebuffer) {
+				// Frames in flight may still use the old attachments
+				vkDeviceWaitIdle(device);
 
-		if (!m_Specification.SwapChainTarget)
-		{
-			// Ref<VulkanFramebuffer> instance = this;
-			// RenderServices::Submit([instance, width, height]() mutable
-			// {
-			// });
-			{
-				auto device = VulkanContext::GetCurrentDevice()->GetVulkanDevice();
+				vkDestroyFramebuffer(device, m_Framebuffer, nullptr);
+				m_Framebuffer = nullptr;
 
-				// Release everything the previous size created (previously only the VkFramebuffer was destroyed, so every
-				// resize leaked the images, their memory, views, sampler and render pass until the GPU ran out of memory)
-				if (m_Framebuffer) {
-					// Frames in flight may still use the old attachments
-					vkDeviceWaitIdle(device);
+				// (the attachments' RHI textures, and their views, are freed after the frames in flight)
+				m_ColorTexture = nullptr;
+				m_DepthTexture = nullptr;
 
-					vkDestroyFramebuffer(device, m_Framebuffer, nullptr);
-					m_Framebuffer = nullptr;
+				vkDestroyRenderPass(device, m_RenderPass, nullptr);
+				m_RenderPass = nullptr;
 
-					// (the attachments' RHI textures, and their views, are freed after the frames in flight)
-					m_ColorTexture = nullptr;
-					m_DepthTexture = nullptr;
-
-					vkDestroyRenderPass(device, m_RenderPass, nullptr);
-					m_RenderPass = nullptr;
-
-					if (m_ContinueFramebuffer)
-					{
-						vkDestroyFramebuffer(device, m_ContinueFramebuffer, nullptr);
-						m_ContinueFramebuffer = nullptr;
-					}
-					if (m_ContinueRenderPass)
-					{
-						vkDestroyRenderPass(device, m_ContinueRenderPass, nullptr);
-						m_ContinueRenderPass = nullptr;
-					}
-				}
-
-				std::array<VkAttachmentDescription, 2> attachmentDescriptions;
-
-				// COLOR ATTACHMENT
+				if (m_ContinueFramebuffer)
 				{
-					// Previously always VK_FORMAT_R8G8B8A8_UNORM, whatever the specification asked for
-					const VkFormat COLOR_BUFFER_FORMAT = GetColorAttachmentFormat(m_Specification);
-					m_ColorFormat = COLOR_BUFFER_FORMAT;
-
-					// Sampled (the composite pass reads it), and copied from (every RHI texture can be)
-					RHI::TextureDesc colorDesc;
-					colorDesc.Width = width;
-					colorDesc.Height = height;
-					colorDesc.Format = RHI::Vulkan::ConvertFormat(COLOR_BUFFER_FORMAT);
-					colorDesc.IsRenderTarget = true;
-					colorDesc.DebugName = "Framebuffer color";
-					m_ColorTexture = RHI::GetDevice()->CreateTexture(colorDesc);
-					m_Attachments[0].As<VulkanImage2D>()->SetTexture(m_ColorTexture);
-
-					// Create sampler to sample from the attachment in the fragment shader
-					RHI::SamplerDesc samplerDesc;
-					samplerDesc.MaxLod = 1.0f;
-					samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
-					samplerDesc.DebugName = "Framebuffer color";
-					m_ColorAttachmentSampler = VulkanShader::GetSampler(samplerDesc); // shared: not destroyed here
-
-					attachmentDescriptions[0].flags = 0;
-					attachmentDescriptions[0].format = COLOR_BUFFER_FORMAT;
-					attachmentDescriptions[0].samples = VK_SAMPLE_COUNT_1_BIT;
-					attachmentDescriptions[0].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-					attachmentDescriptions[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-					attachmentDescriptions[0].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-					attachmentDescriptions[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-					attachmentDescriptions[0].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-					attachmentDescriptions[0].finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+					vkDestroyFramebuffer(device, m_ContinueFramebuffer, nullptr);
+					m_ContinueFramebuffer = nullptr;
 				}
-
-				// DEPTH ATTACHMENT
+				if (m_ContinueRenderPass)
 				{
-					VkFormat depthFormat = VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
-					m_DepthFormat = depthFormat;
-
-					// Copied between render passes and sampled after them (Specification.CopySource:
-					// GBuffer, the ambient occlusion...); the view of an attachment covers depth and stencil
-					RHI::TextureDesc depthDesc;
-					depthDesc.Width = width;
-					depthDesc.Height = height;
-					depthDesc.Format = RHI::Vulkan::ConvertFormat(depthFormat);
-					depthDesc.IsRenderTarget = true;
-					depthDesc.IsShaderResource = m_Specification.CopySource;
-					depthDesc.DebugName = "Framebuffer depth";
-					m_DepthTexture = RHI::GetDevice()->CreateTexture(depthDesc);
-					m_Attachments[1].As<VulkanImage2D>()->SetTexture(m_DepthTexture);
-
-					// Depth attachment
-					attachmentDescriptions[1].flags = 0;
-					attachmentDescriptions[1].format = depthFormat;
-					attachmentDescriptions[1].samples = VK_SAMPLE_COUNT_1_BIT;
-					// Specification.LoadDepth: written by a prepass earlier in the frame, which leaves it in the attachment layout
-					attachmentDescriptions[1].loadOp = m_Specification.LoadDepth ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
-					// Kept when it is copied from (or drawn into again by the continue render pass)
-					attachmentDescriptions[1].storeOp = m_Specification.CopySource ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
-					attachmentDescriptions[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-					attachmentDescriptions[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-					attachmentDescriptions[1].initialLayout = m_Specification.LoadDepth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
-					attachmentDescriptions[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+					vkDestroyRenderPass(device, m_ContinueRenderPass, nullptr);
+					m_ContinueRenderPass = nullptr;
 				}
-
-				VkAttachmentReference colorReference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
-				VkAttachmentReference depthReference = { 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
-
-				VkSubpassDescription subpassDescription = {};
-				subpassDescription.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-				subpassDescription.colorAttachmentCount = 1;
-				subpassDescription.pColorAttachments = &colorReference;
-				subpassDescription.pDepthStencilAttachment = &depthReference;
-
-				// Use subpass dependencies for layout transitions
-				std::array<VkSubpassDependency, 2> dependencies;
-
-				dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
-				dependencies[0].dstSubpass = 0;
-				dependencies[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-				dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-				dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
-				dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-				dependencies[0].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-
-				dependencies[1].srcSubpass = 0;
-				dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
-				dependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
-				dependencies[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-				dependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
-				dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-				dependencies[1].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
-
-				// Create the actual renderpass
-				VkRenderPassCreateInfo renderPassInfo = {};
-				renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-				renderPassInfo.attachmentCount = static_cast<uint32_t>(attachmentDescriptions.size());
-				renderPassInfo.pAttachments = attachmentDescriptions.data();
-				renderPassInfo.subpassCount = 1;
-				renderPassInfo.pSubpasses = &subpassDescription;
-				renderPassInfo.dependencyCount = static_cast<uint32_t>(dependencies.size());
-				renderPassInfo.pDependencies = dependencies.data();
-
-				VK_CHECK_RESULT(vkCreateRenderPass(device, &renderPassInfo, nullptr, &m_RenderPass));
-
-				VkImageView attachments[2];
-				attachments[0] = RHI::Vulkan::GetVkImageView(m_ColorTexture.Get());
-				attachments[1] = RHI::Vulkan::GetVkImageView(m_DepthTexture.Get());
-
-				VkFramebufferCreateInfo framebufferCreateInfo = {};
-				framebufferCreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-				framebufferCreateInfo.renderPass = m_RenderPass;
-				framebufferCreateInfo.attachmentCount = 2;
-				framebufferCreateInfo.pAttachments = attachments;
-				framebufferCreateInfo.width = width;
-				framebufferCreateInfo.height = height;
-				framebufferCreateInfo.layers = 1;
-
-				VK_CHECK_RESULT(vkCreateFramebuffer(device, &framebufferCreateInfo, nullptr, &m_Framebuffer));
-
-				// The continue render pass: the same attachments, loaded instead of cleared (compatible with m_RenderPass)
-				if (m_Specification.CopySource)
-				{
-					std::array<VkAttachmentDescription, 2> continueAttachments = attachmentDescriptions;
-					continueAttachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-					continueAttachments[0].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-					continueAttachments[1].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
-					continueAttachments[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-
-					VkRenderPassCreateInfo continueRenderPassInfo = renderPassInfo;
-					continueRenderPassInfo.pAttachments = continueAttachments.data();
-					VK_CHECK_RESULT(vkCreateRenderPass(device, &continueRenderPassInfo, nullptr, &m_ContinueRenderPass));
-
-					VkFramebufferCreateInfo continueFramebufferInfo = framebufferCreateInfo;
-					continueFramebufferInfo.renderPass = m_ContinueRenderPass;
-					VK_CHECK_RESULT(vkCreateFramebuffer(device, &continueFramebufferInfo, nullptr, &m_ContinueFramebuffer));
-				}
-
-				// Fill a descriptor for later use in a descriptor set
-				m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-				m_DescriptorImageInfo.imageView = attachments[0];
-				m_DescriptorImageInfo.sampler = m_ColorAttachmentSampler;
 			}
+
+			std::array<VkAttachmentDescription, 2> attachmentDescriptions;
+
+			// COLOR ATTACHMENT
+			{
+				// Previously always VK_FORMAT_R8G8B8A8_UNORM, whatever the specification asked for
+				const VkFormat COLOR_BUFFER_FORMAT = GetColorAttachmentFormat(m_Specification);
+				m_ColorFormat = COLOR_BUFFER_FORMAT;
+
+				// Sampled (the composite pass reads it), and copied from (every RHI texture can be)
+				RHI::TextureDesc colorDesc;
+				colorDesc.Width = width;
+				colorDesc.Height = height;
+				colorDesc.Format = RHI::Vulkan::ConvertFormat(COLOR_BUFFER_FORMAT);
+				colorDesc.IsRenderTarget = true;
+				colorDesc.DebugName = "Framebuffer color";
+				m_ColorTexture = RHI::GetDevice()->CreateTexture(colorDesc);
+				m_Attachments[0].As<VulkanImage2D>()->SetTexture(m_ColorTexture);
+
+				// Create sampler to sample from the attachment in the fragment shader
+				RHI::SamplerDesc samplerDesc;
+				samplerDesc.MaxLod = 1.0f;
+				samplerDesc.BorderColor = RHI::Color(1.0f, 1.0f, 1.0f, 1.0f);
+				samplerDesc.DebugName = "Framebuffer color";
+				m_ColorAttachmentSampler = VulkanShader::GetSampler(samplerDesc); // shared: not destroyed here
+
+				attachmentDescriptions[0].flags = 0;
+				attachmentDescriptions[0].format = COLOR_BUFFER_FORMAT;
+				attachmentDescriptions[0].samples = VK_SAMPLE_COUNT_1_BIT;
+				attachmentDescriptions[0].loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+				attachmentDescriptions[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+				attachmentDescriptions[0].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+				attachmentDescriptions[0].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+				attachmentDescriptions[0].initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+				attachmentDescriptions[0].finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			}
+
+			// DEPTH ATTACHMENT
+			{
+				VkFormat depthFormat = VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetDepthFormat();
+				m_DepthFormat = depthFormat;
+
+				// Copied between render passes and sampled after them (Specification.CopySource:
+				// GBuffer, the ambient occlusion...); the view of an attachment covers depth and stencil
+				RHI::TextureDesc depthDesc;
+				depthDesc.Width = width;
+				depthDesc.Height = height;
+				depthDesc.Format = RHI::Vulkan::ConvertFormat(depthFormat);
+				depthDesc.IsRenderTarget = true;
+				depthDesc.IsShaderResource = m_Specification.CopySource;
+				depthDesc.DebugName = "Framebuffer depth";
+				m_DepthTexture = RHI::GetDevice()->CreateTexture(depthDesc);
+				m_Attachments[1].As<VulkanImage2D>()->SetTexture(m_DepthTexture);
+
+				// Depth attachment
+				attachmentDescriptions[1].flags = 0;
+				attachmentDescriptions[1].format = depthFormat;
+				attachmentDescriptions[1].samples = VK_SAMPLE_COUNT_1_BIT;
+				// Specification.LoadDepth: written by a prepass earlier in the frame, which leaves it in the attachment layout
+				attachmentDescriptions[1].loadOp = m_Specification.LoadDepth ? VK_ATTACHMENT_LOAD_OP_LOAD : VK_ATTACHMENT_LOAD_OP_CLEAR;
+				// Kept when it is copied from (or drawn into again by the continue render pass)
+				attachmentDescriptions[1].storeOp = m_Specification.CopySource ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
+				attachmentDescriptions[1].stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+				attachmentDescriptions[1].stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+				attachmentDescriptions[1].initialLayout = m_Specification.LoadDepth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
+				attachmentDescriptions[1].finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+			}
+
+			VkAttachmentReference colorReference = { 0, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL };
+			VkAttachmentReference depthReference = { 1, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL };
+
+			VkSubpassDescription subpassDescription = {};
+			subpassDescription.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
+			subpassDescription.colorAttachmentCount = 1;
+			subpassDescription.pColorAttachments = &colorReference;
+			subpassDescription.pDepthStencilAttachment = &depthReference;
+
+			// Use subpass dependencies for layout transitions
+			std::array<VkSubpassDependency, 2> dependencies;
+
+			dependencies[0].srcSubpass = VK_SUBPASS_EXTERNAL;
+			dependencies[0].dstSubpass = 0;
+			dependencies[0].srcStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+			dependencies[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+			dependencies[0].srcAccessMask = VK_ACCESS_SHADER_READ_BIT;
+			dependencies[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+			dependencies[0].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+
+			dependencies[1].srcSubpass = 0;
+			dependencies[1].dstSubpass = VK_SUBPASS_EXTERNAL;
+			dependencies[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+			dependencies[1].dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+			dependencies[1].srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+			dependencies[1].dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+			dependencies[1].dependencyFlags = VK_DEPENDENCY_BY_REGION_BIT;
+
+			// Create the actual renderpass
+			VkRenderPassCreateInfo renderPassInfo = {};
+			renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
+			renderPassInfo.attachmentCount = static_cast<uint32_t>(attachmentDescriptions.size());
+			renderPassInfo.pAttachments = attachmentDescriptions.data();
+			renderPassInfo.subpassCount = 1;
+			renderPassInfo.pSubpasses = &subpassDescription;
+			renderPassInfo.dependencyCount = static_cast<uint32_t>(dependencies.size());
+			renderPassInfo.pDependencies = dependencies.data();
+
+			VK_CHECK_RESULT(vkCreateRenderPass(device, &renderPassInfo, nullptr, &m_RenderPass));
+
+			VkImageView attachments[2];
+			attachments[0] = RHI::Vulkan::GetVkImageView(m_ColorTexture.Get());
+			attachments[1] = RHI::Vulkan::GetVkImageView(m_DepthTexture.Get());
+
+			VkFramebufferCreateInfo framebufferCreateInfo = {};
+			framebufferCreateInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+			framebufferCreateInfo.renderPass = m_RenderPass;
+			framebufferCreateInfo.attachmentCount = 2;
+			framebufferCreateInfo.pAttachments = attachments;
+			framebufferCreateInfo.width = width;
+			framebufferCreateInfo.height = height;
+			framebufferCreateInfo.layers = 1;
+
+			VK_CHECK_RESULT(vkCreateFramebuffer(device, &framebufferCreateInfo, nullptr, &m_Framebuffer));
+
+			// The continue render pass: the same attachments, loaded instead of cleared (compatible with m_RenderPass)
+			if (m_Specification.CopySource)
+			{
+				std::array<VkAttachmentDescription, 2> continueAttachments = attachmentDescriptions;
+				continueAttachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+				continueAttachments[0].initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+				continueAttachments[1].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+				continueAttachments[1].initialLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+
+				VkRenderPassCreateInfo continueRenderPassInfo = renderPassInfo;
+				continueRenderPassInfo.pAttachments = continueAttachments.data();
+				VK_CHECK_RESULT(vkCreateRenderPass(device, &continueRenderPassInfo, nullptr, &m_ContinueRenderPass));
+
+				VkFramebufferCreateInfo continueFramebufferInfo = framebufferCreateInfo;
+				continueFramebufferInfo.renderPass = m_ContinueRenderPass;
+				VK_CHECK_RESULT(vkCreateFramebuffer(device, &continueFramebufferInfo, nullptr, &m_ContinueFramebuffer));
+			}
+
+			// Fill a descriptor for later use in a descriptor set
+			m_DescriptorImageInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+			m_DescriptorImageInfo.imageView = attachments[0];
+			m_DescriptorImageInfo.sampler = m_ColorAttachmentSampler;
 		}
-
-		for (auto& callback : m_ResizeCallbacks)
-		{
-			callback(this);
-		}
 	}
 
-	VkImage VulkanFramebuffer::GetColorVulkanImage() const
+	for (auto& callback : m_ResizeCallbacks)
 	{
-		return RHI::Vulkan::GetVkImage(m_ColorTexture.Get());
+		callback(this);
 	}
+}
 
-	VkImage VulkanFramebuffer::GetDepthVulkanImage() const
-	{
-		return RHI::Vulkan::GetVkImage(m_DepthTexture.Get());
-	}
+VkImage VulkanFramebuffer::GetColorVulkanImage() const
+{
+	return RHI::Vulkan::GetVkImage(m_ColorTexture.Get());
+}
 
-	int VulkanFramebuffer::ReadPixel(uint32_t attachmentIndex, int x, int y)
-	{
-		return 0;
-	}
+VkImage VulkanFramebuffer::GetDepthVulkanImage() const
+{
+	return RHI::Vulkan::GetVkImage(m_DepthTexture.Get());
+}
 
-	void VulkanFramebuffer::AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func)
-	{
-		m_ResizeCallbacks.push_back(func);
-	}
+int VulkanFramebuffer::ReadPixel(uint32_t attachmentIndex, int x, int y)
+{
+	return 0;
+}
 
-	void VulkanFramebuffer::Invalidate()
-	{
-	}
+void VulkanFramebuffer::AddResizeCallback(const std::function<void(Ref<Framebuffer>)>& func)
+{
+	m_ResizeCallbacks.push_back(func);
+}
 
-	void VulkanFramebuffer::RT_Invalidate()
-	{
-	}
+void VulkanFramebuffer::Invalidate()
+{
+}
+
+void VulkanFramebuffer::RT_Invalidate()
+{
 }

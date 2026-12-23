@@ -10,7 +10,7 @@
  * each frame, and has the renderer record the editor's windows (ImGui) over the scene. The editor handles its own input,
  * menus and scene operations.
  */
-class EditorLayer : public H2M::Layer
+class EditorLayer : public Layer
 {
 public:
 	EditorLayer() = default;
@@ -18,7 +18,7 @@ public:
 
 	virtual void OnAttach() override;
 	virtual void OnDetach() override;
-	virtual void OnUpdate(H2M::Timestep ts) override;
+	virtual void OnUpdate(Timestep ts) override;
 	virtual void OnImGuiRender() override {}
-	virtual void OnEvent(H2M::Event& e) override {}
+	virtual void OnEvent(Event& e) override {}
 };

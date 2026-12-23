@@ -13,12 +13,12 @@ class DX11Allocator
 public:
 	DX11Allocator() = default;
 	DX11Allocator(const std::string& tag);
-	DX11Allocator(const H2M::Ref<DX11Device>& device, const std::string& tag = "");
+	DX11Allocator(const Ref<DX11Device>& device, const std::string& tag = "");
 	~DX11Allocator();
 
 	void Allocate();
 
 private:
-	H2M::Ref<DX11Device> m_Device;
+	Ref<DX11Device> m_Device;
 	std::string m_Tag;
 };

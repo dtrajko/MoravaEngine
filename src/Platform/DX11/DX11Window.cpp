@@ -168,7 +168,7 @@ void DX11Window::Init()
 
 	m_IsRunning = true;
 
-	m_RendererContext = H2M::RendererContext::Create(this);
+	m_RendererContext = RendererContext::Create(this);
 	m_RendererContext->Init();
 
 	RendererBasic::SetRendererContext(m_RendererContext);

@@ -26,25 +26,25 @@ public:
 	virtual bool Load(bool flipVert = false) override;
 	virtual void CreateAPISpecific() override;
 	virtual void Save() override;
-	virtual H2M::ImageFormat GetFormat() override { return m_Format; };
+	virtual ImageFormat GetFormat() override { return m_Format; };
 
 	// BEGIN pure virtual methods inherited from HazelTexture/Texture2D
-	virtual H2M::Ref<H2M::Image2D> GetImage() const override { return H2M::Ref<H2M::Image2D>(); }
+	virtual Ref<Image2D> GetImage() const override { return Ref<Image2D>(); }
 	virtual void Lock() override {}
 	virtual void Unlock() override {}
-	virtual H2M::ByteBuffer GetWriteableBuffer() override { return H2M::ByteBuffer(); }
+	virtual ByteBuffer GetWriteableBuffer() override { return ByteBuffer(); }
 	virtual void Resize(uint32_t width, uint32_t height) override {}
 	virtual bool Loaded() const override { return m_Buffer ? true : false; }
 	virtual std::string GetPath() const override { return std::string(m_FileLocation); }
 	virtual void Bind(uint32_t textureSlot = 0) const override;
-	virtual H2M::ImageFormat GetFormat() const override { return H2M::ImageFormat(); }
+	virtual ImageFormat GetFormat() const override { return ImageFormat(); }
 	virtual uint32_t GetMipLevelCount() const override { return uint32_t(); }
 	virtual uint64_t GetHash() const override { return uint64_t(); }
-	virtual bool operator==(const H2M::Texture& other) const override { return m_ID == other.GetID(); }
+	virtual bool operator==(const Texture& other) const override { return m_ID == other.GetID(); }
 	virtual uint32_t GetRendererID() const override { return m_ID; }
 	// END pure virtual methods inherited from HazelTexture/Texture2D
 
-	virtual bool IsLoaded() const override { return m_Buffer ? true : false; }; // used in H2M::Mesh
+	virtual bool IsLoaded() const override { return m_Buffer ? true : false; }; // used in Mesh
 
 	inline uint32_t GetID() const override { return m_ID; };
 	inline uint32_t GetWidth() const override { return m_Spec.Width; };
@@ -52,7 +52,7 @@ public:
 
 	virtual void Unbind() override;
 	virtual void Clear() override;
-	virtual uint32_t CalculateMipMapCount(uint32_t width, uint32_t height) override; // used in H2M::SceneRenderer
+	virtual uint32_t CalculateMipMapCount(uint32_t width, uint32_t height) override; // used in SceneRenderer
 	virtual uint32_t GetMipLevelCount() override;
 	virtual std::pair<uint32_t, uint32_t> GetMipSize(uint32_t mip) const override;
 
@@ -76,18 +76,18 @@ protected:
 	const char* m_FileLocation;
 	unsigned char* m_Buffer;
 	int m_Level;
-	H2M::ImageFormat m_Format;
+	ImageFormat m_Format;
 
 	// from Hazel/Platform/Vulkan/VulkanTexture
 	uint32_t m_Width;
 	uint32_t m_Height;
 	uint32_t m_Channels;
-	H2M::ByteBuffer m_ImageData;
+	ByteBuffer m_ImageData;
 
-	H2M::Ref<H2M::Image2D> m_Image;
+	Ref<Image2D> m_Image;
 	RHI::TextureHandle m_Texture;
 
-	H2M::TextureProperties m_Properties;
+	TextureProperties m_Properties;
 	VkDescriptorImageInfo m_DescriptorImageInfo = {};
 
 };

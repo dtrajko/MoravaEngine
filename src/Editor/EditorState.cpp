@@ -10,7 +10,7 @@ Scene s_Scene;
 RenderSettings s_RenderSettings;
 ViewOptions s_ViewOptions = ViewOptions::Editor();
 bool s_DebugOverlay = false;
-H2M::Camera* s_Camera = nullptr;
+Camera* s_Camera = nullptr;
 EditorSelection s_EditorSelection(s_Scene); // see EditorSelection
 
 EntityID s_EnvironmentEntity = NoEntity; // the scene's environment (one per scene)
@@ -33,7 +33,7 @@ std::string s_PendingModelFilename;  // requested from the UI, loaded at the sta
 std::optional<glm::vec3> s_PendingModelGroundPosition; // dropped on the viewport: where the model is placed (see LoadModel)
 std::vector<EntityID> s_PendingRemoveEntities; // models and parts, requested from the UI, removed at the start of the next frame (see EditorPreFrame)
 bool s_PendingPaste = false; // requested from the UI, pasted at the start of the next frame (see EditorPreFrame) (models are loaded)
-H2M::Ref<Material> s_PendingDeleteMaterial; // requested from the UI, deleted at the start of the next frame (see EditorPreFrame)
+Ref<Material> s_PendingDeleteMaterial; // requested from the UI, deleted at the start of the next frame (see EditorPreFrame)
 std::vector<PendingMaterialTexture> s_PendingMaterialTextures;
 std::vector<std::string> s_PendingMaterialFiles;
 
@@ -41,7 +41,7 @@ std::string s_SceneFilePath;           // empty: never saved ("Untitled")
 std::string s_SceneName = "Untitled";
 bool s_SceneHasUnsavedChanges = false;
 
-H2M::Ref<Material> s_SelectedMaterial;      // edited in the Material Editor
+Ref<Material> s_SelectedMaterial;      // edited in the Material Editor
 EntityID s_RenamingEntity = NoEntity;   // the entity whose name is being edited in the hierarchy
 char s_RenameBuffer[128] = {};
 bool s_ShowLightGizmos = true; // light icons and shapes in the viewport

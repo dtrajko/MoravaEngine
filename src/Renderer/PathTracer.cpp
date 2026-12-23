@@ -28,7 +28,7 @@ void PathTracer::Create()
 		return;
 	}
 	// The shader only compiles for a device with ray tracing, so it is loaded here, not with the other shaders
-	H2M::RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/PathTrace.glsl");
+	RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/PathTrace.glsl");
 	m_Layout = PassHelpers::ComputeLayout::Create(1, 0, 1);
 	m_Pipeline = PassHelpers::CreateComputePipeline("PathTrace", { Bindings::GetFrameLayout(), m_Layout.Layout,
 		Bindings::GetTextureTableLayout(), Bindings::GetRayTracingLayout() });

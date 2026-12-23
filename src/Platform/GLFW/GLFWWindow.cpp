@@ -82,15 +82,15 @@ void GLFWWindow::Init()
 
 	InitGLFW(m_Specification);
 
-	m_RendererContext = H2M::RendererContext::Create(this);
+	m_RendererContext = RendererContext::Create(this);
 	m_RendererContext->Init();
 
 #if defined(GRAPHICS_API_VULKAN)
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
-		H2M::Ref<H2M::VulkanContext> context = m_RendererContext.As<H2M::VulkanContext>();
+		Ref<VulkanContext> context = m_RendererContext.As<VulkanContext>();
 
-		H2M::VulkanAllocator::Init(context->GetDevice());
+		VulkanAllocator::Init(context->GetDevice());
 
 		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1), with the window's swapchain (R2.3a)
 		RHI::DeviceDesc deviceDesc;
@@ -99,7 +99,7 @@ void GLFWWindow::Init()
 		deviceDesc.Swapchain.BackBufferWidth = GetWidth();
 		deviceDesc.Swapchain.BackBufferHeight = GetHeight();
 		deviceDesc.Swapchain.VSyncEnabled = m_Specification.VSync;
-		deviceDesc.FramesInFlight = H2M::VulkanFrameSync::GetFramesInFlight();
+		deviceDesc.FramesInFlight = VulkanFrameSync::GetFramesInFlight();
 		RHI::Vulkan::UseContextDevice(context->GetDevice().Raw());
 		RHI::CreateDevice(deviceDesc);
 	}
@@ -172,7 +172,7 @@ void GLFWWindow::InitGLFW(const WindowSpecification& props)
 	// Allow forward compatibility
 	glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan)
+	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
 		glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
 	}
@@ -252,7 +252,7 @@ void GLFWWindow::SwapBuffers()
 
 void GLFWWindow::SetVSync(bool enabled)
 {
-	if (H2M::RendererAPI::Current() == H2M::RendererAPIType::OpenGL)
+	if (RendererAPI::Current() == RendererAPIType::OpenGL)
 	{
 		if (enabled) {
 			glfwSwapInterval(1);
@@ -262,7 +262,7 @@ void GLFWWindow::SetVSync(bool enabled)
 		}
 	}
 #if defined(GRAPHICS_API_VULKAN)
-	else if (H2M::RendererAPI::Current() == H2M::RendererAPIType::Vulkan && m_Data.VSync != enabled)
+	else if (RendererAPI::Current() == RendererAPIType::Vulkan && m_Data.VSync != enabled)
 	{
 		if (RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr)
 		{
@@ -503,7 +503,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 			data.Width = width;
 			data.Height = height;
-			H2M::WindowResizeEvent event(width, height);
+			WindowResizeEvent event(width, height);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -513,7 +513,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 	glfwSetWindowCloseCallback(m_GLFW_Window, [](GLFWwindow* window)
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
-			H2M::WindowCloseEvent event;
+			WindowCloseEvent event;
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -528,19 +528,19 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
-				H2M::KeyPressedEvent event(key, 0);
+				KeyPressedEvent event(key, 0);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_RELEASE:
 			{
-				H2M::KeyReleasedEvent event(key);
+				KeyReleasedEvent event(key);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_REPEAT:
 			{
-				H2M::KeyPressedEvent event(key, 1);
+				KeyPressedEvent event(key, 1);
 				data.EventCallback(event);
 				break;
 			}
@@ -554,7 +554,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::KeyTypedEvent event(codepoint);
+			KeyTypedEvent event(codepoint);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events
@@ -569,13 +569,13 @@ void GLFWWindow::SetCallbacksHazelDev()
 			{
 			case GLFW_PRESS:
 			{
-				H2M::MouseButtonPressedEvent event(button);
+				MouseButtonPressedEvent event(button);
 				data.EventCallback(event);
 				break;
 			}
 			case GLFW_RELEASE:
 			{
-				H2M::MouseButtonReleasedEvent event(button);
+				MouseButtonReleasedEvent event(button);
 				data.EventCallback(event);
 				break;
 			}
@@ -589,7 +589,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::MouseScrolledEvent event((float)xoffset, (float)yoffset);
+			MouseScrolledEvent event((float)xoffset, (float)yoffset);
 			data.EventCallback(event);
 			InputSystem::AddMouseWheel((float)yoffset); // the game's MouseWheel bindings
 
@@ -601,7 +601,7 @@ void GLFWWindow::SetCallbacksHazelDev()
 		{
 			WindowData& data = *(WindowData*)glfwGetWindowUserPointer(window);
 
-			H2M::MouseMovedEvent event((float)xpos, (float)ypos);
+			MouseMovedEvent event((float)xpos, (float)ypos);
 			data.EventCallback(event);
 
 			// Support for the old way of handling events

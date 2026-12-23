@@ -73,7 +73,7 @@ namespace RHI::Vulkan
 
 		VmaAllocationCreateInfo allocationInfo = {};
 		allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
-		const VkResult result = vmaCreateImage(H2M::VulkanAllocator::GetVMAAllocator(), &imageInfo, &allocationInfo, &m_Image, &m_Allocation, nullptr);
+		const VkResult result = vmaCreateImage(::VulkanAllocator::GetVMAAllocator(), &imageInfo, &allocationInfo, &m_Image, &m_Allocation, nullptr);
 		if (result != VK_SUCCESS)
 		{
 			Log::GetLogger()->error("RHI Vulkan: texture '{0}' ({1} x {2}, {3}) not made: VkResult {4}", m_Desc.DebugName, m_Desc.Width, m_Desc.Height,
@@ -172,7 +172,7 @@ namespace RHI::Vulkan
 		m_Views.clear();
 		if (m_Image && m_OwnsImage)
 		{
-			vmaDestroyImage(H2M::VulkanAllocator::GetVMAAllocator(), m_Image, m_Allocation);
+			vmaDestroyImage(::VulkanAllocator::GetVMAAllocator(), m_Image, m_Allocation);
 			m_Image = VK_NULL_HANDLE;
 			m_Allocation = nullptr;
 		}

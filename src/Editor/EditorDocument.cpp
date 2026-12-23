@@ -131,8 +131,8 @@ static bool SaveSceneTo(const std::string& requestedPath)
 	bool materialsOk = true;
 	uint32_t savedCount = 0;
 	s_Scene.Each<MeshPartComponent>([&](EntityID, MeshPartComponent& part) {
-		std::vector<H2M::Ref<Material>> chain;
-		for (H2M::Ref<Material> material = part.Material; material && visited.insert(material.Raw()).second;
+		std::vector<Ref<Material>> chain;
+		for (Ref<Material> material = part.Material; material && visited.insert(material.Raw()).second;
 			material = MaterialLibrary::GetParent(material))
 		{
 			chain.push_back(material);

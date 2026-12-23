@@ -12,10 +12,7 @@ namespace RHI { class Buffer; }
 
 
 class Material;
-namespace H2M
-{
-	class Model;
-}
+class Model;
 
 /**
  * The main view's repeated static meshes drawn instanced (the Outpost's doors, lift parts, benches, guns on racks): each
@@ -39,7 +36,7 @@ namespace MeshInstancing
 	struct Copy
 	{
 		const void* Geometry = nullptr;
-		const H2M::Model* Model = nullptr;
+		const ::Model* Model = nullptr;
 		uint32_t Mesh = 0;
 		::Material* Material = nullptr;
 		uint32_t Draw = 0;

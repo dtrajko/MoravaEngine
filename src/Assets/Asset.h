@@ -13,42 +13,37 @@
 #include <entt.hpp>
 
 
-namespace H2M {
+using AssetHandle = UUIDLegacy;
 
-	using AssetHandle = UUIDLegacy;
+class Asset : public RefCounted
+{
+public:
+	AssetHandle Handle = AssetHandle{};
+	uint16_t Flags = (uint16_t)AssetFlag::None;
 
-	class Asset : public RefCounted
+	virtual ~Asset() {}
+
+	static AssetTypeLegacy GetStaticType() { return AssetTypeLegacy::None; }
+	virtual AssetTypeLegacy GetAssetType() const { return AssetTypeLegacy::None; }
+
+	bool IsValid() const { return ((Flags & (uint16_t)AssetFlag::Missing) | (Flags & (uint16_t)AssetFlag::Invalid)) == 0; }
+
+	virtual bool operator==(const Asset& other) const
 	{
-	public:
-		AssetHandle Handle = AssetHandle{};
-		uint16_t Flags = (uint16_t)AssetFlag::None;
+		return Handle == other.Handle;
+	}
 
-		virtual ~Asset() {}
+	virtual bool operator!=(const Asset& other) const
+	{
+		return !(*this == other);
+	}
 
-		static AssetTypeLegacy GetStaticType() { return AssetTypeLegacy::None; }
-		virtual AssetTypeLegacy GetAssetType() const { return AssetTypeLegacy::None; }
-
-		bool IsValid() const { return ((Flags & (uint16_t)AssetFlag::Missing) | (Flags & (uint16_t)AssetFlag::Invalid)) == 0; }
-
-		virtual bool operator==(const Asset& other) const
-		{
-			return Handle == other.Handle;
-		}
-
-		virtual bool operator!=(const Asset& other) const
-		{
-			return !(*this == other);
-		}
-
-		bool IsFlagSet(AssetFlag flag) const { return (uint16_t)flag & Flags; }
-		void SetFlag(AssetFlag flag, bool value = true)
-		{
-			if (value)
-				Flags |= (uint16_t)flag;
-			else
-				Flags &= ~(uint16_t)flag;
-		}
-	};
-
-
-}
+	bool IsFlagSet(AssetFlag flag) const { return (uint16_t)flag & Flags; }
+	void SetFlag(AssetFlag flag, bool value = true)
+	{
+		if (value)
+			Flags |= (uint16_t)flag;
+		else
+			Flags &= ~(uint16_t)flag;
+	}
+};

@@ -45,7 +45,7 @@ enum class EntityKind { Empty, Environment, Sun, Camera, PointLight, SpotLight, 
 // A map assigned or removed in the Material Editor (button or drag & drop), applied at the start of the next frame (see EditorPreFrame)
 struct PendingMaterialTexture
 {
-	H2M::Ref<::Material> Material;
+	Ref<::Material> Material;
 	uint32_t Slot;        // Material::Map
 	std::string FilePath; // empty: remove the map
 };
@@ -60,7 +60,7 @@ extern ViewOptions s_ViewOptions;
 // The debug overlay (7.4) over the viewport: F3, the Environment panel, --debug-overlay
 extern bool s_DebugOverlay;
 // The editor's camera (the viewport's): given to OnUpdate every frame
-extern H2M::Camera* s_Camera;
+extern Camera* s_Camera;
 extern EditorSelection s_EditorSelection;
 
 // The panels' and gizmos' copies of the scene's environment, lights, water and probe volume, read every frame (ExtractLights,
@@ -91,7 +91,7 @@ extern std::string s_PendingModelFilename;                   // a model to load
 extern std::optional<glm::vec3> s_PendingModelGroundPosition; // dropped on the viewport: where the model stands (see LoadModel)
 extern std::vector<EntityID> s_PendingRemoveEntities; // models and parts to remove
 extern bool s_PendingPaste;
-extern H2M::Ref<Material> s_PendingDeleteMaterial;
+extern Ref<Material> s_PendingDeleteMaterial;
 extern std::vector<PendingMaterialTexture> s_PendingMaterialTextures;
 extern std::vector<std::string> s_PendingMaterialFiles;      // material files to load (a file may replace a material in use)
 
@@ -101,7 +101,7 @@ extern std::string s_SceneName;
 extern bool s_SceneHasUnsavedChanges;
 
 // The panels' shared choices
-extern H2M::Ref<Material> s_SelectedMaterial; // edited in the Material Editor
+extern Ref<Material> s_SelectedMaterial; // edited in the Material Editor
 extern EntityID s_RenamingEntity;                // the entity whose name is being edited in the hierarchy
 extern char s_RenameBuffer[128];
 extern bool s_ShowLightGizmos;                               // light icons and shapes in the viewport
@@ -139,7 +139,7 @@ bool AcceptFileDrop(const ImVec2& highlightMin, const ImVec2& highlightMax, bool
 // The editor's part of a frame, before the renderer draws it (see OnUpdate): the camera entity and the sun follow the
 // editor's camera and the environment, and what the panels asked for in the last frame happens now, while the renderer
 // records nothing: models removed and loaded, pasting, New and Open, material files loaded, maps assigned, materials deleted.
-void EditorPreFrame(H2M::Camera* camera, float frameTime);
+void EditorPreFrame(Camera* camera, float frameTime);
 
 void ExtractEnvironment();
 
@@ -182,7 +182,7 @@ void RequestSimulate();
 void RequestStop();
 
 // At the start of a frame (EditorPreFrame): Play, Step and Stop asked for in the last frame; the game's frame
-void UpdatePlayMode(H2M::Camera* camera, float frameTime);
+void UpdatePlayMode(Camera* camera, float frameTime);
 
 // Ctrl+P: Play, Ctrl+Shift+P: Simulate, and either Stops while the game runs (as in Unity). Not while typing in a field,
 // and not while a question is open. Ctrl+Shift+F1 or the Pause key (Shooter Phase 5.2): Pause and go on while playing,
@@ -375,7 +375,7 @@ void SetEditorView(const SceneSerializer::EditorView& view);
 // A game camera where the editor looks from (a new scene's, Add > Camera), primary when the scene had none
 EntityID CreateCameraAtView(const std::string& name = "Camera");
 // Each frame in Edit and Simulate: the view to show and the editor's lens
-void UpdateEditorCamera(H2M::Camera* camera);
+void UpdateEditorCamera(Camera* camera);
 
 // Sets a part's transform to an exact matrix (the gizmo's result, Reset Mesh): the mesh gets the matrix as it is, the
 // part's transform its decomposition
@@ -636,7 +636,7 @@ void SetViewportFullscreen(bool fullscreen);
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EntityID target, H2M::Ref<Material> material);
+void AssignMaterialToDropTarget(EntityID target, Ref<Material> material);
 
 // Deletes every selected entity that can be deleted (the sun and the environment stay). Lights and the water go right
 // away, models and parts at the start of the next frame (see DeleteEntity).
@@ -752,7 +752,7 @@ bool IsMapFile(const std::string& filepath);
 void ApplyMaterialTexture(const PendingMaterialTexture& request);
 
 // Deletes a material from the library (called at the start of a frame, see EditorPreFrame). Meshes that used it get the Default material.
-void DeleteMaterial(H2M::Ref<Material> material);
+void DeleteMaterial(Ref<Material> material);
 
 // "Make Unique": the part gets a new variant of its material. It looks the same and follows the material until one of its
 // properties is edited, which then applies to this part only (and to other parts given the variant).
@@ -809,7 +809,7 @@ void OnImGuiRenderAnimatorPanel();
 void OpenAnimatorController(const std::string& path);
 // A new controller for the model: a state for each of its clips, the first the entry (Assets/Animators/<name>.manim);
 // its file, empty when it can't be written (notified)
-std::string CreateAnimatorController(const H2M::Ref<H2M::Model>& model, const std::string& name);
+std::string CreateAnimatorController(const Ref<Model>& model, const std::string& name);
 
 // A line the viewport draws over the scene, in the world, in its color (ImGui's)
 struct EditorWorldLine

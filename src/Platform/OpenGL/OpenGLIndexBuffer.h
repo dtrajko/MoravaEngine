@@ -18,32 +18,27 @@
 #include <vector>
 
 
-namespace H2M {
+//////////////////////////////////////////////////////////////////////////////////
+// IndexBuffer
+//////////////////////////////////////////////////////////////////////////////////
 
+class OpenGLIndexBuffer : public IndexBuffer
+{
+public:
+	OpenGLIndexBuffer(uint32_t size);
+	OpenGLIndexBuffer(void* data, uint32_t size);
+	virtual ~OpenGLIndexBuffer();
 
-	//////////////////////////////////////////////////////////////////////////////////
-	// IndexBuffer
-	//////////////////////////////////////////////////////////////////////////////////
+	virtual void SetData(void* data, uint32_t size, uint32_t offset = 0);
+	virtual void Bind() const;
 
-	class OpenGLIndexBuffer : public IndexBuffer
-	{
-	public:
-		OpenGLIndexBuffer(uint32_t size);
-		OpenGLIndexBuffer(void* data, uint32_t size);
-		virtual ~OpenGLIndexBuffer();
+	virtual uint32_t GetCount() const { return m_Size / sizeof(uint32_t); }
 
-		virtual void SetData(void* data, uint32_t size, uint32_t offset = 0);
-		virtual void Bind() const;
+	virtual uint32_t GetSize() const { return m_Size; }
+	virtual uint32_t GetRendererID() const { return m_RendererID; }
+private:
+	uint32_t m_RendererID = 0;
+	uint32_t m_Size;
 
-		virtual uint32_t GetCount() const { return m_Size / sizeof(uint32_t); }
-
-		virtual uint32_t GetSize() const { return m_Size; }
-		virtual uint32_t GetRendererID() const { return m_RendererID; }
-	private:
-		uint32_t m_RendererID = 0;
-		uint32_t m_Size;
-
-		ByteBuffer m_LocalData;
-	};
-
-}
+	ByteBuffer m_LocalData;
+};

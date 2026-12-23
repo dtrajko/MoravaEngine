@@ -9,7 +9,7 @@ class CameraControllerVoxelTerrain : public CameraController
 
 public:
 	CameraControllerVoxelTerrain();
-	CameraControllerVoxelTerrain(H2M::Camera* camera, PlayerCharacter* player, float aspectRatio, float moveSpeed, float turnSpeed, float cameraPlayerDistance);
+	CameraControllerVoxelTerrain(Camera* camera, PlayerCharacter* player, float aspectRatio, float moveSpeed, float turnSpeed, float cameraPlayerDistance);
 	~CameraControllerVoxelTerrain();
 
 	virtual void KeyControl(bool* keys, float deltaTime) override;

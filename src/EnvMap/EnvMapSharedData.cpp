@@ -5,8 +5,8 @@ std::map<std::string, unsigned int> EnvMapSharedData::s_SamplerSlots;
 
 AppScene* EnvMapSharedData::s_Scene; // reference to SceneHazelEnvMap (the original engine scene object)
 
-H2M::Ref<CubeSkybox> EnvMapSharedData::s_SkyboxCube;
-H2M::Ref<Quad> EnvMapSharedData::s_Quad;
+Ref<CubeSkybox> EnvMapSharedData::s_SkyboxCube;
+Ref<Quad> EnvMapSharedData::s_Quad;
 
 bool EnvMapSharedData::s_DisplayOutline;
 bool EnvMapSharedData::s_DisplayWireframe;
@@ -19,13 +19,13 @@ glm::mat4 EnvMapSharedData::s_DirLightTransform;
 bool EnvMapSharedData::s_DisplayHazelGrid;
 bool EnvMapSharedData::s_DisplayRay;
 glm::vec3 EnvMapSharedData::s_NewRay;
-H2M::Ref<ShadowMapLegacy> EnvMapSharedData::s_ShadowMapDirLight;
+Ref<ShadowMapLegacy> EnvMapSharedData::s_ShadowMapDirLight;
 
-H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderHazelPBR;
-H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderOutline;
+Ref<MoravaShader> EnvMapSharedData::s_ShaderHazelPBR;
+Ref<MoravaShader> EnvMapSharedData::s_ShaderOutline;
 
-// H2M::EntityLegacy EnvMapSharedData::s_PointLightEntity;
-// H2M::EntityLegacy EnvMapSharedData::s_SpotLightEntity;
+// EntityLegacy EnvMapSharedData::s_PointLightEntity;
+// EntityLegacy EnvMapSharedData::s_SpotLightEntity;
 
-H2M::Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapPointLight;
-H2M::Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapSpotLight;
+Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapPointLight;
+Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapSpotLight;

@@ -11,12 +11,12 @@
 // #include "DX11Allocator.h"
 
 
-class DX11VertexBuffer : public H2M::VertexBuffer
+class DX11VertexBuffer : public VertexBuffer
 {
 public:
 	DX11VertexBuffer(void* data, uint32_t stride, uint32_t count);
-	DX11VertexBuffer(void* data, uint32_t size, H2M::VertexBufferUsage usage = H2M::VertexBufferUsage::Static);
-	DX11VertexBuffer(uint32_t size, H2M::VertexBufferUsage usage = H2M::VertexBufferUsage::Dynamic);
+	DX11VertexBuffer(void* data, uint32_t size, VertexBufferUsage usage = VertexBufferUsage::Static);
+	DX11VertexBuffer(uint32_t size, VertexBufferUsage usage = VertexBufferUsage::Dynamic);
 	virtual ~DX11VertexBuffer();
 
 
@@ -24,8 +24,8 @@ public:
 	virtual void RT_SetData(void* buffer, uint32_t size, uint32_t offset = 0) override {}
 	virtual void Bind() const override;
 
-	virtual const H2M::VertexBufferLayout& GetLayout() const override { return m_Layout; }
-	virtual void SetLayout(const H2M::VertexBufferLayout& layout) override { m_Layout = layout; }
+	virtual const VertexBufferLayout& GetLayout() const override { return m_Layout; }
+	virtual void SetLayout(const VertexBufferLayout& layout) override { m_Layout = layout; }
 
 	virtual uint32_t GetSize() const override { return m_Stride; }
 	virtual uint32_t GetRendererID() const override { return 0; }
@@ -36,8 +36,8 @@ public:
 
 private:
 	// uint32_t m_Size = 0;
-	// H2M::ByteBuffer m_LocalData;
-	H2M::VertexBufferLayout m_Layout; // OpenGL-specific? Or it belongs to pipeline?
+	// ByteBuffer m_LocalData;
+	VertexBufferLayout m_Layout; // OpenGL-specific? Or it belongs to pipeline?
 
 	uint32_t m_Stride = 0;
 	uint32_t m_Count = 0;

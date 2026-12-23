@@ -13,7 +13,7 @@
 #include <string>
 
 
-namespace H2M::UI
+namespace UI
 {
 
 	static int s_UIContextID = 0;
