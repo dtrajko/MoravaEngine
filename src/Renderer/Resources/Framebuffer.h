@@ -94,7 +94,7 @@ struct FramebufferSpecification
 	Ref<Framebuffer> ExistingFramebuffer;
 
 	// Vulkan: the color and depth attachments can be copied from between two render passes, and a second render pass
-	// continues drawing into them (VulkanFramebuffer::GetContinueRenderPass). Depth is kept after the render pass.
+	// continues drawing into them (a render pass whose color target's load action is Load). Depth is kept after the render pass.
 	bool CopySource = false;
 
 	// Vulkan: the render pass loads the depth instead of clearing it (expected in DEPTH_STENCIL_ATTACHMENT_OPTIMAL), for a

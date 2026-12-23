@@ -6,9 +6,6 @@
 #include "UniformBufferSet.h"
 
 #include "RendererAPI.h"
-#if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanUniformBufferSet.h"
-#endif
 
 
 Ref<UniformBufferSet> UniformBufferSet::Create(uint32_t frames)
@@ -17,7 +14,10 @@ Ref<UniformBufferSet> UniformBufferSet::Create(uint32_t frames)
 	{
 	case RendererAPIType::None:   return Ref<UniformBufferSet>();
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanUniformBufferSet>::Create(frames);
+	case RendererAPIType::Vulkan:
+		// (docs/rendering/RHI_Plan.html, W1.3)
+		Log::GetLogger()->error("UniformBufferSet: not on the RHI, whose constant buffers are RHI::Buffer");
+		return Ref<UniformBufferSet>();
 #endif
 	default: break;
 	}

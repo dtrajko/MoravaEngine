@@ -1862,7 +1862,6 @@ void Renderer::Shutdown()
 	s_GBuffer.Destroy();
 	s_ScenePass.Destroy();
 	Profiler::Shutdown();
-	Shader::ClearSharedUniformBuffers();
 
 	// The file's static references, released here while the device works: as statics they would be destroyed after
 	// main returns, when Vulkan (its validation layer) may already be torn down
@@ -5022,7 +5021,7 @@ std::pair<Ref<TextureCube>, Ref<TextureCube>> Renderer::CreateEnvironmentMap(con
 	{
 		if (!s_EnvMapCompute.CubesTracked)
 		{
-			// New cubes: made in GENERAL by VulkanTextureCube (the RHI's Storage)
+			// New cubes: left in Storage by RHITextureCube, which made them on a command list of its own
 			for (RHI::Texture* cube : { unfiltered, filtered, irradiance })
 			{
 				commandList->BeginTrackingTextureState(cube, RHI::AllSubresources, RHI::ResourceStates::Storage);

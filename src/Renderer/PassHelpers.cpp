@@ -40,7 +40,7 @@ namespace PassHelpers
 
 	}
 
-	// As VulkanShader::GetSharedSampler makes them for the passes that still bind them themselves
+	// The shaders' own (Include/Samplers.glslh)
 	static void CreateSamplers()
 	{
 		RHI::Device* device = RHI::GetDevice();
@@ -104,16 +104,16 @@ namespace PassHelpers
 	RHI::ShaderHandle LoadShader(const std::string& name, RHI::ShaderType stage)
 	{
 		Ref<Shader> shader = RenderServices::GetShaderLibrary()->Get(name);
-		const std::vector<uint32_t>* spirv = shader ? shader->GetSPIRV(stage) : nullptr;
-		if (!spirv)
+		const ShaderBinary binary = shader ? shader->GetBinary(stage) : ShaderBinary();
+		if (!binary)
 		{
-			Log::GetLogger()->error("{0}: no SPIR-V of that stage for the RHI's shader", name);
+			Log::GetLogger()->error("{0}: no binary of that stage for the RHI's shader", name);
 			return nullptr;
 		}
 		RHI::ShaderDesc desc;
 		desc.ShaderType = stage;
 		desc.DebugName = name;
-		return RHI::GetDevice()->CreateShader(desc, spirv->data(), spirv->size() * sizeof(uint32_t));
+		return RHI::GetDevice()->CreateShader(desc, binary.Data, binary.Size);
 	}
 
 	RHI::VertexInputLayout* GetQuadInputLayout()

@@ -12,7 +12,7 @@
  */
 namespace ShaderCompile
 {
-	// Gives VulkanShader the compiler, at the editor's startup
+	// Gives RHIShader the compilers, at the editor's startup
 	void Install();
 
 #if defined(GRAPHICS_API_WEBGPU)

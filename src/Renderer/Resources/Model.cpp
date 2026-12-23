@@ -26,18 +26,8 @@
 
 #include "Legacy/Scene/EntityLegacy.h"
 #include "Renderer/Resources/RendererAPI.h"
-#if defined(GRAPHICS_API_VULKAN)
-#include "RHI/Vulkan/VulkanRHI.h"
-#endif
 #include "Renderer/Resources/RenderServices.h"
-
-// TEMPORARY VULKAN INCLUDES
-#if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanContext.h"  // TODO: to be removed from Model
-#include "Platform/Vulkan/VulkanPipeline.h" // TODO: to be removed from Model
-#include "Platform/Vulkan/VulkanShader.h"   // TODO: to be removed from Model
-#include "Platform/Vulkan/VulkanTexture.h"  // TODO: to be removed from Model
-#endif
+#include "RHI/RHIDevice.h"
 
 #include "Core/Log.h"
 #include "Core/Math.h"
@@ -54,11 +44,6 @@
 #define HZ_MESH_LOG(...) MORAVA_CORE_TRACE(__VA_ARGS__)
 #else
 #define HZ_MESH_LOG(...)
-#endif
-
-#if defined(GRAPHICS_API_VULKAN)
-static VkDescriptorSet s_DescriptorSet;
-static std::vector<VkWriteDescriptorSet> s_WriteDescriptorSets;
 #endif
 
 // glm::mat4 Mat4FromAssimpMat4(const aiMatrix4x4& matrix) moved to Math class
@@ -446,41 +431,6 @@ void Model::Build(ModelData& data, bool triangleCache)
 	auto shader = m_MeshShader; // MoravaShader::Create("Resources/Shaders/VulkanWeekMesh.glsl", true);
 	pipelineSpecification.Shader = m_MeshShader;
 
-	//	if (RendererAPI::Current() == RendererAPIType::Vulkan)
-	//	{
-	//		// HazelRenderer::Submit([instance, shader]() mutable
-	//		// {
-	//		// });
-	//		{
-	//			s_DescriptorSet = m_MeshShader.As<VulkanShader>()->CreateDescriptorSet(); // depends on m_DescriptorPool and m_DescriptorSetLayout
-	//	
-	//			/**** BEGIN Composite version 080a7edc, Sep 25th ****/
-	//			// EXAMPLE:
-	//			// std::vector<VkWriteDescriptorSet> writeDescriptorSets = Renderer::GetWriteDescriptorSet(pipelineSpecification.Shader);
-	//			auto& ub0 = shader.As<VulkanShader>()->GetUniformBuffer(0);
-	//			VkWriteDescriptorSet writeDescriptorSet = {};
-	//			writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-	//			writeDescriptorSet.dstSet = s_DescriptorSet;
-	//			writeDescriptorSet.descriptorCount = 1;
-	//			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	//			writeDescriptorSet.pBufferInfo = &ub0.Descriptor;
-	//			writeDescriptorSet.dstBinding = 0;
-	//			s_WriteDescriptorSets.push_back(writeDescriptorSet);
-	//	
-	//			auto& ub1 = shader.As<VulkanShader>()->GetUniformBuffer(1);
-	//			writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-	//			writeDescriptorSet.dstSet = s_DescriptorSet;
-	//			writeDescriptorSet.descriptorCount = 1;
-	//			writeDescriptorSet.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-	//			writeDescriptorSet.pBufferInfo = &ub1.Descriptor;
-	//			writeDescriptorSet.dstBinding = 1;
-	//			s_WriteDescriptorSets.push_back(writeDescriptorSet);
-	//			/**** END Composite 080a7edc, Sep 25th ****/
-	//		}
-	//	}
-
-	// Ref<Mesh> instance = this;
-
 	// Bones
 	if (m_IsAnimated)
 	{
@@ -613,7 +563,7 @@ void Model::Build(ModelData& data, bool triangleCache)
 				if (texture && texture->Loaded())
 				{
 					m_Textures[i] = texture;
-					mi->Set("u_AlbedoTexture", texture); //  VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_AlbedoTexture')!
+					mi->Set("u_AlbedoTexture", texture);
 					// mi->Set("u_MaterialUniforms.UseAlbedoMap", true);
 
 					if (RendererAPI::Current() == RendererAPIType::Vulkan)
@@ -772,8 +722,7 @@ void Model::Build(ModelData& data, bool triangleCache)
 				if (texture && texture->Loaded()) // null when the file is missing or failed to load
 				{
 					m_Textures[i] = texture;
-					mi->Set("u_RoughnessTexture", texture); // VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_RoughnessTexture')!
-					// mi->Set("u_MaterialUniforms.UseRoughnessMap", true); // VulkanMaterial::Set - Could not find uniform with name 'u_MaterialUniforms.UseRoughnessMap'!
+					mi->Set("u_RoughnessTexture", texture);
 
 					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
@@ -835,8 +784,7 @@ void Model::Build(ModelData& data, bool triangleCache)
 					metalnessTextureFound = true;
 
 					m_Textures.push_back(texture);
-					mi->Set("u_MetalnessTexture", texture); // VulkanMaterial::FindResourceDeclaration - no resources found (name 'u_MetalnessTexture')!
-					// mi->Set("u_MaterialUniforms.UseMetalnessMap", true); // VulkanMaterial::Set - Could not find uniform with name 'u_MaterialUniforms.UseMetalnessMap'!
+					mi->Set("u_MetalnessTexture", texture);
 
 					if (RendererAPI::Current() == RendererAPIType::Vulkan)
 					{
@@ -1054,19 +1002,20 @@ void Model::CreateObjectDescriptorSet()
 #if defined(GRAPHICS_API_VULKAN)
 	if (RendererAPI::Current() == RendererAPIType::Vulkan && m_IsAnimated)
 	{
-		Ref<VulkanShader> vulkanShader = m_MeshShader.As<VulkanShader>();
-		if (vulkanShader->HasDescriptorSet(VulkanShader::ObjectDescriptorSet))
+		static constexpr uint32_t s_ObjectSet = 2; // (Bindings::ObjectSetIndex)
+		Ref<Shader> shader = m_MeshShader.As<Shader>();
+		if (shader->HasSet(s_ObjectSet))
 		{
 			// A binding set of the layout declared for set 2 (the shader's set 2 has its bindings: Bindings)
-			RHI::BindingLayout* layout = vulkanShader->GetDeclaredLayout(VulkanShader::ObjectDescriptorSet);
+			RHI::BindingLayout* layout = shader->GetDeclaredLayout(s_ObjectSet);
 			if (!layout)
 			{
-				Log::GetLogger()->error("Model: the set 2 of '{0}' isn't the declared object set: no bone matrices", vulkanShader->GetName());
+				Log::GetLogger()->error("Model: the set 2 of '{0}' isn't the declared object set: no bone matrices", shader->GetName());
 				return;
 			}
 			// The model's own bone buffer, as large as the shader's block (with or without the previous frame's bones)
 			RHI::BufferDesc bones;
-			bones.ByteSize = vulkanShader->GetUniformBuffer(0, VulkanShader::ObjectDescriptorSet).Size;
+			bones.ByteSize = shader->GetConstantBufferSize(0, s_ObjectSet);
 			bones.IsConstantBuffer = true;
 			bones.CpuAccess = RHI::CpuAccess::Write;
 			bones.DebugName = "Bone transforms";
@@ -1076,6 +1025,7 @@ void Model::CreateObjectDescriptorSet()
 				return;
 			}
 			memset(RHI::GetDevice()->MapBuffer(m_BoneBuffer.Get(), RHI::CpuAccess::Write), 0, (size_t)bones.ByteSize); // (new: no frame reads it)
+			RHI::GetDevice()->UnmapBuffer(m_BoneBuffer.Get());
 			RHI::BindingSetDesc desc;
 			desc.Bindings.push_back(RHI::BindingSetItem::ConstantBuffer(0, m_BoneBuffer.Get()));
 			m_ObjectBindingSet = RHI::GetDevice()->CreateBindingSet(desc, layout);
@@ -1095,22 +1045,6 @@ void Model::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string&
 	}
 #endif
 }
-
-/**** BEGIN removed in Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****
-void Model::UpdateAllDescriptors()
-{
-	// Ref<Model> instance = this;
-	// HazelRenderer::Submit([instance]() mutable {});
-	{
-		auto vulkanDevice = VulkanContext::GetCurrentDevice()->GetVulkanDevice();
-		for (MaterialDescriptor& md : m_MaterialDescriptors)
-		{
-			HZ_CORE_WARN("Updating {0} descriptor sets", md.WriteDescriptors.size());
-			vkUpdateDescriptorSets(vulkanDevice, (uint32_t)md.WriteDescriptors.size(), md.WriteDescriptors.data(), 0, nullptr);
-		}
-	}
-}
- **** END removed in Vulkan + OpenGL Living in Harmony // Hazel Live (25.02.2021) ****/
 
 bool Model::HasAnimations() const
 {
@@ -1664,13 +1598,4 @@ void MeshPart::RenderOutline(Ref<Model> parentModel, Ref<MoravaShader> shader, c
 	// glDrawElementsBaseVertex(GL_TRIANGLES, IndexCount, GL_UNSIGNED_INT, (void*)(sizeof(uint32_t) * BaseIndex), BaseVertex);
 
 	shader->Unbind();
-}
-
-void* Model::GetDescriptorSet()
-{
-#if defined(GRAPHICS_API_VULKAN)
-	return &s_DescriptorSet;
-#else
-	return nullptr;
-#endif
 }

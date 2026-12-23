@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6. Draw constants, UBO i SSBO</title>
+<link rel="stylesheet" href="../book.css">
+</head>
+<body>
+<main>
+<nav class="language"><a href="../06-draw-constants-ubo-ssbo.html" lang="en" hreflang="en">English</a></nav>
+<div class="kicker">Deo II · Poglavlje 6</div>
+<h1>Draw constants, UBO i SSBO</h1>
+<p class="lede">Tri načina da se shader-u predaju brojevi, i kako izabrati pravi.</p>
+<p class="meta" data-checked="176450c2"><span class="status draft">nacrt</span> · Poslednji put provereno prema commit-u <code>176450c2</code>
+  (23. decembar 2026).</p>
+
+<section>
+<h2 id="problem">Problem</h2>
+<p>Shader je mali program koji se izvršava na grafičkom procesoru (GPU). Da bi nacrtao drvenu kutiju, mora da zna gde se kutija
+nalazi, gde je kamera, kako drvo izgleda i koja je svetla obasjavaju. Procesor (CPU) sve to zna. Ali shader ne vidi njegove
+promenljive, pa CPU mora da stavi te brojeve negde odakle shader može da ih pročita.</p>
+<p>Ti brojevi se međusobno razlikuju:</p>
+<div class="table"><table>
+  <tr><th>Podaci</th><th>Veličina</th><th>Menjaju se</th></tr>
+  <tr><td>Transform kutije</td><td>64 bajta</td><td>za svaki mesh koji se crta</td></tr>
+  <tr><td>Kamera, svetla</td><td>od nekoliko stotina bajtova do 32 KB</td><td>jednom po frame-u</td></tr>
+  <tr><td>Svi materijali, svetla za svaki deo slike</td><td>od nekoliko KB do nekoliko MB, dužina nije poznata unapred</td><td>retko, ili ih upisuje sam GPU</td></tr>
+</table></div>
+<p>Jedan način prenosa ne može da bude dobar za sva tri slučaja, pa grafički APIs imaju tri.</p>
+</section>
+
+<section>
+<h2 id="idea">Ideja</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="CPU predaje draw constants u command list-u, a UBO i SSBO upisuje u memoriju; shader čita sva tri">
+  <rect class="node" x="10" y="20" width="150" height="230" rx="6"/>
+  <text class="title" x="85" y="125" text-anchor="middle">CPU</text>
+  <text class="small" x="85" y="145" text-anchor="middle">C++ structs</text>
+  <rect class="node" x="270" y="20" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="46" text-anchor="middle">Draw constants</text>
+  <text class="small" x="395" y="66" text-anchor="middle">u command list-u, do 128 bajtova</text>
+  <rect class="node" x="270" y="104" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="130" text-anchor="middle">UBO</text>
+  <text class="small" x="395" y="150" text-anchor="middle">mali buffer, samo za čitanje, stalne veličine</text>
+  <rect class="node" x="270" y="188" width="250" height="62" rx="6"/>
+  <text class="title" x="395" y="214" text-anchor="middle">SSBO</text>
+  <text class="small" x="395" y="234" text-anchor="middle">veliki buffer, bilo koje dužine, i za upis</text>
+  <rect class="gpu" x="630" y="20" width="120" height="230" rx="6"/>
+  <text class="title" x="690" y="125" text-anchor="middle">GPU</text>
+  <text class="small" x="690" y="145" text-anchor="middle">shaders</text>
+  <path class="arrow" d="M160 51 H262 M160 135 H262 M160 219 H262 M520 51 H622 M520 135 H622 M528 219 H622"/>
+  <path class="head" d="M270 51 l-9 -5 v10z M270 135 l-9 -5 v10z M270 219 l-9 -5 v10z M630 51 l-9 -5 v10z M630 135 l-9 -5 v10z M630 219 l-9 -5 v10z M520 219 l9 -5 v10z"/>
+  <text class="small" x="211" y="43" text-anchor="middle">po draw-u</text>
+  <text class="small" x="211" y="127" text-anchor="middle">po frame-u</text>
+  <text class="small" x="211" y="211" text-anchor="middle">pri promeni</text>
+  <text class="small" x="575" y="211" text-anchor="middle">čitanje, upis</text>
+</svg>
+</div>
+<figcaption>Tri načina. Samo strelica SSBO-a ide u oba smera: shaders mogu i da upisuju u njega.</figcaption>
+</figure>
+<ul>
+  <li><b>Draw constants</b> (u Vulkanu: <i>push constants</i>) putuju u samom command list-u, neposredno ispred draw-a kome su
+    potrebne. Nema buffer-a koji treba napraviti, niti ičega što treba usklađivati. Cena:
+    vrlo malo prostora.</li>
+  <li><b>UBO</b> (<i>uniform buffer object</i>) je mali buffer sa stalnim layout-om, koji shaders samo čitaju. „Uniform“
+    znači da je sadržaj isti za svaki vertex i svaki pixel jednog draw-a.</li>
+  <li><b>SSBO</b> (<i>shader storage buffer object</i>) može da bude veliki, njegovi arrays ne moraju da imaju zadatu dužinu, a
+    shaders mogu i da upisuju u njega.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">U našem engine-u</h2>
+
+<h3 id="draw-constants">Draw constants: gde je mesh i kako izgleda</h3>
+<p>Svaki mesh dobija 128 bajtova: matricu od 64 bajta za vertex shader i 64 bajta vrednosti materijala (boja, roughness, koje
+textures se koriste) za fragment shader. CPU i jedno i drugo stavlja u isti struct:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">struct Constants
+{
+	glm::mat4 Transform;
+	uint8_t Values[64];
+} constants;
+static_assert(sizeof(Constants) == RHI::MaxDrawConstantsSize, "the mesh shaders' draw constants are 128 bytes");
+constants.Transform = transform;
+...
+commandList-&gt;SetDrawConstants(&amp;constants, (sizeof(glm::mat4) + valuesSize + 3) &amp; ~size_t(3));</pre>
+<p>U Vulkan backend-u sve se to svodi na jedan poziv. Brojevi se kopiraju u command buffer:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdPushConstants(GetCommandBuffer(), m_DrawConstantsLayout, m_DrawConstantsStages, 0, (uint32_t)byteSize, data);</pre>
+<p>Vertex shader čita matricu. <code>DRAW_CONSTANTS</code> je naš makro za
+<code>layout (push_constant) uniform</code>:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Static.glslh">DRAW_CONSTANTS Transform
+{
+	mat4 u_Transform;
+};</pre>
+
+<h3 id="ubo">UBO: kamera</h3>
+<p>Kamera je ista za svaki mesh u frame-u. Kada bismo njene matrice slali uz svaki draw, potrošili bismo najveći deo od onih
+128 bajtova, pa ih zato jednom po frame-u upisujemo u buffer. Na strani C++-a to je običan struct:</p>
+<pre data-source="src/Renderer/Renderer.cpp">struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
+{
+	glm::mat4 ViewProjection, PreviousViewProjection;
+	glm::vec4 Position;
+	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
+};
+...
+WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
+<p>Shader deklariše iste members istim redom, 272 bajta na obe strane:</p>
+<pre data-source="Resources/Shaders/Include/FrameCamera.glslh">layout (std140, set = 0, binding = 0) uniform Camera
+{
+	mat4 u_ViewProjectionMatrix;
+	mat4 u_PreviousViewProjectionMatrix; // the previous frame's, for the motion vectors (Include/MeshVertexMotion.glslh)
+	vec4 u_CameraWorldPosition;          // xyz: where the camera is (the foliage's impostor cards face it: Include/MeshInstance.glslh)
+...
+	mat4 u_ViewModelViewProjectionMatrix;
+	mat4 u_PreviousViewModelViewProjectionMatrix;
+};</pre>
+<p>Te dve deklaracije ništa ne povezuje po imenu. GPU vidi samo bajtove, pa CPU i shader moraju da se slože oko toga gde se koji
+broj nalazi. <code>std140</code> je skup pravila za to; objašnjava ga poglavlje 5.</p>
+
+<h3 id="ssbo">SSBO: svi materijali odjednom</h3>
+<p>Ray-u koji pogodi zid potreban je materijal tog zida, a može da pogodi bilo koji. Zato engine sve materijale drži u jednom array-u.
+Njihov broj zavisi od scene, pa array u shader-u nema zadatu dužinu:</p>
+<pre data-source="Resources/Shaders/Include/FrameSet.glslh">layout (std430, set = 0, binding = 17) readonly buffer Materials
+{
+	GPUMaterial u_Materials[];
+};</pre>
+<p>Buffer na početku ima mesta za 64 materijala od po 96 bajtova. Kada sceni zatreba više, zamenjuje ga novi, bar dvostruko veći.
+U njega se upisuje samo kada se neki materijal promeni:</p>
+<pre data-source="src/Renderer/MaterialBuffer.cpp">const bool changed = entries.size() != m_Entries.size() ||
+	(!entries.empty() &amp;&amp; memcmp(entries.data(), m_Entries.data(), entries.size() * sizeof(GPUMaterial)) != 0);
+if (changed)</pre>
+
+<h3 id="gpu-writes">SSBO u koji upisuje GPU: light grid</h3>
+<p>View je podeljen na 10.752 ćelije, a svaka ćelija ima listu svetala koja do nje dopiru. Te liste u svakom frame-u
+pravi compute shader:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">layout (std430, set = 0, binding = 28) buffer LightGrid
+{
+	uint o_LightGrid[];
+};
+...
+o_LightGrid[base + 1u + count] = uint(i);</pre>
+<p>Fragment shaders zatim isti buffer deklarišu kao <code>readonly</code>. Tih 2,6 MB upisuje i čita GPU, i oni nikada ne prolaze
+kroz CPU.</p>
+
+<h3 id="together">Sva tri zajedno</h3>
+<p>Shader za meshes povezuje ova tri načina u jednu celinu: u draw constants je jedan <b>broj</b>,
+<code>MaterialIndex</code>, a taj broj bira element SSBO-a:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">float MaterialIndex;      // the material's entry in u_Materials (Include/FrameSet.glslh), set by MaterialBuffer</pre>
+<p>Poslati mali index umesto samih podataka: to je jedna od najkorisnijih ideja u modernom rendering-u.</p>
+
+<h3 id="log">Uverite se sami</h3>
+<p>Kada učita shader, engine u log upiše šta sve taj shader koristi. Za shader statičnih meshes, set 0:</p>
+<pre>Descriptor set layout 0 of HazelPBR_Static:
+    5 uniform buffers (0-1, 5, 7, 13), 18 textures (2-4, 6, 8-12, 14-16, 22-27),
+    4 samplers (18-21), 2 storage buffers (17, 28)</pre>
+<p>Brojevi u zagradama su bindings: 0 je <code>Camera</code>, 17 je <code>Materials</code>, 28 je <code>LightGrid</code>.
+Draw constants nisu u toj liniji, jer nisu binding.</p>
+</section>
+
+<section>
+<h2 id="which">Kada koji</h2>
+<div class="table"><table>
+  <tr><th></th><th>Draw constants</th><th>UBO</th><th>SSBO</th></tr>
+  <tr><th>Prostor</th><td>Vulkan garantuje 128 bajtova</td><td>garantovano 16 KB, na većini desktop GPUs 64 KB</td><td>garantovano 128 MB</td></tr>
+  <tr><th>Shaders mogu da upisuju</th><td>ne</td><td>ne</td><td>da</td></tr>
+  <tr><th>Arrays bez zadate dužine</th><td>ne</td><td>ne</td><td>da</td></tr>
+  <tr><th>Dobro za</th><td>transform, index, nekoliko podešavanja</td><td>kameru, svetla, podešavanja jednog pass-a</td><td>dugačke liste, rezultate compute shaders</td></tr>
+</table></div>
+<p>Jednostavno pravilo: <b>menja se sa svakim draw-om i sasvim je malo: draw constants. Malo i isto za mnogo
+draws: UBO. Veliko, nepoznate dužine, ili ga upisuje shader: SSBO.</b></p>
+</section>
+
+<section>
+<h2 id="apis">U drugim APIs</h2>
+<p>Ova tri načina postoje skoro svuda; uglavnom se menjaju samo imena.</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td>push constants</td><td>uniform buffer</td><td>storage buffer</td></tr>
+  <tr><th>DirectX 12</th><td>root constants</td><td>constant buffer (CBV)</td><td>structured buffer (SRV), za upis: UAV</td></tr>
+  <tr><th>Metal</th><td><code>setVertexBytes</code> i slično</td><td>buffer u address space-u <code>constant</code></td><td>buffer u address space-u <code>device</code></td></tr>
+  <tr><th>WebGPU</th><td>immediates, gde su podržane</td><td>uniform buffer</td><td>storage buffer</td></tr>
+  <tr><th>OpenGL 4.3</th><td>obični uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
+</table></div>
+<p class="meta">Red za Vulkan isproban je sa renderer-om ovog engine-a, a red za WebGPU sa prvim delovima engine-a koji na njemu rade.</p>
+<p>Pošto WebGPU nema svuda draw constants, naši shaders nikada sami ne pišu <code>push_constant</code>, nego
+<code>DRAW_CONSTANTS</code>. Na Vulkan-u je ovaj makro push constant blok, a na WebGPU mali uniform buffer koji engine popuni pre
+svakog draw-a.</p>
+</section>
+
+<section>
+<h2 id="wrong">Šta može da krene naopako</h2>
+<div class="box warn"><b>Ponestane 128 bajtova</b>
+<p>Naši su puni: tako kaže i komentar u <code>MeshMaterial.glslh</code>. Zato su nova svojstva materijala, kao što je cutoff
+kod materijala sa rupama, otišla u buffer <code>Materials</code>, gde ih index pronalazi.</p></div>
+<div class="box warn"><b>Struct i shader se ne slažu</b>
+<p>Dodajte member samo na jednoj strani, i sve posle njega čitaće se sa pogrešnog mesta. Nema poruke o grešci, samo čudna slika.
+Engine upoređuje veličine pri compile-u (<code>static_assert</code>), što otkriva većinu ovakvih grešaka, ali ne i dva members
+koji su zamenili mesta.</p></div>
+<div class="box warn"><b>CPU prepisuje ono što GPU još čita</b>
+<p>Dok CPU priprema jedan frame, GPU možda još crta prethodni iz istog buffer-a. Naš engine takve upise zadržava dok GPU ne završi
+sa tim frame-om. O tome govori poglavlje 10.</p></div>
+<div class="box warn"><b>UBO veći od garantovane veličine</b>
+<p>Naš blok <code>Lights</code> ima 32.816 bajtova: u redu tamo gde je dozvoljeno 64 KB, ali dvostruko više nego što Vulkan
+garantuje.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>Reč autora</b>
+<p>Mesto sačuvano za reči samog autora: kada je komunikacija između CPU-a i GPU-a počela da dobija smisao?</p></div>
+
+<h2 id="exercise">Vežba</h2>
+<ol>
+  <li>Scena crta 500 meshes. Koliko bajtova draw constants CPU pošalje po frame-u? A koliko bi ih bilo kada bi se uz svaki
+    mesh slala i 272 bajta kamere?</li>
+  <li>Igra ima 2.000 baklji, a svaka ima položaj, boju i domet (32 bajta). Draw constants, UBO ili SSBO? Zašto?</li>
+  <li>Pokrenite engine i u logu pronađite liniju za sam <code>LightGrid</code>. Zašto ima tako malo bindings?</li>
+</ol>
+<details><summary>Odgovori</summary>
+<ol>
+  <li>500 × 128 = 64.000 bajtova. Sa kamerom: 500 × 400 = 200.000 bajtova, a to ionako ne bi stalo u 128 bajtova po
+    draw-u.</li>
+  <li>SSBO: 64.000 bajtova je više od 16 KB garantovanih za UBO, a broj baklji može da se menja.</li>
+  <li>Compute shader-u trebaju samo svetla (UBO) i buffer u koji upisuje (SSBO).</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">Reference</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/limits.html">Vulkan Specification: Limits</a> (Khronos): garantovane veličine: <code>maxPushConstantsSize</code>, <code>maxUniformBufferRange</code>, <code>maxStorageBufferRange</code>. Vulkan 1.4 povećava prve dve na 256 bajtova i 64 KB; naš engine je napravljen za Vulkan 1.2.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/push_constants.html">Vulkan Guide: Push Constants</a> (Khronos): kako se push constants deklarišu i koriste.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/shader_memory_layout.html">Vulkan Guide: Shader Memory Layout</a> (Khronos): poređenje: <code>std140</code>, <code>std430</code> i scalar.</li>
+  <li><a href="https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.html">The OpenGL Shading Language, Version 4.60</a> (Khronos): jezik na kome su napisani naši shaders.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-constants-directly-in-the-root-signature">Using Constants Directly in the Root Signature</a> (Microsoft): DirectX 12: root constants.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits">Root Signature Limits</a> (Microsoft): DirectX 12: koliko mesta ima za njih.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setvertexbytes(_:length:index:)">setVertexBytes(_:length:index:)</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): ograničenja, među njima i <code>maxImmediateSize</code>.</li>
+</ul>
+<p class="meta">Otvoreno i provereno 23. decembra 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Sadržaj</a></nav>
+</main>
+</body>
+</html>

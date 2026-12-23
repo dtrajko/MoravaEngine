@@ -10,7 +10,7 @@
 #include "Platform/OpenGL/OpenGLIndexBuffer.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanIndexBuffer.h"
+#include "Platform/RHI/RHIIndexBuffer.h"
 #endif
 #include "Renderer/Resources/Model.h"
 #include "Renderer/Resources/RendererAPI.h"
@@ -29,7 +29,7 @@ Ref<IndexBuffer> IndexBuffer::Create(uint32_t size)
 		case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(size);
+		case RendererAPIType::Vulkan:  return Ref<RHIIndexBuffer>::Create(size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(size);
@@ -50,7 +50,7 @@ Ref<IndexBuffer> IndexBuffer::Create(void* data, uint32_t size)
 		case RendererAPIType::OpenGL:  return Ref<OpenGLIndexBuffer>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan:  return Ref<VulkanIndexBuffer>::Create(data, size);
+		case RendererAPIType::Vulkan:  return Ref<RHIIndexBuffer>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:    return Ref<DX11IndexBuffer>::Create(data, size);

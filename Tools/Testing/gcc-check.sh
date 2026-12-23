@@ -48,7 +48,7 @@ for file in "$@"; do
 	# compiled: a header of theirs included here compiles, but its functions are missing when the build links
 	if [ "$api" != "VULKAN" ] && [ -z "$errors" ]; then
 		vulkanOnly=$(g++ -std=c++17 -MM -w -DGRAPHICS_API_$api -DMORAVA_SCRIPTING "${includes[@]}" "$repo/$file" 2>/dev/null |
-			tr ' \\' '\n\n' | grep -E '^src/(.*Vulkan|Renderer/[^/]*$|Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\.)' | grep -v '^src/Renderer/QualityTier\.h' | sort -u)
+			tr ' \\' '\n\n' | grep -E '^src/(.*Vulkan|Platform/RHI/|Renderer/[^/]*$|Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\.)' | grep -v '^src/Renderer/QualityTier\.h' | sort -u)
 		if [ -n "$vulkanOnly" ]; then
 			errors=$(echo "$vulkanOnly" | sed 's/^/Vulkan-only header included (not linked without Vulkan): /')
 		fi

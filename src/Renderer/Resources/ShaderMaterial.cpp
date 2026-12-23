@@ -12,7 +12,7 @@
 #include "Platform/OpenGL/OpenGLMaterial.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanMaterial.h"
+#include "Platform/RHI/RHIMaterial.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Platform/DX11/DX11Material.h"
@@ -38,7 +38,7 @@ Ref<ShaderMaterial> ShaderMaterial::Create(const Ref<Shader>& shader, const std:
 		case RendererAPIType::OpenGL: return Ref<OpenGLMaterial>::Create(shader, name);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanMaterial>::Create(shader, name);
+		case RendererAPIType::Vulkan: return Ref<RHIMaterial>::Create(shader, name);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11Material>::Create(shader, name);

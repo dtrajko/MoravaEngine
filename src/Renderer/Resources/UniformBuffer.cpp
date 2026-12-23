@@ -9,9 +9,6 @@
 #if defined(GRAPHICS_API_OPENGL)
 #include "Platform/OpenGL/OpenGLUniformBuffer.h"
 #endif
-#if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanUniformBuffer.h"
-#endif
 #include "Renderer/Resources/RendererAPI.h"
 
 
@@ -24,7 +21,10 @@ Ref<UniformBuffer> UniformBuffer::Create(uint32_t size, uint32_t binding)
 		case RendererAPIType::OpenGL: return Ref<OpenGLUniformBuffer>::Create(size, binding);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanUniformBuffer>::Create(size, binding);
+		case RendererAPIType::Vulkan:
+			// (docs/rendering/RHI_Plan.html, W1.3)
+			Log::GetLogger()->error("UniformBuffer: not on the RHI, whose constant buffers are RHI::Buffer");
+			return Ref<UniformBuffer>();
 #endif
 		default: break;
 	}

@@ -1,9 +1,9 @@
-// Before the engine's headers (as in VulkanShader.cpp): its ImageFormat would be ambiguous with the engine's
+// Before the engine's headers (as in RHIShader.cpp): its ImageFormat would be ambiguous with the engine's
 #include <spirv_glsl.hpp>
 
 #include "ShaderCompile.h"
 
-#include "Platform/Vulkan/VulkanShader.h"
+#include "Platform/RHI/RHIShader.h"
 #include "RHI/Vulkan/VulkanTarget.h"
 #include "Renderer/ShaderSource.h"
 
@@ -55,17 +55,12 @@ namespace ShaderCompile
 		}
 	};
 
-	static shaderc_shader_kind GetShaderKind(VkShaderStageFlagBits stage)
+	static shaderc_shader_kind GetShaderKind(RHI::ShaderType stage)
 	{
-		switch (stage)
-		{
-			case VK_SHADER_STAGE_VERTEX_BIT:   return shaderc_vertex_shader;
-			case VK_SHADER_STAGE_FRAGMENT_BIT: return shaderc_fragment_shader;
-			default:                           return shaderc_compute_shader;
-		}
+		return stage == RHI::ShaderType::Vertex ? shaderc_vertex_shader : stage == RHI::ShaderType::Fragment ? shaderc_fragment_shader : shaderc_compute_shader;
 	}
 
-	static bool Compile(const std::string& source, VkShaderStageFlagBits stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
+	static bool Compile(const std::string& source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
 	{
 		shaderc::Compiler compiler;
 		shaderc::CompileOptions options;
@@ -86,17 +81,16 @@ namespace ShaderCompile
 
 	void Install()
 	{
-		VulkanShader::SetCompiler(&Compile);
+#if defined(GRAPHICS_API_WEBGPU)
+		RHIShader::SetCompilers(&Compile, &GetWGSL);
+#else
+		RHIShader::SetCompilers(&Compile, nullptr);
+#endif
 	}
 
 #if defined(GRAPHICS_API_WEBGPU)
 	// In a cached file's first line: another number when what is made changes, so older files are made again
 	static const std::string s_WGSLVersion = "// WGSL 1\n";
-
-	static shaderc_shader_kind GetShaderKind(RHI::ShaderType stage)
-	{
-		return stage == RHI::ShaderType::Vertex ? shaderc_vertex_shader : stage == RHI::ShaderType::Fragment ? shaderc_fragment_shader : shaderc_compute_shader;
-	}
 
 	// For Vulkan 1.1 (SPIR-V 1.3): the newest Tint reads
 	static bool CompileForWebGPU(std::string source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
@@ -217,11 +211,6 @@ namespace ShaderCompile
 		return !stages.empty();
 	}
 
-	static VkShaderStageFlagBits GetVulkanStage(RHI::ShaderType stage)
-	{
-		return stage == RHI::ShaderType::Vertex ? VK_SHADER_STAGE_VERTEX_BIT : stage == RHI::ShaderType::Fragment ? VK_SHADER_STAGE_FRAGMENT_BIT : VK_SHADER_STAGE_COMPUTE_BIT;
-	}
-
 	bool CompilesForVulkan(const std::string& path)
 	{
 		std::string source, error;
@@ -229,7 +218,7 @@ namespace ShaderCompile
 		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 		{
 			std::vector<uint32_t> spirv;
-			if (!Compile(text, GetVulkanStage(stage), path, spirv, error))
+			if (!Compile(text, stage, path, spirv, error))
 			{
 				return false;
 			}
@@ -263,7 +252,7 @@ namespace ShaderCompile
 		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 		{
 			std::vector<uint32_t> vulkan, webgpu;
-			if (!Compile(text, GetVulkanStage(stage), path, vulkan, error) || !CompileForWebGPU(text, stage, path, webgpu, error))
+			if (!Compile(text, stage, path, vulkan, error) || !CompileForWebGPU(text, stage, path, webgpu, error))
 			{
 				return error;
 			}

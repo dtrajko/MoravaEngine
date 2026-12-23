@@ -8,7 +8,7 @@
 #include "Core/EnginePaths.h"
 #include "Core/Log.h"
 #include "Renderer/MaterialLibrary.h"
-#include "Platform/Vulkan/VulkanShader.h"
+#include "Platform/RHI/RHIShader.h"
 #include "Renderer/Resources/Model.h"
 #include "Navigation/NavMeshFile.h"
 #include "Project/AssetRegistry.h"
@@ -504,7 +504,7 @@ namespace PackBuilder
 			{
 				std::vector<uint8_t> bytes;
 				std::string shaderError;
-				if (!VulkanShader::Cook(shader, bytes, shaderError))
+				if (!RHIShader::Cook(shader, bytes, shaderError))
 				{
 					// The folder also holds the older scenes' shaders, which aren't Vulkan's. One the renderer loads compiles in the
 					// editor every day, and a game missing one says so when it starts

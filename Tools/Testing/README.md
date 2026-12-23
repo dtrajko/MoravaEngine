@@ -301,7 +301,7 @@ The renderer talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c). This l
 preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for the frames in
 flight shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
 `Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
-it checks all of `src/Renderer`, the scene's files in `src/Scene` and the editor's layers in `src/Editor` (89 files, one on
+it checks all of `src/Renderer` (its `Resources` too, but for `RendererContext`), `src/Platform/RHI`, the scene's files in `src/Scene` and the editor's layers in `src/Editor` (155 files, one on
 each processor); the CI's Linux GCC Vulkan job runs it.
 
 ```bash

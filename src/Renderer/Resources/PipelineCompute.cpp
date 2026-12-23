@@ -7,9 +7,6 @@
 #include "PipelineCompute.h"
 
 #include "Renderer/Resources/RendererAPI.h"
-#if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanComputePipeline.h"
-#endif
 
 Ref<PipelineCompute> PipelineCompute::Create(Ref<Shader> computeShader)
 {
@@ -17,7 +14,10 @@ Ref<PipelineCompute> PipelineCompute::Create(Ref<Shader> computeShader)
 	{
 		case RendererAPIType::None: return Ref<PipelineCompute>();
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanComputePipeline>::Create(computeShader);
+		case RendererAPIType::Vulkan:
+			// (docs/rendering/RHI_Plan.html, W1.3)
+			Log::GetLogger()->error("PipelineCompute: not on the RHI, whose passes make their own pipelines (RHI::Device::CreateComputePipeline)");
+			return Ref<PipelineCompute>();
 #endif
 		default: break;
 	}
