@@ -30,6 +30,7 @@
 #include <regex>
 #include <set>
 #include <sstream>
+#include <type_traits>
 
 
 static bool ReadTextFile(const std::filesystem::path& path, std::string& text)
@@ -125,6 +126,50 @@ static uint32_t GetDescriptorCount(const std::unordered_map<uint32_t, VulkanShad
 			count += imageSampler.ArraySize;
 	}
 	return count;
+}
+
+// The bindings of one kind in a set, for the log: "18 textures (2-4, 6, 8-12)", an array with its size: "1 texture (0 [2048])".
+// Added to the text after a comma; nothing for a kind the set doesn't have
+template<typename Binding>
+static void DescribeBindings(std::string& text, const char* kind, const std::unordered_map<uint32_t, Binding>& bindings)
+{
+	if (bindings.empty())
+	{
+		return;
+	}
+	std::map<uint32_t, uint32_t> arraySizes; // by binding number, in its order
+	for (const auto& [number, binding] : bindings)
+	{
+		uint32_t arraySize = 1;
+		if constexpr (std::is_same_v<Binding, VulkanShader::ImageSampler>)
+		{
+			arraySize = binding.ArraySize;
+		}
+		arraySizes[number] = arraySize;
+	}
+
+	std::string numbers;
+	for (auto first = arraySizes.begin(); first != arraySizes.end();)
+	{
+		// A run of single bindings that follow each other: "2-4"
+		auto last = first;
+		auto next = std::next(first);
+		while (first->second == 1 && next != arraySizes.end() && next->second == 1 && next->first == last->first + 1)
+		{
+			last = next++;
+		}
+		numbers += (numbers.empty() ? "" : ", ") + std::to_string(first->first);
+		if (last != first)
+		{
+			numbers += "-" + std::to_string(last->first);
+		}
+		if (first->second > 1)
+		{
+			numbers += " [" + std::to_string(first->second) + "]";
+		}
+		first = next;
+	}
+	text += (text.empty() ? "" : ", ") + std::to_string(bindings.size()) + " " + kind + (bindings.size() == 1 ? "" : "s") + " (" + numbers + ")";
 }
 
 // Pool sizes of a set's textures and samplers, numberOfSets times
@@ -857,10 +902,14 @@ void VulkanShader::CreateDescriptors()
 			descriptorLayout.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
 		}
 
-		MORAVA_CORE_INFO("Creating descriptor set {0} with {1} ubos, {2} samplers and {3} storage images", set,
-			shaderDescriptorSet.UniformBuffers.size(),
-			shaderDescriptorSet.ImageSamplers.size(),
-			shaderDescriptorSet.StorageImages.size());
+		std::string contents;
+		DescribeBindings(contents, "uniform buffer", shaderDescriptorSet.UniformBuffers);
+		DescribeBindings(contents, "texture", shaderDescriptorSet.ImageSamplers);
+		DescribeBindings(contents, "sampler", shaderDescriptorSet.Samplers);
+		DescribeBindings(contents, "storage buffer", shaderDescriptorSet.StorageBuffers);
+		DescribeBindings(contents, "storage image", shaderDescriptorSet.StorageImages);
+		DescribeBindings(contents, "acceleration structure", shaderDescriptorSet.AccelerationStructures);
+		MORAVA_CORE_INFO("Descriptor set layout {0} of {1}: {2}", set, m_Name, contents);
 
 		// A declared layout with the same bindings takes the reflected one's place (see DeclareSetLayout)
 		m_DeclaredLayouts.erase(set);

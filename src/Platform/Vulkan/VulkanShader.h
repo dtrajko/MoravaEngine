@@ -15,6 +15,8 @@
 #include "RHI/RHIBinding.h"
 #include "RHI/RHIResources.h"
 
+#include <map>
+
 
 class VulkanShader : public Shader
 {
@@ -126,7 +128,7 @@ public:
 		return (uint32_t)m_ShaderDescriptorSets.at(set).UniformBuffers.size();
 	}
 
-	const std::unordered_map<uint32_t, ShaderDescriptorSet>& GetShaderDescriptorSets() const { return m_ShaderDescriptorSets; }
+	const std::map<uint32_t, ShaderDescriptorSet>& GetShaderDescriptorSets() const { return m_ShaderDescriptorSets; }
 	bool HasDescriptorSet(uint32_t set) const { return m_TypeCounts.find(set) != m_TypeCounts.end(); }
 
 	const std::vector<PushConstantRange>& GetPushConstantRanges() const { return m_PushConstantRanges; }
@@ -261,7 +263,7 @@ private:
 		operator bool() const { return !(StorageBuffers.empty() && UniformBuffers.empty() && ImageSamplers.empty() && Samplers.empty() && StorageImages.empty() && AccelerationStructures.empty()); }
 	};
 
-	std::unordered_map<uint32_t, ShaderDescriptorSet> m_ShaderDescriptorSets; // added in Hazel Live 19.02.2021
+	std::map<uint32_t, ShaderDescriptorSet> m_ShaderDescriptorSets; // by set number, in its order (added in Hazel Live 19.02.2021)
 
 	std::vector<PushConstantRange> m_PushConstantRanges;
 

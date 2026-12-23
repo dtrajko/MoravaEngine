@@ -14,7 +14,7 @@
 
 #include "Camera/FlyCamera.h"
 #include "EnvMap/EditorLayerLegacy.h"
-#include "EnvMap/EnvMapSharedData.h"
+#include "EnvMap/EditorSharedDataLegacy.h"
 #include "Mesh/HazelFullscreenQuad.h"
 
 
@@ -50,7 +50,7 @@ struct BloomSettingsLegacy
 };
 
 
-class EnvMapSceneRendererLegacy
+class SceneRendererOpenGLLegacy
 {
 public:
 	static void Init(std::string filepath, SceneLegacy* scene, EditorLayerLegacy* editorLayer);
@@ -99,7 +99,7 @@ public:
 
 	static void OnImGuiRender();
 
-	// Moved from EditorLayerLegacy back to EnvMapSceneRendererLegacy
+	// Moved from EditorLayerLegacy back to SceneRendererOpenGLLegacy
 	static void FlushDrawList();
 	static void GeometryPass();
 	static void CompositePass();

@@ -46,6 +46,8 @@ The older scenes (OpenGL, and one DirectX 11 scene) experiment with single techn
 
 The rendering design of the Vulkan editor is described in [docs/rendering/SSAO_GI_RayTracing_Guide.html](docs/rendering/SSAO_GI_RayTracing_Guide.html).
 
+A book about how the engine works, and how data moves between the CPU and the GPU, grows with it: [docs/book/index.html](docs/book/index.html).
+
 ## Credits
 * Yan Chernikov a.k.a. <a href="https://twitter.com/thecherno" target="_blank">TheCherno</a> [ <a href="https://github.com/TheCherno/Hazel" target="_blank">Hazel</a> ]
 * <a href="https://twitter.com/ThinMatrix/" target="_blank">ThinMatrix</a> [ <a href="https://www.youtube.com/user/ThinMatrix" target="_blank">ThinMatrix YouTube channel</a> ]

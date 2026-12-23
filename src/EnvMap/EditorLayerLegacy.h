@@ -9,7 +9,7 @@
 #include "Legacy/Editor/EntitySelection.h"
 #include "Legacy/Editor/MaterialEditorPanel.h"
 #include "EnvMap/PBRMaterialLegacy.h"
-#include "EnvMap/EnvMapSharedData.h"
+#include "EnvMap/EditorSharedDataLegacy.h"
 #include "Framebuffer/ShadowMapLegacy.h"
 
 
@@ -116,18 +116,18 @@ public:
 	// Getters
 	Ref<MoravaShader> GetShaderPBR_Anim();
 	Ref<MoravaShader> GetShaderPBR_Static();
-	inline std::map<std::string, unsigned int>& GetSamplerSlots() { return EnvMapSharedData::s_SamplerSlots; }
-	inline bool& GetRadiancePrefilter() { return EnvMapSharedData::s_RadiancePrefilter; }
-	inline float& GetEnvMapRotation() { return EnvMapSharedData::s_EnvMapRotation; }
+	inline std::map<std::string, unsigned int>& GetSamplerSlots() { return EditorSharedDataLegacy::s_SamplerSlots; }
+	inline bool& GetRadiancePrefilter() { return EditorSharedDataLegacy::s_RadiancePrefilter; }
+	inline float& GetEnvMapRotation() { return EditorSharedDataLegacy::s_EnvMapRotation; }
 	inline Ref<Texture2D> GetCheckerboardTexture() { return s_CheckerboardTexture; }
 	inline Ref<TextureCube> GetSkyboxTexture() { return m_SkyboxTexture; }
 	EntityLegacy GetMeshEntity();
-	inline float& GetSkyboxExposureFactor() { return EnvMapSharedData::s_SkyboxExposureFactor; };
+	inline float& GetSkyboxExposureFactor() { return EditorSharedDataLegacy::s_SkyboxExposureFactor; };
 	float& GetSkyboxLOD();
 	void SetViewportBounds(glm::vec2* viewportBounds);
-	inline bool* GetDisplayHazelGrid() { return &EnvMapSharedData::s_DisplayHazelGrid; }
+	inline bool* GetDisplayHazelGrid() { return &EditorSharedDataLegacy::s_DisplayHazelGrid; }
 	inline bool* GetDisplayBoundingBoxes() { return &m_DisplayBoundingBoxes; };
-	inline bool* GetDisplayRay() { return &EnvMapSharedData::s_DisplayRay; };
+	inline bool* GetDisplayRay() { return &EditorSharedDataLegacy::s_DisplayRay; };
 
 	// Renderer
 	void SubmitMesh(Model* mesh, const glm::mat4& transform, MaterialLegacy* overrideMaterial);
@@ -315,6 +315,6 @@ private:
 
 	std::string m_EnvMapFilename = "File Path";
 
-	friend class EnvMapSceneRendererLegacy;
+	friend class SceneRendererOpenGLLegacy;
 
 };

@@ -353,7 +353,7 @@ set(MORAVA_EDITOR_SOURCES
     "^Legacy/Editor/"
     "^Assets/(ModelImport|ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\."  # what makes cooked files and games: a player only reads them
     "^Navigation/NavMeshBuilder\\."                # the navmesh's bake (Recast): a player loads what was baked
-    "^EnvMap/EnvMap(SceneRendererLegacy|SharedData)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
+    "^EnvMap/(SceneRendererOpenGLLegacy|EditorSharedDataLegacy)\\." # the OpenGL editor of SCENE_HAZEL_ENV_MAP (its materials are the core's)
     "^HazelVulkan/"
     "^ImGui/"
     "^Mono/"

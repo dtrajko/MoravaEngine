@@ -76,7 +76,7 @@ using EntityMapLegacy = std::unordered_map<UUIDLegacy, entt::entity>;
 class SceneLegacy : public Asset
 {
 public:
-	// Draws a mesh entity in OnUpdate (SCENE_HAZEL_ENV_MAP: EnvMapSceneRendererLegacy::SubmitEntity, set by its Init); nullptr: none
+	// Draws a mesh entity in OnUpdate (SCENE_HAZEL_ENV_MAP: SceneRendererOpenGLLegacy::SubmitEntity, set by its Init); nullptr: none
 	inline static void (*s_SubmitEntity)(EntityLegacy entity) = nullptr;
 
 	SceneLegacy(const std::string& debugName = "SceneLegacy", bool isEditorScene = false, bool initalize = true);
@@ -232,6 +232,6 @@ private:
 	friend class SceneRendererLegacy;
 	friend class SceneHierarchyPanel;
 	friend class SceneSerializerLegacy;
-	friend class EnvMapSceneRendererLegacy;
+	friend class SceneRendererOpenGLLegacy;
 
 };
