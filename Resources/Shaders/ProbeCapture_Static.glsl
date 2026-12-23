@@ -7,7 +7,7 @@
 #type vertex
 #version 450 core
 
-// The mesh vertex (ModelH2M's VertexH2M): only what the capture reads
+// The mesh vertex (Model's Vertex): only what the capture reads
 layout(location = 0) in vec3 a_Position;
 layout(location = 1) in vec3 a_Normal;
 

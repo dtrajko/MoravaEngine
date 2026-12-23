@@ -5,7 +5,7 @@
 // the same settings: after a collider of the keep-out moved, which the settings don't show.
 
 
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
+#include "Scene/SceneLoader.h"
 #include "Core/FileDialogs.h"
 #include "Core/Util.h"
 #include "Project/Project.h"
@@ -22,7 +22,7 @@
 
 // The settings being edited, for the selected terrain's foliage (written to it when an edit ends)
 static FoliageSettings s_EditedFoliage;
-static EnvMapVulkanEntityID s_EditedFoliageEntity = NoEntity;
+static EntityID s_EditedFoliageEntity = NoEntity;
 
 static void FoliageTooltip(const char* text)
 {
@@ -48,7 +48,7 @@ static bool SpeciesModelControl(std::string& model, const char* id, const char* 
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("CONTENT_BROWSER_ITEM"))
 		{
 			const std::string path = std::filesystem::u8path(Util::to_str((const wchar_t*)payload->Data)).lexically_normal().generic_u8string();
-			if (EnvMapVulkanSceneLoader::IsModelFile(path))
+			if (SceneLoader::IsModelFile(path))
 			{
 				model = ProjectPaths::Normalize(path);
 				changed = true;
@@ -67,7 +67,7 @@ static bool SpeciesModelControl(std::string& model, const char* id, const char* 
 		const std::string file = FileDialogs::OpenFile({}, GetAssetFolderForDialog());
 		if (!file.empty())
 		{
-			if (EnvMapVulkanSceneLoader::IsModelFile(file))
+			if (SceneLoader::IsModelFile(file))
 			{
 				model = ProjectPaths::Normalize(file);
 				changed = true;
@@ -81,7 +81,7 @@ static bool SpeciesModelControl(std::string& model, const char* id, const char* 
 	return changed;
 }
 
-void FoliageControls(EnvMapVulkanEntityID entity)
+void FoliageControls(EntityID entity)
 {
 	FoliageComponent* foliage = s_Scene.TryGet<FoliageComponent>(entity);
 	ImGui::SeparatorText("Foliage");

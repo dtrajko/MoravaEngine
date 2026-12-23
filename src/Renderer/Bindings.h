@@ -122,6 +122,6 @@ namespace Bindings
 
 	// A material set of these maps (every one present: the material's placeholders stand in for missing maps)
 	RHI::BindingSetHandle CreateMaterialSet(const std::array<RHI::Texture*, MaterialMapCount>& maps);
-	// (An object set is made by its model, ModelH2M, with its own bone buffer and the layout its shader declares for set 2:
+	// (An object set is made by its model, Model, with its own bone buffer and the layout its shader declares for set 2:
 	// Shader::GetDeclaredLayout)
 }

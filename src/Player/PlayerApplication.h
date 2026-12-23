@@ -5,7 +5,7 @@
 
 class PlayerLayer;
 
-// The player on the application: the EnvMapVulkan renderer and the PlayerLayer; no older scene class, no ImGui
+// The player on the application: the renderer (src/Renderer) and the PlayerLayer; no older scene class, no ImGui
 class PlayerApplication : public ApplicationClient
 {
 public:

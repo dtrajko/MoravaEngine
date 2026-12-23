@@ -7,9 +7,9 @@
 
 
 template <>
-struct std::hash<H2M::VertexH2M>
+struct std::hash<H2M::Vertex>
 {
-	size_t operator()(H2M::VertexH2M const& vertex) const
+	size_t operator()(H2M::Vertex const& vertex) const
 	{
 		size_t seed = 0;
 		Util::HashCombine(seed, vertex.Position, vertex.Normal, vertex.Texcoord);
@@ -18,7 +18,7 @@ struct std::hash<H2M::VertexH2M>
 };
 
 MoravaTinyMesh::MoravaTinyMesh(const std::string& filepath, H2M::Ref<MoravaShader> shader, H2M::Ref<H2M::ShaderMaterial> material, bool isAnimated)
-	: H2M::ModelH2M(filepath, shader, material, isAnimated)
+	: H2M::Model(filepath, shader, material, isAnimated)
 {
 	/****
 	tinyobj::attrib_t attrib;

@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "H2M/Renderer/CameraH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Camera.h"
+#include "H2M/Renderer/Model.h"
 #include "Renderer/MaterialLibrary.h"
 #include "H2M/Renderer/RendererAPI.h"
 #include "H2M/Renderer/RendererCapabilities.h"
@@ -21,7 +21,7 @@
 #include "Probes.h"
 #include "RayTracing.h"
 #include "RenderSettings.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/SceneData.h"
 #include "ViewOptions.h"
 
 #include "Renderer/QualityTier.h"
@@ -54,8 +54,8 @@ public:
 
 	virtual void SetSceneEnvironment(H2M::Ref<H2M::Environment> environment, H2M::Ref<H2M::Image2D> shadow) override;
 
-	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> model, const glm::mat4& transform) override;
+	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> model, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> model, const glm::mat4& transform) override;
 	virtual void RenderQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material, const glm::mat4& transform) override;
 
 	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveType type, bool depthTest = true) override;
@@ -71,7 +71,7 @@ public:
 	// previousMeshTransforms: where each mesh of the model was drawn in the previous frame, for the motion vectors (empty: where
 	// it's drawn now). hiddenInMainView: not in the main view's passes (ModelComponent::HiddenInMainView). viewModel: a view
 	// model (ModelComponent::ViewModel): while SetViewModelView is active only in the main view, with the view models' camera
-	static void SubmitModelTemp(const H2M::Ref<H2M::ModelH2M>& model, const glm::mat4& transform, const std::vector<H2M::Ref<Material>>& materials,
+	static void SubmitModelTemp(const H2M::Ref<H2M::Model>& model, const glm::mat4& transform, const std::vector<H2M::Ref<Material>>& materials,
 		const std::vector<glm::mat4>& previousMeshTransforms = {}, bool hiddenInMainView = false, bool viewModel = false); // to be removed from VulkanRendererH2M
 	static void OnResize(uint32_t width, uint32_t height);                                                 // to be removed from VulkanRendererH2M
 	static uint32_t GetViewportWidth();                                                                    // to be removed from VulkanRendererH2M
@@ -85,11 +85,11 @@ public:
 
 	static void RenderSkybox(PassHelpers::DrawState& state); // the main view's, in its scene pass
 
-	static void Draw(H2M::CameraH2M* camera); // TODO: there should be no parameters
+	static void Draw(H2M::Camera* camera); // TODO: there should be no parameters
 
 	// The scene Draw draws, how (the settings saved with it) and what the view shows besides it (debug views, the
 	// selection): its owner's, read at the start of every Draw. The owner changes the scene only between frames.
-	static void SetScene(EnvMapVulkanScene* scene, const RenderSettings* renderSettings, const ViewOptions* viewOptions);
+	static void SetScene(Scene* scene, const RenderSettings* renderSettings, const ViewOptions* viewOptions);
 	// The user interface over the scene (the editor's ImGui windows): recorded into the given command buffer of the window's
 	// render pass while the window's image is recorded. Without one the window shows only the scene.
 	static void SetUserInterface(const std::function<void(RHI::CommandList*)>& recordUserInterface);
@@ -165,11 +165,11 @@ public:
 		uint32_t Skinned = 0; // not tested
 	};
 	static const CullingStats& GetCullingStats();
-	// The models with levels of detail (ModelH2M::GetLodCount) submitted this frame, by the level they are drawn at, and the
+	// The models with levels of detail (Model::GetLodCount) submitted this frame, by the level they are drawn at, and the
 	// triangles those models' meshes have at it (frustum culling aside), and would have at full detail
 	struct LodStats
 	{
-		uint32_t Models[4] = {}; // ModelH2M::MaxLods
+		uint32_t Models[4] = {}; // Model::MaxLods
 		uint64_t Triangles = 0;
 		uint64_t FullTriangles = 0;
 	};
@@ -179,7 +179,7 @@ public:
 	static bool CanSpotLightsCastShadows();
 	// A point or spot light's shadow map, drawn with the next frame into an image for ImGui::Image (a spot light's map is
 	// the left 3/4 of it, a point light's cube is unfolded); 0 when the light has no shadow map this frame
-	static uint64_t ShowLocalShadowMap(EnvMapVulkanSceneData::LightKind kind, int index);
+	static uint64_t ShowLocalShadowMap(SceneData::LightKind kind, int index);
 
 	// The bloom's lens dirt texture: loaded at the start of the next frame
 	static void SetBloomDirtTexture(const std::string& filepath);
@@ -221,7 +221,7 @@ public:
 
 	static int32_t& GetSelectedDrawCall();
 
-	static void SetCamera(H2M::CameraH2M& camera);
+	static void SetCamera(H2M::Camera& camera);
 
 	/**** BEGIN methods moved from VulkanTestLayer to VulkanRendererH2M ****/
 	static H2M::SceneRendererOptionsLegacy& GetOptions(); // moved from VulkanTestLayer to VulkanRendererH2M

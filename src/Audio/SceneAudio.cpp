@@ -3,8 +3,8 @@
 #include "AcousticNodes.h"
 #include "AudioEngine.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneData.h"
 
 #include "Physics/ScenePhysics.h"
 
@@ -144,7 +144,7 @@ bool SceneAudio::CreateSound(EntitySound& sound, const AudioSourceComponent& sou
 	return true;
 }
 
-void SceneAudio::Start(EnvMapVulkanScene& scene, const ScenePhysics* physics)
+void SceneAudio::Start(Scene& scene, const ScenePhysics* physics)
 {
 	Stop();
 	if (!AudioEngine::IsAvailable())
@@ -155,7 +155,7 @@ void SceneAudio::Start(EnvMapVulkanScene& scene, const ScenePhysics* physics)
 	m_Physics = physics;
 	m_Reverb = RoomReverbNode::Create(AudioEngine::GetEngine(), AudioEngine::GetBus(AudioBus::Effects));
 	AudioEngine::StopPreview();
-	scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent& source)
+	scene.Each<AudioSourceComponent>([&](EntityID entity, AudioSourceComponent& source)
 	{
 		auto sound = std::make_unique<EntitySound>();
 		CreateSound(*sound, source);
@@ -164,7 +164,7 @@ void SceneAudio::Start(EnvMapVulkanScene& scene, const ScenePhysics* physics)
 	// Placed before the first sound plays, so it doesn't start from the world's origin
 	Update(0.0f);
 	uint32_t started = 0;
-	scene.Each<AudioSourceComponent>([&](EnvMapVulkanEntityID entity, AudioSourceComponent& source)
+	scene.Each<AudioSourceComponent>([&](EntityID entity, AudioSourceComponent& source)
 	{
 		if (source.PlayOnStart && Play(entity))
 		{
@@ -182,13 +182,13 @@ void SceneAudio::Start(EnvMapVulkanScene& scene, const ScenePhysics* physics)
 	}
 }
 
-void SceneAudio::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities)
+void SceneAudio::AddEntities(const std::vector<EntityID>& entities)
 {
 	if (!m_Scene)
 	{
 		return;
 	}
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		const AudioSourceComponent* source = m_Scene->TryGet<AudioSourceComponent>(entity);
 		if (!source || m_Sounds.count(entity) > 0)
@@ -278,7 +278,7 @@ void SceneAudio::UpdateListener(float frameTime)
 
 	// The active listener, else the primary game camera
 	m_Listener = NoEntity;
-	m_Scene->Each<AudioListenerComponent>([&](EnvMapVulkanEntityID entity, AudioListenerComponent& listener)
+	m_Scene->Each<AudioListenerComponent>([&](EntityID entity, AudioListenerComponent& listener)
 	{
 		if (m_Listener == NoEntity && listener.Active)
 		{
@@ -287,7 +287,7 @@ void SceneAudio::UpdateListener(float frameTime)
 	});
 	if (m_Listener == NoEntity)
 	{
-		m_Listener = EnvMapVulkanSceneData::FindPrimaryCamera(*m_Scene);
+		m_Listener = SceneData::FindPrimaryCamera(*m_Scene);
 	}
 	if (m_Listener == NoEntity)
 	{
@@ -300,11 +300,11 @@ void SceneAudio::UpdateListener(float frameTime)
 	glm::vec3 up = glm::vec3(world[1]);
 	if (m_Scene->Has<CameraComponent>(m_Listener))
 	{
-		// A camera looks as the renderer places it (EnvMapVulkanSceneData::PlaceGameCamera): X down (positive) and up, Y
+		// A camera looks as the renderer places it (SceneData::PlaceGameCamera): X down (positive) and up, Y
 		// around the vertical axis, 0 along -Z; heard level, also while a script rolls it
-		const TransformComponent placement = EnvMapVulkanSceneData::GetGameCameraPlacement(*m_Scene, m_Listener);
+		const TransformComponent placement = SceneData::GetGameCameraPlacement(*m_Scene, m_Listener);
 		position = placement.Translation;
-		forward = EnvMapVulkanSceneData::GetCameraForward(placement.Rotation);
+		forward = SceneData::GetCameraForward(placement.Rotation);
 		up = glm::vec3(0.0f, 1.0f, 0.0f);
 	}
 	if (glm::length(forward) < 1e-6f || glm::length(up) < 1e-6f)
@@ -340,7 +340,7 @@ float SceneAudio::GetHeardMuffling(const glm::vec3& position) const
 	return m_Occlusion > 0.0f ? m_Occlusion * MeasureMuffling(position) : 0.0f;
 }
 
-float SceneAudio::GetMuffling(EnvMapVulkanEntityID entity) const
+float SceneAudio::GetMuffling(EntityID entity) const
 {
 	auto it = m_Sounds.find(entity);
 	return it != m_Sounds.end() && it->second->Path ? it->second->Path->GetMuffling() : 0.0f;
@@ -446,7 +446,7 @@ void SceneAudio::Update(float frameTime)
 	}
 }
 
-bool SceneAudio::Play(EnvMapVulkanEntityID entity)
+bool SceneAudio::Play(EntityID entity)
 {
 	auto it = m_Sounds.find(entity);
 	const AudioSourceComponent* source = m_Scene ? m_Scene->TryGet<AudioSourceComponent>(entity) : nullptr;
@@ -482,7 +482,7 @@ bool SceneAudio::Play(EnvMapVulkanEntityID entity)
 	return ma_sound_start(&sound.Sound) == MA_SUCCESS;
 }
 
-bool SceneAudio::Pause(EnvMapVulkanEntityID entity)
+bool SceneAudio::Pause(EntityID entity)
 {
 	auto it = m_Sounds.find(entity);
 	if (it == m_Sounds.end() || !it->second->Initialized)
@@ -492,7 +492,7 @@ bool SceneAudio::Pause(EnvMapVulkanEntityID entity)
 	return ma_sound_stop(&it->second->Sound) == MA_SUCCESS;
 }
 
-bool SceneAudio::StopSound(EnvMapVulkanEntityID entity)
+bool SceneAudio::StopSound(EntityID entity)
 {
 	auto it = m_Sounds.find(entity);
 	if (it == m_Sounds.end() || !it->second->Initialized)
@@ -504,13 +504,13 @@ bool SceneAudio::StopSound(EnvMapVulkanEntityID entity)
 	return true;
 }
 
-bool SceneAudio::IsPlaying(EnvMapVulkanEntityID entity) const
+bool SceneAudio::IsPlaying(EntityID entity) const
 {
 	auto it = m_Sounds.find(entity);
 	return it != m_Sounds.end() && it->second->Initialized && ma_sound_is_playing(&it->second->Sound);
 }
 
-bool SceneAudio::ApplySettings(EnvMapVulkanEntityID entity)
+bool SceneAudio::ApplySettings(EntityID entity)
 {
 	auto it = m_Sounds.find(entity);
 	const AudioSourceComponent* source = m_Scene ? m_Scene->TryGet<AudioSourceComponent>(entity) : nullptr;

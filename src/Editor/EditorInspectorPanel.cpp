@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -38,7 +38,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // The Inspector's controls of the probe volume
 static void ProbeVolumeControls(ProbeVolumeSettings& probes)
@@ -575,9 +575,9 @@ void OnImGuiRenderWater()
 
 // A mesh (a part of a model) that the gizmo and the Mesh Transform fields move on their own: a model with more than one
 // part, and not a rigged part of a skinned model (the skeleton places those, see GetMeshTransform)
-bool CanManipulateMesh(EnvMapVulkanEntityID modelEntity, int meshIndex)
+bool CanManipulateMesh(EntityID modelEntity, int meshIndex)
 {
-	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, modelEntity);
+	H2M::Ref<H2M::Model> model = GetModel(s_Scene, modelEntity);
 	if (!model)
 	{
 		return false;
@@ -592,7 +592,7 @@ bool CanManipulateMesh(EnvMapVulkanEntityID modelEntity, int meshIndex)
 
 // A Scale drag of a model's or a part's transform: the point and spot lights under the entity get their Range scaled by
 // the change's uniform scale, as with the gizmo (see ScaleChildLightRanges)
-static void ScaleDragScalingChildLights(const char* label, EnvMapVulkanEntityID entity, glm::vec3& scale)
+static void ScaleDragScalingChildLights(const char* label, EntityID entity, glm::vec3& scale)
 {
 	const glm::vec3 before = scale;
 	if (ImGui::DragFloat3(label, &scale.x, 0.01f, 0.001f, 1000.0f) && scale != before)
@@ -607,7 +607,7 @@ static void ScaleDragScalingChildLights(const char* label, EnvMapVulkanEntityID 
 }
 
 // The input test (InputTestComponent): the model moves with Move, jumps with Jump and turns with Look while the game runs
-static void InputTestControls(EnvMapVulkanEntityID model)
+static void InputTestControls(EntityID model)
 {
 	ImGui::Separator();
 	bool enabled = s_Scene.Has<InputTestComponent>(model);
@@ -690,7 +690,7 @@ static void GearControls(VehicleComponent& vehicle)
 }
 
 // A Nav Agent's settings, and in the running game where it walks
-static void NavAgentControls(EnvMapVulkanEntityID entity, NavAgentComponent& agent)
+static void NavAgentControls(EntityID entity, NavAgentComponent& agent)
 {
 	ImGui::Spacing();
 	ImGui::TextUnformatted("Nav Agent");
@@ -768,7 +768,7 @@ static void NavAgentControls(EnvMapVulkanEntityID entity, NavAgentComponent& age
 	}
 }
 
-static void VehicleControls(EnvMapVulkanEntityID entity, VehicleComponent& vehicle)
+static void VehicleControls(EntityID entity, VehicleComponent& vehicle)
 {
 	const ImVec4 warningColor(1.0f, 0.8f, 0.3f, 1.0f);
 	ImGui::Spacing();
@@ -927,7 +927,7 @@ static void VehicleControls(EnvMapVulkanEntityID entity, VehicleComponent& vehic
 				{
 					wheel.Entity = NoEntity;
 				}
-				for (EnvMapVulkanEntityID child : s_Scene.GetSubtree(entity))
+				for (EntityID child : s_Scene.GetSubtree(entity))
 				{
 					if (child != entity && s_Scene.Has<ModelComponent>(child) &&
 						ImGui::Selectable(s_Scene.Get<NameComponent>(child).Name.c_str(), child == wheel.Entity))
@@ -998,7 +998,7 @@ static void VehicleControls(EnvMapVulkanEntityID entity, VehicleComponent& vehic
 
 // The model's physics (docs/engine/Game_Engine_Runtime_Guide.html, 3.4): its collider (alone: a static body, as a floor or
 // a wall) and its rigid body (it moves). The bodies are made when the game starts.
-static void PhysicsControls(EnvMapVulkanEntityID model)
+static void PhysicsControls(EntityID model)
 {
 	const ImVec4 warningColor(1.0f, 0.8f, 0.3f, 1.0f);
 	ImGui::Separator();
@@ -1341,10 +1341,10 @@ static void PhysicsControls(EnvMapVulkanEntityID model)
 // A model's properties: its transform, the selected part's transform (when a part of it is selected), its physics, the
 // input test and its script, removing the model or the part, the animation (skinned models) and the material slots of its parts. Used by
 // the Models and Meshes panel and the Inspector.
-static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
+static void ModelPropertiesControls(EntityID selectedModel)
 {
 	const int selectedMeshIndex = GetSelectedModel() == selectedModel ? GetSelectedMeshIndex() : -1;
-	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, selectedModel);
+	H2M::Ref<H2M::Model> model = GetModel(s_Scene, selectedModel);
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(selectedModel);
 
 	ImGui::Separator();
@@ -1377,7 +1377,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 	}
 
 	// The selected part's place in the model (the viewport gizmo moves it too)
-	const EnvMapVulkanEntityID selectedPart = selectedMeshIndex >= 0 ? s_EditorSelection.GetPrimary() : NoEntity;
+	const EntityID selectedPart = selectedMeshIndex >= 0 ? s_EditorSelection.GetPrimary() : NoEntity;
 	if (selectedPart != NoEntity && selectedMeshIndex < (int)model->GetMeshes().size())
 	{
 		ImGui::Separator();
@@ -1491,7 +1491,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 				model->AnimationTime() = 0.0f;
 			}
 
-			// Scrub through the animation (in seconds; ModelH2M keeps the time in animation ticks)
+			// Scrub through the animation (in seconds; Model keeps the time in animation ticks)
 			float ticksPerSecond = model->GetAnimationTicksPerSecond();
 			float durationSeconds = model->GetAnimationDuration() / ticksPerSecond;
 			float timeSeconds = model->AnimationTime() / ticksPerSecond;
@@ -1508,17 +1508,17 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 	// Material slots, one per mesh: select a mesh to edit its material in the Material Editor. The dropdown, or a
 	// material dropped from the Material Library, chooses which library material the mesh is drawn with.
 	const auto& materials = MaterialLibrary::GetMaterials();
-	const std::vector<EnvMapVulkanEntityID> parts = s_Scene.GetChildren(selectedModel); // a copy: the loop below doesn't change it
+	const std::vector<EntityID> parts = s_Scene.GetChildren(selectedModel); // a copy: the loop below doesn't change it
 
 	// Assigns a library material to a part; the Material Editor follows if that part is selected
-	auto assignMaterial = [&](EnvMapVulkanEntityID partEntity, H2M::Ref<Material> material) {
+	auto assignMaterial = [&](EntityID partEntity, H2M::Ref<Material> material) {
 		s_Scene.Get<MeshPartComponent>(partEntity).Material = material; // drawn with it from the next frame
 		if (partEntity == s_EditorSelection.GetPrimary())
 		{
 			s_SelectedMaterial = material;
 		}
 	};
-	auto acceptMaterialDrop = [&](EnvMapVulkanEntityID s) {
+	auto acceptMaterialDrop = [&](EntityID s) {
 		if (ImGui::BeginDragDropTarget())
 		{
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(s_MaterialPayload))
@@ -1536,7 +1536,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 	ImGui::Separator();
 	ImGui::Text("Meshes (%d)", (int)model->GetMeshes().size());
 
-	for (EnvMapVulkanEntityID s : parts)
+	for (EntityID s : parts)
 	{
 		MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(s);
 		if (!part)
@@ -1593,7 +1593,7 @@ static void ModelPropertiesControls(EnvMapVulkanEntityID selectedModel)
 		std::string label = "Apply '" + s_SelectedMaterial->GetName() + "' to all meshes";
 		if (ImGui::Button(label.c_str()))
 		{
-			for (EnvMapVulkanEntityID partEntity : parts)
+			for (EntityID partEntity : parts)
 			{
 				if (MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(partEntity))
 				{
@@ -1669,7 +1669,7 @@ void OnImGuiRenderModelsAndMeshes()
 	}
 
 	// Empty scene: a large box that says where models can be dropped
-	const std::vector<EnvMapVulkanEntityID> models = GetModels(s_Scene);
+	const std::vector<EntityID> models = GetModels(s_Scene);
 	if (models.empty())
 	{
 		ImVec2 boxMin = ImGui::GetCursorScreenPos();
@@ -1686,9 +1686,9 @@ void OnImGuiRenderModelsAndMeshes()
 		ImGui::Dummy(boxSize);
 	}
 
-	const EnvMapVulkanEntityID selectedModel = GetSelectedModel();
+	const EntityID selectedModel = GetSelectedModel();
 	const int selectedMeshIndex = GetSelectedMeshIndex();
-	for (EnvMapVulkanEntityID modelEntity : models)
+	for (EntityID modelEntity : models)
 	{
 		ImGui::PushID((void*)(uintptr_t)modelEntity);
 		const std::string& name = s_Scene.Get<NameComponent>(modelEntity).Name;
@@ -1714,7 +1714,7 @@ void OnImGuiRenderModelsAndMeshes()
 	if (ImGui::BeginDragDropTargetCustom(ImRect(panelMin, panelMax), ImGui::GetID("##ModelsAndMeshesPanelDropArea")))
 	{
 		std::string filepath;
-		if (AcceptFileDrop(panelMin, panelMax, EnvMapVulkanSceneLoader::IsModelFile, "a model file", filepath))
+		if (AcceptFileDrop(panelMin, panelMax, SceneLoader::IsModelFile, "a model file", filepath))
 		{
 			s_PendingModelFilename = filepath; // loaded at the start of the next frame (see EditorPreFrame)
 			s_PendingModelGroundPosition.reset();
@@ -1730,7 +1730,7 @@ void OnImGuiRenderInspector()
 	ImGui::SetNextWindowSize(ImVec2(360.0f, 520.0f), ImGuiCond_FirstUseEver);
 	ImGui::Begin("Inspector");
 
-	const EnvMapVulkanEntityID entity = s_EditorSelection.GetPrimary();
+	const EntityID entity = s_EditorSelection.GetPrimary();
 	if (!s_Scene.Exists(entity))
 	{
 		ImGui::TextDisabled("Select an entity in the Scene Hierarchy,\nor click it in the viewport");
@@ -1937,11 +1937,11 @@ void OnImGuiRenderInspector()
 			if (ImGui::Button("Move to View"))
 			{
 				// The game camera where the editor looks from (the easiest way to aim it)
-				const EnvMapVulkanSceneSerializer::EditorView view = GetEditorView();
+				const SceneSerializer::EditorView view = GetEditorView();
 				TransformComponent placement;
 				placement.Translation = view.Translation;
 				placement.Rotation = view.Rotation;
-				const EnvMapVulkanEntityID parent = s_Scene.GetParent(entity);
+				const EntityID parent = s_Scene.GetParent(entity);
 				if (parent == NoEntity)
 				{
 					s_Scene.Get<TransformComponent>(entity).Translation = placement.Translation;
@@ -1960,7 +1960,7 @@ void OnImGuiRenderInspector()
 			if (ImGui::Button("View from Camera"))
 			{
 				const TransformComponent placement = GetGameCameraPlacement(s_Scene, entity);
-				EnvMapVulkanSceneSerializer::EditorView view;
+				SceneSerializer::EditorView view;
 				view.Translation = placement.Translation;
 				view.Rotation = placement.Rotation;
 				view.FieldOfView = s_Scene.Get<CameraComponent>(entity).FieldOfView;
@@ -1995,7 +1995,7 @@ void OnImGuiRenderInspector()
 			if (primaryChanged && camera.Primary)
 			{
 				// One camera shows the game: the others stop being primary
-				s_Scene.Each<CameraComponent>([&](EnvMapVulkanEntityID other, CameraComponent& otherCamera)
+				s_Scene.Each<CameraComponent>([&](EntityID other, CameraComponent& otherCamera)
 				{
 					otherCamera.Primary = other == entity;
 				});

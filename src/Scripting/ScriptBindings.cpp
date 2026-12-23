@@ -4,10 +4,10 @@
 #include "ScriptHost.h"
 #include "ScriptRuntime.h"
 
-#include "EnvMapVulkan/EnvMapVulkanPrefab.h"
+#include "Scene/Prefab.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Audio/AudioEngine.h"
 #include "Animation/SceneAnimation.h"
@@ -50,14 +50,14 @@ static std::string ToUtf8(const char16_t* text, int length)
 }
 
 // The entity's components, nullptr when there is no game or no such entity
-static EnvMapVulkanScene* GetScene()
+static Scene* GetScene()
 {
 	return s_Context ? s_Context->Scene : nullptr;
 }
 
 static TransformComponent* GetTransform(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene ? scene->TryGet<TransformComponent>(entity) : nullptr;
 }
 
@@ -114,20 +114,20 @@ static glm::quat ToGlm(const ScriptQuat& q) { return glm::quat(q.W, q.X, q.Y, q.
 
 static int32_t EntityExists(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene && scene->Exists(entity) ? 1 : 0;
 }
 
 static int32_t EntityGetName(uint64_t entity, char16_t* buffer, int capacity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const NameComponent* name = scene ? scene->TryGet<NameComponent>(entity) : nullptr;
 	return name ? CopyString(name->Name, buffer, capacity) : -2;
 }
 
 static int32_t EntitySetName(uint64_t entity, const char16_t* text, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	NameComponent* name = scene ? scene->TryGet<NameComponent>(entity) : nullptr;
 	if (!name)
 	{
@@ -227,7 +227,7 @@ static int32_t EntitySetScale(uint64_t entity, const glm::vec3* value)
 
 static int32_t EntityGetWorldTransform(uint64_t entity, glm::mat4* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return 0;
@@ -238,7 +238,7 @@ static int32_t EntityGetWorldTransform(uint64_t entity, glm::mat4* out)
 
 static int32_t EntityHasTag(uint64_t entity, const char16_t* tag, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return -1;
@@ -249,7 +249,7 @@ static int32_t EntityHasTag(uint64_t entity, const char16_t* tag, int length)
 
 static int32_t EntityAddTag(uint64_t entity, const char16_t* tag, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return 0;
@@ -261,7 +261,7 @@ static int32_t EntityAddTag(uint64_t entity, const char16_t* tag, int length)
 
 static int32_t EntityRemoveTag(uint64_t entity, const char16_t* tag, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return 0;
@@ -275,7 +275,7 @@ static int32_t EntityRemoveTag(uint64_t entity, const char16_t* tag, int length)
 
 static int32_t EntityHasComponent(uint64_t entity, int32_t component)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return -1;
@@ -316,7 +316,7 @@ static int32_t EntityHasComponent(uint64_t entity, int32_t component)
 
 static int32_t EntityDestroy(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !scene->Exists(entity))
 	{
 		return 0;
@@ -332,14 +332,14 @@ static int32_t EntityDestroy(uint64_t entity)
 
 static uint64_t SceneFindEntityByName(const char16_t* text, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene)
 	{
 		return NoEntity;
 	}
 	const std::string name = ToUtf8(text, length);
-	EnvMapVulkanEntityID found = NoEntity;
-	scene->Each<NameComponent>([&](EnvMapVulkanEntityID entity, NameComponent& component)
+	EntityID found = NoEntity;
+	scene->Each<NameComponent>([&](EntityID entity, NameComponent& component)
 	{
 		if (found == NoEntity && component.Name == name)
 		{
@@ -351,14 +351,14 @@ static uint64_t SceneFindEntityByName(const char16_t* text, int length)
 
 static int32_t SceneFindEntitiesWithTag(const char16_t* text, int length, uint64_t* out, int capacity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene)
 	{
 		return 0;
 	}
 	const std::string tag = ToUtf8(text, length);
 	int32_t count = 0;
-	scene->Each<TagComponent>([&](EnvMapVulkanEntityID entity, TagComponent& tags)
+	scene->Each<TagComponent>([&](EntityID entity, TagComponent& tags)
 	{
 		if (tags.Has(tag))
 		{
@@ -387,13 +387,13 @@ static std::string FindProjectFile(const std::string& path, const char* extensio
 
 static uint64_t SceneInstantiate(const char16_t* text, int length, const glm::vec3* position, const ScriptQuat* rotation, uint64_t parent)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene)
 	{
 		return NoEntity;
 	}
 	const std::string path = ToUtf8(text, length);
-	const std::string file = FindProjectFile(path, EnvMapVulkanSceneSerializer::PrefabExtension);
+	const std::string file = FindProjectFile(path, SceneSerializer::PrefabExtension);
 	if (file.empty())
 	{
 		Log::GetLogger()->error("Scene.Instantiate: there is no prefab '{0}' in the project", path);
@@ -406,7 +406,7 @@ static uint64_t SceneInstantiate(const char16_t* text, int length, const glm::ve
 	}
 	const auto start = std::chrono::steady_clock::now();
 	std::string error;
-	const EnvMapVulkanEntityID root = EnvMapVulkanPrefab::Instantiate(*scene, file, parent, error);
+	const EntityID root = Prefab::Instantiate(*scene, file, parent, error);
 	if (root == NoEntity)
 	{
 		Log::GetLogger()->error("Scene.Instantiate: the prefab '{0}' could not be placed: {1}", path, error);
@@ -418,7 +418,7 @@ static uint64_t SceneInstantiate(const char16_t* text, int length, const glm::ve
 
 	// What the game runs on them: the bodies, the sounds and the animators, then the scripts (OnCreate may ask for a Rigidbody,
 	// play a sound, set an animator's parameter)
-	const std::vector<EnvMapVulkanEntityID> entities = scene->GetSubtree(root);
+	const std::vector<EntityID> entities = scene->GetSubtree(root);
 	if (s_Context->Physics)
 	{
 		s_Context->Physics->AddEntities(entities);
@@ -464,7 +464,7 @@ static int32_t SceneLoad(const char16_t* text, int length)
 	if (text && length > 0)
 	{
 		const std::string path = ToUtf8(text, length);
-		file = FindProjectFile(path, EnvMapVulkanSceneSerializer::FileExtension);
+		file = FindProjectFile(path, SceneSerializer::FileExtension);
 		if (file.empty())
 		{
 			Log::GetLogger()->error("Scene.Load: there is no scene '{0}' in the project", path);
@@ -625,7 +625,7 @@ static int32_t CharacterSetEnabled(uint64_t entity, int32_t enabled)
 static int32_t CharacterIsEnabled(uint64_t entity, int32_t* enabled)
 {
 	ScenePhysics* physics = GetPhysics();
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!physics || !scene || !scene->Exists(entity) || !scene->Has<CharacterControllerComponent>(entity))
 	{
 		return 0;
@@ -696,7 +696,7 @@ static void DebugDrawTriangle(const glm::vec3* a, const glm::vec3* b, const glm:
 
 static int32_t ModelGetHiddenInMainView(uint64_t entity, int32_t* hidden)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const ModelComponent* model = scene ? scene->TryGet<ModelComponent>(entity) : nullptr;
 	if (!model || !hidden)
 	{
@@ -708,7 +708,7 @@ static int32_t ModelGetHiddenInMainView(uint64_t entity, int32_t* hidden)
 
 static int32_t ModelSetHiddenInMainView(uint64_t entity, int32_t hidden)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	ModelComponent* model = scene ? scene->TryGet<ModelComponent>(entity) : nullptr;
 	if (!model)
 	{
@@ -720,7 +720,7 @@ static int32_t ModelSetHiddenInMainView(uint64_t entity, int32_t hidden)
 
 static int32_t ModelGetVisible(uint64_t entity, int32_t* visible)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const ModelComponent* model = scene ? scene->TryGet<ModelComponent>(entity) : nullptr;
 	if (!model || !visible)
 	{
@@ -732,7 +732,7 @@ static int32_t ModelGetVisible(uint64_t entity, int32_t* visible)
 
 static int32_t ModelSetVisible(uint64_t entity, int32_t visible)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	ModelComponent* model = scene ? scene->TryGet<ModelComponent>(entity) : nullptr;
 	if (!model)
 	{
@@ -766,7 +766,7 @@ static int32_t VehicleGetState(uint64_t entity, ScriptVehicleState* out)
 	out->Applied = { state.Applied.Forward, state.Applied.Steer, state.Applied.Brake, state.Applied.Handbrake };
 	out->LateralSlip = state.LateralSlip;
 	out->LongitudinalSlip = state.LongitudinalSlip;
-	const EnvMapVulkanScene* scene = GetScene();
+	const Scene* scene = GetScene();
 	const VehicleComponent* vehicle = scene ? scene->TryGet<VehicleComponent>(entity) : nullptr;
 	out->MaxRpm = vehicle ? vehicle->MaxRpm : 0.0f;
 	out->ShiftUpRpm = vehicle ? vehicle->ShiftUpRpm : 0.0f;
@@ -859,7 +859,7 @@ static int32_t AssetPreloadTexture(const char16_t* path, int length, int32_t col
 
 static int32_t VehicleGetControls(uint64_t entity, int32_t* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const VehicleComponent* vehicle = scene ? scene->TryGet<VehicleComponent>(entity) : nullptr;
 	if (!vehicle)
 	{
@@ -871,7 +871,7 @@ static int32_t VehicleGetControls(uint64_t entity, int32_t* out)
 
 static int32_t VehicleSetControls(uint64_t entity, int32_t controls)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	VehicleComponent* vehicle = scene ? scene->TryGet<VehicleComponent>(entity) : nullptr;
 	if (!vehicle)
 	{
@@ -922,12 +922,12 @@ static int32_t PhysicsSphereCast(const glm::vec3* origin, float radius, const gl
 // The running scene's navmesh: its Nav Mesh's, when baked (nullptr: none)
 static const NavMesh* GetNavMesh()
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene)
 	{
 		return nullptr;
 	}
-	const EnvMapVulkanEntityID entity = scene->FindFirst<NavMeshComponent>();
+	const EntityID entity = scene->FindFirst<NavMeshComponent>();
 	if (entity == NoEntity)
 	{
 		return nullptr;
@@ -1058,7 +1058,7 @@ static int32_t NavAgentGetPath(uint64_t entity, glm::vec3* out, int capacity, in
 
 static int32_t NavAreaGet(uint64_t entity, int32_t* type, int32_t* open, float* cost)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const NavAreaComponent* area = scene && scene->Exists(entity) ? scene->TryGet<NavAreaComponent>(entity) : nullptr;
 	if (!area)
 	{
@@ -1072,7 +1072,7 @@ static int32_t NavAreaGet(uint64_t entity, int32_t* type, int32_t* open, float* 
 
 static int32_t NavAreaSet(uint64_t entity, int32_t open, float cost)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	NavAreaComponent* area = scene && scene->Exists(entity) ? scene->TryGet<NavAreaComponent>(entity) : nullptr;
 	if (!area)
 	{
@@ -1086,7 +1086,7 @@ static int32_t NavAreaSet(uint64_t entity, int32_t open, float cost)
 
 static int32_t NavLinkGet(uint64_t entity, int32_t* type, int32_t* enabled)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const NavLinkComponent* link = scene && scene->Exists(entity) ? scene->TryGet<NavLinkComponent>(entity) : nullptr;
 	if (!link)
 	{
@@ -1099,7 +1099,7 @@ static int32_t NavLinkGet(uint64_t entity, int32_t* type, int32_t* enabled)
 
 static int32_t NavLinkGetEnds(uint64_t entity, glm::vec3* start, glm::vec3* end)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const NavLinkComponent* link = scene && scene->Exists(entity) ? scene->TryGet<NavLinkComponent>(entity) : nullptr;
 	if (!link)
 	{
@@ -1113,7 +1113,7 @@ static int32_t NavLinkGetEnds(uint64_t entity, glm::vec3* start, glm::vec3* end)
 
 static int32_t NavLinkSetEnabled(uint64_t entity, int32_t enabled)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	NavLinkComponent* link = scene && scene->Exists(entity) ? scene->TryGet<NavLinkComponent>(entity) : nullptr;
 	if (!link)
 	{
@@ -1128,7 +1128,7 @@ static int32_t NavLinkSetEnabled(uint64_t entity, int32_t enabled)
 
 static int32_t RouteGet(uint64_t entity, int32_t* count, int32_t* loop)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const RouteComponent* route = scene && scene->Exists(entity) ? scene->TryGet<RouteComponent>(entity) : nullptr;
 	if (!route)
 	{
@@ -1141,7 +1141,7 @@ static int32_t RouteGet(uint64_t entity, int32_t* count, int32_t* loop)
 
 static int32_t RouteGetPoint(uint64_t entity, int32_t index, glm::vec3* world, float* wait)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const RouteComponent* route = scene && scene->Exists(entity) ? scene->TryGet<RouteComponent>(entity) : nullptr;
 	if (!route)
 	{
@@ -1156,7 +1156,7 @@ static int32_t RouteGetPoint(uint64_t entity, int32_t index, glm::vec3* world, f
 	return 1;
 }
 
-static int32_t CopyEntities(const std::vector<EnvMapVulkanEntityID>& entities, uint64_t* out, int capacity)
+static int32_t CopyEntities(const std::vector<EntityID>& entities, uint64_t* out, int capacity)
 {
 	std::copy_n(entities.begin(), std::min((int)entities.size(), capacity), out);
 	return (int32_t)entities.size();
@@ -1205,7 +1205,7 @@ static void TimeSetTimeScale(float scale)
 
 static ParticleEmitterComponent* GetParticleEmitter(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene ? scene->TryGet<ParticleEmitterComponent>(entity) : nullptr;
 }
 
@@ -1307,7 +1307,7 @@ static int32_t ParticleEmitterEmitBurst(uint64_t entity, int32_t count, const Sc
 
 static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettings* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !out)
 	{
 		return 0;
@@ -1345,7 +1345,7 @@ static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettin
 
 static int32_t LightSetSettings(uint64_t entity, int32_t kind, const ScriptLightSettings* value)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !value)
 	{
 		return 0;
@@ -1382,7 +1382,7 @@ static int32_t LightSetSettings(uint64_t entity, int32_t kind, const ScriptLight
 
 static int32_t LightsFlash(const glm::vec3* position, const glm::vec3* color, float intensity, float range, float seconds)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !position || !color)
 	{
 		return 0;
@@ -1401,7 +1401,7 @@ static int32_t LightsFlash(const glm::vec3* position, const glm::vec3* color, fl
 
 static int32_t DecalGetColor(uint64_t entity, glm::vec4* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
 	if (!decal || !out)
 	{
@@ -1413,7 +1413,7 @@ static int32_t DecalGetColor(uint64_t entity, glm::vec4* out)
 
 static int32_t DecalSetColor(uint64_t entity, const glm::vec4* value)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
 	if (!decal || !value)
 	{
@@ -1431,7 +1431,7 @@ static DecalSettings::BlendMode ToDecalBlend(int32_t value)
 
 static int32_t DecalGetBlend(uint64_t entity, int32_t* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
 	if (!decal || !out)
 	{
@@ -1443,7 +1443,7 @@ static int32_t DecalGetBlend(uint64_t entity, int32_t* out)
 
 static int32_t DecalSetBlend(uint64_t entity, int32_t value)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	DecalComponent* decal = scene ? scene->TryGet<DecalComponent>(entity) : nullptr;
 	if (!decal)
 	{
@@ -1455,7 +1455,7 @@ static int32_t DecalSetBlend(uint64_t entity, int32_t value)
 
 static int32_t DecalsSpawn(const char16_t* texture, int length, const glm::mat4* transform, const glm::vec4* color, float lifetime, int32_t blend)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	if (!scene || !transform || !color)
 	{
 		return 0;
@@ -1476,7 +1476,7 @@ static int32_t DecalsSpawn(const char16_t* texture, int length, const glm::mat4*
 
 static void DecalsClear()
 {
-	if (EnvMapVulkanScene* scene = GetScene())
+	if (Scene* scene = GetScene())
 	{
 		scene->GetEffects().Decals.clear();
 	}
@@ -1486,7 +1486,7 @@ static void DecalsClear()
 
 static TrailComponent* GetTrail(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene ? scene->TryGet<TrailComponent>(entity) : nullptr;
 }
 
@@ -1541,7 +1541,7 @@ static int32_t TrailClear(uint64_t entity)
 
 static AudioSourceComponent* GetAudioSource(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene ? scene->TryGet<AudioSourceComponent>(entity) : nullptr;
 }
 
@@ -1638,7 +1638,7 @@ static int32_t AudioSourceSetClip(uint64_t entity, const char16_t* clip, int len
 
 static int32_t AudioListenerGetActive(uint64_t entity, int32_t* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
 	if (!listener)
 	{
@@ -1650,7 +1650,7 @@ static int32_t AudioListenerGetActive(uint64_t entity, int32_t* out)
 
 static int32_t AudioListenerSetActive(uint64_t entity, int32_t active)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
 	if (!listener)
 	{
@@ -1662,7 +1662,7 @@ static int32_t AudioListenerSetActive(uint64_t entity, int32_t active)
 
 static int32_t AudioListenerGetRoomSound(uint64_t entity, float* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
 	if (!listener)
 	{
@@ -1675,7 +1675,7 @@ static int32_t AudioListenerGetRoomSound(uint64_t entity, float* out)
 
 static int32_t AudioListenerSetRoomSound(uint64_t entity, const float* value)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	AudioListenerComponent* listener = scene ? scene->TryGet<AudioListenerComponent>(entity) : nullptr;
 	if (!listener)
 	{
@@ -1745,7 +1745,7 @@ static void AudioSetVolumes(const float* in)
 
 static int32_t CameraGetSettings(uint64_t entity, ScriptCameraSettings* out)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const CameraComponent* camera = scene ? scene->TryGet<CameraComponent>(entity) : nullptr;
 	if (!camera)
 	{
@@ -1764,7 +1764,7 @@ static int32_t CameraGetSettings(uint64_t entity, ScriptCameraSettings* out)
 
 static int32_t CameraSetSettings(uint64_t entity, const ScriptCameraSettings* value)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	CameraComponent* camera = scene ? scene->TryGet<CameraComponent>(entity) : nullptr;
 	if (!camera)
 	{
@@ -1773,7 +1773,7 @@ static int32_t CameraSetSettings(uint64_t entity, const ScriptCameraSettings* va
 	if (value->Primary != 0 && !camera->Primary)
 	{
 		// One camera shows the game, as in the Inspector
-		scene->Each<CameraComponent>([&](EnvMapVulkanEntityID, CameraComponent& other) { other.Primary = false; });
+		scene->Each<CameraComponent>([&](EntityID, CameraComponent& other) { other.Primary = false; });
 	}
 	camera->Primary = value->Primary != 0;
 	camera->FieldOfView = glm::clamp(value->FieldOfView, CameraComponent::MinFieldOfView, CameraComponent::MaxFieldOfView);
@@ -1789,14 +1789,14 @@ static int32_t CameraSetSettings(uint64_t entity, const ScriptCameraSettings* va
 
 static int32_t CameraGetTarget(uint64_t entity, char16_t* buffer, int capacity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	const CameraComponent* camera = scene ? scene->TryGet<CameraComponent>(entity) : nullptr;
 	return camera ? CopyString(camera->Target.empty() ? std::string() : ProjectPaths::ToStored(camera->Target), buffer, capacity) : -2;
 }
 
 static int32_t CameraSetTarget(uint64_t entity, const char16_t* target, int length)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	CameraComponent* camera = scene ? scene->TryGet<CameraComponent>(entity) : nullptr;
 	if (!camera)
 	{
@@ -1899,7 +1899,7 @@ static int32_t AnimatorGetBoneTransform(uint64_t entity, const char16_t* bone, i
 template<typename T>
 static T* GetUIComponent(uint64_t entity)
 {
-	EnvMapVulkanScene* scene = GetScene();
+	Scene* scene = GetScene();
 	return scene ? scene->TryGet<T>(entity) : nullptr;
 }
 
@@ -2791,13 +2791,13 @@ namespace ScriptBindings
 	}
 
 	// An entity or one of its children with a model
-	static bool HasModel(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+	static bool HasModel(const Scene& scene, EntityID entity)
 	{
 		if (scene.Has<ModelComponent>(entity))
 		{
 			return true;
 		}
-		for (EnvMapVulkanEntityID child : scene.GetChildren(entity))
+		for (EntityID child : scene.GetChildren(entity))
 		{
 			if (HasModel(scene, child))
 			{
@@ -2814,11 +2814,11 @@ namespace ScriptBindings
 			context.DestroyQueue.clear();
 			return;
 		}
-		const std::vector<EnvMapVulkanEntityID> queue = std::move(context.DestroyQueue);
+		const std::vector<EntityID> queue = std::move(context.DestroyQueue);
 		context.DestroyQueue.clear();
 
 		// A model's buffers may still be in use by the frame on the GPU (the editor waits the same way when it deletes one)
-		const bool models = std::any_of(queue.begin(), queue.end(), [&](EnvMapVulkanEntityID entity)
+		const bool models = std::any_of(queue.begin(), queue.end(), [&](EntityID entity)
 		{
 			return context.Scene->Exists(entity) && HasModel(*context.Scene, entity);
 		});
@@ -2826,7 +2826,7 @@ namespace ScriptBindings
 		{
 			Renderer::WaitIdle();
 		}
-		for (EnvMapVulkanEntityID entity : queue)
+		for (EntityID entity : queue)
 		{
 			context.Scene->DestroyEntity(entity); // a child destroyed with its parent first is gone already: nothing happens
 		}

@@ -351,14 +351,14 @@ namespace H2M
 		return { envFiltered, irradianceMap };
 	}
 
-	void OpenGLRendererH2M::RenderMesh(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void OpenGLRendererH2M::RenderMesh(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		pipeline->Bind();
 		mesh->GetIndexBuffer()->Bind();
 
 		auto& materials = mesh->GetMaterials();
-		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshPart> submesh : mesh->GetMeshes())
 		{
 			// Material
 			auto material = materials[submesh->MaterialIndex].As<OpenGLMaterialH2M>();
@@ -389,7 +389,7 @@ namespace H2M
 		}
 	}
 
-	void OpenGLRendererH2M::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void OpenGLRendererH2M::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		pipeline->Bind();
@@ -398,7 +398,7 @@ namespace H2M
 		auto shader = pipeline->GetSpecification().Shader;
 		shader->Bind();
 
-		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshPart> submesh : mesh->GetMeshes())
 		{
 			if (false && mesh->IsAnimated())
 			{

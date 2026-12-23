@@ -1,8 +1,8 @@
 #include "SceneAnimation.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include "Core/Log.h"
 
@@ -10,12 +10,12 @@
 #include <cmath>
 
 
-void SceneAnimation::Start(EnvMapVulkanScene& scene)
+void SceneAnimation::Start(Scene& scene)
 {
 	Stop();
 	m_Scene = &scene;
-	std::vector<EnvMapVulkanEntityID> entities;
-	scene.Each<AnimatorComponent>([&](EnvMapVulkanEntityID entity, AnimatorComponent&) { entities.push_back(entity); });
+	std::vector<EntityID> entities;
+	scene.Each<AnimatorComponent>([&](EntityID entity, AnimatorComponent&) { entities.push_back(entity); });
 	AddEntities(entities);
 	if (!m_Animators.empty())
 	{
@@ -28,13 +28,13 @@ void SceneAnimation::Start(EnvMapVulkanScene& scene)
 	}
 }
 
-void SceneAnimation::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities)
+void SceneAnimation::AddEntities(const std::vector<EntityID>& entities)
 {
 	if (!m_Scene)
 	{
 		return;
 	}
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (m_Scene->Has<AnimatorComponent>(entity) && m_Animators.find(entity) == m_Animators.end())
 		{
@@ -49,7 +49,7 @@ void SceneAnimation::Sync()
 	{
 		return;
 	}
-	std::vector<EnvMapVulkanEntityID> entities;
+	std::vector<EntityID> entities;
 	for (auto it = m_Animators.begin(); it != m_Animators.end();)
 	{
 		Animator& animator = it->second;
@@ -66,11 +66,11 @@ void SceneAnimation::Sync()
 		}
 		it = m_Animators.erase(it); // another controller or model: added again below, in its entry state
 	}
-	m_Scene->Each<AnimatorComponent>([&](EnvMapVulkanEntityID entity, AnimatorComponent&) { entities.push_back(entity); });
+	m_Scene->Each<AnimatorComponent>([&](EntityID entity, AnimatorComponent&) { entities.push_back(entity); });
 	AddEntities(entities);
 }
 
-void SceneAnimation::AddEntity(EnvMapVulkanEntityID entity)
+void SceneAnimation::AddEntity(EntityID entity)
 {
 	Animator& animator = m_Animators[entity];
 	animator.Entity = entity;
@@ -660,13 +660,13 @@ void SceneAnimation::Update(float frameTime)
 	UpdateAttachments();
 }
 
-const AnimationPose* SceneAnimation::GetPose(EnvMapVulkanEntityID entity) const
+const AnimationPose* SceneAnimation::GetPose(EntityID entity) const
 {
 	auto it = m_Animators.find(entity);
 	return it != m_Animators.end() && it->second.Model && !it->second.Pose.Nodes.empty() ? &it->second.Pose : nullptr;
 }
 
-bool SceneAnimation::SetPoseOverride(EnvMapVulkanEntityID entity, const AnimationPose& pose)
+bool SceneAnimation::SetPoseOverride(EntityID entity, const AnimationPose& pose)
 {
 	auto it = m_Animators.find(entity);
 	if (it == m_Animators.end() || !it->second.Model)
@@ -678,7 +678,7 @@ bool SceneAnimation::SetPoseOverride(EnvMapVulkanEntityID entity, const Animatio
 	return true;
 }
 
-void SceneAnimation::ClearPoseOverride(EnvMapVulkanEntityID entity)
+void SceneAnimation::ClearPoseOverride(EntityID entity)
 {
 	auto it = m_Animators.find(entity);
 	if (it != m_Animators.end())
@@ -690,10 +690,10 @@ void SceneAnimation::ClearPoseOverride(EnvMapVulkanEntityID entity)
 void SceneAnimation::UpdateAttachments()
 {
 	static const AnimationPose bindPose; // empty: the skeleton's bind places
-	m_Scene->Each<BoneAttachmentComponent>([&](EnvMapVulkanEntityID entity, BoneAttachmentComponent& attachment)
+	m_Scene->Each<BoneAttachmentComponent>([&](EntityID entity, BoneAttachmentComponent& attachment)
 	{
 		attachment.BoneTransform = glm::mat4(1.0f);
-		const EnvMapVulkanEntityID parent = m_Scene->GetParent(entity);
+		const EntityID parent = m_Scene->GetParent(entity);
 		const ModelComponent* model = parent != NoEntity ? m_Scene->TryGet<ModelComponent>(parent) : nullptr;
 		const AnimationSkeleton* skeleton = model && model->Model ? model->Model->GetSkeleton() : nullptr;
 		const int node = skeleton ? skeleton->FindNode(attachment.Bone) : -1;
@@ -705,7 +705,7 @@ void SceneAnimation::UpdateAttachments()
 	});
 }
 
-bool SceneAnimation::GetNodeTransform(EnvMapVulkanEntityID entity, const std::string& node, glm::mat4& world) const
+bool SceneAnimation::GetNodeTransform(EntityID entity, const std::string& node, glm::mat4& world) const
 {
 	if (!m_Scene || !m_Scene->Exists(entity))
 	{
@@ -724,7 +724,7 @@ bool SceneAnimation::GetNodeTransform(EnvMapVulkanEntityID entity, const std::st
 	return true;
 }
 
-bool SceneAnimation::GetBindNodeTransform(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const std::string& node, glm::mat4& world)
+bool SceneAnimation::GetBindNodeTransform(const Scene& scene, EntityID entity, const std::string& node, glm::mat4& world)
 {
 	const ModelComponent* model = scene.TryGet<ModelComponent>(entity);
 	const AnimationSkeleton* skeleton = model && model->Model ? model->Model->GetSkeleton() : nullptr;
@@ -751,7 +751,7 @@ void SceneAnimation::Stop()
 	m_Scene = nullptr;
 }
 
-SceneAnimation::Result SceneAnimation::SetParameter(EnvMapVulkanEntityID entity, const std::string& name, AnimatorParameterType type, float value)
+SceneAnimation::Result SceneAnimation::SetParameter(EntityID entity, const std::string& name, AnimatorParameterType type, float value)
 {
 	auto it = m_Animators.find(entity);
 	if (it == m_Animators.end())
@@ -772,7 +772,7 @@ SceneAnimation::Result SceneAnimation::SetParameter(EnvMapVulkanEntityID entity,
 	return Result::Done;
 }
 
-SceneAnimation::Result SceneAnimation::GetParameter(EnvMapVulkanEntityID entity, const std::string& name, AnimatorParameterType type, float& value) const
+SceneAnimation::Result SceneAnimation::GetParameter(EntityID entity, const std::string& name, AnimatorParameterType type, float& value) const
 {
 	auto it = m_Animators.find(entity);
 	if (it == m_Animators.end())
@@ -798,7 +798,7 @@ SceneAnimation::Result SceneAnimation::GetParameter(EnvMapVulkanEntityID entity,
 	return Result::Done;
 }
 
-SceneAnimation::Result SceneAnimation::Play(EnvMapVulkanEntityID entity, const std::string& state, float fade, const std::string& layer)
+SceneAnimation::Result SceneAnimation::Play(EntityID entity, const std::string& state, float fade, const std::string& layer)
 {
 	auto it = m_Animators.find(entity);
 	if (it == m_Animators.end() || !it->second.Model || !it->second.Controller)
@@ -825,7 +825,7 @@ SceneAnimation::Result SceneAnimation::Play(EnvMapVulkanEntityID entity, const s
 	return Result::Done;
 }
 
-bool SceneAnimation::GetInfo(EnvMapVulkanEntityID entity, Info& info) const
+bool SceneAnimation::GetInfo(EntityID entity, Info& info) const
 {
 	auto it = m_Animators.find(entity);
 	if (it == m_Animators.end())
@@ -870,7 +870,7 @@ bool SceneAnimation::GetInfo(EnvMapVulkanEntityID entity, Info& info) const
 	return true;
 }
 
-std::shared_ptr<AnimatorController> SceneAnimation::GetController(EnvMapVulkanEntityID entity) const
+std::shared_ptr<AnimatorController> SceneAnimation::GetController(EntityID entity) const
 {
 	auto it = m_Animators.find(entity);
 	return it != m_Animators.end() ? it->second.Controller : nullptr;

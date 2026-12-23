@@ -1,9 +1,9 @@
 // Shadow map depth pass (Vulkan): a static mesh seen from the sun, into one cascade of the shadow map
-// (see EnvMapVulkanShadows.h). Only depth is written: the fragment stage is empty.
+// (see Shadows.h). Only depth is written: the fragment stage is empty.
 #type vertex
 #version 450 core
 
-// The mesh vertex (ModelH2M's Vertex): only the position is read
+// The mesh vertex (Model's Vertex): only the position is read
 layout(location = 0) in vec3 a_Position;
 
 #include "Include/DrawConstants.glslh"

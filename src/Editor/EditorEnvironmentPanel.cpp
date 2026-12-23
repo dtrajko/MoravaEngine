@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -37,7 +37,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // Editor overlays: selection outline, wireframe and bounding boxes (as "Display Outline / Wireframe / Bounding Boxes" in
 // SceneHazelEnvMap). They are drawn into two LDR framebuffers, which the viewport composite adds after tonemapping, so they

@@ -14,9 +14,9 @@
 #include "H2M/Core/Math/Ray.h"
 #include "H2M/Editor/SceneHierarchyPanelH2M.h"
 #include "H2M/Project/UserPreferencesH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/SceneRendererVulkanLegacy.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 
 namespace H2M
@@ -46,7 +46,7 @@ namespace H2M
 		bool OnKeyPressedEvent(KeyPressedEvent& e);
 		bool OnMouseButtonPressed(MouseButtonPressedEvent& e);
 
-		void SelectEntity(EntityH2M entity);
+		void SelectEntity(EntityLegacy entity);
 
 		void OpenProject();
 		void OpenProject(const std::string& filepath);
@@ -68,21 +68,21 @@ namespace H2M
 
 		void UI_NewScene();
 
-		void SceneHierarchyInvalidMetadataCallback(EntityH2M entity, AssetHandleH2M handle);
+		void SceneHierarchyInvalidMetadataCallback(EntityLegacy entity, AssetHandle handle);
 
 	private:
 		std::pair<float, float> GetMouseViewportSpace(bool primaryViewport);
-		std::pair<glm::vec3, glm::vec3> CastRay(const EditorCameraH2M& camera, float mx, float my);
+		std::pair<glm::vec3, glm::vec3> CastRay(const EditorCameraLegacy& camera, float mx, float my);
 
 		struct SelectedSubmesh
 		{
-			EntityH2M entity;
-			MeshH2M* Mesh = nullptr;
+			EntityLegacy entity;
+			MeshPart* Mesh = nullptr;
 			float Distance = 0.0f;
 		};
 
 		void OnSelected(const SelectedSubmesh& selectionContext);
-		void OnEntityDeleted(EntityH2M e);
+		void OnEntityDeleted(EntityLegacy e);
 		Ray CastMouseRay();
 
 		void OnScenePlay();
@@ -99,7 +99,7 @@ namespace H2M
 
 		float GetSnapValue();
 
-		void DeleteEntity(EntityH2M entity);
+		void DeleteEntity(EntityLegacy entity);
 
 		void UpdateSceneRendererSettings();
 
@@ -114,8 +114,8 @@ namespace H2M
 		Ref<Renderer2D> m_Renderer2D;
 		std::string m_SceneFilePath;
 
-		EditorCameraH2M m_EditorCamera;
-		EditorCameraH2M m_SecondEditorCamera;
+		EditorCameraLegacy m_EditorCamera;
+		EditorCameraLegacy m_SecondEditorCamera;
 
 		Ref<Shader> m_BrushShader;
 		Ref<ShaderMaterial> m_SphereBaseMaterial;
@@ -208,7 +208,7 @@ namespace H2M
 		struct CreateNewMeshPopupData
 		{
 			std::array<char, 256> CreateMeshFilenameBuffer;
-			EntityH2M TargetEntity;
+			EntityLegacy TargetEntity;
 
 			CreateNewMeshPopupData()
 			{

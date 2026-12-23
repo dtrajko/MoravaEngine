@@ -40,7 +40,7 @@ private:
 	bool OnKeyPressed(H2M::KeyPressedEvent& e);
 
 	// Temporary/experimental
-	virtual void OnEntitySelected(H2M::EntityH2M entity) override;
+	virtual void OnEntitySelected(H2M::EntityLegacy entity) override;
 
 private:
 	H2M::Ref<MoravaShader> m_ShaderBackground;

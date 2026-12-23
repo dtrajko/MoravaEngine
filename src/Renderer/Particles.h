@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include <glm/glm.hpp>
 
@@ -10,7 +10,7 @@
 namespace RHI { class BindingSet; class CommandList; class Texture; }
 
 
-class EnvMapVulkanScene;
+class Scene;
 class GBuffer;
 
 /**
@@ -43,7 +43,7 @@ namespace Particles
 	// Each frame, before the frame's commands are recorded. deltaTime: real seconds since the last frame; gameRunning and
 	// timeScale: the game's (SetGameTime); selection: the editor's (the preview's emitters); rateScale: the quality tier's
 	// share of the particles; frameSlot: the frame in flight (the emitters' buffer it writes)
-	void Update(EnvMapVulkanScene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EnvMapVulkanEntityID>& selection,
+	void Update(Scene& scene, float deltaTime, bool gameRunning, float timeScale, const std::vector<EntityID>& selection,
 		float rateScale, uint32_t frameSlot);
 
 	// After the scene's render pass ended and its depth went to DepthRead | ShaderResource (tested read-only, sampled): the

@@ -10,15 +10,15 @@
 #include "H2M/Core/Base.h"
 #if defined(GRAPHICS_API_VULKAN)
 #endif
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/Renderer2D.h"
 #include "H2M/Renderer/RenderServices.h"
 #include "H2M/Renderer/SceneRendererLegacy.h"
 #if defined(GRAPHICS_API_VULKAN)
 #include "H2M/Renderer/SceneRendererVulkanLegacy.h"
 #endif
-#include "H2M/Scene/EntityH2M.h"
-#include "H2M/Scene/ScriptableEntityH2M.h"
+#include "H2M/Scene/EntityLegacy.h"
+#include "H2M/Scene/ScriptableEntityLegacy.h"
 
 #include "Core/Math.h"
 
@@ -35,9 +35,9 @@ namespace H2M
 	static const std::string DefaultEntityName = "Entity";
 
 	std::unordered_map<UUIDLegacy, SceneLegacy*> s_ActiveScenes;
-	std::unordered_map<UUIDLegacy, EntityH2M> s_EntityIDMap;
-	std::unordered_map<UUIDLegacy, EntityH2M> s_RuntimeEntityIDMap;
-	std::unordered_map<UUIDLegacy, EntityH2M>* s_ScriptEntityIDMap = &s_EntityIDMap;
+	std::unordered_map<UUIDLegacy, EntityLegacy> s_EntityIDMap;
+	std::unordered_map<UUIDLegacy, EntityLegacy> s_RuntimeEntityIDMap;
+	std::unordered_map<UUIDLegacy, EntityLegacy>* s_ScriptEntityIDMap = &s_EntityIDMap;
 
 	struct SceneComponent
 	{
@@ -57,13 +57,13 @@ namespace H2M
 	{
 	}
 
-	static b2BodyType Rigidbody2DTypeToBox2DBody(Rigidbody2DComponentH2M::BodyType bodyType)
+	static b2BodyType Rigidbody2DTypeToBox2DBody(Rigidbody2DComponentLegacy::BodyType bodyType)
 	{
 		switch (bodyType)
 		{
-		case Rigidbody2DComponentH2M::BodyType::Static:		return b2_staticBody;
-		case Rigidbody2DComponentH2M::BodyType::Dynamic:	return b2_dynamicBody;
-		case Rigidbody2DComponentH2M::BodyType::Kinematic:	return b2_kinematicBody;
+		case Rigidbody2DComponentLegacy::BodyType::Static:		return b2_staticBody;
+		case Rigidbody2DComponentLegacy::BodyType::Dynamic:	return b2_dynamicBody;
+		case Rigidbody2DComponentLegacy::BodyType::Kinematic:	return b2_kinematicBody;
 		}
 		MORAVA_CORE_ASSERT(false, "Unknown body type!");
 		return b2_staticBody;
@@ -75,7 +75,7 @@ namespace H2M
 		auto components = srcRegistry.view<T>();
 		for (auto srcEntity : components)
 		{
-			entt::entity destEntity = enttMap.at(srcRegistry.get<IDComponentH2M>(srcEntity).ID);
+			entt::entity destEntity = enttMap.at(srcRegistry.get<IDComponentLegacy>(srcEntity).ID);
 
 			auto& srcComponent = srcRegistry.get<T>(srcEntity);
 			auto& destComponent = dstRegistry.emplace_or_replace<T>(destEntity, srcComponent);
@@ -98,7 +98,7 @@ namespace H2M
 		auto view = src.view<Component>();
 		for (auto e : view)
 		{
-			UUIDLegacy uuid = src.get<IDComponentH2M>(e).ID;
+			UUIDLegacy uuid = src.get<IDComponentLegacy>(e).ID;
 			MORAVA_CORE_ASSERT(enttMap.find(uuid) != enttMap.end());
 			entt::entity dstEnttID = enttMap.at(uuid);
 
@@ -108,7 +108,7 @@ namespace H2M
 	}
 
 	template<typename Component>
-	static void CopyComponentIfExistsHazel2D(EntityH2M dst, EntityH2M src)
+	static void CopyComponentIfExistsHazel2D(EntityLegacy dst, EntityLegacy src)
 	{
 		if (src.HasComponent<Component>())
 		{
@@ -146,62 +146,62 @@ namespace H2M
 		std::unordered_map<UUIDLegacy, entt::entity> enttMap;
 
 		// Create entities in new scene
-		auto idView = srcSceneRegistry.view<IDComponentH2M>();
+		auto idView = srcSceneRegistry.view<IDComponentLegacy>();
 		for (auto e : idView)
 		{
-			UUIDLegacy uuid = srcSceneRegistry.get<IDComponentH2M>(e).ID;
-			const auto& name = srcSceneRegistry.get<TagComponentH2M>(e).Tag;
-			EntityH2M newEntity = newScene->CreateEntityWithUUID(uuid, name);
+			UUIDLegacy uuid = srcSceneRegistry.get<IDComponentLegacy>(e).ID;
+			const auto& name = srcSceneRegistry.get<TagComponentLegacy>(e).Tag;
+			EntityLegacy newEntity = newScene->CreateEntityWithUUID(uuid, name);
 			enttMap[uuid] = (entt::entity)newEntity;
 		}
 
-		// Copy components (except IDComponentH2M and TagComponentH2M)
-		CopyComponentHazel2D<RelationshipComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<TransformComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<MeshComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<CameraComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<NativeScriptComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<MaterialComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<DirectionalLightComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<PointLightComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<SpotLightComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<SkyLightComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<SpriteRendererComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<CircleRendererComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<Rigidbody2DComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<BoxCollider2DComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
-		CopyComponentHazel2D<CircleCollider2DComponentH2M>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		// Copy components (except IDComponentLegacy and TagComponentLegacy)
+		CopyComponentHazel2D<RelationshipComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<TransformComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<MeshComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<CameraComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<NativeScriptComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<MaterialComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<DirectionalLightComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<PointLightComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<SpotLightComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<SkyLightComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<SpriteRendererComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<CircleRendererComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<Rigidbody2DComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<BoxCollider2DComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
+		CopyComponentHazel2D<CircleCollider2DComponentLegacy>(dstSceneRegistry, srcSceneRegistry, enttMap);
 
 		return newScene;
 	}
 
-	void SceneLegacy::DuplicateEntity(EntityH2M entity)
+	void SceneLegacy::DuplicateEntity(EntityLegacy entity)
 	{
-		EntityH2M newEntity;
-		if (entity.HasComponent<TagComponentH2M>())
+		EntityLegacy newEntity;
+		if (entity.HasComponent<TagComponentLegacy>())
 		{
-			newEntity = CreateEntity(entity.GetComponent<TagComponentH2M>().Tag);
+			newEntity = CreateEntity(entity.GetComponent<TagComponentLegacy>().Tag);
 		}
 		else
 		{
 			newEntity = CreateEntity();
 		}
 
-		CopyComponentIfExists<RelationshipComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<TransformComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<MeshComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<CameraComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<NativeScriptComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<MaterialComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<DirectionalLightComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<PointLightComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<SpotLightComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<SkyLightComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<SpriteRendererComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<CircleRendererComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<Rigidbody2DComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<BoxCollider2DComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
-		CopyComponentIfExists<CircleCollider2DComponentH2M>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<RelationshipComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<TransformComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<MeshComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<CameraComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<NativeScriptComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<MaterialComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<DirectionalLightComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<PointLightComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<SpotLightComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<SkyLightComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<SpriteRendererComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<CircleRendererComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<Rigidbody2DComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<BoxCollider2DComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
+		CopyComponentIfExists<CircleCollider2DComponentLegacy>(newEntity.m_EntityHandle, entity.m_EntityHandle, m_Registry);
 	}
 
 	/**
@@ -221,42 +221,42 @@ namespace H2M
 		target->m_SkyboxLod = m_SkyboxLod;
 
 		std::unordered_map<UUIDLegacy, entt::entity> enttMap;
-		auto idComponents = m_Registry.view<IDComponentH2M>();
+		auto idComponents = m_Registry.view<IDComponentLegacy>();
 		for (auto entity : idComponents)
 		{
-			auto uuid = m_Registry.get<IDComponentH2M>(entity).ID;
-			EntityH2M e = target->CreateEntityWithUUID(uuid, "Entity", true);
+			auto uuid = m_Registry.get<IDComponentLegacy>(entity).ID;
+			EntityLegacy e = target->CreateEntityWithUUID(uuid, "Entity", true);
 		}
 
-		CopyComponent<TagComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<RelationshipComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<TransformComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<MeshComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<CameraComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<NativeScriptComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<MaterialComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<DirectionalLightComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<PointLightComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<SpotLightComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<SkyLightComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<SpriteRendererComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<CircleRendererComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<Rigidbody2DComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<BoxCollider2DComponentH2M>(target->m_Registry, m_Registry, enttMap);
-		CopyComponent<CircleCollider2DComponentH2M>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<TagComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<RelationshipComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<TransformComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<MeshComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<CameraComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<NativeScriptComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<MaterialComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<DirectionalLightComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<PointLightComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<SpotLightComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<SkyLightComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<SpriteRendererComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<CircleRendererComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<Rigidbody2DComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<BoxCollider2DComponentLegacy>(target->m_Registry, m_Registry, enttMap);
+		CopyComponent<CircleCollider2DComponentLegacy>(target->m_Registry, m_Registry, enttMap);
 
 		target->SetPhysics2DGravity(GetPhysics2DGravity());
 	}
 
-	EntityH2M SceneLegacy::CreateEntity(const std::string& name, Ref<SceneLegacy> scene)
+	EntityLegacy SceneLegacy::CreateEntity(const std::string& name, Ref<SceneLegacy> scene)
 	{
-		EntityH2M entity = CreateEntity(name);
+		EntityLegacy entity = CreateEntity(name);
 		entity.m_Scene = scene.Raw();
 
 		return entity;
 	}
 
-	EntityH2M SceneLegacy::CreateEntity(const std::string& name)
+	EntityLegacy SceneLegacy::CreateEntity(const std::string& name)
 	{
 #if 1 // New -- not working for point/spot lights in EditorLayerLegacy
 
@@ -267,14 +267,14 @@ namespace H2M
 		const std::string& entityName = name.empty() ? DefaultEntityName : name;
 
 		// ECS
-		auto entity = EntityH2M{ m_Registry.create(), this };
-		auto& idComponent = entity.AddComponent<IDComponentH2M>();
+		auto entity = EntityLegacy{ m_Registry.create(), this };
+		auto& idComponent = entity.AddComponent<IDComponentLegacy>();
 
-		entity.AddComponent<TransformComponentH2M>(glm::vec3(0.0f)); // glm::mat4(1.0f)
+		entity.AddComponent<TransformComponentLegacy>(glm::vec3(0.0f)); // glm::mat4(1.0f)
 
-		// auto& tag = entity.AddComponent<TagComponentH2M>();
+		// auto& tag = entity.AddComponent<TagComponentLegacy>();
 		// tag.Tag = name.empty() ? "Entity" : name;
-		entity.AddComponent<TagComponentH2M>(name.empty() ? "Entity" : name);
+		entity.AddComponent<TagComponentLegacy>(name.empty() ? "Entity" : name);
 
 		Log::GetLogger()->debug("CreateEntity name = '{0}'", name);
 
@@ -284,28 +284,28 @@ namespace H2M
 #endif
 	}
 
-	EntityH2M SceneLegacy::CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name, bool runtimeMap)
+	EntityLegacy SceneLegacy::CreateEntityWithUUID(UUIDLegacy uuid, const std::string& name, bool runtimeMap)
 	{
 		const std::string& entityName = name.empty() ? DefaultEntityName : name;
 
 		// ECS
-		auto entity = EntityH2M{ m_Registry.create(), this };
-		auto& idComponent = entity.AddComponent<IDComponentH2M>();
+		auto entity = EntityLegacy{ m_Registry.create(), this };
+		auto& idComponent = entity.AddComponent<IDComponentLegacy>();
 		idComponent.ID = uuid;
 
-		entity.AddComponent<TransformComponentH2M>(glm::vec3(0.0f)); // glm::mat4(1.0f)
+		entity.AddComponent<TransformComponentLegacy>(glm::vec3(0.0f)); // glm::mat4(1.0f)
 
-		entity.AddComponent<TagComponentH2M>(name);
+		entity.AddComponent<TagComponentLegacy>(name);
 
 		Log::GetLogger()->debug("CreateEntityWithID uuid = '{0}', name = '{1}'", static_cast<int>(uuid), name);
 
-		// MORAVA_CORE_ASSERT(EntityMapH2M.find(uuid) == EntityMapH2M.end());
-		auto& entityMapH2M = runtimeMap ? s_RuntimeEntityIDMap : s_EntityIDMap;
-		entityMapH2M[uuid] = entity;
+		// MORAVA_CORE_ASSERT(EntityMapLegacy.find(uuid) == EntityMapLegacy.end());
+		auto& entityMap = runtimeMap ? s_RuntimeEntityIDMap : s_EntityIDMap;
+		entityMap[uuid] = entity;
 		return entity;
 	}
 
-	void SceneLegacy::DestroyEntity(EntityH2M entity)
+	void SceneLegacy::DestroyEntity(EntityLegacy entity)
 	{
 		m_Registry.destroy(entity.m_EntityHandle);
 	}
@@ -320,12 +320,12 @@ namespace H2M
 		// 2. Create the world and get the ID
 		m_WorldId = b2CreateWorld(&worldDef);
 
-		auto view = m_Registry.view<Rigidbody2DComponentH2M>();
+		auto view = m_Registry.view<Rigidbody2DComponentLegacy>();
 		for (auto e : view)
 		{
-			EntityH2M entity = { e, this };
-			auto& transform = entity.GetComponent<TransformComponentH2M>();
-			auto& rb2d = entity.GetComponent<Rigidbody2DComponentH2M>();
+			EntityLegacy entity = { e, this };
+			auto& transform = entity.GetComponent<TransformComponentLegacy>();
+			auto& rb2d = entity.GetComponent<Rigidbody2DComponentLegacy>();
 
 			b2BodyDef bodyDef;
 			bodyDef.type = Rigidbody2DTypeToBox2DBody(rb2d.Type);
@@ -336,9 +336,9 @@ namespace H2M
 			// body->SetFixedRotation(rb2d.FixedRotation);
 			// rb2d.RuntimeBody = body;
 
-			if (entity.HasComponent<BoxCollider2DComponentH2M>())
+			if (entity.HasComponent<BoxCollider2DComponentLegacy>())
 			{
-				auto& bc2d = entity.GetComponent<BoxCollider2DComponentH2M>();
+				auto& bc2d = entity.GetComponent<BoxCollider2DComponentLegacy>();
 
 				// b2PolygonShape boxShape;
 				// boxShape.SetAsBox(bc2d.Size.x * transform.Scale.x, bc2d.Size.y * transform.Scale.y);
@@ -352,9 +352,9 @@ namespace H2M
 				// body->CreateFixture(&fixtureDef);
 			}
 
-			if (entity.HasComponent<CircleCollider2DComponentH2M>())
+			if (entity.HasComponent<CircleCollider2DComponentLegacy>())
 			{
-				auto& cc2d = entity.GetComponent<CircleCollider2DComponentH2M>();
+				auto& cc2d = entity.GetComponent<CircleCollider2DComponentLegacy>();
 
 				// b2CircleShape circleShape;
 				// circleShape.m_p = b2Vec2(cc2d.Offset.x, cc2d.Offset.y);
@@ -454,12 +454,12 @@ namespace H2M
 		int32_t positionIterations = 2;
 
 		{
-			auto view = m_Registry.view<Rigidbody2DComponentH2M>();
+			auto view = m_Registry.view<Rigidbody2DComponentLegacy>();
 			for (auto entity : view)
 			{
-				EntityH2M e = { entity, this };
+				EntityLegacy e = { entity, this };
 				auto& tc = e.Transform();
-				auto& rb2d = e.GetComponent<Rigidbody2DComponentH2M>();
+				auto& rb2d = e.GetComponent<Rigidbody2DComponentLegacy>();
 				// b2Body* body = static_cast<b2Body*>(rb2d.RuntimeBody);
 
 				// auto& position = body->GetPosition();
@@ -472,7 +472,7 @@ namespace H2M
 			}
 		}
 
-		m_Registry.view<MeshComponentH2M>().each([=](auto entity, auto& mc)
+		m_Registry.view<MeshComponentLegacy>().each([=](auto entity, auto& mc)
 			{
 				auto mesh = mc.Mesh;
 				if (mesh) {
@@ -483,26 +483,26 @@ namespace H2M
 		SceneRendererLegacy::BeginScene(this, { m_Camera, m_Camera.GetViewMatrix() });
 
 		// Render entities
-		m_Registry.view<MeshComponentH2M>().each([=](auto entity, auto& mc)
+		m_Registry.view<MeshComponentLegacy>().each([=](auto entity, auto& mc)
 			{
 				// TODO: Should we render (logically)
 				if (s_SubmitEntity)
 				{
-					s_SubmitEntity(EntityH2M{ entity, this });
+					s_SubmitEntity(EntityLegacy{ entity, this });
 				}
 			});
 
 		SceneRendererLegacy::EndScene();
 
 		// Render 2D
-		CameraH2M* mainCamera = nullptr;
+		Camera* mainCamera = nullptr;
 		glm::mat4 cameraTransform = glm::mat4(1.0f);
 		{
-			auto view = m_Registry.view<TransformComponentH2M, CameraComponentH2M>();
+			auto view = m_Registry.view<TransformComponentLegacy, CameraComponentLegacy>();
 
 			// for (auto entity : view)
 			// {
-			// 	auto [transform, camera] = view.get<TransformComponentH2M, CameraComponentH2M>(entity);
+			// 	auto [transform, camera] = view.get<TransformComponentLegacy, CameraComponentLegacy>(entity);
 			// 
 			// 	if (camera.Primary)
 			// 	{
@@ -517,10 +517,10 @@ namespace H2M
 		{
 			// Renderer2D::BeginScene(mainCamera->GetProjectionMatrix(), *cameraTransform);
 
-			auto group = m_Registry.group<TransformComponentH2M>(entt::get<SpriteRendererComponentH2M>);
+			auto group = m_Registry.group<TransformComponentLegacy>(entt::get<SpriteRendererComponentLegacy>);
 			for (auto entity : group)
 			{
-				auto [transform, sprite] = group.get<TransformComponentH2M, SpriteRendererComponentH2M>(entity);
+				auto [transform, sprite] = group.get<TransformComponentLegacy, SpriteRendererComponentLegacy>(entity);
 
 				// Renderer2D::DrawQuad(transform, sprite.Color);
 			}
@@ -533,13 +533,13 @@ namespace H2M
 	{
 		// Update scripts
 		{
-			//	m_Registry.view<NativeScriptComponentH2M>().each([=](auto entity, auto& nsc)
+			//	m_Registry.view<NativeScriptComponentLegacy>().each([=](auto entity, auto& nsc)
 			//	{
 			//		// TODO: Move to scene::OnScenePlay
 			//		if (!nsc.Instance)
 			//		{
 			//			nsc.Instance = nsc.InstantiateScript();
-			//			nsc.Instance->m_Entity = EntityH2M{ entity, this };
+			//			nsc.Instance->m_Entity = EntityLegacy{ entity, this };
 			//			nsc.Instance->OnCreate();
 			//		}
 			//	
@@ -554,12 +554,12 @@ namespace H2M
 			// m_PhysicsWorld->Step(ts, velocityIterations, positionIterations);
 
 			// Retrieve transform from Box2D
-			auto view = m_Registry.view<Rigidbody2DComponentH2M>();
+			auto view = m_Registry.view<Rigidbody2DComponentLegacy>();
 			for (auto e : view)
 			{
-				EntityH2M entity = { e, this };
-				auto& transform = entity.GetComponent<TransformComponentH2M>();
-				auto& rb2d = entity.GetComponent<Rigidbody2DComponentH2M>();
+				EntityLegacy entity = { e, this };
+				auto& transform = entity.GetComponent<TransformComponentLegacy>();
+				auto& rb2d = entity.GetComponent<Rigidbody2DComponentLegacy>();
 
 				// b2Body* body = (b2Body*)rb2d.RuntimeBody;
 				// const auto& position = body->GetPosition();
@@ -570,13 +570,13 @@ namespace H2M
 		}
 
 		// Render 2D
-		CameraH2M* mainCamera = nullptr;
+		Camera* mainCamera = nullptr;
 		glm::mat4 cameraTransform;
 		{
-			auto view = m_Registry.view<TransformComponentH2M, CameraComponentH2M>();
+			auto view = m_Registry.view<TransformComponentLegacy, CameraComponentLegacy>();
 			// for (auto entity : view)
 			// {
-			// 	auto [transform, camera] = view.get<TransformComponentH2M, CameraComponentH2M>(entity);
+			// 	auto [transform, camera] = view.get<TransformComponentLegacy, CameraComponentLegacy>(entity);
 			// 
 			// 	if (camera.Primary)
 			// 	{
@@ -593,10 +593,10 @@ namespace H2M
 
 			// BEGIN Draw Sprites
 			{
-				auto group = m_Registry.group<TransformComponentH2M>(entt::get<SpriteRendererComponentH2M>);
+				auto group = m_Registry.group<TransformComponentLegacy>(entt::get<SpriteRendererComponentLegacy>);
 				for (auto entity : group)
 				{
-					auto [transform, sprite] = group.get<TransformComponentH2M, SpriteRendererComponentH2M>(entity);
+					auto [transform, sprite] = group.get<TransformComponentLegacy, SpriteRendererComponentLegacy>(entity);
 
 					Renderer2D::DrawSprite(transform.GetTransform(), sprite, (int)entity);
 				}
@@ -605,10 +605,10 @@ namespace H2M
 
 			// BEGIN Draw Circles
 			{
-				auto view = m_Registry.view<TransformComponentH2M, CircleRendererComponentH2M>();
+				auto view = m_Registry.view<TransformComponentLegacy, CircleRendererComponentLegacy>();
 				// for (auto entity : view)
 				// {
-				// 	auto [transform, circle] = view.get<TransformComponentH2M, CircleRendererComponentH2M>(entity);
+				// 	auto [transform, circle] = view.get<TransformComponentLegacy, CircleRendererComponentLegacy>(entity);
 				// 
 				// 	H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
 				// }
@@ -619,16 +619,16 @@ namespace H2M
 		}
 	}
 
-	void SceneLegacy::OnUpdateEditor(Timestep ts, EditorCameraH2M& camera)
+	void SceneLegacy::OnUpdateEditor(Timestep ts, EditorCameraLegacy& camera)
 	{
 		Renderer2D::BeginScene(camera);
 
 		// BEGIN Draw Sprites
 		{
-			auto group = m_Registry.group<TransformComponentH2M>(entt::get<SpriteRendererComponentH2M>);
+			auto group = m_Registry.group<TransformComponentLegacy>(entt::get<SpriteRendererComponentLegacy>);
 			for (auto entity : group)
 			{
-				auto [transform, sprite] = group.get<TransformComponentH2M, SpriteRendererComponentH2M>(entity);
+				auto [transform, sprite] = group.get<TransformComponentLegacy, SpriteRendererComponentLegacy>(entity);
 
 				Renderer2D::DrawSprite(transform.GetTransform(), sprite, (int)entity);
 			}
@@ -637,10 +637,10 @@ namespace H2M
 
 		// BEGIN Draw Circles
 		{
-			auto view = m_Registry.view<TransformComponentH2M, CircleRendererComponentH2M>();
+			auto view = m_Registry.view<TransformComponentLegacy, CircleRendererComponentLegacy>();
 			// for (auto entity : view)
 			// {
-			// 	auto [transform, circle] = view.get<TransformComponentH2M, CircleRendererComponentH2M>(entity);
+			// 	auto [transform, circle] = view.get<TransformComponentLegacy, CircleRendererComponentLegacy>(entity);
 			// 
 			// 	H2M::Renderer2D::DrawCircle(transform.GetTransform(), circle.Color, circle.Thickness, circle.Fade, (int)entity);
 			// }
@@ -655,24 +655,24 @@ namespace H2M
 		SetViewportSize(width, height);
 
 		// Resize our non-FixedAspectRatio cameras
-		auto view = m_Registry.view<CameraComponentH2M>();
+		auto view = m_Registry.view<CameraComponentLegacy>();
 		for (auto entity : view)
 		{
-			auto& cameraComponent = view.get<CameraComponentH2M>(entity);
+			auto& cameraComponent = view.get<CameraComponentLegacy>(entity);
 			if (!cameraComponent.FixedAspectRatio) {
 				cameraComponent.Camera.SetViewportSize((float)width, (float)height);
 			}
 		}
 	}
 
-	EntityH2M SceneLegacy::GetPrimaryCameraEntity()
+	EntityLegacy SceneLegacy::GetPrimaryCameraEntity()
 	{
-		auto view = m_Registry.view<CameraComponentH2M>();
+		auto view = m_Registry.view<CameraComponentLegacy>();
 		for (auto entity : view)
 		{
-			const auto& camera = view.get<CameraComponentH2M>(entity);
+			const auto& camera = view.get<CameraComponentLegacy>(entity);
 			if (camera.Primary)
-				return EntityH2M{ entity, this };
+				return EntityLegacy{ entity, this };
 		}
 		return {};
 	}
@@ -683,23 +683,23 @@ namespace H2M
 		// RENDER 3D SCENE
 		/////////////////////////////////////////////////////////////////////
 
-		EntityH2M cameraEntity = GetMainCameraEntity();
+		EntityLegacy cameraEntity = GetMainCameraEntity();
 		if (!cameraEntity) return;
 
 		// Process camera entity
-		glm::mat4 cameraViewMatrix = glm::inverse(cameraEntity.GetComponent<TransformComponentH2M>().Transform);
+		glm::mat4 cameraViewMatrix = glm::inverse(cameraEntity.GetComponent<TransformComponentLegacy>().Transform);
 		MORAVA_CORE_ASSERT(cameraEntity, "Scene does not contain any cameras!");
-		SceneCameraH2M& camera = cameraEntity.GetComponent<CameraComponentH2M>();
+		SceneCamera& camera = cameraEntity.GetComponent<CameraComponentLegacy>();
 		camera.SetViewportSize((float)m_ViewportWidth, (float)m_ViewportHeight);
 
 		// Process lights
 		{
-			m_LightEnvironment = LightEnvironmentH2M();
-			auto lights = m_Registry.group<DirectionalLightComponentH2M>(entt::get<TransformComponentH2M>);
+			m_LightEnvironment = LightEnvironmentLegacy();
+			auto lights = m_Registry.group<DirectionalLightComponentLegacy>(entt::get<TransformComponentLegacy>);
 			uint32_t directionalLightIndex = 0;
 			for (auto entity : lights)
 			{
-				auto [transformComponent, lightComponent] = lights.get<TransformComponentH2M, DirectionalLightComponentH2M>(entity);
+				auto [transformComponent, lightComponent] = lights.get<TransformComponentLegacy, DirectionalLightComponentLegacy>(entity);
 				glm::vec3 direction = -glm::normalize(glm::mat3(transformComponent.GetTransform()) * glm::vec3(1.0f));
 				m_LightEnvironment.DirectionalLights[directionalLightIndex++] =
 				{
@@ -714,17 +714,17 @@ namespace H2M
 		// TODO: only one sky light at the moment!
 		{
 			m_Environment = Environment();
-			auto lights = m_Registry.group<SkyLightComponentH2M>(entt::get<TransformComponentH2M>);
+			auto lights = m_Registry.group<SkyLightComponentLegacy>(entt::get<TransformComponentLegacy>);
 			for (auto entity : lights)
 			{
-				auto [transformComponent, skyLightComponent] = lights.get<TransformComponentH2M, SkyLightComponentH2M>(entity);
+				auto [transformComponent, skyLightComponent] = lights.get<TransformComponentLegacy, SkyLightComponentLegacy>(entity);
 				m_Environment = skyLightComponent.SceneEnvironment;
 				SetSkybox(m_Environment.RadianceMap);
 			}
 		}
 	}
 
-	void SceneLegacy::OnRenderEditor(Ref<SceneRendererLegacy>, Timestep ts, const EditorCameraH2M& editorCamera)
+	void SceneLegacy::OnRenderEditor(Ref<SceneRendererLegacy>, Timestep ts, const EditorCameraLegacy& editorCamera)
 	{
 		/////////////////////////////////////////////////////////////////////
 		// RENDER 3D SCENE
@@ -735,11 +735,11 @@ namespace H2M
 		{
 			m_SkyboxMaterial->Set("u_Uniforms.TextureLod", m_SkyboxLod);
 
-			auto group = m_Registry.group<MeshComponentH2M>(entt::get<TransformComponentH2M>);
+			auto group = m_Registry.group<MeshComponentLegacy>(entt::get<TransformComponentLegacy>);
 			SceneRendererVulkanLegacy::BeginScene(this, { editorCamera, editorCamera.GetViewMatrix() });
 			for (auto entity : group)
 			{
-				auto [meshComponent, transformComponent] = group.get<MeshComponentH2M, TransformComponentH2M>(entity);
+				auto [meshComponent, transformComponent] = group.get<MeshComponentLegacy, TransformComponentLegacy>(entity);
 				if (meshComponent.Mesh)
 				{
 					meshComponent.Mesh->OnUpdate(ts);
@@ -762,12 +762,12 @@ namespace H2M
 		{
 			// Process lights
 			{
-				m_LightEnvironment = LightEnvironmentH2M();
-				auto lights = m_Registry.group<DirectionalLightComponentH2M>(entt::get<TransformComponentH2M>);
+				m_LightEnvironment = LightEnvironmentLegacy();
+				auto lights = m_Registry.group<DirectionalLightComponentLegacy>(entt::get<TransformComponentLegacy>);
 				uint32_t directionalLightIndex = 0;
 				for (auto entity : lights)
 				{
-					auto [transformComponent, lightComponent] = lights.get<TransformComponentH2M, DirectionalLightComponentH2M>(entity);
+					auto [transformComponent, lightComponent] = lights.get<TransformComponentLegacy, DirectionalLightComponentLegacy>(entity);
 					glm::vec3 direction = -glm::normalize(glm::mat3(transformComponent.GetTransform()) * glm::vec3(1.0f));
 					m_LightEnvironment.DirectionalLights[directionalLightIndex++] =
 					{
@@ -782,10 +782,10 @@ namespace H2M
 			// TODO: only one sky light at the moment!
 			{
 				m_Environment = Environment();
-				auto lights = m_Registry.group<SkyLightComponentH2M>(entt::get<TransformComponentH2M>);
+				auto lights = m_Registry.group<SkyLightComponentLegacy>(entt::get<TransformComponentLegacy>);
 				for (auto entity : lights)
 				{
-					auto [transformComponent, skyLightComponent] = lights.get<TransformComponentH2M, SkyLightComponentH2M>(entity);
+					auto [transformComponent, skyLightComponent] = lights.get<TransformComponentLegacy, SkyLightComponentLegacy>(entity);
 					m_Environment = skyLightComponent.SceneEnvironment;
 					SetSkybox(m_Environment.RadianceMap);
 				}
@@ -815,12 +815,12 @@ namespace H2M
 		m_SkyboxMaterial->Set("u_Texture", skybox);
 	}
 
-	EntityH2M SceneLegacy::GetMainCameraEntity()
+	EntityLegacy SceneLegacy::GetMainCameraEntity()
 	{
-		auto view = m_Registry.view<CameraComponentH2M>();
+		auto view = m_Registry.view<CameraComponentLegacy>();
 		for (auto entity : view)
 		{
-			auto& comp = view.get<CameraComponentH2M>(entity);
+			auto& comp = view.get<CameraComponentLegacy>(entity);
 			if (comp.Primary)
 			{
 				return { entity, this };
@@ -829,22 +829,22 @@ namespace H2M
 		return {};
 	}
 
-	EntityH2M SceneLegacy::FindEntityByUUID(UUIDLegacy id)
+	EntityLegacy SceneLegacy::FindEntityByUUID(UUIDLegacy id)
 	{
-		auto view = m_Registry.view<IDComponentH2M>();
+		auto view = m_Registry.view<IDComponentLegacy>();
 		for (auto entity : view)
 		{
-			auto& idComponent = m_Registry.get<IDComponentH2M>(entity);
+			auto& idComponent = m_Registry.get<IDComponentLegacy>(entity);
 			if (idComponent.ID == id)
-				return EntityH2M(entity, this);
+				return EntityLegacy(entity, this);
 		}
 
-		return EntityH2M{};
+		return EntityLegacy{};
 	}
 
-	void SceneLegacy::ConvertToLocalSpace(EntityH2M entity)
+	void SceneLegacy::ConvertToLocalSpace(EntityLegacy entity)
 	{
-		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
+		EntityLegacy parent = FindEntityByUUID(entity.GetParentUUID());
 
 		if (!parent)
 			return;
@@ -856,9 +856,9 @@ namespace H2M
 		Math::DecomposeTransform(localTransform, transform.Translation, transform.Rotation, transform.Scale);
 	}
 
-	void SceneLegacy::ConvertToWorldSpace(EntityH2M entity)
+	void SceneLegacy::ConvertToWorldSpace(EntityLegacy entity)
 	{
-		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
+		EntityLegacy parent = FindEntityByUUID(entity.GetParentUUID());
 
 		if (!parent)
 			return;
@@ -868,22 +868,22 @@ namespace H2M
 		Math::DecomposeTransform(transform, entityTransform.Translation, entityTransform.Rotation, entityTransform.Scale);
 	}
 
-	glm::mat4 SceneLegacy::GetTransformRelativeToParent(EntityH2M entity)
+	glm::mat4 SceneLegacy::GetTransformRelativeToParent(EntityLegacy entity)
 	{
 		glm::mat4 transform(1.0f);
 
-		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
+		EntityLegacy parent = FindEntityByUUID(entity.GetParentUUID());
 		if (parent)
 			transform = GetTransformRelativeToParent(parent);
 
 		return transform * entity.Transform().GetTransform();
 	}
 
-	glm::mat4 SceneLegacy::GetWorldSpaceTransformMatrix(EntityH2M entity)
+	glm::mat4 SceneLegacy::GetWorldSpaceTransformMatrix(EntityLegacy entity)
 	{
 		glm::mat4 transform = entity.Transform().GetTransform();
 
-		while (EntityH2M parent = FindEntityByUUID(entity.GetParentUUID()))
+		while (EntityLegacy parent = FindEntityByUUID(entity.GetParentUUID()))
 		{
 			transform = parent.Transform().GetTransform() * transform;
 			entity = parent;
@@ -893,10 +893,10 @@ namespace H2M
 	}
 
 	// TODO: Definitely cache this at some point
-	TransformComponentH2M SceneLegacy::GetWorldSpaceTransform(EntityH2M entity)
+	TransformComponentLegacy SceneLegacy::GetWorldSpaceTransform(EntityLegacy entity)
 	{
 		glm::mat4 transform = GetWorldSpaceTransformMatrix(entity);
-		TransformComponentH2M transformComponent;
+		TransformComponentLegacy transformComponent;
 
 		Math::DecomposeTransform(transform, transformComponent.Translation, transformComponent.Rotation, transformComponent.Scale);
 
@@ -908,13 +908,13 @@ namespace H2M
 		return transformComponent;
 	}
 
-	void SceneLegacy::ParentEntity(EntityH2M entity, EntityH2M parent)
+	void SceneLegacy::ParentEntity(EntityLegacy entity, EntityLegacy parent)
 	{
 		if (parent.IsDescendantOf(entity))
 		{
 			UnparentEntity(parent);
 
-			EntityH2M newParent = FindEntityByUUID(entity.GetParentUUID());
+			EntityLegacy newParent = FindEntityByUUID(entity.GetParentUUID());
 			if (newParent)
 			{
 				UnparentEntity(entity);
@@ -923,7 +923,7 @@ namespace H2M
 		}
 		else
 		{
-			EntityH2M previousParent = FindEntityByUUID(entity.GetParentUUID());
+			EntityLegacy previousParent = FindEntityByUUID(entity.GetParentUUID());
 
 			if (previousParent)
 				UnparentEntity(entity);
@@ -935,9 +935,9 @@ namespace H2M
 		ConvertToLocalSpace(entity);
 	}
 
-	void SceneLegacy::UnparentEntity(EntityH2M entity, bool convertToWorldSpace)
+	void SceneLegacy::UnparentEntity(EntityLegacy entity, bool convertToWorldSpace)
 	{
-		EntityH2M parent = FindEntityByUUID(entity.GetParentUUID());
+		EntityLegacy parent = FindEntityByUUID(entity.GetParentUUID());
 		if (!parent)
 			return;
 
@@ -950,25 +950,25 @@ namespace H2M
 		entity.SetParentUUID(0);
 	}
 
-	void SceneLegacy::OnEntitySelected(EntityH2M entity)
+	void SceneLegacy::OnEntitySelected(EntityLegacy entity)
 	{
 		// TODO...
 	}
 
-	EntityH2M SceneLegacy::FindEntityByTag(const std::string& tag)
+	EntityLegacy SceneLegacy::FindEntityByTag(const std::string& tag)
 	{
 		// TODO: If this becomes used often, consider indexing by tag
-		auto view = m_Registry.view<TagComponentH2M>();
+		auto view = m_Registry.view<TagComponentLegacy>();
 		for (auto entity : view)
 		{
-			auto& candidate = view.get<TagComponentH2M>(entity).Tag;
+			auto& candidate = view.get<TagComponentLegacy>(entity).Tag;
 			if (candidate == tag)
 			{
-				return EntityH2M(entity, this);
+				return EntityLegacy(entity, this);
 			}
 		}
 
-		return EntityH2M{};
+		return EntityLegacy{};
 	}
 
 	Ref<SceneLegacy> SceneLegacy::GetScene(UUIDLegacy uuid)
@@ -990,79 +990,79 @@ namespace H2M
 		return float{};
 	}
 
-	EntityH2M SceneLegacy::CloneEntity(EntityH2M entity)
+	EntityLegacy SceneLegacy::CloneEntity(EntityLegacy entity)
 	{
-		EntityH2M entityClone = EntityH2M(m_Registry.create(), this);
+		EntityLegacy entityClone = EntityLegacy(m_Registry.create(), this);
 
-		if (entity.HasComponent<IDComponentH2M>()) {
-			entityClone.AddComponent<IDComponentH2M>(entity.GetComponent<IDComponentH2M>());
+		if (entity.HasComponent<IDComponentLegacy>()) {
+			entityClone.AddComponent<IDComponentLegacy>(entity.GetComponent<IDComponentLegacy>());
 		}
 
-		if (entity.HasComponent<TagComponentH2M>()) {
-			entityClone.AddComponent<TagComponentH2M>(entity.GetComponent<TagComponentH2M>());
+		if (entity.HasComponent<TagComponentLegacy>()) {
+			entityClone.AddComponent<TagComponentLegacy>(entity.GetComponent<TagComponentLegacy>());
 		}
 
-		if (entity.HasComponent<RelationshipComponentH2M>()) {
-			entityClone.AddComponent<RelationshipComponentH2M>(entity.GetComponent<RelationshipComponentH2M>());
+		if (entity.HasComponent<RelationshipComponentLegacy>()) {
+			entityClone.AddComponent<RelationshipComponentLegacy>(entity.GetComponent<RelationshipComponentLegacy>());
 		}
 
-		if (entity.HasComponent<TransformComponentH2M>()) {
-			entityClone.AddComponent<TransformComponentH2M>(entity.GetComponent<TransformComponentH2M>());
+		if (entity.HasComponent<TransformComponentLegacy>()) {
+			entityClone.AddComponent<TransformComponentLegacy>(entity.GetComponent<TransformComponentLegacy>());
 		}
 
-		if (entity.HasComponent<MeshComponentH2M>()) {
-			entityClone.AddComponent<MeshComponentH2M>(entity.GetComponent<MeshComponentH2M>());
+		if (entity.HasComponent<MeshComponentLegacy>()) {
+			entityClone.AddComponent<MeshComponentLegacy>(entity.GetComponent<MeshComponentLegacy>());
 		}
 
-		if (entity.HasComponent<CameraComponentH2M>()) {
-			entityClone.AddComponent<CameraComponentH2M>(entity.GetComponent<CameraComponentH2M>());
+		if (entity.HasComponent<CameraComponentLegacy>()) {
+			entityClone.AddComponent<CameraComponentLegacy>(entity.GetComponent<CameraComponentLegacy>());
 		}
 
-		if (entity.HasComponent<NativeScriptComponentH2M>()) {
-			entityClone.AddComponent<NativeScriptComponentH2M>(entity.GetComponent<NativeScriptComponentH2M>());
+		if (entity.HasComponent<NativeScriptComponentLegacy>()) {
+			entityClone.AddComponent<NativeScriptComponentLegacy>(entity.GetComponent<NativeScriptComponentLegacy>());
 		}
 
-		if (entity.HasComponent<MaterialComponentH2M>()) {
-			entityClone.AddComponent<MaterialComponentH2M>(entity.GetComponent<MaterialComponentH2M>());
+		if (entity.HasComponent<MaterialComponentLegacy>()) {
+			entityClone.AddComponent<MaterialComponentLegacy>(entity.GetComponent<MaterialComponentLegacy>());
 		}
 
-		if (entity.HasComponent<DirectionalLightComponentH2M>()) {
-			entityClone.AddComponent<DirectionalLightComponentH2M>(entity.GetComponent<DirectionalLightComponentH2M>());
+		if (entity.HasComponent<DirectionalLightComponentLegacy>()) {
+			entityClone.AddComponent<DirectionalLightComponentLegacy>(entity.GetComponent<DirectionalLightComponentLegacy>());
 		}
 
-		if (entity.HasComponent<PointLightComponentH2M>()) {
-			entityClone.AddComponent<PointLightComponentH2M>(entity.GetComponent<PointLightComponentH2M>());
+		if (entity.HasComponent<PointLightComponentLegacy>()) {
+			entityClone.AddComponent<PointLightComponentLegacy>(entity.GetComponent<PointLightComponentLegacy>());
 		}
 
-		if (entity.HasComponent<SpotLightComponentH2M>()) {
-			entityClone.AddComponent<SpotLightComponentH2M>(entity.GetComponent<SpotLightComponentH2M>());
+		if (entity.HasComponent<SpotLightComponentLegacy>()) {
+			entityClone.AddComponent<SpotLightComponentLegacy>(entity.GetComponent<SpotLightComponentLegacy>());
 		}
 
-		if (entity.HasComponent<SkyLightComponentH2M>()) {
-			entityClone.AddComponent<SkyLightComponentH2M>(entity.GetComponent<SkyLightComponentH2M>());
+		if (entity.HasComponent<SkyLightComponentLegacy>()) {
+			entityClone.AddComponent<SkyLightComponentLegacy>(entity.GetComponent<SkyLightComponentLegacy>());
 		}
 
-		if (entity.HasComponent<SpriteRendererComponentH2M>()) {
-			entityClone.AddComponent<SpriteRendererComponentH2M>(entity.GetComponent<SpriteRendererComponentH2M>());
+		if (entity.HasComponent<SpriteRendererComponentLegacy>()) {
+			entityClone.AddComponent<SpriteRendererComponentLegacy>(entity.GetComponent<SpriteRendererComponentLegacy>());
 		}
 
-		if (entity.HasComponent<CircleRendererComponentH2M>()) {
-			entityClone.AddComponent<CircleRendererComponentH2M>(entity.GetComponent<CircleRendererComponentH2M>());
+		if (entity.HasComponent<CircleRendererComponentLegacy>()) {
+			entityClone.AddComponent<CircleRendererComponentLegacy>(entity.GetComponent<CircleRendererComponentLegacy>());
 		}
 
-		if (entity.HasComponent<Rigidbody2DComponentH2M>()) {
-			entityClone.AddComponent<Rigidbody2DComponentH2M>(entity.GetComponent<Rigidbody2DComponentH2M>());
+		if (entity.HasComponent<Rigidbody2DComponentLegacy>()) {
+			entityClone.AddComponent<Rigidbody2DComponentLegacy>(entity.GetComponent<Rigidbody2DComponentLegacy>());
 		}
 
-		if (entity.HasComponent<BoxCollider2DComponentH2M>()) {
-			entityClone.AddComponent<BoxCollider2DComponentH2M>(entity.GetComponent<BoxCollider2DComponentH2M>());
+		if (entity.HasComponent<BoxCollider2DComponentLegacy>()) {
+			entityClone.AddComponent<BoxCollider2DComponentLegacy>(entity.GetComponent<BoxCollider2DComponentLegacy>());
 		}
 
-		if (entity.HasComponent<CircleCollider2DComponentH2M>()) {
-			entityClone.AddComponent<CircleCollider2DComponentH2M>(entity.GetComponent<CircleCollider2DComponentH2M>());
+		if (entity.HasComponent<CircleCollider2DComponentLegacy>()) {
+			entityClone.AddComponent<CircleCollider2DComponentLegacy>(entity.GetComponent<CircleCollider2DComponentLegacy>());
 		}
 
-		Log::GetLogger()->warn("Method SceneLegacy::CopyEntity implemented poorly [Tag: '{0}']", entity.GetComponent<TagComponentH2M>().Tag);
+		Log::GetLogger()->warn("Method SceneLegacy::CopyEntity implemented poorly [Tag: '{0}']", entity.GetComponent<TagComponentLegacy>().Tag);
 
 		return entityClone;
 	}
@@ -1078,84 +1078,84 @@ namespace H2M
 	}
 
 	template<typename T>
-	void SceneLegacy::OnComponentAdded(EntityH2M entity, T& component)
+	void SceneLegacy::OnComponentAdded(EntityLegacy entity, T& component)
 	{
 		// static_assert(false);
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<IDComponentH2M>(EntityH2M entity, IDComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<IDComponentLegacy>(EntityLegacy entity, IDComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<TagComponentH2M>(EntityH2M entity, TagComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<TagComponentLegacy>(EntityLegacy entity, TagComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<TransformComponentH2M>(EntityH2M entity, TransformComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<TransformComponentLegacy>(EntityLegacy entity, TransformComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<MeshComponentH2M>(EntityH2M entity, MeshComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<MeshComponentLegacy>(EntityLegacy entity, MeshComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<CameraComponentH2M>(EntityH2M entity, CameraComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CameraComponentLegacy>(EntityLegacy entity, CameraComponentLegacy& component)
 	{
 		component.Camera.SetViewportSize((float)m_ViewportWidth, (float)m_ViewportHeight);
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<SpriteRendererComponentH2M>(EntityH2M entity, SpriteRendererComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SpriteRendererComponentLegacy>(EntityLegacy entity, SpriteRendererComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<CircleRendererComponentH2M>(EntityH2M entity, CircleRendererComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CircleRendererComponentLegacy>(EntityLegacy entity, CircleRendererComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<MaterialComponentH2M>(EntityH2M entity, MaterialComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<MaterialComponentLegacy>(EntityLegacy entity, MaterialComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<DirectionalLightComponentH2M>(EntityH2M entity, DirectionalLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<DirectionalLightComponentLegacy>(EntityLegacy entity, DirectionalLightComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<PointLightComponentH2M>(EntityH2M entity, PointLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<PointLightComponentLegacy>(EntityLegacy entity, PointLightComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<SpotLightComponentH2M>(EntityH2M entity, SpotLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SpotLightComponentLegacy>(EntityLegacy entity, SpotLightComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<SkyLightComponentH2M>(EntityH2M entity, SkyLightComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<SkyLightComponentLegacy>(EntityLegacy entity, SkyLightComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<Rigidbody2DComponentH2M>(EntityH2M entity, Rigidbody2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<Rigidbody2DComponentLegacy>(EntityLegacy entity, Rigidbody2DComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<BoxCollider2DComponentH2M>(EntityH2M entity, BoxCollider2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<BoxCollider2DComponentLegacy>(EntityLegacy entity, BoxCollider2DComponentLegacy& component)
 	{
 	}
 
 	template<>
-	void SceneLegacy::OnComponentAdded<CircleCollider2DComponentH2M>(EntityH2M entity, CircleCollider2DComponentH2M& component)
+	void SceneLegacy::OnComponentAdded<CircleCollider2DComponentLegacy>(EntityLegacy entity, CircleCollider2DComponentLegacy& component)
 	{
 	}
 }

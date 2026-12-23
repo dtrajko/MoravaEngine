@@ -2,9 +2,9 @@
 
 #include "Scene/SceneDX11.h"
 
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 #include "H2M/Renderer/Texture.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 #include "Core/Application.h"
 #include "Core/Input.h"
@@ -120,7 +120,7 @@ bool SceneDX11::OnKeyPressed(H2M::KeyPressedEvent& e)
     return false;
 }
 
-void SceneDX11::OnEntitySelected(H2M::EntityH2M entity)
+void SceneDX11::OnEntitySelected(H2M::EntityLegacy entity)
 {
 }
 

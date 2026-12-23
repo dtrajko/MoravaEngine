@@ -4,7 +4,7 @@
 #include "H2M/Core/Ref.h"
 #include "Core/EnginePaths.h"
 #include "H2M/Renderer/ShaderMaterial.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/Texture.h"
 
 #include <array>
@@ -230,9 +230,9 @@ public:
 	// is recorded: beforeMapChange runs once before the first descriptor write (to wait for frames in flight).
 	// Returns whether a map changed.
 	static bool ResolveVariants(const std::function<void()>& beforeMapChange);
-	// The library's material for one of a model's own materials (index into ModelH2M::GetMaterials), imported if needed: a
+	// The library's material for one of a model's own materials (index into Model::GetMaterials), imported if needed: a
 	// material imported from (or saved from) the same model file and index is reused. The Default material for a bad index.
-	static H2M::Ref<Material> ImportModelMaterial(H2M::Ref<H2M::ModelH2M> model, uint32_t index);
+	static H2M::Ref<Material> ImportModelMaterial(H2M::Ref<H2M::Model> model, uint32_t index);
 	// The fallback for meshes whose model has no material for them (created on first use)
 	static H2M::Ref<Material> GetDefaultMaterial();
 

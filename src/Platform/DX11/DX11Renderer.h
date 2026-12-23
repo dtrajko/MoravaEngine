@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "H2M/Renderer/CameraH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Camera.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/RendererAPI.h"
 
 #include "DX11Texture2D.h"
@@ -44,8 +44,8 @@ public:
 
 	virtual void SetSceneEnvironment(H2M::Ref<H2M::Environment> environment, H2M::Ref<H2M::Image2D> shadow) override;
 
-	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
-	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ModelH2M> mesh, const glm::mat4& transform) override;
+	virtual void RenderMesh(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform) override;
+	virtual void RenderMeshWithoutMaterial(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::Model> mesh, const glm::mat4& transform) override;
 	virtual void RenderQuad(H2M::Ref<H2M::Pipeline> pipeline, H2M::Ref<H2M::ShaderMaterial> material, const glm::mat4& transform) override;
 
 	virtual void DrawIndexed(uint32_t indexCount, H2M::PrimitiveType type, bool depthTest = true) override;
@@ -59,7 +59,7 @@ public:
 
 	static void Update();
 
-	static void Draw(H2M::CameraH2M* camera); // TODO: there should be no parameters
+	static void Draw(H2M::Camera* camera); // TODO: there should be no parameters
 	static void OnResize(uint32_t width, uint32_t height);
 
 	static void SubmitMesh(RenderObject renderObject);
@@ -77,8 +77,8 @@ public:
 	static void ResizeViewport(glm::vec2 viewportPanelSize, H2M::Ref<MoravaFramebuffer> renderFramebuffer);
 	static void DisplaySubmeshMaterialSelector(bool* p_open);
 
-	static void SelectEntity(H2M::EntityH2M e);
-	static void OnEntityDeleted(H2M::EntityH2M e);
+	static void SelectEntity(H2M::EntityLegacy e);
+	static void OnEntityDeleted(H2M::EntityLegacy e);
 
 	static uint32_t GetViewportWidth();
 	static uint32_t GetViewportHeight();
@@ -97,8 +97,8 @@ public:
 	static void DrawTriangleStrip(uint32_t vertexCount, uint32_t startVertexIndex);
 
 	// we split DX11Renderer::Draw() to 2 stages
-	static void DrawToFramebuffer(H2M::CameraH2M* camera);
-	static void DrawToScreen(H2M::CameraH2M* camera);
+	static void DrawToFramebuffer(H2M::Camera* camera);
+	static void DrawToScreen(H2M::Camera* camera);
 
 	// helper methods
 	static void CreateCube();

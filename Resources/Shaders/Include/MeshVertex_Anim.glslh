@@ -13,7 +13,7 @@ layout(location = 6) in vec4 a_BoneWeights;
 #include "MeshVertexOutput.glslh"
 #include "MeshVertexMotion.glslh"
 
-// Set 2, per object: final bone matrices of the current animation frame (ModelH2M::GetBoneTransforms), updated every frame,
+// Set 2, per object: final bone matrices of the current animation frame (Model::GetBoneTransforms), updated every frame,
 // then the previous frame's (for the motion vectors). The other skinned shaders (shadows, editor overlays) bind the same
 // buffer and declare only the first array.
 const int MAX_BONES = 128;

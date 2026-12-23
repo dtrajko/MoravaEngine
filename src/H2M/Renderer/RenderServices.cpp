@@ -473,7 +473,7 @@ namespace H2M
 		 **** END the old version of the method ****/
 	}
 
-	void RenderServices::SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<MaterialInstance> overrideMaterial)
+	void RenderServices::SubmitMesh(Ref<Model> mesh, const glm::mat4& transform, Ref<MaterialInstance> overrideMaterial)
 	{
 		// auto material = overrideMaterial ? overrideMaterial : mesh->GetMaterialInstance();
 		// auto shader = material->GetShader();
@@ -483,7 +483,7 @@ namespace H2M
 		mesh->GetIndexBuffer()->Bind();
 
 		auto& materials = mesh->GetMaterials();
-		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshPart> submesh : mesh->GetMeshes())
 		{
 			// Material
 			// The callers pass ShaderMaterial overrides (converted to the parameter type on the way in)
@@ -519,13 +519,13 @@ namespace H2M
 		}
 	}
 
-	void RenderServices::SubmitMeshWithShader(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<Shader> shader)
+	void RenderServices::SubmitMeshWithShader(Ref<Model> mesh, const glm::mat4& transform, Ref<Shader> shader)
 	{
 		mesh->GetVertexBuffer()->Bind();
 		mesh->GetPipeline()->Bind();
 		mesh->GetIndexBuffer()->Bind();
 
-		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshPart> submesh : mesh->GetMeshes())
 		{
 			if (mesh->IsAnimated())
 			{
@@ -542,9 +542,9 @@ namespace H2M
 		}
 	}
 
-	void RenderServices::DrawAABB(Ref<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color)
+	void RenderServices::DrawAABB(Ref<Model> mesh, const glm::mat4& transform, const glm::vec4& color)
 	{
-		for (Ref<MeshH2M> submesh : mesh->GetMeshes())
+		for (Ref<MeshPart> submesh : mesh->GetMeshes())
 		{
 			auto& aabb = submesh->BoundingBox;
 			auto aabbTransform = transform * submesh->Transform;
@@ -681,14 +681,14 @@ namespace H2M
 		s_RendererAPI->EndFrame();
 	}
 
-	void RenderServices::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void RenderServices::RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform)
 	{
 		s_RendererAPI->RenderMeshWithoutMaterial(pipeline, mesh, transform);
 	}
 
 #endif
 
-	void RenderServices::RenderMesh(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void RenderServices::RenderMesh(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform)
 	{
 		s_RendererAPI->RenderMesh(pipeline, mesh, transform);
 	}

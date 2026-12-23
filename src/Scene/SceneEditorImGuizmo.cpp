@@ -1335,7 +1335,7 @@ void SceneEditorImGuizmo::UpdateImGui(float timestep, Window* mainWindow)
     // Mesh Hierarchy / Mesh Debug
     for (auto& object : m_SceneObjects) {
         if (m_AnimPBRMeshes.find(object->m_TypeID) != m_AnimPBRMeshes.end()) { // is it a animated PBR mesh?
-            ((H2M::ModelH2M*)object->mesh)->OnImGuiRender();
+            ((H2M::Model*)object->mesh)->OnImGuiRender();
         }
     }
 
@@ -1887,7 +1887,7 @@ Mesh* SceneEditorImGuizmo::CreateNewMesh(int meshTypeID, glm::vec3 scale, std::s
         *name = "drone";
         break;
     case MESH_TYPE_M1911:
-        mesh = new H2M::ModelH2M(MODELS_DIR "/M1911/m1911.fbx", H2M::Ref<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
+        mesh = new H2M::Model(MODELS_DIR "/M1911/m1911.fbx", H2M::Ref<MoravaShader>(RendererBasic::GetShaders()["hybrid_anim_pbr"]), (*ResourceManager::GetMaterials())["M1911"], true);
         *name = "M1911";
         break;
     default:
@@ -2377,7 +2377,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
 
     m_MaterialWorkflowPBR->BindTextures(m_SamplerSlots["irradiance"]);
 
-    H2M::ModelH2M* meshAnimPBR = (H2M::ModelH2M*)sceneObject->mesh;
+    H2M::Model* meshAnimPBR = (H2M::Model*)sceneObject->mesh;
 
     float deltaTime = Timer::Get()->GetDeltaTime();
     meshAnimPBR->OnUpdate(deltaTime);
@@ -2389,7 +2389,7 @@ void SceneEditorImGuizmo::SetUniformsShaderHybridAnimPBR(H2M::Ref<MoravaShader> 
     auto& materials = meshAnimPBR->GetMaterials();
 
     int submeshIndex = 0;
-    for (H2M::Ref<H2M::MeshH2M> submesh : meshAnimPBR->GetMeshes())
+    for (H2M::Ref<H2M::MeshPart> submesh : meshAnimPBR->GetMeshes())
     {
         // Material
         auto material = materials[submesh->MaterialIndex];

@@ -2,8 +2,8 @@
 
 #include "Core/CpuStats.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneData.h"
 
 #include "Audio/AudioEngine.h"
 
@@ -23,7 +23,7 @@
 #include <system_error>
 
 
-void GameSystems::Begin(EnvMapVulkanScene* scene, InputSystem* input)
+void GameSystems::Begin(Scene* scene, InputSystem* input)
 {
 	m_Scene = scene;
 	m_Input = input;
@@ -149,16 +149,16 @@ bool GameSystems::TakeSceneLoad(std::string& path)
 // The textures the scene's UI images (hidden ones too) and particle emitters name, before they are first drawn: the first
 // shot's flash or the first hit's red edge loaded its texture in the middle of the fight, 10 to 20 ms in one frame. What only
 // the scripts name they load themselves (C#: Assets.PreloadTexture)
-static void PreloadTextures(const EnvMapVulkanScene& scene)
+static void PreloadTextures(const Scene& scene)
 {
-	scene.Each<UIImageComponent>([](EnvMapVulkanEntityID, const UIImageComponent& image)
+	scene.Each<UIImageComponent>([](EntityID, const UIImageComponent& image)
 	{
 		if (!image.Texture.empty())
 		{
 			ResourceManager::LoadTexture2D_H2M(image.Texture, false); // as UILayout
 		}
 	});
-	scene.Each<ParticleEmitterComponent>([](EnvMapVulkanEntityID, const ParticleEmitterComponent& emitter)
+	scene.Each<ParticleEmitterComponent>([](EntityID, const ParticleEmitterComponent& emitter)
 	{
 		if (!emitter.Settings.Texture.empty())
 		{
@@ -232,7 +232,7 @@ void GameSystems::Start(bool keepClock)
 			}
 		}
 
-		m_Scene->Each<InputTestComponent>([](EnvMapVulkanEntityID, InputTestComponent& test)
+		m_Scene->Each<InputTestComponent>([](EntityID, InputTestComponent& test)
 		{
 			test.Started = false;
 			test.VerticalSpeed = 0.0f;
@@ -330,10 +330,10 @@ InputMap GameSystems::LoadInputMap()
 }
 
 // Forward and right on the ground, as the scene's camera sees it (its turn around the vertical axis: 0 looks along -Z)
-static void GetCameraGroundAxes(EnvMapVulkanScene& scene, glm::vec3& forward, glm::vec3& right)
+static void GetCameraGroundAxes(Scene& scene, glm::vec3& forward, glm::vec3& right)
 {
 	float yaw = 0.0f;
-	const EnvMapVulkanEntityID camera = EnvMapVulkanSceneData::FindPrimaryCamera(scene);
+	const EntityID camera = SceneData::FindPrimaryCamera(scene);
 	if (camera != NoEntity)
 	{
 		yaw = glm::radians(scene.Get<TransformComponent>(camera).Rotation.y);
@@ -368,7 +368,7 @@ void GameSystems::DrivePlayerVehicles()
 	}
 	input.Steer = map.Find("Steer") ? value("Steer", nullptr, 0) : value("Move", nullptr, 0);
 	input.Handbrake = value("Handbrake", "Jump", 0);
-	m_Scene->Each<VehicleComponent>([&](EnvMapVulkanEntityID entity, VehicleComponent& vehicle)
+	m_Scene->Each<VehicleComponent>([&](EntityID entity, VehicleComponent& vehicle)
 	{
 		if (vehicle.Controls == VehicleComponent::ControlMode::Player)
 		{
@@ -398,7 +398,7 @@ void GameSystems::FixedUpdate(float fixedStep)
 		glm::vec3 forward, right;
 		GetCameraGroundAxes(*m_Scene, forward, right);
 
-		m_Scene->Each<InputTestComponent, TransformComponent>([&](EnvMapVulkanEntityID entity, InputTestComponent& test, TransformComponent& transform)
+		m_Scene->Each<InputTestComponent, TransformComponent>([&](EntityID entity, InputTestComponent& test, TransformComponent& transform)
 		{
 			// A character: the input says how it wants to move, physics where it can (walls, slopes, steps, the ground)
 			ScenePhysics::CharacterState character;
@@ -519,7 +519,7 @@ void GameSystems::Update(float frameTime, float unscaledFrameTime, float alpha)
 		lookAction->Bindings[look.Binding].Source == InputBindingSource::MouseDelta;
 	const float turn = (lookByMouse && !m_Input->IsMouseCaptured()) ? 0.0f : look.Value.x;
 	bool captureMouse = false;
-	m_Scene->Each<InputTestComponent, TransformComponent>([&](EnvMapVulkanEntityID, InputTestComponent& test, TransformComponent& transform)
+	m_Scene->Each<InputTestComponent, TransformComponent>([&](EntityID, InputTestComponent& test, TransformComponent& transform)
 	{
 		transform.Rotation.y -= turn * test.TurnSpeed * frameTime; // right: clockwise, seen from above
 		captureMouse |= test.CaptureMouse;

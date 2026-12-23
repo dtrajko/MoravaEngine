@@ -13,7 +13,7 @@
 /**
  * Skeletal animation apart from the model that shows it (docs/engine/Game_Engine_Runtime_Guide.html, 6.4): a clip is
  * sampled at a time into a pose, two poses are blended, and a pose becomes the bone matrices the skinning shaders read.
- * ModelH2M plays its own clips with it (the Inspector's Animation section), the animator (SceneAnimation) its states'.
+ * Model plays its own clips with it (the Inspector's Animation section), the animator (SceneAnimation) its states'.
  *
  * The skeleton is the model file's node tree; a clip keys nodes by name, so a clip from another file of the same rig (a
  * character's idle.dae next to its walking.dae, as Mixamo exports them) drives the same skeleton. Times are in seconds.
@@ -99,7 +99,7 @@ public:
 
 	const std::string& GetName() const { return m_Name; }
 	float GetDuration() const { return m_Duration; } // seconds
-	float GetTicksPerSecond() const { return m_TicksPerSecond; } // the file's: ModelH2M's times are in ticks
+	float GetTicksPerSecond() const { return m_TicksPerSecond; } // the file's: Model's times are in ticks
 	const std::vector<Channel>& GetChannels() const { return m_Channels; }
 
 	// To make a clip: the import, a cooked file, tests

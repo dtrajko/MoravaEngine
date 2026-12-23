@@ -3,7 +3,7 @@
 #include "AudioBus.h"
 #include "RoomAcoustics.h"
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include <glm/glm.hpp>
 
@@ -14,7 +14,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 class RoomReverbNode;
 class ScenePhysics;
 struct ma_sound;
@@ -40,21 +40,21 @@ public:
 	SceneAudio(const SceneAudio&) = delete;
 	SceneAudio& operator=(const SceneAudio&) = delete;
 
-	void Start(EnvMapVulkanScene& scene, const ScenePhysics* physics); // physics: the walls (nullptr: none)
+	void Start(Scene& scene, const ScenePhysics* physics); // physics: the walls (nullptr: none)
 	// Entities new in the running game (a prefab placed, 6.2): their sounds, the Play on Start ones playing
-	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
+	void AddEntities(const std::vector<EntityID>& entities);
 	void Update(float frameTime);
 	void Stop();
 	bool IsRunning() const { return m_Scene != nullptr; }
 
 	// The entity's sound (its AudioSourceComponent): false when it has none, or its clip couldn't be loaded. Play starts
 	// it from the beginning, or goes on where Pause left it
-	bool Play(EnvMapVulkanEntityID entity);
-	bool Pause(EnvMapVulkanEntityID entity);
-	bool StopSound(EnvMapVulkanEntityID entity); // and back to its beginning
-	bool IsPlaying(EnvMapVulkanEntityID entity) const;
+	bool Play(EntityID entity);
+	bool Pause(EntityID entity);
+	bool StopSound(EntityID entity); // and back to its beginning
+	bool IsPlaying(EntityID entity) const;
 	// The component's Volume, Pitch and Loop changed (by a script, or in the Inspector during Play): the sound takes them
-	bool ApplySettings(EnvMapVulkanEntityID entity);
+	bool ApplySettings(EntityID entity);
 
 	// A sound played once and forgotten: at a place in the world (position) or everywhere (nullptr). False (logged once
 	// per clip) when the clip can't be loaded. At most MaxOneShots at once: the oldest stops for a new one. At a place:
@@ -68,7 +68,7 @@ public:
 		uint32_t Playing = 0;       // of them, playing now
 		uint32_t OneShots = 0;      // playing now
 		uint32_t Clips = 0;         // files loaded
-		EnvMapVulkanEntityID Listener = NoEntity;
+		EntityID Listener = NoEntity;
 		uint32_t Muffled = 0;       // sounds playing behind something
 		uint32_t Rays = 0;          // cast for the rooms' sound in the last frame
 	};
@@ -78,7 +78,7 @@ public:
 	// now), and an entity's sound's as it is heard (with the listener's Occlusion)
 	const RoomAcoustics::Room& GetRoom() const { return m_Room.GetRoom(); }
 	float MeasureMuffling(const glm::vec3& position) const;
-	float GetMuffling(EnvMapVulkanEntityID entity) const;
+	float GetMuffling(EntityID entity) const;
 
 private:
 	struct EntitySound;
@@ -92,12 +92,12 @@ private:
 	RoomAcoustics::Ray GetRay() const;
 	float GetHeardMuffling(const glm::vec3& position) const; // MeasureMuffling by the listener's Occlusion
 
-	EnvMapVulkanScene* m_Scene = nullptr;
-	std::map<EnvMapVulkanEntityID, std::unique_ptr<EntitySound>> m_Sounds;
+	Scene* m_Scene = nullptr;
+	std::map<EntityID, std::unique_ptr<EntitySound>> m_Sounds;
 	std::vector<std::unique_ptr<OneShot>> m_OneShots;
 	std::map<std::string, std::unique_ptr<ma_sound>> m_Clips; // by file: never played, the copies share its data
 	std::vector<std::string> m_ReportedClips; // logged once
-	EnvMapVulkanEntityID m_Listener = NoEntity;
+	EntityID m_Listener = NoEntity;
 	glm::vec3 m_ListenerPosition = glm::vec3(0.0f);
 	bool m_ListenerPlaced = false;
 

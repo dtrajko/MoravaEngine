@@ -10,7 +10,7 @@
 
 namespace H2M {
 
-	struct Environment : public AssetH2M
+	struct Environment : public Asset
 	{
 		std::string FilePath;
 		Ref<TextureCube> RadianceMap;
@@ -23,8 +23,8 @@ namespace H2M {
 			: FilePath(filePath), RadianceMap(radianceMap), IrradianceMap(irradianceMap) {}
 
 		static Environment Load(const std::string& filepath);
-		static AssetTypeH2M GetStaticType() { return AssetTypeH2M::EnvMap; }
-		virtual AssetTypeH2M GetAssetType() const override { return GetStaticType(); }
+		static AssetTypeLegacy GetStaticType() { return AssetTypeLegacy::EnvMap; }
+		virtual AssetTypeLegacy GetAssetType() const override { return GetStaticType(); }
 
 	};
 

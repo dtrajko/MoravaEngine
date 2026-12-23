@@ -5,12 +5,12 @@
 
 #include "Core/Application.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Game/GameLoop.h"
 #include "Game/GameSystems.h"
 
-#include "H2M/Renderer/ModelH2M.h" // the scene's components hold models
+#include "H2M/Renderer/Model.h" // the scene's components hold models
 
 #include "Scripting/ScriptHost.h"
 
@@ -21,7 +21,7 @@
 #include <cstdio>
 
 
-DebugOverlayGame DebugOverlayGame::Gather(const GameLoop& loop, GameSystems& systems, const EnvMapVulkanScene& scene, const std::string& sceneName)
+DebugOverlayGame DebugOverlayGame::Gather(const GameLoop& loop, GameSystems& systems, const Scene& scene, const std::string& sceneName)
 {
 	DebugOverlayGame game;
 	game.SceneName = sceneName;

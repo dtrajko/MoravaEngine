@@ -166,8 +166,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#r44c-built">R4.4c as built</a>), merged: no Vulkan is left in the renderer, and R is complete. H, the
   renames, in five PRs: H1 (the old classes give up the plain names) built 2026-12-22 on branch <code>rename-h1</code>
   (<a href="#h1-built">H1 as built</a>), merged; H2 (the core and the macros, <a href="#h2-built">as built</a>), merged;
-  H3 (the renderer and its folder) built 2026-12-22 on branch <code>rename-h3</code> (<a href="#h3-built">H3 as
-  built</a>); then H4 (the scene, its components, the models) and H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
+  H3 (the renderer and its folder, <a href="#h3-built">as built</a>), merged; H4 (the scene, its components, the models)
+  built 2026-12-23 on branch <code>rename-h4</code> (<a href="#h4-built">H4 as built</a>); then H5, then <a href="#phase-w0">W0</a> (the browser spike), then W1.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -212,6 +212,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
     <li class="sub2"><a href="#h2-built">H2 the core and the macros</a></li>
     <li class="sub2"><a href="#h3-built">H3 the renderer and its folder</a></li>
+    <li class="sub2"><a href="#h4-built">H4 the scene, the components and the models</a></li>
     <li><a href="#checks">7. How each phase is checked</a></li>
     <li><a href="#risks">8. Risks and open questions</a></li>
   </ol>
@@ -1371,7 +1372,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <code>Asset</code>, <code>Project</code>, <code>ImGui</code> to <code>src/Assets</code>, <code>src/Project</code>,
     <code>src/ImGui</code>), and what nothing uses stays where it is: the folder is renamed <code>src/Legacy</code> (with
     Hazel's editor panels and the two old C# projects, <code>Hazel-ScriptCore</code> and <code>ExampleApp</code>, which no
-    build makes). The PRs: H1 the
+    build makes). One folder for all the old code (the user, 2026-12-22): in H5 <code>src/Editor_Legacy</code> becomes
+    <code>src/Legacy/Editor</code> (with Hazel's panels) and <code>src/Renderer_Legacy</code> <code>src/Legacy/Renderer</code>;
+    the folders only the OpenGL scenes use (<code>Deferred</code>, <code>SSAO</code>, <code>LearnOpenGL</code>...) maybe
+    later, on their own. The PRs: H1 the
     Legacy renames that free the plain names and the removals; H2 the core and the macros; H3 the renderer and its folder;
     H4 the scene, the components and the models; H5 the editor, the platform layer and the namespace. The rest of the
     table (the other collisions of the <a href="../engine/H2M_Rename_Inventory.md">inventory</a> and the other
@@ -1494,6 +1498,40 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>vulkan-free-check.sh</code> (89 files); synchronization validation without messages (the editor, the
         player in two scenes); the Outpost test (only the 14 checks that fail on master fail); the Racing lap (14.816 to
         14.866 s at its first checkpoint from run to run, as the frames fall).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="h4-built"><b>As built: H4 (2026-12-23, branch rename-h4) <a class="permalink" href="#h4-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The scene is in <code>src/Scene</code></b>, from <code>src/EnvMapVulkan</code>, without the prefix:
+        <code>EnvMapVulkanScene</code> <code>Scene</code>, <code>EnvMapVulkanEntityID</code> <code>EntityID</code>,
+        <code>SceneData</code>, <code>SceneLoader</code>, <code>SceneSerializer</code>, <code>Prefab</code>
+        and <code>Components.h</code>. Only the editor's layers (<code>EditorLayer</code>, <code>ImGuiLayer</code>) are left
+        in <code>src/EnvMapVulkan</code>, for H5.</li>
+      <li><b>The models and the cameras</b> (in <code>src/H2M</code>'s folders until H5): <code>ModelH2M</code>
+        <code>Model</code>, <code>MeshH2M</code> <code>MeshPart</code>, <code>VertexH2M</code> <code>Vertex</code>,
+        <code>TriangleH2M</code> <code>Triangle</code>; the cameras' base <code>CameraH2M</code> <code>Camera</code>,
+        <code>SceneCameraH2M</code> <code>SceneCamera</code>, and the editor's free-look camera, <code>Camera</code> before,
+        <code>FlyCamera</code>; <code>EditorCameraH2M</code> <code>EditorCameraLegacy</code>.</li>
+      <li><b>The assets' base</b>, which the textures in use derive from: <code>AssetH2M</code> <code>Asset</code>,
+        <code>AssetHandle</code>, <code>AssetFlag</code>, <code>AssetMetadata</code>; its list of types
+        <code>AssetTypeLegacy</code> (<code>AssetType</code> is the project's, <code>Project/AssetRegistry.h</code>).</li>
+      <li><b>Hazel's scene</b>: <code>EntityLegacy</code>, <code>ScriptableEntityLegacy</code>,
+        <code>SceneSerializerLegacy</code>, <code>LightEnvironmentLegacy</code>, <code>SceneLightLegacy</code>, its 17
+        components <code>...ComponentLegacy</code>. Its two other lights are <code>SceneDirectionalLightLegacy</code> and
+        <code>ScenePointLightLegacy</code>: <code>DirectionalLightLegacy</code> and <code>PointLightLegacy</code> are
+        <code>src/Light</code>'s, and would clash when the namespace goes.</li>
+      <li><b>Builds and checks</b>: <code>src/Scene</code> now holds the scene (the core's, Vulkan builds only) beside the
+        application's modes (the editor's): <code>CMakeLists.txt</code> names both, as <code>gcc-check.sh</code> and
+        <code>vulkan-free-check.sh</code> do. New: <code>Tools/Testing/gcc-check-changed.sh</code>, GCC on all of a branch's
+        changed sources at once, from a mirror on WSL's own disk: 138 compiles in a little over a minute (H2's 202 sources: about 18).</li>
+      <li><b>By hand after the tool</b> (the list: <code>Tools/Refactoring/Renames/H4.txt</code>): a <code>case Camera:</code>
+        and the conversion operators returning a member <code>Camera</code>, which it took for the class; six members named as
+        their type, qualified for GCC.</li>
+      <li><b>Checked</b>: built for Vulkan, OpenGL and DirectX 11 (its link too, this time); GCC (103 changed sources, 138
+        compiles for Vulkan and OpenGL); <code>vulkan-free-check.sh</code> (89 files); synchronization validation without
+        messages (the editor in Old_Stove_Corner, the player in Bob_Lamp_Gladiator and Sample's Level2); the Outpost test
+        section by section (only the 14 checks that fail on master fail) and the Racing lap (14.816 s at its first
+        checkpoint).</li>
     </ul>
   </div>
 </section>

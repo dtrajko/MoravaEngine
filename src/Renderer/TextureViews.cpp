@@ -1,11 +1,11 @@
 #include "TextureViews.h"
 
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 #include "Core/Log.h"
 #include "Profiler.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneData.h"
 #include "Upload.h"
 #include "Water.h"
 
@@ -149,7 +149,7 @@ void TextureViews::DestroyView(View& view)
 	view.RenderTexture = nullptr;
 }
 
-void TextureViews::Update(const EnvMapVulkanScene& scene, const FrameInputs& inputs)
+void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 {
 	m_Exposure = inputs.Exposure;
 	m_HuePreservation = inputs.HuePreservation;
@@ -159,7 +159,7 @@ void TextureViews::Update(const EnvMapVulkanScene& scene, const FrameInputs& inp
 		view.Active = false;
 	}
 
-	scene.Each<CameraComponent>([&](EnvMapVulkanEntityID entity, const CameraComponent& lens)
+	scene.Each<CameraComponent>([&](EntityID entity, const CameraComponent& lens)
 	{
 		if (lens.Target.empty())
 		{
@@ -212,8 +212,8 @@ void TextureViews::Update(const EnvMapVulkanScene& scene, const FrameInputs& inp
 		View::Slot& slot = view.Slots[inputs.FrameSlot % view.Slots.size()];
 
 		// The camera as the game camera is placed (PlaceGameCamera), with the texture's aspect ratio
-		Camera camera;
-		EnvMapVulkanSceneData::PlaceGameCamera(camera, scene, entity);
+		FlyCamera camera;
+		SceneData::PlaceGameCamera(camera, scene, entity);
 		camera.SetViewportSize((float)view.Width, (float)view.Height);
 		// Vulkan's depth range, 0 to 1: the camera's own projection is OpenGL's (-1 to 1), whose nearer half Vulkan clips
 		// away, so it would draw nothing nearer than 2 near far / (near + far): near 0.05, far 1000 draws from 0.1 m, but
@@ -290,9 +290,9 @@ void TextureViews::Update(const EnvMapVulkanScene& scene, const FrameInputs& inp
 	}
 }
 
-std::vector<EnvMapVulkanEntityID> TextureViews::GetCameras() const
+std::vector<EntityID> TextureViews::GetCameras() const
 {
-	std::vector<EnvMapVulkanEntityID> cameras;
+	std::vector<EntityID> cameras;
 	for (const auto& [entity, view] : m_Views)
 	{
 		if (view.RenderTexture && view.Drawn && view.Enabled)
@@ -303,7 +303,7 @@ std::vector<EnvMapVulkanEntityID> TextureViews::GetCameras() const
 	return cameras;
 }
 
-std::string TextureViews::GetCameraLabel(EnvMapVulkanEntityID camera)
+std::string TextureViews::GetCameraLabel(EntityID camera)
 {
 	const std::string id = std::to_string(camera);
 	return "Camera #" + (id.size() > 6 ? id.substr(id.size() - 6) : id);

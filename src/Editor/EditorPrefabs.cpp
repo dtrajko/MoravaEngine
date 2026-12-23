@@ -5,9 +5,9 @@
 
 
 #include "Renderer/MaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanPrefab.h"
+#include "Scene/Prefab.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Project/Project.h"
 
@@ -30,25 +30,25 @@ namespace fs = std::filesystem;
 struct PendingPrefabOperation
 {
 	PrefabOperation Kind;
-	EnvMapVulkanEntityID Entity = NoEntity;
+	EntityID Entity = NoEntity;
 	std::string File;
 	std::optional<glm::vec3> Position; // Place: where (none: where the camera looks)
 };
 static std::vector<PendingPrefabOperation> s_PendingPrefabOperations;
 
-void RequestPrefabOperation(PrefabOperation kind, EnvMapVulkanEntityID entity, const std::string& file, std::optional<glm::vec3> position)
+void RequestPrefabOperation(PrefabOperation kind, EntityID entity, const std::string& file, std::optional<glm::vec3> position)
 {
 	s_PendingPrefabOperations.push_back({ kind, entity, file, position });
 }
 
 bool IsPrefabFile(const std::string& path)
 {
-	return fs::u8path(path).extension() == EnvMapVulkanSceneSerializer::PrefabExtension;
+	return fs::u8path(path).extension() == SceneSerializer::PrefabExtension;
 }
 
-EnvMapVulkanEntityID FindPrefabInstanceRoot(EnvMapVulkanEntityID entity)
+EntityID FindPrefabInstanceRoot(EntityID entity)
 {
-	for (EnvMapVulkanEntityID at = entity; at != NoEntity; at = s_Scene.GetParent(at))
+	for (EntityID at = entity; at != NoEntity; at = s_Scene.GetParent(at))
 	{
 		if (s_Scene.Has<PrefabComponent>(at))
 		{
@@ -61,7 +61,7 @@ EnvMapVulkanEntityID FindPrefabInstanceRoot(EnvMapVulkanEntityID entity)
 std::string GetPrefabsFolder()
 {
 	const Project* project = Project::GetOpen();
-	return project ? (fs::u8path(project->GetAssetFolder()) / EnvMapVulkanSceneSerializer::PrefabsFolder).generic_u8string() : std::string();
+	return project ? (fs::u8path(project->GetAssetFolder()) / SceneSerializer::PrefabsFolder).generic_u8string() : std::string();
 }
 
 std::string GetNewPrefabFile(const std::string& folder, const std::string& entityName)
@@ -69,15 +69,15 @@ std::string GetNewPrefabFile(const std::string& folder, const std::string& entit
 	// The entity's name as a file name (no spaces: MakeFileName), and a number when that file exists
 	const std::string base = MaterialLibrary::MakeFileName(entityName, "Prefab");
 	std::error_code error;
-	fs::path path = fs::u8path(folder) / (base + EnvMapVulkanSceneSerializer::PrefabExtension);
+	fs::path path = fs::u8path(folder) / (base + SceneSerializer::PrefabExtension);
 	for (int i = 2; fs::exists(path, error); i++)
 	{
-		path = fs::u8path(folder) / (base + "_" + std::to_string(i) + EnvMapVulkanSceneSerializer::PrefabExtension);
+		path = fs::u8path(folder) / (base + "_" + std::to_string(i) + SceneSerializer::PrefabExtension);
 	}
 	return path.generic_u8string();
 }
 
-void SaveAsPrefabWithDialog(EnvMapVulkanEntityID entity)
+void SaveAsPrefabWithDialog(EntityID entity)
 {
 	if (!s_Scene.Exists(entity))
 	{
@@ -98,21 +98,21 @@ void SaveAsPrefabWithDialog(EnvMapVulkanEntityID entity)
 
 // The instances of the prefab in the open scene that didn't change since they matched it take its new content; the ones
 // that did keep theirs. Returns how many were updated, and how many kept (keptChanged)
-static int UpdateUntouchedInstances(const std::string& file, EnvMapVulkanEntityID except, int& keptChanged)
+static int UpdateUntouchedInstances(const std::string& file, EntityID except, int& keptChanged)
 {
 	int updated = 0;
 	keptChanged = 0;
-	for (EnvMapVulkanEntityID instance : EnvMapVulkanPrefab::FindInstances(s_Scene, file))
+	for (EntityID instance : Prefab::FindInstances(s_Scene, file))
 	{
 		if (instance == except || !s_Scene.Exists(instance))
 		{
 			continue;
 		}
-		const EnvMapVulkanPrefab::InstanceState state = EnvMapVulkanPrefab::GetState(s_Scene, instance);
-		if (state == EnvMapVulkanPrefab::InstanceState::PrefabChanged)
+		const Prefab::InstanceState state = Prefab::GetState(s_Scene, instance);
+		if (state == Prefab::InstanceState::PrefabChanged)
 		{
 			std::string error;
-			if (EnvMapVulkanPrefab::Revert(s_Scene, instance, error) != NoEntity)
+			if (Prefab::Revert(s_Scene, instance, error) != NoEntity)
 			{
 				updated++;
 			}
@@ -121,7 +121,7 @@ static int UpdateUntouchedInstances(const std::string& file, EnvMapVulkanEntityI
 				Log::GetLogger()->error("Prefab: '{0}' could not be updated: {1}", s_Scene.Get<NameComponent>(instance).Name, error);
 			}
 		}
-		else if (state == EnvMapVulkanPrefab::InstanceState::BothChanged)
+		else if (state == Prefab::InstanceState::BothChanged)
 		{
 			keptChanged++;
 		}
@@ -154,7 +154,7 @@ void ProcessPrefabOperations()
 				{
 					break;
 				}
-				if (EnvMapVulkanPrefab::Save(s_Scene, operation.Entity, operation.File, error))
+				if (Prefab::Save(s_Scene, operation.Entity, operation.File, error))
 				{
 					Log::GetLogger()->info("Prefab '{0}' saved from '{1}'", operation.File, s_Scene.Get<NameComponent>(operation.Entity).Name);
 					ShowNotification("Prefab saved: " + fs::u8path(operation.File).filename().u8string());
@@ -167,7 +167,7 @@ void ProcessPrefabOperations()
 			}
 			case PrefabOperation::Place:
 			{
-				const EnvMapVulkanEntityID instance = EnvMapVulkanPrefab::Instantiate(s_Scene, operation.File, NoEntity, error);
+				const EntityID instance = Prefab::Instantiate(s_Scene, operation.File, NoEntity, error);
 				if (instance == NoEntity)
 				{
 					Log::GetLogger()->error("Prefab '{0}' could not be placed: {1}", operation.File, error);
@@ -187,7 +187,7 @@ void ProcessPrefabOperations()
 					break;
 				}
 				const std::string file = prefab->File;
-				if (!EnvMapVulkanPrefab::Save(s_Scene, operation.Entity, file, error))
+				if (!Prefab::Save(s_Scene, operation.Entity, file, error))
 				{
 					ShowNotification("The prefab could not be saved: " + error, true);
 					break;
@@ -209,7 +209,7 @@ void ProcessPrefabOperations()
 			}
 			case PrefabOperation::Revert:
 			{
-				if (EnvMapVulkanPrefab::Revert(s_Scene, operation.Entity, error) == NoEntity)
+				if (Prefab::Revert(s_Scene, operation.Entity, error) == NoEntity)
 				{
 					ShowNotification("The instance could not be reverted: " + error, true);
 				}
@@ -234,18 +234,18 @@ void CompletePrefabLinksOfOpenedScene()
 	// A link written by hand (no hashes: the level builder's, the menu's backdrop) is taken as matching the prefab as it
 	// is; a link from before assets had IDs gets the new hash. Bookkeeping only: the instances stay as they are, so the
 	// scene doesn't count as changed by it (it's done before the opened scene counts as saved)
-	s_Scene.Each<PrefabComponent>([&](EnvMapVulkanEntityID entity, PrefabComponent& prefab)
+	s_Scene.Each<PrefabComponent>([&](EntityID entity, PrefabComponent& prefab)
 	{
 		if (prefab.PrefabHash == 0 && prefab.InstanceHash == 0)
 		{
-			EnvMapVulkanPrefab::GetFileHash(prefab.File, prefab.PrefabHash);
-			prefab.InstanceHash = EnvMapVulkanPrefab::GetInstanceHash(s_Scene, entity);
+			Prefab::GetFileHash(prefab.File, prefab.PrefabHash);
+			prefab.InstanceHash = Prefab::GetInstanceHash(s_Scene, entity);
 		}
-		else if (prefab.HashVersion < 2 && EnvMapVulkanPrefab::GetInstanceHashBeforeAssetIDs(s_Scene, entity) == prefab.InstanceHash)
+		else if (prefab.HashVersion < 2 && Prefab::GetInstanceHashBeforeAssetIDs(s_Scene, entity) == prefab.InstanceHash)
 		{
 			// A scene from before assets had IDs: an instance unchanged by the old hash is unchanged by the new one (one
 			// changed keeps its old hash, which matches nothing, and stays changed)
-			prefab.InstanceHash = EnvMapVulkanPrefab::GetInstanceHash(s_Scene, entity);
+			prefab.InstanceHash = Prefab::GetInstanceHash(s_Scene, entity);
 		}
 		prefab.HashVersion = 2;
 	});
@@ -255,7 +255,7 @@ void UpdatePrefabInstancesOfOpenedScene()
 {
 	// Each prefab once: its instances that didn't change since they matched it take its new content
 	std::vector<std::string> files;
-	s_Scene.Each<PrefabComponent>([&](EnvMapVulkanEntityID, PrefabComponent& prefab)
+	s_Scene.Each<PrefabComponent>([&](EntityID, PrefabComponent& prefab)
 	{
 		const std::string file = ProjectPaths::Normalize(prefab.File);
 		if (std::find(files.begin(), files.end(), file) == files.end())
@@ -285,9 +285,9 @@ void UpdatePrefabInstancesOfOpenedScene()
 	}
 }
 
-void PrefabControls(EnvMapVulkanEntityID entity)
+void PrefabControls(EntityID entity)
 {
-	const EnvMapVulkanEntityID root = FindPrefabInstanceRoot(entity);
+	const EntityID root = FindPrefabInstanceRoot(entity);
 	if (root == NoEntity)
 	{
 		return;
@@ -309,7 +309,7 @@ void PrefabControls(EnvMapVulkanEntityID entity)
 		return;
 	}
 
-	const EnvMapVulkanPrefab::InstanceState state = EnvMapVulkanPrefab::GetState(s_Scene, root);
+	const Prefab::InstanceState state = Prefab::GetState(s_Scene, root);
 	ImGui::TextColored(ImVec4(0.45f, 0.75f, 1.0f, 1.0f), "Prefab: %s", fileName.c_str());
 	if (ImGui::IsItemHovered())
 	{
@@ -317,11 +317,11 @@ void PrefabControls(EnvMapVulkanEntityID entity)
 			prefab.File.c_str());
 	}
 	ImGui::SameLine();
-	const bool inSync = state == EnvMapVulkanPrefab::InstanceState::InSync;
-	ImGui::TextDisabled("(%s)", EnvMapVulkanPrefab::GetStateName(state));
+	const bool inSync = state == Prefab::InstanceState::InSync;
+	ImGui::TextDisabled("(%s)", Prefab::GetStateName(state));
 
 	ImGui::BeginDisabled(IsPlaying());
-	ImGui::BeginDisabled(state == EnvMapVulkanPrefab::InstanceState::FileMissing ? false : inSync);
+	ImGui::BeginDisabled(state == Prefab::InstanceState::FileMissing ? false : inSync);
 	if (ImGui::Button("Apply to Prefab"))
 	{
 		RequestPrefabOperation(PrefabOperation::Apply, root);
@@ -331,10 +331,10 @@ void PrefabControls(EnvMapVulkanEntityID entity)
 	{
 		ImGui::SetTooltip("Writes this instance to %s (its placement aside). The other instances in this scene that\n"
 			"didn't change take it; the ones that did keep their changes (their Revert takes the prefab).%s", fileName.c_str(),
-			state == EnvMapVulkanPrefab::InstanceState::BothChanged ? "\nThe prefab changed too: its changes are replaced by this instance's." : "");
+			state == Prefab::InstanceState::BothChanged ? "\nThe prefab changed too: its changes are replaced by this instance's." : "");
 	}
 	ImGui::SameLine();
-	ImGui::BeginDisabled(inSync || state == EnvMapVulkanPrefab::InstanceState::FileMissing);
+	ImGui::BeginDisabled(inSync || state == Prefab::InstanceState::FileMissing);
 	if (ImGui::Button("Revert"))
 	{
 		RequestPrefabOperation(PrefabOperation::Revert, root);

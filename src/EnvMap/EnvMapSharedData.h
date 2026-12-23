@@ -37,8 +37,8 @@ public:
 	static H2M::Ref<MoravaShader> s_ShaderHazelPBR; // currently used PBR shader, m_ShaderHazelPBR_Anim or m_ShaderHazelPBR_Static
 	static H2M::Ref<MoravaShader> s_ShaderOutline;
 
-	// static H2M::EntityH2M s_PointLightEntity; // temporary, for experimental use
-	// static H2M::EntityH2M s_SpotLightEntity;  // temporary, for experimental use
+	// static H2M::EntityLegacy s_PointLightEntity; // temporary, for experimental use
+	// static H2M::EntityLegacy s_SpotLightEntity;  // temporary, for experimental use
 
 	static H2M::Ref<OmniShadowMap> s_OmniShadowMapPointLight;
 	static H2M::Ref<OmniShadowMap> s_OmniShadowMapSpotLight;

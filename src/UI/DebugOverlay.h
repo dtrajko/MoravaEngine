@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-class EnvMapVulkanScene;
+class Scene;
 class GameLoop;
 class GameSystems;
 struct UIDrawList;
@@ -32,7 +32,7 @@ struct DebugOverlayGame
 	int32_t Collections = 0;   // garbage collections since startup
 	SceneAudio::Stats Audio;
 
-	static DebugOverlayGame Gather(const GameLoop& loop, GameSystems& systems, const EnvMapVulkanScene& scene, const std::string& sceneName);
+	static DebugOverlayGame Gather(const GameLoop& loop, GameSystems& systems, const Scene& scene, const std::string& sceneName);
 };
 
 // The renderer's numbers (Profiler: the last finished frame)

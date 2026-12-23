@@ -38,7 +38,7 @@ namespace Outpost
         public Entity? BigMap, BigMapView, BigMapPlayer, BigMapTitle, BigMapHint;
 
         // ---- The cut and the cameras: CameraHeight over the cut, seeing Depth meters below it
-        /// <summary>The cameras' tilt down: straight down (the yaw turns the picture: src/EnvMapVulkan/EnvMapVulkanSceneData.cpp, PlaceCamera).</summary>
+        /// <summary>The cameras' tilt down: straight down (the yaw turns the picture: src/Scene/SceneData.cpp, PlaceCamera).</summary>
         public const float Pitch = 90.0f;
         public float CutAbove = 1.6f;
         public float StoryHeight = 3.5f;

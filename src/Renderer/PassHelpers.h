@@ -127,7 +127,7 @@ namespace PassHelpers
 
 	// ---- Meshes (the shadow passes, the G-buffer prepass, the scene pass)
 
-	// The mesh vertices: ModelH2M's Vertex (locations 0 to 4: position, normal, tangent, binormal, texture coordinate) and
+	// The mesh vertices: Model's Vertex (locations 0 to 4: position, normal, tangent, binormal, texture coordinate) and
 	// AnimatedVertex (and 5, 6: the bone indices and weights)
 	enum class MeshVertex
 	{

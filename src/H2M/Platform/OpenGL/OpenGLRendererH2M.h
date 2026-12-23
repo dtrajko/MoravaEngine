@@ -30,8 +30,8 @@ namespace H2M
 
 		virtual void SetSceneEnvironment(Ref<Environment> environment, Ref<Image2D> shadow) override;
 
-		virtual void RenderMesh(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform) override;
-		virtual void RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform) override;
+		virtual void RenderMesh(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform) override;
+		virtual void RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform) override;
 		virtual void RenderQuad(Ref<Pipeline> pipeline, Ref<ShaderMaterial> material, const glm::mat4& transform) override;
 
 		virtual void DrawIndexed(uint32_t indexCount, PrimitiveType type, bool depthTest = true) override;

@@ -38,7 +38,7 @@ DRAW_CONSTANTS Uniforms
 {
 	float TextureLod;
 	float Rotation; // degrees around the vertical (Y) axis, same as EnvMapRotation in the PBR shaders
-	// The extracted sun (EnvMapVulkanLights.h, ExtractSun) on the skybox only (EnvironmentComponent::SunGlow): how much of
+	// The extracted sun (Lights.h, ExtractSun) on the skybox only (EnvironmentComponent::SunGlow): how much of
 	// the photo's glow around it is shown, 1 the photo as it is (and nothing below is drawn)
 	float SunGlow;
 	float SunDiscRadius; // radians

@@ -2,12 +2,12 @@
 
 #include "Bindings.h"
 #include "MaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/Scene.h"
+#include "Scene/SceneData.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/RenderServices.h"
 
 #include <glm/gtc/constants.hpp>
@@ -29,14 +29,14 @@ namespace TerrainRenderer
 	{
 		RHI::BindingSetHandle Set; // a material set (Bindings) of the layers' maps: made again when one changed
 		std::array<H2M::Ref<H2M::Texture2D>, BindingCount> Bound; // what each binding has (keeps the textures alive)
-		const H2M::ModelH2M* Model = nullptr;
+		const H2M::Model* Model = nullptr;
 		std::shared_ptr<const TerrainLods> Lods;
 		float LodTolerance = 1.0f;
 		Uniforms Values;
 		bool Seen = false; // in this frame's scene
 	};
-	static std::unordered_map<EnvMapVulkanEntityID, TerrainGPU> s_Terrains;
-	static std::unordered_map<const H2M::ModelH2M*, EnvMapVulkanEntityID> s_ByModel;
+	static std::unordered_map<EntityID, TerrainGPU> s_Terrains;
+	static std::unordered_map<const H2M::Model*, EntityID> s_ByModel;
 	static glm::vec3 s_ViewPosition = glm::vec3(0.0f);
 	static float s_DetailZoom = 1.0f; // the main view's distances' scale (SetViewPosition)
 
@@ -79,28 +79,28 @@ namespace TerrainRenderer
 	}
 
 	// A guide's place in the terrain's space (a terrain is only moved: its translation)
-	static glm::mat4 GuideTransform(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID terrainEntity, EnvMapVulkanEntityID guide)
+	static glm::mat4 GuideTransform(const Scene& scene, EntityID terrainEntity, EntityID guide)
 	{
 		glm::mat4 transform = scene.GetWorldTransform(guide);
 		transform[3] -= glm::vec4(glm::vec3(scene.GetWorldTransform(terrainEntity)[3]), 0.0f);
 		return transform;
 	}
 
-	uint64_t GetGuidesHash(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const TerrainComponent& terrain)
+	uint64_t GetGuidesHash(const Scene& scene, EntityID entity, const TerrainComponent& terrain)
 	{
 		uint64_t hash = 14695981039346656037ull;
 		bool any = false;
-		for (EnvMapVulkanEntityID guide : terrain.Guides)
+		for (EntityID guide : terrain.Guides)
 		{
-			H2M::Ref<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::Ref<H2M::ModelH2M>();
+			H2M::Ref<H2M::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				SceneData::GetModel(scene, guide) : H2M::Ref<H2M::Model>();
 			if (!model)
 			{
 				continue; // gone, or not a model: nothing to follow
 			}
 			any = true;
 			const glm::mat4 transform = GuideTransform(scene, entity, guide);
-			const H2M::ModelH2M* raw = model.Raw();
+			const H2M::Model* raw = model.Raw();
 			const size_t meshes = model->GetMeshes().size();
 			hash = MixHash(hash, &guide, sizeof(guide));
 			hash = MixHash(hash, &raw, sizeof(raw));
@@ -112,14 +112,14 @@ namespace TerrainRenderer
 		return any ? (hash == 0 ? 1 : hash) : 0;
 	}
 
-	TerrainGuides GatherGuides(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, const TerrainComponent& terrain)
+	TerrainGuides GatherGuides(const Scene& scene, EntityID entity, const TerrainComponent& terrain)
 	{
 		TerrainGuides guides;
 		guides.Hash = GetGuidesHash(scene, entity, terrain);
-		for (EnvMapVulkanEntityID guide : terrain.Guides)
+		for (EntityID guide : terrain.Guides)
 		{
-			H2M::Ref<H2M::ModelH2M> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
-				EnvMapVulkanSceneData::GetModel(scene, guide) : H2M::Ref<H2M::ModelH2M>();
+			H2M::Ref<H2M::Model> model = scene.Exists(guide) && scene.Has<ModelComponent>(guide) ?
+				SceneData::GetModel(scene, guide) : H2M::Ref<H2M::Model>();
 			if (!model)
 			{
 				continue;
@@ -129,8 +129,8 @@ namespace TerrainRenderer
 			for (uint32_t m = 0; m < (uint32_t)meshes.size(); m++)
 			{
 				// Each mesh where it is drawn (as physics makes a mesh collider of it)
-				const glm::mat4 transform = EnvMapVulkanSceneData::GetMeshTransform(model, meshes[m], guideTransform);
-				for (const H2M::TriangleH2M& triangle : model->GetTriangleCache(m))
+				const glm::mat4 transform = SceneData::GetMeshTransform(model, meshes[m], guideTransform);
+				for (const H2M::Triangle& triangle : model->GetTriangleCache(m))
 				{
 					guides.Triangles.push_back({ glm::vec3(transform * glm::vec4(triangle.V0.Position, 1.0f)),
 						glm::vec3(transform * glm::vec4(triangle.V1.Position, 1.0f)), glm::vec3(transform * glm::vec4(triangle.V2.Position, 1.0f)) });
@@ -195,7 +195,7 @@ namespace TerrainRenderer
 		return entry.Map;
 	}
 
-	bool UpdateHeights(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, TerrainComponent& terrain)
+	bool UpdateHeights(const Scene& scene, EntityID entity, TerrainComponent& terrain)
 	{
 		const std::shared_ptr<const TerrainHeightMap> map = terrain.Settings.HeightMap.empty() ? nullptr :
 			GetHeightMap(terrain.Settings.HeightMap, scene.Get<NameComponent>(entity).Name);
@@ -219,7 +219,7 @@ namespace TerrainRenderer
 	}
 
 	// The heights and the chunks the settings ask for
-	static void Generate(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity, TerrainComponent& terrain, const std::string& name)
+	static void Generate(const Scene& scene, EntityID entity, TerrainComponent& terrain, const std::string& name)
 	{
 		UpdateHeights(scene, entity, terrain);
 		// The chunks of these heights (physics may have made them again first: a game starts before its first frame)
@@ -237,7 +237,7 @@ namespace TerrainRenderer
 		}
 		const size_t chunks = data.Meshes.size(), vertices = data.StaticVertices.size(), levelTriangles = data.Indices.size() - triangles;
 		terrain.Lods = lods;
-		terrain.Model = H2M::Ref<H2M::ModelH2M>::Create("Terrain '" + name + "'", std::move(data));
+		terrain.Model = H2M::Ref<H2M::Model>::Create("Terrain '" + name + "'", std::move(data));
 		terrain.ModelShapeHash = terrain.Heights->ShapeHash;
 		const float meshMilliseconds = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - start).count();
 		const glm::vec2 flat = terrain.Settings.FlatCenter;
@@ -252,7 +252,7 @@ namespace TerrainRenderer
 		return material ? material->Get<float>(name) : 0.0f;
 	}
 
-	void Update(EnvMapVulkanScene& scene)
+	void Update(Scene& scene)
 	{
 		for (auto& [entity, gpu] : s_Terrains)
 		{
@@ -260,7 +260,7 @@ namespace TerrainRenderer
 		}
 		s_ByModel.clear();
 
-		scene.Each<TerrainComponent>([&](EnvMapVulkanEntityID entity, TerrainComponent& terrain)
+		scene.Each<TerrainComponent>([&](EntityID entity, TerrainComponent& terrain)
 		{
 			const std::string& name = scene.Get<NameComponent>(entity).Name;
 			Generate(scene, entity, terrain, name);
@@ -348,7 +348,7 @@ namespace TerrainRenderer
 		s_DetailZoom = glm::clamp(detailZoom, 0.01f, 100.0f);
 	}
 
-	bool ChooseChunk(const H2M::ModelH2M* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
+	bool ChooseChunk(const H2M::Model* model, size_t meshIndex, const glm::mat4& meshTransform, ChunkDraw& draw,
 		const glm::vec3* viewPosition, float toleranceScale)
 	{
 		auto entity = s_ByModel.find(model);
@@ -378,7 +378,7 @@ namespace TerrainRenderer
 		return true;
 	}
 
-	bool Find(const H2M::ModelH2M* model, RHI::BindingSet*& set, Uniforms& uniforms)
+	bool Find(const H2M::Model* model, RHI::BindingSet*& set, Uniforms& uniforms)
 	{
 		auto entity = s_ByModel.find(model);
 		if (entity == s_ByModel.end())

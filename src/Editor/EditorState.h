@@ -14,8 +14,8 @@
 
 #include "Renderer/Lights.h"
 #include "Renderer/MaterialLibrary.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Window.h"
 
@@ -30,8 +30,8 @@
 #include <vector>
 
 
-using EnvMapVulkanSceneData::LightEntities;
-using EnvMapVulkanSceneData::LightKind;
+using SceneData::LightEntities;
+using SceneData::LightKind;
 
 template<typename T>
 bool Contains(const std::vector<T>& values, const T& value)
@@ -54,28 +54,28 @@ struct PendingMaterialTexture
 
 // The scene being edited, how it is drawn (saved with it) and the view's options (the debug views, the grid, the overlays,
 // the selection): the renderer draws them (Renderer::SetScene)
-extern EnvMapVulkanScene s_Scene;
+extern Scene s_Scene;
 extern RenderSettings s_RenderSettings;
 extern ViewOptions s_ViewOptions;
 // The debug overlay (7.4) over the viewport: F3, the Environment panel, --debug-overlay
 extern bool s_DebugOverlay;
 // The editor's camera (the viewport's): given to OnUpdate every frame
-extern H2M::CameraH2M* s_Camera;
+extern H2M::Camera* s_Camera;
 extern EditorSelection s_EditorSelection;
 
 // The panels' and gizmos' copies of the scene's environment, lights, water and probe volume, read every frame (ExtractLights,
 // ExtractWater...): the editing code edits a copy and writes it back (CommitSun, CommitWater...). The selected light: the
 // selected entity as a kind and an index into s_Lights' lists; the water is selected when its entity is.
-extern EnvMapVulkanEntityID s_EnvironmentEntity;
+extern EntityID s_EnvironmentEntity;
 extern LightEnvironment s_Lights;
 extern LightEntities s_LightEntities;
 extern LightKind s_SelectedLightKind;
 extern int s_SelectedLightIndex;
 extern WaterSettings s_WaterSettings;
-extern EnvMapVulkanEntityID s_WaterEntity;
+extern EntityID s_WaterEntity;
 extern bool s_WaterSelected;
 extern ProbeVolumeSettings s_ProbeVolumeSettings;
-extern EnvMapVulkanEntityID s_ProbeVolumeEntity;
+extern EntityID s_ProbeVolumeEntity;
 
 // The editor's view's field of view (View > Editor Camera; saved with the scene's EditorCamera)
 extern float s_EditorFieldOfView;
@@ -89,7 +89,7 @@ extern bool s_KeepSunOnNextEnvironmentLoad;
 // What the panels ask for, done at the start of the next frame (EditorPreFrame), when the renderer records nothing
 extern std::string s_PendingModelFilename;                   // a model to load
 extern std::optional<glm::vec3> s_PendingModelGroundPosition; // dropped on the viewport: where the model stands (see LoadModel)
-extern std::vector<EnvMapVulkanEntityID> s_PendingRemoveEntities; // models and parts to remove
+extern std::vector<EntityID> s_PendingRemoveEntities; // models and parts to remove
 extern bool s_PendingPaste;
 extern H2M::Ref<Material> s_PendingDeleteMaterial;
 extern std::vector<PendingMaterialTexture> s_PendingMaterialTextures;
@@ -102,7 +102,7 @@ extern bool s_SceneHasUnsavedChanges;
 
 // The panels' shared choices
 extern H2M::Ref<Material> s_SelectedMaterial; // edited in the Material Editor
-extern EnvMapVulkanEntityID s_RenamingEntity;                // the entity whose name is being edited in the hierarchy
+extern EntityID s_RenamingEntity;                // the entity whose name is being edited in the hierarchy
 extern char s_RenameBuffer[128];
 extern bool s_ShowLightGizmos;                               // light icons and shapes in the viewport
 extern bool s_ShowAudioGizmos;                               // sound icons and the selected sound's distances (Audio panel)
@@ -139,7 +139,7 @@ bool AcceptFileDrop(const ImVec2& highlightMin, const ImVec2& highlightMax, bool
 // The editor's part of a frame, before the renderer draws it (see OnUpdate): the camera entity and the sun follow the
 // editor's camera and the environment, and what the panels asked for in the last frame happens now, while the renderer
 // records nothing: models removed and loaded, pasting, New and Open, material files loaded, maps assigned, materials deleted.
-void EditorPreFrame(H2M::CameraH2M* camera, float frameTime);
+void EditorPreFrame(H2M::Camera* camera, float frameTime);
 
 void ExtractEnvironment();
 
@@ -148,10 +148,10 @@ void ExtractEnvironment();
 void ExtractLights();
 
 // The water is an entity with a WaterComponent: its settings, and its placement as the entity's transform (see
-// EnvMapVulkanSceneData::ReadWater). The editing code (Water panel, gizmo) edits s_WaterSettings and writes it back with CommitWater.
+// SceneData::ReadWater). The editing code (Water panel, gizmo) edits s_WaterSettings and writes it back with CommitWater.
 void ExtractWater();
 
-// The probe volume, handled like the water (see EnvMapVulkanSceneData::ReadProbeVolume): the Inspector and the
+// The probe volume, handled like the water (see SceneData::ReadProbeVolume): the Inspector and the
 // gizmo edit s_ProbeVolumeSettings and write it back with CommitProbeVolume
 void ExtractProbeVolume();
 
@@ -182,7 +182,7 @@ void RequestSimulate();
 void RequestStop();
 
 // At the start of a frame (EditorPreFrame): Play, Step and Stop asked for in the last frame; the game's frame
-void UpdatePlayMode(H2M::CameraH2M* camera, float frameTime);
+void UpdatePlayMode(H2M::Camera* camera, float frameTime);
 
 // Ctrl+P: Play, Ctrl+Shift+P: Simulate, and either Stops while the game runs (as in Unity). Not while typing in a field,
 // and not while a question is open. Ctrl+Shift+F1 or the Pause key (Shooter Phase 5.2): Pause and go on while playing,
@@ -298,7 +298,7 @@ void UpdateVisualStudio();
 bool NewScript(const std::string& name, std::string& className, std::string& error);
 // New Script asks for its name (the Scripts menu, the Project panel and the Inspector); with an entity, its Script becomes
 // the new class. The dialog: each frame, at the top level
-void OpenNewScriptDialog(EnvMapVulkanEntityID entity = NoEntity);
+void OpenNewScriptDialog(EntityID entity = NoEntity);
 void OnImGuiRenderNewScriptDialog();
 // The code editor and Build on Save are kept in imgui.ini: the handler is registered at startup, a change marks it to save
 void RegisterEditorSettings();
@@ -354,13 +354,13 @@ void DrawPlayModeOutline(const ImVec2& imageMin, const ImVec2& imageSize);
 // ---- Scene edits (EditorSceneEdits.cpp)
 
 // The model of the selection (the selected model, or the model of the selected part); NoEntity when no model is selected
-EnvMapVulkanEntityID GetSelectedModel();
+EntityID GetSelectedModel();
 
 // The selected part's mesh index in its model; -1 when no part is selected
 int GetSelectedMeshIndex();
 
 // The part of a model's mesh, or the model itself (meshIndex < 0, or no part for that mesh)
-EnvMapVulkanEntityID GetModelOrPart(EnvMapVulkanEntityID model, int meshIndex);
+EntityID GetModelOrPart(EntityID model, int meshIndex);
 
 // A map chosen in the editor (Load button, a file dropped): the environment entity asks for it
 void RequestEnvironmentMap(const std::string& filepath);
@@ -370,16 +370,16 @@ void CreateEnvironmentEntity();
 
 // The editor's view (6.3, EditorSceneEdits.cpp): where the editor's camera is and looks, and its field of view; Set
 // shows another one from the next frame (an opened scene's, the one from before Play)
-EnvMapVulkanSceneSerializer::EditorView GetEditorView();
-void SetEditorView(const EnvMapVulkanSceneSerializer::EditorView& view);
+SceneSerializer::EditorView GetEditorView();
+void SetEditorView(const SceneSerializer::EditorView& view);
 // A game camera where the editor looks from (a new scene's, Add > Camera), primary when the scene had none
-EnvMapVulkanEntityID CreateCameraAtView(const std::string& name = "Camera");
+EntityID CreateCameraAtView(const std::string& name = "Camera");
 // Each frame in Edit and Simulate: the view to show and the editor's lens
-void UpdateEditorCamera(H2M::CameraH2M* camera);
+void UpdateEditorCamera(H2M::Camera* camera);
 
 // Sets a part's transform to an exact matrix (the gizmo's result, Reset Mesh): the mesh gets the matrix as it is, the
 // part's transform its decomposition
-void SetPartMatrix(EnvMapVulkanEntityID partEntity, const glm::mat4& matrix);
+void SetPartMatrix(EntityID partEntity, const glm::mat4& matrix);
 
 // Loads a model file and adds it to the scene (called at the start of a frame, see EditorPreFrame), and selects it. With a ground position (a model dropped
 // on the viewport), the model stands on that point: the bottom center of its bounding box is placed there, rather than its origin.
@@ -394,9 +394,9 @@ void CommitSpotLight(int index, const SpotLight& before);
 void CommitSun(const DirectionalLight& before);
 
 // A new point or spot light entity from a light struct (LightEnvironment::Add*Light makes one with its defaults)
-EnvMapVulkanEntityID CreatePointLightEntity(const PointLight& light);
+EntityID CreatePointLightEntity(const PointLight& light);
 
-EnvMapVulkanEntityID CreateSpotLightEntity(const SpotLight& light);
+EntityID CreateSpotLightEntity(const SpotLight& light);
 
 // The scene's sun (one per scene), with the defaults of DirectionalLight
 void CreateSunEntity();
@@ -444,7 +444,7 @@ float GetDefaultLightRange(const glm::vec3& position);
 
 glm::vec3 GetLightSpawnTarget();
 
-EntityKind GetEntityKind(EnvMapVulkanEntityID entity);
+EntityKind GetEntityKind(EntityID entity);
 
 const char* GetEntityKindName(EntityKind kind);
 
@@ -464,13 +464,13 @@ bool CanBeDeleted(EntityKind kind);
 
 // Removes an entity (and its children): a model or a part at the start of the next frame (its GPU resources may be in use),
 // a light or the water right away. A model's last mesh takes the model with it (see EditorPreFrame).
-void DeleteEntity(EnvMapVulkanEntityID entity);
+void DeleteEntity(EntityID entity);
 
 // ---- Prefabs (EditorPrefabs.cpp, 6.1): requests done at the start of the next frame (ProcessPrefabOperations)
 enum class PrefabOperation { Save, Place, Apply, Revert, Unpack };
 // Save: the entity as the file (it becomes an instance); Place: the file as a new instance at position (none: where the
 // camera looks); Apply, Revert, Unpack: the instance whose root is the entity
-void RequestPrefabOperation(PrefabOperation kind, EnvMapVulkanEntityID entity, const std::string& file = std::string(),
+void RequestPrefabOperation(PrefabOperation kind, EntityID entity, const std::string& file = std::string(),
 	std::optional<glm::vec3> position = std::nullopt);
 void ProcessPrefabOperations();
 // After a scene opened, before it counts as saved: hand-written and older prefab links get their hashes (no change)
@@ -479,13 +479,13 @@ void CompletePrefabLinksOfOpenedScene();
 void UpdatePrefabInstancesOfOpenedScene();
 bool IsPrefabFile(const std::string& path);
 // The root of the instance the entity is in (itself, or a parent with a PrefabComponent); NoEntity: none
-EnvMapVulkanEntityID FindPrefabInstanceRoot(EnvMapVulkanEntityID entity);
+EntityID FindPrefabInstanceRoot(EntityID entity);
 // The project's Assets/Prefabs (empty: no project); a free file name there for an entity's prefab
 std::string GetPrefabsFolder();
 std::string GetNewPrefabFile(const std::string& folder, const std::string& entityName);
-void SaveAsPrefabWithDialog(EnvMapVulkanEntityID entity);
+void SaveAsPrefabWithDialog(EntityID entity);
 // The Inspector's Prefab section (EditorInspectorPanel.cpp): the instance's prefab, its state, Apply, Revert, Unpack
-void PrefabControls(EnvMapVulkanEntityID entity);
+void PrefabControls(EntityID entity);
 // The Content Browser (EditorContentBrowser.cpp)
 void OnImGuiRenderContentBrowser();
 
@@ -511,9 +511,9 @@ void AddProbeVolumeAtView();
 void AddTerrain();
 // The Inspector's Terrain section: the shape (Randomize: a new seed), the look (the layers' materials, where they are) and
 // physics. A changed shape makes the terrain again when the edit ends (a drag let go, a number typed), not while dragging
-void TerrainControls(EnvMapVulkanEntityID entity);
+void TerrainControls(EntityID entity);
 // The Inspector's Foliage section of a terrain (EditorInspectorFoliage.cpp): Add Foliage, the species, the scatter's settings
-void FoliageControls(EnvMapVulkanEntityID entity);
+void FoliageControls(EntityID entity);
 
 // ---- Navigation (EditorNavigation.cpp; docs/games/Shooter_Plan.html, E1)
 
@@ -522,11 +522,11 @@ void AddNavMesh();
 // A Nav Area (a Door) or a Nav Link (a ladder) where the camera looks, selected (E1.5)
 void AddNavArea();
 void AddNavLink();
-void NavAreaControls(EnvMapVulkanEntityID entity);
-void NavLinkControls(EnvMapVulkanEntityID entity);
+void NavAreaControls(EntityID entity);
+void NavLinkControls(EntityID entity);
 // The Inspector's Nav Mesh section: the agent it is baked for, Bake (on a worker thread, with its progress) and what was
 // baked, out of date when the colliders or the settings changed since
-void NavMeshControls(EnvMapVulkanEntityID entity);
+void NavMeshControls(EntityID entity);
 // Bakes the scene's navmesh as the Inspector's Bake does (--bake-navmesh); false when it can't start (logged)
 bool StartNavMeshBake();
 // Each frame: a finished bake's navmesh goes to the scene and its .mnav (once the game has stopped)
@@ -553,7 +553,7 @@ bool SetNavMeshTestPath(const glm::vec3& start, const glm::vec3& end);
 // A Route (a guard's patrol) where the camera looks, selected, its points then clicked on the level (Add Points)
 void AddRoute();
 // The Inspector's Route section: Add Points, Loop, the points (position, wait), Reverse, Clear
-void RouteControls(EnvMapVulkanEntityID entity);
+void RouteControls(EntityID entity);
 // Each frame in Edit: the scene's Routes drawn (the selected one with handles) and the selected Nav Link's two ends; a
 // handle dragged moves its point over the level under the cursor, Add Points appends one where a click meets the level.
 // hovered: the mouse is over the scene's image. True: the mouse is the handles' this frame (the click selects nothing)
@@ -616,11 +616,11 @@ void GetCameraRay(float ndcX, float ndcY, glm::vec3& origin, glm::vec3& directio
 // then its triangles (as in SceneHazelEnvMap); the nearest hit wins. hitModel is NoEntity and hitMesh -1 when nothing is hit.
 // ndcX, ndcY: cursor position in normalized device coordinates of the viewport (-1..1, +y up)
 // hitPosition (optional): the world position of the hit, when something is hit
-void RaycastMesh(float ndcX, float ndcY, EnvMapVulkanEntityID& hitModel, int& hitMesh, glm::vec3* hitPosition = nullptr);
+void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::vec3* hitPosition = nullptr);
 
 // The point and spot lights under a scaled entity (a model) are scaled with it, by the hierarchy; their Range then too,
 // by the uniform scale (see MoveLightWith). Not under a light: its children don't scale with it (its matrix isn't scaled).
-void ScaleChildLightRanges(EnvMapVulkanEntityID entity, float scale);
+void ScaleChildLightRanges(EntityID entity, float scale);
 
 // The Viewport panel: the scene's image, with picking (click: select, Ctrl or Shift + click: add or remove), drops (a material,
 // a model file, an .hdr map), the light icons, the gizmo and the frame rate
@@ -636,7 +636,7 @@ void SetViewportFullscreen(bool fullscreen);
 
 // A material dropped onto a part (that part) or a model (all its parts). Dropped onto one of several selected entities,
 // it goes to all of them (every selected part, and every part of a selected model), and the selection stays.
-void AssignMaterialToDropTarget(EnvMapVulkanEntityID target, H2M::Ref<Material> material);
+void AssignMaterialToDropTarget(EntityID target, H2M::Ref<Material> material);
 
 // Deletes every selected entity that can be deleted (the sun and the environment stay). Lights and the water go right
 // away, models and parts at the start of the next frame (see DeleteEntity).
@@ -666,40 +666,40 @@ void OnImGuiRenderWater();
 
 // A mesh (a part of a model) that the gizmo and the Mesh Transform fields move on their own: a model with more than one
 // part, and not a rigged part of a skinned model (the skeleton places those, see GetMeshTransform)
-bool CanManipulateMesh(EnvMapVulkanEntityID modelEntity, int meshIndex);
+bool CanManipulateMesh(EntityID modelEntity, int meshIndex);
 
 void OnImGuiRenderModelsAndMeshes();
 
 void OnImGuiRenderInspector();
 
 // The Inspector's Script section (EditorInspectorScript.cpp): the entity's C# script class and its fields
-void ScriptPropertiesControls(EnvMapVulkanEntityID entity);
+void ScriptPropertiesControls(EntityID entity);
 // The Inspector's Audio section (EditorInspectorAudio.cpp, 5.3): the entity's Audio Source and Audio Listener
-void AudioControls(EnvMapVulkanEntityID entity);
+void AudioControls(EntityID entity);
 // The Inspector's Particles section (EditorInspectorParticles.cpp, 12.1): the entity's Particle Emitter
-void ParticleControls(EnvMapVulkanEntityID entity);
+void ParticleControls(EntityID entity);
 // The Inspector's Trail section (EditorInspectorTrails.cpp, 12.2): the entity's Trail
-void TrailControls(EnvMapVulkanEntityID entity);
+void TrailControls(EntityID entity);
 // The Inspector's Decal section (EditorInspectorTrails.cpp, Shooter E6): the entity's Decal
-void DecalControls(EnvMapVulkanEntityID entity);
+void DecalControls(EntityID entity);
 // A texture's file (shown relative to the project): dropped from the Content Browser, chosen with ..., or cleared (noneText
 // shown then). The Particle Emitter's and the Trail's
 void TextureFileControls(std::string& texture, const char* noneText, const char* tooltip);
 // The Inspector's Animator section (EditorInspectorAnimator.cpp, 6.4): the model's controller, and while the game runs
 // its state, crossfade and parameters
-void AnimatorControls(EnvMapVulkanEntityID entity);
+void AnimatorControls(EntityID entity);
 // The Inspector's Bone Attachment section (EditorInspectorAnimator.cpp, 6.4): an entity whose parent has a model with
 // bones follows one of them
-void BoneAttachmentControls(EnvMapVulkanEntityID entity);
+void BoneAttachmentControls(EntityID entity);
 
 // ---- The game UI (EditorUI.cpp, 7.1)
 
 enum class UIEntityPreset { Canvas, Panel, Text, Image, Button, Slider, Dropdown };
 // A new canvas (at the top level), or a new element under the selected UI entity (else the first canvas, made when there
 // is none), selected
-EnvMapVulkanEntityID AddUIEntity(UIEntityPreset preset);
+EntityID AddUIEntity(UIEntityPreset preset);
 // The Inspector's UI section of a canvas or a UI element: the canvas, the rectangle (anchor presets), image, text, button
-void UIControls(EnvMapVulkanEntityID entity);
+void UIControls(EntityID entity);
 // The view size the UI is laid out for in the editor (the viewport image's, set by the Viewport panel each frame)
 void SetUIViewSize(const glm::vec2& size);
 // A file field: its path (shown relative to the project), chosen with a file dialog or dropped from the Content Browser
@@ -756,7 +756,7 @@ void DeleteMaterial(H2M::Ref<Material> material);
 
 // "Make Unique": the part gets a new variant of its material. It looks the same and follows the material until one of its
 // properties is edited, which then applies to this part only (and to other parts given the variant).
-void MakePartMaterialUnique(EnvMapVulkanEntityID partEntity);
+void MakePartMaterialUnique(EntityID partEntity);
 
 // All materials of the scene: create, duplicate, delete, and drag onto a mesh (Models and Meshes panel or viewport) to assign
 void OnImGuiRenderMaterialLibrary();
@@ -809,7 +809,7 @@ void OnImGuiRenderAnimatorPanel();
 void OpenAnimatorController(const std::string& path);
 // A new controller for the model: a state for each of its clips, the first the entry (Assets/Animators/<name>.manim);
 // its file, empty when it can't be written (notified)
-std::string CreateAnimatorController(const H2M::Ref<H2M::ModelH2M>& model, const std::string& name);
+std::string CreateAnimatorController(const H2M::Ref<H2M::Model>& model, const std::string& name);
 
 // A line the viewport draws over the scene, in the world, in its color (ImGui's)
 struct EditorWorldLine

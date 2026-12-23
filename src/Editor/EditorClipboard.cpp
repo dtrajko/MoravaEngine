@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -39,7 +39,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // Copy and paste (Ctrl+C, Ctrl+V in the viewport and the Scene Hierarchy, or its context menu): Copy takes a snapshot of
 // the selected models, parts and point and spot lights, with everything under them, so a paste works after the originals
@@ -59,12 +59,12 @@ struct ClipboardComponents
 {
 	std::tuple<std::optional<T>...> Values;
 
-	void Copy(EnvMapVulkanEntityID entity)
+	void Copy(EntityID entity)
 	{
 		((std::get<std::optional<T>>(Values) = s_Scene.Has<T>(entity) ? std::optional<T>(s_Scene.Get<T>(entity)) : std::nullopt), ...);
 	}
 
-	void Paste(EnvMapVulkanEntityID entity) const
+	void Paste(EntityID entity) const
 	{
 		auto paste = [&](const auto& value)
 		{
@@ -98,8 +98,8 @@ struct ClipboardEntity
 	std::string Name;
 	TransformComponent Local;               // a child's transform, relative to its parent
 	glm::mat4 World = glm::mat4(1.0f);      // a copied (top) entity's place: pasted there
-	EnvMapVulkanEntityID Source = NoEntity; // a copied (top) entity: pasted after it, under its parent
-	EnvMapVulkanEntityID SourceParent = NoEntity;
+	EntityID Source = NoEntity; // a copied (top) entity: pasted after it, under its parent
+	EntityID SourceParent = NoEntity;
 	std::string ModelPath;
 	bool ModelHiddenInMainView = false;
 	bool ModelViewModel = false;
@@ -137,12 +137,12 @@ void ClearClipboard()
 	s_Clipboard.clear();
 }
 
-static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity);
+static std::optional<ClipboardEntity> CopyEntity(EntityID entity);
 
 // The models and lights under an entity (not its parts: a model's parts are copied with it)
-static void CopyChildren(EnvMapVulkanEntityID entity, std::vector<ClipboardEntity>& out)
+static void CopyChildren(EntityID entity, std::vector<ClipboardEntity>& out)
 {
-	for (EnvMapVulkanEntityID child : s_Scene.GetChildren(entity))
+	for (EntityID child : s_Scene.GetChildren(entity))
 	{
 		if (!s_Scene.Has<MeshPartComponent>(child))
 		{
@@ -154,7 +154,7 @@ static void CopyChildren(EnvMapVulkanEntityID entity, std::vector<ClipboardEntit
 	}
 }
 
-static ClipboardEntity::Part CopyPart(EnvMapVulkanEntityID partEntity, const H2M::Ref<H2M::ModelH2M>& model)
+static ClipboardEntity::Part CopyPart(EntityID partEntity, const H2M::Ref<H2M::Model>& model)
 {
 	ClipboardEntity::Part part;
 	part.Name = s_Scene.Get<NameComponent>(partEntity).Name;
@@ -173,7 +173,7 @@ static ClipboardEntity::Part CopyPart(EnvMapVulkanEntityID partEntity, const H2M
 	return part;
 }
 
-static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity)
+static std::optional<ClipboardEntity> CopyEntity(EntityID entity)
 {
 	ClipboardEntity copy;
 	copy.Kind = GetEntityKind(entity);
@@ -191,8 +191,8 @@ static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity)
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(entity).HiddenInMainView;
 			copy.ModelViewModel = s_Scene.Get<ModelComponent>(entity).ViewModel;
 			copy.ModelVisible = s_Scene.Get<ModelComponent>(entity).Visible;
-			const H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, entity);
-			for (EnvMapVulkanEntityID child : s_Scene.GetChildren(entity))
+			const H2M::Ref<H2M::Model> model = GetModel(s_Scene, entity);
+			for (EntityID child : s_Scene.GetChildren(entity))
 			{
 				if (s_Scene.Has<MeshPartComponent>(child))
 				{
@@ -204,7 +204,7 @@ static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity)
 		case EntityKind::Part:
 		{
 			// A model of its own: the part's model's file and place, with only this part (its children are in its Part)
-			const EnvMapVulkanEntityID model = s_Scene.GetParent(entity);
+			const EntityID model = s_Scene.GetParent(entity);
 			copy.Kind = EntityKind::Model;
 			copy.ModelPath = s_Scene.Get<ModelComponent>(model).FilePath;
 			copy.ModelHiddenInMainView = s_Scene.Get<ModelComponent>(model).HiddenInMainView;
@@ -249,16 +249,16 @@ static std::optional<ClipboardEntity> CopyEntity(EnvMapVulkanEntityID entity)
 // The selected entities that can be copied, each once: one under another selected one is copied with it
 void CopySelection()
 {
-	const std::vector<EnvMapVulkanEntityID> selection = s_EditorSelection.GetAll();
+	const std::vector<EntityID> selection = s_EditorSelection.GetAll();
 	std::vector<ClipboardEntity> clipboard;
-	for (EnvMapVulkanEntityID entity : selection)
+	for (EntityID entity : selection)
 	{
 		if (!CanBeCopied(GetEntityKind(entity)))
 		{
 			continue;
 		}
 		bool underSelected = false;
-		for (EnvMapVulkanEntityID parent = s_Scene.GetParent(entity); parent != NoEntity; parent = s_Scene.GetParent(parent))
+		for (EntityID parent = s_Scene.GetParent(entity); parent != NoEntity; parent = s_Scene.GetParent(parent))
 		{
 			underSelected |= Contains(selection, parent);
 		}
@@ -287,13 +287,13 @@ struct PasteLightCounts
 	uint32_t Spot = 0;
 };
 
-static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulkanEntityID parent, PasteLightCounts& lights);
+static EntityID PasteEntity(const ClipboardEntity& copy, EntityID parent, PasteLightCounts& lights);
 
-static void PasteChildren(const std::vector<ClipboardEntity>& children, EnvMapVulkanEntityID parent, PasteLightCounts& lights)
+static void PasteChildren(const std::vector<ClipboardEntity>& children, EntityID parent, PasteLightCounts& lights)
 {
 	for (const ClipboardEntity& child : children)
 	{
-		const EnvMapVulkanEntityID pasted = PasteEntity(child, parent, lights);
+		const EntityID pasted = PasteEntity(child, parent, lights);
 		if (pasted != NoEntity)
 		{
 			s_Scene.Get<TransformComponent>(pasted) = child.Local;
@@ -301,14 +301,14 @@ static void PasteChildren(const std::vector<ClipboardEntity>& children, EnvMapVu
 	}
 }
 
-static EnvMapVulkanEntityID PasteModel(const ClipboardEntity& copy, EnvMapVulkanEntityID parent, PasteLightCounts& lights)
+static EntityID PasteModel(const ClipboardEntity& copy, EntityID parent, PasteLightCounts& lights)
 {
-	if (!std::filesystem::exists(copy.ModelPath) || !EnvMapVulkanSceneLoader::IsModelFile(copy.ModelPath))
+	if (!std::filesystem::exists(copy.ModelPath) || !SceneLoader::IsModelFile(copy.ModelPath))
 	{
 		Log::GetLogger()->error("Paste: model '{0}' was not found", copy.ModelPath);
 		return NoEntity;
 	}
-	H2M::Ref<H2M::ModelH2M> model = H2M::ModelH2M::LoadShared(copy.ModelPath);
+	H2M::Ref<H2M::Model> model = H2M::Model::LoadShared(copy.ModelPath);
 	if (!model || model->GetMeshes().empty())
 	{
 		Log::GetLogger()->error("Paste: model '{0}' could not be loaded", copy.ModelPath);
@@ -337,7 +337,7 @@ static EnvMapVulkanEntityID PasteModel(const ClipboardEntity& copy, EnvMapVulkan
 		}
 	}
 
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity(copy.Name, parent);
+	const EntityID entity = s_Scene.CreateEntity(copy.Name, parent);
 	ModelComponent& modelComponent = s_Scene.Add<ModelComponent>(entity);
 	modelComponent.FilePath = copy.ModelPath;
 	modelComponent.HiddenInMainView = copy.ModelHiddenInMainView;
@@ -350,7 +350,7 @@ static EnvMapVulkanEntityID PasteModel(const ClipboardEntity& copy, EnvMapVulkan
 		{
 			continue;
 		}
-		const EnvMapVulkanEntityID partEntity = s_Scene.CreateEntity(part.Name, entity);
+		const EntityID partEntity = s_Scene.CreateEntity(part.Name, entity);
 		MeshPartComponent& component = s_Scene.Add<MeshPartComponent>(partEntity);
 		component = part.Component;
 		component.MeshIndex = (uint32_t)std::distance(kept.begin(), kept.find(part.Component.SourceMeshIndex)); // among the kept meshes
@@ -365,11 +365,11 @@ static EnvMapVulkanEntityID PasteModel(const ClipboardEntity& copy, EnvMapVulkan
 
 // The copies made by a paste, by the entity they were copied from: references among the copied entities (a vehicle's
 // wheels, a script's entity fields, a button's target) go to the copies
-static std::unordered_map<EnvMapVulkanEntityID, EnvMapVulkanEntityID> s_PastedCopies;
+static std::unordered_map<EntityID, EntityID> s_PastedCopies;
 
-static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulkanEntityID parent, PasteLightCounts& lights)
+static EntityID PasteEntity(const ClipboardEntity& copy, EntityID parent, PasteLightCounts& lights)
 {
-	EnvMapVulkanEntityID entity = NoEntity;
+	EntityID entity = NoEntity;
 	switch (copy.Kind)
 	{
 		case EntityKind::Empty:
@@ -433,15 +433,15 @@ static EnvMapVulkanEntityID PasteEntity(const ClipboardEntity& copy, EnvMapVulka
 void PasteClipboard()
 {
 	PasteLightCounts lights;
-	s_Scene.Each<PointLightComponent>([&](EnvMapVulkanEntityID, PointLightComponent&) { lights.Point++; });
-	s_Scene.Each<SpotLightComponent>([&](EnvMapVulkanEntityID, SpotLightComponent&) { lights.Spot++; });
+	s_Scene.Each<PointLightComponent>([&](EntityID, PointLightComponent&) { lights.Point++; });
+	s_Scene.Each<SpotLightComponent>([&](EntityID, SpotLightComponent&) { lights.Spot++; });
 
-	std::vector<EnvMapVulkanEntityID> pasted;
+	std::vector<EntityID> pasted;
 	s_PastedCopies.clear();
 	for (const ClipboardEntity& copy : s_Clipboard)
 	{
-		const EnvMapVulkanEntityID parent = s_Scene.Exists(copy.SourceParent) ? copy.SourceParent : NoEntity;
-		const EnvMapVulkanEntityID entity = PasteEntity(copy, parent, lights);
+		const EntityID parent = s_Scene.Exists(copy.SourceParent) ? copy.SourceParent : NoEntity;
+		const EntityID entity = PasteEntity(copy, parent, lights);
 		if (entity == NoEntity)
 		{
 			continue;
@@ -462,7 +462,7 @@ void PasteClipboard()
 		// Right after the original, when it is still there under the same parent
 		if (s_Scene.Exists(copy.Source) && s_Scene.GetParent(copy.Source) == parent)
 		{
-			const std::vector<EnvMapVulkanEntityID>& siblings = parent != NoEntity ? s_Scene.GetChildren(parent) : s_Scene.GetRoots();
+			const std::vector<EntityID>& siblings = parent != NoEntity ? s_Scene.GetChildren(parent) : s_Scene.GetRoots();
 			const int index = (int)std::distance(siblings.begin(), std::find(siblings.begin(), siblings.end(), copy.Source));
 			s_Scene.SetParent(entity, parent, true, index + 1);
 		}

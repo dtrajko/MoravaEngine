@@ -3,7 +3,7 @@
 #include "Scene/SceneHazelEnvMap.h"
 #include "Core/EnginePaths.h"
 
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 #include "H2M/Renderer/Texture.h"
 #include "H2M/Renderer/RendererAPI.h"
 
@@ -258,7 +258,7 @@ bool SceneHazelEnvMap::OnKeyPressed(H2M::KeyPressedEvent& e)
     return true;
 }
 
-void SceneHazelEnvMap::OnEntitySelected(H2M::EntityH2M entity)
+void SceneHazelEnvMap::OnEntitySelected(H2M::EntityLegacy entity)
 {
     // auto& tc = entity.GetComponent<H2M::TransformComponent>();
     // m_EnvMapEditorLayer->SetMeshEntity(entity);

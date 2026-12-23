@@ -33,7 +33,7 @@ const uint RayMaskOpaque = RayMaskOpaqueStatic | RayMaskOpaqueSkinned; // what t
 const uint RayMaskShadowCasters = RayMaskOpaque | RayMaskGlassShadow;  // what the shadow maps' depth holds
 const uint RayMaskAll = 0xFFu;
 
-// A vertex as the acceleration structures and the hits read it: the static mesh vertex (H2M::VertexH2M, 56 bytes, no
+// A vertex as the acceleration structures and the hits read it: the static mesh vertex (H2M::Vertex, 56 bytes, no
 // padding: the scalar layout). A skinned model's vertices are in this form too, already moved by its bones
 // (RayTracingSkinning.glsl).
 struct RayTracingVertex

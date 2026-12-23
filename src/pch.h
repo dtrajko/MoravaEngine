@@ -28,8 +28,8 @@
 #include "H2M/Core/Math/AABB.h"
 #include "H2M/Core/Math/Ray.h"
 #include "H2M/Core/Ref.h"
-#include "H2M/Editor/EditorCameraH2M.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Editor/EditorCameraLegacy.h"
+#include "H2M/Renderer/Model.h"
 #include "H2M/Renderer/ShaderMaterial.h"
 #include "H2M/Renderer/Shader.h"
 #include "H2M/Renderer/IndexBuffer.h"
@@ -39,9 +39,9 @@
 #include "H2M/Renderer/Texture.h"
 #include "H2M/Renderer/VertexArray.h"
 #include "H2M/Renderer/VertexBuffer.h"
-#include "H2M/Scene/ComponentsH2M.h"
+#include "H2M/Scene/ComponentsLegacy.h"
 #include "H2M/Scene/SceneLegacy.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 // GLM
 #define GLM_ENABLE_EXPERIMENTAL

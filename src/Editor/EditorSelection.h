@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include <vector>
 
@@ -16,38 +16,38 @@
 class EditorSelection
 {
 public:
-	explicit EditorSelection(const EnvMapVulkanScene& scene) : m_Scene(scene) {}
+	explicit EditorSelection(const Scene& scene) : m_Scene(scene) {}
 
-	EnvMapVulkanEntityID GetPrimary() const { return m_Primary; }
-	void SetPrimary(EnvMapVulkanEntityID entity) { m_Primary = entity; }
+	EntityID GetPrimary() const { return m_Primary; }
+	void SetPrimary(EntityID entity) { m_Primary = entity; }
 
 	// Removed entities leave the selection; a primary entity that isn't in the list (set on its own) is the selection
 	void Sync();
-	bool IsSelected(EnvMapVulkanEntityID entity) const;
+	bool IsSelected(EntityID entity) const;
 	// Every selected entity (after Sync)
-	const std::vector<EnvMapVulkanEntityID>& GetAll();
+	const std::vector<EntityID>& GetAll();
 
 	// A plain click: the entity alone (NoEntity: nothing)
-	void SelectOnly(EnvMapVulkanEntityID entity);
+	void SelectOnly(EntityID entity);
 	// Ctrl + click: adds the entity (it becomes the primary one) or removes it (the last selected one becomes primary)
-	void Toggle(EnvMapVulkanEntityID entity);
+	void Toggle(EntityID entity);
 	// Ctrl or Shift + double click in the viewport: every part of the model joins the selection, with the clicked one as
 	// the primary entity. The model itself leaves the selection, so the gizmo doesn't move its parts twice. A model
 	// without parts is selected itself.
-	void AddModelParts(EnvMapVulkanEntityID model, EnvMapVulkanEntityID clicked);
+	void AddModelParts(EntityID model, EntityID clicked);
 	// Shift + click on a row: the rows from the anchor to the clicked one (added to the selection with add), the clicked
 	// one primary. rows: every row in the order shown.
-	void SelectRange(const std::vector<EnvMapVulkanEntityID>& rows, EnvMapVulkanEntityID entity, bool add);
+	void SelectRange(const std::vector<EntityID>& rows, EntityID entity, bool add);
 	// These entities alone (e.g. pasted ones), the last one primary
-	void Set(const std::vector<EnvMapVulkanEntityID>& entities);
+	void Set(const std::vector<EntityID>& entities);
 
 	// The meshes of a model to show as selected: { -1 } when the model itself is selected, else the mesh indices of its
 	// selected parts (empty: nothing of it is selected)
-	std::vector<int> GetSelectedMeshes(EnvMapVulkanEntityID model) const;
+	std::vector<int> GetSelectedMeshes(EntityID model) const;
 
 private:
-	const EnvMapVulkanScene& m_Scene;
-	std::vector<EnvMapVulkanEntityID> m_Selection;
-	EnvMapVulkanEntityID m_Primary = NoEntity;
-	EnvMapVulkanEntityID m_Anchor = NoEntity;
+	const Scene& m_Scene;
+	std::vector<EntityID> m_Selection;
+	EntityID m_Primary = NoEntity;
+	EntityID m_Anchor = NoEntity;
 };

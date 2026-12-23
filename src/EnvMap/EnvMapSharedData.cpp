@@ -24,8 +24,8 @@ H2M::Ref<ShadowMapLegacy> EnvMapSharedData::s_ShadowMapDirLight;
 H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderHazelPBR;
 H2M::Ref<MoravaShader> EnvMapSharedData::s_ShaderOutline;
 
-// H2M::EntityH2M EnvMapSharedData::s_PointLightEntity;
-// H2M::EntityH2M EnvMapSharedData::s_SpotLightEntity;
+// H2M::EntityLegacy EnvMapSharedData::s_PointLightEntity;
+// H2M::EntityLegacy EnvMapSharedData::s_SpotLightEntity;
 
 H2M::Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapPointLight;
 H2M::Ref<OmniShadowMap> EnvMapSharedData::s_OmniShadowMapSpotLight;

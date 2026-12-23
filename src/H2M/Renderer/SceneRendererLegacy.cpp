@@ -33,8 +33,8 @@ namespace H2M
 			Environment SceneEnvironment;
 			float SkyboxLod = 0.0f;
 			float SceneEnvironmentIntensity;
-			LightEnvironmentH2M SceneLightEnvironment;
-			LightH2M ActiveLight;
+			LightEnvironmentLegacy SceneLightEnvironment;
+			SceneLightLegacy ActiveLight;
 		} SceneData;
 
 		Ref<Texture2D> BRDFLUT;
@@ -81,7 +81,7 @@ namespace H2M
 
 		struct DrawCommand
 		{
-			Ref<ModelH2M> Mesh;
+			Ref<Model> Mesh;
 			Ref<ShaderMaterial> Material;
 			glm::mat4 Transform;
 		};
@@ -217,23 +217,23 @@ namespace H2M
 		FlushDrawList();
 	}
 
-	void SceneRendererLegacy::SubmitMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererLegacy::SubmitMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent)
 	{
 		SubmitMesh(meshComponent.Mesh, transformComponent.GetTransform(), Ref<ShaderMaterial>());
 	}
 
-	void SceneRendererLegacy::SubmitSelectedMesh(MeshComponentH2M meshComponent, TransformComponentH2M transformComponent)
+	void SceneRendererLegacy::SubmitSelectedMesh(MeshComponentLegacy meshComponent, TransformComponentLegacy transformComponent)
 	{
 		SubmitSelectedMesh(meshComponent.Mesh, transformComponent.GetTransform());
 	}
 
-	void SceneRendererLegacy::SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<ShaderMaterial> overrideMaterial)
+	void SceneRendererLegacy::SubmitMesh(Ref<Model> mesh, const glm::mat4& transform, Ref<ShaderMaterial> overrideMaterial)
 	{
 		// TODO: Culling, sorting, etc.
 		s_Data.DrawList.push_back({ mesh, overrideMaterial, transform });
 	}
 
-	void SceneRendererLegacy::SubmitSelectedMesh(Ref<ModelH2M> mesh, const glm::mat4& transform)
+	void SceneRendererLegacy::SubmitSelectedMesh(Ref<Model> mesh, const glm::mat4& transform)
 	{
 		s_Data.SelectedMeshDrawList.push_back({ mesh, Ref<ShaderMaterial>(), transform });
 		// s_Data.ShadowPassDrawList.push_back({ mesh, Ref<ShaderMaterial>, transform });
@@ -403,7 +403,7 @@ namespace H2M
 
 		struct EnvironmentUB
 		{
-			LightH2M lights;
+			SceneLightLegacy lights;
 			float Padding = 0.0f;
 			glm::vec3 u_CameraPosition;
 		};

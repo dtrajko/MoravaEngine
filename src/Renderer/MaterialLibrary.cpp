@@ -290,7 +290,7 @@ static const std::filesystem::path& CanonicalPath(const std::string& file)
 	return found->second;
 }
 
-H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::ModelH2M> model, uint32_t i)
+H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::Model> model, uint32_t i)
 {
 	auto& modelMaterials = model->GetMaterials();
 	if (i >= (uint32_t)modelMaterials.size())
@@ -318,7 +318,7 @@ H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::ModelH2M> 
 
 	material->Get<glm::vec3>("u_MaterialUniforms.AlbedoColor") = source->Value<glm::vec3>("u_MaterialUniforms.AlbedoColor");
 	// A glTF alpha mask (leaves, fences): a cutout surface with the file's cutoff
-	const H2M::ModelH2M::MaterialAlpha alpha = model->GetMaterialAlpha(i);
+	const H2M::Model::MaterialAlpha alpha = model->GetMaterialAlpha(i);
 	if (alpha.Mask)
 	{
 		material->SetSurface(Material::Surface::Cutout);
@@ -330,7 +330,7 @@ H2M::Ref<Material> MaterialLibrary::ImportModelMaterial(H2M::Ref<H2M::ModelH2M> 
 	}
 
 	// The maps the model loader bound to the model's own material set (missing maps got the white placeholder)
-	const H2M::ModelH2M::MaterialDescriptor* modelDescriptor = model->FindDescriptorSet(i);
+	const H2M::Model::MaterialDescriptor* modelDescriptor = model->FindDescriptorSet(i);
 	for (uint32_t slot = 0; slot < Material::MapCount; slot++)
 	{
 		float toggle = material->Get<float>(s_MapToggleNames[slot]);

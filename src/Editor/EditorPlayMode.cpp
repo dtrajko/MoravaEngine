@@ -28,9 +28,9 @@
 #include "Renderer/DebugDraw.h"
 #include "Renderer/Quality.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/Log.h"
@@ -42,7 +42,7 @@
 
 #include "UI/DebugOverlay.h"
 
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include "imgui.h"
 #include "imgui_internal.h" // the menu bar's rectangle
@@ -59,7 +59,7 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // What the toolbar asked for, done at the start of the next frame (the renderer may be drawing the scene now)
 enum class PlayRequest { None, Play, Simulate, Step, Stop };
@@ -85,9 +85,9 @@ static SceneAnimation s_EditAnimation;
 // The edited scene while the game runs: the scene, its render settings, and the matrices of its models' meshes. The
 // models are shared with the game (CopyFrom doesn't load them again), and a part's transform is written into its mesh
 // (the renderer's ApplyPartTransforms, the gizmo), so the meshes' matrices are kept too.
-static EnvMapVulkanScene s_EditedScene;
+static Scene s_EditedScene;
 static RenderSettings s_EditedRenderSettings;
-static std::vector<std::pair<H2M::Ref<H2M::ModelH2M>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
+static std::vector<std::pair<H2M::Ref<H2M::Model>, std::vector<glm::mat4>>> s_EditedMeshTransforms;
 static std::string s_EditedSceneText; // the edited scene as text: at Stop, the scene that came back must be the same
 static std::string s_PlayedScenePath; // a scene the game loaded (Scene.Load), empty: the edited one
 static std::string s_PlayedSceneName; // the scene the game plays: the edited one's name, or the one Scene.Load opened
@@ -146,13 +146,13 @@ bool RefusedWhilePlaying(const char* what)
 }
 
 // The editor's view when Play started: back at Stop (6.3)
-static EnvMapVulkanSceneSerializer::EditorView s_ViewBeforePlay;
+static SceneSerializer::EditorView s_ViewBeforePlay;
 
 // The view models (Shooter E2) are drawn as such while Play shows the primary game camera, with its View Model Field of
 // View; in Edit and Simulate (the editor's view) as any model
 static void UpdateViewModelView()
 {
-	const EnvMapVulkanEntityID cameraEntity = s_PlayState == PlayState::Play ? FindPrimaryCamera(s_Scene) : NoEntity;
+	const EntityID cameraEntity = s_PlayState == PlayState::Play ? FindPrimaryCamera(s_Scene) : NoEntity;
 	const CameraComponent* lens = cameraEntity != NoEntity ? s_Scene.TryGet<CameraComponent>(cameraEntity) : nullptr;
 	Renderer::SetViewModelView(lens != nullptr, lens ? lens->ViewModelFieldOfView : CameraComponent().ViewModelFieldOfView);
 	// The levels of detail as the game camera's zoom sees them (E10); the editor's view: as they are
@@ -160,18 +160,18 @@ static void UpdateViewModelView()
 }
 
 // The view of the primary game camera, with its lens: the game's view (none: the editor's view stays)
-static void PlaceGameCamera(H2M::CameraH2M* camera)
+static void PlaceGameCamera(H2M::Camera* camera)
 {
-	const EnvMapVulkanEntityID cameraEntity = FindPrimaryCamera(s_Scene);
+	const EntityID cameraEntity = FindPrimaryCamera(s_Scene);
 	if (cameraEntity != NoEntity)
 	{
-		EnvMapVulkanSceneData::PlaceGameCamera(*camera, s_Scene, cameraEntity);
+		SceneData::PlaceGameCamera(*camera, s_Scene, cameraEntity);
 	}
 }
 
 static std::string SerializeScene()
 {
-	return EnvMapVulkanSceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings);
+	return SceneSerializer::Serialize(s_Scene, s_SceneName, s_RenderSettings);
 }
 
 // The quality tier the Viewport is drawn with while the game runs (Quality.Level, the player's choice; Auto: the GPU's)
@@ -189,7 +189,7 @@ static void UpdatePlayDisplayState()
 	s_GameSystems.SetDisplayState({}, PlayerResolution(), false, Renderer::GetQualityTier(), Renderer::IsRayTracingSupported());
 }
 
-static void StartPlay(H2M::CameraH2M* camera, PlayState state)
+static void StartPlay(H2M::Camera* camera, PlayState state)
 {
 	ClearConsoleIfAskedOnPlay();
 
@@ -206,11 +206,11 @@ static void StartPlay(H2M::CameraH2M* camera, PlayState state)
 	s_EditedSceneText = SerializeScene();
 	s_EditedMeshTransforms.clear();
 	s_PlayedScenePath.clear();
-	for (EnvMapVulkanEntityID model : GetModels(s_Scene))
+	for (EntityID model : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::ModelH2M> modelRef = GetModel(s_Scene, model);
+		H2M::Ref<H2M::Model> modelRef = GetModel(s_Scene, model);
 		std::vector<glm::mat4> transforms;
-		for (const H2M::Ref<H2M::MeshH2M>& mesh : modelRef->GetMeshes())
+		for (const H2M::Ref<H2M::MeshPart>& mesh : modelRef->GetMeshes())
 		{
 			transforms.push_back(mesh->Transform);
 		}
@@ -254,7 +254,7 @@ static void CopyEditedScene()
 	s_RenderSettings = s_EditedRenderSettings;
 	for (auto& [model, transforms] : s_EditedMeshTransforms)
 	{
-		std::vector<H2M::Ref<H2M::MeshH2M>>& meshes = model->GetMeshes();
+		std::vector<H2M::Ref<H2M::MeshPart>>& meshes = model->GetMeshes();
 		for (size_t i = 0; i < meshes.size() && i < transforms.size(); i++)
 		{
 			meshes[i]->Transform = transforms[i];
@@ -280,7 +280,7 @@ static void LoadSceneInPlay(const std::string& requested)
 	{
 		std::string error;
 		RenderSettings settings;
-		if (!EnvMapVulkanSceneLoader::Open(path, s_Scene, name, settings, error))
+		if (!SceneLoader::Open(path, s_Scene, name, settings, error))
 		{
 			Log::GetLogger()->error("Scene.Load: '{0}' could not be opened: {1} (the game goes on in this scene)", ProjectPaths::ToStored(path), error);
 			ShowNotification("Scene.Load: " + ProjectPaths::ToStored(path) + " could not be opened (the log says why)", true);
@@ -476,7 +476,7 @@ static void PauseOnScriptException()
 	ShowNotification(scripts.GetLastException() + " threw an exception: Play is paused (the log has the file and line)", true);
 }
 
-void UpdatePlayMode(H2M::CameraH2M* camera, float frameTime)
+void UpdatePlayMode(H2M::Camera* camera, float frameTime)
 {
 	const PlayRequest request = s_PlayRequest;
 	s_PlayRequest = PlayRequest::None;

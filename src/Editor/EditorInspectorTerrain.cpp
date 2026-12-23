@@ -21,11 +21,11 @@
 
 // The shape's settings being edited, for the selected terrain (written to it when an edit ends)
 static TerrainSettings s_EditedShape;
-static EnvMapVulkanEntityID s_EditedEntity = NoEntity;
+static EntityID s_EditedEntity = NoEntity;
 
 void AddTerrain()
 {
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Terrain");
+	EntityID entity = s_Scene.CreateEntity("Terrain");
 	TerrainComponent& terrain = s_Scene.Add<TerrainComponent>(entity);
 	terrain.Settings.Seed = Terrain::RandomSeed();
 	// Its heights now, to put its flat area at height 0 (the renderer makes the chunks from them)
@@ -103,14 +103,14 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 }
 
 // The guides: model entities the ground follows (a road). A change makes the terrain again (the renderer sees it next frame)
-static void GuidesControls(EnvMapVulkanEntityID entity, TerrainComponent& terrain)
+static void GuidesControls(EntityID entity, TerrainComponent& terrain)
 {
 	ImGui::SeparatorText("Guides");
-	auto name = [](EnvMapVulkanEntityID id)
+	auto name = [](EntityID id)
 	{
 		return s_Scene.Exists(id) ? s_Scene.Get<NameComponent>(id).Name : std::string("(missing)");
 	};
-	auto add = [&](EnvMapVulkanEntityID id)
+	auto add = [&](EntityID id)
 	{
 		if (id != entity && s_Scene.Exists(id) && s_Scene.Has<ModelComponent>(id) &&
 			std::find(terrain.Guides.begin(), terrain.Guides.end(), id) == terrain.Guides.end())
@@ -121,7 +121,7 @@ static void GuidesControls(EnvMapVulkanEntityID entity, TerrainComponent& terrai
 	for (size_t g = 0; g < terrain.Guides.size(); g++)
 	{
 		ImGui::PushID((int)g);
-		const EnvMapVulkanEntityID guide = terrain.Guides[g];
+		const EntityID guide = terrain.Guides[g];
 		const bool usable = s_Scene.Exists(guide) && s_Scene.Has<ModelComponent>(guide);
 		if (ImGui::SmallButton("X"))
 		{
@@ -144,7 +144,7 @@ static void GuidesControls(EnvMapVulkanEntityID entity, TerrainComponent& terrai
 	ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.6f);
 	if (ImGui::BeginCombo("Add Guide", "(a model entity)"))
 	{
-		s_Scene.Each<ModelComponent>([&](EnvMapVulkanEntityID id, ModelComponent&)
+		s_Scene.Each<ModelComponent>([&](EntityID id, ModelComponent&)
 		{
 			const bool followed = std::find(terrain.Guides.begin(), terrain.Guides.end(), id) != terrain.Guides.end();
 			const std::string label = name(id) + "##" + std::to_string(id);
@@ -159,7 +159,7 @@ static void GuidesControls(EnvMapVulkanEntityID entity, TerrainComponent& terrai
 	{
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("VULKAN_SCENE_ENTITY"))
 		{
-			add(*static_cast<const EnvMapVulkanEntityID*>(payload->Data));
+			add(*static_cast<const EntityID*>(payload->Data));
 		}
 		ImGui::EndDragDropTarget();
 	}
@@ -168,7 +168,7 @@ static void GuidesControls(EnvMapVulkanEntityID entity, TerrainComponent& terrai
 		"terrain's own hills beyond the Band. Its triangles as drawn: moving it makes the terrain again");
 }
 
-void TerrainControls(EnvMapVulkanEntityID entity)
+void TerrainControls(EntityID entity)
 {
 	TerrainComponent& terrain = s_Scene.Get<TerrainComponent>(entity);
 	if (s_EditedEntity != entity || !ImGui::IsAnyItemActive())

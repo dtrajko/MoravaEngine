@@ -8,7 +8,7 @@
 
 #pragma once
 
-#include "H2M/Asset/AssetH2M.h"
+#include "H2M/Asset/Asset.h"
 #include "H2M/Core/Base.h"
 #include "H2M/Core/ByteBuffer.h"
 #include "H2M/Core/Ref.h"
@@ -43,7 +43,7 @@ namespace H2M
 		TextureCube
 	};
 
-	class Texture : public AssetH2M
+	class Texture : public Asset
 	{
 	public:
 		virtual ~Texture() {}

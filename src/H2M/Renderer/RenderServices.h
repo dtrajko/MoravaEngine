@@ -52,8 +52,8 @@ namespace H2M
 
 		static void SetSceneEnvironment(Ref<Environment> environment, Ref<Image2D> shadow);
 
-		static void RenderMesh(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform);
-		static void RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<ModelH2M> mesh, const glm::mat4& transform);
+		static void RenderMesh(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform);
+		static void RenderMeshWithoutMaterial(Ref<Pipeline> pipeline, Ref<Model> mesh, const glm::mat4& transform);
 		static void RenderQuad(Ref<Pipeline> pipeline, Ref<ShaderMaterial> material, const glm::mat4& transform);
 
 		static std::pair<Ref<TextureCube>, Ref<TextureCube>> CreateEnvironmentMap(const std::string& filepath);
@@ -120,10 +120,10 @@ namespace H2M
 		static void WaitAndRender();
 
 		static void SubmitQuad(Ref<ShaderMaterial> material, const glm::mat4& transform = glm::mat4(1.0f));
-		static void SubmitMesh(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<MaterialInstance> overrideMaterial = Ref<MaterialInstance>());
-		static void SubmitMeshWithShader(Ref<ModelH2M> mesh, const glm::mat4& transform, Ref<Shader> shader);
+		static void SubmitMesh(Ref<Model> mesh, const glm::mat4& transform, Ref<MaterialInstance> overrideMaterial = Ref<MaterialInstance>());
+		static void SubmitMeshWithShader(Ref<Model> mesh, const glm::mat4& transform, Ref<Shader> shader);
 
-		static void DrawAABB(Ref<ModelH2M> mesh, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
+		static void DrawAABB(Ref<Model> mesh, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
 		static void DrawAABB(const AABB& aabb, const glm::mat4& transform, const glm::vec4& color = glm::vec4(1.0f));
 
 		static Ref<Texture2D> GetWhiteTexture();

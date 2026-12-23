@@ -56,32 +56,32 @@ namespace H2M
 		if (EntitySelection::s_SelectionContext.size() && false)
 		{
 			//	Try and find same entity in new scene
-			auto& entityMap = m_Context->GetEntityMapH2M();
+			auto& entityMap = m_Context->GetEntityMap();
 			UUIDLegacy selectedEntityID = EntitySelection::s_SelectionContext[0].Entity.GetUUID();
 
 			if (entityMap.find(selectedEntityID) != entityMap.end()) {
 				entt::entity entityID = entityMap.at(selectedEntityID);
-				EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh({ EntityH2M(entityID, scene.Raw()), new MeshH2M(), 0 }));
+				EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh({ EntityLegacy(entityID, scene.Raw()), new MeshPart(), 0 }));
 			}
 		}
 	}
 
-	void SceneHierarchyPanelH2M::SetSelected(EntityH2M entity)
+	void SceneHierarchyPanelH2M::SetSelected(EntityLegacy entity)
 	{
 		// if MeshComponent is not available in entity
 		EntitySelection::s_SelectionContext.clear();
-		EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, new MeshH2M(), 0 });
+		EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, new MeshPart(), 0 });
 
-		if (entity.HasComponent<MeshComponentH2M>())
+		if (entity.HasComponent<MeshComponentLegacy>())
 		{
 			// if MeshComponent is available in entity
-			auto& meshComponent = entity.GetComponent<MeshComponentH2M>();
+			auto& meshComponent = entity.GetComponent<MeshComponentLegacy>();
 			if (meshComponent.Mesh)
 			{
 				if (EditorLayerLegacy::s_SelectionMode == SelectionMode::Entity)
 				{
 					EntitySelection::s_SelectionContext.clear();
-					for (Ref<MeshH2M> submesh : meshComponent.Mesh->GetMeshes())
+					for (Ref<MeshPart> submesh : meshComponent.Mesh->GetMeshes())
 					{
 						EditorLayerLegacy::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, submesh, 0 });
 					}
@@ -111,9 +111,9 @@ namespace H2M
 
 				view.each([&](auto entity)
 					{
-						EntityH2M e(entity, m_Context.Raw());
+						EntityLegacy e(entity, m_Context.Raw());
 
-						if (e.HasComponent<IDComponentH2M>())
+						if (e.HasComponent<IDComponentLegacy>())
 						{
 							DrawEntityNode(e);
 						}
@@ -131,15 +131,15 @@ namespace H2M
 					{
 						if (ImGui::MenuItem("Empty Entity"))
 						{
-							EntityH2M newEntity = m_Context->CreateEntity("Empty Entity");
+							EntityLegacy newEntity = m_Context->CreateEntity("Empty Entity");
 							// SetSelected(newEntity);
 						}
 
 						if (ImGui::MenuItem("Mesh"))
 						{
-							EntityH2M newEntity = m_Context->CreateEntity("Mesh");
+							EntityLegacy newEntity = m_Context->CreateEntity("Mesh");
 							SetSelected(newEntity);
-							newEntity.AddComponent<MeshComponentH2M>();
+							newEntity.AddComponent<MeshComponentLegacy>();
 							// EntitySelection::s_SelectionContext[0].Entity.AddComponent<MeshComponent>();
 						}
 
@@ -147,7 +147,7 @@ namespace H2M
 
 						if (ImGui::MenuItem("Directional Light"))
 						{
-							EntityH2M newEntity = m_Context->CreateEntity("Directional Light");
+							EntityLegacy newEntity = m_Context->CreateEntity("Directional Light");
 							// newEntity.AddComponent<DirectionalLightComponent>();
 							// EntitySelection::s_SelectionContext[0].Entity.AddComponent<DirectionalLightComponent>();
 							// SetSelected(newEntity);
@@ -155,7 +155,7 @@ namespace H2M
 
 						if (ImGui::MenuItem("Sky Light"))
 						{
-							EntityH2M newEntity = m_Context->CreateEntity("Sky Light");
+							EntityLegacy newEntity = m_Context->CreateEntity("Sky Light");
 							// newEntity.AddComponent<SkyLightComponent>();
 							// EntitySelection::s_SelectionContext[0].Entity.AddComponent<SkyLightComponent>();
 							// SetSelected(newEntity);
@@ -202,11 +202,11 @@ namespace H2M
 		}
 	}
 
-	void SceneHierarchyPanelH2M::DrawEntityNode(EntityH2M entity)
+	void SceneHierarchyPanelH2M::DrawEntityNode(EntityLegacy entity)
 	{
 		const char* name = "Unnamed Entity";
-		if (entity.HasComponent<TagComponentH2M>()) {
-			name = entity.GetComponent<TagComponentH2M>().Tag.c_str();
+		if (entity.HasComponent<TagComponentLegacy>()) {
+			name = entity.GetComponent<TagComponentLegacy>().Tag.c_str();
 		}
 		// ImGui::Text("%s", tag.c_str());
 
@@ -219,7 +219,7 @@ namespace H2M
 		{
 			// EnvironmentMap::AddSubmeshToSelectionContext(SelectedSubmesh{ entity, nullptr, 0 });
 
-			Log::GetLogger()->debug("ImGui::IsItemClicked: entity.Tag '{0}'", entity.GetComponent<TagComponentH2M>().Tag);
+			Log::GetLogger()->debug("ImGui::IsItemClicked: entity.Tag '{0}'", entity.GetComponent<TagComponentLegacy>().Tag);
 
 			SetSelected(entity);
 			m_Context->OnEntitySelected(entity);
@@ -278,14 +278,14 @@ namespace H2M
 		}
 	}
 
-	void SceneHierarchyPanelH2M::DrawEntitySubmeshes(EntityH2M entity)
+	void SceneHierarchyPanelH2M::DrawEntitySubmeshes(EntityLegacy entity)
 	{
-		if (!entity.HasComponent<MeshComponentH2M>()) return;
-		if (!entity.GetComponent<MeshComponentH2M>().Mesh) return;
+		if (!entity.HasComponent<MeshComponentLegacy>()) return;
+		if (!entity.GetComponent<MeshComponentLegacy>().Mesh) return;
 
-		auto mesh = entity.GetComponent<MeshComponentH2M>().Mesh;
+		auto mesh = entity.GetComponent<MeshComponentLegacy>().Mesh;
 
-		std::vector<Ref<MeshH2M>>& submeshes = mesh->GetMeshes();
+		std::vector<Ref<MeshPart>>& submeshes = mesh->GetMeshes();
 
 		for (int i = 0; i < submeshes.size(); i++)
 		{
@@ -383,7 +383,7 @@ namespace H2M
 		// Mesh Hierarchy
 		if(ImGui::TreeNode(imguiName))
 		{
-			// A ModelH2M has no aiScene: its nodes are in the Mesh Hierarchy panel
+			// A Model has no aiScene: its nodes are in the Mesh Hierarchy panel
 			if (mesh->GetSceneAssimp())
 			{
 				MeshNodeHierarchy(mesh, mesh->GetSceneAssimp()->mRootNode, glm::mat4(1.0f), 0);
@@ -401,7 +401,7 @@ namespace H2M
 		for (uint32_t i = 0; i < node->mNumMeshes; i++)
 		{
 			uint32_t meshIndex = node->mMeshes[i];
-			((ModelH2M*)mesh)->GetMeshes()[meshIndex]->Transform = transform;
+			((Model*)mesh)->GetMeshes()[meshIndex]->Transform = transform;
 		}
 
 		if (ImGui::TreeNode(node->mName.C_Str()))
@@ -428,7 +428,7 @@ namespace H2M
 	}
 
 	template<typename T, typename UIFunction>
-	static void DrawComponent(const std::string name, EntityH2M entity, UIFunction uiFunction)
+	static void DrawComponent(const std::string name, EntityLegacy entity, UIFunction uiFunction)
 	{
 		ImGuiIO& io = ImGui::GetIO();
 		auto boldFont = io.Fonts->Fonts[0];
@@ -486,17 +486,17 @@ namespace H2M
 		ImGuiWrapper::PopID();
 	}
 
-	void SceneHierarchyPanelH2M::DrawComponents(EntityH2M entity)
+	void SceneHierarchyPanelH2M::DrawComponents(EntityLegacy entity)
 	{
 		ImGui::AlignTextToFramePadding();
 
-		auto id = entity.GetComponent<IDComponentH2M>().ID;
+		auto id = entity.GetComponent<IDComponentLegacy>().ID;
 
 		ImVec2 contentRegionAvailable = ImGui::GetContentRegionAvail();
 
-		if (entity.HasComponent<TagComponentH2M>())
+		if (entity.HasComponent<TagComponentLegacy>())
 		{
-			auto& tag = entity.GetComponent<TagComponentH2M>().Tag;
+			auto& tag = entity.GetComponent<TagComponentLegacy>().Tag;
 
 			char buffer[256];
 			memset(buffer, 0, 256);
@@ -524,20 +524,20 @@ namespace H2M
 
 		if (ImGui::BeginPopup("AddComponentPanel"))
 		{
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CameraComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CameraComponentLegacy>())
 			{
 				if (ImGui::Button("Camera"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CameraComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CameraComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<MeshComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<MeshComponentLegacy>())
 			{
 				if (ImGui::Button("Mesh"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<MeshComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<MeshComponentLegacy>();
 					//	if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<MaterialComponent>()) {
 					//		EntitySelection::s_SelectionContext[0].Entity.AddComponent<MaterialComponent>();
 					//	}
@@ -545,92 +545,92 @@ namespace H2M
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<DirectionalLightComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<DirectionalLightComponentLegacy>())
 			{
 				if (ImGui::Button("Directional Light"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<DirectionalLightComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<DirectionalLightComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<PointLightComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<PointLightComponentLegacy>())
 			{
 				if (ImGui::Button("Point Light"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<PointLightComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<PointLightComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SpotLightComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SpotLightComponentLegacy>())
 			{
 				if (ImGui::Button("Spot Light"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SpotLightComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SpotLightComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SkyLightComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SkyLightComponentLegacy>())
 			{
 				if (ImGui::Button("Sky Light"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SkyLightComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SkyLightComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SpriteRendererComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<SpriteRendererComponentLegacy>())
 			{
 				if (ImGui::Button("Sprite Renderer"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SpriteRendererComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<SpriteRendererComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CircleRendererComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CircleRendererComponentLegacy>())
 			{
 				if (ImGui::Button("Circle Renderer"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CircleRendererComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CircleRendererComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<MaterialComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<MaterialComponentLegacy>())
 			{
 				if (ImGui::Button("Material"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<MaterialComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<MaterialComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<Rigidbody2DComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<Rigidbody2DComponentLegacy>())
 			{
 				if (ImGui::Button("Rigidbody 2D"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<Rigidbody2DComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<Rigidbody2DComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<BoxCollider2DComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<BoxCollider2DComponentLegacy>())
 			{
 				if (ImGui::Button("Box Collider 2D"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<BoxCollider2DComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<BoxCollider2DComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
 
-			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CircleCollider2DComponentH2M>())
+			if (!EntitySelection::s_SelectionContext[0].Entity.HasComponent<CircleCollider2DComponentLegacy>())
 			{
 				if (ImGui::Button("Circle Collider 2D"))
 				{
-					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CircleCollider2DComponentH2M>();
+					EntitySelection::s_SelectionContext[0].Entity.AddComponent<CircleCollider2DComponentLegacy>();
 					ImGui::CloseCurrentPopup();
 				}
 			}
@@ -638,7 +638,7 @@ namespace H2M
 			ImGui::EndPopup();
 		}
 
-		DrawComponent<TransformComponentH2M>("Transform", entity, [](auto& component)
+		DrawComponent<TransformComponentLegacy>("Transform", entity, [](auto& component)
 		{
 			ImGuiWrapper::DrawVec3Control("Translation", component.Translation, 0.0f, 80.0f);
 			glm::vec3 rotation = glm::degrees(component.Rotation);
@@ -647,7 +647,7 @@ namespace H2M
 			ImGuiWrapper::DrawVec3Control("Scale", component.Scale, 1.0f, 80.0f);
 		});
 
-		DrawComponent<MeshComponentH2M>("Mesh", entity, [=](MeshComponentH2M& mc)
+		DrawComponent<MeshComponentLegacy>("Mesh", entity, [=](MeshComponentLegacy& mc)
 		{
 			ImGui::Columns(3);
 			ImGui::SetColumnWidth(0, 70.0f);
@@ -697,7 +697,7 @@ namespace H2M
 			if (!meshFilepath.empty())
 			{
 				mc.FilePath = meshFilepath;
-				mc.Mesh = Ref<ModelH2M>::Create(meshFilepath, Ref<MoravaShader>(), Ref<ShaderMaterial>(), false);
+				mc.Mesh = Ref<Model>::Create(meshFilepath, Ref<MoravaShader>(), Ref<ShaderMaterial>(), false);
 
 				auto materialDataVector = MaterialLibraryLegacy::s_MaterialData;
 				for (auto materialData : materialDataVector)
@@ -719,7 +719,7 @@ namespace H2M
 			ImGui::Checkbox("Receive Shadows", &mc.ReceiveShadows);
 		});
 
-		DrawComponent<CameraComponentH2M>("Camera", entity, [=](CameraComponentH2M& cc)
+		DrawComponent<CameraComponentLegacy>("Camera", entity, [=](CameraComponentLegacy& cc)
 		{
 			// Projection Type
 			const char* projTypeStrings[] = { "Perspective", "Orthographic" };
@@ -732,7 +732,7 @@ namespace H2M
 					if (ImGui::Selectable(projTypeStrings[type], is_selected))
 					{
 						currentProj = projTypeStrings[type];
-						cc.Camera.SetProjectionType((SceneCameraH2M::ProjectionType)type);
+						cc.Camera.SetProjectionType((SceneCamera::ProjectionType)type);
 					}
 					if (is_selected)
 						ImGui::SetItemDefaultFocus();
@@ -742,7 +742,7 @@ namespace H2M
 
 			ImGuiWrapper::BeginPropertyGrid();
 			// Perspective parameters
-			if (cc.Camera.GetProjectionType() == SceneCameraH2M::ProjectionType::Perspective)
+			if (cc.Camera.GetProjectionType() == SceneCamera::ProjectionType::Perspective)
 			{
 				float verticalFOV = cc.Camera.GetPerspectiveVerticalFOV();
 				if (ImGuiWrapper::Property("Vertical FOV", verticalFOV)) {
@@ -766,7 +766,7 @@ namespace H2M
 			}
 
 			// Orthographic parameters
-			else if (cc.Camera.GetProjectionType() == SceneCameraH2M::ProjectionType::Orthographic)
+			else if (cc.Camera.GetProjectionType() == SceneCamera::ProjectionType::Orthographic)
 			{
 				float orthoSize = cc.Camera.GetOrthographicSize();
 				if (ImGuiWrapper::Property("Size", orthoSize)) {
@@ -792,7 +792,7 @@ namespace H2M
 			EndPropertyGrid();
 		});
 
-		DrawComponent<SpriteRendererComponentH2M>("Sprite Renderer", entity, [](auto& component)
+		DrawComponent<SpriteRendererComponentLegacy>("Sprite Renderer", entity, [](auto& component)
 		{
 			ImGui::ColorEdit4("Color", glm::value_ptr(component.Color));
 
@@ -815,14 +815,14 @@ namespace H2M
 			ImGui::DragFloat("Tiling Factor", &component.TilingFactor, 0.1f, 0.0f, 100.0f);
 		});
 
-		DrawComponent<CircleRendererComponentH2M>("Circle Renderer", entity, [](auto& component)
+		DrawComponent<CircleRendererComponentLegacy>("Circle Renderer", entity, [](auto& component)
 		{
 			ImGui::ColorEdit4("Color", glm::value_ptr(component.Color));
 			ImGui::DragFloat("Thickness", &component.Thickness, 0.01f, 0.0f, 1.0f);
 			ImGui::DragFloat("Fade", &component.Fade, 0.01f, 0.0f, 1.0f);
 		});
 
-		DrawComponent<DirectionalLightComponentH2M>("Directional Light", entity, [](DirectionalLightComponentH2M& dlc)
+		DrawComponent<DirectionalLightComponentLegacy>("Directional Light", entity, [](DirectionalLightComponentLegacy& dlc)
 		{
 			UI::BeginPropertyGrid();
 			UI::PropertyColor("Radiance", dlc.Radiance);
@@ -833,7 +833,7 @@ namespace H2M
 			UI::EndPropertyGrid();
 		});
 
-		DrawComponent<PointLightComponentH2M>("Point Light", entity, [](PointLightComponentH2M& plc)
+		DrawComponent<PointLightComponentLegacy>("Point Light", entity, [](PointLightComponentLegacy& plc)
 		{
 			UI::BeginPropertyGrid();
 			UI::Property("Enabled",          plc.Enabled);
@@ -848,7 +848,7 @@ namespace H2M
 			UI::EndPropertyGrid();
 		});
 
-		DrawComponent<SpotLightComponentH2M>("Spot Light", entity, [](SpotLightComponentH2M& slc)
+		DrawComponent<SpotLightComponentLegacy>("Spot Light", entity, [](SpotLightComponentLegacy& slc)
 		{
 			UI::BeginPropertyGrid();
 			UI::Property("Enabled",          slc.Enabled);
@@ -866,7 +866,7 @@ namespace H2M
 			UI::EndPropertyGrid();
 		});
 
-		DrawComponent<SkyLightComponentH2M>("Sky Light", entity, [](SkyLightComponentH2M& slc)
+		DrawComponent<SkyLightComponentLegacy>("Sky Light", entity, [](SkyLightComponentLegacy& slc)
 		{
 			ImGui::Columns(3);
 			ImGui::SetColumnWidth(0, 70.0f);
@@ -897,7 +897,7 @@ namespace H2M
 			UI::EndPropertyGrid();
 		});
 
-		DrawComponent<MaterialComponentH2M>("Material", entity, [=](MaterialComponentH2M& mc)
+		DrawComponent<MaterialComponentLegacy>("Material", entity, [=](MaterialComponentLegacy& mc)
 		{
 			if (!mc.Material) {
 				mc.Material = MaterialLibraryLegacy::AddNewMaterial("")->EnvMapMaterialRef;
@@ -909,7 +909,7 @@ namespace H2M
 			ImGuiWrapper::DrawMaterialUI(mc.Material, EditorLayerLegacy::s_CheckerboardTexture);
 		});
 
-		DrawComponent<Rigidbody2DComponentH2M>("Rigidbody 2D", entity, [](Rigidbody2DComponentH2M& component)
+		DrawComponent<Rigidbody2DComponentLegacy>("Rigidbody 2D", entity, [](Rigidbody2DComponentLegacy& component)
 		{
 			// Rigidbody2D Type
 			const char* bodyTypeStrings[] = { "Static", "Dynamic", "Kinematic" };
@@ -922,7 +922,7 @@ namespace H2M
 					if (ImGui::Selectable(bodyTypeStrings[i], isSelected))
 					{
 						currentBodyTypeString = bodyTypeStrings[i];
-						component.Type = (Rigidbody2DComponentH2M::BodyType)i;
+						component.Type = (Rigidbody2DComponentLegacy::BodyType)i;
 					}
 					if (isSelected)
 					{
@@ -935,7 +935,7 @@ namespace H2M
 			ImGui::Checkbox("Fixed Rotation", &component.FixedRotation);
 		});
 
-		DrawComponent<BoxCollider2DComponentH2M>("Box Collider 2D", entity, [](BoxCollider2DComponentH2M& component)
+		DrawComponent<BoxCollider2DComponentLegacy>("Box Collider 2D", entity, [](BoxCollider2DComponentLegacy& component)
 		{
 			// BoxCollider2D Type
 			ImGui::DragFloat2("Offset", glm::value_ptr(component.Offset));
@@ -947,7 +947,7 @@ namespace H2M
 			ImGui::DragFloat("Restitution Threshold", &component.RestitutionThreshold, 0.01f, 0.0f);
 		});
 
-		DrawComponent<CircleCollider2DComponentH2M>("Circle Collider 2D", entity, [](CircleCollider2DComponentH2M& component)
+		DrawComponent<CircleCollider2DComponentLegacy>("Circle Collider 2D", entity, [](CircleCollider2DComponentLegacy& component)
 			{
 				// BoxCollider2D Type
 				ImGui::DragFloat2("Offset", glm::value_ptr(component.Offset));

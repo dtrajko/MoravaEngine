@@ -12,7 +12,7 @@
 
 static_assert(sizeof(RayTracing::GPUInstance) == 24, "std430 layout mismatch with RayTracingInstance in Include/RayTracing.glslh");
 static_assert(sizeof(RayTracing::ViewPush) == 80, "layout mismatch with the RayTracingViewPush block in RayTracingView.glsl");
-static_assert(sizeof(H2M::VertexH2M) == 56, "RayTracingVertex in Include/RayTracing.glslh must match H2M::VertexH2M");
+static_assert(sizeof(H2M::Vertex) == 56, "RayTracingVertex in Include/RayTracing.glslh must match H2M::Vertex");
 static_assert(sizeof(H2M::AnimatedVertex) == 88, "SkinningSourceVertex in RayTracingSkinning.glsl must match H2M::AnimatedVertex");
 
 static constexpr uint32_t InitialInstanceCapacity = 256;
@@ -30,12 +30,12 @@ static constexpr RHI::rt::AccelStructBuildFlags TopLevelFlags = RHI::rt::AccelSt
 // A skinned model's moved vertices between the skinning passes: the structures' updates and the rays' hits read them
 static constexpr RHI::ResourceStates SkinnedVertexState = RHI::ResourceStates::ShaderResource | RHI::ResourceStates::AccelStructBuildInput;
 
-static RHI::Buffer* GetVertices(H2M::Ref<H2M::ModelH2M> model)
+static RHI::Buffer* GetVertices(H2M::Ref<H2M::Model> model)
 {
 	return model->GetVertexBuffer()->GetRHIBuffer();
 }
 
-static RHI::Buffer* GetIndices(H2M::Ref<H2M::ModelH2M> model)
+static RHI::Buffer* GetIndices(H2M::Ref<H2M::Model> model)
 {
 	return model->GetIndexBuffer()->GetRHIBuffer();
 }
@@ -150,14 +150,14 @@ void RayTracing::BeginFrame()
 	m_FrameInstances.clear();
 }
 
-void RayTracing::Submit(const H2M::Ref<H2M::ModelH2M>& modelRef, const std::vector<glm::mat4>& meshTransforms,
+void RayTracing::Submit(const H2M::Ref<H2M::Model>& modelRef, const std::vector<glm::mat4>& meshTransforms,
 	const std::vector<H2M::Ref<Material>>& materials)
 {
 	if (!m_Created)
 	{
 		return;
 	}
-	H2M::Ref<H2M::ModelH2M> model = modelRef;
+	H2M::Ref<H2M::Model> model = modelRef;
 	const bool skinned = model->IsSkinned();
 	// What the mesh passes can't draw has no instance either (see the renderer's CollectModelDraws)
 	if (skinned && !model->GetObjectBindingSet())
@@ -200,9 +200,9 @@ void RayTracing::Submit(const H2M::Ref<H2M::ModelH2M>& modelRef, const std::vect
 	}
 }
 
-RayTracing::SkinnedModel& RayTracing::GetSkinnedModel(const H2M::Ref<H2M::ModelH2M>& modelRef)
+RayTracing::SkinnedModel& RayTracing::GetSkinnedModel(const H2M::Ref<H2M::Model>& modelRef)
 {
-	H2M::Ref<H2M::ModelH2M> model = modelRef;
+	H2M::Ref<H2M::Model> model = modelRef;
 	auto [found, isNew] = m_SkinnedModels.try_emplace(model.Raw());
 	SkinnedModel& skinned = found->second;
 	if (!isNew)
@@ -212,7 +212,7 @@ RayTracing::SkinnedModel& RayTracing::GetSkinnedModel(const H2M::Ref<H2M::ModelH
 	skinned.Model = model;
 	skinned.VertexCount = model->GetVertexBuffer()->GetSize() / (uint32_t)sizeof(H2M::AnimatedVertex);
 	RHI::BufferDesc vertices;
-	vertices.ByteSize = (uint64_t)std::max(skinned.VertexCount, 1u) * sizeof(H2M::VertexH2M);
+	vertices.ByteSize = (uint64_t)std::max(skinned.VertexCount, 1u) * sizeof(H2M::Vertex);
 	vertices.IsStorageBuffer = true;
 	vertices.IsAccelStructBuildInput = true;
 	vertices.InitialState = SkinnedVertexState;
@@ -234,12 +234,12 @@ RayTracing::SkinnedModel& RayTracing::GetSkinnedModel(const H2M::Ref<H2M::ModelH
 
 RayTracing::MeshEntry* RayTracing::GetMeshEntry(const FrameInstance& instance, std::vector<MeshEntry*>& newMeshes)
 {
-	H2M::Ref<H2M::ModelH2M> model = instance.Model;
-	H2M::Ref<H2M::MeshH2M> mesh = instance.Mesh;
+	H2M::Ref<H2M::Model> model = instance.Model;
+	H2M::Ref<H2M::MeshPart> mesh = instance.Mesh;
 	// One structure per mesh of a file for what stands still: the models using the file are instances of it. A skinned model
 	// has its own, of its own moved vertices.
 	const bool skinned = model->IsSkinned();
-	H2M::Ref<H2M::MeshH2M> fileMesh = skinned || !mesh->Source ? mesh : mesh->Source;
+	H2M::Ref<H2M::MeshPart> fileMesh = skinned || !mesh->Source ? mesh : mesh->Source;
 	auto [found, isNew] = m_Meshes.try_emplace({ skinned ? model.Raw() : nullptr, fileMesh.Raw() });
 	MeshEntry& entry = found->second;
 	if (!isNew)
@@ -247,7 +247,7 @@ RayTracing::MeshEntry* RayTracing::GetMeshEntry(const FrameInstance& instance, s
 		return &entry;
 	}
 
-	const uint32_t vertexSize = skinned ? (uint32_t)sizeof(H2M::AnimatedVertex) : (uint32_t)sizeof(H2M::VertexH2M);
+	const uint32_t vertexSize = skinned ? (uint32_t)sizeof(H2M::AnimatedVertex) : (uint32_t)sizeof(H2M::Vertex);
 	const uint32_t modelVertexCount = model->GetVertexBuffer()->GetSize() / vertexSize;
 	const uint32_t meshVertexCount = mesh->VertexCount > 0 ? mesh->VertexCount : (modelVertexCount > mesh->BaseVertex ? modelVertexCount - mesh->BaseVertex : 0);
 	if (meshVertexCount == 0)
@@ -262,9 +262,9 @@ RayTracing::MeshEntry* RayTracing::GetMeshEntry(const FrameInstance& instance, s
 	entry.Indices = GetIndices(model);
 	RHI::rt::GeometryTriangles& triangles = entry.Geometry.Triangles; // (positions first in the vertex; opaque: a hit is final)
 	triangles.VertexBuffer = entry.Vertices.Get();
-	triangles.VertexOffset = (uint64_t)mesh->BaseVertex * sizeof(H2M::VertexH2M);
+	triangles.VertexOffset = (uint64_t)mesh->BaseVertex * sizeof(H2M::Vertex);
 	triangles.VertexCount = meshVertexCount;
-	triangles.VertexStride = sizeof(H2M::VertexH2M);
+	triangles.VertexStride = sizeof(H2M::Vertex);
 	triangles.IndexBuffer = entry.Indices.Get();
 	triangles.IndexOffset = (uint64_t)mesh->BaseIndex * sizeof(uint32_t);
 	triangles.IndexCount = mesh->IndexCount / 3 * 3;

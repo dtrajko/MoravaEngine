@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 
 #include <glm/glm.hpp>
 
@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-class EnvMapVulkanScene;
+class Scene;
 class NavMesh;
 struct NavMeshData;
 class ScenePhysics;
@@ -43,11 +43,11 @@ public:
 
 	// The agents of the scene's characters (physics started: their characters exist). No baked navmesh: none (a Nav
 	// Agent's character stands, logged once)
-	void Start(EnvMapVulkanScene& scene, ScenePhysics& physics);
+	void Start(Scene& scene, ScenePhysics& physics);
 	void Stop();
 	bool IsRunning() const { return m_Crowd != nullptr; }
 	// Entities new in the running game (a prefab): the agents of their characters
-	void AddEntities(const std::vector<EnvMapVulkanEntityID>& entities);
+	void AddEntities(const std::vector<EntityID>& entities);
 
 	// Before the physics step: the agents where their characters are, the crowd's step, its velocities to the characters
 	// (or, on a Nav Link, where the engine carries them)
@@ -55,22 +55,22 @@ public:
 
 	// The scene's Nav Areas' and Nav Links' states (a Door's Open, a Costly area's Cost, a link's Enabled; E1.5) into its
 	// navmesh: by the game's scene while it runs (each step, and when a script changes one), by the edited scene in Edit
-	static void SyncStates(const EnvMapVulkanScene& scene);
+	static void SyncStates(const Scene& scene);
 
 	// ---- The game's (C#: NavAgent). False: the entity isn't a running agent
 
 	// Walk to the navmesh's point nearest destination (within a few meters); *found false (and nothing changes) when there
 	// is none
-	bool SetDestination(EnvMapVulkanEntityID entity, const glm::vec3& destination, bool* found = nullptr);
+	bool SetDestination(EntityID entity, const glm::vec3& destination, bool* found = nullptr);
 	// Stands where it is, without a destination
-	bool StopAgent(EnvMapVulkanEntityID entity);
+	bool StopAgent(EntityID entity);
 	// The agent hands its character to the game's script (Shooter Phase 5.1: onto a lift's platform, off the navmesh): it
 	// stops and no longer steers it; the script moves the character (Character_SetVelocity), the others still walk around
 	// it. Off again (or SetDestination): the agent steers from where the character is. False: no such agent, or it is on
 	// a link (carried: wait until it is off)
-	bool SetControlled(EnvMapVulkanEntityID entity, bool controlled);
+	bool SetControlled(EntityID entity, bool controlled);
 	// Speed, Acceleration and StoppingDistance as the component has them (the component is changed too)
-	bool SetSettings(EnvMapVulkanEntityID entity, float speed, float acceleration, float stoppingDistance);
+	bool SetSettings(EntityID entity, float speed, float acceleration, float stoppingDistance);
 
 	struct AgentState
 	{
@@ -84,7 +84,7 @@ public:
 		bool Controlled = false;     // the script moves its character (SetControlled), not the agent
 		bool OnLink = false;         // the engine carries it along a Nav Link (E1.5): up a ladder, in a jump
 		int LinkType = -1;           // NavLinkComponent::LinkType while OnLink (-1: none)
-		EnvMapVulkanEntityID LinkEntity = NoEntity; // the Nav Link's entity while OnLink
+		EntityID LinkEntity = NoEntity; // the Nav Link's entity while OnLink
 		glm::vec3 Destination = glm::vec3(0.0f); // on the navmesh
 		glm::vec3 Position = glm::vec3(0.0f);    // its feet, on the navmesh
 		glm::vec3 Velocity = glm::vec3(0.0f);    // the velocity it asks its character for (across: the vertical is the gravity's;
@@ -94,15 +94,15 @@ public:
 		float Radius = 0.0f, Height = 0.0f;
 		NavAgentComponent Settings;
 	};
-	bool GetAgentState(EnvMapVulkanEntityID entity, AgentState& state) const;
+	bool GetAgentState(EntityID entity, AgentState& state) const;
 	// The path it walks, from its feet to the destination (its corners; empty: no destination, or arrived). *complete:
 	// it reaches the destination
-	bool GetAgentPath(EnvMapVulkanEntityID entity, std::vector<glm::vec3>& corners, bool* complete = nullptr) const;
+	bool GetAgentPath(EntityID entity, std::vector<glm::vec3>& corners, bool* complete = nullptr) const;
 
 	// ---- The debug view (the editor's Navigation view while the game runs): every agent, and the characters it avoids
 	struct DebugAgent
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		bool Passive = false;        // a character without a Nav Agent: in the crowd to be avoided
 		AgentState State;
 		std::vector<glm::vec3> Path; // the corners of its path (none for a passive one)
@@ -119,7 +119,7 @@ public:
 private:
 	struct Agent
 	{
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		int Index = -1;               // in the crowd
 		bool Passive = false;
 		float Radius = 0.3f, Height = 1.8f;
@@ -148,7 +148,7 @@ private:
 		uint64_t PendingLink = 0;          // the link its corners end at before the crowd's step (Detour may take it on itself)
 	};
 
-	void AddAgent(EnvMapVulkanEntityID entity);
+	void AddAgent(EntityID entity);
 	void RemoveAgent(Agent& agent);
 	// The crowd's settings of an agent, from its component (a passive one: moved by its own velocity, avoiding nothing)
 	void ApplyParameters(const Agent& agent);
@@ -166,11 +166,11 @@ private:
 	void UpdateLinks(float fixedStep);
 	// An area costs more than the ground (a Costly one): the agents don't straighten their paths by looking ahead
 	bool HasCostlyAreas() const;
-	Agent* Find(EnvMapVulkanEntityID entity);
-	const Agent* Find(EnvMapVulkanEntityID entity) const;
+	Agent* Find(EntityID entity);
+	const Agent* Find(EntityID entity) const;
 	void FillState(const Agent& agent, AgentState& state) const;
 
-	EnvMapVulkanScene* m_Scene = nullptr;
+	Scene* m_Scene = nullptr;
 	ScenePhysics* m_Physics = nullptr;
 	std::shared_ptr<const NavMesh> m_Mesh; // kept while the crowd uses it
 	std::shared_ptr<const NavMeshData> m_Data;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Animation/AnimationClip.h"
-#include "H2M/Renderer/ModelVerticesH2M.h"
+#include "H2M/Renderer/ModelVertices.h"
 
 #include <glm/glm.hpp>
 
@@ -12,7 +12,7 @@
 
 /**
  * What a model file holds, as plain data (docs/engine/Game_Engine_Runtime_Guide.html, 10.2): the import fills it from the
- * source file through assimp, the cooked .mmesh file holds the same bytes, and ModelH2M is built from it whichever it was.
+ * source file through assimp, the cooked .mmesh file holds the same bytes, and Model is built from it whichever it was.
  */
 struct ModelMeshData
 {
@@ -64,7 +64,7 @@ struct ModelMaterialData
 struct ModelData
 {
 	bool IsAnimated = false; // the file has animations or a rigged mesh: AnimatedVertices, else StaticVertices
-	std::vector<H2M::VertexH2M> StaticVertices;
+	std::vector<H2M::Vertex> StaticVertices;
 	std::vector<H2M::AnimatedVertex> AnimatedVertices;
 	std::vector<H2M::Index> Indices;
 	std::vector<ModelMeshData> Meshes;

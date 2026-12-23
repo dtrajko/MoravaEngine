@@ -12,7 +12,7 @@
 
 #include "EnvMap/PBRMaterialLegacy.h"
 #include "EnvMap/EditorLayerLegacy.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include <vector>
 #include <string>
@@ -33,7 +33,7 @@ struct MaterialData : public H2M::RefCounted
 	std::string Name;
 	H2M::Ref<H2M::ShaderMaterial> Material;
 	H2M::Ref<PBRMaterialLegacy> EnvMapMaterialRef;
-	H2M::Ref<H2M::MeshH2M> Submesh;
+	H2M::Ref<H2M::MeshPart> Submesh;
 
 };
 
@@ -43,22 +43,22 @@ public:
 
 	static void Init();
 	static H2M::Ref<MaterialData> AddNewMaterial(std::string name = "");
-	static H2M::Ref<MaterialData> AddNewMaterial(H2M::Ref<H2M::ShaderMaterial> material, H2M::Ref<H2M::MeshH2M> submesh);
+	static H2M::Ref<MaterialData> AddNewMaterial(H2M::Ref<H2M::ShaderMaterial> material, H2M::Ref<H2M::MeshPart> submesh);
 	static void RenameMaterial(H2M::Ref<PBRMaterialLegacy> envMapMaterial, std::string newName);
-	static void LoadEnvMapMaterials(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity);
+	static void LoadEnvMapMaterials(H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity);
 	static H2M::Ref<PBRMaterialLegacy> CreateDefaultMaterial(std::string materialName);
 	static void AddEnvMapMaterial(MaterialUUID UUID, H2M::Ref<PBRMaterialLegacy> envMapMaterial);
 	static std::string NewMaterialName();
-	static SubmeshUUID GetSubmeshUUID(H2M::EntityH2M entity, H2M::Ref<H2M::MeshH2M> submesh);
-	static void SetDefaultMaterialToSubmeshes(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial);
-	static void SetMaterialsToSubmeshes(H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial);
-	static void AddMaterialFromComponent(H2M::EntityH2M entity);
+	static SubmeshUUID GetSubmeshUUID(H2M::EntityLegacy entity, H2M::Ref<H2M::MeshPart> submesh);
+	static void SetDefaultMaterialToSubmeshes(H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial);
+	static void SetMaterialsToSubmeshes(H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, H2M::Ref<PBRMaterialLegacy> defaultMaterial);
+	static void AddMaterialFromComponent(H2M::EntityLegacy entity);
 	static void AddTextureToEnvMapMaterial(MaterialTextureType textureType, const std::string& texturePath, H2M::Ref<PBRMaterialLegacy> envMapMaterial);
-	static MaterialUUID GetSubmeshMaterialUUID(H2M::Ref<H2M::ModelH2M> mesh, H2M::Ref<H2M::MeshH2M> submesh, H2M::EntityH2M entity);
+	static MaterialUUID GetSubmeshMaterialUUID(H2M::Ref<H2M::Model> mesh, H2M::Ref<H2M::MeshPart> submesh, H2M::EntityLegacy entity);
 	static void Cleanup();
 
 private:
-	static H2M::Ref<MaterialData> CreateMaterialData(std::string name, H2M::Ref<H2M::MeshH2M> submesh);
+	static H2M::Ref<MaterialData> CreateMaterialData(std::string name, H2M::Ref<H2M::MeshPart> submesh);
 	static void AddSubmeshMaterialRelation(SubmeshUUID submeshUUID, MaterialUUID materialUUID);
 
 public:

@@ -2,8 +2,8 @@
 
 #include "H2M/Core/Events/KeyEvent.h"
 #include "H2M/Core/Ref.h"
-#include "H2M/Renderer/ModelH2M.h"
-#include "H2M/Scene/EntityH2M.h"
+#include "H2M/Renderer/Model.h"
+#include "H2M/Scene/EntityLegacy.h"
 
 #include "Framebuffer/MoravaFramebuffer.h"
 #include "Mesh/Grid.h"
@@ -45,7 +45,7 @@ private:
 	void SetupShaders() override; // Usually in Renderer* classes
 
 	// Temporary/experimental
-	virtual void OnEntitySelected(H2M::EntityH2M entity) override;
+	virtual void OnEntitySelected(H2M::EntityLegacy entity) override;
 
 private:
 	H2M::Ref<MoravaShader> m_ShaderBackground;

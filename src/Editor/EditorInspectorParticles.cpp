@@ -96,7 +96,7 @@ static void RangeControl(const char* label, float& min, float& max, float speed,
 	Tooltip(tooltip);
 }
 
-void ParticleControls(EnvMapVulkanEntityID entity)
+void ParticleControls(EntityID entity)
 {
 	ImGui::Separator();
 	ImGui::PushID("Particles");

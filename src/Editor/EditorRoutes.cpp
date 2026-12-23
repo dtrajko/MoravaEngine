@@ -5,7 +5,7 @@
 // dragging the mark halfway along a stretch, removed with a right click
 
 
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/SceneData.h"
 
 #include "imgui.h"
 
@@ -32,12 +32,12 @@ namespace
 	struct Handle
 	{
 		HandleKind Kind = HandleKind::None;
-		EnvMapVulkanEntityID Entity = NoEntity;
+		EntityID Entity = NoEntity;
 		int Index = 0;
 	};
 
 	Handle s_Dragged;                         // held by the mouse (Kind None: nothing)
-	EnvMapVulkanEntityID s_AddingTo = NoEntity; // the Route that a click on the level adds a point to (Add Points)
+	EntityID s_AddingTo = NoEntity; // the Route that a click on the level adds a point to (Add Points)
 
 	struct ViewportView
 	{
@@ -72,7 +72,7 @@ namespace
 	glm::vec3 SurfaceUnderMouse(const ViewportView& view, float height, bool* onSurface = nullptr)
 	{
 		const glm::vec2 ndc = MouseNdc(view);
-		EnvMapVulkanEntityID model = NoEntity;
+		EntityID model = NoEntity;
 		int mesh = -1;
 		glm::vec3 hit(0.0f);
 		RaycastMesh(ndc.x, ndc.y, model, mesh, &hit);
@@ -97,18 +97,18 @@ namespace
 		return origin + direction * 10.0f;
 	}
 
-	glm::vec3 RouteWorldPoint(EnvMapVulkanEntityID entity, const RouteComponent& route, int index)
+	glm::vec3 RouteWorldPoint(EntityID entity, const RouteComponent& route, int index)
 	{
 		return glm::vec3(s_Scene.GetWorldTransform(entity) * glm::vec4(route.Points[index].Position, 1.0f));
 	}
 
-	void SetRouteWorldPoint(EnvMapVulkanEntityID entity, RouteComponent& route, int index, const glm::vec3& world)
+	void SetRouteWorldPoint(EntityID entity, RouteComponent& route, int index, const glm::vec3& world)
 	{
 		route.Points[index].Position = glm::vec3(glm::inverse(s_Scene.GetWorldTransform(entity)) * glm::vec4(world, 1.0f));
 	}
 
 	// The halfway mark of the stretch that ends at point index (the last one back to the first when it loops)
-	glm::vec3 InsertMark(EnvMapVulkanEntityID entity, const RouteComponent& route, int index)
+	glm::vec3 InsertMark(EntityID entity, const RouteComponent& route, int index)
 	{
 		const int count = (int)route.Points.size();
 		return (RouteWorldPoint(entity, route, (index + count - 1) % count) + RouteWorldPoint(entity, route, index)) * 0.5f;
@@ -127,7 +127,7 @@ namespace
 		return mark + 1 < count ? mark + 1 : count; // count: the closing stretch (between the last and the first)
 	}
 
-	glm::vec3 InsertMarkPosition(EnvMapVulkanEntityID entity, const RouteComponent& route, int mark)
+	glm::vec3 InsertMarkPosition(EntityID entity, const RouteComponent& route, int mark)
 	{
 		const int count = (int)route.Points.size();
 		const int before = InsertMarkPoint(route, mark);
@@ -143,7 +143,7 @@ namespace
 	const ImU32 LinkColor = IM_COL32(110, 240, 110, 255);
 
 	// A route: its stretches (with arrows along them), its points numbered (and their waits)
-	void DrawRoute(ImDrawList* drawList, const ViewportView& view, EnvMapVulkanEntityID entity, const RouteComponent& route, bool selected,
+	void DrawRoute(ImDrawList* drawList, const ViewportView& view, EntityID entity, const RouteComponent& route, bool selected,
 		const Handle& hovered)
 	{
 		const int count = (int)route.Points.size();
@@ -215,7 +215,7 @@ namespace
 		}
 	}
 
-	void DrawLinkHandles(ImDrawList* drawList, const ViewportView& view, EnvMapVulkanEntityID entity, const NavLinkComponent& link, const Handle& hovered)
+	void DrawLinkHandles(ImDrawList* drawList, const ViewportView& view, EntityID entity, const NavLinkComponent& link, const Handle& hovered)
 	{
 		const glm::mat4 world = s_Scene.GetWorldTransform(entity);
 		const glm::vec3 ends[2] = { glm::vec3(world[3]), glm::vec3(world * glm::vec4(link.End, 1.0f)) };
@@ -243,7 +243,7 @@ namespace
 		const ImVec2 mouse = ImGui::GetMousePos();
 		Handle best;
 		float bestDistance = PickRadius;
-		const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary();
+		const EntityID primary = s_EditorSelection.GetPrimary();
 		if (!s_Scene.Exists(primary))
 		{
 			return best;
@@ -327,7 +327,7 @@ namespace
 			else
 			{
 				// The start is the entity: it moves, the end stays where it is in the world
-				EnvMapVulkanSceneData::SetEntityPosition(s_Scene, s_Dragged.Entity, SurfaceUnderMouse(view, start.y));
+				SceneData::SetEntityPosition(s_Scene, s_Dragged.Entity, SurfaceUnderMouse(view, start.y));
 				link->End = glm::vec3(glm::inverse(s_Scene.GetWorldTransform(s_Dragged.Entity)) * glm::vec4(end, 1.0f));
 			}
 		}
@@ -336,7 +336,7 @@ namespace
 
 void AddRoute()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Route");
+	const EntityID entity = s_Scene.CreateEntity("Route");
 	s_Scene.Add<RouteComponent>(entity);
 	s_Scene.Get<TransformComponent>(entity).Translation = GetLightSpawnTarget();
 	s_EditorSelection.SelectOnly(entity);
@@ -351,7 +351,7 @@ static void Tooltip(const char* text)
 	}
 }
 
-void RouteControls(EnvMapVulkanEntityID entity)
+void RouteControls(EntityID entity)
 {
 	RouteComponent* route = s_Scene.TryGet<RouteComponent>(entity);
 	if (!route)
@@ -443,7 +443,7 @@ bool UpdatePointHandles(const glm::mat4& viewProjection, const glm::vec2& imageM
 		return false;
 	}
 	const ViewportView view{ viewProjection, imageMin, imageSize };
-	const EnvMapVulkanEntityID primary = s_EditorSelection.GetPrimary();
+	const EntityID primary = s_EditorSelection.GetPrimary();
 	if (s_AddingTo != NoEntity && (s_AddingTo != primary || !s_Scene.Exists(s_AddingTo) || !s_Scene.Has<RouteComponent>(s_AddingTo)))
 	{
 		s_AddingTo = NoEntity; // selected something else: done adding
@@ -507,7 +507,7 @@ bool UpdatePointHandles(const glm::mat4& viewProjection, const glm::vec2& imageM
 	// Drawn: every route (faint) and the selected one with its handles; the selected Nav Link's ends
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
 	drawList->PushClipRect(ImVec2(imageMin.x, imageMin.y), ImVec2(imageMin.x + imageSize.x, imageMin.y + imageSize.y), true);
-	s_Scene.Each<RouteComponent>([&](EnvMapVulkanEntityID entity, const RouteComponent& route)
+	s_Scene.Each<RouteComponent>([&](EntityID entity, const RouteComponent& route)
 	{
 		if (entity != primary)
 		{

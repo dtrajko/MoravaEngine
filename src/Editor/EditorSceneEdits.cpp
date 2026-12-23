@@ -4,9 +4,9 @@
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneSerializer.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
+#include "Scene/SceneSerializer.h"
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
@@ -37,10 +37,10 @@
 #include "EditorState.h"
 
 
-using namespace EnvMapVulkanSceneData;
+using namespace SceneData;
 
 // The model of the selection (the selected model, or the model of the selected part); NoEntity when no model is selected
-EnvMapVulkanEntityID GetSelectedModel()
+EntityID GetSelectedModel()
 {
 	if (s_Scene.Has<ModelComponent>(s_EditorSelection.GetPrimary()))
 	{
@@ -61,14 +61,14 @@ int GetSelectedMeshIndex()
 }
 
 // The part of a model's mesh, or the model itself (meshIndex < 0, or no part for that mesh)
-EnvMapVulkanEntityID GetModelOrPart(EnvMapVulkanEntityID model, int meshIndex)
+EntityID GetModelOrPart(EntityID model, int meshIndex)
 {
-	EnvMapVulkanEntityID part = meshIndex >= 0 ? FindPart(s_Scene, model, meshIndex) : NoEntity;
+	EntityID part = meshIndex >= 0 ? FindPart(s_Scene, model, meshIndex) : NoEntity;
 	return part != NoEntity ? part : model;
 }
 
 // Selects a model, or one of its parts (meshIndex >= 0), alone
-static void SelectModel(EnvMapVulkanEntityID model, int meshIndex = -1)
+static void SelectModel(EntityID model, int meshIndex = -1)
 {
 	s_EditorSelection.SelectOnly(GetModelOrPart(model, meshIndex));
 }
@@ -85,7 +85,7 @@ void RequestEnvironmentMap(const std::string& filepath)
 // The scene's environment entity: the default settings, with the map loaded now
 void CreateEnvironmentEntity()
 {
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Environment");
+	EntityID entity = s_Scene.CreateEntity("Environment");
 	s_Scene.Add<EnvironmentComponent>(entity).FilePath = Renderer::GetEnvironmentMapFile();
 	s_EnvironmentEntity = entity;
 }
@@ -94,17 +94,17 @@ void CreateEnvironmentEntity()
 // Game cameras are entities with a CameraComponent: the view doesn't move them. A view to show (an opened scene's, the
 // one from before Play) and a game camera to put where the editor looks from (a new scene's) wait for the next frame:
 // at startup the editor's camera isn't there yet
-static std::optional<EnvMapVulkanSceneSerializer::EditorView> s_PendingEditorView;
-static EnvMapVulkanEntityID s_PendingCameraAtView = NoEntity;
+static std::optional<SceneSerializer::EditorView> s_PendingEditorView;
+static EntityID s_PendingCameraAtView = NoEntity;
 static constexpr float EditorNearClip = 0.01f, EditorFarClip = 1000.0f;
 
-EnvMapVulkanSceneSerializer::EditorView GetEditorView()
+SceneSerializer::EditorView GetEditorView()
 {
 	if (s_PendingEditorView)
 	{
 		return *s_PendingEditorView;
 	}
-	EnvMapVulkanSceneSerializer::EditorView view;
+	SceneSerializer::EditorView view;
 	if (s_Camera)
 	{
 		const TransformComponent placement = GetCameraPlacement(*s_Camera);
@@ -115,15 +115,15 @@ EnvMapVulkanSceneSerializer::EditorView GetEditorView()
 	return view;
 }
 
-void SetEditorView(const EnvMapVulkanSceneSerializer::EditorView& view)
+void SetEditorView(const SceneSerializer::EditorView& view)
 {
 	s_PendingEditorView = view;
 }
 
-EnvMapVulkanEntityID CreateCameraAtView(const std::string& name)
+EntityID CreateCameraAtView(const std::string& name)
 {
 	const bool first = FindPrimaryCamera(s_Scene) == NoEntity;
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity(name);
+	const EntityID entity = s_Scene.CreateEntity(name);
 	CameraComponent& camera = s_Scene.Add<CameraComponent>(entity);
 	camera.Primary = first; // a second camera doesn't take the game's view from the first
 	camera.FieldOfView = s_EditorFieldOfView;
@@ -141,7 +141,7 @@ EnvMapVulkanEntityID CreateCameraAtView(const std::string& name)
 	return entity;
 }
 
-void UpdateEditorCamera(H2M::CameraH2M* camera)
+void UpdateEditorCamera(H2M::Camera* camera)
 {
 	if (s_PendingEditorView)
 	{
@@ -174,10 +174,10 @@ void UpdateEditorCamera(H2M::CameraH2M* camera)
 
 // Sets a part's transform to an exact matrix (the gizmo's result, Reset Mesh): the mesh gets the matrix as it is, the
 // part's transform its decomposition
-void SetPartMatrix(EnvMapVulkanEntityID partEntity, const glm::mat4& matrix)
+void SetPartMatrix(EntityID partEntity, const glm::mat4& matrix)
 {
 	MeshPartComponent* part = s_Scene.TryGet<MeshPartComponent>(partEntity);
-	H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
+	H2M::Ref<H2M::Model> model = GetModel(s_Scene, s_Scene.GetParent(partEntity));
 	if (!part || !model || part->MeshIndex >= model->GetMeshes().size())
 	{
 		return;
@@ -193,12 +193,12 @@ void SetPartMatrix(EnvMapVulkanEntityID partEntity, const glm::mat4& matrix)
 // A model far too large or too small for the view (e.g. modeled in millimeters) is also scaled to fit (see below).
 void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosition)
 {
-	const EnvMapVulkanEntityID entity = EnvMapVulkanSceneLoader::AddModel(s_Scene, filepath);
+	const EntityID entity = SceneLoader::AddModel(s_Scene, filepath);
 	if (entity == NoEntity)
 	{
 		return;
 	}
-	H2M::Ref<H2M::ModelH2M> model = s_Scene.Get<ModelComponent>(entity).Model;
+	H2M::Ref<H2M::Model> model = s_Scene.Get<ModelComponent>(entity).Model;
 	TransformComponent& entry = s_Scene.Get<TransformComponent>(entity);
 
 	if (groundPosition)
@@ -250,7 +250,7 @@ void LoadModel(const std::string& filepath, std::optional<glm::vec3> groundPosit
 // Writes an edited copy of a light of s_Lights back into its entity (before: the light as it was read)
 void CommitPointLight(int index, const PointLight& before)
 {
-	EnvMapVulkanEntityID entity = s_LightEntities.Get(LightKind::Point, index);
+	EntityID entity = s_LightEntities.Get(LightKind::Point, index);
 	if (entity != NoEntity)
 	{
 		WritePointLight(s_Scene, entity, s_Lights.PointLights[index], &before);
@@ -259,7 +259,7 @@ void CommitPointLight(int index, const PointLight& before)
 
 void CommitSpotLight(int index, const SpotLight& before)
 {
-	EnvMapVulkanEntityID entity = s_LightEntities.Get(LightKind::Spot, index);
+	EntityID entity = s_LightEntities.Get(LightKind::Spot, index);
 	if (entity != NoEntity)
 	{
 		WriteSpotLight(s_Scene, entity, s_Lights.SpotLights[index], &before);
@@ -272,17 +272,17 @@ void CommitSun(const DirectionalLight& before)
 }
 
 // A new point or spot light entity from a light struct (LightEnvironment::Add*Light makes one with its defaults)
-EnvMapVulkanEntityID CreatePointLightEntity(const PointLight& light)
+EntityID CreatePointLightEntity(const PointLight& light)
 {
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity(light.Name);
+	EntityID entity = s_Scene.CreateEntity(light.Name);
 	s_Scene.Add<PointLightComponent>(entity);
 	WritePointLight(s_Scene, entity, light);
 	return entity;
 }
 
-EnvMapVulkanEntityID CreateSpotLightEntity(const SpotLight& light)
+EntityID CreateSpotLightEntity(const SpotLight& light)
 {
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity(light.Name);
+	EntityID entity = s_Scene.CreateEntity(light.Name);
 	s_Scene.Add<SpotLightComponent>(entity);
 	WriteSpotLight(s_Scene, entity, light);
 	return entity;
@@ -292,7 +292,7 @@ EnvMapVulkanEntityID CreateSpotLightEntity(const SpotLight& light)
 void CreateSunEntity()
 {
 	DirectionalLight defaults;
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Sun");
+	EntityID entity = s_Scene.CreateEntity("Sun");
 	s_Scene.Add<SunComponent>(entity);
 	DirectionalLight none = defaults;
 	none.Azimuth = none.Elevation = 1000.0f; // differs from the defaults: the direction is written
@@ -349,7 +349,7 @@ void CreateWaterEntity(const WaterSettings& settings)
 	{
 		return;
 	}
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Water");
+	EntityID entity = s_Scene.CreateEntity("Water");
 	s_Scene.Add<WaterComponent>(entity).Settings = settings;
 	s_Scene.SetWorldTransform(entity, settings.GetTransform());
 	s_EditorSelection.SetPrimary(entity);
@@ -392,7 +392,7 @@ static void CreateProbeVolumeEntity(const ProbeVolumeSettings& settings)
 	{
 		return;
 	}
-	EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Probe Volume");
+	EntityID entity = s_Scene.CreateEntity("Probe Volume");
 	s_Scene.Add<ProbeVolumeComponent>(entity).Settings = settings;
 	s_Scene.SetWorldTransform(entity, GetProbeVolumeTransform(settings));
 	s_EditorSelection.SetPrimary(entity);
@@ -418,11 +418,11 @@ bool GetSceneModelBounds(glm::vec3& boundsMin, glm::vec3& boundsMax)
 	boundsMin = glm::vec3(std::numeric_limits<float>::max());
 	boundsMax = glm::vec3(-std::numeric_limits<float>::max());
 	bool any = false;
-	for (EnvMapVulkanEntityID entity : GetModels(s_Scene))
+	for (EntityID entity : GetModels(s_Scene))
 	{
-		H2M::Ref<H2M::ModelH2M> model = GetModel(s_Scene, entity);
+		H2M::Ref<H2M::Model> model = GetModel(s_Scene, entity);
 		const glm::mat4 world = s_Scene.GetWorldTransform(entity);
-		for (const H2M::Ref<H2M::MeshH2M>& mesh : model->GetMeshes())
+		for (const H2M::Ref<H2M::MeshPart>& mesh : model->GetMeshes())
 		{
 			const glm::mat4 transform = GetMeshTransform(model, mesh, world);
 			for (int c = 0; c < 8; c++)
@@ -537,7 +537,7 @@ float GetDefaultLightRange(const glm::vec3& position)
 
 glm::vec3 GetLightSpawnTarget()
 {
-	EnvMapVulkanEntityID hitModel;
+	EntityID hitModel;
 	int hitMesh;
 	glm::vec3 target;
 	RaycastMesh(0.0f, 0.0f, hitModel, hitMesh, &target);
@@ -554,8 +554,8 @@ glm::vec3 GetLightSpawnTarget()
 		else
 		{
 			glm::vec3 sceneCenter(0.0f);
-			const std::vector<EnvMapVulkanEntityID> models = GetModels(s_Scene);
-			for (EnvMapVulkanEntityID model : models)
+			const std::vector<EntityID> models = GetModels(s_Scene);
+			for (EntityID model : models)
 			{
 				sceneCenter += glm::vec3(s_Scene.GetWorldTransform(model)[3]) / (float)models.size();
 			}
@@ -567,7 +567,7 @@ glm::vec3 GetLightSpawnTarget()
 	return glm::any(glm::isnan(target)) ? glm::vec3(0.0f) : target; // NaN: the camera has no valid view matrix yet
 }
 
-EntityKind GetEntityKind(EnvMapVulkanEntityID entity)
+EntityKind GetEntityKind(EntityID entity)
 {
 	if (s_Scene.Has<ModelComponent>(entity))       return EntityKind::Model;
 	if (s_Scene.Has<MeshPartComponent>(entity))    return EntityKind::Part;
@@ -681,7 +681,7 @@ bool CanBeDeleted(EntityKind kind)
 
 // Removes an entity (and its children): a model or a part at the start of the next frame (its GPU resources may be in use),
 // a light or the water right away. A model's last mesh takes the model with it (see EditorPreFrame).
-void DeleteEntity(EnvMapVulkanEntityID entity)
+void DeleteEntity(EntityID entity)
 {
 	switch (GetEntityKind(entity))
 	{
@@ -721,14 +721,14 @@ void DeleteEntity(EnvMapVulkanEntityID entity)
 // A sound alone (5.3): an entity with an Audio Source, where the camera looks, selected. Its clip is chosen in the Inspector
 void AddEmptyAtView()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Empty");
+	const EntityID entity = s_Scene.CreateEntity("Empty");
 	s_Scene.Get<TransformComponent>(entity).Translation = GetLightSpawnTarget();
 	s_EditorSelection.SetPrimary(entity);
 }
 
 void AddSoundAtView()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Sound");
+	const EntityID entity = s_Scene.CreateEntity("Sound");
 	s_Scene.Get<TransformComponent>(entity).Translation = GetLightSpawnTarget() + glm::vec3(0.0f, 1.0f, 0.0f);
 	AudioSourceComponent& source = s_Scene.Add<AudioSourceComponent>(entity);
 	source.Loop = true;

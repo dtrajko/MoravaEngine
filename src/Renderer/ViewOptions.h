@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 #include "PathTracer.h"
 
 #include <glm/glm.hpp>
@@ -92,7 +92,7 @@ struct ViewOptions
 	// compare); Show Instanced tints the copies drawn instanced cyan
 	bool MeshInstancing = true;
 	bool ShowInstanced = false;
-	// Models' levels of detail (their _LOD1, _LOD2 meshes, ModelH2M::GetLodCount): by distance, or every model at one level
+	// Models' levels of detail (their _LOD1, _LOD2 meshes, Model::GetLodCount): by distance, or every model at one level
 	// (-1: by distance; 0: full detail, to compare; 1, 2, 3: that level or the model's last); Show Model LOD draws the models
 	// at levels 1, 2, 3 in plain yellow, orange, red
 	int ModelLod = -1;
@@ -122,13 +122,13 @@ struct ViewOptions
 	bool UIOutlines = false;
 	// UI Outlines while the game runs (7.3): the element under the mouse and the selected button, instead of the selection
 	bool UIOutlinesInGame = false;
-	EnvMapVulkanEntityID UIHovered = NoEntity;
-	EnvMapVulkanEntityID UISelected = NoEntity;
+	EntityID UIHovered = NoEntity;
+	EntityID UISelected = NoEntity;
 
 	// The editor's selection: drawn with the outline and the Selected overlays. The primary entity (one of them) is the
 	// light the Shadows Only view shows, when it is a light.
-	std::vector<EnvMapVulkanEntityID> Selection;
-	EnvMapVulkanEntityID PrimarySelection = NoEntity;
+	std::vector<EntityID> Selection;
+	EntityID PrimarySelection = NoEntity;
 
 	static ViewOptions Editor()
 	{

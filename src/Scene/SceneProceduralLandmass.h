@@ -28,7 +28,7 @@ public:
 
 	void Release();
 	inline Raycast* GetRaycast() const { return m_Raycast; };
-	std::vector<glm::vec3> GetRayIntersectPositions(float timestep, Camera* camera);
+	std::vector<glm::vec3> GetRayIntersectPositions(float timestep, FlyCamera* camera);
 	void Dig(bool* keys, float timestep);
 	void CastRay(bool* keys, bool* buttons, float timestep);
 	bool IsRayIntersectPosition(glm::vec3 position);

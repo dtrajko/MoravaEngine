@@ -6,8 +6,8 @@
 #include "ScenePhysics.h"
 
 #include "Animation/SceneAnimation.h"
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "Scene/Scene.h"
+#include "H2M/Renderer/Model.h"
 
 #include "Core/Log.h"
 
@@ -181,7 +181,7 @@ SceneRagdolls::~SceneRagdolls()
 	Stop();
 }
 
-void SceneRagdolls::Start(EnvMapVulkanScene& scene, ScenePhysics& physics, SceneAnimation& animation)
+void SceneRagdolls::Start(Scene& scene, ScenePhysics& physics, SceneAnimation& animation)
 {
 	Stop();
 	m_Scene = &scene;
@@ -259,7 +259,7 @@ void SceneRagdolls::ExcludeCharacterBodies()
 	}
 }
 
-bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall)
+bool SceneRagdolls::Create(EntityID entity, const glm::vec3& impulse, const glm::vec3& point, const Fall& fall)
 {
 	if (!m_Scene || !m_Physics || !m_Physics->GetWorld() || !m_Scene->Exists(entity))
 	{
@@ -299,11 +299,11 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 	struct Source
 	{
 		int Node;
-		EnvMapVulkanEntityID Hitbox;
+		EntityID Hitbox;
 		JPH::BodyID Body;
 	};
 	std::vector<Source> sources;
-	for (EnvMapVulkanEntityID child : m_Scene->GetChildren(entity))
+	for (EntityID child : m_Scene->GetChildren(entity))
 	{
 		const BoneAttachmentComponent* attachment = m_Scene->TryGet<BoneAttachmentComponent>(child);
 		const ColliderComponent* collider = m_Scene->TryGet<ColliderComponent>(child);
@@ -517,7 +517,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 	}
 
 	// Moving as its hitboxes moved, and pushed where it was hit (the nearest part)
-	std::vector<std::pair<JPH::BodyID, EnvMapVulkanEntityID>> external;
+	std::vector<std::pair<JPH::BodyID, EntityID>> external;
 	size_t nearest = 0;
 	float nearestDistance = FLT_MAX;
 	for (size_t p = 0; p < instance.Parts.size(); p++)
@@ -546,7 +546,7 @@ bool SceneRagdolls::Create(EnvMapVulkanEntityID entity, const glm::vec3& impulse
 	return true;
 }
 
-bool SceneRagdolls::Remove(EnvMapVulkanEntityID entity)
+bool SceneRagdolls::Remove(EntityID entity)
 {
 	auto it = m_Ragdolls.find(entity);
 	if (it == m_Ragdolls.end())
@@ -558,7 +558,7 @@ bool SceneRagdolls::Remove(EnvMapVulkanEntityID entity)
 	return true;
 }
 
-bool SceneRagdolls::IsResting(EnvMapVulkanEntityID entity, bool& resting) const
+bool SceneRagdolls::IsResting(EntityID entity, bool& resting) const
 {
 	auto it = m_Ragdolls.find(entity);
 	if (it == m_Ragdolls.end() || !it->second.Ragdoll)
@@ -569,7 +569,7 @@ bool SceneRagdolls::IsResting(EnvMapVulkanEntityID entity, bool& resting) const
 	return true;
 }
 
-bool SceneRagdolls::Pull(EnvMapVulkanEntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed)
+bool SceneRagdolls::Pull(EntityID entity, const std::string& bone, const glm::vec3& target, float maxSpeed)
 {
 	auto it = m_Ragdolls.find(entity);
 	if (it == m_Ragdolls.end() || !m_Scene->Exists(entity))

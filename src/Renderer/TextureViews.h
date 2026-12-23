@@ -4,7 +4,7 @@
 
 #include "Antialiasing.h"
 #include "Bindings.h"
-#include "EnvMapVulkan/EnvMapVulkanComponents.h"
+#include "Scene/Components.h"
 #include "Glass.h"
 #include "RenderTexture.h"
 
@@ -18,7 +18,7 @@
 #include <vector>
 
 
-class EnvMapVulkanScene;
+class Scene;
 struct WaterSettings;
 
 /**
@@ -77,7 +77,7 @@ public:
 	};
 	// This frame's views, from the scene's cameras with a target (their render textures loaded the first time). Called before
 	// anything of the frame is recorded: a view that changed size may wait for the GPU.
-	void Update(const EnvMapVulkanScene& scene, const FrameInputs& inputs);
+	void Update(const Scene& scene, const FrameInputs& inputs);
 
 	// What drawScene gets to draw a view: its scene pass's targets (the color cleared to black, the depth cleared; the color
 	// left sampled at its end) and sets
@@ -100,10 +100,10 @@ public:
 	uint32_t GetViewCount() const { return m_ActiveViews; }
 	// The cameras that draw into a render texture (drawn this frame or waiting for their next Draw Every frame; not the
 	// disabled ones), by entity
-	std::vector<EnvMapVulkanEntityID> GetCameras() const;
+	std::vector<EntityID> GetCameras() const;
 	// A short name of a texture camera, for the profiler and the debug overlay: "Camera #" and the last 6 digits of its
 	// entity ID as the scene file writes it (unique enough in a scene, found by searching the file)
-	static std::string GetCameraLabel(EnvMapVulkanEntityID camera);
+	static std::string GetCameraLabel(EntityID camera);
 
 private:
 	struct View
@@ -151,7 +151,7 @@ private:
 	RHIPass m_CompositePass; // RenderTextureComposite.glsl
 	Antialiasing* m_Antialiasing = nullptr;
 	// A view per camera entity with a target
-	std::map<EnvMapVulkanEntityID, View> m_Views;
+	std::map<EntityID, View> m_Views;
 	uint32_t m_ActiveViews = 0;
 	uint32_t m_ViewsCreated = 0; // ever: each view's Stagger
 	float m_Exposure = 1.0f;        // this frame's (FrameInputs)

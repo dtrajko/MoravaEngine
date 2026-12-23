@@ -291,7 +291,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoM1911.ao        = TEXTURES_DIR "/PBR/silver/ao.png";
 
     m_BaseMaterial_M1911 = H2M::Ref<MaterialLegacy>::Create(textureInfoM1911, materialSpecular, materialShininess);
-    m_MeshAnimPBR_M1911 = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/M1911/m1911.fbx", m_ShaderHybridAnimPBR, m_BaseMaterial_M1911, true);
+    m_MeshAnimPBR_M1911 = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/M1911/m1911.fbx", m_ShaderHybridAnimPBR, m_BaseMaterial_M1911, true);
 
     m_MeshAnimPBR_M1911->SetTimeMultiplier(1.0f);
 
@@ -317,7 +317,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoBobLamp.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
     m_BaseMaterial_BobLamp = H2M::Ref<MaterialLegacy>::Create(textureInfoBobLamp, materialSpecular, materialShininess);
-    m_MeshAnimPBR_BobLamp = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/OGLdev/BobLamp/boblampclean.md5mesh", m_ShaderHybridAnimPBR, m_BaseMaterial_BobLamp, true);
+    m_MeshAnimPBR_BobLamp = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/OGLdev/BobLamp/boblampclean.md5mesh", m_ShaderHybridAnimPBR, m_BaseMaterial_BobLamp, true);
     m_MeshAnimPBR_BobLamp->SetTimeMultiplier(1.0f);
 
     m_Entities["BobLamp"].Transform.Scale = m_Entities["BobLamp"].Init.Transform.Scale;
@@ -342,7 +342,7 @@ void SceneAnimPBR::SetupMeshes()
     textureInfoAnimBoy.ao        = TEXTURES_DIR "/PBR/non_reflective/ao.png";
 
     m_BaseMaterial_AnimBoy = H2M::Ref<MaterialLegacy>::Create(textureInfoAnimBoy, materialSpecular, materialShininess);
-    m_MeshAnimPBR_AnimBoy = H2M::Ref<H2M::ModelH2M>::Create(MODELS_DIR "/ThinMatrix/AnimatedCharacter/AnimatedCharacter.dae", m_ShaderHybridAnimPBR, m_BaseMaterial_AnimBoy, true);
+    m_MeshAnimPBR_AnimBoy = H2M::Ref<H2M::Model>::Create(MODELS_DIR "/ThinMatrix/AnimatedCharacter/AnimatedCharacter.dae", m_ShaderHybridAnimPBR, m_BaseMaterial_AnimBoy, true);
     m_MeshAnimPBR_AnimBoy->SetTimeMultiplier(800.0f);
 
     m_Entities["AnimBoy"].Transform.Scale = m_Entities["AnimBoy"].Init.Transform.Scale;
@@ -1042,7 +1042,7 @@ void SceneAnimPBR::Render(Window* mainWindow, glm::mat4 projectionMatrix, std::s
         auto& materials = m_MeshAnimPBR_BobLamp->GetMaterials();
 
         int submeshIndex = 0;
-        for (H2M::Ref<H2M::MeshH2M> submesh : m_MeshAnimPBR_BobLamp->GetMeshes())
+        for (H2M::Ref<H2M::MeshPart> submesh : m_MeshAnimPBR_BobLamp->GetMeshes())
         {
             // Material
             auto material = materials[submesh->MaterialIndex];

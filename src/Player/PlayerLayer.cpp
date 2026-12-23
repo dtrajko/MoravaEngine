@@ -9,8 +9,8 @@
 #include "Renderer/Profiler.h"
 #include "Renderer/Quality.h"
 #include "Renderer/Renderer.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
+#include "Scene/SceneData.h"
+#include "Scene/SceneLoader.h"
 
 #include "RHI/RHIDevice.h"
 
@@ -64,13 +64,13 @@ void PlayerLayer::OnAttach()
 	}
 
 	std::string name, error;
-	if (!EnvMapVulkanSceneLoader::Open(scenePath, m_Scene, name, m_RenderSettings, error))
+	if (!SceneLoader::Open(scenePath, m_Scene, name, m_RenderSettings, error))
 	{
 		PlayerProduct::ShowFatalMessage("The scene '" + scenePath + "' could not be opened (" + error + "). Installing the game again may help.");
 		Application::Get()->Close(1);
 		return;
 	}
-	if (EnvMapVulkanSceneData::FindPrimaryCamera(m_Scene) == NoEntity)
+	if (SceneData::FindPrimaryCamera(m_Scene) == NoEntity)
 	{
 		Log::GetLogger()->warn("Scene '{0}' has no camera: seen from the origin, looking along -Z", name);
 	}
@@ -506,10 +506,10 @@ void PlayerLayer::OnUpdate(H2M::Timestep ts)
 	Renderer::SetViewportSize(viewWidth, viewHeight);
 
 	// The view of the primary game camera (a script may have switched it), with its lens
-	const EnvMapVulkanEntityID cameraEntity = EnvMapVulkanSceneData::FindPrimaryCamera(m_Scene);
+	const EntityID cameraEntity = SceneData::FindPrimaryCamera(m_Scene);
 	if (cameraEntity != NoEntity)
 	{
-		EnvMapVulkanSceneData::PlaceGameCamera(m_Camera, m_Scene, cameraEntity);
+		SceneData::PlaceGameCamera(m_Camera, m_Scene, cameraEntity);
 	}
 	// The view models (Shooter E2) with that camera's View Model Field of View
 	const CameraComponent* lens = cameraEntity != NoEntity ? m_Scene.TryGet<CameraComponent>(cameraEntity) : nullptr;
@@ -546,7 +546,7 @@ void PlayerLayer::LoadScene(const std::string& path)
 	Renderer::WaitIdle(); // the scene's models may still be drawn by frames in flight
 	std::string name, error;
 	RenderSettings settings;
-	if (!EnvMapVulkanSceneLoader::Open(path, m_Scene, name, settings, error))
+	if (!SceneLoader::Open(path, m_Scene, name, settings, error))
 	{
 		Log::GetLogger()->error("Scene.Load: '{0}' could not be opened: {1} (the game goes on in this scene)", ProjectPaths::ToStored(path), error);
 		return;

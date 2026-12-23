@@ -2,11 +2,11 @@
 
 #include "Bindings.h"
 #include "Profiler.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneData.h"
+#include "Scene/SceneData.h"
 #include "Upload.h"
 
 #include "Core/Log.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 
 #include <cstring>
 
@@ -186,7 +186,7 @@ void OverlayPass::SetColorConstants(const glm::mat4& mvp, const glm::vec4& color
 	m_CommandList->SetDrawConstants(&constants, sizeof(constants));
 }
 
-void OverlayPass::DrawModel(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
+void OverlayPass::DrawModel(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, Kind kind, const glm::vec4& color,
 	const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)
@@ -215,12 +215,12 @@ void OverlayPass::DrawModel(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& worl
 		{
 			continue;
 		}
-		SetColorConstants(viewProjection * EnvMapVulkanSceneData::GetMeshTransform(model, meshes[s], world), color);
+		SetColorConstants(viewProjection * SceneData::GetMeshTransform(model, meshes[s], world), color);
 		PassHelpers::DrawMesh(m_CommandList, meshes[s]->IndexCount, meshes[s]->BaseIndex, meshes[s]->BaseVertex);
 	}
 }
 
-void OverlayPass::DrawVectors(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
+void OverlayPass::DrawVectors(H2M::Ref<H2M::Model> model, const glm::mat4& world, int onlyMesh, uint32_t vectorIndex,
 	float lineLength, int colorMode, const glm::mat4& viewProjection)
 {
 	if (!m_CommandList || !model)
@@ -257,7 +257,7 @@ void OverlayPass::DrawVectors(H2M::Ref<H2M::ModelH2M> model, const glm::mat4& wo
 		{
 			continue;
 		}
-		const glm::mat4 meshMatrix = EnvMapVulkanSceneData::GetMeshTransform(model, meshes[s], world);
+		const glm::mat4 meshMatrix = SceneData::GetMeshTransform(model, meshes[s], world);
 		for (int c = 0; c < 4; c++)
 		{
 			constants.Model[c] = glm::vec4(glm::vec3(meshMatrix[c]), 0.0f);

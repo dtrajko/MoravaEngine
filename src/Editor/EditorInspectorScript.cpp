@@ -47,7 +47,7 @@ static std::string NiceName(const std::string& name)
 	return out.empty() ? name : out;
 }
 
-static std::string EntityLabel(EnvMapVulkanEntityID entity)
+static std::string EntityLabel(EntityID entity)
 {
 	if (entity == NoEntity)
 	{
@@ -59,7 +59,7 @@ static std::string EntityLabel(EnvMapVulkanEntityID entity)
 
 // An entity an Entity field can take: any but a model's parts; a field of a script class (PlayerController Player): only
 // entities with that script
-static bool CanReference(EnvMapVulkanEntityID entity, const ScriptFieldInfo& field)
+static bool CanReference(EntityID entity, const ScriptFieldInfo& field)
 {
 	if (s_Scene.Has<MeshPartComponent>(entity))
 	{
@@ -74,10 +74,10 @@ static bool CanReference(EnvMapVulkanEntityID entity, const ScriptFieldInfo& fie
 	return scriptClass && scriptClass->GetShortName() == field.TypeName;
 }
 
-static void EntityChoices(const std::vector<EnvMapVulkanEntityID>& entities, const ScriptFieldInfo& field, int depth, ScriptFieldValue& value,
+static void EntityChoices(const std::vector<EntityID>& entities, const ScriptFieldInfo& field, int depth, ScriptFieldValue& value,
 	bool& changed)
 {
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (s_Scene.Has<MeshPartComponent>(entity))
 		{
@@ -181,7 +181,7 @@ static bool FieldWidget(const char* id, const ScriptFieldInfo& field, ScriptFiel
 		{
 			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(s_EntityPayload))
 			{
-				const EnvMapVulkanEntityID dropped = *static_cast<const EnvMapVulkanEntityID*>(payload->Data);
+				const EntityID dropped = *static_cast<const EntityID*>(payload->Data);
 				if (CanReference(dropped, field))
 				{
 					value.Entity = dropped;
@@ -372,7 +372,7 @@ static void FieldControls(ScriptComponent& script, const ScriptClass& scriptClas
 	}
 }
 
-void ScriptPropertiesControls(EnvMapVulkanEntityID entity)
+void ScriptPropertiesControls(EntityID entity)
 {
 	ImGui::Separator();
 	ImGui::PushID("Script");

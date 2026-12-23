@@ -1,0 +1,450 @@
+#include "SceneData.h"
+
+#include "Renderer/MaterialLibrary.h"
+
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+
+namespace SceneData
+{
+	static void CollectModels(const Scene& scene, EntityID entity, std::vector<EntityID>& models)
+	{
+		const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(entity);
+		if (scene.Has<ModelComponent>(entity) || (terrain && terrain->Model))
+		{
+			models.push_back(entity);
+		}
+		for (EntityID child : scene.GetChildren(entity))
+		{
+			CollectModels(scene, child, models);
+		}
+	}
+
+	std::vector<EntityID> GetModels(const Scene& scene)
+	{
+		std::vector<EntityID> models;
+		for (EntityID root : scene.GetRoots())
+		{
+			CollectModels(scene, root, models);
+		}
+		return models;
+	}
+
+	H2M::Ref<H2M::Model> GetModel(const Scene& scene, EntityID model)
+	{
+		if (const ModelComponent* component = scene.TryGet<ModelComponent>(model))
+		{
+			return component->Model;
+		}
+		const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model);
+		return terrain ? terrain->Model : H2M::Ref<H2M::Model>();
+	}
+
+	EntityID FindPart(const Scene& scene, EntityID model, int meshIndex)
+	{
+		for (EntityID child : scene.GetChildren(model))
+		{
+			const MeshPartComponent* part = scene.TryGet<MeshPartComponent>(child);
+			if (part && (int)part->MeshIndex == meshIndex)
+			{
+				return child;
+			}
+		}
+		return NoEntity;
+	}
+
+	std::vector<H2M::Ref<Material>> GetMeshMaterials(const Scene& scene, EntityID model)
+	{
+		H2M::Ref<H2M::Model> modelRef = GetModel(scene, model);
+		std::vector<H2M::Ref<Material>> materials(modelRef ? modelRef->GetMeshes().size() : 0);
+		// A terrain's chunks: its grass layer's, for what reads a material by itself (the rays, the probes; the terrain
+		// shaders mix the three layers: TerrainRenderer). An opaque one: a terrain is never glass or cut out
+		if (const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(model); terrain && !scene.Has<ModelComponent>(model))
+		{
+			H2M::Ref<Material> grass = terrain->Layers[TerrainComponent::Grass].Material;
+			if (grass && grass->GetSurface() != Material::Surface::Opaque)
+			{
+				grass = H2M::Ref<Material>();
+			}
+			for (auto& material : materials)
+			{
+				material = grass ? grass : MaterialLibrary::GetDefaultMaterial();
+			}
+			return materials;
+		}
+		for (EntityID child : scene.GetChildren(model))
+		{
+			const MeshPartComponent* part = scene.TryGet<MeshPartComponent>(child);
+			if (part && part->MeshIndex < materials.size())
+			{
+				materials[part->MeshIndex] = part->Material;
+			}
+		}
+		for (auto& material : materials)
+		{
+			if (!material)
+			{
+				material = MaterialLibrary::GetDefaultMaterial();
+			}
+		}
+		return materials;
+	}
+
+	glm::mat4 GetMeshTransform(const H2M::Ref<H2M::Model>& model, const H2M::Ref<H2M::MeshPart>& mesh, const glm::mat4& transform)
+	{
+		return (model->IsSkinned() && mesh->IsRigged) ? transform * model->GetRootTransform() : transform * mesh->Transform;
+	}
+
+	EntityID LightEntities::Get(LightKind kind, int index) const
+	{
+		switch (kind)
+		{
+			case LightKind::Sun:   return Sun;
+			case LightKind::Point: return index >= 0 && index < (int)PointLights.size() ? PointLights[index] : NoEntity;
+			case LightKind::Spot:  return index >= 0 && index < (int)SpotLights.size() ? SpotLights[index] : NoEntity;
+			default:               return NoEntity;
+		}
+	}
+
+	LightKind LightEntities::Find(EntityID entity, int& index) const
+	{
+		index = 0;
+		if (entity == NoEntity)
+		{
+			return LightKind::None;
+		}
+		if (entity == Sun)
+		{
+			return LightKind::Sun;
+		}
+		for (int i = 0; i < (int)PointLights.size(); i++)
+		{
+			if (PointLights[i] == entity)
+			{
+				index = i;
+				return LightKind::Point;
+			}
+		}
+		for (int i = 0; i < (int)SpotLights.size(); i++)
+		{
+			if (SpotLights[i] == entity)
+			{
+				index = i;
+				return LightKind::Spot;
+			}
+		}
+		return LightKind::None;
+	}
+
+	template<typename Component>
+	static void CollectEntitiesWith(const Scene& scene, EntityID entity, std::vector<EntityID>& out)
+	{
+		if (scene.Has<Component>(entity))
+		{
+			out.push_back(entity);
+		}
+		for (EntityID child : scene.GetChildren(entity))
+		{
+			CollectEntitiesWith<Component>(scene, child, out);
+		}
+	}
+
+	LightEntities ReadLights(const Scene& scene, LightEnvironment& lights)
+	{
+		LightEntities entities;
+		entities.Sun = scene.FindFirst<SunComponent>();
+		lights.Sun = ReadSun(scene, entities.Sun);
+		for (EntityID root : scene.GetRoots())
+		{
+			CollectEntitiesWith<PointLightComponent>(scene, root, entities.PointLights);
+			CollectEntitiesWith<SpotLightComponent>(scene, root, entities.SpotLights);
+		}
+		lights.PointLights.clear();
+		for (EntityID entity : entities.PointLights)
+		{
+			lights.PointLights.push_back(ReadPointLight(scene, entity));
+		}
+		lights.SpotLights.clear();
+		for (EntityID entity : entities.SpotLights)
+		{
+			lights.SpotLights.push_back(ReadSpotLight(scene, entity));
+		}
+		return entities;
+	}
+
+	glm::vec3 GetEntityPosition(const Scene& scene, EntityID entity)
+	{
+		return glm::vec3(scene.GetWorldTransform(entity)[3]);
+	}
+
+	void SetEntityPosition(Scene& scene, EntityID entity, const glm::vec3& position)
+	{
+		glm::mat4 world = scene.GetWorldTransform(entity);
+		world[3] = glm::vec4(position, 1.0f);
+		scene.SetWorldTransform(entity, world);
+	}
+
+	glm::vec3 GetEntityLightDirection(const Scene& scene, EntityID entity)
+	{
+		TransformComponent world;
+		world.SetMatrix(scene.GetWorldTransform(entity));
+		return world.GetLightDirection();
+	}
+
+	void SetEntityLightDirection(Scene& scene, EntityID entity, const glm::vec3& direction)
+	{
+		TransformComponent world;
+		world.SetMatrix(scene.GetWorldTransform(entity));
+		world.SetLightDirection(direction);
+		scene.SetWorldTransform(entity, world.GetMatrix());
+	}
+
+	DirectionalLight ReadSun(const Scene& scene, EntityID entity)
+	{
+		DirectionalLight sun;
+		const SunComponent* component = scene.TryGet<SunComponent>(entity);
+		if (!component)
+		{
+			sun.Enabled = false;
+			return sun;
+		}
+		sun.Enabled = component->Enabled;
+		sun.Color = component->Color;
+		sun.Intensity = component->Intensity;
+		sun.FollowEnvironmentRotation = component->FollowEnvironmentRotation;
+		sun.CastShadows = component->CastShadows;
+		sun.SetDirection(-GetEntityLightDirection(scene, entity)); // the struct's direction points towards the sun
+		sun.IconMoved = component->IconPlaced;
+		sun.IconPosition = GetEntityPosition(scene, entity);
+		return sun;
+	}
+
+	void WriteSun(Scene& scene, EntityID entity, const DirectionalLight& sun, const DirectionalLight& before)
+	{
+		SunComponent* component = scene.TryGet<SunComponent>(entity);
+		if (!component)
+		{
+			return;
+		}
+		component->Enabled = sun.Enabled;
+		component->Color = sun.Color;
+		component->Intensity = sun.Intensity;
+		component->FollowEnvironmentRotation = sun.FollowEnvironmentRotation;
+		component->CastShadows = sun.CastShadows;
+		component->IconPlaced = sun.IconMoved;
+		if (sun.Azimuth != before.Azimuth || sun.Elevation != before.Elevation)
+		{
+			SetEntityLightDirection(scene, entity, -sun.GetDirection());
+		}
+		if (sun.IconPosition != before.IconPosition)
+		{
+			SetEntityPosition(scene, entity, sun.IconPosition);
+		}
+	}
+
+	PointLight ReadPointLight(const Scene& scene, EntityID entity)
+	{
+		PointLight light;
+		const PointLightComponent& component = scene.Get<PointLightComponent>(entity);
+		light.Name = scene.Get<NameComponent>(entity).Name;
+		light.Enabled = component.Enabled;
+		light.Color = component.Color;
+		light.Intensity = component.Intensity;
+		light.Position = GetEntityPosition(scene, entity);
+		light.Range = component.Range;
+		light.CastShadows = component.CastShadows;
+		light.Bounded = component.Bounded;
+		light.BoundsMin = component.BoundsMin;
+		light.BoundsMax = component.BoundsMax;
+		return light;
+	}
+
+	void WritePointLight(Scene& scene, EntityID entity, const PointLight& light, const PointLight* before)
+	{
+		PointLightComponent& component = scene.Get<PointLightComponent>(entity);
+		scene.Get<NameComponent>(entity).Name = light.Name;
+		component.Enabled = light.Enabled;
+		component.Color = light.Color;
+		component.Intensity = light.Intensity;
+		component.Range = light.Range;
+		component.CastShadows = light.CastShadows;
+		component.Bounded = light.Bounded;
+		component.BoundsMin = light.BoundsMin;
+		component.BoundsMax = light.BoundsMax;
+		if (!before || light.Position != before->Position)
+		{
+			SetEntityPosition(scene, entity, light.Position);
+		}
+	}
+
+	SpotLight ReadSpotLight(const Scene& scene, EntityID entity)
+	{
+		SpotLight light;
+		const SpotLightComponent& component = scene.Get<SpotLightComponent>(entity);
+		light.Name = scene.Get<NameComponent>(entity).Name;
+		light.Enabled = component.Enabled;
+		light.Color = component.Color;
+		light.Intensity = component.Intensity;
+		light.Position = GetEntityPosition(scene, entity);
+		light.Range = component.Range;
+		light.SetDirection(GetEntityLightDirection(scene, entity));
+		light.InnerAngle = component.InnerAngle;
+		light.OuterAngle = component.OuterAngle;
+		light.CastShadows = component.CastShadows;
+		return light;
+	}
+
+	void WriteSpotLight(Scene& scene, EntityID entity, const SpotLight& light, const SpotLight* before)
+	{
+		SpotLightComponent& component = scene.Get<SpotLightComponent>(entity);
+		scene.Get<NameComponent>(entity).Name = light.Name;
+		component.Enabled = light.Enabled;
+		component.Color = light.Color;
+		component.Intensity = light.Intensity;
+		component.Range = light.Range;
+		component.InnerAngle = light.InnerAngle;
+		component.OuterAngle = light.OuterAngle;
+		component.CastShadows = light.CastShadows;
+		if (!before || light.Position != before->Position)
+		{
+			SetEntityPosition(scene, entity, light.Position);
+		}
+		if (!before || light.Azimuth != before->Azimuth || light.Elevation != before->Elevation)
+		{
+			SetEntityLightDirection(scene, entity, light.GetDirection());
+		}
+	}
+
+	EntityID ReadWater(const Scene& scene, WaterSettings& settings)
+	{
+		const EntityID entity = scene.FindFirst<WaterComponent>();
+		if (entity == NoEntity)
+		{
+			settings.Enabled = false;
+			return NoEntity;
+		}
+		settings = scene.Get<WaterComponent>(entity).Settings;
+		const glm::mat4 world = scene.GetWorldTransform(entity);
+		const glm::vec3 sideX = glm::vec3(world[0]);
+		const glm::vec3 sideZ = glm::vec3(world[2]);
+		settings.Enabled = true;
+		settings.Center = glm::vec2(world[3].x, world[3].z);
+		settings.Height = world[3].y;
+		settings.Rotation = glm::degrees(std::atan2(-sideX.z, sideX.x));
+		settings.Size = glm::max(glm::vec2(glm::length(sideX), glm::length(sideZ)), glm::vec2(0.1f));
+		return entity;
+	}
+
+	EntityID ReadProbeVolume(const Scene& scene, ProbeVolumeSettings& settings)
+	{
+		const EntityID entity = scene.FindFirst<ProbeVolumeComponent>();
+		if (entity == NoEntity)
+		{
+			settings.Exists = false;
+			return NoEntity;
+		}
+		settings = scene.Get<ProbeVolumeComponent>(entity).Settings;
+		const glm::mat4 world = scene.GetWorldTransform(entity);
+		settings.Exists = true;
+		settings.Center = glm::vec3(world[3]);
+		settings.Size = glm::max(glm::vec3(glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])), glm::length(glm::vec3(world[2]))),
+			glm::vec3(0.1f));
+		settings.Counts = settings.GetCounts();
+		return entity;
+	}
+
+	glm::mat4 GetProbeVolumeTransform(const ProbeVolumeSettings& settings)
+	{
+		return glm::translate(glm::mat4(1.0f), settings.Center) * glm::scale(glm::mat4(1.0f), settings.Size);
+	}
+
+	void PlaceCamera(H2M::Camera& camera, const TransformComponent& transform)
+	{
+		// The camera's yaw is measured from +X towards +Z (-90 looks along -Z); straight down (90) the yaw still turns it
+		// (Shooter Phase 7.2.3: a map's camera, its cut level)
+		const float pitch = glm::clamp(transform.Rotation.x, -90.0f, 90.0f);
+		const float yaw = -transform.Rotation.y - 90.0f;
+		camera.SetPosition(transform.Translation);
+		camera.SetYaw(yaw);
+		camera.SetPitch(pitch);
+		camera.SetWorldUp(glm::vec3(0.0f, 1.0f, 0.0f)); // level (the game's camera may have been rolled: PlaceGameCamera)
+		// As the camera's controller does from the yaw and the pitch (CameraController::CalculateFront: a positive pitch
+		// looks down)
+		camera.SetFront(glm::normalize(glm::vec3(std::cos(glm::radians(yaw)) * std::cos(glm::radians(pitch)),
+			-std::sin(glm::radians(pitch)), std::sin(glm::radians(yaw)) * std::cos(glm::radians(pitch)))));
+		camera.OnUpdate(H2M::Timestep(0.0f));
+	}
+
+	TransformComponent GetCameraPlacement(const H2M::Camera& camera)
+	{
+		// The turn around the vertical axis, kept within -180 to 180
+		float turn = std::fmod(-camera.GetYaw() - 90.0f, 360.0f);
+		turn += turn > 180.0f ? -360.0f : (turn <= -180.0f ? 360.0f : 0.0f);
+		TransformComponent transform;
+		transform.Translation = camera.GetPosition();
+		transform.Rotation = glm::vec3(camera.GetPitch(), turn, 0.0f);
+		return transform;
+	}
+
+	EntityID FindPrimaryCamera(const Scene& scene)
+	{
+		EntityID first = NoEntity, primary = NoEntity;
+		scene.Each<CameraComponent>([&](EntityID entity, const CameraComponent& camera)
+		{
+			if (!camera.Target.empty())
+			{
+				return; // it draws into a render texture, never the screen
+			}
+			first = first == NoEntity ? entity : first;
+			primary = primary == NoEntity && camera.Primary ? entity : primary;
+		});
+		return primary != NoEntity ? primary : first;
+	}
+
+	TransformComponent GetGameCameraPlacement(const Scene& scene, EntityID cameraEntity)
+	{
+		TransformComponent placement = scene.Get<TransformComponent>(cameraEntity);
+		if (scene.GetParent(cameraEntity) != NoEntity)
+		{
+			const glm::mat4 world = scene.GetWorldTransform(cameraEntity);
+			const glm::mat4 parent = scene.GetWorldTransform(scene.GetParent(cameraEntity));
+			placement.Translation = glm::vec3(world[3]);
+			const glm::vec3 forward = glm::vec3(parent * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f));
+			placement.Rotation.y += glm::degrees(std::atan2(-forward.x, -forward.z));
+		}
+		placement.Scale = glm::vec3(1.0f);
+		return placement;
+	}
+
+	glm::vec3 GetCameraForward(const glm::vec3& rotation)
+	{
+		// As PlaceCamera: the camera's yaw is measured from +X towards +Z, a positive pitch looks down
+		const float pitch = glm::radians(glm::clamp(rotation.x, -90.0f, 90.0f));
+		const float yaw = glm::radians(-rotation.y - 90.0f);
+		return glm::normalize(glm::vec3(std::cos(yaw) * std::cos(pitch), -std::sin(pitch), std::sin(yaw) * std::cos(pitch)));
+	}
+
+	void PlaceGameCamera(H2M::Camera& camera, const Scene& scene, EntityID cameraEntity)
+	{
+		const CameraComponent* lens = scene.TryGet<CameraComponent>(cameraEntity);
+		if (!lens)
+		{
+			return;
+		}
+		PlaceCamera(camera, GetGameCameraPlacement(scene, cameraEntity));
+		// Rolled about where it looks, when a script turns its entity about Z (a hit's shake): the up its OnUpdate levels it
+		// to, so it stays rolled when it is updated again this frame (the editor's Scene::Update does)
+		if (const float roll = glm::radians(scene.Get<TransformComponent>(cameraEntity).Rotation.z); roll != 0.0f)
+		{
+			camera.SetWorldUp(camera.GetUp() * std::cos(roll) - camera.GetRight() * std::sin(roll));
+			camera.OnUpdate(H2M::Timestep(0.0f));
+		}
+		camera.SetPerspectiveVerticalFOV(glm::clamp(lens->FieldOfView, CameraComponent::MinFieldOfView, CameraComponent::MaxFieldOfView));
+		const float nearClip = std::max(lens->NearClip, CameraComponent::MinNearClip);
+		camera.SetPerspectiveNearClip(nearClip);
+		camera.SetPerspectiveFarClip(std::max(lens->FarClip, nearClip * 2.0f));
+	}
+}

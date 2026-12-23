@@ -26,7 +26,7 @@ SceneObjectParticleSystem::SceneObjectParticleSystem()
     m_CameraController = nullptr;
 }
 
-SceneObjectParticleSystem::SceneObjectParticleSystem(bool instancedRendering, int maxInstances, H2M::CameraH2M* camera, CameraController* cameraController) : SceneObject()
+SceneObjectParticleSystem::SceneObjectParticleSystem(bool instancedRendering, int maxInstances, H2M::Camera* camera, CameraController* cameraController) : SceneObject()
 {
     m_Camera = camera;
     m_CameraController = cameraController;

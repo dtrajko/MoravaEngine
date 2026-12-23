@@ -1,6 +1,6 @@
 #include "SceneUI.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Core/Log.h"
 
@@ -13,14 +13,14 @@
 static constexpr float s_NavigateRepeatDelay = 0.4f;
 static constexpr float s_NavigateRepeatInterval = 0.12f;
 
-void SceneUI::Start(EnvMapVulkanScene& scene, const InputMap& map)
+void SceneUI::Start(Scene& scene, const InputMap& map)
 {
 	Stop();
 	m_Scene = &scene;
 	m_HasNavigate = map.Find(InputMap::UINavigateAction) != nullptr;
 	m_HasSubmit = map.Find(InputMap::UISubmitAction) != nullptr;
 	// No list open from an earlier run of the scene
-	scene.Each<UIDropdownComponent>([](EnvMapVulkanEntityID, UIDropdownComponent& dropdown) { dropdown.Expanded = false; });
+	scene.Each<UIDropdownComponent>([](EntityID, UIDropdownComponent& dropdown) { dropdown.Expanded = false; });
 	const bool selectables = scene.FindFirst<UIButtonComponent>() != NoEntity || scene.FindFirst<UISliderComponent>() != NoEntity ||
 		scene.FindFirst<UIDropdownComponent>() != NoEntity;
 	if (selectables && (!m_HasNavigate || !m_HasSubmit))
@@ -93,7 +93,7 @@ void SceneUI::Update(const InputSystem* input, float unscaledFrameTime)
 		return;
 	}
 	// A click: a button's, or a drop-down opens
-	auto click = [&](EnvMapVulkanEntityID element)
+	auto click = [&](EntityID element)
 	{
 		if (m_Scene->Has<UIDropdownComponent>(element))
 		{
@@ -211,7 +211,7 @@ bool SceneUI::ReadNavigate(const InputSystem* input, float unscaledFrameTime, gl
 	return moves;
 }
 
-bool SceneUI::OpenDropdown(EnvMapVulkanEntityID entity)
+bool SceneUI::OpenDropdown(EntityID entity)
 {
 	UIDropdownComponent* dropdown = m_Scene ? m_Scene->TryGet<UIDropdownComponent>(entity) : nullptr;
 	if (!dropdown || dropdown->Options.empty() || !IsSelectable(entity))
@@ -285,7 +285,7 @@ void SceneUI::UpdateOpenDropdown(const InputSystem* input, float unscaledFrameTi
 	{
 		dropdown->HighlightedOption = row;
 	}
-	const EnvMapVulkanEntityID open = m_OpenDropdown;
+	const EntityID open = m_OpenDropdown;
 	if (m_LeftPressed)
 	{
 		m_DropdownPressedRow = row >= 0 ? row : onElement ? -2 : -1;
@@ -330,7 +330,7 @@ void SceneUI::UpdateOpenDropdown(const InputSystem* input, float unscaledFrameTi
 	}
 }
 
-bool SceneUI::Select(EnvMapVulkanEntityID entity)
+bool SceneUI::Select(EntityID entity)
 {
 	if (entity == NoEntity)
 	{
@@ -346,7 +346,7 @@ bool SceneUI::Select(EnvMapVulkanEntityID entity)
 	return true;
 }
 
-EnvMapVulkanEntityID SceneUI::GetPressed() const
+EntityID SceneUI::GetPressed() const
 {
 	if (m_SubmitPressed != NoEntity)
 	{
@@ -359,7 +359,7 @@ EnvMapVulkanEntityID SceneUI::GetPressed() const
 	return m_MousePressed != NoEntity && m_MousePressed == m_HoveredButton ? m_MousePressed : NoEntity;
 }
 
-const UIElementRect* SceneUI::FindElement(EnvMapVulkanEntityID entity) const
+const UIElementRect* SceneUI::FindElement(EntityID entity) const
 {
 	for (const UIElementRect& element : m_Layout.Elements)
 	{
@@ -386,9 +386,9 @@ const UIElementRect* SceneUI::HitTest(const glm::vec2& point) const
 	return nullptr;
 }
 
-EnvMapVulkanEntityID SceneUI::FindSelectable(EnvMapVulkanEntityID element) const
+EntityID SceneUI::FindSelectable(EntityID element) const
 {
-	for (EnvMapVulkanEntityID id = element; id != NoEntity; id = m_Scene->GetParent(id))
+	for (EntityID id = element; id != NoEntity; id = m_Scene->GetParent(id))
 	{
 		if (m_Scene->Has<UIButtonComponent>(id) || m_Scene->Has<UISliderComponent>(id) || m_Scene->Has<UIDropdownComponent>(id))
 		{
@@ -402,7 +402,7 @@ EnvMapVulkanEntityID SceneUI::FindSelectable(EnvMapVulkanEntityID element) const
 	return NoEntity;
 }
 
-bool SceneUI::IsSelectable(EnvMapVulkanEntityID entity) const
+bool SceneUI::IsSelectable(EntityID entity) const
 {
 	if (!m_Scene->Exists(entity))
 	{
@@ -417,7 +417,7 @@ bool SceneUI::IsSelectable(EnvMapVulkanEntityID entity) const
 	}
 	// Shown: under a canvas, no hidden rectangle on the way (from the scene, not this frame's layout: a script may have
 	// opened the menu and selected its first button in the same update)
-	for (EnvMapVulkanEntityID id = entity; id != NoEntity; id = m_Scene->GetParent(id))
+	for (EntityID id = entity; id != NoEntity; id = m_Scene->GetParent(id))
 	{
 		const UIRectComponent* rect = m_Scene->TryGet<UIRectComponent>(id);
 		if (rect && !rect->Visible)
@@ -491,7 +491,7 @@ void SceneUI::MoveSelection(const glm::vec2& direction)
 	}
 }
 
-void SceneUI::SetSliderValue(EnvMapVulkanEntityID entity, float value)
+void SceneUI::SetSliderValue(EntityID entity, float value)
 {
 	UISliderComponent* slider = m_Scene->TryGet<UISliderComponent>(entity);
 	if (!slider)
@@ -550,16 +550,16 @@ static void FadeTint(T& component, bool pressed, bool selected, float unscaledFr
 
 void SceneUI::UpdateTints(float unscaledFrameTime)
 {
-	const EnvMapVulkanEntityID pressed = GetPressed();
-	m_Scene->Each<UIButtonComponent>([&](EnvMapVulkanEntityID entity, UIButtonComponent& button)
+	const EntityID pressed = GetPressed();
+	m_Scene->Each<UIButtonComponent>([&](EntityID entity, UIButtonComponent& button)
 	{
 		FadeTint(button, entity == pressed, entity == m_Selected, unscaledFrameTime);
 	});
-	m_Scene->Each<UISliderComponent>([&](EnvMapVulkanEntityID entity, UISliderComponent& slider)
+	m_Scene->Each<UISliderComponent>([&](EntityID entity, UISliderComponent& slider)
 	{
 		FadeTint(slider, entity == pressed, entity == m_Selected, unscaledFrameTime);
 	});
-	m_Scene->Each<UIDropdownComponent>([&](EnvMapVulkanEntityID entity, UIDropdownComponent& dropdown)
+	m_Scene->Each<UIDropdownComponent>([&](EntityID entity, UIDropdownComponent& dropdown)
 	{
 		FadeTint(dropdown, entity == pressed, entity == m_Selected || entity == m_OpenDropdown, unscaledFrameTime);
 	});

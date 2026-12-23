@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 #include "Mesh/Quad.h"
 #include "Shader/MoravaShader.h"
 
@@ -24,7 +24,7 @@ public:
 
 	void OnStart();
 	void OnUpdate(float ts);
-	void OnRender(Camera* camera, H2M::Ref<MoravaShader> shader);
+	void OnRender(FlyCamera* camera, H2M::Ref<MoravaShader> shader);
 	void DrawRotatedQuad(glm::vec3 position, glm::vec3 size, float rotation, glm::vec4 color, H2M::Ref<MoravaShader> shader);
 
 	void Emit(const ParticleProps& particleProps);

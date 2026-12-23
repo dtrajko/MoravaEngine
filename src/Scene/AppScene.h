@@ -3,7 +3,7 @@
 #include "H2M/Core/Events/ApplicationEvent.h"
 #include "H2M/Scene/SceneLegacy.h"
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 #include "Camera/CameraController.h"
 #include "Core/AABBLegacy.h"
 #include "Core/CommonStructs.h"
@@ -114,7 +114,7 @@ public:
 	inline bool IsWireframeEnabled() { return m_WireframeEnabled; }
 
 	// Getters
-	Camera* GetCamera();
+	FlyCamera* GetCamera();
 	inline CameraController* GetCameraController() const { return m_CameraController; }
 	static inline SceneSettings GetSettings() { return sceneSettings; }
 	std::map<std::string, H2M::Ref<MoravaTexture>> GetTextures() const { return textures; }
@@ -155,7 +155,7 @@ protected:
 	float m_FOV;
 	float m_AspectRatio;
 
-	Camera* m_Camera = nullptr;
+	FlyCamera* m_Camera = nullptr;
 	CameraController* m_CameraController = nullptr;
 
 	std::shared_ptr<Skybox> m_Skybox;

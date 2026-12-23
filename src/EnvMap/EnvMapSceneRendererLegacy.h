@@ -3,7 +3,7 @@
 #pragma once
 
 #include "H2M/Core/Ref.h"
-#include "H2M/Editor/EditorCameraH2M.h"
+#include "H2M/Editor/EditorCameraLegacy.h"
 #include "H2M/Renderer/ShaderMaterial.h"
 #include "H2M/Renderer/Texture.h"
 #include "H2M/Renderer/RenderCommandBuffer.h"
@@ -12,7 +12,7 @@
 #include "H2M/Renderer/SceneEnvironment.h"
 #include "H2M/Renderer/SceneRendererLegacy.h"
 
-#include "Camera/Camera.h"
+#include "Camera/FlyCamera.h"
 #include "EnvMap/EditorLayerLegacy.h"
 #include "EnvMap/EnvMapSharedData.h"
 #include "Mesh/HazelFullscreenQuad.h"
@@ -80,10 +80,10 @@ public:
 	static H2M::Ref<MoravaShader> GetShaderComposite();
 	static H2M::Ref<H2M::RenderPass> GetGeoPass();
 	static H2M::Ref<H2M::RenderPass> GetCompositePass();
-	static void CreateDrawCommand(std::string fileNameNoExt, H2M::Ref<H2M::ModelH2M> mesh);
-	static H2M::LightH2M& GetActiveLight();
-	static void SetActiveLight(H2M::LightH2M& light);
-	static void AddToDrawList(std::string name, H2M::Ref<H2M::ModelH2M> mesh, H2M::EntityH2M entity, glm::mat4 transform);
+	static void CreateDrawCommand(std::string fileNameNoExt, H2M::Ref<H2M::Model> mesh);
+	static H2M::SceneLightLegacy& GetActiveLight();
+	static void SetActiveLight(H2M::SceneLightLegacy& light);
+	static void AddToDrawList(std::string name, H2M::Ref<H2M::Model> mesh, H2M::EntityLegacy entity, glm::mat4 transform);
 	static H2M::Environment Load(const std::string& filepath);
 	static void SetEnvironment(H2M::Environment environment);
 	static H2M::Ref<MoravaShader> GetShaderSkybox() { return s_ShaderSkybox; }
@@ -92,9 +92,9 @@ public:
 	static void SetupShaders();
 	static H2M::SceneRendererCamera& GetCamera();
 
-	static void SubmitEntity(H2M::EntityH2M entity);
+	static void SubmitEntity(H2M::EntityLegacy entity);
 
-	static void SubmitEntityEnvMap(H2M::EntityH2M entity);
+	static void SubmitEntityEnvMap(H2M::EntityLegacy entity);
 	static glm::mat4 GetViewProjection();
 
 	static void OnImGuiRender();
@@ -109,7 +109,7 @@ public:
 private:
 	static void RenderSkybox();
 	static void RenderHazelGrid();
-	static void RenderOutline(H2M::Ref<MoravaShader> shader, H2M::EntityH2M entity, const glm::mat4& entityTransform, H2M::Ref<H2M::MeshH2M> submesh);
+	static void RenderOutline(H2M::Ref<MoravaShader> shader, H2M::EntityLegacy entity, const glm::mat4& entityTransform, H2M::Ref<H2M::MeshPart> submesh);
 	static void UpdateShaderPBRUniforms(H2M::Ref<MoravaShader> shaderHazelPBR, H2M::Ref<PBRMaterialLegacy> envMapMaterial);
 
 public:

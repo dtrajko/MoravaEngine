@@ -1,15 +1,16 @@
 #!/bin/bash
-# The renderer (src/Renderer, and src/EnvMapVulkan's scene files until they move) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
+# The renderer (src/Renderer, the scene in src/Scene, and src/EnvMapVulkan's editor layers until they move) talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c): no Vulkan header reaches its
 # sources, directly or through another header, and its code calls no Vulkan function and names no Vulkan type. Run in WSL
 # from the repository root (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...):
 #
-#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/Renderer and src/EnvMapVulkan)
+#   wsl bash Tools/Testing/vulkan-free-check.sh               (all of src/Renderer, the scene and src/EnvMapVulkan)
 #   wsl bash Tools/Testing/vulkan-free-check.sh src/Renderer/Water.cpp
 #
 # Each source's include closure (g++ -M, without the precompiled header: that one brings Vulkan to every file of the build,
 # through H2M's frames in flight shim) must have no Vulkan header (vulkan/, the Vulkan Memory Allocator, RHI/Vulkan/,
 # H2M/Platform/Vulkan/); its own code (comments left out) no vk...( call, Vk... type or VK_ constant. Prints the files that
-# break the rule and why; exit code 1 when there is one. Preprocessing only: a few seconds a file, four at a time.
+# break the rule and why; exit code 1 when there is one. Preprocessing only: a few seconds a file, one on
+# each processor (MORAVA_JOBS=n: n at a time).
 
 cd "$(dirname "$0")/../.." || exit 2
 repo=$(pwd)
@@ -18,7 +19,8 @@ includes=$(sed -n '/^includes=(/,/^)/p' Tools/Testing/gcc-check.sh | grep -o -- 
 
 files=("$@")
 if [ ${#files[@]} -eq 0 ]; then
-	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/EnvMapVulkan/*.cpp src/EnvMapVulkan/*.h)
+	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/EnvMapVulkan/*.cpp src/EnvMapVulkan/*.h \
+		src/Scene/{Prefab,Scene,SceneData,SceneLoader,SceneSerializer}.{cpp,h} src/Scene/Components.h)
 fi
 
 check() {
@@ -45,7 +47,7 @@ check() {
 export -f check
 export INCLUDES="$includes"
 
-output=$(printf '%s\n' "${files[@]}" | xargs -P 4 -I{} bash -c 'check "$@"' _ {})
+output=$(printf '%s\n' "${files[@]}" | xargs -P "${MORAVA_JOBS:-$(nproc)}" -I{} bash -c 'check "$@"' _ {})
 if [ -n "$output" ]; then
 	echo "$output"
 	echo "Vulkan in the renderer: $(echo "$output" | grep -c '^== ') file(s)"

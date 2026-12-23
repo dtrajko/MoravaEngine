@@ -7,7 +7,7 @@
 #include "Core/Application.h"
 #include "Core/Log.h"
 #include "Renderer/DebugDraw.h"
-#include "EnvMapVulkan/EnvMapVulkanSceneLoader.h"
+#include "Scene/SceneLoader.h"
 #include "Navigation/NavMesh.h"
 #include "Navigation/NavMeshBuilder.h"
 #include "Navigation/NavMeshFile.h"
@@ -49,7 +49,7 @@ struct NavMeshBake
 	std::atomic<bool> Done { false };
 	bool Running = false;
 	NavMeshBuilder::Result Result;
-	EnvMapVulkanEntityID Entity = NoEntity; // the Nav Mesh it is for: the result goes to it if it still exists
+	EntityID Entity = NoEntity; // the Nav Mesh it is for: the result goes to it if it still exists
 	uint64_t SourceHash = 0;
 	uint32_t Sources = 0;                   // colliders and terrains
 	size_t Triangles = 0;
@@ -82,7 +82,7 @@ static NavMeshTestPath s_TestPath;
 
 static std::shared_ptr<const NavMesh> GetSceneNavMesh()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.FindFirst<NavMeshComponent>();
+	const EntityID entity = s_Scene.FindFirst<NavMeshComponent>();
 	return entity != NoEntity ? s_Scene.Get<NavMeshComponent>(entity).Mesh : nullptr;
 }
 
@@ -173,7 +173,7 @@ static bool RaycastNavMeshTriangles(const NavMesh::DebugGeometry& geometry, cons
 
 bool HandleNavMeshClick(const glm::vec3& rayOrigin, const glm::vec3& rayDirection)
 {
-	const EnvMapVulkanEntityID entity = s_Scene.FindFirst<NavMeshComponent>();
+	const EntityID entity = s_Scene.FindFirst<NavMeshComponent>();
 	if (!s_TestPath.Enabled || !s_ShowNavMesh || entity == NoEntity || s_EditorSelection.GetPrimary() != entity)
 	{
 		return false;
@@ -216,10 +216,10 @@ bool SetNavMeshTestPath(const glm::vec3& start, const glm::vec3& end)
 
 // The Nav Areas and Nav Links (E1.5), by their entities' IDs: each one's world transform
 template<typename T>
-static std::vector<std::pair<EnvMapVulkanEntityID, glm::mat4>> GetSortedEntities(const EnvMapVulkanScene& scene)
+static std::vector<std::pair<EntityID, glm::mat4>> GetSortedEntities(const Scene& scene)
 {
-	std::vector<std::pair<EnvMapVulkanEntityID, glm::mat4>> entities;
-	scene.Each<T>([&](EnvMapVulkanEntityID entity, const T&)
+	std::vector<std::pair<EntityID, glm::mat4>> entities;
+	scene.Each<T>([&](EntityID entity, const T&)
 	{
 		entities.push_back({ entity, scene.GetWorldTransform(entity) });
 	});
@@ -248,15 +248,15 @@ static uint8_t GetLinkArea(NavLinkComponent::LinkType type)
 }
 
 // The Nav Areas' boxes and the Nav Links' ends for the bake, and their entities in the order of their area ids and links
-static void GatherNavAreasAndLinks(const EnvMapVulkanScene& scene, NavMeshBuilder::Input& input, std::vector<uint64_t>& areaEntities,
+static void GatherNavAreasAndLinks(const Scene& scene, NavMeshBuilder::Input& input, std::vector<uint64_t>& areaEntities,
 	std::vector<uint64_t>& linkEntities)
 {
 	// The areas that need an id of their own first (Shooter Phase 7.2.3: the base's 64 doors, Detour's ids for 60): the
 	// Costly ones (their cost) and the Doors closed at the bake (a locked door, opened by the game), then the open Doors
 	// (one closed while the game runs needs its id too: those first, by the entities' order). An open Door past the ids
 	// is the ground under it (walkable, as it is), but the game can't close its way
-	std::vector<std::pair<EnvMapVulkanEntityID, glm::mat4>> sorted = GetSortedEntities<NavAreaComponent>(scene);
-	std::stable_partition(sorted.begin(), sorted.end(), [&scene](const std::pair<EnvMapVulkanEntityID, glm::mat4>& e)
+	std::vector<std::pair<EntityID, glm::mat4>> sorted = GetSortedEntities<NavAreaComponent>(scene);
+	std::stable_partition(sorted.begin(), sorted.end(), [&scene](const std::pair<EntityID, glm::mat4>& e)
 	{
 		const NavAreaComponent& component = scene.Get<NavAreaComponent>(e.first);
 		return component.Type == NavAreaComponent::AreaType::Costly ||
@@ -308,7 +308,7 @@ static void GatherNavAreasAndLinks(const EnvMapVulkanScene& scene, NavMeshBuilde
 
 // What a navmesh is baked from: the static colliders and terrains, the Nav Areas' boxes and the Nav Links' ends, and the
 // settings. Not the areas' Open and Cost, nor the links' Enabled: those change while the game runs
-static uint64_t GetNavMeshSourceHash(const EnvMapVulkanScene& scene, const NavMeshSettings& settings)
+static uint64_t GetNavMeshSourceHash(const Scene& scene, const NavMeshSettings& settings)
 {
 	uint64_t geometry = ScenePhysics::GetStaticGeometryHash(scene);
 	auto add = [&geometry](const void* data, size_t size)
@@ -356,14 +356,14 @@ void SetNavMeshSceneFile(const std::string& scenePath)
 
 void AddNavMesh()
 {
-	EnvMapVulkanEntityID entity = s_Scene.FindFirst<NavMeshComponent>();
+	EntityID entity = s_Scene.FindFirst<NavMeshComponent>();
 	if (entity == NoEntity)
 	{
 		entity = s_Scene.CreateEntity("Nav Mesh");
 		s_Scene.Add<NavMeshComponent>(entity);
 		// A navmesh baked for this scene before (its Nav Mesh deleted and added again): back, the Inspector says whether it
 		// is still current
-		if (!s_SceneFilePath.empty() && EnvMapVulkanSceneLoader::LoadNavMesh(s_SceneFilePath, s_Scene))
+		if (!s_SceneFilePath.empty() && SceneLoader::LoadNavMesh(s_SceneFilePath, s_Scene))
 		{
 			s_NavMeshSceneFile = s_SceneFilePath;
 		}
@@ -373,7 +373,7 @@ void AddNavMesh()
 
 void AddNavArea()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Nav Area");
+	const EntityID entity = s_Scene.CreateEntity("Nav Area");
 	NavAreaComponent& area = s_Scene.Add<NavAreaComponent>(entity);
 	s_Scene.Get<TransformComponent>(entity).Translation = GetLightSpawnTarget() + glm::vec3(0.0f, area.HalfExtents.y - 0.25f, 0.0f);
 	s_EditorSelection.SelectOnly(entity);
@@ -381,7 +381,7 @@ void AddNavArea()
 
 void AddNavLink()
 {
-	const EnvMapVulkanEntityID entity = s_Scene.CreateEntity("Nav Link");
+	const EntityID entity = s_Scene.CreateEntity("Nav Link");
 	s_Scene.Add<NavLinkComponent>(entity);
 	s_Scene.Get<TransformComponent>(entity).Translation = GetLightSpawnTarget();
 	s_EditorSelection.SelectOnly(entity);
@@ -401,7 +401,7 @@ bool StartNavMeshBake()
 		Log::GetLogger()->warn("Navigation: the navmesh is baked in Edit, not while the game runs");
 		return false;
 	}
-	const EnvMapVulkanEntityID entity = s_Scene.FindFirst<NavMeshComponent>();
+	const EntityID entity = s_Scene.FindFirst<NavMeshComponent>();
 	if (entity == NoEntity)
 	{
 		Log::GetLogger()->warn("Navigation: the scene has no Nav Mesh to bake (Scene Hierarchy: Add > Nav Mesh)");
@@ -425,7 +425,7 @@ bool StartNavMeshBake()
 	s_Bake.LinkEntities.clear();
 	GatherNavAreasAndLinks(s_Scene, *input, s_Bake.AreaEntities, s_Bake.LinkEntities);
 	// Where the Nav Agents stand (Keep Reachable keeps the islands under them)
-	s_Scene.Each<NavAgentComponent>([&](EnvMapVulkanEntityID agent, const NavAgentComponent&)
+	s_Scene.Each<NavAgentComponent>([&](EntityID agent, const NavAgentComponent&)
 	{
 		input->Agents.push_back(glm::vec3(s_Scene.GetWorldTransform(agent)[3]));
 	});
@@ -586,7 +586,7 @@ void ShutdownNavMeshBake()
 
 void SaveNavMeshWithScene(const std::string& scenePath)
 {
-	const EnvMapVulkanEntityID entity = s_Scene.FindFirst<NavMeshComponent>();
+	const EntityID entity = s_Scene.FindFirst<NavMeshComponent>();
 	if (entity == NoEntity || scenePath.empty() || scenePath == s_NavMeshSceneFile)
 	{
 		return;
@@ -671,7 +671,7 @@ static void SettingsControls(NavMeshSettings& s)
 	s.Clamp();
 }
 
-void NavMeshControls(EnvMapVulkanEntityID entity)
+void NavMeshControls(EntityID entity)
 {
 	NavMeshComponent* component = s_Scene.TryGet<NavMeshComponent>(entity);
 	if (!component)
@@ -728,7 +728,7 @@ void NavMeshControls(EnvMapVulkanEntityID entity)
 		// Out of date: what it was baked from changed (looked at four times a second: the hash goes over every collider)
 		static double s_CheckedAt = -1.0;
 		static uint64_t s_CurrentHash = 0;
-		static EnvMapVulkanEntityID s_CheckedEntity = NoEntity;
+		static EntityID s_CheckedEntity = NoEntity;
 		if (ImGui::GetTime() - s_CheckedAt > 0.25 || s_CheckedEntity != entity)
 		{
 			s_CheckedAt = ImGui::GetTime();
@@ -824,10 +824,10 @@ void NavMeshControls(EnvMapVulkanEntityID entity)
 }
 
 // The Nav Link a baked navmesh has for an entity: whether its ends found the navmesh
-static bool FindBakedLink(EnvMapVulkanEntityID entity, NavMesh::LinkInfo& info, bool& baked)
+static bool FindBakedLink(EntityID entity, NavMesh::LinkInfo& info, bool& baked)
 {
 	baked = false;
-	const EnvMapVulkanEntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
+	const EntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
 	const NavMeshComponent* component = navMesh != NoEntity ? &s_Scene.Get<NavMeshComponent>(navMesh) : nullptr;
 	if (!component || !component->Data || !component->Mesh)
 	{
@@ -856,7 +856,7 @@ static void BakeAgainNote()
 	ImGui::TextDisabled("Moving it or changing its shape needs a new bake");
 }
 
-void NavAreaControls(EnvMapVulkanEntityID entity)
+void NavAreaControls(EntityID entity)
 {
 	NavAreaComponent* area = s_Scene.TryGet<NavAreaComponent>(entity);
 	if (!area)
@@ -896,7 +896,7 @@ void NavAreaControls(EnvMapVulkanEntityID entity)
 	ImGui::PopID();
 }
 
-void NavLinkControls(EnvMapVulkanEntityID entity)
+void NavLinkControls(EntityID entity)
 {
 	NavLinkComponent* link = s_Scene.TryGet<NavLinkComponent>(entity);
 	if (!link)
@@ -998,7 +998,7 @@ void SubmitNavMeshDrawings()
 	// the more it costs
 	std::fill(std::begin(settings.Palette), std::end(settings.Palette), IM_COL32(200, 200, 200, 70));
 	{
-		const EnvMapVulkanEntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
+		const EntityID navMesh = s_Scene.FindFirst<NavMeshComponent>();
 		const NavMeshComponent* component = navMesh != NoEntity ? &s_Scene.Get<NavMeshComponent>(navMesh) : nullptr;
 		if (mesh && component && component->Data)
 		{
@@ -1051,7 +1051,7 @@ void SubmitNavMeshDrawings()
 			return glm::mix(a, b, u) + glm::vec3(0.0f, 4.0f * u * (1.0f - u) * hump, 0.0f);
 		};
 		static const int BoxEdges[12][2] = { { 0, 1 }, { 2, 3 }, { 4, 5 }, { 6, 7 }, { 0, 2 }, { 1, 3 }, { 4, 6 }, { 5, 7 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
-		s_Scene.Each<NavAreaComponent>([&](EnvMapVulkanEntityID entity, const NavAreaComponent& area)
+		s_Scene.Each<NavAreaComponent>([&](EntityID entity, const NavAreaComponent& area)
 		{
 			const glm::mat4 world = s_Scene.GetWorldTransform(entity);
 			glm::vec3 corners[8];
@@ -1066,7 +1066,7 @@ void SubmitNavMeshDrawings()
 				line(corners[edge[0]] - lift, corners[edge[1]] - lift, color, selected ? 2.0f : 1.0f);
 			}
 		});
-		s_Scene.Each<NavLinkComponent>([&](EnvMapVulkanEntityID entity, const NavLinkComponent& link)
+		s_Scene.Each<NavLinkComponent>([&](EntityID entity, const NavLinkComponent& link)
 		{
 			const glm::mat4 world = s_Scene.GetWorldTransform(entity);
 			const glm::vec3 start = glm::vec3(world[3]);

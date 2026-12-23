@@ -4,7 +4,7 @@
 
 #include "Assets/ModelCook.h"
 #include "Core/ResourceManager.h"
-#include "H2M/Renderer/ModelH2M.h"
+#include "H2M/Renderer/Model.h"
 #include "Assets/TextureCook.h"
 #include "Core/Application.h"
 #include "Core/Log.h"
@@ -121,10 +121,10 @@ void OnImGuiRenderAssetsPanel()
 	}
 
 	// What is loaded now, and what uses it
-	const std::vector<H2M::ModelH2M::LoadedFile> loadedModels = H2M::ModelH2M::GetLoadedFiles();
+	const std::vector<H2M::Model::LoadedFile> loadedModels = H2M::Model::GetLoadedFiles();
 	const std::vector<ResourceManager::LoadedTexture> loadedTextures = ResourceManager::GetLoadedTextures();
 	uint64_t modelBytes = 0, textureBytes = 0;
-	for (const H2M::ModelH2M::LoadedFile& file : loadedModels)
+	for (const H2M::Model::LoadedFile& file : loadedModels)
 	{
 		modelBytes += file.Bytes;
 	}

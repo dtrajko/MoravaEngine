@@ -2,7 +2,7 @@
 
 #include "ScriptHost.h"
 
-#include "EnvMapVulkan/EnvMapVulkanScene.h"
+#include "Scene/Scene.h"
 
 #include "Core/CpuStats.h"
 #include "Core/Log.h"
@@ -12,9 +12,9 @@
 
 
 // The entities with a script, in the order the Scene Hierarchy shows them: the order their scripts are made and called in
-static void CollectScripted(const EnvMapVulkanScene& scene, const std::vector<EnvMapVulkanEntityID>& entities, std::vector<EnvMapVulkanEntityID>& out)
+static void CollectScripted(const Scene& scene, const std::vector<EntityID>& entities, std::vector<EntityID>& out)
 {
-	for (EnvMapVulkanEntityID entity : entities)
+	for (EntityID entity : entities)
 	{
 		if (scene.Has<ScriptComponent>(entity))
 		{
@@ -24,32 +24,32 @@ static void CollectScripted(const EnvMapVulkanScene& scene, const std::vector<En
 	}
 }
 
-static std::string EntityName(const EnvMapVulkanScene& scene, EnvMapVulkanEntityID entity)
+static std::string EntityName(const Scene& scene, EntityID entity)
 {
 	const NameComponent* name = scene.TryGet<NameComponent>(entity);
 	return name ? name->Name : std::to_string(entity);
 }
 
-void ScriptRuntime::Start(EnvMapVulkanScene& scene)
+void ScriptRuntime::Start(Scene& scene)
 {
 	Stop();
 	m_ExceptionCount = 0;
 	m_LastException.clear();
 	m_Scene = &scene; // also without scripts now: a prefab placed later may bring some
 
-	std::vector<EnvMapVulkanEntityID> scripted;
+	std::vector<EntityID> scripted;
 	CollectScripted(scene, scene.GetRoots(), scripted);
 	CreateInstances(scripted, true);
 }
 
-void ScriptRuntime::AddEntities(const std::vector<EnvMapVulkanEntityID>& entities)
+void ScriptRuntime::AddEntities(const std::vector<EntityID>& entities)
 {
 	if (!m_Scene)
 	{
 		return;
 	}
-	std::vector<EnvMapVulkanEntityID> scripted;
-	for (EnvMapVulkanEntityID entity : entities)
+	std::vector<EntityID> scripted;
+	for (EntityID entity : entities)
 	{
 		if (m_Scene->Has<ScriptComponent>(entity))
 		{
@@ -59,13 +59,13 @@ void ScriptRuntime::AddEntities(const std::vector<EnvMapVulkanEntityID>& entitie
 	CreateInstances(scripted, false);
 }
 
-void ScriptRuntime::CreateInstances(const std::vector<EnvMapVulkanEntityID>& scripted, bool atStart)
+void ScriptRuntime::CreateInstances(const std::vector<EntityID>& scripted, bool atStart)
 {
 	if (scripted.empty())
 	{
 		return;
 	}
-	EnvMapVulkanScene& scene = *m_Scene;
+	Scene& scene = *m_Scene;
 	if (!ScriptHost::IsGameAssemblyLoaded())
 	{
 		Log::GetLogger()->error("Scripts: {0} entities have a script, but no game assembly is loaded ({1}): they don't run", scripted.size(),
@@ -76,7 +76,7 @@ void ScriptRuntime::CreateInstances(const std::vector<EnvMapVulkanEntityID>& scr
 	// First every instance, then their fields (a field can refer to another entity's script), then each OnCreate
 	const size_t first = m_Instances.size();
 	std::set<std::string> classes;
-	for (EnvMapVulkanEntityID entity : scripted)
+	for (EntityID entity : scripted)
 	{
 		const ScriptComponent& script = scene.Get<ScriptComponent>(entity);
 		if (script.ClassName.empty())
@@ -281,18 +281,18 @@ void ScriptRuntime::DispatchAnimationEvents(const std::vector<SceneAnimation::Ev
 	}
 }
 
-void ScriptRuntime::CallUIMethod(EnvMapVulkanEntityID element, EnvMapVulkanEntityID target, const std::string& method, const float* value,
+void ScriptRuntime::CallUIMethod(EntityID element, EntityID target, const std::string& method, const float* value,
 	const int32_t* choice)
 {
 	// The target's script, or the first script from the element up to its canvas that has the method
-	std::vector<EnvMapVulkanEntityID> candidates;
+	std::vector<EntityID> candidates;
 	if (target != NoEntity)
 	{
 		candidates.push_back(target);
 	}
 	else
 	{
-		for (EnvMapVulkanEntityID id = element; id != NoEntity; id = m_Scene->GetParent(id))
+		for (EntityID id = element; id != NoEntity; id = m_Scene->GetParent(id))
 		{
 			candidates.push_back(id);
 			if (m_Scene->Has<UICanvasComponent>(id))
@@ -301,7 +301,7 @@ void ScriptRuntime::CallUIMethod(EnvMapVulkanEntityID element, EnvMapVulkanEntit
 			}
 		}
 	}
-	for (EnvMapVulkanEntityID candidate : candidates)
+	for (EntityID candidate : candidates)
 	{
 		const Instance* instance = Find(candidate);
 		if (!instance)
@@ -423,19 +423,19 @@ void ScriptRuntime::RemoveDestroyed()
 	}
 }
 
-void* ScriptRuntime::GetInstance(EnvMapVulkanEntityID entity) const
+void* ScriptRuntime::GetInstance(EntityID entity) const
 {
 	const Instance* instance = Find(entity);
 	return instance ? instance->Handle : nullptr;
 }
 
-const ScriptRuntime::Instance* ScriptRuntime::Find(EnvMapVulkanEntityID entity) const
+const ScriptRuntime::Instance* ScriptRuntime::Find(EntityID entity) const
 {
 	auto found = m_ByEntity.find(entity);
 	return found != m_ByEntity.end() ? &m_Instances[found->second] : nullptr;
 }
 
-void ScriptRuntime::Threw(const std::string& what, EnvMapVulkanEntityID entity)
+void ScriptRuntime::Threw(const std::string& what, EntityID entity)
 {
 	m_ExceptionCount++;
 	m_LastException = what;
