@@ -134,6 +134,17 @@ namespace RHI::WebGPU
 
 	// ---- Binding sets
 
+	// Whether an item of a binding layout or set is what a shader's binding wants
+	static bool IsFor(uint32_t slot, ResourceType type, const wgpu::BindGroupLayoutEntry& wanted)
+	{
+		const bool sampler = type == ResourceType::Sampler;
+		if (type == ResourceType::DrawConstants || sampler != (wanted.sampler.type != wgpu::SamplerBindingType::BindingNotUsed))
+		{
+			return false;
+		}
+		return slot == wanted.binding || (sampler && slot + CombinedSamplerOffset == wanted.binding);
+	}
+
 	WebGPUBindingSet::WebGPUBindingSet(const BindingSetDesc& desc, BindingLayout* layout) : m_Desc(desc), m_Layout(layout)
 	{
 		for (const BindingSetItem& item : desc.Bindings)
@@ -164,7 +175,7 @@ namespace RHI::WebGPU
 			const BindingSetItem* item = nullptr;
 			for (const BindingSetItem& candidate : m_Desc.Bindings)
 			{
-				if (candidate.Slot == wanted.binding && candidate.Type != ResourceType::DrawConstants && candidate.ResourceHandle)
+				if (candidate.ResourceHandle && IsFor(candidate.Slot, candidate.Type, wanted))
 				{
 					item = &candidate;
 				}
@@ -249,7 +260,7 @@ namespace RHI::WebGPU
 				{
 					for (const BindingLayoutItem& item : desc->Bindings)
 					{
-						found = found || (item.Slot == binding.Entry.binding && item.Type != ResourceType::DrawConstants);
+						found = found || IsFor(item.Slot, item.Type, binding.Entry);
 					}
 				}
 				if (!found)

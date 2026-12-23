@@ -16,6 +16,7 @@
 #include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanTexture.h"
 #include "Renderer/Resources/RenderServices.h"
+#include "Renderer/ShaderSource.h"
 
 #include "Assets/AssetFiles.h"
 #include "Core/Log.h"
@@ -27,49 +28,9 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
-#include <regex>
-#include <set>
 #include <sstream>
 #include <type_traits>
 
-
-static bool ReadTextFile(const std::filesystem::path& path, std::string& text)
-{
-	std::ifstream in(path, std::ios::in | std::ios::binary);
-	if (!in)
-	{
-		return false;
-	}
-	std::stringstream buffer;
-	buffer << in.rdbuf();
-	text = buffer.str();
-	return true;
-}
-
-// The files a shader includes, directly or through other includes (so editing one recompiles the shaders using it)
-static void CollectShaderIncludes(const std::filesystem::path& file, std::set<std::filesystem::path>& includes)
-{
-	std::string text;
-	if (!ReadTextFile(file, text))
-	{
-		return;
-	}
-	static const std::regex s_IncludePattern("^[ \\t]*#[ \\t]*include[ \\t]+\"([^\"]+)\"");
-	std::istringstream lines(text);
-	std::string line;
-	std::smatch match;
-	while (std::getline(lines, line))
-	{
-		if (std::regex_search(line, match, s_IncludePattern))
-		{
-			std::filesystem::path include = (file.parent_path() / match[1].str()).lexically_normal();
-			if (includes.insert(include).second)
-			{
-				CollectShaderIncludes(include, includes);
-			}
-		}
-	}
-}
 
 static ShaderUniformType SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
 {
@@ -1141,21 +1102,7 @@ bool VulkanShader::CompileOrGetVulkanBinary(const std::string& assetPath, const 
 		if (!forceCompile)
 		{
 			// Ignore a cached binary that is older than its .glsl source or a file it includes, so shader edits take effect
-			std::error_code sourceTimeError, cacheTimeError;
-			auto sourceTime = std::filesystem::last_write_time(p, sourceTimeError);
-			std::set<std::filesystem::path> includes;
-			CollectShaderIncludes(p, includes);
-			for (const std::filesystem::path& include : includes)
-			{
-				std::error_code includeTimeError;
-				auto includeTime = std::filesystem::last_write_time(include, includeTimeError);
-				if (!includeTimeError && includeTime > sourceTime)
-				{
-					sourceTime = includeTime;
-				}
-			}
-			auto cacheTime = std::filesystem::last_write_time(path, cacheTimeError);
-			bool cacheIsStale = !sourceTimeError && !cacheTimeError && cacheTime < sourceTime;
+			const bool cacheIsStale = ShaderSource::IsOlderThanSource(path, p);
 
 			FILE* f = cacheIsStale ? nullptr : fopen(cachedFilePath.c_str(), "rb");
 			if (f)
@@ -1206,7 +1153,7 @@ bool VulkanShader::CompileOrGetVulkanBinary(const std::string& assetPath, const 
 bool VulkanShader::Cook(const std::string& path, std::vector<uint8_t>& bytes, std::string& error)
 {
 	std::string source;
-	if (!ReadTextFile(path, source))
+	if (!ShaderSource::ReadTextFile(path, source))
 	{
 		error = "it can't be read";
 		return false;
@@ -1271,36 +1218,14 @@ static bool ReadCookedShader(const std::vector<uint8_t>& bytes, std::unordered_m
 	return stageCount > 0;
 }
 
-static VkShaderStageFlagBits ShaderTypeFromString(const std::string& type)
-{
-	if (type == "vertex")                       return VK_SHADER_STAGE_VERTEX_BIT;
-	if (type == "fragment" || type == "pixel")  return VK_SHADER_STAGE_FRAGMENT_BIT;
-	if (type == "compute")                      return VK_SHADER_STAGE_COMPUTE_BIT;
-	
-	return VK_SHADER_STAGE_FLAG_BITS_MAX_ENUM;
-}
-
 std::unordered_map<VkShaderStageFlagBits, std::string> VulkanShader::PreProcess(const std::string& source)
 {
 	std::unordered_map<VkShaderStageFlagBits, std::string> shaderSources;
-
-	const char* typeToken = "#type";
-	size_t typeTokenLength = strlen(typeToken);
-	size_t pos = source.find(typeToken, 0);
-	while (pos != std::string::npos)
+	for (auto& [stage, text] : ShaderSource::SplitStages(source))
 	{
-		size_t eol = source.find_first_of("\r\n", pos);
-		MORAVA_CORE_ASSERT(eol != std::string::npos, "Syntax error");
-		size_t begin = pos + typeTokenLength + 1;
-		std::string type = source.substr(begin, eol - begin);
-		MORAVA_CORE_ASSERT(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute", "Invalid shader type specified");
-
-		size_t nextLinePos = source.find_first_not_of("\r\n", eol);
-		pos = source.find(typeToken, nextLinePos);
-		auto shaderType = ShaderTypeFromString(type);
-		shaderSources[shaderType] = source.substr(nextLinePos, pos - (nextLinePos == std::string::npos ? source.size() - 1 : nextLinePos));
+		shaderSources[stage == RHI::ShaderType::Vertex ? VK_SHADER_STAGE_VERTEX_BIT : stage == RHI::ShaderType::Fragment ? VK_SHADER_STAGE_FRAGMENT_BIT :
+			VK_SHADER_STAGE_COMPUTE_BIT] = std::move(text);
 	}
-
 	return shaderSources;
 }
 

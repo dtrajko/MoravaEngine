@@ -11,12 +11,9 @@
 #include "Assets/ShaderCompile.h"
 #include "Assets/TextureCook.h"
 #include "Editor/Editor.h"
+#include "Editor/WebGPUTests.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
-#endif
-
-#if defined(GRAPHICS_API_WEBGPU)
-#include "RHI/WebGPU/WebGPURHI.h"
 #endif
 
 #include <memory>
@@ -53,21 +50,9 @@ int main(int argc, char** argv)
 	ShaderCompile::Install();
 
 	const ApplicationCommandLine options = ApplicationCommandLine::Parse(argc, argv);
-	if (!options.WebGPUTest.empty())
+	if (WebGPUTests::IsAsked(options))
 	{
-#if defined(GRAPHICS_API_WEBGPU)
-		RHI::WebGPU::SetNativeAPI(options.WebGPUTest);
-		RHI::DeviceDesc deviceDesc;
-		deviceDesc.GraphicsAPI = RHI::GraphicsAPI::WEBGPU;
-		deviceDesc.EnableValidation = options.Validation;
-		RHI::Device* device = RHI::CreateDevice(deviceDesc);
-		const bool passed = device && RHI::SelfTest() && RHI::WebGPU::GetErrorCount(device) == 0;
-		RHI::DestroyDevice(device);
-		return passed ? 0 : 1;
-#else
-		Log::GetLogger()->error("--webgpu-test: this build has no WebGPU (cmake -DMORAVA_WEBGPU=ON)");
-		return 1;
-#endif
+		return WebGPUTests::Run(options);
 	}
 	if (!options.BuildPackProject.empty())
 	{

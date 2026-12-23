@@ -224,7 +224,7 @@ All settings:
 | `MORAVA_VULKAN` | `ON` / `OFF`, default `OFF` | Compile the Vulkan classes and scenes. |
 | `MORAVA_OPENGL` | `ON` / `OFF`, default `OFF` | Compile the OpenGL classes and scenes. |
 | `MORAVA_DIRECTX11` | `ON` / `OFF`, default `OFF` | Compile the DirectX 11 classes and scene (Windows only). |
-| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). In progress: `MoravaEngine --webgpu-test vulkan` checks it. |
+| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). In progress: `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-window vulkan` draws the sky in a window. |
 | `MORAVA_MONO` | `ON` / `OFF`, default `ON` on Windows | C# scripting through mono. |
 | `MORAVA_MSVC_STATIC_RUNTIME` | `ON` / `OFF`, default `ON` | Static (`/MT`) or DLL (`/MD`) MSVC runtime, for the engine and every library. |
 

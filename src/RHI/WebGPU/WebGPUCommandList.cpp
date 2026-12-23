@@ -14,6 +14,11 @@ namespace RHI::WebGPU
 		{
 			static_cast<WebGPUBuffer*>(readback.Dest.Get())->PendingReadbacks--;
 		}
+		// (or opened and never closed)
+		for (const auto& [buffer, handle] : m_ToRead)
+		{
+			static_cast<WebGPUBuffer*>(buffer)->PendingReadbacks--;
+		}
 	}
 
 	void WebGPUCommandList::Open()
@@ -34,7 +39,7 @@ namespace RHI::WebGPU
 			EndRenderPass();
 		}
 		EndComputePass();
-		for (Buffer* buffer : m_ToRead)
+		for (const auto& [buffer, handle] : m_ToRead)
 		{
 			WebGPUBuffer* source = static_cast<WebGPUBuffer*>(buffer);
 			Readback readback;
@@ -87,7 +92,7 @@ namespace RHI::WebGPU
 
 	void WebGPUCommandList::MarkForReadback(Buffer* buffer)
 	{
-		if (buffer->GetDesc().CpuAccess == CpuAccess::Read && m_ToRead.insert(buffer).second)
+		if (buffer->GetDesc().CpuAccess == CpuAccess::Read && m_ToRead.emplace(buffer, buffer).second)
 		{
 			static_cast<WebGPUBuffer*>(buffer)->PendingReadbacks++;
 		}

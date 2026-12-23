@@ -2,7 +2,7 @@
 
 #include "RHI/WebGPU/WebGPUDevice.h"
 
-#include <set>
+#include <map>
 
 
 namespace RHI::WebGPU
@@ -108,6 +108,6 @@ namespace RHI::WebGPU
 		Upload m_ConstantsPlace;
 
 		std::map<Resource*, ResourceStates> m_States;
-		std::set<Buffer*> m_ToRead;
+		std::map<Buffer*, BufferHandle> m_ToRead;
 	};
 }

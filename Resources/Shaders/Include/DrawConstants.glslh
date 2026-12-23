@@ -6,11 +6,16 @@
 //       float Exposure;
 //   } u_Uniforms;
 //
-// Vulkan: push constants. WebGPU (W1): the draw's immediates where the device has them, else a binding of a constant
-// buffer the backend writes for each draw. DirectX 12: root constants.
+// Vulkan: push constants. WebGPU: a constant buffer the backend writes for each draw, always at set 3, binding 127 (no other
+// binding uses that place); its arrays have 16 bytes an element, so declare arrays of vec4 or mat4 only (checked by
+// MoravaEngine --webgpu-shaders). DirectX 12: root constants.
 #ifndef DRAW_CONSTANTS_GLSLH
 #define DRAW_CONSTANTS_GLSLH
 
+#ifdef RHI_WEBGPU
+#define DRAW_CONSTANTS layout (std140, set = 3, binding = 127) uniform
+#else
 #define DRAW_CONSTANTS layout (push_constant) uniform
+#endif
 
 #endif

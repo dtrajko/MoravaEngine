@@ -39,7 +39,7 @@ DRAW_CONSTANTS ScreenData
 	ivec2 u_ScreenSize;
 } u_ScreenData;
 
-layout(std430, binding = 14) writeonly buffer VisibleLightIndicesBuffer {
+layout(std430, binding = 14) buffer VisibleLightIndicesBuffer {
 	int indices[];
 } visibleLightIndicesBuffer;
 

@@ -57,6 +57,7 @@ namespace RHI::WebGPU
 	public:
 		explicit WebGPUTexture(const TextureDesc& desc) : m_Desc(desc) {}
 		bool Create(WebGPUDevice& device);
+		void Adopt(const wgpu::Texture& texture, wgpu::TextureUsage usage) { m_Texture = texture; m_Usage = usage; }   // (a back buffer: the surface's)
 
 		const TextureDesc& GetDesc() const override { return m_Desc; }
 		const wgpu::Texture& Get() const { return m_Texture; }

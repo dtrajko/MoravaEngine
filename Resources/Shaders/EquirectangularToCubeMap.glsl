@@ -5,13 +5,14 @@
 
 const float PI = 3.141592;
 
-layout(binding = 0, rgba32f) restrict writeonly uniform imageCube o_CubeMap; // must match the cube map's format (RGBA32F)
+#include "Include/StorageCube.glslh"
+layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE o_CubeMap; // must match the cube map's format (RGBA32F)
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 1) uniform texture2D u_EquirectangularTex;
 
 vec3 GetCubeMapTexCoord()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_CubeMap));
+    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(o_CubeMap).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;
