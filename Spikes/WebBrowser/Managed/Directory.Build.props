@@ -1,0 +1,13 @@
+<!-- Everything the build writes goes outside the repo -->
+<Project>
+  <PropertyGroup>
+    <SpikeOut Condition="'$(SpikeOut)' == ''">D:/Workspace/Temp/WebSpike/work/managed</SpikeOut>
+    <SpikeVariant Condition="'$(SpikeVariant)' == ''">mono</SpikeVariant>
+    <BaseIntermediateOutputPath>$(SpikeOut)/$(SpikeVariant)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(SpikeOut)/$(SpikeVariant)/bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <EngineRoot>$(MSBuildThisFileDirectory)../../../</EngineRoot>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

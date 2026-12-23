@@ -1,0 +1,12 @@
+<!-- The same test on the desktop (spike.dll next to it): the numbers to compare with -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../WebHost/Program.cs" />
+    <ProjectReference Include="../Game/Game.csproj" />
+  </ItemGroup>
+</Project>

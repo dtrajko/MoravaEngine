@@ -1,0 +1,24 @@
+<!-- Runs in the browser. SpikeVariant: mono (interpreter), aot (compiled ahead by Mono), coreclr,
+     threads (Mono's interpreter with .NET's experimental threads) -->
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <WasmBuildNative>true</WasmBuildNative>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <CompressionEnabled>false</CompressionEnabled>
+    <RunAOTCompilation Condition="'$(SpikeVariant)' == 'aot'">true</RunAOTCompilation>
+    <UseMonoRuntime Condition="'$(SpikeVariant)' == 'coreclr'">false</UseMonoRuntime>
+    <EmccExtraLDFlags Condition="'$(SpikeEngine)' == 'true'">--use-port=emdawnwebgpu</EmccExtraLDFlags>
+    <WasmEnableThreads Condition="'$(SpikeVariant)' == 'threads'">true</WasmEnableThreads>
+    <EmccMaximumHeapSize>4294967296</EmccMaximumHeapSize>
+    <DefineConstants Condition="'$(SpikeEngine)' == 'true'">$(DefineConstants);SPIKE_ENGINE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(SpikeGenerated)/Signatures.g.cs" />
+    <ProjectReference Include="../Game/Game.csproj" />
+    <!-- Scripts are found by name (reflection): the trimmer must leave them. WebHost: the signatures -->
+    <TrimmerRootAssembly Include="Morava.ScriptCore;Sample;WebHost" />
+    <NativeFileReference Include="$(SpikeNative)" />
+  </ItemGroup>
+</Project>
