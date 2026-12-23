@@ -7,7 +7,7 @@
 #include "Image.h"
 
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanImage.h"
+#include "Platform/RHI/RHIImage2D.h"
 #endif
 #if defined(GRAPHICS_API_OPENGL)
 #include "Platform/OpenGL/OpenGLImage.h"
@@ -27,7 +27,7 @@ Ref<Image2D> Image2D::Create(ImageFormat format, uint32_t width, uint32_t height
 	case RendererAPIType::OpenGL: return Ref<OpenGLImage2D>::Create(format, width, height, buffer);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanImage2D>::Create(format, width, height);
+	case RendererAPIType::Vulkan: return Ref<RHIImage2D>::Create(format, width, height);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:   return Ref<DX11Image2D>::Create(format, width, height);
@@ -47,7 +47,7 @@ Ref<Image2D> Image2D::Create(ImageFormat format, uint32_t width, uint32_t height
 	case RendererAPIType::OpenGL: return Ref<OpenGLImage2D>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanImage2D>::Create(format, width, height);
+	case RendererAPIType::Vulkan: return Ref<RHIImage2D>::Create(format, width, height);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:   return Ref<DX11Image2D>::Create(format, width, height);
@@ -67,7 +67,7 @@ Ref<Image2D> Image2D::Create(ImageSpecification specification, const void* data)
 	case RendererAPIType::OpenGL: return Ref<OpenGLImage2D>::Create(specification);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanImage2D>::Create(specification);
+	case RendererAPIType::Vulkan: return Ref<RHIImage2D>::Create(specification);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:   return Ref<DX11Image2D>::Create(specification);

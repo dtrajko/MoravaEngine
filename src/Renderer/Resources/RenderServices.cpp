@@ -8,16 +8,8 @@
 #include "Core/EnginePaths.h"
 
 #include "Core/Assertions.h"
-#if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanComputePipeline.h"
-#include "Platform/Vulkan/VulkanShader.h"
-#endif
-#include "Renderer/Resources/PipelineCompute.h"
 #include "Renderer/Resources/Renderer2D.h"
 #include "Legacy/Renderer/SceneRendererLegacy.h"
-#if defined(GRAPHICS_API_VULKAN)
-#include "Legacy/Renderer/SceneRendererVulkanLegacy.h"
-#endif
 
 #include "Core/Application.h"
 #include "Legacy/Renderer/RendererBasic.h"
@@ -30,7 +22,6 @@ static RendererAPI* s_RendererAPI = nullptr;
 
 struct ShaderDependencies
 {
-	std::vector<Ref<PipelineCompute>> ComputePipelines;
 	std::vector<Ref<Pipeline>> Pipelines;
 	std::vector<Ref<ShaderMaterial>> Materials;
 };
@@ -55,13 +46,6 @@ void RenderServices::OnShaderReloaded(size_t hash)
 		{
 			pipeline->Invalidate();
 		}
-
-#if defined(GRAPHICS_API_VULKAN)
-		for (auto& computePipeline : dependencies.ComputePipelines)
-		{
-			computePipeline.As<VulkanComputePipeline>()->CreatePipeline();
-		}
-#endif
 
 		for (auto& material : dependencies.Materials)
 		{
@@ -214,13 +198,6 @@ void RenderServices::Init()
 	// Compile shaders
 	RenderServices::WaitAndRender();
 	SceneRendererLegacy::Init();
-
-#if defined(GRAPHICS_API_VULKAN)
-	if (RendererAPI::Current() == RendererAPIType::Vulkan)
-	{
-		SceneRendererVulkanLegacy::Init();
-	}
-#endif
 
 	std::function<void()> initFunc;
 
@@ -624,14 +601,6 @@ void RenderServices::Shutdown()
 	delete s_CommandQueue;
 	s_CommandQueue = nullptr;
 	Shader::s_AllShaders.clear();
-
-#if defined(GRAPHICS_API_VULKAN)
-	// After the shaders: their descriptor set layouts hold the shared samplers
-	if (RendererAPI::Current() == RendererAPIType::Vulkan)
-	{
-		VulkanShader::DestroySharedSamplers();
-	}
-#endif
 }
 
 #if 0

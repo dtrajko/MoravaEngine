@@ -19,7 +19,9 @@ includes=$(sed -n '/^includes=(/,/^)/p' Tools/Testing/gcc-check.sh | grep -o -- 
 
 files=("$@")
 if [ ${#files[@]} -eq 0 ]; then
-	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/Editor/{EditorLayer,RHIImGuiLayer}.{cpp,h} \
+	# (Resources/RendererContext still makes the Vulkan context: RHI_Plan.html, W1.4)
+	mapfile -t files < <(ls src/Renderer/*.cpp src/Renderer/*.h src/Platform/RHI/*.cpp src/Platform/RHI/*.h \
+		$(ls src/Renderer/Resources/*.cpp src/Renderer/Resources/*.h | grep -v RendererContext) src/Editor/{EditorLayer,RHIImGuiLayer}.{cpp,h} \
 		src/Scene/{Prefab,Scene,SceneData,SceneLoader,SceneSerializer}.{cpp,h} src/Scene/Components.h)
 fi
 

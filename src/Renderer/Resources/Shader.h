@@ -152,22 +152,34 @@ struct ShaderBuffer
 	std::unordered_map<std::string, ShaderUniform> Uniforms;
 };
 
+// A shader stage's code, owned by its shader
+struct ShaderBinary
+{
+	const void* Data = nullptr;
+	size_t Size = 0;
+
+	explicit operator bool() const { return Data != nullptr && Size > 0; }
+};
+
 class Shader : public RefCounted
 {
 public:
 	using ShaderReloadedCallback = std::function<void()>;
 
 	// ---- What the RHI's passes take of a shader of the library (docs/rendering/RHI_Plan.html, R4.4c)
-	// A stage's SPIR-V, as it was loaded (null: no such stage, or not a Vulkan build's shader)
-	virtual const std::vector<uint32_t>* GetSPIRV(RHI::ShaderType stage) const { (void)stage; return nullptr; }
+	// A stage as the RHI's device takes it (Device::CreateShader): SPIR-V on Vulkan, WGSL on WebGPU. Empty: the shader has no
+	// such stage, or isn't available on this graphics API
+	virtual ShaderBinary GetBinary(RHI::ShaderType stage) const { (void)stage; return {}; }
+	// Whether it has bindings in this set, and the size in bytes of a constant buffer's block (0: no such binding)
+	virtual bool HasSet(uint32_t set) const { (void)set; return false; }
+	virtual uint32_t GetConstantBufferSize(uint32_t slot, uint32_t set) const { (void)slot; (void)set; return 0; }
 	// The declared layout this shader's set uses (null: its own, reflected layout; see DeclareSharedSetLayout)
 	virtual RHI::BindingLayout* GetDeclaredLayout(uint32_t set) const { (void)set; return nullptr; }
 	// The renderer's binding layouts of the sets many shaders share (the frame, a material, an object), declared before
-	// the shaders are loaded: a shader whose reflected set has exactly their bindings uses them (VulkanShader::
-	// DeclareSetLayout). Forgotten at shutdown, with the shaders' own uniform buffers (ClearSharedUniformBuffers)
+	// the shaders are loaded: a shader whose reflected set has exactly their bindings uses them (RHIShader::
+	// DeclareSetLayout). Forgotten at shutdown
 	static void DeclareSharedSetLayout(uint32_t set, RHI::BindingLayout* layout);
 	static void ClearSharedSetLayouts();
-	static void ClearSharedUniformBuffers();
 
 	virtual void Reload(bool forceCompile = false) = 0;
 

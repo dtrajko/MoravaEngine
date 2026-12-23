@@ -4,8 +4,9 @@
 
 #if defined(GRAPHICS_API_VULKAN)
 #include "Renderer/RenderTexture.h" // compiled only with Vulkan (its folder)
-#include "Platform/Vulkan/VulkanContext.h"
-#include "Platform/Vulkan/VulkanTexture.h"
+#include "Core/Application.h"
+#include "Platform/RHI/RHITexture.h"
+#include "RHI/RHIDevice.h"
 #endif
 #include "Renderer/Resources/RendererAPI.h"
 #include "Texture/TextureLoader.h"
@@ -411,9 +412,9 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
 #if defined(GRAPHICS_API_VULKAN)
     const bool isImage = TextureCook::IsCookable(filePath);
 
-    // Not on a GPU without these formats (they are optional in Vulkan): such a machine goes on with the source images
+    // Not on a GPU without these formats (they are optional in Vulkan and WebGPU): such a machine goes on with the source images
     if (isImage && RendererAPI::Current() == RendererAPIType::Vulkan && !Application::Get()->GetCommandLine().NoTextureCompression &&
-        VulkanContext::GetCurrentDevice()->GetPhysicalDevice()->GetFeatures().textureCompressionBC)
+        RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::TextureCompressionBC))
     {
         const TextureCacheKey key = { NormalizeTexturePath(filePath), sRGB, (int)kind };
         auto entry = s_HazelTextures2D.find(key);
@@ -427,7 +428,19 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
         if (TextureCook::Read(filePath, kind, cooked, milliseconds))
         {
             const auto start = std::chrono::steady_clock::now();
-            Ref<Texture2D> texture = Ref<VulkanTexture2D>::Create(filePath, cooked);
+            Ref<Texture2D> texture;
+            std::vector<uint8_t> rgba;
+            uint32_t width = 0, height = 0;
+            if (!RHITexture2D::IsSupported(cooked) && TextureCook::ReadPixels(filePath, kind, rgba, width, height))
+            {
+                // A size WebGPU doesn't take compressed: decoded
+                texture = Ref<RHITexture2D>::Create(sRGB ? ImageFormat::SRGB : ImageFormat::RGBA, width, height, rgba.data());
+                texture->SetPath(filePath);
+            }
+            else
+            {
+                texture = Ref<RHITexture2D>::Create(filePath, cooked);
+            }
             const double upload = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             Log::GetLogger()->info("ResourceManager: A cooked texture read [key: '{0}', {1} x {2}, read {3:.1f} ms, upload {4:.1f} ms]", key.Path, cooked.Width, cooked.Height, milliseconds, upload);
@@ -461,7 +474,7 @@ Ref<Texture2D> ResourceManager::LoadMaterialMap(const std::string& filePath, Tex
         uint32_t width = 0, height = 0;
         if (TextureCook::ReadPixels(filePath, kind, rgba, width, height))
         {
-            Ref<Texture2D> texture = Ref<VulkanTexture2D>::Create(sRGB ? ImageFormat::SRGB : ImageFormat::RGBA, width, height, rgba.data());
+            Ref<Texture2D> texture = Ref<RHITexture2D>::Create(sRGB ? ImageFormat::SRGB : ImageFormat::RGBA, width, height, rgba.data());
             s_HazelTextures2D.insert(std::make_pair(key, texture));
             return texture;
         }

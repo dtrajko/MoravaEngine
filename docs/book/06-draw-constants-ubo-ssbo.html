@@ -8,11 +8,12 @@
 </head>
 <body>
 <main>
+<nav class="language"><a href="sr/06-draw-constants-ubo-ssbo.html" lang="sr-Latn" hreflang="sr-Latn">Srpski</a></nav>
 <div class="kicker">Part II · Chapter 6</div>
 <h1>Draw constants, UBOs and SSBOs</h1>
 <p class="lede">Three ways to hand numbers to a shader, and how to choose between them.</p>
-<p class="meta" data-checked="da592610"><span class="status draft">draft</span> · Last checked against commit <code>da592610</code>
-  (December 23, 2026) and the log line added together with this chapter.</p>
+<p class="meta" data-checked="176450c2"><span class="status draft">draft</span> · Last checked against commit <code>176450c2</code>
+  (December 23, 2026).</p>
 
 <section>
 <h2 id="problem">The problem</h2>
@@ -132,7 +133,7 @@ if (changed)</pre>
 
 <h3 id="gpu-writes">An SSBO the GPU writes: the light grid</h3>
 <p>The view is cut into 10,752 cells, and each cell lists the lights that reach it. A compute shader makes the lists every frame:</p>
-<pre data-source="Resources/Shaders/LightGrid.glsl">layout (std430, set = 0, binding = 28) writeonly buffer LightGrid
+<pre data-source="Resources/Shaders/LightGrid.glsl">layout (std430, set = 0, binding = 28) buffer LightGrid
 {
 	uint o_LightGrid[];
 };
@@ -179,9 +180,10 @@ length, or written by a shader: SSBO.</b></p>
   <tr><th>WebGPU</th><td>immediates, where supported</td><td>uniform buffer</td><td>storage buffer</td></tr>
   <tr><th>OpenGL 4.3</th><td>plain uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
 </table></div>
-<p class="meta">Only Vulkan's row is tested with this engine's renderer.</p>
-<p>Because WebGPU doesn't have draw constants everywhere, our shaders never write <code>push_constant</code> themselves: the
-<code>DRAW_CONSTANTS</code> macro leaves room for another solution there.</p>
+<p class="meta">Vulkan's row is tested with this engine's renderer, WebGPU's with the first parts of the engine that run on it.</p>
+<p>Because WebGPU doesn't have draw constants everywhere, our shaders never write <code>push_constant</code> themselves, but
+<code>DRAW_CONSTANTS</code>. On Vulkan this macro is a push constant block; on WebGPU it is a small uniform buffer, which the engine
+fills before each draw.</p>
 </section>
 
 <section>
@@ -217,6 +219,21 @@ the GPU is done with that frame. Chapter 10 is about this.</p></div>
   <li>An SSBO: 64,000 bytes are more than the 16 KB guaranteed for a UBO, and the number of torches can change.</li>
   <li>The compute shader only needs the lights (a UBO) and the buffer it writes (an SSBO).</li>
 </ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/limits.html">Vulkan Specification: Limits</a> (Khronos): the guaranteed sizes: <code>maxPushConstantsSize</code>, <code>maxUniformBufferRange</code>, <code>maxStorageBufferRange</code>. Vulkan 1.4 raises the first two to 256 bytes and 64 KB; our engine is made for Vulkan 1.2.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/push_constants.html">Vulkan Guide: Push Constants</a> (Khronos): how push constants are declared and used.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/shader_memory_layout.html">Vulkan Guide: Shader Memory Layout</a> (Khronos): <code>std140</code>, <code>std430</code> and scalar, compared.</li>
+  <li><a href="https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.html">The OpenGL Shading Language, Version 4.60</a> (Khronos): the language our shaders are written in.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-constants-directly-in-the-root-signature">Using Constants Directly in the Root Signature</a> (Microsoft): DirectX 12: root constants.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits">Root Signature Limits</a> (Microsoft): DirectX 12: how much room there is for them.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setvertexbytes(_:length:index:)">setVertexBytes(_:length:index:)</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): its limits, among them <code>maxImmediateSize</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 23, 2026.</p>
 </section>
 
 <nav class="pages"><a href="index.html#contents">Contents</a></nav>

@@ -171,9 +171,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#h5-built">as built</a>) merged, its second, the namespace, built 2026-12-23 on branch
   <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): merged: H is complete. <a href="#phase-w0">W0</a>, the browser spike,
   done 2026-12-23 on branch <code>webgpu-w0-browser-spike</code> (<a href="#w0-built">its report</a>): <b>go</b>, merged. <a href="#phase-w1">W1</a> in four
-  PRs: W1.1, the backend without a window (<a href="#w11-built">as built</a>), merged; W1.2, the shaders and the window, built
-  2026-12-23 on branch <code>webgpu-w1.2-shaders-window</code> (<a href="#w12-built">as built</a>). Next W1.3,
-  <code>Renderer/Resources</code> without Vulkan.
+  PRs: W1.1, the backend without a window (<a href="#w11-built">as built</a>), merged; W1.2, the shaders and the window
+  (<a href="#w12-built">as built</a>), merged; W1.3, <code>Renderer/Resources</code> without Vulkan, built 2026-12-23 on branch
+  <code>webgpu-w1.3-resources</code> (<a href="#w13-built">as built</a>). Next W1.4, ImGui and the editor with
+  <code>--rhi webgpu</code>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -217,6 +218,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-w1">W1 WebGPU starts</a></li>
     <li class="sub2"><a href="#w11-built">W1.1 the backend without a window</a></li>
     <li class="sub2"><a href="#w12-built">W1.2 the shaders and the window</a></li>
+    <li class="sub2"><a href="#w13-built">W1.3 the renderer's resources</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1369,6 +1371,29 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         the right way up; with <code>--exit-after</code> it also changes the window's size and turns VSync off. Vulkan and Direct3D
         12 give the same colors at the two places read.</li>
       <li><b>Not yet</b>: a pack holds SPIR-V only (WGSL in it: W4, as a player can't convert).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w13-built"><b>As built: W1.3 (2026-12-23, branch webgpu-w1.3-resources) <a class="permalink" href="#w13-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One set of classes for every graphics API of the RHI</b>, <code>src/Platform/RHI</code>: <code>RHIShader</code>,
+        <code>RHIMaterial</code>, <code>RHITexture2D</code>, <code>RHITextureCube</code>, <code>RHIImage2D</code>,
+        <code>RHIFramebuffer</code>, <code>RHIVertexBuffer</code> and <code>RHIIndexBuffer</code>. The factories of
+        <code>Renderer/Resources</code> make these where they made Vulkan's. They call <code>RHI::Device</code> only.</li>
+      <li><b>A shader gives its binary</b> (<code>Shader::GetBinary</code>): SPIR-V on Vulkan, WGSL on WebGPU, made when a pass first
+        asks for it. What the engine asks about a shader's bindings is reflected from the SPIR-V on both. The pack's format is
+        the same.</li>
+      <li><b>Pipelines, render passes and uniform buffers of the old kind</b> have no RHI class: no pass of the live renderer makes
+        them. Their factories log an error on Vulkan.</li>
+      <li><b>No Vulkan in <code>Renderer/Resources</code></b>, but for <code>RendererContext.cpp</code>, which makes the device (W1.4).
+        <code>vulkan-free-check.sh</code> now checks both folders.</li>
+      <li><b>Compressed textures</b>: WebGPU takes only sizes that are multiples of 4; a cooked texture of another size is decoded
+        there.</li>
+      <li><b>Checked</b>: <code>MoravaEngine --webgpu-resources vulkan</code> (or <code>d3d12</code>) makes textures (pixels, sRGB,
+        floats, files, BC5, a cube map), buffers, framebuffers, shaders and materials, draws with them and reads the results
+        back: 24 checks. On Vulkan the editor and the player, also from a new pack, run without a validation message.</li>
+      <li><b>Fixed on the way</b>: a texture's pixels in the CPU's memory are freed with it (they never were).</li>
+      <li><b>Left over</b>: Vulkan's old classes in <code>src/Platform/Vulkan</code> (shader, material, texture, framebuffer,
+        pipeline...) are used by <code>src/Legacy</code> only.</li>
     </ul>
   </div>
   <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU <a class="permalink" href="#phase-w2" aria-label="Permalink to this section">#</a></b>

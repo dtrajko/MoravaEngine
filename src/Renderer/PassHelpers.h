@@ -12,7 +12,7 @@
 
 /**
  * What the renderer's passes drawn through the RHI share (docs/rendering/RHI_Plan.html, R2.1 on):
- * - their shaders, from the shader library's SPIR-V (compiled, cached and packed as before: VulkanShader);
+ * - their shaders, from the shader library's binaries (compiled, cached and packed: Platform/RHI/RHIShader);
  * - the shared samplers of Include/Samplers.glslh (set 0, bindings 18 to 21), as RHI samplers made once;
  * - the fullscreen quad (the renderer's buffers) and its vertex input layout;
  * - render passes into a Framebuffer's RHI textures (a color target, and a depth target when asked for).

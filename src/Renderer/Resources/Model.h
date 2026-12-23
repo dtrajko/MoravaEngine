@@ -222,10 +222,7 @@ public:
 
 #endif
 
-	// VkDescriptorSet& GetDescriptorSet();
-	void* GetDescriptorSet();
-
-	// Per-object binding set (set 2, VulkanShader::ObjectDescriptorSet) of a skinned model: its bone matrices (its own
+	// Per-object binding set (set 2, Bindings::ObjectSetIndex) of a skinned model: its bone matrices (its own
 	// constant buffer, the size of its shader's BoneTransforms block, written every frame by the renderer through the
 	// frame's command list), with the layout the renderer declares for set 2 (Bindings). Null for static models
 #if defined(GRAPHICS_API_VULKAN)

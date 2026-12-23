@@ -150,7 +150,7 @@ if ($Exe)
 # The summary
 $lines = Get-Content $Log
 $validation = @($lines | Select-String "VulkanDebugCallback")
-$problems = @($lines | Select-String -Pattern "Script error|self-test failed|could not be opened|could not be loaded|Could not load texture|Failed to load|doesn't exist|exception" |
+$problems = @($lines | Select-String -Pattern "Script error|self-test failed|could not be opened|could not be loaded|Could not load texture|Failed to load|doesn't exist|exception|contents may be lost|declared differently in its stages|not on the RHI" |
     Where-Object { $_.Line -notmatch "Could not find uniform" })
 "{0} ran {1:N0} s, log: {2} ({3} lines)" -f $exeName, $elapsed, $Log, $lines.Count
 "Vulkan validation messages: $($validation.Count)"

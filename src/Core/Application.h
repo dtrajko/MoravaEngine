@@ -36,6 +36,7 @@ struct ApplicationCommandLine
 	std::string PackPath;          // --pack <file>: the player runs the game in this pack (without options it looks for Game.mpak)
 	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window
 	std::string WebGPUShaders;     // --webgpu-shaders vulkan|d3d12: every shader made into WGSL and given to WebGPU on this API; exits, without a window
+	std::string WebGPUResources;   // --webgpu-resources vulkan|d3d12: the renderer's textures, buffers, framebuffers, shaders and materials on WebGPU; exits, without a window
 	std::string WebGPUWindow;      // --webgpu-window vulkan|d3d12: the engine's sky drawn into a window by WebGPU on this API (Escape or --exit-after closes it)
 	std::string BuildPackProject;  // --build-pack <file>: the editor builds this project's pack and exits, without a window
 	std::string PackOutputFolder;  // --pack-output <folder>: where --build-pack writes (default: the project's Build folder)

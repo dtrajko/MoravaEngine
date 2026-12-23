@@ -10,7 +10,7 @@
 #include "Platform/OpenGL/OpenGLFramebuffer.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanFramebuffer.h"
+#include "Platform/RHI/RHIFramebuffer.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Platform/DX11/DX11Framebuffer.h"
@@ -28,7 +28,7 @@ Ref<Framebuffer> Framebuffer::Create(const FramebufferSpecification& spec)
 		case RendererAPIType::OpenGL: result = Ref<OpenGLFramebuffer>::Create(spec); break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: result = Ref<VulkanFramebuffer>::Create(spec); break;
+		case RendererAPIType::Vulkan: result = Ref<RHIFramebuffer>::Create(spec); break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   result = Ref<DX11Framebuffer>::Create(spec); break;

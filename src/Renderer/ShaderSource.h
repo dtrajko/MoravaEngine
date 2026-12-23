@@ -10,7 +10,7 @@
 
 /**
  * A shader file as text: its stages (each after a "#type vertex", "#type fragment" or "#type compute" line) and the files it
- * includes. Used by whatever compiles it: to SPIR-V for Vulkan (VulkanShader), to WGSL for WebGPU (Assets/ShaderCompile).
+ * includes. Used by whatever compiles it: to SPIR-V for Vulkan (RHIShader), to WGSL for WebGPU (Assets/ShaderCompile).
  */
 namespace ShaderSource
 {

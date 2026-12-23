@@ -101,7 +101,7 @@ public:
 	virtual Ref<Shader> GetShader() = 0;
 	virtual const std::string& GetName() const = 0;
 
-	virtual ByteBuffer GetUniformStorageBuffer() { return m_UniformStorageBuffer; }; // virtual: VulkanMaterial keeps its own storage buffer
+	virtual ByteBuffer GetUniformStorageBuffer() { return m_UniformStorageBuffer; }; // virtual: a graphics API's material may keep its own
 
 	// A value of the material's uniform storage by its name ("u_MaterialUniforms.Roughness"), by reference: null when the
 	// shader has none of that name (Vulkan: the push constant block's members; the other APIs: none)
@@ -134,7 +134,7 @@ private:
 protected:
 	Ref<Shader> m_Shader;
 	std::string m_Name;
-	ByteBuffer m_UniformStorageBuffer; // should it be located in ShaderMaterial or VulkanMaterial?
+	ByteBuffer m_UniformStorageBuffer;
 	std::vector<Ref<Texture>> m_Textures;
 	std::vector<Ref<Image>> m_Images;
 

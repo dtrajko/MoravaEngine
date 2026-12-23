@@ -11,7 +11,7 @@
 #include "Platform/OpenGL/OpenGLShader.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanShader.h"
+#include "Platform/RHI/RHIShader.h"
 #endif
 #include "Renderer/Resources/RendererAPI.h"
 
@@ -27,7 +27,7 @@ std::vector<Ref<Shader>> Shader::s_AllShaders;
 void Shader::DeclareSharedSetLayout(uint32_t set, RHI::BindingLayout* layout)
 {
 #if defined(GRAPHICS_API_VULKAN)
-	VulkanShader::DeclareSetLayout(set, layout);
+	RHIShader::DeclareSetLayout(set, layout);
 #else
 	(void)set;
 	(void)layout;
@@ -37,14 +37,7 @@ void Shader::DeclareSharedSetLayout(uint32_t set, RHI::BindingLayout* layout)
 void Shader::ClearSharedSetLayouts()
 {
 #if defined(GRAPHICS_API_VULKAN)
-	VulkanShader::ClearDeclaredLayouts();
-#endif
-}
-
-void Shader::ClearSharedUniformBuffers()
-{
-#if defined(GRAPHICS_API_VULKAN)
-	VulkanShader::ClearUniformBuffers();
+	RHIShader::ClearDeclaredLayouts();
 #endif
 }
 
@@ -64,7 +57,7 @@ Ref<Shader> Shader::Create(const std::string& filepath, bool forceCompile)
 #endif
 #if defined(GRAPHICS_API_VULKAN)
 		case RendererAPIType::Vulkan:
-			result = Ref<VulkanShader>::Create(filepath, forceCompile);
+			result = Ref<RHIShader>::Create(filepath, forceCompile);
 			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
@@ -89,9 +82,6 @@ Ref<Shader> Shader::CreateFromString(const std::string& source)
 		case RendererAPIType::None:   return Ref<Shader>();
 #if defined(GRAPHICS_API_OPENGL)
 		case RendererAPIType::OpenGL: result = OpenGLShader::CreateFromString(source);
-#endif
-#if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: result = VulkanShader::CreateFromString(source);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   result = DX11Shader::CreateFromString(source);

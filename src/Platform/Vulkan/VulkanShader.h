@@ -175,7 +175,7 @@ public:
 
 	// A stage's SPIR-V, as it was loaded (null: the shader has no such stage): for an RHI shader made of it
 	// (RHI::Device::CreateShader; docs/rendering/RHI_Plan.html, R2)
-	const std::vector<uint32_t>* GetSPIRV(RHI::ShaderType stage) const override
+	const std::vector<uint32_t>* GetSPIRV(RHI::ShaderType stage) const
 	{
 		return GetSPIRV(stage == RHI::ShaderType::Vertex ? VK_SHADER_STAGE_VERTEX_BIT : stage == RHI::ShaderType::Fragment ? VK_SHADER_STAGE_FRAGMENT_BIT :
 			VK_SHADER_STAGE_COMPUTE_BIT);

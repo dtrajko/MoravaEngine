@@ -5,7 +5,7 @@
 #include "Platform/OpenGL/OpenGLTexture2D_Hazel2D.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanTexture.h"
+#include "Platform/RHI/RHITexture.h"
 #endif
 #include "RendererAPI.h"
 
@@ -27,7 +27,7 @@ Ref<Texture2D> Texture2D::Create(ImageFormat format, uint32_t width, uint32_t he
 		case RendererAPIType::OpenGL: return Ref<OpenGLTexture2D_Hazel2D>::Create(width, height);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanTexture2D>::Create(format, width, height, data);
+		case RendererAPIType::Vulkan: return Ref<RHITexture2D>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11Texture2D>::Create(format, width, height, data);
@@ -48,7 +48,7 @@ Ref<Texture2D> Texture2D::Create(const std::string& path, bool srgb)
 		case RendererAPIType::OpenGL: return Ref<OpenGLTexture2D>::Create(path, srgb);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanTexture2D>::Create(path, srgb);
+		case RendererAPIType::Vulkan: return Ref<RHITexture2D>::Create(path, srgb);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11Texture2D>::Create(path, srgb);
@@ -69,7 +69,7 @@ Ref<Texture2D> Texture2D::Create(const std::string& path, TextureProperties prop
 	case RendererAPIType::OpenGL: return Ref<OpenGLTexture2D>::Create(path, properties);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanTexture2D>::Create(path, properties);
+	case RendererAPIType::Vulkan: return Ref<RHITexture2D>::Create(path, properties);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11: return Ref<DX11Texture2D>::Create(path, properties);
@@ -90,7 +90,7 @@ Ref<Texture2D> Texture2D::Create(ImageFormat format, uint32_t width, uint32_t he
 	case RendererAPIType::OpenGL: return Ref<OpenGLTexture2D>::Create(format, width, height, wrap);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan: return Ref<VulkanTexture2D>::Create(format, width, height, wrap);
+	case RendererAPIType::Vulkan: return Ref<RHITexture2D>::Create(format, width, height, wrap);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:   return Ref<DX11Texture2D>::Create(format, width, height, wrap);
@@ -116,7 +116,7 @@ Ref<TextureCube> TextureCube::Create(ImageFormat format, uint32_t width, uint32_
 		case RendererAPIType::OpenGL: return Ref<OpenGLTextureCube>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanTextureCube>::Create(format, width, height, data);
+		case RendererAPIType::Vulkan: return Ref<RHITextureCube>::Create(format, width, height, data);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11TextureCube>::Create(format, width, height, data);
@@ -137,7 +137,7 @@ Ref<TextureCube> TextureCube::Create(const std::string& path)
 		case RendererAPIType::OpenGL: return Ref<OpenGLTextureCube>::Create(path);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanTextureCube>::Create(path);
+		case RendererAPIType::Vulkan: break; // (cube maps are made by compute shaders: Renderer::CreateEnvironmentMap)
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11TextureCube>::Create(path);
@@ -159,7 +159,7 @@ Ref<TextureCube> TextureCube::Create(ImageFormat format, uint32_t width, uint32_
 		case RendererAPIType::OpenGL: return Ref<OpenGLTextureCube>::Create(format, width, height, true);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: return Ref<VulkanTextureCube>::Create(format, width, height, nullptr);
+		case RendererAPIType::Vulkan: return Ref<RHITextureCube>::Create(format, width, height, nullptr);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   return Ref<DX11TextureCube>::Create(format, width, height, nullptr);

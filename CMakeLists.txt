@@ -302,12 +302,13 @@ file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS RELATIVE ${SRC_DIR}
 
 # Only the classes of the build's graphics APIs are compiled. A source file belongs to an API by its name:
 #   Vulkan      "Vulkan" anywhere in its path        (Platform/Vulkan/, RHI/Vulkan/ ...), the renderer (the files in
-#               Renderer/ itself, not its Resources/: it draws through the RHI, whose only backend so far is Vulkan's), the scene it draws (Scene/Scene, its
+#               Renderer/ itself, not its Resources/: it draws through the RHI, which only Vulkan builds have a backend for), its
+#               resources on the RHI (Platform/RHI/), the scene it draws (Scene/Scene, its
 #               components and files) and the editor's application scene (Scene/EditorAppScene)
 #   OpenGL      a folder or file name that starts with "OpenGL"   (Platform/OpenGL/, .../OpenGLTexture.cpp ...)
 #   DirectX 11  "DX11" anywhere in its path          (Platform/DX11/, Scene/SceneDX11.cpp)
 # Every other file is shared. Shared code that names a class of one API does so inside #if defined(GRAPHICS_API_...).
-set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Renderer/[^/]*$|^Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\\.")
+set(MORAVA_SOURCES_OF_VULKAN "Vulkan|^Platform/RHI/|^Renderer/[^/]*$|^Scene/(Components|EditorAppScene|Prefab|Scene|SceneData|SceneLoader|SceneSerializer)\\.")
 set(MORAVA_SOURCES_OF_OPENGL "(^|/)OpenGL")
 set(MORAVA_SOURCES_OF_DIRECTX11 "DX11")
 foreach(api VULKAN OPENGL DIRECTX11)

@@ -4,8 +4,8 @@
 #include "Core/Base.h"
 #include "ImGui/ImGuiLayer.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanContext.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
+#include "RHI/RHIDevice.h"
 #endif
 #include "Renderer/Resources/RendererAPI.h"
 #include "Renderer/Resources/RenderServices.h"
@@ -84,6 +84,7 @@ Application* Application::Get()
 //   --webgpu-test vulkan|d3d12   the editor runs the RHI's self-test on its WebGPU backend, which uses this API, and
 //                           exits without a window: 0 passed, 1 failed (a build with MORAVA_WEBGPU)
 //   --webgpu-shaders vulkan|d3d12   the same for the shaders: each made into WGSL and given to WebGPU
+//   --webgpu-resources vulkan|d3d12   the same for the renderer's resources (textures, buffers, framebuffers, materials)
 //   --webgpu-window vulkan|d3d12   the engine's sky drawn into a window by WebGPU, until Escape or --exit-after
 //   --frames-in-flight 1|2  Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU
 //                           after each frame, as before 2026-11-14 (to compare, or if a frame shows another's data)
@@ -240,6 +241,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--webgpu-shaders" && hasValue)
 		{
 			commandLine.WebGPUShaders = argv[++i];
+		}
+		else if (option == "--webgpu-resources" && hasValue)
+		{
+			commandLine.WebGPUResources = argv[++i];
 		}
 		else if (option == "--webgpu-window" && hasValue)
 		{
@@ -445,7 +450,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		}
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
-			option == "--webgpu-shaders" || option == "--webgpu-window")
+			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -806,7 +811,7 @@ void Application::OnShutdown()
 #if defined(GRAPHICS_API_VULKAN)
 	if (RendererAPI::Current() == RendererAPIType::Vulkan)
 	{
-		vkDeviceWaitIdle(VulkanContext::GetCurrentDevice()->GetVulkanDevice()); // the last frames may still use what is released below
+		RHI::GetDevice()->WaitForIdle(); // the last frames may still use what is released below
 	}
 #endif
 

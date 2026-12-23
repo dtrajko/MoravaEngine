@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Od diska do ekrana</title>
+<link rel="stylesheet" href="../book.css">
+</head>
+<body>
+<main>
+<nav class="language"><a href="../index.html" lang="en" hreflang="en">English</a></nav>
+<div class="kicker">MoravaEngine · knjiga · radni naslov</div>
+<h1>Od diska do ekrana</h1>
+<p class="lede">Kako engine za igre radi iznutra i kako podaci putuju između CPU-a i GPU-a.</p>
+
+<p>Ova knjiga prati jedno pitanje: <b>kako podatak stigne od diska do ekrana?</b> I obrnuto: kako klik mišem na ekranu pronađe
+objekat ispod sebe? Primeri su pravi kod MoravaEngine-a, engine-a za igre sa sopstvenim renderer-om, editorom i igrama.</p>
+
+<p>Namenjena je svakome ko želi da nauči grafičko programiranje ili da napravi engine. Trebalo bi da znate nešto C++-a; grafički
+API ne morate da poznajete.</p>
+
+<div class="box author empty"><b>Reč autora</b>
+<p>Mesto sačuvano za reči samog autora: zašto ovaj engine i zašto ova knjiga.</p></div>
+
+<h2 id="contents">Sadržaj</h2>
+<p class="meta">Knjiga raste zajedno sa engine-om. <span class="status">planirano</span>: još nije napisano.
+<span class="status draft">nacrt</span>: može da se čita, još se menja. <span class="status finished">završeno</span>: potpuno i provereno.</p>
+
+<h3>Deo I: Osnove</h3>
+<ul class="toc">
+  <li><span class="n">1</span><span>Dva procesora: CPU, GPU i njihova memorija</span><span class="status planned">planirano</span></li>
+  <li><span class="n">2</span><span>Jedan frame od početka do kraja</span><span class="status planned">planirano</span></li>
+  <li><span class="n">3</span><span>Grafički APIs i zašto se razlikuju</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h3>Deo II: Kako CPU i GPU komuniciraju</h3>
+<ul class="toc">
+  <li><span class="n">4</span><span>Buffers i memorija: mapping, staging, upload</span><span class="status planned">planirano</span></li>
+  <li><span class="n">5</span><span>Data layouts: std140, std430, scalar i C++ structs</span><span class="status planned">planirano</span></li>
+  <li><span class="n">6</span><span><a href="06-draw-constants-ubo-ssbo.html">Draw constants, UBO i SSBO</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">7</span><span>Textures i samplers</span><span class="status planned">planirano</span></li>
+  <li><span class="n">8</span><span>Bindings: descriptor sets, root signatures, argument buffers, bindless</span><span class="status planned">planirano</span></li>
+  <li><span class="n">9</span><span>Command lists, pipelines i submission</span><span class="status planned">planirano</span></li>
+  <li><span class="n">10</span><span>Sinhronizacija: barriers, fences, frames in flight</span><span class="status planned">planirano</span></li>
+  <li><span class="n">11</span><span>Put nazad: čitanje rezultata sa GPU-a</span><span class="status planned">planirano</span></li>
+  <li><span class="n">12</span><span>RHI: jedan interface iznad više APIs</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h3>Deo III: Renderer</h3>
+<ul class="toc">
+  <li><span class="n">13</span><span>Spaces i transformacije: od model space-a do ekrana</span><span class="status planned">planirano</span></li>
+  <li><span class="n">14</span><span>Od klika mišem do objekta: transformacije u obrnutom smeru</span><span class="status planned">planirano</span></li>
+  <li><span class="n">15</span><span>Meshes: vertices, indices, trouglovi, bounding boxes</span><span class="status planned">planirano</span></li>
+  <li><span class="n">16</span><span>Normal mapping: normal, tangent, bitangent i TBN matrica</span><span class="status planned">planirano</span></li>
+  <li><span class="n">17</span><span>Materijali i PBR</span><span class="status planned">planirano</span></li>
+  <li><span class="n">18</span><span>Svetlost iz okruženja: IBL</span><span class="status planned">planirano</span></li>
+  <li><span class="n">19</span><span>Svetla, senke i light grid</span><span class="status planned">planirano</span></li>
+  <li><span class="n">20</span><span>Staklo, voda, decals i trails</span><span class="status planned">planirano</span></li>
+  <li><span class="n">21</span><span>Terrain i foliage</span><span class="status planned">planirano</span></li>
+  <li><span class="n">22</span><span>Compute shaders i particles</span><span class="status planned">planirano</span></li>
+  <li><span class="n">23</span><span>Culling, instancing i levels of detail</span><span class="status planned">planirano</span></li>
+  <li><span class="n">24</span><span>Indirektna svetlost: ambient occlusion i probes</span><span class="status planned">planirano</span></li>
+  <li><span class="n">25</span><span>Ray tracing: refleksije i path tracer</span><span class="status planned">planirano</span></li>
+  <li><span class="n">26</span><span>Antialiasing i post-processing</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h3>Deo IV: Engine oko renderer-a</h3>
+<ul class="toc">
+  <li><span class="n">27</span><span>Scene, entities i prefabs</span><span class="status planned">planirano</span></li>
+  <li><span class="n">28</span><span>Assets i cooking</span><span class="status planned">planirano</span></li>
+  <li><span class="n">29</span><span>Animacija: bones, weights i bone matrice</span><span class="status planned">planirano</span></li>
+  <li><span class="n">30</span><span>Fizika: colliders, likovi, ragdolls, vozila</span><span class="status planned">planirano</span></li>
+  <li><span class="n">31</span><span>Navigacija</span><span class="status planned">planirano</span></li>
+  <li><span class="n">32</span><span>C# scripts</span><span class="status planned">planirano</span></li>
+  <li><span class="n">33</span><span>Input</span><span class="status planned">planirano</span></li>
+  <li><span class="n">34</span><span>Audio</span><span class="status planned">planirano</span></li>
+  <li><span class="n">35</span><span>Game UI i tekst</span><span class="status planned">planirano</span></li>
+  <li><span class="n">36</span><span>Editor</span><span class="status planned">planirano</span></li>
+  <li><span class="n">37</span><span>Player, podešavanja, save data i game build</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h3>Deo V: Sve zajedno</h3>
+<ul class="toc">
+  <li><span class="n">38</span><span>Jedan frame igre Outpost</span><span class="status planned">planirano</span></li>
+  <li><span class="n">39</span><span>Racing: druga igra, druge potrebe</span><span class="status planned">planirano</span></li>
+  <li><span class="n">40</span><span>Pravljenje sadržaja pomoću scripts</span><span class="status planned">planirano</span></li>
+  <li><span class="n">41</span><span>Merenje, optimizacija i quality tiers</span><span class="status planned">planirano</span></li>
+  <li><span class="n">42</span><span>Testiranje i portovanje na Linux i macOS</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h3>Dodaci</h3>
+<ul class="toc">
+  <li><span class="n">A</span><span>Istorija engine-a: OpenGL, DirectX 11, Hazel, Vulkan</span><span class="status planned">planirano</span></li>
+  <li><span class="n">B</span><span>Rečnik pojmova</span><span class="status planned">planirano</span></li>
+</ul>
+
+<h2 id="reading">Kako je poglavlje sastavljeno</h2>
+<ul>
+  <li><b>Problem</b>, običnim rečima, a zatim <b>ideja</b>, uz crtež.</li>
+  <li><b>U našem engine-u</b>: pravi kod. Siva linija iznad isečka je njegova datoteka; <code>...</code> označava izostavljene
+    linije.</li>
+  <li><b>U drugim APIs</b>: šta je isto u Vulkanu, DirectX-u 12, Metalu i WebGPU-u, a šta nije. Renderer ovog engine-a radi na
+    Vulkanu (na macOS-u preko MoltenVK-a). Njegovi prvi delovi rade i na WebGPU. Ono što je rečeno o
+    DirectX-u 12 i Metalu potiče iz njihove dokumentacije i nije isprobano u ovom engine-u.</li>
+  <li><b>Šta može da krene naopako</b>, i vežba.</li>
+  <li><b>Reference</b>: dokumenti na koje se poglavlje oslanja, svaki otvoren i proveren, sa datumom.</li>
+</ul>
+
+<h2 id="correct">Kako knjiga ostaje tačna</h2>
+<p>Svako poglavlje navodi commit prema kome je poslednji put provereno. Skripta upoređuje isečke koda sa izvornim datotekama i
+proverava ovaj sadržaj, linkove, i da li engleska i srpska verzija imaju iste delove; pokreće se iz korenskog foldera repozitorijuma:</p>
+<pre>python Tools/Book/check_book.py</pre>
+<p>Ona ne može da utvrdi da li je objašnjenje i dalje tačno: kada se promeni kod o kome poglavlje govori, poglavlje se ponovo
+čita.</p>
+</main>
+</body>
+</html>

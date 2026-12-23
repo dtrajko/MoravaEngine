@@ -4,7 +4,7 @@
 #include "Platform/OpenGL/OpenGLVertexBuffer.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanVertexBuffer.h"
+#include "Platform/RHI/RHIVertexBuffer.h"
 #endif
 #include "Renderer/Resources/RendererAPI.h"
 
@@ -22,7 +22,7 @@ Ref<VertexBuffer> VertexBuffer::Create(void* data, uint32_t size, VertexBufferUs
 	case RendererAPIType::OpenGL:  return Ref<OpenGLVertexBuffer>::Create(data, size, usage);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan:  return Ref<VulkanVertexBuffer>::Create(data, size, usage);
+	case RendererAPIType::Vulkan:  return Ref<RHIVertexBuffer>::Create(data, size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:    return Ref<DX11VertexBuffer>::Create(data, size, usage);
@@ -43,7 +43,7 @@ Ref<VertexBuffer> VertexBuffer::Create(uint32_t size, VertexBufferUsage usage)
 	case RendererAPIType::OpenGL:  return Ref<OpenGLVertexBuffer>::Create(size, usage);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan:  return Ref<VulkanVertexBuffer>::Create(size, usage);
+	case RendererAPIType::Vulkan:  return Ref<RHIVertexBuffer>::Create(size);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:    return Ref<DX11VertexBuffer>::Create(size, usage);
@@ -64,7 +64,7 @@ Ref<VertexBuffer> VertexBuffer::Create(void* data, uint32_t stride, uint32_t cou
 	case RendererAPIType::OpenGL:  return Ref<OpenGLVertexBuffer>::Create(data, stride * count, usage);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-	case RendererAPIType::Vulkan:  return Ref<VulkanVertexBuffer>::Create(data, stride * count, usage);
+	case RendererAPIType::Vulkan:  return Ref<RHIVertexBuffer>::Create(data, stride * count);
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 	case RendererAPIType::DX11:    return Ref<DX11VertexBuffer>::Create(data, stride, count);
