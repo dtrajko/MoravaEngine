@@ -46,6 +46,270 @@ namespace RHI
 		0x00000015, 0x0000000f, 0x0003003e, 0x00000020, 0x0000001e, 0x000100fd, 0x00010038,
 	};
 
+	// The same as WGSL, for WebGPU (Tint's, from the SPIR-V of the same source with the draw constants as a uniform buffer
+	// in set 3, binding 127: RHI/WebGPU/WebGPUPipeline.h)
+	static const char s_ComputeWGSL[] = R"(diagnostic(off, derivative_uniformity);
+
+struct tint_symbol_1 {
+  tint_symbol : array<u32>,
+}
+
+@group(0u) @binding(0u) var<storage, read_write> v : tint_symbol_1;
+
+struct tint_symbol_3 {
+  tint_symbol_2 : u32,
+}
+
+@group(3u) @binding(127u) var<uniform> v_1 : tint_symbol_3;
+
+@compute @workgroup_size(64u, 1u, 1u)
+fn main(@builtin(global_invocation_id) v_2 : vec3<u32>) {
+  let v_3 = v_2.x;
+  v.tint_symbol[v_3] = (v_3 * v_1.tint_symbol_2);
+}
+)";
+
+	// The draw of the test: a vertex buffer's positions, a texture's color times the draw constants (--target-env=vulkan1.2 -O)
+	//
+	//   layout(location = 0) in vec2 a_Position;
+	//   void main() { gl_Position = vec4(a_Position, 0.5, 1.0); }
+	//
+	//   layout(set = 0, binding = 0) uniform texture2D u_Texture;
+	//   layout(set = 0, binding = 1) uniform sampler u_Sampler;
+	//   layout(push_constant) uniform DrawConstants { vec4 Scale; } u_Constants;
+	//   layout(location = 0) out vec4 o_Color;
+	//   void main() { o_Color = texture(sampler2D(u_Texture, u_Sampler), vec2(0.5)) * u_Constants.Scale; }
+	static const uint32_t s_VertexSPIRV[] = {
+		0x07230203, 0x00010500, 0x000d000b, 0x0000001b, 0x00000000, 0x00020011, 0x00000001, 0x0006000b,
+		0x00000001, 0x4c534c47, 0x6474732e, 0x3035342e, 0x00000000, 0x0003000e, 0x00000000, 0x00000001,
+		0x0007000f, 0x00000000, 0x00000004, 0x6e69616d, 0x00000000, 0x0000000d, 0x00000012, 0x00030047,
+		0x0000000b, 0x00000002, 0x00050048, 0x0000000b, 0x00000000, 0x0000000b, 0x00000000, 0x00050048,
+		0x0000000b, 0x00000001, 0x0000000b, 0x00000001, 0x00050048, 0x0000000b, 0x00000002, 0x0000000b,
+		0x00000003, 0x00050048, 0x0000000b, 0x00000003, 0x0000000b, 0x00000004, 0x00040047, 0x00000012,
+		0x0000001e, 0x00000000, 0x00020013, 0x00000002, 0x00030021, 0x00000003, 0x00000002, 0x00030016,
+		0x00000006, 0x00000020, 0x00040017, 0x00000007, 0x00000006, 0x00000004, 0x00040015, 0x00000008,
+		0x00000020, 0x00000000, 0x0004002b, 0x00000008, 0x00000009, 0x00000001, 0x0004001c, 0x0000000a,
+		0x00000006, 0x00000009, 0x0006001e, 0x0000000b, 0x00000007, 0x00000006, 0x0000000a, 0x0000000a,
+		0x00040020, 0x0000000c, 0x00000003, 0x0000000b, 0x0004003b, 0x0000000c, 0x0000000d, 0x00000003,
+		0x00040015, 0x0000000e, 0x00000020, 0x00000001, 0x0004002b, 0x0000000e, 0x0000000f, 0x00000000,
+		0x00040017, 0x00000010, 0x00000006, 0x00000002, 0x00040020, 0x00000011, 0x00000001, 0x00000010,
+		0x0004003b, 0x00000011, 0x00000012, 0x00000001, 0x0004002b, 0x00000006, 0x00000014, 0x3f000000,
+		0x0004002b, 0x00000006, 0x00000015, 0x3f800000, 0x00040020, 0x00000019, 0x00000003, 0x00000007,
+		0x00050036, 0x00000002, 0x00000004, 0x00000000, 0x00000003, 0x000200f8, 0x00000005, 0x0004003d,
+		0x00000010, 0x00000013, 0x00000012, 0x00050051, 0x00000006, 0x00000016, 0x00000013, 0x00000000,
+		0x00050051, 0x00000006, 0x00000017, 0x00000013, 0x00000001, 0x00070050, 0x00000007, 0x00000018,
+		0x00000016, 0x00000017, 0x00000014, 0x00000015, 0x00050041, 0x00000019, 0x0000001a, 0x0000000d,
+		0x0000000f, 0x0003003e, 0x0000001a, 0x00000018, 0x000100fd, 0x00010038,
+	};
+	static const uint32_t s_FragmentSPIRV[] = {
+		0x07230203, 0x00010500, 0x000d000b, 0x00000021, 0x00000000, 0x00020011, 0x00000001, 0x0006000b,
+		0x00000001, 0x4c534c47, 0x6474732e, 0x3035342e, 0x00000000, 0x0003000e, 0x00000000, 0x00000001,
+		0x0009000f, 0x00000004, 0x00000004, 0x6e69616d, 0x00000000, 0x00000009, 0x0000000c, 0x00000010,
+		0x0000001a, 0x00030010, 0x00000004, 0x00000007, 0x00040047, 0x00000009, 0x0000001e, 0x00000000,
+		0x00040047, 0x0000000c, 0x00000021, 0x00000000, 0x00040047, 0x0000000c, 0x00000022, 0x00000000,
+		0x00040047, 0x00000010, 0x00000021, 0x00000001, 0x00040047, 0x00000010, 0x00000022, 0x00000000,
+		0x00030047, 0x00000018, 0x00000002, 0x00050048, 0x00000018, 0x00000000, 0x00000023, 0x00000000,
+		0x00020013, 0x00000002, 0x00030021, 0x00000003, 0x00000002, 0x00030016, 0x00000006, 0x00000020,
+		0x00040017, 0x00000007, 0x00000006, 0x00000004, 0x00040020, 0x00000008, 0x00000003, 0x00000007,
+		0x0004003b, 0x00000008, 0x00000009, 0x00000003, 0x00090019, 0x0000000a, 0x00000006, 0x00000001,
+		0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x00040020, 0x0000000b, 0x00000000,
+		0x0000000a, 0x0004003b, 0x0000000b, 0x0000000c, 0x00000000, 0x0002001a, 0x0000000e, 0x00040020,
+		0x0000000f, 0x00000000, 0x0000000e, 0x0004003b, 0x0000000f, 0x00000010, 0x00000000, 0x0003001b,
+		0x00000012, 0x0000000a, 0x00040017, 0x00000014, 0x00000006, 0x00000002, 0x0004002b, 0x00000006,
+		0x00000015, 0x3f000000, 0x0005002c, 0x00000014, 0x00000016, 0x00000015, 0x00000015, 0x0003001e,
+		0x00000018, 0x00000007, 0x00040020, 0x00000019, 0x00000009, 0x00000018, 0x0004003b, 0x00000019,
+		0x0000001a, 0x00000009, 0x00040015, 0x0000001b, 0x00000020, 0x00000001, 0x0004002b, 0x0000001b,
+		0x0000001c, 0x00000000, 0x00040020, 0x0000001d, 0x00000009, 0x00000007, 0x00050036, 0x00000002,
+		0x00000004, 0x00000000, 0x00000003, 0x000200f8, 0x00000005, 0x0004003d, 0x0000000a, 0x0000000d,
+		0x0000000c, 0x0004003d, 0x0000000e, 0x00000011, 0x00000010, 0x00050056, 0x00000012, 0x00000013,
+		0x0000000d, 0x00000011, 0x00050057, 0x00000007, 0x00000017, 0x00000013, 0x00000016, 0x00050041,
+		0x0000001d, 0x0000001e, 0x0000001a, 0x0000001c, 0x0004003d, 0x00000007, 0x0000001f, 0x0000001e,
+		0x00050085, 0x00000007, 0x00000020, 0x00000017, 0x0000001f, 0x0003003e, 0x00000009, 0x00000020,
+		0x000100fd, 0x00010038,
+	};
+	// (WebGPU's vertex shader also multiplies y by the constant the backend sets for the viewport's direction)
+	static const char s_VertexWGSL[] = R"(diagnostic(off, derivative_uniformity);
+
+@id(1000) override v : f32 = 1.0f;
+
+struct tint_symbol_4 {
+  tint_symbol : vec4<f32>,
+  tint_symbol_1 : f32,
+  tint_symbol_2 : array<f32, 1u>,
+  tint_symbol_3 : array<f32, 1u>,
+}
+
+var<private> v_1 : tint_symbol_4;
+
+fn main_inner(v_2 : vec2<f32>) {
+  v_1.tint_symbol = vec4<f32>(v_2.x, v_2.y, 0.5f, 1.0f);
+  let v_3 = &(v_1.tint_symbol);
+  (*(v_3)).y = ((*(v_3)).y * v);
+}
+
+@vertex
+fn main(@location(0u) v_4 : vec2<f32>) -> @builtin(position) vec4<f32> {
+  main_inner(v_4);
+  return v_1.tint_symbol;
+}
+)";
+	static const char s_FragmentWGSL[] = R"(diagnostic(off, derivative_uniformity);
+
+var<private> v : vec4<f32>;
+
+@group(0u) @binding(0u) var v_1 : texture_2d<f32>;
+
+@group(0u) @binding(1u) var v_2 : sampler;
+
+struct tint_symbol_1 {
+  tint_symbol : vec4<f32>,
+}
+
+@group(3u) @binding(127u) var<uniform> v_3 : tint_symbol_1;
+
+fn main_inner() {
+  v = (textureSample(v_1, v_2, vec2<f32>(0.5f)) * v_3.tint_symbol);
+}
+
+@fragment
+fn main() -> @location(0u) vec4<f32> {
+  main_inner();
+  return v;
+}
+)";
+
+	static ShaderHandle MakeShader(Device* device, ShaderType type, const uint32_t* spirv, size_t spirvSize, const char* wgsl)
+	{
+		ShaderDesc desc;
+		desc.ShaderType = type;
+		desc.DebugName = "RHI self-test";
+		const bool webgpu = device->GetGraphicsAPI() == GraphicsAPI::WEBGPU;
+		return device->CreateShader(desc, webgpu ? (const void*)wgsl : (const void*)spirv, webgpu ? std::strlen(wgsl) : spirvSize);
+	}
+
+	// The clip space's upper half on Vulkan (y from -1 to 0) drawn into two 8 x 8 textures, with a plain and with a flipped
+	// viewport, and both read back: red has to be the top half of the first and the bottom half of the second on every
+	// backend. Checks render passes, vertex buffers, binding sets with textures and samplers, draw constants, the viewports'
+	// direction and staging textures. Returns what is wrong (empty: nothing)
+	static std::string TestDraw(Device* device)
+	{
+		constexpr uint32_t Size = 8;
+		const float positions[] = { -1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 0.0f, -1.0f, 0.0f, 1.0f, -1.0f, 1.0f, 0.0f };
+		BufferDesc bufferDesc;
+		bufferDesc.ByteSize = sizeof(positions);
+		bufferDesc.IsVertexBuffer = true;
+		bufferDesc.DebugName = "RHI self-test vertices";
+		BufferHandle vertices = device->CreateBuffer(bufferDesc);
+
+		TextureDesc textureDesc;
+		textureDesc.Width = textureDesc.Height = Size;
+		textureDesc.Format = Format::RGBA8_UNORM;
+		textureDesc.DebugName = "RHI self-test white";
+		TextureHandle white = device->CreateTexture(textureDesc);
+		textureDesc.DebugName = "RHI self-test target";
+		textureDesc.IsRenderTarget = true;
+		TextureHandle targets[2] = { device->CreateTexture(textureDesc), device->CreateTexture(textureDesc) };
+		StagingTextureHandle readbacks[2] = { device->CreateStagingTexture(textureDesc, CpuAccess::Read), device->CreateStagingTexture(textureDesc, CpuAccess::Read) };
+		SamplerHandle sampler = device->CreateSampler(SamplerDesc());
+
+		BindingLayoutDesc layoutDesc;
+		layoutDesc.Visibility = ShaderType::Fragment;
+		layoutDesc.Bindings = { BindingLayoutItem::Make(ResourceType::Texture, 0), BindingLayoutItem::Make(ResourceType::Sampler, 1),
+			BindingLayoutItem::Make(ResourceType::DrawConstants, 0, 4 * sizeof(float)) };
+		BindingLayoutHandle layout = device->CreateBindingLayout(layoutDesc);
+		BindingSetDesc setDesc;
+		setDesc.Bindings = { BindingSetItem::Texture(0, white.Get()), BindingSetItem::Sampler(1, sampler.Get()), BindingSetItem::DrawConstants(0, 4 * sizeof(float)) };
+		BindingSetHandle set = layout && white && sampler ? device->CreateBindingSet(setDesc, layout.Get()) : nullptr;
+
+		GraphicsPipelineDesc pipelineDesc;
+		pipelineDesc.VS = MakeShader(device, ShaderType::Vertex, s_VertexSPIRV, sizeof(s_VertexSPIRV), s_VertexWGSL);
+		pipelineDesc.FS = MakeShader(device, ShaderType::Fragment, s_FragmentSPIRV, sizeof(s_FragmentSPIRV), s_FragmentWGSL);
+		VertexAttributeDesc attribute;
+		attribute.Name = "a_Position";
+		attribute.Format = Format::RG32_FLOAT;
+		attribute.ElementStride = 2 * sizeof(float);
+		pipelineDesc.VertexInputLayout = device->CreateVertexInputLayout(&attribute, 1, pipelineDesc.VS.Get());
+		pipelineDesc.RenderState.RasterState.CullMode = RasterCullMode::None;
+		pipelineDesc.RenderState.DepthStencilState.DepthTestEnable = false;
+		pipelineDesc.RenderState.DepthStencilState.DepthWriteEnable = false;
+		pipelineDesc.BindingLayouts = { layout };
+		FramebufferInfo framebuffer;
+		framebuffer.ColorFormats = { Format::RGBA8_UNORM };
+		GraphicsPipelineHandle pipeline = pipelineDesc.VS && pipelineDesc.FS && layout ? device->CreateGraphicsPipeline(pipelineDesc, framebuffer) : nullptr;
+		if (!vertices || !set || !pipeline || !targets[0] || !targets[1] || !readbacks[0] || !readbacks[1])
+		{
+			return "the draw's resources or pipeline not made";
+		}
+
+		CommandListHandle commandList = device->CreateCommandList();
+		commandList->Open();
+		commandList->WriteBuffer(vertices.Get(), positions, sizeof(positions));
+		commandList->SetBufferState(vertices.Get(), ResourceStates::VertexBuffer);
+		commandList->BeginTrackingTextureState(white.Get(), AllSubresources, ResourceStates::Unknown);
+		commandList->ClearTextureFloat(white.Get(), AllSubresources, Color(1.0f, 1.0f, 1.0f, 1.0f));
+		commandList->SetTextureState(white.Get(), AllSubresources, ResourceStates::ShaderResource);
+		for (int i = 0; i < 2; i++)
+		{
+			commandList->BeginTrackingTextureState(targets[i].Get(), AllSubresources, ResourceStates::Unknown);
+			commandList->SetTextureState(targets[i].Get(), AllSubresources, ResourceStates::RenderTarget);
+			commandList->CommitBarriers();
+			RenderPassDesc pass;
+			pass.DebugName = "RHI self-test";
+			pass.ColorTargets.resize(1);
+			pass.ColorTargets[0].Attachment.Texture = targets[i].Get();
+			pass.ColorTargets[0].ClearColor = Color(0.0f, 0.0f, 1.0f, 1.0f);
+			commandList->BeginRenderPass(pass);
+			GraphicsState state;
+			state.Pipeline = pipeline.Get();
+			state.Bindings = { set.Get() };
+			state.VertexBuffers = { { vertices.Get(), 0, 0 } };
+			Viewport viewport;
+			viewport.MaxX = (float)Size;
+			(i == 0 ? viewport.MaxY : viewport.MinY) = (float)Size;
+			state.Viewport.Viewports = { viewport };
+			Rect scissor;
+			scissor.MaxX = scissor.MaxY = (int32_t)Size;
+			state.Viewport.ScissorRects = { scissor };
+			commandList->SetGraphicsState(state);
+			commandList->SetDrawConstants(Color(1.0f, 0.0f, 0.0f, 1.0f));
+			DrawArguments draw;
+			draw.VertexCount = 6;
+			commandList->Draw(draw);
+			commandList->EndRenderPass();
+			commandList->SetTextureState(targets[i].Get(), AllSubresources, ResourceStates::CopySource);
+			commandList->CommitBarriers();
+			commandList->CopyTexture(readbacks[i].Get(), TextureRegion(), targets[i].Get(), TextureRegion());
+		}
+		commandList->Close();
+		device->ExecuteCommandList(commandList.Get());
+		device->WaitForIdle();
+
+		for (int i = 0; i < 2; i++)
+		{
+			size_t rowPitch = 0;
+			const uint8_t* mapped = (const uint8_t*)device->MapStagingTexture(readbacks[i].Get(), TextureRegion(), CpuAccess::Read, &rowPitch);
+			if (!mapped)
+			{
+				return "the draw's picture can't be mapped";
+			}
+			for (uint32_t y = 0; y < Size; y++)
+			{
+				const bool red = (y < Size / 2) == (i == 0);
+				for (uint32_t x = 0; x < Size; x++)
+				{
+					const uint8_t* texel = mapped + y * rowPitch + x * 4;
+					if (texel[0] != (red ? 255 : 0) || texel[1] != 0 || texel[2] != (red ? 0 : 255) || texel[3] != 255)
+					{
+						device->UnmapStagingTexture(readbacks[i].Get());
+						return std::string(i == 0 ? "a plain" : "a flipped") + " viewport's texel (" + std::to_string(x) + ", " + std::to_string(y) + ") should be " + (red ? "red" : "blue");
+					}
+				}
+			}
+			device->UnmapStagingTexture(readbacks[i].Get());
+		}
+		return {};
+	}
+
 	bool SelfTest()
 	{
 		Device* device = GetDevice();
@@ -58,11 +322,6 @@ namespace RHI
 			Log::GetLogger()->error("RHI self-test failed: {0}", what);
 			return false;
 		};
-		if (device->GetGraphicsAPI() != GraphicsAPI::VULKAN)
-		{
-			return true; // (its compute shader is SPIR-V: the WebGPU backend takes it through Tint, W1)
-		}
-
 		constexpr uint32_t Count = 256;           // values: the first half computed, the second cleared and partly written
 		constexpr uint32_t Half = Count / 2;
 		constexpr uint32_t Scale = 3;
@@ -80,10 +339,7 @@ namespace RHI
 		bufferDesc.DebugName = "RHI self-test readback";
 		BufferHandle readback = device->CreateBuffer(bufferDesc);
 
-		ShaderDesc shaderDesc;
-		shaderDesc.ShaderType = ShaderType::Compute;
-		shaderDesc.DebugName = "RHI self-test";
-		ShaderHandle shader = device->CreateShader(shaderDesc, s_ComputeSPIRV, sizeof(s_ComputeSPIRV));
+		ShaderHandle shader = MakeShader(device, ShaderType::Compute, s_ComputeSPIRV, sizeof(s_ComputeSPIRV), s_ComputeWGSL);
 		BindingLayoutDesc layoutDesc;
 		layoutDesc.Visibility = ShaderType::Compute;
 		layoutDesc.Bindings = { BindingLayoutItem::Make(ResourceType::StorageBuffer, 0), BindingLayoutItem::Make(ResourceType::DrawConstants, 0, sizeof(uint32_t)) };
@@ -185,8 +441,13 @@ namespace RHI
 			gpuMs = device->GetTimerQueryTime(timer.Get()) * 1000.0f;
 			device->ResetTimerQuery(timer.Get());
 		}
+		const std::string drawError = TestDraw(device);
+		if (!drawError.empty())
+		{
+			return fail(drawError);
+		}
 		Log::GetLogger()->info("RHI self-test passed: a compute dispatch, buffer clears, writes and copies read back, texture clears and copies, "
-			"an event query{0}", timer ? ", a timer query (" + std::to_string(gpuMs) + " ms on the GPU)" : std::string());
+			"draws with a plain and a flipped viewport read back, an event query{0}", timer ? ", a timer query (" + std::to_string(gpuMs) + " ms on the GPU)" : std::string());
 		return true;
 	}
 }

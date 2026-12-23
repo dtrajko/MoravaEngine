@@ -262,7 +262,7 @@ namespace RHI
 	Device* GetDevice();
 
 	// Checks what the renderer's passes don't use yet on the run's device (RHISelfTest.cpp): a compute dispatch with draw
-	// constants, buffer clears, writes and copies read back by the CPU, texture clears and copies, an event query, a timer
-	// query. Logs "RHI self-test failed: ..." (false) or what it checked; true without a device
+	// constants, buffer clears, writes and copies read back by the CPU, texture clears and copies, draws with a plain and a
+	// flipped viewport read back, an event query, a timer query. Logs "RHI self-test failed: ..." (false) or what it checked; true without a device
 	bool SelfTest();
 }

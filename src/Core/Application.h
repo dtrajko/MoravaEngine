@@ -34,6 +34,7 @@ struct ApplicationCommandLine
 {
 	std::string ProjectPath;       // --project <file>: a project to open at startup (a .mproject file)
 	std::string PackPath;          // --pack <file>: the player runs the game in this pack (without options it looks for Game.mpak)
+	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window
 	std::string BuildPackProject;  // --build-pack <file>: the editor builds this project's pack and exits, without a window
 	std::string PackOutputFolder;  // --pack-output <folder>: where --build-pack writes (default: the project's Build folder)
 	bool Validation = false;       // --validation: a shipped game with Vulkan's validation layer, when the machine has it (CI's check of a built game)

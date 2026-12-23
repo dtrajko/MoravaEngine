@@ -29,7 +29,14 @@ Spikes/WebBrowser/build.sh core               # needs the engine's Visual Studio
 Spikes/WebBrowser/build.sh shaders <tint.exe> # tint from a Dawn release; glslc from the Vulkan SDK
 ```
 
-The page opens in a Chrome without a window and with a profile of its own (`run_page.py`; `--window` shows it). `serve.py`
+`<Game.mpak>` and `<tint.exe>` stand for paths, for example
+`build.sh engine Projects/Sample/Build/win-x64/Game.mpak` (a game built with this version of the engine).
+
+Two exceptions in the script test's log are expected: `EXPECTED` (a script that throws, to test that it is caught) and
+`KNOWN LIMIT` (a game loaded from a separate file, which a browser build can't do: no hot reload there).
+
+The page opens in a Chrome without a window and with a profile of its own. To see it, after a build:
+`python run_page.py <the page's folder> 8123 60 --keep-open` (`build.sh engine` prints the folder: `shot.png`'s). `serve.py`
 sends the headers threads need and keeps what the page logs.
 
 | File | |

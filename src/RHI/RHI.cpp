@@ -5,6 +5,9 @@
 #if defined(GRAPHICS_API_VULKAN)
 #include "RHI/Vulkan/VulkanRHI.h"
 #endif
+#if defined(GRAPHICS_API_WEBGPU)
+#include "RHI/WebGPU/WebGPURHI.h"
+#endif
 
 #include <array>
 
@@ -76,6 +79,11 @@ namespace RHI
 #if defined(GRAPHICS_API_VULKAN)
 		case GraphicsAPI::VULKAN:
 			s_Device = Vulkan::CreateDevice(desc);
+			break;
+#endif
+#if defined(GRAPHICS_API_WEBGPU)
+		case GraphicsAPI::WEBGPU:
+			s_Device = WebGPU::CreateDevice(desc);
 			break;
 #endif
 		default:

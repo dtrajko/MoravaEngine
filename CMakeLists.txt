@@ -58,6 +58,13 @@ else()
     message(FATAL_ERROR "MORAVA_SCENE=${MORAVA_SCENE} is not a scene. The scenes: ${MORAVA_SCENES_VULKAN} ${MORAVA_SCENES_OPENGL} ${MORAVA_SCENES_DIRECTX11}")
 endif()
 
+# WebGPU, the RHI's second backend (docs/rendering/RHI_Plan.html, phase W): beside Vulkan, on Google's Dawn, whose prebuilt
+# release (105 MB) is downloaded by the first configure. Windows only so far
+option(MORAVA_WEBGPU "Compile the RHI's WebGPU backend, on Dawn (downloaded)" OFF)
+if(MORAVA_WEBGPU AND NOT (WIN32 AND MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8))
+    message(FATAL_ERROR "MORAVA_WEBGPU: 64-bit Windows with Visual Studio only so far")
+endif()
+
 # C# scripting of games on .NET 10 (src/Scripting, ScriptCore/): needs the .NET 10 SDK
 option(MORAVA_SCRIPTING "C# scripting on .NET (needs the .NET 10 SDK)" ON)
 
@@ -317,6 +324,10 @@ if(NOT "VULKAN" IN_LIST MORAVA_GRAPHICS_APIS)
     list(FILTER HEADERS EXCLUDE REGEX "^(Editor|Player)/|^Assets/(ShaderCompile|PackBuilder|GameBuilder|GameArchive)\\.")
 endif()
 
+# The WebGPU backend: a library of its own (cmake/WebGPU.cmake)
+list(FILTER SRC EXCLUDE REGEX "^RHI/WebGPU/")
+list(FILTER HEADERS EXCLUDE REGEX "^RHI/WebGPU/")
+
 # And the shared classes only the OpenGL scenes use (the older Morava scenes and what they are made of)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenGLSceneSources.cmake)
 if(NOT "OPENGL" IN_LIST MORAVA_GRAPHICS_APIS)
@@ -417,6 +428,9 @@ foreach(tgt ${MORAVA_ENGINE_TARGETS})
     foreach(api ${MORAVA_GRAPHICS_APIS})
         target_compile_definitions(${tgt} PRIVATE GRAPHICS_API_${api})
     endforeach()
+    if(MORAVA_WEBGPU)
+        target_compile_definitions(${tgt} PRIVATE GRAPHICS_API_WEBGPU)
+    endif()
     if(MORAVA_SCRIPTING)
         target_compile_definitions(${tgt} PRIVATE MORAVA_SCRIPTING)
     endif()
@@ -685,6 +699,10 @@ endif()
 
 if("DIRECTX11" IN_LIST MORAVA_GRAPHICS_APIS)
     target_link_libraries(MoravaCore PUBLIC d3d11 d3dcompiler)
+endif()
+
+if(MORAVA_WEBGPU)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/WebGPU.cmake)
 endif()
 
 # macOS: whether the computer runs on its battery (src/Core/FrameLimiter.cpp, IOKit's power sources)
@@ -984,7 +1002,9 @@ if(MSVC)
     foreach(tgt ${MORAVA_ALL_TARGETS})
         get_target_property(tgt_type ${tgt} TYPE)
         if(tgt_type MATCHES "^(STATIC_LIBRARY|SHARED_LIBRARY|MODULE_LIBRARY|OBJECT_LIBRARY|EXECUTABLE)$")
-            set_target_properties(${tgt} PROPERTIES MSVC_RUNTIME_LIBRARY ${MORAVA_MSVC_RUNTIME})
+            if(NOT tgt STREQUAL "MoravaDawn") # (a DLL around a library made with /MD: cmake/WebGPU.cmake)
+                set_target_properties(${tgt} PROPERTIES MSVC_RUNTIME_LIBRARY ${MORAVA_MSVC_RUNTIME})
+            endif()
 
             # Compile the files within each project in parallel (MSBuild --parallel only runs projects in parallel)
             target_compile_options(${tgt} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/MP>)
