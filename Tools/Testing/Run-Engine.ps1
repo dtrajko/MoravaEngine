@@ -90,13 +90,14 @@ $command = "`"`"$exePath`" $($arguments -join ' ') > `"$Log`" 2>&1`""
 "Running $exeName $($arguments -join ' ')"
 $shell = Start-Process cmd.exe -ArgumentList "/c", $command -WorkingDirectory $workingFolder -WindowStyle Hidden -PassThru
 
-# The engine's own process: the newest of its name started after this script started it
+# The engine's own process: this cmd's child, not the newest of its name, which can be another run's (several at once)
 $engine = $null
 for ($i = 0; $i -lt 100 -and -not $engine; $i++)
 {
     Start-Sleep -Milliseconds 200
-    $engine = Get-Process $exeName -ErrorAction SilentlyContinue | Where-Object { $_.StartTime -ge $started } |
-        Sort-Object StartTime | Select-Object -Last 1
+    $child = Get-CimInstance Win32_Process -Filter "ParentProcessId = $($shell.Id)" | Where-Object { $_.Name -eq "$exeName.exe" } |
+        Select-Object -First 1
+    if ($child) { $engine = Get-Process -Id $child.ProcessId -ErrorAction SilentlyContinue }
 }
 if (-not $engine) { throw "$exeName didn't start (see $Log)" }
 

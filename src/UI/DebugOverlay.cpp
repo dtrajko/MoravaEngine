@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <map>
 
 
 DebugOverlayGame DebugOverlayGame::Gather(const GameLoop& loop, GameSystems& systems, const Scene& scene, const std::string& sceneName)
@@ -66,6 +67,7 @@ namespace
 		std::string Value;
 		glm::vec4 NameColor = DimColor;
 		glm::vec4 ValueColor = TextColor;
+		bool StartsSection = false; // the space before a heading: a column can end here
 	};
 
 	std::string Format(const char* format, ...)
@@ -128,6 +130,7 @@ namespace
 	void AddHeader(std::vector<Row>& rows, const std::string& name, const std::string& value = "")
 	{
 		rows.push_back({ Row::Kind::Space });
+		rows.back().StartsSection = true;
 		Row row;
 		row.Name = name;
 		row.Value = value;
@@ -153,6 +156,29 @@ namespace
 	std::vector<Row> MakeRows(const DebugOverlayFrame& frame, const DebugOverlayGame* game, const std::string& sceneName, const std::string& projectName)
 	{
 		std::vector<Row> rows;
+		// What the window's title says too: the system, the build and the graphics API; then the GPU and its driver
+		AddRow(rows, "OS", Application::GetOSName());
+		AddRow(rows, "Arch", Application::GetArchitectureName());
+		// The build's configuration (CMake's): a Debug or RelWithDebInfo build's frame rate is not the game's, so any but
+		// Release is shown in the heading's amber
+		const std::string build = Application::GetBuildConfig();
+		AddRow(rows, "Build", build, build == "Release" ? TextColor : HeaderColor);
+		if (!frame.API.empty())
+		{
+			AddRow(rows, "API", frame.API);
+		}
+		if (!frame.RunsOn.empty())
+		{
+			AddRow(rows, "Runs on", frame.RunsOn);
+		}
+		if (!frame.Device.empty())
+		{
+			AddRow(rows, "Device", frame.Device);
+		}
+		if (!frame.Driver.empty())
+		{
+			AddRow(rows, "Driver version", frame.Driver);
+		}
 		// The scene's project (none: a scene on its own, without a project or from outside the open one's folder)
 		if (!projectName.empty())
 		{
@@ -160,10 +186,6 @@ namespace
 		}
 		const std::string& scene = game && !game->SceneName.empty() ? game->SceneName : sceneName;
 		AddRow(rows, "Scene", scene.empty() ? "(unsaved)" : scene, scene.empty() ? DimColor : HeaderColor);
-		// The build's configuration (CMake's): a Debug or RelWithDebInfo build's frame rate is not the game's, so any but
-		// Release is shown in the heading's amber
-		const std::string build = Application::GetBuildConfig();
-		AddRow(rows, "Build", build, build == "Release" ? TextColor : HeaderColor);
 		AddRow(rows, "FPS", Number(frame.Fps, 4, 0) + "   " + Milliseconds(frame.CpuMs));
 		if (!frame.Resolution.empty())
 		{
@@ -312,60 +334,10 @@ namespace
 	}
 }
 
-void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
-	const std::string& sceneName, const std::string& projectName)
+// One panel with its rows, from first to before end
+static void DrawColumn(UIDrawList& list, const glm::vec2& origin, float width, float height, const std::vector<Row>& rows, size_t first, size_t end,
+	float fontPixels, float lineHeight, float padding, float graphHeight, float scale, const DebugOverlayFrame& frame)
 {
-	const std::shared_ptr<UIFont> font = UIFont::Get("");
-	if (!font || viewSize.x <= 0.0f || viewSize.y <= 0.0f)
-	{
-		return;
-	}
-	scale = std::max(scale, 0.5f);
-	const float fontPixels = std::round(FontPixels * scale);
-	const float lineHeight = std::round(font->GetLineHeight() * fontPixels);
-	const float padding = std::round(Padding * scale);
-	const float graphHeight = std::round(GraphHeight * scale);
-
-	// The rows, taken again every RefreshSeconds (and at once when a game starts or stops, or the overlay was hidden a
-	// while); the panel as wide as it has been since it was shown, at least PanelMinWidth
-	using Clock = std::chrono::steady_clock;
-	static std::vector<Row> rows;
-	static Clock::time_point taken, built;
-	static bool hadGame = false;
-	static float widest = 0.0f, widestScale = 0.0f;
-	const Clock::time_point now = Clock::now();
-	const bool shownAgain = std::chrono::duration<double>(now - built).count() > 1.0;
-	built = now;
-	if (rows.empty() || shownAgain || hadGame != (game != nullptr) || std::chrono::duration<double>(now - taken).count() >= RefreshSeconds)
-	{
-		rows = MakeRows(frame, game, sceneName, projectName);
-		taken = now;
-		hadGame = game != nullptr;
-	}
-	if (shownAgain || widestScale != scale)
-	{
-		widest = 0.0f;
-		widestScale = scale;
-	}
-
-	// The panel's size: each row's name and value side by side, at least the graph's width
-	float height = 0.0f;
-	for (const Row& row : rows)
-	{
-		if (row.Type == Row::Kind::Text)
-		{
-			const float nameWidth = UILayout::MeasureText(*font, row.Name) * fontPixels;
-			const float valueWidth = UILayout::MeasureText(*font, row.Value, true) * fontPixels;
-			widest = std::max(widest, nameWidth + (row.Value.empty() ? 0.0f : ColumnGap * scale + valueWidth));
-		}
-		height += row.Type == Row::Kind::Text ? lineHeight : row.Type == Row::Kind::Graph ? graphHeight + padding : std::round(lineHeight * 0.4f);
-	}
-	// (PanelMinWidth only as far as the view has room: a small viewport gets the rows' own width)
-	const float room = viewSize.x - 2.0f * (std::round(Margin * scale) + padding);
-	const float width = std::ceil(std::max({ widest, GraphMinWidth * scale, std::min(PanelMinWidth * scale, room) }));
-	// Top-right: a HUD's score or health is usually top-left
-	const float margin = std::round(Margin * scale);
-	const glm::vec2 origin(std::max(viewSize.x - margin - width - padding * 2.0f, 0.0f), margin);
 	const Ref<Texture2D> none;
 	list.AddQuad(origin, origin + glm::vec2(width, height) + glm::vec2(padding * 2.0f), glm::vec2(0.0f), glm::vec2(1.0f), PanelColor, none);
 
@@ -374,8 +346,9 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 	text.VerticalAlign = UITextVerticalAlign::Top;
 	float y = origin.y + padding;
 	const float left = origin.x + padding;
-	for (const Row& row : rows)
+	for (size_t i = first; i < end; i++)
 	{
+		const Row& row = rows[i];
 		if (row.Type == Row::Kind::Space)
 		{
 			y += std::round(lineHeight * 0.4f);
@@ -390,15 +363,15 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 			if (frame.History && frame.HistorySize > 0)
 			{
 				const float barWidth = width / (float)frame.HistorySize;
-				for (uint32_t i = 0; i < frame.HistorySize; i++)
+				for (uint32_t bar = 0; bar < frame.HistorySize; bar++)
 				{
-					const float ms = frame.History[(frame.HistoryOffset + i) % frame.HistorySize];
+					const float ms = frame.History[(frame.HistoryOffset + bar) % frame.HistorySize];
 					if (ms <= 0.0f)
 					{
 						continue; // not measured yet
 					}
 					const float barHeight = std::max(std::min(ms / GraphTopMs, 1.0f) * graphHeight, 1.0f);
-					const float x0 = graphMin.x + barWidth * (float)i;
+					const float x0 = graphMin.x + barWidth * (float)bar;
 					list.AddQuad(glm::vec2(x0, graphMax.y - barHeight), glm::vec2(x0 + std::max(barWidth, 1.0f), graphMax.y), glm::vec2(0.0f),
 						glm::vec2(1.0f), FrameTimeColor(ms), none);
 				}
@@ -425,5 +398,104 @@ void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scal
 			UILayout::AddText(list, text, min, max, 1.0f, true);
 		}
 		y += lineHeight;
+	}
+}
+
+void DebugOverlay::Build(UIDrawList& list, const glm::vec2& viewSize, float scale, const DebugOverlayFrame& frame, const DebugOverlayGame* game,
+	const std::string& sceneName, const std::string& projectName)
+{
+	const std::shared_ptr<UIFont> font = UIFont::Get("");
+	if (!font || viewSize.x <= 0.0f || viewSize.y <= 0.0f)
+	{
+		return;
+	}
+	scale = std::max(scale, 0.5f);
+	const float fontPixels = std::round(FontPixels * scale);
+	const float lineHeight = std::round(font->GetLineHeight() * fontPixels);
+	const float padding = std::round(Padding * scale);
+	const float graphHeight = std::round(GraphHeight * scale);
+
+	// The rows, taken again every RefreshSeconds (and at once when a game starts or stops, or the overlay was hidden a
+	// while); the panel as wide as it has been since it was shown, at least PanelMinWidth
+	using Clock = std::chrono::steady_clock;
+	static std::vector<Row> rows;
+	static Clock::time_point taken, built;
+	static bool hadGame = false;
+	static float widest = 0.0f, widestScale = 0.0f;
+	static std::map<std::string, float> tallest; // each section's greatest height since it was shown (by its heading)
+	const Clock::time_point now = Clock::now();
+	const bool shownAgain = std::chrono::duration<double>(now - built).count() > 1.0;
+	built = now;
+	if (rows.empty() || shownAgain || hadGame != (game != nullptr) || std::chrono::duration<double>(now - taken).count() >= RefreshSeconds)
+	{
+		rows = MakeRows(frame, game, sceneName, projectName);
+		taken = now;
+		hadGame = game != nullptr;
+	}
+	if (shownAgain || widestScale != scale)
+	{
+		widest = 0.0f;
+		widestScale = scale;
+		tallest.clear();
+	}
+
+	// The panel's width: each row's name and value side by side, at least the graph's width
+	for (const Row& row : rows)
+	{
+		if (row.Type == Row::Kind::Text)
+		{
+			const float nameWidth = UILayout::MeasureText(*font, row.Name) * fontPixels;
+			const float valueWidth = UILayout::MeasureText(*font, row.Value, true) * fontPixels;
+			widest = std::max(widest, nameWidth + (row.Value.empty() ? 0.0f : ColumnGap * scale + valueWidth));
+		}
+	}
+	// (PanelMinWidth only as far as the view has room: a small viewport gets the rows' own width)
+	const float room = viewSize.x - 2.0f * (std::round(Margin * scale) + padding);
+	const float width = std::ceil(std::max({ widest, GraphMinWidth * scale, std::min(PanelMinWidth * scale, room) }));
+	const float margin = std::round(Margin * scale);
+
+	// The columns: a section that doesn't fit under the others starts the next one, as long as the view has room for it.
+	// By the sections' greatest heights: a row that comes and goes (a CPU stage) doesn't move a section back and forth
+	struct Column
+	{
+		size_t First, End;
+		float Height, Reserved;
+	};
+	auto rowHeight = [&](const Row& row)
+	{
+		return row.Type == Row::Kind::Text ? lineHeight : row.Type == Row::Kind::Graph ? graphHeight + padding : std::round(lineHeight * 0.4f);
+	};
+	const float panelWidth = width + padding * 2.0f;
+	const float heightRoom = viewSize.y - 2.0f * (margin + padding);
+	const size_t mostColumns = (size_t)std::max((viewSize.x - margin) / (panelWidth + margin), 1.0f);
+	std::vector<Column> columns;
+	for (size_t first = 0; first < rows.size();)
+	{
+		size_t end = first;
+		float height = 0.0f;
+		do
+		{
+			height += rowHeight(rows[end++]);
+		} while (end < rows.size() && !rows[end].StartsSection);
+		float& reserved = tallest[rows[first].StartsSection && first + 1 < end ? rows[first + 1].Name : ""];
+		reserved = std::max(reserved, height);
+		if (columns.empty() || (columns.back().Reserved + reserved > heightRoom && columns.size() < mostColumns))
+		{
+			// (without the space before the heading: it is the column's first row)
+			const bool space = rows[first].StartsSection;
+			columns.push_back({ space ? first + 1 : first, end, space ? -rowHeight(rows[first]) : 0.0f, 0.0f });
+		}
+		columns.back().End = end;
+		columns.back().Height += height;
+		columns.back().Reserved += reserved;
+		first = end;
+	}
+
+	for (size_t column = 0; column < columns.size(); column++)
+	{
+		// Top-right, the next ones to the left of it: a HUD's score or health is usually top-left
+		const glm::vec2 origin(std::max(viewSize.x - (margin + panelWidth) * (float)(column + 1), 0.0f), margin);
+		DrawColumn(list, origin, width, columns[column].Height, rows, columns[column].First, columns[column].End, fontPixels, lineHeight, padding, graphHeight,
+			scale, frame);
 	}
 }

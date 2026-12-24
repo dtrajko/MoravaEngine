@@ -1,4 +1,5 @@
 #include "RHI/Vulkan/VulkanDevice.h"
+#include "RHI/Vulkan/VulkanTarget.h"
 #include "RHI/Vulkan/VulkanCommandList.h"
 #include "RHI/Vulkan/VulkanResources.h"
 #include "RHI/Vulkan/VulkanTexture.h"
@@ -113,6 +114,7 @@ namespace RHI::Vulkan
 			m_DeviceInfo.Driver = std::to_string(driver >> 22) + "." + std::to_string((driver >> 12) & 0x3FF) + "." + std::to_string(driver & 0xFFF);
 		}
 		m_DeviceInfo.GraphicsAPI = GraphicsAPI::VULKAN;
+		m_DeviceInfo.APIName = MoravaVulkanVersionName();
 		m_DeviceInfo.NativeAPI = "Vulkan " + std::to_string(VK_API_VERSION_MAJOR(properties.apiVersion)) + "." +
 			std::to_string(VK_API_VERSION_MINOR(properties.apiVersion)) + "." + std::to_string(VK_API_VERSION_PATCH(properties.apiVersion));
 		// (A Mac's GPU is in its processor, but made for games as a graphics card is)

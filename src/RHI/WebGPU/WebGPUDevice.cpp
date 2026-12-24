@@ -2,6 +2,7 @@
 
 #include "Core/Log.h"
 
+#include <cstdio>
 #include <cstring>
 #include <thread>
 
@@ -33,6 +34,34 @@ namespace RHI::WebGPU
 	uint64_t GetErrorCount(Device* device) { return static_cast<WebGPUDevice*>(device)->GetErrorCount(); }
 
 	static std::string ToString(wgpu::StringView text) { return std::string(std::string_view(text)); }
+
+	// The driver's version in Dawn's description of it: "D3D12 driver version 32.0.16.1088", or with Vulkan the driver's name,
+	// its own text and the encoded version: "NVIDIA: 610.88 610.88.0.0"
+	static std::string GetDriverVersion(const std::string& description, bool d3d12, const std::string& vendor)
+	{
+		const std::string before = d3d12 ? "driver version " : ": ";
+		const size_t at = description.find(before);
+		if (at == std::string::npos)
+		{
+			return description;
+		}
+		std::string version = description.substr(at + before.size());
+		if (!d3d12)
+		{
+			const size_t last = version.rfind(' ');
+			return last == std::string::npos ? version : version.substr(0, last);
+		}
+		// Windows' number: NVIDIA's own version is its last five digits (32.0.16.1088: 610.88)
+		unsigned int part[4] = {};
+		if (vendor == "NVIDIA" && std::sscanf(version.c_str(), "%u.%u.%u.%u", &part[0], &part[1], &part[2], &part[3]) == 4)
+		{
+			const unsigned int number = (part[2] % 10) * 10000 + part[3];
+			char text[32];
+			std::snprintf(text, sizeof(text), "%u.%02u", number / 100, number % 100);
+			return std::string(text) + " (" + version + ")";
+		}
+		return version;
+	}
 
 	bool WebGPUDevice::Init(const DeviceDesc& desc, const std::string& nativeAPI)
 	{
@@ -117,6 +146,19 @@ namespace RHI::WebGPU
 		toggles.disabledToggleCount = 1;
 		toggles.disabledToggles = &exactTimestamps;
 		deviceDesc.nextInChain = &toggles;
+		// (The C structure: the C++ one's helpers don't compile with these two callbacks)
+		WGPUDawnCacheDeviceDescriptor cache = WGPU_DAWN_CACHE_DEVICE_DESCRIPTOR_INIT;
+		if (!desc.PipelineCacheFolder.empty())
+		{
+			m_PipelineCache = std::make_unique<PipelineCache>(desc.PipelineCacheFolder);
+			cache.dawnLoadCacheDataCallbackInfo.callback = [](size_t keySize, const uint8_t* key, size_t valueSize, uint8_t* value, void* self, void*)
+				{ return static_cast<PipelineCache*>(self)->Load(key, keySize, value, valueSize); };
+			cache.dawnLoadCacheDataCallbackInfo.userdata1 = m_PipelineCache.get();
+			cache.dawnStoreCacheDataCallbackInfo.callback = [](size_t keySize, const uint8_t* key, size_t valueSize, const uint8_t* value, void* self, void*)
+				{ static_cast<PipelineCache*>(self)->Store(key, keySize, value, valueSize); };
+			cache.dawnStoreCacheDataCallbackInfo.userdata1 = m_PipelineCache.get();
+			toggles.nextInChain = reinterpret_cast<wgpu::ChainedStruct*>(&cache);
+		}
 #endif
 		deviceDesc.SetUncapturedErrorCallback([](const wgpu::Device&, wgpu::ErrorType, wgpu::StringView message, WebGPUDevice* self)
 		{
@@ -178,12 +220,13 @@ namespace RHI::WebGPU
 		case 0x5143: m_Info.Vendor = "Qualcomm"; break;
 		default: break;
 		}
-		m_Info.Driver = ToString(info.description);
+		m_Info.Driver = GetDriverVersion(ToString(info.description), info.backendType == wgpu::BackendType::D3D12, m_Info.Vendor);
 		m_Info.GraphicsAPI = GraphicsAPI::WEBGPU;
+		m_Info.APIName = "WebGPU";
 		m_Info.NativeAPI = info.backendType == wgpu::BackendType::Vulkan ? "Vulkan" : info.backendType == wgpu::BackendType::D3D12 ? "D3D12" :
 			info.backendType == wgpu::BackendType::Metal ? "Metal" : info.backendType == wgpu::BackendType::WebGPU ? "the browser" : "another API";
 		m_Info.Discrete = info.adapterType == wgpu::AdapterType::DiscreteGPU || m_Info.Vendor == "Apple";
-		Log::GetLogger()->info("RHI WebGPU: {0} on {1} ({2}); {3} sampled textures a stage", m_Info.Name, m_Info.NativeAPI, m_Info.Driver, m_Limits.MaxSampledTexturesPerStage);
+		Log::GetLogger()->info("RHI WebGPU: {0} on {1} (driver {2}); {3} sampled textures a stage", m_Info.Name, m_Info.NativeAPI, m_Info.Driver, m_Limits.MaxSampledTexturesPerStage);
 
 		wgpu::SamplerDescriptor linear = {};
 		linear.minFilter = linear.magFilter = wgpu::FilterMode::Linear;

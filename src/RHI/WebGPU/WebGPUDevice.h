@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/WebGPU/WebGPUPipeline.h"
+#include "RHI/WebGPU/WebGPUPipelineCache.h"
 #include "RHI/WebGPU/WebGPURHI.h"
 #include "RHI/WebGPU/WebGPUSwapchain.h"
 
@@ -119,6 +120,7 @@ namespace RHI::WebGPU
 		bool Has(wgpu::FeatureName feature) const { return m_Device.HasFeature(feature); }
 		void Wait(wgpu::Future future);
 
+		std::unique_ptr<PipelineCache> m_PipelineCache; // (null: none; the device calls it until it is destroyed)
 		wgpu::Instance m_Instance;
 		wgpu::Adapter m_Adapter;
 		wgpu::Device m_Device;

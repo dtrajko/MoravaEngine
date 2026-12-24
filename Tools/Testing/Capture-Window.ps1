@@ -30,6 +30,26 @@ public class MoravaCapture
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
     public struct Rect { public int Left, Top, Right, Bottom; }
+    [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
+    [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr window, IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int width, int height);
+    [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr item);
+    [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr item);
+
+    // Into a bitmap of Windows itself. Not through Graphics.GetHdc: it marks the pixels nobody drew with a dark color of its
+    // own, so a window's pixels of just that color were left out (black patches in dark rooms)
+    public static IntPtr Print(IntPtr window, int width, int height)
+    {
+        IntPtr screen = GetDC(IntPtr.Zero), dc = CreateCompatibleDC(screen);
+        IntPtr bitmap = CreateCompatibleBitmap(screen, width, height), before = SelectObject(dc, bitmap);
+        PrintWindow(window, dc, 2);
+        SelectObject(dc, before);
+        DeleteDC(dc);
+        ReleaseDC(IntPtr.Zero, screen);
+        return bitmap;
+    }
 }
 "@
 }
@@ -42,12 +62,9 @@ if (-not $process -or $process.MainWindowHandle -eq 0) { throw "No window to cap
 
 $rect = New-Object MoravaCapture+Rect
 [MoravaCapture]::GetWindowRect($process.MainWindowHandle, [ref]$rect) | Out-Null
-$window = New-Object System.Drawing.Bitmap ($rect.Right - $rect.Left), ($rect.Bottom - $rect.Top)
-$graphics = [System.Drawing.Graphics]::FromImage($window)
-$dc = $graphics.GetHdc()
-[MoravaCapture]::PrintWindow($process.MainWindowHandle, $dc, 2) | Out-Null
-$graphics.ReleaseHdc($dc)
-$graphics.Dispose()
+$bitmap = [MoravaCapture]::Print($process.MainWindowHandle, $rect.Right - $rect.Left, $rect.Bottom - $rect.Top)
+$window = [System.Drawing.Image]::FromHbitmap($bitmap)
+[MoravaCapture]::DeleteObject($bitmap) | Out-Null
 
 $image = $window
 if ($Crop)

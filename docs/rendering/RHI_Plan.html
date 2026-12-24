@@ -174,8 +174,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   PRs: W1.1, the backend without a window (<a href="#w11-built">as built</a>), merged; W1.2, the shaders and the window
   (<a href="#w12-built">as built</a>), merged; W1.3, <code>Renderer/Resources</code> without Vulkan
   (<a href="#w13-built">as built</a>), merged; W1.4, the editor with <code>--rhi webgpu</code>, built 2026-12-24 on branch
-  <code>webgpu-w1.4-editor</code> (<a href="#w14-built">as built</a>): the editor, the player and the games' scenes already
-  draw on WebGPU, and W1 is complete. Next <a href="#phase-w2">W2</a>.
+  <code>webgpu-w1.4-editor</code> (<a href="#w14-built">as built</a>), merged: the editor, the player and the games' scenes already
+  draw on WebGPU, and W1 is complete. <a href="#phase-w2">W2</a>: its first part, W2.1 (the light probes, Direct3D 12's start,
+  the white dots, the F3 overlay's rows), built 2026-12-24 on branch <code>webgpu-w2.1-probes-overlay</code>
+  (<a href="#w21-built">as built</a>). Next the rest of W2: texture uploads, wireframe, every scene compared.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -221,6 +223,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w12-built">W1.2 the shaders and the window</a></li>
     <li class="sub2"><a href="#w13-built">W1.3 the renderer's resources</a></li>
     <li class="sub2"><a href="#w14-built">W1.4 the editor on WebGPU</a></li>
+    <li class="sub2"><a href="#phase-w2">W2 the raster renderer</a></li>
+    <li class="sub2"><a href="#w21-built">W2.1 light probes, a faster start</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1398,7 +1402,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         pipeline...) are used by <code>src/Legacy</code> only.</li>
     </ul>
   </div>
-  <div class="box ok" id="w14-built"><b>As built: W1.4 (2026-12-24, branch webgpu-w1.4-editor) <a class="permalink" href="#w14-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w14-built"><b>As built: W1.4 (2026-12-24, merged) <a class="permalink" href="#w14-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The switch</b>: <code>MoravaEngine --rhi webgpu</code>, and the same for <code>MoravaPlayer</code> (a build with
         <code>MORAVA_WEBGPU</code>). WebGPU itself runs on Vulkan, or with <code>--webgpu-api d3d12</code> on Direct3D 12. The window's
@@ -1431,11 +1435,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <ul>
       <li><b>Most of it draws since <a href="#w14-built">W1.4</a>. What is left, as found there:</b>
         <ul>
-          <li><b>The light probes don't capture the scene.</b> Their visibility (<code>rg16f</code>) is read and written by the same
-            shader, which WebGPU doesn't allow: it needs another format or two textures. Until then a room in a probe volume is lit
-            by the environment (<code>GI_Cube</code> and <code>Old_Stove_Corner</code> are far too bright).</li>
-          <li><b>The first start is slow</b>: Direct3D 12 compiles the pipelines for about 11 s at every start, Vulkan's driver
-            once for each program. Dawn can keep compiled pipelines in a cache the engine gives it.</li>
+          <li><b>Done in <a href="#w21-built">W2.1</a></b>: the light probes capture the scene, and Direct3D 12 compiles its
+            pipelines once, not at every start.</li>
           <li><b>Texture uploads</b> of 4096 x 4096 maps take 13 ms, 3 ms on Vulkan.</li>
           <li><b>No wireframe view</b>: lines drawn by their own pass.</li>
           <li>Every scene and debug view compared with Vulkan's, as W1.4 did for a few.</li>
@@ -1443,6 +1444,31 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
         load and look like Vulkan's without ray tracing.</li>
       <li>Materials by binding set; the capabilities table drives the quality tiers.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w21-built"><b>As built: W2.1 (2026-12-24, branch webgpu-w2.1-probes-overlay) <a class="permalink" href="#w21-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The light probes capture the scene.</b> WebGPU doesn't let a shader read and write the same <code>rg16f</code> texture, so
+        the probes' visibility is <code>rgba16f</code> there (<code>Include/ProbeFormats.glslh</code>, <code>Probes.cpp</code>'s
+        <code>GetVisibilityFormat</code>): twice the memory of that one texture, no second one to swap. Vulkan keeps
+        <code>rg16f</code>. <code>GI_Cube</code> on Direct3D 12 against Vulkan without ray tracing: 0.8 of 255 on average.
+        <code>Old_Stove_Corner</code>, where water moves: 3.7, as much as two runs on Vulkan differ from each other.</li>
+      <li><b>The pipeline cache</b> (<code>RHI/WebGPU/WebGPUPipelineCache</code>): Dawn hands the compiled pipelines to the engine and
+        asks for them at the next start. One file each in <code>Resources/Cache/Pipelines</code>, with a checksum: a damaged file is
+        made again. Dawn's key holds the shader, the GPU, the driver and Dawn's version, so nothing old is used. Over 512 MB the
+        oldest files go. The editor with Outpost's base on Direct3D 12, from the start to the exit after one second of frames: 12.4 s
+        with an empty cache, then 6.1 and 5.3 s. WebGPU on Vulkan: 6.6 and 5.8 s (Vulkan's driver has a cache of its own).</li>
+      <li><b>The white dots on Direct3D 12</b>: rounding makes the cosine between two directions slightly larger than 1, and the
+        Fresnel term then raised a negative number to a power. The result is undefined: a number on Vulkan's driver, <i>not a
+        number</i> on Direct3D 12, which bloom spread into a bright dot for one frame. <code>1 - cos</code> is now clamped
+        (<code>PBRCommon.glslh</code>). Counted on a wall seen head-on, 300 frames of 1646 x 920: 765 broken pixels in 100 frames
+        before, none after; none in Outpost, the racing test track and the sample either.</li>
+      <li><b>The F3 overlay</b> says what the window's title says, and the GPU: OS, Arch, Build, API, Runs on (WebGPU only), Device,
+        Driver version, Project, Scene. When the rows are higher than the view, whole sections go on in a second column.</li>
+      <li><b>The test scripts</b>: <code>Run-Engine.ps1</code> captures the window of the engine it started, also with several running;
+        <code>Capture-Window.ps1</code> no longer leaves out pixels of one dark color.</li>
+      <li><b>Checked</b>: WebGPU's tests on Vulkan and Direct3D 12; the three games in Play on Direct3D 12 without a WebGPU message,
+        and on Vulkan without a validation message.</li>
     </ul>
   </div>
   <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build <a class="permalink" href="#phase-w3" aria-label="Permalink to this section">#</a></b>

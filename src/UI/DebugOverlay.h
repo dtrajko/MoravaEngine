@@ -52,6 +52,10 @@ struct DebugOverlayFrame
 		double GpuMs = 0.0;
 	};
 
+	std::string API;                 // the graphics API the renderer uses, as in the window's title: "Vulkan 1.2", "WebGPU"
+	std::string RunsOn;              // what WebGPU runs on: "Vulkan", "D3D12" (empty: not shown)
+	std::string Device;              // the GPU
+	std::string Driver;              // its driver's version: "NVIDIA 610.88"
 	double Fps = 0.0;
 	double CpuMs = 0.0;              // the time between frames, smoothed
 	std::string Resolution;          // the view's pixels: "1920 x 1080", the window's after it when they differ (empty: not shown)
@@ -109,6 +113,7 @@ struct DebugOverlayFrame
  * display's content scale, so it reads the same on a Retina display); no scene has it, so a game can't break, hide or save
  * it. It takes no input besides its key. No graphics API here: it adds quads to the frame's UIDrawList, which the renderer
  * draws (UIRenderer).
+ * Rows that don't fit the view's height go on in another column to the left, whole sections at a time.
  */
 namespace DebugOverlay
 {

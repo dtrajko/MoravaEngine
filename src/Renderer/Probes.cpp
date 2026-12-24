@@ -103,6 +103,11 @@ static RHI::TextureHandle CreateProbeTexture(RHI::Format format, uint32_t width,
 	return RHI::GetDevice()->CreateTexture(desc);
 }
 
+RHI::Format Probes::GetVisibilityFormat()
+{
+	return RHI::GetDevice()->GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU ? RHI::Format::RGBA16_FLOAT : RHI::Format::RG16_FLOAT;
+}
+
 void Probes::Create(const RHI::FramebufferInfo& sceneTarget)
 {
 	// The fill: the environment's irradiance (linear, repeated) into the three atlases
@@ -143,7 +148,7 @@ void Probes::CreateAtlases(const glm::ivec3& counts)
 		image.Height = height;
 	};
 	atlas(m_Irradiance, IrradianceFormat, tilesX * (IrradianceTexels + 2), tilesY * (IrradianceTexels + 2), "Probe irradiance");
-	atlas(m_Visibility, VisibilityFormat, tilesX * (VisibilityTexels + 2), tilesY * (VisibilityTexels + 2), "Probe visibility");
+	atlas(m_Visibility, GetVisibilityFormat(), tilesX * (VisibilityTexels + 2), tilesY * (VisibilityTexels + 2), "Probe visibility");
 	atlas(m_ProbeData, ProbeDataFormat, tilesX, tilesY, "Probe data");
 
 	// The probe data for the CPU: what the fill gives every probe (on the grid, in use), and the staging texture it is
@@ -558,12 +563,16 @@ void Probes::CreateCaptureResources()
 		Log::GetLogger()->warn("Probe volume: the probes can't capture the scene, the GPU doesn't support cube map arrays (imageCubeArray)");
 		return;
 	}
-	// (WebGPU has no format of two half floats that a shader reads and writes at once: docs/rendering/RHI_Plan.html, W2)
-	if (!RHI::Any(RHI::GetDevice()->QueryFormatSupport(VisibilityFormat) & RHI::FormatSupport::ShaderStorageLoad))
+	// The atlases the update's shaders read and write in place (WebGPU: a GPU or a browser without its second tier of formats)
+	for (RHI::Format format : { IrradianceFormat, GetVisibilityFormat(), ProbeDataFormat })
 	{
-		m_CaptureSupported = false;
-		Log::GetLogger()->info("Probe volume: the probes don't capture the scene here: their light is the environment's");
-		return;
+		if (!RHI::Any(RHI::GetDevice()->QueryFormatSupport(format) & RHI::FormatSupport::ShaderStorageLoad))
+		{
+			m_CaptureSupported = false;
+			Log::GetLogger()->warn("Probe volume: the probes can't capture the scene: a shader can't read and write {0} images here; their light is the environment's",
+				RHI::GetFormatInfo(format).Name);
+			return;
+		}
 	}
 
 	// The cubes (drawn into, then sampled by the resample pass), their depth, and the ray buffer (written and read by
