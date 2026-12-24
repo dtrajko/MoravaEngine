@@ -520,6 +520,16 @@ namespace PassHelpers
 		commandList->DrawIndexed(args);
 		Profiler::CountDraw(indexCount / 3 * instanceCount);
 	}
+
+	void DrawMeshEdges(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex)
+	{
+		RHI::DrawArguments args;
+		args.VertexCount = indexCount * 2;
+		args.StartIndexLocation = baseIndex * 2;
+		args.StartVertexLocation = baseVertex;
+		commandList->DrawIndexed(args);
+		Profiler::CountDraw(indexCount / 3); // (as many as the wireframe fill of the same mesh)
+	}
 }
 
 bool RHIPass::Create(const std::string& shaderName, const std::vector<RHI::BindingLayoutDesc>& layouts, const RHI::RenderState& state,

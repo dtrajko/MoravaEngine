@@ -54,6 +54,7 @@ struct ApplicationCommandLine
 	std::string BuildGamePlatform; // --build-platform <name>: win-x64, linux-x64, osx-arm64 (default: the editor's own)
 	std::string ScenePath;         // --scene <file>: a scene to open at startup (EditorAppScene: an .mscene file)
 	float ExitAfterSeconds = 0.0f; // --exit-after <seconds>: closes the window after this time in the main loop (0: never)
+	bool Wireframe = false;        // --wireframe: the editor starts with the Environment panel's Wireframe on All
 	int DebugView = 0;             // --debug-view <number>: the debug view at startup (EditorAppScene: the entry of the
 	                               // Environment panel's Debug View list, 0 = Off)
 	int ModelLod = -1;             // --model-lod <n>: the editor draws the models with levels of detail at this level (-1: by distance)

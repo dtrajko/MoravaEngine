@@ -627,6 +627,11 @@ void ProcessSceneOperations()
 		MarkSceneSaved(); // the startup scene (environment and sun) has nothing to save yet
 		// --debug-view on the command line: the Environment panel's Debug View
 		s_ViewOptions.DebugView = glm::clamp(Application::Get()->GetCommandLine().DebugView, 0, (int)DebugViewCount - 1);
+		// --wireframe: the Environment panel's Wireframe
+		if (Application::Get()->GetCommandLine().Wireframe)
+		{
+			s_ViewOptions.Overlays.Wireframe = OverlayScopeAll;
+		}
 		// --model-lod, --show-model-lod: the Renderer Stats panel's Model LOD and Show Model LOD
 		s_ViewOptions.ModelLod = Application::Get()->GetCommandLine().ModelLod;
 		s_ViewOptions.ShowModelLod = Application::Get()->GetCommandLine().ShowModelLod;

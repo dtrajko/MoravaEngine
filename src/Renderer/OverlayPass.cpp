@@ -62,13 +62,14 @@ bool OverlayPass::CreatePipelines(const RHI::FramebufferInfo& target)
 		desc.RenderState.DepthStencilState.DepthWriteEnable = depthWrite;
 		return PassHelpers::CreatePipeline(desc, target, debugName);
 	};
-	const bool wireframe = RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill); // (WebGPU has none: no wireframes drawn)
-	const RHI::RasterFillMode solid = RHI::RasterFillMode::Solid, wire = RHI::RasterFillMode::Wireframe;
+	m_EdgeLines = !RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill);
+	const RHI::RasterFillMode solid = RHI::RasterFillMode::Solid, wire = m_EdgeLines ? solid : RHI::RasterFillMode::Wireframe;
+	const RHI::PrimitiveType wirePrimitive = m_EdgeLines ? RHI::PrimitiveType::LineList : triangles;
 	for (int skinned = 0; skinned < 2; skinned++)
 	{
 		const char* overlay = skinned ? "EditorOverlay_Anim" : "EditorOverlay";
 		m_Pipelines[(size_t)Kind::Depth][skinned] = create(overlay, skinned, triangles, solid, true, true, false, "Overlay depth");
-		m_Pipelines[(size_t)Kind::Wireframe][skinned] = wireframe ? create(overlay, skinned, triangles, wire, true, false, false, "Wireframe") : nullptr;
+		m_Pipelines[(size_t)Kind::Wireframe][skinned] = create(overlay, skinned, wirePrimitive, wire, true, false, false, "Wireframe");
 		m_Pipelines[(size_t)Kind::Silhouette][skinned] = create(overlay, skinned, triangles, solid, false, false, false, "Selection mask");
 		m_Pipelines[(size_t)Kind::Visible][skinned] = create(overlay, skinned, triangles, solid, true, false, false, "Selection mask (visible)");
 		// Hidden behind meshes (the overlay's depth, drawn first)
@@ -80,7 +81,7 @@ bool OverlayPass::CreatePipelines(const RHI::FramebufferInfo& target)
 	bool complete = m_BoxPipeline && m_VectorsPipelines[0] && m_VectorsPipelines[1];
 	for (size_t kind = 0; kind < m_Pipelines.size(); kind++)
 	{
-		complete = complete && ((m_Pipelines[kind][0] && m_Pipelines[kind][1]) || (kind == (size_t)Kind::Wireframe && !wireframe));
+		complete = complete && m_Pipelines[kind][0] && m_Pipelines[kind][1];
 	}
 	return complete;
 }
@@ -201,7 +202,13 @@ void OverlayPass::DrawModel(Ref<::Model> model, const glm::mat4& world, int only
 		return; // no bone buffer (the model isn't drawn by the mesh passes either: CollectModelDraws)
 	}
 	RHI::Buffer* vertices = model->GetVertexBuffer()->GetRHIBuffer();
-	RHI::Buffer* indices = model->GetIndexBuffer()->GetRHIBuffer();
+	const bool edges = kind == Kind::Wireframe && m_EdgeLines;
+	const Ref<IndexBuffer> indexBuffer = edges ? model->GetEdgeIndexBuffer() : model->GetIndexBuffer();
+	if (!indexBuffer)
+	{
+		return;
+	}
+	RHI::Buffer* indices = indexBuffer->GetRHIBuffer();
 	m_State.State.LineWidth = m_LineWidth;
 	RHI::GraphicsPipeline* pipeline = m_Pipelines[(size_t)kind][skinned ? 1 : 0].Get();
 	const bool set = skinned ? m_State.Set(pipeline, { bones }, vertices, indices) : m_State.Set(pipeline, {}, vertices, indices);
@@ -217,7 +224,8 @@ void OverlayPass::DrawModel(Ref<::Model> model, const glm::mat4& world, int only
 			continue;
 		}
 		SetColorConstants(viewProjection * SceneData::GetMeshTransform(model, meshes[s], world), color);
-		PassHelpers::DrawMesh(m_CommandList, meshes[s]->IndexCount, meshes[s]->BaseIndex, meshes[s]->BaseVertex);
+		(edges ? PassHelpers::DrawMeshEdges(m_CommandList, meshes[s]->IndexCount, meshes[s]->BaseIndex, meshes[s]->BaseVertex) :
+			PassHelpers::DrawMesh(m_CommandList, meshes[s]->IndexCount, meshes[s]->BaseIndex, meshes[s]->BaseVertex));
 	}
 }
 

@@ -43,5 +43,8 @@ public:
 
 	static Ref<IndexBuffer> Create(uint32_t size);
 	static Ref<IndexBuffer> Create(void* data, uint32_t size = 0);
+	// The edges of these triangles as a line list: index i of a triangle's becomes indices 2i and 2i + 1. A wireframe where
+	// the graphics API has no wireframe fill (WebGPU)
+	static Ref<IndexBuffer> CreateEdges(const uint32_t* triangleIndices, uint32_t count);
 
 };

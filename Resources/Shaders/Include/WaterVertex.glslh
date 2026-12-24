@@ -21,4 +21,8 @@ void main()
 	v_WorldPosition = rest + GerstnerDisplacement(rest.xz);
 	v_RestXZ = rest.xz;
 	gl_Position = u_ViewProjectionMatrix * vec4(v_WorldPosition, 1.0);
+#if defined(WATER_WIREFRAME) && defined(RHI_WEBGPU)
+	// WebGPU has no depth bias for lines: toward the camera here, as the editor's overlays (Renderer.cpp, depthBias)
+	gl_Position.z -= 2.0e-5 * gl_Position.w;
+#endif
 }

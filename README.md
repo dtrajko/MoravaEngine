@@ -3,50 +3,75 @@
 [![Build](https://github.com/dtrajko/MoravaEngine/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/dtrajko/MoravaEngine/actions/workflows/build.yml)
 
 ## About
-2D/3D graphics engine written in C++.
 
-It supports three graphics APIs:
+MoravaEngine is a 3D game engine written in C++, with its own renderer, scene editor and C# scripting. Games are made, played and built in the editor, and run on their own without it.
 
-- Vulkan 1.4 (ray tracing is used when the GPU has it)
-- OpenGL
-- DirectX 11 (Windows only)
+**Games made with it** (in [Projects](Projects)):
 
-It runs on Windows 10 and 11, and on Linux with Vulkan and OpenGL (built with GCC and Clang, tested on Ubuntu in WSL2). macOS support is in progress: the window, input and file dialogs are already platform independent.
+* **Outpost**: a stealth shooter in a guarded base, by day and by night. Guards patrol, hear, search and raise the alarm; lights can be shot out or cut at the generator, and bodies hidden
+* **Racing**: a race against the clock, with a physically simulated car, tire smoke and skid marks, and the ghost of the best lap
+* **Sample**: a small coin collecting game with two levels, and scenes that show single parts of the engine
 
-The main scene is a Vulkan scene editor (`ENV_MAP_VULKAN`):
+**Rendering**
 
-* Scene Hierarchy, Inspector, Content Browser, Material Library and Material Editor panels
-* Scenes and materials saved to files (`.mscene`, `.mmat`)
-* Physically based rendering (PBR) and image based lighting (IBL)
+* Vulkan with hardware ray tracing: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
+* WebGPU, running on Vulkan or Direct3D 12 (in progress, Windows): the same renderer without ray tracing, through one graphics API layer
+* Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
-* Global illumination with a probe volume
-* Ray-traced probe updates, ambient occlusion and reflections, with raster fallbacks
-* A path tracer as a reference view
-* Screen-space ambient occlusion (GTAO)
-* Glass, water and cutout materials (alpha-tested: leaves, eyelashes)
-* Bloom, auto exposure and tonemapping
-* Skeletal animation
-* Debug views for the passes above
+* Terrain, foliage with impostors, particles, decals and levels of detail
+* SMAA and TAA antialiasing, bloom, auto exposure and tonemapping
 
-The older scenes (OpenGL, and one DirectX 11 scene) experiment with single techniques:
+**Gameplay**
 
-* Phong lighting model
-* Shadows (directional light, omni-directional shadows)
-* Screen-space ambient occlusion (SSAO)
-* Particle systems
-* Instanced rendering
-* Surface reflection and refraction
-* Framebuffers and post-processing
-* Level of detail
-* Perlin noise generator
-* Procedural landmass generation
-* Voxel based volumes
-* Marching cubes algorithm
-* Physics simulations
+* C# scripts on .NET 10, reloaded while the editor is open
+* Physics with Jolt: characters, vehicles, ragdolls and triggers
+* Skeletal animation, navigation meshes for characters, 3D audio with room acoustics
+* Game UI, input from keyboard, mouse and gamepad, settings and saved progress
 
-The rendering design of the Vulkan editor is described in [docs/rendering/SSAO_GI_RayTracing_Guide.html](docs/rendering/SSAO_GI_RayTracing_Guide.html).
+**Editor**
 
-A book about how the engine works, and how data moves between the CPU and the GPU, grows with it: [docs/book/index.html](docs/book/index.html).
+* Scene hierarchy, inspector, content browser, material library and editor, prefabs
+* Play, pause and step a game right in the viewport
+* Build Game: a finished game in its own folder, with its assets packed
+* A debug overlay (F3) with CPU and GPU times, and debug views of the renderer's passes
+
+**Platforms**: Windows 10 and 11, and Linux (built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
+
+**Read more**: [the rendering guide](docs/rendering/SSAO_GI_RayTracing_Guide.html), [the game engine guide](docs/engine/Game_Engine_Runtime_Guide.html), and [a book](docs/book/index.html) that grows with the engine, about how it works inside and how data moves between the CPU and the GPU.
+
+The engine started as a set of experiments, and those older scenes are still here, on OpenGL and DirectX 11: Phong lighting, shadows, SSAO, instancing, reflection and refraction, procedural landmasses, voxels, marching cubes and more.
+
+## Screenshots
+
+The shooter Outpost in the editor with the debug overlay (F3), on WebGPU (running on Direct3D 12):
+
+![Outpost in the editor with the debug overlay, on WebGPU over Direct3D 12](Screenshots/2026-12-24_16-42-24.png)
+
+The racing game in the editor, on WebGPU (running on Vulkan):
+
+![Racing in the editor, on WebGPU over Vulkan](Screenshots/2026-12-24_00-35-09.png)
+
+The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
+
+![image](Screenshots/2026-10-17_03-56-20.png)
+
+![image](Screenshots/2021-09-15_04-36-54.jpg)
+
+![image](Screenshots/2021-03-23_07-35-56.jpg)
+
+![image](Screenshots/2020-10-14_16-14-02.jpg)
+
+![image](Screenshots/2020-10-14_16-23-01.jpg)
+
+![image](Screenshots/2020-09-21_03-46-55.jpg)
+
+![image](Screenshots/2020-03-19-2106.jpg)
+
+![image](Screenshots/2020-03-18-0101.jpg)
+
+![image](Screenshots/2020-08-12_16-53-48.png)
+
+![image](Screenshots/2020-07-08_0158.jpg)
 
 ## Credits
 * Yan Chernikov a.k.a. <a href="https://twitter.com/thecherno" target="_blank">TheCherno</a> [ <a href="https://github.com/TheCherno/Hazel" target="_blank">Hazel</a> ]
@@ -270,6 +295,7 @@ For the Vulkan editor (`ENV_MAP_VULKAN`):
 | `--project <file or name>` | Open this project and its start scene at startup, e.g. `--project Projects/Sample/Sample.mproject` or `--project Sample` (also MoravaPlayer: plays it) |
 | `--scene <file>` | Open this scene at startup, e.g. `--scene Scenes/Old_Stove_Corner.mscene` (also MoravaPlayer: plays it) |
 | `--select <name>` | Select the entity of this name in that scene |
+| `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |
 | `--no-ray-tracing` | Run without the ray tracing extensions, as on a GPU that has none |
 | `--play` | Start the game (Play) once the scene is open |
@@ -311,35 +337,3 @@ Older editor scenes (`EDITOR`, `EDITOR_IMGUIZMO`):
 * Scene Load: Left CTRL + L
 * Toggle Wireframe Mode: R
 * Copy scene object: Left CTRL + C
-
-## Images
-
-The racing game in the editor, on WebGPU (running on Vulkan):
-
-![Racing in the editor, on WebGPU over Vulkan](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2026-12-24_00-35-09.png)
-
-The shooter Outpost in the editor with the debug overlay (F3), on WebGPU (running on Direct3D 12):
-
-![Outpost in the editor with the debug overlay, on WebGPU over Direct3D 12](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2026-12-24_16-42-24.png)
-
-The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2026-10-17_03-56-20.png)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2021-09-15_04-36-54.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2021-03-23_07-35-56.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-10-14_16-14-02.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-10-14_16-23-01.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-09-21_03-46-55.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-03-19-2106.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-03-18-0101.jpg)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-08-12_16-53-48.png)
-
-![image](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2020-07-08_0158.jpg)

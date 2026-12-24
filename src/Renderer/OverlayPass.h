@@ -70,6 +70,7 @@ private:
 	std::array<RHI::GraphicsPipelineHandle, 2> m_VectorsPipelines;
 	RHI::GraphicsPipelineHandle m_BoxPipeline;
 	bool m_Created = false, m_Failed = false;
+	bool m_EdgeLines = false; // no wireframe fill (WebGPU): Kind::Wireframe draws the meshes' edges as lines
 
 	RHI::BufferHandle m_BoxVertices, m_WaterVertices;
 

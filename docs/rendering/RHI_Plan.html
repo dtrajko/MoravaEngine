@@ -177,7 +177,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <code>webgpu-w1.4-editor</code> (<a href="#w14-built">as built</a>), merged: the editor, the player and the games' scenes already
   draw on WebGPU, and W1 is complete. <a href="#phase-w2">W2</a>: its first part, W2.1 (the light probes, Direct3D 12's start,
   the white dots, the F3 overlay's rows), built 2026-12-24 on branch <code>webgpu-w2.1-probes-overlay</code>
-  (<a href="#w21-built">as built</a>). Next the rest of W2: texture uploads, wireframe, every scene compared.
+  (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view) built on branch
+  <code>webgpu-w2.2-uploads-wireframe</code> (<a href="#w22-built">as built</a>). Next: every scene compared with Vulkan.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -225,6 +226,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w14-built">W1.4 the editor on WebGPU</a></li>
     <li class="sub2"><a href="#phase-w2">W2 the raster renderer</a></li>
     <li class="sub2"><a href="#w21-built">W2.1 light probes, a faster start</a></li>
+    <li class="sub2"><a href="#w22-built">W2.2 texture uploads, wireframe</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1437,8 +1439,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <ul>
           <li><b>Done in <a href="#w21-built">W2.1</a></b>: the light probes capture the scene, and Direct3D 12 compiles its
             pipelines once, not at every start.</li>
-          <li><b>Texture uploads</b> of 4096 x 4096 maps take 13 ms, 3 ms on Vulkan.</li>
-          <li><b>No wireframe view</b>: lines drawn by their own pass.</li>
+          <li><b>Done in <a href="#w22-built">W2.2</a></b>: faster texture uploads and the wireframe view.</li>
           <li>Every scene and debug view compared with Vulkan's, as W1.4 did for a few.</li>
         </ul></li>
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
@@ -1446,7 +1447,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Materials by binding set; the capabilities table drives the quality tiers.</li>
     </ul>
   </div>
-  <div class="box ok" id="w21-built"><b>As built: W2.1 (2026-12-24, branch webgpu-w2.1-probes-overlay) <a class="permalink" href="#w21-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w21-built"><b>As built: W2.1 (2026-12-24, merged) <a class="permalink" href="#w21-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The light probes capture the scene.</b> WebGPU doesn't let a shader read and write the same <code>rg16f</code> texture, so
         the probes' visibility is <code>rgba16f</code> there (<code>Include/ProbeFormats.glslh</code>, <code>Probes.cpp</code>'s
@@ -1469,6 +1470,21 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>Capture-Window.ps1</code> no longer leaves out pixels of one dark color.</li>
       <li><b>Checked</b>: WebGPU's tests on Vulkan and Direct3D 12; the three games in Play on Direct3D 12 without a WebGPU message,
         and on Vulkan without a validation message.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w22-built"><b>As built: W2.2 (branch webgpu-w2.2-uploads-wireframe) <a class="permalink" href="#w22-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Large uploads are written in place.</b> A texture's data was copied into the engine's upload memory, then by Dawn's queue
+        into memory of its own, then by the GPU. An upload over 1 MB now gets a buffer mapped when it is made
+        (<code>UploadChunk::Mapped</code>), and the CPU copies once. A 4096 x 4096 map on Direct3D 12: 5.8 ms instead of 13.5
+        (Vulkan 2.3).</li>
+      <li><b>The wireframe view</b>: WebGPU has no wireframe fill, so the triangles' edges are drawn as a line list with the same
+        vertices and shaders. The edge indices (<code>IndexBuffer::CreateEdges</code>, <code>Model::GetEdgeIndexBuffer</code>) are made when
+        a wireframe is first shown. The water's grid too; its lines are moved toward the camera in the shader, because WebGPU has no
+        depth bias for lines. Lines are 1 pixel wide on WebGPU, whatever Line Width says.</li>
+      <li><b><code>--wireframe</code></b> starts the editor with every model's wireframe, for test runs.</li>
+      <li><b>Checked</b> on Direct3D 12 against Vulkan: static and skinned models and the water in wireframe;
+        <code>Heater_Stand</code> 0.01 of 255 apart.</li>
     </ul>
   </div>
   <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build <a class="permalink" href="#phase-w3" aria-label="Permalink to this section">#</a></b>

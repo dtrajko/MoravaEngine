@@ -12,13 +12,18 @@ namespace RHI::WebGPU
 {
 	// Memory for uploads and draw constants. The CPU fills Data while command lists are recorded; when they are executed it
 	// goes into Buffer by the queue, whose writes and submissions run in order: so a chunk is free again right after the
-	// submission that uses it, without waiting for the GPU
+	// submission that uses it, without waiting for the GPU. A chunk for one large upload (a texture's level) is its Buffer's
+	// own memory instead, mapped: nothing is copied twice, and it is used once
 	struct UploadChunk
 	{
 		uint32_t Id = 0;                // (1 and up: the draw constants' bind groups are kept by it)
 		wgpu::Buffer Buffer;
-		std::vector<uint8_t> Data;
+		std::vector<uint8_t> Data;      // (empty when Mapped)
+		uint8_t* Mapped = nullptr;      // a large upload's: the Buffer's memory, until the submission
+		uint64_t Size = 0;
 		uint64_t Used = 0;
+
+		uint8_t* GetData() { return Mapped ? Mapped : Data.data(); }
 	};
 	using UploadChunkPtr = std::unique_ptr<UploadChunk>;
 
