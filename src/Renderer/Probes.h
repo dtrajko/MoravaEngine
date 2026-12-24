@@ -120,7 +120,7 @@ class Probes
 {
 public:
 	static constexpr RHI::Format IrradianceFormat = RHI::Format::RGBA16_FLOAT;
-	static constexpr RHI::Format VisibilityFormat = RHI::Format::RG16_FLOAT;
+	static RHI::Format GetVisibilityFormat(); // PROBE_VISIBILITY_FORMAT in Include/ProbeFormats.glslh: another one on WebGPU
 	static constexpr RHI::Format ProbeDataFormat = RHI::Format::RGBA32_FLOAT; // read back as floats (m_Placement)
 	static constexpr int IrradianceTexels = 8;   // interior texels per side of a probe's tile, as in Include/ProbeOctahedral.glslh
 	static constexpr int VisibilityTexels = 16;

@@ -7,11 +7,12 @@
 #version 450 core
 
 #include "Include/ProbeOctahedral.glslh"
+#include "Include/ProbeFormats.glslh"
 
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout (binding = 0) uniform textureCube u_EnvIrradianceTex;
 layout (binding = 1, rgba16f) restrict writeonly uniform image2D o_Irradiance; // per probe: 8 x 8 texels and a border
-layout (binding = 2, rg16f) restrict writeonly uniform image2D o_Visibility;   // per probe: 16 x 16 texels and a border
+layout (binding = 2, PROBE_VISIBILITY_FORMAT) restrict writeonly uniform image2D o_Visibility;   // per probe: 16 x 16 texels and a border
 layout (binding = 3, rgba32f) restrict writeonly uniform image2D o_ProbeData;  // per probe: 1 texel
 
 #include "Include/DrawConstants.glslh"

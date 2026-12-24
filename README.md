@@ -224,7 +224,7 @@ All settings:
 | `MORAVA_VULKAN` | `ON` / `OFF`, default `OFF` | Compile the Vulkan classes and scenes. |
 | `MORAVA_OPENGL` | `ON` / `OFF`, default `OFF` | Compile the OpenGL classes and scenes. |
 | `MORAVA_DIRECTX11` | `ON` / `OFF`, default `OFF` | Compile the DirectX 11 classes and scene (Windows only). |
-| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). In progress: `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-resources vulkan` the renderer's textures, buffers and materials, `--webgpu-window vulkan` draws the sky in a window. `MoravaEngine --rhi webgpu` runs the editor on it, and `MoravaPlayer --rhi webgpu` a project (after the editor ran so once); add `--webgpu-api d3d12` for Direct3D 12 under it. No ray tracing there, and the light probes don't work yet. |
+| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). In progress: `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-resources vulkan` the renderer's textures, buffers and materials, `--webgpu-window vulkan` draws the sky in a window. `MoravaEngine --rhi webgpu` runs the editor on it, and `MoravaPlayer --rhi webgpu` a project (after the editor ran so once); add `--webgpu-api d3d12` for Direct3D 12 under it. No ray tracing there. The first start compiles the pipelines and takes several seconds longer. |
 | `MORAVA_MONO` | `ON` / `OFF`, default `ON` on Windows | C# scripting through mono. |
 | `MORAVA_MSVC_STATIC_RUNTIME` | `ON` / `OFF`, default `ON` | Static (`/MT`) or DLL (`/MD`) MSVC runtime, for the engine and every library. |
 
@@ -313,6 +313,14 @@ Older editor scenes (`EDITOR`, `EDITOR_IMGUIZMO`):
 * Copy scene object: Left CTRL + C
 
 ## Images
+
+The racing game in the editor, on WebGPU (running on Vulkan):
+
+![Racing in the editor, on WebGPU over Vulkan](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2026-12-24_00-35-09.png)
+
+The shooter Outpost in the editor with the debug overlay (F3), on WebGPU (running on Direct3D 12):
+
+![Outpost in the editor with the debug overlay, on WebGPU over Direct3D 12](https://raw.githubusercontent.com/dtrajko/MoravaEngine/master/Screenshots/2026-12-24_16-42-24.png)
 
 The Vulkan editor on Linux (Ubuntu in WSL2, rendered by Mesa's llvmpipe on the CPU):
 

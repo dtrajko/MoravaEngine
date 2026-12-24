@@ -1,6 +1,7 @@
 #include "Platform/RHI/RHIContext.h"
 
 #include "Core/Application.h"
+#include "Core/EnginePaths.h"
 #include "Core/Log.h"
 #include "Core/Window.h"
 
@@ -69,6 +70,7 @@ void RHIContext::CreateDevice()
 	desc.FramesInFlight = (uint32_t)std::clamp(commandLine.FramesInFlight, 1, (int)RHI::MaxFramesInFlight);
 	desc.EnableValidation = commandLine.Validation;
 	desc.EnableRayTracing = !commandLine.NoRayTracing;
+	desc.PipelineCacheFolder = RESOURCES_DIR "/Cache/Pipelines";
 	if (!RHI::CreateDevice(desc))
 	{
 		Log::GetLogger()->critical("No graphics device for the window: the application ends");

@@ -8,9 +8,10 @@
 #version 450 core
 
 #include "Include/ProbeUpdate.glslh"
+#include "Include/ProbeFormats.glslh"
 
 layout (binding = 0, rgba16f) restrict readonly uniform image2D u_RayBuffer;
-layout (binding = 1, rg16f) restrict uniform image2D u_Visibility; // read and written in place: every thread its own texel
+layout (binding = 1, PROBE_VISIBILITY_FORMAT) restrict uniform image2D u_Visibility; // read and written in place: every thread its own texel
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 void main()

@@ -49,6 +49,10 @@ window, read what its log says, and compile files with GCC as the Linux CI build
   (`%APPDATA%\<Company>\<Product>\Settings.yaml` and `SaveData.yaml`; the editor's Play uses the project's `Library`
   folder): a test copy that shares the product name of a game installed here shares its files. Give the copy its own
   `ProductName` in its `.mproject`, and delete the files to start from the project's settings again.
+- **Several at once.** Two or three engines can run at the same time (`Start-Job`), each captured by its own
+  `Run-Engine.ps1`. Start them a few seconds apart: the prefab self-test writes one file in the temporary folder, and two
+  engines starting in the same second make it fail. Give them more time to load, use a windowed project (a fullscreen
+  player minimizes the other), and don't compare their frame rates.
 - **PowerShell scripts** are not signed. If PowerShell refuses to run them, start them with
   `powershell -ExecutionPolicy Bypass -File .\Run-Engine.ps1 ...`.
 
@@ -122,7 +126,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--debug-view <n>` | Starts with entry n of the Environment panel's Debug View list (0 Off, 7 Diffuse Surface Shading, 8 Probe Irradiance Only, 10 Ambient Occlusion, 18 Path Traced, 24 Light Grid) |
 | `--no-ray-tracing` | Vulkan without the ray tracing extensions, as on a GPU that has none |
 | `--rhi vulkan\|webgpu` | The graphics API: Vulkan (default), or WebGPU (a build with `MORAVA_WEBGPU`; docs/rendering/RHI_Plan.html, W1.4). The summary then counts WebGPU's messages too. To compare the two, give Vulkan `--no-ray-tracing` |
-| `--webgpu-api vulkan\|d3d12` | What WebGPU runs on. With `d3d12` the window appears about 11 s before the first frame (the pipelines are compiled): `-CaptureAfter 17` |
+| `--webgpu-api vulkan\|d3d12` | What WebGPU runs on. With `d3d12` the first start of all compiles the pipelines for several seconds with the window already open: `-CaptureAfter 17` for that one. Later starts read them from `Resources/Cache/Pipelines` (delete the folder to measure a first start) |
 | `--frames-in-flight 1\|2` | Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU after each frame, as before 2026-11-14 (to compare). With `--frame-stats`, the log adds the waits for the GPU outside Present: one a frame means something in the frame loses the overlap |
 | `--fps-limit <n>` | The player: a frame rate limit for this run (0: none), whatever the player chose. With `--frame-stats` the CPU stages show *Frame rate limit (waits)* |
 | `--on-battery` | The player acts as if the computer ran on its battery: the battery frame rate limit applies (the project's, 60 by default), to check it on a desktop |

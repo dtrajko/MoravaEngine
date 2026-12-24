@@ -68,8 +68,9 @@ namespace RHI
 	{
 		std::string Name;          // the GPU
 		std::string Vendor;        // its maker: NVIDIA, AMD, Intel, Apple, ARM, Qualcomm (empty: another)
-		std::string Driver;
+		std::string Driver;        // its version, as its maker counts: "610.88"; "610.88 (32.0.16.1088)" where Windows' number is known too
 		RHI::GraphicsAPI GraphicsAPI = RHI::GraphicsAPI::VULKAN;
+		std::string APIName;       // the API the renderer is made for: "Vulkan 1.2", "WebGPU"
 		std::string NativeAPI;     // what WebGPU runs on (Vulkan, D3D12, Metal); the backend's own API otherwise (with its version: "Vulkan 1.3.280")
 		bool Discrete = true;      // a graphics card (or a Mac's GPU, made for games as one)
 	};
@@ -160,6 +161,7 @@ namespace RHI
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
 		bool EnableRayTracing = true;    // false: as on a GPU without it (--no-ray-tracing)
+		std::string PipelineCacheFolder; // compiled pipelines are kept here between runs (empty: not kept; Vulkan: its driver keeps them)
 	};
 
 	class Device

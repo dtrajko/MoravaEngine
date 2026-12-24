@@ -3983,6 +3983,13 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 {
 	DebugOverlayFrame frame;
 	Window* window = Application::Get()->GetWindow();
+	{
+		const RHI::DeviceInfo& device = RHI::GetDevice()->GetDeviceInfo();
+		frame.API = device.APIName;
+		frame.RunsOn = device.GraphicsAPI == RHI::GraphicsAPI::WEBGPU ? device.NativeAPI : "";
+		frame.Device = device.Name;
+		frame.Driver = device.Vendor.empty() ? device.Driver : device.Vendor + " " + device.Driver;
+	}
 	frame.VSync = DescribeVSync(RHI::GetDevice()->GetSwapchain(), GetWindowRefreshRate(window->GetHandle()));
 	frame.FramesInFlight = RHI::GetDevice()->GetFramesInFlight();
 	{
@@ -5447,7 +5454,7 @@ Renderer::GPUInfo Renderer::GetGPUInfo()
 	const RHI::DeviceInfo& device = RHI::GetDevice()->GetDeviceInfo();
 	GPUInfo info;
 	info.Name = device.Name;
-	info.API = device.NativeAPI;
+	info.API = device.GraphicsAPI == RHI::GraphicsAPI::WEBGPU ? device.APIName + " on " + device.NativeAPI : device.NativeAPI;
 	info.Driver = device.Driver;
 	return info;
 }

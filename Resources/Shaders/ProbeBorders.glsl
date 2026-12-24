@@ -8,9 +8,10 @@
 #version 450 core
 
 #include "Include/ProbeUpdate.glslh"
+#include "Include/ProbeFormats.glslh"
 
 layout (binding = 0, rgba16f) restrict uniform image2D u_Irradiance;
-layout (binding = 1, rg16f) restrict uniform image2D u_Visibility;
+layout (binding = 1, PROBE_VISIBILITY_FORMAT) restrict uniform image2D u_Visibility;
 
 // The texel of a tile at position along one of its sides: 0 top row, 1 bottom row, 2 left column, 3 right column
 ivec2 SideTexel(int side, int along, int tileSize)

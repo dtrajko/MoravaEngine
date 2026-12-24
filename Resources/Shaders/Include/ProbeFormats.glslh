@@ -1,0 +1,13 @@
+// The format of the probes' visibility atlas as a storage image (Probes::GetVisibilityFormat): two half floats, the mean
+// distance and the mean squared distance. WebGPU has no storage images of two half floats that are read and written at once:
+// there it is four, and the last two stay unused.
+#ifndef PROBE_FORMATS_GLSLH
+#define PROBE_FORMATS_GLSLH
+
+#ifdef RHI_WEBGPU
+#define PROBE_VISIBILITY_FORMAT rgba16f
+#else
+#define PROBE_VISIBILITY_FORMAT rg16f
+#endif
+
+#endif

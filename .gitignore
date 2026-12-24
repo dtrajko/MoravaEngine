@@ -394,6 +394,7 @@ Resources/Shaders/cached
 # What the engine makes from fonts and other files, made again when missing (the game UI's font atlases)
 Resources/Cache/Fonts/
 Resources/Cache/Cooked/
+Resources/Cache/Pipelines/
 Projects/*/Library/
 Projects/*/Build/
 
