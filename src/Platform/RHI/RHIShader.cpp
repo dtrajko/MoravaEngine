@@ -25,6 +25,12 @@ static const char* GetStageName(RHI::ShaderType stage)
 	return stage == RHI::ShaderType::Vertex ? "vertex" : stage == RHI::ShaderType::Fragment ? "fragment" : "compute";
 }
 
+// A stage's part of its cached file's name
+static const char* GetCacheExtension(RHI::ShaderType stage)
+{
+	return stage == RHI::ShaderType::Vertex ? ".vert" : stage == RHI::ShaderType::Fragment ? ".frag" : ".comp";
+}
+
 RHIShader::RHIShader(const std::string& path, bool forceCompile)
 	: m_Path(path), m_Name(std::filesystem::path(path).stem().string())
 {
@@ -101,8 +107,8 @@ ShaderBinary RHIShader::GetBinary(RHI::ShaderType stage) const
 	if (!m_IsWGSLMade)
 	{
 		m_IsWGSLMade = true;
-		std::string error = "this program has no WGSL compiler";
-		if (!s_WGSLCompiler || !s_WGSLCompiler(m_Path, m_WGSL, error))
+		std::string error;
+		if (!GetWGSL(m_Path, m_WGSL, error))
 		{
 			m_WGSL.clear();
 			Log::GetLogger()->error("Shader '{0}' isn't available on WebGPU: {1}", m_Path, error);
@@ -130,8 +136,7 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 	const std::filesystem::path file = path;
 	for (const auto& [stage, text] : ShaderSource::SplitStages(source))
 	{
-		const char* extension = stage == RHI::ShaderType::Vertex ? ".vert" : stage == RHI::ShaderType::Fragment ? ".frag" : ".comp";
-		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_vulkan" + extension);
+		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_vulkan" + GetCacheExtension(stage));
 		std::vector<uint32_t>& words = stages[stage];
 
 		// A cached file older than the shader or a file it includes is ignored, so shader edits take effect
@@ -159,6 +164,54 @@ bool RHIShader::GetSPIRV(const std::string& path, StageWords& stages, bool force
 		{
 			Log::GetLogger()->warn("Shader cache file '{0}' can't be written; the shader is compiled again next time", cached.string());
 		}
+	}
+	if (stages.empty())
+	{
+		error = "it has no stages (#type)";
+	}
+	return !stages.empty();
+}
+
+// In a cached WGSL file's first line: another number when what the compiler makes of a shader changes, so older files are made again
+static const std::string s_WGSLVersion = "// WGSL 1\n";
+
+bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
+{
+	stages.clear();
+	if (AssetFiles::IsPackMounted())
+	{
+		error = "a pack holds the shaders for Vulkan only"; // (WGSL in it: docs/rendering/RHI_Plan.html, W4)
+		return false;
+	}
+	std::string source;
+	if (!ShaderSource::ReadTextFile(path, source))
+	{
+		error = "it can't be read";
+		return false;
+	}
+	const std::filesystem::path file = path;
+	for (const auto& [stage, text] : ShaderSource::SplitStages(source))
+	{
+		const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_webgpu" + GetCacheExtension(stage) + ".wgsl");
+		std::string& wgsl = stages[stage];
+		if (!ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, wgsl) && wgsl.compare(0, s_WGSLVersion.size(), s_WGSLVersion) == 0)
+		{
+			continue;
+		}
+		if (!s_WGSLCompiler)
+		{
+			error = "the shader cache has no current '" + cached.string() + "', and a player doesn't compile shaders (run the editor once with --rhi webgpu)";
+			return false;
+		}
+		std::string compiled;
+		if (!s_WGSLCompiler(text, stage, path, compiled, error))
+		{
+			return false;
+		}
+		wgsl = s_WGSLVersion + compiled;
+		std::error_code folderError; // (the cache isn't in the repository: a fresh clone has none)
+		std::filesystem::create_directories(cached.parent_path(), folderError);
+		std::ofstream(cached, std::ios::binary) << wgsl; // (not written: made again next time)
 	}
 	if (stages.empty())
 	{

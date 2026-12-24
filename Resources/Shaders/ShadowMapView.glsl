@@ -3,6 +3,7 @@
 // closer to the light): perspective depth is close to 1 almost everywhere, so shown as it is the map looks blank.
 #type compute
 #version 450 core
+#extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 0) uniform texture2DArray u_ShadowMap;               // every layer of the shadow map, no comparison
@@ -70,7 +71,8 @@ void main()
 		layer = u_Settings.BaseLayer + face;
 	}
 
-	float depth = textureLod(sampler2DArray(u_ShadowMap, s_LinearClamp), vec3(uv, float(layer)), 0.0).r;
+	// (loaded: WebGPU samples a depth texture only through a comparison)
+	float depth = texelFetch(u_ShadowMap, ivec3(ivec2(uv * vec2(textureSize(u_ShadowMap, 0).xy)), layer), 0).r;
 	// Perspective depth (perspectiveRH_ZO) -> distance along the view direction
 	float n = u_Settings.Near, f = u_Settings.Far;
 	float distance = n * f / (f - depth * (f - n));

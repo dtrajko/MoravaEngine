@@ -4,9 +4,8 @@
 #include "Core/Events/MouseEvent.h"
 #include "Core/Events/ApplicationEvent.h"
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanContext.h"
-#include "Platform/Vulkan/VulkanFrameSync.h"
-#include "RHI/Vulkan/VulkanRHI.h"
+#include "RHI/RHIDevice.h"
+#include <vulkan/vulkan.h> // (before GLFW: glfwInitVulkanLoader)
 #endif
 
 #include "Core/Application.h"
@@ -82,28 +81,9 @@ void GLFWWindow::Init()
 
 	InitGLFW(m_Specification);
 
+	m_Data.VSync = m_Specification.VSync; // (the RHI's swapchain is made with it)
 	m_RendererContext = RendererContext::Create(this);
 	m_RendererContext->Init();
-
-#if defined(GRAPHICS_API_VULKAN)
-	if (RendererAPI::Current() == RendererAPIType::Vulkan)
-	{
-		Ref<VulkanContext> context = m_RendererContext.As<VulkanContext>();
-
-		VulkanAllocator::Init(context->GetDevice());
-
-		// The RHI's device on the context's (docs/rendering/RHI_Plan.html, phase R1), with the window's swapchain (R2.3a)
-		RHI::DeviceDesc deviceDesc;
-		deviceDesc.GraphicsAPI = RHI::GraphicsAPI::VULKAN;
-		deviceDesc.WindowHandle = m_GLFW_Window;
-		deviceDesc.Swapchain.BackBufferWidth = GetWidth();
-		deviceDesc.Swapchain.BackBufferHeight = GetHeight();
-		deviceDesc.Swapchain.VSyncEnabled = m_Specification.VSync;
-		deviceDesc.FramesInFlight = VulkanFrameSync::GetFramesInFlight();
-		RHI::Vulkan::UseContextDevice(context->GetDevice().Raw());
-		RHI::CreateDevice(deviceDesc);
-	}
-#endif
 
 	RendererBasic::SetRendererContext(m_RendererContext);
 

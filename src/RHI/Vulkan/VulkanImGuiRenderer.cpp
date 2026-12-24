@@ -201,14 +201,11 @@ namespace RHI::Vulkan
 	}
 }
 
-namespace RHI
+namespace RHI::Vulkan
 {
+	// (called by RHI::CreateImGuiRenderer: Editor/RHIImGuiRenderer.cpp)
 	std::unique_ptr<ImGuiRenderer> CreateImGuiRenderer(Device* device)
 	{
-		if (!device || device->GetGraphicsAPI() != GraphicsAPI::VULKAN)
-		{
-			return nullptr;
-		}
-		return std::make_unique<Vulkan::VulkanImGuiRenderer>(*static_cast<Vulkan::VulkanDevice*>(device));
+		return std::make_unique<VulkanImGuiRenderer>(*static_cast<VulkanDevice*>(device));
 	}
 }

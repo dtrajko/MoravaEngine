@@ -8,6 +8,7 @@
 #include "RHI/RHIDevice.h"
 #include "Core/Application.h"
 #include "Project/Project.h"
+#include "RHI/Vulkan/VulkanRHI.h"
 #include "RHI/Vulkan/VulkanTarget.h"
 
 #include "VulkanChecks.h"
@@ -24,8 +25,13 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL VulkanDebugReportCallback(VkDebugReportFla
 	return VK_FALSE;
 }
 
+Ref<RendererContext> CreateVulkanContext(Window* window)
+{
+	return Ref<VulkanContext>::Create(window);
+}
+
 VulkanContext::VulkanContext(Window* window)
-	: m_Window(window)
+	: RHIContext(window)
 {
 }
 
@@ -214,43 +220,10 @@ void VulkanContext::Init()
 	VkPipelineCacheCreateInfo pipelineCacheCreateInfo = {};
 	pipelineCacheCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
 	VK_CHECK_RESULT(vkCreatePipelineCache(m_Device->GetVulkanDevice(), &pipelineCacheCreateInfo, nullptr, &m_PipelineCache));
-}
 
-void VulkanContext::OnResize(uint32_t width, uint32_t height)
-{
-	// The window resize event can arrive in the middle of a frame (the driver may dispatch window messages
-	// during present), after an image was acquired from the current swapchain. Recreating the swapchain
-	// then makes this frame submit to an image that was never acquired, so recreate it before the next acquire.
-	m_ResizePending = true;
-	m_PendingWidth = width;
-	m_PendingHeight = height;
-}
+	VulkanAllocator::Init(m_Device);
 
-// The window's frame: the RHI swapchain's (docs/rendering/RHI_Plan.html, R2.3a)
-static RHI::Swapchain* GetSwapchain()
-{
-	return RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
-}
-
-void VulkanContext::BeginFrame()
-{
-	RHI::Swapchain* swapchain = GetSwapchain();
-	if (!swapchain)
-	{
-		return;
-	}
-	if (m_ResizePending)
-	{
-		m_ResizePending = false;
-		swapchain->ResizeSwapchain(m_PendingWidth, m_PendingHeight);
-	}
-	swapchain->BeginFrame();
-}
-
-void VulkanContext::SwapBuffers()
-{
-	if (RHI::Swapchain* swapchain = GetSwapchain())
-	{
-		swapchain->Present();
-	}
+	// The RHI's device on this one, with the window's swapchain
+	RHI::Vulkan::UseContextDevice(m_Device.Raw());
+	CreateDevice();
 }

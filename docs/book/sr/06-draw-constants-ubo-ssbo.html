@@ -98,14 +98,15 @@ commandList-&gt;SetDrawConstants(&amp;constants, (sizeof(glm::mat4) + valuesSize
 <h3 id="ubo">UBO: kamera</h3>
 <p>Kamera je ista za svaki mesh u frame-u. Kada bismo njene matrice slali uz svaki draw, potrošili bismo najveći deo od onih
 128 bajtova, pa ih zato jednom po frame-u upisujemo u buffer. Na strani C++-a to je običan struct:</p>
-<pre data-source="src/Renderer/Renderer.cpp">struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
+<pre data-source="src/Renderer/Bindings.h">struct CameraBlock
 {
-	glm::mat4 ViewProjection, PreviousViewProjection;
-	glm::vec4 Position;
-	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
-};
+	glm::mat4 ViewProjection = glm::mat4(1.0f), PreviousViewProjection = glm::mat4(1.0f);
+	glm::vec4 Position = glm::vec4(0.0f);
+	glm::mat4 ViewModelViewProjection = glm::mat4(0.0f), PreviousViewModelViewProjection = glm::mat4(0.0f);
 ...
-WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
+};</pre>
+<p>Renderer ga jednom po frame-u popuni i upiše u buffer:</p>
+<pre data-source="src/Renderer/Renderer.cpp">WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
 <p>Shader deklariše iste members istim redom, 272 bajta na obe strane:</p>
 <pre data-source="Resources/Shaders/Include/FrameCamera.glslh">layout (std140, set = 0, binding = 0) uniform Camera
 {
@@ -182,7 +183,7 @@ draws: UBO. Veliko, nepoznate dužine, ili ga upisuje shader: SSBO.</b></p>
   <tr><th>WebGPU</th><td>immediates, gde su podržane</td><td>uniform buffer</td><td>storage buffer</td></tr>
   <tr><th>OpenGL 4.3</th><td>obični uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
 </table></div>
-<p class="meta">Red za Vulkan isproban je sa renderer-om ovog engine-a, a red za WebGPU sa prvim delovima engine-a koji na njemu rade.</p>
+<p class="meta">Redovi za Vulkan i WebGPU isprobani su sa renderer-om ovog engine-a, osim WebGPU immediates, koje on ne koristi.</p>
 <p>Pošto WebGPU nema svuda draw constants, naši shaders nikada sami ne pišu <code>push_constant</code>, nego
 <code>DRAW_CONSTANTS</code>. Na Vulkan-u je ovaj makro push constant blok, a na WebGPU mali uniform buffer koji engine popuni pre
 svakog draw-a.</p>

@@ -6,6 +6,9 @@
 #include <thread>
 
 #if !defined(__EMSCRIPTEN__)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
 extern "C" __declspec(dllimport) WGPUInstance MoravaDawnCreateInstance(int backendValidation); // (Dawn/DawnLibrary.h)
 #endif
 
@@ -36,6 +39,11 @@ namespace RHI::WebGPU
 #if defined(__EMSCRIPTEN__)
 		m_Instance = wgpu::CreateInstance();
 #else
+		if (!LoadLibraryW(L"MoravaDawn.dll"))   // (loaded when it is first called: a call without it would end the process)
+		{
+			Log::GetLogger()->error("RHI WebGPU: MoravaDawn.dll isn't beside the program");
+			return false;
+		}
 		m_Instance = wgpu::Instance::Acquire(MoravaDawnCreateInstance(desc.EnableValidation ? 1 : 0));
 #endif
 		if (!m_Instance)
@@ -351,6 +359,11 @@ namespace RHI::WebGPU
 		{
 			Wait(native->LastReadback);   // (already here if its event query was asked first)
 		}
+		if (cpuAccess == CpuAccess::Write && native->GetDesc().CpuAccess == CpuAccess::Write)
+		{
+			native->MappedIn = m_Mapped;
+			m_Mapped->insert(native);
+		}
 		return native->Shadow.data();
 	}
 
@@ -359,7 +372,35 @@ namespace RHI::WebGPU
 		WebGPUBuffer* native = static_cast<WebGPUBuffer*>(buffer);
 		if (native && native->GetDesc().CpuAccess == CpuAccess::Write)
 		{
-			m_Queue.WriteBuffer(native->Get(), 0, native->Shadow.data(), native->Shadow.size());
+			SendMapped(*native);
+			m_Mapped->erase(native);
+		}
+	}
+
+	// A mapped buffer's bytes to the GPU's buffer. One that stays mapped (written every frame, a buffer a frame slot) is
+	// compared with what was sent before, in blocks: most of its frames change nothing or a small part
+	void WebGPUDevice::SendMapped(WebGPUBuffer& buffer)
+	{
+		const std::vector<uint8_t>& data = buffer.Shadow;
+		if (buffer.Sent.empty())
+		{
+			m_Queue.WriteBuffer(buffer.Get(), 0, data.data(), data.size());
+			return;
+		}
+		constexpr size_t Block = 1024;
+		for (size_t offset = 0; offset < data.size();)
+		{
+			size_t end = offset;
+			while (end < data.size() && memcmp(data.data() + end, buffer.Sent.data() + end, std::min(Block, data.size() - end)) != 0)
+			{
+				end = std::min(end + Block, data.size());
+			}
+			if (end > offset)
+			{
+				m_Queue.WriteBuffer(buffer.Get(), offset, data.data() + offset, end - offset);
+				memcpy(buffer.Sent.data() + offset, data.data() + offset, end - offset);
+			}
+			offset = end + Block;   // (the block at end is the same, or the data ends)
 		}
 	}
 
@@ -640,6 +681,14 @@ struct Output { @builtin(position) position : vec4f, @location(0) uv : vec2f }
 
 	uint64_t WebGPUDevice::ExecuteCommandLists(CommandList* const* commandLists, size_t numCommandLists, CommandQueue)
 	{
+		for (WebGPUBuffer* mapped : *m_Mapped)
+		{
+			SendMapped(*mapped);
+			if (mapped->Sent.empty())
+			{
+				mapped->Sent = mapped->Shadow;
+			}
+		}
 		std::vector<wgpu::CommandBuffer> buffers;
 		for (size_t i = 0; i < numCommandLists; i++)
 		{

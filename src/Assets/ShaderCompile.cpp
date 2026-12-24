@@ -12,7 +12,6 @@
 #include <array>
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <memory>
 
 #if defined(GRAPHICS_API_WEBGPU)
@@ -82,16 +81,13 @@ namespace ShaderCompile
 	void Install()
 	{
 #if defined(GRAPHICS_API_WEBGPU)
-		RHIShader::SetCompilers(&Compile, &GetWGSL);
+		RHIShader::SetCompilers(&Compile, &CompileWGSL);
 #else
 		RHIShader::SetCompilers(&Compile, nullptr);
 #endif
 	}
 
 #if defined(GRAPHICS_API_WEBGPU)
-	// In a cached file's first line: another number when what is made changes, so older files are made again
-	static const std::string s_WGSLVersion = "// WGSL 1\n";
-
 	// For Vulkan 1.1 (SPIR-V 1.3): the newest Tint reads
 	static bool CompileForWebGPU(std::string source, RHI::ShaderType stage, const std::string& path, std::vector<uint32_t>& spirv, std::string& error)
 	{
@@ -151,64 +147,37 @@ namespace ShaderCompile
 		}
 	}
 
-	bool GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::string>& stages, std::string& error)
+	bool CompileWGSL(const std::string& source, RHI::ShaderType stage, const std::string& path, std::string& wgsl, std::string& error)
 	{
-		std::string source;
-		if (!ShaderSource::ReadTextFile(path, source))
+		std::vector<uint32_t> spirv;
+		if (!CompileForWebGPU(source, stage, path, spirv, error))
 		{
-			error = "it can't be read";
 			return false;
 		}
-		const std::filesystem::path file = path;
-		stages.clear();
-		for (const auto& [stage, text] : ShaderSource::SplitStages(source))
+		std::vector<std::array<uint32_t, 2>> combined;
+		const spirv_cross::Compiler reflection(spirv);
+		for (const spirv_cross::Resource& resource : reflection.get_shader_resources().sampled_images)
 		{
-			const char* extension = stage == RHI::ShaderType::Vertex ? ".vert" : stage == RHI::ShaderType::Fragment ? ".frag" : ".comp";
-			const std::filesystem::path cached = file.parent_path() / "cached" / (file.filename().string() + ".cached_webgpu" + extension + ".wgsl");
-			std::string& wgsl = stages[stage];
-			if (!ShaderSource::IsOlderThanSource(cached, file) && ShaderSource::ReadTextFile(cached, wgsl) && wgsl.compare(0, s_WGSLVersion.size(), s_WGSLVersion) == 0)
-			{
-				continue;
-			}
-
-			std::vector<uint32_t> spirv;
-			if (!CompileForWebGPU(text, stage, path, spirv, error))
-			{
-				return false;
-			}
-			std::vector<std::array<uint32_t, 2>> combined;
-			const spirv_cross::Compiler reflection(spirv);
-			for (const spirv_cross::Resource& resource : reflection.get_shader_resources().sampled_images)
-			{
-				combined.push_back({ reflection.get_decoration(resource.id, spv::DecorationDescriptorSet), reflection.get_decoration(resource.id, spv::DecorationBinding) });
-			}
-			struct Result
-			{
-				bool Succeeded = false;
-				std::string Text;
-			} result;
-			MoravaDawnSpirvToWgsl(spirv.data(), spirv.size(), reinterpret_cast<const uint32_t(*)[2]>(combined.data()), combined.size(), [](void* user, int succeeded, const char* output, size_t length)
-			{
-				static_cast<Result*>(user)->Succeeded = succeeded != 0;
-				static_cast<Result*>(user)->Text.assign(output, length);
-			}, &result);
-			if (!result.Succeeded)
-			{
-				error = "no WGSL: " + result.Text;
-				return false;
-			}
-			RemoveUnusedBindings(result.Text);
-			wgsl = s_WGSLVersion + result.Text;
-
-			std::error_code folderError; // (the cache isn't in the repository: a fresh clone has none)
-			std::filesystem::create_directories(cached.parent_path(), folderError);
-			std::ofstream(cached, std::ios::binary) << wgsl; // (not written: made again next time)
+			combined.push_back({ reflection.get_decoration(resource.id, spv::DecorationDescriptorSet), reflection.get_decoration(resource.id, spv::DecorationBinding) });
 		}
-		if (stages.empty())
+		struct Result
 		{
-			error = "it has no stages (#type)";
+			bool Succeeded = false;
+			std::string Text;
+		} result;
+		MoravaDawnSpirvToWgsl(spirv.data(), spirv.size(), reinterpret_cast<const uint32_t(*)[2]>(combined.data()), combined.size(), [](void* user, int succeeded, const char* output, size_t length)
+		{
+			static_cast<Result*>(user)->Succeeded = succeeded != 0;
+			static_cast<Result*>(user)->Text.assign(output, length);
+		}, &result);
+		if (!result.Succeeded)
+		{
+			error = "no WGSL: " + result.Text;
+			return false;
 		}
-		return !stages.empty();
+		RemoveUnusedBindings(result.Text);
+		wgsl = std::move(result.Text);
+		return true;
 	}
 
 	bool CompilesForVulkan(const std::string& path)

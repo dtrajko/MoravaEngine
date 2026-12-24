@@ -558,6 +558,13 @@ void Probes::CreateCaptureResources()
 		Log::GetLogger()->warn("Probe volume: the probes can't capture the scene, the GPU doesn't support cube map arrays (imageCubeArray)");
 		return;
 	}
+	// (WebGPU has no format of two half floats that a shader reads and writes at once: docs/rendering/RHI_Plan.html, W2)
+	if (!RHI::Any(RHI::GetDevice()->QueryFormatSupport(VisibilityFormat) & RHI::FormatSupport::ShaderStorageLoad))
+	{
+		m_CaptureSupported = false;
+		Log::GetLogger()->info("Probe volume: the probes don't capture the scene here: their light is the environment's");
+		return;
+	}
 
 	// The cubes (drawn into, then sampled by the resample pass), their depth, and the ray buffer (written and read by
 	// the compute passes)

@@ -97,14 +97,15 @@ commandList-&gt;SetDrawConstants(&amp;constants, (sizeof(glm::mat4) + valuesSize
 <h3 id="ubo">A UBO: the camera</h3>
 <p>The camera is the same for every mesh of the frame. Pushing its matrices with each draw would waste most of the 128 bytes, so
 they go into a buffer once per frame. On the C++ side it is a plain struct:</p>
-<pre data-source="src/Renderer/Renderer.cpp">struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
+<pre data-source="src/Renderer/Bindings.h">struct CameraBlock
 {
-	glm::mat4 ViewProjection, PreviousViewProjection;
-	glm::vec4 Position;
-	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
-};
+	glm::mat4 ViewProjection = glm::mat4(1.0f), PreviousViewProjection = glm::mat4(1.0f);
+	glm::vec4 Position = glm::vec4(0.0f);
+	glm::mat4 ViewModelViewProjection = glm::mat4(0.0f), PreviousViewModelViewProjection = glm::mat4(0.0f);
 ...
-WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
+};</pre>
+<p>Once a frame the renderer fills one in and writes it into the buffer:</p>
+<pre data-source="src/Renderer/Renderer.cpp">WriteFrameConstants(s_FrameConstants.Camera, &amp;cameraBlock, sizeof(cameraBlock));</pre>
 <p>The shader declares the same members in the same order, 272 bytes in both:</p>
 <pre data-source="Resources/Shaders/Include/FrameCamera.glslh">layout (std140, set = 0, binding = 0) uniform Camera
 {
@@ -180,7 +181,7 @@ length, or written by a shader: SSBO.</b></p>
   <tr><th>WebGPU</th><td>immediates, where supported</td><td>uniform buffer</td><td>storage buffer</td></tr>
   <tr><th>OpenGL 4.3</th><td>plain uniforms (<code>glUniform*</code>)</td><td>uniform buffer</td><td>shader storage buffer</td></tr>
 </table></div>
-<p class="meta">Vulkan's row is tested with this engine's renderer, WebGPU's with the first parts of the engine that run on it.</p>
+<p class="meta">Vulkan's and WebGPU's rows are tested with this engine's renderer, except for WebGPU's immediates, which it doesn't use.</p>
 <p>Because WebGPU doesn't have draw constants everywhere, our shaders never write <code>push_constant</code> themselves, but
 <code>DRAW_CONSTANTS</code>. On Vulkan this macro is a push constant block; on WebGPU it is a small uniform buffer, which the engine
 fills before each draw.</p>

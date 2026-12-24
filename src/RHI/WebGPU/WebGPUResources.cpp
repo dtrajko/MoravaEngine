@@ -5,6 +5,14 @@
 
 namespace RHI::WebGPU
 {
+	WebGPUBuffer::~WebGPUBuffer()
+	{
+		if (const std::shared_ptr<MappedBuffers> mapped = MappedIn.lock())
+		{
+			mapped->erase(this);
+		}
+	}
+
 	bool WebGPUBuffer::Create(WebGPUDevice& device, wgpu::BufferUsage moreUsage)
 	{
 		m_Size = (m_Desc.ByteSize + 3) & ~3ull;

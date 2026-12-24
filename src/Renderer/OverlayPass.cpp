@@ -62,12 +62,13 @@ bool OverlayPass::CreatePipelines(const RHI::FramebufferInfo& target)
 		desc.RenderState.DepthStencilState.DepthWriteEnable = depthWrite;
 		return PassHelpers::CreatePipeline(desc, target, debugName);
 	};
+	const bool wireframe = RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill); // (WebGPU has none: no wireframes drawn)
 	const RHI::RasterFillMode solid = RHI::RasterFillMode::Solid, wire = RHI::RasterFillMode::Wireframe;
 	for (int skinned = 0; skinned < 2; skinned++)
 	{
 		const char* overlay = skinned ? "EditorOverlay_Anim" : "EditorOverlay";
 		m_Pipelines[(size_t)Kind::Depth][skinned] = create(overlay, skinned, triangles, solid, true, true, false, "Overlay depth");
-		m_Pipelines[(size_t)Kind::Wireframe][skinned] = create(overlay, skinned, triangles, wire, true, false, false, "Wireframe");
+		m_Pipelines[(size_t)Kind::Wireframe][skinned] = wireframe ? create(overlay, skinned, triangles, wire, true, false, false, "Wireframe") : nullptr;
 		m_Pipelines[(size_t)Kind::Silhouette][skinned] = create(overlay, skinned, triangles, solid, false, false, false, "Selection mask");
 		m_Pipelines[(size_t)Kind::Visible][skinned] = create(overlay, skinned, triangles, solid, true, false, false, "Selection mask (visible)");
 		// Hidden behind meshes (the overlay's depth, drawn first)
@@ -77,9 +78,9 @@ bool OverlayPass::CreatePipelines(const RHI::FramebufferInfo& target)
 	m_BoxPipeline = create("EditorOverlay", false, RHI::PrimitiveType::LineList, solid, false, false, false, "Bounding box");
 
 	bool complete = m_BoxPipeline && m_VectorsPipelines[0] && m_VectorsPipelines[1];
-	for (const auto& kind : m_Pipelines)
+	for (size_t kind = 0; kind < m_Pipelines.size(); kind++)
 	{
-		complete = complete && kind[0] && kind[1];
+		complete = complete && ((m_Pipelines[kind][0] && m_Pipelines[kind][1]) || (kind == (size_t)Kind::Wireframe && !wireframe));
 	}
 	return complete;
 }

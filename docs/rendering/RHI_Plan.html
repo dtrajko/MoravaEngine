@@ -172,9 +172,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <code>rename-h5-namespace</code> (<a href="#h5-namespace-built">as built</a>): merged: H is complete. <a href="#phase-w0">W0</a>, the browser spike,
   done 2026-12-23 on branch <code>webgpu-w0-browser-spike</code> (<a href="#w0-built">its report</a>): <b>go</b>, merged. <a href="#phase-w1">W1</a> in four
   PRs: W1.1, the backend without a window (<a href="#w11-built">as built</a>), merged; W1.2, the shaders and the window
-  (<a href="#w12-built">as built</a>), merged; W1.3, <code>Renderer/Resources</code> without Vulkan, built 2026-12-23 on branch
-  <code>webgpu-w1.3-resources</code> (<a href="#w13-built">as built</a>). Next W1.4, ImGui and the editor with
-  <code>--rhi webgpu</code>.
+  (<a href="#w12-built">as built</a>), merged; W1.3, <code>Renderer/Resources</code> without Vulkan
+  (<a href="#w13-built">as built</a>), merged; W1.4, the editor with <code>--rhi webgpu</code>, built 2026-12-24 on branch
+  <code>webgpu-w1.4-editor</code> (<a href="#w14-built">as built</a>): the editor, the player and the games' scenes already
+  draw on WebGPU, and W1 is complete. Next <a href="#phase-w2">W2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -219,6 +220,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w11-built">W1.1 the backend without a window</a></li>
     <li class="sub2"><a href="#w12-built">W1.2 the shaders and the window</a></li>
     <li class="sub2"><a href="#w13-built">W1.3 the renderer's resources</a></li>
+    <li class="sub2"><a href="#w14-built">W1.4 the editor on WebGPU</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1345,7 +1347,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         needs its layout to say so (logged as an error now); a color target the shader doesn't write must be masked.</li>
     </ul>
   </div>
-  <div class="box ok" id="w12-built"><b>As built: W1.2 (2026-12-23, branch webgpu-w1.2-shaders-window) <a class="permalink" href="#w12-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w12-built"><b>As built: W1.2 (2026-12-23, merged) <a class="permalink" href="#w12-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>One set of shaders.</b> The same <code>.glsl</code> files, with <code>RHI_WEBGPU</code> defined: shaderc makes SPIR-V for
         Vulkan 1.1, Tint (in <code>MoravaDawn.dll</code>) makes WGSL of it, and <code>ShaderCompile::GetWGSL</code> keeps that beside the
@@ -1373,7 +1375,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>Not yet</b>: a pack holds SPIR-V only (WGSL in it: W4, as a player can't convert).</li>
     </ul>
   </div>
-  <div class="box ok" id="w13-built"><b>As built: W1.3 (2026-12-23, branch webgpu-w1.3-resources) <a class="permalink" href="#w13-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w13-built"><b>As built: W1.3 (2026-12-23, merged) <a class="permalink" href="#w13-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>One set of classes for every graphics API of the RHI</b>, <code>src/Platform/RHI</code>: <code>RHIShader</code>,
         <code>RHIMaterial</code>, <code>RHITexture2D</code>, <code>RHITextureCube</code>, <code>RHIImage2D</code>,
@@ -1396,8 +1398,48 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         pipeline...) are used by <code>src/Legacy</code> only.</li>
     </ul>
   </div>
+  <div class="box ok" id="w14-built"><b>As built: W1.4 (2026-12-24, branch webgpu-w1.4-editor) <a class="permalink" href="#w14-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The switch</b>: <code>MoravaEngine --rhi webgpu</code>, and the same for <code>MoravaPlayer</code> (a build with
+        <code>MORAVA_WEBGPU</code>). WebGPU itself runs on Vulkan, or with <code>--webgpu-api d3d12</code> on Direct3D 12. The window's
+        title says which. The default stays Vulkan, with everything it had.</li>
+      <li><b>More than planned.</b> The plan was the sky and simple meshes. The renderer's passes all call the RHI only, so with a few
+        causes fixed the whole raster renderer draws: shadows, bloom, ambient occlusion, water, particles, terrain, foliage, the
+        games' UI. Outpost, the racing game and the sample run in Play without a WebGPU error.</li>
+      <li><b>The device is made in one place</b>, <code>Platform/RHI/RHIContext</code>, for both APIs; <code>VulkanContext</code> derives
+        from it and makes only what Vulkan's own classes need.</li>
+      <li><b>ImGui</b>: <code>Editor/RHIImGuiRenderer</code> draws it through the RHI (<code>ImGui.glsl</code>; <code>ImGuiDepth.glsl</code> for a
+        depth image). Vulkan keeps ImGui's own backend. On WebGPU a panel can't leave the main window.</li>
+      <li><b>Mapped buffers</b> (open since W1.1): a buffer a pass keeps mapped for writing is compared with what was sent, and only
+        what changed goes to the GPU before each submission. The passes didn't change.</li>
+      <li><b>What had to change in the passes</b>: a depth texture is loaded, not sampled (<code>Include/SceneDepth.glslh</code>:
+        <code>DEPTH_AT</code>); the skybox's and the grid's camera is written before the render pass; the water reflection's and the
+        render textures' <code>Camera</code> block has its whole size (<code>Bindings::CameraBlock</code>); the wireframe pipelines are
+        made only where there is wireframe fill; the environment's mip filter writes <code>STORAGE_CUBE</code>.</li>
+      <li><b>The player reads WGSL from the shader cache</b>, as it reads SPIR-V (<code>RHIShader::GetWGSL</code>): run the editor once
+        with <code>--rhi webgpu</code>. With a pack it says that packs have no WGSL yet, and ends.</li>
+      <li><b>Checked against Vulkan, by screenshots</b> (<code>--no-ray-tracing</code> on Vulkan; the difference is the average over the
+        viewport, of 255): <code>Heater_Stand</code> with a selected model 0.01, its debug views (normals, depth, surface shading,
+        ambient occlusion) 0.00 to 0.01, Outpost's base from a fixed camera 1.8, with things in it that move. Direct3D 12 against
+        WebGPU on Vulkan: 0.2.</li>
+      <li><b>Speed</b> (the editor, 1646 x 920, RelWithDebInfo, no validation, no ray tracing): Outpost's base 93 fps on WebGPU, 133 on
+        Vulkan; the racing circuit 305 and 450. The time is lost on the CPU, not on the GPU (W3).</li>
+      <li><b>Left</b>: see <a href="#phase-w2">W2</a>.</li>
+    </ul>
+  </div>
   <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU <a class="permalink" href="#phase-w2" aria-label="Permalink to this section">#</a></b>
     <ul>
+      <li><b>Most of it draws since <a href="#w14-built">W1.4</a>. What is left, as found there:</b>
+        <ul>
+          <li><b>The light probes don't capture the scene.</b> Their visibility (<code>rg16f</code>) is read and written by the same
+            shader, which WebGPU doesn't allow: it needs another format or two textures. Until then a room in a probe volume is lit
+            by the environment (<code>GI_Cube</code> and <code>Old_Stove_Corner</code> are far too bright).</li>
+          <li><b>The first start is slow</b>: Direct3D 12 compiles the pipelines for about 11 s at every start, Vulkan's driver
+            once for each program. Dawn can keep compiled pipelines in a cache the engine gives it.</li>
+          <li><b>Texture uploads</b> of 4096 x 4096 maps take 13 ms, 3 ms on Vulkan.</li>
+          <li><b>No wireframe view</b>: lines drawn by their own pass.</li>
+          <li>Every scene and debug view compared with Vulkan's, as W1.4 did for a few.</li>
+        </ul></li>
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
         load and look like Vulkan's without ray tracing.</li>
       <li>Materials by binding set; the capabilities table drives the quality tiers.</li>

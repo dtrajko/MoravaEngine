@@ -22,6 +22,8 @@
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
+#include "Include/SceneDepth.glslh"
+
 const float PI = 3.141592;
 const float Epsilon = 0.00001;
 
@@ -124,7 +126,7 @@ void main()
 			int levels = textureQueryLevels(u_EnvRadianceTex);
 			vec3 above = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, transmitted), roughness * levels).rgb;
 			vec2 bentUV = clamp(belowUV + N.xz * u_RefractionStrength * 0.04, vec2(0.0), vec2(1.0));
-			if (texture(sampler2D(u_SceneDepth, s_NearestClamp), bentUV).r < 1.0)
+			if (DEPTH_AT(u_SceneDepth, bentUV) < 1.0)
 			{
 				above = texture(sampler2D(u_SceneColor, s_LinearClamp), bentUV).rgb;
 			}
@@ -167,7 +169,7 @@ void main()
 	float surfaceDepth = ViewDepth(gl_FragCoord.z);
 	float surfaceDistance = length(u_CameraPosition - v_WorldPosition);
 	float pathPerDepth = surfaceDistance / max(surfaceDepth, Epsilon);
-	float sceneDepth = ViewDepth(texture(sampler2D(u_SceneDepth, s_NearestClamp), screenUV).r);
+	float sceneDepth = ViewDepth(DEPTH_AT(u_SceneDepth, screenUV));
 	float waterPath = max(sceneDepth - surfaceDepth, 0.0) * pathPerDepth;
 
 	// Refraction: the waves bend the view, more where there is more water (no shifted image at the shore), and less with
@@ -175,7 +177,7 @@ void main()
 	// pillar standing in it) would smear it into the water: there the unbent view is used.
 	vec2 bend = N.xz * u_RefractionStrength * 0.04 * clamp(waterPath, 0.0, 1.0) / max(surfaceDepth * 0.1, 1.0);
 	vec2 refractedUV = clamp(screenUV + bend, vec2(0.0), vec2(1.0));
-	float refractedDepth = ViewDepth(texture(sampler2D(u_SceneDepth, s_NearestClamp), refractedUV).r);
+	float refractedDepth = ViewDepth(DEPTH_AT(u_SceneDepth, refractedUV));
 	if (refractedDepth < surfaceDepth)
 	{
 		refractedUV = screenUV;

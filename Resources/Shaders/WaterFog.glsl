@@ -23,6 +23,8 @@ void main()
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
+#include "Include/SceneDepth.glslh"
+
 layout (location = 0) out vec4 color;
 
 #include "Include/FrameSet.glslh"
@@ -32,7 +34,7 @@ void main()
 {
 	vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_SceneColor, 0));
 	vec3 sceneColor = texture(sampler2D(u_SceneColor, s_LinearClamp), uv).rgb;
-	float depth = texture(sampler2D(u_SceneDepth, s_NearestClamp), uv).r;
+	float depth = DEPTH_AT(u_SceneDepth, uv);
 	if (u_ShadowDebug.x > 0.5)
 	{
 		color = vec4(sceneColor, 1.0); // Shadows Only: the shadow values as they are

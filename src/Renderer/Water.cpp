@@ -189,7 +189,10 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	state.RasterState.FillMode = RHI::RasterFillMode::Wireframe;
 	state.RasterState.DepthBias = -4.0f;
 	state.RasterState.SlopeScaledDepthBias = -2.0f;
-	m_WireframePipeline = pipeline("WaterWireframe", state);
+	if (RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill)) // (not on WebGPU: no wireframe there)
+	{
+		m_WireframePipeline = pipeline("WaterWireframe", state);
+	}
 
 	// A grid over the unit square in XZ, facing up (counter-clockwise seen from above): the waves move its vertices
 	const uint32_t verticesPerSide = WaterGridCells + 1;
@@ -287,7 +290,7 @@ void Water::CreateReflection()
 {
 	// Set 0 of the reflection: its own Camera and SceneData (the mirrored camera); the rest as in the main per-frame set
 	// (see UpdateReflectionFrameSet). Its images: ResizeReflection
-	m_ReflectionCamera = PassHelpers::MappedConstantBuffer::Create(2 * sizeof(glm::mat4), "Water reflection camera"); // view-projection, previous view-projection
+	m_ReflectionCamera = PassHelpers::MappedConstantBuffer::Create(sizeof(Bindings::CameraBlock), "Water reflection camera");
 	m_ReflectionSceneData = PassHelpers::MappedConstantBuffer::Create(sizeof(SceneDataGPU), "Water reflection scene data");
 }
 
@@ -441,14 +444,14 @@ void Water::Update(RHI::CommandList* commandList, const WaterSettings& settings,
 		// Flipped vertically: the mirror reversed the triangles' winding, the flip turns it back (and the water samples
 		// the image flipped)
 		glm::mat4 viewProjection = glm::scale(glm::mat4(1.0f), glm::vec3(1.0f, -1.0f, 1.0f)) * obliqueProjection * reflectedView;
-		// The reflection writes no motion: its previous view-projection is this frame's
-		glm::mat4 cameraMatrices[2] = { viewProjection, viewProjection };
-		WriteUniformBuffer(commandList, m_ReflectionCamera, cameraMatrices, sizeof(cameraMatrices));
+		const glm::vec3 mirroredPosition(cameraPosition.x, 2.0f * h - cameraPosition.y, cameraPosition.z);
+		const Bindings::CameraBlock camera = Bindings::CameraBlock::OfView(viewProjection, mirroredPosition);
+		WriteUniformBuffer(commandList, m_ReflectionCamera, &camera, sizeof(camera));
 		// The mirrored camera and the water (the light under it as in the scene pass, the caustics around the real camera);
 		// under the water also the water volume, so the PBR shaders dim each mirrored mesh by the water between it and the
 		// surface (the rays of the mirrored camera, above the surface, cross exactly that water)
 		SceneDataGPU sceneData;
-		sceneData.CameraPosition = glm::vec3(cameraPosition.x, 2.0f * h - cameraPosition.y, cameraPosition.z);
+		sceneData.CameraPosition = mirroredPosition;
 		sceneData.EnvMapRotation = envMapRotation;
 		sceneData.DisplayTone = displayTone; // the reflection is seen through the main view's composite
 		sceneData.HazeParams = hazeParams;   // the distance haze, from the mirrored camera

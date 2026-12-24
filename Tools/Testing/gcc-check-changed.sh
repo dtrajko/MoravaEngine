@@ -1,6 +1,7 @@
 #!/bin/bash
 # gcc-check.sh and vulkan-free-check.sh on everything a branch changed, in parallel: the .cpp files that differ from a
-# commit (default master), each as the builds that compile it do (Vulkan, OpenGL or both; DirectX 11's need Windows).
+# commit (default master), each as the builds that compile it do (Vulkan, OpenGL or both; DirectX 11's and the WebGPU
+# backend's need Windows).
 # Run in WSL from the repository root (from Git Bash: MSYS_NO_PATHCONV=1 wsl bash ...):
 #
 #   wsl bash Tools/Testing/gcc-check-changed.sh             (against master)
@@ -19,7 +20,7 @@ mirror=$HOME/morava-gcc-mirror
 jobs=${MORAVA_JOBS:-$(($(nproc) * 2 / 3))}
 
 # Git here as Git for Windows sees the tree: CRLF files are unchanged, and the folder belongs to the Windows user
-mapfile -t files < <(git -c safe.directory='*' -c core.autocrlf=true -c core.fileMode=false diff "$base" --name-only --diff-filter=d -- 'src/*.cpp' | grep -v DX11)
+mapfile -t files < <(git -c safe.directory='*' -c core.autocrlf=true -c core.fileMode=false diff "$base" --name-only --diff-filter=d -- 'src/*.cpp' | grep -vE 'DX11|^src/RHI/WebGPU/')
 [ ${#files[@]} -eq 0 ] && { echo "No source changed since $base"; exit 0; }
 
 mkdir -p "$mirror/build/assimp"

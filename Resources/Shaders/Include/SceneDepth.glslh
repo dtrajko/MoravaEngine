@@ -1,0 +1,10 @@
+// The nearest texel of a depth texture (declared without a sampler) at uv, clamped to its edges: what a nearest sampler
+// would give. WebGPU samples a depth texture only through a comparison, but loads its texels. A macro, not a function: the
+// texture stays named where it is loaded (WebGPUPipeline.cpp, OnlyLoads). Needs GL_EXT_samplerless_texture_functions
+#ifndef SCENE_DEPTH_GLSLH
+#define SCENE_DEPTH_GLSLH
+
+#define DEPTH_AT(depthTexture, uv) texelFetch(depthTexture, clamp(ivec2((uv) * vec2(textureSize(depthTexture, 0))), ivec2(0), \
+	textureSize(depthTexture, 0) - 1), 0).r
+
+#endif
