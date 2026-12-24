@@ -170,6 +170,8 @@ namespace PassHelpers
 	// A mesh of the bound buffers (counted by the profiler)
 	void DrawMesh(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex, uint32_t instanceCount = 1,
 		uint32_t firstInstance = 0);
+	// The same mesh's edges, from the model's edge index buffer bound (IndexBuffer::CreateEdges); the numbers are its triangles'
+	void DrawMeshEdges(RHI::CommandList* commandList, uint32_t indexCount, uint32_t baseIndex, uint32_t baseVertex);
 }
 
 // A pass's shaders, binding layouts (by register space) and graphics pipelines (one per target's formats, made the first

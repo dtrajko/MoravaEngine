@@ -179,6 +179,7 @@ private:
 	Ref<VertexBuffer> m_FullscreenTriangle;     // for the volume pass
 	Ref<VertexBuffer> m_VertexBuffer;           // the surface's grid over the unit square
 	Ref<IndexBuffer> m_IndexBuffer;
+	Ref<IndexBuffer> m_EdgeIndexBuffer;         // the grid's lines, where there is no wireframe fill (WebGPU); else null
 	uint32_t m_IndexCount = 0;
 	float m_SwellPhases[4] = {};                                 // radians, advanced every frame (wrapped)
 	Ref<Texture2D> m_NormalMap;

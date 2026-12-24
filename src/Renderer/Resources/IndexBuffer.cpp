@@ -41,6 +41,18 @@ Ref<IndexBuffer> IndexBuffer::Create(uint32_t size)
 	return Ref<IndexBuffer>();
 }
 
+Ref<IndexBuffer> IndexBuffer::CreateEdges(const uint32_t* triangleIndices, uint32_t count)
+{
+	std::vector<uint32_t> edges;
+	edges.reserve((size_t)count * 2);
+	for (uint32_t i = 0; i + 2 < count; i += 3)
+	{
+		const uint32_t a = triangleIndices[i], b = triangleIndices[i + 1], c = triangleIndices[i + 2];
+		edges.insert(edges.end(), { a, b, b, c, c, a });
+	}
+	return edges.empty() ? Ref<IndexBuffer>() : Create(edges.data(), (uint32_t)(edges.size() * sizeof(uint32_t)));
+}
+
 Ref<IndexBuffer> IndexBuffer::Create(void* data, uint32_t size)
 {
 	switch (RendererAPI::Current())

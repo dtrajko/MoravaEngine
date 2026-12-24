@@ -199,6 +199,8 @@ public:
 
 	Ref<VertexBuffer> GetVertexBuffer() { return m_VertexBuffer; }
 	Ref<IndexBuffer> GetIndexBuffer() { return m_IndexBuffer; }
+	// The triangles' edges (IndexBuffer::CreateEdges), made when first asked and shared like the index buffer; null without triangles
+	const Ref<IndexBuffer>& GetEdgeIndexBuffer() const;
 	Ref<Pipeline> GetPipeline() { return m_Pipeline; }
 	const VertexBufferLayout& GetVertexBufferLayout() const { return m_VertexBufferLayout; }
 
@@ -305,6 +307,7 @@ private:
 	Ref<Pipeline> m_Pipeline;
 	Ref<VertexBuffer> m_VertexBuffer;
 	Ref<IndexBuffer> m_IndexBuffer;
+	mutable Ref<IndexBuffer> m_EdgeIndexBuffer; // the file model's: GetEdgeIndexBuffer
 	VertexBufferLayout m_VertexBufferLayout;
 
 	std::vector<glm::mat4> m_BoneTransforms;

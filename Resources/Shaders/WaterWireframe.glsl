@@ -4,6 +4,7 @@
 #type vertex
 #version 450 core
 
+#define WATER_WIREFRAME
 #include "Include/WaterVertex.glslh"
 
 #type fragment

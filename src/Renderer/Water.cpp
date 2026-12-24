@@ -160,6 +160,7 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	position.ElementStride = sizeof(glm::vec3);
 	position.Location = 0;
 	RHI::VertexInputLayoutHandle positions = RHI::GetDevice()->CreateVertexInputLayout(&position, 1, nullptr);
+	RHI::PrimitiveType primitive = RHI::PrimitiveType::TriangleList;
 	auto pipeline = [&](const char* shaderName, const RHI::RenderState& state) -> RHI::GraphicsPipelineHandle
 	{
 		RHI::GraphicsPipelineDesc desc;
@@ -167,6 +168,7 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 		{
 			return nullptr;
 		}
+		desc.PrimType = primitive;
 		desc.VertexInputLayout = positions;
 		desc.BindingLayouts = { Bindings::GetFrameLayout(), m_SetLayout, Bindings::GetDrawLayout() };
 		desc.RenderState = state;
@@ -186,13 +188,18 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	// The wireframe: the surface's triangles as lines, over the surface (pulled toward the camera by a depth bias, so the
 	// lines win against the surface they lie on), not hiding anything
 	state.DepthStencilState.DepthTestEnable = true;
-	state.RasterState.FillMode = RHI::RasterFillMode::Wireframe;
-	state.RasterState.DepthBias = -4.0f;
-	state.RasterState.SlopeScaledDepthBias = -2.0f;
-	if (RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill)) // (not on WebGPU: no wireframe there)
+	const bool wireframeFill = RHI::GetDevice()->QueryFeatureSupport(RHI::Feature::WireframeFill);
+	if (wireframeFill)
 	{
-		m_WireframePipeline = pipeline("WaterWireframe", state);
+		state.RasterState.FillMode = RHI::RasterFillMode::Wireframe;
+		state.RasterState.DepthBias = -4.0f;
+		state.RasterState.SlopeScaledDepthBias = -2.0f;
 	}
+	else
+	{
+		primitive = RHI::PrimitiveType::LineList; // the grid's edges (WebGPU: lines have no depth bias, WaterWireframe.glsl moves them)
+	}
+	m_WireframePipeline = pipeline("WaterWireframe", state);
 
 	// A grid over the unit square in XZ, facing up (counter-clockwise seen from above): the waves move its vertices
 	const uint32_t verticesPerSide = WaterGridCells + 1;
@@ -218,6 +225,7 @@ void Water::Create(const RHI::FramebufferInfo& target, uint32_t width, uint32_t 
 	}
 	m_VertexBuffer = VertexBuffer::Create(vertices.data(), (uint32_t)(vertices.size() * sizeof(glm::vec3)));
 	m_IndexBuffer = IndexBuffer::Create(indices.data(), (uint32_t)(indices.size() * sizeof(uint32_t)));
+	m_EdgeIndexBuffer = wireframeFill ? Ref<IndexBuffer>() : IndexBuffer::CreateEdges(indices.data(), (uint32_t)indices.size());
 	m_IndexCount = (uint32_t)indices.size();
 
 	// Linear data (the slopes of the waves), not sRGB color
@@ -634,10 +642,10 @@ void Water::Record(PassHelpers::DrawState& state, RHI::BindingSet* frameSet, con
 	if (settings.Wireframe && m_WireframePipeline)
 	{
 		state.State.LineWidth = wireframeLineWidth;
-		if (state.Set(m_WireframePipeline.Get(), { frameSet, set }, vertices, indices))
+		if (state.Set(m_WireframePipeline.Get(), { frameSet, set }, vertices, m_EdgeIndexBuffer ? m_EdgeIndexBuffer->GetRHIBuffer() : indices))
 		{
 			state.CommandList->SetDrawConstants(&transform, sizeof(transform));
-			PassHelpers::DrawMesh(state.CommandList, m_IndexCount, 0, 0);
+			(m_EdgeIndexBuffer ? PassHelpers::DrawMeshEdges(state.CommandList, m_IndexCount, 0, 0) : PassHelpers::DrawMesh(state.CommandList, m_IndexCount, 0, 0));
 		}
 		state.State.LineWidth = 1.0f;
 	}

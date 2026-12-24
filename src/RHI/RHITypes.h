@@ -225,7 +225,7 @@ namespace RHI
 	enum class RasterFillMode : uint8_t
 	{
 		Solid,
-		Wireframe, // the wireframe views (Feature::WireframeFill; WebGPU has none: drawn as lines by their own pass)
+		Wireframe, // the wireframe views (Feature::WireframeFill; WebGPU has none: the edges as a line list, IndexBuffer::CreateEdges)
 	};
 
 	enum class StencilOp : uint8_t

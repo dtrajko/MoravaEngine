@@ -959,6 +959,7 @@ void Model::Build(ModelData& data, bool triangleCache)
 
 	HZ_MESH_LOG("Model: Creating an Index Buffer...");
 	m_IndexBuffer = IndexBuffer::Create(m_Indices.data(), (uint32_t)m_Indices.size() * sizeof(Index));
+	m_EdgeIndexBuffer = Ref<IndexBuffer>();
 
 	/**** BEGIN Create pipeline ****/
 	// Only for OpenGL. In Vulkan the renderer's pipelines draw every model
@@ -1044,6 +1045,16 @@ void Model::AddMaterialTextureWriteDescriptor(uint32_t index, const std::string&
 		m_MaterialDescriptors[index].Textures[name] = texture;
 	}
 #endif
+}
+
+const Ref<IndexBuffer>& Model::GetEdgeIndexBuffer() const
+{
+	const Model& file = GetFileModel();
+	if (!file.m_EdgeIndexBuffer && !file.m_Indices.empty())
+	{
+		file.m_EdgeIndexBuffer = IndexBuffer::CreateEdges(&file.m_Indices[0].V1, (uint32_t)file.m_Indices.size() * 3);
+	}
+	return file.m_EdgeIndexBuffer;
 }
 
 bool Model::HasAnimations() const

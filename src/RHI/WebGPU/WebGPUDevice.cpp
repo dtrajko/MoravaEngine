@@ -666,9 +666,28 @@ struct Output { @builtin(position) position : vec4f, @location(0) uv : vec2f }
 
 	UploadChunkPtr WebGPUDevice::AcquireChunk(uint64_t size)
 	{
+		constexpr uint64_t ChunkSize = 1024 * 1024;   // (4,096 draws' constants)
+		if (size > ChunkSize)
+		{
+			UploadChunkPtr chunk = std::make_unique<UploadChunk>();
+			chunk->Id = m_NextChunkId++;
+			chunk->Size = (size + 255) & ~255ull;
+			wgpu::BufferDescriptor desc = {};
+			desc.label = "large upload";
+			desc.size = chunk->Size;
+			desc.usage = wgpu::BufferUsage::MapWrite | wgpu::BufferUsage::CopySrc;
+			desc.mappedAtCreation = true;
+			chunk->Buffer = m_Device.CreateBuffer(&desc);
+			chunk->Mapped = chunk->Buffer ? (uint8_t*)chunk->Buffer.GetMappedRange(0, (size_t)chunk->Size) : nullptr;
+			if (chunk->Mapped)
+			{
+				return chunk;
+			}
+			Log::GetLogger()->warn("RHI WebGPU: no mapped memory for an upload of {0} bytes: copied by the queue", size);
+		}
 		for (size_t i = 0; i < m_FreeChunks.size(); i++)
 		{
-			if (m_FreeChunks[i]->Data.size() >= size)
+			if (m_FreeChunks[i]->Size >= size)
 			{
 				UploadChunkPtr chunk = std::move(m_FreeChunks[i]);
 				m_FreeChunks.erase(m_FreeChunks.begin() + i);
@@ -677,12 +696,12 @@ struct Output { @builtin(position) position : vec4f, @location(0) uv : vec2f }
 			}
 		}
 		UploadChunkPtr chunk = std::make_unique<UploadChunk>();
-		constexpr uint64_t ChunkSize = 1024 * 1024;   // (4,096 draws' constants)
 		chunk->Id = m_NextChunkId++;
-		chunk->Data.resize((size_t)std::max((size + 255) & ~255ull, ChunkSize));
+		chunk->Size = std::max((size + 255) & ~255ull, ChunkSize);
+		chunk->Data.resize((size_t)chunk->Size);
 		wgpu::BufferDescriptor desc = {};
 		desc.label = "uploads";
-		desc.size = chunk->Data.size();
+		desc.size = chunk->Size;
 		desc.usage = wgpu::BufferUsage::CopySrc | wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::Uniform;
 		chunk->Buffer = m_Device.CreateBuffer(&desc);
 		return chunk;
@@ -691,7 +710,7 @@ struct Output { @builtin(position) position : vec4f, @location(0) uv : vec2f }
 	void WebGPUDevice::ReleaseChunk(UploadChunkPtr chunk)
 	{
 		constexpr uint64_t LargestKept = 1024 * 1024;   // (a big texture's upload: its memory isn't kept, and it never holds constants others wait for)
-		if (chunk->Data.size() <= LargestKept)
+		if (!chunk->Mapped && chunk->Size <= LargestKept)
 		{
 			m_FreeChunks.push_back(std::move(chunk));
 			return;
@@ -738,7 +757,11 @@ struct Output { @builtin(position) position : vec4f, @location(0) uv : vec2f }
 			WebGPUCommandList* list = static_cast<WebGPUCommandList*>(commandLists[i]);
 			for (const UploadChunkPtr& chunk : list->Chunks)
 			{
-				if (chunk->Used > 0)
+				if (chunk->Mapped)
+				{
+					chunk->Buffer.Unmap(); // (written in place)
+				}
+				else if (chunk->Used > 0)
 				{
 					m_Queue.WriteBuffer(chunk->Buffer, 0, chunk->Data.data(), (size_t)((chunk->Used + 3) & ~3ull));
 				}

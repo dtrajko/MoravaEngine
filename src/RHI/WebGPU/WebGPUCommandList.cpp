@@ -59,14 +59,14 @@ namespace RHI::WebGPU
 		constexpr uint64_t Alignment = 256;   // (constant buffers' offsets, texture copies' rows)
 		UploadChunk* chunk = Chunks.empty() ? nullptr : Chunks.back().get();
 		uint64_t offset = chunk ? (chunk->Used + Alignment - 1) & ~(Alignment - 1) : 0;
-		if (!chunk || offset + size > chunk->Data.size())
+		if (!chunk || chunk->Mapped || offset + size > chunk->Size) // (a mapped one holds one upload only: no constants)
 		{
 			Chunks.push_back(m_Device.AcquireChunk(size));
 			chunk = Chunks.back().get();
 			offset = 0;
 		}
 		chunk->Used = offset + size;
-		return { chunk, offset, chunk->Data.data() + offset };
+		return { chunk, offset, chunk->GetData() + offset };
 	}
 
 	bool WebGPUCommandList::OutsidePasses(const char* what)
@@ -279,6 +279,11 @@ namespace RHI::WebGPU
 		depthPitch = depthPitch == 0 ? rowPitch * rows : depthPitch;
 		for (uint32_t z = 0; z < size.depthOrArrayLayers; z++)
 		{
+			if (rowPitch == pitch)
+			{
+				memcpy(upload.Data + (size_t)z * rows * pitch, (const uint8_t*)data + z * depthPitch, (size_t)pitch * (rows - 1) + rowBytes);
+				continue;
+			}
 			for (uint32_t row = 0; row < rows; row++)
 			{
 				memcpy(upload.Data + ((size_t)z * rows + row) * pitch, (const uint8_t*)data + z * depthPitch + row * rowPitch, rowBytes);
