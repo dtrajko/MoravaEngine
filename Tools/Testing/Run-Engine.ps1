@@ -32,6 +32,7 @@ param(
     [switch]$Simulate,             # the editor: --simulate
     [switch]$DebugOverlay,         # --debug-overlay (F3)
     [switch]$NoValidation,         # --no-validation: without Vulkan's validation layer (frame rates as a built game's)
+    [switch]$Background,           # --background: behind all windows, never focused, silent: nothing disturbs the user
     [switch]$Maximize,             # maximizes the window once it is shown
     [string]$Capture,              # a screenshot of the window, saved as this PNG
     [int]$CaptureAfter = 0,        # seconds after the window appeared (0: three seconds before it closes)
@@ -81,6 +82,7 @@ if ($Play) { $arguments += "--play" }
 if ($Simulate) { $arguments += "--simulate" }
 if ($DebugOverlay) { $arguments += "--debug-overlay" }
 if ($NoValidation) { $arguments += "--no-validation" }
+if ($Background) { $arguments += "--background" }
 $arguments += "--exit-after", $Seconds
 $arguments += $Extra
 
@@ -117,10 +119,19 @@ if ($Maximize -and -not $engine.HasExited)
     {
         Add-Type @"
 using System; using System.Runtime.InteropServices;
-public class MoravaWindow { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command); }
+public class MoravaWindow {
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags); }
 "@
     }
-    [MoravaWindow]::ShowWindow($engine.MainWindowHandle, 3) | Out-Null # SW_MAXIMIZE
+    if ($Background)
+    {
+        # A maximized window's place and size (the work area and its frame of 8 pixels around), without activating it
+        Add-Type -AssemblyName System.Windows.Forms
+        $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+        [MoravaWindow]::SetWindowPos($engine.MainWindowHandle, [IntPtr]1, $area.X - 8, $area.Y - 8, $area.Width + 16, $area.Height + 16, 0x10) | Out-Null # HWND_BOTTOM, SWP_NOACTIVATE
+    }
+    else { [MoravaWindow]::ShowWindow($engine.MainWindowHandle, 3) | Out-Null } # SW_MAXIMIZE
 }
 if ($Capture)
 {

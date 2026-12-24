@@ -13,6 +13,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 | `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |
 | `Sync-RacingTest.ps1` | Brings the Racing test copy (`D:\Workspace\Temp\RacingTest`) up to date with `Projects/Racing`, with the test driver on | PowerShell |
 | `Sync-OutpostTest.ps1` | Brings the Outpost test copy (`D:\Workspace\Temp\OutpostPlayerTest`) up to date with `Projects/Outpost`, its Greybox with the test driver | PowerShell |
+| `Compare-APIs.ps1` | Compares scenes and debug views on WebGPU with Vulkan (without ray tracing): the difference of the viewports in numbers, and the pictures side by side. `-Baseline` adds a second Vulkan run, for scenes where things move; `-Play` compares the games running; `-Seconds 28` for scenes with light probes, which need time to settle; the windows stay in the background (`-Foreground`: on top); `-MaxSeconds` limits how long the windows keep opening | PowerShell |
 | `Capture-OnLog.ps1` | Captures a window each time a line matching a pattern appears in the log (a test driver's photo moments) | PowerShell |
 | `Make-ContactSheet.ps1` | Puts images side by side in one PNG (a clip's preview frames, a series of captures), cropped and scaled | PowerShell |
 
@@ -76,6 +77,7 @@ scripts. The whole log is in `Output/MoravaPlayer.log` (or `MoravaEngine.log`).
 | `-Seconds <n>` | How long it runs after starting up (default 20) |
 | `-Play`, `-Simulate` | The editor starts Play or Simulate once the scene is open |
 | `-DebugOverlay` | Starts with the debug overlay (F3) shown |
+| `-Background` | `--background`: the window opens behind all others and never takes the focus or the mouse, no sound, no fullscreen, so tests can run while someone works on the computer. Don't minimize it: then nothing is drawn, and there is no screenshot |
 | `-NoValidation` | `--no-validation`: the editor or the player without Vulkan's validation layer, so frame rates are a built game's without building it (the editor's View > Vulkan Validation does the same, saved; `--validation` wins over both) |
 | `-Maximize` | Maximizes the window when it appears |
 | `-Capture <name.png>` | A screenshot of the window, in `Output/` (or at the path given) |

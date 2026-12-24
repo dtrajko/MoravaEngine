@@ -1,0 +1,118 @@
+<#
+.SYNOPSIS
+    Compares scenes and debug views on WebGPU with Vulkan (without ray tracing), by screenshots of the editor's viewport.
+
+.DESCRIPTION
+    Each case (a scene with a debug view) runs in two or three maximized editors at once: WebGPU, Vulkan, and with -Baseline
+    Vulkan again. Animated things (water, characters) differ between any two runs: the baseline shows by how much. Prints
+    one line a case: the mean difference (of 255), the share of pixels more than 8 and more than 32 apart. The pictures
+    (WebGPU, Vulkan and the difference 8 times brighter, side by side) and the logs go to -Out. With -MaxSeconds no new case
+    starts after that time; the cases left are listed.
+
+.EXAMPLE
+    .\Compare-APIs.ps1 -Cases "GI_Cube","Racing:Circuit","GI_Cube@8" -MaxSeconds 100
+#>
+param(
+    [Parameter(Mandatory)][string[]]$Cases,  # Scene, Project:Scene, either with @n: debug view n
+    [string]$Api = "d3d12",                  # what WebGPU runs on: d3d12 or vulkan
+    [switch]$Baseline,
+    [switch]$Play,                           # the editor in Play (particles, the games): compare with -Baseline
+    [switch]$Foreground,                     # the windows on top (default: Run-Engine.ps1 -Background)
+    [int]$Seconds = 9,                       # each run's --exit-after
+    [int]$MaxSeconds = 0,
+    [string]$Config = "RelWithDebInfo",
+    [string]$Out = (Join-Path $env:TEMP "MoravaCompareAPIs"),
+    [string[]]$Extra = @()
+)
+$ErrorActionPreference = "Stop"
+$repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+New-Item -ItemType Directory -Force $Out | Out-Null
+Add-Type -AssemblyName System.Drawing
+if (-not ("MoravaCompare" -as [type]))
+{
+    Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System; using System.Drawing; using System.Drawing.Imaging; using System.Runtime.InteropServices;
+public static class MoravaCompare
+{
+    static byte[] Load(string path, Rectangle part)
+    {
+        using (var full = new Bitmap(path)) using (var image = full.Clone(part, PixelFormat.Format24bppRgb))
+        {
+            var bits = image.LockBits(new Rectangle(0, 0, part.Width, part.Height), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+            var bytes = new byte[part.Width * part.Height * 3];
+            for (int y = 0; y < part.Height; y++) Marshal.Copy(bits.Scan0 + y * bits.Stride, bytes, y * part.Width * 3, part.Width * 3);
+            image.UnlockBits(bits);
+            return bytes;
+        }
+    }
+    // The viewport of the maximized editor (its default layout), below the frame rate in its corner
+    static Rectangle Viewport(string path)
+    {
+        using (var image = new Bitmap(path)) return new Rectangle(image.Width * 440 / 2576, image.Height * 112 / 1408, image.Width * 1640 / 2576, image.Height * 880 / 1408);
+    }
+    public static string Run(string first, string second, string sheet)
+    {
+        Rectangle part = Viewport(first);
+        if (part != Viewport(second)) return "windows of different sizes";
+        byte[] a = Load(first, part), b = Load(second, part), c = new byte[a.Length];
+        double sum = 0; long over8 = 0, over32 = 0, pixels = a.Length / 3; bool flat = true;
+        for (int i = 0; i < a.Length; i += 3)
+        {
+            int d = 0;
+            for (int k = 0; k < 3; k++) { d = Math.Max(d, Math.Abs(a[i + k] - b[i + k])); if (b[i + k] != b[k]) flat = false; }
+            sum += d; if (d > 8) over8++; if (d > 32) over32++;
+            c[i] = c[i + 1] = c[i + 2] = (byte)Math.Min(255, d * 8);
+        }
+        if (sheet != "")
+            using (var image = new Bitmap(part.Width * 3, part.Height, PixelFormat.Format24bppRgb))
+            {
+                var bits = image.LockBits(new Rectangle(0, 0, image.Width, image.Height), ImageLockMode.WriteOnly, PixelFormat.Format24bppRgb);
+                byte[][] all = { a, b, c };
+                for (int n = 0; n < 3; n++) for (int y = 0; y < part.Height; y++)
+                    Marshal.Copy(all[n], y * part.Width * 3, bits.Scan0 + y * bits.Stride + n * part.Width * 3, part.Width * 3);
+                image.UnlockBits(bits); image.Save(sheet, ImageFormat.Png);
+            }
+        return String.Format(System.Globalization.CultureInfo.InvariantCulture, "mean {0,6:F2}  over 8: {1,5:F1} %  over 32: {2,5:F1} %{3}",
+            sum / pixels, 100.0 * over8 / pixels, 100.0 * over32 / pixels, flat ? "  (Vulkan's picture is one color: still loading?)" : "");
+    }
+}
+"@
+}
+$run = {
+    param($script, $arguments, $delay)
+    Start-Sleep $delay
+    & $script @arguments | Where-Object { $_ -match "messages: [1-9]|Problems: [1-9]|^  " }
+}
+$started = Get-Date
+$left = @()
+foreach ($case in $Cases)
+{
+    if ($MaxSeconds -gt 0 -and ((Get-Date) - $started).TotalSeconds -gt $MaxSeconds - $Seconds - 8) { $left += $case; continue }
+    $place, $view = $case -split "@"
+    $project, $scene = if ($place -match ":") { $place -split ":" } else { "", $place }
+    $name = $case -replace "[:@]", "_"
+    $common = @("--clean-view") + $Extra
+    if ($view) { $common += "--debug-view", $view }
+    $apis = [ordered]@{ webgpu = @("--rhi", "webgpu", "--webgpu-api", $Api); vulkan = @("--no-ray-tracing") }
+    if ($Baseline) { $apis.vulkan2 = @("--no-ray-tracing") }
+    $jobs = @(); $delay = 0
+    foreach ($key in $apis.Keys)
+    {
+        Remove-Item "$Out\${name}_$key.png" -ErrorAction SilentlyContinue
+        $arguments = @{ Editor = $true; Maximize = $true; Background = -not $Foreground; NoValidation = $true; Config = $Config; Seconds = $Seconds; CaptureAfter = $Seconds - 1
+            Capture = "$Out\${name}_$key.png"; Log = "$Out\${name}_$key.log"; Extra = $apis[$key] + $common
+            Scene = if ($project) { $scene } else { "$repo\Scenes\$scene.mscene" } }
+        if ($project) { $arguments.Project = $project }
+        if ($Play) { $arguments.Play = $true }
+        $jobs += Start-Job $run -ArgumentList (Join-Path $PSScriptRoot "Run-Engine.ps1"), $arguments, $delay
+        $delay += 2 # (apart: the prefab self-test's file)
+    }
+    $notes = Receive-Job $jobs -Wait -AutoRemoveJob -ErrorAction Continue
+    $line = if ((Test-Path "$Out\${name}_webgpu.png") -and (Test-Path "$Out\${name}_vulkan.png")) {
+        [MoravaCompare]::Run("$Out\${name}_webgpu.png", "$Out\${name}_vulkan.png", "$Out\$name.png") } else { "no pictures (see the logs)" }
+    "{0,-34} {1}" -f $case, $line
+    if ($Baseline -and (Test-Path "$Out\${name}_vulkan2.png")) { "{0,-34} {1}" -f "  Vulkan twice", [MoravaCompare]::Run("$Out\${name}_vulkan2.png", "$Out\${name}_vulkan.png", "") }
+    $notes | ForEach-Object { "    $_" }
+}
+"Pictures and logs: $Out ({0:N0} s)" -f ((Get-Date) - $started).TotalSeconds
+if ($left) { "Not run (-MaxSeconds): $($left -join ', ')" }

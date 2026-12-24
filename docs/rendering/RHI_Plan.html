@@ -177,8 +177,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <code>webgpu-w1.4-editor</code> (<a href="#w14-built">as built</a>), merged: the editor, the player and the games' scenes already
   draw on WebGPU, and W1 is complete. <a href="#phase-w2">W2</a>: its first part, W2.1 (the light probes, Direct3D 12's start,
   the white dots, the F3 overlay's rows), built 2026-12-24 on branch <code>webgpu-w2.1-probes-overlay</code>
-  (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view) built on branch
-  <code>webgpu-w2.2-uploads-wireframe</code> (<a href="#w22-built">as built</a>). Next: every scene compared with Vulkan.
+  (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view; <a href="#w22-built">as built</a>), merged;
+  W2.3 (every scene compared with Vulkan) on branch <code>webgpu-w2.3-compare-scenes</code>
+  (<a href="#w23-built">as built</a>): W2 is complete. Next: <a href="#phase-w3">W3</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -227,6 +228,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#phase-w2">W2 the raster renderer</a></li>
     <li class="sub2"><a href="#w21-built">W2.1 light probes, a faster start</a></li>
     <li class="sub2"><a href="#w22-built">W2.2 texture uploads, wireframe</a></li>
+    <li class="sub2"><a href="#w23-built">W2.3 every scene compared with Vulkan</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1435,12 +1437,12 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   </div>
   <div class="box note" id="phase-w2"><b>W2 the raster renderer on WebGPU <a class="permalink" href="#phase-w2" aria-label="Permalink to this section">#</a></b>
     <ul>
-      <li><b>Most of it draws since <a href="#w14-built">W1.4</a>. What is left, as found there:</b>
+      <li><b>Most of it draws since <a href="#w14-built">W1.4</a>. What was left, as found there:</b>
         <ul>
           <li><b>Done in <a href="#w21-built">W2.1</a></b>: the light probes capture the scene, and Direct3D 12 compiles its
             pipelines once, not at every start.</li>
           <li><b>Done in <a href="#w22-built">W2.2</a></b>: faster texture uploads and the wireframe view.</li>
-          <li>Every scene and debug view compared with Vulkan's, as W1.4 did for a few.</li>
+          <li><b>Done in <a href="#w23-built">W2.3</a></b>: every scene and debug view compared with Vulkan's.</li>
         </ul></li>
       <li>G-buffer, PBR, shadows, post, particles, terrain, foliage: the scenes of the games (Outpost, the racing tracks)
         load and look like Vulkan's without ray tracing.</li>
@@ -1472,7 +1474,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         and on Vulkan without a validation message.</li>
     </ul>
   </div>
-  <div class="box ok" id="w22-built"><b>As built: W2.2 (branch webgpu-w2.2-uploads-wireframe) <a class="permalink" href="#w22-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w22-built"><b>As built: W2.2 (2026-12-24, merged) <a class="permalink" href="#w22-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Large uploads are written in place.</b> A texture's data was copied into the engine's upload memory, then by Dawn's queue
         into memory of its own, then by the GPU. An upload over 1 MB now gets a buffer mapped when it is made
@@ -1485,6 +1487,21 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b><code>--wireframe</code></b> starts the editor with every model's wireframe, for test runs.</li>
       <li><b>Checked</b> on Direct3D 12 against Vulkan: static and skinned models and the water in wireframe;
         <code>Heater_Stand</code> 0.01 of 255 apart.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w23-built"><b>As built: W2.3 (branch webgpu-w2.3-compare-scenes) <a class="permalink" href="#w23-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>The result: WebGPU on Direct3D 12 draws what Vulkan draws without ray tracing.</b> Compared: all 28 scenes (8 of the
+        engine, 5 of Outpost, 3 of Racing, 12 of the Sample) and the 18 debug views that need no ray tracing. Nothing had to be fixed.</li>
+      <li><b>How</b>: <code>Tools/Testing/Compare-APIs.ps1</code> runs a scene on both APIs at the same time and measures the
+        viewports' mean difference (of 255). Still scenes: 0.00 to 0.5. Where things move (water, animated characters, the games in Play)
+        a second Vulkan run shows how much of the difference is only time: the waves of <code>Cerberus_Gladiator</code> differ by 7.1
+        from Vulkan's, and by 6.7 between two Vulkan runs.</li>
+      <li><b>One trap</b>: the light probes need time to settle, and Direct3D 12 places them some seconds later.
+        <code>GI_Cube</code>'s Probe Irradiance is 8.8 apart after 7 seconds and 0.00 after 28.</li>
+      <li><b><code>--background</code></b>: the window opens behind all others and never takes the focus, the mouse or the keys; no sound,
+        no fullscreen. Long test runs don't disturb whoever works on the computer. <code>Run-Engine.ps1 -Background</code>;
+        the comparison uses it by default.</li>
     </ul>
   </div>
   <div class="box note" id="phase-w3"><b>W3 the rest, speed, a game build <a class="permalink" href="#phase-w3" aria-label="Permalink to this section">#</a></b>

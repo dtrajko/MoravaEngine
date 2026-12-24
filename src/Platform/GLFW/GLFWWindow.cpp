@@ -21,6 +21,20 @@
 #include <filesystem>
 #include <stdexcept>
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h>
+#endif
+
+// --background (test runs): the window stays behind the others and is never activated
+static bool IsInBackground()
+{
+	return Application::Get()->GetCommandLine().Background;
+}
+
 GLFWWindow::GLFWWindow(const WindowSpecification& windowSpecification)
 	: m_Specification(windowSpecification)
 {
@@ -160,7 +174,17 @@ void GLFWWindow::InitGLFW(const WindowSpecification& props)
 	// Enable MSAA (multisample anti-aliasing). OpenGL has multisampling on from the start of a context.
 	glfwWindowHint(GLFW_SAMPLES, 4);
 
-	if (m_Specification.Fullscreen)
+	const bool background = IsInBackground();
+	if (background)
+	{
+		glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
+		glfwWindowHint(GLFW_FOCUS_ON_SHOW, GLFW_FALSE);
+#if defined(_WIN32)
+		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE); // shown below, at the bottom of the others
+#endif
+	}
+
+	if (m_Specification.Fullscreen && !background)
 	{
 		GLFWmonitor* primaryMonitor = glfwGetPrimaryMonitor();
 		const GLFWvidmode* mode = glfwGetVideoMode(primaryMonitor);
@@ -192,6 +216,13 @@ void GLFWWindow::InitGLFW(const WindowSpecification& props)
 		glfwTerminate();
 		throw std::runtime_error("GLFW Window creation failed!");
 	}
+
+#if defined(_WIN32)
+	if (background)
+	{
+		SetWindowPos(glfwGetWin32Window(m_GLFW_Window), HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+	}
+#endif
 
 	// Set context for GLEW to use
 	glfwSetWindowUserPointer(m_GLFW_Window, &m_Data);
@@ -261,7 +292,10 @@ bool GLFWWindow::IsVSync() const
 
 void GLFWWindow::Maximize()
 {
-	glfwMaximizeWindow(m_GLFW_Window);
+	if (!IsInBackground()) // (it would activate the window)
+	{
+		glfwMaximizeWindow(m_GLFW_Window);
+	}
 }
 
 void GLFWWindow::SetTitle(std::string title)
@@ -345,7 +379,7 @@ void GLFWWindow::SetCursorNormal()
 
 void GLFWWindow::SetCursorCaptured(bool captured)
 {
-	if (captured == m_CursorCaptured) return;
+	if (captured == m_CursorCaptured || IsInBackground()) return;
 	m_CursorCaptured = captured;
 
 	// In WSL the pointer can't be locked and its raw motion arrives distorted (too large, with vertical motion
@@ -374,7 +408,7 @@ void GLFWWindow::SetCursorCaptured(bool captured)
 
 void GLFWWindow::SetFullscreen(bool fullscreen)
 {
-	if (fullscreen == IsFullscreen())
+	if (fullscreen == IsFullscreen() || IsInBackground())
 	{
 		return;
 	}
