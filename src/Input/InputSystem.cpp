@@ -1,5 +1,6 @@
 #include "InputSystem.h"
 
+#include "Core/Application.h"
 #include "Core/Log.h"
 
 #define GLFW_INCLUDE_NONE
@@ -148,7 +149,8 @@ glm::vec2 InputSystem::ReadBinding(GLFWwindow* window, const InputBinding& bindi
 
 void InputSystem::Update(GLFWwindow* window, bool enabled, float frameTime)
 {
-	m_Enabled = enabled && window;
+	// In a background test run (--background) the mouse and the keys are the user's, who works in another window
+	m_Enabled = enabled && window && !Application::Get()->GetCommandLine().Background;
 
 	// The mouse: captured while the game wants it and has input (and the user didn't take it back: until a click); its
 	// motion, as a rate, and the wheel's notches

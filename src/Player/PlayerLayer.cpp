@@ -609,6 +609,10 @@ void PlayerLayer::UpdateFullscreenKeys(GLFWwindow* window)
 
 void PlayerLayer::SetFullscreen(GLFWwindow* window, bool fullscreen)
 {
+	if (fullscreen && Application::Get()->GetCommandLine().Background)
+	{
+		return; // --background: always a window
+	}
 	m_Systems.EditSettings().EditPlayer().Fullscreen = fullscreen; // the player's choice (the keys', a Settings menu's)
 	if (fullscreen)
 	{

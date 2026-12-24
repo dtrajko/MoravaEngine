@@ -1,6 +1,7 @@
 #include "AudioEngine.h"
 #include "Assets/AssetFiles.h"
 
+#include "Core/Application.h"
 #include "Core/Log.h"
 
 #include <miniaudio.h>
@@ -154,6 +155,10 @@ namespace AudioEngine
 			ma_context_uninit(&state.Context);
 			return false;
 		}
+		if (Application::Get()->GetCommandLine().Background)
+		{
+			ma_engine_set_volume(&state.Engine, 0.0f); // (test runs beside someone's work: silent)
+		}
 		return true;
 	}
 
@@ -228,7 +233,7 @@ namespace AudioEngine
 			return;
 		}
 		s_State->Volumes = volumes;
-		ma_engine_set_volume(&s_State->Engine, volumes.Master);
+		ma_engine_set_volume(&s_State->Engine, Application::Get()->GetCommandLine().Background ? 0.0f : volumes.Master); // (--background: silent)
 		for (int i = 0; i < (int)AudioBus::Count; i++)
 		{
 			ma_sound_group_set_volume(&s_State->Buses[i], volumes.Buses[i]);
