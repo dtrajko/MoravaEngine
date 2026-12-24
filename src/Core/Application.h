@@ -34,6 +34,8 @@ struct ApplicationCommandLine
 {
 	std::string ProjectPath;       // --project <file>: a project to open at startup (a .mproject file)
 	std::string PackPath;          // --pack <file>: the player runs the game in this pack (without options it looks for Game.mpak)
+	std::string GraphicsAPI;       // --rhi vulkan|webgpu: the RHI's backend the window is drawn with (default: Vulkan)
+	std::string WebGPUNativeAPI;   // --webgpu-api vulkan|d3d12: what WebGPU runs on with --rhi webgpu (default: Vulkan, else what there is)
 	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window
 	std::string WebGPUShaders;     // --webgpu-shaders vulkan|d3d12: every shader made into WGSL and given to WebGPU on this API; exits, without a window
 	std::string WebGPUResources;   // --webgpu-resources vulkan|d3d12: the renderer's textures, buffers, framebuffers, shaders and materials on WebGPU; exits, without a window

@@ -120,6 +120,8 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SceneComposite.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ViewportComposite.glsl"); // EditorAppScene: composite with bloom
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Present.glsl");           // EditorAppScene: the composite into the window
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ImGui.glsl");             // the editor's windows drawn through the RHI (WebGPU)
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ImGuiDepth.glsl");        // the same: a depth texture in them
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/RenderTextureComposite.glsl"); // EditorAppScene: a texture camera's view, tonemapped
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAAEdges.glsl");   // EditorAppScene: antialiasing of the composite
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/AntialiasingSMAAWeights.glsl");

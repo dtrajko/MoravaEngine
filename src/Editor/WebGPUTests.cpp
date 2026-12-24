@@ -6,6 +6,7 @@
 #if defined(GRAPHICS_API_WEBGPU)
 #include "Assets/ShaderCompile.h"
 #include "Assets/TextureCook.h"
+#include "Platform/RHI/RHIShader.h"
 #include "Platform/RHI/RHITexture.h"
 #include "Renderer/Resources/Framebuffer.h"
 #include "Renderer/Resources/IndexBuffer.h"
@@ -59,7 +60,7 @@ namespace WebGPUTests
 	// ---- Every shader
 
 	// The shaders not on WebGPU yet, with the phase that brings them: arrays of textures, which WGSL doesn't have
-	static const char* s_LaterShaders[] = { "EnvironmentMipFilter.glsl", "Renderer2D.glsl", "Renderer2D_Text.glsl" };
+	static const char* s_LaterShaders[] = { "Renderer2D.glsl", "Renderer2D_Text.glsl" };
 
 	static bool TestShaders(RHI::Device* device)
 	{
@@ -103,7 +104,7 @@ namespace WebGPUTests
 				{
 					item.NotFor = "an array of textures: with its pass, W2";
 				}
-				else if (!ShaderCompile::GetWGSL(item.Path, item.Stages, item.Error))
+				else if (!RHIShader::GetWGSL(item.Path, item.Stages, item.Error))
 				{
 					item.NotFor = ShaderCompile::CompilesForVulkan(item.Path) ? "" : "OpenGL only";
 				}
@@ -477,7 +478,7 @@ namespace WebGPUTests
 	{
 		std::map<RHI::ShaderType, std::string> stages;
 		std::string error;
-		if (!ShaderCompile::GetWGSL("Resources/Shaders/" + name, stages, error) || stages.find(stage) == stages.end())
+		if (!RHIShader::GetWGSL("Resources/Shaders/" + name, stages, error) || stages.find(stage) == stages.end())
 		{
 			Log::GetLogger()->error("WebGPU window: shader '{0}': {1}", name, error.empty() ? "it has no such stage" : error);
 			return nullptr;

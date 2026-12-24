@@ -3,6 +3,8 @@
 #include "RHI/RHIDevice.h"
 
 
+#include <glm/glm.hpp>
+
 #include <array>
 #include <cstdint>
 
@@ -62,6 +64,23 @@ namespace Bindings
 		PointTransmittance = 27,   // cube array
 		LightGrid = 28,            // buffer
 		FrameBindingEnd = 29
+	};
+
+	// The Camera block, binding 0 (Include/FrameCamera.glslh). A view that isn't the main one (the water's reflection, a render
+	// texture's camera) writes no motion and no view models: its previous view-projection is this frame's, the last two zero
+	struct CameraBlock
+	{
+		glm::mat4 ViewProjection = glm::mat4(1.0f), PreviousViewProjection = glm::mat4(1.0f);
+		glm::vec4 Position = glm::vec4(0.0f);
+		glm::mat4 ViewModelViewProjection = glm::mat4(0.0f), PreviousViewModelViewProjection = glm::mat4(0.0f);
+
+		static CameraBlock OfView(const glm::mat4& viewProjection, const glm::vec3& position)
+		{
+			CameraBlock block;
+			block.ViewProjection = block.PreviousViewProjection = viewProjection;
+			block.Position = glm::vec4(position, 1.0f);
+			return block;
+		}
 	};
 
 	// The material set's maps, in the order of Material::Map

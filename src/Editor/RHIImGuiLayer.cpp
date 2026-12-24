@@ -51,7 +51,6 @@ void RHIImGuiLayer::OnAttach()
 	ImGuiIO& io = ImGui::GetIO();
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;       // Enable Keyboard Controls
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;           // Enable Docking
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;         // Enable Multi-Viewport / Platform Windows
 
 	// The platform's and the renderer's backends (ImGui draws in the window's back buffer, in the renderer's render pass
 	// there: Renderer::CompositePass)
@@ -64,6 +63,11 @@ void RHIImGuiLayer::OnAttach()
 	else
 	{
 		device->SetImGuiRenderer(m_Renderer.get());
+		// Windows outside the main one (multi-viewport), where the renderer can draw them (not on WebGPU)
+		if (io.BackendFlags & ImGuiBackendFlags_RendererHasViewports)
+		{
+			io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+		}
 	}
 
 	// Setup Dear ImGui style

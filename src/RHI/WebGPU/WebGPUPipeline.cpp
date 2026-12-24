@@ -2,6 +2,7 @@
 
 #include "Core/Log.h"
 
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -84,6 +85,30 @@ namespace RHI::WebGPU
 		return true;
 	}
 
+	// Whether a shader only loads texels of a texture (or asks for its size), never samples it: its name is given to those
+	// functions alone
+	static bool OnlyLoads(std::string_view wgsl, std::string_view name)
+	{
+		auto inName = [](char c) { return std::isalnum((unsigned char)c) || c == '_'; };
+		for (size_t at = wgsl.find(name); at != std::string_view::npos; at = wgsl.find(name, at + 1))
+		{
+			const bool whole = at > 0 && !inName(wgsl[at - 1]) && at + name.size() < wgsl.size() && !inName(wgsl[at + name.size()]);
+			const std::string_view before = wgsl.substr(0, at);
+			const size_t last = before.find_last_not_of(" \n\r\t");
+			if (!whole || last == std::string_view::npos || (before[last] == '>' || before.substr(0, last + 1).ends_with("var")))
+			{
+				continue;   // (another name, or its declaration: "var name", "var<...> name")
+			}
+			const std::string_view call = before.substr(0, last + 1);
+			if (!call.ends_with("textureLoad(") && !call.ends_with("textureDimensions(") && !call.ends_with("textureNumLevels(") &&
+				!call.ends_with("textureNumLayers(") && !call.ends_with("textureNumSamples("))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
 	bool WebGPUShader::Create(WebGPUDevice& device, std::string_view wgsl)
 	{
 		const wgpu::ShaderStage stage = m_Desc.ShaderType == ShaderType::Vertex ? wgpu::ShaderStage::Vertex :
@@ -109,6 +134,16 @@ namespace RHI::WebGPU
 				std::string_view type = text.substr(text.find_first_not_of(" \n\r\t", colon + 1));
 				type = type.substr(0, type.find_last_not_of(" \n\r\t") + 1);
 				good = result.Group < MaxBindingLayouts && ParseBinding(space, type, result.Entry);
+				if (good && result.Entry.texture.sampleType == wgpu::TextureSampleType::Float)
+				{
+					// Texels only loaded: a depth texture or 32-bit floats do as well, which WebGPU doesn't filter
+					const size_t name = text.find_first_not_of(" \n\r\t", text[var + 3] == '<' ? text.find('>', var) + 1 : var + 3);
+					const std::string_view named = text.substr(name, colon - name);
+					if (OnlyLoads(wgsl, named.substr(0, named.find_last_not_of(" \n\r\t") + 1)))
+					{
+						result.Entry.texture.sampleType = wgpu::TextureSampleType::UnfilterableFloat;
+					}
+				}
 			}
 			if (!good)
 			{
@@ -270,6 +305,10 @@ namespace RHI::WebGPU
 				}
 				auto [it, added] = entries[binding.Group].emplace(binding.Entry.binding, binding.Entry);
 				it->second.visibility |= binding.Entry.visibility;
+				if (binding.Entry.texture.sampleType == wgpu::TextureSampleType::Float)
+				{
+					it->second.texture.sampleType = wgpu::TextureSampleType::Float;   // (one stage loads it, the other samples it)
+				}
 			}
 		}
 

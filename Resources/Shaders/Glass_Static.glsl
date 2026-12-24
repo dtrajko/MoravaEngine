@@ -56,6 +56,8 @@ void main()
 #version 450 core
 #extension GL_EXT_samplerless_texture_functions : require // texelFetch, textureSize of a texture without a sampler
 
+#include "Include/SceneDepth.glslh"
+
 #include "Include/PBRCommon.glslh"
 #include "Include/NormalMap.glslh"
 #include "Include/Haze.glslh"
@@ -153,7 +155,7 @@ void main()
 		{
 			// How far behind the glass the scene is at this pixel (its depth, unprojected), at least past the glass
 			mat4 inverseViewProjection = inverse(v_ViewProjection);
-			float sceneDepth = texture(sampler2D(u_SceneDepth, s_NearestClamp), screenUV).r;
+			float sceneDepth = DEPTH_AT(u_SceneDepth, screenUV);
 			vec4 behindPoint = inverseViewProjection * vec4(screenUV * 2.0 - 1.0, sceneDepth, 1.0);
 			float behindDistance = sceneDepth < 1.0 ? length(behindPoint.xyz / behindPoint.w - Input.WorldPosition) : 20.0; // the sky: far
 			float travel = max(behindDistance - u_Glass.Thickness, 0.0);
@@ -174,7 +176,7 @@ void main()
 	// behind the glass): the screen has it at that pixel, but in front of the ray's path, not on it (a character
 	// standing before a glass block, its image would show inside the block)
 	bool seenThrough = all(greaterThanEqual(refractedUV, vec2(0.0))) && all(lessThanEqual(refractedUV, vec2(1.0)));
-	float refractedDepth = seenThrough ? texture(sampler2D(u_SceneDepth, s_NearestClamp), refractedUV).r : 0.0;
+	float refractedDepth = seenThrough ? DEPTH_AT(u_SceneDepth, refractedUV) : 0.0;
 	seenThrough = seenThrough && refractedDepth >= gl_FragCoord.z;
 	if (seenThrough && rayTravel > 0.0 && refractedDepth < 1.0)
 	{

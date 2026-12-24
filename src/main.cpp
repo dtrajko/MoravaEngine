@@ -12,6 +12,7 @@
 #include "Assets/TextureCook.h"
 #include "Editor/Editor.h"
 #include "Editor/WebGPUTests.h"
+#include "Platform/RHI/RHIContext.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
 #endif
@@ -76,6 +77,10 @@ int main(int argc, char** argv)
 	Application::Get()->SetClient(std::make_unique<EditorApplication>());
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
 #if defined(GRAPHICS_API_VULKAN)
+	if (!RHIContext::SelectGraphicsAPI(options)) // --rhi
+	{
+		return 1;
+	}
 	// View > Vulkan Validation off: as --no-validation (the command line's --validation or --no-validation wins)
 	if (!Editor::ReadValidationSetting())
 	{

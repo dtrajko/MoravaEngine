@@ -111,7 +111,7 @@ namespace RHI
 		virtual void Present() = 0;
 	};
 
-	// ---- Dear ImGui (each backend brings ImGui's own backends for its API: Vulkan, WebGPU, DirectX 12)
+	// ---- Dear ImGui (Vulkan: ImGui's own backend for it; WebGPU: drawn through the RHI, Editor/RHIImGuiRenderer)
 
 	// How ImGui shows an image (ImGuiRenderer::GetTextureId): its channels as they are, without its alpha (opaque), or its
 	// first channel as gray (a depth texture)
@@ -123,7 +123,7 @@ namespace RHI
 	};
 
 	// The application makes ImGui's context, builds its windows (ImGui::NewFrame ... ImGui::Render) and calls these around
-	// it; the backend brings ImGui's platform backend for the window (GLFW, made for its API) and its renderer backend
+	// it; the renderer brings ImGui's platform backend for the window (GLFW) and draws its triangles
 	class ImGuiRenderer
 	{
 	public:
@@ -139,14 +139,14 @@ namespace RHI
 		virtual void Render(CommandList* commandList) = 0;
 		// A texture's mip and array slice as ImGui's ImTextureID (0: no UI, the player). Asked for every frame it is shown: an
 		// image not asked for in more frames than are in flight is forgotten. The texture is in ShaderResource when the UI is
-		// drawn. Sampler null: linear, clamped. (NVRHI's examples: a texture pointer as the ID; a Vulkan descriptor set here)
+		// drawn. Sampler null: linear, clamped. (NVRHI's examples: a texture pointer as the ID; here a Vulkan descriptor set,
+		// or the renderer's own list of images)
 		virtual uint64_t GetTextureId(Texture* texture, Sampler* sampler = nullptr, uint32_t mipLevel = 0, uint32_t arraySlice = 0,
 			ImGuiImageChannels channels = ImGuiImageChannels::RGBA) = 0;
 	};
 
 	class Device;
-	// The device's backend's ImGui renderer (made by the application that has a user interface: only it links ImGui).
-	// Null: the backend has none
+	// The ImGui renderer for the device's backend (made by the application that has a user interface: only it links ImGui)
 	std::unique_ptr<ImGuiRenderer> CreateImGuiRenderer(Device* device);
 
 	// ---- The device

@@ -51,6 +51,7 @@ layout (binding = 8) uniform texture2D u_RayTracedView;
 layout (binding = 9) uniform texture2D u_PathTracedImage;
 // The samplers (the shared ones): the images of the viewport's size filtered and clamped, the lens dirt repeated, the
 // G-buffer and the ray-traced images texel by texel
+#include "Include/SceneDepth.glslh"
 #include "Include/Samplers.glslh"
 
 #include "Include/DrawConstants.glslh"
@@ -143,7 +144,7 @@ vec3 GBufferView(int view)
 	if (view == 3)
 	{
 		// The distance along the camera's view direction, from the depth and the projection's two depth terms
-		float depth = texture(sampler2D(u_GBufferDepth, s_NearestClamp), Input.TexCoord).r;
+		float depth = DEPTH_AT(u_GBufferDepth, Input.TexCoord);
 		float distance = u_Uniforms.DebugParams.y / (depth + u_Uniforms.DebugParams.x);
 		return depth < 1.0 ? vec3(clamp(distance / max(u_Uniforms.DebugParams.z, 0.001), 0.0, 1.0)) : vec3(1.0);
 	}

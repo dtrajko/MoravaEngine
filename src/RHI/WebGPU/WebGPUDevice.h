@@ -115,6 +115,7 @@ namespace RHI::WebGPU
 		const wgpu::Sampler& GetLinearSampler() const { return m_LinearSampler; }
 
 	private:
+		void SendMapped(WebGPUBuffer& buffer);
 		bool Has(wgpu::FeatureName feature) const { return m_Device.HasFeature(feature); }
 		void Wait(wgpu::Future future);
 
@@ -132,6 +133,8 @@ namespace RHI::WebGPU
 		wgpu::Future m_FrameDone[MaxFramesInFlight] = {};
 		uint64_t m_Submissions = 0;
 		std::multiset<uint64_t> m_ReadbacksOnTheirWay;   // by submission
+
+		std::shared_ptr<MappedBuffers> m_Mapped = std::make_shared<MappedBuffers>();   // for writing
 
 		std::vector<UploadChunkPtr> m_FreeChunks;
 		uint32_t m_NextChunkId = 1;

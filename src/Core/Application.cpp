@@ -81,6 +81,9 @@ Application* Application::Get()
 //   --clean-view            the editor's viewport without its overlays (the nav mesh, the scripts' drawings, the light and
 //                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
+//   --rhi vulkan|webgpu     the graphics API of the editor or the player: Vulkan (default), or WebGPU (Dawn; a build with
+//                           MORAVA_WEBGPU), which doesn't draw everything yet (docs/rendering/RHI_Plan.html, phase W)
+//   --webgpu-api vulkan|d3d12   what WebGPU itself runs on with --rhi webgpu (default: Vulkan, or what the computer has)
 //   --webgpu-test vulkan|d3d12   the editor runs the RHI's self-test on its WebGPU backend, which uses this API, and
 //                           exits without a window: 0 passed, 1 failed (a build with MORAVA_WEBGPU)
 //   --webgpu-shaders vulkan|d3d12   the same for the shaders: each made into WGSL and given to WebGPU
@@ -233,6 +236,14 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--pack" && hasValue)
 		{
 			commandLine.PackPath = argv[++i];
+		}
+		else if (option == "--rhi" && hasValue)
+		{
+			commandLine.GraphicsAPI = argv[++i];
+		}
+		else if (option == "--webgpu-api" && hasValue)
+		{
+			commandLine.WebGPUNativeAPI = argv[++i];
 		}
 		else if (option == "--webgpu-test" && hasValue)
 		{
@@ -450,7 +461,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		}
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
-			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window")
+			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}
@@ -721,7 +732,7 @@ void Application::LogFrameStats(std::vector<float> frameTimes, float warmup)
 #if defined(GRAPHICS_API_VULKAN)
 	// Frames in flight: the waits for the GPU outside Present (each loses part of the overlap of the CPU's next frame with
 	// the GPU's last) and the bytes written at Present; over the whole run
-	if (RendererAPI::Current() == RendererAPIType::Vulkan)
+	if (RHI::GetDevice() && RHI::GetDevice()->GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN)
 	{
 		const VulkanFrameSync::Stats sync = VulkanFrameSync::GetStats();
 		const double frames = (double)std::max<uint64_t>(sync.Frames, 1);

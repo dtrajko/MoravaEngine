@@ -13,6 +13,7 @@
 
 #include "Game/GameSettings.h"
 
+#include "Platform/RHI/RHIContext.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
 #include "Renderer/Resources/RendererAPI.h"
@@ -76,6 +77,10 @@ int main(int argc, char** argv)
 
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
 	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
+	if (!RHIContext::SelectGraphicsAPI(Application::Get()->GetCommandLine())) // --rhi
+	{
+		return 1;
+	}
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
 		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
@@ -152,9 +157,16 @@ int main(int argc, char** argv)
 		PlayerProduct::Crash(commandLine.CrashTest);
 	}
 
+	// (a pack's shaders are SPIR-V only: docs/rendering/RHI_Plan.html, W4)
+	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU)
+	{
+		PlayerProduct::ShowFatalMessage("--rhi webgpu: a packed game has no shaders for WebGPU yet. Run it from its project (--project), or without the option.");
+		return 1;
+	}
+
 	// Before a window: a machine that can't run the renderer is told so
 	std::string reason;
-	if (!VulkanSupport::Check(reason))
+	if (RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN && !VulkanSupport::Check(reason))
 	{
 		PlayerProduct::ShowFatalMessage(reason + "\n\nInstalling the latest driver for the graphics card may help.");
 		return 1;

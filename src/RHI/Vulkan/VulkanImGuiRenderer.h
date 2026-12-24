@@ -9,6 +9,8 @@ namespace RHI::Vulkan
 {
 	class VulkanDevice;
 
+	std::unique_ptr<ImGuiRenderer> CreateImGuiRenderer(Device* device);
+
 	/**
 	 * Dear ImGui on the Vulkan backend: ImGui's GLFW platform backend (made for Vulkan: its extra windows have no OpenGL
 	 * context) and its Vulkan renderer backend, which draws into the back buffer's render pass (a render pass compatible

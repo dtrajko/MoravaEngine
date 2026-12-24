@@ -14,8 +14,8 @@ const float Epsilon = 0.00001;
 const uint NumSamples = 1024;
 const float InvNumSamples = 1.0 / float(NumSamples);
 
-const int NumMipLevels = 1;
-layout(binding = 0, rgba32f) restrict writeonly uniform imageCube outputTexture[NumMipLevels];
+#include "Include/StorageCube.glslh"
+layout(binding = 0, rgba32f) restrict writeonly uniform STORAGE_CUBE outputTexture; // the mip level written
 #include "Include/Samplers.glslh" // the samplers its textures are read with
 layout(binding = 1) uniform textureCube inputTexture;
 
@@ -25,7 +25,6 @@ DRAW_CONSTANTS Uniforms
 	float Roughness;
 } u_Uniforms;
 
-#define PARAM_LEVEL     0
 #define PARAM_ROUGHNESS u_Uniforms.Roughness
 
 // Compute Van der Corput radical inverse
@@ -74,7 +73,7 @@ float ndfGGX(float cosLh, float roughness)
 
 vec3 GetCubeMapTexCoord()
 {
-    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(outputTexture[PARAM_LEVEL]));
+    vec2 st = gl_GlobalInvocationID.xy / vec2(imageSize(outputTexture).xy);
     vec2 uv = 2.0 * vec2(st.x, 1.0 - st.y) - vec2(1.0);
 
     vec3 ret;
@@ -108,7 +107,7 @@ layout(local_size_x=32, local_size_y=32, local_size_z=1) in;
 void main(void)
 {
 	// Make sure we won't write past output when computing higher mipmap levels.
-	ivec2 outputSize = imageSize(outputTexture[PARAM_LEVEL]);
+	ivec2 outputSize = imageSize(outputTexture).xy;
 	if(gl_GlobalInvocationID.x >= outputSize.x || gl_GlobalInvocationID.y >= outputSize.y) {
 		return;
 	}
@@ -160,5 +159,5 @@ void main(void)
 	}
 	color /= weight;
 
-	imageStore(outputTexture[PARAM_LEVEL], ivec3(gl_GlobalInvocationID), vec4(color, 1.0));
+	imageStore(outputTexture, ivec3(gl_GlobalInvocationID), vec4(color, 1.0));
 }

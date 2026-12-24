@@ -121,6 +121,8 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--scene <file or name>` | Opens this scene instead of the project's start scene. A name (without `.mscene`, or with a subfolder: `Levels/Level1`) is looked for in the project's folder and its `Scenes` folder, without `--project` in the repository's `Scenes` folder (`--scene Old_Stove_Corner`). The log says what a name became, or where it looked |
 | `--debug-view <n>` | Starts with entry n of the Environment panel's Debug View list (0 Off, 7 Diffuse Surface Shading, 8 Probe Irradiance Only, 10 Ambient Occlusion, 18 Path Traced, 24 Light Grid) |
 | `--no-ray-tracing` | Vulkan without the ray tracing extensions, as on a GPU that has none |
+| `--rhi vulkan\|webgpu` | The graphics API: Vulkan (default), or WebGPU (a build with `MORAVA_WEBGPU`; docs/rendering/RHI_Plan.html, W1.4). The summary then counts WebGPU's messages too. To compare the two, give Vulkan `--no-ray-tracing` |
+| `--webgpu-api vulkan\|d3d12` | What WebGPU runs on. With `d3d12` the window appears about 11 s before the first frame (the pipelines are compiled): `-CaptureAfter 17` |
 | `--frames-in-flight 1\|2` | Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU after each frame, as before 2026-11-14 (to compare). With `--frame-stats`, the log adds the waits for the GPU outside Present: one a frame means something in the frame loses the overlap |
 | `--fps-limit <n>` | The player: a frame rate limit for this run (0: none), whatever the player chose. With `--frame-stats` the CPU stages show *Frame rate limit (waits)* |
 | `--on-battery` | The player acts as if the computer ran on its battery: the battery frame rate limit applies (the project's, 60 by default), to check it on a desktop |
@@ -301,7 +303,7 @@ The renderer talks to the RHI only (docs/rendering/RHI_Plan.html, R4.4c). This l
 preprocessor finds them without the precompiled header (that one brings Vulkan to every file, for the frames in
 flight shim), and fails on a Vulkan header among them (`vulkan/`, the Vulkan Memory Allocator, `RHI/Vulkan/`,
 `Platform/Vulkan/`) or a Vulkan call, type or constant in the file's own code (comments left out). Without arguments
-it checks all of `src/Renderer` (its `Resources` too, but for `RendererContext`), `src/Platform/RHI`, the scene's files in `src/Scene` and the editor's layers in `src/Editor` (155 files, one on
+it checks all of `src/Renderer` (its `Resources` too), `src/Platform/RHI`, the scene's files in `src/Scene` and the editor's layers in `src/Editor` (161 files, one on
 each processor); the CI's Linux GCC Vulkan job runs it.
 
 ```bash

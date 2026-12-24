@@ -13,10 +13,14 @@
 #include "Platform/OpenGL/OpenGLContext.h"
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-#include "Platform/Vulkan/VulkanContext.h"
+#include "Platform/RHI/RHIContext.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 #include "Platform/DX11/DX11Context.h"
+#endif
+
+#if defined(GRAPHICS_API_VULKAN)
+Ref<RendererContext> CreateVulkanContext(Window* window); // (Platform/Vulkan/VulkanContext.cpp)
 #endif
 
 Ref<RendererContext> RendererContext::Create(Window* window)
@@ -28,7 +32,8 @@ Ref<RendererContext> RendererContext::Create(Window* window)
 		case RendererAPIType::OpenGL:  return Ref<OpenGLContext>::Create(window);
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan:  return Ref<VulkanContext>::Create(window);
+		case RendererAPIType::Vulkan: // (the RHI's: on the API chosen with --rhi)
+			return RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN ? CreateVulkanContext(window) : Ref<RendererContext>(Ref<RHIContext>::Create(window));
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:    return Ref<DX11Context>::Create(window);

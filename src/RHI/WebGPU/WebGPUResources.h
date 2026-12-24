@@ -6,6 +6,7 @@
 
 #include <map>
 #include <memory>
+#include <set>
 #include <tuple>
 #include <vector>
 
@@ -15,7 +16,8 @@
  * GPU still uses, so a released resource goes at once (Vulkan's garbage collection isn't needed).
  *
  * What the CPU reads or writes: WebGPU maps a buffer only for a while and a browser can't wait for it, so a CpuAccess
- * buffer has a copy in the CPU's memory. Written: sent to the GPU's buffer by UnmapBuffer. Read: every command list that
+ * buffer has a copy in the CPU's memory. Written: sent to the GPU's buffer by UnmapBuffer, and while it stays mapped before
+ * every submission (what changed). Read: every command list that
  * writes the buffer copies it out at its end, and the copy arrives some frames later (or MapBuffer waits for it, on the
  * desktop only).
  */
@@ -30,10 +32,14 @@ namespace RHI::WebGPU
 	inline bool HasDepth(Format format) { return GetFormatInfo(format).HasDepth; }
 	inline bool HasStencil(Format format) { return GetFormatInfo(format).HasStencil; }
 
+	class WebGPUBuffer;
+	using MappedBuffers = std::set<WebGPUBuffer*>;
+
 	class WebGPUBuffer final : public Buffer
 	{
 	public:
 		explicit WebGPUBuffer(const BufferDesc& desc) : m_Desc(desc) {}
+		~WebGPUBuffer() override;
 		bool Create(WebGPUDevice& device, wgpu::BufferUsage moreUsage = wgpu::BufferUsage::None);
 
 		const BufferDesc& GetDesc() const override { return m_Desc; }
@@ -43,6 +49,8 @@ namespace RHI::WebGPU
 		uint64_t GetSize() const { return m_Size; }
 
 		std::vector<uint8_t> Shadow;        // (CpuAccess::Read or Write) the CPU's copy
+		std::vector<uint8_t> Sent;          // (Write, mapped during a submission) what the GPU's has of it: only what differs is sent
+		std::weak_ptr<MappedBuffers> MappedIn;   // the device's list it is in while it is mapped for writing
 		uint32_t PendingReadbacks = 0;      // copies recorded or on their way
 		wgpu::Future LastReadback = {};     // the newest one submitted
 

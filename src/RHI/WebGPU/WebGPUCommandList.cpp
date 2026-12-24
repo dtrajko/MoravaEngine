@@ -377,6 +377,10 @@ namespace RHI::WebGPU
 		if (native->GetDesc().CpuAccess == CpuAccess::Write)
 		{
 			memcpy(native->Shadow.data() + destOffsetBytes, data, byteSize);   // (or the next UnmapBuffer would undo it)
+			if (!native->Sent.empty())
+			{
+				memcpy(native->Sent.data() + destOffsetBytes, data, byteSize);
+			}
 		}
 		MarkForReadback(buffer);
 	}

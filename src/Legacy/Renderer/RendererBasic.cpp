@@ -12,6 +12,7 @@
 #include <GL/glew.h>
 #endif
 #if defined(GRAPHICS_API_VULKAN)
+#include "Platform/RHI/RHIContext.h"
 #include "Platform/Vulkan/VulkanRendererBasic.h"
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
@@ -71,7 +72,9 @@ void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 		case RendererAPIType::OpenGL: rendererName = OpenGLRendererBasic::RendererName(); break;
 #endif
 #if defined(GRAPHICS_API_VULKAN)
-		case RendererAPIType::Vulkan: rendererName = VulkanRendererBasic::RendererName(); break;
+		case RendererAPIType::Vulkan:
+			rendererName = RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU ? "WebGPU" : VulkanRendererBasic::RendererName();
+			break;
 #endif
 #if defined(GRAPHICS_API_DIRECTX11)
 		case RendererAPIType::DX11:   rendererName = DX11RendererBasic::RendererName(); break;
@@ -93,8 +96,24 @@ void RendererBasic::AppendRendererInfo(WindowSpecification& windowSpecification)
 
 // OpenGL asks for a 3.3 core context and gets the driver's newest (the shaders need 4.3 to 4.6), so its version is the
 // context's: "OpenGL" in the title becomes "OpenGL 4.6". Vulkan and DirectX 11 name the version they ask for, and run at.
+// WebGPU runs on another API, known once the device is made: "WebGPU on Vulkan".
 void RendererBasic::AppendContextVersion(Window* window)
 {
+#if defined(GRAPHICS_API_VULKAN)
+	const RHI::Device* device = RendererAPI::Current() == RendererAPIType::Vulkan ? RHI::GetDevice() : nullptr;
+	if (device && device->GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU)
+	{
+		std::string title = window->GetTitle();
+		const std::string name = "Renderer: WebGPU";
+		const size_t at = title.find(name + "]");
+		if (at != std::string::npos)
+		{
+			title.insert(at + name.size(), " on " + device->GetDeviceInfo().NativeAPI);
+			window->SetTitle(title);
+		}
+		return;
+	}
+#endif
 #if defined(GRAPHICS_API_OPENGL)
 	if (RendererAPI::Current() != RendererAPIType::OpenGL)
 	{

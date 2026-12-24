@@ -71,7 +71,7 @@ void TextureViews::CreateView(View& view)
 	WriteUniformBuffer(view.NoShadowsBuffer, zeros.data(), ShadowsBlockSize);
 	for (View::Slot& slot : view.Slots)
 	{
-		CreateUniformBuffer(slot.CameraBuffer, 2 * sizeof(glm::mat4)); // the Camera block: view-projection, previous view-projection
+		CreateUniformBuffer(slot.CameraBuffer, sizeof(Bindings::CameraBlock));
 		// The skybox's own camera (the skybox shader's buffer is the main view's); its set: Update
 		CreateUniformBuffer(slot.SceneDataBuffer, sizeof(SceneDataGPU));
 		CreateUniformBuffer(slot.SkyboxCameraBuffer, 2 * sizeof(glm::mat4)); // view-projection, its inverse
@@ -225,9 +225,8 @@ void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 		view.Draw.Position = camera.GetPosition();
 		view.Draw.CutTerrain = lens.CutTerrain;
 
-		// The view writes no motion: its previous view-projection is this frame's
-		const glm::mat4 cameraMatrices[2] = { view.Draw.ViewProjection, view.Draw.ViewProjection };
-		WriteUniformBuffer(slot.CameraBuffer, cameraMatrices, sizeof(cameraMatrices));
+		const Bindings::CameraBlock cameraBlock = Bindings::CameraBlock::OfView(view.Draw.ViewProjection, view.Draw.Position);
+		WriteUniformBuffer(slot.CameraBuffer, &cameraBlock, sizeof(cameraBlock));
 		const glm::mat4 skyboxMatrices[2] = { view.Draw.ViewProjection, glm::inverse(view.Draw.ViewProjection) };
 		WriteUniformBuffer(slot.SkyboxCameraBuffer, skyboxMatrices, sizeof(skyboxMatrices));
 		SceneDataGPU sceneData;

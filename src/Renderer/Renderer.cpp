@@ -793,17 +793,11 @@ static uint64_t s_LightsVersion = 0;
 // The per-frame set's constant buffers (set 0, Include/FrameSet.glslh), the renderer's own: written once a frame through the
 // frame's command list (buffers the CPU writes: their new contents land when no frame in flight reads them any more, before
 // this frame is submitted)
-struct FrameCameraUB // binding 0: Camera (the vertex stage), Include/FrameCamera.glslh
-{
-	glm::mat4 ViewProjection, PreviousViewProjection;
-	glm::vec4 Position;
-	glm::mat4 ViewModelViewProjection, PreviousViewModelViewProjection;
-};
 static constexpr size_t ShadowsUBSize = 704; // binding 7: Shadows (WriteShadowUniforms)
 struct FrameConstantBuffers
 {
 	RHI::BufferHandle Camera, SceneData, Lights, Shadows, ProbeVolume;
-	RHI::BufferHandle SkyboxCamera, GridCamera; // the skybox's and the editor grid's Camera blocks (their own set 0)
+	RHI::BufferHandle ViewCamera; // the skybox's and the editor grid's Camera block (in their own set 0)
 };
 // The skybox's and the grid's Camera block: the view-projection and its inverse
 struct ViewCameraUB
@@ -831,13 +825,12 @@ static RHI::BufferHandle CreateFrameConstantBuffer(size_t size, const char* name
 
 static void CreateFrameConstantBuffers()
 {
-	s_FrameConstants.Camera = CreateFrameConstantBuffer(sizeof(FrameCameraUB), "Frame camera");
+	s_FrameConstants.Camera = CreateFrameConstantBuffer(sizeof(Bindings::CameraBlock), "Frame camera");
 	s_FrameConstants.SceneData = CreateFrameConstantBuffer(sizeof(SceneDataGPU), "Frame scene data");
 	s_FrameConstants.Lights = CreateFrameConstantBuffer(sizeof(LightsGPU::LightsUB), "Frame lights");
 	s_FrameConstants.Shadows = CreateFrameConstantBuffer(ShadowsUBSize, "Frame shadows");
 	s_FrameConstants.ProbeVolume = CreateFrameConstantBuffer(sizeof(Probes::ProbeVolumeUB), "Frame probe volume");
-	s_FrameConstants.SkyboxCamera = CreateFrameConstantBuffer(sizeof(ViewCameraUB), "Skybox camera");
-	s_FrameConstants.GridCamera = CreateFrameConstantBuffer(sizeof(ViewCameraUB), "Grid camera");
+	s_FrameConstants.ViewCamera = CreateFrameConstantBuffer(sizeof(ViewCameraUB), "Skybox and grid camera");
 }
 
 static void WriteFrameConstants(const RHI::BufferHandle& buffer, const void* data, size_t size)
@@ -992,9 +985,18 @@ static void UpdateFrameUniforms()
 	s_PreviousViewModelViewProjection = viewModelViewProjection;
 	s_HasPreviousViewProjection = true;
 	// Then where the camera is (the foliage's impostor cards turn to it in the vertex stage: Include/MeshInstance.glslh)
-	const FrameCameraUB cameraBlock = { cameraMatrices[0], cameraMatrices[1], glm::vec4(camera.GetPosition(), 1.0f), viewModelViewProjection,
-		previousViewModelViewProjection };
+	Bindings::CameraBlock cameraBlock;
+	cameraBlock.ViewProjection = cameraMatrices[0];
+	cameraBlock.PreviousViewProjection = cameraMatrices[1];
+	cameraBlock.Position = glm::vec4(camera.GetPosition(), 1.0f);
+	cameraBlock.ViewModelViewProjection = viewModelViewProjection;
+	cameraBlock.PreviousViewModelViewProjection = previousViewModelViewProjection;
 	WriteFrameConstants(s_FrameConstants.Camera, &cameraBlock, sizeof(cameraBlock));
+
+	// The skybox's and the grid's Camera block (Skybox.glsl, Grid.glsl): without the jitter. Written here, not where they are
+	// drawn: a command list writes no buffers inside a render pass
+	const ViewCameraUB viewCamera = { viewProjection, glm::inverse(viewProjection) };
+	WriteFrameConstants(s_FrameConstants.ViewCamera, &viewCamera, sizeof(viewCamera));
 
 	// binding 1: SceneData (fragment stage), see SceneDataGPU: with the water, the light under it (the
 	// water volume stays off: in the scene pass the water's full-screen pass adds it, see Water)
@@ -3144,17 +3146,11 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 	s_Probes.RecordBlend(s_FrameList.Get());
 }
 
-// The main view's skybox, in the scene pass: the camera into Skybox.glsl's Camera block, and the unfiltered environment map
+// The main view's skybox, in the scene pass: its camera (s_FrameConstants.ViewCamera), and the unfiltered environment map
 // (sharp at Skybox LOD 0, blurred at higher LODs: sampled from its mip chain; the prefiltered map, envFiltered, is for the
 // PBR reflections and always slightly blurred)
 void Renderer::RenderSkybox(PassHelpers::DrawState& state)
 {
-	// Skybox.glsl's Camera block (u_ViewProjectionMatrix, u_InverseViewProjection)
-	ViewCameraUB skyboxCamera;
-	skyboxCamera.ViewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
-	skyboxCamera.InverseViewProjection = glm::inverse(skyboxCamera.ViewProjection);
-	WriteFrameConstants(s_FrameConstants.SkyboxCamera, &skyboxCamera, sizeof(skyboxCamera));
-
 	Ref<TextureCube> envUnfilteredCubemap = s_Data.envUnfiltered;
 	Ref<VertexBuffer> vertices = s_Data.SkyboxCube->m_VertexBuffer;
 	Ref<IndexBuffer> indices = s_Data.SkyboxCube->m_IndexBuffer;
@@ -3165,7 +3161,7 @@ void Renderer::RenderSkybox(PassHelpers::DrawState& state)
 	RHI::Texture* cube = envUnfilteredCubemap->GetRHITexture();
 	if (!s_Data.SkyboxSet || s_Data.SkyboxSetCube != cube)
 	{
-		s_Data.SkyboxSet = s_ScenePass.CreateSkyboxSet(s_FrameConstants.SkyboxCamera.Get(), cube);
+		s_Data.SkyboxSet = s_ScenePass.CreateSkyboxSet(s_FrameConstants.ViewCamera.Get(), cube);
 		s_Data.SkyboxSetCube = cube;
 	}
 	s_ScenePass.DrawSkybox(state, s_Data.SkyboxSet.Get(), vertices->GetRHIBuffer(), indices->GetRHIBuffer(), s_Data.SkyboxCube->m_IndexCount,
@@ -3728,17 +3724,11 @@ void Renderer::GeometryPass()
 // Editor grid on the ground plane (y = 0), 32 x 32 units, like RenderHazelGrid in SceneHazelEnvMap: in the scene pass
 void Renderer::RenderGrid(PassHelpers::DrawState& state)
 {
-	// Its Camera block (set 0, binding 0)
-	ViewCameraUB camera;
-	camera.ViewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
-	camera.InverseViewProjection = glm::inverse(camera.ViewProjection);
-	WriteFrameConstants(s_FrameConstants.GridCamera, &camera, sizeof(camera));
-
 	// The quad spans -1..1 in XY at z = 0.1: lay it on the ground plane (rotated into XZ, lifted back to y = 0) and scale it to 32 x 32
 	glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.1f, 0.0f)) *
 		glm::scale(glm::mat4(1.0f), glm::vec3(16.0f, 1.0f, 16.0f)) *
 		glm::rotate(glm::mat4(1.0f), glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-	s_ScenePass.DrawGrid(state, s_FrameConstants.GridCamera.Get(), transform, s_ViewOptions.GridScale, s_ViewOptions.GridSize);
+	s_ScenePass.DrawGrid(state, s_FrameConstants.ViewCamera.Get(), transform, s_ViewOptions.GridScale, s_ViewOptions.GridSize);
 }
 
 static uint32_t BloomLevelSize(uint32_t viewportSize, uint32_t level)
@@ -4492,9 +4482,13 @@ void Renderer::CompositePass()
 	RHI::Texture* image = s_ViewportCompositeFramebuffer->GetRHIColorTexture();
 	RHI::GraphicsPipeline* pipeline = swapchain ? GetPresentPipeline(swapchain->GetDesc().BackBufferFormat) : nullptr;
 	RHI::BindingSet* bindings = pipeline ? GetPresentBindingSet(image) : nullptr;
-	if (swapchain && bindings)
+	RHI::Texture* backBuffer = swapchain ? swapchain->GetBackBuffer(swapchain->GetCurrentBackBufferIndex()) : nullptr;
+	if (!backBuffer)
 	{
-		RHI::Texture* backBuffer = swapchain->GetBackBuffer(swapchain->GetCurrentBackBufferIndex());
+		RecordUserInterface(nullptr); // (WebGPU's window has none for this frame: the user interface's frame ends undrawn)
+	}
+	else if (bindings)
+	{
 		const uint32_t width = swapchain->GetDesc().BackBufferWidth;
 		const uint32_t height = swapchain->GetDesc().BackBufferHeight;
 		// (No pipeline statistics query here: as before, the user interface's draws aren't counted)
@@ -4542,7 +4536,7 @@ void Renderer::CompositePass()
 
 // The window's user interface (SetUserInterface), recorded by its owner into the frame's command list, in the window's
 // render pass, after the composite of the scene (ImGui sets its own viewport and scissor). Without one the window shows
-// only the scene.
+// only the scene. Null: nothing to draw into this frame, the owner only ends its own.
 void Renderer::RecordUserInterface(RHI::CommandList* commandList)
 {
 	if (s_RecordUserInterface)
@@ -4555,14 +4549,15 @@ void Renderer::RecordUserInterface(RHI::CommandList* commandList)
 static void RecordEmptyFrame()
 {
 	RHI::Swapchain* swapchain = RHI::GetDevice()->GetSwapchain();
-	if (!swapchain)
+	RHI::Texture* backBuffer = swapchain ? swapchain->GetBackBuffer(swapchain->GetCurrentBackBufferIndex()) : nullptr;
+	if (!backBuffer)
 	{
 		return;
 	}
 	s_FrameList->Open();
 	RHI::RenderPassDesc renderPass;
 	RHI::RenderPassDesc::ColorTarget target;
-	target.Attachment.Texture = swapchain->GetBackBuffer(swapchain->GetCurrentBackBufferIndex());
+	target.Attachment.Texture = backBuffer;
 	target.ClearColor = RHI::Color(0.1f, 0.1f, 0.1f, 1.0f);
 	renderPass.ColorTargets.push_back(target);
 	renderPass.DebugName = "Window (no scene)";
