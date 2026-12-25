@@ -2,6 +2,7 @@
 #include "Assets/AssetFiles.h"
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
@@ -11,7 +12,6 @@
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <sstream>
 #include <system_error>
@@ -558,14 +558,7 @@ bool AnimatorController::Load(const std::string& filepath, AnimatorController& c
 
 bool AnimatorController::Save(const std::string& filepath, std::string& error) const
 {
-	std::ofstream file(std::filesystem::u8path(filepath));
-	if (!file)
-	{
-		error = "'" + filepath + "' can't be written";
-		return false;
-	}
-	file << ToText();
-	return true;
+	return SafeFile::Write(std::filesystem::u8path(filepath), ToText(), SafeFile::Format::Text, error);
 }
 
 namespace AnimatorControllerLibrary

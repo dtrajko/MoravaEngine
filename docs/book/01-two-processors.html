@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>1. Two processors: the CPU, the GPU and their memory</title>
+<title>1. Two processors: the CPU, the GPU and the memory in between them</title>
 <link rel="stylesheet" href="book.css">
 </head>
 <body>
 <main>
 <div class="kicker">Part I · Chapter 1</div>
-<h1>Two processors: the CPU, the GPU and their memory</h1>
+<h1>Two processors: the CPU, the GPU and the memory in between them</h1>
 <p class="lede">A game runs on two computers in one box. Most of graphics programming is about the road between them.</p>
 <p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code> and W3.1
   (December 24, 2026).</p>
@@ -55,7 +55,8 @@ CPU can't simply call it like a function. This chapter is about those two facts.
 </svg>
 </div>
 <figcaption>A desktop computer with a graphics card. The numbers are for a GeForce RTX 3070 Ti, the card most of this book's
-measurements were made on. The road between the processors is about 19 times narrower than the GPU's road to its own memory.</figcaption>
+measurements were made on. The road between the processors is about 19 times narrower than the GPU's road to its own memory. This is how
+the parts are wired; <a href="#in-between">further down</a> is the path the data takes.</figcaption>
 </figure>
 
 <h3 id="latency-throughput">Latency and throughput</h3>
@@ -120,6 +121,64 @@ ready when the waiter lets go of the paper. Three things follow, and each has a 
   <li><b>An answer comes back late.</b> Asking "how many pixels were visible?" and waiting for the answer stops the CPU until the
     GPU has caught up (chapter 11).</li>
 </ul>
+
+<h3 id="in-between">The memory in between</h3>
+<p>What does "hands the list over" mean? The two processors don't talk to each other directly, or hardly ever. They leave things for each
+other in memory. Put in a row, the parts look like this:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-label="In a row: the CPU, main memory, video memory, the GPU. Data goes from one to the next. The CPU can also write into video memory, and the GPU fetches commands from main memory and writes the fence there. Only two signals go directly between the processors: the doorbell and the interrupt.">
+  <text class="small" x="390" y="16" text-anchor="middle">PCI Express</text>
+  <path class="arrow" stroke-dasharray="2 5" d="M390 24 V326"/>
+  <rect class="node" x="10" y="90" width="110" height="110" rx="6"/>
+  <text class="title" x="65" y="150" text-anchor="middle">CPU</text>
+  <rect class="node" x="190" y="90" width="160" height="110" rx="6"/>
+  <text class="title" x="270" y="116" text-anchor="middle">Main memory (RAM)</text>
+  <text class="small" x="270" y="140" text-anchor="middle">commands</text>
+  <text class="small" x="270" y="159" text-anchor="middle">data to be copied</text>
+  <text class="small" x="270" y="178" text-anchor="middle">fence, results</text>
+  <rect class="gpu" x="430" y="90" width="160" height="110" rx="6"/>
+  <text class="title" x="510" y="116" text-anchor="middle">Video memory (VRAM)</text>
+  <text class="small" x="510" y="140" text-anchor="middle">meshes, textures</text>
+  <text class="small" x="510" y="159" text-anchor="middle">the images drawn into</text>
+  <text class="small" x="510" y="178" text-anchor="middle">small data of each frame</text>
+  <rect class="gpu" x="650" y="90" width="100" height="110" rx="6"/>
+  <text class="title" x="700" y="150" text-anchor="middle">GPU</text>
+  <path class="arrow" d="M128 145 H182 M358 145 H422 M598 145 H642"/>
+  <path class="head" d="M120 145 l9 -5 v10z M190 145 l-9 -5 v10z M350 145 l9 -5 v10z M430 145 l-9 -5 v10z M590 145 l9 -5 v10z M650 145 l-9 -5 v10z"/>
+  <path class="arrow" d="M65 90 V50 H510 V82"/>
+  <path class="head" d="M510 90 l-5 -9 h10z"/>
+  <text class="small" x="225" y="42" text-anchor="middle">small data of each frame, written directly</text>
+  <path class="arrow" d="M270 208 V240 H675 V208"/>
+  <path class="head" d="M270 200 l-5 9 h10z M675 200 l-5 9 h10z"/>
+  <text class="small" x="530" y="232" text-anchor="middle">commands to the GPU, the fence's number back</text>
+  <path class="arrow" stroke-dasharray="6 4" d="M85 200 V280 H705 V208 M730 200 V315 H45 V208"/>
+  <path class="head" d="M705 200 l-5 9 h10z M45 200 l-5 9 h10z"/>
+  <text class="small" x="235" y="272" text-anchor="middle">doorbell: "there is new work"</text>
+  <text class="small" x="235" y="307" text-anchor="middle">interrupt: "wake up, it is done"</text>
+</svg>
+</div>
+<figcaption>The path of the data on a computer with a graphics card. Solid lines carry data and commands, dashed ones only a signal. With
+unified memory the two boxes in the middle are one.</figcaption>
+</figure>
+<p>A mesh or a texture takes the straight way: the CPU writes it into main memory, it is copied into video memory, and the GPU reads it
+there. The small data that is new in every frame, such as the camera, can skip a station: the CPU can write into a part of the
+video memory itself (chapter 4).</p>
+<p>The commands go through memory as well. Simplified, handing them over takes five steps:</p>
+<ol>
+  <li>The <b>driver</b> (the GPU maker's program between your code and the GPU) writes the commands into memory that the GPU can
+    read.</li>
+  <li>It adds a small entry to a queue, which is also in memory: the next commands are at this address.</li>
+  <li>It rings the <b>doorbell</b>: it writes one number to a special address, usually one that belongs to the graphics card.</li>
+  <li>The GPU wakes up, fetches the commands by itself and carries them out.</li>
+  <li>When it is done, it writes a number into memory, the <b>fence</b> (chapter 10). The CPU can look at it whenever it likes. If it
+    went to sleep to wait for that number, an <b>interrupt</b>, a signal that makes the CPU stop and look, wakes it up.</li>
+</ol>
+<p>In the restaurant, the kitchen's rail is the memory, and the waiter's bell is the doorbell. The bell doesn't say what to cook. It only
+says that there is something new on the rail.</p>
+<p>So <b>everything big goes through memory, and only two tiny signals go from one processor to the other</b>. Where exactly the queue and
+the commands lie is up to the driver, and it differs from GPU to GPU. Your program doesn't see these steps. It calls one function,
+and we'll meet it below.</p>
 </section>
 
 <section>
@@ -181,7 +240,7 @@ command:</p>
 <p>Shaders for vertices and pixels work the same way: you write the program for one, and the GPU runs it for thousands at a time.</p>
 
 <h3 id="submit">Handing the work over</h3>
-<p>At the end of a frame the engine submits its command list. The comment above the call says what matters:</p>
+<p>At the end of a frame the engine submits its command list. The five steps from above are behind this one call. The comment above it says what matters:</p>
 <pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">// No CPU waiting: the GPU runs it after the work submitted before it; what it used is freed once it is done
 const VkResult result = vkQueueSubmit(m_Queue, 1, &amp;submitInfo, VK_NULL_HANDLE);</pre>
 <p>Each submission gets a number: 1, 2, 3 and so on. The GPU reports the last number it has finished, and the CPU can look at that
@@ -278,6 +337,9 @@ same time. This once cost the racing game nearly half of its frame rate. Chapter
   <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/introduction.html">CUDA Programming Guide: Introduction</a> (NVIDIA): what CPUs and GPUs are each designed for.</li>
   <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">CUDA Programming Guide: Programming Model</a> (NVIDIA): host and device memory, warps of 32 threads, divergence.</li>
   <li><a href="https://developer.nvidia.com/content/life-triangle-nvidias-logical-pipeline">Life of a Triangle: NVIDIA's Logical Pipeline</a> (NVIDIA): how commands reach the GPU, and how it switches warps instead of waiting.</li>
+  <li><a href="https://docs.kernel.org/gpu/amdgpu/ring-buffer.html">Ring Buffer</a> and <a href="https://docs.kernel.org/gpu/amdgpu/userq.html">User Mode Queues</a> (the Linux kernel's documentation of AMD's driver): the queue in memory, the doorbell, and how the GPU fetches the commands.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/display/user-mode-work-submission">User-Mode Work Submission</a> (Microsoft): doorbells on Windows, and where they can be.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows-hardware/drivers/display/native-gpu-fence-objects">Native GPU Fence Objects</a> (Microsoft): the fence's number in memory and the interrupt for a CPU that waits.</li>
   <li><a href="https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3070-3070ti/">GeForce RTX 3070 Family</a> (NVIDIA): cores, clock, memory size.</li>
   <li><a href="https://www.pugetsystems.com/parts/Video-Card/NVIDIA-GeForce-RTX-3070-Ti-8GB-Founders-Edition-14110">GeForce RTX 3070 Ti Founders Edition</a> (Puget Systems): the memory's 608 GB/s, which NVIDIA's page doesn't state.</li>
   <li><a href="https://www.synopsys.com/articles/pci-design-challenges.html">PCI Express Controller Design Challenges at 16 GT/s</a> (Synopsys): PCI Express 4.0's rate per lane and its 128b/130b encoding.</li>
@@ -289,7 +351,7 @@ same time. This once cost the racing game nearly half of its frame rate. Chapter
   <li><a href="https://developer.apple.com/documentation/metal/choosing-a-resource-storage-mode-for-apple-gpus">Choosing a Resource Storage Mode for Apple GPUs</a> (Apple): Metal's kinds of memory.</li>
   <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): buffer usages and mapping.</li>
 </ul>
-<p class="meta">Opened and checked on December 24, 2026; the Vulkan Guide's page, NVIDIA's "Life of a Triangle" and Puget Systems' page on December 25, 2026.</p>
+<p class="meta">Opened and checked on December 24, 2026; the Vulkan Guide's page, NVIDIA's "Life of a Triangle", Puget Systems' page and the pages about queues, doorbells and fences on December 25, 2026.</p>
 </section>
 
 <nav class="pages"><a href="index.html#contents">Contents</a></nav>

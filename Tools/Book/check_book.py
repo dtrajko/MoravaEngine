@@ -117,7 +117,7 @@ def main():
             line = missing_line(code_lines(plain(text)), code_lines(read(path)))
             if line is not None:
                 problems.append('%s: the excerpt of %s has changed at: %s' % (name, source, line))
-        for link in re.findall(r'href="([^"]+)"', page):
+        for link in re.findall(r'(?:href|<img src)="([^"]+)"', page):
             if re.match(r'\w+:', link):
                 continue
             file, _, anchor = link.partition('#')

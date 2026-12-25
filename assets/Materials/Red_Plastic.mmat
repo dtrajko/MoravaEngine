@@ -1,0 +1,13 @@
+Material:
+  Version: 1
+  ID: 7035086576448097139
+  Name: Red_Plastic
+  AlbedoColor: [0.75, 0.05, 0.04]
+  Metalness: 0
+  Roughness: 0.3
+  TilingFactor: 1
+  EmissiveIntensity: 1
+  MetalRoughPacked: 0
+  RadiancePrefilter: 0
+  Maps:
+    {}

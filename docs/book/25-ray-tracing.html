@@ -233,6 +233,60 @@ over when it differs:</p>
 <p>The comparison has paid off. In Old_Stove_Corner, without its water, the normal view and the path tracer differ by 8.8 of 255 on average. A house
 without a probe volume turned out far too bright inside in the normal view, because the sky lights it as if it had no walls.</p>
 
+<h3 id="film">Hollywood and the game: hours or milliseconds</h3>
+<p>In 1991 a man of liquid metal rose from a black and white hospital floor. The film was <i>Terminator 2</i>, the metal man was the T-1000, and his
+pictures were made at Industrial Light &amp; Magic. Chrome on a checkered floor is still a good test, because a perfect metal has no color
+of its own to hide behind: all it shows is its surroundings. Here is the test in our engine, drawn in three ways.</p>
+<figure>
+<img src="images/chrome-cube.jpg" width="1200" height="640" alt="Two chrome balls and a red ball on a black and white floor. The chrome shows only a sky, not the floor or the red ball">
+<figcaption>1. Without rays. The chrome reads its reflection from the environment map, a cube of photographs. It is a fine sky, but the floor and the
+red ball are missing from it. The GPU needs 2.4 ms for the whole frame.</figcaption>
+</figure>
+<figure>
+<img src="images/chrome-game.jpg" width="1200" height="640" alt="The same scene. The chrome now shows the floor and the red ball. The small chrome ball is plain gray in the large one">
+<figcaption>2. As a game draws it, with one reflection ray per pixel. 2.6 ms. Look for the shortcuts: the small chrome ball is plain gray in the large one,
+because a reflection in a reflection isn't followed, and there is some grain where the wall meets the floor.</figcaption>
+</figure>
+<figure>
+<img src="images/chrome-path.jpg" width="1200" height="640" alt="The same scene from the path tracer. The small chrome ball in the large one is chrome too, and the red ball tints the floor">
+<figcaption>3. The path tracer, 4,096 paths per pixel. About 5.3 seconds of the GPU's time. The mirrored ball is a mirror itself, and the white squares next to the red ball
+have turned a little red.</figcaption>
+</figure>
+<p>The scene is <code>Scenes/Chrome_and_Checkers.mscene</code>; the third picture is the debug view <i>Path Traced</i>. The times are from a GeForce RTX 3070 Ti,
+for a viewport of 1646 × 920 pixels, with reflections at full resolution. The third picture costs about 2,000 times as much as the second.
+Open the scene in the editor and fly around the balls: the reflections follow at once. In a film the camera's way is fixed before the frames are rendered; in a game the player holds the camera.</p>
+
+<p><b>The T-1000 was made like picture 1, with a trick towards picture 2.</b> Path tracing had been published five years earlier (Kajiya, 1986), but it was far
+too slow for a film. ILM drew with RenderMan, Pixar's renderer. Dennis Muren, who led ILM's work on the film, described it in an interview of the time:
+"Renderman allows you to make a cube of still photos and you can specify reflectivity within that cube. When you look at it you're seeing the
+reflections around you." That is the cube map of chapter 18. For things close by, Alex Seiden's "poly alloy" shader had <i>reflection planes</i>: flat cards placed in the scene,
+which the shader tested for a hit. A few rays against a few rectangles, long before there was hardware for it.</p>
+<div class="box"><b>From the making of Terminator 2</b>
+<ul>
+  <li>The hospital's floor wasn't checkered. It was white, and somebody had to put black stickers on every other tile, because the director found that creepier.</li>
+  <li>The shot in which he rises from the floor took a night to render. Whether a change of the animation had worked could be seen the next morning.</li>
+  <li>In the steel mill the cube held running film instead of photographs, so sparks fall in the background <i>and</i> in the reflections.</li>
+  <li>When he walks out of the fire, the flames in his chrome are cards with film of flames on them, a new picture for every frame.</li>
+  <li>The helicopter pilot's face, mirrored in the T-1000's head, is much larger than a real mirror of that shape would show it. It was placed closer on purpose.</li>
+  <li>To set the reflections without waiting for a render, ILM had a lighting editor that first stored each pixel's normal and position in a "geometry buffer". Our
+    renderer does much the same in every frame: the G-buffer.</li>
+  <li>It was "this huge show because it had like 50 shots", one of the makers remembers. They took about six months.</li>
+</ul></div>
+<p>By ILM's account it was the first time that a lead character of a feature film was made, at least in part, with computer graphics, and it won the Academy
+Award for the best visual effects. Two years later came Steven Spielberg's <i>Jurassic Park</i>, by the same studio, with living animals instead of metal. It won the
+award too, with fewer than 60 shots of dinosaurs made entirely in the computer.</p>
+<p><b>Film: as long as it takes.</b> A film's frame is rendered once and shown for ever. Nobody waits in front of the screen, so a
+<i>render farm</i>, hundreds or thousands of computers, can work on many frames at once. This is <b>offline rendering</b>. Faster computers didn't make the frames
+quicker, they made them richer: some frames of Pixar's <i>Coco</i> (2017) took 1,000 hours at first, and 55 in the end.
+RenderMan today traces paths too.</p>
+<p><b>Game: 8.3 milliseconds.</b> At 120 frames per second there is no more, on one computer, and nobody knows the next frame
+in advance, because the player decides it. This is <b>real-time rendering</b>. 55 hours are 24 million times 8.3 milliseconds. A game bridges that gap with a GPU, and with everything in this part of the book: light
+computed in advance (chapter 18), shadow maps (19), probes (24), one ray where a film sends hundreds, and filters that make up for the rest.</p>
+<p><b>The ideas travel in the open.</b> The film studios publish how they work, and games build on it. Paul Debevec lit artificial objects with photographs of real places
+in 1998, using a camera pointed at a mirrored ball; that is image-based lighting. Disney described its material model in 2012, after using it for nearly
+everything in <i>Wreck-It Ralph</i> except hair. A year later Epic Games showed how to compute much the same in real time, and our chapter 17
+stands on both. So the materials and the light in a game are the film's. What differs is how many samples there is time for.</p>
+
 <h3 id="switch">When rays are used</h3>
 <p>The scene for rays is built only in frames in which something traces: the probes' update, the occlusion, the reflections or a debug view. All of it hangs on
 one condition:</p>
@@ -328,8 +382,14 @@ While the camera moves, sharp reflections trail a little. The guide lists this a
   <li><a href="https://jcgt.org/published/0007/04/01/paper.pdf">Sampling the GGX Distribution of Visible Normals</a> (Heitz; Journal of Computer Graphics Techniques, 2018): how a facet is picked at random.</li>
   <li><a href="https://www.cs.princeton.edu/courses/archive/fall14/cos526/papers/kajiya86.pdf">The Rendering Equation</a> (Kajiya; SIGGRAPH 1986): the equation that path tracing solves.</li>
   <li><a href="https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing">Physically Based Rendering, 4th edition: Path Tracing</a> (Pharr, Jakob, Humphreys): paths and Russian roulette in detail.</li>
+  <li><a href="https://theasc.com/articles/terminator-2-fx">Terminator 2: Judgment Day: For FX, The Future Is Now</a> (<i>American Cinematographer</i>, December 1991): the interview with Dennis Muren, with the cube of photographs and the sparks.</li>
+  <li><a href="https://beforesandafters.com/2019/10/21/the-tech-of-terminator-2-an-oral-history/">The tech of Terminator 2 - an oral history</a> (befores &amp; afters, 2019): the makers on the reflection planes, the stickers, the night's rendering and the lighting editor.</li>
+  <li><a href="https://www.ilm.com/vfx/terminator-2-judgment-day/">Terminator 2: Judgment Day</a> and <a href="https://www.ilm.com/vfx/jurassic-park/">Jurassic Park</a> (Industrial Light &amp; Magic): the studio on its two films.</li>
+  <li><a href="https://www.foundry.com/insights/film-tv/pixar-tackled-coco-complexity">Pixar&#x27;s Lightspeed team and Coco</a> (Foundry): the hours per frame.</li>
+  <li><a href="https://renderman.pixar.com/about">About RenderMan</a> (Pixar): the renderer today.</li>
+  <li><a href="https://www.pauldebevec.com/Research/IBL/debevec-siggraph98.pdf">Rendering Synthetic Objects into Real Scenes</a> (Paul Debevec, SIGGRAPH 1998): the mirrored ball. Disney's and Epic's papers are in chapter 17's references.</li>
 </ul>
-<p class="meta">Opened and checked on December 24, 2026.</p>
+<p class="meta">Opened and checked on December 24 and 25, 2026.</p>
 </section>
 
 <nav class="pages"><a href="index.html#contents">Contents</a></nav>
