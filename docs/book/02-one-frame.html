@@ -24,10 +24,11 @@ where the camera is, describe the whole scene to the GPU, wait for it to be draw
   <tr><th>Frames per second (fps)</th><td>30</td><td>60</td><td>120</td><td>180</td><td>240</td></tr>
   <tr><th>Time for one frame</th><td>33.3 ms</td><td>16.7 ms</td><td>8.3 ms</td><td>5.6 ms</td><td>4.2 ms</td></tr>
 </table></div>
-<p>Read the second row, not the first. Work costs milliseconds, not frames per second. An effect that takes 1 ms turns 240 fps into
+<p>Focus on the second row, not the first. Work costs milliseconds, not frames per second. An effect that takes 1 ms turns 240 fps into
 194, but 60 fps only into 57. It is the same effect with the same cost.</p>
 <p>There is a second difficulty. Chapter 1 showed that the GPU works later than the CPU. So "one frame" doesn't happen at one time. While
-the CPU prepares a frame, the GPU still draws the one before, and the screen shows an even older one.</p>
+the CPU prepares a frame, the GPU still draws the one before, and the screen shows an even older one. With numbers: the CPU prepares frame 102,
+the GPU draws frame 101, and the player looks at frame 100.</p>
 </section>
 
 <section>
@@ -49,13 +50,37 @@ buffer</b>, and when it is complete the two change roles. The small set of image
 free image from it is called <b>acquiring</b>, giving it back to be shown is <b>presenting</b>.</p>
 <p>When may they change roles? If they do so while the screen is halfway down, the upper part shows the old frame and the lower part the
 new one, with a visible cut between them. That is <b>tearing</b>. With <b>VSync</b> (<i>vertical synchronization</i>) the change waits until
-the screen starts again at the top. There is no tearing, but there is a new cost. On a 60 Hz screen a frame that needs 17 ms misses its
-turn at 16.7 and is shown at 33.3.</p>
+the screen starts again at the top. There is no tearing, but there is a new cost: a frame that is a moment late has to wait for the next change.</p>
+<p>Think of a bus that leaves every 16.7 minutes. If you reach the stop after 17 minutes, you have missed it by 18 seconds, and those 18
+seconds cost you 16 minutes: the next bus leaves at 33.3. A 60 Hz screen is such a bus, with milliseconds for minutes. A frame that needs 17 ms isn't
+finished when the screen starts again at 16.7 ms, so the screen shows the old picture a second time. The new frame is ready 0.3 ms later. Then it
+waits for 16.3 ms, until the screen starts again at 33.3 ms. The player sees the old picture for twice as long, and the movement stutters, all because of 0.3 ms.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 200" role="img" aria-label="A timeline from 0 to 50 ms with the screen's refreshes at 0, 16.7, 33.3 and 50. The new frame is drawn from 0 to 17 ms and waits until 33.3. The screen shows the old picture twice and then the new one.">
+  <text x="10" y="51">GPU</text>
+  <rect class="gpu" x="90" y="32" width="218" height="30" rx="4"/><text x="199" y="51" text-anchor="middle">draws the new frame: 17 ms</text>
+  <rect x="308" y="32" width="209" height="30" rx="4" fill="none" stroke="var(--muted)" stroke-dasharray="5 4"/><text x="412" y="51" text-anchor="middle">it waits: 16.3 ms</text>
+  <text x="10" y="111">Screen</text>
+  <rect class="node" x="90" y="92" width="213" height="30" rx="4"/><text x="197" y="111" text-anchor="middle">old picture</text>
+  <rect class="node" x="303" y="92" width="214" height="30" rx="4"/><text x="410" y="111" text-anchor="middle">old picture again</text>
+  <rect class="gpu" x="517" y="92" width="213" height="30" rx="4"/><text x="623" y="111" text-anchor="middle">new frame</text>
+  <path class="arrow" d="M90 22 V146 M303 22 V146 M517 22 V146 M730 22 V146"/>
+  <text class="small" x="90" y="164" text-anchor="middle">0</text>
+  <text class="small" x="303" y="164" text-anchor="middle">16.7 ms</text>
+  <text class="small" x="517" y="164" text-anchor="middle">33.3 ms</text>
+  <text class="small" x="730" y="164" text-anchor="middle">50 ms</text>
+  <text class="small" x="410" y="188" text-anchor="middle">the lines: the screen starts again at the top, the only moments when the picture can change</text>
+</svg>
+</div>
+<figcaption>Late by 0.3 ms, shown 16.7 ms later: with VSync a picture can only change when the screen starts again.</figcaption>
+</figure>
 
 <h3 id="overlap">Two processors, one after the other or together</h3>
 <p>Suppose the CPU needs 3.4 ms for a frame and the GPU 3.75 ms. These are real numbers: the racing game on its best quality setting. The
-simplest loop submits the work, waits for the GPU, and starts over. Then the two times add up. The better loop starts the next frame on
-the CPU while the GPU draws the last one:</p>
+simplest loop submits the work, waits for the GPU, and starts over. Then the two times add up, and a frame costs the sum:
+3.4 + 3.75 = 7.15 ms. The better loop starts the next frame on the CPU while the GPU draws the last one. Then a frame costs only the larger of the
+two: 3.75 ms.</p>
 <figure>
 <div class="scroll">
 <svg viewBox="0 0 760 290" role="img" aria-label="Two timelines. Above, CPU and GPU take turns and two frames take 14.3 ms. Below they overlap and three frames take about the same time.">
@@ -85,8 +110,7 @@ the CPU while the GPU draws the last one:</p>
   <text class="small" x="530" y="276" text-anchor="middle">10 ms</text>
 </svg>
 </div>
-<figcaption>The same work, drawn to scale. Above, a frame costs the sum: 3.4 + 3.75 = 7.15 ms. Below, it costs the larger of the two:
-3.75 ms.</figcaption>
+<figcaption>The same work, drawn to scale. Above, a new frame is ready every 7.15 ms; below, every 3.75 ms.</figcaption>
 </figure>
 <p>A frame that has been started and isn't finished on the GPU yet is <b>in flight</b>. The lower loop has two of them: one on the CPU, one
 on the GPU. This is the normal way for a game today.</p>
@@ -118,7 +142,18 @@ and the parts for older scenes, this is all of it:</p>
 		m_Window-&gt;SwapBuffers();
 ...
 		FrameLimiter::Wait();</pre>
-<p>Let's follow one frame through these six calls.</p>
+<p>What does the <code>for</code> loop in the middle go through? The program is a stack of <b>layers</b>. Think of an old cartoon: the hills are
+painted on one sheet of clear film, the hero on another, and laid on top of each other they make one picture. No sheet has to know about the others, and
+one can be exchanged. Here every layer is a part of the program, and in each frame the loop asks them all, from the bottom to the top, to do their work
+(<code>OnUpdate</code>):</p>
+<ul>
+  <li><b>The player</b> has a single layer, <code>PlayerLayer</code>. It runs the game.</li>
+  <li><b>The editor</b> has two. <code>EditorLayer</code> is the editor itself. On top of it lies the layer of ImGui, the library that
+    draws the editor's buttons and panels (chapter 36). It does nothing in <code>OnUpdate</code>. It opens and closes ImGui's own frame around the panels.</li>
+</ul>
+<p>So one loop runs both programs without knowing either. These are layers of the program, not of the renderer: the picture is
+made up of passes, and they come in step 4.</p>
+<p>Now let's follow one frame through these six calls.</p>
 
 <h3 id="events">1. Events</h3>
 <p><code>ProcessEvents</code> asks the operating system what happened since the last frame: a key went down, the mouse moved, the window got

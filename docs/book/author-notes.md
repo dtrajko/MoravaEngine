@@ -484,6 +484,42 @@ On the link "further down" in chapter 1:
 > tracing. It should also keep the influences: ThinMatrix, Joey de Vries, The Cherno, PardCode and the others. I feel grateful to them all, and I
 > want them mentioned in the book.
 
+### Corrections of the text
+
+*December 25, 2026*
+
+> Chapter 2: "Read the second row, not the first." should be "Focus on the second row, not the first."
+>
+> Chapter 2: is it correct that the CPU prepares frame N+2, the GPU draws frame N+1, and frame N is on the screen?
+>
+> Chapter 2: "On a 60 Hz screen a frame that needs 17 ms misses its turn at 16.7 and is shown at 33.3." isn't clear enough. Can it be explained
+> in more detail?
+
+Done the same day: yes, and the text now says it with frames 102, 101 and 100; the late frame has the bus as its example, and a figure.
+
+### Frames in flight: a section of its own
+
+*December 25, 2026, for a later version*
+
+> I think that "frames in flight" deserve a subtitle and a section within the chapter. It isn't enough to mention them on the diagram and in the text.
+>
+> "Then the two times add up." needs to be clearer. Without frames in flight, the total frame time is 3.4 ms (the CPU's frame time) + 3.75 ms
+> (the GPU's frame time) = 7.15 ms. With frames in flight, it is the larger of 3.4 ms and 3.75 ms, so the total frame time is 3.75 ms.
+>
+> The caption already said it: "Above, a frame costs the sum: 3.4 + 3.75 = 7.15 ms. Below, it costs the larger of the two: 3.75 ms." Maybe just
+> this sentence should be above the diagram.
+
+The sums were moved above the diagram the same day. The section of its own is still to come.
+
+### Layers
+
+*December 25, 2026*
+
+> Chapter 2: `for (Layer* layer : m_LayerStack)` isn't explained. I'm not sure if it's even used anymore. I assume that ImGui is still a
+> layer in our renderer.
+
+It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same day.
+
 ## 3. Decisions in short
 
 | Date | Decision |
@@ -506,6 +542,7 @@ On the link "further down" in chapter 1:
 | 2026-12-25 | The engine's main goal: games that run on as many devices as possible, where the cost is worth the reach. |
 | 2026-12-25 | Two new chapters later: shaders, and choosing the GPU. |
 | 2026-12-25 | Appendix A becomes short: a table of the firsts and a table of the teachers. |
+| 2026-12-25 | "Frames in flight" gets a heading and a section of its own in chapter 2 (later). |
 
 ## 4. Proposed texts, not confirmed
 

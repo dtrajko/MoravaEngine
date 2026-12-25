@@ -72,7 +72,7 @@ layout (std140, set = 0, binding = 7) uniform Shadows
 	                                    // 1 the direct light only, 2 the indirect light only, 3 diffuse surface shading
 	                                    // (ShadeSurfaceDiffuse from the material buffer), 4 the probes' irradiance only,
 	                                    // 5 how much of the environment's reflection the probes let through, 6 the ambient
-	                                    // occlusion image, 7 the ray-traced reflection image, 8 the color the sun's light
+	                                    // occlusion image, 8 the color the sun's light
 	                                    // has at the surface, through glass; 0: all of it
 	vec4 u_GlassShadowParams;           // offset 688: x = 1 when the maps of tinted glass are drawn this frame (and the shadow
 	                                    // rays pass through tinted glass); y = how far frost spreads a shadow's edge

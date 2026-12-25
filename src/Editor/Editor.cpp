@@ -220,6 +220,10 @@ void Editor::OnImGuiRender()
 					{
 						RequestOpenScene();
 					}
+					if (ImGui::MenuItem("Close Scene", nullptr, false, CanCloseScene()))
+					{
+						RequestCloseScene();
+					}
 					ImGui::Separator();
 					if (ImGui::MenuItem("Save Scene", "Ctrl+S"))
 					{

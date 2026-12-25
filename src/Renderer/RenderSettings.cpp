@@ -41,6 +41,8 @@ void RenderSettings::Serialize(YAML::Emitter& out) const
 	out << YAML::Key << "Denoise" << YAML::Value << Reflections.Denoise;
 	out << YAML::Key << "Temporal" << YAML::Value << Reflections.Temporal;
 	out << YAML::Key << "HalfResolution" << YAML::Value << Reflections.HalfResolution;
+	out << YAML::Key << "Bounces" << YAML::Value << Reflections.Bounces;
+	out << YAML::Key << "ScreenSpace" << YAML::Value << Reflections.ScreenSpace;
 	out << YAML::EndMap;
 
 	out << YAML::Key << "AmbientOcclusion" << YAML::Value << YAML::BeginMap;
@@ -111,6 +113,8 @@ RenderSettings RenderSettings::Deserialize(const YAML::Node& node)
 		ReadSetting(reflections, "Denoise", r.Denoise);
 		ReadSetting(reflections, "Temporal", r.Temporal);
 		ReadSetting(reflections, "HalfResolution", r.HalfResolution);
+		ReadSetting(reflections, "Bounces", r.Bounces);
+		ReadSetting(reflections, "ScreenSpace", r.ScreenSpace);
 	}
 	if (YAML::Node occlusion = node["AmbientOcclusion"])
 	{

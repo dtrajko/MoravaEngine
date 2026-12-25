@@ -50,7 +50,7 @@ static std::string s_SavedSceneText;          // the scene as last saved, opened
 // A scene operation requested from the File menu or a shortcut, carried out at the start of the next frame (it replaces
 // models and materials the frame may be drawing); each first asks about unsaved changes. The project operations replace
 // the scene too.
-enum class SceneOperation { None, New, Open, NewProject, OpenProject, CloseProject, Exit };
+enum class SceneOperation { None, New, Open, Close, NewProject, OpenProject, CloseProject, Exit };
 static SceneOperation s_PendingSceneOperation = SceneOperation::None;
 static std::string s_PendingScenePath; // Open: the scene file; NewProject: the folder; OpenProject: the project file
 static bool s_SceneOperationConfirmed = false; // the unsaved changes question was answered
@@ -282,6 +282,13 @@ static void NewSceneNow()
 	Log::GetLogger()->info("New scene");
 }
 
+// Without a scene the editor would have nothing to show: the empty one takes its place, as when the editor starts
+static void CloseSceneNow()
+{
+	Log::GetLogger()->info("Scene '{0}' closed", s_SceneName);
+	NewSceneNow();
+}
+
 static bool OpenSceneNow(const std::string& filepath)
 {
 	const auto openStart = std::chrono::steady_clock::now();
@@ -509,6 +516,19 @@ void RequestNewScene()
 	RequestSceneOperation(SceneOperation::New, "");
 }
 
+bool CanCloseScene()
+{
+	return !s_SceneFilePath.empty() || s_SceneHasUnsavedChanges;
+}
+
+void RequestCloseScene()
+{
+	if (!RefusedWhilePlaying("Close Scene") && CanCloseScene())
+	{
+		RequestSceneOperation(SceneOperation::Close, "");
+	}
+}
+
 void RequestOpenScene(const std::string& filepath)
 {
 	if (RefusedWhilePlaying("Open Scene"))
@@ -678,6 +698,10 @@ void ProcessSceneOperations()
 	if (operation == SceneOperation::New)
 	{
 		NewSceneNow();
+	}
+	else if (operation == SceneOperation::Close)
+	{
+		CloseSceneNow();
 	}
 	else if (operation == SceneOperation::NewProject)
 	{

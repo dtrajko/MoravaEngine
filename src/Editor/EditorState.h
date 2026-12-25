@@ -571,6 +571,13 @@ void RequestNewScene();
 
 void RequestOpenScene(const std::string& filepath = "");
 
+// Close Scene (the File menu, the Project panel): the empty scene the editor starts with is left, an open project stays
+// open. CanCloseScene: there is something to close (a scene from a file, or a new one that was changed)
+void RequestCloseScene();
+bool CanCloseScene();
+// Its button (the Project panel), with its tooltip
+void CloseSceneButton();
+
 // The project (Project::GetOpen) from the File menu: a new one in a folder chosen in a dialog (with a first scene, its start
 // scene), one opened from its .mproject file (with its start scene), or none (a new scene). Each replaces the scene, so it
 // asks about unsaved changes first.

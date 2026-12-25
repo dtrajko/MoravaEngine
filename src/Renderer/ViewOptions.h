@@ -9,7 +9,7 @@
 
 
 // Debug views: what the viewport shows instead of the finished image. The G-buffer views are drawn by the viewport
-// composite (ViewportComposite.glsl, GBufferView), the lighting views by the PBR shaders (u_ShadowDebug.z), the ray-traced
+// composite (ViewportComposite.glsl, GBufferView), as the reflections', the lighting views by the PBR shaders (u_ShadowDebug.z), the ray-traced
 // views by a compute pass into an image the composite shows (RayTracing).
 enum DebugView
 {
@@ -30,7 +30,8 @@ inline bool IsRayTracedDebugView(int view)
 	return view >= DebugViewRayTracedNormals && view <= DebugViewRayTracedInstances;
 }
 
-// The views of the ray-traced reflection image (drawn by the PBR shaders, as the lighting views)
+// The views of the reflection image, ray-traced or found in screen space (shown by the viewport composite: the scene
+// itself is drawn as usual, because reflections in screen space are looked up in it)
 inline bool IsReflectionDebugView(int view)
 {
 	return view == DebugViewReflections || view == DebugViewReflectionsRaw;
@@ -39,7 +40,7 @@ inline bool IsReflectionDebugView(int view)
 // The views that trace rays: not available without ray tracing
 inline bool DebugViewNeedsRayTracing(int view)
 {
-	return IsRayTracedDebugView(view) || IsReflectionDebugView(view) || view == DebugViewPathTraced;
+	return IsRayTracedDebugView(view) || view == DebugViewPathTraced;
 }
 
 // Which meshes an overlay is drawn for

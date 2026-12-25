@@ -1014,7 +1014,8 @@ HitInfo TraceRay(vec3 origin, vec3 dir, float tMax, uint mask)
   <ul>
     <li><b>The module:</b> <code>EnvMapVulkanReflections</code>, three compute passes between the prepass and the scene pass: <code>ReflectionTrace.glsl</code> (one ray per pixel, the direction mirrored at a facet drawn from the roughness: GGX, visible normals), the temporal filter of Phase F with a four-channel shader (<code>TemporalFilter_RGBA16F.glsl</code>), and <code>ReflectionResolve.glsl</code> (to the viewport's size; a pixel takes the traced pixels of its own surface around it, from a wider area the rougher it is).</li>
     <li><b>The reflection image</b> is binding 16 of set 0, as proposed: rgb = the reflected light, a = how much of it replaces the environment's reflection. The opaque meshes read it in <code>IndirectLight</code>; the ambient occlusion and the probes' reflection occlusion now apply only to the environment's part (a ray already met what hides the environment). Empty without ray tracing, and in the water's reflection pass.</li>
-    <li><b>What a ray brings back:</b> <code>ShadeSurfaceDiffuse</code> with shadow rays and the probes' light (shared with the probe trace through <code>Include/ShadeSurfaceRayTraced.glslh</code>), plus the probes' light from the side the hit would mirror, as its own blurry reflection, so a metal seen in a reflection isn't black. A miss reads the environment as the mesh shaders do. One bounce: a reflection in a reflection is not followed.</li>
+    <li><b>What a ray brings back:</b> <code>ShadeSurfaceDiffuse</code> with shadow rays and the probes' light (shared with the probe trace through <code>Include/ShadeSurfaceRayTraced.glslh</code>), plus the probes' light from the side the hit would mirror, as its own blurry reflection, so a metal seen in a reflection isn't black. A miss reads the environment as the mesh shaders do.</li>
+    <li><b>Reflections in reflections</b> (since 2026-12-25; one bounce before): where a ray hits a smooth surface that keeps at least a fifth of the light (a metal), it goes on from there. The <b>Bounces</b> setting is how many rays follow each other at most (default 2, 1 to 4). Measured in <code>Chrome_and_Checkers</code> at full resolution, 1646 x 920: 0.81 ms with one, 0.94 with two, 0.97 with four.</li>
     <li><b>The surface's own normal</b> is rebuilt from the depths around the pixel, as for the ray-traced occlusion: a direction that points into the surface (a bent shading normal) is mirrored back out.</li>
     <li><b>Settings</b> (Environment panel &gt; Reflections, saved with the scene): Ray Traced, Max Roughness (default 0.5; the traced reflection fades out over the last quarter below it), Denoise, Temporal Filter, Half Resolution (default on). Debug views: <b>Reflections</b> and <b>Reflections Raw</b>.</li>
     <li><b>Not built:</b> the temporal filter follows the surface's motion, not the reflected ray's, so a mirror's image trails a little while the camera moves; glass and the water keep their own reflections (the glass-behind-glass idea below is still open).</li>
@@ -1037,7 +1038,20 @@ HitInfo TraceRay(vec3 origin, vec3 dir, float tMax, uint mask)
     <li><b>What it showed</b> (RTX 3070 Ti, a 510 x 336 viewport, 0.2 to 0.7 ms per frame for one sample): <code>Old_Stove_Corner</code> without its water matches the normal view within 8.8 / 255 on average (the differences: reflections on the sphere and the stove's top). <code>Closed_Test_Room</code> is exactly black; the normal view keeps about 9 / 255 there. A solid glass pane shows the room behind it shifted a little and tinted, where the glass shader's lens approximation distorts it strongly. A house without a probe volume is far darker inside than the normal view draws it: there the environment lights every surface as if no walls were in the way.</li>
   </ul></div>
 
-  <h3>H.5 What stays raster</h3>
+  <h3>H.5 Reflections in screen space, without ray tracing</h3>
+  <p>For WebGPU, for GPUs without ray tracing and for the Medium tier. Before, they had the environment's reflection only: chrome on a checkered floor showed a sky and no floor.</p>
+  <div class="box note"><b>As built (H.5, 2026-12-25)</b>
+  <ul>
+    <li><b>The trace:</b> <code>ReflectionScreenSpace.glsl</code> in the place of <code>ReflectionTrace.glsl</code>, chosen by <code>Reflections::GetMethod</code>. The direction is drawn the same way (<code>Include/ReflectionRays.glslh</code>). The ray is followed across the depth buffer in up to 64 steps, closer ones at the start, then 6 halvings between the last two. A hit counts if the ray isn't far behind what is drawn there, and if that surface faces the ray.</li>
+    <li><b>Its light</b> is the last frame's scene color, read before the scene pass clears it, at the place the hit had then (the motion image). So reflections in reflections come by themselves, one more each frame. After a resize, a new scene or a debug view in the scene's place there is no last frame: that one frame has the environment's.</li>
+    <li><b>Where a ray finds nothing</b> (outside the picture, hidden, a back side), the environment's reflection stays: rgb is multiplied by a = how sure the hit is, and <code>ReflectionResolve.glsl</code> averages both, so only pixels that found something count. It fades out over the last 8 % of the picture at each edge.</li>
+    <li><b>The rest is shared:</b> the temporal filter, the resolve pass, binding 16, the debug views <b>Reflections</b> and <b>Reflections Raw</b> (now on every GPU).</li>
+    <li><b>Settings:</b> <b>Screen Space without Ray Tracing</b> (default on). The tiers: Medium at half resolution, Low off.</li>
+    <li><b>Measured</b> (RTX 3070 Ti): on Medium at 2560 x 1369, Outpost's Base 0.25 ms on Vulkan and 0.19 on WebGPU with Direct3D 12, where the frame rate doesn't change beyond the noise (the CPU sets the pace). Where the GPU does, it counts: Racing's Circuit fell from 443 to 397 fps on Direct3D 12 and from about 525 to 480 on Vulkan, with no difference to see (nothing there is smooth and large), so its scene has the reflections off. <code>Chrome_and_Checkers</code> at full resolution, 1646 x 920: 0.86 ms. Vulkan and Direct3D 12 give the same picture (0.01 % of the pixels clearly different).</li>
+    <li><b>Limits:</b> what the picture doesn't hold can't be reflected. An object's reflection ends at its silhouette as the camera sees it, with a frayed edge (the small balls in the large one). The view models (arms, gun) are neither reflected nor get such reflections. The water and glass keep their own.</li>
+  </ul></div>
+
+  <h3>H.6 What stays raster</h3>
   <p>Primary visibility (what the camera sees), the main lighting pass, shadow maps for the camera view (shadow rays there are optional), water, bloom, overlays and the composite all stay as they are. That is what makes the renderer hybrid: rays are used only where they do better.</p>
 </section>
 
@@ -1070,7 +1084,7 @@ HitInfo TraceRay(vec3 origin, vec3 dir, float tMax, uint mask)
     <tr><td>E</td><td>relocation, classification, specular normalization</td><td>fewer leaks, darker interior reflections</td><td>D</td></tr>
     <tr><td>F</td><td>GTAO, temporal filter</td><td><b>SSAO</b></td><td>A</td></tr>
     <tr><td>G</td><td>RT device setup, BLAS/TLAS, compute skinning, bindless</td><td>primary-hit debug view</td><td>B</td></tr>
-    <tr><td>H</td><td>ray-traced probes, RTAO, reflections, path tracer</td><td><b>ray-traced GI, AO and reflections</b></td><td>D, F, G</td></tr>
+    <tr><td>H</td><td>ray-traced probes, RTAO, reflections (ray-traced or in screen space), path tracer</td><td><b>ray-traced GI, AO and reflections</b></td><td>D, F, G</td></tr>
   </table></div>
 
   <h3>13.3 Verification checklist</h3>

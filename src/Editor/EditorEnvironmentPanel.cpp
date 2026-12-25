@@ -315,9 +315,9 @@ void OnImGuiRenderEnvironment()
 					"  Albedo: the material's color or albedo map at the hit (the map at full size: it flickers far away)\n"
 					"  Instances: a color per mesh in the top-level structure\n"
 					"  Opaque meshes only (glass is in the structures, in a group these views leave out).\n"
-					"Reflections: the ray-traced reflection image by itself: the light each surface reflects, as it arrives\n"
-					"  (before the surface's own color and Fresnel). Black: no reflection was traced there (too rough, or the\n"
-					"  sky), and the environment's reflection is used. Reflections Raw: the same as one frame's rays give it,\n"
+					"Reflections: the reflection image by itself (ray-traced, or in screen space): the light each surface\n"
+					"  reflects, as it arrives (before the surface's own color and Fresnel). Black: none was found there (too\n"
+					"  rough, the sky, or not in the picture), and the environment's reflection is used. Reflections Raw: the same as one frame's rays give it,\n"
 					"  before the average over the frames and the blur. The settings: Reflections, below.\n"
 					"Path Traced: the whole image by rays alone, as a reference. Every pixel's light is followed through all\n"
 					"  its bounces: no probes, no ambient occlusion pass, no reflection image, no shadow maps. Noisy at first;\n"
@@ -529,19 +529,33 @@ void OnImGuiRenderEnvironment()
 		{
 			ImGui::PushID("Reflections");
 			ReflectionSettings& reflections = s_RenderSettings.Reflections;
-			const bool reflectionsAvailable = Renderer::IsRayTracingActive();
-			ImGui::BeginDisabled(!reflectionsAvailable);
-			ImGui::Checkbox("Ray Traced", &reflections.Enabled);
+			ImGui::Checkbox("Enabled", &reflections.Enabled);
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
 			{
-				ImGui::SetTooltip("On: what a surface reflects is found by a ray against the scene, so it shows the room, the other\n"
-					"objects and their light. Off (and without Ray Tracing): every surface reflects the environment map,\n"
-					"which shows the sky only, darkened where the probe volume says the scene hides it.\n"
-					"Opaque meshes. Glass and the water keep their own reflections; a reflection seen in a reflection\n"
-					"is not followed (the reflected surface shows its matte light).\n"
+				ImGui::SetTooltip("On: what a surface reflects is found by a ray, so it shows the room, the other objects and their\n"
+					"light. With Ray Tracing the ray goes against the scene; without it, across the picture (Screen Space).\n"
+					"Off: every surface reflects the environment map, which shows the sky only, darkened where the probe\n"
+					"volume says the scene hides it.\n"
+					"Opaque meshes. Glass and the water keep their own reflections.\n"
 					"Debug View > Reflections shows it by itself; its cost: Reflections in Renderer Stats.");
 			}
 			ImGui::BeginDisabled(!reflections.Enabled);
+			ImGui::SliderInt("Bounces", &reflections.Bounces, 1, ReflectionSettings::MaxBounces, "%d", ImGuiSliderFlags_AlwaysClamp);
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			{
+				ImGui::SetTooltip("Ray-traced: how many mirrors a ray follows. 1: a mirror seen in a mirror shows no reflections of its\n"
+					"own; 2: it does (two chrome balls show each other with what they reflect); more: mirrors facing each\n"
+					"other. It costs time only where one smooth metal reflects another. In screen space the last frame's\n"
+					"picture has the reflections already.");
+			}
+			ImGui::Checkbox("Screen Space without Ray Tracing", &reflections.ScreenSpace);
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			{
+				ImGui::SetTooltip("Without ray tracing (WebGPU, a GPU that has none, or Ray Tracing off), reflections are looked up in the\n"
+					"picture itself: the ray is followed through the depth buffer, and what it meets has its color in the\n"
+					"last frame. Only what is in the picture can be reflected: not what is beside it, behind the camera or\n"
+					"hidden; there the environment's reflection stays. Off: the environment's reflection everywhere.");
+			}
 			ImGui::SliderFloat("Max Roughness", &reflections.MaxRoughness, ReflectionSettings::MinMaxRoughness,
 				ReflectionSettings::MaxMaxRoughness, "%.2f", ImGuiSliderFlags_AlwaysClamp);
 			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -572,14 +586,15 @@ void OnImGuiRenderEnvironment()
 					"image is half as sharp. Off: a ray for every pixel, at about four times the time.");
 			}
 			ImGui::EndDisabled();
-			ImGui::EndDisabled();
-			if (!reflectionsAvailable)
+			const Reflections::Method method = Renderer::GetReflectionsMethod();
+			if (method == Reflections::Method::None)
 			{
-				ImGui::TextDisabled("Needs Ray Tracing: the environment's reflection");
+				ImGui::TextDisabled("The environment's reflection");
 			}
-			else if (Renderer::AreReflectionsTraced())
+			else
 			{
-				ImGui::TextDisabled("Traced at %u x %u", Renderer::GetReflectionsSize().x, Renderer::GetReflectionsSize().y);
+				ImGui::TextDisabled("%s at %u x %u", method == Reflections::Method::RayTraced ? "Ray-traced" : "In screen space",
+					Renderer::GetReflectionsSize().x, Renderer::GetReflectionsSize().y);
 			}
 			ImGui::PopID();
 		}
