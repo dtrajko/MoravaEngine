@@ -7,6 +7,9 @@
 
 #include <algorithm>
 
+// The RHI frees only what the GPU is done with (RunGarbageCollection): its calls need no wait before them
+#include "Platform/Vulkan/VulkanSyncShimUndef.h"
+
 
 namespace RHI::Vulkan
 {

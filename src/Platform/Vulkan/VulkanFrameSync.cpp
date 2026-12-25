@@ -37,7 +37,7 @@ namespace VulkanFrameSync
 		{
 			VkDeviceMemory Memory = VK_NULL_HANDLE;
 			VkDeviceSize Offset = 0;
-			void* Destination = nullptr; // WriteMapped: where; WriteMemory: nullptr (mapped at Present)
+			void* Destination = nullptr; // WriteMapped: where; WriteMemory: nullptr (mapped when written)
 			std::vector<uint8_t> Bytes;
 		};
 		std::vector<Write> s_Writes;
@@ -47,7 +47,7 @@ namespace VulkanFrameSync
 		std::mutex s_StatsMutex;
 		Stats s_Stats;
 
-		// Waits for the fence in flight; true when it had to (the GPU was still busy), and how long
+		// Waits for the frame in flight (the timeline semaphore); true when it had to (the GPU was still busy), and how long
 		bool Wait(double& blockedMs)
 		{
 			blockedMs = 0.0;
@@ -130,10 +130,11 @@ namespace VulkanFrameSync
 		}
 	}
 
-	void WaitForLastFrame()
+	double WaitForLastFrame()
 	{
 		double blockedMs = 0.0;
 		Wait(blockedMs);
+		return blockedMs;
 	}
 
 	void* BeginUniformWrite(void* destination, VkDeviceSize size)
@@ -199,6 +200,18 @@ namespace VulkanFrameSync
 	{
 		std::lock_guard<std::mutex> lock(s_WritesMutex);
 		s_Writes.erase(std::remove_if(s_Writes.begin(), s_Writes.end(), [memory](const Write& write) { return write.Memory == memory; }), s_Writes.end());
+	}
+
+	void ForgetMapped(const void* mapped, size_t size)
+	{
+		const uint8_t* begin = (const uint8_t*)mapped;
+		const auto inside = [begin, size](const void* p) { return p && (const uint8_t*)p >= begin && (const uint8_t*)p < begin + size; };
+		std::lock_guard<std::mutex> lock(s_WritesMutex);
+		s_Writes.erase(std::remove_if(s_Writes.begin(), s_Writes.end(), [&](const Write& write) { return inside(write.Destination); }), s_Writes.end());
+		for (auto it = s_Uniforms.begin(); it != s_Uniforms.end();)
+		{
+			it = inside(it->first) ? s_Uniforms.erase(it) : std::next(it);
+		}
 	}
 
 	void FlushWrites()

@@ -158,6 +158,7 @@ namespace Particles
 		std::vector<std::pair<uint32_t, uint32_t>> BurstSpawns; // a placed burst's entry in FrameEmitters, and how many it starts
 		float DeltaTime = 0.0f; // this frame's, on the particles' clock
 		double Clock = 0.0;
+		double LastAlive = 0.0;                 // the clock when a particle was last alive, or the pool new (IsIdle)
 		uint32_t Seed = 1;
 		bool Warned = false;
 
@@ -471,6 +472,7 @@ namespace Particles
 				alive += started.second;
 			}
 			s.FrameStats.Alive += std::min(alive, slot.Count);
+			s.LastAlive = alive > 0 ? s.Clock : s.LastAlive;
 
 			GPUEmitter& gpu = s.FrameEmitters[i];
 			const ParticleEmitterSettings::BlendMode blend = p.Blend;
@@ -577,7 +579,7 @@ namespace Particles
 			}
 		}
 
-		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+		commandList->ClearState(); // (nothing kept from the pass before)
 		const ComputeSetEntry& sets = s.ComputeSets[frameSlot];
 		auto setState = [commandList](RHI::ComputePipeline* pipeline, const std::vector<RHI::BindingSet*>& bindings)
 		{
@@ -597,7 +599,7 @@ namespace Particles
 			commandList->SetDrawConstants(push);
 			commandList->Dispatch((s.Capacity + 63) / 64);
 		}
-		// (no barrier between the emitters' dispatches: each starts other particles)
+		// (no barrier between the emitters' dispatches: each starts particles in its own slot)
 		bool spawning = false;
 		auto spawn = [&](uint32_t emitter, uint32_t count, float deltaTime, uint32_t seed)
 		{
@@ -624,6 +626,7 @@ namespace Particles
 		// started now (where the script put them), not spread over the frame
 		for (const auto& [entry, count] : s.BurstSpawns)
 		{
+			spawning = false; // (the state set again puts a barrier: with many new particles a slot's ring wraps onto the ones just started)
 			spawn(entry, count, 0.0f, s.Seed ^ (entry * 2654435761u) ^ 0x9E3779B9u);
 		}
 		// The light of the lit emitters' particles: the old ones' and the new ones' (after both)
@@ -635,6 +638,14 @@ namespace Particles
 			commandList->SetDrawConstants(push);
 			commandList->Dispatch((s.Capacity + 63) / 64);
 		}
+	}
+
+	// No particle alive for a while of the particles' clock: nothing to move, light or draw until one starts. (A while: the
+	// count alive is the CPU's; the GPU's particles have aged past their ends by then, so none is left half alive)
+	static bool IsIdle()
+	{
+		constexpr double IdleSeconds = 0.25;
+		return s.PoolCleared && s.Clock - s.DeltaTime - s.LastAlive > IdleSeconds;
 	}
 
 	void Record(RHI::CommandList* commandList, RHI::BindingSet* frameSet, RHI::Texture* color,
@@ -681,6 +692,10 @@ namespace Particles
 		if (!drawSet.Set)
 		{
 			return;
+		}
+		if (IsIdle())
+		{
+			return; // (the pipelines and sets above are made all the same: the first burst doesn't wait for them)
 		}
 		bool lit = false;
 		for (const GPUEmitter& emitter : s.FrameEmitters)

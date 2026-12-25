@@ -445,7 +445,7 @@ void Model::Build(ModelData& data, bool triangleCache)
 		// The Vulkan skinning shader (HazelPBR_Anim.glsl) has room for 128 bone matrices
 		if (m_BoneCount > 128)
 		{
-			Log::GetLogger()->warn("Model: '{0}' has {1} bones; the Vulkan skinning shader supports 128, the others are not animated.", m_FilePath, m_BoneCount);
+			Log::GetLogger()->warn("Model: '{0}' has {1} bones; the skinning shaders support 128, vertices of the others follow the last of them.", m_FilePath, m_BoneCount);
 		}
 
 		// The skeleton and the file's clips, sampled by BoneTransform and by the animator (Animation/AnimationClip.h)

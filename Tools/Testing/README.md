@@ -130,8 +130,9 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--no-ray-tracing` | Vulkan without the ray tracing extensions, as on a GPU that has none |
 | `--rhi vulkan\|webgpu` | The graphics API: Vulkan (default), or WebGPU (a build with `MORAVA_WEBGPU`; docs/rendering/RHI_Plan.html, W1.4). The summary then counts WebGPU's messages too. To compare the two, give Vulkan `--no-ray-tracing` |
 | `--webgpu-api vulkan\|d3d12` | What WebGPU runs on. With `d3d12` the first start of all compiles the pipelines for several seconds with the window already open: `-CaptureAfter 17` for that one. Later starts read them from `Resources/Cache/Pipelines` (delete the folder to measure a first start) |
-| `--frames-in-flight 1\|2` | Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU after each frame, as before 2026-11-14 (to compare). With `--frame-stats`, the log adds the waits for the GPU outside Present: one a frame means something in the frame loses the overlap |
+| `--frames-in-flight 1\|2` | Vulkan: 2 (default) records the next frame while the GPU draws the last; 1 waits for the GPU after each frame, as before 2026-11-14 (to compare). With `--frame-stats`, the log adds the waits for the GPU outside the frame's submission: one a frame means something in the frame loses the overlap |
 | `--fps-limit <n>` | The player: a frame rate limit for this run (0: none), whatever the player chose. With `--frame-stats` the CPU stages show *Frame rate limit (waits)* |
+| `--no-vsync` | The player without VSync for this run, whatever the project or the player chose. Use it to measure frame rates: with VSync they stop at the screen's (Outpost has VSync on) |
 | `--on-battery` | The player acts as if the computer ran on its battery: the battery frame rate limit applies (the project's, 60 by default), to check it on a desktop |
 | `--no-texture-compression` | Material maps as on a GPU without BC formats: from their images, or decoded from a pack's cooked maps |
 | `--pack <file>` | The player runs the game in this pack (`Game.mpak` here or beside the executable is found without it) |

@@ -19,7 +19,7 @@
  */
 namespace RHI
 {
-	// The graphics API objects behind a resource, for the port (Resource::GetNativeObject; phases R1 to R3, gone by R4)
+	// The graphics API objects behind a resource, for the port (Resource::GetNativeObject): for the backends and the libraries beside them
 	enum class ObjectType : uint32_t
 	{
 		Unknown,

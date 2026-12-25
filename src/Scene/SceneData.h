@@ -27,6 +27,13 @@ namespace SceneData
 	// The model entities, in the order of the hierarchy, and the terrains (TerrainComponent: their chunks are a model too,
 	// once made: TerrainRenderer)
 	std::vector<EntityID> GetModels(const Scene& scene);
+	// The entities the renderer needs each frame, in the hierarchy's order, from one walk through the scene. Terrains are
+	// among the models before they have one (made later in the frame): their GetModel may be null
+	struct FrameEntities
+	{
+		std::vector<EntityID> Models, PointLights, SpotLights;
+	};
+	void CollectFrameEntities(const Scene& scene, FrameEntities& entities);
 	Ref<Model> GetModel(const Scene& scene, EntityID model);
 	// The part entity of a model's mesh (NoEntity: none)
 	EntityID FindPart(const Scene& scene, EntityID model, int meshIndex);
@@ -54,6 +61,7 @@ namespace SceneData
 
 	// The scene's lights (a scene without a sun gets one that is off)
 	LightEntities ReadLights(const Scene& scene, LightEnvironment& lights);
+	LightEntities ReadLights(const Scene& scene, const FrameEntities& frameEntities, LightEnvironment& lights);
 
 	glm::vec3 GetEntityPosition(const Scene& scene, EntityID entity);
 	void SetEntityPosition(Scene& scene, EntityID entity, const glm::vec3& position);

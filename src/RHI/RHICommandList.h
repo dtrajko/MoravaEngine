@@ -31,7 +31,7 @@ namespace RHI
 	struct CommandListParameters
 	{
 		CommandQueue QueueType = CommandQueue::Graphics;
-		uint64_t UploadChunkSize = 64 * 1024;   // the upload ring's pieces (WriteBuffer, WriteTexture)
+		uint64_t UploadChunkSize = 64 * 1024;   // the pieces of the upload memory (WriteBuffer, WriteTexture)
 		std::string DebugName;
 	};
 
@@ -166,14 +166,14 @@ namespace RHI
 		virtual void CopyTexture(Texture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) = 0;
 		virtual void CopyTexture(StagingTexture* dest, const TextureRegion& destRegion, Texture* src, const TextureRegion& srcRegion) = 0;
 		virtual void CopyTexture(Texture* dest, const TextureRegion& destRegion, StagingTexture* src, const TextureRegion& srcRegion) = 0;
-		// Texel data into a mip of an array slice, through the backend's upload ring
+		// Texel data into a mip of an array slice, through the backend's upload memory
 		virtual void WriteTexture(Texture* dest, uint32_t arraySlice, uint32_t mipLevel, const void* data, size_t rowPitch, size_t depthPitch = 0) = 0;
 		virtual void ResolveTexture(Texture* dest, const TextureSubresourceRange& destSubresources, Texture* src, const TextureSubresourceRange& srcSubresources) = 0;
 		// The mip chain made from mip 0 (Vulkan: blits; WebGPU and DirectX 12 have no blit: a compute pass the backend
 		// brings). Not in NVRHI
 		virtual void GenerateMips(Texture* texture) = 0;
 
-		// Data into a buffer: by the GPU before the work recorded after it (a GPU-only buffer: through the upload ring); a
+		// Data into a buffer: by the GPU before the work recorded after it (a GPU-only buffer: through upload memory); a
 		// CpuAccess::Write buffer is written once no frame in flight reads it any more (frames in flight)
 		virtual void WriteBuffer(Buffer* buffer, const void* data, size_t byteSize, uint64_t destOffsetBytes = 0) = 0;
 		// (range: not in NVRHI; its offset and size are multiples of 4)

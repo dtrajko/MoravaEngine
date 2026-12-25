@@ -135,7 +135,7 @@ void SSAO::Record(RHI::CommandList* commandList, const SSAOSettings& settings, G
 	push.Counts = glm::ivec4(glm::clamp(settings.Slices, 1, SSAOSettings::MaxSlices),
 		glm::clamp(settings.Steps, 1, SSAOSettings::MaxSteps), (int)m_DepthLevels, 0);
 
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	auto dispatch = [commandList, &push](const Pass& pass, const RHI::BindingSetHandle& set, uint32_t width, uint32_t height)
 	{
 		PassHelpers::DispatchOver(commandList, pass.Pipeline.Get(), { set.Get() }, &push, sizeof(push), width, height);

@@ -2,6 +2,7 @@
 
 #include <glm/glm.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -169,6 +170,11 @@ namespace LightsGPU
 	static_assert(sizeof(DirectionalLight) == 32, "std140 layout mismatch");
 	static_assert(sizeof(PointLight) == 64, "std140 layout mismatch");
 	static_assert(sizeof(SpotLight) == 64, "std140 layout mismatch");
+	// Also the places of what follows a vector, which two swapped members of the same size would change unnoticed
+	static_assert(offsetof(PointLight, Range) == 28 && offsetof(PointLight, ShadowIndex) == 44 && offsetof(PointLight, Bounded) == 60, "std140 layout mismatch");
+	static_assert(offsetof(SpotLight, Range) == 28 && offsetof(SpotLight, CosOuter) == 44 && offsetof(SpotLight, CosInner) == 48 &&
+		offsetof(SpotLight, ShadowIndex) == 52, "std140 layout mismatch");
+	static_assert(offsetof(LightsUB, PointLightCount) == 32 && offsetof(LightsUB, PointLights) == 48, "std140 layout mismatch");
 	static_assert(sizeof(LightsUB) == 48 + 64 * MaxPointLights + 64 * MaxSpotLights, "std140 layout mismatch");
 	static_assert(sizeof(LightsUB) <= 65536, "a uniform buffer of more than 64 KB isn't bound on every GPU");
 }

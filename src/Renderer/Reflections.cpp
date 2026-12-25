@@ -113,7 +113,7 @@ void Reflections::Record(RHI::CommandList* commandList, const ReflectionSettings
 	resolvePush.Params = glm::vec4(maxRoughness, (float)m_Scale, settings.Denoise && stage == Stage::Final ? 1.0f : 0.0f, 0.0f);
 	resolvePush.Depth = tracePush.Depth;
 
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 
 	// 1. The rays: the per-frame set, the pass's own set, the ray tracing sets
 	PassHelpers::DispatchOver(commandList, m_TracePipeline.Get(), { frameSet, m_TraceSet.Get(), rayTracing->Textures, rayTracing->Scene },

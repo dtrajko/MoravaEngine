@@ -329,7 +329,7 @@ namespace RHI::Vulkan
 		}
 		if (buffer->GetDesc().CpuAccess == CpuAccess::Write)
 		{
-			// Into its memory when no frame in flight reads it any more: at Present (VulkanFrameSync; at once with one frame in
+			// Into its memory when no frame in flight reads it any more: at the frame's submission (VulkanFrameSync; at once with one frame in
 			// flight)
 			uint8_t* destination = (uint8_t*)vulkanBuffer->GetMapped() + destOffsetBytes;
 			::VulkanFrameSync::WriteMapped(vulkanBuffer->GetMemory(), destination, data, byteSize);

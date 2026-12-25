@@ -217,8 +217,8 @@ void TextureViews::Update(const Scene& scene, const FrameInputs& inputs)
 		camera.SetViewportSize((float)view.Width, (float)view.Height);
 		// Vulkan's depth range, 0 to 1: the camera's own projection is OpenGL's (-1 to 1), whose nearer half Vulkan clips
 		// away, so it would draw nothing nearer than 2 near far / (near + far): near 0.05, far 1000 draws from 0.1 m, but
-		// a map's camera high above the level with its near clip at a floor's cut (Shooter 3.4: 150 m, far 180) from 200 m,
-		// nothing. The views unproject their depth with the inverse view-projection (the glass), so either range works there
+		// a map's camera high above the level with its near clip at a floor's cut (Shooter 3.4: 150 m, far 180) only from
+		// 164 m. The views unproject their depth with the inverse view-projection (the glass), so either range works there
 		const glm::mat4 projection = glm::perspectiveRH_ZO(glm::radians(camera.GetPerspectiveVerticalFOV()), (float)view.Width / (float)view.Height,
 			camera.GetPerspectiveNearClip(), camera.GetPerspectiveFarClip());
 		view.Draw.ViewProjection = projection * camera.GetViewMatrix();

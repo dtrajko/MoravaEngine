@@ -144,7 +144,7 @@ void ScenePass::BeginRenderPass(PassHelpers::DrawState& state, bool clear)
 	pass.Depth.DepthLoad = clear && !m_Pass.KeepDepth ? RHI::LoadOp::Clear : RHI::LoadOp::Load;
 	pass.DebugName = m_Pass.Name;
 	state.CommandList->BeginRenderPass(pass);
-	state.CommandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	state.CommandList->ClearState(); // (nothing kept from the pass before)
 	const uint32_t width = m_Pass.Color->GetDesc().Width, height = m_Pass.Color->GetDesc().Height;
 	state.Reset(width, height);
 	Profiler::CountRenderPass(width, height);

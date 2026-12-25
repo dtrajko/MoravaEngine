@@ -7,11 +7,15 @@
 #include "Platform/Vulkan/VulkanAllocator.h"
 #include "Platform/Vulkan/VulkanContext.h"
 
+#include "Core/CpuStats.h"
 #include "Core/Log.h"
 
 #include <algorithm>
 #include <iterator>
 #include <string>
+
+// The RHI frees only what the GPU is done with (RunGarbageCollection): its calls need no wait before them
+#include "Platform/Vulkan/VulkanSyncShimUndef.h"
 
 
 namespace RHI::Vulkan
@@ -446,7 +450,7 @@ namespace RHI::Vulkan
 		const VkPipelineStageFlags acquireStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
 		if (acquire)
 		{
-			::VulkanFrameSync::WaitForLastFrame();
+			CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
 			::VulkanFrameSync::FlushWrites();
 		}
 		const uint64_t number = ++m_LastSubmission;

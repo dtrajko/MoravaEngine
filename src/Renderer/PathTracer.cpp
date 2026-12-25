@@ -91,7 +91,7 @@ void PathTracer::Record(RHI::CommandList* commandList, const PathTracerSettings&
 	const float pixelAngle = 2.0f / (std::abs(projection[1][1]) * (float)std::max(GetHeight(), 1u));
 	push.Params = glm::vec4(sunShadows ? 1.0f : 0.0f, maxBrightness, skyboxLod, pixelAngle);
 
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	PassHelpers::DispatchOver(commandList, m_Pipeline.Get(), { frameSet, m_ImageSet.Get(), rayTracing->Textures, rayTracing->Scene }, &push, sizeof(push),
 		GetWidth(), GetHeight());
 

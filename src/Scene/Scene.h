@@ -6,6 +6,7 @@
 #include "entt.hpp"
 
 #include <functional>
+#include <tuple>
 #include <unordered_map>
 #include <vector>
 
@@ -79,11 +80,18 @@ public:
 	template<typename T>
 	const T& Get(EntityID id) const { return m_Registry.get<T>(Handle(id)); }
 	template<typename T>
-	T* TryGet(EntityID id) { return Exists(id) ? m_Registry.try_get<T>(Handle(id)) : nullptr; }
+	T* TryGet(EntityID id) { const entt::entity entity = Handle(id); return entity != entt::null ? m_Registry.try_get<T>(entity) : nullptr; }
 	template<typename T>
-	const T* TryGet(EntityID id) const { return Exists(id) ? m_Registry.try_get<T>(Handle(id)) : nullptr; }
+	const T* TryGet(EntityID id) const { const entt::entity entity = Handle(id); return entity != entt::null ? m_Registry.try_get<T>(entity) : nullptr; }
+	// Several components of an entity, with one search in the table (each nullptr when the entity hasn't it, or doesn't exist)
+	template<typename... T>
+	std::tuple<const T*...> TryGetAll(EntityID id) const
+	{
+		const entt::entity entity = Handle(id);
+		return entity != entt::null ? m_Registry.try_get<T...>(entity) : std::tuple<const T*...>();
+	}
 	template<typename T>
-	bool Has(EntityID id) const { return Exists(id) && m_Registry.all_of<T>(Handle(id)); }
+	bool Has(EntityID id) const { const entt::entity entity = Handle(id); return entity != entt::null && m_Registry.all_of<T>(entity); }
 	template<typename T>
 	void Remove(EntityID id) { m_Registry.remove<T>(Handle(id)); }
 
@@ -130,7 +138,8 @@ public:
 	static bool SelfTest();
 
 private:
-	entt::entity Handle(EntityID id) const;
+	// The registry's entity, or entt::null: one search in the table (the renderer asks thousands of times a frame)
+	entt::entity Handle(EntityID id) const { auto it = m_Entities.find(id); return it != m_Entities.end() ? it->second : entt::null; }
 	std::vector<EntityID>& SiblingList(EntityID parent); // the parent's children, or the roots
 
 	entt::registry m_Registry;

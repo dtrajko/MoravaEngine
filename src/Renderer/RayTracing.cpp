@@ -340,7 +340,7 @@ void RayTracing::Record(RHI::CommandList* commandList)
 	RetireUnused();
 
 	// The static meshes' structures: the ones the GPU has built made smaller, the new ones built
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	commandList->CompactBottomLevelAccelStructs();
 	std::vector<RHI::rt::BottomLevelBuildDesc> builds;
 	for (const MeshEntry* entry : newMeshes)
@@ -435,7 +435,7 @@ void RayTracing::Record(RHI::CommandList* commandList)
 	// Written when the last frame is done (frames in flight: its rays may still read it)
 	Upload::WriteBuffer(m_InstanceTable.Get(), instanceTable.data(), instanceTable.size() * sizeof(GPUInstance));
 	commandList->BuildTopLevelAccelStruct(m_TLAS.Get(), instances.data(), instances.size());
-	// The compute passes that trace rays read it (said here for the probes' trace too, which records Vulkan commands until R4.3)
+	// The compute passes that trace rays read it (said here for the probes' trace too)
 	commandList->SetAccelStructState(m_TLAS.Get(), RHI::ResourceStates::AccelStructRead);
 	commandList->CommitBarriers();
 
@@ -468,7 +468,7 @@ void RayTracing::RecordView(RHI::CommandList* commandList, View view, const glm:
 	ViewPush push;
 	push.InverseViewProjection = glm::inverse(viewProjection);
 	push.Params = glm::ivec4((int)view, (int)MaskOpaque, 0, 0); // the opaque meshes: what the G-buffer's views show
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	PassHelpers::DispatchOver(commandList, m_ViewPipeline.Get(), { m_ViewSet.Get(), m_Sets.Textures, m_Sets.Scene }, &push, sizeof(push),
 		m_ViewImage->GetDesc().Width, m_ViewImage->GetDesc().Height);
 }
