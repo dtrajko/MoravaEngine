@@ -531,7 +531,7 @@ void OnImGuiRenderRendererStats()
 	{
 		ImGui::SetTooltip("Frustum culling: before the G-Buffer Prepass and the Scene pass, each mesh's bounding box (turned with\n"
 			"the mesh) is tested against the camera's view; a mesh entirely outside it isn't drawn in them.\n"
-			"Skinned meshes are always drawn (%u of them): their bones move them out of their boxes.\n"
+			"Skinned meshes (%u of them) are tested with a looser box: their bones move them out of their own.\n"
 			"The shadow maps cull against their own views; the water's reflection and ray tracing see every mesh.", culling.Skinned);
 	}
 	ImGui::Checkbox("Frustum Culling", &s_ViewOptions.FrustumCulling);

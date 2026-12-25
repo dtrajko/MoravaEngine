@@ -10,11 +10,10 @@
 
 /**
  * Writes into the renderer's RHI buffers, through one command list (RHI::CommandList::WriteBuffer): a buffer the CPU
- * writes (CpuAccess::Write) gets its bytes when no frame in flight reads it any more (at Present, with two frames in
- * flight); a GPU-only one through a staging buffer and a copy, done before this returns.
+ * writes (CpuAccess::Write) gets its bytes when no frame in flight reads it any more (at the frame's
+ * submission, with two frames in flight); a GPU-only one through a staging buffer and a copy.
  *
- * Phase R1 (docs/rendering/RHI_Plan.html): the passes still record their own Vulkan command buffers, so the writes are
- * executed at once here; R2 records them into the frame's command list.
+ * A command list of its own, submitted here: the GPU runs it before the frame recorded after it, and the CPU doesn't wait.
  */
 namespace Upload
 {

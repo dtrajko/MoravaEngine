@@ -407,12 +407,6 @@ EntityID Scene::NewID()
 	return id;
 }
 
-entt::entity Scene::Handle(EntityID id) const
-{
-	auto it = m_Entities.find(id);
-	return it != m_Entities.end() ? it->second : entt::null;
-}
-
 std::vector<EntityID>& Scene::SiblingList(EntityID parent)
 {
 	return parent == NoEntity ? m_Roots : Get<HierarchyComponent>(parent).Children;
@@ -618,12 +612,14 @@ void Scene::RemapEntityReferences(EntityID entity, const std::unordered_map<Enti
 const std::vector<EntityID>& Scene::GetChildren(EntityID id) const
 {
 	static const std::vector<EntityID> s_None;
-	return Exists(id) ? Get<HierarchyComponent>(id).Children : s_None;
+	const HierarchyComponent* hierarchy = TryGet<HierarchyComponent>(id);
+	return hierarchy ? hierarchy->Children : s_None;
 }
 
 EntityID Scene::GetParent(EntityID id) const
 {
-	return Exists(id) ? Get<HierarchyComponent>(id).Parent : NoEntity;
+	const HierarchyComponent* hierarchy = TryGet<HierarchyComponent>(id);
+	return hierarchy ? hierarchy->Parent : NoEntity;
 }
 
 bool Scene::IsDescendantOf(EntityID id, EntityID ancestor) const
@@ -671,10 +667,10 @@ bool Scene::SetParent(EntityID id, EntityID parent, bool keepWorldTransform, int
 glm::mat4 Scene::GetWorldTransform(EntityID id) const
 {
 	glm::mat4 world(1.0f);
-	for (EntityID current = id; current != NoEntity && Exists(current); current = GetParent(current))
+	for (entt::entity current = Handle(id); current != entt::null; current = Handle(m_Registry.get<HierarchyComponent>(current).Parent))
 	{
-		world = Get<TransformComponent>(current).GetMatrix() * world;
-		if (const BoneAttachmentComponent* attachment = m_Registry.try_get<BoneAttachmentComponent>(Handle(current)))
+		world = m_Registry.get<TransformComponent>(current).GetMatrix() * world;
+		if (const BoneAttachmentComponent* attachment = m_Registry.try_get<BoneAttachmentComponent>(current))
 		{
 			world = attachment->BoneTransform * world; // in its bone's space, the bone in the parent's
 		}

@@ -180,6 +180,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view; <a href="#w22-built">as built</a>), merged;
   W2.3 (every scene compared with Vulkan; <a href="#w23-built">as built</a>), merged: W2 is complete. <a href="#phase-w3">W3</a>:
   W3.1 (the first speed gains, for Vulkan too) on branch <code>webgpu-w3.1-cpu-speed</code> (<a href="#w31-built">as built</a>).
+  W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -230,6 +231,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w22-built">W2.2 texture uploads, wireframe</a></li>
     <li class="sub2"><a href="#w23-built">W2.3 every scene compared with Vulkan</a></li>
     <li class="sub2"><a href="#w31-built">W3.1 geometry in GPU memory, fewer calls</a></li>
+    <li class="sub2"><a href="#w32-built">W3.2 less CPU work a frame, cleanup</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1532,8 +1534,36 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
           <tr><td>Racing, Circuit</td><td>Vulkan, no ray tracing</td><td>432 fps</td><td>540 fps</td></tr>
           <tr><td>Racing, Circuit</td><td>WebGPU on Direct3D 12</td><td>417 fps</td><td>423 fps</td></tr>
         </table></li>
+      <li><b>A correction (W3.2)</b>: Outpost's project has VSync on, and the screen shows 180 frames a second, so its 179 fps on
+        Vulkan was the screen's limit. The gain is at least what the table says. Later numbers are measured with
+        <code>--no-vsync</code>.</li>
       <li><b>Next</b>: the draw constants without a uniform buffer (WebGPU's immediates), and the CPU work both APIs share: models
-        submitted, part transforms.</li>
+        submitted, part transforms (<a href="#w32-built">W3.2</a>).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w32-built"><b>As built: W3.2 (branch cleanup-cpu-speed) <a class="permalink" href="#w32-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One walk through the scene a frame.</b> The models, the point lights and the spot lights were each collected by a walk
+        through all entities (Outpost has 3600). Now one walk finds them all (<code>SceneData::CollectFrameEntities</code>), with one
+        search in the entity table for each entity (<code>Scene::TryGetAll</code>).</li>
+      <li><b>The game UI's canvases</b> are asked of their components. They were looked for among all entities, twice a frame.</li>
+      <li><b>Moved mesh parts</b> are found by going through the components as they lie in memory.</li>
+      <li><b>A mesh's transform</b> is worked out once a frame, when its model is submitted, not again in each pass of the main view.</li>
+      <li><b>Particles</b>: with none alive, their compute passes and their render pass are left out.</li>
+      <li><b>Fixes</b>: the RHI frees finished objects without waiting for the GPU; a freed buffer's kept writes are dropped; two
+        bursts of particles started in one frame no longer write to the same places without a barrier between them.</li>
+      <li><b>To measure</b>: <code>--no-vsync</code> (the player), and new rows among the CPU stages: the wait for the GPU's last frame,
+        reading the GPU timers, the particles and bloom, the composite with the game's UI.</li>
+      <li><b>Measured</b> as in W3.1, with <code>--no-vsync</code>, before and after on the same computer (one run each; runs differ by
+        a few percent):
+        <table>
+          <tr><th>Scene</th><th>API</th><th>Before</th><th>After</th></tr>
+          <tr><td>Outpost, Base</td><td>Vulkan, no ray tracing</td><td>171 fps, drawing 4.1 ms of CPU</td><td>263 fps, 2.6 ms</td></tr>
+          <tr><td>Outpost, Base</td><td>WebGPU on Direct3D 12</td><td>108 fps, 7.1 ms</td><td>141 fps, 5.5 ms</td></tr>
+          <tr><td>Racing, Circuit</td><td>Vulkan, no ray tracing</td><td>507 fps</td><td>507 fps (the GPU sets the pace)</td></tr>
+        </table></li>
+      <li><b>Next</b>: on Direct3D 12 the largest parts are the G-buffer prepass (1.3 ms) and the submission (1.2 ms), both inside
+        Dawn.</li>
     </ul>
   </div>
   <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan) <a class="permalink" href="#phase-w4" aria-label="Permalink to this section">#</a></b>

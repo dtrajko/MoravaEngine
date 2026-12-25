@@ -281,6 +281,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 			commandLine.Validation = true;
 			commandLine.ValidationSync = true;
 		}
+		else if (option == "--no-vsync")
+		{
+			commandLine.NoVSync = true;
+		}
 		else if (option == "--no-validation")
 		{
 			commandLine.NoValidation = true;
@@ -741,13 +745,13 @@ void Application::LogFrameStats(std::vector<float> frameTimes, float warmup)
 		frameTimes.size(), total, warmup, 1.0 / average, average * 1000.0, median * 1000.0f, 1.0 / low, low * 1000.0,
 		frameTimes.front() * 1000.0f, 100.0 * slowerThan120 / frameTimes.size(), 100.0 * slowerThan60 / frameTimes.size());
 #if defined(GRAPHICS_API_VULKAN)
-	// Frames in flight: the waits for the GPU outside Present (each loses part of the overlap of the CPU's next frame with
-	// the GPU's last) and the bytes written at Present; over the whole run
+	// Frames in flight: the waits for the GPU outside the frame's submission (each loses part of the overlap of the CPU's next frame with
+	// the GPU's last) and the kept bytes written at the frames' submissions; over the whole run
 	if (RHI::GetDevice() && RHI::GetDevice()->GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN)
 	{
 		const VulkanFrameSync::Stats sync = VulkanFrameSync::GetStats();
 		const double frames = (double)std::max<uint64_t>(sync.Frames, 1);
-		Log::GetLogger()->info("Frames in flight: {0}; waits for the GPU outside Present: {1} ({2:.3f} a frame, {3:.1f} ms in all); written at Present: {4:.1f} KB a frame",
+		Log::GetLogger()->info("Frames in flight: {0}; waits for the GPU outside the frame's submission: {1} ({2:.3f} a frame, {3:.1f} ms in all); written at the submission: {4:.1f} KB a frame",
 			VulkanFrameSync::GetFramesInFlight(), sync.BlockingWaits, sync.BlockingWaits / frames, sync.BlockedMs, sync.DeferredBytes / frames / 1024.0);
 	}
 #endif

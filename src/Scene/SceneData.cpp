@@ -12,14 +12,17 @@ namespace SceneData
 {
 	static void CollectModels(const Scene& scene, EntityID entity, std::vector<EntityID>& models)
 	{
-		const TerrainComponent* terrain = scene.TryGet<TerrainComponent>(entity);
-		if (scene.Has<ModelComponent>(entity) || (terrain && terrain->Model))
+		const auto [hierarchy, model, terrain] = scene.TryGetAll<HierarchyComponent, ModelComponent, TerrainComponent>(entity);
+		if (model || (terrain && terrain->Model))
 		{
 			models.push_back(entity);
 		}
-		for (EntityID child : scene.GetChildren(entity))
+		if (hierarchy)
 		{
-			CollectModels(scene, child, models);
+			for (EntityID child : hierarchy->Children)
+			{
+				CollectModels(scene, child, models);
+			}
 		}
 	}
 
@@ -31,6 +34,42 @@ namespace SceneData
 			CollectModels(scene, root, models);
 		}
 		return models;
+	}
+
+	static void CollectFrameEntities(const Scene& scene, EntityID entity, FrameEntities& entities)
+	{
+		const auto [hierarchy, model, terrain, pointLight, spotLight] =
+			scene.TryGetAll<HierarchyComponent, ModelComponent, TerrainComponent, PointLightComponent, SpotLightComponent>(entity);
+		if (model || terrain)
+		{
+			entities.Models.push_back(entity);
+		}
+		if (pointLight)
+		{
+			entities.PointLights.push_back(entity);
+		}
+		if (spotLight)
+		{
+			entities.SpotLights.push_back(entity);
+		}
+		if (hierarchy)
+		{
+			for (EntityID child : hierarchy->Children)
+			{
+				CollectFrameEntities(scene, child, entities);
+			}
+		}
+	}
+
+	void CollectFrameEntities(const Scene& scene, FrameEntities& entities)
+	{
+		entities.Models.clear();
+		entities.PointLights.clear();
+		entities.SpotLights.clear();
+		for (EntityID root : scene.GetRoots())
+		{
+			CollectFrameEntities(scene, root, entities);
+		}
 	}
 
 	Ref<Model> GetModel(const Scene& scene, EntityID model)
@@ -75,9 +114,10 @@ namespace SceneData
 			}
 			return materials;
 		}
-		for (EntityID child : scene.GetChildren(model))
+		const HierarchyComponent* hierarchy = scene.TryGet<HierarchyComponent>(model);
+		for (size_t c = 0; hierarchy && c < hierarchy->Children.size(); c++)
 		{
-			const MeshPartComponent* part = scene.TryGet<MeshPartComponent>(child);
+			const MeshPartComponent* part = scene.TryGet<MeshPartComponent>(hierarchy->Children[c]);
 			if (part && part->MeshIndex < materials.size())
 			{
 				materials[part->MeshIndex] = part->Material;
@@ -139,29 +179,20 @@ namespace SceneData
 		return LightKind::None;
 	}
 
-	template<typename Component>
-	static void CollectEntitiesWith(const Scene& scene, EntityID entity, std::vector<EntityID>& out)
+	LightEntities ReadLights(const Scene& scene, LightEnvironment& lights)
 	{
-		if (scene.Has<Component>(entity))
-		{
-			out.push_back(entity);
-		}
-		for (EntityID child : scene.GetChildren(entity))
-		{
-			CollectEntitiesWith<Component>(scene, child, out);
-		}
+		FrameEntities entities;
+		CollectFrameEntities(scene, entities);
+		return ReadLights(scene, entities, lights);
 	}
 
-	LightEntities ReadLights(const Scene& scene, LightEnvironment& lights)
+	LightEntities ReadLights(const Scene& scene, const FrameEntities& frameEntities, LightEnvironment& lights)
 	{
 		LightEntities entities;
 		entities.Sun = scene.FindFirst<SunComponent>();
 		lights.Sun = ReadSun(scene, entities.Sun);
-		for (EntityID root : scene.GetRoots())
-		{
-			CollectEntitiesWith<PointLightComponent>(scene, root, entities.PointLights);
-			CollectEntitiesWith<SpotLightComponent>(scene, root, entities.SpotLights);
-		}
+		entities.PointLights = frameEntities.PointLights;
+		entities.SpotLights = frameEntities.SpotLights;
 		lights.PointLights.clear();
 		for (EntityID entity : entities.PointLights)
 		{

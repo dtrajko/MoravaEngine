@@ -23,7 +23,10 @@ namespace CpuStats
 	inline constexpr const char* StageSceneUpdate = "Scene update";
 	inline constexpr const char* StageSubmit = "Render queue (ImGui submitted)";
 	inline constexpr const char* ParentDraw = "Draw (the renderer)";            // the frame recorded, the UI with it
-	inline constexpr const char* StagePresent = "Present (waits for the GPU, VSync)";
+	// The wait for the GPU to finish the last frame, a part of the renderer's other stages: before the frame's submission on
+	// Vulkan (in the last of them), at the frame's start on WebGPU (in the first)
+	inline constexpr const char* StageGpuWait = "Of these: waiting for the GPU's last frame";
+	inline constexpr const char* StagePresent = "Present (waits for VSync)";
 	inline constexpr const char* StageFrameLimit = "Frame rate limit (waits)";
 
 	// The game's scripts (GameSystems), in the update; the stages inside them are the script classes' (ScriptRuntime)

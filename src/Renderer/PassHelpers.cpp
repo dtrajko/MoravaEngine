@@ -188,7 +188,7 @@ namespace PassHelpers
 		}
 		desc.DebugName = name;
 		commandList->BeginRenderPass(desc);
-		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+		commandList->ClearState(); // (nothing kept from the pass before)
 	}
 
 	void BeginAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color, RHI::Texture* depth, const char* name)
@@ -205,7 +205,7 @@ namespace PassHelpers
 		desc.Depth.StencilStore = RHI::StoreOp::Store;
 		desc.DebugName = name;
 		commandList->BeginRenderPass(desc);
-		commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+		commandList->ClearState(); // (nothing kept from the pass before)
 	}
 
 	void EndAfterScenePass(RHI::CommandList* commandList, RHI::Texture* color)

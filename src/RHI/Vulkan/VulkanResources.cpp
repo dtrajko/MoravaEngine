@@ -9,6 +9,9 @@
 #include <algorithm>
 #include <map>
 
+// The RHI frees only what the GPU is done with (RunGarbageCollection): its calls need no wait before them
+#include "Platform/Vulkan/VulkanSyncShimUndef.h"
+
 
 namespace RHI::Vulkan
 {
@@ -121,6 +124,10 @@ namespace RHI::Vulkan
 	{
 		if (m_Buffer)
 		{
+			if (m_AllocationInfo.pMappedData)
+			{
+				::VulkanFrameSync::ForgetMapped(m_AllocationInfo.pMappedData, (size_t)m_Desc.ByteSize); // (another buffer may get this memory)
+			}
 			vmaDestroyBuffer(::VulkanAllocator::GetVMAAllocator(), m_Buffer, m_Allocation);
 			m_Buffer = VK_NULL_HANDLE;
 			m_Allocation = nullptr;

@@ -579,16 +579,47 @@ namespace
 		}
 	}
 
-	void CollectCanvases(const Scene& scene, EntityID entity, std::vector<EntityID>& canvases)
+	// Where an entity is in the hierarchy: its index among its siblings, from the root down (compared, the hierarchy's order:
+	// a parent before its children)
+	std::vector<size_t> GetHierarchyPath(const Scene& scene, EntityID entity)
 	{
-		if (scene.Has<UICanvasComponent>(entity))
+		std::vector<size_t> path;
+		for (EntityID id = entity; id != NoEntity;)
 		{
-			canvases.push_back(entity);
+			const EntityID parent = scene.GetParent(id);
+			const std::vector<EntityID>& siblings = parent != NoEntity ? scene.GetChildren(parent) : scene.GetRoots();
+			path.push_back((size_t)(std::find(siblings.begin(), siblings.end(), id) - siblings.begin()));
+			id = parent;
 		}
-		for (EntityID child : scene.GetChildren(entity))
+		std::reverse(path.begin(), path.end());
+		return path;
+	}
+
+	// The scene's canvases in the order they are drawn: by their sort order, then the hierarchy's. (Asked of the components,
+	// a few, twice a frame: walking through Outpost's 3600 entities for them took 0.3 ms a frame)
+	std::vector<EntityID> CollectCanvases(const Scene& scene)
+	{
+		struct Canvas
 		{
-			CollectCanvases(scene, child, canvases);
+			EntityID Entity;
+			int SortOrder;
+			std::vector<size_t> Path;
+		};
+		std::vector<Canvas> found;
+		scene.Each<UICanvasComponent>([&](EntityID entity, const UICanvasComponent& canvas)
+		{
+			found.push_back({ entity, canvas.SortOrder, GetHierarchyPath(scene, entity) });
+		});
+		std::sort(found.begin(), found.end(), [](const Canvas& a, const Canvas& b)
+		{
+			return a.SortOrder != b.SortOrder ? a.SortOrder < b.SortOrder : a.Path < b.Path;
+		});
+		std::vector<EntityID> canvases;
+		for (const Canvas& canvas : found)
+		{
+			canvases.push_back(canvas.Entity);
 		}
+		return canvases;
 	}
 }
 
@@ -599,16 +630,7 @@ void UILayout::Build(const Scene& scene, const glm::vec2& viewSize, UIDrawList& 
 	{
 		return;
 	}
-	std::vector<EntityID> canvases;
-	for (EntityID root : scene.GetRoots())
-	{
-		CollectCanvases(scene, root, canvases);
-	}
-	std::stable_sort(canvases.begin(), canvases.end(), [&](EntityID a, EntityID b)
-	{
-		return scene.Get<UICanvasComponent>(a).SortOrder < scene.Get<UICanvasComponent>(b).SortOrder;
-	});
-	for (EntityID canvas : canvases)
+	for (EntityID canvas : CollectCanvases(scene))
 	{
 		// A hidden ancestor (a UI Rect with Visible off above a nested canvas) hides it too
 		bool hidden = false;

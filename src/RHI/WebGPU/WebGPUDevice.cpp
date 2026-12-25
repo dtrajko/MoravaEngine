@@ -1,5 +1,6 @@
 #include "RHI/WebGPU/WebGPUCommandList.h"
 
+#include "Core/CpuStats.h"
 #include "Core/Log.h"
 
 #include <cstdio>
@@ -321,7 +322,11 @@ namespace RHI::WebGPU
 	{
 		m_FrameDone[GetFrameIndex()] = m_Queue.OnSubmittedWorkDone(wgpu::CallbackMode::AllowProcessEvents, [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
 		m_FrameNumber++;
-		Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last
+		{
+			CpuStats::Timer timer(CpuStats::ParentDraw);
+			Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last
+			timer.Next(CpuStats::StageGpuWait);
+		}
 		m_FrameDone[GetFrameIndex()] = {};
 		Poll();
 	}

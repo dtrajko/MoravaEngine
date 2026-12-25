@@ -225,6 +225,9 @@ static constexpr float ViewModelDepthScale = 0.1f; // their depth, of what it wo
 // For the motion vectors: where every mesh of the submitted models was drawn in the previous frame (GetMeshTransform then),
 // one matrix per mesh in the order of s_SubmittedModels. The G-buffer prepass reads them per draw (see GBuffer).
 static std::vector<glm::mat4> s_PreviousDrawTransforms;
+// Where every mesh is drawn in this frame, in the same order: worked out once, when its model is submitted (the bounds, the
+// culling, the instancing, the main view's passes, the glass and the rays read them)
+static std::vector<glm::mat4> s_DrawTransforms;
 // Frustum culling of the main view (see CullMainView): whether each mesh of the submitted models is drawn, in the order of
 // s_PreviousDrawTransforms; the boxes of the culled ones (Show Culled), and the frustum culled against
 static std::vector<uint8_t> s_MeshInView;
@@ -556,6 +559,7 @@ static Scene* s_Scene = nullptr; // the scene drawn, its owner's (see SetScene)
 static const RenderSettings* s_OwnerRenderSettings = nullptr; // copied into s_RenderSettings at the start of Draw
 static const ViewOptions* s_OwnerViewOptions = nullptr;       // copied into s_ViewOptions at the start of Draw
 static std::function<void(RHI::CommandList*)> s_RecordUserInterface; // the editor's windows (see SetUserInterface)
+static SceneData::FrameEntities s_FrameEntities; // the scene's models and lights, collected once a frame (ExtractLights)
 static SceneData::LightEntities s_LightEntities; // the entities of s_Lights' lights (see ExtractLights)
 static size_t s_FlashLightCount = 0; // the last of s_Lights.PointLights: a running game's flash lights (not the scene's)
 
@@ -619,32 +623,30 @@ static void UpdateEnvironmentMap()
 // part, a shear) stays as it was loaded until the part is moved.
 static void ApplyPartTransforms()
 {
-	for (EntityID model : SceneData::GetModels(*s_Scene))
+	// (The components one after the other, as they lie in memory: no search per part; most didn't move)
+	s_Scene->Each<MeshPartComponent, TransformComponent, HierarchyComponent>(
+		[](EntityID, MeshPartComponent& part, const TransformComponent& transform, const HierarchyComponent& hierarchy)
 	{
-		Ref<::Model> modelRef = SceneData::GetModel(*s_Scene, model);
-		for (EntityID child : s_Scene->GetChildren(model))
+		if (transform.Translation == part.AppliedTransform.Translation && transform.Rotation == part.AppliedTransform.Rotation &&
+			transform.Scale == part.AppliedTransform.Scale)
 		{
-			MeshPartComponent* part = s_Scene->TryGet<MeshPartComponent>(child);
-			if (!part || part->MeshIndex >= modelRef->GetMeshes().size())
-			{
-				continue;
-			}
-			const TransformComponent& transform = s_Scene->Get<TransformComponent>(child);
-			if (transform.Translation != part->AppliedTransform.Translation || transform.Rotation != part->AppliedTransform.Rotation ||
-				transform.Scale != part->AppliedTransform.Scale)
-			{
-				modelRef->GetMeshes()[part->MeshIndex]->Transform = transform.GetMatrix();
-				part->AppliedTransform = transform;
-			}
+			return;
 		}
-	}
+		Ref<::Model> model = SceneData::GetModel(*s_Scene, hierarchy.Parent);
+		if (model && part.MeshIndex < model->GetMeshes().size())
+		{
+			model->GetMeshes()[part.MeshIndex]->Transform = transform.GetMatrix();
+			part.AppliedTransform = transform;
+		}
+	});
 }
 
 // The scene's lights into s_Lights, the lights the renderer draws with this frame (shadow slots, the Lights buffer), in
 // the order of the hierarchy, with the entity of each light in s_LightEntities
 static void ExtractLights()
 {
-	s_LightEntities = SceneData::ReadLights(*s_Scene, s_Lights);
+	SceneData::CollectFrameEntities(*s_Scene, s_FrameEntities); // (a walk through the whole scene: once a frame)
+	s_LightEntities = SceneData::ReadLights(*s_Scene, s_FrameEntities, s_Lights);
 
 	// A running game's flash lights (Lights.Flash, Shooter E8), after the scene's: they take the point lights' places the
 	// scene leaves (LightsGPU::MaxPointLights in all), without shadows. Not entities: s_LightEntities ends before them
@@ -776,14 +778,29 @@ static Probes s_Probes;
 static ShadowMap s_ProbeSunShadowMap;
 static constexpr uint32_t ProbeSunShadowResolution = 2048;
 
-// FNV-1a over bytes, continued from hash: for the numbers that tell whether something changed (the probes' scene version)
+// A hash over bytes, continued from hash: for the numbers that tell whether something changed (the probes' scene version).
+// 8 bytes a step: each frame every mesh's matrix, every bone and every material goes through it. The shift brings a word's
+// high bits down (a multiplication only moves bits up), or two changed signs in high halves would cancel each other out
 static constexpr uint64_t HashStart = 14695981039346656037ull;
 static uint64_t HashBytes(uint64_t hash, const void* data, size_t size)
 {
 	const unsigned char* bytes = static_cast<const unsigned char*>(data);
-	for (size_t i = 0; i < size; i++)
+	const auto step = [&hash](uint64_t word)
 	{
-		hash = (hash ^ bytes[i]) * 1099511628211ull;
+		hash = (hash ^ word) * 0x9E3779B97F4A7C15ull;
+		hash ^= hash >> 32;
+	};
+	uint64_t word = 0;
+	for (; size >= sizeof(word); size -= sizeof(word), bytes += sizeof(word))
+	{
+		std::memcpy(&word, bytes, sizeof(word));
+		step(word);
+	}
+	if (size > 0)
+	{
+		word = 0;
+		std::memcpy(&word, bytes, size);
+		step(word);
 	}
 	return hash;
 }
@@ -1497,7 +1514,7 @@ static uint32_t PickTextureViewLod(const Ref<::Model>& model, const glm::mat4& w
 }
 
 /**** BEGIN to be removed from VulkanRenderer ****/
-void Renderer::SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& transform, const std::vector<Ref<Material>>& materials,
+void Renderer::SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& transform, std::vector<Ref<Material>> materials,
 	const std::vector<glm::mat4>& previousMeshTransforms, bool hiddenInMainView, bool viewModel)
 {
 	// A view model in the game's view: drawn only by the main view's passes, with its own camera. Outside the game's view it
@@ -1508,17 +1525,18 @@ void Renderer::SubmitModelTemp(const Ref<::Model>& model, const glm::mat4& trans
 	}
 	if (viewModel && s_ViewModelViewActive)
 	{
-		s_SubmittedViewModels.push_back({ model, transform, materials, (uint32_t)s_PreviousDrawTransforms.size(), false });
+		s_SubmittedViewModels.push_back({ model, transform, std::move(materials), (uint32_t)s_PreviousDrawTransforms.size(), false });
 	}
 	else
 	{
-		s_SubmittedModels.push_back({ model, transform, materials, (uint32_t)s_PreviousDrawTransforms.size(), hiddenInMainView });
+		s_SubmittedModels.push_back({ model, transform, std::move(materials), (uint32_t)s_PreviousDrawTransforms.size(), hiddenInMainView });
 	}
 	Ref<::Model> modelRef = model;
 	const auto& meshes = modelRef->GetDrawMeshes();
 	for (size_t s = 0; s < meshes.size(); s++)
 	{
-		s_PreviousDrawTransforms.push_back(s < previousMeshTransforms.size() ? previousMeshTransforms[s] : SceneData::GetMeshTransform(modelRef, meshes[s], transform));
+		s_DrawTransforms.push_back(SceneData::GetMeshTransform(modelRef, meshes[s], transform));
+		s_PreviousDrawTransforms.push_back(s < previousMeshTransforms.size() ? previousMeshTransforms[s] : s_DrawTransforms.back());
 	}
 }
 /**** END to be removed from VulkanRenderer ****/
@@ -2009,7 +2027,7 @@ static bool CollectModelDraws(Ref<::Model> model, const glm::mat4& transform, co
 		}
 		ModelMeshDraw draw;
 		draw.Mesh = mesh.Raw();
-		draw.Transform = SceneData::GetMeshTransform(model, mesh, transform);
+		draw.Transform = mainView && firstDraw + s < s_DrawTransforms.size() ? s_DrawTransforms[firstDraw + s] : SceneData::GetMeshTransform(model, mesh, transform);
 		if (cullPlanes && !out.Skinned && s_ViewOptions.FrustumCulling && IsMeshOutsideFrustum(cullPlanes, draw.Transform, mesh->BoundingBox))
 		{
 			continue; // outside the render texture camera's frustum (the minimap's 44 m sees few of a building's meshes)
@@ -2294,17 +2312,17 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 		}
 		glm::vec3 modelMin(std::numeric_limits<float>::max());
 		glm::vec3 modelMax(-std::numeric_limits<float>::max());
-		for (const Ref<MeshPart>& mesh : submitted.Model->GetDrawMeshes())
+		const auto& meshes = submitted.Model->GetDrawMeshes();
+		for (size_t s = 0; s < meshes.size(); s++)
 		{
-			glm::mat4 transform = SceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform);
-			for (int c = 0; c < 8; c++)
-			{
-				glm::vec3 corner((c & 1) ? mesh->BoundingBox.Max.x : mesh->BoundingBox.Min.x, (c & 2) ? mesh->BoundingBox.Max.y : mesh->BoundingBox.Min.y,
-					(c & 4) ? mesh->BoundingBox.Max.z : mesh->BoundingBox.Min.z);
-				glm::vec3 world = glm::vec3(transform * glm::vec4(corner, 1.0f));
-				modelMin = glm::min(modelMin, world);
-				modelMax = glm::max(modelMax, world);
-			}
+			// The box around the turned box: its half size is each axis' share of the mesh's (the same as from its 8 corners)
+			const glm::mat4& transform = s_DrawTransforms[submitted.FirstDraw + s];
+			const AABB& box = meshes[s]->BoundingBox;
+			const glm::vec3 half = glm::abs(box.Max - box.Min) * 0.5f;
+			const glm::vec3 center = glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
+			const glm::vec3 worldHalf = glm::abs(glm::vec3(transform[0])) * half.x + glm::abs(glm::vec3(transform[1])) * half.y + glm::abs(glm::vec3(transform[2])) * half.z;
+			modelMin = glm::min(modelMin, center - worldHalf);
+			modelMax = glm::max(modelMax, center + worldHalf);
 		}
 		if (submitted.Model->IsSkinned())
 		{
@@ -2820,7 +2838,7 @@ static void InstanceStaticMeshes()
 			{
 				continue;
 			}
-			const glm::mat4 transform = SceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
+			const glm::mat4& transform = s_DrawTransforms[draw];
 			if (transform != s_PreviousDrawTransforms[draw] || transform[0][3] != 0.0f || transform[1][3] != 0.0f || transform[2][3] != 0.0f || transform[3][3] != 1.0f)
 			{
 				continue; // moving (drawn alone, with its motion), or not affine
@@ -2884,12 +2902,13 @@ static void CullMainView()
 		const SubmittedModel& submitted = s_SubmittedModels[m];
 		const auto& meshes = submitted.Model->GetDrawMeshes();
 		const bool skinned = submitted.Model->IsSkinned();
-		// A skinned model: all its meshes in or out by its looser box (ComputeShadowCasterBounds)
-		bool skinnedOutside = false;
-		if (skinned && s_ViewOptions.FrustumCulling && m < s_ShadowCasterBounds.size())
+		// The box around the whole model (ComputeShadowCasterBounds): outside, so are its meshes. A skinned model: all its
+		// meshes in or out by it (a looser one)
+		bool modelOutside = false;
+		if (s_ViewOptions.FrustumCulling && m < s_ShadowCasterBounds.size())
 		{
 			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
-			skinnedOutside = IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f);
+			modelOutside = IsBoxOutsideFrustum(planes, (boundsMin + boundsMax) * 0.5f, (boundsMax - boundsMin) * 0.5f);
 		}
 		for (uint32_t s = 0; s < (uint32_t)meshes.size(); s++)
 		{
@@ -2906,7 +2925,7 @@ static void CullMainView()
 			if (skinned)
 			{
 				s_CullingStats.Skinned++;
-				if (skinnedOutside && submitted.FirstDraw + s < s_MeshInView.size())
+				if (modelOutside && submitted.FirstDraw + s < s_MeshInView.size())
 				{
 					s_MeshInView[submitted.FirstDraw + s] = 0;
 					s_CullingStats.Culled++;
@@ -2918,8 +2937,8 @@ static void CullMainView()
 				continue;
 			}
 			const AABB& box = meshes[s]->BoundingBox;
-			const glm::mat4 transform = SceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
-			if (IsMeshOutsideFrustum(planes, transform, box) && submitted.FirstDraw + s < s_MeshInView.size())
+			const glm::mat4& transform = s_DrawTransforms[submitted.FirstDraw + s];
+			if ((modelOutside || IsMeshOutsideFrustum(planes, transform, box)) && submitted.FirstDraw + s < s_MeshInView.size())
 			{
 				s_MeshInView[submitted.FirstDraw + s] = 0;
 				s_CullingStats.Culled++;
@@ -3049,7 +3068,7 @@ static void RecordProbeUpdate(RHI::CommandList* commandList)
 			{
 				continue;
 			}
-			const glm::mat4 transform = SceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
+			const glm::mat4& transform = s_DrawTransforms[submitted.FirstDraw + s];
 			const glm::mat4 rows = glm::transpose(transform);
 			CaptureDraw draw;
 			draw.Submitted = &submitted;
@@ -3249,7 +3268,7 @@ static void CollectGlassDraws(const glm::vec3& cameraPosition, const glm::vec4* 
 			GlassDraw draw;
 			draw.Model = submitted.Model;
 			draw.MeshIndex = s;
-			draw.Transform = SceneData::GetMeshTransform(submitted.Model, meshes[s], submitted.Transform);
+			draw.Transform = s_DrawTransforms[submitted.FirstDraw + s];
 			draw.Material = submitted.Materials[s];
 			const glm::vec3 center = glm::vec3(draw.Transform * glm::vec4((meshes[s]->BoundingBox.Min + meshes[s]->BoundingBox.Max) * 0.5f, 1.0f));
 			draw.Distance = glm::length(center - cameraPosition);
@@ -3322,10 +3341,10 @@ void Renderer::GeometryPass()
 	{
 		// The frame's command list (opened at the start of Draw, executed at the end of CompositePass)
 		RHI::CommandList* drawList = s_FrameList.Get();
-		Profiler::BeginFrame(drawList);
-
 		// Where the recording's time goes (inside "3D passes recorded": the Stats panel, --frame-stats)
 		CpuStats::Timer passes("3D passes recorded");
+		Profiler::BeginFrame(drawList);
+		passes.Next("GPU timers read");
 
 		// The shadow maps first (the sun's, then the spot and point lights'): the geometry pass below samples them
 		glm::vec3 casterBoundsMin, casterBoundsMax;
@@ -3358,11 +3377,8 @@ void Renderer::GeometryPass()
 				std::vector<glm::mat4> meshTransforms;
 				for (const SubmittedModel& submitted : s_SubmittedModels)
 				{
-					meshTransforms.clear();
-					for (const Ref<MeshPart>& mesh : submitted.Model->GetDrawMeshes())
-					{
-						meshTransforms.push_back(SceneData::GetMeshTransform(submitted.Model, mesh, submitted.Transform));
-					}
+					const auto first = s_DrawTransforms.begin() + submitted.FirstDraw;
+					meshTransforms.assign(first, first + submitted.Model->GetDrawMeshes().size());
 					s_RayTracing.Submit(submitted.Model, meshTransforms, submitted.Materials); // at the level it is drawn at
 				}
 				s_RayTracing.Record(s_FrameList.Get());
@@ -3643,6 +3659,7 @@ void Renderer::GeometryPass()
 		s_SubmittedModels.clear();
 		s_SubmittedViewModels.clear();
 		s_PreviousDrawTransforms.clear();
+		s_DrawTransforms.clear();
 
 		// The water: it looks into the opaque scene drawn so far. The pass pauses, its color and depth are copied for the
 		// water to read, and it continues (what it holds kept) for the water and the rest.
@@ -3713,11 +3730,13 @@ void Renderer::GeometryPass()
 				"wireframes, normals, bounding boxes, and the selection's silhouette (a mask the composite turns into the outline).");
 			RecordEditorOverlayPasses(s_FrameList.Get());
 		}
+		passes.Next("Particles, bloom, editor drawings");
 		{
 			Profiler::Scope compositeScope(drawList, "Viewport Composite", "The HDR scene becomes the image you see: "
 				"bloom and lens dirt added, exposure, tonemapping to the screen's range, the overlay and the selection outline on top.");
 			ViewportCompositePass(drawList);
 		}
+		passes.Next("Viewport composite, the game's UI");
 	}
 }
 
@@ -4699,8 +4718,18 @@ void Renderer::Draw(::Camera* camera)
 		std::vector<glm::mat4> MeshTransforms; // GetMeshTransform of each mesh (level 0's)
 		std::vector<glm::mat4> BoneTransforms; // skinned models
 	};
-	static std::unordered_map<EntityID, ModelMotionState> s_PreviousModelStates;
-	std::unordered_map<EntityID, ModelMotionState> modelStates; // this frame's: deleted models drop out
+	// Kept over the frames, so that their arrays aren't allocated again in each: this frame's state is written over the one
+	// before the last. A model not submitted this frame drops out below
+	struct ModelMotion
+	{
+		ModelMotionState States[2];
+		uint32_t Current = 0;      // the index of the last frame's (while submitting: this frame's)
+		uint64_t Frame = 0;        // the frame it was submitted in last (0: never)
+	};
+	static std::unordered_map<EntityID, ModelMotion> s_ModelMotions;
+	static uint64_t s_MotionFrame = 0;
+	s_MotionFrame++;
+	size_t submittedCount = 0;
 
 	// For the probe volume: numbers that change whenever something its probes capture changed. Apart: what moves by
 	// itself (the skinned models, and the models physics moves: dynamic and kinematic bodies), which the probes follow
@@ -4713,22 +4742,34 @@ void Renderer::Draw(::Camera* camera)
 	stages.Next("Part transforms");
 	const glm::vec3 lodViewPosition = glm::vec3(glm::inverse(camera->GetViewMatrix())[3]);
 	s_LodStats = {};
-	for (EntityID entity : SceneData::GetModels(*s_Scene))
+	for (EntityID entity : s_FrameEntities.Models)
 	{
 		if (const ModelComponent* hidden = s_Scene->TryGet<ModelComponent>(entity); hidden && !hidden->Visible)
 		{
 			continue; // not drawn in any pass (ModelComponent::Visible off): not submitted, not in the probes' versions
 		}
 		Ref<::Model> model = SceneData::GetModel(*s_Scene, entity);
+		if (!model)
+		{
+			continue; // a terrain without its mesh yet
+		}
 		if (model->IsSkinned())
 		{
 			model->OnUpdate(Timestep(deltaTime), false); // bone matrices of the current frame (bind pose when not animated)
 		}
 		glm::mat4 worldTransform = s_Scene->GetWorldTransform(entity);
 
-		ModelMotionState state;
+		ModelMotion& motion = s_ModelMotions[entity];
+		const bool submittedLastFrame = motion.Frame != 0 && motion.Frame == s_MotionFrame - 1;
+		const ModelMotionState& last = motion.States[motion.Current];
+		motion.Current = 1 - motion.Current;
+		motion.Frame = s_MotionFrame;
+		submittedCount++;
+		ModelMotionState& state = motion.States[motion.Current];
 		state.Model = model.Raw();
 		state.World = worldTransform;
+		state.MeshTransforms.clear();
+		state.BoneTransforms.clear();
 		for (const Ref<MeshPart>& mesh : model->GetMeshes())
 		{
 			state.MeshTransforms.push_back(SceneData::GetMeshTransform(model, mesh, worldTransform));
@@ -4737,10 +4778,8 @@ void Renderer::Draw(::Camera* camera)
 		{
 			state.BoneTransforms = model->GetBoneTransforms();
 		}
-		auto previousIt = s_PreviousModelStates.find(entity);
-		const bool hasPrevious = previousIt != s_PreviousModelStates.end() && previousIt->second.Model == state.Model &&
-			previousIt->second.MeshTransforms.size() == state.MeshTransforms.size();
-		const ModelMotionState& previousState = hasPrevious ? previousIt->second : state;
+		const bool hasPrevious = submittedLastFrame && last.Model == state.Model && last.MeshTransforms.size() == state.MeshTransforms.size();
+		const ModelMotionState& previousState = hasPrevious ? last : state;
 
 		UpdateObjectUniforms(model, previousState.BoneTransforms);
 		const std::vector<Ref<Material>> meshMaterials = SceneData::GetMeshMaterials(*s_Scene, entity);
@@ -4757,13 +4796,13 @@ void Renderer::Draw(::Camera* camera)
 		}
 		else
 		{
-			const std::vector<Ref<Material>> lodMaterials = GetLodMaterials(model, model->GetDrawLod(), meshMaterials);
+			std::vector<Ref<Material>> lodMaterials = GetLodMaterials(model, model->GetDrawLod(), meshMaterials);
 			std::vector<glm::mat4> lodPrevious;
 			for (const Ref<MeshPart>& mesh : model->GetDrawMeshes())
 			{
 				lodPrevious.push_back(SceneData::GetMeshTransform(model, mesh, previousState.World));
 			}
-			SubmitModelTemp(model, worldTransform, lodMaterials, lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel);
+			SubmitModelTemp(model, worldTransform, std::move(lodMaterials), lodPrevious, modelComponent && modelComponent->HiddenInMainView, viewModel);
 			s_SubmittedModels.back().BaseMaterials = meshMaterials;
 		}
 		if (model->GetLodCount() > 1)
@@ -4780,8 +4819,7 @@ void Renderer::Draw(::Camera* camera)
 		}
 		if (viewModel && s_ViewModelViewActive)
 		{
-			modelStates[entity] = std::move(state); // its motion for the next frame; the probes don't capture it
-			continue;
+			continue; // (the probes don't capture it)
 		}
 
 		// The model, where its meshes are, its pose and which materials they have (the materials' values: below)
@@ -4806,9 +4844,14 @@ void Renderer::Draw(::Camera* camera)
 				probeGeometryVersion = HashBytes(probeGeometryVersion, &materialPointer, sizeof(materialPointer));
 			}
 		}
-		modelStates[entity] = std::move(state);
 	}
-	s_PreviousModelStates = std::move(modelStates);
+	if (s_ModelMotions.size() != submittedCount) // deleted or hidden models drop out
+	{
+		for (auto it = s_ModelMotions.begin(); it != s_ModelMotions.end();)
+		{
+			it = it->second.Frame != s_MotionFrame ? s_ModelMotions.erase(it) : std::next(it);
+		}
+	}
 	stages.Next("Models submitted");
 	// The materials into their GPU buffer, each with its index (after this frame's edits, before anything is recorded)
 	// (with ray tracing, the maps they use get their elements in the array of all textures)

@@ -74,7 +74,7 @@ void LightGrid::Record(RHI::CommandList* commandList, const glm::mat4& view, con
 	// The near plane at 0: the first slice's box reaches to the camera (a little larger than it needs to be, never smaller)
 	push.Params = glm::vec4(gridParams.x, gridParams.y, 0.0f, gridParams.z);
 
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	RHI::ComputeState state;
 	state.Pipeline = m_Pipeline.Get();
 	state.Bindings = { m_Set.Get() };

@@ -108,7 +108,7 @@ void GBuffer::BeginPass(RHI::CommandList* commandList)
 	pass.Depth.StencilLoad = RHI::LoadOp::Clear;
 	pass.DebugName = "G-buffer prepass";
 	commandList->BeginRenderPass(pass);
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 }
 
 void GBuffer::EndPass(RHI::CommandList* commandList)

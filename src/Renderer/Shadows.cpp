@@ -221,7 +221,7 @@ void ShadowMap::BeginPass(RHI::CommandList* commandList, uint32_t layer) const
 	pass.Depth.ClearDepth = 1.0f;
 	pass.DebugName = "Shadow map layer";
 	commandList->BeginRenderPass(pass);
-	commandList->ClearState(); // (the frame's Vulkan commands before it bound their own)
+	commandList->ClearState(); // (nothing kept from the pass before)
 	Profiler::CountRenderPass(m_Resolution, m_Resolution);
 }
 

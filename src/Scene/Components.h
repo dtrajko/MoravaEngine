@@ -452,7 +452,7 @@ struct InputTestComponent
 
 // The shape the entity collides with (docs/engine/Game_Engine_Runtime_Guide.html, 3.4). With a RigidBodyComponent the
 // entity is simulated as its Type says; without one it is static (a floor, a wall). In the entity's own space: the
-// entity's world scale is applied when the game starts (Sphere and Capsule take the largest scale: they stay round).
+// entity's world scale is applied when the game starts (a Sphere takes the largest scale; a Capsule the larger of X and Z for its radius, Y for its height: they stay round).
 struct ColliderComponent
 {
 	enum class Shape { Box, Sphere, Capsule, ConvexMesh, TriangleMesh };
@@ -529,7 +529,7 @@ struct NavAgentComponent
 // physics. Its forward is the entity's -Z (as a camera looks), up its +Y; it should not be scaled (its wheels' models,
 // children of it, would be stretched as they turn): an Empty, with the body's model a scaled child.
 //
-// The wheels are rays of the suspension cast down from the body, each with a radius and a width; a wheel's Entity (a model:
+// The wheels are cylinders cast down from the body along the suspension, each with a radius and a width; a wheel's Entity (a model:
 // a cylinder, a tire) is only what is drawn, placed by the engine where the wheel is while the game runs, turned as it
 // rolls and steers (from its place in the editor: the rotation it has there is the wheel's at rest).
 struct VehicleComponent

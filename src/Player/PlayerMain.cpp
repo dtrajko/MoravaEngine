@@ -136,7 +136,7 @@ int main(int argc, char** argv)
 		}
 		window = WindowSpecification(title, project.Window.Width, project.Window.Height);
 		window.Fullscreen = player.Fullscreen.value_or(project.Window.Fullscreen);
-		window.VSync = player.VSync.value_or(project.Window.VSync);
+		window.VSync = !commandLine.NoVSync && player.VSync.value_or(project.Window.VSync);
 		// The frame rate limits (FrameLimiter): the player's, else the project's; --fps-limit for this run
 		FrameLimiter::SetLimit(commandLine.FrameRateLimit >= 0 ? commandLine.FrameRateLimit : player.FrameRateLimit.value_or(project.Window.FrameRateLimit));
 		FrameLimiter::SetBatteryLimit(player.BatteryFrameRateLimit.value_or(project.Window.BatteryFrameRateLimit));
