@@ -50,6 +50,10 @@ namespace GameBuilder
 	static const char* const s_HostExecutableExtension = "";
 #endif
 	static const char* const s_NoticesFile = "THIRD_PARTY_NOTICES.txt";
+	// A game on WebGPU: Dawn and Microsoft's shader compiler, which Dawn uses on Direct3D 12, with their licenses (cmake/WebGPU.cmake)
+	static const char* const s_DawnLibrary = "MoravaDawn.dll";
+	static const char* const s_ShaderCompilerLibrary = "dxcompiler.dll";
+	static const char* const s_WebGPUNoticesFile = "THIRD_PARTY_NOTICES_WEBGPU.txt";
 
 	// What a game for a platform is made of
 	struct Platform
@@ -110,6 +114,15 @@ namespace GameBuilder
 			platforms.push_back("linux-x64");
 		}
 		return platforms;
+	}
+
+	bool CanBuildForWebGPU()
+	{
+#if defined(GRAPHICS_API_WEBGPU) && defined(_WIN32)
+		return true;
+#else
+		return false;
+#endif
 	}
 
 	std::string FindDotNet()
@@ -253,7 +266,7 @@ namespace GameBuilder
 		fs::path Bundle; // a macOS app: Name.app
 	};
 
-	static bool CopyPlayerTemplate(const fs::path& templateFolder, const GameLayout& layout, const Platform& platform, bool hasScripts)
+	static bool CopyPlayerTemplate(const fs::path& templateFolder, const GameLayout& layout, const Platform& platform, bool hasScripts, bool usesWebGPU)
 	{
 		std::error_code error;
 		fs::create_directories(layout.Executable.parent_path(), error);
@@ -297,6 +310,28 @@ namespace GameBuilder
 		if (!fs::exists(layout.Resources / s_NoticesFile, error))
 		{
 			return Fail(std::string("The player template has no ") + s_NoticesFile + ": build the player again");
+		}
+
+		for (const char* name : { s_DawnLibrary, s_ShaderCompilerLibrary })
+		{
+			if (!usesWebGPU)
+			{
+				fs::remove(layout.Resources / name, error); // an earlier build's, into the same folder
+			}
+			else if (!CopyOneFile(templateFolder / name, layout.Resources / name))
+			{
+				return false;
+			}
+		}
+		if (usesWebGPU)
+		{
+			std::ifstream in(templateFolder / s_WebGPUNoticesFile, std::ios::binary);
+			std::ofstream out(layout.Resources / s_NoticesFile, std::ios::binary | std::ios::app);
+			out << in.rdbuf();
+			if (!in || !out)
+			{
+				return Fail(std::string("The licenses of the WebGPU libraries could not be added to ") + s_NoticesFile);
+			}
 		}
 
 		// A macOS app carries the Vulkan loader and MoltenVK (the template's Frameworks/), and the driver file that names MoltenVK
@@ -961,6 +996,27 @@ namespace GameBuilder
 			return 1;
 		}
 		CheckPlayerTemplate(templateFolder, platform);
+		if (open.Build.UsesWebGPU())
+		{
+			if (!platform.Windows)
+			{
+				Fail("A game on WebGPU can be built for Windows only so far: choose Vulkan as the Graphics API for " + platform.Name);
+				return 1;
+			}
+			if (!CanBuildForWebGPU())
+			{
+				Fail("This editor was built without WebGPU (the CMake option MORAVA_WEBGPU): choose Vulkan as the Graphics API");
+				return 1;
+			}
+			for (const char* name : { s_DawnLibrary, s_ShaderCompilerLibrary, s_WebGPUNoticesFile })
+			{
+				if (!fs::is_regular_file(templateFolder / name, fileError))
+				{
+					Fail("The player in '" + templateFolder.generic_u8string() + "' can't run a game on WebGPU, it has no " + name + ": build it with MORAVA_WEBGPU");
+					return 1;
+				}
+			}
+		}
 
 		const fs::path output = fs::u8path(outputFolder.empty() ? GetDefaultOutputFolder(open, platform.Name) : outputFolder);
 		fs::create_directories(output, fileError);
@@ -989,8 +1045,8 @@ namespace GameBuilder
 			layout.Executable = output / (executableName + platform.ExecutableExtension());
 			layout.Resources = output;
 		}
-		Log::GetLogger()->info("Build Game: '{0}' {1} for {2}, into '{3}', with the player from '{4}'", open.GetProductName(), open.Build.Version, platform.Name,
-			output.generic_u8string(), templateFolder.generic_u8string());
+		Log::GetLogger()->info("Build Game: '{0}' {1} for {2} on {5}, into '{3}', with the player from '{4}'", open.GetProductName(), open.Build.Version, platform.Name,
+			output.generic_u8string(), templateFolder.generic_u8string(), open.Build.UsesWebGPU() ? "WebGPU" : "Vulkan");
 
 		fs::path publishFolder;
 		if (!PublishScripts(open, templateFolder, publishFolder))
@@ -1007,7 +1063,7 @@ namespace GameBuilder
 			return 1;
 		}
 
-		if (!CopyPlayerTemplate(templateFolder, layout, platform, !open.ScriptAssembly.empty()) ||
+		if (!CopyPlayerTemplate(templateFolder, layout, platform, !open.ScriptAssembly.empty(), open.Build.UsesWebGPU()) ||
 			!AppendProjectNotices(open, layout.Resources / s_NoticesFile))
 		{
 			return 1;

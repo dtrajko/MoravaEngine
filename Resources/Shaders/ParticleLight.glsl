@@ -81,7 +81,8 @@ float ParticleSunShadow(vec3 P)
 	{
 		for (int x = -1; x <= 1; x++)
 		{
-			lit += SHADOW_LEVEL_0(u_ShadowMap, vec4(uv + vec2(x, y) * step, float(cascade), coord.z));
+			vec2 p = uv + vec2(x, y) * step;
+			lit += SHADOW_LOOKUP(SHADOW_LEVEL_0(u_ShadowMap, vec4(p, float(cascade), coord.z)), p);
 		}
 	}
 	lit /= 9.0;

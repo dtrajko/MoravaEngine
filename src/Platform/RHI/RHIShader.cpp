@@ -180,8 +180,14 @@ bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::
 	stages.clear();
 	if (AssetFiles::IsPackMounted())
 	{
-		error = "a pack holds the shaders for Vulkan only"; // (WGSL in it: docs/rendering/RHI_Plan.html, W4)
-		return false;
+		std::vector<uint8_t> bytes;
+		StageWords spirv;
+		if (!AssetFiles::ReadCooked(path, AssetPack::Kind::Shader, bytes) || !ReadCooked(bytes, spirv, &stages) || stages.empty())
+		{
+			error = "the pack has no WGSL of it";
+			return false;
+		}
+		return true;
 	}
 	std::string source;
 	if (!ShaderSource::ReadTextFile(path, source))
@@ -220,7 +226,8 @@ bool RHIShader::GetWGSL(const std::string& path, std::map<RHI::ShaderType, std::
 	return !stages.empty();
 }
 
-// ---- A pack's shader entry: the number of stages, then per stage its flag (Vulkan's), its number of words and the words
+// ---- A pack's shader entry: the number of stages, then per stage its flag (Vulkan's), its number of words and the words. In a
+// game on WebGPU the same again with WGSL: the number of stages, then per stage its flag, its number of bytes and the text
 
 static const std::pair<RHI::ShaderType, uint32_t> s_CookedStageFlags[] = { { RHI::ShaderType::Vertex, 0x1 }, { RHI::ShaderType::Fragment, 0x10 }, { RHI::ShaderType::Compute, 0x20 } };
 
@@ -252,7 +259,28 @@ bool RHIShader::Cook(const std::string& path, std::vector<uint8_t>& bytes, std::
 	return true;
 }
 
-bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages)
+void RHIShader::CookWGSL(const std::map<RHI::ShaderType, std::string>& stages, std::vector<uint8_t>& bytes)
+{
+	auto append = [&bytes](const void* data, size_t size)
+	{
+		const uint8_t* first = static_cast<const uint8_t*>(data);
+		bytes.insert(bytes.end(), first, first + size);
+	};
+	const uint32_t stageCount = (uint32_t)stages.size();
+	append(&stageCount, sizeof(stageCount));
+	for (const auto& [stage, flag] : s_CookedStageFlags)
+	{
+		auto text = stages.find(stage);
+		if (text != stages.end())
+		{
+			const uint32_t header[2] = { flag, (uint32_t)text->second.size() };
+			append(header, sizeof(header));
+			append(text->second.data(), text->second.size());
+		}
+	}
+}
+
+bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages, std::map<RHI::ShaderType, std::string>* wgsl)
 {
 	size_t position = 0;
 	auto take = [&](void* data, size_t size)
@@ -266,14 +294,10 @@ bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages
 		return true;
 	};
 	uint32_t stageCount = 0;
-	if (!take(&stageCount, sizeof(stageCount)))
+	// The next stage's type and its size; false at a damaged entry
+	auto takeHeader = [&](RHI::ShaderType& type, uint32_t header[2])
 	{
-		return false;
-	}
-	for (uint32_t i = 0; i < stageCount; i++)
-	{
-		uint32_t header[2] = {};
-		if (!take(header, sizeof(header)) || header[1] > bytes.size() / sizeof(uint32_t))
+		if (!take(header, 2 * sizeof(uint32_t)))
 		{
 			return false;
 		}
@@ -282,9 +306,44 @@ bool RHIShader::ReadCooked(const std::vector<uint8_t>& bytes, StageWords& stages
 		{
 			return false;
 		}
-		std::vector<uint32_t>& words = stages[known->first];
+		type = known->first;
+		return true;
+	};
+	if (!take(&stageCount, sizeof(stageCount)))
+	{
+		return false;
+	}
+	for (uint32_t i = 0; i < stageCount; i++)
+	{
+		uint32_t header[2] = {};
+		RHI::ShaderType type = RHI::ShaderType::Vertex;
+		if (!takeHeader(type, header) || header[1] > bytes.size() / sizeof(uint32_t))
+		{
+			return false;
+		}
+		std::vector<uint32_t>& words = stages[type];
 		words.resize(header[1]);
 		if (!take(words.data(), words.size() * sizeof(uint32_t)))
+		{
+			return false;
+		}
+	}
+	uint32_t textCount = 0;
+	if (wgsl && position < bytes.size() && !take(&textCount, sizeof(textCount)))
+	{
+		return false;
+	}
+	for (uint32_t i = 0; i < textCount; i++)
+	{
+		uint32_t header[2] = {};
+		RHI::ShaderType type = RHI::ShaderType::Vertex;
+		if (!takeHeader(type, header) || header[1] > bytes.size())
+		{
+			return false;
+		}
+		std::string& text = (*wgsl)[type];
+		text.resize(header[1]);
+		if (!take(text.data(), text.size()))
 		{
 			return false;
 		}

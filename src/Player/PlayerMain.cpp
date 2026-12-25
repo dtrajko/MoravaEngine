@@ -76,11 +76,7 @@ int main(int argc, char** argv)
 	RendererAPI::SetAPI(RendererAPIType::Vulkan);
 
 	Application::Get()->SetClient(std::make_unique<PlayerApplication>());
-	Application::Get()->SetCommandLine(ApplicationCommandLine::Parse(argc, argv)); // the options: see ApplicationCommandLine::Parse
-	if (!RHIContext::SelectGraphicsAPI(Application::Get()->GetCommandLine())) // --rhi
-	{
-		return 1;
-	}
+	Application::Get()->SetCommandLine(commandLine); // the options: see ApplicationCommandLine::Parse
 	if (Application::Get()->GetCommandLine().NoRayTracing)
 	{
 		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
@@ -92,6 +88,7 @@ int main(int argc, char** argv)
 	// display, as the editor's
 	WindowSpecification window("Morava Player", 1280, 720);
 	window.VSync = false;
+	std::string graphicsAPI = commandLine.GraphicsAPI; // --rhi, else a packed game's own (Build Game)
 	const std::string& projectPath = Application::Get()->GetCommandLine().ProjectPath;
 	if (AssetFiles::IsPackMounted() || !projectPath.empty())
 	{
@@ -104,6 +101,10 @@ int main(int argc, char** argv)
 		}
 		Project::SetOpen(project);
 		PlayerProduct::SetProject(project);
+		if (graphicsAPI.empty() && AssetFiles::IsPackMounted())
+		{
+			graphicsAPI = project.Build.GraphicsAPI;
+		}
 		if (project.Shipped)
 		{
 			PlayerProduct::StartLogFile(project, commandLine.Verbose);
@@ -157,10 +158,17 @@ int main(int argc, char** argv)
 		PlayerProduct::Crash(commandLine.CrashTest);
 	}
 
-	// (a pack's shaders are SPIR-V only: docs/rendering/RHI_Plan.html, W4)
-	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU)
+	ApplicationCommandLine options = commandLine;
+	options.GraphicsAPI = graphicsAPI;
+	if (!RHIContext::SelectGraphicsAPI(options))
 	{
-		PlayerProduct::ShowFatalMessage("--rhi webgpu: a packed game has no shaders for WebGPU yet. Run it from its project (--project), or without the option.");
+		PlayerProduct::ShowFatalMessage("This game can't start with the graphics API '" + graphicsAPI + "'. Please install the game again.");
+		return 1;
+	}
+	// A pack for Vulkan has no shaders for WebGPU (one for WebGPU has both: PackBuilder)
+	if (AssetFiles::IsPackMounted() && RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::WEBGPU && !Project::GetOpen()->Build.UsesWebGPU())
+	{
+		PlayerProduct::ShowFatalMessage("--rhi webgpu: this game was built for Vulkan. Build it with WebGPU as its Graphics API (Build Game), or run it without the option.");
 		return 1;
 	}
 
@@ -172,6 +180,10 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
+	RHIContext::SetNoDeviceHandler([]()
+	{
+		PlayerProduct::ShowFatalMessage("This computer has no graphics card that can run this game.\n\nInstalling the latest driver for the graphics card may help.");
+	});
 	Application::Get()->InitWindow(window);
 
 	Application::Get()->Run();

@@ -134,20 +134,26 @@ void RaycastMesh(float ndcX, float ndcY, EntityID& hitModel, int& hitMesh, glm::
 			Ray ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };
 
 			float t;
-			if (!ray.IntersectsAABB(meshes[s]->BoundingBox, t) || t < 0.0f || t >= nearestT)
+			if (!ray.IntersectsAABB(meshes[s]->BoundingBox, t) || t >= nearestT)
 			{
 				continue;
 			}
+			const bool insideBox = t < 0.0f; // the camera is in the box, as in a room of one mesh: its triangles decide
 
 			const auto& triangles = model->GetTriangleCache((uint32_t)s);
 			if (triangles.empty())
 			{
+				if (insideBox)
+				{
+					continue; // (the box would be hit wherever one clicks)
+				}
 				nearestT = t; hitModel = m; hitMesh = s; // no triangle data: the bounding box has to do
 				continue;
 			}
 			for (const auto& triangle : triangles)
 			{
-				if (ray.IntersectsTriangle(triangle.V0.Position, triangle.V1.Position, triangle.V2.Position, t) && t >= 0.0f && t < nearestT)
+				// Both sides, as the passes draw them
+				if (ray.IntersectsTriangle(triangle.V0.Position, triangle.V1.Position, triangle.V2.Position, t, true) && t >= 0.0f && t < nearestT)
 				{
 					nearestT = t; hitModel = m; hitMesh = s;
 				}
@@ -1026,6 +1032,33 @@ void OnImGuiRenderViewport()
 		glm::vec3 rayOrigin, rayDirection;
 		GetCameraRay(ndc.x, ndc.y, rayOrigin, rayDirection);
 		clickedNavMesh = HandleNavMeshClick(rayOrigin, rayDirection);
+	}
+	// --pick on the command line: the mesh a click at that place selects, once the startup scene has been drawn for a while
+	static double s_StartupPickAt = 0.0;
+	const ApplicationCommandLine& commandLine = Application::Get()->GetCommandLine();
+	if (commandLine.Pick && s_StartupPickAt >= 0.0 && !GetModels(s_Scene).empty())
+	{
+		const double now = ImGui::GetTime();
+		s_StartupPickAt = s_StartupPickAt == 0.0 ? now + 2.0 : s_StartupPickAt;
+		if (now >= s_StartupPickAt)
+		{
+			s_StartupPickAt = -1.0;
+			EntityID model;
+			int mesh;
+			glm::vec3 hit(0.0f);
+			RaycastMesh(commandLine.PickPoint[0], commandLine.PickPoint[1], model, mesh, &hit);
+			s_EditorSelection.SelectOnly(model != NoEntity ? GetModelOrPart(model, mesh) : NoEntity);
+			ExtractLights();
+			ExtractWater();
+			if (model != NoEntity)
+			{
+				Log::GetLogger()->info("--pick: '{0}', mesh {1}, at {2:.3f}, {3:.3f}, {4:.3f}", s_Scene.Get<NameComponent>(model).Name, mesh, hit.x, hit.y, hit.z);
+			}
+			else
+			{
+				Log::GetLogger()->info("--pick: nothing there");
+			}
+		}
 	}
 	const bool clickedSelect = clickedScene && !clickedNavMesh;
 	if (HandleViewportUIMouse(mouseInView, clickedSelect, toggle))

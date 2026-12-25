@@ -61,6 +61,22 @@ if(EXISTS "$ENV{VULKAN_SDK}/Bin/dxcompiler.dll")
     add_custom_command(TARGET MoravaDawn POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different "$ENV{VULKAN_SDK}/Bin/dxcompiler.dll" $<TARGET_FILE_DIR:MoravaDawn>)
 endif()
 
+# The licenses of what a game on WebGPU ships more (GameBuilder adds them to its notices): Dawn with the libraries linked into it,
+# and DXC. Dawn's release has no license files; these are from the projects' repositories
+set(MORAVA_WEBGPU_NOTICES ${CMAKE_BINARY_DIR}/dawn/THIRD_PARTY_NOTICES_WEBGPU.txt)
+set(text "\n\n\nWebGPU (MoravaDawn.dll, dxcompiler.dll)\n========================================\n")
+foreach(entry "Dawn|Dawn" "WebGPU headers|webgpu-headers" "Abseil|Abseil" "SPIRV-Tools|SPIRV-Tools" "DirectX headers|DirectX-Headers"
+        "DirectX Shader Compiler|DXC" "DirectX Shader Compiler, third-party notices|DXC_ThirdParty")
+    string(REPLACE "|" ";" parts "${entry}")
+    list(GET parts 0 name)
+    list(GET parts 1 file)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/vendor/dawn/licenses/${file}.txt)
+    file(READ ${CMAKE_CURRENT_SOURCE_DIR}/vendor/dawn/licenses/${file}.txt license)
+    string(APPEND text "\n\n--------------------------------------------------------------------------------\n${name}\n--------------------------------------------------------------------------------\n\n${license}")
+endforeach()
+file(WRITE ${MORAVA_WEBGPU_NOTICES} "${text}")
+add_custom_command(TARGET MoravaDawn POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MORAVA_WEBGPU_NOTICES} $<TARGET_FILE_DIR:MoravaDawn>)
+
 file(GLOB MORAVA_WEBGPU_SOURCES CONFIGURE_DEPENDS ${SRC_DIR}/RHI/WebGPU/*.cpp ${SRC_DIR}/RHI/WebGPU/*.h)
 add_library(MoravaRHIWebGPU STATIC ${MORAVA_WEBGPU_SOURCES})
 set_target_properties(MoravaRHIWebGPU PROPERTIES CXX_STANDARD 20)

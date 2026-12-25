@@ -125,8 +125,10 @@ a hit.</p>
 tell where: how far the point is from the corner A along the sides AB and AC. Inside the triangle, u and v are not negative and their sum is at most 1. The engine's function tests all of it at
 once:</p>
 <pre data-source="src/Core/Math/Ray.h">float scale = glm::length(Direction) * glm::length(N);
-return (det &gt; 0.0f &amp;&amp; det &gt;= 1e-6f * scale &amp;&amp; t &gt;= 0.0f &amp;&amp; u &gt;= 0.0f &amp;&amp; v &gt;= 0.0f &amp;&amp; (u + v) &lt;= 1.0f);</pre>
-<p><code>det</code> is positive only when the ray comes from the triangle's front. The crate has 12 triangles. The one on top with the corners (-0.5, 0.5, -0.5), (-0.5, 0.5, 0.5) and (0.5, 0.5, 0.5) answers:</p>
+const float facing = bothSides ? glm::abs(det) : det;
+return (facing &gt; 0.0f &amp;&amp; facing &gt;= 1e-6f * scale &amp;&amp; t &gt;= 0.0f &amp;&amp; u &gt;= 0.0f &amp;&amp; v &gt;= 0.0f &amp;&amp; (u + v) &lt;= 1.0f);</pre>
+<p><code>det</code> is positive when the ray comes from the triangle's front and negative when it comes from the back. A click counts both sides, because our mesh passes draw both: what can be seen can be
+clicked. The crate has 12 triangles. The one on top with the corners (-0.5, 0.5, -0.5), (-0.5, 0.5, 0.5) and (0.5, 0.5, 0.5) answers:</p>
 <pre>t = 10.307   u = 0.0006   v = 0.0209
 
 hit in the model: (-0.479, 0.5, -0.479)
@@ -136,10 +138,11 @@ pixel is 9 mm high, and the ray sinks only 1 m in 10. The object is still the ri
 
 <h3 id="nearest">The nearest hit wins</h3>
 <p>The function does this for every mesh of every model and keeps the smallest t. A mesh whose box begins behind the best hit so far is skipped:</p>
-<pre data-source="src/Editor/EditorViewport.cpp">if (!ray.IntersectsAABB(meshes[s]-&gt;BoundingBox, t) || t &lt; 0.0f || t &gt;= nearestT)
+<pre data-source="src/Editor/EditorViewport.cpp">if (!ray.IntersectsAABB(meshes[s]-&gt;BoundingBox, t) || t &gt;= nearestT)
 {
 	continue;
-}</pre>
+}
+const bool insideBox = t &lt; 0.0f; // the camera is in the box, as in a room of one mesh: its triangles decide</pre>
 <p>A terrain is an exception. It can have a million triangles, so its ray is tested against its heights instead. The water, light icons and camera icons
 aren't meshes, and each has its own test. An icon is asked before the meshes, because it is drawn over them.</p>
 
@@ -175,7 +178,7 @@ while (rayQueryProceedEXT(query))
   <tr><th>Search</th><td>every mesh's box, then every triangle of the meshes whose box is hit</td><td>a tree of boxes, built before; most of the scene is never looked at</td></tr>
   <tr><th>Ray into the model's space</th><td>our <code>glm::inverse</code></td><td>the GPU, for each instance</td></tr>
   <tr><th>Triangles</th><td>the full model, animated ones in their rest pose</td><td>the level of detail that is drawn, animated ones as they are posed now</td></tr>
-  <tr><th>Sides</th><td>the front only</td><td>both</td></tr>
+  <tr><th>Sides</th><td>both</td><td>both</td></tr>
   <tr><th>The answer</th><td>there at once, in C++</td><td>on the GPU; the CPU would have to read it back (chapter 11)</td></tr>
   <tr><th>Needs</th><td>a copy of the triangles in the CPU's memory</td><td>a GPU with ray tracing, and the trees</td></tr>
 </table></div>
@@ -198,10 +201,12 @@ the row is counted from the top of the panel, however the image was drawn. The s
 in a model that is made in meters it is at most 0.000001. Every triangle of models with small units was rejected, and the comment in <code>Ray.h</code> names one, Cerberus. The limit is now multiplied by the
 lengths that went into <code>det</code>.</p></div>
 <div class="box warn"><b>Drawn, but not clickable</b>
-<p>Our mesh passes draw both sides of a triangle. The picking counts only the front. If you look into an open model, you see the back of its far wall, but the click goes through it to whatever is behind.</p></div>
+<p>Our mesh passes draw both sides of a triangle, but for a long time the picking counted only the front. If one looked into an open model, one saw the back of its far wall, and the click went through it to whatever was behind.
+The two have to follow the same rule.</p></div>
 <div class="box warn"><b>The camera inside the box</b>
-<p>Inside a room of 10 x 4 x 10 m that is one mesh, the ray entered the box before it started: t is negative, for example -6.3, and the way out is at +6.3. The lines above skip a mesh whose t is negative, so
-such a room can't be selected from inside at this commit. A box test for picking should treat a negative entry as "already inside".</p></div>
+<p>Inside a room of 10 x 4 x 10 m that is one mesh, the ray entered the box before it started: t is negative, for example -6.3, and the way out is at +6.3. The function once skipped every mesh whose t was negative, as if it were behind
+the camera, so such a room couldn't be selected from inside. A negative entry means "already inside", and then the triangles decide. The editor can test this without a mouse: <code>--pick 0,0</code>
+clicks in the middle of the view and logs what was hit.</p></div>
 <div class="box warn"><b>Animated models</b>
 <p>The CPU has the triangles as they are in the file, the <b>rest pose</b>, because the GPU moves the vertices with the skeleton. If a character raises an arm, a click on the arm can miss, and a click beside the body, where the
 arm is in the rest pose, can hit.</p></div>

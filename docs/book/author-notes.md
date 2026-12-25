@@ -438,6 +438,52 @@ On the link "further down" in chapter 1:
 >
 > Chapter 1 is called "Two processors: the CPU, the GPU and the memory in between them".
 
+*December 25, 2026, later that day*
+
+> I think we should merge "How Computer Graphics and Game Engines Work" and "From disk to screen": either "From disk to screen: How Computer
+> Graphics and Game Engines Work", or "How Computer Graphics and Game Engines Work, from disk to screen".
+
+### Which GPU, and what can it do?
+
+*December 25, 2026, for a new chapter and for the engine*
+
+> Do we have a chapter about querying the device and finding out what it is capable of? How many devices does the machine have, and what can each
+> of them do? An integrated graphics chip and a separate GPU may live together in the same machine, a desktop PC or a laptop. The devices should
+> be ranked, and the more capable one used. I think we need more of this both in the book and in the engine. We can't use ray tracing if no
+> device supports it. We can't run Vulkan if no device supports Vulkan. And we can't use a modern API if there is only an old graphics card
+> without support for modern APIs.
+>
+> This is an important part of running a game on as many platforms as possible, and it needs very special attention, in the engine and in the book.
+
+### The main goal: as many devices as possible
+
+*December 25, 2026*
+
+> One of the main goals, if not the main goal, is to make games that run on as many platforms as possible: from high-end machines with the latest
+> hardware to older machines with old GPUs that only know older versions of OpenGL, machines without a dedicated GPU, and low-end laptops with
+> integrated graphics. Game consoles and mobile phones belong here too. In the future our engine should support them as well, and create games
+> that can run on as many devices as possible.
+>
+> Of course, some older platforms are not worth supporting. If the cost is too high, we decide that it isn't worth the effort. But if the cost is
+> not high, and it lets our games run on many more devices, then it is.
+
+### A chapter about shaders
+
+*December 25, 2026, for a later version*
+
+> I think we need a dedicated chapter about shaders: why they exist, the history of shaders and shader languages, the different types of shaders,
+> how they fit the stages of the pipeline, and how the different types can be used.
+>
+> I really enjoyed the DirectX 11 tutorials, and how things are different from OpenGL: the pixel shader and the fragment shader, and things like that.
+
+### Appendix A: the teachers and the firsts
+
+*December 25, 2026, for a later version*
+
+> Appendix A should be much shorter. It can keep when an API or an interesting technology first came into the engine, such as PBR, IBL or ray
+> tracing. It should also keep the influences: ThinMatrix, Joey de Vries, The Cherno, PardCode and the others. I feel grateful to them all, and I
+> want them mentioned in the book.
+
 ## 3. Decisions in short
 
 | Date | Decision |
@@ -450,13 +496,16 @@ On the link "further down" in chapter 1:
 | 2026-12-24 | Chapters on platforms and stores, from public information only. |
 | 2026-12-24 | No GitHub Pages. |
 | 2026-12-25 | Known limits of the engine are described in the book until they are fixed. |
-| 2026-12-25 | Title: From Ideas to Light Rays. Subtitle: How Computer Graphics and Game Engines Work. "From disk to screen" is the heading of the introduction. |
+| 2026-12-25 | Title: From Ideas to Light Rays. Subtitle: How Computer Graphics and Game Engines Work, from Disk to Screen. |
 | 2026-12-25 | Chapter 1: "Two processors: the CPU, the GPU and the memory in between them". |
 | 2026-12-25 | The book tells the story of real-time rendering for games versus offline rendering in the film studios. |
 | 2026-12-25 | The fun facts found on the way (the cube of photographs, RenderMan, the stickers on the floor) belong in the book. |
 | 2026-12-25 | Every hard concept is explained with an example from the real world first, as many as possible. The model is the sports car and the bus of chapter 1. |
 | 2026-12-25 | The book must also work as a printed copy: no reference may depend on a link. |
 | 2026-12-25 | The author's comments are kept in this file, in proper English, under Git. |
+| 2026-12-25 | The engine's main goal: games that run on as many devices as possible, where the cost is worth the reach. |
+| 2026-12-25 | Two new chapters later: shaders, and choosing the GPU. |
+| 2026-12-25 | Appendix A becomes short: a table of the firsts and a table of the teachers. |
 
 ## 4. Proposed texts, not confirmed
 

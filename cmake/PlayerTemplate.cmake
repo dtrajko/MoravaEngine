@@ -33,6 +33,13 @@ foreach(file Morava.ScriptCore.dll Morava.ScriptCore.deps.json Morava.ScriptCore
     endif()
 endforeach()
 
+# A player built with MORAVA_WEBGPU: what a game on WebGPU needs more
+foreach(file MoravaDawn.dll dxcompiler.dll THIRD_PARTY_NOTICES_WEBGPU.txt)
+    if(EXISTS "${BUILD_DIR}/${file}")
+        file(COPY "${BUILD_DIR}/${file}" DESTINATION "${OUTPUT}")
+    endif()
+endforeach()
+
 foreach(folder dotnet Frameworks vulkan)
     if(IS_DIRECTORY "${BUILD_DIR}/${folder}")
         file(COPY "${BUILD_DIR}/${folder}" DESTINATION "${OUTPUT}" PATTERN ".copied-*" EXCLUDE)

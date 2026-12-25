@@ -85,8 +85,9 @@ Application* Application::Get()
 //                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
 //   --rhi vulkan|webgpu     the graphics API of the editor or the player: Vulkan (default), or WebGPU (Dawn; a build with
-//                           MORAVA_WEBGPU), which doesn't draw everything yet (docs/rendering/RHI_Plan.html, phase W)
-//   --webgpu-api vulkan|d3d12   what WebGPU itself runs on with --rhi webgpu (default: Vulkan, or what the computer has)
+//                           MORAVA_WEBGPU), which has no ray tracing. A finished game's default is its project's Build setting
+//   --webgpu-api vulkan|d3d12   what WebGPU itself runs on (default: Vulkan, or what the computer has; a finished game tries
+//                           Direct3D 12 first)
 //   --webgpu-test vulkan|d3d12   the editor runs the RHI's self-test on its WebGPU backend, which uses this API, and
 //                           exits without a window: 0 passed, 1 failed (a build with MORAVA_WEBGPU)
 //   --webgpu-shaders vulkan|d3d12   the same for the shaders: each made into WGSL and given to WebGPU
@@ -99,6 +100,8 @@ Application* Application::Get()
 //   --on-battery            the player acts as if the computer ran on its battery: its battery frame rate limit applies
 //   --select <name>        select the entity of this name in the scene opened with --scene (EditorAppScene: a name of
 //                           the Scene Hierarchy, e.g. Gladiator.fbx)
+//   --pick x,y              the editor selects what a click at this place of the viewport would (from its middle: x -1 to 1
+//                           to the right, y -1 to 1 up), and logs it, two seconds after the startup scene is open
 //   --play                  the editor starts the game (Play) once the scene is open; with --exit-after it is stopped
 //                           at exit, which checks that the edited scene came back unchanged (the player always plays)
 //   --simulate              the same with Simulate: physics only, seen through the editor's camera
@@ -428,6 +431,18 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		{
 			commandLine.SelectName = argv[++i];
 		}
+		else if (option == "--pick" && hasValue)
+		{
+			const std::string value = argv[++i];
+			if (std::sscanf(value.c_str(), "%f,%f", &commandLine.PickPoint[0], &commandLine.PickPoint[1]) == 2)
+			{
+				commandLine.Pick = true;
+			}
+			else
+			{
+				Log::GetLogger()->warn("Command line: --pick takes x,y, got '{0}' (ignored)", value);
+			}
+		}
 		else if (option == "--play")
 		{
 			commandLine.Play = true;
@@ -474,7 +489,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --camera takes x,y,z,pitch,yaw, got '{0}' (ignored)", value);
 			}
 		}
-		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" ||
+		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api")
 		{

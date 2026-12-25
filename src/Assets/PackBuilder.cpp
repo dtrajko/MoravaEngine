@@ -500,6 +500,8 @@ namespace PackBuilder
 				}
 			}
 			std::sort(shaders.begin(), shaders.end());
+			std::string withoutWGSL;
+			const auto entryName = [](const std::string& path) { return fs::u8path(path).stem().u8string(); };
 			for (const std::string& shader : shaders)
 			{
 				std::vector<uint8_t> bytes;
@@ -512,8 +514,30 @@ namespace PackBuilder
 					m_ShadersLeftOut++;
 					continue;
 				}
+				if (project.Build.UsesWebGPU())
+				{
+					std::map<RHI::ShaderType, std::string> stages;
+					if (RHIShader::GetWGSL(shader, stages, shaderError))
+					{
+						RHIShader::CookWGSL(stages, bytes);
+						m_ShadersWGSL++;
+					}
+					else
+					{
+						withoutWGSL += (withoutWGSL.empty() ? "" : ", ") + entryName(shader); // (the ray tracing ones, which WebGPU never loads)
+					}
+				}
 				AddEntry(writer, 0, AssetType::None, AssetPack::Kind::Shader, ProjectPaths::ToStored(shader), bytes);
 				m_Shaders++;
+			}
+			if (project.Build.UsesWebGPU())
+			{
+				Log::GetLogger()->info("Pack: {0} of {1} shaders for WebGPU too; without: {2}", m_ShadersWGSL, m_Shaders, withoutWGSL.empty() ? "none" : withoutWGSL);
+				if (m_ShadersWGSL == 0)
+				{
+					Fail("No shader could be made for WebGPU (is this editor built with MORAVA_WEBGPU?)");
+					return false;
+				}
 			}
 			if (!shipping)
 			{
@@ -569,7 +593,7 @@ namespace PackBuilder
 		std::vector<std::string> m_Errors;
 		std::vector<std::string> m_ProjectFolders; // the project's folders that go in whole
 		std::string m_ScriptAssembly;              // where the game's script assembly was copied from
-		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersLeftOut = 0, m_Entries = 0;
+		uint32_t m_ModelsImported = 0, m_ModelsCached = 0, m_MapsCooked = 0, m_MapsCached = 0, m_Shaders = 0, m_ShadersWGSL = 0, m_ShadersLeftOut = 0, m_Entries = 0;
 		uint64_t m_StoredBytes = 0, m_OriginalBytes = 0;
 	};
 

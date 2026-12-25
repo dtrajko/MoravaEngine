@@ -28,6 +28,9 @@ public:
 	static bool SelectGraphicsAPI(const ApplicationCommandLine& commandLine);
 	static RHI::GraphicsAPI GetGraphicsAPI();
 
+	// Called when no device can be made, before the application ends: the player tells whoever started the game
+	static void SetNoDeviceHandler(void (*handler)());
+
 protected:
 	// The RHI's device for the window. None on this machine: the application ends with a message, nothing can be drawn
 	void CreateDevice();

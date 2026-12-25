@@ -219,6 +219,15 @@ bool Project::FromYaml(const YAML::Node& root, const std::string& filepath, Proj
 		{
 			Log::GetLogger()->warn("Project '{0}': Build.DefaultQuality '{1}' is none of Auto, Low, Medium, High, Ultra (Auto then)", filepath, quality);
 		}
+		const std::string api = build["GraphicsAPI"].as<std::string>(project.Build.GraphicsAPI);
+		if (api == "vulkan" || api == "webgpu")
+		{
+			project.Build.GraphicsAPI = api;
+		}
+		else
+		{
+			Log::GetLogger()->warn("Project '{0}': Build.GraphicsAPI '{1}' is neither vulkan nor webgpu (vulkan then)", filepath, api);
+		}
 		if (YAML::Node scenes = build["Scenes"]; scenes && scenes.IsSequence())
 		{
 			for (const YAML::Node& scene : scenes)
@@ -278,6 +287,7 @@ bool Project::Save(std::string& error) const
 	out << YAML::Key << "Version" << YAML::Value << Build.Version;
 	out << YAML::Key << "Icon" << YAML::Value << Build.Icon;
 	out << YAML::Key << "DefaultQuality" << YAML::Value << GetQualityTierName(Build.DefaultQuality);
+	out << YAML::Key << "GraphicsAPI" << YAML::Value << Build.GraphicsAPI;
 	out << YAML::Key << "Scenes" << YAML::Value << YAML::BeginSeq;
 	for (const std::string& scene : GetBuildScenes())
 	{
