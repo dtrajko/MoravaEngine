@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A. The engine's history: OpenGL, DirectX 11, Hazel, Vulkan</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Appendix A</div>
+<h1>The engine's history: OpenGL, DirectX 11, Hazel, Vulkan</h1>
+<p class="lede">Which layers of the source code come from which time, and what each one still shows.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="read">How to read this appendix</h2>
+<p>Whoever opens the engine's source finds more than the book describes: a class for cylinders by another author, a renderer for DirectX 11, folders called <code>Legacy</code>, trials with C# through Mono. These are layers, as in the ground under an old town. This appendix says which layer is from when.</p>
+<p>Its sources are the code itself, its comments, the README, the plans in <code>docs</code>, and the short messages with which each change was saved in Git. They tell what was done and on which day. They don't tell why. Where the reason isn't written down, this text doesn't guess one.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 290" role="img" aria-label="A time line from 2020 to 2026. OpenGL from February 2020 to early 2022, classes from Hazel from June 2020, Vulkan from February 2021, DirectX 11 from June 2021 to early 2022. A long pause until May 2026. From September 2026 the Vulkan renderer, from December 2026 the RHI and WebGPU">
+  <text class="title" x="100" y="24" text-anchor="middle">2020</text><text class="title" x="260" y="24" text-anchor="middle">2021</text><text class="title" x="364" y="24" text-anchor="middle">2022</text><text class="title" x="450" y="24" text-anchor="middle">to 2025</text><text class="title" x="640" y="24" text-anchor="middle">2026</text>
+  <path class="arrow" d="M20 36 H752"/><path class="head" d="M760 36 l-9 -5 v10z"/>
+  <path class="arrow" d="M180 31 V41 M340 31 V41 M390 31 V41 M510 31 V41"/>
+  <rect class="node" x="38" y="54" width="332" height="36" rx="6"/><text class="title" x="204" y="77" text-anchor="middle">OpenGL scenes</text>
+  <rect class="node" x="86" y="98" width="284" height="36" rx="6"/><text class="title" x="228" y="121" text-anchor="middle">Classes from Hazel, later H2M</text>
+  <rect class="gpu" x="204" y="142" width="166" height="36" rx="6"/><text class="title" x="287" y="165" text-anchor="middle">Vulkan, first time</text>
+  <rect class="node" x="252" y="186" width="118" height="36" rx="6"/><text class="title" x="311" y="209" text-anchor="middle">DirectX 11</text>
+  <text class="small" x="450" y="130" text-anchor="middle">a pause of four years</text>
+  <rect class="gpu" x="560" y="54" width="200" height="36" rx="6"/><text class="title" x="660" y="77" text-anchor="middle">Vulkan renderer, editor</text>
+  <rect class="gpu" x="600" y="98" width="160" height="36" rx="6"/><text class="title" x="680" y="121" text-anchor="middle">Games, player</text>
+  <rect class="gpu" x="640" y="142" width="120" height="36" rx="6"/><text class="title" x="700" y="165" text-anchor="middle">RHI, WebGPU</text>
+  <text class="small" x="204" y="256" text-anchor="middle">blue: the older layers</text><text class="small" x="590" y="256" text-anchor="middle">green: Vulkan, and what grew out of it</text>
+</svg>
+</div>
+<figcaption>The layers on a time line. It isn't to scale: the last months of 2026 are drawn much wider than the years before.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="opengl">2020: OpenGL, one lesson after the other</h2>
+<p>The first change was saved on February 11, 2020. The ones after it have numbers: "5. Shaders and the First Triangle" on February 12, "15. Projections" a day later, "21. Texture Mapping" on the 16th, "28. Spot Lights" on the 19th. By February 25 there were shadows in all directions and a skybox. These are the steps of a course, and the README names the courses on OpenGL and Vulkan by Ben Cook among its credits.</p>
+<p>Other teachers followed, and one can still tell their parts apart:</p>
+<div class="table"><table>
+  <tr><th>From</th><th>What</th><th>Where it is today</th></tr>
+  <tr><td>February 2020</td><td>water with reflection and refraction, drawn into framebuffers</td><td><code>src/Water</code>, <code>SceneEiffel</code></td></tr>
+  <tr><td>March 2020</td><td>physically based materials and image based lighting (chapters 17 and 18), after Joey de Vries' learnopengl.com; spheres after Song Ho Ahn, the cylinder in May</td><td><code>src/LearnOpenGL</code>, <code>SceneJoey</code>, <code>src/SongHo</code></td></tr>
+  <tr><td>June 2020</td><td>particles, after the videos of ThinMatrix</td><td><code>src/Particle</code>, <code>SceneParticles</code></td></tr>
+  <tr><td>July 2020</td><td>a landscape made from noise, after Sebastian Lague; voxels</td><td><code>src/Terrain</code>, <code>SceneProceduralLandmass</code></td></tr>
+  <tr><td>August and September 2020</td><td>marching cubes, ambient occlusion, deferred rendering</td><td><code>SceneMarchingCubes</code>, <code>SceneSSAO</code>, <code>SceneDeferred</code></td></tr>
+  <tr><td>March 2021</td><td>deferred rendering once more, after lesson 35 of ogldev.org</td><td><code>SceneDeferredOGL</code></td></tr>
+</table></div>
+<p>The code says so itself, for example above the class that builds the landscape:</p>
+<pre data-source="src/Terrain/MapGenerator.h">/**
+ * Based on Procedural Landmass Generation series by Sebastian Lague
+ */
+class MapGenerator</pre>
+<p>In this time each subject got a scene of its own, a C++ class with everything it needs: its shaders, its textures, its models. There was no file that describes a scene. To see another one, one chose it in <code>src/config.h</code> and compiled again. That is still so. The list there has 26 scenes for OpenGL, one for DirectX 11 and one for Vulkan.</p>
+<p>In May 2020 the first editor appeared, <code>SceneEditor</code>, in which objects can be placed and moved. Its gizmo, the three arrows for moving, was put together from cylinders and cones. In September the library ImGuizmo came for the same work, and today's editor uses it too (chapter 36).</p>
+</section>
+
+<section>
+<h2 id="hazel">From June 2020: Hazel</h2>
+<p><i>Hazel</i> is the engine that Yan Chernikov, known as TheCherno, builds in a video series. The first class from it came in June 2020, for small pictures cut out of a larger one. The logger followed, in September the events and the layers, then the entities and their components (chapter 27). In the autumn the messages are simply called "Hazel LIVE! #007" or "#014", after the episodes.</p>
+<p>So for a time there were two families of classes side by side, the older ones and those from Hazel, and names such as <code>HazelMesh</code> told them apart. In October 2021 Hazel's classes left the repository and came in as a library. From November 30, 2021, a package named H2M took their place, with the ending <code>H2M</code> on its classes. Its files say where they come from:</p>
+<pre data-source="src/Platform/OpenGL/OpenGLRenderer.h">/**
+ * @package H2M
+ * @author  Yan Chernikov (TheCherno)
+ * @licence Apache License 2.0
+ */</pre>
+<p>Five years later the names were cleaned up. In December 2026 the plain names, <code>Renderer</code>, <code>Scene</code>, <code>Model</code>, went to the classes that do this work today. What only the old scenes need got the ending <code>Legacy</code>, and most of it moved to <code>src/Legacy</code>. The namespace H2M disappeared on December 23. The headers with the author and the license stayed. At commit <code>c39c2120</code>, 171 files still name Yan Chernikov: base classes such as the layers and the events, and wrappers for the graphics APIs. A rename changes what a class is called, not who wrote it.</p>
+</section>
+
+<section>
+<h2 id="vulkan1">2021: Vulkan for the first time</h2>
+<p>On February 21, 2021, a series begins that is called "Vulkan Week" in the messages. It took three months. On May 14 the window could be cleared to a color, on May 15 there was a triangle, on May 25 a model with textures. With OpenGL the same way, from an empty window to an imported model, had taken eight days. Chapters 8 to 10 show what Vulkan wants to know before the first triangle: pipelines, descriptor sets, command buffers, synchronization.</p>
+<p>In August compute shaders and cube maps followed, and by September an environment map lit the models. The folder <code>src/HazelVulkan</code> is a remnant of this time. One of its classes shows how remnants look:</p>
+<pre data-source="src/HazelVulkan/VulkanWeekRenderer.cpp">void VulkanWeekRenderer::WaitAndRender()
+{
+    // In Hazel Renderer::WaitAndRender():
+    // s_Data.m_CommandQueue.Execute()
+}</pre>
+<p>It does nothing, and nothing outside its folder asks for it. The Vulkan scene of that time, <code>SceneHazelVulkan</code>, was removed in December 2026.</p>
+</section>
+
+<section>
+<h2 id="dx11">Summer 2021: DirectX 11</h2>
+<p>"DirectX 11 renderer initial commit" is from June 7, 2021. Ten days later the window had a color, at the end of the month there were models, and in July materials and a simple deferred rendering. This made three graphics APIs in one program, and common base classes had to hold them together. A scene should be able to call a renderer without knowing which one it is. How far that got can be seen in such places:</p>
+<pre data-source="src/Platform/DX11/DX11Renderer.cpp">void DX11Renderer::DrawIndexed(uint32_t indexCount, PrimitiveType type, bool depthTest)
+{
+	Log::GetLogger()->warn("DX11Renderer::DrawIndexed: Method not yet supported!");
+}</pre>
+<p>The base class promises something that this backend doesn't do. DirectX 11 has a drawing function of its own under another name, and only <code>SceneDX11</code> uses it. Today's <code>Renderer</code> contains the same warning, because it inherits from the same base class and draws in its own ways too. Chapter 12 describes the second attempt at a common interface.</p>
+<p>In the same year the first C# scripts ran in the engine, through Mono. The files in <code>src/Mono</code> are from the first trials with it. Today's scripts use .NET 10 (chapter 32).</p>
+</section>
+
+<section>
+<h2 id="pause">2022 to 2026: a pause</h2>
+<p>In January 2022 the CMake build was put in order, and then the entries become few. The last one is from April 24, 2022, a new model. After it there are two changes of the README in July 2025, and nothing else for four years.</p>
+<p>Code that nobody touches doesn't stay as it was, because everything around it goes on. The next messages, from May 18, 2026, are fifteen changes in five days, nearly all called "Fixing the build". The compiler, the Vulkan SDK and the libraries had become newer.</p>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how the engine began, why it paused, and why it went on.</p></div>
+</section>
+
+<section>
+<h2 id="vulkan2">From September 2026: the engine of this book</h2>
+<p>From here on the steps follow each other quickly. Each has a chapter:</p>
+<div class="table"><table>
+  <tr><th>When (2026)</th><th>What</th><th>Chapter</th></tr>
+  <tr><td>End of September</td><td>the old scenes repaired; materials, bloom and animation in the Vulkan editor</td><td>17, 26, 29</td></tr>
+  <tr><td>October 2 to 7</td><td>lights, shadows, water, glass; scenes in files</td><td>19, 20, 27</td></tr>
+  <tr><td>October 9 to 13</td><td>indirect light with probes, ambient occlusion, ray tracing, the path tracer</td><td>24, 25</td></tr>
+  <tr><td>October 14 to 18</td><td>Linux, then macOS; automatic builds</td><td>42</td></tr>
+  <tr><td>October 19 to 29</td><td>the player, projects, Jolt instead of the physics library Bullet, C# on .NET, sound, game UI</td><td>30, 32, 34, 35, 37</td></tr>
+  <tr><td>November</td><td>finished games; the racing game from November 8, the shooter Outpost from November 16</td><td>37, 38, 39</td></tr>
+  <tr><td>December</td><td>Outpost's base; from December 18 the RHI, from December 23 WebGPU</td><td>3, 12, 38</td></tr>
+</table></div>
+<p>In 2021 there were three renderers for three APIs. Since December 2026 there is one renderer that knows no API, and a backend for each one below it. This is how the same thing, drawing an indexed mesh, looks in the oldest layer and in the newest:</p>
+<pre data-source="src/Mesh/Mesh.cpp">void Mesh::Render()
+{
+	glBindVertexArray(m_VAO);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_IBO);
+	glDrawElements(GL_TRIANGLES, m_IndexCount, GL_UNSIGNED_INT, 0);</pre>
+<pre data-source="src/Renderer/PassHelpers.cpp">commandList->SetGraphicsState(state);
+...
+	commandList->SetDrawConstants(constants, constantsSize);
+...
+commandList->DrawIndexed(draw);</pre>
+<p>The first one tells a global machine to switch something on, and draws with whatever else is switched on at that moment. The second one hands over a complete state and writes the draw into a list. Nearly all of chapters 6 to 10 lies between these two.</p>
+</section>
+
+<section>
+<h2 id="today">What of it still runs</h2>
+<p>The old layers aren't only a memory. A setting in CMake switches each API on (<code>MORAVA_OPENGL</code>, <code>MORAVA_DIRECTX11</code>), and the automatic builds compile both, with warnings as errors, so they can't decay unnoticed again. Some numbers of the source code at this commit, counted with comments and empty lines:</p>
+<div class="table"><table>
+  <tr><th>Folder</th><th>Lines</th><th>What</th></tr>
+  <tr><td><code>src/Platform/OpenGL</code></td><td>6,700</td><td>the OpenGL classes</td></tr>
+  <tr><td><code>src/Platform/DX11</code></td><td>8,200</td><td>the DirectX 11 classes</td></tr>
+  <tr><td><code>src/Legacy</code>, <code>src/EnvMap</code></td><td>17,300</td><td>older renderers, panels and scene classes</td></tr>
+  <tr><td><code>src/Renderer</code></td><td>29,100</td><td>today's renderer</td></tr>
+  <tr><td><code>src/RHI</code></td><td>12,100</td><td>the interface, with the Vulkan and the WebGPU backend</td></tr>
+</table></div>
+<p>For a reader the old scenes are useful in another way. Each shows one technique alone, in a few files, without an engine around it. Whoever finds chapter 24 too much at once can first look at <code>SceneSSAO</code>.</p>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what the teachers named here meant, and what to begin with today.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>You find a class in the engine and want to know which layer it is from. Which three places do you look at?</li>
+  <li>A program has a base class <code>Renderer</code> with 40 virtual functions and three backends. One of them logs "not yet supported" in 12 of the functions. When does somebody notice, and how could it be noticed earlier?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The comment at the top of the file (an author, a package, a tutorial), the folder it is in, and the history of the file in Git. For the last one, renamed and moved files have to be followed: the whole source moved to the repository's root in November 2026, and without this step every file seems to begin there.</li>
+  <li>When a scene calls one of the 12, at run time, and then only as a line in the log. If the functions were purely virtual and left out, the backend wouldn't compile. A test that calls each function once on every backend finds it too. Chapter 12 describes such a self-test.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learnopengl.com/">Learn OpenGL</a> (Joey de Vries).</li>
+  <li><a href="https://github.com/TheCherno/Hazel">Hazel</a> (Yan Chernikov), Apache License 2.0.</li>
+  <li><a href="https://github.com/SaschaWillems/Vulkan">C++ examples for the Vulkan graphics API</a> (Sascha Willems), named in the README's credits.</li>
+  <li><a href="https://github.com/SebLague/Procedural-Landmass-Generation">Procedural Landmass Generation</a> (Sebastian Lague).</li>
+  <li><a href="https://www.songho.ca/opengl/gl_sphere.html">OpenGL Sphere</a> and <a href="https://www.songho.ca/opengl/gl_cylinder.html">OpenGL Cylinder, Prism &amp; Pipe</a> (Song Ho Ahn).</li>
+  <li><a href="https://ogldev.org/www/tutorial35/tutorial35.html">Tutorial 35: Deferred Shading</a> (OGLDEV).</li>
+  <li><a href="https://www.youtube.com/user/ThinMatrix">ThinMatrix</a> (video channel).</li>
+  <li><a href="https://github.com/CedricGuillemet/ImGuizmo">ImGuizmo</a>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

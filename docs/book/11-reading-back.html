@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11. The way back: reading results from the GPU</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 11</div>
+<h1>The way back: reading results from the GPU</h1>
+<p class="lede">How a number the GPU has computed gets to the CPU, and why it arrives a frame or two late.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>So far everything went one way: the CPU prepares data and commands, the GPU turns them into a picture, and the picture goes to
+the screen. Most of what the GPU computes never has to come back. But sometimes the CPU needs an answer:</p>
+<ul>
+  <li>How many milliseconds did the shadows take on the GPU?</li>
+  <li>Where did a compute shader move this light probe?</li>
+  <li>How much memory does this structure really need, now that it is built?</li>
+  <li>Is the picture right? (A test compares its pixels.)</li>
+</ul>
+<p>In C++ you would call a function and use its return value. A draw or a dispatch has no return value. When the CPU records
+"run this compute shader", nothing runs yet. The commands are submitted later, and the GPU gets to them later still. If the
+CPU looked at the result on the next line of code, it would see whatever was in that memory before.</p>
+<p>The simple solution is to stop and wait until the GPU is done. It gives the right answer and costs a lot. Our engine used to
+wait like this at the end of every frame. In the racing game a frame then took 3.4 ms of CPU work plus 3.75 ms of GPU work,
+about 7.6 ms with the overhead, because the two never worked at the same time. When the CPU was allowed to prepare the next
+frame while the GPU drew the last one, the same scene went from 144 to 230 frames per second.</p>
+<p class="meta">Measured on November 14, 2026, with the circuit at the Ultra setting, 2560 × 1440; from the engine's runtime guide.</p>
+<p>One careless wait for a result brings the old situation back. So the question of this chapter is: how does the CPU get an
+answer without standing still for it?</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Reading back takes three steps, and they don't happen at the same time:</p>
+<ol>
+  <li><b>Copy.</b> The GPU writes its result into memory that is fast for the GPU. The CPU often can't see that memory at all, so
+    a command copies the result into a <i>readback buffer</i>, which lies in memory the CPU can read. (Chapter 4 describes the
+    kinds of memory and its opposite, the staging buffer for uploads.)</li>
+  <li><b>Know when.</b> The CPU must learn that the GPU has executed the copy. It asks a fence or a query, or it counts frames.</li>
+  <li><b>Read.</b> Only then does the CPU read the bytes, as ordinary memory, through a pointer.</li>
+</ol>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="A timeline: the CPU records frame N with a copy, the GPU executes it while the CPU records frame N plus 1; the CPU can be sure of the result in frame N plus 2">
+  <text class="title" x="10" y="75">CPU</text>
+  <rect class="node" x="60" y="40" width="190" height="62" rx="6"/>
+  <text class="title" x="155" y="66" text-anchor="middle">records frame N</text>
+  <text class="small" x="155" y="86" text-anchor="middle">"copy the result"</text>
+  <rect class="node" x="290" y="40" width="190" height="62" rx="6"/>
+  <text class="title" x="385" y="66" text-anchor="middle">records frame N + 1</text>
+  <text class="small" x="385" y="86" text-anchor="middle">too early to be sure</text>
+  <rect class="node" x="520" y="40" width="190" height="62" rx="6"/>
+  <text class="title" x="615" y="66" text-anchor="middle">records frame N + 2</text>
+  <text class="small" x="615" y="86" text-anchor="middle">reads the result</text>
+  <text class="title" x="10" y="205">GPU</text>
+  <rect class="gpu" x="290" y="170" width="190" height="62" rx="6"/>
+  <text class="title" x="385" y="196" text-anchor="middle">executes frame N</text>
+  <text class="small" x="385" y="216" text-anchor="middle">the copy happens here</text>
+  <rect class="gpu" x="520" y="170" width="190" height="62" rx="6"/>
+  <text class="title" x="615" y="196" text-anchor="middle">executes frame N + 1</text>
+  <path class="arrow" d="M250 102 L284 164 M480 170 L514 108"/>
+  <path class="head" d="M288 171 l-9 -7 l9 -4z M518 101 l-9 7 l8 4z"/>
+  <text class="small" x="205" y="140" text-anchor="middle">submit</text>
+  <text class="small" x="555" y="140" text-anchor="middle">readback buffer</text>
+</svg>
+</div>
+<figcaption>Two frames in flight: while the CPU records frame N + 1, the GPU may still be busy with frame N. In frame N + 2 the
+result is certainly there.</figcaption>
+</figure>
+<p>The result is <b>late</b>, by one or two frames. At 100 frames per second that is 10 to 20 ms. For most uses this is no problem:
+nobody notices that a displayed time is 20 ms old. The design question is always the same: <i>can the code live with an old
+answer?</i> If it can, nobody has to wait.</p>
+<p>There are three ways to handle step 2, and an engine needs all of them:</p>
+<div class="table"><table>
+  <tr><th>Way</th><th>What the CPU does</th><th>Cost</th><th>Good for</th></tr>
+  <tr><th>Wait</th><td>stops until the GPU has finished</td><td>the CPU and the GPU no longer overlap</td><td>tests, loading, closing the program</td></tr>
+  <tr><th>Poll</th><td>asks "is it done?" and goes on when it isn't</td><td>nearly nothing</td><td>answers whose time of arrival doesn't matter</td></tr>
+  <tr><th>Count frames</th><td>knows that after so many frames it must be done</td><td>nothing</td><td>results that come every frame</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="probes">A texture comes back: where the light probes stand</h3>
+<p>Light probes are points in a room that store the light arriving there (chapter 24). They start on a regular grid, and some end
+up inside a wall or a cupboard. A compute shader moves these away from the surface or switches them off. It writes four
+floats per probe into a small texture: the move along x, y and z, and whether the probe is in use. A volume of 576 probes
+makes 576 × 16 = 9,216 bytes.</p>
+<p>The CPU needs these numbers too. It decides which probes are updated next, and updating a switched-off probe would be wasted
+work. So the engine makes a second texture of the same size, one the CPU can read:</p>
+<pre data-source="src/Renderer/Probes.cpp">RHI::TextureDesc desc = m_ProbeData.Texture-&gt;GetDesc();
+desc.DebugName = "Probe placement readback";
+m_Readback = RHI::GetDevice()-&gt;CreateStagingTexture(desc, RHI::CpuAccess::Read);</pre>
+<p>Step 1, the copy, is recorded at the end of the probe passes, only in a frame that placed probes:</p>
+<pre data-source="src/Renderer/Probes.cpp">if (placed &amp;&amp; m_Readback)
+{
+	commandList-&gt;CopyTexture(m_Readback.Get(), RHI::TextureRegion(), m_ProbeData.Texture.Get(), RHI::TextureRegion());
+	m_ReadbackFrames = 2;
+}</pre>
+<p>Step 2 is hidden in the number 2. In each of the next two frames, the CPU reads the staging texture once:</p>
+<pre data-source="src/Renderer/Probes.cpp">if (m_ReadbackFrames &gt; 0 &amp;&amp; m_Readback)
+{
+	size_t rowPitch = 0;
+	const uint8_t* mapped = (const uint8_t*)RHI::GetDevice()-&gt;MapStagingTexture(m_Readback.Get(), RHI::TextureRegion(), RHI::CpuAccess::Read, &amp;rowPitch);
+	if (mapped)
+	{
+		for (uint32_t row = 0; row &lt; m_ProbeData.Height; row++)
+		{
+			memcpy(&amp;m_Placement[(size_t)row * m_ProbeData.Width], mapped + row * rowPitch, m_ProbeData.Width * sizeof(glm::vec4));
+		}
+		RHI::GetDevice()-&gt;UnmapStagingTexture(m_Readback.Get());
+	}
+	m_ReadbackFrames--;
+}</pre>
+<p>Compare this with the timeline above. In frame N + 1 the copy may or may not have happened, so the first read may give old
+numbers. In frame N + 2 it has happened, because the engine doesn't submit frame N + 1 before the GPU has finished frame N. The
+second read replaces whatever the first one got. A wrong answer for one frame does little harm here: a probe is updated from its old
+place once more.</p>
+<p>The loop copies row by row and not everything at once, because a row in the staging texture can be longer than a row of
+texels. The distance in bytes from one row to the next is the <b>row pitch</b>. On Vulkan our rows follow each other without a
+gap. On WebGPU a row must start at a multiple of 256 bytes. A texture 100 texels wide with 4 bytes per texel has rows of
+400 bytes, and there its row pitch is 512.</p>
+
+<h3 id="host-barrier">The GPU's caches</h3>
+<p>Knowing that the copy is done is not quite enough. The written bytes may still sit in a cache of the GPU. In Vulkan the command
+list has to say that the CPU (the "host" in Vulkan's words) is going to read them. Our backend remembers whether a command list
+copied something into a CPU-readable buffer, and adds this when the list is closed:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">// The GPU's writes into CPU readable buffers, for the CPU once the submission is done (an event query waited for)
+VkMemoryBarrier barrier = {};
+barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+barrier.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+vkCmdPipelineBarrier(GetCommandBuffer(), VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &amp;barrier, 0, nullptr, 0, nullptr);</pre>
+<p>This is an ordinary barrier (chapter 10), except that the reader is the CPU. The Vulkan specification is clear about it: waiting
+for a fence alone does not guarantee that the CPU sees the GPU's writes.</p>
+
+<h3 id="timers">A number comes back: how long a pass took</h3>
+<p>The Renderer Stats panel shows the GPU time of every pass. A clock on the CPU can't measure it: it would only
+measure how long the <i>recording</i> of the pass took. The GPU has its own counter, and a command can write its current value
+into memory. Two such <b>timestamps</b>, one before and one after the work, make a time. The memory for them is called a
+<b>query</b>.</p>
+<p>On Vulkan, reading the pair back looks like this:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">uint64_t timestamps[2] = {};
+if (vkGetQueryPoolResults(m_Device, timer-&gt;GetPool(), 0, 2, sizeof(timestamps), timestamps, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+{
+	return false; // (VK_NOT_READY: the GPU hasn't got there)
+}
+timestamps[0] &amp;= m_TimestampMask;
+timestamps[1] &amp;= m_TimestampMask;
+timer-&gt;Seconds = timestamps[1] &gt; timestamps[0] ? (float)((double)(timestamps[1] - timestamps[0]) * m_TimestampPeriod * 1.0e-9) : 0.0f;</pre>
+<p>Three details are worth a look:</p>
+<ul>
+  <li>The function never waits. When the GPU hasn't written both values yet, it returns <code>false</code>. This is polling.</li>
+  <li>The values are ticks, not seconds. <code>m_TimestampPeriod</code> is the number of nanoseconds per tick and differs
+    between GPUs. An example: 250,000 ticks at 1 ns are 0.25 ms, at 10 ns they are 2.5 ms.</li>
+  <li>Not all 64 bits have to be real. The device says how many are valid, and the mask removes the others.</li>
+</ul>
+
+<h3 id="ring">Four slots, used in turn</h3>
+<p>A pass runs in every frame, so there is a new time to read in every frame. With a single query per pass, frame N + 1 would
+overwrite the query before the CPU has read frame N's result. The profiler therefore has four sets of queries:</p>
+<pre data-source="src/Renderer/Profiler.h">static constexpr uint32_t FrameSlots = 4;            // a slot's frame is done when the slot comes around (frames in flight: at most 2)
+static constexpr uint32_t MaxTimers = 256;           // per frame: one per scope</pre>
+<p>Frame 0 writes into slot 0, frame 1 into slot 1, up to frame 3 in slot 3. Frame 4 uses slot 0 again, and before it does, the CPU
+reads what frame 0 left there:</p>
+<pre data-source="src/Renderer/Profiler.cpp">FrameSlot&amp; slot = s_Slots[s_FrameNumber % s_Slots.size()];
+if (slot.Recorded)
+{
+	ReadSlot(slot);
+}</pre>
+<p>At most two frames are in flight, so frame 0 was finished long ago. The panel shows numbers that are four frames old. In return,
+no frame ever waits. Such a ring of slots is the usual pattern for everything that is read back in every frame.</p>
+<p>If a query still isn't ready, the profiler doesn't insist:</p>
+<pre data-source="src/Renderer/Profiler.cpp">return query &amp;&amp; device-&gt;PollTimerQuery(query) ? (double)device-&gt;GetTimerQueryTime(query) * 1000.0 : 0.0;</pre>
+
+<h3 id="compaction">An answer that starts new work: smaller ray tracing structures</h3>
+<p>For ray tracing, the GPU builds a search tree over the triangles of each mesh (chapter 25). Before the build nobody knows
+exactly how large the tree will be, so the engine reserves enough for the worst case. After the build the GPU can say how
+much is really needed, and the tree can be copied into a smaller piece of memory. For static meshes that is about half.</p>
+<p>So the CPU needs a number from the GPU to be able to reserve the smaller memory. The engine used to wait for the GPU twice for
+every batch of new meshes. Now it keeps a list of open questions and goes through it once per frame:</p>
+<pre data-source="src/RHI/Vulkan/VulkanAccelStruct.cpp">if (vkGetQueryPoolResults(m_Device, batch.Sizes-&gt;Pool, 0, (uint32_t)sizes.size(), sizes.size() * sizeof(VkDeviceSize), sizes.data(),
+	sizeof(VkDeviceSize), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
+{
+	i++; // (VK_NOT_READY: the GPU hasn't built them yet)
+	continue;
+}</pre>
+<p>Until the answer comes, rays use the large tree. The picture is the same; only some memory is wasted for a few frames.</p>
+
+<h3 id="waiting">When waiting is right</h3>
+<p>At start the engine tests its own graphics layer: it lets a compute shader fill a buffer and checks all 256
+values. There is no frame to keep fluent, and the test can't continue without the answer. So it waits:</p>
+<pre data-source="src/RHI/RHISelfTest.cpp">device-&gt;ExecuteCommandList(commandList.Get());
+device-&gt;SetEventQuery(event.Get(), CommandQueue::Graphics);
+device-&gt;WaitEventQuery(event.Get());
+...
+const uint32_t* result = (const uint32_t*)device-&gt;MapBuffer(readback.Get(), CpuAccess::Read);</pre>
+<p>An <b>event query</b> is a flag in the stream of work: it is set when everything submitted before it is done. The CPU can wait for
+it, as here, or poll it.</p>
+
+<h3 id="not">What the engine doesn't read back</h3>
+<p>The best readback is none. When you click into the viewport, the editor has to find the object under the mouse. One known way is to
+draw every object with its number as the color and read back the pixel under the mouse. Our editor instead shoots a ray at the
+triangles, which it keeps in the CPU's memory as well (chapter 14). And the light grid of chapter 6 is written by one
+shader and read by others, so its 2.6 MB stay on the GPU.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>CPU-readable memory</th><th>How to know it is done</th><th>GPU times</th></tr>
+  <tr><th>Vulkan</th><td>memory with the <code>HOST_VISIBLE</code> property, best also <code>HOST_CACHED</code></td><td>fence or timeline semaphore, plus a barrier for the host</td><td>timestamp queries, ticks × <code>timestampPeriod</code></td></tr>
+  <tr><th>WebGPU</th><td>a buffer with <code>MAP_READ</code>, which allows only <code>COPY_DST</code> beside it</td><td><code>mapAsync</code> answers when the GPU no longer uses the buffer</td><td>optional feature; only at the beginning and end of a pass; in nanoseconds</td></tr>
+  <tr><th>DirectX 12</th><td>a buffer in a heap of type <code>READBACK</code></td><td>fence; <code>Map</code> itself doesn't wait for the GPU</td><td>timestamp queries, ticks ÷ <code>GetTimestampFrequency</code></td></tr>
+  <tr><th>Metal</th><td>a <code>shared</code> resource, or a <code>managed</code> one after <code>synchronize(resource:)</code></td><td><code>waitUntilCompleted</code> or a completion handler</td><td><code>gpuStartTime</code> and <code>gpuEndTime</code> of a command buffer; counter sample buffers</td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12's and Metal's come from their documentation and are not tested
+here; the engine reaches Direct3D 12 only through WebGPU.</p>
+<p>WebGPU is the most different one, because it was made for browsers, and a web page must never block. There is no
+"map and give me a pointer now". The program asks, and a function of its own is called later, when the data is there:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">dest-&gt;LastReadback = readback.Staging.MapAsync(wgpu::MapMode::Read, 0, (size_t)readback.Size, wgpu::CallbackMode::AllowProcessEvents,
+	[this, readback, submission](wgpu::MapAsyncStatus status, wgpu::StringView)
+	{
+		...
+		if (status == wgpu::MapAsyncStatus::Success)
+		{
+			memcpy(dest-&gt;Shadow.data(), readback.Staging.GetConstMappedRange(0, (size_t)readback.Size), (size_t)readback.Size);
+			readback.Staging.Unmap();</pre>
+<p>The backend starts this for every CPU-readable buffer a command list has written. The arriving bytes go into
+<code>Shadow</code>, an ordinary array on the CPU, and <code>MapBuffer</code> returns a pointer to it. This way the renderer's code
+stays the same on both APIs.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A hidden wait</b>
+<p>Whether mapping waits depends on the library. In our Vulkan backend it never does. In NVRHI, the library our interface takes its
+names from, <code>mapBuffer</code> waits for the GPU. In our WebGPU backend on the desktop, <code>MapBuffer</code> waits when a copy
+is still on its way. The same line of code can be free on one API and cost a good part of a frame on another.</p></div>
+<div class="box warn"><b>A missing barrier nobody sees</b>
+<p>The copy of the probes' placement once lacked two barriers. The picture was right and Vulkan's usual validation said nothing.
+Only its synchronization checks (<code>--validation-sync</code> in our engine) found it. Such a mistake can work for years on one
+GPU and fail on the next.</p></div>
+<div class="box warn"><b>Rows copied as one block</b>
+<p>Copying width × height × 4 bytes at once works as long as the row pitch happens to equal the row. With another width or another
+API, each row is shifted a little more than the one before, and the picture leans to the side.</p></div>
+<div class="box warn"><b>GPU times read wrongly</b>
+<ul>
+  <li><b>Passes overlap.</b> The GPU starts the next pass while the last pixels of the one before are still in work. The times of
+    the passes don't have to add up to the time of the frame.</li>
+  <li><b>The GPU changes its clock.</b> With the frame rate limited to 60, our measurements showed longer times for the same
+    passes: the GPU had lowered its clock to save power. A pass that takes more milliseconds doesn't have to do more work.</li>
+  <li><b>The API rounds.</b> WebGPU makes its times coarser on purpose, because exact times help an attacker to spy on
+    other programs. Dawn rounds to 0.1 ms by default. Our desktop engine turns this off.</li>
+  <li><b>The API can't look inside a pass.</b> On WebGPU a time that begins inside a render pass isn't measured, and our profiler shows
+    0 for it. The last antialiasing step (FXAA, for example) is such a case.</li>
+</ul></div>
+<div class="box warn"><b>Reading from slow memory</b>
+<p>Memory the CPU can see isn't always memory the CPU reads fast. Without a cache, every read goes the long way. For CPU-readable
+buffers our Vulkan backend asks for <code>HOST_CACHED</code> memory, and takes other memory only if there is none.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: a measurement that showed something quite different from what was expected.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Two frames are in flight. A copy is recorded in frame 100. In which frame is the CPU sure to have the result, without waiting?
+    And with one frame in flight, where the CPU waits for each frame before it starts the next?</li>
+  <li>Two timestamps are 1,000,000 and 1,600,000. The period is 10 ns. How long did the pass take?</li>
+  <li>A texture has 100 × 50 texels of 4 bytes, and rows start at multiples of 256 bytes. How large is the readback buffer? At
+    which byte is the texel x = 3, y = 2?</li>
+  <li>The engine's own <code>CaptureScreenshot</code> works only with the old OpenGL renderer. Plan one for the present renderer that
+    doesn't make the game stutter. What happens in which frame?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>In frame 102. With one frame in flight, in frame 101.</li>
+  <li>600,000 ticks × 10 ns = 6,000,000 ns = 6 ms.</li>
+  <li>A row has 400 bytes, the row pitch is 512. 50 × 512 = 25,600 bytes. The texel is at 2 × 512 + 3 × 4 = 1,036.</li>
+  <li>For example: when the key is pressed, make a staging texture of the picture's size, and at the end of that frame record a
+    copy into it. Set an event query after the submission. In each later frame poll the query. When it is done, copy the rows into
+    an array, release the staging texture, and let another thread compress and write the file, because writing a JPG or PNG takes the
+    CPU longer than a frame may take.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/queries.html">Vulkan Specification: Queries</a> (Khronos): <code>vkGetQueryPoolResults</code>, <code>VK_NOT_READY</code>, timestamps and <code>timestampPeriod</code>.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/synchronization.html">Vulkan Specification: Synchronization and Cache Control</a> (Khronos): the section on fences says why a fence isn't enough for the host.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/memory.html">Vulkan Specification: Memory Allocation</a> (Khronos): host visible, host coherent and host cached memory.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>mapAsync</code>, <code>MAP_READ</code>, the timestamps of passes and why they are made coarser.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/readback-data-using-heaps">Read back data via a buffer</a> (Microsoft): DirectX 12, with an example.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/timing">Timing</a> (Microsoft): DirectX 12: timestamps and their frequency.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlstoragemode/shared">MTLStorageMode.shared</a> and <a href="https://developer.apple.com/documentation/metal/mtlblitcommandencoder/synchronize(resource:)">synchronize(resource:)</a> (Apple): Metal: who sees which copy.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlcommandbuffer/gpustarttime">gpuStartTime</a> and <a href="https://developer.apple.com/documentation/metal/gpu-counters-and-counter-sample-buffers">GPU counters and counter sample buffers</a> (Apple): Metal: times.</li>
+  <li><a href="https://github.com/NVIDIA-RTX/NVRHI/blob/main/doc/ProgrammingGuide.md">NVRHI Programming Guide</a> (NVIDIA): its readbacks, and why several staging buffers are needed to avoid the wait.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

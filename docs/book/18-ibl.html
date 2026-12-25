@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>18. Light from the environment: IBL</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 18</div>
+<h1>Light from the environment: IBL</h1>
+<p class="lede">How a photograph of a sky lights a scene, with three texture reads per pixel.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Outdoors, the side of a box that faces away from the sun isn't black. The whole sky shines on it, and so does the ground. With lamps and a sun
+alone, a renderer draws that side black, and a metal ball becomes a black ball with a few bright points, because there is nothing for it to reflect
+(chapter 17).</p>
+<p>The surroundings can be photographed: an image that covers every direction around a point, with the real brightness of the sky and of the
+sun. Each of its pixels is then a small light. Lighting a scene with it is called <i>image-based lighting</i>, IBL. A map of 2048 × 1024 pixels is about
+two million lights. The previous chapter's formula runs once per light, per pixel of the screen. That is out of the question, 60 times a second.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>The environment doesn't change from frame to frame. So do the summing <b>once</b>, when the map is loaded, and store the results in textures
+where the shader can look them up. For that, a result may depend on only a few things: a texture is found by a direction or by two or three
+numbers.</p>
+<p>The two parts of the BRDF need different sums:</p>
+<ul>
+  <li><b>Diffuse</b>: a matte surface gathers light from the whole half of the world it faces, the light from straight ahead counting most (the cosine again).
+    The sum depends only on the direction of the normal. One value per direction: a small cube map, the <i>irradiance map</i>. "Irradiance" is the
+    light arriving at a surface from all sides together.</li>
+  <li><b>Specular</b>: a surface gathers light around the mirrored direction, from a narrow cone when smooth and a wide one when rough. That
+    depends on a direction <b>and</b> on the roughness: a cube map with a blurred version for each of several roughnesses.</li>
+</ul>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="Loading: the HDR photo becomes a cube map, from which the filtered cube map and the irradiance map are made. Drawing: the shader reads the irradiance map with the normal, the filtered map with the reflected direction and the roughness, and the BRDF table">
+  <text class="title" x="250" y="22" text-anchor="middle">Once, when the map is loaded</text>
+  <text class="title" x="660" y="22" text-anchor="middle">Every pixel</text>
+  <rect class="node" x="10" y="100" width="110" height="60" rx="6"/>
+  <text class="title" x="65" y="126" text-anchor="middle">.hdr photo</text>
+  <text class="small" x="65" y="145" text-anchor="middle">all directions</text>
+  <rect class="node" x="165" y="100" width="120" height="60" rx="6"/>
+  <text class="title" x="225" y="126" text-anchor="middle">Cube map</text>
+  <text class="small" x="225" y="145" text-anchor="middle">6 × 1024 × 1024</text>
+  <rect class="node" x="335" y="50" width="180" height="60" rx="6"/>
+  <text class="title" x="425" y="76" text-anchor="middle">Filtered cube map</text>
+  <text class="small" x="425" y="95" text-anchor="middle">11 levels: blurrier and blurrier</text>
+  <rect class="node" x="335" y="150" width="180" height="60" rx="6"/>
+  <text class="title" x="425" y="176" text-anchor="middle">Irradiance map</text>
+  <text class="small" x="425" y="195" text-anchor="middle">6 × 32 × 32</text>
+  <rect class="node" x="335" y="230" width="180" height="60" rx="6"/>
+  <text class="title" x="425" y="256" text-anchor="middle">BRDF table</text>
+  <text class="small" x="425" y="275" text-anchor="middle">a file, the same for every map</text>
+  <rect class="gpu" x="620" y="50" width="130" height="240" rx="6"/>
+  <text class="title" x="685" y="160" text-anchor="middle">Fragment</text>
+  <text class="title" x="685" y="178" text-anchor="middle">shader</text>
+  <path class="arrow" d="M120 130 H157 M285 122 L327 90 M425 110 V142 M515 80 H612 M515 180 H612 M515 260 H612"/>
+  <path class="head" d="M165 130 l-9 -5 v10z M335 84 l-10 1.6 l6 8z M425 150 l-5 -9 h10z M620 80 l-9 -5 v10z M620 180 l-9 -5 v10z M620 260 l-9 -5 v10z"/>
+  <text class="small" x="567" y="66" text-anchor="middle">mirrored direction,</text>
+  <text class="small" x="567" y="96" text-anchor="middle">roughness</text>
+  <text class="small" x="567" y="172" text-anchor="middle">normal</text>
+  <text class="small" x="567" y="246" text-anchor="middle">view angle,</text>
+  <text class="small" x="567" y="276" text-anchor="middle">roughness</text>
+</svg>
+</div>
+<figcaption>All the summing happens on the left. A pixel does three texture reads.</figcaption>
+</figure>
+<p>A <i>cube map</i> is a texture of six square images, the faces of a cube around you. It is read with a direction instead of (u, v): the GPU finds the face and the
+place where that direction leaves the cube.</p>
+
+<h3 id="split">The split sum</h3>
+<p>The specular sum has a problem. The BRDF also depends on the angle to the viewer and on F0, and one texture can't have so many inputs. Brian Karis's solution for
+Unreal Engine 4 is to cut the sum in two and multiply the results:</p>
+<pre>reflected light ≈ (the environment, blurred for this roughness) × (what this BRDF does in an all-white environment)</pre>
+<p>The first factor is the filtered cube map. The second contains no environment at all, only the material and the angle, so it can be made once and for
+all. F0 can even be taken out of it: with Schlick's formula from chapter 17 the second factor is <code>F0 × A + B</code>, where A and B depend only on the roughness and on dot(N, V). Two numbers from two
+numbers: a small 2D texture, the <i>BRDF table</i> (often "BRDF LUT", look-up table).</p>
+<p>The cut is exact only when the environment has the same brightness everywhere, and an approximation otherwise. The blurred map is also made as if one always looked straight at the surface. So it lacks the long,
+stretched reflections of a wet road seen at a low angle.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>Everything on the figure's left side happens in <code>Renderer::CreateEnvironmentMap</code>, in three compute shaders.</p>
+
+<h3 id="cube">From the photo to a cube</h3>
+<p>The files are <code>.hdr</code> images: 32-bit floats in memory, since a sun can be tens of thousands of times brighter than the average. They are <i>equirectangular</i>, like a world map: the column is the
+compass direction, the row the height above or below the horizon. The first shader asks, for each pixel of the cube: which direction is this, and where is it on the world map?</p>
+<pre data-source="Resources/Shaders/EquirectangularToCubeMap.glsl">float phi = atan(cubeTC.z, cubeTC.x);
+float theta = acos(cubeTC.y);
+   vec2 uv = vec2(phi / (2.0 * PI) + 0.5, theta / PI);</pre>
+<p>Straight up, (0, 1, 0), has theta = 0: the top row of the image. A direction on the horizon has theta = π / 2: the middle row.</p>
+<p>The sizes:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const uint32_t cubemapSize = 1024;
+const uint32_t irradianceMapSize = 32;</pre>
+
+<h3 id="irradiance">The irradiance map</h3>
+<p>32 × 32 pixels per face look like very little. They are enough because the sum over half the world blurs everything: turn a matte
+surface by two degrees and its light hardly changes. Ramamoorthi and Hanrahan showed that nine numbers per color can describe it with an average error of about 1 %.</p>
+<p>For each of the 6 × 32 × 32 = 6,144 pixels, the shader takes 65,536 directions, spread evenly over the half of the world in front of the
+normal, and averages what it sees there:</p>
+<pre data-source="Resources/Shaders/EnvironmentIrradiance.glsl">vec2 u  = sampleHammersley(i);
+vec3 Li = tangentToWorld(sampleHemisphere(u.x, u.y), N, S, T);
+float cosTheta = max(0.0, dot(Li, N));
+
+// PIs here cancel out because of division by pdf.
+irradiance += 2.0 * textureLod(samplerCube(u_RadianceMap, s_LinearRepeat), Li, 0).rgb * cosTheta;</pre>
+<p><code>tangentToWorld</code> is chapter 16's TBN matrix again, written as a sum. The sampling points come from the <i>Hammersley</i> sequence, which fills an area more evenly than random
+numbers. In all it is about 400 million texture reads: far too many for a frame, fine for loading.</p>
+<p>A quick check of the factor 2: if the environment is 1 everywhere, the average of the cosine over evenly spread directions is ½, and 2 × ½ = 1. A white surface in a uniformly white world is as white as the world, as it
+should be. The value stored is therefore the irradiance divided by π, ready to be multiplied by the albedo.</p>
+<p>An example to remember: the sky is 1 and the ground is 0. A floor sees only sky and gets 1. A ceiling gets 0. A wall sees half of each and gets ½.</p>
+
+<h3 id="filter">The filtered map: a roughness per mip level</h3>
+<p>A texture's <i>mip levels</i> (chapter 7) are smaller and smaller copies of it. Here they hold something else: each level is the environment
+reflected by a rougher surface. It fits well, since a blurrier image needs fewer pixels.</p>
+<pre data-source="src/Renderer/Renderer.cpp">const float deltaRoughness = 1.0f / glm::max((float)s_Data.envFiltered-&gt;GetMipLevelCount() - 1.0f, 1.0f);
+for (uint32_t i = 0, size = cubemapSize; i &lt; mipFilterLevels; i++, size /= 2)
+{
+	const float roughness = glm::max(i * deltaRoughness, 0.05f);
+	dispatch(s_EnvMapCompute.MipFilterPipeline.Get(), sets[1 + i].Get(), size, &amp;roughness, sizeof(roughness));
+}</pre>
+<p>1024 pixels halve ten times down to 1, so there are 11 levels, for the roughnesses 0.05 (not 0, as in chapter 17), 0.1, 0.2 and so on up to 1.</p>
+<p>Here the directions are not spread evenly. With a smooth surface nearly all of them would miss the narrow cone that matters. The shader draws them from the GGX
+distribution of chapter 17 instead, most of them where most facets point: <i>importance sampling</i>. That way 1,024 samples per pixel do.</p>
+<p>A small bright lamp in the photo is still a problem: a few samples hit it by chance, others don't, and the blurred picture gets speckles. The remedy is to read an average instead of a single pixel, from
+the plain mip levels of the unfiltered cube. The rarer the samples are in some direction, the larger the area each has to stand for:</p>
+<pre data-source="Resources/Shaders/EnvironmentMipFilter.glsl">// Solid angle associated with this sample.
+float ws = 1.0 / (NumSamples * pdf);
+
+// Mip level to sample from.
+float mipLevel = max(0.5 * log2(ws / wt) + 1.0, 0.0);</pre>
+<p><code>ws</code> is the piece of the world one sample stands for, <code>wt</code> the piece one pixel of the cube covers, and <code>pdf</code> says how densely samples fall
+there. If a sample stands for 16 pixels, that is ½ × log2(16) = 2, plus 1: level 3.</p>
+
+<h3 id="shader">In the fragment shader</h3>
+<p>The diffuse light is one read with the normal:</p>
+<pre data-source="Resources/Shaders/Include/ShadeSurface.glslh">return texture(u_EnvIrradianceTex, RotateVectorAboutY(u_EnvMapRotation, N)).rgb;</pre>
+<p>The editor lets you turn the environment around the vertical axis. Instead of making the maps again, the shader turns the direction it asks with.</p>
+<p>The reflection is one read with the mirrored direction <code>R</code>, at the level for the roughness:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">int envRadianceTexLevels = textureQueryLevels(u_EnvRadianceTex);
+vec3 environment = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, R), roughness * envRadianceTexLevels).rgb;
+return environment * EnvironmentVisibility(P, N, V, R);</pre>
+<p>A level between two is blended by the GPU. The levels were made for i / 10, but the shader asks for roughness × 11, so a roughness of 0.5 reads level 5.5, made for 0.55:
+reflections are a touch blurrier than the number says.</p>
+<p>Then the table, and the two parts together (<code>Lr</code> is the mirrored direction):</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 F = fresnelSchlickRoughness(F0, m_Params.NdotV, m_Params.Roughness);
+vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+vec3 diffuse = m_Params.Albedo * IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+...
+vec2 specularBRDF = SampleBRDFLUT(m_Params.NdotV, m_Params.Roughness);
+...
+vec3 specular = reflected * (F0 * specularBRDF.x + specularBRDF.y);
+
+return kd * diffuse * MultiBounceOcclusion(ao, m_Params.Albedo) + specular;</pre>
+<p>Between these lines the shader takes ambient occlusion, light probes and ray-traced reflections into account (chapters 24 and 25). Without them, this is all of IBL.</p>
+<p>What such a table holds, computed for this chapter from the formulas in Karis's notes:</p>
+<div class="table"><table>
+  <tr><th>dot(N, V)</th><th>Roughness</th><th>A</th><th>B</th><th>Plastic, F0 = 0.04</th><th>Metal, F0 = 0.9</th></tr>
+  <tr><td>1 (straight on)</td><td>0.1</td><td>1.00</td><td>0.00</td><td>0.04</td><td>0.90</td></tr>
+  <tr><td>1</td><td>0.5</td><td>0.90</td><td>0.00</td><td>0.04</td><td>0.81</td></tr>
+  <tr><td>0.1 (grazing)</td><td>0.1</td><td>0.38</td><td>0.53</td><td>0.55</td><td>0.88</td></tr>
+  <tr><td>0.1</td><td>0.5</td><td>0.59</td><td>0.10</td><td>0.12</td><td>0.63</td></tr>
+</table></div>
+<p>The third row is the lake of chapter 17: smooth plastic reflects 4 % straight on and 55 % at a low angle. In the fourth row roughness takes most of that away.</p>
+
+<h3 id="sun">The sun has to leave the photo</h3>
+<p>A photographed sun is part of the environment light, and that light has no shadows: the irradiance map knows only a direction, not what stands in the way. If the scene also has a directional sun, it is counted
+twice. So the engine looks for a real sun in the map (a small spot above the horizon, at least 1,000 times brighter than the average) and takes its light out before anything is computed:</p>
+<pre data-source="src/Renderer/Lights.cpp">// Dimmed to the threshold (same color); the light above it is moved to the directional light
+const float keep = threshold / l;
+const glm::dvec3 taken = glm::dvec3(p[0], p[1], p[2]) * (1.0 - keep) * solidAngle;
+removed += taken;</pre>
+<p>The threshold is 50 times the average, so the skybox still shows a bright sun. The removed light becomes the directional light, with the right direction, color and strength, and that one casts
+shadows. In <code>rooitou_park_4k.hdr</code>, says the comment in <code>Lights.h</code>, the sun is 80,000 times brighter than the average.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Reading a cube map with a direction works in every API. <b>Writing</b> one from a compute shader doesn't:</p>
+<div class="table"><table>
+  <tr><th>Vulkan, OpenGL (GLSL)</th><td><code>imageCube</code>, the face as the third coordinate</td></tr>
+  <tr><th>WebGPU</th><td>no cube among the storage textures; written as an array of six 2D images</td></tr>
+  <tr><th>DirectX 12</th><td>no cube among the writable views (UAV); a 2D texture array is used</td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU are tested with this engine's renderer; the DirectX 12 row is from its documentation.</p>
+<p>The six faces of a cube map <i>are</i> six images in a row, so the same texture can be seen either way. One macro hides the difference from our shaders:</p>
+<pre data-source="Resources/Shaders/Include/StorageCube.glslh">#ifdef RHI_WEBGPU
+#define STORAGE_CUBE image2DArray
+#else
+#define STORAGE_CUBE imageCube
+#endif</pre>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A bright disc on everything that faces the camera</b>
+<p>The BRDF table was once read with plain coordinates, through a sampler that <i>repeats</i> the texture: past the right edge it goes on at the left one. A surface seen exactly head-on has dot(N, V) = 1, the right
+edge. There, filtering mixes in the pixel "next to" it, which is the left edge: dot(N, V) = 0, the strong reflection of a grazing angle. The result was a bright disc on whatever faced the camera. The read now stays half a pixel
+inside:</p>
+<pre data-source="Resources/Shaders/Include/FrameSet.glslh">vec2 halfTexel = 0.5 / vec2(textureSize(u_BRDFLUTTexture, 0));
+return texture(u_BRDFLUTTexture, clamp(vec2(NdotV, 1.0 - roughness), halfTexel, 1.0 - halfTexel)).rg;</pre>
+<p>The same line shows another trap: <code>1.0 - roughness</code>. This table was made for <i>gloss</i>, the opposite of roughness. Tables from different sources are not interchangeable.</p></div>
+<div class="box warn"><b>The sky shines through walls</b>
+<p>The maps know directions, not places. A floor under a table gets the same sky light as a floor in the open, and a closed room without a lamp is lit as if it had no walls. The engine's probes measure what really arrives inside
+(chapter 24), and the reflection is darkened by the same measure. In the test scene <code>Closed_Test_Room</code> the picture's mean brightness was 65 of 255 with plain environment reflections and 3 with
+<code>EnvironmentVisibility</code> (<code>docs/rendering/SSAO_GI_RayTracing_Guide.html</code>, E.4). It should be black.</p></div>
+<div class="box warn"><b>Turning only half of the light</b>
+<p>The environment's rotation has to be applied to every read: the skybox, the reflections and the diffuse light. If one is forgotten, the scene is lit from another side than the picture behind it shows. The comment in
+<code>EnvironmentIrradiance</code> is a reminder of that.</p></div>
+<div class="box warn"><b>Memory</b>
+<p>Our cube maps hold four 32-bit floats per pixel, 16 bytes. Six faces of 1024 × 1024 with all levels are 8.4 million pixels, 128 MB, and there are two such cubes: the plain one for the skybox and the filtered one. 16-bit
+floats would take half.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: a favorite environment map, and what a scene looked like before it had one.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The sky has the value 2, the ground 0.5. What does the irradiance map hold for a floor, a ceiling and a wall?</li>
+  <li>Which mip level does the shader read for a roughness of 0.3?</li>
+  <li>A non-metal with F0 = 0.04 and a metal with F0 = 0.9, both smooth, seen at a grazing angle. By what factor does the reflection of each grow compared with straight on? Use the table.</li>
+  <li>In the editor, load a map with a sun and switch <i>Extract Sun</i> off and on. Watch the shadows and the shaded sides.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Floor 2, ceiling 0.5, wall (2 + 0.5) / 2 = 1.25.</li>
+  <li>0.3 × 11 = 3.3: a blend of the levels 3 and 4, made for 0.3 and 0.4.</li>
+  <li>The non-metal by about 14 (0.04 to 0.55); the metal hardly at all (0.90 to 0.88). A metal is already a mirror from every side.</li>
+  <li>Off: the photo's sun also lights the shaded sides, since nothing can shadow it, so the shadows are paler. On: that light comes from the directional sun and is missing in its shadow.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf">Real Shading in Unreal Engine 4</a> (Brian Karis, Epic Games, 2013): the split sum, the filtered map and the BRDF table, with code.</li>
+  <li><a href="https://graphics.stanford.edu/papers/envmap/envmap.pdf">An Efficient Representation for Irradiance Environment Maps</a> (Ravi Ramamoorthi and Pat Hanrahan, Stanford University): why so little data is enough for diffuse light.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems3/part-iii-rendering/chapter-20-gpu-based-importance-sampling">GPU-Based Importance Sampling</a> (Mark Colbert and Jaroslav Křivánek, <i>GPU Gems 3</i>, chapter 20): choosing the mip level by what a sample stands for.</li>
+  <li><a href="https://github.com/Nadrin/PBR">PBR</a> (Michał Siejak): the project our irradiance and filter shaders are based on.</li>
+  <li><a href="https://google.github.io/filament/Filament.md.html">Physically Based Rendering in Filament</a> (Google): image-based lights, with the mathematics.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/textures.html">Vulkan Specification: Image Operations</a> (Khronos): how a direction selects a cube map's face.</li>
+  <li><a href="https://www.w3.org/TR/WGSL/">WebGPU Shading Language</a> (W3C): the storage texture types.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_uav_dimension">D3D12_UAV_DIMENSION</a> (Microsoft): the kinds of writable views.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

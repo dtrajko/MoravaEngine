@@ -1535,8 +1535,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
           <tr><td>Racing, Circuit</td><td>WebGPU on Direct3D 12</td><td>417 fps</td><td>423 fps</td></tr>
         </table></li>
       <li><b>A correction (W3.2)</b>: Outpost's project has VSync on, and the screen shows 180 frames a second, so its 179 fps on
-        Vulkan was the screen's limit. The gain is at least what the table says. Later numbers are measured with
-        <code>--no-vsync</code>.</li>
+        Vulkan was at the screen's limit. Measured again with <code>--no-vsync</code>, the same code made 171 fps (runs differ by a few
+        percent), so the CPU was close behind. Later numbers are measured with that option.</li>
       <li><b>Next</b>: the draw constants without a uniform buffer (WebGPU's immediates), and the CPU work both APIs share: models
         submitted, part transforms (<a href="#w32-built">W3.2</a>).</li>
     </ul>

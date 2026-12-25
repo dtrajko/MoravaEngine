@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B. Glossary</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Appendix B</div>
+<h1>Glossary</h1>
+<p class="lede">The book's technical words in one or two sentences each, with the chapter that explains them.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026). 155 terms.</p>
+<p><a href="#1">1</a> <a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a> <a href="#d">D</a> <a href="#e">E</a> <a href="#f">F</a> <a href="#g">G</a> <a href="#h">H</a> <a href="#i">I</a> <a href="#k">K</a> <a href="#l">L</a> <a href="#m">M</a> <a href="#n">N</a> <a href="#o">O</a> <a href="#p">P</a> <a href="#q">Q</a> <a href="#r">R</a> <a href="#s">S</a> <a href="#t">T</a> <a href="#u">U</a> <a href="#v">V</a> <a href="#w">W</a> <a href="#z">Z</a></p>
+
+<section>
+<h3 id="1">1</h3>
+<ul>
+  <li><b>1% low</b>: The frame rate of the slowest hundredth of the frames. <a href="41-measuring-and-optimizing.html#low">Chapter 41</a></li>
+</ul>
+<h3 id="a">A</h3>
+<ul>
+  <li><b>A*</b>: A way to find the shortest path through a network: it always looks first at the place that promises the shortest whole way. <a href="31-navigation.html#idea">Chapter 31</a></li>
+  <li><b>AABB</b>: <i>Axis-aligned bounding box</i>: the smallest box around an object whose sides are parallel to the axes. Two corners describe it, and it is quick to test. <a href="15-meshes.html#box">Chapter 15</a></li>
+  <li><b>acceleration structure</b>: A tree of boxes around the triangles of a scene. With it, a ray is tested against a few boxes and triangles instead of all of them. <a href="25-ray-tracing.html#idea">Chapter 25</a></li>
+  <li><b>acquire</b>: To take the next free image from the swapchain before drawing into it. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+  <li><b>action, binding (input)</b>: An action is what a player wants to do, such as Jump; a binding is the key, button or stick that does it. <a href="33-input.html#idea">Chapter 33</a></li>
+  <li><b>albedo</b>: The share of the arriving light that a surface sends back in all directions, for each color. In everyday words: its color. <a href="24-indirect-light.html#update">Chapter 24</a></li>
+  <li><b>alignment</b>: The rule that a value may only start at an address that is a multiple of a certain number, for example 16. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
+  <li><b>ambient occlusion</b>: The darkening of corners and creases, where nearby surfaces keep out a part of the light from the surroundings. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
+  <li><b>anchor</b>: The point of the parent to which a UI element is attached, so that it stays in its corner on every screen. <a href="35-game-ui-and-text.html#idea-layout">Chapter 35</a></li>
+  <li><b>anisotropic filtering</b>: Reading a texture several times along the direction in which it is squeezed, so that a floor seen at a flat angle stays sharp. <a href="07-textures-and-samplers.html#exercise">Chapter 7</a></li>
+  <li><b>antialiasing</b>: Everything that smooths the jagged edges which arise because a picture consists of pixels. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
+  <li><b>asset</b>: A file a game needs that isn't code: a model, an image, a sound, a scene. <a href="28-assets-and-cooking.html#problem">Chapter 28</a></li>
+  <li><b>asset ID</b>: A number that belongs to an asset for good, also after its file has been renamed or moved. <a href="28-assets-and-cooking.html#idea">Chapter 28</a></li>
+  <li><b>atlas</b>: One large texture with many small pictures in it, for example all letters of a font. <a href="35-game-ui-and-text.html#idea-text">Chapter 35</a></li>
+  <li><b>audio thread</b>: The thread that computes the sound just before the device needs it, independent of the frame rate. <a href="34-audio.html#idea">Chapter 34</a></li>
+</ul>
+<h3 id="b">B</h3>
+<ul>
+  <li><b>back buffer</b>: The image the GPU draws into while the screen still shows another one. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+  <li><b>backend</b>: The part behind the RHI that speaks to one graphics API. <a href="12-the-rhi.html#problem">Chapter 12</a></li>
+  <li><b>barrier</b>: A command that lets the GPU finish certain work, and makes its results visible, before other work begins. <a href="10-synchronization.html#barrier-idea">Chapter 10</a></li>
+  <li><b>barycentric coordinates</b>: Three numbers that say where in a triangle a point lies; with them the values at the three corners are mixed. <a href="25-ray-tracing.html#ray">Chapter 25</a></li>
+  <li><b>batch</b>: Several things drawn with one draw call because they need the same state. <a href="35-game-ui-and-text.html#batches">Chapter 35</a></li>
+  <li><b>billboard</b>: A flat rectangle that always turns its face to the camera. <a href="22-compute-and-particles.html#draw">Chapter 22</a></li>
+  <li><b>binding</b>: The number under which a shader finds a resource. <a href="08-bindings.html#problem">Chapter 8</a></li>
+  <li><b>binding layout</b>: The list of what a shader expects at which binding: the form, without the resources themselves. <a href="08-bindings.html#idea">Chapter 8</a></li>
+  <li><b>binding set</b>: The filled-in form: the buffers, textures and samplers that belong to a binding layout. Vulkan calls it a <i>descriptor set</i>. <a href="08-bindings.html#idea">Chapter 8</a></li>
+  <li><b>bindless</b>: Giving the shader one large array of all textures, so that it picks one by a number instead of having it bound for each draw. <a href="08-bindings.html#bindless">Chapter 8</a></li>
+  <li><b>bitangent</b>: The direction on a surface in which the texture's second coordinate grows; the third axis beside the normal and the tangent. <a href="16-normal-mapping.html#overlay">Chapter 16</a></li>
+  <li><b>BLAS, TLAS</b>: The two floors of an acceleration structure: a <i>bottom-level</i> one holds the triangles of a mesh, the <i>top-level</i> one says where in the scene the meshes are. <a href="25-ray-tracing.html#idea">Chapter 25</a></li>
+  <li><b>bloom</b>: The glow around very bright spots in the picture. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
+  <li><b>bone</b>: One node of a character's skeleton. The vertices near it follow its movement. <a href="29-animation.html#idea">Chapter 29</a></li>
+  <li><b>bounding box</b>: A box around an object, tested before the object itself because that is much quicker. See AABB. <a href="14-from-click-to-object.html#box">Chapter 14</a></li>
+  <li><b>broad phase, narrow phase</b>: The two steps of finding collisions: first the pairs whose boxes touch, then the exact test of only these pairs. <a href="30-physics.html#idea">Chapter 30</a></li>
+  <li><b>buffer</b>: A piece of memory the GPU can use, without a form of its own: vertices, matrices, lights, anything. <a href="01-two-processors.html#where">Chapter 1</a></li>
+  <li><b>bus</b>: A point where one group of sounds comes together, to share one volume. <a href="34-audio.html#idea">Chapter 34</a></li>
+</ul>
+<h3 id="c">C</h3>
+<ul>
+  <li><b>cascaded shadow maps</b>: Several shadow maps for the sun, each for a larger and farther part of the view, so that near shadows are sharp. <a href="19-lights-and-shadows.html#cascades">Chapter 19</a></li>
+  <li><b>caustics</b>: The bright moving lines that waves throw on the ground under water. <a href="20-glass-water-decals-trails.html#caustics">Chapter 20</a></li>
+  <li><b>clip space</b>: The space after the projection. What lies outside of its limits can't be on the screen and is cut off. <a href="13-spaces-and-transformations.html#projection">Chapter 13</a></li>
+  <li><b>clustered shading</b>: Cutting the view into many small cells and keeping a list of the lights for each, so that a pixel only looks at the lights near it. <a href="19-lights-and-shadows.html#idea-grid">Chapter 19</a></li>
+  <li><b>command list</b>: The commands of a frame, written down by the CPU and handed to the GPU as a whole. Vulkan calls it a <i>command buffer</i>. <a href="09-command-lists.html#recording">Chapter 9</a></li>
+  <li><b>component</b>: A piece of data attached to an entity: a transform, a model, a light. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
+  <li><b>compute shader</b>: A program for the GPU that doesn't draw: it reads and writes buffers and textures. <a href="22-compute-and-particles.html#compute">Chapter 22</a></li>
+  <li><b>continuous integration</b>: Computers that build and test the code after every change, starting from nothing (CI). <a href="42-testing-and-porting.html#ci">Chapter 42</a></li>
+  <li><b>cooking</b>: Converting a source file once into the form the engine loads quickest. <a href="28-assets-and-cooking.html#idea">Chapter 28</a></li>
+  <li><b>crash dump</b>: A file with the state of a program at the moment it crashed, for a debugger to open later. <a href="37-player-and-game-build.html#crash">Chapter 37</a></li>
+  <li><b>crossfade</b>: Mixing two animations for a short time while one takes over from the other. <a href="29-animation.html#blend">Chapter 29</a></li>
+  <li><b>cube map</b>: Six square images that together show all directions around a point. <a href="19-lights-and-shadows.html#point">Chapter 19</a></li>
+  <li><b>culling</b>: Leaving out what wouldn't be seen anyway, before it costs time. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+</ul>
+<h3 id="d">D</h3>
+<ul>
+  <li><b>dead zone</b>: The small range around a stick's middle that counts as "not moved". <a href="33-input.html#stick">Chapter 33</a></li>
+  <li><b>decal</b>: An image laid over a surface that is already there: a bullet hole, a skid mark. <a href="20-glass-water-decals-trails.html#problem">Chapter 20</a></li>
+  <li><b>depth bias</b>: The small distance added in a shadow test so that a surface doesn't throw a shadow on itself. <a href="19-lights-and-shadows.html#wrong">Chapter 19</a></li>
+  <li><b>depth buffer</b>: An image that holds, for each pixel, how far away the nearest surface drawn so far is. <a href="13-spaces-and-transformations.html#projection">Chapter 13</a></li>
+  <li><b>descriptor</b>: A small record that tells a shader where a resource is and how to read it. <a href="08-bindings.html#idea">Chapter 8</a></li>
+  <li><b>dispatch</b>: The command that starts a compute shader, with a number of work groups. <a href="22-compute-and-particles.html#compute">Chapter 22</a></li>
+  <li><b>Doppler effect</b>: A sound is higher while its source comes closer, and lower while it moves away. <a href="34-audio.html#space">Chapter 34</a></li>
+  <li><b>draw constants</b>: A few bytes recorded into the command list right with a draw call. Vulkan calls them <i>push constants</i>, DirectX 12 <i>root constants</i>. <a href="06-draw-constants-ubo-ssbo.html#idea">Chapter 6</a></li>
+  <li><b>driver</b>: The graphics card maker's program that turns the calls of a graphics API into work for the card. <a href="03-graphics-apis.html#problem">Chapter 3</a></li>
+</ul>
+<h3 id="e">E</h3>
+<ul>
+  <li><b>ECS</b>: <i>Entity component system</i>: things are numbers, their data is in components, and the code goes over the components. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
+  <li><b>entity</b>: A thing in a scene. By itself it is only a number. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
+  <li><b>event query</b>: A question to the GPU, "have you come this far yet?", that is answered without waiting. <a href="11-reading-back.html#waiting">Chapter 11</a></li>
+  <li><b>exposure</b>: How much the brightness of a scene is raised or lowered before it is shown, as with a camera. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
+</ul>
+<h3 id="f">F</h3>
+<ul>
+  <li><b>fence</b>: A signal from the GPU to the CPU: this work is done. <a href="10-synchronization.html#fence-idea">Chapter 10</a></li>
+  <li><b>field of view</b>: The angle the camera sees. <a href="13-spaces-and-transformations.html#projection">Chapter 13</a></li>
+  <li><b>frame</b>: One picture, and all the work that makes it. <a href="02-one-frame.html#problem">Chapter 2</a></li>
+  <li><b>frames in flight</b>: Frames that have been started and aren't finished on the GPU yet. With two of them the CPU and the GPU work at the same time. <a href="02-one-frame.html#overlap">Chapter 2</a></li>
+  <li><b>Fresnel effect</b>: Every surface reflects more the flatter one looks along it: water at one's feet is clear, far away it is a mirror. <a href="20-glass-water-decals-trails.html#glass">Chapter 20</a></li>
+  <li><b>frustum</b>: The part of the world the camera sees: a pyramid with its top cut off. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+</ul>
+<h3 id="g">G</h3>
+<ul>
+  <li><b>garbage collector</b>: The part of the .NET runtime that finds objects nobody uses any more and frees their memory. <a href="32-csharp-scripts.html#problem">Chapter 32</a></li>
+  <li><b>G-buffer</b>: Images with the properties of what is seen at each pixel, such as its normal and depth, drawn before the lighting needs them. <a href="24-indirect-light.html#gtao">Chapter 24</a></li>
+  <li><b>gizmo</b>: The handles on a selected object with which it is moved, turned or scaled. <a href="36-the-editor.html#gizmo">Chapter 36</a></li>
+  <li><b>greybox</b>: A level made of plain blocks, to try out its sizes and paths before anything is made beautiful. <a href="40-generating-content.html#level">Chapter 40</a></li>
+</ul>
+<h3 id="h">H</h3>
+<ul>
+  <li><b>hash</b>: A number computed from data. If the data changes, the hash almost certainly changes too, so two hashes are enough to notice it. <a href="27-scenes-entities-prefabs.html#hashes">Chapter 27</a></li>
+  <li><b>height field</b>: A terrain stored as one height for each point of a grid. <a href="21-terrain-and-foliage.html#idea">Chapter 21</a></li>
+  <li><b>hot reload</b>: Replacing the scripts by a newer version while the program keeps running. <a href="32-csharp-scripts.html#reload">Chapter 32</a></li>
+  <li><b>HUD</b>: <i>Head-up display</i>: what lies over the picture of the game, such as health, ammunition and the crosshair. <a href="35-game-ui-and-text.html#problem">Chapter 35</a></li>
+</ul>
+<h3 id="i">I</h3>
+<ul>
+  <li><b>IBL</b>: <i>Image-based lighting</i>: light that comes from a picture of the surroundings instead of from lamps. <a href="18-ibl.html#idea">Chapter 18</a></li>
+  <li><b>immediate mode</b>: A UI that is described anew in every frame instead of being built from objects that stay. <a href="36-the-editor.html#idea-immediate">Chapter 36</a></li>
+  <li><b>impostor</b>: A picture of an object shown in its place when it is far away. <a href="21-terrain-and-foliage.html#impostors">Chapter 21</a></li>
+  <li><b>index buffer</b>: The list that says which three vertices make each triangle, so that shared corners are stored once. <a href="15-meshes.html#idea">Chapter 15</a></li>
+  <li><b>instancing</b>: Drawing many copies of a mesh with one draw call. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+  <li><b>irradiance</b>: All the light that arrives at a surface from the whole half of the world it faces. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
+</ul>
+<h3 id="k">K</h3>
+<ul>
+  <li><b>kerning</b>: The correction of the distance between two certain letters, such as A and V. <a href="35-game-ui-and-text.html#line">Chapter 35</a></li>
+</ul>
+<h3 id="l">L</h3>
+<ul>
+  <li><b>latency</b>: How long one thing takes from its beginning to its end. <a href="01-two-processors.html#latency-throughput">Chapter 1</a></li>
+  <li><b>levels of detail</b>: Simpler versions of a mesh for when it is small on the screen (LODs). <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+  <li><b>light grid</b>: The table of cells and their lights that clustered shading uses. <a href="19-lights-and-shadows.html#idea-grid">Chapter 19</a></li>
+  <li><b>low-pass filter</b>: A filter that takes away the high tones, for example of a sound behind a wall. <a href="34-audio.html#walls">Chapter 34</a></li>
+</ul>
+<h3 id="m">M</h3>
+<ul>
+  <li><b>map</b>: To get an address through which the CPU can write into, or read from, a buffer. <a href="04-buffers-and-memory.html#mapping">Chapter 4</a></li>
+  <li><b>matrix</b>: A table of 4 × 4 numbers that holds a transformation. Multiplying two of them does one after the other. <a href="13-spaces-and-transformations.html#problem">Chapter 13</a></li>
+  <li><b>median</b>: The value in the middle when all are sorted. A few extreme ones don't move it. <a href="41-measuring-and-optimizing.html#low">Chapter 41</a></li>
+  <li><b>mip levels</b>: Copies of a texture, each half as large as the one before, for surfaces that are farther away. <a href="07-textures-and-samplers.html#level">Chapter 7</a></li>
+</ul>
+<h3 id="n">N</h3>
+<ul>
+  <li><b>navigation mesh</b>: The surface characters can walk on, as a net of polygons (navmesh). <a href="31-navigation.html#idea">Chapter 31</a></li>
+  <li><b>normal</b>: The direction a surface faces, as an arrow of length 1. <a href="15-meshes.html#twenty-four">Chapter 15</a></li>
+  <li><b>normal map</b>: An image that holds a direction for each texel. It makes a flat surface look as if it had small bumps. <a href="16-normal-mapping.html#idea">Chapter 16</a></li>
+</ul>
+<h3 id="o">O</h3>
+<ul>
+  <li><b>octaves</b>: Several layers of noise, each finer and weaker than the one before, added up. <a href="21-terrain-and-foliage.html#noise">Chapter 21</a></li>
+  <li><b>overdraw</b>: Coloring the same pixel several times in a frame. <a href="22-compute-and-particles.html#numbers">Chapter 22</a></li>
+</ul>
+<h3 id="p">P</h3>
+<ul>
+  <li><b>padding</b>: Unused bytes between two values, put there so that the second is aligned. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
+  <li><b>path tracer</b>: A renderer that follows light along random paths through the scene. It is slow and gives the right answer, so it serves as a reference. <a href="25-ray-tracing.html#path">Chapter 25</a></li>
+  <li><b>PBR</b>: <i>Physically based rendering</i>: materials described by measurable properties, so that they look right in any light. <a href="17-materials-and-pbr.html#idea">Chapter 17</a></li>
+  <li><b>PCF</b>: <i>Percentage-closer filtering</i>: asking a shadow map at several neighboring places and using the share of "lit" answers, which softens the shadow's edge. <a href="19-lights-and-shadows.html#pcf">Chapter 19</a></li>
+  <li><b>pipeline</b>: Everything the GPU has to know to draw except the data: the shaders and all fixed settings, checked and compiled in advance. <a href="09-command-lists.html#pipeline-idea">Chapter 9</a></li>
+  <li><b>planar reflection</b>: A mirror image made by drawing the scene a second time, turned upside down at the mirror's plane. <a href="20-glass-water-decals-trails.html#water-look">Chapter 20</a></li>
+  <li><b>player</b>: The program that runs a finished game, without the editor. <a href="37-player-and-game-build.html#idea">Chapter 37</a></li>
+  <li><b>prefab</b>: A small piece of a scene in a file of its own, of which copies are placed. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
+  <li><b>present mode</b>: How a finished picture reaches the screen: at the next refresh, or at once. <a href="02-one-frame.html#present">Chapter 2</a></li>
+  <li><b>probe</b>: A point in the scene at which the light from all directions is stored; surfaces near it use it as their indirect light. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
+</ul>
+<h3 id="q">Q</h3>
+<ul>
+  <li><b>quality tier</b>: A name (Low, Medium, High, Ultra) for a set of decisions about how much of the picture a computer has to draw. <a href="41-measuring-and-optimizing.html#tiers">Chapter 41</a></li>
+  <li><b>quaternion</b>: Four numbers that hold a rotation. Two of them can be blended cleanly. <a href="29-animation.html#clip">Chapter 29</a></li>
+  <li><b>query</b>: A place where the GPU writes a measured number, for example a time. <a href="11-reading-back.html#timers">Chapter 11</a></li>
+</ul>
+<h3 id="r">R</h3>
+<ul>
+  <li><b>ragdoll</b>: A body made of jointed pieces that falls by the laws of physics. <a href="30-physics.html#ragdolls">Chapter 30</a></li>
+  <li><b>ray</b>: A starting point and a direction. <a href="14-from-click-to-object.html#idea">Chapter 14</a></li>
+  <li><b>ray query</b>: Asking for a ray's hit from within an ordinary shader. <a href="25-ray-tracing.html#apis">Chapter 25</a></li>
+  <li><b>render pass</b>: A group of draws into the same images, with what happens to those images at its start and end. <a href="09-command-lists.html#passes">Chapter 9</a></li>
+  <li><b>Resizable BAR</b>: A setting of the computer that lets the CPU write into all of the graphics card's memory, not only into a window of 256 MB. <a href="04-buffers-and-memory.html#bar">Chapter 4</a></li>
+  <li><b>reverberation</b>: The many echoes of a room that melt into one fading sound. <a href="34-audio.html#rooms">Chapter 34</a></li>
+  <li><b>RHI</b>: <i>Render hardware interface</i>: the engine's own interface over the graphics APIs. <a href="12-the-rhi.html#problem">Chapter 12</a></li>
+  <li><b>row pitch</b>: The number of bytes from the start of one row of an image to the next. It can be more than the pixels need. <a href="11-reading-back.html#probes">Chapter 11</a></li>
+</ul>
+<h3 id="s">S</h3>
+<ul>
+  <li><b>sample</b>: One number of a sound: where the loudspeaker's membrane is at that moment. <a href="34-audio.html#problem">Chapter 34</a></li>
+  <li><b>sampler</b>: The rules for reading a texture: how to filter, and what to do outside of its edges. <a href="07-textures-and-samplers.html#problem">Chapter 7</a></li>
+  <li><b>seed</b>: The number a random generator begins with. The same seed gives the same result. <a href="21-terrain-and-foliage.html#idea">Chapter 21</a></li>
+  <li><b>semaphore</b>: A signal between two pieces of the GPU's work, or between it and the screen. <a href="10-synchronization.html#semaphore-idea">Chapter 10</a></li>
+  <li><b>shadow map</b>: A picture of depths from the light's point of view. What is farther away than the picture says is in the shadow. <a href="19-lights-and-shadows.html#idea-shadow">Chapter 19</a></li>
+  <li><b>signed distance field</b>: A texture that stores the distance to a shape's edge instead of its picture, so that letters stay sharp at any size. <a href="35-game-ui-and-text.html#idea-text">Chapter 35</a></li>
+  <li><b>skinning</b>: Moving the vertices of a character with its bones. <a href="29-animation.html#idea">Chapter 29</a></li>
+  <li><b>space</b>: A coordinate system. The same point has other numbers in each: in the model, in the world, in the camera. <a href="13-spaces-and-transformations.html#idea">Chapter 13</a></li>
+  <li><b>spatial sound</b>: A sound with a place in the world: distance and direction change how it is heard. <a href="34-audio.html#space">Chapter 34</a></li>
+  <li><b>sRGB</b>: The usual way to store colors, with more steps for the dark ones. The GPU has to turn them into amounts of light before it can compute with them. <a href="07-textures-and-samplers.html#srgb">Chapter 7</a></li>
+  <li><b>SSBO</b>: <i>Shader storage buffer object</i>: a large buffer a shader can read and write. <a href="06-draw-constants-ubo-ssbo.html#idea">Chapter 6</a></li>
+  <li><b>staging buffer</b>: A buffer the CPU can write, used only to have the GPU copy its bytes into its own memory. <a href="04-buffers-and-memory.html#staging">Chapter 4</a></li>
+  <li><b>state machine</b>: A set of states with rules for changing from one to another, for example standing, walking and jumping. <a href="29-animation.html#blend">Chapter 29</a></li>
+  <li><b>std140, std430</b>: Two sets of rules for where the members of a block lie in a shader's memory. std140 is the stricter one, with larger gaps. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
+  <li><b>stride</b>: The distance in bytes from one element of an array to the next. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
+  <li><b>submit</b>: To hand a finished command list to the GPU. <a href="09-command-lists.html#recording">Chapter 9</a></li>
+  <li><b>swapchain</b>: The small set of images that take turns between being drawn and being shown. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+</ul>
+<h3 id="t">T</h3>
+<ul>
+  <li><b>TAA</b>: <i>Temporal antialiasing</i>: shifting the camera a little in each frame and averaging the frames. <a href="26-antialiasing-and-post-processing.html#taa">Chapter 26</a></li>
+  <li><b>tangent</b>: The direction on a surface in which the texture's first coordinate grows. <a href="16-normal-mapping.html#overlay">Chapter 16</a></li>
+  <li><b>TBN matrix</b>: The matrix made of tangent, bitangent and normal. It turns a direction from a normal map into the world. <a href="16-normal-mapping.html#idea">Chapter 16</a></li>
+  <li><b>tearing</b>: A cut across the picture: the upper part shows one frame, the lower part another. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+  <li><b>texel</b>: One element of a texture, as a pixel is one of the screen. <a href="07-textures-and-samplers.html#idea">Chapter 7</a></li>
+  <li><b>throughput</b>: How much gets done in a given time. <a href="01-two-processors.html#latency-throughput">Chapter 1</a></li>
+  <li><b>timestamp</b>: The time the GPU notes when it comes to a certain command. <a href="11-reading-back.html#timers">Chapter 11</a></li>
+  <li><b>tone mapping</b>: Squeezing the brightness of a scene, which has no upper limit, into what a screen can show. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
+  <li><b>trigger</b>: A shape that nothing bumps into but that reports who enters and leaves it. <a href="30-physics.html#contacts">Chapter 30</a></li>
+  <li><b>triplanar mapping</b>: Laying a texture on a surface from three sides and mixing the three, so that steep slopes don't get stretched. <a href="21-terrain-and-foliage.html#look">Chapter 21</a></li>
+</ul>
+<h3 id="u">U</h3>
+<ul>
+  <li><b>UBO</b>: <i>Uniform buffer object</i>: a small block of data that is the same for all the vertices or pixels of a draw. <a href="06-draw-constants-ubo-ssbo.html#idea">Chapter 6</a></li>
+  <li><b>undefined behavior</b>: What happens after a broken rule of a language or an API: anything, also that it seems to work. <a href="03-graphics-apis.html#wrong">Chapter 3</a></li>
+  <li><b>unified memory</b>: One memory for the CPU and the GPU, as in phones and Apple's computers. <a href="01-two-processors.html#two-memories">Chapter 1</a></li>
+  <li><b>UV, texture coordinate</b>: The place in a texture that belongs to a vertex; both numbers run from 0 to 1 across the image. <a href="07-textures-and-samplers.html#idea">Chapter 7</a></li>
+</ul>
+<h3 id="v">V</h3>
+<ul>
+  <li><b>validation layers</b>: A helper of Vulkan that checks every call for mistakes while one develops. <a href="12-the-rhi.html#proof">Chapter 12</a></li>
+  <li><b>vertex</b>: A corner of a triangle with all that belongs to it: position, normal, texture coordinate and more. <a href="15-meshes.html#idea">Chapter 15</a></li>
+  <li><b>vertex buffer</b>: The buffer with a mesh's vertices. <a href="15-meshes.html#idea">Chapter 15</a></li>
+  <li><b>view model</b>: The arms and the weapon a first-person game holds in front of the camera. <a href="38-one-frame-of-outpost.html#surfaces">Chapter 38</a></li>
+  <li><b>viewport</b>: The part of the image that is drawn into. <a href="13-spaces-and-transformations.html#viewport">Chapter 13</a></li>
+  <li><b>view space</b>: The world as seen from the camera, which is at its origin. <a href="13-spaces-and-transformations.html#view">Chapter 13</a></li>
+  <li><b>VSync</b>: Changing pictures only between two refreshes of the screen: no tearing, but a frame that comes late waits. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+</ul>
+<h3 id="w">W</h3>
+<ul>
+  <li><b>work group</b>: The unit in which a compute shader is started, for example 64 invocations. <a href="22-compute-and-particles.html#compute">Chapter 22</a></li>
+</ul>
+<h3 id="z">Z</h3>
+<ul>
+  <li><b>z-fighting</b>: The flicker of two surfaces in the same place, where the depth test is won now by one and now by the other. <a href="20-glass-water-decals-trails.html#wrong">Chapter 20</a></li>
+</ul>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

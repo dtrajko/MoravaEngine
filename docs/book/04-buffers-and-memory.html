@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4. Buffers and memory: mapping, staging, upload</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 4</div>
+<h1>Buffers and memory: mapping, staging, upload</h1>
+<p class="lede">Where a buffer's bytes lie decides how fast the GPU reads them, and how the CPU gets them there.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code> and W3.1
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A model has just been loaded. Its vertices (the corners of its triangles) are in a <code>std::vector</code>, in the computer's main
+memory. The GPU has to draw it, now and in every frame that follows. In the same frame the CPU works out how the character's bones
+stand, and the GPU needs those numbers too, but only for this one frame.</p>
+<p>Both are "bytes the CPU has and the GPU needs". They still want different treatment:</p>
+<div class="table"><table>
+  <tr><th>Data</th><th>Written by the CPU</th><th>Read by the GPU</th></tr>
+  <tr><td>A mesh's vertices and indices</td><td>once, when it is loaded</td><td>in every frame, several times in each</td></tr>
+  <tr><td>Bone matrices, the camera, the lights</td><td>in every frame</td><td>in that frame only</td></tr>
+  <tr><td>Results the GPU computes for itself</td><td>never</td><td>in the same frame, often many times</td></tr>
+</table></div>
+<p>Chapter 1 showed why this matters on a computer with a graphics card: the GPU reads its own memory at 608 GB/s (gigabytes per
+second) and the main memory at 31.5 GB/s at best, because those reads cross PCI Express. A buffer in the wrong place works. The picture is
+correct, no error is reported, and every frame is slower than it has to be. On Vulkan, this engine had its meshes in the wrong place
+until December 2026. This chapter shows the ways to place a buffer, and what that mistake cost.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A <b>buffer</b> is a run of bytes the GPU can use, with a fixed size. It has no type: whether it holds vertices or bone matrices is
+known only to those who use it. When you create one, you say two things: what it will be used for (vertices, indices, data for
+shaders), and what kind of memory it should get. The second answer picks one of three ways:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-label="Three ways to give the GPU a buffer. A: the buffer is in main memory and the GPU reads it across the bus each time. B: the CPU writes a staging buffer in main memory and the GPU copies it once into its own memory. C: the CPU writes across the bus into the GPU's memory.">
+  <text class="small" x="50" y="16" text-anchor="middle">CPU</text>
+  <text class="small" x="245" y="16" text-anchor="middle">main memory (RAM)</text>
+  <text class="small" x="400" y="16" text-anchor="middle">PCI Express</text>
+  <text class="small" x="555" y="16" text-anchor="middle">the GPU's memory (VRAM)</text>
+  <text class="small" x="715" y="16" text-anchor="middle">GPU</text>
+  <path class="arrow" stroke-dasharray="5 5" d="M400 26 V322"/>
+
+  <rect class="node" x="10" y="32" width="80" height="70" rx="6"/>
+  <text class="title" x="50" y="72" text-anchor="middle">A</text>
+  <rect class="node" x="160" y="42" width="170" height="50" rx="6"/>
+  <text class="title" x="245" y="72" text-anchor="middle">the buffer</text>
+  <rect class="gpu" x="680" y="32" width="70" height="70" rx="6"/>
+  <text class="small" x="715" y="71" text-anchor="middle">reads</text>
+  <path class="arrow" d="M90 67 H152 M330 67 H672"/>
+  <path class="head" d="M160 67 l-9 -5 v10z M680 67 l-9 -5 v10z"/>
+  <text class="small" x="121" y="58" text-anchor="middle">write</text>
+  <text class="small" x="545" y="58" text-anchor="middle">across the bus, at every read</text>
+
+  <rect class="node" x="10" y="137" width="80" height="70" rx="6"/>
+  <text class="title" x="50" y="177" text-anchor="middle">B</text>
+  <rect class="node" x="160" y="147" width="170" height="50" rx="6"/>
+  <text class="title" x="245" y="168" text-anchor="middle">staging buffer</text>
+  <text class="small" x="245" y="186" text-anchor="middle">thrown away after the copy</text>
+  <rect class="gpu" x="470" y="147" width="140" height="50" rx="6"/>
+  <text class="title" x="540" y="177" text-anchor="middle">the buffer</text>
+  <rect class="gpu" x="680" y="137" width="70" height="70" rx="6"/>
+  <text class="small" x="715" y="176" text-anchor="middle">reads</text>
+  <path class="arrow" d="M90 172 H152 M330 172 H462 M610 172 H672"/>
+  <path class="head" d="M160 172 l-9 -5 v10z M470 172 l-9 -5 v10z M680 172 l-9 -5 v10z"/>
+  <text class="small" x="121" y="163" text-anchor="middle">write</text>
+  <text class="small" x="434" y="163" text-anchor="middle">one copy</text>
+
+  <rect class="node" x="10" y="242" width="80" height="70" rx="6"/>
+  <text class="title" x="50" y="282" text-anchor="middle">C</text>
+  <rect class="gpu" x="470" y="252" width="140" height="50" rx="6"/>
+  <text class="title" x="540" y="273" text-anchor="middle">the buffer</text>
+  <text class="small" x="540" y="291" text-anchor="middle">visible to the CPU</text>
+  <rect class="gpu" x="680" y="242" width="70" height="70" rx="6"/>
+  <text class="small" x="715" y="281" text-anchor="middle">reads</text>
+  <path class="arrow" d="M90 277 H462 M610 277 H672"/>
+  <path class="head" d="M470 277 l-9 -5 v10z M680 277 l-9 -5 v10z"/>
+  <text class="small" x="245" y="268" text-anchor="middle">CPU writes across the bus</text>
+</svg>
+</div>
+<figcaption>Three ways to give the GPU a buffer. What matters is how often the bytes cross the dashed line: in A at every read, in B and C
+once per write.</figcaption>
+</figure>
+
+<h3 id="mapping">Mapping: a pointer to the buffer</h3>
+<p>To <b>map</b> a buffer means to get an ordinary C++ pointer to its bytes. Then the CPU can fill it with <code>memcpy</code>. It works in
+A and C, where the memory is <i>host visible</i> ("host" is the CPU's side in Vulkan). It doesn't in B: the final buffer there is
+invisible to the CPU.</p>
+<p>Mapped memory looks like any other memory, but it isn't always as fast. It is often not in the CPU's caches. Writing it from the first
+byte to the last is fine. Reading it back can be very slow, because every read goes to the memory itself, in C even across
+the bus. The rule is: write it in order, never read it. If you need the values again, keep your own copy.</p>
+
+<h3 id="staging">Staging: the detour that pays off</h3>
+<p>In B the CPU can't touch the final buffer, so it takes a detour:</p>
+<ol>
+  <li>Create a <b>staging buffer</b>, a temporary one in main memory, and map it.</li>
+  <li><code>memcpy</code> the data into it.</li>
+  <li>Record the command "copy the staging buffer into the real one" and submit it.</li>
+  <li>Delete the staging buffer, but only after the GPU has run the copy.</li>
+</ol>
+<p>That is an <b>upload</b>. It needs more memory for a moment and more code for good, and it is worth it whenever the GPU reads the data more
+than once or twice.</p>
+
+<h3 id="bar">A window into the GPU's memory</h3>
+<p>C combines the advantages: the CPU writes directly, and the GPU reads its own memory. The part of a graphics card's memory that the
+CPU can see this way is called the BAR (<i>base address register</i>, after the setting that says where it appears among the
+computer's addresses). For a long time it was a window of 256 MB, whatever the size of the card's memory. With <b>Resizable BAR</b> the
+window can be as large as the whole memory. Graphics card, mainboard and their settings all have to support it, so a game can't rely on it.</p>
+<p>Which way for which data?</p>
+<div class="table"><table>
+  <tr><th>Way</th><th>Good for</th><th>Bad for</th></tr>
+  <tr><td>A: main memory, mapped</td><td>staging buffers; small data read once</td><td>anything the GPU reads often</td></tr>
+  <tr><td>B: GPU memory, by staging</td><td>meshes, textures; all that stays the same for long</td><td>small data that is new in every frame: a copy command for each piece</td></tr>
+  <tr><td>C: GPU memory, mapped</td><td>data that is new in every frame</td><td>large data, where the window has only 256 MB</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="asking">Asking for a buffer</h3>
+<p>The renderer doesn't talk to Vulkan itself. It uses the engine's own interface over the graphics APIs, the RHI (chapter 12). There, whoever
+creates a buffer says who touches its memory besides the GPU:</p>
+<pre data-source="src/RHI/RHITypes.h">enum class CpuAccess : uint8_t
+{
+	None,  // the GPU only: filled by copies (CommandList::WriteBuffer)
+	Read,  // the GPU writes, the CPU reads (timings, the entity picking, readbacks)
+	Write, // the CPU writes, the GPU reads (each frame's instances, the UI's vertices)
+};</pre>
+<p><code>None</code> is way B. <code>Write</code> is C where possible, otherwise A. <code>Read</code> is the way back, the subject of chapter 11.
+Notice that the question isn't "which memory?" but "who needs it?". The Vulkan part of the engine knows the memory of the GPU it runs on and
+finds the best place.</p>
+
+<h3 id="mesh">A mesh: copied once</h3>
+<p>All vertex and index buffers are made in one function. It chooses by a simple sign: does the caller bring the data along?</p>
+<pre data-source="src/Platform/RHI/RHIGeometryBuffers.cpp">// With its data (a mesh): in the GPU's own memory, copied there once. Without (written later, often each frame): the CPU
+// writes it. Freed after the frames in flight that drew with it
+static RHI::BufferHandle CreateGeometryBuffer(const void* data, uint32_t size, bool isIndexBuffer)
+{
+...
+	desc.CpuAccess = data ? RHI::CpuAccess::None : RHI::CpuAccess::Write;
+...
+	RHI::BufferHandle buffer = device-&gt;CreateBuffer(desc);
+	WriteGeometryBuffer(buffer.Get(), data, size, 0);
+	return buffer;
+}</pre>
+<p>A model brings its data: it is loaded and then stays as it is. The buffer for the lines and rectangles of the 2D renderer doesn't: it is
+created empty and filled again and again.</p>
+<p><code>WriteGeometryBuffer</code> opens a command list (a list of orders for the GPU, chapter 9), records one <code>WriteBuffer</code> and
+executes the list. For a buffer with <code>CpuAccess::None</code>, <code>WriteBuffer</code> takes the four steps of the detour. Steps 1 to
+3:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">// A GPU-only buffer: through a staging buffer and a copy
+...
+const VkBuffer staging = CreateStaging(byteSize, &amp;mapped);
+...
+std::memcpy(mapped, data, byteSize);
+PrepareBufferCopy(buffer, ResourceStates::CopyDest);
+VkBufferCopy region = {};
+region.dstOffset = destOffsetBytes;
+region.size = byteSize;
+vkCmdCopyBuffer(GetCommandBuffer(), staging, vulkanBuffer-&gt;GetHandle(), 1, &amp;region);</pre>
+<p>Between the copy and the first draw there must be a barrier, an order that says "the copy's result must have arrived before anything after
+this reads it" (chapter 10). The command list adds it when it is closed:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">if (m_Copied)
+{
+	// The copies' writes before whatever reads the buffers after (the frame's work, submitted later)</pre>
+<p>Step 4, the deletion, has to wait for the GPU without making the CPU wait. So the staging buffer goes onto a list of things to keep:</p>
+<pre data-source="src/RHI/Vulkan/VulkanBackend.h">// What a command list's recording used, kept until the GPU has run it: its command buffer, its staging buffers, a
+// reference to each resource it recorded (so none is released while the GPU may still use it)
+struct HeldResources
+{
+	std::vector&lt;VkCommandBuffer&gt; CommandBuffers;
+	std::vector&lt;StagingBuffer&gt; Staging;
+	std::vector&lt;ResourceHandle&gt; References;</pre>
+<p>Every submission has a number, and the GPU reports the last number it has finished. When a submission is finished, its list is thrown away,
+staging buffers included.</p>
+
+<h3 id="per-frame">The data of each frame: in the window, if there is room</h3>
+<p>The camera, the lights, the bone matrices and the positions of repeated objects are made with <code>CpuAccess::Write</code>. For them the
+Vulkan part requires memory the CPU can see, and <i>prefers</i> memory that is the GPU's own as well:</p>
+<pre data-source="src/RHI/Vulkan/VulkanResources.cpp">case CpuAccess::Write:
+	// Host visible and coherent; the GPU's own memory if it has room, or it reads every draw's data over the PCIe bus
+	allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
+	allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	allocationInfo.preferredFlags = HasRoomInMappedGpuMemory(m_Desc.ByteSize) ? VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT : 0;
+	allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
+	break;</pre>
+<p>VMA is the Vulkan Memory Allocator, the library that finds the memory. The three properties are the vocabulary of this chapter in
+Vulkan's words. <code>DEVICE_LOCAL</code>: fast for the GPU. <code>HOST_VISIBLE</code>: the CPU can map it. <code>HOST_COHERENT</code>: what
+the CPU writes needs no extra call to become visible to the GPU. The flag in the last line maps the buffer when it is made, and it stays
+mapped as long as it lives. There is no need to map and unmap in every frame.</p>
+<p><code>HasRoomInMappedGpuMemory</code> looks for a kind of memory that has all three properties, and then at how full it is:</p>
+<pre data-source="src/RHI/Vulkan/VulkanResources.cpp">const uint32_t heap = memory-&gt;memoryTypes[type].heapIndex;
+const uint64_t heapSize = memory-&gt;memoryHeaps[heap].size;
+const bool window = heapSize &lt;= 512ull * 1024 * 1024;
+...
+return budgets[heap].usage + size &lt;= (window ? heapSize / 2 : budgets[heap].budget);</pre>
+<p>A <i>heap</i> is one of the pools of memory the driver reports. If the pool has at most 512 MB, it must be the small window. The driver and other
+programs use it as well, so the engine takes no more than half: 128 of 256 MB. With Resizable BAR the pool is the card's whole memory, and
+the limit is the budget, the amount VMA considers sensible for this program. If there is no room or no such memory, the buffer lands in main
+memory, way A. That is slower and still correct.</p>
+
+<h3 id="when">When may the CPU write?</h3>
+<p>A mapped pointer can be used at any time, also when it shouldn't be. While the CPU prepares a frame, the GPU may still draw the previous one
+from the same buffer. The engine has two answers. For most buffers, <code>WriteBuffer</code> keeps the bytes in a copy and writes them into the
+mapped memory once the previous frame is done. Others exist twice, one for each of the two frames that can be under way, and the CPU writes
+directly into the one that is free. The decals (images projected onto walls and floors) do this:</p>
+<pre data-source="src/Renderer/Decals.cpp">// Into the frame slot's buffer (grown when there are more)
+frameSlot %= FramesInFlight;
+Buffer&amp; buffer = s.Instances[frameSlot];
+...
+memcpy(buffer.Mapped, s.FrameDecals.data(), size);</pre>
+<p>Chapter 10 compares the two.</p>
+
+<h3 id="webgpu">The same on WebGPU</h3>
+<p>WebGPU doesn't allow a buffer that is mapped and used for drawing at the same time (see below). There the engine's "mapped" pointer
+leads to an ordinary array in main memory, called the shadow. The engine sends it to the GPU's buffer when the buffer is unmapped, or, if it stays mapped, sends the changed
+parts before each submission. A <code>WriteBuffer</code> goes through the engine's own staging memory, in pieces of 1 MB that are used again (a larger
+upload gets a piece of its own):</p>
+<pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">const uint64_t size = ((uint64_t)byteSize + 3) &amp; ~3ull;
+const Upload upload = Allocate(size);
+memcpy(upload.Data, data, byteSize);
+m_Encoder.CopyBufferToBuffer(upload.Chunk-&gt;Buffer, upload.Offset, native-&gt;Get(), destOffsetBytes, size);</pre>
+<p>The first line rounds the size up to a multiple of 4, because WebGPU copies only in steps of 4 bytes. <code>(size + 3) &amp; ~3</code> is a
+common way to write that: 13 becomes 16, and 16 stays 16.</p>
+</section>
+
+<section>
+<h2 id="lesson">What the wrong place cost</h2>
+<p>Until the change named W3.1 in the engine's plan, <code>CreateGeometryBuffer</code> made <i>every</i> vertex and index buffer with
+<code>CpuAccess::Write</code>. In essence, the earlier code was:</p>
+<pre>// The earlier code, shortened
+desc.CpuAccess = RHI::CpuAccess::Write;
+RHI::BufferHandle buffer = device-&gt;CreateBuffer(desc);
+void* mapped = device-&gt;MapBuffer(buffer.Get(), RHI::CpuAccess::Write);
+std::memcpy(mapped, data, size);</pre>
+<p>This is tempting. It is short, there is no staging buffer and no copy command, and loading works at once. But the Vulkan part then took
+the first memory that is host visible and coherent, and that was main memory: way A. The GPU fetched every mesh across PCI Express, and not once per
+frame but in every pass that draws it. A pass is one round of drawing, and a mesh takes part in several: the shadow maps, the
+prepass that finds depths and normals, the scene itself.</p>
+<p>W3.1 changed two things for Vulkan: meshes go into the GPU's own memory by staging, and per-frame data goes into the window where there is
+room. These are the plan's measurements, before and after on the same computer (a GeForce RTX 3070 Ti, 2560 × 1369, Medium quality,
+validation off):</p>
+<div class="table"><table>
+  <tr><th>Scene</th><th>API</th><th>Before</th><th>After</th></tr>
+  <tr><td>Outpost, the base</td><td>Vulkan, no ray tracing</td><td>134 fps, GPU 6.9 ms</td><td>179 fps (about the screen's limit), GPU 2.8 ms</td></tr>
+  <tr><td>Outpost, the base</td><td>WebGPU on Direct3D 12</td><td>101 fps, drawing 7.8 ms of CPU time</td><td>123 fps, 6.2 ms</td></tr>
+  <tr><td>Racing, the circuit</td><td>Vulkan, no ray tracing</td><td>432 fps</td><td>540 fps</td></tr>
+  <tr><td>Racing, the circuit</td><td>WebGPU on Direct3D 12</td><td>417 fps</td><td>423 fps</td></tr>
+</table></div>
+<p>Read the table with care:</p>
+<ul>
+  <li><b>The first row is about memory.</b> The GPU's time fell from 6.9 to 2.8 ms. No shader changed and no triangle was
+    left out. What is left as an explanation for the 4.1 ms is the fetching. The plan doesn't say how much of it belongs to the meshes and how much to the per-frame data.</li>
+  <li><b>The 179 is suspicious.</b> The game had VSync on, and the screen shows 180 pictures a second. A number so close to the screen's
+    says how fast the screen is, not the engine. The mistake was found one step later (W3.2), and since then the player has the option
+    <code>--no-vsync</code> for measuring.</li>
+  <li><b>The frame gained less than the GPU did.</b> Measured again without VSync, the same code made 171 fps (two measurements often differ by a few
+    percent): 5.9 ms a frame, of which the GPU needs 2.8. So the screen wasn't the only limit. The CPU was one too: the longer of the two
+    processors decides (chapter 2). W3.2 then cut the CPU's work for drawing from 4.1 to 2.6 ms, and Outpost went to 263 fps. Chapter 27 has a part of that story.</li>
+  <li><b>The WebGPU rows are mostly another story.</b> The same change also spared WebGPU repeated calls (setting the same viewport again before each draw,
+    for example) and switched off the WebGPU library's own checks in finished games and in measurements like this one. The gain comes from all of it together, and the number the
+    plan gives for it is CPU time.</li>
+</ul>
+<p>The mistake had been visible in the code all along, in one word: <code>Write</code>. Nobody saw it in the picture. What shows such a
+thing is a measurement of the GPU's time, and the question whether that time fits the work.</p>
+
+<h3 id="log">See it yourself</h3>
+<p>On Vulkan, when the first buffer with <code>CpuAccess::Write</code> is made, the engine writes one line to the log. Without Resizable BAR it ends as
+here, and the number is the window's size:</p>
+<pre data-source="src/RHI/Vulkan/VulkanResources.cpp">Log::GetLogger()-&gt;info("RHI Vulkan: the CPU writes into {0} MB of the GPU's memory{1}", heapSize / (1024 * 1024), window ? " (no Resizable BAR)" : "");</pre>
+<p>With it, the number is close to the size of the card's memory. If the line is missing, the GPU has no such memory at all.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>A: the CPU's side</th><th>B: the GPU's own</th><th>C: the GPU's, visible to the CPU</th></tr>
+  <tr><th>Vulkan</th><td><code>HOST_VISIBLE</code></td><td><code>DEVICE_LOCAL</code></td><td>both together</td></tr>
+  <tr><th>DirectX 12</th><td>upload heap</td><td>default heap</td><td>GPU upload heap, where supported</td></tr>
+  <tr><th>Metal, Apple's chips</th><td>shared storage mode</td><td>private storage mode</td><td>the shared mode: there is only one memory</td></tr>
+  <tr><th>WebGPU</th><td><code>MAP_WRITE</code> with <code>COPY_SRC</code></td><td>any buffer without a map usage</td><td>not offered</td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12's and Metal's come from their documentation and are not tested here.</p>
+<ul>
+  <li><b>DirectX 12</b> had no way C for a long time. Microsoft's specification gives the reasons: 256 MB weren't very useful, and one program could
+    have taken all of it. GPU upload heaps came with Resizable BAR and exist only where the CPU can see the <i>whole</i>
+    memory; a program has to ask first.</li>
+  <li><b>Metal</b> on Apple's chips: CPU and GPU share one memory, so nothing crosses a bus. The private mode still exists, for data
+    only the GPU touches.</li>
+  <li><b>WebGPU</b> is strict. A buffer with <code>MAP_WRITE</code> may only be the source of copies, so staging is the
+    only way. It can be hidden: <code>writeBuffer</code> on the queue takes a pointer and does the rest itself. A new buffer can also be mapped
+    while it is created (<code>mappedAtCreation</code>), whatever its usage.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Staging buffers pile up</b>
+<p>A level with hundreds of textures uploads hundreds of megabytes in a moment. The CPU fills staging buffers faster than the GPU empties
+them, and each has to live until its copy is done. An earlier version of the engine waited for the GPU after every upload. That kept the
+memory small but gave away the time. Now the uploads don't wait, with one limit:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">// Staging buffers the GPU hasn't read yet, at most (loading a scene: the CPU waits for the GPU's oldest uploads past it)
+static constexpr uint64_t MaxPendingStagingBytes = 256ull * 1024 * 1024;</pre></div>
+<div class="box warn"><b>Reading from mapped memory</b>
+<p>The engine writes its material buffer only if something changed, so it has to compare. Comparing with the mapped buffer would read
+memory that may not be cached. <code>MaterialBuffer</code> compares with <code>m_Entries</code> instead, its own copy of what it sent last.
+Such reads can also hide: <code>mapped-&gt;Count += 1</code> reads before it writes.</p></div>
+<div class="box warn"><b>One small submission per buffer</b>
+<p><code>CreateGeometryBuffer</code> executes a command list of its own for each buffer, so a model costs two submissions, one for its vertices
+and one for its indices. This happens only while loading, and what it costs hasn't been measured. A loader that makes thousands of
+small buffers would do better to collect them into one list.</p></div>
+<div class="box warn"><b>Testing only on your own computer</b>
+<p>A computer with Resizable BAR never reaches the window's limit, and one with shared memory never pays for way A. If the engine took all
+it wanted from the window, only players with 256 MB would notice. That is why the size is checked at run time and written to the log.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the reaction to the first measurement after the meshes had moved.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A character has 76,000 vertices of 88 bytes. In each frame it is drawn into three shadow maps, in the prepass and in the scene pass.
+    Assume that each pass reads every vertex once. How many bytes cross the bus per frame if the buffer is in main memory, and how long does that take at 31.5
+    GB/s? And with staging?</li>
+  <li>A graphics card without Resizable BAR has a window of 256 MB, of which the engine uses 120 MB. Where does a new
+    <code>CpuAccess::Write</code> buffer of 10 MB go? And one of 8 MB?</li>
+  <li>Which <code>CpuAccess</code> fits: (a) the walls of a level, (b) the corners of the user interface's rectangles, new in every frame,
+    (c) a list a compute shader writes and a fragment shader reads, (d) the number of the object under the mouse, found by the GPU?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>One pass reads 76,000 × 88 = 6.69 MB, five passes 33.4 MB. That takes 1.06 ms in every frame, for one character. With staging, 6.69 MB cross
+    once, in 0.21 ms, and never again.</li>
+  <li>Half the window is 128 MB. 120 + 10 = 130 MB is too much, so the first one goes to main memory. 120 + 8 = 128 MB just fits (the comparison is
+    <code>&lt;=</code>).</li>
+  <li>(a) <code>None</code>, by staging. (b) <code>Write</code>. (c) <code>None</code>: the CPU never touches it, and nothing is uploaded either.
+    (d) <code>Read</code>.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/memory.html">Vulkan Specification: Memory Allocation</a> (Khronos): heaps, memory types and their properties; reading uncached memory is slower.</li>
+  <li><a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html">Vulkan Memory Allocator: Recommended Usage Patterns</a> (AMD): the three ways, the 256 MB window, writing in order and not reading.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/D3D12GPUUploadHeaps.html">D3D12 GPU Upload Heaps</a> (Microsoft): way C in DirectX 12, and why it came late.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_heap_type">D3D12_HEAP_TYPE</a> (Microsoft): default, upload and readback heaps, and what each is good for.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/choosing-a-resource-storage-mode-for-apple-gpus">Choosing a Resource Storage Mode for Apple GPUs</a> (Apple): shared and private.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/copying-data-to-a-private-resource">Copying Data to a Private Resource</a> (Apple): the staging copy in Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): buffer usages, mapping, <code>writeBuffer</code>, copies in steps of 4 bytes.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

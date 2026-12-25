@@ -11,7 +11,7 @@
 <nav class="language"><a href="../index.html" lang="en" hreflang="en">English</a></nav>
 <div class="kicker">MoravaEngine · knjiga · radni naslov</div>
 <h1>Od diska do ekrana</h1>
-<p class="lede">Kako engine za igre radi iznutra i kako podaci putuju između CPU-a i GPU-a.</p>
+<p class="lede">Kako rade računarska grafika i engine-i za igre</p>
 
 <p>Ova knjiga prati jedno pitanje: <b>kako podatak stigne od diska do ekrana?</b> I obrnuto: kako klik mišem na ekranu pronađe
 objekat ispod sebe? Primeri su pravi kod MoravaEngine-a, engine-a za igre sa sopstvenim renderer-om, editorom i igrama.</p>
@@ -24,80 +24,81 @@ API ne morate da poznajete.</p>
 
 <h2 id="contents">Sadržaj</h2>
 <p class="meta">Knjiga raste zajedno sa engine-om. <span class="status">planirano</span>: još nije napisano.
-<span class="status draft">nacrt</span>: može da se čita, još se menja. <span class="status finished">završeno</span>: potpuno i provereno.</p>
+<span class="status draft">nacrt</span>: može da se čita, još se menja. <span class="status finished">završeno</span>: potpuno i provereno.
+Srpske verzije nacrta još nema za svako poglavlje; tada link vodi na englesku.</p>
 
 <h3>Deo I: Osnove</h3>
 <ul class="toc">
-  <li><span class="n">1</span><span>Dva procesora: CPU, GPU i njihova memorija</span><span class="status planned">planirano</span></li>
-  <li><span class="n">2</span><span>Jedan frame od početka do kraja</span><span class="status planned">planirano</span></li>
-  <li><span class="n">3</span><span>Grafički APIs i zašto se razlikuju</span><span class="status planned">planirano</span></li>
+  <li><span class="n">1</span><span><a href="../01-two-processors.html">Dva procesora: CPU, GPU i njihova memorija</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">2</span><span><a href="../02-one-frame.html">Jedan frame od početka do kraja</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">3</span><span><a href="../03-graphics-apis.html">Grafički APIs i zašto se razlikuju</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Deo II: Kako CPU i GPU komuniciraju</h3>
 <ul class="toc">
-  <li><span class="n">4</span><span>Buffers i memorija: mapping, staging, upload</span><span class="status planned">planirano</span></li>
-  <li><span class="n">5</span><span>Data layouts: std140, std430, scalar i C++ structs</span><span class="status planned">planirano</span></li>
+  <li><span class="n">4</span><span><a href="../04-buffers-and-memory.html">Buffers i memorija: mapping, staging, upload</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">5</span><span><a href="../05-data-layouts.html">Data layouts: std140, std430, scalar i C++ structs</a></span><span class="status draft">nacrt</span></li>
   <li><span class="n">6</span><span><a href="06-draw-constants-ubo-ssbo.html">Draw constants, UBO i SSBO</a></span><span class="status draft">nacrt</span></li>
-  <li><span class="n">7</span><span>Textures i samplers</span><span class="status planned">planirano</span></li>
-  <li><span class="n">8</span><span>Bindings: descriptor sets, root signatures, argument buffers, bindless</span><span class="status planned">planirano</span></li>
-  <li><span class="n">9</span><span>Command lists, pipelines i submission</span><span class="status planned">planirano</span></li>
-  <li><span class="n">10</span><span>Sinhronizacija: barriers, fences, frames in flight</span><span class="status planned">planirano</span></li>
-  <li><span class="n">11</span><span>Put nazad: čitanje rezultata sa GPU-a</span><span class="status planned">planirano</span></li>
-  <li><span class="n">12</span><span>RHI: jedan interface iznad više APIs</span><span class="status planned">planirano</span></li>
+  <li><span class="n">7</span><span><a href="../07-textures-and-samplers.html">Textures i samplers</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">8</span><span><a href="../08-bindings.html">Bindings: descriptor sets, root signatures, argument buffers, bindless</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">9</span><span><a href="../09-command-lists.html">Command lists, pipelines i submission</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">10</span><span><a href="../10-synchronization.html">Sinhronizacija: barriers, fences, frames in flight</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">11</span><span><a href="../11-reading-back.html">Put nazad: čitanje rezultata sa GPU-a</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">12</span><span><a href="../12-the-rhi.html">RHI: jedan interface iznad više APIs</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Deo III: Renderer</h3>
 <ul class="toc">
-  <li><span class="n">13</span><span>Spaces i transformacije: od model space-a do ekrana</span><span class="status planned">planirano</span></li>
-  <li><span class="n">14</span><span>Od klika mišem do objekta: transformacije u obrnutom smeru</span><span class="status planned">planirano</span></li>
-  <li><span class="n">15</span><span>Meshes: vertices, indices, trouglovi, bounding boxes</span><span class="status planned">planirano</span></li>
-  <li><span class="n">16</span><span>Normal mapping: normal, tangent, bitangent i TBN matrica</span><span class="status planned">planirano</span></li>
-  <li><span class="n">17</span><span>Materijali i PBR</span><span class="status planned">planirano</span></li>
-  <li><span class="n">18</span><span>Svetlost iz okruženja: IBL</span><span class="status planned">planirano</span></li>
-  <li><span class="n">19</span><span>Svetla, senke i light grid</span><span class="status planned">planirano</span></li>
-  <li><span class="n">20</span><span>Staklo, voda, decals i trails</span><span class="status planned">planirano</span></li>
-  <li><span class="n">21</span><span>Terrain i foliage</span><span class="status planned">planirano</span></li>
-  <li><span class="n">22</span><span>Compute shaders i particles</span><span class="status planned">planirano</span></li>
-  <li><span class="n">23</span><span>Culling, instancing i levels of detail</span><span class="status planned">planirano</span></li>
-  <li><span class="n">24</span><span>Indirektna svetlost: ambient occlusion i probes</span><span class="status planned">planirano</span></li>
-  <li><span class="n">25</span><span>Ray tracing: refleksije i path tracer</span><span class="status planned">planirano</span></li>
-  <li><span class="n">26</span><span>Antialiasing i post-processing</span><span class="status planned">planirano</span></li>
+  <li><span class="n">13</span><span><a href="../13-spaces-and-transformations.html">Spaces i transformacije: od model space-a do ekrana</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">14</span><span><a href="../14-from-click-to-object.html">Od klika mišem do objekta: transformacije u obrnutom smeru</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">15</span><span><a href="../15-meshes.html">Meshes: vertices, indices, trouglovi, bounding boxes</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">16</span><span><a href="../16-normal-mapping.html">Normal mapping: normal, tangent, bitangent i TBN matrica</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">17</span><span><a href="../17-materials-and-pbr.html">Materijali i PBR</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">18</span><span><a href="../18-ibl.html">Svetlost iz okruženja: IBL</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">19</span><span><a href="../19-lights-and-shadows.html">Svetla, senke i light grid</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">20</span><span><a href="../20-glass-water-decals-trails.html">Staklo, voda, decals i trails</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">21</span><span><a href="../21-terrain-and-foliage.html">Terrain i foliage</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">22</span><span><a href="../22-compute-and-particles.html">Compute shaders i particles</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">23</span><span><a href="../23-culling-instancing-lods.html">Culling, instancing i levels of detail</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">24</span><span><a href="../24-indirect-light.html">Indirektna svetlost: ambient occlusion i probes</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">25</span><span><a href="../25-ray-tracing.html">Ray tracing: refleksije i path tracer</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">26</span><span><a href="../26-antialiasing-and-post-processing.html">Antialiasing i post-processing</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Deo IV: Engine oko renderer-a</h3>
 <ul class="toc">
-  <li><span class="n">27</span><span>Scene, entities i prefabs</span><span class="status planned">planirano</span></li>
-  <li><span class="n">28</span><span>Assets i cooking</span><span class="status planned">planirano</span></li>
-  <li><span class="n">29</span><span>Animacija: bones, weights i bone matrice</span><span class="status planned">planirano</span></li>
-  <li><span class="n">30</span><span>Fizika: colliders, likovi, ragdolls, vozila</span><span class="status planned">planirano</span></li>
-  <li><span class="n">31</span><span>Navigacija</span><span class="status planned">planirano</span></li>
-  <li><span class="n">32</span><span>C# scripts</span><span class="status planned">planirano</span></li>
-  <li><span class="n">33</span><span>Input</span><span class="status planned">planirano</span></li>
-  <li><span class="n">34</span><span>Audio</span><span class="status planned">planirano</span></li>
-  <li><span class="n">35</span><span>Game UI i tekst</span><span class="status planned">planirano</span></li>
-  <li><span class="n">36</span><span>Editor</span><span class="status planned">planirano</span></li>
-  <li><span class="n">37</span><span>Player, podešavanja, save data i game build</span><span class="status planned">planirano</span></li>
+  <li><span class="n">27</span><span><a href="../27-scenes-entities-prefabs.html">Scene, entities i prefabs</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">28</span><span><a href="../28-assets-and-cooking.html">Assets i cooking</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">29</span><span><a href="../29-animation.html">Animacija: bones, weights i bone matrice</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">30</span><span><a href="../30-physics.html">Fizika: colliders, likovi, ragdolls, vozila</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">31</span><span><a href="../31-navigation.html">Navigacija</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">32</span><span><a href="../32-csharp-scripts.html">C# scripts</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">33</span><span><a href="../33-input.html">Input</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">34</span><span><a href="../34-audio.html">Audio</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">35</span><span><a href="../35-game-ui-and-text.html">Game UI i tekst</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">36</span><span><a href="../36-the-editor.html">Editor</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">37</span><span><a href="../37-player-and-game-build.html">Player, podešavanja, save data i game build</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Deo V: Sve zajedno</h3>
 <ul class="toc">
-  <li><span class="n">38</span><span>Jedan frame igre Outpost</span><span class="status planned">planirano</span></li>
-  <li><span class="n">39</span><span>Racing: druga igra, druge potrebe</span><span class="status planned">planirano</span></li>
-  <li><span class="n">40</span><span>Pravljenje sadržaja pomoću scripts</span><span class="status planned">planirano</span></li>
-  <li><span class="n">41</span><span>Merenje, optimizacija i quality tiers</span><span class="status planned">planirano</span></li>
-  <li><span class="n">42</span><span>Testiranje i portovanje na Linux i macOS</span><span class="status planned">planirano</span></li>
+  <li><span class="n">38</span><span><a href="../38-one-frame-of-outpost.html">Jedan frame igre Outpost</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">39</span><span><a href="../39-racing.html">Racing: druga igra, druge potrebe</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">40</span><span><a href="../40-generating-content.html">Pravljenje sadržaja pomoću scripts</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">41</span><span><a href="../41-measuring-and-optimizing.html">Merenje, optimizacija i quality tiers</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">42</span><span><a href="../42-testing-and-porting.html">Testiranje i portovanje na Linux i macOS</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Deo VI: Od engine-a do igrača</h3>
 <ul class="toc">
-  <li><span class="n">43</span><span>Platforme: od desktop računara do telefona</span><span class="status planned">planirano</span></li>
-  <li><span class="n">44</span><span>Prodavnice: kako igra stiže do igrača</span><span class="status planned">planirano</span></li>
+  <li><span class="n">43</span><span><a href="../43-platforms.html">Platforme: od desktop računara do telefona</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">44</span><span><a href="../44-stores.html">Prodavnice: kako igra stiže do igrača</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h3>Dodaci</h3>
 <ul class="toc">
-  <li><span class="n">A</span><span>Istorija engine-a: OpenGL, DirectX 11, Hazel, Vulkan</span><span class="status planned">planirano</span></li>
-  <li><span class="n">B</span><span>Rečnik pojmova</span><span class="status planned">planirano</span></li>
+  <li><span class="n">A</span><span><a href="../A-engine-history.html">Istorija engine-a: OpenGL, DirectX 11, Hazel, Vulkan</a></span><span class="status draft">nacrt</span></li>
+  <li><span class="n">B</span><span><a href="../B-glossary.html">Rečnik pojmova</a></span><span class="status draft">nacrt</span></li>
 </ul>
 
 <h2 id="reading">Kako je poglavlje sastavljeno</h2>

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>17. Materials and PBR</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 17</div>
+<h1>Materials and PBR</h1>
+<p class="lede">Four or five numbers that describe a surface, and the formula that turns them and a light into a color.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A gold coin, a rubber tire and a painted wall stand under the same lamp. All three get the same light and look nothing alike. The mesh gives only their
+shape; something else must say how each surface treats light. That is the <i>material</i>.</p>
+<p>Older renderers gave the artist free controls: a diffuse color, a separate highlight color, a "shininess" exponent. With them a
+surface can send back more light than it receives. It is tuned until it looks right under one lamp, and looks wrong in the next room. A
+material should instead hold what is true of the surface itself, so that it works under every light.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p><i>Physically based rendering</i>, PBR, starts from what light does when it hits a surface. There are two ways.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 280" role="img" aria-label="On the left light is mirrored at the surface; on the right light enters, scatters inside, and leaves in all directions">
+  <text class="title" x="190" y="26" text-anchor="middle">Specular: mirrored at the surface</text>
+  <rect class="node" x="40" y="180" width="300" height="80" rx="4"/>
+  <path class="arrow" d="M80 60 L185 173 M190 178 L292 68 M190 178 L268 60 M190 178 L304 88"/>
+  <path class="head" d="M190 178 l-9.8 -3 l7.3 -6.8z M298 62 l-9.8 3.2 l7.3 6.8z M272 53 l-9.1 4.7 l8.3 5.5z M311 83 l-10.2 1.6 l6.2 7.8z"/>
+  <text class="small" x="70" y="54" text-anchor="middle">light</text>
+  <text class="small" x="190" y="226" text-anchor="middle">rough surface: the mirrored rays fan out</text>
+  <text class="title" x="570" y="26" text-anchor="middle">Diffuse: scattered inside</text>
+  <rect class="gpu" x="420" y="180" width="300" height="80" rx="4"/>
+  <path class="arrow" d="M460 60 L553 172 M560 180 L575 205 L550 222 L590 228 L604 200 L584 180 M584 180 V92 M584 180 L510 112 M584 180 L660 112"/>
+  <path class="head" d="M558 178 l-9.6 -3.8 l7.7 -6.4z M584 84 l-5 9 h10z M504 106 l3.2 9.8 l6.8 -7.4z M666 106 l-10 2.4 l6.8 7.4z"/>
+  <text class="small" x="450" y="54" text-anchor="middle">light</text>
+  <text class="small" x="650" y="244" text-anchor="middle">takes on the color</text>
+</svg>
+</div>
+<figcaption>Metals have only the left part. Everything else has both.</figcaption>
+</figure>
+<ul>
+  <li><b>Specular</b> light is mirrored right at the surface. If the surface is smooth, all of it leaves in one direction: a sharp
+    reflection. If it is rough, the directions spread out: a wide, dim highlight.</li>
+  <li><b>Diffuse</b> light enters the material, bounces around inside and comes out again in all directions. Part of it is swallowed
+    on the way, more of one wavelength than of another: that is the surface's color.</li>
+</ul>
+<p>Metals swallow all the light that enters, so they have no diffuse part, and their reflection itself is colored. Everything
+else (plastic, wood, skin, stone) reflects about 4 % when seen straight on, uncolored, and scatters the rest. This difference is large
+enough to be a material property of its own. The usual set, the <i>metallic-roughness</i> model, is:</p>
+<div class="table"><table>
+  <tr><th>Value</th><th>Range</th><th>Meaning</th></tr>
+  <tr><td>Albedo (base color)</td><td>a color, 0 to 1</td><td>non-metal: the color of the scattered light. Metal: the color of the reflection</td></tr>
+  <tr><td>Metalness</td><td>0 or 1; between them only at transitions</td><td>which of the two kinds it is</td></tr>
+  <tr><td>Roughness</td><td>0 to 1</td><td>how far the reflection spreads</td></tr>
+  <tr><td>Normal map</td><td>a direction</td><td>small bumps (chapter 16)</td></tr>
+  <tr><td>Ambient occlusion</td><td>0 to 1</td><td>how open small crevices are to light from all around (chapter 24)</td></tr>
+  <tr><td>Emissive</td><td>a color, may exceed 1</td><td>light the surface gives off itself</td></tr>
+</table></div>
+<p>The function that says how much of the light from direction L leaves towards the viewer V is called the <i>BRDF</i>
+(bidirectional reflectance distribution function). A PBR BRDF keeps one promise that the old controls didn't: what is reflected can't be scattered as well, so
+the surface doesn't send back more than it got.</p>
+
+<h3 id="microfacets">A rough surface is many small mirrors</h3>
+<p>The specular part imagines the surface as made of tiny flat mirrors, <i>microfacets</i>, too small to see. Smooth: nearly all of them
+face the same way. Rough: they face all sorts of ways. A facet mirrors light from L to V only if it faces exactly halfway between them, in the direction
+H = normalize(L + V), the <i>half vector</i>. So the question "how bright is the highlight here?" becomes three smaller ones:</p>
+<ul>
+  <li><b>D</b>, distribution: how many facets face H?</li>
+  <li><b>G</b>, geometry: how many of those are not hidden behind other facets?</li>
+  <li><b>F</b>, Fresnel: how much does a facet reflect at this angle?</li>
+</ul>
+<p>Together: <code>specular = D × G × F / (4 × dot(N, L) × dot(N, V))</code>. The divisor comes from converting between the facets' area
+and the whole surface's. The formula is known as the Cook-Torrance BRDF.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="material">A material: numbers and maps</h3>
+<p>A new material starts as a light gray, medium rough non-metal:</p>
+<pre data-source="src/Renderer/MaterialLibrary.cpp">// Defaults (the storage starts zeroed: no maps, metalness 0)
+Get&lt;glm::vec3&gt;("u_MaterialUniforms.AlbedoColor") = glm::vec3(0.8f);
+Get&lt;float&gt;("u_MaterialUniforms.Roughness") = 0.5f;</pre>
+<p>Each value is either one number for the whole surface or a <i>map</i>, an image with a value per pixel. There are six map slots:</p>
+<pre data-source="src/Renderer/MaterialLibrary.h">// Material map slots, in the order of the set 1 bindings in HazelPBR_Static.glsl / HazelPBR_Anim.glsl
+enum Map : uint32_t { Albedo = 0, Normal, Metalness, Roughness, Emissive, AmbientOcclusion, MapCount };</pre>
+<p>In the shader, a toggle chooses between the two. Roughness as an example:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">float MaterialRoughness(vec2 texCoord)
+{
+	bool packed = u_MaterialUniforms.MetalRoughPacked &gt; 0.5;
+	float roughness = u_MaterialUniforms.RoughnessTexToggle &gt; 0.5 ? (packed ? texture(u_RoughnessTexture, texCoord).g : texture(u_RoughnessTexture, texCoord).r) : u_MaterialUniforms.Roughness;
+	return max(roughness, 0.05); // Minimum roughness of 0.05 to keep specular highlight
+}</pre>
+<p><code>packed</code> is for glTF files, which keep roughness in the green channel and metalness in the blue channel of one image.</p>
+<p>The numbers travel as draw constants, the maps are descriptor set 1 (chapters 6 and 8). A copy of all materials' values is in
+one storage buffer for rays, which can hit any material.</p>
+<p>The <i>surface</i> setting picks what kind of thing the material is: Opaque, Glass, Cutout (holes where the
+albedo map is transparent) or Display (a screen that shows its picture unlit). This chapter is about Opaque; glass is in chapter 20.</p>
+
+<h3 id="f0">One line for metal and non-metal</h3>
+<p>F0 is how much the surface reflects when seen straight on. For non-metals it is the fixed 4 %, for metals it is the albedo:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">// Constant normal incidence Fresnel factor for all dielectrics.
+const vec3 Fdielectric = vec3(0.04);</pre>
+<pre data-source="Resources/Shaders/Include/HazelPBR_Fragment.glslh">// Fresnel reflectance, metals use albedo
+vec3 F0 = mix(Fdielectric, m_Params.Albedo, m_Params.Metalness);</pre>
+<p>("Dielectric" is the physicist's word for a material that doesn't conduct electricity, here simply: not a metal.)</p>
+
+<h3 id="fresnel">F: everything is a mirror at a low angle</h3>
+<p>Look straight down into a lake and you see the bottom; look across it and you see the sky. The reflection grows towards
+grazing angles, for every material. Schlick's approximation describes it with one power:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 fresnelSchlick(vec3 F0, float cosTheta)
+{
+	return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}</pre>
+<p>For F0 = 0.04:</p>
+<div class="table"><table>
+  <tr><th>Angle from straight on</th><td>0°</td><td>45°</td><td>60°</td><td>80°</td><td>85°</td></tr>
+  <tr><th>Reflected</th><td>4 %</td><td>4.2 %</td><td>7 %</td><td>41 %</td><td>65 %</td></tr>
+</table></div>
+<p>Nearly nothing happens up to 60 degrees, then it rises steeply. (The <code>clamp</code> has a story of its own, below.)</p>
+
+<h3 id="ggx">D: the size and the brightness of the highlight</h3>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">// GGX/Towbridge-Reitz normal distribution function.
+// Uses Disney's reparametrization of alpha = roughness^2
+float ndfGGX(float cosLh, float roughness)
+{
+	float alpha = roughness * roughness;
+	float alphaSq = alpha * alpha;
+
+	float denom = (cosLh * cosLh) * (alphaSq - 1.0) + 1.0;
+	return alphaSq / (PI * denom * denom);
+}</pre>
+<p><code>cosLh</code> is the cosine of the angle between the normal and the half vector. Some values:</p>
+<div class="table"><table>
+  <tr><th>Roughness</th><th>D in the middle of the highlight</th></tr>
+  <tr><td>1</td><td>0.32</td></tr>
+  <tr><td>0.5</td><td>5.1</td></tr>
+  <tr><td>0.05 (our minimum)</td><td>about 50,900</td></tr>
+</table></div>
+<p>At roughness 0.5, turning the half vector by 20 degrees brings D from 5.1 down to 0.67. The smoother the surface, the brighter and the smaller the
+highlight: the same light on fewer pixels. At roughness 0 the highlight of a lamp without a size would be infinitely bright and infinitely small, so
+no pixel would show it. That is what the minimum of 0.05 in <code>MaterialRoughness</code> prevents.</p>
+<p>Squaring the roughness (<code>alpha</code>) is there for the artist: it makes the slider's steps look about equal.</p>
+
+<h3 id="g">G: facets in each other's shadow</h3>
+<p>At low angles facets hide one another, from the light and from the viewer. The function is applied once for each direction:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">float r = roughness + 1.0;
+float k = (r * r) / 8.0; // Epic suggests using this roughness remapping for analytic lights.
+return gaSchlickG1(cosLi, k) * gaSchlickG1(NdotV, k);</pre>
+<p>Head-on it is 1. "Analytic lights" are lamps and the sun, given by a formula; the environment (chapter 18) isn't one.</p>
+
+<h3 id="brdf">All together, for one light</h3>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 F = fresnelSchlick(F0, max(0.0, dot(Lh, m_Params.View)));
+float D = ndfGGX(cosLh, m_Params.Roughness);
+float G = gaSchlickGGX(cosLi, m_Params.NdotV, m_Params.Roughness);
+
+vec3 kd = (1.0 - F) * (1.0 - m_Params.Metalness);
+vec3 diffuseBRDF = kd * m_Params.Albedo;
+vec3 specularBRDF = (F * D * G) / max(Epsilon, 4.0 * cosLi * m_Params.NdotV);
+
+return (diffuseBRDF + specularBRDF) * radiance * cosLi;</pre>
+<p><code>kd</code> keeps the promise from above: only what wasn't reflected (<code>1 − F</code>) can scatter, and in a metal nothing does.
+<code>radiance</code> is the light arriving, with distance and shadow already applied (chapter 19), and <code>cosLi</code> is
+dot(N, L).</p>
+<p>A worked example: light and viewer both straight in front of the surface, radiance 1, roughness 0.5, albedo 0.8. All cosines
+are 1, G = 1, D = 5.09.</p>
+<div class="table"><table>
+  <tr><th></th><th>F</th><th>Diffuse</th><th>Specular</th><th>Sum</th></tr>
+  <tr><td>Metalness 0</td><td>0.04</td><td>0.96 × 0.8 = 0.77</td><td>0.04 × 5.09 / 4 = 0.05</td><td>0.82</td></tr>
+  <tr><td>Metalness 1</td><td>0.8</td><td>0</td><td>0.8 × 5.09 / 4 = 1.02</td><td>1.02</td></tr>
+</table></div>
+<p>The two have a similar brightness here. Move the viewer so that the half vector is 20 degrees off, and the metal falls to about an eighth, while the
+non-metal hardly changes. This is why a metal in a scene with one lamp looks almost black with a bright spot: it needs surroundings to reflect.</p>
+<p>The function runs once for each light that reaches the pixel, and the results are added up. Then come the light from the environment and the emission:</p>
+<pre data-source="Resources/Shaders/Include/HazelPBR_Fragment.glslh">color = vec4(directLight + indirectLight + emissive, 1.0);</pre>
+
+<h3 id="pi">Where is π?</h3>
+<p>Textbooks write the diffuse part as albedo / π. Ours has no π. The engine's lamps have an artistic unit, chosen so that a white matte surface hit
+straight on by a light of intensity 1 shows the value 1. In such a unit the π of the light and the π of the formula cancel.</p>
+<p>They cancel in the diffuse part. The specular part still has the π inside D, so compared with a textbook surface in the same unit our lamps' highlights are
+weaker by the factor π. Keep it in mind when you compare a picture with another renderer's. The engine's path tracer (chapter 25) uses the same terms for lamps on
+purpose, so the two agree with each other.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The formulas are the same everywhere. What differs is what the shading languages promise when a function gets a number it isn't made
+for. For <code>pow(x, y)</code> with a negative x:</p>
+<div class="table"><table>
+  <tr><th>GLSL (Vulkan, OpenGL)</th><td>the result is undefined</td></tr>
+  <tr><th>HLSL (DirectX)</th><td>NaN</td></tr>
+  <tr><th>WGSL (WebGPU)</th><td>outside the function's domain; it may be computed as <code>exp2(y * log2(x))</code></td></tr>
+</table></div>
+<p class="meta">From the languages' documentation. The engine's shaders are GLSL; Direct3D 12 is reached only through WebGPU.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>White dots on Direct3D 12</b>
+<p>When the renderer first ran on Direct3D 12, through WebGPU, single bright dots flashed on surfaces seen straight on, each for one frame. On Vulkan the
+same scene was clean.</p>
+<p>The cause was the Fresnel term, which used to be <code>pow(1.0 - cosTheta, 5.0)</code>. <code>cosTheta</code> is the dot product of two vectors of length 1, so it
+can't be more than 1. On paper. A computer rounds: the next 32-bit number above 1 is 1.00000012, and when both vectors point almost the same way, the product
+sometimes lands on it. Then 1 − cosTheta is −0.00000012, and a negative number is raised to a power.</p>
+<p>By hand, (−0.00000012)<sup>5</sup> is practically 0 and harmless. But the GPU may compute a power with a logarithm, and a negative number has none. Vulkan's
+driver returned some number. On Direct3D 12 the result was <i>NaN</i>, "not a number", and everything calculated with a NaN becomes NaN. One such pixel is
+tiny, but bloom (chapter 26) blurs bright pixels over their neighbors, and it spread the broken pixel into a glowing dot.</p>
+<p>The fix is the <code>clamp</code> in the excerpt above. The <code>max(0.0, dot(...))</code> that was already there didn't help: it guards the lower end, and the
+trouble was at the upper one. Counted on a wall seen head-on at 1646 × 920: 765 broken pixels in 100 frames before the fix, none after it
+(<code>docs/rendering/RHI_Plan.html</code>, W2.1).</p>
+<p>The lesson is wider than this line. "Undefined" doesn't mean "crashes"; it often means "works on the machine it was written on". Before
+<code>pow</code>, <code>sqrt</code>, <code>acos</code>, <code>log</code> and a division, ask what rounding can do to the argument.</p></div>
+<div class="box warn"><b>Skin made of metal</b>
+<p>In a glTF file, the metalness is a factor times the map's blue channel. Our renderer uses the map <i>instead of</i> the number. Some characters came with a
+factor of 0 and a blue channel full of 1: 0 × 1 = not metal. We read the 1, and their skin was drawn as dark, shiny metal. The importer now drops the metalness map when the
+factor is 0:</p>
+<pre data-source="src/Assets/ModelImport.cpp">if (material.HasMetallicFactor &amp;&amp; material.MetallicFactor &lt;= 0.0f &amp;&amp; !material.MetalnessMap.empty() &amp;&amp;
+	material.MetalnessMap == material.DiffuseRoughnessMap)
+{
+	material.MetalnessMap.clear();
+}</pre></div>
+<div class="box warn"><b>Data read as color</b>
+<p>Color images are stored in sRGB, an encoding that gives dark tones more steps; the GPU has to undo it when it reads them. Roughness, metalness and normals are plain numbers and
+must not be converted: a stored 0.5 would arrive as 0.21, and every surface would be too shiny. The engine decides by the slot, not by the file:</p>
+<pre data-source="src/Renderer/MaterialLibrary.h">static bool IsColorMap(uint32_t slot) { return slot == Albedo || slot == Emissive; } // sRGB data; the others are linear</pre></div>
+<div class="box warn"><b>Metalness 0.5</b>
+<p>No real surface is half a metal. A value between 0 and 1 makes sense where a pixel covers both, such as the edge of flaked paint. As a setting for a whole object it
+gives something that is neither.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how the white dots were first noticed.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A non-metal with albedo (0.8, 0.1, 0.1) and a metal with the same albedo. What color is each one's highlight under a white lamp?</li>
+  <li>Compute Schlick's reflectance for F0 = 0.02 (water) at 0° and at 80° (cos 80° = 0.174).</li>
+  <li>In the editor, set a material's albedo to white and its metalness to 0, and compare the Debug Views <i>Direct Light Only</i> and <i>Indirect Light Only</i>. Then set the metalness to 1.
+    Which part of the picture gets darker?</li>
+  <li>Find another <code>pow</code> in <code>Resources/Shaders</code>. Can its first argument become negative?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The non-metal's is white (F0 = 0.04 in all three channels), on a red surface. The metal's is red: its F0 is the albedo.</li>
+  <li>0.02, and 0.02 + 0.98 × 0.826<sup>5</sup> ≈ 0.40.</li>
+  <li>The direct light, away from the highlights: the diffuse part is gone. In the indirect light the surroundings' reflection takes its place.</li>
+  <li>For example <code>TerrainTriplanarWeights</code> in <code>TerrainMaterial.glslh</code>: it takes <code>abs()</code> first, so no.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf">Real Shading in Unreal Engine 4</a> (Brian Karis, Epic Games, 2013): the choice of D, G and F, and the remapping of the roughness.</li>
+  <li><a href="https://media.disneyanimation.com/uploads/production/publication_asset/48/asset/s2012_pbs_disney_brdf_notes_v3.pdf">Physically Based Shading at Disney</a> (Brent Burley, 2012): materials for artists, and what measured materials look like.</li>
+  <li><a href="https://google.github.io/filament/Filament.md.html">Physically Based Rendering in Filament</a> (Google): the same model explained at length, with the minimum roughness and energy conservation.</li>
+  <li><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html">glTF 2.0 Specification</a> (Khronos): metallic-roughness materials, factors times textures, the 0.04.</li>
+  <li><a href="https://registry.khronos.org/OpenGL-Refpages/gl4/html/pow.xhtml">pow</a> (Khronos, GLSL), <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-pow">pow</a> (Microsoft, HLSL) and <a href="https://www.w3.org/TR/WGSL/">WebGPU Shading Language</a> (W3C): negative arguments.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

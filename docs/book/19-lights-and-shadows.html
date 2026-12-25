@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>19. Lights, shadows and the light grid</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 19</div>
+<h1>Lights, shadows and the light grid</h1>
+<p class="lede">How a pixel finds out which lights reach it, and what stands in their way.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Chapter 17 ended with a formula: given the light that arrives at a point, how much of it does the surface send to the camera? This
+chapter is about the first half of that sentence. For one pixel and one lamp there are two questions:</p>
+<ol>
+  <li><b>How much light would arrive if nothing were in the way?</b> That depends on the distance and on the lamp's shape: easy.</li>
+  <li><b>Is something in the way?</b> That depends on every other object in the scene, and a fragment shader sees only its own triangle.</li>
+</ol>
+<p>Then comes a third problem: number. The military base in Outpost, one of the engine's games, has 139 ceiling lamps. A picture of 1920 × 1080 has about two
+million pixels. Asking every pixel about every lamp makes 290 million questions a frame, and nearly all the answers are "too far away".</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="idea-shadow">Shadows: look from the lamp</h3>
+<p>A point is lit if the lamp can "see" it. So draw the scene once from the lamp's position and keep only the depth: for each direction, how far
+the light gets before it hits something. This picture is a <b>shadow map</b>. Later, when a pixel is shaded, compute how far its point is from
+the lamp and compare. If the map holds a smaller distance in that direction, something nearer took the light.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="A lamp's shadow map stores the depth of the nearest surface in each direction. Point A is as far as the map says, so it is lit. Point B is farther than the box the map holds, so it is in shadow">
+  <circle class="gpu" cx="110" cy="40" r="13"/>
+  <text class="title" x="132" y="36">lamp</text>
+  <text class="small" x="132" y="53">draws the shadow map first</text>
+  <rect class="node" x="300" y="130" width="90" height="70" rx="4"/>
+  <text class="title" x="322" y="190" text-anchor="middle">box</text>
+  <path class="arrow" d="M30 260 H740"/>
+  <path class="arrow" d="M112 54 L188 252 M121 48 L299 141"/>
+  <path class="arrow" stroke-dasharray="5 5" d="M300 142 L526 256"/>
+  <path class="head" d="M190 258 l-8 -7 l9 -4z M300 142 l-10 -1 l5 -9z"/>
+  <circle class="node" cx="190" cy="260" r="5"/>
+  <circle class="node" cx="531" cy="260" r="5"/>
+  <text class="title" x="190" y="284" text-anchor="middle">A</text>
+  <text class="title" x="531" y="284" text-anchor="middle">B</text>
+  <text class="small" x="216" y="230">map: 6.2 m, point: 6.2 m</text>
+  <text class="small" x="216" y="246">lit</text>
+  <text class="small" x="480" y="196">map: 5.1 m (the box), point: 12.0 m</text>
+  <text class="small" x="480" y="212">in shadow</text>
+</svg>
+</div>
+<figcaption>One comparison per lamp and pixel. The map was drawn before; the pixel only looks it up. (The numbers are an example.)</figcaption>
+</figure>
+<p>The method turns a question about the whole scene into one texture lookup. Its price: each shadow is another drawing of the scene, and
+the answer is only as fine as the map's <b>texels</b> (the pixels of a texture).</p>
+
+<h3 id="idea-grid">Many lights: sort them by place first</h3>
+<p>For the number problem, cut the space the camera sees into a few thousand cells, and once per frame write a list for each cell: these
+lamps reach in here. A pixel finds its cell with a little arithmetic and asks only the lamps on that list, three or four instead of 139. This is
+called <b>clustered shading</b>; the engine calls its version the <b>light grid</b>.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="kinds">Three kinds of light</h3>
+<div class="table"><table>
+  <tr><th></th><th>Shape</th><th>In a scene</th><th>Shadow map</th></tr>
+  <tr><th>Directional</th><td>parallel rays from very far away: the sun</td><td>1</td><td>4 maps, near to far</td></tr>
+  <tr><th>Point</th><td>all directions from one point: a bulb</td><td>up to 256</td><td>6 maps, the faces of a cube</td></tr>
+  <tr><th>Spot</th><td>a cone: a flashlight, a floodlight</td><td>up to 256</td><td>1 map</td></tr>
+</table></div>
+<p>All of them travel to the GPU in one uniform buffer of 32,816 bytes (chapter 6), refilled every frame. Lamps that are switched off are left
+out of it, so the shaders never loop over them.</p>
+
+<h3 id="falloff">How much arrives</h3>
+<p>Light from a point spreads over a sphere, and a sphere twice as large has four times the surface. So the light arriving falls with the
+square of the distance. Taken literally, it never reaches zero, and every lamp would light the whole world a little. The engine lets each lamp
+end at a distance the level's maker chooses, its <b>range</b>, by multiplying with a second factor, a <i>window</i>:</p>
+<pre data-source="Resources/Shaders/Include/ShadeSurface.glslh">float DistanceAttenuation(float distance, float range)
+{
+	float ratio = distance / range;
+	float ratio2 = ratio * ratio;
+	float window = clamp(1.0 - ratio2 * ratio2, 0.0, 1.0);
+	return window * window / max(distance * distance, 0.0001);
+}</pre>
+<p>The fourth power keeps the window out of the way until the end. For a range of 10 m it is 0.88 at 5 m, 0.12 at 9 m and 0 at 10 m. The
+<code>max</code> prevents a division by zero right at the lamp. A spot light multiplies this by a third factor that fades from 1 at the inner angle of its cone to 0 at the
+outer one.</p>
+<p>The range does more than look tidy: it says where a lamp can be <i>skipped</i>. The shadow maps and the light grid below depend on it.</p>
+
+<h3 id="spot">The simplest shadow: a spot light</h3>
+<p>A spot light sees a cone, and a camera sees a pyramid, so a camera placed at the lamp covers the cone with one picture. Its field of view is the
+cone's angle plus 5 degrees, because the filter below also reads a little beside the point. Drawing the map is a render pass
+without any color. The vertex shader has one line of work, and the fragment shader is empty: the GPU writes the depth by itself.</p>
+<pre data-source="Resources/Shaders/ShadowDepth.glsl">void main()
+{
+	gl_Position = u_LightViewProjection * u_Model * vec4(a_Position, 1.0);
+}
+...
+void main()
+{
+}</pre>
+<p>When the scene is drawn later, the fragment shader sends its point through the <b>same matrix</b>. The result says where in
+the map to look (x and y) and which depth to compare with (z):</p>
+<pre data-source="Resources/Shaders/Include/Shadows.glslh">vec4 clip = u_SpotShadowViewProjection[slot] * vec4(position, 1.0);
+...
+vec3 shadowCoord = clip.xyz / clip.w;
+...
+vec2 uv = shadowCoord.xy * 0.5 + 0.5;</pre>
+
+<h3 id="pcf">Soft edges: compare first, then average</h3>
+<p>One comparison answers yes or no, so the shadow's edge would be a staircase of texels. Blurring the map doesn't help: the average of
+"2 m" and "9 m" is 5.5 m, a depth where nothing stands. The right order is to compare several neighboring texels and average the
+<i>answers</i>. This is <b>percentage-closer filtering</b> (PCF): 12 of 25 comparisons say lit, so the point is 48% lit.</p>
+<pre data-source="Resources/Shaders/Include/Shadows.glslh">for (int y = -2; y &lt;= 2; y++)
+{
+	for (int x = -2; x &lt;= 2; x++)
+	{
+		lit += texture(u_SpotShadowMaps, vec4(uv + vec2(x, y) * pcfStep, float(slot), shadowCoord.z));
+	}
+}
+lit /= 25.0;</pre>
+<p>This <code>texture</code> call returns no depth. The map is read with a <b>comparison sampler</b>, a kind made for
+shadows: it takes the depth to compare as an extra coordinate, compares it with the 2 × 2 nearest texels, and returns the blend of the four answers. So the
+loop makes 25 lookups and the hardware 100 comparisons.</p>
+
+<h3 id="point">A point light: six pictures</h3>
+<p>A bulb shines in all directions, and no single camera sees them all. The engine draws six maps of 90 degrees each, the faces of a cube
+around the lamp, into a <b>cube map</b>: a texture that is read with a direction instead of coordinates (chapter 18). The direction is easy: from the lamp to the point.
+The depth is less so. A face stores the distance along its own axis, not the straight distance to the point. For a direction, the
+face that is hit is the one with the largest coordinate, and that coordinate is the distance along the axis:</p>
+<pre data-source="Resources/Shaders/Include/Shadows.glslh">float z = max(abs(offset.x), max(abs(offset.y), abs(offset.z)));
+float depth = u_PointShadowDepthParams[slot].x - u_PointShadowDepthParams[slot].y / z;</pre>
+<p>The second line repeats what the projection matrix did to that distance while the map was drawn, so the two numbers can be compared.</p>
+<p>Six drawings of the surroundings make this the most expensive light to shadow. Only models within the lamp's range are drawn, since
+the light can't reach anything beyond it.</p>
+
+<h3 id="cascades">The sun: four maps, near to far</h3>
+<p>The sun lights everything the camera sees. One map of 2048 × 2048 texels stretched over 40 meters has texels of 2 centimeters or more: too coarse
+for the shadow of a hand in front of the camera, wasted on a wall far away. So the engine cuts the camera's view into four slices and gives each one a map
+of its own. These are <b>cascaded shadow maps</b>.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-label="The camera's view cut into four slices, each longer than the one before, with the size of a shadow map texel in each">
+  <circle class="gpu" cx="30" cy="110" r="10"/>
+  <text class="small" x="30" y="140" text-anchor="middle">camera</text>
+  <path class="node" d="M44 106 L93 92 V128 L44 114z"/>
+  <path class="node" d="M93 92 L155 75 V145 L93 128z"/>
+  <path class="node" d="M155 75 L287 48 V172 L155 145z"/>
+  <path class="node" d="M287 48 L725 14 V206 L287 172z"/>
+  <text class="title" x="70" y="114" text-anchor="middle">0</text>
+  <text class="title" x="124" y="114" text-anchor="middle">1</text>
+  <text class="title" x="221" y="114" text-anchor="middle">2</text>
+  <text class="title" x="506" y="114" text-anchor="middle">3</text>
+  <text class="small" x="93" y="224" text-anchor="middle">2.9 m</text>
+  <text class="small" x="155" y="224" text-anchor="middle">6.5 m</text>
+  <text class="small" x="287" y="224" text-anchor="middle">14.2 m</text>
+  <text class="small" x="725" y="224" text-anchor="middle">40 m</text>
+  <text class="small" x="70" y="243" text-anchor="middle">0.3 cm</text>
+  <text class="small" x="124" y="243" text-anchor="middle">0.6 cm</text>
+  <text class="small" x="221" y="243" text-anchor="middle">1.2 cm</text>
+  <text class="small" x="506" y="243" text-anchor="middle">3.6 cm a texel</text>
+</svg>
+</div>
+<figcaption>The default settings: 40 m of shadows, 2048 × 2048 texels per cascade. The upper numbers are where a slice ends, the lower ones the size of a
+texel (computed with the engine's formulas for a field of view of 45 degrees and a 16:9 picture).</figcaption>
+</figure>
+<p>Where to cut? Equal slices waste texels far away. Slices that each grow by the same factor (logarithmic) fit perspective best but make the
+first one tiny: it would end after 45 cm. The usual answer blends the two, and <code>lambda</code> says how much of each:</p>
+<pre data-source="src/Renderer/Shadows.cpp">float p = (float)(i + 1) / ShadowCascadeCount;
+float logarithmic = nearD * std::pow(farD / nearD, p);
+float uniform = nearD + (farD - nearD) * p;
+splits[i] = lambda * logarithmic + (1.0f - lambda) * uniform;</pre>
+<p>With the default of 0.75, the first cut is at 0.75 × 0.45 + 0.25 × 10.07 = 2.85 m.</p>
+<p>Two more details make cascades usable:</p>
+<ul>
+  <li><b>They hold still.</b> If a map moved smoothly with the camera, each shadow edge would fall on different texels in every frame and
+    crawl. The engine fits each map around a <i>sphere</i> that holds the slice, so its size doesn't change when the camera turns, and moves
+    it only in whole texels:</li>
+</ul>
+<pre data-source="src/Renderer/Shadows.cpp">glm::vec4 origin = projection * view * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+glm::vec2 originTexels = glm::vec2(origin) * (resolution * 0.5f);
+glm::vec2 offset = (glm::round(originTexels) - originTexels) * (2.0f / resolution);
+projection[3][0] += offset.x;
+projection[3][1] += offset.y;</pre>
+<ul>
+  <li><b>They overlap.</b> In the last tenth of a slice the shader reads this cascade and the next one and blends them, so the change from sharp to
+    coarse has no visible line. At the end of the last slice the shadows fade out the same way.</li>
+</ul>
+
+<h3 id="cheaper">Spending less on them</h3>
+<p>Four maps mean the scene is drawn up to four times more. A soldier near the camera stands in all four. The engine saves where nobody can see it:</p>
+<ul>
+  <li>A cascade whose texels are coarse gets coarser models (chapter 23), and a mesh smaller than two of its texels isn't drawn in it at all.</li>
+  <li>The farthest cascade is drawn only every other frame. In between, its map and its matrix stay as they are. It is drawn at once when the sun
+    turns, the settings change, or the view has moved too far. In Outpost's yard this cascade had 900 of the 1,200 shadow draws; the sun's shadows went from
+    2.9 to 2.1 ms (measured in a built game, from the game's plan).</li>
+</ul>
+
+<h3 id="slots">Which lamps get a shadow map</h3>
+<p>The engine keeps maps for 4 spot lights and 4 point lights at a time. Any number of lamps may have <i>Cast Shadows</i> on; each frame the
+nearest ones in view get the places, and the others shine without a shadow. The score is the camera's distance from the lamp's sphere
+of light:</p>
+<pre data-source="src/Renderer/Renderer.cpp">float score = std::max(0.0f, glm::length(light.Position - camera) - light.Range);
+if (std::find(previous, previous + previousCount, i) != previous + previousCount)
+{
+	score *= 0.67f;
+}</pre>
+<p>The second half matters more than it seems. Halfway between two lamps the winner would change with every small step, and a shadow would
+blink. A lamp that already has a place counts as a third nearer, so it keeps the place until another is clearly nearer.</p>
+
+<h3 id="glass">Tinted shadows</h3>
+<p>A shadow map knows only "blocked" or "free", so orange glass would cast a black shadow. Beside each shadow map the engine can keep a second
+texture, a color per texel that says what is left of the light. It starts white, and every pane between the lamp and
+the first solid surface multiplies it with its tint. Two panes in a row dim the light twice. A third texture holds the depth of the nearest pane, so a surface in front of
+the glass isn't tinted. These maps are a single texel per layer until a scene has tinted glass; then they take about 240 MB at the default
+sizes. Chapter 20 is about the glass itself.</p>
+
+<h3 id="grid">The light grid</h3>
+<p>The grid cuts the camera's view into 24 × 14 tiles on the screen and 32 slices in depth, 10,752 cells. The slices grow with the
+distance, as the cascades do: the first ends at 1 m, and each of the next is 20% deeper than the one before, up to 300 m. That
+gives a near cell and a far one the same proportions, as perspective does with everything else.</p>
+<pre data-source="Resources/Shaders/Include/Lights.glslh">float scale = float(LightGridZ - 1) / log(LightGridFar / LightGridNear);
+return clamp(1 + int(log(depth / LightGridNear) * scale), 1, LightGridZ - 1);</pre>
+<p>A point 10 m away: 31 / ln(300) = 5.43, times ln(10) = 2.30 gives 12.5, so slice 13, which spans 9.1 to 10.9 m.</p>
+<p>Every frame a compute shader (chapter 22) fills the cells, one thread per cell. The thread computes the cell's box and tests it
+against every lamp's sphere of light. A spot light is tested as the smallest sphere around its cone, which is a little too generous but quick:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">if (DistanceSquared(center, boxMin, boxMax) &lt; range * range &amp;&amp; InBounds(i, boxMin, boxMax))
+{
+	o_LightGrid[base + 1u + count] = uint(i);
+	count++;
+	points++;
+}</pre>
+<p>A cell has room for 64 numbers: a header with two counts, then the indices of up to 63 lamps, the point lights first. The whole
+grid takes 2.6 MB. In the fragment shader the loop over all lamps becomes a loop over a list:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">if (LightGridCell(P, base))
+{
+	uint header = u_LightGrid[base];
+	uint points = header &amp; 0xFFFFu;
+	uint spots = header &gt;&gt; 16;
+	for (uint k = 0u; k &lt; points; k++)
+	{
+		if (PointLightAt(int(u_LightGrid[base + 1u + k]), P, m_Params.Normal, geometryNormal, L, radiance))
+		{
+			result += EvaluateBRDF(F0, L, radiance);
+		}
+	}</pre>
+<p>Building the grid took 0.044 ms of GPU time in Outpost's base, and the limit went from 16 lamps of a kind to 256 (from the game's plan).
+<code>PointLightAt</code> still checks the exact distance: the grid may name a lamp that touches the cell but not this pixel. It must never forget
+one, or a square hole appears in the light.</p>
+<p>The grid belongs to the main camera. Passes with another camera, such as the water's reflection or a minimap, loop over all lamps.</p>
+
+<h3 id="see">See it yourself</h3>
+<ul>
+  <li>Environment panel, <i>View</i>: <b>Light Grid</b> colors each pixel by the length of its list: blue 1, green 4, orange 16 and more, red a full cell.</li>
+  <li>Lights panel: <b>Show Cascades</b> tints the four slices of the sun's shadow. <b>Shadows Only</b> shows the selected light's
+    shadow alone, white lit, black in shadow, dark gray where the light doesn't reach.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Shadow maps need three things from an API: a depth texture that can be read later, a comparison sampler, and a depth bias (explained below).
+All modern APIs have them.</p>
+<div class="table"><table>
+  <tr><th></th><th>Compare in a shader</th><th>Constant depth bias</th><th>Outside the map</th></tr>
+  <tr><th>Vulkan</th><td><code>sampler2DArrayShadow</code> (GLSL)</td><td>a float</td><td>a border color</td></tr>
+  <tr><th>DirectX 12</th><td><code>SampleCmp</code></td><td>a whole number</td><td>a border color</td></tr>
+  <tr><th>Metal</th><td><code>sample_compare</code></td><td>a float, set in the command encoder</td><td>a border color</td></tr>
+  <tr><th>WebGPU</th><td><code>textureSampleCompare</code></td><td>a whole number</td><td>no border: the edge texel repeats</td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU are used by this engine's renderer. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>The table has two traps for a renderer with more than one backend. The engine's default bias is 1.25; its WebGPU backend rounds it to 1.
+And with a white border, everything outside the map counts as lit, while WebGPU repeats the outermost texel instead. The maps are therefore fitted so
+that a lit point normally falls inside.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A surface shadows itself: shadow acne</b>
+<p>A texel holds one depth but covers a small patch of the surface. On a slope, half of the patch lies deeper than that depth and
+counts as blocked by itself: dark stripes on a lit floor. The engine works against it in three ways. The rasterizer adds a small constant to the depths
+in the map, then an amount that grows with the slope (<b>depth bias</b>), and the shader looks the map up from a point a little off the surface, along its normal,
+farther where texels are larger.</p></div>
+<div class="box warn"><b>Too much bias: the shadow lets go</b>
+<p>If the depths are pushed too far, the shadow starts a gap away from the foot of the object, which seems to float. The effect has a
+name, <i>peter panning</i>. There is no perfect value; the three settings are sliders in the Lights panel.</p></div>
+<div class="box warn"><b>The whole terrain in every cascade</b>
+<p>The engine used to skip only whole models that a cascade doesn't see. A terrain is one model of many pieces, so each cascade
+that saw one corner drew all of it. Testing each piece took the sun's shadows in a test scene from 24.4 to 0.45 ms (Debug build, from the engine's guide). Soldiers
+had the same trouble: animated models were never skipped at all, because their bones move them out of their boxes. Now they get a larger box.</p></div>
+<div class="box warn"><b>Light through the wall</b>
+<p>A lamp without a shadow map lights everything within its range, also the floor of the next room. With 139 lamps and 4 maps most lamps are in this
+situation. The engine's answer is <i>Bounds</i>: a box the light may not leave. The level builder gives each ceiling lamp the box of its room.</p></div>
+<div class="box warn"><b>Shadows only around the player</b>
+<p>The cascades are fitted to the main camera. A map of the whole base, drawn from high above, showed shadows only in a patch around the player. The
+engine's map cameras now switch shadows off.</p></div>
+<div class="box warn"><b>A full cell</b>
+<p>A cell lists 63 lamps and leaves out the rest, spot lights first, because they are written last. No error message appears; the Light Grid view shows
+such cells in red.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first shadow that worked, and what was wrong with the ones before it.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A lamp has an intensity of 3 and a range of 10 m. How much light arrives at 1.5 m, and how much at 5 m?</li>
+  <li>The sun, 4 spot lights and 4 point lights all cast shadows, and the scene has no tinted glass. How many times does the engine start a
+    render pass into a shadow map, when the far cascade is drawn too?</li>
+  <li>In which slice of the light grid is a point 2 m from the camera, and what depths does that slice span?</li>
+  <li>In the editor, set the sun's three bias values to 0 and turn <i>Shadows Only</i> on. Then raise them one at a time.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>At 1.5 m the window is still almost 1: 3 / 2.25 = 1.33. At 5 m: 3 × 0.88 / 25 = 0.11, a twelfth of it.</li>
+  <li>4 + 4 + 4 × 6 = 32. Tinted glass would add two passes to each.</li>
+  <li>ln(2) × 5.43 = 3.77, so slice 1 + 3 = 4. Each slice is 1.202 times deeper than the last: from 1.202<sup>3</sup> = 1.74 m to
+    1.202<sup>4</sup> = 2.09 m.</li>
+  <li>Stripes appear on lit surfaces and disappear again. The slope bias helps most where the light grazes a surface.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/dxtecharts/common-techniques-to-improve-shadow-depth-maps">Common Techniques to Improve Shadow Depth Maps</a> (Microsoft): shadow acne, peter panning, and moving the light in steps of a texel.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/dxtecharts/cascaded-shadow-maps">Cascaded Shadow Maps</a> (Microsoft): slices, how to choose one, and blending between them.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-10-parallel-split-shadow-maps-programmable-gpus">Parallel-Split Shadow Maps on Programmable GPUs</a> (GPU Gems 3, chapter 10): the practical split scheme, the blend of logarithmic and equal slices.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems/part-ii-lighting-and-shadows/chapter-11-shadow-map-antialiasing">Shadow Map Antialiasing</a> (GPU Gems, chapter 11): percentage-closer filtering.</li>
+  <li><a href="https://www.cse.chalmers.se/~uffe/clustered_shading_preprint.pdf">Clustered Deferred and Forward Shading</a> (Olsson, Billeter, Assarsson, 2012): cells in three dimensions, with exponential slices.</li>
+  <li><a href="https://bartwronski.com/2017/04/13/cull-that-cone/">Cull that cone!</a> (Bart Wronski, 2017): the sphere around a spot light's cone, and tighter tests.</li>
+  <li><a href="https://blog.selfshadow.com/publications/s2013-shading-course/karis/s2013_pbs_epic_notes_v2.pdf">Real Shading in Unreal Engine 4</a> (Brian Karis, Epic Games, 2013): the inverse square falloff with a window that ends it.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/primsrast.html">Vulkan Specification: Rasterization</a> (Khronos): how the depth bias is computed.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>depthBias</code>, a whole number, and the sampler's address modes.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-to-samplecmp">SampleCmp</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_rasterizer_desc">D3D12_RASTERIZER_DESC</a> (Microsoft): DirectX 12: comparison lookups and the depth bias.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf">Metal Shading Language Specification</a> and <a href="https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setdepthbias(_:slopescale:clamp:)">setDepthBias(_:slopeScale:clamp:)</a> (Apple): Metal.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

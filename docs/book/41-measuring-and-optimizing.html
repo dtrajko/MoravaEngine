@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>41. Measuring, optimizing and quality tiers</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part V · Chapter 41</div>
+<h1>Measuring, optimizing and quality tiers</h1>
+<p class="lede">Making a game faster is mostly the work of finding out what is slow. And of not believing the first number.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The game runs at 90 frames per second and should run at 120. What do you change? There are a hundred candidates: fewer triangles, smaller shadows, less code in the guards. Each costs hours or days, and most of them will change nothing.</p>
+<p>Guessing is tempting, because everyone has an idea of what is expensive. This engine's notes have a good example. Combining equal objects into one draw call was expected to help a lot, because recording a draw was estimated at 1.8 microseconds. The change removed 950 of 2,732 draws. It brought the
+game from 132 to 138 fps, less than hoped. Measured afterward, a draw cost 0.35 µs, a fifth of the estimate. A second step of the same kind had been planned. It would have saved another 500 draws, or 0.2 ms, and it was never built. The number saved that work.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="limit">First: who is waiting for whom?</h3>
+<p>Two processors work on each frame, the CPU on the next one while the GPU draws the last (chapter 10). So their times don't add up. <b>The slower one alone decides</b>, and work saved on the other can't be seen at all.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 322" role="img" aria-label="Three time lines of CPU and GPU. In the first the CPU needs 8 ms and the GPU is idle half of the time. In the second the GPU needs 7 ms and the CPU waits. In the third both are quick and wait for the screen.">
+  <text class="title" x="14" y="26">The CPU is the limit</text>
+  <text class="small" x="746" y="26" text-anchor="end">a frame every 8 ms: 125 fps</text>
+  <text class="small" x="86" y="52" text-anchor="end">CPU</text>
+  <text class="small" x="86" y="82" text-anchor="end">GPU</text>
+  <rect class="node" x="96" y="36" width="176" height="24" rx="3"/>
+  <text class="small" x="184" y="52" text-anchor="middle">frame 1: 8 ms</text>
+  <rect class="node" x="272" y="36" width="176" height="24" rx="3"/>
+  <text class="small" x="360" y="52" text-anchor="middle">frame 2: 8 ms</text>
+  <rect class="node" x="448" y="36" width="176" height="24" rx="3"/>
+  <text class="small" x="536" y="52" text-anchor="middle">frame 3: 8 ms</text>
+  <rect class="gpu" x="272" y="66" width="88" height="24" rx="3"/>
+  <text class="small" x="316" y="82" text-anchor="middle">1: 4 ms</text>
+  <rect class="gpu" x="448" y="66" width="88" height="24" rx="3"/>
+  <text class="small" x="492" y="82" text-anchor="middle">2: 4 ms</text>
+  <rect class="gpu" x="624" y="66" width="88" height="24" rx="3"/>
+  <text class="small" x="668" y="82" text-anchor="middle">3: 4 ms</text>
+  <text class="small" x="404" y="82" text-anchor="middle">idle</text>
+  <text class="small" x="580" y="82" text-anchor="middle">idle</text>
+  <text class="title" x="14" y="126">The GPU is the limit</text>
+  <text class="small" x="746" y="126" text-anchor="end">a frame every 7 ms: 143 fps</text>
+  <text class="small" x="86" y="152" text-anchor="end">CPU</text>
+  <text class="small" x="86" y="182" text-anchor="end">GPU</text>
+  <rect class="node" x="96" y="136" width="66" height="24" rx="3"/>
+  <text class="small" x="129" y="152" text-anchor="middle">1: 3 ms</text>
+  <rect class="node" x="162" y="136" width="66" height="24" rx="3"/>
+  <text class="small" x="195" y="152" text-anchor="middle">2: 3 ms</text>
+  <rect class="node" x="316" y="136" width="66" height="24" rx="3"/>
+  <text class="small" x="349" y="152" text-anchor="middle">3: 3 ms</text>
+  <rect class="node" x="470" y="136" width="66" height="24" rx="3"/>
+  <text class="small" x="503" y="152" text-anchor="middle">4: 3 ms</text>
+  <rect class="node" x="624" y="136" width="66" height="24" rx="3"/>
+  <text class="small" x="657" y="152" text-anchor="middle">5: 3 ms</text>
+  <text class="small" x="272" y="152" text-anchor="middle">waits</text>
+  <text class="small" x="426" y="152" text-anchor="middle">waits</text>
+  <text class="small" x="580" y="152" text-anchor="middle">waits</text>
+  <rect class="gpu" x="162" y="166" width="154" height="24" rx="3"/>
+  <text class="small" x="239" y="182" text-anchor="middle">frame 1: 7 ms</text>
+  <rect class="gpu" x="316" y="166" width="154" height="24" rx="3"/>
+  <text class="small" x="393" y="182" text-anchor="middle">frame 2: 7 ms</text>
+  <rect class="gpu" x="470" y="166" width="154" height="24" rx="3"/>
+  <text class="small" x="547" y="182" text-anchor="middle">frame 3: 7 ms</text>
+  <rect class="gpu" x="624" y="166" width="101" height="24" rx="3"/>
+  <text class="small" x="675" y="182" text-anchor="middle">4 ...</text>
+  <text class="title" x="14" y="226">The screen is the limit (VSync)</text>
+  <text class="small" x="746" y="226" text-anchor="end">a frame every 5.6 ms: 180 fps, whatever was improved</text>
+  <text class="small" x="86" y="252" text-anchor="end">CPU</text>
+  <text class="small" x="86" y="282" text-anchor="end">GPU</text>
+  <rect class="node" x="96" y="236" width="53" height="24" rx="3"/>
+  <text class="small" x="122" y="252" text-anchor="middle">1</text>
+  <rect class="gpu" x="149" y="266" width="57" height="24" rx="3"/>
+  <text class="small" x="177" y="282" text-anchor="middle">1</text>
+  <rect class="node" x="218" y="236" width="53" height="24" rx="3"/>
+  <text class="small" x="245" y="252" text-anchor="middle">2</text>
+  <rect class="gpu" x="271" y="266" width="57" height="24" rx="3"/>
+  <text class="small" x="300" y="282" text-anchor="middle">2</text>
+  <rect class="node" x="341" y="236" width="53" height="24" rx="3"/>
+  <text class="small" x="367" y="252" text-anchor="middle">3</text>
+  <rect class="gpu" x="393" y="266" width="57" height="24" rx="3"/>
+  <text class="small" x="422" y="282" text-anchor="middle">3</text>
+  <rect class="node" x="463" y="236" width="53" height="24" rx="3"/>
+  <text class="small" x="489" y="252" text-anchor="middle">4</text>
+  <rect class="gpu" x="516" y="266" width="57" height="24" rx="3"/>
+  <text class="small" x="544" y="282" text-anchor="middle">4</text>
+  <rect class="node" x="585" y="236" width="53" height="24" rx="3"/>
+  <text class="small" x="612" y="252" text-anchor="middle">5</text>
+  <rect class="gpu" x="638" y="266" width="57" height="24" rx="3"/>
+  <text class="small" x="667" y="282" text-anchor="middle">5</text>
+  <path class="arrow" stroke-dasharray="4 4" d="M218 232 V296"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M341 232 V296"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M463 232 V296"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M585 232 V296"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M708 232 V296"/>
+  <text class="small" x="96" y="312">dashed: the screen shows the next picture</text>
+</svg>
+</div>
+<figcaption>Three games, each held back by something else. The numbers are examples.</figcaption>
+</figure>
+<p>In the first case, half the triangles bring nothing. In the second, faster scripts bring nothing. In the third nothing brings anything, and also nothing is wrong. Therefore the first question is never "what is slow" but "which of the two is the limit".</p>
+
+<h3 id="ms">Second: count milliseconds</h3>
+<p>Frames per second are good for players and bad for calculating. A change from 60 to 65 fps saves 1.3 ms per frame. A change from 300 to 325 fps saves 0.26 ms. In fps the second looks five times as large, and it is five times smaller. Milliseconds can be added,
+subtracted and compared with the budget: 120 fps are 8.3 ms, 60 fps are 16.7.</p>
+
+<h3 id="low">Third: not only the average</h3>
+<p>A player doesn't feel an average. They feel the one frame that took 40 ms. So a run is described by several numbers:</p>
+<ul>
+  <li><b>Average:</b> all frames divided by all seconds.</li>
+  <li><b>Median:</b> the frame in the middle, when all are sorted by length. A few extreme frames can't move it.</li>
+  <li><b>1% low:</b> the frame rate of the slowest hundredth of the frames. It says how bad the bad moments are.</li>
+  <li><b>Worst frame:</b> for finding hitches.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="overlay">Two sets of clocks</h3>
+<p>On the CPU, a clock is read at the end of each stage of the frame, and the time since the last reading belongs to that stage. The code is as short as the idea:</p>
+<pre data-source="src/Core/CpuStats.h">void Next(const char* finishedStage)
+{
+	const auto now = std::chrono::steady_clock::now();
+	Add(finishedStage, std::chrono::duration&lt;double, std::milli&gt;(now - m_Start).count(), m_Parent);
+	m_Start = now;
+}</pre>
+<p>Stages contain others: the update contains the scripts, and the scripts are listed by class. So one can follow the time down to <code>Outpost.Guard</code>. Three stages are not work but <b>waiting</b>: for the GPU's last frame, for VSync, and for the frame rate limit. They have rows of their own, and they answer the first question at once. If
+the CPU waits for the GPU, the GPU is the limit.</p>
+<p>On the GPU a C++ clock is useless, since the commands run later (chapter 9). Instead the command list contains the command "write down your time now", before and after each pass. Such a <b>timestamp query</b> is read a few frames later, without waiting for it. The profiler also counts draws and triangles per pass.</p>
+<p>In a game, F3 shows all this over the picture. In the editor there is a panel with more details. The displayed values are smoothed: each frame moves them only 5% of the way to the new value, or nobody could read them.</p>
+
+<h3 id="stats">A run without a person</h3>
+<p>Numbers on the screen are for looking around. For comparing, the engine is started with <code>--frame-stats</code>. It collects every frame's time after the first seconds and writes the result into the log when it closes. The 1% low is simply calculated:</p>
+<pre data-source="src/Core/Application.cpp">std::sort(frameTimes.begin(), frameTimes.end(), std::greater&lt;float&gt;());
+const size_t slowest = std::max&lt;size_t&gt;(1, frameTimes.size() / 100);</pre>
+<p>Then come the CPU stages, each with its average. And then the most useful part, the slow frames. A frame that takes 1.7 times as long as usual, and at least 4 ms more, is listed with those stages that took longer than normal in it:</p>
+<pre>CPU: slow frame 684: 31.3 ms (usually 9.3), Update (the editor, the game) 25.3 (2.9),
+     Scripts' OnFixedUpdate 21.0 (0.1), Outpost.Guard 20.9 (0.0)</pre>
+<p class="meta">A line from the shooter's firefight, from the engine's guide (broken into two lines here).</p>
+<p>The guards' script normally takes nothing measurable, and in this frame it took 21 ms. An average over thousands of frames would never have shown that. The cause was code that .NET compiled at its first use (chapter 32).</p>
+<p>For a comparison both runs must also <i>do</i> the same. The racing game has a driver that steers the car around the track (chapter 39). The shooter has a test that puts the player in the yard, sounds the alarm and lets first a few and then all guards come.</p>
+
+<h3 id="method">The method</h3>
+<ol>
+  <li><b>Measure.</b> The same scene, tier, window size and options as next time. Write it down.</li>
+  <li><b>Find the limit</b>, then the largest stage or pass on that side.</li>
+  <li><b>Ask what the thing could bring at best.</b> Switch it off completely. Without its terrain, the racing circuit ran at 305 fps instead of 101, so work on the terrain was worth it. After the guards got simpler models for the distance, the base ran at 159.5 fps. Without any guard it ran at 162.7. Here was nothing left to win.</li>
+  <li><b>Change one thing.</b> With two changes at once, one of them may have made it worse.</li>
+  <li><b>Measure again.</b> Keep the change only if the number says so. And look at the picture: a faster frame may be a frame in which something is missing.</li>
+</ol>
+<p>After each success start again at the second point, because the limit may have moved to the other processor.</p>
+
+<h3 id="example">An example: the slow editor</h3>
+<p>One day the shooter's base ran at 47 fps in the editor's play mode, at the lowest quality. Materials, furniture and lamps had just been added to the base, so one could think that it had become too large. The clocks said: GPU 6.1 ms, CPU 21.3 ms. So it wasn't the
+picture. Of the CPU's time, 9.3 ms went into the editor's own panels.</p>
+<p>The panel with the list of materials showed how many objects use each one. For every row, in every frame, it went through all parts of all models: about 500 materials times 1,800 parts, 900,000 comparisons. With 20 materials nobody would have noticed. Now the parts are counted once per frame,
+and only rows that can be seen are drawn. The panels fell to 2.2 ms, and with a few other corrections the editor reached 83 fps. No picture had become simpler.</p>
+<p>This pattern is worth remembering. <b>Two loops inside each other are cheap until both grow.</b> It is the most common reason why something that was fast is slow a year later.</p>
+
+<h3 id="variation">How much is a difference?</h3>
+<p>Run the same program twice and you get two numbers. The operating system does something in between, the GPU changes its clock rate with its temperature. In this engine's measurements, equal runs differ by a few percent. So "142 instead of 140 fps" says nothing.</p>
+<p>An example from the racing game: does the tire smoke cost anything while driving? With it, two runs gave 212 and 216 fps. Without it, 214. The honest answer is: no difference can be measured. For small differences one needs several runs of each kind, taken in turn, and even then it is better to look at the one pass that was changed than at the whole frame.</p>
+
+<h3 id="tiers">Quality tiers</h3>
+<p>At some point nothing is wasted anymore, and the picture simply costs what it costs. Then the player's computer decides how much of it can be shown. A <b>quality tier</b> is a name for a set of such decisions. The scene is made for High, and one function changes its settings for the others:</p>
+<div class="table"><table>
+  <tr><th></th><th>Low</th><th>Medium</th><th>High</th><th>Ultra</th></tr>
+  <tr><td>Ray tracing (chapter 25)</td><td>off</td><td>off</td><td colspan="2">as the scene says</td></tr>
+  <tr><td>Sun's shadow maps</td><td>1024²</td><td>half the side, 1024² at least</td><td>as made</td><td>twice the side, 4096² at most</td></tr>
+  <tr><td>Lamps with shadows at once</td><td>1</td><td>2</td><td colspan="2">as made</td></tr>
+  <tr><td>Ambient occlusion</td><td>off</td><td>half resolution</td><td>as made</td><td>full resolution</td></tr>
+  <tr><td>Antialiasing (chapter 26)</td><td>FXAA instead of SMAA or TAA</td><td colspan="3">as made</td></tr>
+  <tr><td>Light probes renewed</td><td>a quarter as fast</td><td>half as fast</td><td>as made</td><td>twice as fast</td></tr>
+  <tr><td>Simpler models from</td><td>0.4 of the distance</td><td>0.6 of the distance</td><td colspan="2">the usual distance</td></tr>
+  <tr><td>Particles</td><td>half</td><td colspan="3">all</td></tr>
+</table></div>
+<p>What the table doesn't contain matters as much. No tier changes how many guards there are, how far they see, or where a wall stands. A quality setting must not make the game easier.</p>
+<p>At the first start the game has to choose. It asks the GPU only two things:</p>
+<pre data-source="src/Renderer/QualityTier.h">if (!gpu.Discrete)
+{
+	return QualityTier::Low;
+}
+return gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
+<p>A GPU inside the processor gets Low, a separate one Medium, and one with ray tracing High. Ultra is never chosen by itself. This is coarse, but it is a start that nearly always runs, and the player can change it.</p>
+<p>The tiers have a budget each. For the racing game, Medium has to reach 120 fps and may not fall under 60, counted on the 1% lows. The firefight in the shooter shows how close that can be:</p>
+<div class="table"><table>
+  <tr><th>Average, 1% low</th><th>Guards coming, up to 7 fight</th><th>Eleven fight at once</th></tr>
+  <tr><td>Medium</td><td>92, 34 → 115, 80</td><td>48, 33 → 92, 64 to 73</td></tr>
+  <tr><td>High</td><td>73, 58 → 93, 66</td><td>60, 47 → 72, 52</td></tr>
+  <tr><td>Ultra</td><td>64, 46 → 76, 57</td><td>61, 48 → 62, 49</td></tr>
+</table></div>
+<p class="meta">Frames per second before → after the work on the budget, in December 2026, in a built game at 2560 × 1369 without VSync, from the engine's guide. The "before" of High and Ultra already contains the first corrections.</p>
+<p>Look at the first line: the average grew by a quarter, the 1% low more than doubled. That second number is the one a player notices.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th>API</th><th>The GPU's clock</th></tr>
+  <tr><td>Vulkan</td><td><code>vkCmdWriteTimestamp2</code>. The GPU may write the time at the asked stage or later, so very short passes are measured roughly.</td></tr>
+  <tr><td>WebGPU</td><td>An optional feature. Time can be taken only at the start and the end of a pass, so our implementation adds an empty compute pass wherever it wants to know the time.</td></tr>
+  <tr><td>DirectX 12</td><td>Timestamp queries are written when all work before them is finished. The number has to be divided by the queue's frequency. <code>SetStablePowerState</code> keeps the clocks from changing, for development only. (From Microsoft's documentation, not tested here.)</td></tr>
+</table></div>
+<p>There are finished tools as well. PresentMon measures the frames of any Windows game from outside, so it can check our own numbers. The GPU makers' profilers go deeper and tell which part of the GPU is busy inside a pass.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Measuring the screen</b>
+<p>After the work on the GPU's memory (chapter 4), the base ran at 179 fps instead of 134. Fine, but the screen showed 180 pictures per second, and the project had VSync on. So nobody could know whether 179 was the engine's speed or the screen's. This was noticed in the next round of work. Since then there is an option
+<code>--no-vsync</code>. Measured with it, the base ran at 171 fps before the next change and at 263 after it. With VSync, the second number would have been 180, and a gain of a third of each frame would have looked like nothing. A result close to 60, 120, 144 or 180 should make you suspicious.</p></div>
+<div class="box warn"><b>One stall in the average</b>
+<p>After the change to the scene walk (chapter 27) the racing game was measured again, to be sure that nothing had become worse. The log said 324 fps, where it had been 507 before. A disaster? The same line of the log had more to say:</p>
+<div class="table"><table>
+  <tr><th>Run</th><th>Average</th><th>Median</th><th>Worst frame</th></tr>
+  <tr><td>First</td><td>324 fps</td><td>1.81 ms</td><td>2,648 ms</td></tr>
+  <tr><td>Second</td><td>506 fps</td><td>1.78 ms</td><td>4 ms</td></tr>
+  <tr><td>Third</td><td>508 fps</td><td>1.78 ms</td><td>4 ms</td></tr>
+</table></div>
+<p>In the eight seconds of the first run the program had stood still once, for 2.6 of them. It didn't happen again, and its cause was never proven. The median hardly noticed: half of all frames
+were as fast as in the other runs. When average and median disagree, look at the worst frame before you draw a conclusion, and run it again.</p></div>
+<div class="box warn"><b>Measuring the checks</b>
+<p>The validation layer (chapter 3) looks at every call, and a debug build runs without the compiler's optimizations. In the shooter's base the same scene ran at 33 fps with validation and at 86 without. Who optimizes what they see there is optimizing the tools. Speed is measured in a built game.</p></div>
+<div class="box warn"><b>Slow only in the built game</b>
+<p>The opposite happens as well. A function that shortened file paths asked the disk about every folder, 0.7 ms per path. The editor never went that way, only the built game with its pack. A project that is measured only in the editor doesn't see such a thing.</p></div>
+<div class="box warn"><b>GPU times under a limit</b>
+<p>With a limit of 60 fps the GPU has little to do and lowers its clock rate to save power. Each pass then takes <i>longer</i> than at full speed. The GPU's times of a limited run can't be compared with those of a free one.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The overlay shows: CPU stages together 4 ms, of which 2.5 ms "waiting for the GPU's last frame", GPU 4 ms. Which side is the limit? How many fps can you reach at best without touching it?</li>
+  <li>Change A takes a game from 50 to 55 fps. Change B, made in another game, from 200 to 250. Which saves more milliseconds?</li>
+  <li>You make the shadows' pass 1 ms faster, and the frame rate doesn't move. Give three possible reasons.</li>
+  <li>Start a game of yours with <code>--frame-stats</code> three times without changing anything. How far apart are the averages, and how far the 1% lows? What does that tell you about the smallest improvement you can prove?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The GPU: the CPU works only 1.5 ms and waits the rest. With a GPU time of 4 ms no more than 250 fps are possible.</li>
+  <li>A: 20 − 18.2 = 1.8 ms. B: 5 − 4 = 1 ms.</li>
+  <li>The CPU is the limit. Or VSync or a frame rate limit is. Or the measuring varies by more than the gain, or another pass became slower by the same amount.</li>
+  <li>The 1% lows usually vary more, because they rest on a hundredth of the frames. Improvements smaller than the distance between equal runs can't be proven with single runs.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://www.mvps.org/directx/articles/fps_versus_frame_time.htm">FPS: A common yet flawed metric of game performance</a> (Robert Dunlop, 2003): why to count milliseconds.</li>
+  <li><a href="https://developer.nvidia.com/blog/the-peak-performance-analysis-method-for-optimizing-any-gpu-workload/">The Peak-Performance-Percentage Analysis Method</a> (Louis Bavoil, NVIDIA, 2019): how to go on when the GPU is the limit.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdWriteTimestamp2.html">vkCmdWriteTimestamp2</a> (Khronos): what a Vulkan timestamp promises.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/timing">Timing</a> (Microsoft): timestamps in Direct3D 12.</li>
+  <li><a href="https://github.com/GameTechDev/PresentMon">PresentMon</a> (Intel): measuring the frames of any Windows program.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

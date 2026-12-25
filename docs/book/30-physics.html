@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30. Physics: colliders, characters, ragdolls, vehicles</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 30</div>
+<h1>Physics: colliders, characters, ragdolls, vehicles</h1>
+<p class="lede">What makes a crate fall, stops a player at a wall, throws a body down the stairs and keeps a car on the road.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>To the renderer, a wall is a list of triangles. It draws them, and it doesn't care that a crate has just moved halfway through them.
+Nothing in the chapters about drawing keeps two things out of the same place, and nothing makes anything fall.</p>
+<p>That is the work of a <b>physics engine</b>: it knows a shape and a mass for each object, moves the objects by the forces on them, and
+pushes them apart where they touch. Writing a good one takes years, and good ones are free. Our engine uses
+<b>Jolt Physics</b>, an open source C++ library. So this chapter isn't about how to solve the equations. It is about the work that is left
+for the engine that uses such a library:</p>
+<ul>
+  <li>Which shape does each object get? The triangles that are drawn are rarely the right answer.</li>
+  <li>Who decides where an object is: the physics, the game or the animation? Each of them wants to.</li>
+  <li>Four things in our games don't fit "a box that falls": a player who must obey the keys, a body that goes limp, a car, and a zone
+    that only wants to know who is in it.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A physics engine has a world of its own, apart from the scene. In it are <b>bodies</b>. A body has a <b>shape</b> (a box, a ball),
+a position, a rotation and a speed, and one of three kinds of motion:</p>
+<div class="table"><table>
+  <tr><th>Motion</th><th>Who moves it</th><th>What pushes it</th><th>Example</th></tr>
+  <tr><td><b>Static</b></td><td>nobody</td><td>nothing</td><td>floors, walls, a terrain</td></tr>
+  <tr><td><b>Dynamic</b></td><td>the physics</td><td>gravity, and whatever touches it</td><td>a crate, a ball, a car</td></tr>
+  <tr><td><b>Kinematic</b></td><td>the game, by code</td><td>nothing; it pushes the dynamic ones</td><td>a lift, a door</td></tr>
+</table></div>
+<p>The world moves in steps of 1/60 second (chapter 2 explains why always the same). In a step the library adds gravity to the speeds, looks for
+pairs of bodies that touch, corrects the speeds so that they don't move into each other, and then moves every body by its speed.</p>
+<p>One crate, falling from rest: in the first step its speed becomes 9.81 / 60 = 0.16 m/s, and it moves 0.16 / 60 = 0.0027 m. In the second the
+speed is 0.33 m/s and it moves 0.0054 m. After 60 steps it has fallen 4.99 m. The formula from school gives 4.91 m for one second. The
+physics of a game is not exact. It must be stable, the same at every frame rate, and look right.</p>
+<p>Finding the touching pairs is done in two rounds, because testing everything against everything is hopeless: 1,000 bodies make almost
+500,000 pairs. The <b>broad phase</b> compares only bounding boxes, kept in a tree, and throws out nearly all pairs. The <b>narrow phase</b>
+computes the exact contact for the few that are left.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 270" role="img" aria-label="One fixed step: the scripts say what they want, the engine puts it into the physics world, moves the characters, Jolt steps the bodies, and the engine takes positions and events out again">
+  <rect class="node" x="10" y="20" width="136" height="92" rx="6"/>
+  <text class="title" x="78" y="46" text-anchor="middle">1. Scripts</text>
+  <text class="small" x="78" y="68" text-anchor="middle">a wanted velocity,</text>
+  <text class="small" x="78" y="84" text-anchor="middle">a push, the driver's</text>
+  <text class="small" x="78" y="100" text-anchor="middle">pedals, a lift moved</text>
+  <rect class="node" x="166" y="20" width="136" height="92" rx="6"/>
+  <text class="title" x="234" y="46" text-anchor="middle">2. In</text>
+  <text class="small" x="234" y="68" text-anchor="middle">kinematic bodies get</text>
+  <text class="small" x="234" y="84" text-anchor="middle">a target; moved things</text>
+  <text class="small" x="234" y="100" text-anchor="middle">are put there</text>
+  <rect class="node" x="322" y="20" width="136" height="92" rx="6"/>
+  <text class="title" x="390" y="46" text-anchor="middle">3. Characters</text>
+  <text class="small" x="390" y="68" text-anchor="middle">each moved through</text>
+  <text class="small" x="390" y="84" text-anchor="middle">the world on its own;</text>
+  <text class="small" x="390" y="100" text-anchor="middle">cars get their input</text>
+  <rect class="gpu" x="478" y="20" width="136" height="92" rx="6"/>
+  <text class="title" x="546" y="46" text-anchor="middle">4. Jolt's step</text>
+  <text class="small" x="546" y="68" text-anchor="middle">touching pairs,</text>
+  <text class="small" x="546" y="84" text-anchor="middle">speeds, positions,</text>
+  <text class="small" x="546" y="100" text-anchor="middle">on many threads</text>
+  <rect class="node" x="634" y="20" width="136" height="92" rx="6"/>
+  <text class="title" x="702" y="46" text-anchor="middle">5. Out</text>
+  <text class="small" x="702" y="68" text-anchor="middle">positions kept,</text>
+  <text class="small" x="702" y="84" text-anchor="middle">"these two touched"</text>
+  <text class="small" x="702" y="100" text-anchor="middle">to the scripts</text>
+  <path class="arrow" d="M146 66 H160 M302 66 H316 M458 66 H472 M614 66 H628"/>
+  <path class="head" d="M166 66 l-8 -5 v10z M322 66 l-8 -5 v10z M478 66 l-8 -5 v10z M634 66 l-8 -5 v10z"/>
+  <rect class="node" x="10" y="190" width="760" height="58" rx="6"/>
+  <text class="title" x="390" y="215" text-anchor="middle">The scene: each entity's transform</text>
+  <text class="small" x="390" y="235" text-anchor="middle">what the renderer draws, and what the scripts read and write</text>
+  <path class="arrow" d="M78 112 V182 M234 190 V120 M702 112 V182"/>
+  <path class="head" d="M78 190 l-5 -8 h10z M234 112 l-5 8 h10z M702 190 l-5 -8 h10z"/>
+  <text class="small" x="244" y="156">read before the step</text>
+  <text class="small" x="692" y="146" text-anchor="end">written once per frame,</text>
+  <text class="small" x="692" y="162" text-anchor="end">between the last two steps</text>
+</svg>
+</div>
+<figcaption>One fixed step. The scene stays the place where things are; the physics world is a second copy that has to be kept in step with it.
+Only box 4 is the library's work.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p><code>PhysicsWorld</code> (<code>src/Physics</code>) wraps Jolt and knows nothing of scenes. <code>ScenePhysics</code> connects the two: when the
+game starts it makes a body for each entity that asks for one, and when the game stops the whole world is thrown away.</p>
+
+<h3 id="shapes">Shapes: simpler than what is drawn</h3>
+<p>An entity asks for a body with a <code>ColliderComponent</code>. Alone it means "static": a floor needs only that. With a
+<code>RigidBodyComponent</code> beside it, the entity is dynamic or kinematic and has a mass.</p>
+<pre data-source="src/Scene/Components.h">enum class Shape { Box, Sphere, Capsule, ConvexMesh, TriangleMesh };
+Shape Type = Shape::Box;
+glm::vec3 Offset = glm::vec3(0.0f);        // the shape's center (Box, Sphere, Capsule)
+glm::vec3 HalfExtents = glm::vec3(0.5f);   // Box
+float Radius = 0.5f;                       // Sphere, Capsule</pre>
+<p>The first three are a few numbers each, and testing them is fast. A <b>capsule</b> is a cylinder with round ends, which slides over small
+edges instead of catching on them. The last two are made from the model. <b>ConvexMesh</b> is the model wrapped tightly, as in foil: no
+holes, no hollows. <b>TriangleMesh</b> is every triangle as it is, for a building one can walk into.</p>
+<p>A triangle mesh is only a surface. It has no inside, so nothing can say "you are 3 cm deep in it, get out this way", and it has no volume to
+spread a mass over. That is why it is for static bodies only. The engine corrects the mistake and says so in the log:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">if (type == ColliderComponent::Shape::TriangleMesh &amp;&amp; body.Motion != JPH::EMotionType::Static)
+{
+	Log::GetLogger()-&gt;warn("Physics: '{0}' moves, so its TriangleMesh collider is a ConvexMesh (a triangle mesh only for static bodies)", name);
+	type = ColliderComponent::Shape::ConvexMesh;
+}</pre>
+<p>A terrain gets a sixth shape, a <b>height field</b>: Jolt takes the same grid of heights that the terrain is drawn from (chapter 21), so
+wheels and feet touch the ground where it is seen. The entity's scale goes into the shape when the game starts. Scaling an entity during the
+game changes its picture, but not its collider.</p>
+
+<h3 id="layers">Who collides with whom</h3>
+<p>Each body is on one of four layers: Static, Dynamic (the kinematic ones too), Character or Trigger. A table says which layers collide. Two static bodies never
+do: neither moves, so a building of 500 static pieces costs nothing among themselves. The table is the engine's choice until a project
+file says otherwise:</p>
+<pre data-source="src/Physics/PhysicsCollisionMatrix.h">Set(Static, Dynamic, true);
+Set(Static, Character, true);
+Set(Dynamic, Dynamic, true);
+Set(Dynamic, Character, true);
+Set(Dynamic, Trigger, true);
+Set(Character, Character, true);
+Set(Character, Trigger, true);</pre>
+<p>There is no layer yet for "the player's own bullets" or "the enemies": the four are fixed in the code.</p>
+
+<h3 id="two-masters">Two owners of one position</h3>
+<p>Every entity's place is in its transform, and every body's place is in the physics world. Which is right? The engine remembers the
+transform it wrote last (<code>Written</code>). If the entity's transform is still that, nobody else has touched it. If it differs, a script or the editor
+has moved it, and the body has to follow. How it follows depends on its motion:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">if (!still)
+{
+	bodies.MoveKinematic(body.ID, ToJolt(position), ToJolt(rotation), fixedStep);
+}
+...
+else if (moved)
+{
+	// Put somewhere (a dynamic or static body): it is there now, with the speed it had
+...
+	bodies.SetPositionAndRotation(body.ID, ToJolt(position), ToJolt(rotation),
+		body.Motion == JPH::EMotionType::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);</pre>
+<p>The difference between the two calls is large. <code>MoveKinematic</code> gives the body the speed that takes it to the target in this
+step. A lift that rises 2 cm in a step has a speed of 1.2 m/s, and a crate on it is carried up. <code>SetPositionAndRotation</code> is a
+teleport: the body is simply there, and a crate that stood on it is left in the air or finds itself inside the floor.</p>
+<p>The way back is <code>WriteTransforms</code>, once per frame. It writes each moving body's place between its last two steps into the scene, by
+the fraction <code>alpha</code> of chapter 2.</p>
+
+<h3 id="sleep">Asleep until something happens</h3>
+<p>A pile of 100 boxes that has settled needs no more computing. Jolt puts bodies that have come to rest to <b>sleep</b>: they stay in the world and
+others can hit them, but a step skips them. Our test scene (a pyramid and a wall of 100 boxes, and six balls) cost about 2 ms a step
+while everything moved, in the slow Debug build, according to the engine's guide. The step runs on the main thread and on worker threads, one per
+hardware thread but one.</p>
+</section>
+
+<section>
+<h2 id="events">Asking and being told</h2>
+<p>A game needs answers from the physics more often than it needs falling crates. There are two ways to get them.</p>
+
+<h3 id="queries">Queries: what is there?</h3>
+<p>A <b>ray cast</b> sends a line into the world and gives the first thing it hits. A shot in Outpost is a ray, a guard's eyes are rays, and so is
+the test whether a wall muffles a sound. <code>SphereCast</code> moves a ball along the line, and the <code>Overlap</code>
+functions list what is inside a sphere or a box. A ray needs a start, a direction, a length and two filters:</p>
+<pre data-source="src/Physics/ScenePhysics.h">bool Raycast(const glm::vec3&amp; origin, const glm::vec3&amp; direction, float maxDistance, Hit&amp; hit, uint32_t layers = ObjectLayers::Solid,
+	EntityID ignore = NoEntity) const;</pre>
+<p>The last one is easy to forget. A ray from the player's eyes starts inside the player's own capsule, so without it every shot would hit
+the shooter.</p>
+
+<h3 id="contacts">Events: what has touched?</h3>
+<p>A <b>trigger</b> is a collider that stops nothing and reports who comes in and goes out: the zone around a coin, a race's checkpoint.
+Solid bodies report their contacts in the same way.</p>
+<p>These reports come from inside Jolt's step, on several threads at once. A script must not run there, because it could destroy the very body that is being
+computed. So the callback only writes a line into a list:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">change.A = pair.GetBody1ID();
+change.B = pair.GetBody2ID();
+change.Delta = -1;
+std::lock_guard&lt;std::mutex&gt; lock(Mutex);
+Changes.push_back(change);</pre>
+<p>Why a <code>Delta</code> and not "they parted"? Jolt reports contacts between the <i>parts</i> of shapes. A ball that rolls over a mesh leaves
+one triangle and touches the next one all the time, while it never leaves the mesh. So the engine counts for each pair of bodies: +1 for a new contact,
+-1 for a lost one. After the step the main thread looks at the sums. From zero to some: they started to touch. From some to zero:
+they stopped. In what order the threads wrote their lines doesn't matter, because only the sum counts. The result goes to the scripts as
+<code>OnCollisionEnter</code>, <code>OnTriggerExit</code> and so on (chapter 32).</p>
+</section>
+
+<section>
+<h2 id="characters">Characters: physics that obeys</h2>
+<p>A player made of a dynamic capsule falls over, slides down every slope and comes to a stop on the edge of a carpet. Physics is right and the game is
+wrong: a person balances, steps over things and stops when they want to.</p>
+<p>So our characters aren't dynamic bodies. Each is a <code>CharacterVirtual</code>, a class of Jolt that uses the collision tests and leaves out the
+forces. The game says "I want this velocity", and the class finds out how far that goes:
+it slides along a wall, climbs a step, keeps to the floor going downstairs.</p>
+<pre data-source="src/Scene/Components.h">float Height = 1.8f;                       // the capsule, top to bottom
+float Radius = 0.3f;
+glm::vec3 Offset = glm::vec3(0.0f);        // the capsule's center, from the entity's position
+float MaxSlopeDegrees = 45.0f;
+float StepHeight = 0.35f;
+float Mass = 70.0f;                        // kilograms: its weight presses on what it stands on
+float PushStrength = 100.0f;               // newtons: the most it pushes a dynamic body with</pre>
+<p>In each step, before the bodies move:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">controller.UpdateGroundVelocity();
+JPH::Vec3 velocity = controller.CancelVelocityTowardsSteepSlopes(ToJolt(character.WantedVelocity));
+if (controller.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround)
+{
+	velocity += controller.GetGroundVelocity();
+}
+controller.SetLinearVelocity(velocity);</pre>
+<p>Adding the ground's velocity is what makes a lift carry the player.</p>
+<p>Gravity isn't in there. It belongs to the game, because gravity is a question of taste. The jump of Outpost's player asks for a height of 1 m, and the
+script works out the speed that reaches it from v² = 2 · g · h:</p>
+<pre data-source="Projects/Outpost/Scripts/PlayerMotor.cs">up = MathF.Sqrt(2.0f * settings.Gravity * settings.JumpHeight);
+...
+up -= settings.Gravity * dt;</pre>
+<p>Its gravity is 20 m/s², twice the Earth's. The jump starts at 6.3 m/s and is over in 0.63 s. With real gravity the same height would
+take 0.9 s.</p>
+<p>Since a <code>CharacterVirtual</code> isn't a body, a falling crate would drop right through it. Each one therefore carries an
+<b>inner body</b>, a kinematic capsule of the same size, for everybody else to collide with.</p>
+</section>
+
+<section>
+<h2 id="ragdolls">Ragdolls: when the animation lets go</h2>
+<p>While a guard lives, the animation decides where the bones are (chapter 29). Eleven colliders hang on them and follow: the head, the torso, the pelvis,
+the thighs, the calves, the upper and the lower arms. They are <b>hitboxes</b>: a shot asks which of them it hit.</p>
+<p>When the guard dies, the direction turns around. The engine makes a dynamic body of each hitbox, where it is at that moment, with the speed the
+animation gave it, and joins it to the next one up the skeleton. From then on the bodies move by physics, and the bones follow the bodies.
+That is a <b>ragdoll</b>.</p>
+<p>A <b>joint</b> (Jolt says <i>constraint</i>) is a rule between two bodies: "these two points stay together". A knee also has
+only one direction to bend, and a limit. The engine reads the kind of joint from the bone's name:</p>
+<pre data-source="src/Physics/SceneRagdolls.cpp">else if (has("calf") || has("shin") || ((has("leg")) &amp;&amp; !has("upleg") &amp;&amp; !has("thigh")))
+{
+	limits.Hinge = true;
+	limits.Knee = true;
+	limits.Bend = 140.0f;
+	limits.Mass = 4.5f;
+}</pre>
+<p>Knees and elbows are <b>hinges</b>, like a door's. The others swing inside a cone and twist a little: a thigh 55° forward and back but 30° to
+the sides, a head 40° of twist each way. The eleven masses add up to 71 kg, 18 of them in the torso. A push of 60 N·s
+gives the torso alone 3.3 m/s, and once its joints have dragged the rest along, the whole body moves less than 1 m/s. That is why a shot shoulder turns before the body falls.</p>
+<p>A body that goes limp in an instant drops like a sack of potatoes. In Outpost the joints hold the last pose with little motors for a while, weaker with
+each step:</p>
+<pre data-source="src/Physics/SceneRagdolls.cpp">const float left = 1.0f - instance.Time / instance.HowItFalls.Slump;
+SetMuscles(instance, instance.HowItFalls.Muscle * std::max(left, 0.0f), left &gt; 0.0f);</pre>
+<p>Outpost uses 250 newton meters that fade within 1.2 seconds: the knees give way first and the body sags. Ragdolls don't collide with living characters. The
+player walks through a body on the floor, because the alternative is a player who can't leave a corridor.</p>
+</section>
+
+<section>
+<h2 id="vehicles">Vehicles: a box on four springs</h2>
+<p>A car looks like a body and four wheel bodies. Simulated that way, it is hard to keep stable at high speed. Jolt's <code>VehicleConstraint</code>
+does what most games do: the car is <b>one</b> dynamic body, and the wheels aren't bodies at all. In each step every wheel feels downward for the ground, with a cylinder of its own size; a thin
+ray would fall into the gaps of a height field. If it finds ground, a spring
+pushes the car up at that place, and the tire pushes along and across. The wheels one sees are only models, placed afterwards where
+the wheels have been computed.</p>
+<p>The engine's part is to translate the numbers a person can choose into the numbers Jolt needs. Nobody knows a good <i>final drive</i>, the fixed gear
+between the gearbox and the wheels. But everybody can say how fast the car should be:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">const float wheelRadiansPerSecond = settings.TopSpeed / radius;
+const float engineRadiansPerSecond = maxRpm * JPH::JPH_PI / 30.0f;
+finalDrive = std::max(engineRadiansPerSecond / (wheelRadiansPerSecond * controller-&gt;mTransmission.mGearRatios.back()), 0.1f);</pre>
+<p>For example 50 m/s (180 km/h) with wheels of 0.35 m: they turn at 143 radians per second. An engine at 6,000 rpm turns at 628. The
+top gear's ratio is 0.74, so the final drive is 628 / (143 · 0.74) = 5.9.</p>
+<p>Two more settings decide whether the car is fun. The center of mass is moved 0.3 m down from the middle of the box, or the car would roll over in a fast
+turn. And the tires' sideways grip can be changed by a script while driving: in Racing the handbrake lowers the rear grip to
+half, and the car drifts. Racing's car is no real car. Its script presses it to the road harder the faster it goes and eases the brakes when a
+wheel locks. With its 900 N·m on 800 kg it was measured from 0 to 100 km/h in 2.0 seconds.</p>
+</section>
+
+<section>
+<h2 id="see">See it yourself</h2>
+<p>Open <b>View &gt; Physics</b> in the editor and turn on <b>Colliders</b>. Every shape is drawn as lines over the picture: static gray, awake green, sleeping blue,
+triggers yellow, characters orange. A collider in the wrong place is found in seconds this way, and it is the first thing to check when something "hits nothing".
+The toolbar's <b>Simulate</b> runs the physics without the scripts. What is wrong there too is a problem of the physics, not of a script.</p>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: from the first falling boxes to the car that drifts.</p></div>
+</section>
+
+<section>
+<h2 id="apis">In other physics engines</h2>
+<p>The parts exist everywhere, under similar names. The engine's first physics scene was written with Bullet and moved to Jolt later; its steps carried
+over one by one.</p>
+<div class="table"><table>
+  <tr><th>Jolt (used here)</th><th>Bullet (used before)</th><th>PhysX</th></tr>
+  <tr><td><code>PhysicsSystem::Update</code></td><td><code>stepSimulation</code></td><td><code>PxScene::simulate</code></td></tr>
+  <tr><td>static, dynamic</td><td>mass 0, mass above 0</td><td><code>PxRigidStatic</code>, <code>PxRigidDynamic</code></td></tr>
+  <tr><td>kinematic, <code>MoveKinematic</code></td><td>not used here</td><td>a dynamic one with a kinematic flag, <code>setKinematicTarget</code></td></tr>
+  <tr><td><code>CharacterVirtual</code></td><td>not used here</td><td><code>PxController</code></td></tr>
+</table></div>
+<p class="meta">PhysX's column comes from NVIDIA's documentation and is not tested in this engine.</p>
+<p>On characters the two agree: PhysX's documentation lists the same troubles with a dynamic body for a player, and it too leaves gravity to the game.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Fast things go through thin walls</b>
+<p>The world is looked at 60 times a second and not in between. At 350 km/h a car moves 1.6 m per step, and a wall of 0.3 m can be behind it before
+anyone looks. <code>ContinuousCollision</code> on the rigid body makes Jolt sweep the shape along its way. It costs more, so it is off by
+default; Racing's car and the parts of a ragdoll use it.</p></div>
+<div class="box warn"><b>Someone standing still leaves the room</b>
+<p>A static trigger in Jolt notices only bodies that are awake. When a body in it falls asleep, the contact is lost, and the zone reports that it has left. So our
+triggers are kinematic and never sleep. In a test a character stood in one for 21 seconds: one Enter, no Exit.</p></div>
+<div class="box warn"><b>Two things drawn at two different times</b>
+<p>The player on a lift was drawn between the last two steps, the lift where its last step had left it. Both were right, and the lift seemed to jump up and
+down by a centimeter or two under the player's feet. Now both are drawn between two steps, and before the next step the lift is put back where the game had
+it (<code>RestoreGamePoses</code>), so that its script goes on from its own numbers.</p></div>
+<div class="box warn"><b>An arm stuck in a chest</b>
+<p>A guard who dies with the rifle at the chest starts with a forearm touching the torso. If the two collide in the first step, they fly apart. So pairs that touch at the
+start didn't collide at all, and the arm stayed inside the chest for good. Now they collide again after 0.3 seconds, when the body is already
+falling.</p></div>
+<div class="box warn"><b>The compiler changes the physics</b>
+<p>After an update of Visual Studio in December 2026, doors still blocked the way when they stood open. Jolt asks the compiler for its fast and less exact arithmetic
+(<code>/fp:fast</code>), and with the new version one function, the arc cosine, came out wrong in optimized builds. The kinematic bodies didn't turn any more. The engine now builds Jolt with
+<code>/fp:precise</code>. The code hadn't changed by one line.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A bullet as a dynamic body flies at 400 m/s. How far does it go in one step? Name two ways to make it hit a wall of 0.2 m.</li>
+  <li>A script opens a sliding door by changing its transform. The door has a collider and no rigid body. What happens to a crate that stands in its way? What should be changed?</li>
+  <li>A designer wants jumps of 1.5 m in the same time that the 1 m jump takes now (0.63 s). Which gravity and which speed does the character need?</li>
+  <li>In the editor, turn on Colliders and start a scene with a pile of boxes. Wait until it is blue, then walk into it. What do you see?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>6.7 m. With <code>ContinuousCollision</code>, or, as Outpost does it, without a body: a ray cast that asks at once what is in the way.</li>
+  <li>The door is static, so it is teleported in each step. It pushes nothing: it appears inside the crate, which is then squeezed out in some direction. It needs a
+    Kinematic rigid body, so that it moves with a speed.</li>
+  <li>The way up takes t = 0.63 / 2 = 0.316 s. From h = g · t² / 2 follows g = 2 · 1.5 / 0.1 = 30 m/s², and the speed is g · t = 9.5 m/s.</li>
+  <li>The boxes you touch turn green, and a moment later the whole pile: a box that wakes up wakes those it touches. Boxes that stand apart stay blue.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/">Jolt Physics: Architecture</a> (Jorrit Rouwe): motion types, layers, sensors, sleeping, the convex radius, continuous collision, and how a step works.</li>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/class_character_virtual.html">CharacterVirtual</a> (Jolt's reference): the character without a body, <code>ExtendedUpdate</code> and the inner body.</li>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/class_ragdoll_settings.html">RagdollSettings</a> (Jolt's reference): parts, joints, and which pairs don't collide.</li>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/class_vehicle_constraint.html">VehicleConstraint</a> (Jolt's reference): also why a car sinks when it drives over light rubble.</li>
+  <li><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyDynamics.html">PhysX: Rigid Body Dynamics</a> (NVIDIA): kinematic actors and sleeping.</li>
+  <li><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Simulation.html">PhysX: Simulation</a> (NVIDIA): <code>simulate</code>, in fixed steps too.</li>
+  <li><a href="https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/CharacterControllers.html">PhysX: Character Controllers</a> (NVIDIA): why a player should not be a dynamic body.</li>
+  <li><a href="https://gafferongames.com/post/fix_your_timestep/">Fix Your Timestep!</a> (Glenn Fiedler): fixed steps, and drawing between them.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

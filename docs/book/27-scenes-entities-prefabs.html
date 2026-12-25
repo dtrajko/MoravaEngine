@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>27. Scenes, entities and prefabs</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 27</div>
+<h1>Scenes, entities and prefabs</h1>
+<p class="lede">How the engine remembers what is in the world, saves it, copies it, and makes many things from one.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A level has a floor, 40 lamps, a truck, three guards and a sun. A lamp has a light and a model. A guard has a model, a script,
+a collision shape and a sound. The sun has a light but no model. What C++ type is "a thing in the level"?</p>
+<p>The first idea is a class for each kind, derived from a common one: <code>Object</code>, <code>Lamp</code>, <code>Guard</code>. It works
+until somebody wants a lamp that swings on a chain and hums. Now a lamp needs what a guard has, and either both classes repeat the
+code or everything moves up into <code>Object</code>, which ends up knowing about light, sound and physics at the same time.</p>
+<p>And the things have to survive more than one run of the program:</p>
+<ul>
+  <li>They are <b>saved</b> to a file and read again, and the script of a button still has to find its door.</li>
+  <li>They are <b>copied</b>: pressing Play in the editor must not change the level being edited.</li>
+  <li>They are <b>repeated</b>: twelve equal coins, and one change that reaches all twelve.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Turn it around. A thing is only a number, an <b>entity</b>. What it is follows from the pieces of data attached to it, its
+<b>components</b>. The code that does something is outside of both: a function that goes over all entities with a certain
+component. Such functions are called <b>systems</b>, and the whole arrangement is an <b>ECS</b>, <i>entity component system</i>.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="A table: the entities Lamp, Guard and Sun are rows, the components Transform, Model, PointLight and Script are columns; the renderer, the physics and the scripts each read their own columns">
+  <text class="small" x="70" y="28" text-anchor="middle">entity (an ID)</text>
+  <text class="title" x="215" y="28" text-anchor="middle">Transform</text>
+  <text class="title" x="345" y="28" text-anchor="middle">Model</text>
+  <text class="title" x="475" y="28" text-anchor="middle">PointLight</text>
+  <text class="title" x="605" y="28" text-anchor="middle">Script</text>
+  <text x="70" y="69" text-anchor="middle">Lamp</text>
+  <text x="70" y="119" text-anchor="middle">Guard</text>
+  <text x="70" y="169" text-anchor="middle">Sound spot</text>
+  <rect class="node" x="160" y="44" width="110" height="40" rx="6"/>
+  <rect class="node" x="160" y="94" width="110" height="40" rx="6"/>
+  <rect class="node" x="160" y="144" width="110" height="40" rx="6"/>
+  <rect class="node" x="290" y="44" width="110" height="40" rx="6"/>
+  <rect class="node" x="290" y="94" width="110" height="40" rx="6"/>
+  <rect class="node" x="420" y="44" width="110" height="40" rx="6"/>
+  <rect class="node" x="550" y="94" width="110" height="40" rx="6"/>
+  <rect class="node" x="550" y="144" width="110" height="40" rx="6"/>
+  <text class="small" x="215" y="68" text-anchor="middle">place, turn, size</text>
+  <text class="small" x="215" y="118" text-anchor="middle">place, turn, size</text>
+  <text class="small" x="215" y="168" text-anchor="middle">place, turn, size</text>
+  <text class="small" x="345" y="68" text-anchor="middle">lamp.fbx</text>
+  <text class="small" x="345" y="118" text-anchor="middle">guard.fbx</text>
+  <text class="small" x="475" y="68" text-anchor="middle">color, range</text>
+  <text class="small" x="605" y="118" text-anchor="middle">Guard.cs</text>
+  <text class="small" x="605" y="168" text-anchor="middle">Hum.cs</text>
+  <rect class="gpu" x="290" y="236" width="240" height="44" rx="6"/>
+  <text class="title" x="410" y="263" text-anchor="middle">the renderer</text>
+  <rect class="gpu" x="550" y="236" width="110" height="44" rx="6"/>
+  <text class="title" x="605" y="263" text-anchor="middle">the scripts</text>
+  <path class="arrow" d="M345 188 V228 M475 188 V228 M605 188 V228"/>
+  <path class="head" d="M345 236 l-5 -9 h10z M475 236 l-5 -9 h10z M605 236 l-5 -9 h10z"/>
+</svg>
+</div>
+<figcaption>Entities are rows, components are columns, most cells are empty. A system reads whole columns.</figcaption>
+</figure>
+<p>The swinging, humming lamp is now a row with a few more cells filled in. No class changes.</p>
+<p>Two more ideas build on this. A <b>scene</b> is one such table plus a tree that says which entity hangs on which. A
+<b>prefab</b> is a small piece of a scene in a file of its own, from which copies are placed.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="components">Components are plain data</h3>
+<p>All components are structs in one header. The transform is the simplest one that everybody has:</p>
+<pre data-source="src/Scene/Components.h">struct TransformComponent
+{
+	glm::vec3 Translation = glm::vec3(0.0f);
+	glm::vec3 Rotation = glm::vec3(0.0f); // degrees (ImGuizmo's Euler convention)
+	glm::vec3 Scale = glm::vec3(1.0f);</pre>
+<p>Position, turn and size are stored as three vectors, not as a matrix, because people edit them: 30 degrees can be typed into a
+field, a rotation matrix can't. The matrix is computed when it is needed. Chapter 13 shows how, and how the matrices of an entity's
+parents are multiplied in.</p>
+<p>The storage behind the table is EnTT, a widely used open-source library. It keeps one array per component type, tightly
+packed, so going over all lights doesn't touch the memory of the models. Our <code>Scene</code> class wraps it:</p>
+<pre data-source="src/Scene/Scene.h">entt::registry m_Registry;
+std::unordered_map&lt;EntityID, entt::entity&gt; m_Entities;
+std::vector&lt;EntityID&gt; m_Roots;
+SceneEffects m_Effects;</pre>
+<p>The registry is the table. The list of roots holds the entities without a parent, in the order the editor shows them. The map in the
+second line is there because an entity has two names.</p>
+
+<h3 id="ids">Two names for one entity</h3>
+<p>EnTT's own name for an entity, <code>entt::entity</code>, is a small number that says where the entity is in its arrays. It is
+fast, but it is only valid in this registry and in this run of the program. After loading the same file again, the lamp
+may get another one. So outside the <code>Scene</code> class the engine uses a second name:</p>
+<pre data-source="src/Scene/Components.h">// An entity's ID: unique, random, stable for the entity's life and across saving and loading. 0 is "no entity".
+using EntityID = uint64_t;
+constexpr EntityID NoEntity = 0;</pre>
+<p>Why random and not 1, 2, 3? Because nobody has to ask for the next free number. Two people can add entities to two copies of
+the same scene file and merge them; two counters would have given out the same numbers. With 64 random bits a clash is very
+unlikely: among 10,000 entities there are about 50 million pairs, against 18 billion billion possible values, a chance
+of about 1 in 370 billion. If it happens while an entity is created, <code>CreateEntity</code> notices the ID is taken and makes another.</p>
+<p>The price is a lookup in the map at each access. The gain is that a reference to an entity is a plain number that can be written to a
+file, sent to a C# script, or kept across a copy of the scene, and that a reference to something destroyed is noticed:
+<code>TryGet</code> returns null, where a C++ pointer would point at freed memory.</p>
+
+<h3 id="systems">Systems go over a column</h3>
+<p><code>Scene::Each</code> calls a function for each entity that has all the components asked for. At its start the physics
+collects what it needs like this:</p>
+<pre data-source="src/Physics/ScenePhysics.cpp">scene.Each&lt;ColliderComponent&gt;([&amp;](EntityID entity, ColliderComponent&amp;)</pre>
+<p>The renderer reads the scene the same way, every frame, and keeps no copy of the scene's state. Moving a lamp is therefore only
+a write into its transform: nobody has to be told. The next frame reads the new value.</p>
+<p>A model is not one entity but several. The entity with the <code>ModelComponent</code> stands for the file, and each mesh in the
+file becomes a child entity with a <code>MeshPartComponent</code> and its own material. A house of 60 meshes makes 61 entities. That
+is why single parts of a model can be selected, moved or given another material in the editor.</p>
+
+<h3 id="tree">The tree</h3>
+<p>Parent and children are a component as well:</p>
+<pre data-source="src/Scene/Components.h">struct HierarchyComponent
+{
+	EntityID Parent = NoEntity;
+	std::vector&lt;EntityID&gt; Children;
+};</pre>
+<p>Each connection is stored twice, from both sides, so that walking up and walking down are both quick. The danger is that the two
+sides disagree. So nothing outside of <code>Scene</code> writes them; <code>SetParent</code> changes both, and it refuses one
+request: to hang an entity under itself or under one of its own descendants. Such a circle would make the walk up to the root
+endless.</p>
+<p>Normally an entity keeps its place in the world when it gets a new parent, and its own numbers change instead. A box at height
+5 that becomes the child of a table at height 1 gets the height 4. In matrices: the new local transform is the inverse of the parent's
+world transform, times the box's world transform.</p>
+
+<h3 id="file">The scene file</h3>
+<p>A scene is saved as text in YAML, a format of nested keys and values that people can read. This is an example of one entity, shortened:</p>
+<pre>  - ID: 9211043658172204417
+    Name: Corridor Lamp
+    Parent: 0
+    Transform:
+      Translation: [4, 2.8, -1.5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.85, 0.6]
+      Intensity: 20
+      Range: 8
+      CastShadows: true</pre>
+<p>Text is larger and slower to read than binary, but a change of a lamp's color shows up in Git as a change of one line. The heavy data
+isn't in it anyway: a model is named by its file, a material by its ID.</p>
+<p>Entities are written parents first. When a child is read, its parent already exists, and one pass over the file is enough:</p>
+<pre data-source="src/Scene/SceneSerializer.cpp">const EntityID id = node["ID"].as&lt;uint64_t&gt;(NoEntity);
+const EntityID parent = node["Parent"].as&lt;uint64_t&gt;(NoEntity);
+const EntityID entity = scene.CreateEntity(node["Name"].as&lt;std::string&gt;("Entity"), parent, id);
+ReadComponents(node, scene, entity, materialRefs);</pre>
+<p>The values in parentheses are defaults: what to take when the file doesn't have the key. This small habit keeps old scenes
+readable. A light saved before a new setting existed simply gets the setting's default. The file has a version number too, but
+so far it has always been 1, and nothing reads it.</p>
+<p>The serializer only creates entities and fills in numbers and names. <code>SceneLoader</code> then loads the models and
+materials they mention. Keeping the two apart means a scene can be read, checked or changed by code that has no GPU at hand.</p>
+
+<h3 id="play">Play: a copy of the scene</h3>
+<p>When Play is pressed, doors open, guards fall, coins vanish. At Stop the level must be as it was. So the editor copies the
+scene first:</p>
+<pre data-source="src/Editor/EditorPlayMode.cpp">s_EditedScene.CopyFrom(s_Scene);
+s_EditedRenderSettings = s_RenderSettings;
+s_EditedSceneText = SerializeScene();</pre>
+<p>The game then runs in <code>s_Scene</code>, the scene all the editor's panels already show, and the copy waits. The other way round
+(the game runs in the copy) would give the same result, but every panel would have to learn that there are two scenes.</p>
+<p>How do you copy a table when you don't know its columns? The engine keeps a list of all component types, and C++ templates turn
+the list into a loop that runs once for each <i>type</i>:</p>
+<pre data-source="src/Scene/Scene.cpp">SceneComponents::ForEach([&amp;](auto type)
+{
+	using T = typename decltype(type)::Type;
+	auto view = other.m_Registry.view&lt;const IDComponent, const T&gt;();
+	for (entt::entity entity : view)
+	{
+		m_Registry.emplace&lt;T&gt;(Handle(view.template get&lt;const IDComponent&gt;(entity).ID), view.template get&lt;const T&gt;(entity));
+	}
+});</pre>
+<p>The copies keep the IDs of the originals. Whatever was selected in the editor before Play is still selected after it, because the
+selection is an ID. The models are not loaded again: a <code>ModelComponent</code> holds a counted reference, and copying it
+only raises the count. That makes Play start quickly, and it leaves one trap, described below.</p>
+<p>The third line of the first excerpt is a safety net. The scene is also written as text, in memory, and when the game stops, the scene that
+came back is written again and compared. If one character differs, the log names the line, the entity and the component.</p>
+
+<h3 id="prefabs">Prefabs</h3>
+<p>A coin in our sample game is a root entity with a collision sphere, a tag and a script, and a child with the model. The file
+<code>Coin.mprefab</code> holds these two entities, written exactly as a scene file writes them, but with the IDs 1 and 2. Placing
+the coin reads the file and gives each entity a new random ID.</p>
+<p>That raises a question. Suppose the coin's script has a field that points at the child, entity 2. In the scene, the child is now
+9211043658172204417. The engine keeps a table from old IDs to new ones while it reads, and afterwards replaces
+each reference it finds in the table:</p>
+<pre data-source="src/Scene/Scene.cpp">auto remap = [&amp;](EntityID&amp; reference)
+{
+	if (auto it = to.find(reference); it != to.end())
+	{
+		reference = it-&gt;second;
+	}
+};</pre>
+<p>A reference that isn't in the table points outside the copied part, and stays. If a lamp that points at its switch
+is duplicated without the switch, both lamps point at the same switch.</p>
+
+<h3 id="hashes">What changed: two hashes</h3>
+<p>Twelve coins are placed. Then somebody edits the prefab, and somebody else has made one of the twelve coins larger. Which coins
+should follow the prefab?</p>
+<p>The engine answers with two numbers in the root of each placed copy (each <b>instance</b>). A <b>hash</b> is a number computed from
+data, here 64 bits from the text of the prefab. The same text always gives the same number, and different texts almost surely give different
+ones.</p>
+<pre data-source="src/Scene/Components.h">struct PrefabComponent
+{
+	std::string File;            // absolute here; in the scene file an asset reference (AssetReference)
+	uint64_t PrefabHash = 0;     // the prefab file's content when the instance last matched it
+	uint64_t InstanceHash = 0;   // the instance's own content then (Prefab::GetInstanceHash)</pre>
+<p>Both are taken at a moment when file and instance agree. Later they are computed again and compared:</p>
+<div class="table"><table>
+  <tr><th></th><th>The instance is as it was</th><th>The instance changed</th></tr>
+  <tr><th>The file is as it was</th><td>in sync</td><td>changed here: <i>Apply</i> writes it to the prefab, <i>Revert</i> undoes it</td></tr>
+  <tr><th>The file changed</th><td>takes the new prefab by itself</td><td>left alone; a person decides</td></tr>
+</table></div>
+<p>The cell at the lower right matters most: work done by hand is never overwritten without being asked. In a test with the
+twelve pickups of the sample game, one of them changed by hand, a change of the prefab updated 11 and kept 1.</p>
+<p>To hash an instance, the engine writes it as if it were a prefab file, with the IDs numbered from 1 and the root's name, place and rotation left
+out. Those three belong to the instance; otherwise every coin would count as changed because it lies somewhere else. The
+root's scale is not among them. There is a consequence for building prefabs: the coin's model has to stand upright, so it is turned by 90
+degrees, but this rotation can't be on the root, which has none of its own to give. This is why the model is a child.</p>
+<p>The function is FNV-1a, a few lines of code: for each byte, combine it into the number with XOR, then multiply by a fixed prime.
+It is quick and good enough to notice an accidental change. It gives no protection against someone who wants to produce two texts with
+the same hash.</p>
+
+<h3 id="lifetime">Appearing and disappearing in a running game</h3>
+<p>A script can place a prefab at any time, and it exists as soon as the call returns: the entities are made, then the physics, the navigation, the
+sound, the animation and the scripts are each told about them. Destroying is different. It is put into a queue and done at the end of the frame:</p>
+<pre data-source="src/Scripting/ScriptBindings.cpp">for (EntityID entity : queue)
+{
+	context.Scene-&gt;DestroyEntity(entity); // a child destroyed with its parent first is gone already: nothing happens
+}</pre>
+<p>If a coin removed itself in the middle of the loop that goes over all scripts, the loop would continue on data that is gone. There is
+a second reason: the GPU may still be drawing the coin's model for the last frame (chapter 10), so the engine waits for it before a model goes.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>This chapter has no graphics API in it, but the same questions come up in every engine.</p>
+<div class="table"><table>
+  <tr><th></th><th>A thing in the world</th><th>A reusable thing</th><th>One instance differs</th></tr>
+  <tr><th>Ours</th><td>an ID with components</td><td>a prefab file</td><td>the whole instance counts as changed</td></tr>
+  <tr><th>Unity</th><td>a GameObject with components</td><td>a prefab asset</td><td>single settings are <i>overrides</i>; the rest still follows the prefab</td></tr>
+  <tr><th>Godot</th><td>a node in a tree</td><td>any saved scene can be placed in another</td><td>a changed property overrides the one from the saved scene</td></tr>
+</table></div>
+<p>Our way is the coarsest of the three: change the volume of one coin's sound and that coin no longer follows any change of the
+prefab, not even one of its color. Following field by field needs a record of each changed field. It is planned as a later step.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Asking every entity, again and again</b>
+<p>Outpost's base has about 3600 entities. Once a frame the renderer walked through all of them to find the models, then again for the point lights, and
+again for the spot lights. The game's UI looked for its canvases in the same way, twice a frame, and there are only a few of them. Each step
+of such a walk is a search in the map from ID to entity. No single walk looked slow. Now one walk finds the models and the
+lights together, and the UI asks the column of canvases, which has no other entities in it. Even the small question "does it exist, and does it have
+this component?" had searched the map twice; one search answers both:</p>
+<pre data-source="src/Scene/Scene.h">bool Has(EntityID id) const { const entt::entity entity = Handle(id); return entity != entt::null &amp;&amp; m_Registry.all_of&lt;T&gt;(entity); }</pre>
+<p>Together with other savings of the same kind, the CPU's part of drawing a frame went from 4.1 to 2.6 ms on Vulkan, and Outpost from
+171 to 263 frames per second (measured in the player, Medium quality, 2560 × 1369, an RTX 3070 Ti, without VSync; from the RHI plan, W3.2).</p></div>
+<div class="box warn"><b>A component missing from the list</b>
+<p>The copy for Play knows only the types in <code>SceneComponents</code>. When routes for guards were added, their component was
+forgotten there. Everything worked until Stop: then the routes in the edited scene were empty. The compiler can't notice a missing entry in
+a list. The comparison of the two texts did, and since then it also names the entity and the component.</p></div>
+<div class="box warn"><b>The same ID, but not the same thing</b>
+<p>Loading a scene a second time in one run gives its entities the same IDs again. Our shooter kept a list of its doors in the scripts.
+After going back to the main menu and into the level again, the list still had the old door scripts. "Does the entity
+exist?" was answered with yes, because the new door has the old door's ID, and the new door was not added. The prompt changed from
+"Open" to "Close" while the door stayed shut. An ID says which entity is meant, not which life of it. Scripts now ask
+<code>IsAlive</code>, which is false for a script that was destroyed.</p></div>
+<div class="box warn"><b>What the copy shares</b>
+<p>The models are shared by the edited and the running scene, and each mesh in them has a matrix that the game writes when a part
+moves. Copying the components back is therefore not enough. The editor also keeps the matrices of all meshes at Play and puts them back at Stop.
+Whenever a copy contains a pointer, ask who else writes to its target.</p></div>
+<div class="box warn"><b>Placing a prefab costs time</b>
+<p>In the sample game each collected coin threw out five sparkles, each a prefab. In a debug build, at that time, each took 61 to 66
+milliseconds, because its model was loaded from the file again: a pause of 0.3 seconds. The game now places its sparkles once, hides them,
+and uses them again and again (a <b>pool</b>). Since then the geometry of a file is also shared by its models, but the advice stays: in a busy
+moment, use again what is there.</p></div>
+<div class="box warn"><b>Entities matched by their order</b>
+<p>Revert gives the new entities the IDs of the old ones, so that references from outside still work. It pairs them by position: the first with the
+first, the second with the second. If the changed prefab has a new child in the middle, all later ones get the ID of their
+neighbor, and a reference from outside to one of them points at the wrong part. New children are safest at the end.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: why the scene was rebuilt around entities and components.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A shelf stands at x = 10 without rotation, its scale is 2. A vase is its child with the translation x = 3. Where is the vase in the world? The vase
+    becomes a root and keeps its place: what is its translation now, and what else changes?</li>
+  <li>Ten instances of a prefab are in a scene. You move three of them, rename one, and scale two others. Then you
+    change the prefab. How many follow it?</li>
+  <li>You write a new component, <code>FollowComponent</code>, with one member: <code>EntityID Target</code>. Name three places in the engine
+    besides the struct that need to know about it.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>At x = 10 + 2 × 3 = 16. As a root its translation is 16, and its scale is multiplied by 2, or it would shrink to half its size.</li>
+  <li>Eight. The place and the name belong to the instance. The scale doesn't, so two count as changed and are kept.</li>
+  <li>The list <code>SceneComponents</code> (or Play and prefabs lose it), the scene serializer (writing and reading it), and
+    <code>RemapEntityReferences</code> (or the target in a placed prefab points at an ID from the file). A system that makes something follow
+    would be the fourth.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://gameprogrammingpatterns.com/component.html">Component</a>, from <i>Game Programming Patterns</i> (Robert Nystrom): from one large class to components, step by step, up to the entity that is only an ID.</li>
+  <li><a href="https://github.com/skypjack/entt/blob/master/docs/md/entity.md">EnTT: entity component system</a> (Michele Caini): the library's own description, with its storage and the versions inside its entity names.</li>
+  <li><a href="https://yaml.org/spec/1.2.2/">YAML Ain't Markup Language, Version 1.2.2</a>: the format of the scene files.</li>
+  <li><a href="https://www.rfc-editor.org/rfc/rfc9923.html">RFC 9923: The FNV Non-Cryptographic Hash Algorithm</a> (IETF): FNV-1a, its constants, and what it isn't made for.</li>
+  <li><a href="https://docs.unity3d.com/6000.0/Documentation/Manual/prefabs-introduction.html">Introduction to prefabs</a> (Unity): instances, overrides and variants.</li>
+  <li><a href="https://docs.godotengine.org/en/stable/getting_started/step_by_step/instancing.html">Creating instances</a> (Godot): scenes placed in scenes.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

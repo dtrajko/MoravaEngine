@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>21. Terrain and foliage</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 21</div>
+<h1>Terrain and foliage</h1>
+<p class="lede">A square kilometer of ground and thousands of trees, made from a few numbers and drawn with a few triangles.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A chair is modeled by hand. A landscape is too large for that. A terrain of 1024 × 1024 meters with a point every meter has 1,050,625 points and
+2,097,152 triangles, and a forest on it needs thousands of trees, each with a place, a size and a direction. Three questions follow:</p>
+<ol>
+  <li>Where does the shape come from, if nobody models it?</li>
+  <li>How is it drawn? Most of those triangles are far away and smaller than a pixel.</li>
+  <li>How do thousands of trees get onto it, without standing on the road?</li>
+</ol>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p><b>The ground is a grid of heights.</b> A terrain seen from above is a flat square. If every point has just one height, one number per
+point describes the ground. Such a grid is a <b>height field</b>. With 4 bytes per number, the terrain above takes 4.2 MB. The price: no
+caves and no overhanging cliffs, because a point can't have two heights. (Those are placed as ordinary models.)</p>
+<p><b>Detail only where it shows.</b> Cut the square into chunks and draw each chunk with as few of its heights as the eye allows.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-label="A side view of two chunks. The left one is near and uses every height. The right one is far and uses every fourth height, so its line strays from the true ground. Where they meet a gap opens, and a skirt hanging from the edge hides it">
+  <path class="arrow" d="M30 150 L75 128 L120 118 L165 96 L210 100 L255 122 L300 116 L345 134 L380 128"/>
+  <path class="arrow" stroke-dasharray="3 4" d="M380 128 L425 96 L470 78 L515 88 L560 118 L605 134 L650 126 L695 104 L740 112"/>
+  <path d="M380 142 L560 118 L740 112" fill="none" stroke="currentColor" stroke-width="2.5"/>
+  <circle class="node" cx="30" cy="150" r="4"/><circle class="node" cx="75" cy="128" r="4"/><circle class="node" cx="120" cy="118" r="4"/>
+  <circle class="node" cx="165" cy="96" r="4"/><circle class="node" cx="210" cy="100" r="4"/><circle class="node" cx="255" cy="122" r="4"/>
+  <circle class="node" cx="300" cy="116" r="4"/><circle class="node" cx="345" cy="134" r="4"/><circle class="node" cx="380" cy="128" r="4"/>
+  <circle class="gpu" cx="380" cy="142" r="4"/><circle class="gpu" cx="560" cy="118" r="4"/><circle class="gpu" cx="740" cy="112" r="4"/>
+  <rect class="gpu" x="372" y="146" width="16" height="50" rx="2"/>
+  <path class="arrow" d="M470 80 V126"/>
+  <path class="head" d="M470 78 l-4 8 h8z M470 130 l-4 -8 h8z"/>
+  <text class="small" x="470" y="154" text-anchor="middle">error: the most it strays</text>
+  <text class="title" x="190" y="60" text-anchor="middle">near: every height</text>
+  <text class="title" x="600" y="60" text-anchor="middle">far: every 4th height</text>
+  <text class="small" x="380" y="216" text-anchor="middle">the skirt hides the gap</text>
+  <text class="small" x="740" y="146" text-anchor="end">dashed: the true ground</text>
+</svg>
+</div>
+<figcaption>Two neighboring chunks from the side. The far one draws fewer triangles; its largest distance from the true ground is its error.</figcaption>
+</figure>
+<p><b>Rules instead of placing.</b> A tree isn't placed by hand. A rule says "20 per hectare, not on steep ground, not within 4 meters of a
+road", and random numbers do the rest.</p>
+<p>Both the ground and the trees come out of a few settings plus one number, the <b>seed</b>, with which the random numbers start. The same seed
+gives the same landscape, so a scene file stores the settings, not the million heights.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="noise">Hills from noise</h3>
+<p>Plain random heights would look like a bed of nails. What is needed is randomness that changes smoothly: <b>Perlin noise</b>. It puts a
+random slope at each corner of a coarse grid and blends between them. One layer gives round, equal hills. Real landscapes have
+large hills with smaller ones on them, and bumps on those. So several layers (<b>octaves</b>) are added, each with half the hill size of the one before and a smaller height. Without
+the parts that shape ridges and turn each layer a little, the loop comes down to this:</p>
+<pre data-source="src/World/Terrain.cpp">for (uint32_t o = 0; o &lt; Octaves; o++)
+{
+	const float n = Noise-&gt;Sample(px * frequency + Offsets[o].x, pz * frequency + Offsets[o].y);
+	const float round = n * 0.5f + 0.5f;
+...
+	total += amplitude;
+	amplitude *= Roughness;
+	frequency *= 2.0f;</pre>
+<p>With the default settings the first hills are 450 m wide, and the sixth octave's bumps 14 m. <code>Roughness</code> is 0.45, so each octave
+has 45% of the previous one's height.</p>
+<p>A few steps then turn noise into a place for a game: a power curve widens the valleys, a rim of hills around the edges
+hides the end of the world, and a flat circle gives the player a start.</p>
+<p>"The same seed, the same landscape" must also hold on another computer. C++'s <code>std::shuffle</code> may give a different order with each
+compiler, so the engine shuffles with its own random numbers, a few lines called SplitMix64:</p>
+<pre data-source="src/World/Terrain.cpp">uint64_t NextRandom(uint64_t&amp; state)
+{
+	uint64_t z = (state += 0x9E3779B97F4A7C15ull);
+	z = (z ^ (z &gt;&gt; 30)) * 0xBF58476D1CE4E5B9ull;
+	z = (z ^ (z &gt;&gt; 27)) * 0x94D049BB133111EBull;
+	return z ^ (z &gt;&gt; 31);
+}</pre>
+<p>When a landscape has to have an exact shape, the heights come from a file instead, with 16 bits per point. Outpost's valley is made this way, by a script
+(chapter 40).</p>
+
+<h3 id="chunks">Chunks and their levels</h3>
+<p>The grid is cut into chunks of 64 × 64 cells. Each chunk is an ordinary mesh with a bounding box, so chunks behind the camera are skipped like any
+other mesh (chapter 23). For each chunk the engine prepares up to seven <b>levels of detail</b>: level 0 uses every height, level 1 every second, and so on to level 6,
+which uses every 64th: the whole chunk as two triangles.</p>
+<p>A coarser level needs no vertices of its own. Its triangles use a part of the vertices that are already there, so a level is only another
+list of indices (chapter 15).</p>
+<p>For each level the engine also computes the <b>error</b>: how far, at the worst point, its triangles are above or below the true height. This one
+number makes the choice while drawing simple:</p>
+<pre data-source="src/World/Terrain.cpp">const float allowed = tolerance * std::max(distance, 1.0f) / 100.0f;
+uint32_t level = 0;
+for (uint32_t l = 1; l &lt; LevelCount; l++)
+{
+	if (chunk.Error[l] &lt;= allowed)
+	{
+		level = l;
+	}
+}
+return level;</pre>
+<p>The default tolerance is 1 meter per 100 meters of distance. Why does it grow with the distance? Because a meter gets smaller on the screen at the
+same rate. In a picture 1440 pixels high, with a field of view of 45 degrees, an error of 1 m at 100 m covers 17 pixels, and so does 4 m at 400 m. The mistake looks equally large
+everywhere, and that is the best use of the triangles.</p>
+<p>Note what the rule doesn't say: "near chunks are fine, far chunks are coarse". A flat field has an error of zero at every level, so it is two
+triangles even under the player's feet.</p>
+<p>On the racing game's test track this took the frame from 1.51 million triangles to 31,500, and the average from 101 to 205 frames per second
+(RTX 3070 Ti, medium quality; from the engine's guide).</p>
+
+<h3 id="skirts">Skirts</h3>
+<p>Where a fine chunk meets a coarse one, their edges don't match, and the sky shines through the gaps. There are clever ways to sew such edges
+together. The engine uses a plain one: from each edge of a chunk a strip hangs straight down, like the skirt of a
+tablecloth. Whoever looks through a gap sees more ground.</p>
+<pre data-source="src/World/Terrain.cpp">const float depth = std::max(maxY - minY, 1.0f) + 1.0f;</pre>
+<p>The strip is as long as the chunk is high, plus a meter, so no neighbor can reach below it.</p>
+
+<h3 id="budget">A budget of vertices</h3>
+<p>A second setting limits the whole terrain: "at most 30,000 vertices". Every chunk starts with its coarsest level. Then the chunk with the largest
+error gets the next finer one, again and again, until the budget is spent. A <b>priority queue</b>, a list that always hands out its
+largest entry first, makes that a short loop:</p>
+<pre data-source="src/World/Terrain.cpp">std::priority_queue&lt;std::pair&lt;float, size_t&gt;&gt; worst; // (error, chunk): the largest first</pre>
+<p>The steep hills get the vertices and the meadows give them up, without anyone deciding it.</p>
+
+<h3 id="physics">What the car drives on</h3>
+<p>Physics gets all the heights, always (chapter 30). The wheels must not fall through the ground just because the camera is far away. One detail connects the
+two worlds: a square of four heights can be cut into two triangles along either diagonal, and the middle then lies at a different height. Physics, the drawn
+mesh and the function that asks for the height at a point all cut from the same corner.</p>
+
+<h3 id="look">Sand, grass and rock</h3>
+<p>One texture over a kilometer would be a blur, and nobody wants to paint it. The fragment shader chooses the ground from the shape:
+sand below a height, rock on steep slopes and high peaks, grass everywhere else.</p>
+<pre data-source="Resources/Shaders/Include/TerrainMaterial.glslh">float slope = 1.0 - normal.y;
+float rock = smoothstep(u_Terrain.RockSlopeStart, u_Terrain.RockSlopeEnd, slope + jitter * 0.04);
+rock = max(rock, smoothstep(u_Terrain.RockHeight - 4.0, u_Terrain.RockHeight + 4.0, worldPosition.y + jitter * 8.0));
+float sand = 1.0 - smoothstep(u_Terrain.SandHeight - 1.0, u_Terrain.SandHeight + 1.0, worldPosition.y + jitter * 2.0);
+t_Weights = vec3((1.0 - rock) * sand, (1.0 - rock) * (1.0 - sand), rock);</pre>
+<p><code>normal.y</code> is 1 on flat ground and 0 on a vertical wall. <code>smoothstep</code> goes softly from 0 to 1, and <code>jitter</code>, a little
+noise, breaks up the border, which would otherwise run along the hill like a line on a map. The three weights always add up to 1.</p>
+<p>The textures repeat every few meters, with x and z as texture coordinates, as if they were projected from straight above. On a cliff this fails: from above
+a cliff is a thin line, and its few pixels are stretched into streaks. So rock is projected <b>three times</b>, along each axis, and mixed
+by the direction the surface faces. This is <b>triplanar mapping</b>:</p>
+<pre data-source="Resources/Shaders/Include/TerrainMaterial.glslh">return texture(u_RockAlbedo, p.zy).rgb * w.x + texture(u_RockAlbedo, p.xz).rgb * w.y + texture(u_RockAlbedo, p.xy).rgb * w.z;</pre>
+<p>Three lookups instead of one, so only the rock gets them.</p>
+
+<h3 id="haze">The far edge</h3>
+<p>Even with a rim, from high above the terrain ends in a visible line. A <b>haze</b> hides it: the farther a surface, the more of the sky's own color, taken from the environment map in the same direction, covers
+it. With a density of 0.001 per meter, 63% of a surface 1 km away is covered.</p>
+
+<h3 id="scatter">Scattering trees</h3>
+<p>If each tree got a random place on the whole map, some places would be crowded and others empty. The engine gives each tree a <b>square of its
+own</b> and a random place inside it. At 20 trees per hectare (10,000 m²) a square has 500 m², so its side is 22.4 m.</p>
+<pre data-source="src/World/Foliage.cpp">const float x = -half + (ix + random.Next()) * step;
+const float z = -half + (iz + random.Next()) * step;
+const float yaw = random.Next() * glm::two_pi&lt;float&gt;();
+const float scale = species.MinScale + (species.MaxScale - species.MinScale) * random.Next();</pre>
+<p>Then the rules may throw the tree out again: the slope is too steep, the height is wrong, or something is in the way. For the last one the engine asks physics
+whether an upright capsule 100 m high touches a collider. That keeps trees off a road, off its walls, and also from under a bridge, and the foliage code doesn't
+have to know what a road is.</p>
+<p>The random numbers of a square come from the seed, the species and the square's position, not from the order of the loop. So a tree stays where it is when
+another species is added.</p>
+
+<h3 id="instances">One draw for many trees</h3>
+<p>Drawing 5,000 trees with 5,000 draw calls would be slow because of the calls, not because of the triangles. With <b>instancing</b> (chapter 23), one call draws a mesh many
+times. Each copy's matrix comes from a second vertex buffer that moves on once per copy instead of once per vertex. The matrices are sorted
+by cells of 64 × 64 m; cells out of view or beyond 600 m are left out. The racing circuit has 5,368 trees and bushes this way: 344 KB of matrices.</p>
+
+<h3 id="impostors">Impostors: trees that are pictures</h3>
+<p>A tree 200 m away covers a few dozen pixels. An <b>impostor</b> replaces it by a flat card with a picture of the tree. A single picture would
+be wrong from the side, so a script renders each tree beforehand from 16 directions and stores the pictures in one texture, 4 × 4. A second texture
+holds the normals, so that the card is lit like a tree and not like a board.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 240" role="img" aria-label="Left: a tree seen from above with 16 directions around it, and the camera nearest to direction 3. Right: the texture with 4 by 4 pictures, where picture 3 is chosen and put on a card that faces the camera">
+  <circle class="arrow" cx="130" cy="120" r="80"/>
+  <circle class="gpu" cx="130" cy="120" r="22"/>
+  <text class="small" x="130" y="124" text-anchor="middle">tree</text>
+  <g class="arrow"><path d="M130 192 V208 M157.600 186.500 L163.700 201.300 M180.900 170.900 L192.200 182.200 M196.500 147.600 L211.300 153.700 M202 120 H218 M196.500 92.400 L211.300 86.300 M180.900 69.100 L192.200 57.800 M157.600 53.500 L163.700 38.700 M130 48 V32 M102.400 53.500 L96.300 38.700 M79.100 69.100 L67.800 57.800 M63.500 92.400 L48.700 86.300 M58 120 H42 M63.500 147.600 L48.700 153.700 M79.100 170.900 L67.800 182.200 M102.400 186.500 L96.300 201.300"/></g>
+  <text class="small" x="130" y="224" text-anchor="middle">0</text>
+  <text class="small" x="171" y="216" text-anchor="middle">1</text>
+  <text class="small" x="203" y="195" text-anchor="middle">2</text>
+  <text class="title" x="217" y="174" text-anchor="middle">3</text>
+  <circle class="node" cx="290" cy="178" r="10"/>
+  <text class="title" x="290" y="206" text-anchor="middle">camera</text>
+  <path class="arrow" d="M280 175 L158 133"/>
+  <path class="head" d="M151 130 l10 -1 l-3 9z"/>
+  <rect class="node" x="380" y="40" width="160" height="160"/>
+  <path class="arrow" d="M420 40 V200 M460 40 V200 M500 40 V200 M380 80 H540 M380 120 H540 M380 160 H540"/>
+  <rect class="gpu" x="500" y="40" width="40" height="40"/>
+  <text class="small" x="400" y="65" text-anchor="middle">0</text><text class="small" x="440" y="65" text-anchor="middle">1</text>
+  <text class="small" x="480" y="65" text-anchor="middle">2</text><text class="title" x="520" y="65" text-anchor="middle">3</text>
+  <text class="small" x="400" y="105" text-anchor="middle">4</text><text class="small" x="520" y="185" text-anchor="middle">15</text>
+  <text class="small" x="460" y="222" text-anchor="middle">16 pictures in one texture</text>
+  <path class="arrow" d="M540 60 H626"/>
+  <path class="head" d="M634 60 l-9 -5 v10z"/>
+  <rect class="gpu" x="636" y="30" width="90" height="120" rx="2"/>
+  <text class="title" x="681" y="86" text-anchor="middle">card</text>
+  <text class="small" x="681" y="104" text-anchor="middle">2 triangles</text>
+  <text class="small" x="681" y="172" text-anchor="middle">turned to the camera</text>
+</svg>
+</div>
+<figcaption>Seen from above, the camera is nearest to direction 3, so the card shows picture 3.</figcaption>
+</figure>
+<p>The vertex shader does this for each card: it turns the card around its vertical axis toward the camera, and it moves the texture
+coordinates to the right picture:</p>
+<pre data-source="Resources/Shaders/Include/MeshInstance.glslh">float angle = atan(dot(toCamera, axisX), dot(toCamera, axisZ));
+int view = int(round(angle * (16.0 / 6.28318531))) &amp; 15;
+return texCoord + vec2(float(view &amp; 3), float(view &gt;&gt; 2)) * 0.25;</pre>
+<p>The switch from tree to card must not pop. Over a stretch of 15 m both are drawn, and they <b>share the pixels</b>. A fixed 4 × 4 pattern
+gives each pixel a threshold. At 30% of the way the card takes the pixels with a threshold below 0.3 and the tree takes the others. No blending
+is needed, so the depth stays exact, and the temporal antialiasing (chapter 26) smooths the pattern.</p>
+<pre data-source="Resources/Shaders/Include/GBufferPrepass_Fragment.glslh">float threshold = (bayer[pixel.y * 4 + pixel.x] + 0.5) / 16.0;
+bool kept = fade &lt;= 1.0 ? threshold &lt; fade : threshold &gt;= fade - 1.0;</pre>
+
+<h3 id="see">See it yourself</h3>
+<p>The editor's <i>Renderer Stats</i> panel has a view for each idea of this chapter: <b>Show Terrain LOD</b> tints the chunks by level (green: every height, gray: two triangles),
+<b>Show Foliage Cells</b> draws the cells' boxes, and <b>Show Impostors</b> colors the cards magenta. Each part can also be switched off, to compare the frame times.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Terrain is ordinary meshes, so nothing here depends on an API. The one special feature is a vertex buffer that advances per copy:</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td><code>VK_VERTEX_INPUT_RATE_INSTANCE</code></td></tr>
+  <tr><th>DirectX 12</th><td><code>D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA</code></td></tr>
+  <tr><th>Metal</th><td><code>MTLVertexStepFunction.perInstance</code></td></tr>
+  <tr><th>WebGPU</th><td><code>stepMode: "instance"</code></td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU are used by this engine's renderer. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The ground comes up through the road</b>
+<p>The racing track lies on a terrain that was lowered under it. In physics everything was right. But a coarse level of detail cuts corners, and its large
+triangles can rise above the true ground, through the asphalt. The engine now keeps a ceiling under a road, and a level whose triangles go above it is never drawn there.</p></div>
+<div class="box warn"><b>Trees in the air</b>
+<p>The same effect the other way round: the trees stand on the true heights, and near the circuit a coarse level lay up to 4.2 m below them. The answer has two parts: a
+limit for how far the drawn ground may sink near the track, 1.5 m there, and trees that are sunk 1.6 m into the ground.</p></div>
+<div class="box warn"><b>Scanned trees</b>
+<p>The first trees were scans with every leaf modeled, 0.7 to 1.9 million triangles each. Reduced to about 1,100 triangles, with leaves as pictures with holes, the circuit ran at
+138 frames per second; with simple trees of 50 to 400 solid triangles, 166; without any trees, 210. The pictures with holes also got thin in the
+distance, because their small mip levels average the holes in.</p></div>
+<div class="box warn"><b>An optimization that didn't pay</b>
+<p>At the circuit's start line, impostors cut the picture from 628,000 to 208,000 triangles. The frame rate stayed at 157: the frame was waiting for the CPU, and
+the trees were cheap already. A first version, which turned the cards on the CPU, was even slower. The feature stayed for larger forests; the lesson is to measure what
+the frame is waiting for first (chapter 41).</p></div>
+<div class="box warn"><b>Rays see only grass</b>
+<p>The mix of sand, grass and rock happens in the terrain's own shader. Ray tracing and the light probes look a surface up in the material list, which has one material
+per mesh, so they see the whole terrain as grass. And they don't see the scattered trees at all.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first drive over a landscape that came from a single number.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A terrain is 2048 m wide with a height every 4 m. How many heights does it have, and how many chunks of 64 × 64 cells?</li>
+  <li>A chunk's errors are 0, 0.2, 0.7, 1.9, 4, 9 and 15 m for levels 0 to 6. The tolerance is 1. Which level is drawn at 50 m, and which at 500 m? How many triangles is that?</li>
+  <li>A species has 100 plants per hectare. How large is each plant's square?</li>
+  <li>Select a terrain in the editor, turn on <i>Show Terrain LOD</i>, and fly away from a hill. Then change the seed. Why does a plain stay gray even near the camera?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>2048 / 4 + 1 = 513 along each side, 263,169 in all. A chunk is 256 m wide, so 8 × 8 = 64 chunks.</li>
+  <li>At 50 m 0.5 m is allowed: level 1, with 32 × 32 × 2 = 2,048 triangles. At 500 m 5 m are allowed: level 4, with 4 × 4 × 2 = 32.</li>
+  <li>10,000 / 100 = 100 m², so 10 × 10 m.</li>
+  <li>Its error is zero at every level, so the coarsest is good enough at any distance.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://mrl.cs.nyu.edu/~perlin/paper445.pdf">Improving Noise</a> (Ken Perlin, 2002): the noise function, with the smoother blend the engine uses.</li>
+  <li><a href="https://prng.di.unimi.it/splitmix64.c">splitmix64.c</a> (Sebastiano Vigna, 2015): the random numbers.</li>
+  <li><a href="http://tulrich.com/geekstuff/chunklod.html">Chunked LOD</a> (Thatcher Ulrich): terrain in chunks with levels of detail.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-2-terrain-rendering-using-gpu-based-geometry">Terrain Rendering Using GPU-Based Geometry Clipmaps</a> (GPU Gems 2, chapter 2): another way, with rings of grids around the camera.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-1-generating-complex-procedural-terrains-using-gpu">Generating Complex Procedural Terrains Using the GPU</a> (GPU Gems 3, chapter 1): terrain with caves, and triplanar texturing.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems3/part-iv-image-effects/chapter-21-true-impostors">True Impostors</a> (GPU Gems 3, chapter 21): what impostors are, and a version that traces rays into them.</li>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/class_height_field_shape.html">HeightFieldShape</a> (Jolt Physics): a terrain in the physics library.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/fxvertex.html">Vulkan Specification: Fixed-Function Vertex Processing</a> (Khronos), <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_input_classification">D3D12_INPUT_CLASSIFICATION</a> (Microsoft), <a href="https://developer.apple.com/documentation/metal/mtlvertexstepfunction">MTLVertexStepFunction</a> (Apple), <a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): data per instance.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

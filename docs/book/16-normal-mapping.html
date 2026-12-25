@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16. Normal mapping: normals, tangents, bitangents and the TBN matrix</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 16</div>
+<h1>Normal mapping: normals, tangents, bitangents and the TBN matrix</h1>
+<p class="lede">How a flat triangle gets bumps from an image, and why three vectors per vertex are needed for it.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>How bright a matte surface is depends on the angle between it and the light. The shader measures the angle with the
+<i>normal</i>: a vector of length 1 that stands straight up from the surface. If <code>N</code> is the normal and <code>L</code>
+points towards the light, the light arriving is multiplied by <code>dot(N, L)</code>: 1 when the light comes from straight above, 0
+when it only grazes the surface.</p>
+<p>A brick wall drawn with two triangles has one normal everywhere, so all of it is equally bright, and the joints
+between the bricks look painted on. Real joints catch the light because their edges face another way. Modeling them would take
+thousands of triangles. But the light only reacts to the normal, so it is enough to change the normal, pixel by pixel, and leave the
+triangles flat. An image that holds a normal in each pixel is a <i>normal map</i>.</p>
+<p>That raises a question: in which directions are the image's numbers measured? The same brick image is used on a wall facing east, on
+one facing north, on the floor and on a turning door. "Tilted 37 degrees to the right" means another direction in the world each
+time.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>The map stores its normals relative to the surface it will lie on. This is called <i>tangent space</i>: x points to
+the right in the image, y points up in the image, z points straight out of it. A pixel without a bump is (0, 0, 1). Since most pixels
+are close to that, and 0..1 colors stand for −1..1, normal maps look light blue: (0, 0, 1) is stored as the color
+(0.5, 0.5, 1).</p>
+<p>To use such a normal, the shader must know where the image's right, up and out point <b>in the world</b> at this pixel.
+These are three vectors:</p>
+<ul>
+  <li><b>T</b>, the <i>tangent</i>: the direction along the surface in which the texture coordinate <code>u</code> grows
+    (the image's right);</li>
+  <li><b>B</b>, the <i>bitangent</i> (older code, ours too, says <i>binormal</i>): the direction in which <code>v</code> grows (the
+    image's up);</li>
+  <li><b>N</b>, the surface's own normal.</li>
+</ul>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 290" role="img" aria-label="On the left the normal map with its axes u and v; on the right the same image on a wall, where u became the tangent, v the bitangent, and the normal stands out of the wall">
+  <rect class="node" x="50" y="60" width="170" height="170" rx="4"/>
+  <text class="title" x="135" y="34" text-anchor="middle">In the normal map</text>
+  <path class="arrow" d="M50 230 H232 M50 230 V48"/>
+  <path class="head" d="M240 230 l-9 -5 v10z M50 40 l-5 9 h10z"/>
+  <text x="246" y="234">x, u</text>
+  <text x="58" y="50">y, v</text>
+  <text class="small" x="135" y="140" text-anchor="middle">z points out of</text>
+  <text class="small" x="135" y="156" text-anchor="middle">the image, at you</text>
+  <text class="small" x="135" y="256" text-anchor="middle">a stored normal: (0.6, 0, 0.8)</text>
+  <path class="arrow" d="M290 145 H392"/>
+  <path class="head" d="M400 145 l-9 -5 v10z"/>
+  <text class="title" x="345" y="134" text-anchor="middle">TBN</text>
+  <path class="gpu" d="M470 100 L610 50 V200 L470 250 Z"/>
+  <text class="title" x="560" y="34" text-anchor="middle">On a wall in the world</text>
+  <path class="arrow" d="M540 150 L605 126.8 M540 150 V88 M540 150 L640 190"/>
+  <path class="head" d="M612 124.3 l-10.2 -1.7 l3.4 9.4z M540 80 l-5 9 h10z M647 193 l-6.3 -8.2 l-3.8 9.3z"/>
+  <text x="618" y="122">T</text>
+  <text x="524" y="88">B</text>
+  <text x="654" y="198">N</text>
+  <text class="small" x="560" y="274" text-anchor="middle">the same normal: 0.6 T + 0 B + 0.8 N</text>
+</svg>
+</div>
+<figcaption>The map says how far to go to the right, up and out. T, B and N say where these directions are in the world.</figcaption>
+</figure>
+<p>A stored normal (x, y, z) then means: go x along T, y along B and z along N.</p>
+<pre>world normal = x * T + y * B + z * N          (an example, not the engine's code)</pre>
+<p>That sum is exactly what a 3×3 matrix with the columns T, B and N does when it is multiplied by (x, y, z). This matrix is the
+<i>TBN matrix</i>. It is a change of axes and nothing more: it takes a direction measured on the image and gives the same direction
+measured in the world, where the lights and the camera are.</p>
+
+<h3 id="why-t">Why the normal alone isn't enough</h3>
+<p>N says which way the wall faces. It doesn't say how the image is <b>turned</b> on the wall. Turn the brick image by 90 degrees and N
+stays the same, but a bump that leaned to the right now leans up. Only the texture coordinates know this, and so T and B are computed
+from them.</p>
+
+<h3 id="compute">Where T and B come from</h3>
+<p>Take a triangle with the corners P0, P1 and P2. Going along its first edge changes the position by
+E1 = P1 − P0 and the texture coordinate by (Δu1, Δv1); the second edge E2 = P2 − P0 changes it by (Δu2, Δv2). T is how the position changes per
+unit of u, and B per unit of v, so:</p>
+<pre>E1 = Δu1 * T + Δv1 * B
+E2 = Δu2 * T + Δv2 * B</pre>
+<p>Two equations, two unknown vectors. Solved:</p>
+<pre>d = Δu1 * Δv2 - Δu2 * Δv1
+T = (Δv2 * E1 - Δv1 * E2) / d
+B = (Δu1 * E2 - Δu2 * E1) / d</pre>
+<p>Both are then made one unit long. A vertex shared by several triangles of a smooth surface gets a blend of their tangents, as it gets
+a blend of their normals.</p>
+</section>
+
+<section>
+<h2 id="example">A worked example</h2>
+<p>A wall faces east, +x. Our world has y up. One of its triangles, seen from the east, has these corners:</p>
+<div class="table"><table>
+  <tr><th></th><th>Position</th><th>Texture coordinate (u, v)</th></tr>
+  <tr><td>P0, bottom left</td><td>(0, 0, 0)</td><td>(0, 0)</td></tr>
+  <tr><td>P1, bottom right</td><td>(0, 0, −2)</td><td>(1, 0)</td></tr>
+  <tr><td>P2, above P0</td><td>(0, 1, 0)</td><td>(0, 0.5)</td></tr>
+</table></div>
+<p><b>Step 1: T and B.</b> E1 = (0, 0, −2) with Δu1 = 1, Δv1 = 0. E2 = (0, 1, 0) with Δu2 = 0, Δv2 = 0.5. So
+d = 1 × 0.5 − 0 × 0 = 0.5, and</p>
+<pre>T = (0.5 * (0, 0, -2) - 0 * (0, 1, 0)) / 0.5 = (0, 0, -2)   one unit long: (0, 0, -1)
+B = (1 * (0, 1, 0) - 0 * (0, 0, -2)) / 0.5   = (0, 2, 0)    one unit long: (0, 1, 0)
+N =                                                                        (1, 0, 0)</pre>
+<p>It fits: seen from the east, the image's right is −z, its up is +y, and out of the wall is +x.</p>
+<p><b>Step 2: read the map.</b> A pixel holds red 204 and green 128 of 255. Mapped from 0..1 to −1..1, x = 2 × 204 / 255 − 1 = 0.6 and
+y ≈ 0. The normal has length 1, so z = √(1 − 0.36 − 0) = 0.8. The pixel says: this spot leans to the right.</p>
+<p><b>Step 3: the TBN matrix.</b></p>
+<pre>0.6 * (0, 0, -1) + 0 * (0, 1, 0) + 0.8 * (1, 0, 0) = (0.8, 0, -0.6)</pre>
+<p><b>Step 4: light it.</b> A lamp stands in the direction L = (0.6, 0, −0.8): in front of the wall and to the right.</p>
+<div class="table"><table>
+  <tr><th>Pixel</th><th>Normal in the world</th><th>dot(N, L)</th></tr>
+  <tr><td>flat wall, no map</td><td>(1, 0, 0)</td><td>0.60</td></tr>
+  <tr><td>leaning right (red 204)</td><td>(0.8, 0, −0.6)</td><td>0.48 + 0.48 = 0.96</td></tr>
+  <tr><td>leaning left (red 51)</td><td>(0.8, 0, 0.6)</td><td>0.48 − 0.48 = 0</td></tr>
+</table></div>
+<p>One edge of a bump is nearly fully lit, the other gets nothing from this lamp. That difference is what the eye reads as depth. The triangle is
+still flat.</p>
+<p><b>What if we skip the matrix?</b> Used directly as a world direction, the map's (0.6, 0, 0.8) points along +z, mostly
+<i>along</i> the wall. Its dot(N, L) is 0.36 − 0.64 = −0.28: dark, although it should be the brightest pixel of the three. It would only
+be right on a wall that faces +z with the image upright.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="import">Import: the tangents are computed once</h3>
+<p>Models are read with Assimp, a library for model files. One of its steps computes tangents and bitangents from the positions, normals
+and texture coordinates:</p>
+<pre data-source="src/Assets/ModelImport.cpp">static const uint32_t s_ImportFlags =
+	aiProcess_CalcTangentSpace |        // Create binormals/tangents just in case
+	aiProcess_Triangulate |             // Make sure we're triangles</pre>
+<p>They become part of every vertex:</p>
+<pre data-source="src/Renderer/Resources/ModelVertices.h">struct Vertex
+{
+	glm::vec3 Position;
+	glm::vec3 Normal;
+	glm::vec3 Tangent;
+	glm::vec3 Binormal;
+	glm::vec2 Texcoord;</pre>
+<p>That is 56 bytes, 24 of them for the tangent and the bitangent.</p>
+<p>The terrain isn't imported. It is a grid of heights, and its texture coordinates are the position's x and z in meters. So its
+vectors follow directly from how much the height changes to the next grid points (<code>dx</code>, <code>dz</code>), without any
+triangle equations:</p>
+<pre data-source="src/World/Terrain.cpp">vertex.Normal = glm::normalize(glm::vec3(-dx, 2.0f * spacing, -dz));
+vertex.Tangent = glm::normalize(glm::vec3(2.0f * spacing, dx, 0.0f));
+vertex.Binormal = glm::normalize(glm::vec3(0.0f, dz, 2.0f * spacing));
+vertex.Texcoord = glm::vec2(vertex.Position.x, vertex.Position.z);</pre>
+
+<h3 id="vertex">The vertex shader builds the matrix</h3>
+<p>The three vectors in the vertex are in the model's own space (chapter 13). The model may be turned, so they are turned
+with it:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Static.glslh">Output.WorldNormals = mat3(meshTransform) * mat3(a_Tangent, a_Binormal, a_Normal);</pre>
+<p><code>mat3(a, b, c)</code> makes a matrix from three columns: here T, B and N. <code>mat3(meshTransform)</code> is the transform
+without its translation; a direction doesn't move when the object does. <code>WorldNormals</code> is the TBN matrix, from the image straight
+into the world.</p>
+<p>For characters the bones come in between. Without them, says the comment, the light would be wrong on every part that moves:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Anim.glslh">// The tangent frame moves with the bones too (the normal map would be lit wrong on moving parts otherwise)
+Output.WorldNormals = mat3(skinnedTransform) * mat3(a_Tangent, a_Binormal, a_Normal);</pre>
+<p>The GPU interpolates the nine numbers across the triangle, so each pixel gets its own matrix between those of the three corners.</p>
+
+<h3 id="fragment">The fragment shader uses it</h3>
+<p>First the map's two numbers become a normal:</p>
+<pre data-source="Resources/Shaders/Include/NormalMap.glslh">vec3 DecodeNormalMap(vec2 redGreen)
+{
+	vec2 xy = 2.0 * redGreen - 1.0;
+	return normalize(vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0))));
+}</pre>
+<p>Only red and green are read. When the engine prepares ("cooks") a normal map it compresses it to BC5, a format made for two channels, which takes one byte
+per pixel. Blue would hold z, but z follows from x and y, as in step 2 of the example: the length is 1, and a normal of a map never points
+into the surface, so z is the positive root.</p>
+<p>Then the matrix is used, in one line:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">vec3 MaterialNormal(vec2 texCoord, vec3 vertexNormal, mat3 worldNormals)
+{
+	vec3 normal = normalize(vertexNormal);
+	if (u_MaterialUniforms.NormalTexToggle &gt; 0.5)
+	{
+		normal = DecodeNormalMap(texture(u_NormalTexture, texCoord).rg);
+...
+		normal = normalize(worldNormals * normal);
+	}
+	return normal;
+}</pre>
+<p>The <code>normalize</code> at the end is needed: a blend of three matrices, on a scaled model, doesn't give a vector of length 1. A
+material without a normal map keeps the vertex normal.</p>
+<p>The G-buffer prepass (a pass that stores each pixel's normal and roughness before the lighting) calls the same function, so ambient
+occlusion and reflections use the same bumps as the light. Rays do the same work by hand: a compute shader has no vertex shader before it, so
+<code>RayTracing.glslh</code> blends the three vertices' vectors itself and builds the same matrix.</p>
+
+<h3 id="other-way">World space or tangent space?</h3>
+<p>There is another way to do it: leave the normal as it is, and turn the light's and the camera's directions into tangent space in the
+vertex shader. With one lamp that saves work in the fragment shader. Our shader goes to the world instead. A pixel can be lit by many lamps, by the
+environment map and by light probes, all of which are given in world space, and the prepass must store a normal that means the same for every pixel on the
+screen.</p>
+</section>
+
+<section>
+<h2 id="overlay">See it yourself: the editor's overlays</h2>
+<p>The editor can draw all three vectors on any model. In the Environment panel, open <b>Selection and Overlays</b>, set <b>Vertex
+Vectors</b> to <i>Selected</i> or <i>All</i>, and tick <b>Normals</b>, <b>Tangents</b> and <b>Bitangents</b>.</p>
+<div class="table"><table>
+  <tr><th>Line</th><th>Color</th><th>Stands for</th></tr>
+  <tr><td>Tangent</td><td>red</td><td>tangent space x</td></tr>
+  <tr><td>Bitangent</td><td>green</td><td>tangent space y</td></tr>
+  <tr><td>Normal</td><td>blue</td><td>tangent space z</td></tr>
+</table></div>
+<p>The colors are those of the normal map: red, green and blue hold x, y and z. The lines are darker at the vertex and brighter at the tip. <b>Vector
+Length</b> is in percent of the model's size, 2 % by default, so it suits a cup and a house. <b>Vector Colors: By Direction</b> colors each line by where it points in the
+world.</p>
+<p>What to look for:</p>
+<ul>
+  <li>Red follows the texture's right, green its up. Turn the texture coordinates in a modeling program, import again, and red and green
+    turn; blue stays.</li>
+  <li>On a hard edge a corner shows several blue lines: it is several vertices at one position, each with its own normal (chapter 15).</li>
+  <li>Only blue lines although all three are ticked: the model has no texture coordinates.</li>
+</ul>
+<p>The way the lines are drawn is worth a look too. No lines are made on the CPU. The mesh's vertex buffer is bound as
+<i>per-instance</i> data: the GPU draws one line of two vertices, once for every vertex of the mesh. The first end stays at the vertex, the
+second moves along the vector:</p>
+<pre data-source="Resources/Shaders/EditorVectors.glsl">vec3 worldPosition = (model * vec4(a_Position, 1.0)).xyz;
+if (gl_VertexIndex == 1)
+{
+	worldPosition += direction * u_Model0.w;
+}</pre>
+<p>The overlay shows what is <b>in the vertices</b>. For the finished normal, after the map, use <b>Debug View: Normals</b> in the same
+panel: it shows the prepass's normal of every pixel as a color.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Nothing here depends on the graphics API: tangents are ordinary vertex attributes, and the matrix is ordinary shader arithmetic. What
+differs is the convention of the <b>images</b>. In some normal maps green means up, in others down. People speak of
+"OpenGL" and "DirectX" normal maps, but it depends on the program that made the image, not on the API that draws it. The glTF
+model format settles it: +X right, +Y up, +Z towards the viewer.</p>
+<p>Our engine expects green up as well. Images are loaded with their bottom row first, so <code>v</code> grows upwards in the picture, and B points
+the same way.</p>
+<p>In HLSL, <code>float3x3(T, B, N)</code> fills the <b>rows</b>, while GLSL's <code>mat3(T, B, N)</code> fills the columns. Copied from one language to
+the other, the multiplication has to change its order: <code>mul(normal, TBN)</code> instead of <code>TBN * normal</code>.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A model without texture coordinates</b>
+<p>Then there is no u to follow, and Assimp makes no tangents. The importer leaves T and B at zero, the first two columns of the matrix vanish, and the
+result is always N: the normal map does nothing, without any message. This is why our Blender scripts for the knife, the pickups and the suppressor
+unwrap their meshes although the materials are plain colors: "the engine's importer wants them for its tangents".</p></div>
+<div class="box warn"><b>Green the wrong way round</b>
+<p>Bumps turn into dents, but only in the up-down direction. Under a light from the side the map looks right, so the mistake is easy to
+miss. The engine has no switch for it: the image's green channel has to be inverted in an image editor.</p></div>
+<div class="box warn"><b>Mirrored texture coordinates</b>
+<p>Models often use one half of an image for both halves of a body. On the mirrored half, T × B points <i>into</i> the surface. Code that
+stores only T and computes B = N × T gets B upside down there. glTF therefore stores a fourth number with the tangent, +1 or −1, and
+multiplies B by it. Our vertices hold both vectors, so nothing has to be corrected.</p>
+<p>The material setting <i>Flip Horizontally</i> mirrors the image in the shader, after the tangents were made. There the engine must turn x
+itself:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">if (MaterialFlipsHorizontally())
+{
+	normal.x = -normal.x; // the map is read mirrored: its slopes along u turn the other way
+}</pre></div>
+<div class="box warn"><b>Different scales along the axes</b>
+<p>T and B lie in the surface and may be transformed like positions; a normal may not. Take a slope along (1, 1, 0) with the
+normal (−1, 1, 0). Stretched to twice its size along x, the slope runs along (2, 1, 0). The normal treated the same way becomes (−2, 1, 0), and dot = −4 + 1 = −3: not
+perpendicular any more, wrong by 37 degrees. The correct tool is the <i>inverse transpose</i> of the matrix. It gives (−0.5, 1, 0), and
+dot = −1 + 1 = 0. The overlay does this:</p>
+<pre data-source="Resources/Shaders/EditorVectors.glsl">vec3 direction = vectorIndex == 0 ? transpose(inverse(model3)) * a_Normal : model3 * (vectorIndex == 1 ? a_Tangent : a_Binormal);</pre>
+<p>The mesh shaders use the plain matrix, as shown above. With turning and equal scaling the two agree. On a model stretched along one axis the
+overlay's blue lines are right and the lighting's normals are slightly off.</p></div>
+<div class="box warn"><b>The tool and the engine compute different tangents</b>
+<p>When a detailed model is baked into a normal map, the baking program writes each normal relative to <b>its</b> T and B. If the engine computes
+others, smooth surfaces get faint shading errors at the seams. MikkTSpace is a common recipe for exactly this reason, and glTF recommends it for files
+without tangents. Assimp's step is its own calculation.</p></div>
+<div class="box warn"><b>Smaller versions of the map</b>
+<p>A mipmap level (chapter 7) averages four pixels. The average of (1, 0, 0) and (0, 1, 0) is (0.5, 0.5, 0), only 0.7 long. The engine makes the
+averages unit length again when it cooks a normal map, and a self-test checks it with exactly these two normals:</p>
+<pre data-source="src/Assets/TextureCook.cpp">// A normal map's mip is unit length again: (1, 0, 0) and (0, 1, 0) average to 45 degrees, not to a shorter vector
+const uint8_t normals[8] = { 255, 128, 128, 255, 128, 255, 128, 255 };</pre></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what the overlays for normals, tangents and bitangents were first needed for.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A floor faces +y. The image's right is +x and its up is −z. Write down T, B and N, and turn the map's normal (0.6, 0, 0.8) into
+    the world.</li>
+  <li>The same floor, but the image is turned so that its right is −z. Which direction does the same pixel give now, and which of the three
+    vectors stayed the same?</li>
+  <li>A pixel of a normal map holds red 128, green 230. What is its normal, and which way does it lean?</li>
+  <li>Load a model in the editor, show its three vectors, and scale it by 3 along one axis. Compare the blue lines with the Debug View
+    <i>Normals</i>.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>T = (1, 0, 0), B = (0, 0, −1), N = (0, 1, 0). 0.6 T + 0.8 N = (0.6, 0.8, 0).</li>
+  <li>T = (0, 0, −1), so the normal is (0, 0.8, −0.6). N stayed the same: it can't tell the two floors apart.</li>
+  <li>x ≈ 0, y = 2 × 230 / 255 − 1 ≈ 0.80, z = √(1 − 0.65) ≈ 0.60. It leans up in the image, by about 53 degrees.</li>
+  <li>On faces along the axes nothing changes. On slanted and round parts the colors of the Debug View belong to other directions than the lines
+    show.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learnopengl.com/Advanced-Lighting/Normal-Mapping">Normal Mapping</a> (Joey de Vries, LearnOpenGL): the equations for T and B step by step, and the way through tangent space.</li>
+  <li><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html">glTF 2.0 Specification</a> (Khronos): the tangent's fourth number, the directions of a normal texture, MikkTSpace for missing tangents.</li>
+  <li><a href="https://raw.githubusercontent.com/mmikk/MikkTSpace/master/mikktspace.h">mikktspace.h</a> (Morten S. Mikkelsen): the common recipe; its comments also say why the interpolated vectors should be used without normalizing them first.</li>
+  <li><a href="https://raw.githubusercontent.com/assimp/assimp/master/include/assimp/postprocess.h">postprocess.h</a> (Assimp): <code>aiProcess_CalcTangentSpace</code>.</li>
+  <li><a href="https://pbr-book.org/4ed/Geometry_and_Transformations/Applying_Transformations">Applying Transformations</a> (Pharr, Jakob, Humphreys, <i>Physically Based Rendering</i>): why normals need the inverse transpose.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d10/d3d10-graphics-programming-guide-resources-block-compression">Block Compression</a> (Microsoft): BC5, two channels.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

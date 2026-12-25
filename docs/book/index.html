@@ -11,7 +11,7 @@
 <nav class="language"><a href="sr/index.html" lang="sr-Latn" hreflang="sr-Latn">Srpski</a></nav>
 <div class="kicker">MoravaEngine · the book · working title</div>
 <h1>From Disk to Screen</h1>
-<p class="lede">How a game engine works inside, and how data moves between the CPU and the GPU.</p>
+<p class="lede">How Computer Graphics and Game Engines Work</p>
 
 <p>This book follows one question: <b>how does a piece of data get from the disk to the screen?</b> And the other way round:
 how does a mouse click on the screen find the object under it? The examples are the real code of MoravaEngine, a game engine
@@ -29,76 +29,76 @@ a graphics API.</p>
 
 <h3>Part I: Foundations</h3>
 <ul class="toc">
-  <li><span class="n">1</span><span>Two processors: the CPU, the GPU and their memory</span><span class="status planned">planned</span></li>
-  <li><span class="n">2</span><span>One frame from start to end</span><span class="status planned">planned</span></li>
-  <li><span class="n">3</span><span>The graphics APIs and why they differ</span><span class="status planned">planned</span></li>
+  <li><span class="n">1</span><span><a href="01-two-processors.html">Two processors: the CPU, the GPU and their memory</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">2</span><span><a href="02-one-frame.html">One frame from start to end</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">3</span><span><a href="03-graphics-apis.html">The graphics APIs and why they differ</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Part II: How the CPU and the GPU communicate</h3>
 <ul class="toc">
-  <li><span class="n">4</span><span>Buffers and memory: mapping, staging, upload</span><span class="status planned">planned</span></li>
-  <li><span class="n">5</span><span>Data layouts: std140, std430, scalar and C++ structs</span><span class="status planned">planned</span></li>
+  <li><span class="n">4</span><span><a href="04-buffers-and-memory.html">Buffers and memory: mapping, staging, upload</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">5</span><span><a href="05-data-layouts.html">Data layouts: std140, std430, scalar and C++ structs</a></span><span class="status draft">draft</span></li>
   <li><span class="n">6</span><span><a href="06-draw-constants-ubo-ssbo.html">Draw constants, UBOs and SSBOs</a></span><span class="status draft">draft</span></li>
-  <li><span class="n">7</span><span>Textures and samplers</span><span class="status planned">planned</span></li>
-  <li><span class="n">8</span><span>Bindings: descriptor sets, root signatures, argument buffers, bindless</span><span class="status planned">planned</span></li>
-  <li><span class="n">9</span><span>Command lists, pipelines and submission</span><span class="status planned">planned</span></li>
-  <li><span class="n">10</span><span>Synchronization: barriers, fences, frames in flight</span><span class="status planned">planned</span></li>
-  <li><span class="n">11</span><span>The way back: reading results from the GPU</span><span class="status planned">planned</span></li>
-  <li><span class="n">12</span><span>The RHI: one interface over many APIs</span><span class="status planned">planned</span></li>
+  <li><span class="n">7</span><span><a href="07-textures-and-samplers.html">Textures and samplers</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">8</span><span><a href="08-bindings.html">Bindings: descriptor sets, root signatures, argument buffers, bindless</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">9</span><span><a href="09-command-lists.html">Command lists, pipelines and submission</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">10</span><span><a href="10-synchronization.html">Synchronization: barriers, fences, frames in flight</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">11</span><span><a href="11-reading-back.html">The way back: reading results from the GPU</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">12</span><span><a href="12-the-rhi.html">The RHI: one interface over many APIs</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Part III: The renderer</h3>
 <ul class="toc">
-  <li><span class="n">13</span><span>Spaces and transformations: from model space to the screen</span><span class="status planned">planned</span></li>
-  <li><span class="n">14</span><span>From a mouse click to an object: the transformations in reverse</span><span class="status planned">planned</span></li>
-  <li><span class="n">15</span><span>Meshes: vertices, indices, triangles, bounding boxes</span><span class="status planned">planned</span></li>
-  <li><span class="n">16</span><span>Normal mapping: normals, tangents, bitangents and the TBN matrix</span><span class="status planned">planned</span></li>
-  <li><span class="n">17</span><span>Materials and PBR</span><span class="status planned">planned</span></li>
-  <li><span class="n">18</span><span>Light from the environment: IBL</span><span class="status planned">planned</span></li>
-  <li><span class="n">19</span><span>Lights, shadows and the light grid</span><span class="status planned">planned</span></li>
-  <li><span class="n">20</span><span>Glass, water, decals and trails</span><span class="status planned">planned</span></li>
-  <li><span class="n">21</span><span>Terrain and foliage</span><span class="status planned">planned</span></li>
-  <li><span class="n">22</span><span>Compute shaders and particles</span><span class="status planned">planned</span></li>
-  <li><span class="n">23</span><span>Culling, instancing and levels of detail</span><span class="status planned">planned</span></li>
-  <li><span class="n">24</span><span>Indirect light: ambient occlusion and probes</span><span class="status planned">planned</span></li>
-  <li><span class="n">25</span><span>Ray tracing: reflections and the path tracer</span><span class="status planned">planned</span></li>
-  <li><span class="n">26</span><span>Antialiasing and post-processing</span><span class="status planned">planned</span></li>
+  <li><span class="n">13</span><span><a href="13-spaces-and-transformations.html">Spaces and transformations: from model space to the screen</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">14</span><span><a href="14-from-click-to-object.html">From a mouse click to an object: the transformations in reverse</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">15</span><span><a href="15-meshes.html">Meshes: vertices, indices, triangles, bounding boxes</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">16</span><span><a href="16-normal-mapping.html">Normal mapping: normals, tangents, bitangents and the TBN matrix</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">17</span><span><a href="17-materials-and-pbr.html">Materials and PBR</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">18</span><span><a href="18-ibl.html">Light from the environment: IBL</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">19</span><span><a href="19-lights-and-shadows.html">Lights, shadows and the light grid</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">20</span><span><a href="20-glass-water-decals-trails.html">Glass, water, decals and trails</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">21</span><span><a href="21-terrain-and-foliage.html">Terrain and foliage</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">22</span><span><a href="22-compute-and-particles.html">Compute shaders and particles</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">23</span><span><a href="23-culling-instancing-lods.html">Culling, instancing and levels of detail</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">24</span><span><a href="24-indirect-light.html">Indirect light: ambient occlusion and probes</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">25</span><span><a href="25-ray-tracing.html">Ray tracing: reflections and the path tracer</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">26</span><span><a href="26-antialiasing-and-post-processing.html">Antialiasing and post-processing</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Part IV: The engine around the renderer</h3>
 <ul class="toc">
-  <li><span class="n">27</span><span>Scenes, entities and prefabs</span><span class="status planned">planned</span></li>
-  <li><span class="n">28</span><span>Assets and cooking</span><span class="status planned">planned</span></li>
-  <li><span class="n">29</span><span>Animation: bones, weights and bone matrices</span><span class="status planned">planned</span></li>
-  <li><span class="n">30</span><span>Physics: colliders, characters, ragdolls, vehicles</span><span class="status planned">planned</span></li>
-  <li><span class="n">31</span><span>Navigation</span><span class="status planned">planned</span></li>
-  <li><span class="n">32</span><span>C# scripts</span><span class="status planned">planned</span></li>
-  <li><span class="n">33</span><span>Input</span><span class="status planned">planned</span></li>
-  <li><span class="n">34</span><span>Audio</span><span class="status planned">planned</span></li>
-  <li><span class="n">35</span><span>Game UI and text</span><span class="status planned">planned</span></li>
-  <li><span class="n">36</span><span>The editor</span><span class="status planned">planned</span></li>
-  <li><span class="n">37</span><span>The player, settings, save data and the game build</span><span class="status planned">planned</span></li>
+  <li><span class="n">27</span><span><a href="27-scenes-entities-prefabs.html">Scenes, entities and prefabs</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">28</span><span><a href="28-assets-and-cooking.html">Assets and cooking</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">29</span><span><a href="29-animation.html">Animation: bones, weights and bone matrices</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">30</span><span><a href="30-physics.html">Physics: colliders, characters, ragdolls, vehicles</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">31</span><span><a href="31-navigation.html">Navigation</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">32</span><span><a href="32-csharp-scripts.html">C# scripts</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">33</span><span><a href="33-input.html">Input</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">34</span><span><a href="34-audio.html">Audio</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">35</span><span><a href="35-game-ui-and-text.html">Game UI and text</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">36</span><span><a href="36-the-editor.html">The editor</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">37</span><span><a href="37-player-and-game-build.html">The player, settings, save data and the game build</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Part V: Putting it together</h3>
 <ul class="toc">
-  <li><span class="n">38</span><span>One frame of Outpost</span><span class="status planned">planned</span></li>
-  <li><span class="n">39</span><span>Racing: another game, other needs</span><span class="status planned">planned</span></li>
-  <li><span class="n">40</span><span>Generating content with scripts</span><span class="status planned">planned</span></li>
-  <li><span class="n">41</span><span>Measuring, optimizing and quality tiers</span><span class="status planned">planned</span></li>
-  <li><span class="n">42</span><span>Testing, and porting to Linux and macOS</span><span class="status planned">planned</span></li>
+  <li><span class="n">38</span><span><a href="38-one-frame-of-outpost.html">One frame of Outpost</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">39</span><span><a href="39-racing.html">Racing: another game, other needs</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">40</span><span><a href="40-generating-content.html">Generating content with scripts</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">41</span><span><a href="41-measuring-and-optimizing.html">Measuring, optimizing and quality tiers</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">42</span><span><a href="42-testing-and-porting.html">Testing, and porting to Linux and macOS</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Part VI: From the engine to the player</h3>
 <ul class="toc">
-  <li><span class="n">43</span><span>Platforms: from the desktop PC to the phone</span><span class="status planned">planned</span></li>
-  <li><span class="n">44</span><span>Stores: how a game reaches its players</span><span class="status planned">planned</span></li>
+  <li><span class="n">43</span><span><a href="43-platforms.html">Platforms: from the desktop PC to the phone</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">44</span><span><a href="44-stores.html">Stores: how a game reaches its players</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h3>Appendices</h3>
 <ul class="toc">
-  <li><span class="n">A</span><span>The engine&#x27;s history: OpenGL, DirectX 11, Hazel, Vulkan</span><span class="status planned">planned</span></li>
-  <li><span class="n">B</span><span>Glossary</span><span class="status planned">planned</span></li>
+  <li><span class="n">A</span><span><a href="A-engine-history.html">The engine&#x27;s history: OpenGL, DirectX 11, Hazel, Vulkan</a></span><span class="status draft">draft</span></li>
+  <li><span class="n">B</span><span><a href="B-glossary.html">Glossary</a></span><span class="status draft">draft</span></li>
 </ul>
 
 <h2 id="reading">How a chapter is built</h2>

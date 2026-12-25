@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3. The graphics APIs and why they differ</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part I · Chapter 3</div>
+<h1>The graphics APIs and why they differ</h1>
+<p class="lede">Six ways to ask a GPU for the same triangle, and one question that separates them: who keeps the books, the driver or you?</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>C++ code can't talk to a GPU directly. Every manufacturer's GPU understands commands of its own, and they change from one generation to the
+next. Between the program and the chip sits a <b>driver</b>, software from the GPU's manufacturer that knows the chip. And between the program
+and the driver there must be an agreement: which functions exist, and what they promise. That agreement is the <b>graphics API</b>
+(<i>application programming interface</i>).</p>
+<p>One would be enough, but there are six that matter to this book. Some belong to one company's systems. Others are different because
+they were designed at different times, with different ideas of what the program should do itself:</p>
+<div class="table"><table>
+  <tr><th>API</th><th>Made by</th><th>Runs on</th><th>Style</th></tr>
+  <tr><th>OpenGL</th><td>Khronos, a group of companies</td><td>Windows, Linux; on macOS deprecated since version 10.14</td><td>the driver manages</td></tr>
+  <tr><th>Direct3D 11</th><td>Microsoft</td><td>Windows</td><td>the driver manages</td></tr>
+  <tr><th>Vulkan</th><td>Khronos</td><td>Windows, Linux, Android; Apple's systems through a translator</td><td>the program manages</td></tr>
+  <tr><th>Direct3D 12</th><td>Microsoft</td><td>Windows, Xbox</td><td>the program manages</td></tr>
+  <tr><th>Metal</th><td>Apple</td><td>Apple's systems</td><td>in between; the program chooses</td></tr>
+  <tr><th>WebGPU</th><td>W3C, the web's standards body</td><td>browsers, and programs through a library</td><td>modern form, but the library manages</td></tr>
+</table></div>
+<p>(Direct3D is the graphics part of Microsoft's <i>DirectX</i>. People use both names for it, and so does this book.)</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+
+<h3 id="old-way">The old way: one big set of switches</h3>
+<p>OpenGL's specification describes a <b>state machine</b>. Imagine a control panel with hundreds of switches: which shader is used, which
+texture, whether near things hide far ones. A call turns one switch, and it stays that way until somebody turns it again. A draw call means "draw
+with whatever is set now". Direct3D 11 is tidier, with its switches grouped into objects, but it draws in the same way: one <i>immediate
+context</i>, and the state at the moment of the draw counts.</p>
+<p>That is pleasant to begin with. A triangle needs few lines, and the API behaves as if each call were carried out at once, in order.
+But the GPU works later (chapter 1), so somebody has to make this pleasant picture true. That is the driver, and it has to find out by
+itself what the program is up to:</p>
+<ul>
+  <li><b>Combinations.</b> Many GPUs need several of the switches together, as one block of settings and machine code. The driver learns the
+    final combination only at the draw call. If it is a new one, it must be prepared right then.</li>
+  <li><b>Changes to data in use.</b> The program overwrites a buffer that an earlier, still waiting draw is going to read. The driver notices and
+    quietly gives the program another piece of memory. This is called <b>renaming</b>.</li>
+  <li><b>Order on the GPU.</b> The program draws into a texture and then reads it. The driver must see the connection and make the GPU
+    finish the first before the second.</li>
+  <li><b>Checks.</b> Every call is checked for mistakes, also in a finished game that has been making the same correct calls for years.</li>
+</ul>
+<p>All of it costs CPU time in every draw call, and most of it happens on one thread. Computers got more cores, but the one thread that
+talked to the API didn't get faster in the same way.</p>
+
+<h3 id="new-way">The new way: say it in advance</h3>
+<p>The program usually knows all these things. It knows which combinations it will use, when a buffer is free, and which pass reads which image.
+The <b>explicit</b> APIs therefore ask the program to say so, and take the work out of the driver:</p>
+<div class="table"><table>
+  <tr><th>Job</th><th>OpenGL, Direct3D 11</th><th>Vulkan, Direct3D 12</th><th>Chapter</th></tr>
+  <tr><td>Settings of a draw</td><td>many switches, combined by the driver at the draw</td><td>one <b>pipeline</b> object, made in advance</td><td>9</td></tr>
+  <tr><td>Recording commands</td><td>one main thread</td><td>command lists, on as many threads as you like</td><td>9</td></tr>
+  <tr><td>Data the GPU still reads</td><td>the driver renames it</td><td>the program keeps copies, or waits with a <b>fence</b></td><td>10</td></tr>
+  <tr><td>Order between passes</td><td>the driver finds it out</td><td>the program sets <b>barriers</b></td><td>10</td></tr>
+  <tr><td>Where memory lives</td><td>hints; the driver decides</td><td>the program decides</td><td>4</td></tr>
+  <tr><td>Mistakes</td><td>an error code</td><td>in Vulkan undefined behavior; checked only by a tool you switch on</td><td>below</td></tr>
+</table></div>
+<p>In March 2014 Microsoft introduced Direct3D 12 with a benchmark in which, by its own words, CPU utilization improved by 50% over Direct3D 11. Three months later Apple
+presented Metal with "10 times" faster draw calls. Those are the makers' own numbers, but the direction was right, and Vulkan followed the same
+idea on every other system.</p>
+<p>Notice what this doesn't promise. The GPU isn't faster because the API is explicit: the same shader takes the same time. What is saved is
+<i>CPU time per command</i>, and what is won is <i>control</i>. A program that is held back by its pixels gains little. A program that manages worse
+than the old driver did can even become slower.</p>
+
+<h3 id="between">Metal and WebGPU: a middle way</h3>
+<p>Metal has command buffers and pipeline objects like the explicit APIs. But by default it still watches which resource is read and written by
+whom, and orders the work itself (<i>hazard tracking</i>). A program can switch that off for a resource and do it by hand. The newest
+interface, Metal 4, leaves it to the program altogether.</p>
+<p>WebGPU was designed for web pages. Its form is modern: pipelines, command lists, passes. But a page from a stranger must never see another
+program's memory, so nothing may be undefined. Every call is checked, always, and barriers don't appear in the API at all: the
+library sets them. It isn't carried out by a driver of its own, but translated to Direct3D 12, Metal or Vulkan underneath.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="history">Where it came from</h3>
+<p>The repository still contains classes for OpenGL and Direct3D 11 from the engine's early years, so we can look at the old style. Here a
+shader gets a matrix in OpenGL:</p>
+<pre data-source="src/Platform/OpenGL/OpenGLMoravaShader.cpp">GLint location = m_UniformLocations.at(fullname);
+glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));</pre>
+<p>Which shader? The code doesn't say: it is the one that was switched on last. Which draw will use the matrix? Each one from now on, until
+somebody sets it again. In Direct3D 11 the context is at least named, and it is the same one for the whole program:</p>
+<pre data-source="src/Platform/DX11/DX11ConstantBuffer.cpp">ID3D11DeviceContext* immediateContext = DX11Context::Get()-&gt;GetDX11DeviceContext();
+
+immediateContext-&gt;UpdateSubresource(m_Buffer, NULL, NULL, buffer, NULL, NULL);</pre>
+<p>This can be called between two draws that use the same buffer. The first still sees the old bytes and the second the new ones, although the
+GPU hasn't drawn either yet. The driver takes care of it. In the explicit APIs this comfort is gone, and chapter 6 shows what an engine
+does instead.</p>
+
+<h3 id="today">Where it is today</h3>
+<p>The renderer no longer calls any graphics API itself. It calls the engine's own thin layer, the <b>RHI</b> (<i>rendering hardware
+interface</i>, chapter 12), which has two <b>backends</b>, that is, two translations of the same functions:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-label="The renderer calls the RHI. The RHI has a Vulkan backend and a WebGPU backend. Vulkan goes to the driver, or through MoltenVK to Metal. WebGPU goes through Dawn to Direct3D 12 or Vulkan.">
+  <rect class="node" x="280" y="10" width="200" height="40" rx="6"/><text class="title" x="380" y="35" text-anchor="middle">Renderer</text>
+  <path class="arrow" d="M380 50 V72"/><path class="head" d="M380 80 l-5 -9 h10z"/>
+  <rect class="node" x="280" y="80" width="200" height="40" rx="6"/><text class="title" x="380" y="105" text-anchor="middle">RHI</text>
+  <path class="arrow" d="M320 120 L212 145 M440 120 L548 145"/>
+  <path class="head" d="M204 147 l8 -7 l2.5 10z M556 147 l-8 -7 l-2.5 10z"/>
+  <rect class="node" x="100" y="150" width="200" height="40" rx="6"/><text class="title" x="200" y="175" text-anchor="middle">Vulkan backend</text>
+  <rect class="node" x="460" y="150" width="200" height="40" rx="6"/><text class="title" x="560" y="175" text-anchor="middle">WebGPU backend</text>
+  <path class="arrow" d="M560 190 V212 M130 190 V272 M260 190 V212"/>
+  <path class="head" d="M560 220 l-5 -9 h10z M130 280 l-5 -9 h10z M260 220 l-5 -9 h10z"/>
+  <rect class="node" x="200" y="220" width="130" height="34" rx="6"/><text x="265" y="242" text-anchor="middle">MoltenVK</text>
+  <rect class="node" x="460" y="220" width="200" height="34" rx="6"/><text x="560" y="242" text-anchor="middle">Dawn (a library)</text>
+  <path class="arrow" d="M265 254 V272 M500 254 V272 M620 254 V272"/>
+  <path class="head" d="M265 280 l-5 -9 h10z M500 280 l-5 -9 h10z M620 280 l-5 -9 h10z"/>
+  <rect class="gpu" x="50" y="280" width="140" height="40" rx="6"/><text x="120" y="305" text-anchor="middle">Vulkan driver</text>
+  <rect class="gpu" x="210" y="280" width="120" height="40" rx="6"/><text x="270" y="305" text-anchor="middle">Metal</text>
+  <rect class="gpu" x="430" y="280" width="130" height="40" rx="6"/><text x="495" y="305" text-anchor="middle">Direct3D 12</text>
+  <rect class="gpu" x="575" y="280" width="140" height="40" rx="6"/><text x="645" y="305" text-anchor="middle">Vulkan driver</text>
+</svg>
+</div>
+<figcaption>The ways from the renderer to a GPU. Windows and Linux take the one on the far left, macOS the one through MoltenVK, a library that
+translates Vulkan to Metal. The right half is optional and runs on Windows so far.</figcaption>
+</figure>
+<p>Which way is taken is decided once, when the program starts. The code's list of APIs also names the one that isn't written yet:</p>
+<pre data-source="src/RHI/RHITypes.h">enum class GraphicsAPI : uint8_t
+{
+	VULKAN,
+	WEBGPU,
+	D3D12, // (later: docs/rendering/RHI_Plan.html, phase D)
+};</pre>
+<p>With a build that contains WebGPU, <code>--rhi webgpu --webgpu-api d3d12</code> starts the same editor on Direct3D 12, and <code>--rhi vulkan</code>
+on Vulkan.</p>
+
+<h3 id="same-draw">The same draw twice</h3>
+<p>How different are modern APIs, really? This is how the Vulkan backend draws a mesh:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdDrawIndexed(GetCommandBuffer(), args.VertexCount, args.InstanceCount, args.StartIndexLocation, (int32_t)args.StartVertexLocation,
+	args.StartInstanceLocation);</pre>
+<p>And this is the WebGPU backend:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">m_RenderPass.DrawIndexed(args.VertexCount, args.InstanceCount, args.StartIndexLocation, (int32_t)args.StartVertexLocation, args.StartInstanceLocation);</pre>
+<p>The same five numbers in the same order. That is no accident: both describe what the hardware does. The differences are in the bookkeeping. In the
+Vulkan backend, a good part of the command list's code tracks which image is in which state and sets barriers. In the WebGPU backend those
+functions are almost empty:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUCommandList.h">// Barriers: WebGPU makes them itself. The states are only remembered, for who asks
+void SetEnableAutomaticBarriers(bool) override {}
+...
+void CommitBarriers() override {}</pre>
+
+<h3 id="missing">What one has and the other doesn't</h3>
+<p>WebGPU promises only what all the systems under it can do, phones included, so it lacks some things. The engine asks for each such ability
+before it uses it:</p>
+<pre data-source="src/RHI/RHIDevice.h">RayQuery,              // inline ray queries in shaders (Vulkan, DirectX 12 DXR 1.1)
+...
+BindlessResources,     // bindless tables of textures indexed in shaders (Vulkan, DirectX 12; not WebGPU)</pre>
+<p>Without ray queries, the scene is drawn with the methods that don't need them. Other gaps are closed out of the renderer's sight. Vulkan can put
+a few bytes straight into the command list for each draw (<i>push constants</i>, chapter 6). WebGPU as the engine uses it can't. The shaders
+use one name for both:</p>
+<pre data-source="Resources/Shaders/Include/DrawConstants.glslh">#ifdef RHI_WEBGPU
+#define DRAW_CONSTANTS layout (std140, set = 3, binding = 127) uniform
+#else
+#define DRAW_CONSTANTS layout (push_constant) uniform
+#endif</pre>
+
+<h3 id="cost">What the comfort costs</h3>
+<p>Since the same renderer runs on both, the price of the extra layer can be measured. Editor, 1646 × 920, RTX 3070 Ti, no ray tracing,
+Vulkan's validation off (from the engine's RHI plan, step W1.4):</p>
+<div class="table"><table>
+  <tr><th>Scene</th><th>Vulkan</th><th>WebGPU</th><th>Difference per frame</th></tr>
+  <tr><td>Outpost, the base</td><td>133 fps, 7.5 ms</td><td>93 fps, 10.8 ms</td><td>3.2 ms</td></tr>
+  <tr><td>Racing circuit</td><td>450 fps, 2.2 ms</td><td>305 fps, 3.3 ms</td><td>1.1 ms</td></tr>
+</table></div>
+<p>The time is lost on the CPU, not on the GPU. This is the subject of this chapter in one table: checks and tracking for every command
+cost CPU time, more of it in the scene with more to draw. In return, a mistake gives a readable message instead of a crash.</p>
+<p>The table compares WebGPU's library with Vulkan used directly. It says nothing about Direct3D 12 against Vulkan. How fast the engine would be
+on Direct3D 12 without the layer, nobody knows until that backend exists.</p>
+</section>
+
+<section>
+<h2 id="apis">The six side by side</h2>
+<div class="table"><table>
+  <tr><th></th><th>Commands go into</th><th>Handed over with</th><th>Shader language</th><th>In this engine</th></tr>
+  <tr><th>OpenGL</th><td>the current context</td><td>the driver decides when</td><td>GLSL</td><td>old scenes only</td></tr>
+  <tr><th>Direct3D 11</th><td>the immediate context</td><td>the driver decides when</td><td>HLSL</td><td>old scenes only</td></tr>
+  <tr><th>Vulkan</th><td>command buffer</td><td><code>vkQueueSubmit</code></td><td>SPIR-V, compiled from GLSL and others</td><td>main backend</td></tr>
+  <tr><th>Direct3D 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>HLSL</td><td>only through WebGPU</td></tr>
+  <tr><th>Metal</th><td>command buffer, through encoders</td><td><code>commit</code></td><td>Metal Shading Language</td><td>only through MoltenVK</td></tr>
+  <tr><th>WebGPU</th><td>command encoder</td><td><code>queue.submit</code></td><td>WGSL</td><td>second backend</td></tr>
+</table></div>
+<p class="meta">What this chapter says about using Direct3D 12 and Metal directly comes from their documentation and is not tested here.</p>
+<p>Which one should you learn? The ideas matter more than the names. Whoever has understood pipelines, command lists, bindings and
+synchronization in one modern API reads the others with a dictionary. WebGPU is the gentlest start among them, because it finds your mistakes and
+sets the barriers. Vulkan and Direct3D 12 show everything.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Expecting an error message</b>
+<p>Vulkan has no counterpart of OpenGL's <code>glGetError</code>. Wrong use is <b>undefined behavior</b>: it may work on your GPU and crash on
+another one. During development you switch on the <i>validation layer</i>, a tool between the program and the driver that checks each call and
+explains what is wrong. It costs a lot of CPU time, so finished games run without it. Fix every message, even if the picture looks right.</p></div>
+<div class="box warn"><b>"It works" on one API only</b>
+<p>On Direct3D 12 this engine showed single white dots that Vulkan never had. The formula for reflections computed <code>1 - cosTheta</code> and
+raised it to a power. Rounding can make the cosine slightly larger than 1, and a power of a negative number is undefined. One API's compiled shader
+gave a harmless number, the other's "not a number", which the glow effect spread around. In 100 frames 765 pixels were broken; after the
+fix, none:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);</pre>
+<p>The bug was in the shader all the time. A second API is also a second pair of eyes.</p></div>
+<div class="box warn"><b>Different ideas of up and near</b>
+<p>After the camera's math a point's depth goes from −1 to 1 in OpenGL, and from 0 to 1 in the other APIs. Use an OpenGL matrix with
+Vulkan, and the nearer half of that range is cut away. With a near limit of 0.05 m you hardly notice, since only the first 10 cm are missing.
+A map camera 200 m above a level, which drew only what was between 150 and 180 m away, lost everything nearer than 164 m, and the
+map stayed empty. The vertical axis differs too: in Vulkan y points down, in WebGPU
+up. Chapter 13 sorts this out.</p></div>
+<div class="box warn"><b>Relying on a format or a limit</b>
+<p>The light probes used an image with two 16-bit numbers per pixel that a shader both reads and writes. Vulkan on this desktop allows that, WebGPU
+doesn't, and the format had to change to four numbers. WebGPU promises only 16 textures per shader stage, while the engine's materials bind 18 to 26.
+It works because the desktop offers 48. On a weaker device it wouldn't. Ask for the limits when the program starts.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the way from OpenGL through Direct3D 11 to Vulkan, and what was hardest about each step.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A program overwrites a buffer between two draws that both read it. What does the second draw see in Direct3D 11? What can happen in Vulkan if the
+    program simply writes into the mapped memory again?</li>
+  <li>A game takes 4 ms on the CPU and 12 ms on the GPU per frame, overlapping. An explicit API would halve the CPU's time. What happens to the
+    frame rate? And with 12 ms on the CPU and 4 ms on the GPU?</li>
+  <li>From the measured table: the extra layer costs 3.2 ms in one scene and 1.1 ms in the other, on the same computer. Why isn't it a fixed cost per
+    frame?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>In Direct3D 11 the new data, while the first draw still gets the old: the driver keeps both. In Vulkan both draws will probably see the new data,
+    because the GPU reads the memory only later. If it is reading at that very moment, it may get a mixture.</li>
+  <li>Nothing: the GPU's 12 ms decide, 83 fps before and after. In the second case it goes from 83 to 167 fps.</li>
+  <li>The layer checks and tracks each command, so its cost grows with the number of commands. A scene that needs more
+    of them pays more. (Count them: the F3 overlay shows the draw calls.)</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf">The OpenGL Graphics System, version 4.6, Core Profile</a> (Khronos, PDF): sections 2.1 to 2.3, commands, state and errors.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/important-changes-from-directx-11-to-directx-12">Important Changes from Direct3D 11 to Direct3D 12</a> (Microsoft): the clearest short text on why the explicit APIs appeared.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/what-is-directx-12-">What Is Direct3D 12</a> (Microsoft).</li>
+  <li><a href="https://devblogs.microsoft.com/directx/directx-12/">DirectX 12</a> (Microsoft, March 20, 2014): the announcement, with the benchmark.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/what_is_vulkan.html">Vulkan Guide: What is Vulkan?</a> and <a href="https://docs.vulkan.org/guide/latest/validation_overview.html">Vulkan Validation Overview</a> (Khronos).</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/fundamentals.html">Vulkan Specification: Fundamentals</a> (Khronos): errors and valid usage.</li>
+  <li><a href="https://www.apple.com/newsroom/2014/06/02Apple-Releases-iOS-8-SDK-With-Over-4-000-New-APIs/">Apple Releases iOS 8 SDK With Over 4,000 New APIs</a> (Apple, June 2, 2014): Metal's announcement.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlhazardtrackingmode">MTLHazardTrackingMode</a> and <a href="https://developer.apple.com/documentation/metal/understanding-the-metal-4-core-api">Understanding the Metal 4 Core API</a> (Apple): what Metal tracks itself, and what it doesn't.</li>
+  <li><a href="https://developer.apple.com/library/archive/documentation/GraphicsImaging/Conceptual/OpenGL-MacProgGuide/opengl_intro/opengl_intro.html">About OpenGL for OS X</a> (Apple): the deprecation in macOS 10.14.</li>
+  <li><a href="https://gpuweb.github.io/gpuweb/explainer/">WebGPU Explainer</a> and <a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): its goals, its validation, its coordinates.</li>
+  <li><a href="https://dawn.googlesource.com/dawn/+/HEAD/README.md">Dawn</a> (Google): the WebGPU library this engine uses.</li>
+  <li><a href="https://github.com/KhronosGroup/MoltenVK">MoltenVK</a>: Vulkan on Metal. Its page now says that Khronos has deprecated it and that the community maintains it.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026; the two announcements of 2014 and MTLHazardTrackingMode on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

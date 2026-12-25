@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>31. Navigation</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 31</div>
+<h1>Navigation</h1>
+<p class="lede">How a guard finds the way to a place it can't see: up the stairs, through the door that isn't locked, and around the others.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A guard hears a noise in the next room. Walking straight at it, the guard meets a wall and stays there with its legs moving. The physics of
+chapter 30 keeps it out of the wall, but physics only knows what touches the guard now. It can't say that there is a door 8 m to the
+left.</p>
+<p>Three questions are hidden in "go there":</p>
+<ul>
+  <li><b>Where can one stand at all?</b> The level is a pile of triangles. Most are walls, ceilings, table tops, or too steep.</li>
+  <li><b>Which way is the shortest?</b> There can be hundreds of ways, some through a locked door, some up a ladder.</li>
+  <li><b>What about the others?</b> Five guards on the same way must not walk into each other, and the player crosses their path at any
+    moment.</li>
+</ul>
+<p>The first question is slow to answer, but the answer is always the same as long as the level doesn't change. So it is worked out once, in the
+editor, and saved. The other two are answered while the game runs.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 212" role="img" aria-label="Three views of the same room from above: the walls, the floor where an agent's center can be, and that floor cut into three polygons with a path through them">
+  <g transform="translate(10 40)">
+    <text class="title" x="120" y="-14" text-anchor="middle">1. The colliders</text>
+    <rect class="gpu" x="0" y="0" width="240" height="160"/>
+    <rect class="node" x="105" y="0" width="20" height="105"/>
+    <text class="small" x="50" y="80" text-anchor="middle">floor</text>
+    <text class="small" x="133" y="55">wall</text>
+  </g>
+  <g transform="translate(270 40)">
+    <text class="title" x="120" y="-14" text-anchor="middle">2. Where a center can be</text>
+    <rect class="node" x="0" y="0" width="240" height="160"/>
+    <path class="gpu" d="M12 12 H93 V117 H137 V12 H228 V148 H12 Z"/>
+    <text class="small" x="52" y="74" text-anchor="middle">the floor,</text>
+    <text class="small" x="52" y="90" text-anchor="middle">0.3 m away</text>
+    <text class="small" x="52" y="106" text-anchor="middle">from walls</text>
+  </g>
+  <g transform="translate(530 40)">
+    <text class="title" x="120" y="-14" text-anchor="middle">3. Polygons and a path</text>
+    <rect class="node" x="0" y="0" width="240" height="160"/>
+    <path class="gpu" d="M12 12 H93 V148 H12 Z M93 117 H137 V148 H93 Z M137 12 H228 V148 H137 Z"/>
+    <text class="title" x="24" y="138">A</text>
+    <text class="title" x="110" y="138">B</text>
+    <text class="title" x="212" y="138">C</text>
+    <path class="arrow" d="M30 34 L93 117 H137 L198 40"/>
+    <path class="head" d="M203 33 l-9.5 4.500 l7.500 6z"/>
+    <circle class="head" cx="30" cy="34" r="4"/>
+    <circle class="head" cx="93" cy="117" r="3"/>
+    <circle class="head" cx="137" cy="117" r="3"/>
+    <text class="small" x="38" y="32">start</text>
+    <text class="small" x="194" y="27" text-anchor="middle">goal</text>
+  </g>
+</svg>
+</div>
+<figcaption>The same room from above. The path turns at two corners, and both are corners of polygons.</figcaption>
+</figure>
+<p>A <b>navigation mesh</b>, or <b>navmesh</b>, is the walkable floor as a mesh of flat polygons (picture 3). Everything about it follows from two
+properties:</p>
+<ul>
+  <li><b>Inside a polygon nothing is in the way.</b> The polygons are convex: a straight line between any two points of one stays in it. So nothing has to be
+    tested there.</li>
+  <li><b>The mesh is for a character's center.</b> Every edge has been moved away from the walls by the character's radius (picture 2). After that the character can
+    be treated as a point, and a gap that is too narrow has simply disappeared.</li>
+</ul>
+<p>Finding a way then takes two steps. The polygons are the places and their shared edges the connections, and a search finds the cheapest chain of
+polygons: here A, B, C. The usual search is <b>A*</b> (say "A star"). It always continues at the place where the length walked so far plus
+the straight line still to go is smallest, and so it rarely looks into the wrong half of the level.</p>
+<p>The chain is a corridor, not yet a line. The second step pulls a string tight through it. The string touches only the corners it has to go
+around, and these corners are the path: four points in the picture.</p>
+<p>Why polygons and not a grid of squares? Because of the numbers. Outpost's first test level had 6,679 m² of walkable floor. In squares of 0.1 m that
+is 667,900 places to search. The navmesh had 136 polygons.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>We use two libraries that belong together: <b>Recast</b> makes the mesh, <b>Detour</b> searches it. Recast is only in the editor. A shipped game carries the result, a
+<code>.mnav</code> file beside each scene, and doesn't need the code that made it.</p>
+
+<h3 id="bake">Baking: from triangles to polygons</h3>
+<p>The input is what physics collides with, not what is drawn: the static colliders and the terrain as triangles. A character stops at
+colliders, so the two must agree. A lamp without a collider is no obstacle to either.</p>
+<p>The trick of Recast is to forget the triangles as soon as possible. It turns the level into little blocks, 0.1 m wide and 0.05 m high, as
+if it were built of toy bricks, and then asks simple questions about columns of bricks:</p>
+<ol>
+  <li>Mark the triangles that are flat enough (at most 45°), and turn all triangles into blocks.</li>
+  <li>Throw out the tops with less than 1.8 m of air above them, and those at a ledge.</li>
+  <li>Take away everything closer to a wall than the radius.</li>
+  <li>Join what is left to regions, draw their outlines, simplify the outlines, and cut them into convex polygons.</li>
+</ol>
+<p>The character's size decides everything in this list. The settings are in meters, but the blocks are whole, so each one is rounded to the safe
+side:</p>
+<pre data-source="src/Navigation/NavMeshBuilder.cpp">config.walkableHeight = (int)std::ceil(settings.AgentHeight / config.ch);
+config.walkableClimb = (int)std::floor(settings.AgentClimb / config.ch);
+config.walkableRadius = (int)std::ceil(settings.AgentRadius / config.cs);</pre>
+<p>With our values: 1.8 / 0.05 = 36 blocks of air, a step of at most 0.35 / 0.05 = 7 blocks, and a distance of 0.3 / 0.1 = 3 blocks from
+walls. A navmesh is therefore good for one size of character only. A giant would need a second one, and our engine doesn't have that yet: one scene,
+one navmesh, one size.</p>
+<p>The level is baked in <b>tiles</b> of 32 × 32 m, each with a border of its neighbors' geometry, so that the pieces fit together.
+Outpost's test level took 0.8 seconds, a large base with its valley 22 seconds, both in the slow Debug build. It runs on a thread of its own, and the editor can
+be used meanwhile.</p>
+
+<h3 id="stale">Baked from what?</h3>
+<p>Whoever moves a wall after the bake has guards who walk into it. The engine doesn't bake by itself. But it can tell: from all colliders, their
+places and the settings it computes one number, a <b>hash</b>, and saves it with the mesh. The editor compares it several times a second with that of the scene as it is
+now, and says "Out of date" when they differ.</p>
+
+<h3 id="find">Asking for a path</h3>
+<p>The two steps from above are two calls to Detour. First the chain of polygons, then the string:</p>
+<pre data-source="src/Navigation/NavMesh.cpp">const dtStatus status = m_Query-&gt;findPath(startPolygon, endPolygon, &amp;start.x, &amp;end.x, m_Filter, path.data(), &amp;pathCount, MaxPathPolygons);
+...
+const bool reached = path[pathCount - 1] == endPolygon;
+...
+if (dtStatusFailed(m_Query-&gt;findStraightPath(&amp;start.x, &amp;goal.x, path.data(), pathCount, &amp;straight[0].x, nullptr, nullptr,
+	&amp;straightCount, MaxPathPolygons)))</pre>
+<p>The line with <code>reached</code> is worth a second look. When the goal can't be reached, Detour doesn't fail. It gives the way to the reachable place nearest to it.
+Often that is what a game wants: a guard goes as far as the locked door. But the game must know. That is why a script's path has <code>IsComplete</code>.</p>
+<p>One query took about 0.05 ms in the Debug build. So a guard who looks for cover can ask for each place it considers whether a way leads there at all. A crate 3 m away is no cover if it
+stands behind a fence.</p>
+<p>Other questions the mesh answers: the nearest walkable point to a place, a random point around one (where to search for an intruder), and
+<code>Raycast</code>, whether the straight line between two points stays on the mesh. Despite the name, this isn't the ray of chapter 30. It walks over the floor, stops
+at a cliff, and passes under a hanging lamp.</p>
+
+<h3 id="areas">Doors, puddles and ladders</h3>
+<p>A door can't be a collider for the bake: it is sometimes open. Baking again at every door handle is too slow. Instead a <code>NavAreaComponent</code>, a box
+around the doorway, gives the polygons inside it a number of their own. When a script locks the door, the engine changes a flag on just
+these polygons:</p>
+<pre data-source="src/Navigation/NavMesh.cpp">for (dtPolyRef polygon : m_AreaPolygons[area])
+{
+	m_Mesh-&gt;setPolyFlags(polygon, walkable ? NavAreaIds::WalkableFlag : 0);
+}</pre>
+<p>The search only walks over polygons with the flag, so from the next question on the paths go around, or end in front of the door.</p>
+<p>An area can also be <b>costly</b>. A cost of 5 makes each meter in it count as five. A puddle 4 m wide then costs 20, and a way around it of 12 m is
+taken. A way around of 25 m isn't, and the character gets wet feet. "Avoid" and "forbid" are different things, and one number expresses the difference.</p>
+<p>Some ways aren't floor at all. A <code>NavLinkComponent</code> joins two places by hand: a ladder, a jump, a step over a gap. To the search it is one more
+connection. A ladder counts three times its length, a jump one and a half times. Walking it is another matter, since there is no floor to walk on. The engine
+then carries the character along the link itself: up a ladder at 1.5 m/s, along a jump in an arc.</p>
+</section>
+
+<section>
+<h2 id="crowd">Walking there together</h2>
+<p>A path is a plan. Following it is a job for each step of the game. The entity needs a <code>NavAgentComponent</code> beside its character controller, and a script says only
+where to go. This is how the followers of our Sample project walk after the player:</p>
+<pre data-source="Projects/Sample/Scripts/Follower.cs">bool moved = !sent || Vector3.Distance(target, sentTo) &gt; RepathDistance;
+...
+if ((moved || left) &amp;&amp; distance &gt; FollowDistance)
+{
+    sent = agent.SetDestination(target);
+    sentTo = target;
+}</pre>
+<p>The player moves all the time, and asking for a new path 60 times a second for each follower would be a waste. So a follower asks again only when the player has gone half a
+meter.</p>
+<p>The walking is done by a third library of the family, <b>DetourCrowd</b>. In each step it knows where all the agents are and how fast they go. For each one it tries a number of
+velocities and takes the one that leads along the path without a collision in the next moments. The engine connects it with physics, and the
+order matters:</p>
+<ol>
+  <li>Each agent is put where its character <i>really</i> is after the last step.</li>
+  <li>The crowd computes a velocity for each agent.</li>
+  <li>The velocity goes to the character controller, which moves as far as the walls allow.</li>
+</ol>
+<p>Physics has the last word. If the crowd kept its own positions, a character held back by a crate would be left behind by its own agent. Because the two are compared
+in every step, the engine also notices when somebody doesn't get on:</p>
+<pre data-source="src/Navigation/SceneNavigation.cpp">if (agent.HasDestination &amp;&amp; !agent.Arrived &amp;&amp; wanted &gt; 0.1f &amp;&amp; moved &lt; wanted * 0.2f)
+{
+	agent.StuckTime += fixedStep;
+}</pre>
+<p>Less than a fifth of the wanted speed for a whole second means <b>stuck</b>. What to do then is up to the script: wait, choose another place, give up.</p>
+<p>The player is in the crowd too, as an agent that nobody steers. The others see it coming and go around it.</p>
+
+<h3 id="see">See it yourself</h3>
+<p>Select the Nav Mesh in the editor and turn on <b>Show in Viewport</b>. The largest connected piece, an <b>island</b>, is blue-green, and every other island has a color
+of its own. A room with a color of its own is a room nobody can walk into: a missing link, a step too high, a door too narrow. With <b>Test Path</b> two clicks
+show the path between two points.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>There is no graphics API here, but there are other ways. A few of them, and why they aren't used here:</p>
+<div class="table"><table>
+  <tr><th>Way</th><th>Good at</th><th>Costs</th></tr>
+  <tr><td>A grid of squares</td><td>strategy games on a flat map; a square is quickly blocked and freed</td><td>many places to search; floors above each other need more than one grid</td></tr>
+  <tr><td>Waypoints set by hand</td><td>small levels, full control</td><td>work for each level; characters walk on rails and can't leave them to avoid somebody</td></tr>
+  <tr><td>A navmesh</td><td>large levels with stairs and rooms</td><td>a bake, and one mesh per size of character</td></tr>
+</table></div>
+<p>Recast and Detour also have a <i>tile cache</i>, for obstacles that come and go during the game. We don't use it: a crate pushed into a doorway isn't known to our navmesh. The guard gets stuck there, and
+the script has to deal with it.</p>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first time a character found its way through a level alone.</p></div>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The stairs end halfway up</b>
+<p>The first bakes used blocks of 0.15 × 0.1 m, and the stairs broke off at a height of 0.9 m. A step of the stairs is 28 cm deep, so it was sometimes only one block wide, with an edge on
+both sides: "a ledge", said the filter. And the allowed climb of 0.35 m was rounded down to three blocks, 0.3 m. Blocks of 0.1 × 0.05 m joined the floors.
+A third of the character's radius is what Recast's documentation recommends.</p></div>
+<div class="box warn"><b>A floor inside a box</b>
+<p>Recast sees surfaces, not solids. A platform 2.5 m high is hollow to it, and inside there is a floor with enough air above it: an island of 11 m² where nobody can ever be. The engine
+now marks the inside of box colliders as solid before the bake goes on. A table top, on the other hand, is a real surface. For that a collider has the setting <i>Not Walkable</i>.</p></div>
+<div class="box warn"><b>Guards came through the floor</b>
+<p>A lift is a link between floors, and a script makes the guard wait and ride. The script knew only the lowest link. On the way to the third floor the guard met the second one, which the
+engine took for a ladder. It carried the guard straight up through the concrete. A link ignores walls by design, so whoever uses it must make sure there
+is a way.</p></div>
+<div class="box warn"><b>Straight through the puddle</b>
+<p>The search had gone around the costly puddle, and the character walked through it anyway. The crowd shortens paths while walking, with straight lines, and a line doesn't know what a meter costs. In a scene
+with costly areas the engine turns this shortcut off.</p></div>
+<div class="box warn"><b>Polite people in the way</b>
+<p>The crowd steers only those who are walking. Followers who had arrived stood like posts, and the player couldn't get past them in a narrow place. Now one that stands steps aside when somebody comes
+at it (<code>MakeWay</code>).</p></div>
+<div class="box warn"><b>Sixty numbers, sixty-four doors</b>
+<p>Detour keeps 6 bits for a polygon's area: 64 values. Ours are the ground, three kinds of links, and 60 for doors and costly areas. A base in Outpost had 64 doors. The ones that
+start locked get their numbers first, and an open door past the sixtieth is plain floor, which can't be closed to the guards any more. This limit is still there.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A corridor is 0.7 m wide. How wide is the navmesh in it, for a radius of 0.3 m and blocks of 0.1 m? And in one of 0.6 m? What does that mean for a level's design?</li>
+  <li>A mud field 6 m wide lies between a guard and its goal, 10 m away in all. The way around is 24 m. From which cost on does the guard go around?</li>
+  <li>In the drawing above, the path goes along the edge of polygon B. Why doesn't the guard scrape along the wall?</li>
+  <li>In the editor, open a scene with a Nav Mesh and turn on Show in Viewport. Move a wall across a doorway, look at the Inspector, bake, and look at the colors.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>0.7 - 2 · 0.3 = 0.1 m, one block: a thread that may break where the walls don't fall on whole blocks. At 0.6 m nothing is left. Corridors need room to spare: 1.2 m is a
+    better minimum.</li>
+  <li>Through the mud: 4 m of ground and 6 m times the cost. 4 + 6c = 24 gives c = 3.33. Above that the way around is cheaper.</li>
+  <li>The mesh ends 0.3 m from the wall, and the path is the way of the guard's center. The guard's side is just at the wall.</li>
+  <li>The Inspector says that the navmesh is out of date. After the bake the room behind the wall has another color, if there is no other way in.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://recastnav.com/">Recast Navigation</a>: the documentation of Recast, Detour and DetourCrowd, with the four steps of the bake.</li>
+  <li><a href="https://recastnav.com/structrcConfig.html">rcConfig</a> (Recast's reference): each setting of the bake, and how to choose the size of the blocks.</li>
+  <li><a href="https://recastnav.com/classdtTileCache.html">dtTileCache</a> (Detour's reference): obstacles added and removed while the game runs.</li>
+  <li><a href="https://github.com/recastnavigation/recastnavigation">recastnavigation</a> (GitHub): the source code, and when a navmesh should have tiles.</li>
+  <li><a href="http://digestingduck.blogspot.com/2010/03/simple-stupid-funnel-algorithm.html">Simple Stupid Funnel Algorithm</a> (Mikko Mononen, the author of Recast and Detour): how the string is pulled tight.</li>
+  <li><a href="https://www.redblobgames.com/pathfinding/a-star/introduction.html">Introduction to the A* Algorithm</a> (Red Blob Games): A*, with pictures one can play with.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

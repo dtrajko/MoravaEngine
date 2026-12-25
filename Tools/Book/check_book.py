@@ -3,11 +3,12 @@
 Code excerpts   <pre data-source="src/Renderer/Renderer.cpp"> ... </pre>: its lines must be in that file, one after the other.
                 A line of only "..." (or "// ...") stands for lines left out; what follows it comes later in the file.
                 Indentation and empty lines don't count.
-Contents        every chapter file (NN-name.html) is in index.html once, with the chapter's own title, number and status
+Contents        every chapter file (NN-name.html, an appendix A-name.html) is in index.html once, with the chapter's own title, number and status
                 (<span class="status draft">), and is named with the commit it was last checked against (data-checked).
 Links           every link to a file of the repository exists, with its #anchor.
 Serbian version docs/book/sr has the same pages, each with the same parts in the same order (its elements, ids, excerpts and links
-                to other sites), checked against the same commit, and the two pages link to each other.
+                to other sites), checked against the same commit, and the two pages link to each other. A draft may have
+                no Serbian page yet: then the Serbian contents link to the English one.
 
 Prints what doesn't match; exit code 1 when anything doesn't.
 """
@@ -78,6 +79,10 @@ def check_translation(pages, folder):
     problems = []
     for name in sorted(set(pages) | {folder + '/' + name for name in pages if '/' not in name}):
         original = name.split('/')[-1]
+        if original in pages and folder + '/' + original not in pages and '<p class="meta"' in pages[original] and '"status draft"' in pages[original]:
+            if '/' not in name and 'href="../%s"' % name not in pages[folder + '/index.html']:
+                problems.append("%s/index.html: %s isn't translated yet, and the contents don't link to the English page" % (folder, name))
+            continue # a draft is translated when its text has settled
         if original not in pages or folder + '/' + original not in pages:
             problems.append('%s: only in one language' % original)
             continue
@@ -135,7 +140,7 @@ def main():
                 problems.append(prefix + 'index.html: %s is in the contents %d times' % (name, len(found)))
                 continue
             number, _, entry_title, entry_status = found[0]
-            if number.zfill(2) != file.split('-')[0]:
+            if (number.zfill(2) if number.isdigit() else number) != file.split('-')[0]:
                 problems.append(prefix + 'index.html: %s has the number %s' % (name, number))
             if not title or plain(title.group(1)) != plain(entry_title):
                 problems.append(prefix + 'index.html: the title of %s is another one in the chapter' % name)
@@ -146,11 +151,15 @@ def main():
         for number, link, title, status in entries:
             if not link and status != 'planned':
                 problems.append(prefix + 'index.html: chapter %s is %s but has no page' % (number, status))
+            if link.startswith('../') and (prefix + link[3:] in pages or status != 'draft'):
+                problems.append(prefix + 'index.html: chapter %s is %s but links to the English page' % (number, status))
     problems += check_translation(pages, TRANSLATION)
 
     for problem in problems:
         print(problem)
-    print('The book: %d chapters written of %d, %d code excerpts, %d problem(s)' % (len(chapters), len(entries), excerpts, len(problems)))
+    translated = sum(1 for name in chapters if TRANSLATION + '/' + name in pages)
+    print('The book: %d chapters written of %d (%d in Serbian), %d code excerpts, %d problem(s)'
+          % (len(chapters), len(entries), translated, excerpts, len(problems)))
     return 1 if problems else 0
 
 

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>20. Glass, water, decals and trails</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 20</div>
+<h1>Glass, water, decals and trails</h1>
+<p class="lede">Four things that are drawn over a finished scene, and need to know what is already there.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>An opaque surface, one that lets no light through, is simple in one respect: its pixel doesn't care what is behind it. The depth
+test keeps the nearest surface, and the order of drawing doesn't change the picture. This chapter is about surfaces for which that isn't true:</p>
+<ul>
+  <li><b>Glass</b> shows what is behind it, bent, tinted and sometimes blurred.</li>
+  <li><b>Water</b> does the same, reflects as well, and swallows more light the deeper it is.</li>
+  <li>A <b>decal</b>, such as a bullet hole, is a picture stuck onto surfaces that were modeled without it.</li>
+  <li>A <b>trail</b>, such as a skid mark, is a dark ribbon on a road that keeps the road's light and shadows.</li>
+</ul>
+<p>All four need the scene that is already drawn. And there is a rule of the hardware in the way: <b>a shader can't read the image it is
+drawing into.</b> Thousands of pixels are worked on at the same time, so nobody could say whether a neighbor's pixel is the old one or the
+new one.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>There are two ways around the rule, and each of the four uses one of them.</p>
+<p><b>Blending.</b> The shader gives a color, and fixed hardware combines it with the pixel that is there. The shader never sees the old
+color; it only chooses the recipe beforehand. That is enough for "keep 30% of what is there". It works only at the same pixel, so it can't
+bend anything.</p>
+<p><b>A copy.</b> Stop drawing, copy the image into a second texture, go on. The shader reads the copy, at any place it likes.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 210" role="img" aria-label="The order in one frame: opaque meshes, trails, decals, a copy, water, another copy, glass, particles">
+  <rect class="gpu" x="10" y="40" width="88" height="54" rx="6"/>
+  <text class="title" x="54" y="64" text-anchor="middle">Opaque</text>
+  <text class="small" x="54" y="82" text-anchor="middle">meshes, sky</text>
+  <rect class="node" x="118" y="40" width="74" height="54" rx="6"/>
+  <text class="title" x="155" y="64" text-anchor="middle">Trails</text>
+  <text class="small" x="155" y="82" text-anchor="middle">blend</text>
+  <rect class="node" x="212" y="40" width="74" height="54" rx="6"/>
+  <text class="title" x="249" y="64" text-anchor="middle">Decals</text>
+  <text class="small" x="249" y="82" text-anchor="middle">blend</text>
+  <rect class="node" x="376" y="40" width="74" height="54" rx="6"/>
+  <text class="title" x="413" y="64" text-anchor="middle">Water</text>
+  <text class="small" x="413" y="82" text-anchor="middle">reads copy 1</text>
+  <rect class="node" x="540" y="40" width="74" height="54" rx="6"/>
+  <text class="title" x="577" y="64" text-anchor="middle">Glass</text>
+  <text class="small" x="577" y="82" text-anchor="middle">reads copy 2</text>
+  <rect class="node" x="664" y="40" width="86" height="54" rx="6"/>
+  <text class="title" x="707" y="64" text-anchor="middle">Particles</text>
+  <text class="small" x="707" y="82" text-anchor="middle">chapter 22</text>
+  <path class="arrow" d="M98 67 H112 M192 67 H206 M286 67 H370 M450 67 H534 M614 67 H658"/>
+  <path class="head" d="M118 67 l-9 -5 v10z M212 67 l-9 -5 v10z M376 67 l-9 -5 v10z M540 67 l-9 -5 v10z M664 67 l-9 -5 v10z"/>
+  <rect class="gpu" x="266" y="140" width="130" height="50" rx="6"/>
+  <text class="title" x="331" y="162" text-anchor="middle">Copy 1</text>
+  <text class="small" x="331" y="180" text-anchor="middle">color and depth</text>
+  <rect class="gpu" x="430" y="140" width="130" height="50" rx="6"/>
+  <text class="title" x="495" y="162" text-anchor="middle">Copy 2</text>
+  <text class="small" x="495" y="180" text-anchor="middle">with smaller levels</text>
+  <path class="arrow" d="M320 67 V132 M376 140 L403 102 M484 67 V132 M540 140 L567 102"/>
+  <path class="head" d="M320 140 l-5 -9 h10z M407 95 l-9 5 l7 5z M484 140 l-5 -9 h10z M571 95 l-9 5 l7 5z"/>
+  <text class="small" x="54" y="116" text-anchor="middle">fills the depth</text>
+</svg>
+</div>
+<figcaption>One frame's order in the engine. Everything to the right can see everything to the left: a skid mark under water, a poster behind a window.</figcaption>
+</figure>
+<p>The order follows from the needs. Marks belong to the opaque surfaces, so they come first. Water comes before glass, so a lake is visible
+through a window.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="copy">The copy</h3>
+<p>Water and glass get their copies the same way. The render pass is paused, color and depth are copied on the GPU, and the pass
+continues with its content kept:</p>
+<pre data-source="src/Renderer/Renderer.cpp">s_ScenePass.Pause(state);
+{
+	Profiler::Scope copyScope(state.CommandList, "Glass Copy", GlassCopyScopeText);
+	glass.CopyScene(state.CommandList, s_ScenePass.GetColor(), s_ScenePass.GetDepth());
+}
+s_ScenePass.Continue(state);</pre>
+<p>The scene's color has 8 bytes per pixel, so a copy at 1920 × 1080 moves 16.6 MB, plus the depth. It is made only in frames that draw
+glass or water. The glass copy also gets a chain of smaller versions (<b>mip levels</b>, chapter 7), each half the size of the one before.</p>
+
+<h3 id="glass">Glass</h3>
+<p>For each pixel of a pane, three questions are answered.</p>
+<p><b>1. How much is reflected?</b> Look straight at a shop window and you see the goods; look along it and you see the street. This is the
+<b>Fresnel effect</b> (chapter 17). How strongly glass reflects head-on follows from its <b>index of refraction</b>, a number that says how much a material slows
+light down: 1.5 for glass, 1.33 for water.</p>
+<pre data-source="Resources/Shaders/Glass_Static.glsl">float f0 = (ior - 1.0) / (ior + 1.0);
+vec3 F0 = vec3(f0 * f0);</pre>
+<p>That gives 0.04, so 4% for glass, and 2% for water. At a flat angle it climbs toward 100%.</p>
+<p><b>2. Where does the rest come from?</b> Light bends when it enters glass, and GLSL has a function for it, <code>refract</code>. The shader
+bends the view ray, follows it through the glass and out on the other side, and estimates where it meets what is behind. It
+projects that point back onto the screen and reads the copy there. How the far side bends the ray depends on what the object is. The material says so:</p>
+<ul>
+  <li><i>Thin</i> (a window, a hollow vase): both sides are parallel, and the ray leaves in its old direction, shifted a little.</li>
+  <li><i>Solid</i> (a glass ball): the ray bends again as it leaves. The room behind appears squeezed and turned around, as in a lens. The far side isn't
+    known to the shader, so it assumes the shape of a ball.</li>
+</ul>
+<p><b>3. How sharp is it?</b> Frosted glass blurs. Averaging many samples per pixel would be slow, but the copy's small levels are already averages:</p>
+<pre data-source="Resources/Shaders/Glass_Static.glsl">float blurLevel = min(max(roughness * min(u_Glass.SceneCopyLevels - 1.0, 6.0), aliasLevel), u_Glass.SceneCopyLevels - 1.0);
+vec3 behind = textureLod(sampler2D(u_SceneColor, s_LinearClamp), refractedUV, blurLevel).rgb;</pre>
+<p>Roughness 0.5 reads level 3, where one texel is the average of 8 × 8 pixels. <code>aliasLevel</code> does the same where a lens
+squeezes the room so much that single pixels would sparkle.</p>
+<p>The result is then put together. The part that wasn't reflected takes the glass's tint on its way:</p>
+<pre data-source="Resources/Shaders/Glass_Static.glsl">vec3 transmitted = behind * tint;
+...
+color = vec4(transmitted * (1.0 - F) + reflected + highlights + emissive, 1.0);</pre>
+<p>The alpha is 1: nothing is blended. The shader has computed what is behind the glass by itself. For the same reason panes are sorted from far to
+near, so that the nearest one is drawn last and stays.</p>
+
+<h3 id="water-surface">Water: moving the surface</h3>
+<p>The engine's water is one flat rectangle, drawn as a grid of 256 × 256 cells. Two things make it look like water. The first is the
+<b>swell</b>: the vertex shader moves the grid's points. Lifting them by a sine curve would give round hills. Real waves have sharp crests and wide troughs,
+and <b>Gerstner waves</b> get that by also moving each point <i>sideways</i>, toward the crest:</p>
+<pre data-source="Resources/Shaders/Include/WaterSettings.glslh">float theta = wave.z * dot(wave.xy, restXZ) + motion.x;
+offset.xz += motion.y * wave.w * wave.xy * cos(theta);
+offset.y += wave.w * sin(theta);</pre>
+<p><code>wave.xy</code> is the wave's direction, <code>wave.z</code> how tightly it is packed, <code>wave.w</code> its height. The engine adds four of these,
+at 100%, 61%, 37% and 23% of the longest length and turned away from each other, so the pattern doesn't visibly repeat. Each moves as fast as a real
+wave in deep water would: 12 m long, 4.3 m/s; 2.8 m long, 2.1 m/s. Long waves overtake short ones, which the eye knows from the sea.</p>
+<p>The second is <b>ripples</b>. They are too small for the grid, so they only tilt the normal: two layers of a normal map (chapter 16) slide over
+the surface in different directions.</p>
+
+<h3 id="water-look">Water: what a pixel sees</h3>
+<p>The recipe resembles glass: a reflected part and a transmitted part, mixed by Fresnel. Both are more work.</p>
+<p><b>Through the surface.</b> The copy gives the bottom's color, shifted by the wave's tilt. The copied depth gives something new: how many meters of water
+the view crosses until the bottom. Water swallows a fixed <i>share</i> of the light per meter, and that is an exponential curve
+(the <b>Beer-Lambert law</b>):</p>
+<pre data-source="Resources/Shaders/Water.glsl">vec3 transmittance = exp(-u_Absorption * refractedPath);
+...
+vec3 underwater = refracted * transmittance + u_ScatterColor * incoming * (1.0 - transmittance);</pre>
+<p>By default 55% of red, 85% of green and 88% of blue are left after 4 m. After 8 m it is 30%, 72% and 77%, and after 12 m only 17% of the red.
+So the bottom turns blue-green by itself as it gets deeper; nobody paints it. In place of the lost light the water shows its own color
+(the second half of the line).</p>
+<p>The same depth also softens the shore, where the water fades in over the first 30 cm, and places the foam where it is shallow.</p>
+<p><b>Off the surface.</b> The tree on the far shore is reflected, and it may not be on the screen the right way round, or at all. So the engine
+draws the scene a second time, from the camera mirrored in the water's plane, into an image of its own (half the size by default).
+This is a <b>planar reflection</b>. It works because the water is flat, and it costs about as much as drawing the meshes again.
+Where that image is empty, the sky from the environment map fills in.</p>
+<p>The mirrored camera is under the water, and the lake's bottom would stand in its way. The engine therefore tilts the mirrored camera's near plane until it lies in
+the water, so everything below is cut off.</p>
+<p><b>From below.</b> Under water the light of the whole sky comes in through a round window, about 49 degrees to each side of straight up. Outside it the surface is a
+perfect mirror. The shader gets this almost for free: <code>refract</code> returns zero where no light can leave. A setting can widen the window beyond
+what is physically right; by default it covers nearly the whole sky, which the comment in the code calls the more natural look.</p>
+
+<h3 id="caustics">Water: light on the bottom</h3>
+<p>The waves also act as lenses for the sun and draw dancing bright lines on the bottom, <b>caustics</b>. The engine sends a grid of 384 × 384
+cells through the surface: each corner is bent by the wave above it and drawn where its ray lands, 2 m deeper by default. Where the waves
+gather the light, a cell shrinks, and the light it carries is spread over less area:</p>
+<pre data-source="Resources/Shaders/WaterCaustics.glsl">vec2 dx = dFdx(v_SourceTexel);
+vec2 dy = dFdy(v_SourceTexel);
+float area = abs(dx.x * dy.y - dx.y * dy.x);
+o_Light = vec4(min(area, 12.0), 0.0, 0.0, 1.0);</pre>
+<p><code>dFdx</code> and <code>dFdy</code> say how much a value changes to the next pixel. If a pixel of the map covers three times its size of surface, it gets three times the light. Overlapping cells
+are added by blending. The result is a texture of 1024 × 1024 texels, and the mesh shader multiplies the sunlight under water by it.</p>
+
+<h3 id="decals">Decals: a projector in a box</h3>
+<p>A bullet hole must fit any surface: a wall, a corner, a pipe. Cutting a fitting piece of mesh for each would be laborious. The
+engine turns the question around. The depth buffer already knows the surface at each pixel. So a decal is a <b>box</b> placed around the
+hit point, and each pixel that the box covers on the screen asks: is the surface I see inside this box?</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-label="Two view rays pass through a decal's box in front of a wall. One meets the wall inside the box and gets the decal's color. The other passes through the box and meets the floor behind it, outside the box, and gets nothing">
+  <circle class="gpu" cx="60" cy="60" r="11"/>
+  <text class="title" x="60" y="38" text-anchor="middle">camera</text>
+  <path class="arrow" stroke-width="3" d="M430 20 V150 M430 150 H350 M350 150 V225 M350 225 H740"/>
+  <text class="small" x="445" y="40">wall</text>
+  <text class="small" x="700" y="216">floor</text>
+  <rect class="node" x="380" y="62" width="100" height="70" rx="2" fill-opacity="0.5"/>
+  <text class="title" x="492" y="102">decal's box</text>
+  <path class="arrow" d="M71 62 L422 95"/>
+  <path class="head" d="M430 96 l-10 -6 l-1 10z"/>
+  <circle class="node" cx="430" cy="96" r="4"/>
+  <text class="small" x="120" y="54">depth says: the wall, inside the box: painted</text>
+  <path class="arrow" stroke-dasharray="5 5" d="M69 67 L350 205"/>
+  <circle class="node" cx="350" cy="205" r="4"/>
+  <text class="small" x="70" y="178">depth says: outside the box: left alone</text>
+</svg>
+</div>
+<figcaption>The box is never seen itself. It only selects the pixels that have to ask. (Seen from the side.)</figcaption>
+</figure>
+<p>The shader takes the pixel's place on the screen and its depth, multiplies with the inverse camera matrix and has the point in the
+world (chapter 14 takes this way for the mouse). A second matrix brings the point into the box's own space, where the box reaches
+from −0.5 to 0.5:</p>
+<pre data-source="Resources/Shaders/Decals.glsl">vec3 local = (decal.Inverse * vec4(worldPosition, 1.0)).xyz;
+if (any(greaterThan(abs(local), vec3(0.5))))
+{
+	discard;
+}</pre>
+<p>Two of the three coordinates are then directly the place in the decal's texture:</p>
+<pre data-source="Resources/Shaders/Decals.glsl">vec2 uv = vec2(local.x, -local.z) + 0.5;</pre>
+<p>On surfaces that turn away from the box's direction by more than 70 degrees the decal fades out, or it would be smeared down the side
+of a crate. The depth used for this is the scene's own, not a copy: it is only read while the decals are drawn, so it is safe.</p>
+<p>All decals of a frame are in one buffer, and those with the same texture and blend are one draw call. A game can spawn up to 512 bullet
+holes; after that the oldest fade away.</p>
+
+<h3 id="multiply">Darken or paint</h3>
+<p>What does a hole do to the wall's color? The color on the screen is already lit: shadows, lamps and reflections are in it. If the decal is
+<b>multiplied</b> into it, all of that stays. A mark of 0.1 leaves 10% of the light, in the sun as in the shade, and the shader needs no lamp to know that. This is the blend
+recipe, with no term for adding anything:</p>
+<pre data-source="src/Renderer/Decals.cpp">blend.SrcBlend = RHI::BlendFactor::DstColor;
+blend.DestBlend = RHI::BlendFactor::Zero;</pre>
+<p>In words: new pixel = the shader's color × the color that is there. White changes nothing. The limit is plain from the formula: multiplying by at
+most 1 can only darken. White paint on a dark wall needs the second kind, <i>Paint</i>: the shader lights the decal itself, with the lamps from the light grid (chapter 19)
+and their shadows, and covers the wall by its alpha. That costs more, so it is a choice per decal.</p>
+
+<h3 id="trails">Trails: a ribbon made from points</h3>
+<p>A skid mark is long and thin, and it grows. A wheel that slides leaves a point every 20 cm or so. The CPU keeps the points in a <b>ring</b>: when all places are taken (1,000 by default), the
+newest replaces the oldest. Each frame the points go into a storage buffer, each with the direction <i>across</i> the ribbon, half its width long. There is no vertex buffer. The vertex shader gets
+only a running number and works out the rest: number / 6 is the piece of ribbon, the remainder is the corner of its two triangles.</p>
+<pre data-source="Resources/Shaders/Trails.glsl">uint piece = uint(gl_VertexIndex) / 6u;
+vec2 corner = Corners[uint(gl_VertexIndex) % 6u];
+...
+TrailPoint point = u_Points[first + uint(corner.x)];
+vec3 position = point.PositionConnected.xyz + point.SideAlong.xyz * corner.y;</pre>
+<p>Marks are multiplied into the road like holes into a wall. When the wheel lets go and slides again later, the new point is marked as
+<i>not connected</i>, and the piece between the two is thrown out of the view.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The rule "not the image you are drawing into" holds everywhere; the exceptions differ.</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td>A <i>feedback loop</i>, not allowed without extensions. A depth image may be tested and read at the same time in a read-only layout.</td></tr>
+  <tr><th>DirectX 12</th><td>A texture is a render target or a shader resource at one time, not both. Depth: the states <code>DEPTH_READ</code> and shader resource can be combined.</td></tr>
+  <tr><th>Metal</th><td>A fragment function may take the color that is already at its own pixel as an input (<code>[[color(0)]]</code>). For another pixel, as glass needs it, a copy is still necessary.</td></tr>
+  <tr><th>WebGPU</th><td>Checked for every pass: using a texture as target and as input is an error. Depth: <code>depthReadOnly</code>.</td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU are used by this engine's renderer. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>The blend recipes are the same in all four; only the names of the factors differ a little.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Glass behind glass disappears</b>
+<p>The copy is made once, before the first pane. So a pane never sees another pane, and the second window of a train is missing when you look through
+the first. A copy per pane would solve it, at 16.6 MB each. The engine accepts the limit.</p></div>
+<div class="box warn"><b>The wrong thing behind the glass</b>
+<p>A bent ray may land on a pixel that shows something <i>in front of</i> the glass. The comment in the shader describes the case: a character stands
+before a glass block, and its image appears inside the block. The copy only knows the screen. So the shader compares depths, and if the pixel is much nearer than the ray's goal it uses
+the straight view instead. Water does the same for a pillar that stands in it.</p></div>
+<div class="box warn"><b>The poster on top of the window</b>
+<p>Until December 21, 2026, decals were drawn after the water and the glass. For bullet holes in open walls nobody noticed. When decals that
+paint were added, the order was moved to where it is now, so paint behind a window or under water is seen through them.</p></div>
+<div class="box warn"><b>Marks that flicker or break</b>
+<p>A ribbon exactly on the road has the same depth as the road, and rounding decides pixel by pixel who wins (<b>z-fighting</b>). Trails are lifted by
+1.5 cm and pulled toward the camera by a depth bias. Another trouble came from physics: a spinning tire slips in one step and grips in the next, so in the racing game
+the marks broke into pieces shorter than the distance between two points and left nothing. Each wheel's slide is now held for a quarter of a second.</p></div>
+<div class="box warn"><b>Missing on the minimap</b>
+<p>Trails and decals are drawn in the main view only, not in the water's reflection, nor in cameras that draw into a texture. A shot-up wall is
+whole again in the lake.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which of the four was the most fun, and which took the longest to look right?</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Water leaves 50% of the red light after 2 m. How much is left after 6 m? And after 1 m?</li>
+  <li>A decal darkens to 0.2. The wall's lit color is 0.9 in the sun and 0.05 in the shadow. What is on the screen in both places?</li>
+  <li>A trail has 1,000 points, one every 0.2 m. How long is it, and how many triangles does it have if it is one ribbon?</li>
+  <li>In the editor, put a decal's box across the corner of a wall and turn it. Where does the texture stretch, and where does it fade?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Three times 2 m: 0.5 × 0.5 × 0.5 = 12.5%. After 1 m the square root of 0.5: 71%.</li>
+  <li>0.18 and 0.01. The edge of the shadow stays visible across the mark.</li>
+  <li>999 pieces of 0.2 m: just under 200 m, and 1,998 triangles.</li>
+  <li>It stretches on the side that is nearly parallel to the box's direction of projection, and from 70 degrees on it fades there.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems2/part-ii-shading-lighting-and-shadows/chapter-19-generic-refraction-simulation">Generic Refraction Simulation</a> (GPU Gems 2, chapter 19): refraction from a copy of the screen, and objects in front that leak into it.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models">Effective Water Simulation from Physical Models</a> (GPU Gems, chapter 1): sine and Gerstner waves, and their normals.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-2-rendering-water-caustics">Rendering Water Caustics</a> (GPU Gems, chapter 2): another way to the bright lines on the bottom.</li>
+  <li><a href="https://terathon.com/lengyel/Lengyel-Oblique.pdf">Oblique View Frustum Depth Projection and Clipping</a> (Eric Lengyel, 2005): tilting the near plane into the water.</li>
+  <li><a href="https://mtnphil.wordpress.com/2014/05/24/decals-deferred-rendering/">Decals (deferred rendering)</a> (IceFall Games, 2014): decals as boxes that read the depth buffer.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/framebuffer.html">Vulkan Specification: The Framebuffer</a> and <a href="https://docs.vulkan.org/spec/latest/chapters/renderpass.html">Render Pass</a> (Khronos): blend factors; feedback loops.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Using Resource Barriers to Synchronize Resource States in Direct3D 12</a> (Microsoft): which states can be combined.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf">Metal Shading Language Specification</a> (Apple): the attribute <code>color(m)</code> as an input.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): usage scopes and <code>depthReadOnly</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

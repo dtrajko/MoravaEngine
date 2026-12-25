@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>23. Culling, instancing and levels of detail</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 23</div>
+<h1>Culling, instancing and levels of detail</h1>
+<p class="lede">Three ways to draw less without the player seeing a difference.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Outpost, the engine's shooter, has a military base with 17 guards. One guard is 23,798 triangles in 15 meshes. The simplest way
+to draw the base is to go through everything in the scene and draw it. That is a lot of wasted work, for three different reasons:</p>
+<ul>
+  <li>Most of the base is <b>behind the player</b> or beside the view. Its triangles go through the vertex shader, and then the GPU finds out
+    that none of them is on the screen.</li>
+  <li>The base has many doors, benches and rocks that are <b>copies of the same mesh</b>. Each one is a draw of its own, and preparing a draw costs the
+    CPU time, no matter how small the mesh is.</li>
+  <li>A guard <b>far away</b> is still 23,798 triangles. On a screen 1,369 pixels high, with a vertical field of view of 60 degrees, a man of 1.8 m
+    who stands 100 m away is 21 pixels tall. He covers about 150 pixels. That is some 160 triangles for each pixel.</li>
+</ul>
+<p>Each kind of waste has its own cure.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p><b>Culling</b> means leaving out what can't be seen, before the GPU hears of it. The part of the world the camera sees is a pyramid with its top
+cut off, called the <b>view frustum</b>. It has six sides: left, right, top, bottom, near and far. What lies completely outside doesn't have to be drawn.</p>
+<p><b>Levels of detail</b> (LODs) are simpler copies of a model. The farther away it stands, the simpler the copy that is drawn.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 380" role="img" aria-label="The view frustum from above: boxes inside are drawn, boxes outside are culled, and the distance from the camera chooses the level of detail">
+  <path class="gpu" d="M60 200 L560 60 L560 340 Z"/>
+  <path class="arrow" stroke-dasharray="5 5" d="M230 152 V248 M400 105 V295"/>
+  <circle class="node" cx="60" cy="200" r="9"/>
+  <text class="title" x="60" y="232" text-anchor="middle">camera</text>
+  <text class="small" x="165" y="204" text-anchor="middle">level 0</text>
+  <text class="small" x="315" y="238" text-anchor="middle">level 1</text>
+  <text class="small" x="490" y="238" text-anchor="middle">level 2</text>
+  <rect class="node" x="270" y="180" width="34" height="34"/>
+  <text class="small" x="315" y="201">A: inside, drawn</text>
+  <rect class="node" x="330" y="100" width="42" height="36"/>
+  <text class="small" x="322" y="92" text-anchor="end">B: partly inside, drawn</text>
+  <rect class="node" x="190" y="30" width="38" height="38" stroke-dasharray="4 3"/>
+  <text class="small" x="182" y="45" text-anchor="end">C: behind the</text>
+  <text class="small" x="182" y="61" text-anchor="end">left side, culled</text>
+  <rect class="node" x="14" y="290" width="38" height="38" stroke-dasharray="4 3"/>
+  <text class="small" x="62" y="305">D: behind the camera,</text>
+  <text class="small" x="62" y="321">culled</text>
+  <rect class="node" x="545" y="12" width="70" height="40"/>
+  <text class="small" x="625" y="24">E: outside, but</text>
+  <text class="small" x="625" y="40">behind no single</text>
+  <text class="small" x="625" y="56">side: drawn for</text>
+  <text class="small" x="625" y="72">nothing</text>
+  <path class="arrow" stroke-dasharray="2 4" d="M560 60 L620 43.2 M560 60 V6"/>
+  <text class="small" x="572" y="200">the far side</text>
+  <text class="title" x="380" y="372" text-anchor="middle">The view frustum from above</text>
+</svg>
+</div>
+<figcaption>The test is allowed to keep a box too many (E). It must never throw away one that is visible.</figcaption>
+</figure>
+<p><b>Instancing</b> draws many copies of the same mesh with one command. The vertices are there once. A second buffer has one transform for each copy,
+and the GPU goes through the mesh once per copy, with the next transform each time.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 210" role="img" aria-label="One mesh and a buffer of five transforms: two instanced draws draw three crates and two benches">
+  <rect class="node" x="10" y="20" width="150" height="50" rx="6"/>
+  <text class="title" x="85" y="42" text-anchor="middle">Crate</text>
+  <text class="small" x="85" y="60" text-anchor="middle">vertices, indices</text>
+  <rect class="node" x="10" y="140" width="150" height="50" rx="6"/>
+  <text class="title" x="85" y="162" text-anchor="middle">Bench</text>
+  <text class="small" x="85" y="180" text-anchor="middle">vertices, indices</text>
+  <text class="small" x="300" y="78" text-anchor="middle">the instance buffer: a transform per copy</text>
+  <rect class="node" x="190" y="86" width="44" height="38"/><rect class="node" x="234" y="86" width="44" height="38"/><rect class="node" x="278" y="86" width="44" height="38"/>
+  <rect class="node" x="322" y="86" width="44" height="38"/><rect class="node" x="366" y="86" width="44" height="38"/>
+  <text x="212" y="110" text-anchor="middle">C1</text><text x="256" y="110" text-anchor="middle">C2</text><text x="300" y="110" text-anchor="middle">C3</text>
+  <text x="344" y="110" text-anchor="middle">B1</text><text x="388" y="110" text-anchor="middle">B2</text>
+  <rect class="gpu" x="470" y="20" width="280" height="56" rx="6"/>
+  <text class="title" x="610" y="43" text-anchor="middle">Draw 1: the crate, 3 instances</text>
+  <text class="small" x="610" y="63" text-anchor="middle">first instance 0</text>
+  <rect class="gpu" x="470" y="134" width="280" height="56" rx="6"/>
+  <text class="title" x="610" y="157" text-anchor="middle">Draw 2: the bench, 2 instances</text>
+  <text class="small" x="610" y="177" text-anchor="middle">first instance 3</text>
+  <path class="arrow" d="M160 40 H462 M160 170 H462 M410 97 H440 V58 H462 M410 113 H440 V152 H462"/>
+  <path class="head" d="M470 40 l-9 -5 v10z M470 170 l-9 -5 v10z M470 58 l-9 -5 v10z M470 152 l-9 -5 v10z"/>
+</svg>
+</div>
+<figcaption>Five objects, two draws. "First instance" says where in the buffer a draw's transforms begin.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="planes">Six planes out of one matrix</h3>
+<p>Each side of the frustum is a plane. A plane is stored in four numbers: a direction (<i>normal</i>) and a distance. For a point p,
+<code>dot(normal, p) + distance</code> says on which side p is: positive means inside, for all six planes here.</p>
+<p>The planes don't have to be built from the camera's angles. They are already in the view-projection matrix. After this matrix a point is in clip
+space (chapter 13), and it is on the screen when its x is between −w and w. The right side is therefore <code>x &lt;= w</code>, or
+<code>w - x &gt;= 0</code>. And w and x are just the results of the matrix's fourth and first row. So the plane is the fourth row minus the first. Gil Gribb and Klaus
+Hartmann described this in 2001, and the engine does it in the same way:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const glm::mat4 rows = glm::transpose(viewProjection);
+planes[0] = rows[3] + rows[0];
+planes[1] = rows[3] - rows[0];
+planes[2] = rows[3] + rows[1];
+planes[3] = rows[3] - rows[1];
+planes[4] = rows[3] + rows[2];
+planes[5] = rows[3] - rows[2];</pre>
+<p>(glm stores matrices by columns, which is why it is transposed first.)</p>
+<p>A small example: a camera at the origin looks along −z, with a horizontal field of view of 90 degrees. Then the first row is (1, 0, 0, 0), the fourth
+is (0, 0, −1, 0), and the right plane is their difference (−1, 0, −1, 0). For the point (3, 0, −5) we get −3 + 5 = 2: inside. For (8, 0, −5) we get
+−8 + 5 = −3: outside.</p>
+
+<h3 id="box">A box against a plane</h3>
+<p>Testing every vertex would cost more than it saves. Instead, each mesh has a bounding box (chapter 15), and only the box is tested. The box is
+outside if even the corner that reaches farthest to the inside is behind the plane. There is no need to look for this corner, because the box is
+symmetric around its center:</p>
+<pre data-source="src/Renderer/Renderer.cpp">for (int p = 0; p &lt; 6; p++)
+{
+	const glm::vec3 normal(planes[p]);
+	if (glm::dot(normal, center) + planes[p].w + glm::dot(glm::abs(normal), half) &lt; 0.0f)
+	{
+		return true;
+	}
+}
+return false;</pre>
+<p>Take a box of 2 × 2 × 2 meters, whose <code>half</code> is (1, 1, 1), at (8, 0, −5). The center gives −3 as above. The last term is the box's reach towards the
+plane: 1 + 0 + 1 = 2. The sum is −1, below zero: culled. The same box at (6, 0, −5) gives −1 + 2 = 1: its center is outside, but a part of it is visible, so it stays.</p>
+<p>The planes are in world space, the mesh's box is in the mesh's own space, and the mesh may be turned. So the box is first carried into the world. Its center goes
+through the transform like any point. Its size along the world's axes is the sum of what each of the box's own axes adds:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const glm::vec3 half = glm::abs(glm::vec3(transform[0])) * localHalf.x + glm::abs(glm::vec3(transform[1])) * localHalf.y +
+	glm::abs(glm::vec3(transform[2])) * localHalf.z;</pre>
+<p>A long box turned by 45 degrees gets a larger box around it. That costs a few meshes drawn for nothing, and the test stays short.</p>
+
+<h3 id="views">Every view culls for itself</h3>
+<p>The camera isn't the only one who looks at the scene. A frame of Outpost also draws the scene for the sun's shadow maps (chapter 19) and for the
+minimap. An object behind the camera can throw its shadow into the picture, so the camera's result can't be used
+for the shadows. Each of these passes has its own view-projection matrix, takes the six planes out of it and tests the boxes again.</p>
+<p>The shadow maps leave out more. A mesh whose box is under two pixels of the shadow map would only leave a faint dot, so it isn't drawn into
+that map. Before this rule, the map for the far distance contained every chair and lamp inside the buildings.</p>
+<p>Two passes don't cull. Ray tracing needs the whole scene, because a mirror also shows what is behind the camera. The water's
+reflection could cull with its own mirrored camera, but doesn't yet.</p>
+
+<h3 id="skinned">Characters leave their boxes</h3>
+<p>A guard's box is made from the model as it was built: standing still in one pose. When his bones move him
+(chapter 29), an arm reaches out of the box, and when he falls, the whole body does. If the box is off the screen while the arm is on it, the arm disappears.</p>
+<p>So a character gets a looser box: a meter larger on each side, and at least 2.5 meters around his feet.</p>
+<pre data-source="src/Renderer/Renderer.cpp">static constexpr float SkinnedCullMargin = 1.0f;
+static constexpr float SkinnedCullReach = 2.5f;</pre>
+<p>For a long time characters weren't culled at all, which is always correct and always slow. All guards were drawn into all four of the sun's shadow maps, from
+anywhere on the map. With the looser box, the sun's shadows at the start of the mission went from 1,149 draws and 1.79 million triangles to 202 draws and 0.29
+million.</p>
+
+<h3 id="hidden">Behind a wall</h3>
+<p>What stands in the view but behind a wall passes the frustum test and is drawn. Finding such objects in advance is <i>occlusion culling</i>, and
+the engine doesn't have it. But it saves the expensive part of the work, pixel by pixel. The G-buffer prepass (chapter 2) draws the scene first, cheaply,
+and leaves the depth of the nearest surface in every pixel. The scene pass then runs its costly fragment shader only where the depth is
+exactly the same:</p>
+<pre data-source="src/Renderer/ScenePass.cpp">meshState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::Equal;</pre>
+<p>The prepass itself draws the nearest models first. A wall in front fills the depth buffer, and what comes later behind it fails the
+test before it is shaded. The vertices of the hidden objects are still processed, in both passes.</p>
+
+<h3 id="instancing">Finding the copies</h3>
+<p>Nobody marks objects in the editor as "instanced". After the culling, the engine collects all meshes in view and sorts them so that equal ones are neighbors.
+Equal means the same vertex buffer, the same level of detail, the same mesh in it and the same material:</p>
+<pre data-source="src/Renderer/MeshInstancing.cpp">std::sort(copies.begin(), copies.end(), [](const Copy&amp; a, const Copy&amp; b)
+{
+	if (a.Geometry != b.Geometry) return a.Geometry &lt; b.Geometry;
+	if (a.Lod != b.Lod) return a.Lod &lt; b.Lod;
+	if (a.Mesh != b.Mesh) return a.Mesh &lt; b.Mesh;
+	return a.Material &lt; b.Material;
+});</pre>
+<p>Then it goes through the list once. Two or more equal neighbors become one instanced draw, and their transforms are written one after the other
+into the instance buffer. A mesh that is alone stays an ordinary draw.</p>
+<p>The vertex shader needs little change. In an ordinary draw the transform comes from the draw constants (chapter 6). In an instanced draw it is an
+input, like the position, but the vertex layout says that it moves on per copy, not per vertex:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">transform.BufferIndex = 1;
+transform.ElementStride = (uint32_t)sizeof(glm::mat4);
+transform.IsInstanced = true;</pre>
+<pre data-source="Resources/Shaders/Include/MeshInstance.glslh">layout(location = 7) in mat4 a_InstanceData;</pre>
+<p>Some meshes are left out on purpose. A door that is opening has moved since the last frame, and the effects that work over several frames need to know by how much
+(chapter 26). The instanced shader has only one transform per copy, not the last frame's as well. So whatever moves is drawn alone. Glass is left out, because
+glass has to be drawn in order of distance (chapter 20), and so are characters, because each has its own bones.</p>
+
+<h3 id="lods">Choosing a level of detail</h3>
+<p>A model file may contain simpler copies of its meshes, with names that end in <code>_LOD1</code>, <code>_LOD2</code> or <code>_LOD3</code>. The guards' copies are made
+by a script, <code>Tools/CharacterPoses/make_lods.py</code>, which runs in Blender. As first made, level 1 had
+5,993 triangles and level 2 had 1,494. Small parts such as the belt's buckle are left out, and all parts with the same material become one draw.</p>
+<p>When is a copy good enough? Not at a fixed distance: a truck at 50 meters is large, a cup is a dot. What counts is the size on the screen, and that depends on the
+distance <b>divided by the object's size</b>. The engine measures the distance in radii of the model:</p>
+<pre data-source="src/Renderer/Renderer.cpp">static constexpr float LodDistances[::Model::MaxLods] = { 0.0f, 12.0f, 30.0f, 60.0f };
+static constexpr float LodHysteresis = 0.1f;
+...
+const float distance = glm::length(viewPosition - glm::vec3(world[3])) * s_DetailZoom / (radius * s_RenderSettings.ModelLodScale); // in radii
+...
+if (distance &gt;= LodDistances[level] * (level &lt;= current ? 1.0f - LodHysteresis : 1.0f))
+{
+	lod = level;
+}</pre>
+<p>A guard's radius is about 1.2 m, so he changes to level 1 at 12 × 1.2, about 15 m, and to level 2 at 36 m. Two more factors are in the line.
+<code>s_DetailZoom</code> makes the distance smaller while the player looks through a scope, because the guard is large on the screen then.
+<code>ModelLodScale</code> belongs to the quality setting: 1 at High, 0.6 at Medium, 0.4 at Low. At Medium the guard changes at about 9 m.</p>
+<p>The last line is about a guard who walks around at just the distance where the level changes. Without <code>LodHysteresis</code> he would jump between two shapes, back and forth.
+With it, he gets level 1 at 12 radii, but returns to level 0 only at 10.8. Between the two he stays as he is. Making the way back harder than the way there is called <i>hysteresis</i>;
+a room thermostat does the same.</p>
+<p>Other pictures of the same frame may use a simpler level still. In the four shadow maps of the sun, from near to far, the level is at least 0, 1, 1 and 2. For the minimap, the engine
+asks at which distance the guard would be as small in the main view as he is on the map, and takes that distance's level.</p>
+<p>Terrain and trees have levels of detail of their own kind; chapter 21 shows them.</p>
+
+<h3 id="see">See it yourself</h3>
+<p>In the editor's Renderer Stats panel:</p>
+<ul>
+  <li><b>Freeze</b> keeps the frustum of this moment. Move the camera away, switch on <b>Show Culled</b>, and see from outside what was left out: red boxes for the
+    culled meshes, a yellow frustum.</li>
+  <li><b>Show Instanced</b> paints all meshes that were drawn as copies cyan.</li>
+  <li><b>Show Model LOD</b> paints level 1 yellow, level 2 orange and level 3 red.</li>
+  <li>Each method can be switched off, to compare the frame times and to check that the picture stays the same.</li>
+</ul>
+
+<h3 id="numbers">What it brought</h3>
+<p>Measured on the same spot at the start of Outpost's mission, at the Medium setting, 2560 × 1369 (from the notes of December 7, 2026):</p>
+<div class="table"><table>
+  <tr><th></th><th>Before</th><th>After</th><th>Frame rate</th><th>Saved per frame</th></tr>
+  <tr><td>Instancing</td><td>2,732 draws</td><td>1,782 draws</td><td>132 → 138 fps</td><td>0.3 ms</td></tr>
+  <tr><td>Levels of detail for the guards</td><td>657,000 triangles in the main passes</td><td>326,000</td><td>132.6 → 159.5 fps</td><td>1.3 ms</td></tr>
+</table></div>
+<p>The two rows were measured on different builds, so they don't start from each other. Read the last column, not the frame rates. Frames per second mislead: 6 more fps at 132 are 0.3 ms, but at 30 they would be 5.6 ms.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Frustum culling and levels of detail are the engine's own work on the CPU; no graphics API is involved. Instancing exists in all of them. The draw command takes a
+number of instances and a first instance, and the vertex layout says which buffer moves on per instance:</p>
+<div class="table"><table>
+  <tr><th></th><th>The draw</th><th>The transform per copy</th></tr>
+  <tr><th>Vulkan</th><td><code>vkCmdDrawIndexed</code></td><td><code>VK_VERTEX_INPUT_RATE_INSTANCE</code></td></tr>
+  <tr><th>DirectX 12</th><td><code>DrawIndexedInstanced</code></td><td><code>D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA</code></td></tr>
+  <tr><th>Metal</th><td><code>drawIndexedPrimitives</code> with <code>instanceCount</code></td><td><code>MTLVertexStepFunction.perInstance</code></td></tr>
+  <tr><th>WebGPU</th><td><code>drawIndexed</code></td><td><code>stepMode: "instance"</code></td></tr>
+</table></div>
+<p class="meta">The Vulkan and WebGPU rows run in this engine. DirectX 12 and Metal are from their documentation and not tested here.</p>
+<p>The other way is to have no such buffer and let the vertex shader fetch its data by the instance's number. The particles of chapter 22 do this.</p>
+<p>Large engines go a step further: a compute shader does the culling and writes the draw commands into a buffer, and the GPU draws from there. This is an <i>indirect draw</i>.
+The engine's RHI has it (<code>DrawIndexedIndirect</code>), but the renderer doesn't use it.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Solving a problem that isn't there</b>
+<p>The plan for instancing had assumed that recording a draw costs the CPU 1.8 µs. Measured, it was about 0.35 µs. The 950 draws saved were worth 0.3 ms, not
+1.7, and the GPU was the slower side anyway. So the next step of the plan, merging each guard's 15 meshes, was dropped: it would have saved about 0.2 ms of
+the CPU's time and no frames. The levels of detail, which spare the GPU, came instead.</p></div>
+<div class="box warn"><b>Measuring the wrong program</b>
+<p>Vulkan's validation layer checks each call for mistakes. In one test it cost about 5 µs a draw, and the same place in the game ran at 33 fps with it and at 86 without. A measurement of draw calls with the
+validation on is a measurement of the validation.</p></div>
+<div class="box warn"><b>Things vanish at the edge of the screen</b>
+<p>The box is too small, or it is in the wrong space. Anything the vertex shader moves (bones, wind, waves) can leave a box that was made from the file. Freeze and
+Show Culled show it at once.</p></div>
+<div class="box warn"><b>The coat sinks into the body</b>
+<p>When a model loses triangles, its surface becomes flatter, and a pocket that lay on the coat may end up under it. The script that makes the guards' levels measures each point of
+the clothes against the simplified body, moves out what sank in by more than about one pixel at that level's distance, and stops with an error if something is still inside.</p></div>
+<div class="box warn"><b>A culling test that costs more than the draws</b>
+<p>The test itself is work, for every mesh and every view. In a test with 500 crates behind the camera, 508 of the scene's 518 meshes were culled, and the frame still took 49.9 ms against 6.5 without the
+crates, in a Debug build. It wasn't the drawing. The engine's other work for each object (its transform, its material, its shadow box) went on as before.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how much speed is enough, and when it is time to stop optimizing.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>With the right plane (−1, 0, −1, 0) of the example: is a box with the center (7, 0, −5) and the half size (1, 1, 1) culled? And with the half size (0.5, 3, 0.5)?</li>
+  <li>A scene has 40 equal lamps. Each lamp is a model with 2 meshes and 2 materials. How many draws are there in one pass without and with instancing, when 30 lamps are in view?</li>
+  <li>A truck has a radius of 4 m. At which distances does it change its level at High, and at which at Low?</li>
+  <li>Switch on Freeze and Show Culled in the editor, and fly out of the frustum. Find a box that is outside it and still not red. Why is it there?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The center gives −7 + 5 = −2. With (1, 1, 1) the reach is 2, the sum 0, which isn't below 0: it stays, just touching the plane. With (0.5, 3, 0.5) the reach is 1, the sum −1: culled.
+    The height of 3 doesn't matter for this plane.</li>
+  <li>Without: 30 × 2 = 60. With: 2, one for each mesh.</li>
+  <li>High: 12 × 4 = 48 m, 120 m and 240 m. Low: 0.4 of that, 19.2 m, 48 m and 96 m. (If the file has all three levels.)</li>
+  <li>It is behind no single plane, like box E in the diagram, or the box around a turned mesh is larger than the mesh.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://www.gamedevs.org/uploads/fast-extraction-viewing-frustum-planes-from-world-view-projection-matrix.pdf">Fast Extraction of Viewing Frustum Planes from the World-View-Projection Matrix</a> (Gil Gribb, Klaus Hartmann, 2001): the planes from the rows, for OpenGL's and Direct3D's depth ranges.</li>
+  <li><a href="https://developer.nvidia.com/gpugems/gpugems2/part-i-geometric-complexity/chapter-3-inside-geometry-instancing">GPU Gems 2, Chapter 3: Inside Geometry Instancing</a> (NVIDIA): why many small draws are slow, and ways around it. Its numbers are from 2003 to 2005.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/drawing.html">Vulkan Specification: Drawing Commands</a> (Khronos): <code>instanceCount</code>, <code>firstInstance</code>, indirect draws.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/fxvertex.html">Vulkan Specification: Fixed-Function Vertex Processing</a> (Khronos): <code>VkVertexInputRate</code>.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-drawindexedinstanced">ID3D12GraphicsCommandList::DrawIndexedInstanced</a> (Microsoft): DirectX 12.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_input_classification">D3D12_INPUT_CLASSIFICATION</a> (Microsoft): data per vertex and data per instance.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlrendercommandencoder/drawindexedprimitives(type:indexcount:indextype:indexbuffer:indexbufferoffset:instancecount:basevertex:baseinstance:)">drawIndexedPrimitives with instanceCount</a> and <a href="https://developer.apple.com/documentation/metal/mtlvertexstepfunction/perinstance">MTLVertexStepFunction.perInstance</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>drawIndexed</code>, <code>GPUVertexStepMode</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

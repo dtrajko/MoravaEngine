@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>32. C# scripts</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 32</div>
+<h1>C# scripts</h1>
+<p class="lede">The engine is C++, the games are C#. How two languages live in one program, and how a game's code is replaced while the editor stays open.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A coin should turn, and it should disappear when the player touches it. Where does this code go?</p>
+<p>It could go into the engine. Then the engine knows about coins, and the next game, which has none, carries them along. Every change of the turning speed
+means building the engine, closing the editor and starting it again. And one wrong pointer in the coin's code can bring down the editor with unsaved work in it.</p>
+<p>So the rules of a game are kept apart from the engine, in <b>scripts</b>. We want them to:</p>
+<ul>
+  <li>be changed while the editor is open, in seconds;</li>
+  <li>fail without taking the engine with them;</li>
+  <li>show their numbers to a designer who doesn't program;</li>
+  <li>still be fast enough to run for hundreds of objects in every frame.</li>
+</ul>
+<p>Our scripts are written in <b>C#</b>. It is compiled, so typing mistakes are found before the game starts. An object that is no longer used is freed by the
+<b>garbage collector</b>, a part of the <b>.NET runtime</b> that looks for such objects from time to time. And an error becomes an <b>exception</b>, which can
+be caught and tells its file and line.</p>
+<p>The price: a C++ program can't simply call C#. The two have different objects, different strings and different ideas of who owns memory.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>There is one thing both languages understand: the address of a plain function that takes plain numbers. So each side writes the addresses of the functions the
+other may call into a table, and at the start they exchange the two tables. That is the whole bridge.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 285" role="img" aria-label="One process: the engine in C++ on the left, the .NET runtime on the right with ScriptCore and the game's assembly; two tables of function addresses between them">
+  <rect class="gpu" x="10" y="20" width="220" height="250" rx="6"/>
+  <text class="title" x="120" y="48" text-anchor="middle">The engine (C++)</text>
+  <text class="small" x="120" y="82" text-anchor="middle">scene, physics, sound, input</text>
+  <text class="small" x="120" y="126" text-anchor="middle">ScriptHost: starts .NET</text>
+  <text class="small" x="120" y="146" text-anchor="middle">ScriptRuntime: calls the scripts</text>
+  <text class="small" x="120" y="166" text-anchor="middle">ScriptBindings: what they may call</text>
+  <text class="small" x="120" y="236" text-anchor="middle">a script here is only a handle</text>
+  <path class="arrow" d="M230 100 H432 M440 196 H238"/>
+  <path class="head" d="M440 100 l-9 -5 v10z M230 196 l9 -5 v10z"/>
+  <text class="title" x="335" y="70" text-anchor="middle">table 1: 23 functions</text>
+  <text class="small" x="335" y="88" text-anchor="middle">"update this script"</text>
+  <text class="title" x="335" y="220" text-anchor="middle">table 2: 191 functions</text>
+  <text class="small" x="335" y="238" text-anchor="middle">"where is entity 17?"</text>
+  <rect class="node" x="440" y="20" width="330" height="250" rx="6"/>
+  <text class="title" x="605" y="48" text-anchor="middle">.NET, in the same process</text>
+  <rect class="node" x="456" y="66" width="140" height="180" rx="6"/>
+  <text class="title" x="526" y="94" text-anchor="middle">ScriptCore</text>
+  <text class="small" x="526" y="120" text-anchor="middle">our C# library:</text>
+  <text class="small" x="526" y="138" text-anchor="middle">Entity, Input,</text>
+  <text class="small" x="526" y="156" text-anchor="middle">Physics, Audio</text>
+  <text class="small" x="526" y="206" text-anchor="middle">loaded once,</text>
+  <text class="small" x="526" y="222" text-anchor="middle">stays</text>
+  <rect class="node" x="620" y="66" width="136" height="180" rx="6"/>
+  <text class="title" x="688" y="94" text-anchor="middle">Sample.dll</text>
+  <text class="small" x="688" y="120" text-anchor="middle">the game:</text>
+  <text class="small" x="688" y="138" text-anchor="middle">Coin, ZoneCounter,</text>
+  <text class="small" x="688" y="156" text-anchor="middle">PlayerController</text>
+  <text class="small" x="688" y="206" text-anchor="middle">thrown away and</text>
+  <text class="small" x="688" y="222" text-anchor="middle">loaded again</text>
+  <path class="arrow" d="M620 180 H604"/>
+  <path class="head" d="M596 180 l9 -5 v10z"/>
+</svg>
+</div>
+<figcaption>One program with two worlds in it. The game's code never sees the tables. It talks to ScriptCore, and ScriptCore talks to the engine.</figcaption>
+</figure>
+<p>A file of compiled C# is called an <b>assembly</b>. There are two, for one reason: the right one can be exchanged while the left one stays.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="coin">What a script looks like</h3>
+<p>This is what happens in the coin of the Sample project when something touches it:</p>
+<pre data-source="Projects/Sample/Scripts/Coin.cs">    protected override void OnTriggerEnter(Entity other)
+    {
+        if (collected || !other.HasTag("Player"))
+            return;
+        collected = true; // the character's inner body may touch it twice before it is gone
+        CollectorLevel.Current?.Collect(this);
+        Destroy();
+    }</pre>
+<p>A script <i>is</i> its entity: the class derives from <code>Entity</code>, so <code>Destroy()</code> removes the coin itself. (Chapter 27 is about entities.) The engine
+calls a few methods with fixed names. A script writes only those it needs:</p>
+<div class="table"><table>
+  <tr><th>Method</th><th>When</th><th>For</th></tr>
+  <tr><td><code>OnCreate</code></td><td>once, when the scripts of the scene exist and have their values</td><td>finding others, remembering a start position</td></tr>
+  <tr><td><code>OnFixedUpdate</code></td><td>before each physics step (chapter 2)</td><td>forces, characters, lifts</td></tr>
+  <tr><td><code>OnTriggerEnter</code>, <code>OnCollisionEnter</code> and the two <code>Exit</code> methods</td><td>right after the step in which it happened</td><td>pickups, damage</td></tr>
+  <tr><td><code>OnUpdate</code></td><td>once per frame, with the frame's time</td><td>what is only looked at: a turning coin, a display</td></tr>
+</table></div>
+
+<h3 id="call">One line of C#, all the way down</h3>
+<p>What happens when a script writes <code>Translation = home</code>? The property in ScriptCore doesn't store anything. It calls the engine, through the table:</p>
+<pre data-source="ScriptCore/Entity.cs">        public Vector3 Translation
+        {
+            get { Vector3 value; Check(Interop.Game-&gt;Entity_GetTranslation(Id, &amp;value)); return value; }
+            set =&gt; Check(Interop.Game-&gt;Entity_SetTranslation(Id, &amp;value));
+        }</pre>
+<p><code>Id</code> is the entity's number, 64 bits. On the other side waits an ordinary C++ function:</p>
+<pre data-source="src/Scripting/ScriptBindings.cpp">static int32_t EntitySetTranslation(uint64_t entity, const glm::vec3* value)
+{
+	TransformComponent* transform = GetTransform(entity);
+	if (!transform)
+	{
+		return 0;
+	}
+	transform-&gt;Translation = *value; // a body there follows at the next step (ScenePhysics)
+	return 1;
+}</pre>
+<p>Three rules of the bridge are visible here.</p>
+<ul>
+  <li><b>Only plain data crosses.</b> C#'s <code>Vector3</code> and C++'s <code>glm::vec3</code> are both three floats, one after the other, so a pointer to one can be read as a
+    pointer to the other. Nothing is converted. .NET calls such types <i>blittable</i>. C#'s <code>bool</code> isn't one, which is why the answer is an
+    <code>int32_t</code>.</li>
+  <li><b>Numbers instead of pointers.</b> A script can keep an entity for minutes while the game destroys it. With a C++ pointer, the next use would read freed memory. With a number, the engine
+    looks it up, finds nothing and returns 0.</li>
+  <li><b>An error speaks the script's language.</b> <code>Check</code> turns the 0 into an exception with a sentence in it: the entity doesn't exist, it was destroyed or isn't in the running game.</li>
+</ul>
+
+<h3 id="invoke">The other direction, with a safety net</h3>
+<p>For C++ a script is a <b>handle</b>: a number given out by .NET, which also keeps the object from being collected. In each frame the engine goes through its list of handles and calls the update function in
+table 1 for each. In C# every such call runs inside a <code>try</code>. What follows it is short:</p>
+<pre data-source="ScriptCore/Interop.cs">                Log.Error($"{entity?.GetType().Name}.{method}: {e}");
+                return 1;</pre>
+<p>This isn't politeness. C++ knows nothing of C# exceptions, and one that left this method would end the whole process. So it stops here and is written to the log, and the
+engine gets a 1. The editor then pauses the game, so that one can look at the scene as it was at that moment. The player, the program that runs a finished game, logs the error and plays on.</p>
+
+<h3 id="fields">Fields: numbers for the designer</h3>
+<p>The coin has a public field, <code>DegreesPerSecond = 120.0f</code>. After loading the game, the editor asks C# for every script class with its public fields and shows them in the Inspector. Only the
+fields someone has set there are saved in the scene. If the script says 90 instead of 120 tomorrow, all coins follow, except the one that a designer set to 200.</p>
+<p>At the start of a game the order is important:</p>
+<ol>
+  <li>all script objects are made;</li>
+  <li>all their fields are set;</li>
+  <li><code>OnCreate</code> is called on each.</li>
+</ol>
+<p>A field can hold another entity, for example a camera's target. Thanks to the order, every <code>OnCreate</code> finds the others there and filled in. Which script's
+<code>OnCreate</code> comes first is the order of the Scene Hierarchy.</p>
+
+<h3 id="start">Starting .NET</h3>
+<p>A game shouldn't ask its players to install .NET. So a private copy lies in a folder <code>dotnet</code> beside the program, and the engine starts that one, never one from the system. Microsoft provides two small
+libraries for this, <code>nethost</code> and <code>hostfxr</code>. After a few steps the engine asks them for the address of a single C# function:</p>
+<pre data-source="src/Scripting/ScriptHost.cpp">	result = getFunctionPointer(SCRIPT_HOST_STR("Morava.Interop, Morava.ScriptCore"), SCRIPT_HOST_STR("Initialize"),
+			UNMANAGEDCALLERSONLY_METHOD, nullptr, nullptr, reinterpret_cast&lt;void**&gt;(&amp;initializeCore));</pre>
+<p>Calling this function exchanges the two tables, and from then on everything goes through them. The word in capitals says that the C# method is marked <code>[UnmanagedCallersOnly]</code>: only code outside .NET may call
+it, and only plain data may be its arguments.</p>
+<p>There can be only one .NET runtime in a process, and it can't be stopped and started again. It lives until the program ends.</p>
+
+<h3 id="reload">New code in a running editor</h3>
+<p>Change a script, build it, and the open editor has the new code. This is <b>hot reload</b>, and it has three parts.</p>
+<p><b>Noticing.</b> The editor looks at the game's assembly every 250 ms. When the file has changed, it waits until its size and time have stayed the same for half a second, since the compiler may still be writing.</p>
+<p><b>Loading</b> needs a trick. On Windows an assembly opened as a file is locked while it is in use, and the next build couldn't overwrite it. So the bytes are read into memory first, and .NET loads them from
+there. The file is free again at once.</p>
+<p><b>Throwing the old code away</b> is the hard part. .NET can't unload a single assembly. It can unload a <b>load context</b>, a box that assemblies are loaded into, if the box was made for it. Even then it isn't an
+order but a request: the box disappears when nothing in the whole program refers to anything in it. So the engine asks, runs the garbage collector, and looks whether it worked:</p>
+<pre data-source="ScriptCore/Interop.cs">                WeakReference context = StartUnload();
+                for (int i = 0; i &lt; 10 &amp;&amp; context.IsAlive; i++)
+                {
+                    GC.Collect();
+                    GC.WaitForPendingFinalizers();
+                }
+                return context.IsAlive ? 1 : 0;</pre>
+<p>A <code>WeakReference</code> points to an object without keeping it alive, so one can ask whether it still exists. The engine's guide gives 65 to 70 ms for a whole reload in a small test project.</p>
+<p>What about a running game? Its objects are made of the old code, and nobody can say what a half-played game should look like in the new one. So a reload during Play waits until Stop. The values
+from the Inspector survive, because the scene stores them by name and not inside the objects.</p>
+
+<h3 id="see">See it yourself</h3>
+<p>Open <b>View &gt; Scripts</b> while a game runs. The panel shows the script objects, the exceptions they threw, and the history of reloads.</p>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: why C# for the games, after Java and C++.</p></div>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>Unity also uses C#, and the order of a frame is the same there. (This table comes from Unity's documentation, we haven't tested it for this book.)</p>
+<div class="table"><table>
+  <tr><th>Here</th><th>Unity</th></tr>
+  <tr><td>a script derives from <code>Entity</code></td><td>a script derives from <code>MonoBehaviour</code></td></tr>
+  <tr><td><code>OnFixedUpdate</code>, the physics step, <code>OnTriggerEnter</code>, <code>OnUpdate</code></td><td><code>FixedUpdate</code>, the physics step, <code>OnTriggerEnter</code>, <code>Update</code></td></tr>
+  <tr><td>scripts run in the order of the Scene Hierarchy</td><td>no order between objects to rely on</td></tr>
+</table></div>
+<p>There are two other common ways. The game can be a <b>C++ library</b> that the engine loads: fast, with no second runtime to ship, but a wrong pointer in the game takes the engine down. Or the scripts can be in a small
+language such as <b>Lua</b>, which is easy to build in, but finds many mistakes only when the line runs.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The two tables disagree</b>
+<p>Each table is written twice, once in <code>ScriptApi.h</code> and once in C#. Nothing connects them but the order. Add a function in the middle of only one, and every later call lands in its neighbor: a script asks for one thing and
+the engine does another, without an error message. It is the same trap as a C++ struct and its shader block. A change in one file is a change in the other.</p></div>
+<div class="box warn"><b>The first fight stutters</b>
+<p>C# is compiled twice: by the build to a neutral code, and then to machine code while the program runs, normally each method at its first call. In our shooter, Outpost, the first fight compiled the guards' whole combat code within its
+frames, at 10 to 20 ms each. That is a visible hitch. Now a thread with low priority prepares the methods ahead of time.</p></div>
+<div class="box warn"><b>A cheap line that isn't</b>
+<p>The script of Outpost's minimap set the picture of every mark. That looks like storing a string, but behind the property the engine asked the file system about each folder of the path. In the built game this took 12.4 ms of every frame. Now
+the path is compared as text, and the script sets a picture only when it changes. A property that crosses to the engine can be much more than an assignment.</p></div>
+<div class="box warn"><b>Old code that won't leave</b>
+<p>One event of .NET itself that a script has subscribed to is enough: the event holds the script, the script its class, the class the whole old assembly. The engine can't break that chain. It loads the new code beside the old
+and logs that something still holds it. The memory stays in use until the program ends.</p></div>
+<div class="box warn"><b>Scripts from the last game</b>
+<p>A list in a <code>static</code> variable isn't emptied when a scene is loaded again. The entities of the new scene have the same numbers as before, so the old script objects in the list look alive: their entity exists. That is why
+<code>Entity</code> has <code>IsAlive</code> besides <code>Exists</code>. It asks whether <i>this object</i> is still the entity's script.</p></div>
+<div class="box warn"><b>Moving things in the wrong method</b>
+<p>A lift moved in <code>OnUpdate</code> moves in the rhythm of the pictures, while the bodies on it move in the fixed steps of physics. It behaves differently on a faster computer. What pushes or carries bodies belongs in
+<code>OnFixedUpdate</code>.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The coin turns by <code>DegreesPerSecond * dt</code> in each <code>OnUpdate</code>. Someone removes <code>dt</code>. How fast does it turn at 60 frames per second, and how fast at 144?</li>
+  <li>200 objects each read their rotation, write it, and write their position once per frame. How often per second does the program cross from C# to C++ at 100 frames per second?</li>
+  <li>A script keeps <code>other</code> from <code>OnTriggerEnter</code> in a field and reads <code>other.Translation</code> ten seconds later. The entity has been destroyed meanwhile. What happens, step by step?</li>
+  <li>In the Sample project, set <code>BobHeight</code> of one coin to 0.2 in the Inspector. Then change the default in <code>Coin.cs</code> from 0.08 to 0.5, build, and press Play. Which coins bob higher?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>120° per frame: 7,200° per second (20 turns) at 60, and 17,280° (48 turns) at 144. With <code>dt</code> it is 120° per second on both.</li>
+  <li>3 calls × 200 objects × 100 frames = 60,000. The 20,000 calls of <code>OnUpdate</code> cross in the other direction.</li>
+  <li><code>Translation</code> calls the engine with the number. The engine finds no such entity and returns 0. <code>Check</code> throws an <code>InvalidOperationException</code>. If the script doesn't catch it, the safety net
+    logs it, and the editor pauses the game.</li>
+  <li>All coins with no value of their own now use 0.5. The one you set keeps 0.2: its value is saved in the scene.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/core/tutorials/netcore-hosting">Write a custom .NET runtime host</a> (Microsoft): <code>nethost</code>, <code>hostfxr</code>, and one runtime per process.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/assembly/unloadability">How to use and debug assembly unloadability in .NET</a> (Microsoft): load contexts, and what keeps them alive.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/api/system.runtime.interopservices.unmanagedcallersonlyattribute">UnmanagedCallersOnlyAttribute</a> (Microsoft): C# methods that C++ can call.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/native-interop/best-practices">Native interoperability best practices</a> (Microsoft): blittable types, and why <code>bool</code> isn't one.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/standard/garbage-collection/fundamentals">Fundamentals of garbage collection</a> (Microsoft): when it runs, and that it stops the other C# threads meanwhile.</li>
+  <li><a href="https://docs.unity.com/en-us/engine/current/manual/scripting/managing-update-order/execution-order">Event function execution order</a> (Unity): the order of a frame there.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

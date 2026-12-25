@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>42. Testing, and porting to Linux and macOS</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part V · Chapter 42</div>
+<h1>Testing, and porting to Linux and macOS</h1>
+<p class="lede">How does one test a program whose result is a picture? And what does another computer find that ours never complained about?</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>You change ten lines in the shadow code. Afterward the game starts and looks fine. But does the editor still work? The sixth scene of the sample? A quality tier nobody uses on this computer? A guard who opens a locked door? Nobody can try all this after each change, so after a while nobody does.</p>
+<p>Ordinary programs are tested by comparing results: 2 + 2 must be 4. An engine makes that hard. Its result is a picture sixty times a second. It depends on time and on input. A small mistake doesn't end the program, it makes a shadow a little darker.</p>
+<p>Another operating system makes it harder still. There are other compilers, drivers and file names, and usually no such computer stands on the desk.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>No single test finds everything. So several stand one behind the other, the quick and strict ones first. What a computer can judge, a person shouldn't have to look at.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 262" role="img" aria-label="Five tests in a row: compilers, self-tests, an unattended run, a comparison of pictures and a person. Below each what it finds.">
+  <defs><marker id="a42" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+  <rect class="node" x="10" y="34" width="132" height="76" rx="6"/>
+  <text class="title" x="76" y="58" text-anchor="middle">1 Compilers</text>
+  <text class="small" x="76" y="78" text-anchor="middle">MSVC, GCC, Clang</text>
+  <text class="small" x="76" y="96" text-anchor="middle">seconds a file</text>
+  <rect class="node" x="162" y="34" width="132" height="76" rx="6"/>
+  <text class="title" x="228" y="58" text-anchor="middle">2 Self-tests</text>
+  <text class="small" x="228" y="78" text-anchor="middle">at each start</text>
+  <text class="small" x="228" y="96" text-anchor="middle">milliseconds</text>
+  <rect class="node" x="314" y="34" width="132" height="76" rx="6"/>
+  <text class="title" x="380" y="58" text-anchor="middle">3 A run alone</text>
+  <text class="small" x="380" y="78" text-anchor="middle">validation, the log</text>
+  <text class="small" x="380" y="96" text-anchor="middle">20 seconds</text>
+  <rect class="gpu" x="466" y="34" width="132" height="76" rx="6"/>
+  <text class="title" x="532" y="58" text-anchor="middle">4 Pictures</text>
+  <text class="small" x="532" y="78" text-anchor="middle">two APIs compared</text>
+  <text class="small" x="532" y="96" text-anchor="middle">some minutes</text>
+  <rect class="node" x="618" y="34" width="132" height="76" rx="6"/>
+  <text class="title" x="684" y="58" text-anchor="middle">5 A person</text>
+  <text class="small" x="684" y="78" text-anchor="middle">plays it</text>
+  <text class="small" x="684" y="96" text-anchor="middle">hours</text>
+  <path class="arrow" d="M142 72 H160" marker-end="url(#a42)"/>
+  <path class="arrow" d="M294 72 H312" marker-end="url(#a42)"/>
+  <path class="arrow" d="M446 72 H464" marker-end="url(#a42)"/>
+  <path class="arrow" d="M598 72 H616" marker-end="url(#a42)"/>
+  <path class="arrow" d="M76 110 V146 M228 110 V146 M380 110 V146 M532 110 V146 M684 110 V146" stroke-dasharray="4 4"/>
+  <text class="small" x="76" y="166" text-anchor="middle">wrong types,</text>
+  <text class="small" x="76" y="184" text-anchor="middle">forgotten includes</text>
+  <text class="small" x="228" y="166" text-anchor="middle">wrong results of</text>
+  <text class="small" x="228" y="184" text-anchor="middle">things that have a</text>
+  <text class="small" x="228" y="202" text-anchor="middle">right result</text>
+  <text class="small" x="380" y="166" text-anchor="middle">crashes, hangs,</text>
+  <text class="small" x="380" y="184" text-anchor="middle">missing files, wrong</text>
+  <text class="small" x="380" y="202" text-anchor="middle">use of the API</text>
+  <text class="small" x="532" y="166" text-anchor="middle">a picture that</text>
+  <text class="small" x="532" y="184" text-anchor="middle">has changed</text>
+  <text class="small" x="684" y="166" text-anchor="middle">ugly, boring,</text>
+  <text class="small" x="684" y="184" text-anchor="middle">unfair</text>
+  <text class="small" x="380" y="240" text-anchor="middle">1 to 3 run on GitHub's computers for each pull request, on several operating systems</text>
+</svg>
+</div>
+<figcaption>Five tests, from the cheapest to the most expensive, and what each finds.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="self">Self-tests: parts that have a right answer</h3>
+<p>Not everything in an engine is a picture. A path around a wall has a length one can calculate. A scene that is written to a file and read again must be the same scene. Such things are tested by the engine itself, whenever it starts.
+The navigation (chapter 31) builds a small world of boxes: a floor, a wall, a platform with a ladder, a door. Then it asks questions with known answers:</p>
+<pre data-source="src/Navigation/NavMeshBuilder.cpp">navMesh.SetAreaWalkable(NavAreaIds::FirstArea, false);
+if (navMesh.FindPath(glm::vec3(2.0f, 0.0f, 2.0f), glm::vec3(2.0f, 0.0f, 10.0f), corners, &amp;complete) &amp;&amp; complete)
+{
+	return fail("a path goes through the closed door");
+}</pre>
+<p>Notice the kind of question. "Is there a path when the door is open" is the obvious one. "Is there <i>no</i> path when it is closed" finds more, because a function that always says yes passes the first. The error text is written for the person who reads it a year later.</p>
+<p>The test's bake took 23 ms in the debug build when it was written, so it can run at each start and nobody has to think of it. Similar tests exist for animations, for the echo of rooms, for prefabs, and for the RHI (chapter 12).</p>
+
+<h3 id="alone">Runs without a person</h3>
+<p>The engine can be told on the command line what a person would do with the mouse:</p>
+<pre>MoravaEngine --scene Scenes/GI_Cube.mscene --play --exit-after 20</pre>
+<p>It opens the scene, starts the game, and closes after 20 seconds. <code>--exit-after</code> looks like nothing, but every automatic test rests on it. It is an ordinary exit, in which everything is freed, not a killed process. Mistakes at the end of a program are found that way too.</p>
+<p>What did the run show? A test reads the <b>log</b>. A script of a few lines looks for the bad words. This one runs after each change, on a computer of GitHub:</p>
+<pre data-source=".github/workflows/build.yml">if grep -q VulkanDebugCallback smoke-test.log; then
+  echo "::error::Vulkan validation messages (see the log above or the smoke-test-log artifact)"
+  exit 1
+fi</pre>
+<p><code>VulkanDebugCallback</code> is the engine's function that the validation layer calls when the API is used wrongly (chapter 3). So one single message, even about something that looks fine, fails the test. The rule is zero messages, because with ten known ones nobody sees the eleventh.</p>
+<p>The test also looks for <i>good</i> words. If the line "the edited scene is back, unchanged" is missing, the game's start or stop didn't work. Without this half, a run that never got to the interesting part would count as a success.</p>
+
+<h3 id="drivers">Test drivers</h3>
+<p>An empty run finds crashes, not wrong rules. For the games there are scripts that play: the racing game's driver (chapter 39), and one for the shooter that walks through a timed list. Crouch under a slab. Try to stand up there, which must be refused. Jump: 1.05 m high. Fall 6 m: 70 points of damage. Each step
+writes PASS or FAIL. The script lives in a copy of the project, so it is never in the game itself, and its runs can't overwrite the player's saved settings.</p>
+
+<h3 id="pictures">Comparing pictures</h3>
+<p>Chapter 12 described how Vulkan and WebGPU are compared, scene by scene. The script behind it, <code>Compare-APIs.ps1</code>, teaches two things about comparing pictures.</p>
+<p>First, <b>two correct pictures are not equal</b>. Rounding differs, and a wave is at another place. So the script measures a mean difference and the share of pixels that are clearly different. It can also run Vulkan a second time against itself, which shows how large the difference is when nothing is wrong. Second, <b>a wrong comparison looks like
+a bug</b>. The light probes in one scene differed by 8.8 of 255 after 7 seconds. After 28 seconds the difference was 0.00. They simply hadn't settled yet on the slower API.</p>
+<p>The script stores a third picture beside the two, with the differences eight times brighter. A number says <i>that</i> something differs. This picture shows <i>where</i>, and that is usually half of the answer.</p>
+
+<h3 id="ci">Other people's computers</h3>
+<p>For each pull request, GitHub starts fresh virtual computers which fetch the code, build it and run the tests. This is <b>continuous integration</b> (CI). Its most important property is that it knows nothing. There is no file that only exists on the developer's disk, and no library somebody installed years ago.</p>
+<div class="table"><table>
+  <tr><th>System</th><th>Compiler</th><th>Builds</th><th>Runs</th></tr>
+  <tr><td>Linux</td><td>GCC</td><td>Vulkan, OpenGL</td><td>the editor, some scenes of the sample, a finished game unpacked from its archive</td></tr>
+  <tr><td>Linux</td><td>Clang</td><td>Vulkan</td><td>nothing</td></tr>
+  <tr><td>Windows</td><td>MSVC</td><td>Vulkan, OpenGL, DirectX 11, the finished game</td><td>no scene, since these computers have no GPU; only a crash on purpose, which must leave a line in the log</td></tr>
+  <tr><td>macOS</td><td>Apple Clang</td><td>Vulkan through MoltenVK, OpenGL</td><td>the editor, the sample, the finished app</td></tr>
+</table></div>
+<p>The Linux computers have no GPU either. There, <b>Mesa</b> helps, a collection of free graphics drivers. One of them, lavapipe, is a complete Vulkan driver that calculates everything on the CPU. It is far too slow for playing, but good enough for 20 seconds, and the validation layer works on it as on any other. A virtual screen receives the pictures.</p>
+<p>Waiting for these computers takes long, and most failures are only compile errors. So there is a quicker way at home: a script compiles the changed files with GCC inside Windows' Linux subsystem, checking only for errors. In one measurement, 138 compiles took a little over a minute.</p>
+<p>CI also guards a rule of the architecture. The renderer may only talk to the RHI, never directly to Vulkan (chapter 12). A script looks at every include and every call in the renderer's folder, and the build fails if it finds one. A rule that is only written in a document is soon broken, without bad intent.</p>
+
+<h3 id="porting">Porting: write once, compile three times</h3>
+<p>Most of the engine doesn't know on which system it runs. Libraries do the talking: GLFW opens windows, miniaudio plays sound, Jolt calculates the physics. They were chosen partly because all three systems have them. For the rest, such as the user's settings folder or the battery's state, there is one place per question with a variant for each system.</p>
+<p>What remains are the differences nobody thinks of. The next section is a collection of them, each one from this engine's code or guides.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>It worked by luck</b>
+<p>When Vulkan starts, it is given the names of the layers it should load, as a pointer to a list. The variable with the name was declared inside an <code>if</code> block, and the pointer was used after the block's end. By the rules of C++ the variable no longer exists there. MSVC and GCC happened to leave its memory alone, so it had always worked.
+Apple's Clang used the place for something else, and Vulkan answered that the layer doesn't exist. The code now says:</p>
+<pre data-source="src/Platform/Vulkan/VulkanContext.cpp">// Outside the if block: ppEnabledLayerNames keeps its address until vkCreateInstance (inside the block it pointed
+// to a variable already gone; MSVC and GCC left it intact, Apple Clang reused it: VK_ERROR_LAYER_NOT_PRESENT)
+const char* validationLayerName = "VK_LAYER_KHRONOS_validation"; // VK_LAYER_LUNARG_standard_validation</pre>
+<p>The bug was there on all systems. The port didn't cause it. It showed it. That is a good reason to use a second compiler even if one never sells a game for Linux.</p></div>
+<div class="box warn"><b>One compiler is more generous</b>
+<p>GCC refuses code that MSVC accepts: comparing values of two different enum types, or using something whose header was never included, because one of MSVC's own headers happened to bring it along. These are quick to correct, but they appear in every change until one compiles for both.</p></div>
+<div class="box warn"><b>File names with the wrong case</b>
+<p>For Windows, <code>Wall.png</code> and <code>wall.PNG</code> are the same file. For Linux they are two, and one of them doesn't exist. No compiler sees this. Therefore the test on Linux really loads a scene and fails on any file that can't be found.</p></div>
+<div class="box warn"><b>Limits nobody here ever reached</b>
+<p>Each texture used to have a sampler of its own (chapter 7). On Windows nothing ever complained. MoltenVK on GitHub's Macs allowed 96, and when a second camera was added to a scene, the limit was passed. Since almost all samplers have the same few settings, they are now shared. The scene that asked for 103 gets by with 14, and that is the better design
+on every system. Differences of this kind can be asked for: a Vulkan device lists its limits and features, and the engine switches on only what is there. MoltenVK has no wide lines, for example, and no pipeline statistics.</p></div>
+<div class="box warn"><b>Taking the last of several</b>
+<p>A GPU offers queues in families. The engine went through the list and kept the last one that can draw, but the first one for everything else. That went well until MoltenVK, which lists four equal families, so drawing went to family 3 while the command pools belonged to family 0. Now it is the first one everywhere.</p></div>
+<div class="box warn"><b>The same function, another result</b>
+<p>The terrain grows from a seed, and the same seed must give the same hills everywhere. But C++ doesn't prescribe how <code>std::shuffle</code> uses its random numbers, and the compilers' libraries do it differently. The engine shuffles with a function of its own (chapter 21).</p></div>
+<div class="box warn"><b>The compiler changed, not the code</b>
+<p>After an update of Visual Studio, doors in the optimized build opened and still blocked the way. The physics library is normally compiled with <code>/fp:fast</code>, which allows the compiler to rearrange calculations with fractions. The new version's rearranging gave a wrong arc cosine, so bodies moved by the game no longer turned. The library is now compiled with
+<code>/fp:precise</code>. After every update of a compiler or a driver, the old tests are worth running again.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which test has been worth its trouble.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A run ends after 20 seconds without a crash, and the log has no error. Name two things that may still be completely broken, and a line in the log that would have shown it.</li>
+  <li>You write a self-test for a function that finds the nearest door to a point. Which cases do you test, besides "there is one door"?</li>
+  <li>Two pictures of the same still scene have a mean difference of 0.3 of 255. Is that good? What would you look at besides the mean?</li>
+  <li>Your program works in the debug build and crashes in the optimized one. Which of the stories above comes to mind, and why do the two builds differ?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>For example, the scripts never started, or the scene was empty. "Scripts: 12 instance(s)" or "Playing scene 'MainMenu'" are lines a test can demand.</li>
+  <li>No door at all. Two doors at the same distance. The point is in the door. The nearest door is locked, or on another floor. And a far door beside a near wall.</li>
+  <li>The mean can be small although a small object is missing completely. So look at the share of pixels with a large difference, and at the picture of the differences.</li>
+  <li>The pointer to a variable that no longer exists. The optimizer uses memory again earlier and more often, so a value that is still there by luck in the debug build is gone.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.github.com/en/actions/get-started/understand-github-actions">Understanding GitHub Actions</a> (GitHub): workflows, jobs and the computers they run on.</li>
+  <li><a href="https://docs.mesa3d.org/drivers/llvmpipe.html">LLVMpipe</a> (Mesa): drawing with the CPU, using all its cores.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/validation_overview.html">Vulkan Validation Overview</a> (Khronos): what the layer checks, and what happens without it.</li>
+  <li><a href="https://en.cppreference.com/w/cpp/language/lifetime">Lifetime</a> (cppreference): when a C++ object ends, and what may not be done with it afterward.</li>
+  <li><a href="https://learn.microsoft.com/en-us/cpp/build/reference/fp-specify-floating-point-behavior">/fp</a> (Microsoft): what <code>fast</code> and <code>precise</code> allow the compiler, with examples.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

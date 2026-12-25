@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Data layouts: std140, std430, scalar and C++ structs</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 5</div>
+<h1>Data layouts: std140, std430, scalar and C++ structs</h1>
+<p class="lede">The same struct, written in C++ and in a shader, can have its members in different places. How to make them agree.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A buffer has no types. The CPU copies bytes into it, and the shader takes bytes out. "The lamp's range" exists on both sides only as a
+place: so many bytes from the start. Each compiler works out these places by itself, from the declaration it sees, and the two compilers don't
+follow the same rules.</p>
+<p>Here is a lamp, as an example. First in C++, with the vector types of GLM, the math library the engine uses, then in GLSL, the language of the shaders:</p>
+<pre>// An example, not from the engine
+struct Lamp                  struct Lamp
+{                            {
+    glm::vec3 Color;             vec3 Color;
+    glm::vec3 Position;          vec3 Position;
+    float Range;                 float Range;
+    float Fade[2];               float Fade[2];
+};                           };</pre>
+<p>The two look the same. Say the lamp is white, stands at (2, 5, 1) and reaches 10 meters. The C++ compiler puts
+<code>Position</code> at byte 12, right after the three floats of <code>Color</code>. In a storage buffer with the usual rules, the shader
+looks for it at byte 16. It skips the 2 and reads (5, 1, 10): a lamp in another place. Its <code>Range</code> comes from
+<code>Fade[0]</code>. The program compiles, runs and reports nothing.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A <b>layout</b> is the set of rules that turns a declaration into places. The number of bytes from the start of the struct to a member is
+the member's <b>offset</b>. Offsets aren't free: each type has an <b>alignment</b>, a number its offset must be a multiple of. When the next
+free byte doesn't fit, some are skipped. The skipped bytes are called <b>padding</b>.</p>
+<p>In C++ on our computers, a <code>float</code> has 4 bytes and an alignment of 4. A <code>glm::vec3</code> is simply three floats: 12 bytes,
+alignment 4. So nothing is skipped in the lamp. GLSL has three layouts to choose from, named after the words written in front of the
+block:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 262" role="img" aria-label="The same struct in three layouts. Scalar and C++: 36 bytes without gaps. std430: 48 bytes, gaps after Color and at the end. std140: 64 bytes, each element of Fade takes 16 bytes.">
+  <path class="arrow" stroke-dasharray="2 4" d="M28 20 V240 M204 20 V240 M380 20 V240 M556 20 V240 M732 20 V240"/>
+  <text class="small" x="28" y="13" text-anchor="middle">0</text>
+  <text class="small" x="204" y="13" text-anchor="middle">16</text>
+  <text class="small" x="380" y="13" text-anchor="middle">32</text>
+  <text class="small" x="556" y="13" text-anchor="middle">48</text>
+  <text class="small" x="732" y="13" text-anchor="middle">64</text>
+  <text class="title" x="34" y="41">C++ and scalar</text>
+  <text class="small" x="726" y="41" text-anchor="end">36 bytes</text>
+  <rect class="node" x="28" y="50" width="132" height="34"/>
+  <text class="small" x="94" y="71" text-anchor="middle">Color</text>
+  <rect class="node" x="160" y="50" width="132" height="34"/>
+  <text class="small" x="226" y="71" text-anchor="middle">Position</text>
+  <rect class="node" x="292" y="50" width="44" height="34"/>
+  <text class="small" x="314" y="71" text-anchor="middle">Range</text>
+  <rect class="node" x="336" y="50" width="44" height="34"/>
+  <text class="small" x="358" y="71" text-anchor="middle">Fade0</text>
+  <rect class="node" x="380" y="50" width="44" height="34"/>
+  <text class="small" x="402" y="71" text-anchor="middle">Fade1</text>
+  <text class="title" x="34" y="113">std430</text>
+  <text class="small" x="726" y="113" text-anchor="end">48 bytes</text>
+  <rect class="node" x="28" y="122" width="132" height="34"/>
+  <text class="small" x="94" y="143" text-anchor="middle">Color</text>
+  <rect class="arrow" stroke-dasharray="3 3" x="160" y="122" width="44" height="34"/>
+  <rect class="node" x="204" y="122" width="132" height="34"/>
+  <text class="small" x="270" y="143" text-anchor="middle">Position</text>
+  <rect class="node" x="336" y="122" width="44" height="34"/>
+  <text class="small" x="358" y="143" text-anchor="middle">Range</text>
+  <rect class="node" x="380" y="122" width="44" height="34"/>
+  <text class="small" x="402" y="143" text-anchor="middle">Fade0</text>
+  <rect class="node" x="424" y="122" width="44" height="34"/>
+  <text class="small" x="446" y="143" text-anchor="middle">Fade1</text>
+  <rect class="arrow" stroke-dasharray="3 3" x="468" y="122" width="88" height="34"/>
+  <text class="title" x="34" y="185">std140</text>
+  <text class="small" x="726" y="185" text-anchor="end">64 bytes</text>
+  <rect class="node" x="28" y="194" width="132" height="34"/>
+  <text class="small" x="94" y="215" text-anchor="middle">Color</text>
+  <rect class="arrow" stroke-dasharray="3 3" x="160" y="194" width="44" height="34"/>
+  <rect class="node" x="204" y="194" width="132" height="34"/>
+  <text class="small" x="270" y="215" text-anchor="middle">Position</text>
+  <rect class="node" x="336" y="194" width="44" height="34"/>
+  <text class="small" x="358" y="215" text-anchor="middle">Range</text>
+  <rect class="node" x="380" y="194" width="44" height="34"/>
+  <text class="small" x="402" y="215" text-anchor="middle">Fade0</text>
+  <rect class="arrow" stroke-dasharray="3 3" x="424" y="194" width="132" height="34"/>
+  <rect class="node" x="556" y="194" width="44" height="34"/>
+  <text class="small" x="578" y="215" text-anchor="middle">Fade1</text>
+  <rect class="arrow" stroke-dasharray="3 3" x="600" y="194" width="132" height="34"/>
+</svg>
+</div>
+<figcaption>The example's lamp in three layouts, to scale. Dashed boxes are padding. The numbers on top count bytes.</figcaption>
+</figure>
+<p>The rules behind the picture:</p>
+<div class="table"><table>
+  <tr><th></th><th>std140</th><th>std430</th><th>scalar</th></tr>
+  <tr><th><code>float</code>, <code>int</code>, <code>uint</code></th><td>4</td><td>4</td><td>4</td></tr>
+  <tr><th><code>vec2</code></th><td>8</td><td>8</td><td>4</td></tr>
+  <tr><th><code>vec3</code> (12 bytes long)</th><td>16</td><td>16</td><td>4</td></tr>
+  <tr><th><code>vec4</code>, each column of a <code>mat4</code></th><td>16</td><td>16</td><td>4</td></tr>
+  <tr><th>Elements of an array</th><td>like the element, but <b>rounded up to 16</b></td><td>like the element</td><td>like the element</td></tr>
+  <tr><th>A struct</th><td>its strictest member, but <b>rounded up to 16</b></td><td>its strictest member</td><td>its strictest member</td></tr>
+  <tr><th>Usual place</th><td>uniform buffers (UBO)</td><td>storage buffers (SSBO), draw constants</td><td>both, if the GPU supports it</td></tr>
+</table></div>
+<p class="meta">The alignment of each type, in bytes. UBOs, SSBOs and draw constants are the subject of chapter 6.</p>
+<p>Two things in this table cause nearly all the trouble:</p>
+<ul>
+  <li><b>A <code>vec3</code> is 12 bytes long but wants to start at a multiple of 16.</b> After it, 4 bytes are free. A <code>float</code> fits there, as
+    <code>Range</code> does in the picture. Another <code>vec3</code> doesn't, and leaves a gap.</li>
+  <li><b>In std140 every element of an array takes at least 16 bytes.</b> The two floats of <code>Fade</code> need 8 bytes in std430 and 32 in
+    std140.</li>
+</ul>
+<p>The distance from one array element to the next is the <b>stride</b>. An array of lamps has a stride of 48 bytes in std430, though the lamp's
+last member ends at byte 40: the next lamp must again start at a multiple of 16. C++ does the same with <code>sizeof</code>, only that its
+strictest member here needs 4.</p>
+<p>The scalar layout is C++'s layout, for structs of floats, integers and GLM vectors. Then why isn't it used everywhere? It came last. On Vulkan 1.2 it is optional, so
+a renderer that must run on many GPUs can't count on it, and WebGPU doesn't have it at all.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="lights">Filling the holes: the lights</h3>
+<p>The lights are a UBO with the std140 layout. This is a point light in the shader:</p>
+<pre data-source="Resources/Shaders/Include/Lights.glslh">struct PointLight
+{
+	vec3 Position;
+	float Intensity;
+	vec3 Color;
+	float Range;       // the light reaches exactly zero here
+	vec3 BoundsMin;    // the box the light stays in (world space), when Bounded is 1: nothing outside it is lit
+	float ShadowIndex; // the light's cube in u_PointShadowMaps, -1: no shadows
+	vec3 BoundsMax;
+	float Bounded;
+};</pre>
+<p>The order looks odd: what does a shadow index have to do between two corners of a box? It fills a hole. Each
+<code>vec3</code> starts at a multiple of 16, and a <code>float</code> sits in the 4 bytes behind it: 0, 12, 16, 28, 32, 44, 48, 60, and the end at
+64. In C++ the same members in the same order come to exactly the same offsets, because there is nothing to skip. So both layouts agree,
+although their rules differ.</p>
+<p>That is the engine's main method: <b>order the members so that no layout needs padding.</b> The spot light has too few members for that, and
+its last 8 bytes are filled by hand. In C++:</p>
+<pre data-source="src/Renderer/Lights.h">float CosInner;
+float ShadowIndex;   // the light's layer in the spot light shadow maps, -1: no shadows
+float Padding[2];    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)</pre>
+<p>And in the shader:</p>
+<pre data-source="Resources/Shaders/Include/Lights.glslh">float ShadowIndex; // the light's layer in u_SpotShadowMaps, -1: no shadows
+float Padding1;    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)
+float Padding2;</pre>
+<p>Compare the two: C++ has an array of two floats, the shader has two single floats. This isn't an accident of style. Written as
+<code>float Padding[2]</code> in the shader, the array would start at byte 64 instead of 56 and take 32 bytes, and each spot light would
+grow from 64 to 96 bytes. From the second light on, everything would be wrong.</p>
+
+<h3 id="assert">Checking while compiling</h3>
+<p>The C++ compiler knows the size of its struct, and the size the shader expects is known too. So the engine lets it compare:</p>
+<pre data-source="src/Renderer/Lights.h">static_assert(sizeof(PointLight) == 64, "std140 layout mismatch");
+static_assert(sizeof(SpotLight) == 64, "std140 layout mismatch");
+...
+static_assert(sizeof(LightsUB) == 48 + 64 * MaxPointLights + 64 * MaxSpotLights, "std140 layout mismatch");</pre>
+<p>A <code>static_assert</code> costs nothing at run time. If it is false, the program doesn't compile. The renderer has about 40 of these for structs
+it shares with a shader. The number is typed in by hand, though. The C++ compiler never sees the shader, so whoever changes the shader has
+to change the number as well.</p>
+<p>The size alone doesn't catch everything. If somebody swaps two members of the same size on one side only, the struct is as large as before
+and the light is wrong. So for the lights the engine also checks where some members stand:</p>
+<pre data-source="src/Renderer/Lights.h">static_assert(offsetof(PointLight, Range) == 28 &amp;&amp; offsetof(PointLight, ShadowIndex) == 44 &amp;&amp; offsetof(PointLight, Bounded) == 60, "std140 layout mismatch");</pre>
+<p>In long blocks the shader's offsets are written into the comments. This isn't decoration, it is the list to compare with when something looks wrong:</p>
+<pre data-source="Resources/Shaders/Include/FrameSet.glslh">vec3 u_CameraForward;            // offset 288
+float u_ShadowsEnabled;          // offset 300: 0 = no shadows this frame
+float u_NormalBias;              // offset 304: in texels</pre>
+
+<h3 id="std430">std430: a table with 24 bytes per entry</h3>
+<p>For ray tracing, the engine keeps a table with one entry for each mesh in the scene: where its vertices are, where its indices are, and which
+material it has.</p>
+<pre data-source="src/Renderer/RayTracing.h">// An entry of the instance table. std430, 24 bytes: must match RayTracingInstance in Include/RayTracing.glslh
+struct GPUInstance
+{
+	uint64_t VertexAddress = 0; // the mesh's first vertex (56 bytes each: Vertex)
+	uint64_t IndexAddress = 0;  // the mesh's first index
+	uint32_t MaterialIndex = 0; // the mesh's entry in the material buffer
+	uint32_t Flags = 0;
+};</pre>
+<p>The strictest members are the two 8-byte addresses. In std430 an entry is therefore a multiple of 8 bytes: 24, as in C++. In std140 the
+stride would be rounded up to 32, and the second entry would be read 8 bytes too late.</p>
+
+<h3 id="vec4">Only vec4s: the particles</h3>
+<p>The particle system goes another way. Its structs contain nothing but <code>vec4</code>, which has the same place in all layouts:</p>
+<pre data-source="Resources/Shaders/Include/Particles.glslh">struct Particle
+{
+	vec4 PositionAge;  // xyz: where it is (world); w: seconds since it started
+	vec4 VelocityLife; // xyz: meters a second; w: the seconds it lives (0: dead)
+	vec4 Extra;        // x: its turn (radians); y: its spin (radians a second); z: a random number 0..1 of its own; w: its emitter's slot
+	vec4 Light;        // rgb: the light it gets this frame (a lit emitter's, ParticleLight.glsl; 1 otherwise)
+};</pre>
+<p>There is no rule to remember and no padding to count. The price is readability: the time a particle lives is called
+<code>VelocityLife.w</code>, and only the comment explains <code>Extra.z</code>.</p>
+
+<h3 id="scalar">Scalar: reading the vertex buffer in a shader</h3>
+<p>Sometimes the layout can't be chosen, because the data already exists. The vertex of a mesh has 56 bytes without any gap:</p>
+<pre data-source="src/Renderer/Resources/ModelVertices.h">struct Vertex
+{
+	glm::vec3 Position;
+	glm::vec3 Normal;
+	glm::vec3 Tangent;
+	glm::vec3 Binormal;
+	glm::vec2 Texcoord;</pre>
+<p>When a mesh is drawn, no layout is involved. The pipeline (chapter 9) is told the format and the offset of each member, and the GPU
+fetches them by that list:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">{ "a_Position",    RHI::Format::RGB32_FLOAT,  0 },
+{ "a_Normal",      RHI::Format::RGB32_FLOAT,  12 },
+{ "a_Tangent",     RHI::Format::RGB32_FLOAT,  24 },
+{ "a_Binormal",    RHI::Format::RGB32_FLOAT,  36 },
+{ "a_TexCoord",    RHI::Format::RG32_FLOAT,   48 },</pre>
+<p>In ray tracing nobody fetches for the shader. A ray hits a triangle, and the shader has to read its three vertices from the buffer
+itself. Declared as std430, this struct would have five members at 0, 16, 32, 48 and 64 and a stride of 80, and it would read nonsense from
+a buffer packed to 56. A second, larger copy of every mesh would solve that. The scalar layout solves it with one word:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">layout (buffer_reference, scalar, buffer_reference_align = 4) readonly buffer RayTracingVertices
+{
+	RayTracingVertex Vertices[];
+};</pre>
+<p>The other words in the parentheses mean that this buffer is found by its address and not by a binding (chapter 25). The shader needs the line
+<code>#extension GL_EXT_scalar_block_layout : require</code>, and the device needs the feature <code>scalarBlockLayout</code>. The engine asks
+for it together with the ray tracing features: a GPU without it counts as one without ray tracing. Everything outside of ray tracing does
+without scalar and so runs everywhere.</p>
+
+<h3 id="reflection">Asking the shader</h3>
+<p>There is a way without agreeing in advance. A compiled shader contains the offsets, and a library can read them out (this is called
+<i>reflection</i>). The engine does so when it loads a shader, and notes for each material value its name, size and offset:</p>
+<pre data-source="src/Platform/RHI/RHIShader.cpp">buffer.Uniforms[name] = ShaderUniform(name, GetUniformType(compiler.get_type(type.member_types[i])), (uint32_t)compiler.get_declared_struct_member_size(type, i),
+	compiler.type_struct_member_offset(type, i) - start);</pre>
+<p>From then on, C++ code can set a value by its name, with no struct at all:</p>
+<pre data-source="src/Renderer/MaterialBuffer.cpp">material-&gt;Get&lt;float&gt;("u_MaterialUniforms.MaterialIndex") = (float)i;</pre>
+<p>If a member moves in the shader, this line still finds it. A misspelled name, however, is found only when the program runs, and looking up
+a text costs more than writing to a struct. That fits the material editor, where the values are few and have names anyway. It wouldn't fit
+the 512 lights.</p>
+
+<h3 id="look">See it yourself</h3>
+<p>The compiler from the Vulkan SDK shows the places it has chosen. Put the example's lamp into a small compute shader, in a block with
+<code>layout (std430, binding = 0) buffer</code> and an array <code>Lamp u_Lamps[]</code>, and run:</p>
+<pre>glslangValidator -V lamp.comp -o lamp.spv
+spirv-dis lamp.spv</pre>
+<p>Among the output are these lines:</p>
+<pre>OpDecorate %_arr_float_uint_2 ArrayStride 4
+OpMemberDecorate %Lamp 0 Offset 0
+OpMemberDecorate %Lamp 1 Offset 16
+OpMemberDecorate %Lamp 2 Offset 28
+OpMemberDecorate %Lamp 3 Offset 32
+OpDecorate %_runtimearr_Lamp ArrayStride 48</pre>
+<p>So a layout name is only an instruction to this compiler. The GPU's driver never sees the word "std430", only these numbers. All the offsets
+in this chapter's example and exercises were checked this way.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>Uniform (constant) buffers</th><th>Three floats in a row</th></tr>
+  <tr><th>Vulkan, GLSL</th><td>std140; std430 or scalar with an optional feature</td><td>starts at a multiple of 16; with scalar at a multiple of 4</td></tr>
+  <tr><th>DirectX 12, HLSL</th><td>like a row of 16-byte boxes: a member may not cross from one into the next; array elements each start a new
+    one</td><td>anywhere inside one box, so at byte 0 or 4 of it</td></tr>
+  <tr><th>Metal</th><td>the rules of its C++-like language, the same for all buffers</td><td><code>float3</code>: 16 bytes long, multiple of 16; <code>packed_float3</code>:
+    12 bytes, multiple of 4</td></tr>
+  <tr><th>WebGPU, WGSL</th><td>arrays and structs in multiples of 16, as in std140; newer versions can lift this</td><td><code>vec3f</code>: 12 bytes long, multiple of 16;
+    no scalar layout</td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU are used by this engine. The rows for DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>Two traps when moving from one to the other. HLSL's rules resemble std140 but aren't the same: after one <code>float</code>, a
+<code>float2</code> starts at byte 4 in HLSL and at byte 8 in std140. And Metal's <code>float3</code> really occupies 16 bytes, so a
+<code>float</code> after it doesn't slip into the hole as it does in GLSL. The trick of the lights would fail there without
+<code>packed_float3</code>.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The size is right, the order isn't</b>
+<p>If somebody swaps <code>Range</code> and <code>Intensity</code> in the C++ struct only, it still has 64 bytes, and the <code>static_assert</code> is
+content. A check of the place would find it, for instance <code>static_assert(offsetof(PointLight, Range) == 28)</code>. The engine doesn't
+have such checks for its light structs. It relies on the sizes and the offsets in the comments.</p></div>
+<div class="box warn"><b>An array of vec3</b>
+<p><code>vec3 u_Points[]</code> has a stride of 16 bytes in std140 and std430; <code>std::vector&lt;glm::vec3&gt;</code> has 12. The first point is
+right, the second is read 4 bytes too late, the third 8. The engine's shader buffers hold <code>vec4</code> arrays instead and put
+something useful into the fourth number. The debug drawings keep a line's color there.</p></div>
+<div class="box warn"><b>A bool is not a bool</b>
+<p>In C++ a <code>bool</code> has 1 byte on our compilers, in a GLSL block 4. So the light the CPU works with has <code>bool Bounded</code>, but the
+struct for the GPU has a <code>float</code>, and the code that fills it converts:</p>
+<pre data-source="src/Renderer/Lights.cpp">gpu.Bounded = light.Bounded ? 1.0f : 0.0f;</pre></div>
+<div class="box warn"><b>A setting changes the C++ side</b>
+<p>GLM can be told to align its vectors (<code>GLM_FORCE_DEFAULT_ALIGNED_GENTYPES</code>), which some of its faster code needs. Then
+<code>glm::vec3</code> no longer packs into 12 bytes, and every vertex and every struct in this chapter changes its shape at once. The engine
+leaves this setting off. If someone turned it on, checks like this one would stop the build:</p>
+<pre data-source="src/Renderer/RayTracing.cpp">static_assert(sizeof(Vertex) == 56, "RayTracingVertex in Include/RayTracing.glslh must match Vertex");</pre></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: a layout mistake that took long to find, and what the picture looked like.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Work out the offsets and the size of <code>struct { float A; vec2 B; vec3 C; float D; }</code> in std140, std430 and scalar. Which one
+    matches C++ with GLM? Then find an order that is the same in all of them.</li>
+  <li>A UBO needs 8 wave heights. How many bytes does <code>float Heights[8]</code> take in std140? How can the same numbers fit into 32?</li>
+  <li>In the spot light, two floats of padding follow <code>ShadowIndex</code> at byte 52. What would happen with <code>vec2 Padding</code>
+    in the shader? And with a <code>vec3</code>?</li>
+  <li>A scene has 2 million vertices. How much memory does the vertex buffer take with 56 bytes each, and how much with the 80 of std430?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>std140 and std430: 0, 8, 16, 28, size 32. Scalar: 0, 4, 12, 24, size 28, and this matches C++. One order that works everywhere:
+    <code>C, A, B</code> and <code>D</code>, at 0, 12, 16 and 24. The members end at 28, so add one <code>float</code> of padding in both languages to reach 32.</li>
+  <li>8 × 16 = 128 bytes. As <code>vec4 Heights[2]</code> they take 32, and the shader reads <code>Heights[i / 4][i % 4]</code>.</li>
+  <li>The <code>vec2</code> would start at 56, which is a multiple of 8: nothing changes, by luck. One float more or less before it, and it would move.
+    A <code>vec3</code> would start at 64, and the light would grow to 80 bytes.</li>
+  <li>112 MB and 160 MB. The difference of 48 MB is pure padding.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/guide/latest/shader_memory_layout.html">Vulkan Guide: Shader Memory Layout</a> (Khronos): the three layouts with many small examples.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/interfaces.html">Vulkan Specification: Shader Interfaces</a> (Khronos): the exact rules, there called scalar, base and extended alignment.</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_scalar_block_layout.html">VK_EXT_scalar_block_layout</a> (Khronos): the scalar layout's feature, optional in Vulkan 1.2, required from 1.4.</li>
+  <li><a href="https://github.com/KhronosGroup/GLSL/blob/main/extensions/ext/GL_EXT_scalar_block_layout.txt">GL_EXT_scalar_block_layout</a> (Khronos): the word <code>scalar</code> in GLSL.</li>
+  <li><a href="https://en.cppreference.com/cpp/language/object">Object</a> (cppreference.com): alignment and padding in C++.</li>
+  <li><a href="https://github.com/g-truc/glm/blob/master/manual.md">GLM Manual</a> (G-Truc Creation): packed and aligned vector types.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/dx-graphics-hlsl-packing-rules">Packing Rules for Constant Variables</a> (Microsoft): HLSL.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf">Metal Shading Language Specification</a> (Apple, PDF): sizes and alignments of <code>float3</code> and <code>packed_float3</code>.</li>
+  <li><a href="https://www.w3.org/TR/WGSL/">WebGPU Shading Language</a> (W3C): its memory layout and the rules for uniform buffers.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

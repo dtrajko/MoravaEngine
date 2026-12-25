@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>28. Assets and cooking</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 28</div>
+<h1>Assets and cooking</h1>
+<p class="lede">From the files an artist saves to the files a game reads, and how to find a file after somebody has moved it.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A game is code plus <b>assets</b>: models, images, sounds, fonts, materials, scenes. An artist's program saves them in formats made for
+exchange and editing. A model comes as FBX, OBJ or glTF, an image as PNG. The GPU wants neither. It wants vertices in exactly the
+order of the engine's vertex struct, and texels in blocks it can read directly.</p>
+<p>Somebody has to convert, and it takes time. These numbers were measured in a debug build:</p>
+<div class="table"><table>
+  <tr><th>What is loaded</th><th>From the source file</th><th>Converted beforehand</th></tr>
+  <tr><td>A cube (.obj)</td><td>11 ms</td><td>0.5 ms</td></tr>
+  <tr><td>An animated archer (.dae)</td><td>334 ms</td><td>11.7 ms</td></tr>
+  <tr><td>Her five material maps, 2048 × 2048</td><td>1,154 ms</td><td>45 ms</td></tr>
+</table></div>
+<p class="meta">Source: the engine's runtime guide, November 2026.</p>
+<p>The second problem has nothing to do with speed. A scene says "this entity uses the model
+<code>Models/Primitives/cube.obj</code>". Somebody tidies up and moves the file into another folder. The scene now points at nothing. The larger the
+project, the more scenes break with each such move.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Convert once, keep the result, and load the result from then on. This is called <b>cooking</b>. The file an artist
+works on is the <b>source asset</b>; the converted one is the <b>cooked asset</b>.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 290" role="img" aria-label="Source files are cooked into a cache that the editor reads; the pack builder collects cooked files, scenes and sounds into one pack file that the player reads">
+  <rect class="node" x="10" y="20" width="170" height="250" rx="6"/>
+  <text class="title" x="95" y="46" text-anchor="middle">Source files</text>
+  <text x="95" y="86" text-anchor="middle">archer.dae</text>
+  <text class="small" x="95" y="102" text-anchor="middle">archer.dae.meta: its ID</text>
+  <text x="95" y="136" text-anchor="middle">skin.png</text>
+  <text class="small" x="95" y="152" text-anchor="middle">skin.png.meta: its ID</text>
+  <text x="95" y="186" text-anchor="middle">Level1.mscene</text>
+  <text x="95" y="216" text-anchor="middle">step.wav</text>
+  <text class="small" x="95" y="254" text-anchor="middle">in Git, edited by people</text>
+  <rect class="node" x="290" y="60" width="180" height="110" rx="6"/>
+  <text class="title" x="380" y="86" text-anchor="middle">Cook cache</text>
+  <text x="380" y="112" text-anchor="middle">&lt;ID&gt;.mmesh</text>
+  <text x="380" y="132" text-anchor="middle">&lt;ID&gt;_color.ktx2</text>
+  <text class="small" x="380" y="156" text-anchor="middle">can be deleted at any time</text>
+  <rect class="node" x="560" y="20" width="190" height="60" rx="6"/>
+  <text class="title" x="655" y="46" text-anchor="middle">The editor</text>
+  <text class="small" x="655" y="66" text-anchor="middle">cache, or else the source</text>
+  <rect class="gpu" x="560" y="120" width="190" height="60" rx="6"/>
+  <text class="title" x="655" y="146" text-anchor="middle">Game.mpak</text>
+  <text class="small" x="655" y="166" text-anchor="middle">everything, in one file</text>
+  <rect class="node" x="560" y="220" width="190" height="50" rx="6"/>
+  <text class="title" x="655" y="242" text-anchor="middle">The player</text>
+  <text class="small" x="655" y="259" text-anchor="middle">reads only the pack</text>
+  <path class="arrow" d="M180 110 H282 M470 90 L552 56 M470 135 L552 148 M655 180 V212 M180 210 H505 L552 170"/>
+  <path class="head" d="M290 110 l-9 -5 v10z M560 52 l-10.5 -1 l4 9.200z M560 149.500 l-8 -6.200 l-1.600 9.900z M655 220 l-5 -9 h10z M560 163 l-10.200 2.700 l6.400 7.700z"/>
+  <text class="small" x="231" y="102" text-anchor="middle">cook</text>
+  <text class="small" x="350" y="202" text-anchor="middle">as they are</text>
+</svg>
+</div>
+<figcaption>The way of an asset. People work on the left; the player of the game has only the pack.</figcaption>
+</figure>
+<p>For the second problem, every asset gets a number that never changes, its <b>asset ID</b>. The scene remembers the number. A
+list, made by looking through the folders, says where the file with that number is today.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="ids">An ID beside every file</h3>
+<p>Where should the ID of a PNG file be stored? Not in the PNG: other programs write that file. So the engine puts a small text file beside it, a
+<b>sidecar</b>. <code>cube.obj</code> has a <code>cube.obj.meta</code> with its ID and its type. Whoever moves one moves both. A
+material is a file of the engine's own format, so its ID is inside, and it needs no sidecar.</p>
+<p>A saved scene then contains two lines:</p>
+<pre>File: Models/Primitives/cube.obj
+FileID: 14090977682447350047</pre>
+<p>If the two disagree, the ID wins. The path is still written, for a person who reads the file and as a second chance when the ID
+is unknown:</p>
+<pre data-source="src/Project/AssetRegistry.cpp">if (const YAML::Node idNode = node[idKey ? std::string(idKey) : std::string(key) + "ID"])
+{
+	const std::string found = AssetRegistry::FindPath(idNode.as&lt;AssetID&gt;(0));
+	if (!found.empty())
+	{
+		return found;
+	}
+}
+return ProjectPaths::Resolve(node[key].as&lt;std::string&gt;(""));</pre>
+<p>The list behind <code>FindPath</code> is the <b>asset registry</b>. It walks the asset folders when the project opens, again when
+the editor's window gets the focus back (you may have moved something in the file manager), and when an ID isn't found. One walk took
+about 50 ms in a debug build.</p>
+<p>People also copy files, and with the sidecar they copy the ID. Two files then claim to be the same asset. In the editor, the one with the
+longer name gets a new ID, because "crate - Copy.png" is more likely the copy than "crate.png".</p>
+
+<h3 id="model">Cooking a model</h3>
+<p>Models are imported with assimp, a library that reads several dozen formats. It splits polygons into triangles, computes
+missing normals and tangents, and much more. The result is put into plain arrays: vertices, indices, a list of meshes,
+materials, the node tree, bones and animation clips (chapters 15 and 29). The cooked file, <code>.mmesh</code>, is little more than these arrays written one after the
+other:</p>
+<pre data-source="src/Assets/ModelCook.cpp">out.Value((uint8_t)data.IsAnimated);
+out.Array(data.StaticVertices);
+out.Array(data.AnimatedVertices);
+out.Array(data.Indices);</pre>
+<p>An array is written as its length and then its raw bytes, in the layout of the C++ struct. Reading it back is one copy from the file's bytes into a
+vector. Nothing is parsed, nothing is computed. That is the reason for the 11.7 ms.</p>
+<p>The same thing makes the format fragile. Add a member to the vertex struct, and the bytes of old files mean something else.
+So the header of the file says what it was made with:</p>
+<pre data-source="src/Assets/ModelCook.cpp">out.Raw(Magic, sizeof(Magic));
+out.Value(CookerVersion);
+out.Value((uint32_t)sizeof(Vertex));
+out.Value((uint32_t)sizeof(AnimatedVertex));
+out.Value((uint32_t)sources.size());</pre>
+<p>The first four bytes, <code>MMSH</code>, say what kind of file this is. If the version or one of the sizes isn't what the running
+program expects, the file is ignored and the model is cooked again. A programmer raises <code>CookerVersion</code> by hand when
+the import does something new. It is 4 today.</p>
+
+<h3 id="current">Is the cooked file still right?</h3>
+<p>This is the hardest question of every cache. The artist saves the model again; how does the engine know that its cooked file is old?</p>
+<p>The cooked file lists every source file it was made from. That is more than the model: an OBJ file names a second file with its
+materials, a glTF file one with its data. The engine doesn't need to know these rules. It gives assimp its own function for opening files and
+notes each name that goes through it. For each source, the size, the time of the last change and a hash of the content are kept (a hash
+is a number computed from all bytes; see chapter 27). The check goes from cheap to expensive:</p>
+<ol>
+  <li>Is the size different? Then the file changed. Cook again.</li>
+  <li>Are size and time the same? Then it is taken as unchanged, without reading it.</li>
+  <li>Same size but another time? Read it and compute the hash. If the hash is the same, only the time changed.</li>
+</ol>
+<p>The third case is common. When Git checks out a branch it writes files, and they get the current time even if the content is what it was before. Without the
+hash, changing branches would cook everything again. With it, each file is read once, and the new time is noted in the cooked
+file:</p>
+<pre data-source="src/Assets/ModelCook.cpp">if (writeTime != source.WriteTime)
+{
+	std::vector&lt;uint8_t&gt; bytes;
+	if (!ReadWholeFile(file, bytes) || HashBytes(bytes.data(), bytes.size()) != source.Hash)
+	{
+		return false;
+	}
+	source.WriteTime = writeTime;
+	touched = true;
+}</pre>
+<p>The cooked file is named after the asset's ID, and it stores the sources' paths relative to the model. A model that moves with its files is still cooked.</p>
+<p>Because everything in the cache can be made again, the cache isn't kept in Git, and "delete it and try again" is always safe.</p>
+
+<h3 id="map">Cooking a material map</h3>
+<p>Images become KTX2 files, a standard container for textures, with all smaller versions (mips) made and the texels compressed into
+blocks. Chapter 7 explains what is inside. For cooking, two decisions matter.</p>
+<p>First, one image can need more than one cooked file. A color is averaged and stored differently from a normal or a roughness, so the
+<i>use</i> is part of the name: <code>&lt;ID&gt;_color.ktx2</code>, <code>_normal</code>, <code>_data</code>. Nobody sets this by
+hand. The slot of the material the image is in says it.</p>
+<p>Second, compressing is slow: 0.7 to 0.9 seconds for one map of 2048 × 2048. A scene with 50 new maps would stop the editor for most of a minute. So nobody waits. The
+map is loaded from its image, as if cooking didn't exist, and its name goes into a queue. A thread with low priority takes one
+after the other:</p>
+<pre data-source="src/Assets/TextureCook.cpp">const Job job = s_Queue.front();
+s_Queue.pop_front();
+s_Stats.Cooking = job.Path;
+lock.unlock();
+
+CookOne(job, GetEncoderThreads());
+
+lock.lock();</pre>
+<p>The lock protects the queue, and it is opened during the long work, so the main thread can add names meanwhile. The next
+time the map is loaded, the cooked file is there.</p>
+<p>The program can be closed while a file is being written, and half a file is worse than none. Every cooked file is therefore first written under another name
+and renamed when it is complete:</p>
+<pre data-source="src/Assets/CookFiles.cpp">fs::path temporary = path;
+temporary += ".tmp";
+...
+if (written)
+{
+	fs::rename(temporary, path, error);
+	written = !error;
+}</pre>
+
+<h3 id="shaders">Shaders are cooked too</h3>
+<p>Shaders are written in GLSL, and Vulkan takes them in a compiled form, SPIR-V (chapter 9). The compiled form is kept in a folder next to the
+source and used as long as it is newer than the shader and all the files the shader includes. For WebGPU the engine keeps a second form, a
+text in the language WGSL, in the same place.</p>
+
+<h3 id="pack">One file for the game</h3>
+<p>The game that a customer gets doesn't read thousands of files. It reads one, <code>Game.mpak</code>:</p>
+<div class="table"><table>
+  <tr><th>Part</th><th>What is in it</th></tr>
+  <tr><td>Header, 40 bytes</td><td>the letters MPAK, the version, where the table is, how large it is, and its hash</td></tr>
+  <tr><td>Data</td><td>the bytes of every asset, one after the other</td></tr>
+  <tr><td>Table, 48 bytes and a path for each asset</td><td>ID, position, size in the pack, real size, hash, type, compressed or not</td></tr>
+</table></div>
+<p>To load an asset, look up its row, jump to the position, read. The table is at the end because the positions are only known after the data
+has been written. The builder writes an empty header first, then the data, then the table, and at last goes back and fills in the header.</p>
+<p>Each asset is compressed with LZ4, a method that decompresses very fast. But the result is used only if it saves at least 5%:</p>
+<pre data-source="src/Assets/AssetPack.cpp">if (written &gt; 0 &amp;&amp; (uint64_t)written &lt; size - size / 20)
+{
+	entry.Stored = Compression::LZ4;</pre>
+<p>Texts such as scenes shrink a lot. A texture that is already in compressed blocks hardly shrinks at all, and then it isn't
+worth decompressing it at every load. The sample game's pack went from 77.6 MB to 48.0 MB this way.</p>
+
+<h3 id="what">What goes in</h3>
+<p>The builder follows references. It opens each scene, material and prefab, and every key that has a second key with <code>ID</code> behind its name is a reference to a
+file. That file goes in, and if it can contain references itself, it is opened as well. This is why all the engine's files write references in the same way: one walk
+understands them all.</p>
+<p>A reference to a file that doesn't exist stops the build with the name of the file and the key. The mistake is found on
+the developer's machine and not on the customer's.</p>
+<p>When a pack is open, the engine doesn't look at the disk for assets at all:</p>
+<pre data-source="src/Assets/AssetFiles.cpp">if (s_Pack)
+{
+	const std::string stored = ProjectPaths::ToStored(path);
+	const AssetPack::Entry* entry = s_Pack-&gt;Find(stored, AssetPack::Kind::File);
+	if (!entry)
+	{
+		NoteFailedFile(stored);
+		return false;
+	}
+	return ReadEntry(*entry, bytes);
+}
+return CookFiles::ReadWholeFile(fs::u8path(path), bytes);</pre>
+<p>It would be easy to add "or else try the disk". But then a forgotten file would be found on the developer's machine, where the
+project's folder is, and be missing everywhere else. The strict way fails where it can be fixed.</p>
+<p>There is one more gain. The player never imports a model and never compiles a shader for Vulkan, so assimp and the shader compiler aren't
+part of it. How a pack becomes a finished game is in chapter 37.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines and APIs</h2>
+<p>The pattern is much the same everywhere: an ID or settings file beside the source, a folder of converted files that isn't kept in version control, and a pack at the end.</p>
+<div class="table"><table>
+  <tr><th></th><th>Beside the source</th><th>Converted files</th></tr>
+  <tr><th>Ours</th><td><code>.meta</code>, with the ID</td><td><code>Library/Cooked</code></td></tr>
+  <tr><th>Unity</th><td><code>.meta</code>, with the ID and the import settings</td><td>the project's <code>Library</code> folder</td></tr>
+  <tr><th>Godot</th><td><code>.import</code>, with the import settings</td><td>the hidden folder <code>.godot/imported</code></td></tr>
+  <tr><th>Unreal</th><td>imports into its own asset format</td><td>"cooked" for each target platform</td></tr>
+</table></div>
+<p>The last row shows what our engine doesn't have. A cooked file is made for a GPU and an API. The BC formats we use are those of desktop GPUs; phones mostly
+read others (chapter 43). An engine for many platforms cooks each asset once per target. Ours has one target, and
+an escape: on a GPU without BC formats the player decompresses the maps on the CPU and makes the mips again, slower and with more memory.
+WebGPU isn't a complete target yet: a pack holds shaders for Vulkan only, so a packed game can't run on WebGPU today.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The import changed, the cooked files didn't</b>
+<p>A character's skin was drawn as dark, shiny metal. Its glTF file gives the metalness as a number, 0, and an image, 1 everywhere, to be
+multiplied. The engine used the image in place of the number. The fix was a small change of the import, and it would have changed nothing on the
+screen: the model was already cooked. That is what the version number is for. Raised from 3 to 4, it made every model go through
+the import once more.</p></div>
+<div class="box warn"><b>A measurement of the wrong thing</b>
+<p>Frame rates of two versions of the engine were compared on the same project. One version looked 20% faster. Its cooker had another version, the player
+can't import, and so it had left out some models: the signs and offices weren't there. Look at the picture before believing a number, and read the log.</p></div>
+<div class="box warn"><b>An old pack</b>
+<p>Change a scene, start the game from its pack, and nothing has changed: the pack is from yesterday. A pack made for testing therefore also lists its source files, with their
+sizes and times. The player compares them with the disk and writes "the pack is out of date" into the window's title. A pack for customers has no such list.</p></div>
+<div class="box warn"><b>Damaged files</b>
+<p>A disk can return wrong bytes without an error. It happened during this engine's development. Cooked files and packs therefore carry a
+hash of their data, checked at every load. In the cache, a damaged file is simply cooked again. In a pack it is refused, and the log names the asset.</p></div>
+<div class="box warn"><b>Names that only exist in code</b>
+<p>A script that builds a file name (<code>"Footstep_" + n + ".wav"</code>) contains no reference that the walk could find. The project's own asset folders
+go into the pack completely, whether something refers to a file or not, so this works for them. A file of the engine that only a script names has to be used by some scene as
+well, or it will be missing.</p></div>
+<div class="box warn"><b>A file moved without its sidecar</b>
+<p>The moved file gets a new ID, the old sidecar stays behind, and the references fall back on the path, which is wrong now. The editor's
+Assets panel lists sidecars without a file. Moving the sidecar after the file repairs it.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how long the engine used to take to start, and when it became a problem.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>You open a model in an editing program and save it without changing anything. The program writes the same bytes. What does the engine do at the next
+    load? And if the program writes its own name and the current time into the file?</li>
+  <li>A pack holds 169 assets with paths of 40 characters on average. How large are its header and table together?</li>
+  <li>Why does the engine compare the size of the vertex struct, although there is a version number? Think of who changes which.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The time differs, the size and the hash don't: the file is read once, and the cooked model is used. In the second case the hash differs, and the
+    model is cooked again, though it looks the same. The engine compares bytes, not meanings.</li>
+  <li>40 + 169 × (48 + 40) = 14,912 bytes, about 15 KB.</li>
+  <li>The version is raised by a person, who can forget it. The size changes by itself when a member is added. (Two members that
+    change places are noticed by neither.)</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html">KTX File Format Specification, Version 2.0</a> (Khronos): the format of the cooked maps.</li>
+  <li><a href="https://github.com/lz4/lz4">LZ4</a> (Yann Collet): the compression in the pack; its slower variant, LZ4 HC, compresses better and is decompressed just as fast.</li>
+  <li><a href="https://github.com/richgel999/bc7enc_rdo">bc7enc_rdo</a> (Richard Geldreich): encoders for BC formats.</li>
+  <li><a href="https://the-asset-importer-lib-documentation.readthedocs.io/en/latest/usage/postprocessing.html">The Post-Processing Steps</a> (Assimp): what the import can do to a model.</li>
+  <li><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html">glTF 2.0 Specification</a> (Khronos): among much else, that a factor and its texture are multiplied.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/what_is_spirv.html">What is SPIR-V</a> (Khronos, Vulkan Guide).</li>
+  <li><a href="https://docs.unity3d.com/6000.0/Documentation/Manual/AssetMetadata.html">Asset metadata</a> (Unity): <code>.meta</code> files, and what happens when one is lost.</li>
+  <li><a href="https://docs.godotengine.org/en/stable/tutorials/assets_pipeline/import_process.html">Import process</a> (Godot).</li>
+  <li><a href="https://dev.epicgames.com/documentation/en-us/unreal-engine/cooking-content-in-unreal-engine">Cooking Content in Unreal Engine</a> (Epic Games).</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

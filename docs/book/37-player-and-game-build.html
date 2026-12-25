@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>37. The player, settings, save data and the game build</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 37</div>
+<h1>The player, settings, save data and the game build</h1>
+<p class="lede">What has to be added to a game that runs on the developer's computer, so that it runs on everybody else's.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The game works in the editor. Now a friend should play it. Their computer has no editor, no C++ compiler, no .NET, no Vulkan SDK and none of the project's folders. Perhaps it has an older graphics card, a smaller screen or a battery. And nobody sits beside them who knows what a log is.</p>
+<p>So this chapter is about four things: a program that plays the game and nothing else, a folder that contains all it needs, a place for what each person chooses and achieves, and good behavior on a computer that we have never seen.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>The game that is handed out is not compiled as a whole. The engine's program for playing, the <b>player</b>, is compiled once and is the same for every game. What makes it <i>this</i> game is data: the scenes, the models and the scripts. Building a game means putting the two side by side.</p>
+<p>(In English "player" is also the person who plays. In this chapter "the player" is the program, and "the user" is the person.)</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 300" role="img" aria-label="The project's scenes, assets and scripts, and the player template become the game's folder. On the user's computer the game only reads this folder and writes to the user's own folder">
+  <rect class="node" x="10" y="36" width="170" height="78" rx="6"/><text class="title" x="95" y="60" text-anchor="middle">The project</text><text class="small" x="95" y="79" text-anchor="middle">scenes, assets</text><text class="small" x="95" y="96" text-anchor="middle">C# scripts</text>
+  <rect class="node" x="10" y="150" width="170" height="78" rx="6"/><text class="title" x="95" y="174" text-anchor="middle">The player template</text><text class="small" x="95" y="193" text-anchor="middle">the program, .NET,</text><text class="small" x="95" y="210" text-anchor="middle">the license texts</text>
+  <path class="arrow" d="M180 75 H288"/><path class="head" d="M296 75 l-9 -5 v10z"/><text class="small" x="237" y="66" text-anchor="middle">cook, compile</text>
+  <path class="arrow" d="M180 189 H288"/><path class="head" d="M296 189 l-9 -5 v10z"/><text class="small" x="237" y="180" text-anchor="middle">copy, rename</text>
+  <rect class="gpu" x="298" y="36" width="210" height="192" rx="6"/><text class="title" x="403" y="60" text-anchor="middle">The game's folder</text>
+  <text class="small" x="318" y="86">Coin_Collector.exe</text><text class="small" x="318" y="106">Game.mpak: all assets</text><text class="small" x="318" y="126">the game's scripts (a .dll)</text><text class="small" x="318" y="146">Morava.ScriptCore.dll</text><text class="small" x="318" y="166">dotnet: a .NET of its own</text><text class="small" x="318" y="186">THIRD_PARTY_NOTICES.txt</text>
+  <path class="arrow" d="M508 132 H600"/><path class="head" d="M608 132 l-9 -5 v10z"/><text class="small" x="557" y="123" text-anchor="middle">only read</text>
+  <rect class="node" x="610" y="98" width="160" height="66" rx="6"/><text class="title" x="690" y="126" text-anchor="middle">The running game</text><text class="small" x="690" y="146" text-anchor="middle">at the user's</text>
+  <path class="arrow" d="M690 164 V212"/><path class="head" d="M690 220 l-5 -9 h10z"/><text class="small" x="680" y="194" text-anchor="end">read and written</text>
+  <rect class="node" x="560" y="222" width="210" height="66" rx="6"/><text class="title" x="665" y="246" text-anchor="middle">The user's folder</text><text class="small" x="665" y="266" text-anchor="middle">settings, progress, log</text>
+</svg>
+</div>
+<figcaption>Two folders. The game's is the same for everybody and is never written to. What belongs to one person is in that person's own folder.</figcaption>
+</figure>
+<p>The separation on the right matters. An update replaces the game's folder. If the progress were in it, it would be gone. The folder may also belong to an administrator, so that a game started by a normal user can't write there at all. And two people with one computer should have two sets of progress.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="player">A small program</h3>
+<p><code>MoravaPlayer</code> is the engine's library with a window. It has no editor in it and no ImGui. Its work before the first picture is a list of questions, and their order isn't accidental:</p>
+<ol>
+  <li>Is there a file <code>Game.mpak</code> beside the program? Then this is a finished game. Its folder becomes the <b>current folder</b>, the one all relative paths start from. Without this step the game would work with a double click in its folder, and find nothing when started through a shortcut.</li>
+  <li>Can the project in it be read? It says which scene comes first, the window's size and the names of the game and its maker.</li>
+  <li>What did the user choose the last time? That must be known <i>before</i> the window opens. Otherwise it would open in the wrong size and jump.</li>
+  <li>Can this computer draw it? The engine asks for Vulkan, a driver, version 1.2 and the necessary features.</li>
+  <li>Only now it opens the window, starts .NET and loads the scene.</li>
+</ol>
+<p>Each "no" ends in a sentence a person can read, such as "This computer doesn't have Vulkan, which this game needs to draw." For the fourth question to be asked at all, a trick is needed on Windows. A program that uses a library names it in its file, and if the library is missing, Windows refuses to start the program, with a message about a DLL. So our
+player is linked in such a way that <code>vulkan-1.dll</code> is loaded only when it is first used (<i>delay load</i>). Then our own check comes first.</p>
+
+<h3 id="settings">Not chosen is not the same as "off"</h3>
+<p>The user can choose resolution, VSync, quality, volumes and keys. The project has values for these, too. How do the two go together?</p>
+<pre data-source="src/Game/PlayerSettings.h">std::optional&lt;bool&gt; Fullscreen;
+std::optional&lt;PlayerResolution&gt; Resolution; // fullscreen: the video mode (none: the monitor's own)
+std::optional&lt;bool&gt; VSync;</pre>
+<p>A C++ <code>std::optional&lt;bool&gt;</code> has three states: true, false and empty. Empty means that the user never touched this setting. Then the project's value counts:</p>
+<pre data-source="src/Player/PlayerMain.cpp">window.VSync = !commandLine.NoVSync &amp;&amp; player.VSync.value_or(project.Window.VSync);</pre>
+<p>The easier way would be to write all values into the user's file at the first start. But then an update could never improve a default: every user would keep the old one, though nobody had ever chosen it. The file therefore contains only decisions.</p>
+
+<h3 id="quality">Four levels and a guess</h3>
+<p>The same scene should run on a fast graphics card and on the small GPU inside a laptop's processor. The scene is made once, in the editor, and this is the level <i>High</i>. The others are changes to it:</p>
+<div class="table"><table>
+  <tr><th></th><th>Low</th><th>Medium</th><th>High</th><th>Ultra</th></tr>
+  <tr><th>The sun's shadow map (chapter 19)</th><td>1024</td><td>half, at least 1024</td><td>as in the scene</td><td>double, at most 4096</td></tr>
+  <tr><th>Ray tracing (chapter 25)</th><td>no</td><td>no</td><td>as in the scene</td><td>its effects at full resolution</td></tr>
+  <tr><th>Ambient occlusion (chapter 24)</th><td>no</td><td>half resolution</td><td>as in the scene</td><td>full resolution</td></tr>
+  <tr><th>Coarser models (chapter 23)</th><td>from 0.4 of the distance</td><td>from 0.6</td><td>as in the scene</td><td>as in the scene</td></tr>
+</table></div>
+<p>At the first start nobody has chosen, and most people never will. So the engine guesses from two facts about the GPU:</p>
+<pre data-source="src/Renderer/QualityTier.h">if (!gpu.Discrete)
+{
+	return QualityTier::Low;
+}
+return gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
+<p><i>Discrete</i> means a card of its own, not a part of the processor. The guess is rough: it doesn't know the screen's resolution, or whether the card is ten years old. <i>Ultra</i> is never guessed. Who wants that should ask for it.</p>
+<p>The level changes a copy of the scene's settings, in every frame. So a new choice in the menu counts at once, and the way back is no problem, as the original was never touched.</p>
+
+<h3 id="save">Progress that can't be half written</h3>
+<p>A script saves with a few words, here at the end of a mission:</p>
+<pre data-source="Projects/Outpost/Scripts/MissionRecords.cs">SaveData.SetFloat(Key(id, difficulty, "BestTime"), seconds);</pre>
+<p>Names and values, no more. The values go to the file when the script calls <code>Save()</code>, for example at a checkpoint, and at the end of the game. The file is <code>SaveData.yaml</code> in the user's folder. The settings are beside it in a file of their own, so one can delete them without losing the progress.</p>
+<p>Writing takes time, very little, but the game can crash in just that moment. If the program had already emptied the old file, both the old and the new state would be lost. So the new state goes into a second file first, and only when it is complete, it takes the old one's place:</p>
+<pre data-source="src/Game/GameSettings.cpp">// A new file in the old one's place (a rename is all or nothing: the old one stays until the new one is complete)
+const fs::path path = fs::u8path(m_File);
+const fs::path written = fs::u8path(m_File + ".new");
+...
+	std::ofstream stream(written, std::ios::trunc);
+	stream &lt;&lt; out.c_str() &lt;&lt; "\n";
+	stream.flush();
+...
+fs::rename(written, path, error);</pre>
+<p>The last line is the important one. To rename a file doesn't move its content; it changes one entry of the folder. The POSIX standard, which Linux and macOS follow, demands that such an exchange is <b>atomic</b>: whoever opens the name sees the old file or the new one, never something between them.</p>
+<p>Where is the user's folder? Each system has its rule, and the names of the maker and the game come after it:</p>
+<div class="table"><table>
+  <tr><th></th><th>Settings and progress</th><th>Log, crash reports, font cache</th></tr>
+  <tr><th>Windows</th><td><code>%APPDATA%</code></td><td><code>%LOCALAPPDATA%</code></td></tr>
+  <tr><th>macOS</th><td><code>~/Library/Application Support</code></td><td>the same</td></tr>
+  <tr><th>Linux</th><td><code>$XDG_CONFIG_HOME</code>, or <code>~/.config</code></td><td><code>$XDG_DATA_HOME</code>, or <code>~/.local/share</code></td></tr>
+</table></div>
+
+<h3 id="build">Build Game</h3>
+<p><i>File &gt; Build Game</i> does four things, and compiling C++ isn't one of them:</p>
+<ol>
+  <li><b>The scripts</b> are compiled once more, as a Release build, into a folder of their own.</li>
+  <li><b>The assets</b> are converted, and those that are needed go into one file, the pack (chapter 28). The list of scenes decides. The start scene is always in it.</li>
+  <li><b>The player template</b> is copied and gets the game's name. A <i>template</i> is a finished Release player with everything it needs beside it.</li>
+  <li><b>What the system wants</b>: on Windows the icon and the version inside the program file, on macOS an app with its fixed inner folders, on Linux an archive.</li>
+</ol>
+<p>Our sample game takes about 5 seconds when nothing has changed, and has 131 MB. 77 of them are .NET. It is there because the scripts need it (chapter 32), and because one can't ask a friend to install a .NET runtime of the right version first. Microsoft calls this way <i>self-contained</i>, and names its price: the folder is larger, and a corrected .NET reaches the user only with a new version of the game.</p>
+<p>One detail shows how little sometimes separates two programs. Our player opens a text window on Windows, a console, where developers and tests read the log. A game shouldn't. Whether Windows opens one is written in a single number in the program file, so the copy gets another number there:</p>
+<pre data-source="src/Assets/GameBuilder.cpp">const uint16_t subsystem = IMAGE_SUBSYSTEM_WINDOWS_GUI;
+file.seekp(peOffset + sizeof(uint32_t) + sizeof(IMAGE_FILE_HEADER) + offsetof(IMAGE_OPTIONAL_HEADER64, Subsystem));
+file.write((const char*)&amp;subsystem, sizeof(subsystem));</pre>
+<p>The window in the editor doesn't build by itself. It starts the editor's program a second time, with <code>--build-game</code> and without a window, and shows its output. So one can go on working while it builds, a crash in the build doesn't close the editor, and an automatic test on a server uses the very same command.</p>
+
+<h3 id="templates">Templates from another computer</h3>
+<p>A Windows editor can build a Linux game. The scripts and the pack are the same files on every system. Only the player has to be compiled on Linux, and that is done on a server: after each change in the main branch, GitHub's computers build the engine for all systems and keep the players. The script <code>Tools/Get-PlayerTemplates.ps1</code> downloads one. A template belongs to the
+version of the engine it was built from. If the engine has changed since then, the program and the pack may no longer fit together, so the template must be downloaded again.</p>
+
+<h3 id="licenses">Other people's work</h3>
+<p>The player contains more than a dozen libraries: for physics, sound, windows, fonts and others. Most of their licenses allow nearly everything, on one condition: the license text must go along. This is easily forgotten, so the build of the player puts the texts together and <i>fails</i> if one is missing. Build Game then adds the licenses it finds in the project, such as those of the fonts.</p>
+
+<h3 id="limit">Not faster than needed</h3>
+<p>Without a limit a game draws as many frames as it can. A menu with a few buttons then reaches hundreds of frames per second. The screen shows only a part of them, and the graphics card runs at full power for a picture that doesn't change. VSync (chapter 2) stops this at the screen's rate. If the user turns it off, there can be a limit of its own, and a second one for a computer on battery, 60 unless the project says otherwise.</p>
+<p>How does one wait for 11 milliseconds? The system's sleep function may wake up a millisecond or more too late. A loop that looks at the clock is exact but keeps the processor busy. The engine does both:</p>
+<pre data-source="src/Core/FrameLimiter.cpp">const auto sleep = due - Clock::now() - Spin;
+if (sleep &gt; std::chrono::microseconds(0))
+{
+	std::this_thread::sleep_for(sleep);
+}
+...
+while (Clock::now() &lt; due)
+{
+	std::this_thread::yield();
+}</pre>
+<p><code>Spin</code> is half a millisecond: sleep until shortly before, then look at the clock. (On Windows a more exact timer replaces <code>sleep_for</code>.) In a test of our racing game with a limit of 120 it ran at 120.0 frames per second, and the longest frame took 8.8 ms instead of 8.3.</p>
+
+<h3 id="crash">When it crashes after all</h3>
+<p>On our own computer a crash stops in the debugger. At the user's, the program disappears, and all we hear is "it closed". So a finished game leaves something behind. The log is always written. On Windows there is also a <b>crash dump</b>, a file with the state of all threads at the moment of the crash. Together with the <i>symbols</i>, which tell what function is at which address, a debugger can show later in which line it happened. The symbols are 54 MB and aren't shipped; the server keeps
+them beside the template.</p>
+<p>Who writes this file, if the program is broken? The broken program itself, with care. The thread that crashed may have no room left on its stack, and it may be holding the lock of the log. So other threads do the work, each with a time limit:</p>
+<pre data-source="src/Player/PlayerProduct.cpp">RunAndWait(WriteDump, state, 60000);
+RunAndWait(WriteCrashLog, state, 3000);</pre>
+<p>At the end there is a window that says what happened and in which folder the files are. A user who wants to help can send them.</p>
+<p>For the first ten seconds after each scene start the log is more careful still. Normally the text waits in memory for up to two seconds, and then in the system's cache. In this phase each line is written at once, and a second thread orders the system to put it on the disk. If not only the game but the whole system stops with the first pictures, the log still shows how far it came.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>Godot works in the same way, according to its manual. A finished program for each system, there called an <i>export template</i>, is downloaded, and an exported game is this program together with the project's data, a <code>.pck</code> file. In a script, paths that begin with <code>res://</code> mean the project's files, and those with <code>user://</code> a folder that can
+always be written.</p>
+<p>In Unity the second address is called <code>Application.persistentDataPath</code>. On Windows it is a folder in the user's <code>AppData\LocalLow</code> with the names of the maker and the game, and its content outlives updates of the game.</p>
+<p>The pattern is always the same: a finished program, a file with data, and one address for what may be written.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>It works here</b>
+<p>The developer's computer has everything, so nothing is ever missing there. Even the opposite happens: with the Vulkan SDK installed, a finished game would load the validation layer, which checks every call and costs speed. So a built game carries a mark that it is one, and then the player doesn't load it. To test a build, we started it from another folder, with the paths to all tools removed.</p></div>
+<div class="box warn"><b>The scene nobody mentioned</b>
+<p>The build follows references: a scene file names its models, and one scene can name the next. But if a script puts the name together as a text, <code>"Level" + n</code>, no tool can see it. In the editor the level opens, in the finished game it is missing. Such scenes must be put on the list by hand.</p></div>
+<div class="box warn"><b>Somebody else's crash handler</b>
+<p>Windows keeps one function per program that is called in a crash. Our player sets it at the start. Then .NET starts and sets its own. The player therefore sets it once more after .NET is running. When a library is added, look at what it changes for the whole program.</p></div>
+<div class="box warn"><b>Written, but not on the disk</b>
+<p>After the rename the save file is safe from a crash of the game. It isn't quite safe from a power cut. The system may keep the new content in its cache for some seconds, and it can happen that the name is already exchanged and the content isn't there yet. The remedy is the order to write it out, <code>fsync</code> or <code>FlushFileBuffers</code>, before the rename. At this commit the engine gives it for the
+log, but not for the save data.</p></div>
+<div class="box warn"><b>Two monitors</b>
+<p>If the user chooses a fullscreen resolution that isn't the monitor's own, the monitor is switched over. With a second monitor Windows then arranges the whole desktop anew, and the windows there move. A game can't prevent this. The usual way out is to keep the monitor's resolution and draw only the 3D scene smaller. Our engine can't do that yet.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first time one of these games ran on somebody else's computer.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The project's default for VSync was off in version 1.0 and is on in 1.1. User A never opened the settings. User B turned VSync on and off again. What does each of them get after the update?</li>
+  <li>The limit is 60 frames per second and a frame's work takes 5 ms. How long does the thread sleep, and how long does it look at the clock? How much of the time does it rest?</li>
+  <li>The program crashes (a) while it writes <code>SaveData.yaml.new</code>, (b) after that, but before the rename. What does the user find at the next start?</li>
+  <li>A game writes its best times into its own folder. Name three situations in which this goes wrong.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>A gets VSync on, the new default, since nothing is stored. B keeps it off: it was touched, so it is a decision.</li>
+  <li>A frame has 16.7 ms, so 11.7 remain: 11.2 ms of sleep and 0.5 ms with the clock. It sleeps for 67% of the time.</li>
+  <li>In both cases the old, complete file. The <code>.new</code> file is ignored and overwritten at the next save.</li>
+  <li>The folder can't be written by a normal user; an update or a new installation replaces it; two users of the computer share it.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://pubs.opengroup.org/onlinepubs/9699919799/functions/rename.html">rename</a> (POSIX, The Open Group): what must hold while a file takes another one's name.</li>
+  <li><a href="https://specifications.freedesktop.org/basedir/latest/">XDG Base Directory Specification</a> (freedesktop.org): the folders on Linux.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/">.NET application publishing overview</a> (Microsoft): self-contained and framework-dependent, with advantages and disadvantages.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/minidumpapiset/nf-minidumpapiset-minidumpwritedump">MiniDumpWriteDump</a> (Microsoft): crash dumps. It advises a separate process, or at least a thread of its own.</li>
+  <li><a href="https://docs.godotengine.org/en/stable/tutorials/export/exporting_projects.html">Exporting projects</a> and <a href="https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html">File paths</a> (Godot); <a href="https://docs.unity.com/en-us/engine/current/script-reference/unityengine/application/persistentdatapath">Application.persistentDataPath</a> (Unity).</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>
