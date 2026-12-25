@@ -158,6 +158,7 @@ namespace RHI
 		void* WindowHandle = nullptr;    // the GLFWwindow* the swapchain is made for (null: no window, tests and tools)
 		SwapchainDesc Swapchain;         // its size and VSync (the format and the count: the backend's choice)
 		uint32_t FramesInFlight = 2;
+		bool SkipValidation = false;     // Dawn's own checks of each command left out too (a shipped game, --no-validation)
 		bool EnableValidation = false;   // Vulkan's validation layers, Dawn's backend validation, D3D12's debug layer
 		bool PreferDiscreteGpu = true;
 		bool EnableRayTracing = true;    // false: as on a GPU without it (--no-ray-tracing)

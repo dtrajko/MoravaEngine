@@ -14,6 +14,36 @@ namespace RHI::Vulkan
 {
 	// ---- Buffers
 
+	// The GPU's own memory that the CPU can write (over the PCIe bus): all of it with Resizable BAR, else a window of 256 MB
+	// that the driver and other programs use too, so half of it at most
+	static bool HasRoomInMappedGpuMemory(uint64_t size)
+	{
+		const VmaAllocator allocator = ::VulkanAllocator::GetVMAAllocator();
+		const VkPhysicalDeviceMemoryProperties* memory = nullptr;
+		vmaGetMemoryProperties(allocator, &memory);
+		constexpr VkMemoryPropertyFlags Wanted = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT | VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+		for (uint32_t type = 0; type < memory->memoryTypeCount; type++)
+		{
+			if ((memory->memoryTypes[type].propertyFlags & Wanted) != Wanted)
+			{
+				continue;
+			}
+			const uint32_t heap = memory->memoryTypes[type].heapIndex;
+			const uint64_t heapSize = memory->memoryHeaps[heap].size;
+			const bool window = heapSize <= 512ull * 1024 * 1024;
+			VmaBudget budgets[VK_MAX_MEMORY_HEAPS] = {};
+			vmaGetBudget(allocator, budgets);
+			static bool s_Logged = false;
+			if (!s_Logged)
+			{
+				s_Logged = true;
+				Log::GetLogger()->info("RHI Vulkan: the CPU writes into {0} MB of the GPU's memory{1}", heapSize / (1024 * 1024), window ? " (no Resizable BAR)" : "");
+			}
+			return budgets[heap].usage + size <= (window ? heapSize / 2 : budgets[heap].budget);
+		}
+		return false;
+	}
+
 	NativeObject VulkanBuffer::GetNativeObject(ObjectType type)
 	{
 		switch (type)
@@ -55,9 +85,10 @@ namespace RHI::Vulkan
 			allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
 			break;
 		case CpuAccess::Write:
-			// The first memory type that is host visible and coherent, as the engine's own allocations took it
+			// Host visible and coherent; the GPU's own memory if it has room, or it reads every draw's data over the PCIe bus
 			allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
 			allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+			allocationInfo.preferredFlags = HasRoomInMappedGpuMemory(m_Desc.ByteSize) ? VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT : 0;
 			allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
 			break;
 		case CpuAccess::Read:

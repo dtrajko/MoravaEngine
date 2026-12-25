@@ -78,7 +78,7 @@ scripts. The whole log is in `Output/MoravaPlayer.log` (or `MoravaEngine.log`).
 | `-Play`, `-Simulate` | The editor starts Play or Simulate once the scene is open |
 | `-DebugOverlay` | Starts with the debug overlay (F3) shown |
 | `-Background` | `--background`: the window opens behind all others and never takes the focus or the mouse, no sound, no fullscreen, so tests can run while someone works on the computer. Don't minimize it: then nothing is drawn, and there is no screenshot |
-| `-NoValidation` | `--no-validation`: the editor or the player without Vulkan's validation layer, so frame rates are a built game's without building it (the editor's View > Vulkan Validation does the same, saved; `--validation` wins over both) |
+| `-NoValidation` | `--no-validation`: the editor or the player without Vulkan's validation layer (on WebGPU: without Dawn's own checks), so frame rates are a built game's without building it (the editor's View > Vulkan Validation does the same, saved; `--validation` wins over both) |
 | `-Maximize` | Maximizes the window when it appears |
 | `-Capture <name.png>` | A screenshot of the window, in `Output/` (or at the path given) |
 | `-CaptureAfter <s>` | When to take it, in seconds after the window appeared (default: 3 s before it closes) |

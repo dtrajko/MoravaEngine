@@ -178,8 +178,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   draw on WebGPU, and W1 is complete. <a href="#phase-w2">W2</a>: its first part, W2.1 (the light probes, Direct3D 12's start,
   the white dots, the F3 overlay's rows), built 2026-12-24 on branch <code>webgpu-w2.1-probes-overlay</code>
   (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view; <a href="#w22-built">as built</a>), merged;
-  W2.3 (every scene compared with Vulkan) on branch <code>webgpu-w2.3-compare-scenes</code>
-  (<a href="#w23-built">as built</a>): W2 is complete. Next: <a href="#phase-w3">W3</a>.
+  W2.3 (every scene compared with Vulkan; <a href="#w23-built">as built</a>), merged: W2 is complete. <a href="#phase-w3">W3</a>:
+  W3.1 (the first speed gains, for Vulkan too) on branch <code>webgpu-w3.1-cpu-speed</code> (<a href="#w31-built">as built</a>).
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -229,6 +229,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w21-built">W2.1 light probes, a faster start</a></li>
     <li class="sub2"><a href="#w22-built">W2.2 texture uploads, wireframe</a></li>
     <li class="sub2"><a href="#w23-built">W2.3 every scene compared with Vulkan</a></li>
+    <li class="sub2"><a href="#w31-built">W3.1 geometry in GPU memory, fewer calls</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -1489,7 +1490,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>Heater_Stand</code> 0.01 of 255 apart.</li>
     </ul>
   </div>
-  <div class="box ok" id="w23-built"><b>As built: W2.3 (branch webgpu-w2.3-compare-scenes) <a class="permalink" href="#w23-built" aria-label="Permalink to this section">#</a></b>
+  <div class="box ok" id="w23-built"><b>As built: W2.3 (2026-12-24, merged) <a class="permalink" href="#w23-built" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>The result: WebGPU on Direct3D 12 draws what Vulkan draws without ray tracing.</b> Compared: all 28 scenes (8 of the
         engine, 5 of Outpost, 3 of Racing, 12 of the Sample) and the 18 debug views that need no ray tracing. Nothing had to be fixed.</li>
@@ -1509,6 +1510,30 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li>Light culling, GTAO, the probes from their raster capture, water, decals; frame time measured against Vulkan
         (without RT) in the same scenes.</li>
       <li>Build Game with WebGPU as the player's backend (a setting).</li>
+    </ul>
+  </div>
+  <div class="box ok" id="w31-built"><b>As built: W3.1 (branch webgpu-w3.1-cpu-speed) <a class="permalink" href="#w31-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Geometry in the GPU's own memory.</b> Vertex and index buffers were memory the CPU writes, which on Vulkan was the
+        computer's RAM: the GPU read every mesh over the PCIe bus, in every pass. A buffer made with its data is now copied once into
+        the GPU's memory (<code>RHIGeometryBuffers.cpp</code>).</li>
+      <li><b>The data of each frame</b> (constants, bones, instances) uses GPU memory the CPU can write, where there is room:
+        all of it with Resizable BAR, else at most half of the 256 MB window, then the RAM as before
+        (<code>HasRoomInMappedGpuMemory</code>, <code>VulkanResources.cpp</code>; the log says what the GPU has).</li>
+      <li><b>WebGPU's draws</b> set the viewport, the scissor rectangle, the blend color and the stencil value only when they change.</li>
+      <li><b>Dawn's own checks</b> of each command are off where Vulkan's validation layer is: <code>--no-validation</code> and shipped
+        games. <code>--validation</code> wins.</li>
+      <li><b>Measured</b> in the player, Medium, 2560 x 1369, an RTX 3070 Ti, <code>--no-validation</code>, before and after on the same
+        quiet computer:
+        <table>
+          <tr><th>Scene</th><th>API</th><th>Before</th><th>After</th></tr>
+          <tr><td>Outpost, Base</td><td>Vulkan, no ray tracing</td><td>134 fps, GPU 6.9 ms</td><td>179 fps, GPU 2.8 ms</td></tr>
+          <tr><td>Outpost, Base</td><td>WebGPU on Direct3D 12</td><td>101 fps, drawing 7.8 ms of CPU</td><td>123 fps, 6.2 ms</td></tr>
+          <tr><td>Racing, Circuit</td><td>Vulkan, no ray tracing</td><td>432 fps</td><td>540 fps</td></tr>
+          <tr><td>Racing, Circuit</td><td>WebGPU on Direct3D 12</td><td>417 fps</td><td>423 fps</td></tr>
+        </table></li>
+      <li><b>Next</b>: the draw constants without a uniform buffer (WebGPU's immediates), and the CPU work both APIs share: models
+        submitted, part transforms.</li>
     </ul>
   </div>
   <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan) <a class="permalink" href="#phase-w4" aria-label="Permalink to this section">#</a></b>
