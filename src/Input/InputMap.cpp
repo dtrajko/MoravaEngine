@@ -2,13 +2,13 @@
 #include "Assets/AssetFiles.h"
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 #include <yaml-cpp/yaml.h>
 
-#include <fstream>
 #include <utility>
 
 
@@ -518,14 +518,7 @@ bool InputMap::Save(const std::string& filepath, std::string& error) const
 	out << YAML::EndSeq;
 	out << YAML::EndMap;
 
-	std::ofstream file(filepath);
-	if (!file)
-	{
-		error = "'" + filepath + "' can't be written";
-		return false;
-	}
-	file << out.c_str() << "\n";
-	return true;
+	return SafeFile::Write(filepath, std::string(out.c_str()) + "\n", SafeFile::Format::Text, error);
 }
 
 InputMap InputMap::Default()

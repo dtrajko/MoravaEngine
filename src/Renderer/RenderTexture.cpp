@@ -2,13 +2,13 @@
 #include "Assets/AssetFiles.h"
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #include <yaml-cpp/yaml.h>
 
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <sstream>
 
@@ -131,14 +131,10 @@ bool RenderTexture::FromText(const std::string& text, RenderTextureSettings& set
 
 bool RenderTexture::Save(const std::string& filepath, const RenderTextureSettings& settings, std::string& error)
 {
-	std::ofstream file(std::filesystem::u8path(filepath));
-	if (!file)
+	if (!SafeFile::Write(std::filesystem::u8path(filepath), ToText(settings), SafeFile::Format::Text, error))
 	{
-		error = "'" + filepath + "' can't be written";
 		return false;
 	}
-	file << ToText(settings);
-	file.close();
 	auto it = s_RenderTextures.find(GetKey(filepath));
 	if (it != s_RenderTextures.end())
 	{

@@ -151,7 +151,7 @@ costs memory and time, and going back has to put a whole scene in place.</p>
 <div class="box warn"><b>Everything twice</b>
 <p>For a while two objects in the program both called the editor's update. Each frame did everything twice, and it was found only when the editor was separated from the engine. Work that gives the same result the second time is hard to notice: a counter per frame, or a line in the log, shows it.</p></div>
 <div class="box warn"><b>The moment of saving</b>
-<p>At this commit the editor opens the scene's file and writes the new text into it. If the program or the computer stops in just that moment, the old text is gone and the new one incomplete. The safer way is to write a second file and exchange the two at the end. The engine does so for the player's save data (chapter 37); for the scenes it still has to be done.</p></div>
+<p>For a long time the editor opened the scene's file and wrote the new text into it. If the program or the computer had stopped in just that moment, the old text would have been gone and the new one incomplete. A full disk was as bad: nobody looked whether the text had been written, and the editor said "saved". Now the text goes into a second file, and the two are exchanged at the end (chapter 37). If something goes wrong, the old scene is still there, and the editor says what happened.</p></div>
 </section>
 
 <section>

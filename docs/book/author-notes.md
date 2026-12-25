@@ -1,0 +1,530 @@
+# Author's notes for the book
+
+Everything the author has said about the book, so that nothing is lost. This file is **not a chapter**: it is the raw material the
+author's boxes are made from, and the record of what was decided and why.
+
+How this file is kept:
+
+- The notes say what the author said, in the first person, with the grammar and spelling corrected. Nothing is added to them.
+- New comments about the book are added here, with their date, in the pull request that follows them. Nothing is removed: a later
+  comment that changes an earlier one is added beside it.
+- A text for the book is written from these notes, and it goes into a chapter only after the author has confirmed its final form.
+- Sections 4 to 6 (proposed texts, questions, sources, ideas, checks) were written by Claude.
+
+Contents: [1. The author's story](#1-the-authors-story) · [2. What the book should be](#2-what-the-book-should-be) ·
+[3. Decisions in short](#3-decisions-in-short) · [4. Proposed texts, not confirmed](#4-proposed-texts-not-confirmed) ·
+[5. Open questions](#5-open-questions) · [6. Sources, ideas and things to check](#6-sources-ideas-and-things-to-check)
+
+## 1. The author's story
+
+My personal views and thoughts will take the form of short sentences, with the media that influenced me in the 80's (when I was a kid)
+and the 90's (my teenage years), and the people I consider heroes, whose work influenced me. *(December 23, 2026)*
+
+### The first attempt: a hill in BASIC
+
+*December 23, 2026*
+
+> I fell in love with computer graphics after a failed attempt to create a basic, black and white 3D wireframe in the BASIC language. It
+> was on a computer that my father, a math teacher in a primary school, had borrowed from the school to work on from home.
+>
+> The 3D wireframe looked like the maximum of a 3D function, or a single hill of a terrain. It was a picture in a magazine, surrounded by
+> the BASIC code that was supposed to draw it on the screen.
+>
+> I failed: the BASIC code didn't run, and that was a huge disappointment for me. But since then, the fascination with computer graphics
+> has never left me.
+
+### Why my own engine
+
+*December 23, 2026*
+
+> That's the reason why I want to build my own game engine instead of using Unity or Unreal, engines made by someone else. I want to know
+> how it works under the hood, and not just use an engine to create a game. That is also something I would like to do, but not with the
+> same passion as creating a renderer or other parts of a game engine.
+
+### Science fiction, magazines and computers of the 80's
+
+*December 23, 2026*
+
+> The 3D wireframe graphics also fascinated me because I was a great fan of science fiction, of the series and movies of that time: Star
+> Trek, Star Wars, Alien, Max Headroom, Back to the Future and others, and of all those special effects with computer graphics on the
+> screens of spaceships, futuristic cars and planes.
+>
+> I would also like the book to mention the computer magazines that were available in Serbia (Yugoslavia) in the 80's:
+>
+> - Računari
+> - Galaksija
+> - Moj Mikro, and others
+>
+> and the computers that my father borrowed from his school to work on from home:
+>
+> - Galaksija
+> - ZX Spectrum, the one with 48 KB of RAM and the one with 128 KB
+> - Commodore 64, and others
+
+*December 25, 2026*
+
+> Blade Runner definitely belongs to these films. "All those moments will be lost in time, like tears in rain."
+>
+> Terminator 2 as well, although that's the beginning of the 90's. There are a lot of cool graphics and CGI in it, and it was a big influence
+> on me. Remember what the Terminator's HUD looks like, with "Human casualties: 0.0" and so on
+> ([a picture](https://www.looper.com/img/gallery/these-things-happen-in-every-single-terminator-movie/we-always-get-a-machines-point-of-view-1794232273.webp)).
+
+(The author also sent [this picture](https://images.squarespace-cdn.com/content/v1/57e05e534402434aa0f846c2/1503879318193-8PF9650GFN12W36EL83W/t223.jpg?format=750w): the T-1000 rises out of a checkered floor, all chrome.)
+
+> That rendering is not real-time. It takes a farm of servers rendering frames for months. In a game engine we are doing a similar thing and
+> achieving similar quality, but now in real time, and all of it with PBR, IBL and the other cool techniques from the Hollywood CGI studios,
+> such as Pixar, Industrial Light & Magic, DreamWorks and other prominent ones.
+>
+> That story should definitely be in the book: real-time rendering on the GPU for games, versus offline rendering in the Hollywood studios.
+
+### Heroes
+
+*December 23, 2026*
+
+> Heroes from the 80's, just to name a few, the most important ones:
+>
+> - Voja Antonić, creator of the Galaksija computer
+> - Dejan Ristanović, editor of the magazines Galaksija and Računari
+>
+> And definitely from the 90's:
+>
+> - John Carmack and John Romero
+> - Tim Sweeney
+
+### The ZX Spectrum, and building computers in Yugoslavia
+
+*December 23, 2026*
+
+> I'm pretty sure the hill program failed on a ZX Spectrum 48K, the one with rubber keys and a lot of shortcuts printed around them.
+>
+> It's also worth mentioning that people in Yugoslavia had to build their own computers, because it was extremely complicated (even
+> forbidden) to import a computer such as a ZX Spectrum or a Commodore. That's why Voja Antonić created the Galaksija.
+>
+> I would also like to mention that I was fascinated by a ZX Spectrum game, Indiana Jones and the Last Crusade. Its graphics were
+> fantastic, at least to me, although they weren't 3D and had almost no colors: they were basically monochrome, mostly cyan.
+
+### The magazine article, found again
+
+*December 23, 2026, about Računari, October 1985, pages 47 to 49*
+
+> I think this is it. I'm not 100% sure that's the article, more like 98%.
+>
+> [A picture from a MathWorks advertisement of 1985](https://nhigham.com/wp-content/uploads/2017/03/sinews-1985-18-2-mathworks_ad.jpg)
+> shows something similar to what I saw in the magazine. But the graphic from Računari is way cooler. We should definitely recreate the
+> example from Računari, and definitely not the Matlab one.
+>
+> There should be some text around the picture of the modern example: "2026: Look Ma, no hands!"
+
+### The magic of typing it in
+
+*December 23, 2026, about typing in every line and 466 bytes of hex by hand*
+
+> There was some magic in that, you know? You really had to earn the gratification, the prize of looking at the final result of your hard
+> work.
+>
+> That was the magic of the 80's, and the reason why people of my generation remember them with nostalgia.
+
+### Why this engine
+
+*December 25, 2026*
+
+> I wanted to build my own engine because that's what I like. I like building engines, working with shaders, pipelines and swapchains, and
+> using matrices for the model, view, perspective and world transformations. I like working with translations, rotations and scaling.
+>
+> Obviously, I like working on engine features more than working on games, gameplay and stories. I like building games too, because the
+> final product matters the most, but I also enjoy the process of creation.
+>
+> I started with Java, with ThinMatrix's YouTube tutorials, and under the influence of Minecraft and Notch (the popular tech stack Eclipse,
+> Java and OpenGL). Then, one day, I decided to try myself in the arena of the big boys: Visual Studio solutions and projects, first C++
+> with OpenGL, then C++ and Vulkan. So building game engines also goes along with my great wish to learn the languages that are important in
+> the industry: Java, then C++.
+
+### The Cherno and ThinMatrix, from Java to C++
+
+*December 25, 2026*
+
+> I also want to mention The Cherno (Yan Chernikov) and his YouTube series about building a game engine. His choice was Visual Studio, C++
+> and OpenGL, and that tech stack suited me perfectly at the time. I also followed The Cherno during his Java game development series, at
+> about the same time as I was learning from ThinMatrix. I was working in Java, but I understood that Java is not the perfect choice for
+> building games, and that C++ offers much better control and much better performance.
+
+### What I learned from
+
+*December 25, 2026*
+
+> I loved the book "3D Game Development with LWJGL 3" and its source code examples. I learned really a lot from it, and I think it's one of
+> the best books for learning game and graphics programming.
+>
+> Joey de Vries is also one of my greatest influences, with his website [learnopengl.com](https://learnopengl.com/). I tried all the
+> examples from this website, and I learned a lot of OpenGL, C++ and GLSL programming from its articles and examples.
+
+### Vulkan
+
+*December 25, 2026*
+
+> I was really impressed when Vulkan came out and I learned that it existed. Its superiority over OpenGL, as a modern graphics API of the
+> next level, had an almost supernatural effect on me. It offered much better control over the GPU hardware. It offered maximum control and
+> flexibility, but at the same time it required more effort and responsibility from the developer.
+>
+> Vulkan requires 2000 lines of code just to display a triangle, while in OpenGL you could do the same with 10 to 20 lines. But that's just
+> because OpenGL hides the implementation details from the developer, and takes many things as conventional. Vulkan, on the other hand, is
+> extremely explicit, and nothing is taken for granted: everything needs to be specified.
+
+(The numbers of lines are from memory; for the counted ones, see [section 6](#6-sources-ideas-and-things-to-check).)
+
+### Why the book must go further
+
+*December 25, 2026*
+
+> The problem with Vulkan is that there isn't enough material to learn from. Sascha Willems' examples are great, but they are very small and
+> atomic: only isolated examples, not an entire game engine. Brendan Galea's YouTube series is great, but it takes you only to a certain
+> level and then stops. There are also courses on Udemy, but all of them are for the beginner or medium level. There are no good advanced
+> resources for Vulkan. When I got to a certain level, I had the feeling that I was on my own, and it was hard for me to continue.
+>
+> And that's why this book: it needs to take the reader from that medium level all the way to a fully featured game engine that can be used
+> to build and publish a game.
+
+### Why this book
+
+*December 25, 2026*
+
+> I want to write this book as a way to understand the internals of my engine better: how everything works, and how the pieces fit together.
+> What is the best possible way to organize the code of an engine? What is the best way to prepare data on the CPU side, and to read or
+> write it on the GPU side?
+>
+> But the most important thing is to help someone who is starting this journey of building games or game engines, and to give them the best
+> and easiest way to enter the realm of computer graphics programming.
+>
+> There are many other books on this subject, but this book should be done the way I think is the best way to learn things. It should be the
+> book I wish I'd had when I started learning graphics programming.
+
+### Why an RHI of our own, and not NVRHI (chapter 12)
+
+*December 25, 2026*
+
+> What I wanted was a universal abstraction layer, common to all modern graphics APIs, such as Vulkan, DirectX 12, Metal and WebGPU.
+>
+> I wanted to avoid the limitations that NVRHI introduces. With our own RHI we get more freedom: more flexibility to add platforms and
+> graphics APIs, and more flexibility with framebuffers and the swapchain.
+>
+> I did consider NVRHI, but after serious consideration we decided on our own, more flexible solution. Learning mattered the most, then
+> control (flexibility). Knowing how much work it was, would I do it again? Yes, definitely.
+
+### How the CPU and the GPU talk to each other (chapter 1)
+
+*December 25, 2026*
+
+> This is how I imagine things: CPU <-> RAM <-> VRAM <-> GPU.
+>
+> The CPU and the GPU communicate through RAM and VRAM. That's how they share information, and how the CPU sends commands to the GPU.
+
+### Film studios, games and Terminator 2 (chapters 18, 25 and 44)
+
+*December 25, 2026*
+
+> I definitely forgot DreamWorks. I'm not very familiar with the others you mentioned. But that story should definitely be in the book:
+> real-time GPU rendering for games versus offline rendering in the Hollywood studios.
+>
+> It is also worth mentioning that the game industry now has a larger revenue than the movie and music industries combined (worth
+> fact-checking).
+
+On the result of the check, that games earned about three times as much as the other two together:
+
+> There you go, the game industry is even larger than I thought.
+
+> I would like all those "fun facts", such as the cubes and RenderMan, that you found and mentioned to be in the book. I think that's cool.
+
+On the chrome balls on the checkered floor, drawn with the engine:
+
+> You are reproducing the scene from Terminator 2 for the book? That's very cool :) I love your renders.
+
+> Check these too: [the walk out of the fire](https://vfxblog.com/wp-content/uploads/2017/02/ilm_terminator2.jpg), [the face in the floor](https://vfxblog.com/wp-content/uploads/2017/08/floor.jpg),
+> [the helicopter](https://vfxblog.com/wp-content/uploads/2017/08/ilm_terminator2_b.jpg), [the steel mill](https://vfxblog.com/wp-content/uploads/2017/08/terminator_2-bg_-5.jpg).
+> That was 1991, 35 years ago!
+>
+> That was a revolution in special effects and computer graphics. A major breakthrough. Another popular movie with CGI is Spielberg's
+> Jurassic Park. It is worth mentioning, but I don't like that movie that much.
+
+On the scene `Scenes/Chrome_and_Checkers.mscene`, opened in the editor:
+
+> And I can detach the editor camera and move it around the spheres in the room. That's so cool.
+
+> Imagine if we could make an animation of a human figure emerging from the black and white floor. That would be cool, but I don't think it's
+> worth the effort.
+
+(Not planned, then. If it is ever wanted, Claude's idea for a small version: only a face, made as a grid of heights like the hill from Računari and
+raised slowly out of the floor.)
+
+(The four pictures belong to the film's makers, so the book describes them and doesn't print them.)
+
+## 2. What the book should be
+
+### The idea
+
+*December 23, 2026*
+
+> The book should explain all the different ways in which the CPU and the GPU communicate: how the CPU prepares and writes buffers, how the
+> GPU works with those buffers in shaders, and what the graphics APIs (Vulkan, DirectX 12, Metal and others) have in common and where they
+> differ, with examples from this game engine.
+>
+> It should include all the other technical elements of the engine too (scripts, player, audio, animation and so on). The general idea is to
+> explain the inner structure and the data flow between the CPU and the GPU to anyone who would like to learn more about graphics
+> programming and building game engines, like myself.
+>
+> All existing parts of the engine should be covered, in more or less detail (yet to be determined). "How does a piece of data get from the
+> disk to the screen?" is the perfect question. And the other way round: how a mouse click on the screen finds its way to the clicked
+> object, using ray tracing. Also the transformations: view matrix, projection matrix, model space, world space, screen space.
+>
+> HTML pages, well structured, with an up-to-date table of contents. The book should have my personal views and perspectives on building
+> this engine.
+
+*December 23, 2026*
+
+> We render vertices, triangles and polygons, normals, tangents, bitangents, bounding boxes and colliders. I want all of it covered and
+> explained in the book: why we need the TBN matrix and how it's used, how PBR and IBL work. I would also like animation covered: bones, and
+> bone matrices in the animation shaders. Basically, every interesting aspect of this game engine should be covered and explained to the
+> reader.
+
+### The book and the engine grow together
+
+*December 23, 2026*
+
+> Ideally, we should work on the engine's features and explain them in the book in parallel. The book should progress and grow with the
+> engine.
+>
+> For now, some basic structure and foundation in `docs/book`: a modest start, nothing too ambitious. We can put the work on the book aside
+> and contribute to it from time to time.
+
+### How the personal part is made
+
+*December 23, 2026*
+
+> My answers to questions such as "Why did you start building your own engine instead of using Unity or Unreal?" will be a part of my
+> personal perspective in the book. I don't want the raw material added directly to the book, but only after we agree on the final form and
+> substance, and I confirm the final text.
+
+*December 25, 2026*
+
+> I would like all my comments related to the content of the book saved in long-term memory, in a file beside the book, under Git. I wouldn't
+> like some of them to be saved only in short-term memory and lost in time.
+>
+> They shouldn't be saved literally in my own words: fix at least the grammar, and save them in proper English.
+
+### The hill as an example that finally works
+
+*December 23, 2026*
+
+> The program that didn't run back then could return in the book as a small example that finally works: a fantastic idea. Written in the
+> style of that computer's BASIC, next to the modern version: that would be simply fantastic.
+
+### The Serbian version
+
+*December 23, 2026*
+
+> We could also maintain a copy of the book in Serbian. I would like to publish both versions at approximately the same time, and I would
+> like to know how it sounds in my mother tongue. In Latin script: Cyrillic is too much hassle.
+>
+> By default, technical terms stay in English. We won't translate them unless I specifically ask for a certain term to be translated.
+>
+> The plural of technical terms follows English grammar, not Serbian: "Textures i samplers", not "Texture-e i sampler-i"; "bones, weights i
+> bone matrice"; "colliders, likovi, ragdolls, vozila". Someone might say that "teksture" and "sempleri" sound better, but let's keep it
+> simple for the start.
+>
+> After reading the first page: it reads quite well. Not perfect, but very good. For now, "Vi" (the polite "you") is fine.
+
+### References
+
+*December 23, 2026*
+
+> I think we should have a References section, and maintain it as needed.
+
+### Platforms and stores (chapters 43 and 44)
+
+*December 24, 2026*
+
+> I think we should add a chapter that covers the most popular gaming platforms, and how the graphics APIs relate to them: desktop PC, Sony
+> PlayStation, Xbox, Android phones, iOS phones, web browsers, and many more, such as Nintendo.
+>
+> Readers should get a general idea of what is required to make their game run on a specific platform. For example, mobile games have a
+> completely different input system and UI, because there is no mouse and no keyboard, only a screen of six inches or so that responds to
+> taps.
+>
+> Related to that, the game stores should also be covered: Google Play, the Apple App Store, Steam, Epic Games, the Microsoft Xbox store, the
+> Sony PlayStation store, the Nintendo store and the Ubisoft store, and what is required to publish a game there. We won't go into too much
+> detail: just the basic information about what a game engine must have for it.
+>
+> About consoles we use only public information.
+
+### Where the book can be read
+
+*December 24, 2026*
+
+> The links in the README to the guides and the book aren't ideal, because they open the raw HTML code and not the rendered page. We'll keep
+> them as they are. Probably the only way to see the rendered page is to download it and open it in a browser. GitHub Pages is a premium
+> feature, so I won't use it.
+
+### The limits of the engine
+
+*December 25, 2026*
+
+> The known limits of the engine can be described in the book until we fix them.
+
+### Title and subtitle
+
+*December 24, 2026*
+
+> Instead of "From Disk to Screen", I would like us to consider this title: "From Ideas to Light Rays", with the subtitle "The Art and
+> Science of Computer Graphics and Game Engines".
+
+*December 25, 2026*
+
+> For the subtitle, I'd use "How Computer Graphics and Game Engines Work", because it's more informative, more down to earth, and more useful
+> to readers. The title is "From Ideas to Light Rays". "From Disk to Screen" can stay somewhere, as a subtitle, a chapter's title or
+> anywhere suitable.
+>
+> Chapter 1 is called "Two processors: the CPU, the GPU and the memory in between them".
+
+## 3. Decisions in short
+
+| Date | Decision |
+|---|---|
+| 2026-12-23 | The book follows one question, how data gets from the disk to the screen, and the way back from a mouse click to an object. All parts of the engine are covered. HTML pages in `docs/book`. |
+| 2026-12-23 | The book grows in parallel with the engine: a change of the engine also updates its chapter. |
+| 2026-12-23 | The example from Računari, October 1985, is recreated, not the Matlab one: in ZX Spectrum BASIC, next to a modern version with the caption "2026: Look Ma, no hands!" |
+| 2026-12-23 | A Serbian version in Latin script. Technical terms stay English, with English plurals; "Vi" for the reader. |
+| 2026-12-23 | Every chapter has a References section. |
+| 2026-12-24 | Chapters on platforms and stores, from public information only. |
+| 2026-12-24 | No GitHub Pages. |
+| 2026-12-25 | Known limits of the engine are described in the book until they are fixed. |
+| 2026-12-25 | Title: From Ideas to Light Rays. Subtitle: How Computer Graphics and Game Engines Work. "From disk to screen" is the heading of the introduction. |
+| 2026-12-25 | Chapter 1: "Two processors: the CPU, the GPU and the memory in between them". |
+| 2026-12-25 | The book tells the story of real-time rendering for games versus offline rendering in the film studios. |
+| 2026-12-25 | The fun facts found on the way (the cube of photographs, RenderMan, the stickers on the floor) belong in the book. |
+| 2026-12-25 | The author's comments are kept in this file, in proper English, under Git. |
+
+## 4. Proposed texts, not confirmed
+
+Written by Claude from the notes above, for the author's boxes. None of them is in the book. Each waits for the author's changes or yes.
+
+### Contents page: why this engine
+
+> I build my own engine because this is the work I love. I like shaders, pipelines and swapchains. I like the matrices that take a model
+> into the world, in front of the camera and onto the screen, and all the moving, rotating and scaling on the way. I enjoy making games
+> too, and in the end the finished product matters most. But between a game's story and an engine's next feature, I'd rather work on the
+> feature, and I enjoy the making itself.
+>
+> I started with Java, under the influence of Minecraft and its creator, Notch. Eclipse, Java and OpenGL were a popular combination. I
+> learned from two YouTube series at about the same time: ThinMatrix's tutorials and the Java game development series by The Cherno (Yan
+> Chernikov).
+>
+> But I understood that Java wasn't the perfect choice for games, and that C++ offers much better control and much better performance. So
+> one day I decided to try myself in the arena of the big boys. The Cherno had a series on building a game engine with Visual Studio, C++
+> and OpenGL, and that suited me perfectly at the time. Vulkan came later. Building an engine was also my way to learn languages that
+> matter in this industry: Java, then C++.
+
+### Contents page: what I learned from (between the other two)
+
+> Two more teachers belong here. "3D Game Development with LWJGL 3" by Antonio Hernandez Bejarano is one of the best books I know for learning
+> game and graphics programming. And Joey de Vries, with his website learnopengl.com, is one of my greatest influences. I tried every example
+> there, and learned a lot of OpenGL, C++ and GLSL from them.
+>
+> Then came Vulkan. When I learned it existed, it had an almost supernatural effect on me. It offered far more control over the GPU than
+> OpenGL, and asked for more work and more responsibility in return. A first triangle takes about a thousand lines in Vulkan, and fewer than
+> two hundred in OpenGL. OpenGL hides the details and assumes the usual choices. Vulkan takes nothing for granted: you have to say everything.
+>
+> But I found much less to learn from. Sascha Willems' examples are great, but each shows one technique on its own, not a whole engine. Brendan
+> Galea's YouTube series is great too, but it stops at a certain level. The courses I found on Udemy were for beginners or the middle level.
+> Past that point I felt I was on my own, and it was hard to go on.
+>
+> That is why this book exists. It should take you past that point, all the way to a full game engine that can build and publish a game.
+
+### Contents page: why this book
+
+> I'm writing it to understand my own engine better: how everything works, and how the pieces fit together. What is the best way to
+> organize an engine's code? What is the best way to prepare data on the CPU, and to read and write it on the GPU?
+>
+> But the most important reason is to help someone who is just starting this journey, toward a game or an engine of their own. I want to
+> give them the best and easiest way into graphics programming.
+>
+> There are many other books on this subject. This one teaches the way I believe things are learned best. It's the book I wish I'd had
+> when I started.
+
+### Chapter 12: why an RHI of our own
+
+> I wanted a universal abstraction layer, common to all modern graphics APIs: Vulkan, DirectX 12, Metal, WebGPU and others. I
+> considered NVRHI seriously, but decided on our own, more flexible solution. I wanted to avoid the limitations NVRHI brings. Our own
+> RHI gives us more freedom: to add more platforms and more graphics APIs, and to handle framebuffers and the swapchain our own way.
+> What mattered most to me was learning, then control. Knowing how much work it was, would I do it again? Yes, definitely.
+
+## 5. Open questions
+
+Asked by Claude. The author will answer when there is time: the answers can't be trivial.
+
+- Did the school's computers come through official channels, or did someone bring them from abroad?
+- What did the author learn from each hero, or feel when they saw their work? Who are the others?
+- Which screen from those films or series would the author most like to recreate in the engine?
+- Did making Outpost and Racing change how the author sees the engine?
+- What was confusing on the way from OpenGL to Vulkan? When did the way the CPU and the GPU work together become clear? Which bug
+  taught the most? Which part of the engine makes the author proudest?
+
+## 6. Sources, ideas and things to check
+
+### Sources
+
+- [Scans of the Yugoslav computer magazines](https://retrospec.elite.org/users/tomcat/yu/revije.php) (found by the author), with a
+  [full-text search](https://retrospec.elite.org/users/tomcat/yu/mag.php) ("OCR Search"; quotes and + work).
+- **The hill**: Računari, October 1985, [pages 47 to 49](https://retrospec.elite.org/users/tomcat/yu/magshow.php?page=47&all=RA_85_10),
+  "Grafičko predstavljanje funkcija" by Jovan Skuljan, for the ZX Spectrum. Page 47 has a white wireframe of a single hill on black, page
+  49 the BASIC listings. Program 2 (functions of two variables) isn't BASIC alone: it needs 466 bytes of machine code, typed in as hex and
+  saved to tape after it. The picture of the hill seems to come from a third program of 14 KB that could only be ordered from the magazine.
+  So a guess at why it didn't run: the listing alone could not draw that picture.
+- Other candidates: Moj Mikro 12/1985, page 33 ("3 D crtač", Nino Rode, Spectrum), which builds on a program by Aleksandar I. Džunić in
+  Svet kompjutera, January 1985 (not looked up).
+- The scans themselves are not in this repository, because the magazines own them. Ask before one is printed in the book.
+
+### Ideas
+
+- The wireframe hill is a function of two variables drawn as a grid: the same thing as the engine's terrain (chapter 21), and its path to
+  the screen is chapter 13. So the example fits there. Approved by the author.
+- Program 2 on page 49 is complete (BASIC and the 466 bytes). It draws z = 2 cos(sqrt(x\*x + y\*y)) on a 20 x 20 grid. The single peak on page
+  47 is another function, not given on the pages read: to be found by eye. Run the BASIC version in an emulator before it is printed.
+- The Spectrum's screen as an example of a data layout (chapter 5): 256 x 192 pixels, 6,144 bytes of pixels and 768 bytes of colors, one
+  byte for each cell of 8 x 8 pixels with two colors. That is why many games were nearly monochrome.
+
+- The Terminator's HUD is text and measurements laid over the picture, in the frame's last pass: the same thing as the engine's F3 overlay and
+  a game's HUD (chapter 35). A small HUD in its style could be that chapter's example or exercise.
+- The T-1000 on the checkered floor: a perfect metal shows almost nothing but its surroundings, bent by its shape. A chrome figure on such a
+  floor would be a good example for chapters 17 (metal), 18 (reflections from an environment map) and 25 (ray traced reflections, which also
+  show the floor beside it). Drawn with the engine, not a still from the film, which belongs to its makers.
+
+- Film and game side by side (decided by the author; written on December 25, 2026, in chapter 25): a film may spend minutes or hours on one frame, a game at 120 frames per second has 8.3 ms.
+  What the GPUs of today made possible, and which shortcuts a game still takes (few rays per pixel, denoising, light computed in advance).
+- How the film studios' techniques came into games (chapters 17 and 18): Disney's material model of 2012 and what game engines made of it, and
+  light from photographed surroundings (IBL, Paul Debevec, 1998). Other well-known studios: Weta Digital, Digital Domain,
+  Sony Pictures Imageworks.
+
+### To check before it is printed
+
+- Terminator 2, checked on December 25, 2026 and used in chapter 25 (sources there): reflections from a cube of photographs in RenderMan, no
+  ray tracing, one night for the shot of the floor, about 50 shots in about six months, stickers on the hospital floor. **Not found**: a
+  reliable time per frame. From the same sources, not in the book: about a million dollars' worth of computers was bought for the film.
+- Revenue in 2025, checked on December 25, 2026 and used in chapter 44 (sources there): games $201.6 billion, cinema tickets $33.55 billion,
+  recorded music $31.7 billion. Conditions: without video streaming, television and concerts; the music figure is wholesale; $113.3 billion of the
+  games' money is mobile.
+- The film studios' techniques: Debevec 1998, Disney 2012 and Epic 2013 were checked and are in chapter 25. Which studio did what first was not.
+- From Claude's memory: the program text in the Terminator's view in the first film (1984) is said to be 6502 assembly code from an Apple II
+  magazine. If so, it fits the story of the listing typed in from Računari.
+- From Claude's memory: the wireframe Death Star briefing in Star Wars (1977, Larry Cuba) and the wireframe terrain on the landing displays
+  in Alien (1979) were real computer graphics; Max Headroom was an actor in makeup; the Galaksija was a build-it-yourself computer
+  published in a magazine around the turn of 1983 and 1984.
+- The years of Carmack's, Romero's and Sweeney's games (Doom 1993, Quake 1996, ZZT 1991, Unreal 1998). Dejan Ristanović's exact role at
+  each magazine (editor, or author and contributor).
+- Yugoslavia's import rules of the time (a limit on the value, or a ban?). Why Antonić made the Galaksija (the import rules, or also the
+  technical challenge?). Indiana Jones and the Last Crusade on the Spectrum (1989?).
+- The exact words of the quotation from Blade Runner (1982), and the year of Terminator 2 (1991).
+- Triangle examples, counted on December 25, 2026 (lines in the file): Vulkan Tutorial 902, Sascha Willems 1291, learnopengl.com 182 with
+  shaders. 10 to 20 lines are enough only with OpenGL's old immediate mode.
+- "3D Game Development with LWJGL 3" is by Antonio Hernandez Bejarano, who also has a book on Vulkan. Brendan Galea's series has 31 parts
+  by one listing (github.com/blurrypiano/littleVulkanEngine).
+- Advanced Vulkan material does exist (its contents not read): "Mastering Graphics Programming with Vulkan" (Packt) and Khronos' tutorial
+  "Building a Simple Game Engine" (2026). So the book should say "I found little", not "there is none".

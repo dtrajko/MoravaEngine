@@ -6,6 +6,7 @@
 
 #include "Core/Log.h"
 #include "Core/ResourceManager.h"
+#include "Core/SafeFile.h"
 
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
@@ -15,7 +16,6 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <random>
 #include <set>
 #include <unordered_map>
@@ -887,14 +887,12 @@ bool MaterialLibrary::Save(Ref<Material> material, const std::string& filepath)
 	{
 		std::filesystem::create_directories(parent, error);
 	}
-	std::ofstream file(path);
-	if (!file)
+	std::string writeError;
+	if (!SafeFile::Write(path, std::string(out.c_str()) + "\n", SafeFile::Format::Text, writeError))
 	{
-		Log::GetLogger()->error("Material '{0}' could not be saved: '{1}' can't be written", material->m_Name, path);
+		Log::GetLogger()->error("Material '{0}' could not be saved: {1}", material->m_Name, writeError);
 		return false;
 	}
-	file << out.c_str() << "\n";
-	file.close();
 
 	// A renamed material: its old file goes (the new one has everything)
 	if (!previousFile.empty() && std::filesystem::exists(previousFile) && !std::filesystem::equivalent(previousFile, path, error))

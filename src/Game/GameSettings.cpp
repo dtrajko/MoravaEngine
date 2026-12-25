@@ -3,6 +3,7 @@
 #include "Project/Project.h"
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -187,26 +188,13 @@ bool GameSettings::Save()
 	}
 	out << YAML::EndMap << YAML::EndMap;
 
-	// A new file in the old one's place (a rename is all or nothing: the old one stays until the new one is complete)
 	const fs::path path = fs::u8path(m_File);
-	const fs::path written = fs::u8path(m_File + ".new");
-	std::error_code error;
-	fs::create_directories(path.parent_path(), error);
+	std::error_code folderError;
+	fs::create_directories(path.parent_path(), folderError);
+	std::string error;
+	if (!SafeFile::Write(path, std::string(out.c_str()) + "\n", SafeFile::Format::Text, error))
 	{
-		std::ofstream stream(written, std::ios::trunc);
-		stream << out.c_str() << "\n";
-		stream.flush();
-		if (!stream)
-		{
-			Log::GetLogger()->error("{0}: '{1}' could not be written", m_Section, m_File);
-			return false;
-		}
-	}
-	fs::rename(written, path, error);
-	if (error)
-	{
-		Log::GetLogger()->error("{0}: '{1}' could not be replaced: {2}", m_Section, m_File, error.message());
-		fs::remove(written, error);
+		Log::GetLogger()->error("{0}: {1}", m_Section, error);
 		return false;
 	}
 	m_Changed = false;

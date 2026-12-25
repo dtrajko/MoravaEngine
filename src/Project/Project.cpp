@@ -4,6 +4,7 @@
 #include "AssetRegistry.h"
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #include "Input/InputMap.h"
 
@@ -289,14 +290,7 @@ bool Project::Save(std::string& error) const
 	out << YAML::EndMap;
 	out << YAML::EndMap;
 
-	std::ofstream file(FilePath);
-	if (!file)
-	{
-		error = "'" + FilePath + "' can't be written";
-		return false;
-	}
-	file << out.c_str() << "\n";
-	return true;
+	return SafeFile::Write(FilePath, std::string(out.c_str()) + "\n", SafeFile::Format::Text, error);
 }
 
 bool Project::Create(const std::string& folder, Project& project, std::string& error)

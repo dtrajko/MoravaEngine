@@ -36,6 +36,7 @@ th, td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; vert
 th { background: var(--code-bg); }
 figure { margin: 14px 0 22px; }
 figure .scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+figure img { display: block; width: 100%; height: auto; border-radius: 8px; }
 figure svg { display: block; min-width: 620px; width: 100%; height: auto; }
 figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 6px; }
 svg text { font: 13px var(--f-body); fill: var(--ink); }

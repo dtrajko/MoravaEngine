@@ -91,16 +91,15 @@ return gpu.RayTracing ? QualityTier::High : QualityTier::Medium;</pre>
 <pre data-source="Projects/Outpost/Scripts/MissionRecords.cs">SaveData.SetFloat(Key(id, difficulty, "BestTime"), seconds);</pre>
 <p>Names and values, no more. The values go to the file when the script calls <code>Save()</code>, for example at a checkpoint, and at the end of the game. The file is <code>SaveData.yaml</code> in the user's folder. The settings are beside it in a file of their own, so one can delete them without losing the progress.</p>
 <p>Writing takes time, very little, but the game can crash in just that moment. If the program had already emptied the old file, both the old and the new state would be lost. So the new state goes into a second file first, and only when it is complete, it takes the old one's place:</p>
-<pre data-source="src/Game/GameSettings.cpp">// A new file in the old one's place (a rename is all or nothing: the old one stays until the new one is complete)
-const fs::path path = fs::u8path(m_File);
-const fs::path written = fs::u8path(m_File + ".new");
+<pre data-source="src/Core/SafeFile.cpp">std::filesystem::path written = path;
+written += ".tmp";
 ...
-	std::ofstream stream(written, std::ios::trunc);
-	stream &lt;&lt; out.c_str() &lt;&lt; "\n";
-	stream.flush();
+bool complete = file &amp;&amp; std::fwrite(content.data(), 1, content.size(), file) == content.size() &amp;&amp; FlushToDisk(file);
 ...
-fs::rename(written, path, error);</pre>
+	std::filesystem::rename(written, path, code);</pre>
 <p>The last line is the important one. To rename a file doesn't move its content; it changes one entry of the folder. The POSIX standard, which Linux and macOS follow, demands that such an exchange is <b>atomic</b>: whoever opens the name sees the old file or the new one, never something between them.</p>
+<p>The same function writes everything one makes in the editor: scenes, materials, prefabs, the project's file. There, an evening's work is at
+stake instead of a best time.</p>
 <p>Where is the user's folder? Each system has its rule, and the names of the maker and the game come after it:</p>
 <div class="table"><table>
   <tr><th></th><th>Settings and progress</th><th>Log, crash reports, font cache</th></tr>
@@ -173,8 +172,9 @@ always be written.</p>
 <div class="box warn"><b>Somebody else's crash handler</b>
 <p>Windows keeps one function per program that is called in a crash. Our player sets it at the start. Then .NET starts and sets its own. The player therefore sets it once more after .NET is running. When a library is added, look at what it changes for the whole program.</p></div>
 <div class="box warn"><b>Written, but not on the disk</b>
-<p>After the rename the save file is safe from a crash of the game. It isn't quite safe from a power cut. The system may keep the new content in its cache for some seconds, and it can happen that the name is already exchanged and the content isn't there yet. The remedy is the order to write it out, <code>fsync</code> or <code>FlushFileBuffers</code>, before the rename. At this commit the engine gives it for the
-log, but not for the save data.</p></div>
+<p>With the rename alone, the save file is safe from a crash of the game, but not quite from a power cut. The system may keep the new content in its cache for some seconds, and it can happen that the name is already exchanged and the content isn't there yet. The remedy is the order to write it out, <code>fsync</code> or <code>FlushFileBuffers</code>, before the rename. For a long time the engine
+gave it only for the log. Now <code>FlushToDisk</code> above does it for every saved file. It has a price: for a file of 2,000 bytes we measured about 1 ms on an SSD and about 40 ms on a hard disk. Our function waits for that,
+so a game should save when nothing moves, for example when a mission is over, or let another thread do it.</p></div>
 <div class="box warn"><b>Two monitors</b>
 <p>If the user chooses a fullscreen resolution that isn't the monitor's own, the monitor is switched over. With a second monitor Windows then arranges the whole desktop anew, and the windows there move. A game can't prevent this. The usual way out is to keep the monitor's resolution and draw only the 3D scene smaller. Our engine can't do that yet.</p></div>
 </section>
@@ -187,14 +187,14 @@ log, but not for the save data.</p></div>
 <ol>
   <li>The project's default for VSync was off in version 1.0 and is on in 1.1. User A never opened the settings. User B turned VSync on and off again. What does each of them get after the update?</li>
   <li>The limit is 60 frames per second and a frame's work takes 5 ms. How long does the thread sleep, and how long does it look at the clock? How much of the time does it rest?</li>
-  <li>The program crashes (a) while it writes <code>SaveData.yaml.new</code>, (b) after that, but before the rename. What does the user find at the next start?</li>
+  <li>The program crashes (a) while it writes <code>SaveData.yaml.tmp</code>, (b) after that, but before the rename. What does the user find at the next start?</li>
   <li>A game writes its best times into its own folder. Name three situations in which this goes wrong.</li>
 </ol>
 <details><summary>Answers</summary>
 <ol>
   <li>A gets VSync on, the new default, since nothing is stored. B keeps it off: it was touched, so it is a decision.</li>
   <li>A frame has 16.7 ms, so 11.7 remain: 11.2 ms of sleep and 0.5 ms with the clock. It sleeps for 67% of the time.</li>
-  <li>In both cases the old, complete file. The <code>.new</code> file is ignored and overwritten at the next save.</li>
+  <li>In both cases the old, complete file. The <code>.tmp</code> file is ignored and overwritten at the next save.</li>
   <li>The folder can't be written by a normal user; an update or a new installation replaces it; two users of the computer share it.</li>
 </ol></details>
 </section>

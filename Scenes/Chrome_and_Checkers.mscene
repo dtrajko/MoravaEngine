@@ -1,0 +1,240 @@
+Scene:
+  Version: 1
+  Name: Chrome_and_Checkers
+RenderSettings:
+  Shadows:
+    Distance: 70
+    Resolution: 2048
+    SplitLambda: 0.75
+    Softness: 1
+    DepthBias: 1.25
+    SlopeBias: 1.75
+    NormalBias: 1
+  LocalShadows:
+    SpotResolution: 1024
+    PointResolution: 512
+    Softness: 1.252
+    DepthBias: 4.677
+    SlopeBias: 3.918
+    NormalBias: 1.455
+  RayTracing:
+    Enabled: true
+  Reflections:
+    Enabled: true
+    MaxRoughness: 0.5
+    Denoise: true
+    Temporal: true
+    HalfResolution: false
+  AmbientOcclusion:
+    Enabled: true
+    Radius: 0.5
+    Power: 1.5
+    Falloff: 0.6
+    Slices: 2
+    Steps: 8
+    Denoise: true
+    Temporal: true
+    HalfResolution: false
+    RayTraced: true
+    Rays: 2
+  Bloom:
+    Enabled: true
+    Threshold: 1
+    Knee: 0.1
+    UpsampleScale: 1
+    Intensity: 1
+    DirtEnabled: false
+    DirtIntensity: 1
+Entities:
+  - ID: 6364300268834769217
+    Name: Camera
+    Parent: 0
+    Transform:
+      Translation: [0, 1.75, 6.2]
+      Rotation: [9, 0, 0]
+      Scale: [1, 1, 1]
+    Camera:
+      FieldOfView: 45
+  - ID: 4646196141591842969
+    Name: Environment
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Environment:
+      File: Textures/HDR/rocky_ridge_puresky_2k.hdr
+      Rotation: 0
+      Exposure: 1
+      AutoExposure: true
+      HuePreservation: 0.5
+      ExtractSun: true
+      SkyboxLod: 0
+  - ID: 4569534825889895639
+    Name: Sun
+    Parent: 0
+    Transform:
+      Translation: [4, 6, 5]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Sun:
+      Enabled: true
+      Color: [1, 0.95, 0.88]
+      Intensity: 1.35
+      FollowEnvironmentRotation: true
+      CastShadows: true
+      IconPlaced: true
+  - ID: 9091054341510644341
+    Name: Floor
+    Parent: 0
+    Transform:
+      Translation: [0, -0.24, 0]
+      Rotation: [0, 0, 0]
+      Scale: [8, 0.25, 8]
+    Model:
+      File: Models/Primitives/cube.obj
+  - ID: 250145294861366049
+    Name: Mesh
+    Parent: 9091054341510644341
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 3933746590212317783
+        File: assets/Materials/Checkered_Floor.mmat
+        Name: Checkered_Floor
+  - ID: 6640110821429624163
+    Name: Wall_Left
+    Parent: 0
+    Transform:
+      Translation: [-4.2, 2, 0]
+      Rotation: [0, 0, 0]
+      Scale: [0.2, 2, 8]
+    Model:
+      File: Models/Primitives/cube.obj
+  - ID: 9169599537472501553
+    Name: Mesh
+    Parent: 6640110821429624163
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7987126950722868359
+        File: assets/Materials/Hospital_Wall.mmat
+        Name: Hospital_Wall
+  - ID: 7774591997379541903
+    Name: Wall_Back
+    Parent: 0
+    Transform:
+      Translation: [2, 2, -4.2]
+      Rotation: [0, 0, 0]
+      Scale: [6, 2, 0.2]
+    Model:
+      File: Models/Primitives/cube.obj
+  - ID: 3833613849029170851
+    Name: Mesh
+    Parent: 7774591997379541903
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7987126950722868359
+        File: assets/Materials/Hospital_Wall.mmat
+        Name: Hospital_Wall
+  - ID: 9108900179954568741
+    Name: Chrome_Large
+    Parent: 0
+    Transform:
+      Translation: [0, 1.11, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1.1, 1.1, 1.1]
+    Model:
+      File: Models/PardCode/sphere_hq.obj
+  - ID: 1023056092077862889
+    Name: Mesh
+    Parent: 9108900179954568741
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 8361103696712727607
+        File: assets/Materials/Chrome.mmat
+        Name: Chrome
+  - ID: 3665581513528827353
+    Name: Chrome_Small
+    Parent: 0
+    Transform:
+      Translation: [1.75, 0.46, 1.3]
+      Rotation: [0, 0, 0]
+      Scale: [0.45, 0.45, 0.45]
+    Model:
+      File: Models/PardCode/sphere_hq.obj
+  - ID: 5347055587267021065
+    Name: Mesh
+    Parent: 3665581513528827353
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 8361103696712727607
+        File: assets/Materials/Chrome.mmat
+        Name: Chrome
+  - ID: 3705721676053997563
+    Name: Red
+    Parent: 0
+    Transform:
+      Translation: [-1.7, 0.56, 1.2]
+      Rotation: [0, 0, 0]
+      Scale: [0.55, 0.55, 0.55]
+    Model:
+      File: Models/PardCode/sphere_hq.obj
+  - ID: 4243693021213996161
+    Name: Mesh
+    Parent: 3705721676053997563
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7035086576448097139
+        File: assets/Materials/Red_Plastic.mmat
+        Name: Red_Plastic
+  - ID: 2437806275906436123
+    Name: Probe Volume
+    Parent: 0
+    Transform:
+      Translation: [0, 2, 0]
+      Rotation: [0, 0, 0]
+      Scale: [9, 4.6, 9]
+    ProbeVolume:
+      Enabled: true
+      Counts: [8, 6, 12]
+      NormalBias: 0.25
+      ViewBias: 0.25
+      AutoUpdate: true
+      ProbesPerFrame: 8
+      TracedProbesPerFrame: 1024
+      RaysPerProbe: 192
+      Hysteresis: 0.9
+      RelocateProbes: true
+      OccludeReflections: true
+      ShowProbes: false
+      ProbeRadius: 0.25
+      Show: 0

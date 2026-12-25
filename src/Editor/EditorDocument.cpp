@@ -15,6 +15,7 @@
 #include "Core/Process.h"
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
+#include "Core/SafeFile.h"
 #include "Core/Util.h"
 #include "Core/Math/Ray.h"
 #include "ImGui/ImGuiWrapper.h"
@@ -152,6 +153,7 @@ static bool SaveSceneTo(const std::string& requestedPath)
 		Log::GetLogger()->warn("Scene: a material could not be saved; the scene refers to it by ID only (see above)");
 	}
 
+	const std::string previousName = s_SceneName;
 	s_SceneName = path.stem().string();
 	const std::string text = SerializeCurrentScene();
 	std::error_code error;
@@ -159,15 +161,14 @@ static bool SaveSceneTo(const std::string& requestedPath)
 	{
 		std::filesystem::create_directories(path.parent_path(), error);
 	}
-	std::ofstream file(path);
-	if (!file)
+	std::string writeError;
+	if (!SafeFile::Write(path, text, SafeFile::Format::Text, writeError))
 	{
-		Log::GetLogger()->error("Scene could not be saved: '{0}' can't be written", path.string());
-		ShowNotification("Scene could not be saved: '" + path.string() + "' can't be written", true);
+		s_SceneName = previousName;
+		Log::GetLogger()->error("Scene could not be saved: {0}", writeError);
+		ShowNotification("Scene could not be saved: " + writeError, true);
 		return false;
 	}
-	file << text;
-	file.close();
 
 	s_SceneFilePath = ProjectPaths::Normalize(path.string());
 	MarkSceneSaved();

@@ -7,13 +7,13 @@
 #include "Renderer/Resources/Model.h" // a scene's copy shares the models: destroying it releases them
 
 #include "Core/Log.h"
+#include "Core/SafeFile.h"
 
 #include "Project/AssetRegistry.h"
 #include "Project/Project.h"
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 #include <system_error>
 #include <unordered_map>
@@ -126,13 +126,10 @@ namespace Prefab
 		{
 			std::filesystem::create_directories(path.parent_path(), fileError);
 		}
-		std::ofstream stream(path, std::ios::binary);
-		if (!stream || !(stream << text))
+		if (!SafeFile::Write(path, text, SafeFile::Format::Binary, error))
 		{
-			error = "'" + file + "' can't be written";
 			return false;
 		}
-		stream.close();
 		PrefabComponent& prefab = scene.Has<PrefabComponent>(root) ? scene.Get<PrefabComponent>(root) : scene.Add<PrefabComponent>(root);
 		prefab.File = path.lexically_normal().generic_u8string();
 		prefab.PrefabHash = HashText(text);

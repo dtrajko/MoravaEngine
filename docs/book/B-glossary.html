@@ -12,7 +12,7 @@
 <h1>Glossary</h1>
 <p class="lede">The book's technical words in one or two sentences each, with the chapter that explains them.</p>
 <p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
-  (December 25, 2026). 155 terms.</p>
+  (December 25, 2026). 160 terms.</p>
 <p><a href="#1">1</a> <a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a> <a href="#d">D</a> <a href="#e">E</a> <a href="#f">F</a> <a href="#g">G</a> <a href="#h">H</a> <a href="#i">I</a> <a href="#k">K</a> <a href="#l">L</a> <a href="#m">M</a> <a href="#n">N</a> <a href="#o">O</a> <a href="#p">P</a> <a href="#q">Q</a> <a href="#r">R</a> <a href="#s">S</a> <a href="#t">T</a> <a href="#u">U</a> <a href="#v">V</a> <a href="#w">W</a> <a href="#z">Z</a></p>
 
 <section>
@@ -83,6 +83,7 @@
   <li><b>depth buffer</b>: An image that holds, for each pixel, how far away the nearest surface drawn so far is. <a href="13-spaces-and-transformations.html#projection">Chapter 13</a></li>
   <li><b>descriptor</b>: A small record that tells a shader where a resource is and how to read it. <a href="08-bindings.html#idea">Chapter 8</a></li>
   <li><b>dispatch</b>: The command that starts a compute shader, with a number of work groups. <a href="22-compute-and-particles.html#compute">Chapter 22</a></li>
+  <li><b>doorbell</b>: A special address. When the CPU writes to it, the GPU knows that there is new work in its queue. <a href="01-two-processors.html#in-between">Chapter 1</a></li>
   <li><b>Doppler effect</b>: A sound is higher while its source comes closer, and lower while it moves away. <a href="34-audio.html#space">Chapter 34</a></li>
   <li><b>draw constants</b>: A few bytes recorded into the command list right with a draw call. Vulkan calls them <i>push constants</i>, DirectX 12 <i>root constants</i>. <a href="06-draw-constants-ubo-ssbo.html#idea">Chapter 6</a></li>
   <li><b>driver</b>: The graphics card maker's program that turns the calls of a graphics API into work for the card. <a href="03-graphics-apis.html#problem">Chapter 3</a></li>
@@ -124,6 +125,7 @@
   <li><b>impostor</b>: A picture of an object shown in its place when it is far away. <a href="21-terrain-and-foliage.html#impostors">Chapter 21</a></li>
   <li><b>index buffer</b>: The list that says which three vertices make each triangle, so that shared corners are stored once. <a href="15-meshes.html#idea">Chapter 15</a></li>
   <li><b>instancing</b>: Drawing many copies of a mesh with one draw call. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+  <li><b>interrupt</b>: A signal that makes the CPU stop what it is doing and look at a device, for example because the GPU has finished. <a href="01-two-processors.html#in-between">Chapter 1</a></li>
   <li><b>irradiance</b>: All the light that arrives at a surface from the whole half of the world it faces. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
 </ul>
 <h3 id="k">K</h3>
@@ -153,6 +155,7 @@
 <h3 id="o">O</h3>
 <ul>
   <li><b>octaves</b>: Several layers of noise, each finer and weaker than the one before, added up. <a href="21-terrain-and-foliage.html#noise">Chapter 21</a></li>
+  <li><b>offline rendering</b>: Drawing without a time limit, as for films: a frame may take hours, because it is shown only later. <a href="25-ray-tracing.html#film">Chapter 25</a></li>
   <li><b>overdraw</b>: Coloring the same pixel several times in a frame. <a href="22-compute-and-particles.html#numbers">Chapter 22</a></li>
 </ul>
 <h3 id="p">P</h3>
@@ -179,6 +182,8 @@
   <li><b>ragdoll</b>: A body made of jointed pieces that falls by the laws of physics. <a href="30-physics.html#ragdolls">Chapter 30</a></li>
   <li><b>ray</b>: A starting point and a direction. <a href="14-from-click-to-object.html#idea">Chapter 14</a></li>
   <li><b>ray query</b>: Asking for a ray's hit from within an ordinary shader. <a href="25-ray-tracing.html#apis">Chapter 25</a></li>
+  <li><b>real-time rendering</b>: Drawing each frame while the viewer waits for it, in a few milliseconds. <a href="25-ray-tracing.html#film">Chapter 25</a></li>
+  <li><b>render farm</b>: Many computers that draw the frames of a film at the same time. <a href="25-ray-tracing.html#film">Chapter 25</a></li>
   <li><b>render pass</b>: A group of draws into the same images, with what happens to those images at its start and end. <a href="09-command-lists.html#passes">Chapter 9</a></li>
   <li><b>Resizable BAR</b>: A setting of the computer that lets the CPU write into all of the graphics card's memory, not only into a window of 256 MB. <a href="04-buffers-and-memory.html#bar">Chapter 4</a></li>
   <li><b>reverberation</b>: The many echoes of a room that melt into one fading sound. <a href="34-audio.html#rooms">Chapter 34</a></li>
