@@ -101,6 +101,12 @@ namespace RHI::WebGPU
 
 		GraphicsState m_Graphics;
 		ComputeState m_Compute;
+		// What the pass has now, to leave out what a draw doesn't change
+		std::array<float, 6> m_BoundViewport = {};
+		std::array<uint32_t, 4> m_BoundScissor = {};
+		std::array<float, 4> m_BoundBlend = {};
+		uint32_t m_BoundStencil = 0;
+		bool m_ViewportBound = false, m_ScissorBound = false;
 		const void* m_BoundPipeline = nullptr;            // (WebGPU's: what the pass has now)
 		std::array<std::pair<const void*, uint32_t>, MaxBindingLayouts> m_BoundGroups = {};   // (and the draw constants' offset)
 		uint8_t m_Constants[MaxDrawConstantsSize] = {};

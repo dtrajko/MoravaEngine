@@ -145,6 +145,13 @@ namespace RHI::WebGPU
 		wgpu::DawnTogglesDescriptor toggles = {};
 		toggles.disabledToggleCount = 1;
 		toggles.disabledToggles = &exactTimestamps;
+		const char* skipValidation = "skip_validation";
+		if (desc.SkipValidation)
+		{
+			toggles.enabledToggleCount = 1;
+			toggles.enabledToggles = &skipValidation;
+			Log::GetLogger()->info("RHI WebGPU: Dawn's validation off (--no-validation, or a shipped game)");
+		}
 		deviceDesc.nextInChain = &toggles;
 		// (The C structure: the C++ one's helpers don't compile with these two callbacks)
 		WGPUDawnCacheDeviceDescriptor cache = WGPU_DAWN_CACHE_DEVICE_DESCRIPTOR_INIT;

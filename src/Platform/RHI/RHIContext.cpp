@@ -5,6 +5,8 @@
 #include "Core/Log.h"
 #include "Core/Window.h"
 
+#include "Project/Project.h"
+
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
 #endif
@@ -69,6 +71,8 @@ void RHIContext::CreateDevice()
 	desc.Swapchain.VSyncEnabled = m_Window->IsVSync();
 	desc.FramesInFlight = (uint32_t)std::clamp(commandLine.FramesInFlight, 1, (int)RHI::MaxFramesInFlight);
 	desc.EnableValidation = commandLine.Validation;
+	// (As Vulkan's validation layer: VulkanContext)
+	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
 	desc.EnableRayTracing = !commandLine.NoRayTracing;
 	desc.PipelineCacheFolder = RESOURCES_DIR "/Cache/Pipelines";
 	if (!RHI::CreateDevice(desc))

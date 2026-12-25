@@ -512,6 +512,9 @@ namespace RHI::WebGPU
 		m_Compute = {};
 		m_BoundPipeline = nullptr;
 		m_BoundGroups = {};
+		m_ViewportBound = m_ScissorBound = false;
+		m_BoundBlend = {};      // (a pass begins with them zero)
+		m_BoundStencil = 0;
 	}
 
 	void WebGPUCommandList::SetDrawConstants(const void* data, size_t byteSize)
@@ -589,8 +592,6 @@ namespace RHI::WebGPU
 			Log::GetLogger()->error("RHI WebGPU: SetGraphicsState outside a render pass or without a pipeline ('{0}')", m_Params.DebugName);
 			return;
 		}
-		const GraphicsState previous = std::move(m_Graphics);
-		m_Graphics = state;
 		WebGPUGraphicsPipeline* pipeline = static_cast<WebGPUGraphicsPipeline*>(state.Pipeline);
 
 		bool flipped = false;
@@ -598,18 +599,27 @@ namespace RHI::WebGPU
 		{
 			const Viewport& v = state.Viewport.Viewports[0];
 			flipped = v.MinY > v.MaxY;
-			m_RenderPass.SetViewport(v.MinX, std::min(v.MinY, v.MaxY), v.MaxX - v.MinX, std::abs(v.MaxY - v.MinY), v.MinZ, v.MaxZ);
+			const std::array<float, 6> wanted = { v.MinX, std::min(v.MinY, v.MaxY), v.MaxX - v.MinX, std::abs(v.MaxY - v.MinY), v.MinZ, v.MaxZ };
+			if (!m_ViewportBound || m_BoundViewport != wanted)
+			{
+				m_ViewportBound = true;
+				m_BoundViewport = wanted;
+				m_RenderPass.SetViewport(wanted[0], wanted[1], wanted[2], wanted[3], wanted[4], wanted[5]);
+			}
 		}
+		std::array<uint32_t, 4> scissor = { 0, 0, m_PassWidth, m_PassHeight };
 		if (pipeline->GetDesc().RenderState.RasterState.ScissorEnable && !state.Viewport.ScissorRects.empty())
 		{
 			const Rect& r = state.Viewport.ScissorRects[0];
 			const uint32_t x = std::clamp(r.MinX, 0, (int32_t)m_PassWidth), y = std::clamp(r.MinY, 0, (int32_t)m_PassHeight);
 			const uint32_t right = std::clamp(r.MaxX, (int32_t)x, (int32_t)m_PassWidth), bottom = std::clamp(r.MaxY, (int32_t)y, (int32_t)m_PassHeight);
-			m_RenderPass.SetScissorRect(x, y, right - x, bottom - y);
+			scissor = { x, y, right - x, bottom - y };
 		}
-		else
+		if (!m_ScissorBound || m_BoundScissor != scissor)
 		{
-			m_RenderPass.SetScissorRect(0, 0, m_PassWidth, m_PassHeight);
+			m_ScissorBound = true;
+			m_BoundScissor = scissor;
+			m_RenderPass.SetScissorRect(scissor[0], scissor[1], scissor[2], scissor[3]);
 		}
 
 		const wgpu::RenderPipeline& native = pipeline->Get(m_Device, flipped);
@@ -626,25 +636,37 @@ namespace RHI::WebGPU
 		for (size_t i = 0; i < state.VertexBuffers.size(); i++)
 		{
 			const VertexBufferBinding& binding = state.VertexBuffers[i];
-			const bool same = i < previous.VertexBuffers.size() && previous.VertexBuffers[i].Buffer == binding.Buffer &&
-				previous.VertexBuffers[i].Slot == binding.Slot && previous.VertexBuffers[i].Offset == binding.Offset;
+			const bool same = i < m_Graphics.VertexBuffers.size() && m_Graphics.VertexBuffers[i].Buffer == binding.Buffer &&
+				m_Graphics.VertexBuffers[i].Slot == binding.Slot && m_Graphics.VertexBuffers[i].Offset == binding.Offset;
 			if (!same && binding.Buffer)
 			{
 				m_RenderPass.SetVertexBuffer(binding.Slot, static_cast<WebGPUBuffer*>(binding.Buffer)->Get(), binding.Offset);
 			}
 		}
 		const IndexBufferBinding& index = state.IndexBuffer;
-		if (index.Buffer && (previous.IndexBuffer.Buffer != index.Buffer || previous.IndexBuffer.Offset != index.Offset || previous.IndexBuffer.Format != index.Format))
+		if (index.Buffer && (m_Graphics.IndexBuffer.Buffer != index.Buffer || m_Graphics.IndexBuffer.Offset != index.Offset || m_Graphics.IndexBuffer.Format != index.Format))
 		{
 			m_RenderPass.SetIndexBuffer(static_cast<WebGPUBuffer*>(index.Buffer)->Get(), index.Format == Format::R16_UINT ? wgpu::IndexFormat::Uint16 : wgpu::IndexFormat::Uint32, index.Offset);
 		}
-		const wgpu::Color blend = { state.BlendConstantColor.R, state.BlendConstantColor.G, state.BlendConstantColor.B, state.BlendConstantColor.A };
-		m_RenderPass.SetBlendConstant(&blend);
+		const std::array<float, 4> blend = { state.BlendConstantColor.R, state.BlendConstantColor.G, state.BlendConstantColor.B, state.BlendConstantColor.A };
+		if (m_BoundBlend != blend)
+		{
+			m_BoundBlend = blend;
+			const wgpu::Color color = { blend[0], blend[1], blend[2], blend[3] };
+			m_RenderPass.SetBlendConstant(&color);
+		}
 		const DepthStencilState& depth = pipeline->GetDesc().RenderState.DepthStencilState;
 		if (depth.StencilEnable)
 		{
-			m_RenderPass.SetStencilReference(depth.DynamicStencilRef ? state.DynamicStencilRefValue : depth.StencilRefValue);
+			const uint32_t reference = depth.DynamicStencilRef ? state.DynamicStencilRefValue : depth.StencilRefValue;
+			if (m_BoundStencil != reference)
+			{
+				m_BoundStencil = reference;
+				m_RenderPass.SetStencilReference(reference);
+			}
 		}
+		// Copied last: until here it is the state before, which this one is compared with
+		m_Graphics = state;
 	}
 
 	void WebGPUCommandList::Draw(const DrawArguments& args)
