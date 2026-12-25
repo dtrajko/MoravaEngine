@@ -193,7 +193,7 @@ namespace RHI
 	{
 		Clamp,
 		Wrap,
-		Border,  // (WebGPU and some phones have no border colors: the backend clamps)
+		Border,  // (WebGPU and some phones have no border colors: the backend clamps; shaders: SHADOW_LOOKUP in FrameSet.glslh)
 		Mirror,
 		MirrorOnce,
 	};

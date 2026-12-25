@@ -1532,6 +1532,13 @@ struct PackEntry  { uint64_t AssetID; uint64_t Offset; uint64_t Size; uint64_t U
     <li><b>Not checked yet:</b> everything that runs on Linux and macOS (CI, after a push): the 22.04 template's build, the unpacked game, the app. Also a real Linux template from CI used by the Windows editor, and Build Game's Platform list on screen.</li>
   </ul></div>
 
+  <div class="box ok"><b>As built (2026-12-25): games for WebGPU</b>
+  <ul>
+    <li><b>The setting</b>: <code>GraphicsAPI</code> under <code>Build</code> (<code>vulkan</code>, the default, or <code>webgpu</code>), the Graphics API list in the Build Game window. It needs an editor and a player template built with <code>MORAVA_WEBGPU</code>, and works for Windows games only so far.</li>
+    <li><b>In the game's folder</b>: <code>MoravaDawn.dll</code>, <code>dxcompiler.dll</code>, and their licenses added to <code>THIRD_PARTY_NOTICES.txt</code> (from <code>vendor/dawn/licenses</code>). The pack has each shader in both forms, SPIR-V and WGSL.</li>
+    <li><b>At the start</b>: Dawn tries Direct3D 12, then Vulkan. When neither works, the player shows a message as it does for a computer without Vulkan. Details and numbers: <a href="../rendering/RHI_Plan.html#w33-built">RHI_Plan, W3.3</a>.</li>
+  </ul></div>
+
   <h3>11.1 Build settings</h3>
 <pre><code><span class="c"># in the .mproject</span>
 Build:
@@ -1541,7 +1548,8 @@ Build:
   Icon: Assets/Icon.png
   Scenes: [ 7f3a..., 91c2..., 0b55... ]   <span class="c"># UUIDs; the first is the start scene</span>
   Platforms: [ win-x64 ]
-  DefaultQuality: High</code></pre>
+  DefaultQuality: High
+  GraphicsAPI: vulkan                      <span class="c"># or webgpu (since 2026-12-25)</span></code></pre>
 
   <h3>11.2 Player templates</h3>
   <p>The engine's Release build produces <code>MoravaPlayer</code> for each platform, and the editor finds them in <code>PlayerTemplates/&lt;rid&gt;/</code> (<code>win-x64</code>, <code>linux-x64</code>, <code>osx-arm64</code>). Building a game never compiles C++: the template is copied, renamed to the product name, and on Windows given the icon and version information through the Win32 resource update functions (<code>BeginUpdateResource</code>, <code>UpdateResource</code>, <code>EndUpdateResource</code>). CI builds the templates for all platforms, so a Windows editor can export a Linux build too (macOS still needs signing on a Mac, 11.6).</p>
@@ -1553,7 +1561,7 @@ Build:
   <ul>
     <li><b>Its own folder:</b> at startup the player sets the current directory to the folder it is in (moved here from 1.3), so a game started from a shortcut or another folder finds its data.</li>
     <li><b>Release build, no validation layers,</b> no console window on Windows (<code>WIN32</code> subsystem), logs to a file in the user's folder (<code>%LOCALAPPDATA%\&lt;Company&gt;\&lt;Game&gt;\</code>, <code>~/Library/Application Support/...</code>, <code>~/.local/share/...</code>).</li>
-    <li><b>Vulkan from the driver only:</b> the player uses the system's Vulkan loader. If there is no Vulkan GPU or a required feature is missing, it shows a message box with a clear sentence, not a crash.</li>
+    <li><b>Vulkan from the driver only</b> (a game made for WebGPU brings Dawn along instead)<b>:</b> the player uses the system's Vulkan loader. If there is no Vulkan GPU or a required feature is missing, it shows a message box with a clear sentence, not a crash.</li>
     <li><b>Crash dumps</b> on Windows (<code>SetUnhandledExceptionFilter</code> + <code>MiniDumpWriteDump</code>) next to the log, with the build version in the file name.</li>
     <li><b>Quality tiers:</b> Low, Medium, High, Ultra set shadow resolution and cascades, probe count, GTAO or RTAO, RT reflections, path tracing off, and render scale. Ray-traced effects are used only when the GPU supports them; the <code>--no-ray-tracing</code> path is the proof that the fallbacks work.</li>
     <li><b>Player settings</b> (resolution, fullscreen, VSync, quality, volumes, key bindings) saved in the user's folder, edited by the game's settings menu.</li>

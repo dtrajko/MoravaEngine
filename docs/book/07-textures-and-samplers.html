@@ -236,7 +236,7 @@ reaches DirectX 12 only through WebGPU, and Metal through MoltenVK.</p>
 <p>The three steps are the same everywhere, but WebGPU leaves some things out, and the engine works around them:</p>
 <ul>
   <li><b>No border colors.</b> Our shadow sampler asks for a white border: outside the map, everything is lit. On WebGPU the backend clamps to the
-    edge texel instead.</li>
+    edge texel, so there the shader itself checks whether the place is outside, and answers "lit" (chapter 19).</li>
   <li><b>No linear filtering of depth textures</b>, except in a comparison. That is why <code>DEPTH_AT</code> above loads its texel.</li>
   <li><b>Rows of 256 bytes.</b> In a copy from a buffer, each row has to start at a multiple of 256 bytes. The backend fills up the rest of the row.</li>
   <li><b>Compressed sizes in multiples of 4</b>, unless the device has a special feature. The engine unpacks a cooked map of another size and uploads it uncompressed.</li>

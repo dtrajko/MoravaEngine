@@ -267,6 +267,29 @@ void OnImGuiRenderBuildGamePanel()
 			"High is the scenes as they are made here; Ultra asks more of the GPU, Medium and Low less.\n"
 			"The editor's Play shows the player's choice (or this) while the game runs.");
 	}
+	// The graphics API the finished game runs on; the editor stays on its own (--rhi)
+	if (ImGui::BeginCombo("Graphics API", project->Build.UsesWebGPU() ? "WebGPU" : "Vulkan"))
+	{
+		for (const char* api : { "vulkan", "webgpu" })
+		{
+			const bool isWebGPU = std::strcmp(api, "webgpu") == 0;
+			ImGui::BeginDisabled(isWebGPU && !GameBuilder::CanBuildForWebGPU());
+			if (ImGui::Selectable(isWebGPU ? "WebGPU" : "Vulkan", project->Build.GraphicsAPI == api))
+			{
+				project->Build.GraphicsAPI = api;
+				save = true;
+			}
+			ImGui::EndDisabled();
+		}
+		ImGui::EndCombo();
+	}
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("What the finished game draws with.\n"
+			"Vulkan: the fastest, with ray tracing. The computer needs a Vulkan 1.2 driver.\n"
+			"WebGPU: also runs where there is only Direct3D 12, without ray tracing. Windows only so far; about 56 MB larger.%s",
+			GameBuilder::CanBuildForWebGPU() ? "" : "\n\nThis editor was built without WebGPU (the CMake option MORAVA_WEBGPU).");
+	}
 	ImGui::PopItemWidth();
 
 	save |= ShowBuildScenes(*project);

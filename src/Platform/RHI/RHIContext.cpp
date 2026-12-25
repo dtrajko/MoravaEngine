@@ -5,6 +5,8 @@
 #include "Core/Log.h"
 #include "Core/Window.h"
 
+#include "Game/GameSettings.h"
+
 #include "Project/Project.h"
 
 #if defined(GRAPHICS_API_WEBGPU)
@@ -16,6 +18,7 @@
 
 
 static RHI::GraphicsAPI s_GraphicsAPI = RHI::GraphicsAPI::VULKAN;
+static void (*s_NoDeviceHandler)() = nullptr;
 
 bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 {
@@ -29,6 +32,7 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 	{
 		s_GraphicsAPI = RHI::GraphicsAPI::WEBGPU;
 		RHI::WebGPU::SetNativeAPI(commandLine.WebGPUNativeAPI);
+		RHI::WebGPU::SetPreferDirect3D12(Project::GetOpen() && Project::GetOpen()->Shipped);
 		return true;
 	}
 	const char* available = "vulkan or webgpu";
@@ -42,6 +46,11 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 RHI::GraphicsAPI RHIContext::GetGraphicsAPI()
 {
 	return s_GraphicsAPI;
+}
+
+void RHIContext::SetNoDeviceHandler(void (*handler)())
+{
+	s_NoDeviceHandler = handler;
 }
 
 static RHI::Swapchain* GetSwapchain()
@@ -75,9 +84,19 @@ void RHIContext::CreateDevice()
 	desc.SkipValidation = !commandLine.Validation && (commandLine.NoValidation || (Project::GetOpen() && Project::GetOpen()->Shipped));
 	desc.EnableRayTracing = !commandLine.NoRayTracing;
 	desc.PipelineCacheFolder = RESOURCES_DIR "/Cache/Pipelines";
+	if (Project::GetOpen() && Project::GetOpen()->Shipped)
+	{
+		// A game's own folder may not be writable: its caches go where its log is (empty: not kept)
+		const std::string folder = GameSettings::GetUserDataFolder(*Project::GetOpen());
+		desc.PipelineCacheFolder = folder.empty() ? std::string() : folder + "/Pipelines";
+	}
 	if (!RHI::CreateDevice(desc))
 	{
 		Log::GetLogger()->critical("No graphics device for the window: the application ends");
+		if (s_NoDeviceHandler)
+		{
+			s_NoDeviceHandler();
+		}
 		std::exit(EXIT_FAILURE);
 	}
 }

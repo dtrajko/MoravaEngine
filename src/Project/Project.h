@@ -41,6 +41,10 @@ struct ProjectBuild
 	std::vector<ProjectBuildScene> Scenes; // the scenes it ships (empty: all the project's); the start scene always
 	// The quality tier until the player chooses one (11.4); Auto: the GPU's (ChooseQualityTier)
 	QualityTier DefaultQuality = QualityTier::Auto;
+	// The graphics API the game runs on, as --rhi names it: "vulkan", or "webgpu" (Windows only so far; its pack then holds
+	// both APIs' shaders, so --rhi vulkan works too)
+	std::string GraphicsAPI = "vulkan";
+	bool UsesWebGPU() const { return GraphicsAPI == "webgpu"; }
 };
 
 /**
@@ -59,7 +63,7 @@ struct ProjectBuild
  *     Physics: { Collisions: [Static-Dynamic, Static-Character, Dynamic-Dynamic, ...] }
  *     Audio: { Master: 1, Music: 0.8, Effects: 1, UI: 1 }
  *     Build: { ProductName: Roll a Ball, Company: Morava Games, Version: 1.0.0, Icon: Assets/Icon.png, DefaultQuality: Auto,
- *              Scenes: [{File: Scenes/Main.mscene, FileID: 123}] }
+ *              GraphicsAPI: vulkan, Scenes: [{File: Scenes/Main.mscene, FileID: 123}] }
  *
  * One project is open at a time (GetOpen): the paths in scene and material files resolve against it (ProjectPaths).
  */

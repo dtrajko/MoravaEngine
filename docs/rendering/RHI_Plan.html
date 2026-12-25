@@ -180,7 +180,9 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<a href="#w21-built">as built</a>), merged; W2.2 (texture uploads, the wireframe view; <a href="#w22-built">as built</a>), merged;
   W2.3 (every scene compared with Vulkan; <a href="#w23-built">as built</a>), merged: W2 is complete. <a href="#phase-w3">W3</a>:
   W3.1 (the first speed gains, for Vulkan too) on branch <code>webgpu-w3.1-cpu-speed</code> (<a href="#w31-built">as built</a>).
-  W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>).
+  W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
+  W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
+  (<a href="#w33-built">as built</a>): W3 is complete. Next: <a href="#phase-g">G</a>, one game on many devices.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -232,6 +234,10 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w23-built">W2.3 every scene compared with Vulkan</a></li>
     <li class="sub2"><a href="#w31-built">W3.1 geometry in GPU memory, fewer calls</a></li>
     <li class="sub2"><a href="#w32-built">W3.2 less CPU work a frame, cleanup</a></li>
+    <li class="sub2"><a href="#w33-built">W3.3 a game build on WebGPU</a></li>
+    <li class="sub"><a href="#phase-g">G: one game, many devices (next)</a></li>
+    <li class="sub2"><a href="#phase-g1">G1 choosing the GPU</a></li>
+    <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
     <li class="sub2"><a href="#h1-built">H1 the old classes give up the plain names</a></li>
@@ -247,6 +253,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
 
 <section id="goals">
   <h2>1. Goals and decisions</h2>
+  <div class="box ok" id="goal-devices"><b>The main goal: games that run on as many devices as possible <a class="permalink" href="#goal-devices" aria-label="Permalink to this section">#</a></b>
+    (the user, 2026-12-25): from the newest graphics cards to integrated graphics and older computers, later phones and consoles.
+    So every feature needs a replacement or a way to switch it off. Cost against reach decides: a platform is estimated before it is
+    built (the work, and how many devices it adds), and one that costs too much for what it adds is left out.
+    Phase <a href="#phase-g">G</a> follows from it.</div>
   <ul>
     <li><b>One interface, two backends now</b>: the RHI with a <b>Vulkan</b> backend (today's renderer, moved behind it)
       and a new <b>WebGPU</b> backend. The renderer's passes (shadows, G-buffer, lighting, GI, post, UI) talk only to the
@@ -1383,7 +1394,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         <code>ViewportComposite</code> tonemaps that into the window. It reads its first frame back and checks that it is the sky and
         the right way up; with <code>--exit-after</code> it also changes the window's size and turns VSync off. Vulkan and Direct3D
         12 give the same colors at the two places read.</li>
-      <li><b>Not yet</b>: a pack holds SPIR-V only (WGSL in it: W4, as a player can't convert).</li>
+      <li><b>Not yet</b>: a pack holds SPIR-V only (WGSL in it, as a player can't convert: done in <a href="#w33-built">W3.3</a>).</li>
     </ul>
   </div>
   <div class="box ok" id="w13-built"><b>As built: W1.3 (2026-12-23, merged) <a class="permalink" href="#w13-built" aria-label="Permalink to this section">#</a></b>
@@ -1537,8 +1548,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>A correction (W3.2)</b>: Outpost's project has VSync on, and the screen shows 180 frames a second, so its 179 fps on
         Vulkan was at the screen's limit. Measured again with <code>--no-vsync</code>, the same code made 171 fps (runs differ by a few
         percent), so the CPU was close behind. Later numbers are measured with that option.</li>
-      <li><b>Next</b>: the draw constants without a uniform buffer (WebGPU's immediates), and the CPU work both APIs share: models
-        submitted, part transforms (<a href="#w32-built">W3.2</a>).</li>
+      <li><b>Next</b>: the draw constants without a uniform buffer (WebGPU's immediates; ruled out in <a href="#w33-built">W3.3</a>),
+        and the CPU work both APIs share: models submitted, part transforms (<a href="#w32-built">W3.2</a>).</li>
     </ul>
   </div>
   <div class="box ok" id="w32-built"><b>As built: W3.2 (branch cleanup-cpu-speed) <a class="permalink" href="#w32-built" aria-label="Permalink to this section">#</a></b>
@@ -1566,11 +1577,71 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         Dawn.</li>
     </ul>
   </div>
+  <div class="box ok" id="w33-built"><b>As built: W3.3 (branch webgpu-w3.3-game-build) <a class="permalink" href="#w33-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>A Build setting, Graphics API</b> (<code>Build.GraphicsAPI</code> in the <code>.mproject</code>: <code>vulkan</code>, the
+        default, or <code>webgpu</code>; in the Build Game window). The finished game starts on it by itself. <code>--rhi vulkan</code>
+        still runs a WebGPU game on Vulkan. The other way round there is a message: a game made for Vulkan has no shaders for WebGPU.</li>
+      <li><b>The pack</b>: a WebGPU game's shaders have their WGSL behind the SPIR-V (<code>RHIShader::CookWGSL</code>), 95 of 103. The other
+        8 are the six ray tracing shaders and the two of the old 2D renderer. The build lists them.</li>
+      <li><b>The game's folder</b> gets <code>MoravaDawn.dll</code>, <code>dxcompiler.dll</code> and the licenses of Dawn and its
+        libraries: about 56 MB more than the same game for Vulkan. Building for Vulkan again removes them.</li>
+      <li><b>What Dawn runs on</b>: a finished game tries Direct3D 12 first, then Vulkan (<code>SetPreferDirect3D12</code>; the editor and
+        <code>--rhi webgpu</code> keep Vulkan first). Direct3D 12 is a part of Windows 10 and 11, and it needs less GPU time than Vulkan under Dawn:
+        <table>
+          <tr><th>The finished game</th><th>WebGPU on Direct3D 12</th><th>WebGPU on Vulkan</th><th>Vulkan</th></tr>
+          <tr><td>Outpost, Base</td><td>175 fps, GPU 2.8 ms</td><td>190 fps, 3.8 ms</td><td>306 fps, 2.7 ms</td></tr>
+          <tr><td>Racing, Circuit</td><td>443 fps, GPU 1.9 ms</td><td>327 fps, 2.7 ms</td><td>566 fps, 1.6 ms</td></tr>
+        </table>
+        (Medium, 2560 x 1369, <code>--no-vsync</code>, an RTX 3070 Ti, no ray tracing; not to be compared with W3.2's numbers, which are the
+        player's from the build folder.) So Vulkan stays the default; WebGPU is for the reach.</li>
+      <li><b>The pipeline cache</b> of a finished game is in the user's folder, beside its log, as the game's own folder may not be writable.</li>
+      <li><b>Shadows outside the map</b>: WebGPU's samplers have no border color, so the shaders add it (<code>SHADOW_LOOKUP</code> in
+        <code>FrameSet.glslh</code>, only compiled for WebGPU). No compared scene showed the difference before: the maps are fitted so that
+        such places are rare.</li>
+      <li><b>Immediates are ruled out</b> for the draw constants: Dawn's shader compiler allows 64 bytes at most
+        (<code>kMaxImmediateSize</code>), ours are up to 128. The uniform ring stays.</li>
+      <li><b>Riding along</b>: a click in the editor selects what is drawn, also a triangle's back side and a room of one mesh with the camera
+        in it; <code>--pick x,y</code> tests it unattended.</li>
+      <li><b>Checked</b>: both finished games against Vulkan by screenshots (at most 0.1 % of the pixels more than 32 of 255 apart), nine
+        scenes in the editor the same way, Dawn's validation on in the finished Outpost (no message), a first start with an empty cache, and
+        the messages for a missing <code>MoravaDawn.dll</code> and for <code>--rhi webgpu</code> with a Vulkan game.</li>
+      <li><b>Not checked</b>: a computer without a Vulkan driver, another maker's GPU, Windows on ARM.</li>
+    </ul>
+  </div>
   <div class="box warn" id="phase-w4"><b>W4 the browser (later, its own plan) <a class="permalink" href="#phase-w4" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li>The player built with Emscripten: not only rendering. Jolt, miniaudio (Web Audio), files (the pack over HTTP),
         input, and C# scripting (the engine linked into .NET 11's module) each need their own work.</li>
       <li>The feasibility study is done: <a href="#w0-built">W0's report</a>.</li>
+    </ul>
+  </div>
+
+  <h3 id="phase-g">G: one game, many devices (next)</h3>
+  <p>Agreed 2026-12-25, from the <a href="#goal-devices">main goal</a>. A game should find the best GPU of the computer it is on, and still run
+    where that GPU can do less.</p>
+  <div class="box note" id="phase-g1"><b>G1 choosing the GPU <a class="permalink" href="#phase-g1" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Today</b>: the Vulkan backend takes the first separate GPU, else the last one of the list, and only then checks what it
+        can do. An old card beside a capable integrated GPU means that the game refuses to start.</li>
+      <li><b>Describe</b> every GPU: name, kind, API version, memory, features, and what is missing for the engine. <b>Drop</b> those that
+        can't run it. <b>Rank</b> the rest, by a function of its own that is tested with made-up lists. The log gives the list
+        and the reasons.</li>
+      <li><b>The player's choice</b>: <code>--list-gpus</code>, <code>--gpu &lt;name or number&gt;</code> and a setting. The check runs in the
+        editor too.</li>
+      <li><b>No GPU for Vulkan</b>: a game that also has WGSL goes on with WebGPU on Direct3D 12.</li>
+    </ul>
+  </div>
+  <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One table</b> of everything the renderer uses, for each API: required, optional with its replacement, or never needed.</li>
+      <li><b>Pretending</b> to be a weaker GPU: each optional feature can be switched off by an option, as <code>--no-ray-tracing</code> does
+        today, and the comparison scenes run without it.</li>
+      <li><b>A Basic level of the renderer</b> for weak integrated GPUs and phones: few textures in a pass, one shadow map, a small number of
+        lights for each mesh. Older APIs would need the same.</li>
+      <li><b>After it</b>: Android (its <a href="../android/Android_Export_Plan.html">own plan</a>). GPUs that only have an older OpenGL or
+        DirectX 11 are decided once the Basic level exists, with the cost and the number of devices side by side. Consoles need
+        their makers' programs first.</li>
     </ul>
   </div>
 

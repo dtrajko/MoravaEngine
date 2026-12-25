@@ -18,8 +18,11 @@ extern "C" __declspec(dllimport) WGPUInstance MoravaDawnCreateInstance(int backe
 namespace RHI::WebGPU
 {
 	static std::string s_NativeAPI;
+	static bool s_PreferDirect3D12 = false;
 
 	void SetNativeAPI(const std::string& name) { s_NativeAPI = name; }
+
+	void SetPreferDirect3D12(bool prefer) { s_PreferDirect3D12 = prefer; }
 
 	Device* CreateDevice(const DeviceDesc& desc)
 	{
@@ -91,8 +94,12 @@ namespace RHI::WebGPU
 			}
 		}
 
-		// Vulkan first: the least overhead on Windows (plan, R0), and the same driver as the Vulkan backend's
+		// Vulkan first: the least overhead on Windows (plan, R0), and the same driver as the Vulkan backend's. A finished game
+		// tries Direct3D 12 first: it is a part of Windows, and for good Vulkan drivers there is the engine's own Vulkan backend
 		std::vector<wgpu::BackendType> backends;
+#if defined(_WIN32)
+		if (nativeAPI.empty() && s_PreferDirect3D12) backends.push_back(wgpu::BackendType::D3D12);
+#endif
 		if (nativeAPI == "vulkan" || nativeAPI.empty()) backends.push_back(wgpu::BackendType::Vulkan);
 		if (nativeAPI == "d3d12") backends.push_back(wgpu::BackendType::D3D12);
 		if (nativeAPI.empty()) backends.push_back(wgpu::BackendType::Undefined);

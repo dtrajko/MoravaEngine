@@ -44,6 +44,14 @@ layout (set = 0, binding = 4) uniform texture2D u_BRDFLUTTexture;
 // The sun's cascaded shadow map (Shadows.h): a layer per cascade, compared in the sampler (1 lit, 0 shadow)
 layout (set = 0, binding = 6) uniform texture2DArray u_ShadowMap;
 #define u_ShadowMap sampler2DArrayShadow(u_ShadowMap, s_ShadowCompare)
+// Outside a shadow map nothing is known, and a point there is lit: the sampler's white border. WebGPU has no border, its sampler
+// reads the map's edge there, so the shader says it: the lookup's result is at least this
+#ifdef RHI_WEBGPU
+float LitOutsideMap(vec2 uv) { return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ? 1.0 : 0.0; }
+#define SHADOW_LOOKUP(lookup, uv) max(lookup, LitOutsideMap(uv))
+#else
+#define SHADOW_LOOKUP(lookup, uv) (lookup)
+#endif
 layout (std140, set = 0, binding = 7) uniform Shadows
 {
 	mat4 u_CascadeViewProjection[4]; // offset 0: world -> shadow map clip space, per cascade

@@ -14,7 +14,8 @@ struct Ray
 {
     glm::vec3 Origin, Direction;
 
-    bool IntersectsTriangle(const glm::vec3& A, const glm::vec3& B, const glm::vec3& C, float& t)
+    // bothSides: also a triangle seen from its back
+    bool IntersectsTriangle(const glm::vec3& A, const glm::vec3& B, const glm::vec3& C, float& t, bool bothSides = false) const
     {
         glm::vec3 E1 = B - A;
         glm::vec3 E2 = C - A;
@@ -30,7 +31,8 @@ struct Ray
         // the previous absolute threshold (det >= 1e-6) rejected every triangle of models with small units,
         // e.g. Cerberus (N = 2 x triangle area)
         float scale = glm::length(Direction) * glm::length(N);
-        return (det > 0.0f && det >= 1e-6f * scale && t >= 0.0f && u >= 0.0f && v >= 0.0f && (u + v) <= 1.0f);
+        const float facing = bothSides ? glm::abs(det) : det;
+        return (facing > 0.0f && facing >= 1e-6f * scale && t >= 0.0f && u >= 0.0f && v >= 0.0f && (u + v) <= 1.0f);
     }
 
     bool IntersectsAABB(const AABB& aabb, float& t) const

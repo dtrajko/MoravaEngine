@@ -14,6 +14,9 @@ namespace RHI::WebGPU
 	// The graphics API Dawn runs on: "vulkan", "d3d12", or empty (Vulkan, else what there is). Before RHI::CreateDevice
 	void SetNativeAPI(const std::string& name);
 
+	// With no SetNativeAPI: Direct3D 12 is tried before Vulkan (a finished game on Windows)
+	void SetPreferDirect3D12(bool prefer);
+
 	Device* CreateDevice(const DeviceDesc& desc);
 
 	// The WebGPU errors since the device was made (each is logged)

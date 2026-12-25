@@ -15,7 +15,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 **Rendering**
 
 * Vulkan with hardware ray tracing: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
-* WebGPU, running on Vulkan or Direct3D 12 (in progress, Windows): the same renderer without ray tracing, through one graphics API layer
+* WebGPU, running on Vulkan or Direct3D 12 (Windows): the same renderer without ray tracing, through one graphics API layer
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail
@@ -32,7 +32,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 
 * Scene hierarchy, inspector, content browser, material library and editor, prefabs
 * Play, pause and step a game right in the viewport
-* Build Game: a finished game in its own folder, with its assets packed
+* Build Game: a finished game in its own folder, for Vulkan or WebGPU, with its assets packed
 * A debug overlay (F3) with CPU and GPU times, and debug views of the renderer's passes
 
 **Platforms**: Windows 10 and 11, and Linux (built with GCC and Clang, tested on Ubuntu in WSL2). On macOS the Vulkan version runs through MoltenVK: so far it is built and tested only automatically, on GitHub's Macs.
@@ -249,7 +249,7 @@ All settings:
 | `MORAVA_VULKAN` | `ON` / `OFF`, default `OFF` | Compile the Vulkan classes and scenes. |
 | `MORAVA_OPENGL` | `ON` / `OFF`, default `OFF` | Compile the OpenGL classes and scenes. |
 | `MORAVA_DIRECTX11` | `ON` / `OFF`, default `OFF` | Compile the DirectX 11 classes and scene (Windows only). |
-| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). In progress: `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-resources vulkan` the renderer's textures, buffers and materials, `--webgpu-window vulkan` draws the sky in a window. `MoravaEngine --rhi webgpu` runs the editor on it, and `MoravaPlayer --rhi webgpu` a project (after the editor ran so once); add `--webgpu-api d3d12` for Direct3D 12 under it. No ray tracing there. The first start compiles the pipelines and takes several seconds longer. |
+| `MORAVA_WEBGPU` | `ON` / `OFF`, default `OFF` | Compile the WebGPU backend beside Vulkan (64-bit Windows only; downloads Google's Dawn, 105 MB). `MoravaEngine --webgpu-test vulkan` checks it, `--webgpu-shaders vulkan` checks the shaders, `--webgpu-resources vulkan` the renderer's textures, buffers and materials, `--webgpu-window vulkan` draws the sky in a window. `MoravaEngine --rhi webgpu` runs the editor on it, and `MoravaPlayer --rhi webgpu` a project (after the editor ran so once); add `--webgpu-api d3d12` for Direct3D 12 under it. Build Game can then make a game that runs on WebGPU (its Graphics API setting). No ray tracing there. The first start compiles the pipelines and takes several seconds longer. |
 | `MORAVA_MONO` | `ON` / `OFF`, default `ON` on Windows | C# scripting through mono. |
 | `MORAVA_MSVC_STATIC_RUNTIME` | `ON` / `OFF`, default `ON` | Static (`/MT`) or DLL (`/MD`) MSVC runtime, for the engine and every library. |
 

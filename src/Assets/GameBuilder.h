@@ -14,7 +14,7 @@ struct Project;
  *   1. The game's C# scripts: dotnet publish, Release
  *   2. Its pack: PackBuilder, with the scenes the project's Build settings list
  *   3. The player template: the Release player with what it needs beside it (the private .NET, ScriptCore, the license notices;
- *      on macOS the Vulkan loader and MoltenVK), copied and named after the product. Another platform's template is CI's,
+ *      on macOS the Vulkan loader and MoltenVK; for a game on WebGPU MoravaDawn.dll and dxcompiler.dll), copied and named after the product. Another platform's template is CI's,
  *      downloaded into PlayerTemplates/<platform> beside the editor (Tools/Get-PlayerTemplates.ps1)
  *   4. Per platform: on Windows the product's icon and version information in the executable; on Linux a .tar.gz of the folder
  *      beside it; on macOS an app (Name.app) with its Info.plist and icon
@@ -35,6 +35,9 @@ namespace GameBuilder
 	// Whether this editor builds games for the platform (its own, and Linux from a template), and those it can now
 	bool CanBuildFor(const std::string& platform);
 	std::vector<std::string> GetPlatforms();
+
+	// Whether this editor can build a game on WebGPU (ProjectBuild::GraphicsAPI): it makes the shaders and has Dawn beside it
+	bool CanBuildForWebGPU();
 
 	// The .NET SDK's dotnet: on the PATH, in DOTNET_ROOT, else the one the engine was built with. Empty: none
 	std::string FindDotNet();

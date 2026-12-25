@@ -117,6 +117,9 @@ stake instead of a best time.</p>
   <li><b>What the system wants</b>: on Windows the icon and the version inside the program file, on macOS an app with its fixed inner folders, on Linux an archive.</li>
 </ol>
 <p>Our sample game takes about 5 seconds when nothing has changed, and has 131 MB. 77 of them are .NET. It is there because the scripts need it (chapter 32), and because one can't ask a friend to install a .NET runtime of the right version first. Microsoft calls this way <i>self-contained</i>, and names its price: the folder is larger, and a corrected .NET reaches the user only with a new version of the game.</p>
+<p>A setting decides the graphics API. A game for Vulkan is the fastest one and can use ray tracing, but the computer needs a good Vulkan driver. A game for WebGPU brings the library Dawn along, which can also
+draw with Direct3D 12, a part of Windows 10 and 11. Its price is about 56 MB more, no ray tracing, and more work for the CPU: Outpost made 306 frames per second with Vulkan and 175 with WebGPU
+on Direct3D 12, on the same computer.</p>
 <p>One detail shows how little sometimes separates two programs. Our player opens a text window on Windows, a console, where developers and tests read the log. A game shouldn't. Whether Windows opens one is written in a single number in the program file, so the copy gets another number there:</p>
 <pre data-source="src/Assets/GameBuilder.cpp">const uint16_t subsystem = IMAGE_SUBSYSTEM_WINDOWS_GUI;
 file.seekp(peOffset + sizeof(uint32_t) + sizeof(IMAGE_FILE_HEADER) + offsetof(IMAGE_OPTIONAL_HEADER64, Subsystem));

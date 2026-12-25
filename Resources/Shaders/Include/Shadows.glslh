@@ -34,7 +34,7 @@ vec3 GlassLightSun(vec2 uv, int layer, float depth, vec2 filterStep)
 		for (int x = -1; x <= 1; x++)
 		{
 			vec2 p = uv + vec2(x, y) * stepSize;
-			float inFront = texture(u_ShadowGlassDepth, vec4(p, float(layer), depth));
+			float inFront = SHADOW_LOOKUP(texture(u_ShadowGlassDepth, vec4(p, float(layer), depth)), p);
 			light += mix(texture(u_ShadowTransmittance, vec3(p, float(layer))).rgb, vec3(1.0), inFront);
 		}
 	}
@@ -56,7 +56,7 @@ vec3 GlassLightSpot(vec2 uv, int layer, float depth, vec2 filterStep)
 		for (int x = -1; x <= 1; x++)
 		{
 			vec2 p = uv + vec2(x, y) * stepSize;
-			float inFront = texture(u_SpotGlassDepth, vec4(p, float(layer), depth));
+			float inFront = SHADOW_LOOKUP(texture(u_SpotGlassDepth, vec4(p, float(layer), depth)), p);
 			light += mix(texture(u_SpotTransmittance, vec3(p, float(layer))).rgb, vec3(1.0), inFront);
 		}
 	}
@@ -110,7 +110,8 @@ vec3 SampleShadowCascade(int cascade, vec3 worldPosition, vec3 geometryNormal)
 	{
 		for (int x = -2; x <= 2; x++)
 		{
-			lit += texture(u_ShadowMap, vec4(uv + vec2(x, y) * pcfStep, float(cascade), shadowCoord.z));
+			vec2 p = uv + vec2(x, y) * pcfStep;
+			lit += SHADOW_LOOKUP(texture(u_ShadowMap, vec4(p, float(cascade), shadowCoord.z)), p);
 		}
 	}
 	lit /= 25.0;

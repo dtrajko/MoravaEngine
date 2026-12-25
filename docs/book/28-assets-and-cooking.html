@@ -240,9 +240,10 @@ part of it. How a pack becomes a finished game is in chapter 37.</p>
   <tr><th>Unreal</th><td>imports into its own asset format</td><td>"cooked" for each target platform</td></tr>
 </table></div>
 <p>The last row shows what our engine doesn't have. A cooked file is made for a GPU and an API. The BC formats we use are those of desktop GPUs; phones mostly
-read others (chapter 43). An engine for many platforms cooks each asset once per target. Ours has one target, and
+read others (chapter 43). An engine for many platforms cooks each asset once per target. Ours has one target for its textures, the desktop, and
 an escape: on a GPU without BC formats the player decompresses the maps on the CPU and makes the mips again, slower and with more memory.
-WebGPU isn't a complete target yet: a pack holds shaders for Vulkan only, so a packed game can't run on WebGPU today.</p>
+The shaders have two targets. A game built for Vulkan has only SPIR-V in its pack. A game built for WebGPU has both forms of each shader, SPIR-V and WGSL, because the player can't translate one into the other:
+the translator is a part of the editor. Shaders that WebGPU can't run, such as those for ray tracing, are in the pack without WGSL, and the build lists them.</p>
 </section>
 
 <section>
