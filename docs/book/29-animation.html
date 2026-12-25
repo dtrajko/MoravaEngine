@@ -164,7 +164,7 @@ if (node.Bone &gt;= 0)
 {
 	boneTransforms[node.Bone] = m_InverseRoot * world[i] * m_BoneOffsets[node.Bone];
 }</pre>
-<p>The second line is why the hand moves when only the shoulder turns: the hand's matrix contains the forearm's, which contains the upper arm's. The fifth line is the product from above.
+<p>The second line is why the hand moves when only the shoulder turns: the hand's matrix contains the forearm's, which contains the upper arm's. The fifth line makes the bone matrix: where the bone is now, times its inverse bind matrix.
 <code>m_BoneOffsets</code> are the inverse bind matrices; assimp, the library that reads the files, calls them offset matrices.</p>
 <p>There is a third factor. The root node of a file often has a transform of its own, for example a turn, because the program that wrote it uses another direction for "up". Our
 renderer draws an animated mesh with the root's transform included, and the inverse root in the bone matrix cancels it. If you compare our code with a tutorial

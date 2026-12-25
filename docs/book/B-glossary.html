@@ -12,7 +12,7 @@
 <h1>Glossary</h1>
 <p class="lede">The book's technical words in one or two sentences each, with the chapter that explains them.</p>
 <p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
-  (December 25, 2026). 160 terms.</p>
+  (December 25, 2026). 167 terms.</p>
 <p><a href="#1">1</a> <a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a> <a href="#d">D</a> <a href="#e">E</a> <a href="#f">F</a> <a href="#g">G</a> <a href="#h">H</a> <a href="#i">I</a> <a href="#k">K</a> <a href="#l">L</a> <a href="#m">M</a> <a href="#n">N</a> <a href="#o">O</a> <a href="#p">P</a> <a href="#q">Q</a> <a href="#r">R</a> <a href="#s">S</a> <a href="#t">T</a> <a href="#u">U</a> <a href="#v">V</a> <a href="#w">W</a> <a href="#z">Z</a></p>
 
 <section>
@@ -35,7 +35,9 @@
   <li><b>antialiasing</b>: Everything that smooths the jagged edges which arise because a picture consists of pixels. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
   <li><b>asset</b>: A file a game needs that isn't code: a model, an image, a sound, a scene. <a href="28-assets-and-cooking.html#problem">Chapter 28</a></li>
   <li><b>asset ID</b>: A number that belongs to an asset for good, also after its file has been renamed or moved. <a href="28-assets-and-cooking.html#idea">Chapter 28</a></li>
+  <li><b>async compute</b>: Compute work in a queue of its own, at the same time as the drawing. <a href="10-synchronization.html#queues">Chapter 10</a></li>
   <li><b>atlas</b>: One large texture with many small pictures in it, for example all letters of a font. <a href="35-game-ui-and-text.html#idea-text">Chapter 35</a></li>
+  <li><b>atomic operation</b>: Reading, changing and writing a value in one step that no other thread can interrupt. <a href="10-synchronization.html#in-shader">Chapter 10</a></li>
   <li><b>audio thread</b>: The thread that computes the sound just before the device needs it, independent of the frame rate. <a href="34-audio.html#idea">Chapter 34</a></li>
 </ul>
 <h3 id="b">B</h3>
@@ -54,6 +56,7 @@
   <li><b>BLAS, TLAS</b>: The two floors of an acceleration structure: a <i>bottom-level</i> one holds the triangles of a mesh, the <i>top-level</i> one says where in the scene the meshes are. <a href="25-ray-tracing.html#idea">Chapter 25</a></li>
   <li><b>bloom</b>: The glow around very bright spots in the picture. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
   <li><b>bone</b>: One node of a character's skeleton. The vertices near it follow its movement. <a href="29-animation.html#idea">Chapter 29</a></li>
+  <li><b>bottleneck</b>: The slowest part, which alone decides how fast the whole is. Work saved anywhere else changes nothing. <a href="41-measuring-and-optimizing.html#limit">Chapter 41</a></li>
   <li><b>bounding box</b>: A box around an object, tested before the object itself because that is much quicker. See AABB. <a href="14-from-click-to-object.html#box">Chapter 14</a></li>
   <li><b>broad phase, narrow phase</b>: The two steps of finding collisions: first the pairs whose boxes touch, then the exact test of only these pairs. <a href="30-physics.html#idea">Chapter 30</a></li>
   <li><b>buffer</b>: A piece of memory the GPU can use, without a form of its own: vertices, matrices, lights, anything. <a href="01-two-processors.html#where">Chapter 1</a></li>
@@ -77,6 +80,7 @@
 </ul>
 <h3 id="d">D</h3>
 <ul>
+  <li><b>deadlock</b>: Two sides wait for each other, so neither can ever go on. <a href="10-synchronization.html#wrong">Chapter 10</a></li>
   <li><b>dead zone</b>: The small range around a stick's middle that counts as "not moved". <a href="33-input.html#stick">Chapter 33</a></li>
   <li><b>decal</b>: An image laid over a surface that is already there: a bullet hole, a skid mark. <a href="20-glass-water-decals-trails.html#problem">Chapter 20</a></li>
   <li><b>depth bias</b>: The small distance added in a shadow test so that a surface doesn't throw a shadow on itself. <a href="19-lights-and-shadows.html#wrong">Chapter 19</a></li>
@@ -114,6 +118,7 @@
 <h3 id="h">H</h3>
 <ul>
   <li><b>hash</b>: A number computed from data. If the data changes, the hash almost certainly changes too, so two hashes are enough to notice it. <a href="27-scenes-entities-prefabs.html#hashes">Chapter 27</a></li>
+  <li><b>hazard</b>: Two pieces of work use the same memory, at least one writes, and the wrong order gives a wrong result. <a href="10-synchronization.html#hazards">Chapter 10</a></li>
   <li><b>height field</b>: A terrain stored as one height for each point of a grid. <a href="21-terrain-and-foliage.html#idea">Chapter 21</a></li>
   <li><b>hot reload</b>: Replacing the scripts by a newer version while the program keeps running. <a href="32-csharp-scripts.html#reload">Chapter 32</a></li>
   <li><b>HUD</b>: <i>Head-up display</i>: what lies over the picture of the game, such as health, ammunition and the crosshair. <a href="35-game-ui-and-text.html#problem">Chapter 35</a></li>
@@ -170,6 +175,7 @@
   <li><b>prefab</b>: A small piece of a scene in a file of its own, of which copies are placed. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
   <li><b>present mode</b>: How a finished picture reaches the screen: at the next refresh, or at once. <a href="02-one-frame.html#present">Chapter 2</a></li>
   <li><b>probe</b>: A point in the scene at which the light from all directions is stored; surfaces near it use it as their indirect light. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
+  <li><b>proof of work</b>: A puzzle that can only be solved by trying many numbers. Its solution shows that somebody has done the work. <a href="22-compute-and-particles.html#not-only-games">Chapter 22</a></li>
 </ul>
 <h3 id="q">Q</h3>
 <ul>
@@ -216,6 +222,7 @@
   <li><b>tangent</b>: The direction on a surface in which the texture's first coordinate grows. <a href="16-normal-mapping.html#overlay">Chapter 16</a></li>
   <li><b>TBN matrix</b>: The matrix made of tangent, bitangent and normal. It turns a direction from a normal map into the world. <a href="16-normal-mapping.html#idea">Chapter 16</a></li>
   <li><b>tearing</b>: A cut across the picture: the upper part shows one frame, the lower part another. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
+  <li><b>tensor</b>: A grid of numbers with any number of dimensions. A vector has one, a matrix two. <a href="22-compute-and-particles.html#not-only-games">Chapter 22</a></li>
   <li><b>texel</b>: One element of a texture, as a pixel is one of the screen. <a href="07-textures-and-samplers.html#idea">Chapter 7</a></li>
   <li><b>throughput</b>: How much gets done in a given time. <a href="01-two-processors.html#latency-throughput">Chapter 1</a></li>
   <li><b>timestamp</b>: The time the GPU notes when it comes to a certain command. <a href="11-reading-back.html#timers">Chapter 11</a></li>

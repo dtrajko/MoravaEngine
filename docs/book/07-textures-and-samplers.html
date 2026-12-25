@@ -74,6 +74,8 @@ covers a long wall. A <b>clamping</b> sampler takes the nearest edge texel. A <b
 instead of a texel.</p>
 
 <h3 id="level">Step 2: which size of the image</h3>
+<p>To find a street, you take the map of the city. To see where the country lies, you take the map of the world. You could also spread out ten thousand city maps and step back until you see the country, but
+somebody has already drawn the small map for you. Textures bring their small maps along too.</p>
 <p>A texture usually carries smaller copies of itself: half as wide and high, then a quarter, down to a single texel. They are
 its <b>mip levels</b>, together the <b>mip chain</b>. Our image has 12: 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1.</p>
 <p>The GPU knows how far u and v move from one screen pixel to the next. If that is 8 texels of level 0, it

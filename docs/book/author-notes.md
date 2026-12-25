@@ -257,6 +257,60 @@ raised slowly out of the floor.)
 
 (The four pictures belong to the film's makers, so the book describes them and doesn't print them.)
 
+### Why there is a GPU at all (chapter 1)
+
+*December 25, 2026*
+
+> We should add a short explanation: the CPU can't process the data alone, because it isn't made for that. That's why we need the GPU, to split
+> the work and distribute it to parallel pipelines.
+
+(In chapter 1 as a paragraph of its own; the author confirmed the text.)
+
+### What else a GPU is good for (chapter 22)
+
+*December 25, 2026*
+
+> I would like to mention in the book how versatile the GPU is, and how it can be used for many, many other things besides games and computer
+> graphics. It's great for math and physics, because it contains tensors and can run calculations with matrices and vectors. So it's great
+> for running LLM operations, and the Transformer architecture depends heavily on the parallel processing of GPUs. It's also great for
+> running proof-of-work algorithms, so GPUs were used for years for crypto mining (Ethereum) and so on.
+
+(In chapter 22 as "Not only games"; the author confirmed the text. A tensor is the data; the units that calculate with it are the tensor cores.)
+
+### Synchronization (chapter 10)
+
+*December 25, 2026*
+
+> I would like us to explain in the book everything related to synchronization between the CPU and the GPU, and inside the GPU: things such as
+> fences, semaphores, syncing frames and so on, all those things made available to programmers in modern graphics APIs such as DX12 and
+> Vulkan. There should be diagrams and good examples that help people understand how those concepts work.
+>
+> I find that aspect of graphics programming the most complicated and the hardest to understand. If we manage to explain those concepts well and
+> make them approachable to beginners, that would be a great win for the book.
+>
+> The existing diagrams are already very good and useful.
+
+### Examples from the real world (the whole book)
+
+*December 25, 2026*
+
+On chapter 1: "A sports car brings one person to the next town in 30 minutes. A bus needs 60 and brings 50 people. The car has half the latency,
+the bus 25 times the throughput."
+
+> I love it. That's how complex concepts should be explained to beginners: with good examples from the real world. We need as many
+> explanations like this one as possible.
+
+> I definitely need to read all the material first, and try to learn all the concepts in it, before I can give more useful comments.
+
+### A printed copy (the whole book)
+
+*December 25, 2026*
+
+On the link "further down" in chapter 1:
+
+> Unfortunately, if we decide to publish a printed copy, we can't use those links, and we would need a different method for referencing
+> remote paragraphs in chapters.
+
 ## 2. What the book should be
 
 ### The idea
@@ -400,6 +454,8 @@ raised slowly out of the floor.)
 | 2026-12-25 | Chapter 1: "Two processors: the CPU, the GPU and the memory in between them". |
 | 2026-12-25 | The book tells the story of real-time rendering for games versus offline rendering in the film studios. |
 | 2026-12-25 | The fun facts found on the way (the cube of photographs, RenderMan, the stickers on the floor) belong in the book. |
+| 2026-12-25 | Every hard concept is explained with an example from the real world first, as many as possible. The model is the sports car and the bus of chapter 1. |
+| 2026-12-25 | The book must also work as a printed copy: no reference may depend on a link. |
 | 2026-12-25 | The author's comments are kept in this file, in proper English, under Git. |
 
 ## 4. Proposed texts, not confirmed
@@ -502,6 +558,9 @@ Asked by Claude. The author will answer when there is time: the answers can't be
 - How the film studios' techniques came into games (chapters 17 and 18): Disney's material model of 2012 and what game engines made of it, and
   light from photographed surroundings (IBL, Paul Debevec, 1998). Other well-known studios: Weta Digital, Digital Domain,
   Sony Pictures Imageworks.
+
+- For a printed copy, proposed by Claude: numbers for sections and figures ("section 1.2.5", "Figure 1.1"), written by a script and checked by
+  `check_book.py`; the exercises' answers at the end of the book; labels wherever a figure is explained by its colors.
 
 ### To check before it is printed
 

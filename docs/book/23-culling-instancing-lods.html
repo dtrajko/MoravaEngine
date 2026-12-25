@@ -31,6 +31,9 @@ to draw the base is to go through everything in the scene and draw it. That is a
 
 <section>
 <h2 id="idea">The idea</h2>
+<p>A film set works with the same three savings. Behind the front of the saloon there is no house, because the camera never looks there. For the hundred identical chairs there is one drawing and a list of where
+they stand. And the soldiers on the far hill have no buttons on their coats, because nobody can see buttons from here. In a renderer the three are called culling, instancing and levels of detail.
+One thing is harder than on the set: the player holds the camera, so the choice is made again in every frame.</p>
 <p><b>Culling</b> means leaving out what can't be seen, before the GPU hears of it. The part of the world the camera sees is a pyramid with its top
 cut off, called the <b>view frustum</b>. It has six sides: left, right, top, bottom, near and far. What lies completely outside doesn't have to be drawn.</p>
 <p><b>Levels of detail</b> (LODs) are simpler copies of a model. The farther away it stands, the simpler the copy that is drawn.</p>

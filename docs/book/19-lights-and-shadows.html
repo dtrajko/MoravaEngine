@@ -29,6 +29,8 @@ million pixels. Asking every pixel about every lamp makes 290 million questions 
 <section>
 <h2 id="idea">The idea</h2>
 <h3 id="idea-shadow">Shadows: look from the lamp</h3>
+<p>Play hide-and-seek with a street lamp. Climb up to the lamp and look around. Everything you can see from there is lit. Whatever is hidden from you, behind a car or a tree, lies in the shadow.
+To know where the shadows are, one only has to look once from the right place.</p>
 <p>A point is lit if the lamp can "see" it. So draw the scene once from the lamp's position and keep only the depth: for each direction, how far
 the light gets before it hits something. This picture is a <b>shadow map</b>. Later, when a pixel is shaded, compute how far its point is from
 the lamp and compare. If the map holds a smaller distance in that direction, something nearer took the light.</p>

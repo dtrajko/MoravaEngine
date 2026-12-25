@@ -257,6 +257,8 @@ color belongs into it:</p>
 diagonal, and reads the covered area for this shape from a small texture that was computed in advance. The result is sharper than FXAA's. The engine uses the authors' own shader code and textures; only the passes around them are ours.</p>
 
 <h3 id="taa">TAA: the frames before</h3>
+<p>Take ten photos of a quiet street from the same place, without a tripod, so that each is moved by a hair. Lay them over each other and average them. The houses become sharper and cleaner than in any single photo. But the man who
+walked through is there ten times, each time as a pale ghost. That is this method's strength and its weakness, and most of its code is there for the man.</p>
 <p>FXAA and SMAA can't invent what isn't in the picture. A rail thinner than a pixel is hit by some pixel centers and missed by others, and no guess brings back the missing pieces. More samples would. <b>Temporal antialiasing</b> gets them
 from time: it takes one sample per pixel in each frame, always at another place, and averages the frames.</p>
 <p><b>The jitter.</b> Each frame the camera's whole picture is moved by less than a pixel. The offsets come from a <i>Halton sequence</i>, numbers that fill the pixel evenly without a visible pattern. After 8 frames they repeat:</p>

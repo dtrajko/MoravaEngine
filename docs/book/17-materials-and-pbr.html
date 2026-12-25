@@ -68,6 +68,9 @@ enough to be a material property of its own. The usual set, the <i>metallic-roug
 the surface doesn't send back more than it got.</p>
 
 <h3 id="microfacets">A rough surface is many small mirrors</h3>
+<p>Look at a lake in the evening. When the air is still, the lamps on the other shore are bright points in the water, as in a mirror. When the wind comes, each point becomes a long, broken strip of
+light. The water is still water, and the light is as strong as before. Only the surface has changed: now it is thousands of little waves, and each of them mirrors in a direction of its own.
+Roughness is that wind, only with waves too small to see.</p>
 <p>The specular part imagines the surface as made of tiny flat mirrors, <i>microfacets</i>, too small to see. Smooth: nearly all of them
 face the same way. Rough: they face all sorts of ways. A facet mirrors light from L to V only if it faces exactly halfway between them, in the direction
 H = normalize(L + V), the <i>half vector</i>. So the question "how bright is the highlight here?" becomes three smaller ones:</p>
@@ -166,7 +169,7 @@ vec3 diffuseBRDF = kd * m_Params.Albedo;
 vec3 specularBRDF = (F * D * G) / max(Epsilon, 4.0 * cosLi * m_Params.NdotV);
 
 return (diffuseBRDF + specularBRDF) * radiance * cosLi;</pre>
-<p><code>kd</code> keeps the promise from above: only what wasn't reflected (<code>1 − F</code>) can scatter, and in a metal nothing does.
+<p><code>kd</code> keeps the promise of every PBR BRDF: only what wasn't reflected (<code>1 − F</code>) can scatter, and in a metal nothing does.
 <code>radiance</code> is the light arriving, with distance and shadow already applied (chapter 19), and <code>cosLi</code> is
 dot(N, L).</p>
 <p>A worked example: light and viewer both straight in front of the surface, radiance 1, roughness 0.5, albedo 0.8. All cosines

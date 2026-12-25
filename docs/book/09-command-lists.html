@@ -228,7 +228,7 @@ submitInfo.pCommandBuffers = held.CommandBuffers.data();
 // No CPU waiting: the GPU runs it after the work submitted before it; what it used is freed once it is done
 const VkResult result = vkQueueSubmit(m_Queue, 1, &amp;submitInfo, VK_NULL_HANDLE);</pre>
 <p>Every submission gets a number: 1, 2, 3 and so on. When the GPU has finished one, it writes the number down where the CPU can see
-it (with a <i>timeline semaphore</i>, chapter 10). That answers the question from above. If the list with number 812 mentioned a texture,
+it (with a <i>timeline semaphore</i>, chapter 10). This number tells when a resource may be freed. If the list with number 812 mentioned a texture,
 and the GPU reports 812 or more, the texture isn't needed for that list any more.</p>
 <p>The engine looks at this counter whenever it submits something, and once at the start of each frame. It doesn't stand and wait
 for it, with one exception: if more than 256 MB of upload memory is still in use, it waits for the oldest submission.</p>

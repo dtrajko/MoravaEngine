@@ -19,12 +19,14 @@
 <p>A picture on a 2560 × 1440 screen has 3,686,400 pixels. At 120 frames per second, a new picture is due every 8.3 milliseconds
 (ms, thousandths of a second). For each pixel somebody has to find out which object is visible there, look up what it is made
 of, and add up the light that reaches it.</p>
-<p>Try it with the processor your C++ code runs on, the <b>CPU</b> (<i>central processing unit</i>). Take one core at 5 GHz, that is,
-5 billion clock cycles per second. In 8.3 ms it has about 42 million cycles. Divided by the pixels, that leaves 11 cycles for
+<p>The processor your C++ code runs on, the <b>CPU</b> (<i>central processing unit</i>), can't do this work alone, because it isn't made
+for it. It has a few fast cores, each good at long, complicated tasks, one step after another. The pixels are the opposite: millions of small
+tasks, all alike and almost independent of each other. Such work should be split up and handed out to thousands of simple units that work in
+parallel. That is what the <b>GPU</b> (<i>graphics processing unit</i>) is made for.</p>
+<p>The numbers show it. Take one CPU core at 5 GHz, that is, 5 billion clock cycles per second. In 8.3 ms it has about 42 million cycles. Divided by the pixels, that leaves 11 cycles for
 each. One read from main memory alone can take hundreds. Sixteen cores give 180 cycles per pixel, and nothing is left for the
 game itself.</p>
-<p>So computers have a second processor for this work, the <b>GPU</b> (<i>graphics processing unit</i>). It solves the problem of the
-pixels and brings two new ones: it usually has its own memory, so data must travel to it, and it works on its own time, so the
+<p>So the pixels go to the GPU. It solves their problem and brings two new ones: it usually has its own memory, so data must travel to it, and it works on its own time, so the
 CPU can't simply call it like a function. This chapter is about those two facts. The rest of the book builds on them.</p>
 </section>
 
@@ -56,7 +58,7 @@ CPU can't simply call it like a function. This chapter is about those two facts.
 </div>
 <figcaption>A desktop computer with a graphics card. The numbers are for a GeForce RTX 3070 Ti, the card most of this book's
 measurements were made on. The road between the processors is about 19 times narrower than the GPU's road to its own memory. This is how
-the parts are wired; <a href="#in-between">further down</a> is the path the data takes.</figcaption>
+the parts are wired. The path the data takes is in this chapter's section <a href="#in-between">The memory in between</a>.</figcaption>
 </figure>
 
 <h3 id="latency-throughput">Latency and throughput</h3>
@@ -69,7 +71,8 @@ puts it like this: a CPU runs a few tens of threads in parallel, a GPU thousands
 return for a much greater total.</p>
 <p>The RTX 3070 Ti has 6,144 cores at up to 1.77 GHz. If each finished one multiply-and-add in every cycle, that would be 10.9
 trillion per second, or about 24,600 for every pixel of every frame of our 120. No real shader reaches that, but compare it
-with the 11 cycles above. That is why the pixels belong to the GPU.</p>
+with the 11 cycles above. That is why the pixels belong to the GPU. Other work of this kind belongs there too, from weather forecasts to language
+models: see <a href="22-compute-and-particles.html#not-only-games">Not only games</a> in chapter 22.</p>
 
 <h3 id="waiting">How a GPU hides its waiting</h3>
 <p>Memory is slow for both. One published test from 2021 measured 63 nanoseconds (ns, billionths of a second) for a trip to main
@@ -240,7 +243,7 @@ command:</p>
 <p>Shaders for vertices and pixels work the same way: you write the program for one, and the GPU runs it for thousands at a time.</p>
 
 <h3 id="submit">Handing the work over</h3>
-<p>At the end of a frame the engine submits its command list. The five steps from above are behind this one call. The comment above it says what matters:</p>
+<p>At the end of a frame the engine submits its command list. The five steps of "The memory in between" are behind this one call. The comment above it says what matters:</p>
 <pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">// No CPU waiting: the GPU runs it after the work submitted before it; what it used is freed once it is done
 const VkResult result = vkQueueSubmit(m_Queue, 1, &amp;submitInfo, VK_NULL_HANDLE);</pre>
 <p>Each submission gets a number: 1, 2, 3 and so on. The GPU reports the last number it has finished, and the CPU can look at that
@@ -276,7 +279,7 @@ are not tested here.</p>
 <p>Vulkan describes memory by properties, and one kind of memory can have several. On a computer with unified memory the same memory is
 both <code>DEVICE_LOCAL</code> and <code>HOST_VISIBLE</code>. A desktop graphics card can also let the CPU write directly into its video
 memory, through a window that is 256 MB large by default. A computer with <i>Resizable BAR</i> switched on opens more of it.</p>
-<p>WebGPU is stricter. A buffer the CPU can write to can only be the source of a copy, so the two steps from above are the only way to
+<p>WebGPU is stricter. A buffer the CPU can write to can only be the source of a copy, so the detour by a helper buffer is the only way to
 do it by hand. In return it works the same on a phone and on a desktop.</p>
 </section>
 

@@ -24,6 +24,8 @@ when it only grazes the surface.</p>
 between the bricks look painted on. Real joints catch the light because their edges face another way. Modeling them would take
 thousands of triangles. But the light only reacts to the normal, so it is enough to change the normal, pixel by pixel, and leave the
 triangles flat. An image that holds a normal in each pixel is a <i>normal map</i>.</p>
+<p>Theaters know this trick. The stone wall on the stage is a flat canvas with painted shadows, and from the tenth row it looks like stone. The painter had to decide once where the light comes from. A normal map is better:
+it stores which way each spot faces and not how bright it is, so the "painted" shadows move when the lamp moves. One weakness remains the same. Seen from the side, both are flat.</p>
 <p>That raises a question: in which directions are the image's numbers measured? The same brick image is used on a wall facing east, on
 one facing north, on the floor and on a turning door. "Tilted 37 degrees to the right" means another direction in the world each
 time.</p>
