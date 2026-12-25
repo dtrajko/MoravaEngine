@@ -120,7 +120,7 @@ places and the settings it computes one number, a <b>hash</b>, and saves it with
 now, and says "Out of date" when they differ.</p>
 
 <h3 id="find">Asking for a path</h3>
-<p>The two steps from above are two calls to Detour. First the chain of polygons, then the string:</p>
+<p>Asking for a path takes two calls to Detour. First the chain of polygons, then the string:</p>
 <pre data-source="src/Navigation/NavMesh.cpp">const dtStatus status = m_Query-&gt;findPath(startPolygon, endPolygon, &amp;start.x, &amp;end.x, m_Filter, path.data(), &amp;pathCount, MaxPathPolygons);
 ...
 const bool reached = path[pathCount - 1] == endPolygon;

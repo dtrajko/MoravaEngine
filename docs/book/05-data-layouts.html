@@ -32,6 +32,8 @@ struct Lamp                  struct Lamp
 <code>Position</code> at byte 12, right after the three floats of <code>Color</code>. In a storage buffer with the usual rules, the shader
 looks for it at byte 16. It skips the 2 and reads (5, 1, 10): a lamp in another place. Its <code>Range</code> comes from
 <code>Fade[0]</code>. The program compiles, runs and reports nothing.</p>
+<p>It is like a paper form with one small box for each letter. You write name and street without a gap, but the clerk expects the street to start in box 17. Every letter you wrote is
+correct, and the clerk still reads a street that doesn't exist. Neither of you notices anything until the letter comes back.</p>
 </section>
 
 <section>

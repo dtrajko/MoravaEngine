@@ -261,6 +261,24 @@ particle there has died too, and doesn't wait half alive for the next burst.</p>
 <p>Particles are only one use. The light grid (chapters 6 and 19), ambient occlusion and the light probes (24), reflections
 and the path tracer (25) are compute shaders too. Skinned characters are moved by one before rays can hit them. A full-screen effect
 can be written as a compute shader or as a triangle that covers the screen; in chapter 26 the second way is used.</p>
+
+<h3 id="not-only-games">Not only games</h3>
+<p>Nothing in a compute shader says that its numbers have to become a picture. Any work that can be cut into many small, similar and mostly
+independent pieces suits a GPU, and much of mathematics and physics looks like that. Switzerland's weather service computes its forecasts on GPUs, and
+GROMACS, a program that simulates how molecules move, uses them for the forces between the atoms. A GPU made for games is a calculator for
+vectors and matrices, and those are the language of all of them.</p>
+<p><b>Artificial intelligence.</b> A neural network is, for the most part, a long chain of matrix multiplications. In 2012 one of the networks that
+started today's wave was trained in five to six days on two GeForce GTX 580 cards, which had been made for games. In 2017 the
+<i>Transformer</i> was published, the design behind today's large language models (LLMs). One of its aims was to do more of the work in parallel: older
+networks read a text word by word, a Transformer works on all the words it is given at once. Its first version learned to translate in twelve
+hours, on eight GPUs. Since then GPUs have had units of their own for this: NVIDIA's <i>tensor cores</i>, which multiply small matrices.
+(A <b>tensor</b> is a grid of numbers with any number of dimensions: a vector has one, a matrix two.) Games use them too, to compute a large
+picture from a small one (DLSS).</p>
+<p><b>Mining.</b> A <b>proof of work</b> is a puzzle with only one way to solve it: try number after number until one fits. No try depends on another, so a
+GPU can make a great many at once. For years Ethereum was mined on graphics cards. Its puzzle also needed a lot of fast memory, which a
+graphics card has. It ended on September 15, 2022, when Ethereum gave up proof of work and, by its own account, used 99.95% less energy.</p>
+<p><b>What doesn't suit it.</b> Work in which every step needs the result of the one before. That is why a CPU still runs our game's scripts, and its physics
+too: Jolt (chapter 30) runs on the CPU.</p>
 </section>
 
 <section>
@@ -342,6 +360,12 @@ for it, and an assert stopped the program at startup, but only in a Debug build.
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_uav_barrier">D3D12_RESOURCE_UAV_BARRIER</a> (Microsoft): when two dispatches need one, and when they don't.</li>
   <li><a href="https://developer.apple.com/documentation/metal/mtlcomputecommandencoder/dispatchthreadgroups(_:threadsperthreadgroup:)">dispatchThreadgroups(_:threadsPerThreadgroup:)</a> (Apple): Metal.</li>
   <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>dispatchWorkgroups</code>, <code>maxComputeInvocationsPerWorkgroup</code>.</li>
+  <li><a href="https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf">ImageNet Classification with Deep Convolutional Neural Networks</a> (Krizhevsky, Sutskever, Hinton, 2012): the network trained on two GTX 580.</li>
+  <li><a href="https://arxiv.org/html/1706.03762v7">Attention Is All You Need</a> (Vaswani and others, 2017): the Transformer.</li>
+  <li><a href="https://www.nvidia.com/content/PDF/nvidia-ampere-ga-102-gpu-architecture-whitepaper-v2.1.pdf">NVIDIA Ampere GA102 GPU Architecture</a> (NVIDIA): tensor cores and DLSS.</li>
+  <li><a href="https://ethereum.org/roadmap/merge/">The Merge</a> and <a href="https://ethereum.org/developers/docs/consensus-mechanisms/pow/mining/mining-algorithms/ethash/">Ethash</a> (ethereum.org): the end of mining, and its puzzle.</li>
+  <li><a href="https://gmd.copernicus.org/articles/19/755/2026/">Operational numerical weather prediction with ICON on GPUs</a> (<i>Geoscientific Model Development</i>, 2026): the Swiss forecasts.</li>
+  <li><a href="https://arxiv.org/pdf/2006.09167">Heterogeneous Parallelization and Acceleration of Molecular Dynamics Simulations in GROMACS</a> (Páll and others, 2020).</li>
 </ul>
 <p class="meta">Opened and checked on December 25, 2026.</p>
 </section>

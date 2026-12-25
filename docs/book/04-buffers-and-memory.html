@@ -97,6 +97,9 @@ byte to the last is fine. Reading it back can be very slow, because every read g
 the bus. The rule is: write it in order, never read it. If you need the values again, keep your own copy.</p>
 
 <h3 id="staging">Staging: the detour that pays off</h3>
+<p>A new sofa is delivered. The truck can't drive into the living room, so the driver unloads at the front door, a place both you and the driver can reach. From there it is carried inside.
+That is twice the work, but it is done once, and then you have the sofa where you need it every day. Nobody would leave it at the door and walk out each time to sit down.
+The door is the staging buffer, the living room is the GPU's own memory.</p>
 <p>In B the CPU can't touch the final buffer, so it takes a detour:</p>
 <ol>
   <li>Create a <b>staging buffer</b>, a temporary one in main memory, and map it.</li>

@@ -89,6 +89,233 @@ who gives the signal and who waits for it: "show the image when the drawing is f
 </section>
 
 <section>
+<h2 id="tools">The tools, one example each</h2>
+<p>Vulkan and DirectX 12 have more words for waiting than the three above. They are easier to keep apart with a picture in mind. Think of a restaurant.
+The CPU is the waiter, who writes orders and carries them to the kitchen. The GPU is the kitchen, where several cooks work at once.</p>
+<div class="table"><table>
+  <tr><th>In the restaurant</th><th>The tool</th></tr>
+  <tr><td>A line in the recipe: "don't pour the sauce before it has boiled." The cooks see to it themselves.</td><td>barrier</td></tr>
+  <tr><td>The kitchen rings and calls "order 812 is ready". Now the waiter can carry it out.</td><td>fence</td></tr>
+  <tr><td>The grill passes the meat to the next station. The waiter hears nothing of it.</td><td>semaphore</td></tr>
+  <tr><td>"When the dough has risen, bake it. Do something else until then."</td><td>event</td></tr>
+  <tr><td>Four cooks peel potatoes for one pot. Nobody lights the stove before all four are done.</td><td>barrier inside a shader</td></tr>
+  <tr><td>The waiter stands in the door until the whole kitchen is empty.</td><td>wait for idle</td></tr>
+</table></div>
+
+<div class="box"><b>If you remember only this</b>
+<p>Inside one queue: <b>barrier</b>. From one queue to another, or to the screen: <b>semaphore</b>. From the GPU back to the CPU: <b>fence</b>. The rest of this chapter is details,
+and you can come back for them when you need them. Nobody understands all of this at the first reading.</p></div>
+
+<h3 id="hazards">First: what exactly goes wrong?</h3>
+<p>Two pieces of work use the same memory. There are four cases, and only one is harmless:</p>
+<div class="table"><table>
+  <tr><th>First, then</th><th>Example</th><th>If nobody waits</th><th>What is needed</th></tr>
+  <tr><td>write, read</td><td>the shadow map is drawn, then the scene reads it</td><td>shadows with holes, or the last frame's</td><td>order and visibility</td></tr>
+  <tr><td>write, write</td><td>two passes draw into the same image</td><td>the older result may win</td><td>order and visibility</td></tr>
+  <tr><td>read, write</td><td>the GPU reads the camera, the CPU writes the next one</td><td>the reader sees the future</td><td>order is enough</td></tr>
+  <tr><td>read, read</td><td>two passes sample one texture</td><td>nothing</td><td>nothing</td></tr>
+</table></div>
+<p>The first three are called <b>hazards</b>. The books shorten them to RAW, WAW and WAR: read after write, and so on. Before you place any kind of wait, ask which of the
+four you have. If it is the last one, you are done.</p>
+
+<h3 id="fence-example">The fence: "is number 812 done?"</h3>
+<p>Every submission gets a number, and the GPU writes that number into a counter when it is finished. The CPU can look at the counter at any time.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 200" role="img" aria-label="The CPU submits 811, 812 and 813 without waiting. Then it needs the result of 812 and sleeps until the counter reaches 812">
+  <text x="10" y="39">CPU</text>
+  <rect class="node" x="90" y="20" width="110" height="30" rx="4"/><text x="145" y="39" text-anchor="middle">submits 811</text>
+  <rect class="node" x="206" y="20" width="110" height="30" rx="4"/><text x="261" y="39" text-anchor="middle">submits 812</text>
+  <rect class="node" x="322" y="20" width="110" height="30" rx="4"/><text x="377" y="39" text-anchor="middle">submits 813</text>
+  <path class="arrow" d="M436 35 H554" stroke-dasharray="4 4"/><text class="small" x="495" y="28" text-anchor="middle">sleeps</text>
+  <rect class="node" x="560" y="20" width="170" height="30" rx="4"/><text x="645" y="39" text-anchor="middle">uses 812's result</text>
+  <text x="10" y="109">GPU</text>
+  <rect class="gpu" x="206" y="90" width="172" height="30" rx="4"/><text x="292" y="109" text-anchor="middle">works on 811</text>
+  <rect class="gpu" x="382" y="90" width="172" height="30" rx="4"/><text x="468" y="109" text-anchor="middle">works on 812</text>
+  <rect class="gpu" x="558" y="90" width="172" height="30" rx="4"/><text x="644" y="109" text-anchor="middle">works on 813</text>
+  <path class="arrow" d="M556 90 V60"/><path class="head" d="M556 51 l-5 9 h10z"/>
+  <text class="small" x="548" y="75" text-anchor="end">812 is reached: the CPU wakes up</text>
+  <text x="10" y="169">counter</text>
+  <path class="arrow" d="M90 178 H730 M380 150 V178 M556 150 V178"/>
+  <text x="235" y="169" text-anchor="middle">810</text><text x="468" y="169" text-anchor="middle">811</text><text x="644" y="169" text-anchor="middle">812</text>
+</svg>
+</div>
+<figcaption>The CPU went on after each submission. It sleeps only once, when it really needs a result.</figcaption>
+</figure>
+<p>In our engine, with Vulkan's timeline semaphore, looking and waiting are these lines:</p>
+<pre data-source="src/Platform/Vulkan/VulkanFrameSync.cpp">vkGetSemaphoreCounterValue(s_Device, s_Timeline, &amp;reached);
+if (reached &lt; s_InFlight)
+{
+	...
+	waitInfo.pSemaphores = &amp;s_Timeline;
+	waitInfo.pValues = &amp;s_InFlight;
+	vkWaitSemaphores(s_Device, &amp;waitInfo, UINT64_MAX);</pre>
+<p>The same in DirectX 12 (an example, not from our engine):</p>
+<pre>queue-&gt;ExecuteCommandLists(1, &amp;list);
+queue-&gt;Signal(fence, 812);                    // carried out by the GPU, after the list
+
+if (fence-&gt;GetCompletedValue() &lt; 812)         // look
+{
+	fence-&gt;SetEventOnCompletion(812, event);  // or sleep until it rings
+	WaitForSingleObject(event, INFINITE);
+}</pre>
+<p>Vulkan's older <code>VkFence</code> knows only "signaled" and "not signaled". It has to be reset before it is used again, and each submission that
+somebody wants to wait for needs its own. That is why a counter is easier: one object answers for all submissions, past and future.</p>
+<p>Three jobs need a fence: writing into memory the GPU may still read, freeing a buffer or texture, and reading a result back (chapter 11).</p>
+
+<h3 id="semaphore-example">The semaphore: a frame on its way to the screen</h3>
+<p>The screen reads images at its own pace. A <b>swapchain</b> (chapter 2) has several of them, so that one can be shown while another is drawn. Here is the way of one frame, with
+all its signals:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="The CPU acquires image B while the screen still shows it, records, submits and presents without waiting. The GPU starts drawing after semaphore 1, given when the screen is done with B. Semaphore 2 lets the screen show B after the drawing. A fence tells the CPU that the frame is finished">
+  <text x="10" y="39">CPU</text>
+  <rect class="node" x="80" y="20" width="76" height="30" rx="4"/><text x="118" y="39" text-anchor="middle">acquire</text>
+  <rect class="node" x="160" y="20" width="110" height="30" rx="4"/><text x="215" y="39" text-anchor="middle">record</text>
+  <rect class="node" x="274" y="20" width="66" height="30" rx="4"/><text x="307" y="39" text-anchor="middle">submit</text>
+  <rect class="node" x="344" y="20" width="72" height="30" rx="4"/><text x="380" y="39" text-anchor="middle">present</text>
+  <rect class="node" x="420" y="20" width="310" height="30" rx="4"/><text x="575" y="39" text-anchor="middle">the next frame</text>
+  <text x="10" y="129">GPU</text>
+  <rect class="gpu" x="80" y="110" width="150" height="30" rx="4"/><text x="155" y="129" text-anchor="middle">last frame</text>
+  <rect class="gpu" x="350" y="110" width="180" height="30" rx="4"/><text x="440" y="129" text-anchor="middle">draws into image B</text>
+  <path class="arrow" d="M307 50 V125 H340"/><path class="head" d="M350 125 l-9 -5 v10z"/>
+  <text x="10" y="229">Screen</text>
+  <rect class="node" x="80" y="210" width="170" height="30" rx="4"/><text x="165" y="229" text-anchor="middle">still shows B</text>
+  <rect class="node" x="254" y="210" width="352" height="30" rx="4"/><text x="430" y="229" text-anchor="middle">shows A</text>
+  <rect class="node" x="610" y="210" width="120" height="30" rx="4"/><text x="670" y="229" text-anchor="middle">shows B</text>
+  <path class="arrow" d="M252 210 V174 H380 V150"/><path class="head" d="M380 141 l-5 9 h10z"/>
+  <text class="small" x="262" y="192">semaphore 1: "B is free"</text>
+  <path class="arrow" d="M500 140 V174 H608 V201"/><path class="head" d="M608 210 l-5 -9 h10z"/>
+  <text class="small" x="616" y="178">semaphore 2:</text><text class="small" x="616" y="193">"B is drawn"</text>
+  <path class="arrow" d="M530 110 V60" stroke-dasharray="4 4"/><path class="head" d="M530 51 l-5 9 h10z"/>
+  <text class="small" x="540" y="84">fence: "the frame is finished"</text>
+</svg>
+</div>
+<figcaption>Solid lines out of the GPU and the screen are semaphores, the dashed one is the fence. The CPU doesn't wait for either semaphore: it has already gone on to the next frame.</figcaption>
+</figure>
+<ol>
+  <li><b>Acquire.</b> The CPU asks for an image and gets the answer "take B". That answer may come while the screen is still reading B! Semaphore 1 is the
+    signal that it is done.</li>
+  <li><b>Submit.</b> The CPU hands over the commands with two notes: wait for semaphore 1 before you draw into the image, and give semaphore 2 at the end.</li>
+  <li><b>Present.</b> The CPU says "show B, but wait for semaphore 2". Nothing has to be drawn yet at this moment.</li>
+  <li><b>The fence</b> tells the CPU, some time later, that this frame's buffers may be used again.</li>
+</ol>
+<p>In Vulkan these two semaphores have to be the simple kind, on and off; presenting doesn't accept a timeline. DirectX 12 has no semaphores at all. Its swapchain is created
+for a queue, and <code>Present</code> takes its place in that queue behind the drawing, so the order comes by itself.</p>
+<p>Whether the finished image also waits for the screen's rhythm is one more setting, the <i>present mode</i>:</p>
+<div class="table"><table>
+  <tr><th>Vulkan's name</th><th>When does the new image appear?</th><th>What it is like</th></tr>
+  <tr><td><code>FIFO</code></td><td>at the screen's next refresh; the images stand in line</td><td>VSync: no tearing, but the game can't be faster than the screen</td></tr>
+  <tr><td><code>MAILBOX</code></td><td>at the next refresh; a newer image replaces the one waiting</td><td>no tearing, and the CPU isn't held up; some frames are never seen</td></tr>
+  <tr><td><code>IMMEDIATE</code></td><td>at once</td><td>the shortest delay, but the picture may tear: the top from one frame, the bottom from the next</td></tr>
+</table></div>
+
+<h3 id="queues">Several queues at once</h3>
+<p>A GPU can take commands from more than one <b>queue</b>: one for graphics, often one for compute and one for copying. What is in different queues may run at the same time.
+This is useful, because a pass that draws shadow maps leaves many of the GPU's cores with nothing to do. Compute work from a second queue can fill them. It is called
+<b>async compute</b>.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 210" role="img" aria-label="The graphics queue draws the G-buffer and signals 1. The compute queue then computes ambient occlusion while the graphics queue draws shadow maps. The scene waits for signal 2. The copy queue uploads a texture for the next frame and signals 3">
+  <text x="10" y="39">graphics</text>
+  <rect class="gpu" x="90" y="20" width="130" height="30" rx="4"/><text x="155" y="39" text-anchor="middle">G-buffer</text>
+  <rect class="gpu" x="224" y="20" width="206" height="30" rx="4"/><text x="327" y="39" text-anchor="middle">shadow maps</text>
+  <rect class="gpu" x="446" y="20" width="170" height="30" rx="4"/><text x="531" y="39" text-anchor="middle">scene</text>
+  <rect class="gpu" x="632" y="20" width="110" height="30" rx="4"/><text x="687" y="39" text-anchor="middle">next frame</text>
+  <text x="10" y="109">compute</text>
+  <rect class="gpu" x="240" y="90" width="186" height="30" rx="4"/><text x="333" y="109" text-anchor="middle">ambient occlusion</text>
+  <text x="10" y="179">copy</text>
+  <rect class="gpu" x="90" y="160" width="430" height="30" rx="4"/><text x="305" y="179" text-anchor="middle">uploads a large texture</text>
+  <path class="arrow" d="M210 50 V105 H230"/><path class="head" d="M240 105 l-9 -5 v10z"/><text class="small" x="202" y="80" text-anchor="end">signal 1</text>
+  <path class="arrow" d="M426 105 H456 V60"/><path class="head" d="M456 51 l-5 9 h10z"/><text class="small" x="464" y="80">signal 2</text>
+  <path class="arrow" d="M520 175 H642 V60"/><path class="head" d="M642 51 l-5 9 h10z"/><text class="small" x="650" y="130">signal 3</text>
+</svg>
+</div>
+<figcaption>Without the second queue, ambient occlusion would come after the shadow maps, and the frame would be longer. (A drawing, not a measurement.)</figcaption>
+</figure>
+<p>A barrier can't help between queues. It is a line in <i>one</i> queue's recipe. Here one queue gives a signal and the other waits for it, and the CPU isn't involved. In Vulkan
+that is a semaphore, best a timeline. In DirectX 12 it is the same fence object as before, used in another way (an example, not from our engine):</p>
+<pre>graphicsQueue-&gt;ExecuteCommandLists(1, &amp;gbufferList);
+graphicsQueue-&gt;Signal(fence, 1);
+
+computeQueue-&gt;Wait(fence, 1);          // the GPU's queue waits; this call returns at once
+computeQueue-&gt;ExecuteCommandLists(1, &amp;occlusionList);
+computeQueue-&gt;Signal(fence, 2);</pre>
+<p>Vulkan has one more rule here. Queues come in <i>families</i>, and a resource normally belongs to one family at a time. To use it in another one, it is handed over: a barrier in the first queue
+that gives it away, a semaphore, and a matching barrier in the second that takes it. A resource can also be created for shared use
+(<code>VK_SHARING_MODE_CONCURRENT</code>), which is simpler and may be slower.</p>
+<p>Our engine's RHI uses a single queue, so it needs none of this. It also gives away the time that async compute could save.</p>
+
+<h3 id="events">Events: a barrier with a gap</h3>
+<p>A barrier looks back at <i>everything</i> of its kind before it. Say pass A writes something that pass C needs, and the long pass B between them has nothing to do with either. A barrier
+in front of C also waits for B.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-label="With a barrier, C starts only after both A and B are finished. With an event, C starts as soon as A is finished, while B still runs">
+  <text class="title" x="10" y="18">A barrier before C</text>
+  <rect class="gpu" x="60" y="30" width="170" height="22" rx="4"/><text x="145" y="46" text-anchor="middle">A writes</text>
+  <rect class="node" x="80" y="56" width="400" height="22" rx="4"/><text x="280" y="72" text-anchor="middle">B: something else</text>
+  <rect class="gpu" x="492" y="82" width="170" height="22" rx="4"/><text x="577" y="98" text-anchor="middle">C reads</text>
+  <path class="arrow" d="M486 28 V108" stroke-dasharray="4 4"/>
+  <text class="title" x="10" y="144">An event: set after A, waited for before C</text>
+  <rect class="gpu" x="60" y="156" width="170" height="22" rx="4"/><text x="145" y="172" text-anchor="middle">A writes</text>
+  <rect class="node" x="80" y="182" width="400" height="22" rx="4"/><text x="360" y="198" text-anchor="middle">B: something else</text>
+  <rect class="gpu" x="246" y="208" width="170" height="22" rx="4"/><text x="331" y="224" text-anchor="middle">C reads</text>
+  <path class="arrow" d="M230 167 H238 V219"/><path class="head" d="M246 219 l-9 -5 v10z"/>
+</svg>
+</div>
+<figcaption>All three are passes of the same kind, compute shaders for example. The event names the one that matters.</figcaption>
+</figure>
+<p>Vulkan has <code>vkCmdSetEvent</code> after A and <code>vkCmdWaitEvents</code> before C. DirectX 12 cuts a barrier in two for the same purpose, a <i>split barrier</i>: "begin" after A, "end" before C.
+An event works only within one queue. Our engine doesn't use events. It would first have to be measured that a barrier really waits for something it needn't.</p>
+
+<h3 id="in-shader">Inside one shader</h3>
+<p>A compute shader's threads run in groups (chapter 22). The threads of a group can share a little memory, and so they can get in each other's way too. The engine's old OpenGL renderer sorts the lamps by screen tile. It looks for the nearest and the farthest
+depth of a tile, with one thread for each pixel:</p>
+<pre data-source="Resources/Shaders/LightCulling.glsl">atomicMin(minDepthInt, depthInt);
+atomicMax(maxDepthInt, depthInt);
+
+barrier();</pre>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 160" role="img" aria-label="Four threads need different times to write their depth. All wait at the barrier until the last one arrives, then one computes the tile's bounds">
+  <text class="small" x="10" y="35">thread 0</text><text class="small" x="10" y="65">thread 1</text><text class="small" x="10" y="95">thread 2</text><text class="small" x="10" y="125">thread 3</text>
+  <rect class="gpu" x="90" y="20" width="150" height="22" rx="4"/><rect class="gpu" x="90" y="50" width="250" height="22" rx="4"/><rect class="gpu" x="90" y="80" width="190" height="22" rx="4"/><rect class="gpu" x="90" y="110" width="110" height="22" rx="4"/>
+  <text x="165" y="36" text-anchor="middle">its depth</text><text x="215" y="66" text-anchor="middle">its depth</text><text x="185" y="96" text-anchor="middle">its depth</text><text x="145" y="126" text-anchor="middle">its depth</text>
+  <path class="arrow" d="M244 31 H346 M284 91 H346 M204 121 H346" stroke-dasharray="4 4"/>
+  <path class="arrow" d="M350 12 V140"/><text class="small" x="350" y="154" text-anchor="middle">barrier()</text>
+  <rect class="gpu" x="358" y="20" width="290" height="22" rx="4"/><text x="503" y="36" text-anchor="middle">reads the smallest and the largest</text>
+</svg>
+</div>
+<figcaption>Dashed: a thread that has arrived and waits for the others of its group.</figcaption>
+</figure>
+<ul>
+  <li><b>An atomic operation</b> reads, compares and writes in one step that nobody can interrupt. With a plain <code>if (depth &lt; smallest) smallest = depth;</code> two threads could
+    both read the old value, and the later one would overwrite a smaller depth with its own.</li>
+  <li><b><code>barrier()</code></b> stops each thread until all the threads of the group have come this far. Only then is the smallest depth really the smallest.</li>
+</ul>
+<p>In DirectX the two are called <code>InterlockedMin</code> and <code>GroupMemoryBarrierWithGroupSync</code>. Both reach only as far as the group. The next <i>dispatch</i> still needs
+the barrier in the command list.</p>
+
+<h3 id="idle">Waiting for everything</h3>
+<p><code>vkDeviceWaitIdle</code> waits until the GPU has nothing left to do. It is always right and always slow, because CPU and GPU then take turns instead of working side by side. In our engine it stands where a
+pause does no harm: when the window changes its size, and at the end of the program.</p>
+
+<h3 id="which">Which one do I need?</h3>
+<div class="table"><table>
+  <tr><th>Who waits for whom?</th><th>Vulkan</th><th>DirectX 12</th></tr>
+  <tr><td>a pass for an earlier pass, same queue</td><td><code>vkCmdPipelineBarrier</code></td><td><code>ResourceBarrier</code></td></tr>
+  <tr><td>the same, with other work in between</td><td>event</td><td>split barrier</td></tr>
+  <tr><td>a queue for another queue</td><td>semaphore, best a timeline</td><td>fence: <code>Signal</code>, and <code>Wait</code> on the other queue</td></tr>
+  <tr><td>the CPU for the GPU</td><td>timeline semaphore, or <code>VkFence</code></td><td>fence: <code>SetEventOnCompletion</code></td></tr>
+  <tr><td>the GPU for what the CPU wrote before submitting</td><td>nothing: the submission does it</td><td>nothing: the submission does it</td></tr>
+  <tr><td>drawing for the screen, and the screen for the drawing</td><td>two binary semaphores</td><td>nothing: the swapchain belongs to the queue</td></tr>
+  <tr><td>the threads of a group for each other</td><td><code>barrier()</code></td><td><code>GroupMemoryBarrierWithGroupSync</code></td></tr>
+  <tr><td>the CPU for everything</td><td><code>vkDeviceWaitIdle</code></td><td>a last <code>Signal</code> on each queue, and wait for it</td></tr>
+</table></div>
+</section>
+
+<section>
 <h2 id="engine">In our engine: barriers</h2>
 
 <h3 id="states">The renderer names a state</h3>
@@ -251,7 +478,7 @@ submitted:</p>
 <p>A semaphore's wait can be limited to certain stages. Here they are the two that can write into the window's image, drawing and copying:</p>
 <pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const VkPipelineStageFlags acquireStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;</pre>
 <p>By this line alone, the compute shaders and vertices at the beginning of the frame could run before the screen has let go of the
-image. But waits are passed on. Our list begins with the barrier "all commands before all commands" from above, and by Vulkan's rules a barrier that
+image. But waits are passed on. Our list begins with the barrier "all commands before all commands" (see "Between two lists" in this chapter), and by Vulkan's rules a barrier that
 includes a waiting stage makes everything behind it wait too. So in our engine the whole frame waits for the image. Such chains are easy to
 overlook, because the two lines stand in different files.</p>
 <p>Why is one row counted per slot and the other per image? The CPU can tell when a slot's frame is finished. But the render-complete semaphore is used by
@@ -288,6 +515,16 @@ ago.</p>
 
 <section>
 <h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Everybody waits, nobody works</b>
+<p>Two queues, two signals. The graphics queue waits for signal 2 before it gives signal 1. The compute queue waits for signal 1 before it gives signal 2. Neither ever starts. This is a <b>deadlock</b>:</p>
+<div class="scroll"><svg viewBox="0 0 620 120" width="620" role="img" aria-label="The graphics queue waits for signal 2 from the compute queue, which waits for signal 1 from the graphics queue">
+  <rect class="gpu" x="20" y="35" width="190" height="50" rx="6"/><text class="title" x="115" y="65" text-anchor="middle">graphics queue</text>
+  <rect class="gpu" x="410" y="35" width="190" height="50" rx="6"/><text class="title" x="505" y="65" text-anchor="middle">compute queue</text>
+  <path class="arrow" d="M210 48 H400"/><path class="head" d="M410 48 l-9 -5 v10z"/><text class="small" x="310" y="40" text-anchor="middle">waits for signal 2 from</text>
+  <path class="arrow" d="M410 74 H220"/><path class="head" d="M210 74 l9 -5 v10z"/><text class="small" x="310" y="92" text-anchor="middle">waits for signal 1 from</text>
+</svg></div>
+<p>The simplest deadlock needs only one queue: the CPU waits for number 813 but has never submitted it. The program then stands still without an error message. If your
+program hangs, stop it in the debugger. If it is inside a wait, look for the line that should have given that signal.</p></div>
 <div class="box warn"><b>Barriers everybody thought were there</b>
 <p>When the light grid and the particles moved to the RHI, the plan said: their binding sets ask for the right states, so no barrier has to be
 written by hand. That was true of the sets, but nobody had switched the automatic barriers on. The passes ran without any, and Vulkan's usual
@@ -323,6 +560,8 @@ includes the read, in the same layout.</p></div>
   <li>A program keeps two copies of its camera buffer, but lets the CPU run three frames ahead. What happens?</li>
   <li>Run an engine scene with <code>--frame-stats 8</code> on Vulkan and find the line <code>Frames in flight</code> in the log. What do its
     two last numbers mean?</li>
+  <li>Which tool does each of these need? (a) A compute pass moves particles, the next pass draws them. (b) The program wants to delete a texture that was drawn a
+    moment ago. (c) A copy queue has uploaded a mesh, and the graphics queue wants to draw it. (d) Two passes read the same shadow map.</li>
 </ol>
 <details><summary>Answers</summary>
 <ol>
@@ -332,6 +571,8 @@ includes the read, in the same layout.</p></div>
   <li>Frames 1 and 3 use the same copy. While the CPU writes frame 3 into it, the GPU may still be drawing frame 1: the error is back. There must
     be as many copies as frames in flight.</li>
   <li>The time the CPU was blocked by unplanned waits for the GPU, all together, and the kept writes per frame in KB.</li>
+  <li>(a) A barrier: one queue, write then read. (b) A fence: the CPU waits until the last frame that used the texture is finished, or puts the texture on a list and deletes it
+    later. (c) A semaphore, or in DirectX 12 a fence that the other queue waits for. (d) Nothing: read and read.</li>
 </ol></details>
 </section>
 
@@ -346,6 +587,12 @@ includes the read, in the same layout.</p></div>
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Using Resource Barriers to Synchronize Resource States</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization">Multi-engine synchronization</a> (Microsoft): DirectX 12's barriers and fences.</li>
   <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html">Enhanced Barriers</a> (Microsoft): the newer form, and what was wrong with the first.</li>
   <li><a href="https://developer.apple.com/documentation/metal/resource-synchronization">Resource synchronization</a> and <a href="https://developer.apple.com/documentation/metal/synchronizing-cpu-and-gpu-work">Synchronizing CPU and GPU work</a> (Apple): Metal.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/VK_KHR_surface/wsi.html">Vulkan Specification: Window System Integration</a> (Khronos): acquiring, presenting and the present modes.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/resources.html">Vulkan Specification: Resource Creation</a> (Khronos): exclusive and concurrent sharing between queue families.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/async_compute/README.html">Vulkan Samples: Using async compute to saturate GPU</a> (Khronos).</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12commandqueue-signal">ID3D12CommandQueue::Signal</a>, <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12commandqueue-wait">Wait</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12fence-seteventoncompletion">ID3D12Fence::SetEventOnCompletion</a> (Microsoft): one fence, three uses.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains">Swap chains</a> (Microsoft): DirectX 12's swapchain is made for a queue.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/groupmemorybarrierwithgroupsync">GroupMemoryBarrierWithGroupSync</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/interlockedmin">InterlockedMin</a> (Microsoft): waiting inside a shader.</li>
   <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): usage scopes, the queue's writes, <code>onSubmittedWorkDone()</code>.</li>
 </ul>
 <p class="meta">Opened and checked on December 25, 2026.</p>

@@ -28,6 +28,8 @@ them would set what was already there. The shadow map doesn't change from one do
 
 <section>
 <h2 id="idea">The idea</h2>
+<p>Think of a theater. The plan of the hall says: row 1 has six seats. It doesn't say who sits there. For each evening there is a list with a name for every seat, and the next evening another list,
+for the same hall. When a whole school class comes, nobody assigns 30 seats one by one: the class gets a row. The plan is the shader's side, the list is the CPU's side, and the class is a set.</p>
 <p>Modern APIs bind in groups. Four terms are enough:</p>
 <ul>
   <li>A <b>descriptor</b> is a small record that tells the GPU all it needs to know about one resource: where it is in memory, its size, its format. It is a pointer with a description.</li>

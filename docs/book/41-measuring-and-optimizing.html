@@ -24,6 +24,8 @@ game from 132 to 138 fps, less than hoped. Measured afterward, a draw cost 0.35 
 <section>
 <h2 id="idea">The idea</h2>
 <h3 id="limit">First: who is waiting for whom?</h3>
+<p>A wide road leads to a bridge with one lane, and every morning there is a traffic jam. You can add lanes to the road before the bridge, or behind it. The jam stays exactly as long, because the bridge lets through as many cars as
+before. Only a wider bridge helps, and after that the next narrowest place decides. Such a place is called a <b>bottleneck</b>, and optimizing starts with finding it.</p>
 <p>Two processors work on each frame, the CPU on the next one while the GPU draws the last (chapter 10). So their times don't add up. <b>The slower one alone decides</b>, and work saved on the other can't be seen at all.</p>
 <figure>
 <div class="scroll">
