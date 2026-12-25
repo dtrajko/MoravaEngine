@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>44. Stores: how a game reaches its players</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part VI · Chapter 44</div>
+<h1>Stores: how a game reaches its players</h1>
+<p class="lede">What a store asks for besides the game itself, and which of these things an engine can prepare.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>At the end of chapter 37 there was a folder with a finished game in it. A friend can get it on a USB stick. A stranger should not take it. They don't know who made it, whether it is what it claims to be, whether it is fit for their children, or how they get their money back. And in two months, when a bug is corrected, nobody knows where all the copies are.</p>
+<p>A <b>store</b> stands between the two sides. It knows who the maker is, looks at the game, takes the money, delivers the files and later the updates. In return it has rules and mostly keeps a part of the price.</p>
+<p>No game made with our engine has been published in a store. This chapter therefore has two sources: what the stores write in their public documents, and what our engine's game build really does. It says how the process works. It isn't legal or business advice, and it doesn't recommend any store. Fees and rules change often, so every number here has its date.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 300" role="img" aria-label="The build becomes a signed package. The package and the store page go into the review. After the release the store delivers the game to the players. Ratings and crash reports come back, and an update goes through the same steps again">
+  <rect class="node" x="10" y="40" width="130" height="64" rx="6"/><text class="title" x="75" y="67" text-anchor="middle">Game build</text><text class="small" x="75" y="86" text-anchor="middle">one per system</text>
+  <path class="arrow" d="M140 72 H172"/><path class="head" d="M180 72 l-9 -5 v10z"/>
+  <rect class="node" x="182" y="40" width="130" height="64" rx="6"/><text class="title" x="247" y="67" text-anchor="middle">Package</text><text class="small" x="247" y="86" text-anchor="middle">the store's form, signed</text>
+  <rect class="node" x="182" y="136" width="130" height="80" rx="6"/><text class="title" x="247" y="160" text-anchor="middle">Store page</text><text class="small" x="247" y="179" text-anchor="middle">texts, pictures, price</text><text class="small" x="247" y="197" text-anchor="middle">age, privacy</text>
+  <path class="arrow" d="M312 72 H372 M312 176 H342 V92 H372"/><path class="head" d="M380 72 l-9 -5 v10z M380 92 l-9 -5 v10z"/>
+  <rect class="gpu" x="382" y="40" width="120" height="64" rx="6"/><text class="title" x="442" y="67" text-anchor="middle">Review</text><text class="small" x="442" y="86" text-anchor="middle">hours to days</text>
+  <path class="arrow" d="M502 72 H532"/><path class="head" d="M540 72 l-9 -5 v10z"/>
+  <rect class="gpu" x="542" y="40" width="100" height="64" rx="6"/><text class="title" x="592" y="67" text-anchor="middle">Release</text><text class="small" x="592" y="86" text-anchor="middle">delivery</text>
+  <path class="arrow" d="M642 72 H662"/><path class="head" d="M670 72 l-9 -5 v10z"/>
+  <rect class="node" x="672" y="40" width="98" height="64" rx="6"/><text class="title" x="721" y="77" text-anchor="middle">Players</text>
+  <path class="arrow" d="M721 104 V262 H75 V112"/><path class="head" d="M75 104 l-5 9 h10z"/>
+  <text class="small" x="440" y="254" text-anchor="middle">ratings, questions, crash reports: the next version takes the same way</text>
+  <text class="small" x="160" y="24" text-anchor="middle">blue: the maker's work</text><text class="small" x="512" y="24" text-anchor="middle">green: the store's work</text>
+</svg>
+</div>
+<figcaption>Publishing isn't a line but a circle. Whatever is done by hand the first time will be done again with every update.</figcaption>
+</figure>
+<p>What a store wants falls into a few groups, and they are much the same everywhere:</p>
+<ul>
+  <li><b>An account</b> with a checked identity, and tax and bank data.</li>
+  <li><b>A package</b> in the form the store expects.</li>
+  <li><b>A signature</b> that shows who made the files and that nobody has changed them since.</li>
+  <li><b>A page</b>: name, description, pictures, supported systems and languages, a price.</li>
+  <li><b>An age rating</b>. The maker answers questions about violence, language, gambling and so on, and from the answers come the ratings of the different countries.</li>
+  <li><b>A statement about data</b>: what the game collects and where it goes.</li>
+  <li><b>A review</b>, by people, programs or both.</li>
+</ul>
+<p>Only the package, the signature and the updates are technical. That is where the engine comes in.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="names">A name and a number</h3>
+<p>Every store needs to know what the game is called, who made it and which version this is. If these stand in five places, one of them will be wrong some day. So they stand once in the project, and Build Game writes them wherever they are needed:</p>
+<pre data-source="src/Project/Project.h">struct ProjectBuild
+{
+	std::string ProductName;               // empty: the project's name
+	std::string Company;
+	std::string Version = "1.0.0";         // up to four numbers
+	std::string Icon;                      // a square image, relative to the project folder (empty: none)</pre>
+<p>On Windows they go into the program file, where the system shows them under Properties. On macOS they go into the app's description, <code>Info.plist</code>, and make its <i>bundle identifier</i>, a name such as <code>com.morava-games.coin-collector</code> that must never change, because the system knows the app by it. Company and product also name the user's folder with the saved progress (chapter 37). So who renames the game after the release loses everybody's saves.</p>
+
+<h3 id="package">The package</h3>
+<p>Build Game makes a folder for Windows, an archive for Linux and an app for macOS. That is what a store for PC games takes: Steam and itch.io both have an upload tool that is pointed at a folder. It isn't what the others take:</p>
+<div class="table"><table>
+  <tr><th>Store</th><th>Wants</th><th>Our engine</th></tr>
+  <tr><td>Steam, itch.io</td><td>a folder per system</td><td>makes it</td></tr>
+  <tr><td>Microsoft Store</td><td>an MSIX package, or a signed installer (.msi or .exe) that can run silently</td><td>makes neither</td></tr>
+  <tr><td>Google Play</td><td>an Android App Bundle</td><td>planned (chapter 43)</td></tr>
+  <tr><td>App Store</td><td>an app built with Apple's tools and signed for the store</td><td>not for iOS; the Mac app has no such signature</td></tr>
+</table></div>
+<p>The size counts too. Coin Collector has 131 MB, which is little for a PC. On Google Play, as of December 2026, the first part of an app may have 500 MB as a download, and more has to go into separate asset packs. Above 200 MB, a user on a mobile connection is told that the app is large.</p>
+
+<h3 id="signature">The signature</h3>
+<p>A digital signature works with a pair of keys. With the secret key the maker computes a value from the file. With the public key everybody can check it. If one byte changes, the check fails. A <b>certificate</b> says to whom the public key belongs, and it is signed by somebody the system already trusts.</p>
+<p>Our Mac app is signed <i>ad hoc</i>, that is without a certificate:</p>
+<pre data-source="src/Assets/GameBuilder.cpp">const int exitCode = Process::Run("/usr/bin/codesign", { "--force", "--sign", "-", layout.Bundle.u8string() }, std::string(),</pre>
+<p>The minus sign stands where a name would be. This proves that the files belong together, but not who made them. The app runs on the Mac that built it. Downloaded from the internet, it is stopped, and the user has to allow it in the system's settings. For the normal way Apple wants a <i>Developer ID</i>, and in addition the app is sent to Apple, where a program searches it for malware. This is called <b>notarization</b> and isn't the same as the App Store's review.</p>
+<p>The Windows build isn't signed at all. Microsoft describes what follows. A file from the internet that is unsigned and unknown brings up "Windows protected your PC", and the user must choose "Run anyway". With a signature the warning still comes at first, but with the maker's name in it, until enough people have run the file without trouble. For an unsigned file this trust begins at zero with every new version. Apps from Microsoft's own store never bring this warning.</p>
+
+<h3 id="updates">Updates: small changes should stay small</h3>
+<p>When one texture changes, a player shouldn't download the whole game again. Stores compare the new files with the old ones. Steam cuts each file into pieces of about 1 MB and delivers only the pieces that are new. For a folder with thousands of files this is easy. Our game is one large file, <code>Game.mpak</code>, so its inner order matters.</p>
+<p>Steam's documentation warns of two things. If the assets change places between versions, all pieces are new. And if offsets are spread all over the file, one asset that grows by 8 bytes changes numbers everywhere. It advises to keep them in one table at the beginning or the end. Our format happens to follow this advice:</p>
+<pre data-source="src/Assets/AssetPack.h"> *   header   'MPAK', version, where the table of contents is and its size, its hash, the number of entries
+ *   data     each entry's bytes, LZ4-compressed where that saves something
+ *   table    per entry: asset ID, offset, stored size, size, hash of the bytes, type, compression, kind, the path</pre>
+<p>Three things make it work. Each asset is compressed alone, so a change stays inside its own bytes. The assets are written in the order of their paths, which is the same in every build. And all offsets are in the table at the end. A changed texture of 2048 × 2048 pixels, 5.6 MB in the pack, should then cost about 5.6 MB, plus the pieces with the header and the table. We haven't measured it with a store. The same document also advises packs of one or two gigabytes at most, because a changed pack is written anew as a whole on the player's disk.</p>
+
+<h3 id="cloud">Progress on two computers</h3>
+<p>Steam can copy save files between a player's computers without a line of code in the game: one tells it the folder and the names. Its documentation adds a warning: no settings that belong to one computer, such as the video quality. Our engine keeps two files (chapter 37), <code>SaveData.yaml</code> with the progress and <code>Settings.yaml</code> with resolution, quality and keys. Only the first one should travel. If both were in one file, the laptop would start with the settings of the gaming PC.</p>
+
+<h3 id="privacy">What the game knows about its player</h3>
+<p>Google and Apple make each publisher declare which data an app collects, including what the libraries in it collect. For our games the answer is short. Neither the engine nor the games' scripts contain code that opens a network connection. Progress, settings and the log stay in the user's folder.</p>
+<p>There is one place to think about: the crash dump. It is a piece of the program's memory, and it may contain more than one expects, for example a folder's path with the user's name in it. It stays on the user's computer, too. If the user sends it by mail, that is their decision. If one day the game sent it by itself, the declaration would have to change first.</p>
+
+<h3 id="licenses">Whose work is in it</h3>
+<p>Whoever publishes a game promises the store to have the rights to everything in it. For the engine's libraries Build Game puts the license texts into the game (chapter 37). For the content, our shooter keeps a list, <code>Licenses.md</code>: every model, texture, sound and font from outside, with its author, its source, its license and what it is used for. The entry is made before the file is used. A year later nobody remembers where a door's sound came from.</p>
+</section>
+
+<section>
+<h2 id="stores">The stores, from their own documents</h2>
+<p>All statements in this section are as of December 2026, from the pages listed at the end. Some rules differ by country, and there are programs with other terms.</p>
+<div class="table"><table>
+  <tr><th></th><th>To begin</th><th>The store's part of a sale</th><th>Review</th></tr>
+  <tr><th>Steam</th><td>100 US dollars for each app, paid back once it has earned 1,000</td><td>not in the public documentation; it is in the contract</td><td>store page 3 to 5 business days; in general 1 to 5 days</td></tr>
+  <tr><th>itch.io</th><td>free</td><td>the seller chooses, from 0 to 100%; 10% unless changed</td><td>none before publishing; a new seller's first paid project waits some days before it appears in the search</td></tr>
+  <tr><th>Google Play</th><td>25 US dollars once</td><td>15% of the first million US dollars a year, then 30%; in some regions new, lower rates with a separate billing fee</td><td>up to 7 days for some accounts, in exceptional cases longer</td></tr>
+  <tr><th>App Store</th><td>99 US dollars a year</td><td>30%; 15% in the program for small businesses; other rates in some countries</td><td>half of the submissions within 24 hours, 90% within 48</td></tr>
+  <tr><th>Microsoft Store</th><td>free</td><td>12% for games, 15% for other apps, with Microsoft's payment system</td><td>up to 3 business days</td></tr>
+</table></div>
+<p>Payment services and taxes come on top or are contained, depending on the store. The columns can't simply be compared.</p>
+
+<h3 id="time">Waiting is part of the plan</h3>
+<p>The review is seldom what takes longest. On Steam at least 21 days must pass between the fee and the first release, and the page must have been visible as "coming soon" for two weeks. At Google, a personal account opened after November 13, 2023, must first run a test with at least 12 people who take part for 14 days without a break. Only then may it ask for the release. Whoever finishes the game on Friday can't publish it on Monday.</p>
+
+<h3 id="ratings">Age ratings</h3>
+<p>At Google the answers of the questionnaire go to IARC, a coalition of the rating authorities, and each region gets the symbol it knows. Apple has questions and steps of its own: 4+, 9+, 13+, 16+ and 18+. Steam has a survey that produces ratings for several regions, and since November 15, 2024, a game without a rating isn't shown to customers in Germany. In all of them the maker answers, and answers wrongly at their own risk. For a shooter such as ours, the questions about weapons and realistic violence matter. For Coin Collector they are quickly done.</p>
+<p>Steam's survey also asks about content made with generative AI, if players see or hear it in the game.</p>
+
+<h3 id="moving">A rule that moves</h3>
+<p>On a PC, an old game mostly goes on working. In the phone stores one must keep up. Google Play demands since August 31, 2026, that new apps and updates are made for Android 16. Apps made for versions before Android 15 are no longer offered to new users with newer phones. From February 1, 2027, an update must also run on devices with memory pages of 16 KB. A game that is never touched again slowly disappears from such a store. This is a cost of the platform that no porting plan shows at first sight.</p>
+
+<h3 id="consoles">Consoles</h3>
+<p>Here the way begins with an application and a non-disclosure agreement (chapter 43). Nintendo's public page names the steps after it: a publishing contract, an age rating, and a review that checks whether the game is safe to play and meets the company's standards. The details are behind the login, so they aren't in this book.</p>
+</section>
+
+<section>
+<h2 id="engines">What a larger engine adds</h2>
+<p>Stores for PC games also offer services that run inside the game: achievements, leaderboards, friends, invitations. On Steam they come from a library called Steamworks, and the game calls its functions. A larger engine brings such a connection along or has it as a plug-in. Ours has none, and it is on the list of things to be built when a game needs them. The order is sensible: a game can be sold without achievements, but not without a build.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<p>We haven't lived through the first three ourselves; the stores' own documents warn of them.</p>
+<div class="box warn"><b>The lost key</b>
+<p>Android accepts an update only if it is signed with the same key as the version before. If the maker keeps the key alone and loses it, Google's documentation says plainly, they lose the ability to update the app. This is why Google Play now offers to keep the signing key and lets the maker sign with a second one, which can be replaced. A key belongs in a safe place, twice, and never in the repository.</p></div>
+<div class="box warn"><b>The huge update for a tiny change</b>
+<p>Somebody improves loading times by sorting the pack differently. The game is the same, but no piece of it is where it was, and every player downloads everything again. Compare two versions of a pack before the release, not after it.</p></div>
+<div class="box warn"><b>The page promises something else</b>
+<p>Reviewers compare the page with the build. If the page says "Linux", there must be a version for Linux that starts. The page is part of the product and has to change with it.</p></div>
+<div class="box warn"><b>It starts here, but not there</b>
+<p>The reviewer's computer is like that of a stranger: no developer's tools, perhaps no graphics card worth the name. Our player explains a missing Vulkan with a sentence on Windows (chapter 37). On Linux it can't, because there the system refuses to start a program whose library is missing before any of our code runs.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: whether, where and when one of these games should be published.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>itch.io's documentation has an example: a sale of 10 dollars, 10% for the store, and a payment service that takes 0.30 dollars and 2.9%. What is left for the seller? What is left of a sale of 1 dollar?</li>
+  <li>A pack has 120 MB. Its 200 assets are stored in the order of their last change, newest first. One texture of 2 MB is changed. What does this mean for an update?</li>
+  <li>Your game writes highscores to a server on the internet, with the name that the player typed in. Which of the store's questions do you have to answer differently now?</li>
+  <li>The game is finished on March 1. It is your first one on Steam, and the fee isn't paid yet. When is the earliest possible release? What else could you have done in February?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>10 − 1 − 0.30 − 0.29 = 8.41 dollars. For 1 dollar: 1 − 0.10 − 0.30 − 0.029 = 0.57 dollars. The fixed part makes very small prices expensive.</li>
+  <li>The texture moves to the front, and everything that was before it moves back by 2 MB. How bad it is depends on whether the store finds large pieces again at another place. Small assets in a new order are lost to it. An order that never changes avoids the question.</li>
+  <li>The statement about data: a name and a score leave the device. The age rating may ask about contact between users, since a typed name can be read by others.</li>
+  <li>About March 22: 21 days after the fee. In this time the store page must be reviewed and be visible for two weeks. The fee, the page and its review don't need the finished game; done in February, the waiting would have been over.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li>Steam (Valve): <a href="https://partner.steamgames.com/doc/gettingstarted/appfee">Steam Direct Fee</a>, <a href="https://partner.steamgames.com/doc/gettingstarted/onboarding">Onboarding</a>, <a href="https://partner.steamgames.com/doc/store/releasing">Release Process</a>, <a href="https://partner.steamgames.com/doc/store/review_process">Review Process</a>, <a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey">Content Survey</a>, <a href="https://partner.steamgames.com/doc/gettingstarted/contentsurvey/germany">Age Ratings Mandatory in Germany</a>, <a href="https://partner.steamgames.com/doc/sdk/uploading">Uploading to Steam</a> (with the advice on pack files), <a href="https://partner.steamgames.com/doc/features/cloud">Steam Cloud</a>.</li>
+  <li>itch.io: <a href="https://itch.io/docs/creators/payments">Accepting Payments and Getting Paid</a>, <a href="https://itch.io/docs/creators/getting-indexed">Getting indexed</a>, <a href="https://itch.io/docs/butler/pushing.html">Pushing builds</a> (the upload tool).</li>
+  <li>Google Play: <a href="https://support.google.com/googleplay/android-developer/answer/6112435">Get started with Play Console</a>, <a href="https://support.google.com/googleplay/android-developer/answer/112622">Service fees</a>, <a href="https://support.google.com/googleplay/android-developer/answer/14151465">App testing requirements for new personal developer accounts</a>, <a href="https://support.google.com/googleplay/android-developer/answer/9859751">Publish your app</a>, <a href="https://support.google.com/googleplay/android-developer/answer/9859655">Content rating requirements</a>, <a href="https://support.google.com/googleplay/android-developer/answer/10787469">Data safety section</a>, <a href="https://support.google.com/googleplay/android-developer/answer/9859372">App size limits</a>, <a href="https://support.google.com/googleplay/android-developer/answer/11926878">Target API level requirements</a>.</li>
+  <li>Android (Google): <a href="https://developer.android.com/studio/publish/app-signing">Sign your app</a>, <a href="https://developer.android.com/guide/app-bundle">About Android App Bundles</a>, <a href="https://developer.android.com/guide/practices/page-sizes">Support 16 KB page sizes</a>.</li>
+  <li>Apple: <a href="https://developer.apple.com/programs/whats-included/">Membership Details</a>, <a href="https://developer.apple.com/app-store/small-business-program/">App Store Small Business Program</a>, <a href="https://developer.apple.com/distribute/app-review/">App Review</a>, <a href="https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions">Age ratings values and definitions</a>, <a href="https://developer.apple.com/app-store/app-privacy-details/">App Privacy Details</a>, <a href="https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution">Notarizing macOS software before distribution</a>, <a href="https://support.apple.com/en-us/102445">Safely open apps on your Mac</a>.</li>
+  <li>Microsoft: <a href="https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account">Steps to open a developer account</a>, <a href="https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/why-distribute-through-store">Benefits of distributing your apps via Microsoft Store</a> (its fees), <a href="https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements">App package requirements for MSI/EXE app</a>, <a href="https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/app-certification-process">The app certification process</a>, <a href="https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation">SmartScreen reputation</a>.</li>
+  <li><a href="https://globalratings.com/">International Age Rating Coalition</a> (IARC); <a href="https://developer.nintendo.com/the-process">The Process</a> (Nintendo).</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

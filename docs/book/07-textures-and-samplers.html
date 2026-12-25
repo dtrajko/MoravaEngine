@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7. Textures and samplers</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 7</div>
+<h1>Textures and samplers</h1>
+<p class="lede">How an image gets into the GPU's memory, and what happens when a shader asks for its color at one point.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A brick wall is drawn with an image of bricks, 2048 × 2048 pixels large. It could lie in a storage buffer, as in chapter 6:
+an array of colors, and the shader computes the index. That runs into three difficulties:</p>
+<ul>
+  <li><b>A point rarely hits a pixel of the image exactly.</b> Close to the wall, one pixel of the image covers many pixels of
+    the screen. The shader needs the colors in between, or the wall shows large squares.</li>
+  <li><b>Far away it is the other way round.</b> The whole wall may cover 100 pixels of the screen. Each of them stands for hundreds
+    of pixels of the image. If the shader reads just one of those, it picks an almost random one, and the wall flickers when the camera moves.</li>
+  <li><b>Images are large.</b> With 4 bytes a pixel this one has 16.8 MB. A material uses up to six such images, and a scene
+    has dozens of materials.</li>
+</ul>
+<p>GPUs have special hardware for all three. To use it, the image has to be a <b>texture</b> and not a buffer, and
+the shader needs a <b>sampler</b>.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A <b>texture</b> is an image in the GPU's memory together with its description: width, height, and the <b>format</b>, which says
+what the bytes of a pixel mean. A pixel of a texture is called a <b>texel</b>, to tell it from the pixels of the screen. A <b>sampler</b>
+holds no image at all. It is a small set of rules for reading one. The shader brings the two together and
+passes a <b>texture coordinate</b>: two numbers, u and v, that go from 0 to 1 across the image, whatever its size.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 290" role="img" aria-label="A texture coordinate goes through three steps, wrapping, choosing a level and filtering; the sampler gives the rules and the texture gives the texels">
+  <rect class="node" x="190" y="14" width="440" height="50" rx="6"/>
+  <text class="title" x="410" y="35" text-anchor="middle">Sampler: the rules</text>
+  <text class="small" x="410" y="53" text-anchor="middle">repeat · all levels · linear</text>
+  <rect class="gpu" x="10" y="110" width="120" height="60" rx="6"/>
+  <text class="title" x="70" y="136" text-anchor="middle">Shader asks</text>
+  <text class="small" x="70" y="155" text-anchor="middle">u = 1.35, v = 0.5</text>
+  <rect class="gpu" x="190" y="110" width="120" height="60" rx="6"/>
+  <text class="title" x="250" y="136" text-anchor="middle">1. Wrap</text>
+  <text class="small" x="250" y="155" text-anchor="middle">1.35 becomes 0.35</text>
+  <rect class="gpu" x="350" y="110" width="120" height="60" rx="6"/>
+  <text class="title" x="410" y="136" text-anchor="middle">2. Level</text>
+  <text class="small" x="410" y="155" text-anchor="middle">8 texels a pixel: 3</text>
+  <rect class="gpu" x="510" y="110" width="120" height="60" rx="6"/>
+  <text class="title" x="570" y="136" text-anchor="middle">3. Filter</text>
+  <text class="small" x="570" y="155" text-anchor="middle">mix the neighbors</text>
+  <text class="title" x="712" y="136" text-anchor="middle">Color</text>
+  <text class="small" x="712" y="155" text-anchor="middle">r, g, b, a</text>
+  <path class="arrow" d="M130 140 H182 M310 140 H342 M470 140 H502 M630 140 H672 M250 64 V102 M410 64 V102 M570 64 V102 M410 215 V178 M570 215 V178"/>
+  <path class="head" d="M190 140 l-9 -5 v10z M350 140 l-9 -5 v10z M510 140 l-9 -5 v10z M680 140 l-9 -5 v10z M250 110 l-5 -9 h10z M410 110 l-5 -9 h10z M570 110 l-5 -9 h10z M410 170 l-5 9 h10z M570 170 l-5 9 h10z"/>
+  <rect class="node" x="190" y="215" width="440" height="62" rx="6"/>
+  <text class="title" x="205" y="242">Texture: the texels</text>
+  <text class="small" x="205" y="260">level 0: 2048, 1: 1024, 2: 512, 3: 256 ...</text>
+  <rect class="gpu" x="480" y="225" width="42" height="42"/><rect class="gpu" x="528" y="246" width="21" height="21"/>
+  <rect class="gpu" x="555" y="257" width="10" height="10"/><rect class="gpu" x="571" y="262" width="5" height="5"/>
+</svg>
+</div>
+<figcaption>One texture read. The sampler says how, the texture says what. The GPU's texture units do the three steps.</figcaption>
+</figure>
+
+<h3 id="wrap">Step 1: outside the image</h3>
+<p>A coordinate can be smaller than 0 or larger than 1. A <b>repeating</b> sampler drops the whole part, so 1.35 is read at 0.35: one brick image
+covers a long wall. A <b>clamping</b> sampler takes the nearest edge texel. A <b>border</b> sampler gives a fixed color
+instead of a texel.</p>
+
+<h3 id="level">Step 2: which size of the image</h3>
+<p>A texture usually carries smaller copies of itself: half as wide and high, then a quarter, down to a single texel. They are
+its <b>mip levels</b>, together the <b>mip chain</b>. Our image has 12: 2048, 1024, 512, 256, 128, 64, 32, 16, 8, 4, 2, 1.</p>
+<p>The GPU knows how far u and v move from one screen pixel to the next. If that is 8 texels of level 0, it
+takes level log2(8) = 3, the copy with 256 texels a side. There a step from pixel to pixel is one texel, so nothing is skipped and
+the flicker is gone. The price is memory, but not much: every level has a quarter of the texels of the one before, and 1/4 + 1/16 + 1/64
++ ... adds up to 1/3.</p>
+
+<h3 id="filter">Step 3: between the texels</h3>
+<p>Take a row of 4 texels and u = 0.35. That is position 1.4 of 4. The color of a texel counts at its center, and the centers are at 0.5, 1.5,
+2.5 and 3.5, so 1.4 lies between the first and the second. <b>Nearest</b> filtering returns the second, the closer one. <b>Linear</b> filtering
+mixes them: 10% of the first and 90% of the second. In two directions four texels are mixed. The step size is rarely
+exactly 8 either, so a linear filter between the mip levels also mixes the results of two levels: eight texels for one read.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="making">Making a texture from a file</h3>
+<p>The library <code>stb_image</code> unpacks a PNG or JPEG file into 4 bytes per pixel. Then the engine describes the texture
+it wants:</p>
+<pre data-source="src/Platform/RHI/RHITexture.cpp">RHI::TextureDesc desc;
+desc.Width = m_Width;
+desc.Height = m_Height;
+desc.Format = GetRHIFormat(m_Format);
+...
+desc.MipLevels = filtered ? Utils::CalculateMipCount(m_Width, m_Height) : 1;</pre>
+<p>Creating it only reserves memory. The pixels follow in a list of commands for the GPU:</p>
+<pre data-source="src/Platform/RHI/RHITexture.cpp">commandList-&gt;WriteTexture(m_Texture.Get(), 0, 0, m_Pixels.get(), (size_t)m_Width * RHI::GetFormatInfo(desc.Format).BytesPerBlock, 0);
+if (desc.MipLevels &gt; 1)
+{
+	commandList-&gt;GenerateMips(m_Texture.Get());
+}</pre>
+<p>The CPU can't simply copy the pixels into the texture. The texture is in memory that only the GPU uses, and the GPU arranges the
+texels in an order of its own, so that texels near each other in the image are near each other in memory. In Vulkan we ask for that
+order with one word:</p>
+<pre data-source="src/RHI/Vulkan/VulkanTexture.cpp">imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;</pre>
+<p>So <code>WriteTexture</code> puts the rows into a staging buffer (chapter 4), and the GPU copies them from there and puts them into
+its order:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdCopyBufferToImage(GetCommandBuffer(), staging, static_cast&lt;VulkanTexture*&gt;(dest)-&gt;GetImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1,
+	&amp;region);</pre>
+<p><code>GenerateMips</code> is GPU work too. On Vulkan each level is a <b>blit</b>, a copy that changes the size, from the level before:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdBlitImage(GetCommandBuffer(), image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &amp;blit,
+	VK_FILTER_LINEAR);</pre>
+<p>WebGPU has no blit. That backend draws a triangle over each level and samples the level before it.</p>
+
+<h3 id="srgb">The same bytes, two meanings</h3>
+<p>The formats <code>RGBA8_UNORM</code> and <code>SRGBA8_UNORM</code> both have 4 bytes a texel. They differ in what a byte stands for. In the
+first, 128 means 128 / 255 = 0.50. In the second it means 0.216.</p>
+<p>The second is <b>sRGB</b>, the encoding of ordinary image files. It gives the dark shades more of the 256 steps than the bright ones, because
+eyes are better at telling dark shades apart. Light, however, has to be added and multiplied with plain,
+linear numbers. With an sRGB format the GPU converts each texel to linear when a shader samples it, and the shader never sees the encoding.</p>
+<p>Which format is right depends on what the image is used for, and only the engine knows that:</p>
+<pre data-source="src/Renderer/MaterialLibrary.h">static bool IsColorMap(uint32_t slot) { return slot == Albedo || slot == Emissive; } // sRGB data; the others are linear</pre>
+<p>A roughness map looks like a gray picture, but its numbers are measurements and not colors. Read as sRGB, a roughness of 0.5 would
+become 0.21, and a dull floor would shine. No file tells you this, so the engine lets the material's slot decide.</p>
+
+<h3 id="mips">Averaging is not as simple as it looks</h3>
+<p>A texel of a mip level is the average of four texels of the level before. Take a fine checkerboard: two black texels (0) and two white ones (255).
+The average of the bytes is 128. But the wall seen from afar sends half as much light as a white one, and in sRGB, half
+the light is written as 188. Averaging the bytes makes distant surfaces too dark. The engine checks this in a self-test:</p>
+<pre data-source="src/Assets/TextureCook.cpp">// Averaging happens in linear light for color: black and white make about 188, not 128. For data they make 128
+const uint8_t checker[16] = { 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255 };</pre>
+<p>Vulkan's blit does this by itself when the format is sRGB: it converts to linear, filters, and converts back.</p>
+<p>Normal maps (chapter 16) need something else again. Their texels are directions, vectors of length 1. The average of two different directions is
+shorter than 1, so the engine stretches it back when it makes the mip chain of a cooked map:</p>
+<pre data-source="src/Assets/TextureCook.cpp">if (kind == MapKind::Normal)
+{
+	const float nx = out[0] * 2.0f - 1.0f, ny = out[1] * 2.0f - 1.0f, nz = out[2] * 2.0f - 1.0f;
+	const float length = std::sqrt(nx * nx + ny * ny + nz * nz);</pre>
+
+<h3 id="bc">Textures that stay compressed</h3>
+<p>PNG and JPEG are small on the disk, but the GPU can't read them: to find one texel, it would have to unpack everything before it. <b>Block compression</b>
+is made for reading at any place. The image is cut into blocks of 4 × 4 texels, and every block takes the same number of bytes. The GPU computes where a
+block is, reads it, and unpacks it while sampling. The texture stays compressed in memory all the time.</p>
+<p>The engine <b>cooks</b> material maps (chapter 28): the first time an image is used, a background thread compresses it and keeps the result, and the next
+load takes that file. There are three uses and three formats:</p>
+<pre data-source="src/Assets/TextureCook.cpp">texture.Format = kind == MapKind::Normal ? BlockFormat::BC5 : kind == MapKind::Color ? BlockFormat::BC7_SRGB : BlockFormat::BC7;</pre>
+<div class="table"><table>
+  <tr><th>A 2048 × 2048 map with all its mip levels</th><th>A 4 × 4 block</th><th>GPU memory</th></tr>
+  <tr><td>Uncompressed, 4 bytes a texel</td><td>64 bytes</td><td>22.4 MB</td></tr>
+  <tr><td>BC7 or BC5</td><td>16 bytes</td><td>5.6 MB</td></tr>
+</table></div>
+<p>It also loads faster, because nothing has to be unpacked and no mip levels have to be made. The engine's guide has a measurement from a Debug build:
+five maps of this size loaded in 45 ms instead of 1154 ms. The price is a small loss of quality (on a brick wall 2.1 of 255 on average) and the time to
+compress: 0.7 to 0.9 seconds per map, once.</p>
+<p>BC5 stores only two channels, red and green, but stores them well. A normal has three numbers. Because its length is 1, the third follows from the other two,
+and the shader computes it:</p>
+<pre data-source="Resources/Shaders/Include/NormalMap.glslh">vec2 xy = 2.0 * redGreen - 1.0;
+return normalize(vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0))));</pre>
+
+<h3 id="samplers">Four samplers for everything</h3>
+<p>A sampler belongs to a way of reading and not to an image. The shaders of the scene and of nearly all passes share four:</p>
+<pre data-source="Resources/Shaders/Include/Samplers.glslh">layout (set = 0, binding = 18) uniform sampler s_LinearRepeat;        // material maps, environment maps, the BRDF LUT
+layout (set = 0, binding = 19) uniform sampler s_LinearClamp;         // the probe atlases, the caustics map
+layout (set = 0, binding = 20) uniform sampler s_NearestClamp;        // single texels: the probes' data, ambient occlusion, reflections
+layout (set = 0, binding = 21) uniform samplerShadow s_ShadowCompare; // the shadow maps: compared in the sampler (1 lit, 0 shadow)</pre>
+<p>On the C++ side a sampler is a few settings. This is the first one:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">RHI::SamplerDesc desc;
+desc.MaxLod = 1000.0f;
+desc.AddressU = desc.AddressV = desc.AddressW = RHI::SamplerAddressMode::Wrap;
+desc.DebugName = "s_LinearRepeat";
+s_Samplers[0] = device-&gt;CreateSampler(desc);</pre>
+<p><code>MaxLod</code> is the last mip level the sampler may use (LOD: <i>level of detail</i>). No texture has 1000 levels, so it means all of them.</p>
+<p>The fourth sampler is special. A shadow map stores the distance from the light to the nearest surface (chapter 19). This sampler doesn't
+return the distance. It compares it with a number the shader passes, and returns 1 for lit and 0 for shadow. With linear filtering it compares
+four texels first and then mixes the four answers, which gives a soft edge. Mixing the distances first would give an edge just as hard as before,
+in another place.</p>
+
+<h3 id="shader">In the shader</h3>
+<p>Older GLSL code has one type for both parts, <code>sampler2D</code>. Our shaders declare the texture alone, and a macro with the same name adds the sampler:</p>
+<pre data-source="Resources/Shaders/Include/MaterialMaps.glslh">layout (set = 1, binding = 0) uniform texture2D u_AlbedoTexture;
+#define u_AlbedoTexture sampler2D(u_AlbedoTexture, s_LinearRepeat)</pre>
+<p>The rest of the code stays as short as before:</p>
+<pre data-source="Resources/Shaders/Include/MeshMaterial.glslh">return u_MaterialUniforms.AlbedoTexToggle &gt; 0.5 ? texture(u_AlbedoTexture, texCoord).rgb : u_MaterialUniforms.AlbedoColor;</pre>
+<p>There are two reasons for the split. WebGPU's shader language has no combined type, and Metal allows 16 samplers in a shader stage: 18 textures with a sampler
+each would be too many, 18 textures with four samplers are fine.</p>
+
+<h3 id="without">Reading without a sampler</h3>
+<p>Some shaders want exactly one texel and no mixing. <code>texelFetch</code> takes whole numbers, the texel's column and row, and a mip
+level. No sampler is involved. This macro reads the depth of the scene that way:</p>
+<pre data-source="Resources/Shaders/Include/SceneDepth.glslh">#define DEPTH_AT(depthTexture, uv) texelFetch(depthTexture, clamp(ivec2((uv) * vec2(textureSize(depthTexture, 0))), ivec2(0), \
+	textureSize(depthTexture, 0) - 1), 0).r</pre>
+<p>What the sampler did before, turning u and v into a texel and staying inside the image, is now visible in the code.</p>
+
+<h3 id="ray-level">A ray has no neighbors</h3>
+<p>The GPU finds the mip level by comparing neighboring pixels. That works in a fragment shader. A compute shader that follows a ray (chapter 25) has
+no neighboring pixel to compare with, so it has to compute the level itself:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">vec2 size = vec2(textureSize(u_Textures[nonuniformEXT(index)], 0));
+float lod = log2(max(coverage * sqrt(size.x * size.y), 1.0));
+return textureLod(sampler2D(u_Textures[nonuniformEXT(index)], s_LinearRepeat), texCoord, lod);</pre>
+<p><code>coverage</code> is the part of the image's width the ray stands for. With 1/256 and a texture of 2048 texels that is 8 texels, and log2(8) = 3 again.
+It is the same rule, written out. (<code>u_Textures</code> is an array of all textures; chapter 8 explains it.)</p>
+
+<h3 id="shapes">Textures that aren't one flat image</h3>
+<div class="table"><table>
+  <tr><th>Kind</th><th>Read with</th><th>In our engine</th></tr>
+  <tr><td>2D</td><td>u, v</td><td>material maps, ambient occlusion</td></tr>
+  <tr><td>2D array: several images of the same size</td><td>u, v, the layer's number</td><td>the sun's shadow map, a layer for each of its four cascades</td></tr>
+  <tr><td>Cube: six square images around a point</td><td>a direction</td><td>the environment, the light from all around</td></tr>
+  <tr><td>Cube array</td><td>a direction, the cube's number</td><td>shadow maps of the point lights</td></tr>
+</table></div>
+<p>A shader or a pass often uses only a part of a texture: one layer, or one mip level. Vulkan and WebGPU have an object for that, a <b>view</b>.
+In our interface there are no views to manage. Whoever uses a texture names the levels and layers, and the backend
+makes the view on first use and keeps it with the texture.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>Texture</th><th>Part of a texture</th><th>Sampler</th></tr>
+  <tr><th>Vulkan</th><td><code>VkImage</code></td><td><code>VkImageView</code></td><td><code>VkSampler</code></td></tr>
+  <tr><th>DirectX 12</th><td>a resource</td><td>a shader resource view (SRV)</td><td>in a sampler heap, or static in the root signature</td></tr>
+  <tr><th>Metal</th><td><code>MTLTexture</code></td><td>also an <code>MTLTexture</code>, a view of the first</td><td><code>MTLSamplerState</code></td></tr>
+  <tr><th>WebGPU</th><td><code>GPUTexture</code></td><td><code>GPUTextureView</code></td><td><code>GPUSampler</code></td></tr>
+</table></div>
+<p class="meta">The rows of Vulkan and WebGPU are used by this engine. DirectX 12 and Metal are described from their documentation and not tested here; the engine
+reaches DirectX 12 only through WebGPU, and Metal through MoltenVK.</p>
+<p>The three steps are the same everywhere, but WebGPU leaves some things out, and the engine works around them:</p>
+<ul>
+  <li><b>No border colors.</b> Our shadow sampler asks for a white border: outside the map, everything is lit. On WebGPU the backend clamps to the
+    edge texel instead.</li>
+  <li><b>No linear filtering of depth textures</b>, except in a comparison. That is why <code>DEPTH_AT</code> above loads its texel.</li>
+  <li><b>Rows of 256 bytes.</b> In a copy from a buffer, each row has to start at a multiple of 256 bytes. The backend fills up the rest of the row.</li>
+  <li><b>Compressed sizes in multiples of 4</b>, unless the device has a special feature. The engine unpacks a cooked map of another size and uploads it uncompressed.</li>
+</ul>
+<p>The BC formats are made for desktop GPUs. They are optional in both APIs, so the engine asks for them, and without them it goes on with uncompressed textures.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A bright disc on everything that faces the camera</b>
+<p>The table for the environment's reflections (chapter 18) is a small texture. Its u axis is an angle, and u = 1 is a surface seen head-on. It is read with
+the repeating sampler, and at the very edge linear filtering mixes the last column with its neighbor, which for a repeating texture is the <i>first</i> column.
+That column holds the strong reflection of a grazing angle. The shader now stays half a texel away from the edge:</p>
+<pre data-source="Resources/Shaders/Include/FrameSet.glslh">vec2 halfTexel = 0.5 / vec2(textureSize(u_BRDFLUTTexture, 0));
+return texture(u_BRDFLUTTexture, clamp(vec2(NdotV, 1.0 - roughness), halfTexel, 1.0 - halfTexel)).rg;</pre></div>
+<div class="box warn"><b>A sampler for every texture</b>
+<p>Each texture and each pass once made a <code>VkSampler</code> of its own. On the test machine for macOS, where Vulkan runs on Metal, the limit was 96 samplers, and
+a second view of the scene's textures went over it. One scene asked for 103 samplers, and only 14 of them were different. Sharing equal ones fixed it, and the
+four shared samplers above came from the same thought.</p></div>
+<div class="box warn"><b>Upside down</b>
+<p>Image files begin with the top row. The engine turns ordinary images over while loading, so v = 0 is the bottom. HDR environment maps are not turned. The model
+of a simple square had its v coordinates the wrong way round, and every image on it stood on its head. Two such mistakes cancel each other out, so test with an image
+that has a clear top.</p></div>
+<div class="box warn"><b>The wrong encoding</b>
+<p>A color map loaded as linear data looks pale, and a data map loaded as sRGB gives wrong materials. Nothing reports an error, because the bytes are valid either way. The
+material panel therefore shows for each map whether it was read as "sRGB (color data)" or "linear (raw data)".</p></div>
+<div class="box warn"><b>Two ways to count the levels</b>
+<p>A 2048 × 512 image has 12 levels if you go on until both sides are 1, as our cooker does. For uncooked textures the engine counts by the shorter side
+and gets 10, down to 4 × 1. Both are valid. But code that relies on the last level being a single texel must know which one it has.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which wrong picture taught the most about textures?</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A 1024 × 1024 texture lies on a wall that covers 256 × 256 pixels of the screen. Which mip level does the GPU take? How many texels has that level?</li>
+  <li>How much memory does a 4096 × 4096 texture need with all its levels, uncompressed and in BC7?</li>
+  <li>A map says per texel where a wall is wet: 0 dry, 1 wet. sRGB or linear? Which sampler?</li>
+  <li>You see a wall at a flat angle: from one pixel to the next, the coordinate moves 2 texels sideways and 16 texels in depth. Which level avoids flicker, and what does it cost?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>1024 / 256 = 4 texels a pixel, log2(4) = 2. Level 2 has 256 × 256 texels, one for each pixel.</li>
+  <li>4096 × 4096 × 4 bytes × 4/3 = 89.5 MB. BC7 has 1 byte a texel: 22.4 MB.</li>
+  <li>Linear: it is a measurement. If the map repeats along the wall like the bricks, <code>s_LinearRepeat</code>.</li>
+  <li>Level 4, for the 16 texels. Sideways it is then too coarse, and the wall looks blurred. <b>Anisotropic</b> filtering solves this: the sampler takes several reads along the long
+    direction, from a finer level. Our <code>SamplerDesc</code> has a setting for it, <code>MaxAnisotropy</code>. The four shared samplers leave it at 1, which means off.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/textures.html">Vulkan Specification: Image Operations</a> (Khronos): wrapping, level of detail, filtering, anisotropic filtering.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/samplers.html">Vulkan Specification: Samplers</a> (Khronos): every setting of a <code>VkSampler</code>.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/copies.html">Vulkan Specification: Copy Commands</a> (Khronos): copies from buffers to images, and how a blit filters sRGB formats.</li>
+  <li><a href="https://registry.khronos.org/DataFormat/specs/1.4/dataformat.1.4.html">Khronos Data Format Specification 1.4</a> (Khronos): the formula of sRGB, and a figure about averaging a checkerboard.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d11/texture-block-compression-in-direct3d-11">Texture Block Compression in Direct3D 11</a> (Microsoft): the BC formats, their channels and their bytes per block.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits">Root Signature Limits</a> (Microsoft): DirectX 12: static samplers.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlsamplerdescriptor">MTLSamplerDescriptor</a> (Apple): Metal: a sampler's settings.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf">Metal Feature Set Tables</a> (Apple): the number of samplers, and which GPUs have BC formats.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>GPUSamplerDescriptor</code>, and the rules for the size of compressed textures.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

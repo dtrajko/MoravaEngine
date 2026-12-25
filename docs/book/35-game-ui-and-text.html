@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>35. Game UI and text</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 35</div>
+<h1>Game UI and text</h1>
+<p class="lede">A score, a menu and a button, on every screen in the right place, and letters that stay sharp at any size.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>"Score 3 / 12" in the top left corner looks like the easiest thing a renderer has to draw. It raises three questions that the 3D world doesn't have.</p>
+<ul>
+  <li><b>Where?</b> One player has a screen of 1920 × 1080 pixels, another one of 3840 × 2160, a third plays in a small window that is higher than wide. A score of 40 pixels height is fine on the first,
+    tiny on the second, and in the third it may run into the health bar.</li>
+  <li><b>How does a letter get onto the GPU?</b> The GPU draws triangles and reads textures. A font file contains neither. It has the outlines of the letters, as lines and curves.</li>
+  <li><b>Who gets the click?</b> The button is drawn over the world. A click on it must not also fire the gun behind it.</li>
+</ul>
+<p>With "UI" (<i>user interface</i>) this chapter means what the player sees in the game: the <b>HUD</b>, the display over the running game, and the menus. The editor's own windows are drawn by another library (chapter 36).</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="idea-layout">Places instead of pixels</h3>
+<p>An element isn't given a place on the screen, but a relation to its parent: "40 to the right of the top left corner", "centered", "along the whole lower edge". The points of the parent that it holds on to are its <b>anchors</b>. The
+sizes are in units of an imagined screen, for example 1920 × 1080, and one scale converts them to the pixels of the real one.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 235" role="img" aria-label="The same three elements in a wide view and in a narrow one: the score stays in the top left corner, the menu in the center, the bar stretches along the lower edge">
+  <rect x="20" y="36" width="307" height="173" fill="none" stroke="currentColor" stroke-opacity="0.5"/>
+  <text class="title" x="20" y="26">1920 × 1080, scale 1</text>
+  <rect class="node" x="26" y="41" width="64" height="13"/><text class="small" x="96" y="52">1</text>
+  <rect class="node" x="125" y="82" width="96" height="80"/><text class="small" x="173" y="126" text-anchor="middle">2</text>
+  <rect class="gpu" x="26" y="188" width="294" height="16"/><text class="small" x="173" y="200" text-anchor="middle">3</text>
+  <rect x="380" y="65" width="128" height="144" fill="none" stroke="currentColor" stroke-opacity="0.5"/>
+  <text class="title" x="380" y="55">800 × 900, scale 0.59</text>
+  <rect class="node" x="384" y="68" width="38" height="8"/><text class="small" x="427" y="78">1</text>
+  <rect class="node" x="416" y="113" width="56" height="47"/><text class="small" x="444" y="140" text-anchor="middle">2</text>
+  <rect class="gpu" x="384" y="195" width="120" height="10"/><text class="small" x="444" y="190" text-anchor="middle">3</text>
+  <text class="title" x="560" y="80">1 the score</text><text class="small" x="560" y="97">anchor: top left</text>
+  <text class="title" x="560" y="130">2 the menu</text><text class="small" x="560" y="147">anchor: center</text>
+  <text class="title" x="560" y="180">3 the bar</text><text class="small" x="560" y="197">anchors: lower left and lower right,</text><text class="small" x="560" y="212">so it stretches between them</text>
+</svg>
+</div>
+<figcaption>The same UI in two windows, drawn to scale. Nobody wrote a second layout.</figcaption>
+</figure>
+
+<h3 id="idea-text">Distances instead of pictures</h3>
+<p>All letters of a font are drawn once into one texture, the <b>atlas</b>, and each letter on the screen is a <b>quad</b>, a rectangle of two triangles, that shows its piece of the atlas. That is the simple part. But a texture has a fixed size. Enlarged four times, the edge
+of a letter becomes a wide gray slope.</p>
+<p>The trick is to store something else in the atlas: in each texel not "how black is it here", but "how far is it from here to the edge of the letter". The value 0.5 is on the edge, larger is inside, smaller outside. Such a texture is called a <b>signed distance field</b>.
+Distances grow evenly, and the GPU's filtering between two texels gives the correct distance in between as well. So the edge can be found again exactly, however large the letter is drawn:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 250" role="img" aria-label="The edge of a letter enlarged four times. Stored as a picture, four pixels are gray. Stored as distances, the pixels change from white to full color at once">
+  <text class="title" x="10" y="40">Two texels</text><text class="small" x="10" y="58">of the atlas</text>
+  <rect class="node" x="190" y="20" width="280" height="50"/><rect class="node" x="470" y="20" width="280" height="50"/>
+  <text class="small" x="330" y="41" text-anchor="middle">as a picture: 0 (outside)</text><text class="small" x="330" y="59" text-anchor="middle">as a distance: 0.46</text>
+  <text class="small" x="610" y="41" text-anchor="middle">as a picture: 1 (inside)</text><text class="small" x="610" y="59" text-anchor="middle">as a distance: 0.54</text>
+  <text class="title" x="10" y="122">From the picture</text><text class="small" x="10" y="140">pixels on the screen</text>
+  <g stroke="currentColor" stroke-opacity="0.4" fill="currentColor">
+    <rect x="190" y="100" width="70" height="50" fill-opacity="0"/><rect x="260" y="100" width="70" height="50" fill-opacity="0"/>
+    <rect x="330" y="100" width="70" height="50" fill-opacity="0.12"/><rect x="400" y="100" width="70" height="50" fill-opacity="0.38"/>
+    <rect x="470" y="100" width="70" height="50" fill-opacity="0.62"/><rect x="540" y="100" width="70" height="50" fill-opacity="0.88"/>
+    <rect x="610" y="100" width="70" height="50" fill-opacity="1"/><rect x="680" y="100" width="70" height="50" fill-opacity="1"/>
+    <rect x="190" y="180" width="70" height="50" fill-opacity="0"/><rect x="260" y="180" width="70" height="50" fill-opacity="0"/>
+    <rect x="330" y="180" width="70" height="50" fill-opacity="0"/><rect x="400" y="180" width="70" height="50" fill-opacity="0"/>
+    <rect x="470" y="180" width="70" height="50" fill-opacity="1"/><rect x="540" y="180" width="70" height="50" fill-opacity="1"/>
+    <rect x="610" y="180" width="70" height="50" fill-opacity="1"/><rect x="680" y="180" width="70" height="50" fill-opacity="1"/>
+  </g>
+  <text class="title" x="10" y="202">From the distance</text><text class="small" x="10" y="220">the same pixels</text>
+</svg>
+</div>
+<figcaption>The edge of a letter, drawn four times as large as in the atlas. The picture gives four gray pixels, the distance field a clean edge.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="entities">UI elements are entities</h3>
+<p>A text is an entity with a <code>UITextComponent</code>, a picture or a plain colored area one with a <code>UIImageComponent</code>, and both have a <code>UIRectComponent</code> for the place. Nothing new had to be built for the rest: the hierarchy, saving, prefabs, the Inspector and scripts work
+with every entity (chapter 27). A script changes the score like any other component:</p>
+<pre data-source="Projects/Sample/Scripts/BallController.cs">text.Text = $"Score {Score} / {total}";</pre>
+<p>At the top of each piece of UI is an entity with a <code>UICanvasComponent</code>. A <b>canvas</b> fills the view and holds the scale. A scene can have several, a HUD and a pause menu for instance; a number decides which one is on top. The engine finds them through their component, not by walking through the scene (chapter 27).</p>
+
+<h3 id="scale">One scale for every screen</h3>
+<p>The canvas has a reference size, 1920 × 1080 unless it is changed. In a view of 2560 × 1440 both sides are 1.33 times as large, so the scale is 1.33. In a window of 800 × 900 the width says 0.42 and the height 0.83. What now? The engine takes the middle, but not the usual one:</p>
+<pre data-source="src/UI/UILayout.cpp">const float logWidth = std::log2(std::max(viewSize.x, 1.0f) / reference.x);
+const float logHeight = std::log2(std::max(viewSize.y, 1.0f) / reference.y);
+const float match = glm::clamp(canvas.MatchWidthOrHeight, 0.0f, 1.0f);
+return std::exp2(logWidth + (logHeight - logWidth) * match);</pre>
+<p>The logarithm turns "twice" into +1 and "half" into -1. Imagine a view twice as wide and half as high as the reference. The two cancel, and the scale is 1. The ordinary mean of 2 and 0.5 would be 1.25, too large for a view that has lost half its height. For 800 × 900 the result is 0.59. <i>Match</i> moves the balance: 0 uses only the width, 1 only the height.</p>
+
+<h3 id="rect">From anchors to a rectangle</h3>
+<p>The layout goes down the tree. Each element receives its parent's rectangle and computes its own:</p>
+<pre data-source="src/UI/UILayout.cpp">const glm::vec2 anchorMin = parentMin + rect-&gt;AnchorMin * parentSize;
+const glm::vec2 anchorMax = parentMin + rect-&gt;AnchorMax * parentSize;
+const glm::vec2 size = glm::max(anchorMax - anchorMin + rect-&gt;Size * context.Scale, glm::vec2(0.0f));
+const glm::vec2 pivot = anchorMin + (anchorMax - anchorMin) * rect-&gt;Pivot + rect-&gt;Position * context.Scale;
+min = pivot - rect-&gt;Pivot * size;
+max = min + size;</pre>
+<p>Anchors are parts of the parent: (0, 0) is its top left corner, (1, 1) the lower right one. If both anchors are the same point, the first half of the third line is zero, and the element simply has its size. If they are apart, it stretches between them, and
+<code>Size</code> is added: with -80 it ends 40 units before each side. The <b>pivot</b> is the point of the element itself that is placed. For a score in the right corner it is the element's own right corner, so a longer number grows to the left and not out of the screen.</p>
+<p>These six lines are run for all elements in every frame. There is no list of "what has changed", no notification, and so no way to forget one.</p>
+
+<h3 id="batches">Few draw calls</h3>
+<p>The layout doesn't draw. It writes quads into a list: four corners of 48 bytes each (place, texture coordinate, color and some numbers for text), and six indices (chapter 15). The list is copied into a buffer the GPU reads, once per frame.</p>
+<p>A draw call can't change its texture halfway (chapter 8). So the list is divided into <b>batches</b>, and a new one starts only when the texture changes:</p>
+<pre data-source="src/UI/UILayout.cpp">if (Batches.empty() || Batches.back().Texture != texture)
+{
+	UIDrawBatch&amp; batch = Batches.emplace_back();
+	batch.Texture = texture;
+	batch.FirstIndex = (uint32_t)Indices.size();
+}</pre>
+<p>A text of 3,000 characters is one draw call, because all its letters are in one atlas. Plain areas have no texture. They use one white texel, times their color, and form batches in the same way. Why does it look only at the <i>last</i> batch and not for any batch with this texture? Because the order must stay. There is no depth test here, which in the 3D world lets the nearer surface win: a
+button is over its panel only because it is drawn after it.</p>
+<p>The UI is drawn onto the finished picture, after exposure and tonemapping (chapter 26). A white text is therefore white in the darkest night and at noon, and no bloom surrounds it. The same shader shows a camera's picture in an image element, such as a security monitor; only such a picture of the 3D scene is tonemapped here.</p>
+
+<h3 id="atlas">Making the atlas</h3>
+<p>Two libraries do the work: FreeType reads the outlines from the font file, msdf-atlas-gen computes the distances. The settings are these:</p>
+<pre data-source="src/UI/UIFont.cpp">static constexpr double AtlasEmSize = 48.0;          // texels per em: enough for the corners of small glyph details
+static constexpr double AtlasDistanceRange = 12.0;   // texels: room for outlines and soft shadows (an eighth of an em out)</pre>
+<p>An <b>em</b> is the size of the font, the number one chooses in a word processor. A letter is thus made at size 48, and its distances reach 6 texels outward and 6 inward before they end at 0 and 1. The atlas has the 329 characters of the languages with Latin letters, from English to Serbian and Czech, with the common quotation marks and dashes.
+A character that isn't there is shown as a question mark.</p>
+<p>The texture has three channels instead of one, and that has a reason. The distance to a <i>corner</i> is the distance to a point, and the points at equal distance from a point form a circle. A single distance field therefore rounds off corners when it is enlarged, and an E looks like soap. Viktor Chlumský's method stores three distances, each to a different selection of the outline's edges. At a corner they disagree, and
+the middle one of the three values gives back the sharp corner.</p>
+<p>The computation took 1.5 seconds in a debug build, reading the finished atlas from a file 2 milliseconds. So the result is kept. The name of the file contains a hash of the font's bytes and of the settings (chapter 27 explains hashes): another font or another setting is another file, and an old atlas can never be used by mistake.</p>
+
+<h3 id="shader">From a distance to a pixel</h3>
+<p>The fragment shader reads the three values and finds out how many pixels it is from the edge:</p>
+<pre data-source="Resources/Shaders/UI.glsl">vec3 distances = textureLod(sampler2D(u_Texture, s_LinearRepeat), Input.TexCoord, 0.0).rgb;
+float screenDistance = Input.DistancePixels * (Median(distances) - 0.5);
+float coverage = clamp((screenDistance + Input.Edge.x) / max(Input.Edge.y, 1.0) + 0.5, 0.0, 1.0);</pre>
+<p><code>DistancePixels</code> says how many pixels of the screen the whole range from 0 to 1 covers. In the atlas these are 12 texels. For a text of size 32 they are 12 × 32 / 48 = 8 pixels, for one of size 192 they are 48. A pixel exactly on the edge gets 0 + 0.5, half covered. One half a pixel further in is full, one half a pixel further out is empty. The
+soft edge is therefore one pixel wide at every size, which is what a good edge looks like (chapter 26 explains why it shouldn't be harder).</p>
+<p>Two more effects come almost for free. <code>Edge.x</code> moves the edge outward: that is an outline. A larger <code>Edge.y</code> makes it soft: that is a shadow. The letters are drawn up to three times, first the shadow, then the outline, then the letters themselves, and each time for the <i>whole</i> text. Otherwise the outline of an "i" would lie over the "r" beside it. The shooter's HUD needed them because white
+text was lost against a bright sky. The limit follows from the atlas: the distances end after 6 texels, an eighth of the text's size, and no outline can be wider.</p>
+
+<h3 id="line">Letters in a row</h3>
+<p>Each letter has an <b>advance</b>, how far the pen moves to the next one, and some pairs a correction, <b>kerning</b>: in "AV" the letters move closer, or there would be a hole. Added up, this gives the width of a line, which is needed to center it and to break it before a word that doesn't fit. Each line
+starts on a whole pixel. Otherwise the same word would look a little different in each place.</p>
+<p>The text itself is UTF-8, where a letter takes one to four bytes. "Š" is two. <code>text.size()</code> is therefore not the number of letters, and cutting off a text after 20 bytes may leave half a letter at the end.</p>
+
+<h3 id="input">Clicks, and the way without a mouse</h3>
+<p>Chapter 33 described how the UI gets the mouse before the game. Here is its rule:</p>
+<pre data-source="src/UI/SceneUI.cpp">// A press that begins over the UI is the UI's until its release
+m_HeldButtons = (m_HeldButtons &amp; pointer.Buttons) | (overUI ? pressed : 0u);</pre>
+<p>To find what is under the cursor, the engine goes through the elements <i>backward</i>. What was drawn last is on top and must be asked first. Only elements with an image, a button, a slider or a list count. A text alone lets the click through, a panel doesn't, even if it has no function. Otherwise a click beside the button would hit the world behind the menu. A click is a
+press <i>and</i> a release over the same button, so one can still change one's mind by sliding away.</p>
+<p>A gamepad has no cursor. One button is always the <b>selected</b> one, and pushing the stick moves the selection to the "next" button in that direction. Which one is that? Each candidate gets a number, and the smallest wins:</p>
+<pre data-source="src/UI/SceneUI.cpp">score = along + 2.0f * glm::length(offset - along * direction);</pre>
+<p><code>along</code> is the distance in the pushed direction, the second part the distance sideways, counted twice. A button 100 below has 100 points. One that is 60 below and 50 to the side has 60 + 2 × 50 = 160. The one straight below is taken, as one expects. Nobody has to write down which button follows which.</p>
+
+<h3 id="numbers">The numbers over the picture</h3>
+<p>The F3 key shows frame times, draw calls and other numbers in both the editor and the finished game. They go into the same list of quads, after the game's UI. But they aren't entities. A game can't hide them by accident, break them, or save them into a scene.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>Unity's uGUI uses the same model as ours: anchors, a pivot, and a <i>Canvas Scaler</i> with a reference resolution and a Match setting; the order of the hierarchy is the order of drawing. Only its y axis points up, so (0, 0) is the <i>lower</i> left corner there.</p>
+<p>For text, Godot offers both ways. Normally it draws each letter as a picture, anew for each size. A font can be switched to multi-channel distance fields instead.</p>
+<p>Its manual names the weak side of our choice: small text is less clear, because a distance field knows nothing of <b>hinting</b>, the instructions in a font that move thin strokes onto whole pixels. For a word processor this would be the wrong method. A game shows few words, large, at changing sizes.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The label that left a dark spot</b>
+<p>In the shooter, the distance to the goal faded away as the player came near. The color of the text faded; its black outline and its shadow didn't. For a few meters a dark smudge hung in the air. Now both fade with the letters. When an effect is added to an element, ask whether it follows everything that can change in the element.</p></div>
+<div class="box warn"><b>More threads, ten times slower</b>
+<p>The atlas generator can share the work among threads. With 24 of them, as many as the processor has, it took 14 seconds in a debug build; with 1 to 4 threads, 1.5. The threads spent their time waiting for each other to get memory, since the debug version of memory allocation lets in one at a time. The generator now uses at most four.</p></div>
+<div class="box warn"><b>Numbers that wobble</b>
+<p>In most fonts a 1 is narrower than an 8. A time that changes many times a second jumps left and right and can't be read. Our debug display gives every digit the width of the widest one (<i>tabular digits</i>), and takes new values only four times per second.</p></div>
+<div class="box warn"><b>A menu in a world that stands still</b>
+<p>A pause menu sets the game's time to zero. If a button's color fades with the game's time, it never arrives. Everything in our UI runs on real time, and the scripts have a real clock as well.</p></div>
+<div class="box warn"><b>Texts between two others</b>
+<p>Panel, text, panel, text: each change of texture is a new draw call. A list of 50 rows with an icon and a word each makes 100. If the rows don't overlap, all icons can come first and all words after them: 2. In our engine the order of the hierarchy decides, so this is in the hands of whoever builds the menu.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what makes a menu pleasant to use.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The view is 1280 × 1024, the reference 1920 × 1080, Match is 0.5. What is the scale? An element has both anchors and the pivot at (1, 0), the position (-20, 10) and the size (300, 60). Where is its rectangle?</li>
+  <li>A panel with a title and two buttons, each button with its own word on it: how many draw calls, in the order of the hierarchy? How many bytes does the title "Paused" need in the vertex and index buffers?</li>
+  <li>A text has size 64. A pixel reads the median 0.47. How much of it is covered? And with an outline of 2 pixels?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The widths give 0.667, the heights 0.948; the root of their product is 0.795. The top right corner is at 1280 - 16 = 1264 and 8, the size is 238 × 48, so it reaches from (1026, 8) to (1264, 56).</li>
+  <li>Panel, title, button, word, button, word: 6, as the texture changes each time. Six letters × (4 × 48 + 6 × 4) = 1,296 bytes.</li>
+  <li>The range is 12 × 64 / 48 = 16 pixels, so the pixel is 16 × 0.03 = 0.48 pixels outside: 0.02, nearly nothing. With the outline: -0.48 + 2 + 0.5 = 2.02, cut to 1: fully covered.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://steamcdn-a.akamaihd.net/apps/valve/2007/SIGGRAPH2007_AlphaTestedMagnification.pdf">Improved Alpha-Tested Magnification for Vector Textures and Special Effects</a> (Chris Green, Valve, 2007): the paper that brought distance fields into games, with outlines and shadows.</li>
+  <li><a href="https://github.com/Chlumsky/msdfgen">msdfgen</a> (Viktor Chlumský): three channels and their median, and how wide the range must be on the screen.</li>
+  <li><a href="https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UIBasicLayout.html">Basic Layout</a>, <a href="https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-CanvasScaler.html">Canvas Scaler</a> and <a href="https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UICanvas.html">Canvas</a> (Unity).</li>
+  <li><a href="https://docs.godotengine.org/en/stable/tutorials/ui/gui_using_fonts.html">Using Fonts</a> (Godot): both ways to draw letters, and what each does better.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

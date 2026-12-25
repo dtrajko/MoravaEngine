@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>33. Input</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 33</div>
+<h1>Input</h1>
+<p class="lede">From a finger on a key to a jump in the game, without losing the press, counting it twice, or giving it to the wrong receiver.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The simplest code for a jump asks the keyboard directly: <i>if the space bar is down, jump</i>. This line is wrong in four ways.</p>
+<ul>
+  <li>It names a <b>key</b>. A player with a gamepad can't jump, and a player who wants another key needs a programmer.</li>
+  <li>It asks whether the key <b>is down</b>. A press lasts about a tenth of a second, which at 144 frames per second is 14 frames. The line is
+    true in all of them.</li>
+  <li>It is asked at <b>certain moments</b> only. The physics runs 60 times per second, the picture perhaps 144 times. What was pressed and
+    released between two questions was never seen.</li>
+  <li>It doesn't know <b>who is meant</b>. The same mouse button fires the gun, clicks on "Resume" and selects a lamp in the editor.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Put a layer between the devices and the game. The game knows only <b>actions</b>: <i>Jump</i>, <i>Move</i>, <i>Fire</i>. A file connects each action
+with one or more <b>bindings</b>: a key, a mouse button, a stick. Once per frame the layer reads all devices and works out the state of every action.
+All code in that frame then sees the same answers.</p>
+<p>For a button the state has two kinds of information. The <b>level</b> says whether it is down now. The <b>edges</b> say whether it went down
+or up. A machine gun wants the level, a jump wants the edge.</p>
+<p>An edge has to be new for somebody, and there are two readers with different rhythms: the code that runs once per frame and the code that runs once per
+physics step (chapter 30). So each edge is kept twice. The picture shows a tap of 12 milliseconds at 144 frames per second:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 770 292" role="img" aria-label="Eight frames as columns. The key goes down in frame 3 and up in frame 4. Frame 4 samples it as down, frame 5 as up. The frame's flag is set in frame 4 only, the fixed step's flag stays set until the fixed step in frame 5 has read it">
+  <path class="arrow" stroke-dasharray="3 4" d="M120 26 V280 M200 26 V280 M280 26 V280 M360 26 V280 M440 26 V280 M520 26 V280 M600 26 V280 M680 26 V280 M760 26 V280"/>
+  <text class="small" x="160" y="20" text-anchor="middle">frame 1</text>
+  <text class="small" x="240" y="20" text-anchor="middle">frame 2</text>
+  <text class="small" x="320" y="20" text-anchor="middle">frame 3</text>
+  <text class="small" x="400" y="20" text-anchor="middle">frame 4</text>
+  <text class="small" x="480" y="20" text-anchor="middle">frame 5</text>
+  <text class="small" x="560" y="20" text-anchor="middle">frame 6</text>
+  <text class="small" x="640" y="20" text-anchor="middle">frame 7</text>
+  <text class="small" x="720" y="20" text-anchor="middle">frame 8</text>
+  <text class="title" x="8" y="62">the key</text>
+  <path class="arrow" d="M120 70 H310 V44 H428 V70 H760"/>
+  <text class="small" x="394" y="60" text-anchor="middle">down</text>
+  <text class="title" x="8" y="112">sampled as</text>
+  <text class="small" x="128" y="112">up</text><text class="small" x="208" y="112">up</text><text class="small" x="288" y="112">up</text>
+  <text x="368" y="112">down</text>
+  <text class="small" x="448" y="112">up</text><text class="small" x="528" y="112">up</text><text class="small" x="608" y="112">up</text><text class="small" x="688" y="112">up</text>
+  <text class="title" x="8" y="156">this frame</text>
+  <rect class="node" x="362" y="138" width="76" height="28" rx="4"/>
+  <text class="small" x="400" y="156" text-anchor="middle">pressed</text>
+  <text class="title" x="8" y="206">since the</text>
+  <text class="title" x="8" y="222">last step</text>
+  <rect class="node" x="362" y="194" width="132" height="28" rx="4"/>
+  <text class="small" x="428" y="212" text-anchor="middle">pressed</text>
+  <text class="title" x="8" y="264">fixed steps</text>
+  <rect class="gpu" x="292" y="246" width="46" height="28" rx="4"/>
+  <rect class="gpu" x="452" y="246" width="46" height="28" rx="4"/>
+  <rect class="gpu" x="692" y="246" width="46" height="28" rx="4"/>
+  <path class="arrow" d="M475 222 V238"/>
+  <path class="head" d="M475 246 l-5 -9 h10z"/>
+  <text class="small" x="560" y="238" text-anchor="middle">read, cleared</text>
+</svg>
+</div>
+<figcaption>In frame 5 the key is already up and the frame's own flag is gone. Only the second flag still tells the fixed step about the tap.</figcaption>
+</figure>
+<p>The opposite case works too. At 30 frames per second a frame contains two fixed steps. The first finds the flag and clears it, the second
+finds nothing: one press, one jump.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="map">The input map</h3>
+<p>Each project has an input file. This example is the beginning of the one a new project gets:</p>
+<pre>Actions:
+  - Name: Move
+    Type: Axis2D
+    Bindings:
+      - {Composite: WASD, Up: W, Down: S, Left: A, Right: D}
+      - {Gamepad: LeftStick, DeadZone: 0.15}
+  - Name: Jump
+    Type: Button
+    Bindings:
+      - {Key: Space}
+      - {Gamepad: A}</pre>
+<p>There are three types. A <code>Button</code> is held or not. An <code>Axis1D</code> is one number, such as a trigger or the steering of a car. An
+<code>Axis2D</code> is a pair: x to the right, y forward. A <i>composite</i> makes an axis out of keys: W gives y = 1, W together with S gives 0.</p>
+<p>What if two bindings of one action are active? The one with the largest value wins. They are not added up, or a player holding W and pushing the stick would
+run twice as fast. For the same reason a composite is cut to length 1. W and D together would be (1, 1), whose length is 1.41, and running diagonally
+would be 41 % faster than straight ahead. The engine makes (0.71, 0.71) of it.</p>
+<p>Game code in C# then reads like this:</p>
+<pre data-source="Projects/Sample/Scripts/BallController.cs">Vector2 move = Input.GetAxis2D("Move");</pre>
+<p>A name that isn't in the file throws an exception that says where to look. A misspelled action would otherwise be a button that is
+never pressed, and nobody would know why.</p>
+
+<h3 id="edges">The two edges</h3>
+<p><code>InputSystem::Update</code> runs once per frame, before the game. After reading a button it compares the new state with the old one:</p>
+<pre data-source="src/Input/InputSystem.cpp">state.PressedThisFrame = state.Held &amp;&amp; !wasHeld;
+state.ReleasedThisFrame = !state.Held &amp;&amp; wasHeld;
+state.PressedSinceFixed |= state.PressedThisFrame;
+state.ReleasedSinceFixed |= state.ReleasedThisFrame;</pre>
+<p>The first two lines assign, so they are forgotten in the next frame. The last two use <code>|=</code>: once true, they stay true until somebody
+clears them. The physics does that at the end of each fixed step, after the scripts have run:</p>
+<pre data-source="src/Game/GameSystems.cpp">// The fixed step saw the input's edges: the next one sees only newer ones
+if (m_Input)
+{
+	m_Input-&gt;EndFixedStep();
+}</pre>
+<p>A script writer doesn't have to know any of this. <code>Input.WasPressed("Jump")</code> looks at who is asking:</p>
+<pre data-source="src/Scripting/ScriptBindings.cpp">out-&gt;Pressed = (s_Context-&gt;InFixedStep ? state.PressedSinceFixed : state.PressedThisFrame) ? 1 : 0;</pre>
+<p>In <code>OnFixedUpdate</code> the answer is the step's, in <code>OnUpdate</code> the frame's.</p>
+<p>This works for buttons only. The notches of a mouse wheel arrive as a number per frame, and a fixed step that comes three frames later would see only the
+last frame's. Our shooter therefore adds them up in <code>OnUpdate</code> and empties the sum in the fixed step. The general rule: <b>what happens
+once must be collected until its reader has seen it. What lasts can be read at any time.</b></p>
+
+<h3 id="stick">Sticks are never quite at rest</h3>
+<p>A gamepad stick that nobody touches doesn't report (0, 0). The guide of this engine notes up to 0.08 for an Xbox 360 controller. Without protection the
+character would creep across the room. So small values count as zero, the <b>dead zone</b>:</p>
+<pre data-source="src/Input/InputSystem.cpp">static glm::vec2 ApplyDeadZone(glm::vec2 value, float deadZone)
+{
+	const float length = glm::length(value);
+	if (length &lt;= deadZone || length &lt;= 0.0f)
+	{
+		return glm::vec2(0.0f);
+	}
+	const float scaled = std::min((length - deadZone) / std::max(1.0f - deadZone, 0.001f), 1.0f);
+	return value / length * scaled;
+}</pre>
+<p>Two details matter. The function takes the <i>length</i> of the vector, not x and y one by one. Otherwise a stick pushed forward and slightly to the side would lose
+its small sideways part and snap to the straight direction. And it stretches the rest: with a dead zone of 0.15 a push of 0.16 gives 0.012, not 0.16, so the
+character starts slowly instead of with a jerk. A push of 0.575 gives (0.575 - 0.15) / 0.85 = 0.5.</p>
+<p>The same function serves the triggers, after they are converted from the range -1 to 1 into 0 to 1. A trigger bound to a <code>Button</code> action counts as
+pressed from 0.5.</p>
+<p>And which button is "A"? Every controller numbers its buttons differently. GLFW, the library that gives us windows and devices, contains a copy of a public
+database that translates the numbers of known controllers into one common layout, that of the Xbox. On a PlayStation controller our <code>A</code> is
+the cross. A controller that isn't in the database is listed in the log as "no layout known" and not read.</p>
+
+<h3 id="look">One unit for the mouse and the stick</h3>
+<p>A mouse says how far it <i>moved</i>. A stick says how fast something <i>should</i> move. If a script had to tell them apart, every camera would have two code
+paths. So the engine turns the mouse's motion into a speed as well:</p>
+<pre data-source="src/Input/InputSystem.cpp">m_MouseRate = glm::vec2(float(position.x - m_MousePosition.x), float(m_MousePosition.y - position.y)) / frameTime;</pre>
+<p>An example with a frame of 10 ms: the mouse moved 20 pixels to the right, which is 2,000 pixels per second. The binding's scale is 0.1 degrees per pixel, so the action
+<i>Look</i> has the value 200 degrees per second. The script multiplies it by the frame time and turns the camera by 2 degrees. That is 20 pixels × 0.1, whatever the frame time
+was. The stick's scale is 180, so fully pushed it turns the camera by 180 degrees per second with the same line of code.</p>
+
+<h3 id="capture">Capturing the mouse</h3>
+<p>A cursor stops at the edge of the screen, and then the player can't turn any further. While the game steers a camera, the mouse is therefore
+<b>captured</b>: the cursor is hidden, and only its motion is reported, without limit. GLFW calls this <code>GLFW_CURSOR_DISABLED</code>. The engine also asks
+for raw motion, which leaves out the acceleration that the operating system adds for its desktop cursor.</p>
+<p>A script only states a wish, <code>Input.CursorLocked = true</code>. The engine fulfills it while three things are true: the game has the input, it
+wants the mouse, and the user hasn't taken the mouse back:</p>
+<pre data-source="src/Input/InputSystem.cpp">SetMouseCaptured(window, m_Enabled &amp;&amp; m_MouseCaptureWanted &amp;&amp; !m_MouseHeldBack);</pre>
+<p>Without the first condition, a game in the background would keep a mouse that is needed in another window.</p>
+
+<h3 id="who">Who gets the input</h3>
+<p>Three receivers want the same click: the editor, the menus and buttons of the game, and the game itself. They are asked in this order.</p>
+<p><b>The editor or the game?</b> While a game runs in the editor, it has the input as long as the panel with the game's view has the focus. If the view loses
+it, <code>Update</code> is called with <code>enabled</code> set to false. Then every action reads as released. This is better than not calling <code>Update</code>:
+a key held at that moment would otherwise stay down for the game, and the character would run on alone. In the
+finished game the same question is only whether the window has the focus.</p>
+<p><b>The menu or the game?</b> Before the actions are read, the game's UI is told where the cursor is and which buttons are down. It answers with a set of mouse
+buttons it keeps for itself:</p>
+<pre data-source="src/Player/PlayerLayer.cpp">pointer.Buttons = InputSystem::ReadMouseButtons(window);
+m_Input.SetBlockedMouseButtons(m_Systems.UpdateUIPointer(pointer, viewSize));
+m_Input.Update(window, focused, ts.GetSeconds());</pre>
+<p>The rule is that a press belongs to whoever was under the cursor when it <b>began</b>. Press on a button in the menu, slide off it and let go: the UI keeps the mouse
+button until the release, and no shot is fired on the way. Chapter 35 shows the other side of this.</p>
+
+<h3 id="rebind">Changing a binding while the game runs</h3>
+<p>A game's Controls screen calls <code>Input.Rebind("Jump", 0)</code>, and the next key pressed replaces the binding. The code is mostly about what must <i>not</i>
+happen. The Enter key that chose "Change" is still down when the listening starts, so the engine first waits until everything is released. While it listens, all actions
+read as released, or the new key would also do whatever it did before. And after the press the engine waits for the release again, so the new jump key doesn't
+make the character jump behind the menu.</p>
+<p>The new bindings don't go into the project's input file, which belongs to the game. They are kept in the player's own settings, and laid over the
+project's file at the next start (chapter 37).</p>
+
+<h3 id="command">Input as a command</h3>
+<p>Our shooter goes one step further. Its character never asks for actions. Once per fixed step the input is packed into a struct with everything the player wants
+right now, and the character is driven only by it:</p>
+<pre data-source="Projects/Outpost/Scripts/PlayerCommand.cs">Jump = Input.WasPressed("Jump"),
+Crouch = crouchHeld || crouchToggled,
+Walk = Input.IsHeld("Walk") || lightPush,
+Sprint = Input.IsHeld("Sprint"),
+Fire = Input.IsHeld("Fire"),
+FirePressed = Input.WasPressed("Fire"),</pre>
+<p>Here the level and the edge of one button stand side by side: <code>Fire</code> for the automatic rifle, <code>FirePressed</code> for the single shot. The same struct
+could be filled by a computer-controlled player, or come over a network.</p>
+
+<h3 id="panel">See it yourself</h3>
+<p><i>View &gt; Input</i> in the editor lists every action with its live value, the binding that produced it, and the connected gamepads. Its <i>Try</i> option reads the devices
+without starting the game. It answers "why doesn't my character move?" in a few seconds.</p>
+</section>
+
+<section>
+<h2 id="apis">In other libraries and engines</h2>
+<div class="table"><table>
+  <tr><th></th><th>Actions</th><th>The press between two steps</th></tr>
+  <tr><th>Ours</th><td>a file of actions and bindings</td><td>two sets of flags; the engine picks the right one</td></tr>
+  <tr><th>Unity's Input System</th><td>actions and bindings, edited in an asset</td><td>the input is processed either per frame or per fixed step; the manual warns that asking from the other place misses presses or sees them twice</td></tr>
+  <tr><th>Godot</th><td>actions in the project's settings</td><td><code>is_action_just_pressed</code> answers for the current frame or the current physics tick</td></tr>
+</table></div>
+<p>One level lower, XInput, the Windows interface for Xbox controllers, returns the raw sticks as whole numbers up to 32,767 and suggests dead zones of 7,849 for the left and
+8,689 for the right one. That is 0.24 and 0.27 of the range, more than our 0.15. Its documentation shows the same calculation: the length first,
+then the stretching. Our engine doesn't call XInput itself, GLFW does.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The press that waited</b>
+<p>In the pause menu time stands still, so no fixed steps run and nobody clears the second set of flags. In the sample game the player chose "Resume" with the gamepad's A. The game went
+on, its first fixed step found the old press, and the ball jumped. Now a frame in which no game time passes also clears the flags. Collected events need an answer to the
+question when they become too old.</p></div>
+<div class="box warn"><b>The shot that took the mouse away</b>
+<p>In the editor the first click of the shooter gave the mouse back to the editor. While the game has the mouse, the editor's panels are told to ignore it. So they saw a
+click, but over no panel at all, and took this for a click into the void, which removes the focus. The Alt key, which the shooter uses to walk quietly, moved the focus to the menu bar.
+Both are off now while the mouse is captured.</p></div>
+<div class="box warn"><b>No way out</b>
+<p>Escape gave the mouse back, unless the game uses Escape itself, for its pause menu. Then a game that uses Escape without freeing the cursor kept the mouse for good. Since then
+Shift+F1 always gives it back. When you capture the mouse, keep one key that no game can take.</p></div>
+<div class="box warn"><b>A cursor that jumps</b>
+<p>When the capture starts or ends, the coordinates of the cursor change. If you take the difference to the last frame at that moment, the camera whips around. The engine
+throws the old position away at each change and starts measuring from the next one.</p></div>
+<div class="box warn"><b>A tap between two frames</b>
+<p>Our engine asks for the state of the keys once per frame. A key that goes down <i>and</i> up between two of these questions is not seen, not by the second set of flags
+either. At 144 frames per second that takes a tap shorter than 7 ms, which a finger hardly manages; at 20 frames per second, 50 ms are enough. The remedy is to listen to the
+events of the window instead of asking, or GLFW's <i>sticky keys</i>, which keep a press until it has been read. We use neither.</p></div>
+<div class="box warn"><b>The key isn't called that here</b>
+<p>GLFW names a key by its place on an American keyboard. WASD is therefore the same shape under the hand everywhere. But the names shown to the player are the American ones too:
+on a German keyboard, where Y and Z have changed places, our Controls screen says "Y" for the key labeled Z. GLFW can tell the local name; the engine doesn't ask for it yet.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how controls are tuned until they feel right.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The game runs at 240 frames per second, the physics at 60 steps. In how many frames, on average, does no fixed step run? What would a script lose that reads the frame's flag
+    in <code>OnFixedUpdate</code>?</li>
+  <li>A stick stands at (0.09, 0.12), with a dead zone of 0.15. What does the action read? And at (0.3, 0.4)?</li>
+  <li>The mouse moves 30 pixels in a frame of 5 ms, the scale is 0.1. What is the value of <i>Look</i>, and by how many degrees does the camera turn? The player pushes the stick
+    all the way at the same time (scale 180). Which of the two counts?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>In 3 of 4 frames. It would see only the presses that fall into the one frame that has a step, so about 3 of 4 jumps would be lost.</li>
+  <li>The length is exactly 0.15, so (0, 0). The second one has the length 0.5, which becomes (0.5 - 0.15) / 0.85 = 0.41, and the direction (0.6, 0.8) stays: (0.25, 0.33).</li>
+  <li>30 / 0.005 × 0.1 = 600 degrees per second, times 0.005 s = 3 degrees. The mouse, because 600 is larger than 180.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://www.glfw.org/docs/latest/input_guide.html">Input guide</a> (GLFW): asking for the state and its risk, sticky keys, the disabled cursor, raw motion, gamepads.</li>
+  <li><a href="https://www.glfw.org/docs/latest/group__input.html">Input reference</a> (GLFW): <code>glfwGetKey</code> means a place on the keyboard, <code>glfwGetKeyName</code> gives its local name.</li>
+  <li><a href="https://github.com/mdqinc/SDL_GameControllerDB">SDL_GameControllerDB</a>: the public database of controller layouts.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput">Getting Started With XInput in Windows applications</a> (Microsoft): the dead zone, with code.</li>
+  <li><a href="https://docs.unity3d.com/Packages/com.unity.inputsystem@1.14/manual/timing-missed-duplicate-events.html">Avoid missed or duplicate discrete events</a> (Unity, Input System 1.14).</li>
+  <li><a href="https://docs.godotengine.org/en/stable/classes/class_input.html">Input</a> (Godot): <code>is_action_just_pressed</code>.</li>
+  <li><a href="https://gafferongames.com/post/fix_your_timestep/">Fix Your Timestep!</a> (Glenn Fiedler): why there are fixed steps at all.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

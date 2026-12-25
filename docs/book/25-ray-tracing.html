@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25. Ray tracing: reflections and the path tracer</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 25</div>
+<h1>Ray tracing: reflections and the path tracer</h1>
+<p class="lede">How a shader asks "what is over there?", and what the renderer does with the answer.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The renderer so far works mesh by mesh. It takes a triangle, finds the pixels it covers and shades them. This is
+<b>rasterization</b>, and GPUs are very good at it. While it shades a pixel, the shader knows that one surface point and nothing
+else about the scene.</p>
+<p>Put a chrome ball into a room. Every pixel of the ball should show whatever lies in the mirrored direction: a chair, the wall
+behind the camera, the window. Those things may be outside the picture or hidden. The environment map (chapter 18) can only show
+the sky there, so the ball reflects the sky right through the ceiling.</p>
+<p>The shader needs to ask a new kind of question: <b>starting here and going that way, what do I hit first?</b> The straight line
+is called a <b>ray</b>, and finding its first hit is <b>ray tracing</b>. The answer is simple to compute and slow to find. A scene with a million
+triangles has a million candidates for every ray, and a picture needs hundreds of thousands of rays.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Don't test the triangles, test boxes around them. If a ray misses a box, it misses everything inside. Put boxes into larger
+boxes and you get a tree. In an ideal tree that halves the triangles at each level, a million triangles are 20 levels deep, because
+2<sup>20</sup> is about a million. A ray then visits some dozens of boxes and a few triangles. Such a tree is an
+<b>acceleration structure</b>.</p>
+<p>Graphics APIs split it into two levels, because most things in a scene move as a whole:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 260" role="img" aria-label="A ray enters the top-level structure, which holds instances with transforms; the instances point to bottom-level structures, which hold triangles; two chairs share one">
+  <rect class="gpu" x="20" y="90" width="130" height="70" rx="6"/>
+  <text class="title" x="85" y="120" text-anchor="middle">A shader</text>
+  <text class="small" x="85" y="140" text-anchor="middle">sends a ray</text>
+  <rect class="node" x="220" y="20" width="210" height="215" rx="6"/>
+  <text class="title" x="325" y="44" text-anchor="middle">Top level (TLAS)</text>
+  <rect class="gpu" x="240" y="60" width="170" height="44" rx="4"/>
+  <text class="small" x="325" y="86" text-anchor="middle">chair 1: its transform</text>
+  <rect class="gpu" x="240" y="114" width="170" height="44" rx="4"/>
+  <text class="small" x="325" y="140" text-anchor="middle">chair 2: its transform</text>
+  <rect class="gpu" x="240" y="168" width="170" height="44" rx="4"/>
+  <text class="small" x="325" y="194" text-anchor="middle">room: its transform</text>
+  <rect class="node" x="520" y="50" width="220" height="80" rx="6"/>
+  <text class="title" x="630" y="84" text-anchor="middle">Bottom level (BLAS): chair</text>
+  <text class="small" x="630" y="106" text-anchor="middle">boxes around its triangles</text>
+  <rect class="node" x="520" y="155" width="220" height="80" rx="6"/>
+  <text class="title" x="630" y="189" text-anchor="middle">Bottom level (BLAS): room</text>
+  <text class="small" x="630" y="211" text-anchor="middle">boxes around its triangles</text>
+  <path class="arrow" d="M150 125 H212 M410 82 H512 M410 136 H460 V100 H512 M410 192 H512"/>
+  <path class="head" d="M220 125 l-9 -5 v10z M520 82 l-9 -5 v10z M520 100 l-9 -5 v10z M520 192 l-9 -5 v10z"/>
+</svg>
+</div>
+<figcaption>Two levels. Moving a chair changes one transform in the top level. Its triangles stay as they are, and both chairs share
+them.</figcaption>
+</figure>
+<ul>
+  <li>A <b>bottom-level acceleration structure</b> (BLAS) holds the triangles of one mesh, in the mesh's own space (chapter 13).</li>
+  <li>The <b>top-level acceleration structure</b> (TLAS) holds <b>instances</b>: "this BLAS, placed with this transform".</li>
+</ul>
+<p>The GPU builds both, and on GPUs with ray tracing hardware it walks through them with special circuits. What the tree looks like inside is the
+driver's secret. The program only hands in triangles and asks questions.</p>
+<p>Our renderer is a <b>hybrid</b>: what the camera sees directly is still rasterized, and rays are used only where they do better.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="structures">Building the scene for rays</h3>
+<p>The class <code>RayTracing</code> treats three kinds of data in three ways:</p>
+<div class="table"><table>
+  <tr><th>What</th><th>When it is built</th><th>What the GPU is asked for</th></tr>
+  <tr><td>A static mesh's BLAS</td><td>once, in the frame it first appears</td><td>fast tracing; made smaller afterwards</td></tr>
+  <tr><td>An animated mesh's BLAS</td><td>built once, then updated every frame</td><td>a fast build that allows updates</td></tr>
+  <tr><td>The TLAS</td><td>from scratch, in every frame that traces rays</td><td>a fast build</td></tr>
+</table></div>
+<p>"Made smaller" is <b>compaction</b>. Before a build only an upper limit of the size is known. Afterwards the GPU reports the
+real size, and the structure is copied into a smaller buffer. In the test scene Old_Stove_Corner this took 1,373 KB down to 641
+KB. The engine doesn't wait for the report. It looks for it in the following frames and compacts then.</p>
+<p>Animated characters are harder. Chapter 29 explains how bones move the vertices, and normally this happens in the vertex shader, on the way to
+the screen: the moved vertices are never stored. A tree needs them in memory. So a compute shader moves
+the vertices first and writes them into a buffer. Then the BLAS is <b>refitted</b>: the tree keeps its form and only its boxes
+follow the new positions, which is much cheaper than a build. The guide measured the whole step at 0.12 ms for a scene with two animated characters, on an
+RTX 3070 Ti.</p>
+<p>Each frame, every mesh becomes an instance. Its transform has to change its form on the way:</p>
+<pre data-source="src/Renderer/RayTracing.cpp">for (int row = 0; row &lt; 3; row++)
+{
+	for (int column = 0; column &lt; 4; column++)
+	{
+		instance.Transform[row * 4 + column] = frameInstance.Transform[column][row]; // glm is column-major, this is 3 rows of 4
+	}
+}
+instance.InstanceID = (uint32_t)instanceTable.size();
+instance.InstanceMask = (uint8_t)frameInstance.Mask;</pre>
+<p>The <b>mask</b> puts the instance into groups, one bit each: static, animated, glass, glass that casts a shadow, and glass with
+a tinted shadow. A ray names the groups it can hit. A reflection ray skips glass, and the rays that decide where a probe stands skip
+everything animated.</p>
+
+<h3 id="ray">Asking the question</h3>
+<p>The engine uses <b>ray queries</b>: a ray is a variable in an ordinary compute shader, and the shader waits for its answer.</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">rayQueryEXT query;
+rayQueryInitializeEXT(query, u_TLAS, gl_RayFlagsOpaqueEXT, mask, origin, tMin, direction, tMax);
+while (rayQueryProceedEXT(query))
+{
+}</pre>
+<p>The loop looks empty, but it does all the work: <code>rayQueryProceedEXT</code> walks the tree. It would stop at candidates the
+shader should judge, such as a leaf with holes. The <code>Opaque</code> flag says there are none, so the loop runs through to
+the nearest hit.</p>
+<p>The answer is poorer than you might expect: the distance, the number of the instance, the number of the triangle, and two
+<b>barycentric coordinates</b>, which say where in the triangle the hit is. No normal, no color, no material. In rasterization all that arrives
+prepared. A ray can hit any mesh, so the shader must be able to reach <em>every</em> mesh and every
+texture:</p>
+<ol>
+  <li>The instance number picks an entry of 24 bytes in a table: the GPU addresses of the mesh's vertices and indices, and its material's number.</li>
+  <li>The triangle number gives three indices, and those give three vertices. The barycentric coordinates blend them.</li>
+  <li>The material number picks an entry in the <code>Materials</code> buffer (chapter 6). It holds the numbers of the material's
+    textures in one large array of all textures (bindless, chapter 8).</li>
+</ol>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">RayTracingVertex v0 = instance.Vertices.Vertices[i0];
+RayTracingVertex v1 = instance.Vertices.Vertices[i1];
+RayTracingVertex v2 = instance.Vertices.Vertices[i2];
+vec3 weights = vec3(1.0 - hit.Barycentrics.x - hit.Barycentrics.y, hit.Barycentrics.x, hit.Barycentrics.y);</pre>
+<p>The three weights always add up to 1. Coordinates of (0.2, 0.3) mean 50% of the first corner, 20% of the second and 30% of the
+third.</p>
+<p>What the hit surface looks like is then computed by the same function that lights what the probes see (chapter 24): the light of a matte
+surface, from the lamps and from the probes. Shadow maps don't fit here, because they are made for what the camera sees. So
+the shader sends one more ray to each light. Such a <b>shadow ray</b> may stop at the first thing it finds, wherever that is, which makes
+it cheaper.</p>
+
+<h3 id="replace">Rays replace one step at a time</h3>
+<p>Two effects from chapter 24 already had a place where rays fit in:</p>
+<ul>
+  <li><b>Probes.</b> Drawing cube maps around a probe means drawing the scene's meshes up to six times for it. With rays the probe costs its 192
+    rays, however many meshes there are. In the guide's measurement, 800 probes with 192 rays each, 153,600 rays from the probes
+    and the shadow rays from their hits, took 1.1 ms. That is about what the cube maps took for 8 probes.</li>
+  <li><b>Ambient occlusion.</b> Instead of walking through the depth buffer, each pixel sends 2 short rays, only as long as the
+    radius of half a meter. They also find what is hidden from the camera.</li>
+</ul>
+<p>The occlusion rays ask for the nearest hit, not for just any. A hit near the end of the radius should count less, and for that
+its distance is needed:</p>
+<pre data-source="Resources/Shaders/SSAORayTraced.glsl">float hitDistance = TraceRayDistance(origin, direction, 0.0, radius, RayMaskOpaque);
+if (hitDistance &gt;= 0.0)
+{
+	occlusion += clamp((radius - hitDistance) / falloffRange, 0.0, 1.0);
+}</pre>
+<p>Both write their results in the same form as the versions without rays. The blur, the temporal filter and the probes' blending don't know the
+difference. That is what makes it affordable to support GPUs without ray tracing.</p>
+
+<h3 id="reflections">Reflections</h3>
+<p>After the G-buffer is drawn, a compute shader takes each pixel's position, normal and roughness and sends one ray in the direction of
+the reflection. For a mirror that direction is exact. A rough surface consists of tiny facets, each a small mirror tilted
+its own way (chapter 17), and what we see is the average of what they reflect. One ray can't be an average, so it picks one facet
+at random, more likely tilts more often:</p>
+<pre data-source="Resources/Shaders/ReflectionTrace.glsl">float alpha = roughness * roughness;
+vec3 localV = vec3(dot(V, tangent), dot(V, bitangent), dot(V, N));
+vec3 localFacet = SampleVisibleFacet(localV, alpha, NextRandom(random), NextRandom(random));
+vec3 facet = tangent * localFacet.x + bitangent * localFacet.y + N * localFacet.z;
+vec3 direction = reflect(-V, facet);</pre>
+<p>Every pixel and every frame picks another facet. The averaging happens afterwards, in the temporal filter of chapter 24 and in a
+last pass that takes more neighbors the rougher the surface is. A ray that hits nothing reads the environment map.</p>
+<p>Three limits keep the cost down. By default the rays are traced at half the viewport's width and height. A surface with a roughness
+of 0.5 or more gets no ray at all: its reflection is so blurred that the environment map is close enough. And a reflection seen in a
+reflection isn't followed; the hit surface gets a blurry one from the probes instead.</p>
+<p>The result is an image with the reflected light in its color and a weight in its alpha. The mesh shader mixes it in:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec4 traced = ScreenReflection();
+reflected = mix(reflected, traced.rgb, traced.a);</pre>
+<p>Without ray tracing this image is empty. The weight is 0 everywhere, and the environment's reflection stays. The mesh shader
+needs no second version.</p>
+
+<h3 id="path">The path tracer: a picture to compare with</h3>
+<p>Probes, ambient occlusion and one-bounce reflections are all approximations. How far off are they? To know, one needs a picture made
+without them. The <b>path tracer</b> makes it. It is a debug view of the editor, not a way to play.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="A path from the camera hits a wall, the floor and leaves to the sky; from each hit a shadow ray goes to the lamp">
+  <rect class="gpu" x="20" y="40" width="90" height="44" rx="6"/>
+  <text class="title" x="65" y="67" text-anchor="middle">Camera</text>
+  <rect class="node" x="330" y="30" width="16" height="190"/>
+  <rect class="node" x="20" y="220" width="620" height="18"/>
+  <circle class="gpu" cx="200" cy="30" r="13"/>
+  <text class="small" x="200" y="12" text-anchor="middle">lamp</text>
+  <path class="arrow" d="M110 66 L322 118 M330 120 L228 214 M224 220 L64 112"/>
+  <path class="head" d="M330 120 l-10 3 2 -9z M224 219 l3 -10 7 7z M58 108 l10 2 -6 8z"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M330 118 L212 38 M224 220 L202 44"/>
+  <text class="small" x="250" y="118" text-anchor="middle">1</text>
+  <text class="small" x="292" y="172" text-anchor="middle">2</text>
+  <text class="small" x="95" y="185" text-anchor="middle">3: to the sky</text>
+  <text class="small" x="360" y="115">first hit: the lamp's light, by a shadow ray (dashed)</text>
+  <text class="small" x="360" y="135">then one random direction</text>
+  <text class="small" x="360" y="192">second hit: the same again</text>
+  <text class="small" x="330" y="258" text-anchor="middle">each surface takes away part of what the path can still bring back</text>
+</svg>
+</div>
+<figcaption>One path. Light travels from the lamp to the eye, but the path is followed backwards, so that no work goes into light that never
+reaches the camera.</figcaption>
+</figure>
+<p>For each pixel the shader follows one path. At every hit it adds the light that the surface emits and the light that arrives from the lamps.
+Then it chooses <b>one</b> new direction at random and goes on, up to 8 bounces by default. Along the way it carries the
+<b>throughput</b>: the share of light found from here on that still reaches the camera. After two gray walls that each return half, it is
+0.25.</p>
+<p>A surface scatters light in two ways, as a reflection and as matte light. The path can take only one of them. It picks each as often as it matters, and
+divides by that chance. For matte light:</p>
+<pre data-source="Resources/Shaders/PathTrace.glsl">throughput *= matte / (1.0 - chooseReflection);</pre>
+<p>Why divide? If matte light is chosen in one of four paths, those paths must count four times, or three quarters of the matte light would be
+missing. The same trick ends paths that carry little. From the third bounce on, a path may stop by chance, and those that go on count
+for the ones that stopped. This is known as <b>Russian roulette</b>:</p>
+<pre data-source="Resources/Shaders/PathTrace.glsl">float survive = clamp(max(throughput.r, max(throughput.g, throughput.b)), 0.05, 1.0);
+if (NextRandom(random) &gt; survive)
+{
+	break;
+}
+throughput /= survive;</pre>
+<p>One path per pixel gives a picture full of colored grain. But every path is a fair sample, so their average moves towards the right
+answer. The image therefore holds the average of all paths so far:</p>
+<pre data-source="Resources/Shaders/PathTrace.glsl">vec3 average = have &gt; 0 ? imageLoad(u_Accumulation, pixel).rgb : vec3(0.0);
+average = (average * float(have) + sum) / float(have + count);</pre>
+<p>Averages of random samples improve slowly: four times as many paths halve the grain. The default stops at 4,096 paths per pixel, which
+is 64 times less grain than one path. At one path per frame and 60 frames per second it takes 68 seconds.</p>
+<p>All this is only valid while nothing changes. The engine computes a hash over the camera, the scene and the settings, and starts
+over when it differs:</p>
+<pre data-source="src/Renderer/PathTracer.cpp">if (version != m_Version)
+{
+	m_Version = version;
+	m_Samples = 0;
+}</pre>
+<p>The comparison has paid off. In Old_Stove_Corner, without its water, the normal view and the path tracer differ by 8.8 of 255 on average. A house
+without a probe volume turned out far too bright inside in the normal view, because the sky lights it as if it had no walls.</p>
+
+<h3 id="switch">When rays are used</h3>
+<p>The scene for rays is built only in frames in which something traces: the probes' update, the occlusion, the reflections or a debug view. All of it hangs on
+one condition:</p>
+<pre data-source="src/Renderer/Renderer.cpp">return s_RenderSettings.RayTracing &amp;&amp; RayTracing::IsSupported();</pre>
+<p>In a game the quality tier (chapter 41) can switch the setting off. High traces rays if the scene's settings say so, Ultra
+traces occlusion and reflections at full size, Medium and Low trace nothing. To see the difference on a GPU that has ray
+tracing, start the engine with <code>--no-ray-tracing</code>. The Debug View list has Ray Traced Normals and Ray Traced Instances for the rays themselves,
+Reflections and Reflections Raw, and Path Traced (<code>--debug-view 18</code>).</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>There are two styles of ray tracing. With a <b>ray query</b> the shader that asks also handles the answer. With a <b>ray tracing
+pipeline</b> the GPU starts other shaders for you: one when the ray hits, one when it misses. That gives the driver more freedom to
+arrange the work. Our engine uses only queries, also in the path tracer.</p>
+<div class="table"><table>
+  <tr><th></th><th>The structures</th><th>A ray query</th><th>The other style</th></tr>
+  <tr><th>Vulkan</th><td>bottom and top level (<code>VK_KHR_acceleration_structure</code>)</td><td><code>rayQueryEXT</code> (<code>VK_KHR_ray_query</code>)</td><td><code>VK_KHR_ray_tracing_pipeline</code></td></tr>
+  <tr><th>DirectX 12</th><td>bottom and top level</td><td><code>RayQuery</code> and <code>TraceRayInline</code>, from ray tracing tier 1.1</td><td><code>DispatchRays</code>, <code>TraceRay</code></td></tr>
+  <tr><th>Metal</th><td>acceleration structures, with instances</td><td><code>intersection_query</code>, from Metal 2.4</td><td><code>intersector</code> with intersection functions</td></tr>
+  <tr><th>WebGPU</th><td colspan="3">none in the current specification</td></tr>
+</table></div>
+<p class="meta">Only Vulkan's row is tested with this engine. What is said about DirectX 12 and Metal comes from their documentation.</p>
+<p>On WebGPU the engine reports that ray queries are missing, and every effect takes its other way: occlusion from the depth buffer,
+probes from cube maps, reflections from the environment map. This holds even where WebGPU runs on DirectX 12 and the GPU could trace
+rays, because a program can only use what the API in front of it offers.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A surface hits itself</b>
+<p>A ray that starts exactly on a triangle may hit that same triangle, because a <code>float</code> can't hold the point exactly. The surface
+then shadows itself in speckles. The engine starts such rays a little off the surface, 1 mm near the world's origin and more farther
+out, where floats are coarser.</p></div>
+<div class="box warn"><b>The ray points into the wall</b>
+<p>A normal map tilts the normal (chapter 16), and a direction chosen around the tilted normal can lead into the real surface. The
+shaders rebuild the true normal from the depths of the neighboring pixels and mirror such a ray back out.</p></div>
+<div class="box warn"><b>Textures at full size turn into noise</b>
+<p>A rasterized pixel compares itself with its neighbors to pick a smaller version of the texture, a mip level (chapter 7). A ray has no
+neighbors. When the engine first read the largest level at every hit, walls with normal maps were pure noise. Now each caller says how wide
+its ray is at the hit, and the level is computed from that.</p></div>
+<div class="box warn"><b>The transform is turned the wrong way</b>
+<p>The math library stores a matrix column by column, the API wants rows. Copy the bytes as they are, and meshes stand in the wrong places
+for rays only: the normal picture looks right, the reflections don't.</p></div>
+<div class="box warn"><b>What isn't in the structure doesn't exist</b>
+<p>The water's surface and the foliage are not in our acceleration structures, so no reflection and no path shows them. And because
+every mesh counts as opaque, a ray stops at the holes of a cutout material as if they were solid. A picture made by rays is only a reference for what
+the rays can see.</p></div>
+<div class="box warn"><b>White dots that stay</b>
+<p>A random path sometimes finds a small and very bright spot, such as the sun in the sky's image. One such path among thousands leaves a dot
+that takes thousands more to fade. The path tracer limits what one path can add after its first bounce, to 50 by default. That makes the picture
+slightly too dark in return; 0 switches the limit off.</p></div>
+<div class="box warn"><b>A mirror's image trails behind</b>
+<p>The temporal filter looks up where the <em>surface</em> was one frame ago. The image in a mirror moves differently from the mirror's surface.
+While the camera moves, sharp reflections trail a little. The guide lists this as not solved.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what the path tracer's picture showed about the engine's own.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The viewport has 1920 × 1080 pixels, and all passes run at half its width and height. How many occlusion rays does a frame trace, with 2 per
+    pixel? How many reflection rays at most?</li>
+  <li>A level has 200 identical chairs, each 5,000 triangles. How many triangles do the bottom-level structures hold? What changes when one
+    chair is pushed?</li>
+  <li>After 100 paths per pixel a picture is still grainy. How many are needed for a quarter of the grain?</li>
+  <li>Start the editor with a scene that has a metal object, and compare Reflections Raw with Reflections. Which steps make the
+    difference?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>960 × 540 = 518,400 pixels, so 1,036,800 occlusion rays, and at most 518,400 reflection rays. Fewer in practice: the sky and rough
+    surfaces send none. Shadow rays from the hits come on top.</li>
+  <li>5,000: static models that use the same file share one structure per mesh. Pushing a chair changes one instance's transform, and
+    the TLAS is built from scratch every frame anyway.</li>
+  <li>16 times as many: 1,600.</li>
+  <li>The temporal filter, which averages over the frames, and the last pass, which takes more neighbors on rougher surfaces.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/guide/latest/extensions/ray_tracing.html">Vulkan Guide: Ray Tracing</a> (Khronos): ray queries and ray tracing pipelines compared.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/accelstructures.html">Vulkan Specification: Acceleration Structures</a> (Khronos): the two levels, builds, updates and compaction.</li>
+  <li><a href="https://github.com/KhronosGroup/GLSL/blob/main/extensions/ext/GLSL_EXT_ray_query.txt">GLSL_EXT_ray_query</a> (Khronos): <code>rayQueryEXT</code> and its functions.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/Raytracing.html">DirectX Raytracing (DXR) Functional Spec</a> (Microsoft): <code>TraceRayInline</code>, tier 1.1.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/ray-tracing-with-acceleration-structures">Ray tracing with acceleration structures</a> (Apple): Metal's intersectors and intersection queries.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf">Metal Shading Language Specification</a> (Apple): <code>intersection_query</code>.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): its list of features, which has no ray tracing.</li>
+  <li><a href="https://jcgt.org/published/0007/04/01/paper.pdf">Sampling the GGX Distribution of Visible Normals</a> (Heitz; Journal of Computer Graphics Techniques, 2018): how a facet is picked at random.</li>
+  <li><a href="https://www.cs.princeton.edu/courses/archive/fall14/cos526/papers/kajiya86.pdf">The Rendering Equation</a> (Kajiya; SIGGRAPH 1986): the equation that path tracing solves.</li>
+  <li><a href="https://pbr-book.org/4ed/Light_Transport_I_Surface_Reflection/Path_Tracing">Physically Based Rendering, 4th edition: Path Tracing</a> (Pharr, Jakob, Humphreys): paths and Russian roulette in detail.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

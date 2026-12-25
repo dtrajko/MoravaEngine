@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>24. Indirect light: ambient occlusion and probes</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 24</div>
+<h1>Indirect light: ambient occlusion and probes</h1>
+<p class="lede">How the renderer finds the light that arrives after bouncing off other surfaces, and the light that nearby surfaces keep out.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Look at the ceiling of a room lit by one window. No sunbeam touches it, yet you can see it. Its light came from the sun to the
+floor, and from the floor to the ceiling. Light that comes straight from a lamp or the sun is <b>direct light</b>. All the rest,
+which has bounced at least once or comes from the whole sky, is <b>indirect light</b>.</p>
+<p>Direct light is easy to list: for each pixel, go through the lights and check whether a shadow is in the way (chapter 19).
+Indirect light has no list. It arrives from every direction, and each of those directions leads to another surface that is itself
+lit from every direction.</p>
+<p>Chapter 18's answer is the environment map: treat the sky as the only source of indirect light, and prepare in advance how much
+of it reaches a surface facing a given way. The lookup needs only the surface's normal, the direction the surface faces. That is
+its weakness. It doesn't know <em>where</em> the surface is, so a floor in a closed cellar gets as much sky as a floor in a
+field.</p>
+<p>Two things are missing, and they have different sizes:</p>
+<div class="table"><table>
+  <tr><th></th><th>What it changes</th><th>Size</th><th>Our answer</th></tr>
+  <tr><td>The room around the point</td><td>how much light arrives, from which side, in which color</td><td>meters</td><td>probes</td></tr>
+  <tr><td>The crease next to the point</td><td>the dark line where a box stands on a floor</td><td>centimeters</td><td>ambient occlusion</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 290" role="img" aria-label="Left: a point in a corner sees only part of the half circle above it. Right: a surface point inside a grid cell is lit by the probes at the cell's corners, except one behind a wall">
+  <text class="title" x="170" y="22" text-anchor="middle">Ambient occlusion</text>
+  <rect class="node" x="20" y="210" width="300" height="24"/>
+  <rect class="node" x="230" y="110" width="90" height="100"/>
+  <path class="arrow" d="M150 210 L58 176 M150 210 L82 132 M150 210 L134 92 M150 210 L186 106"/>
+  <path class="head" d="M54 174 l10 -1 -4 9z M79 128 l10 4 -7 6z M133 87 l5 10 -10 1z M188 101 l2 11 -9 -3z"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M150 210 L230 150 M150 210 L230 186"/>
+  <circle class="head" cx="150" cy="210" r="5"/>
+  <text class="small" x="275" y="164" text-anchor="middle">a box</text>
+  <text class="small" x="112" y="78" text-anchor="middle">open: light arrives</text>
+  <text class="small" x="170" y="256" text-anchor="middle">4 of 6 directions are open. A result near 0.67</text>
+  <text class="small" x="170" y="273" text-anchor="middle">(directions near the normal count more)</text>
+  <text class="title" x="560" y="22" text-anchor="middle">Probes</text>
+  <circle class="gpu" cx="440" cy="70" r="15"/>
+  <circle class="gpu" cx="600" cy="70" r="15"/>
+  <circle class="gpu" cx="440" cy="210" r="15"/>
+  <circle class="gpu" cx="600" cy="210" r="15"/>
+  <circle class="gpu" cx="720" cy="70" r="15"/>
+  <circle class="gpu" cx="720" cy="210" r="15"/>
+  <rect class="node" x="556" y="40" width="14" height="200"/>
+  <circle class="head" cx="556" cy="150" r="5"/>
+  <path class="arrow" d="M456 78 L546 146 M456 204 L546 154"/>
+  <path class="arrow" stroke-dasharray="4 4" d="M592 84 L572 126 M592 197 L572 168"/>
+  <text class="small" x="563" y="256" text-anchor="middle">a wall between two rows of probes</text>
+  <text class="small" x="563" y="273" text-anchor="middle">the right-hand probes can't see the point: they must not light it</text>
+</svg>
+</div>
+<figcaption>Two questions about one surface point. Left: how much of the half sphere above it is blocked nearby? Right: what light do
+the probes around it hold, and which of them can see the point? In 3D a cell has eight corners, not four.</figcaption>
+</figure>
+<p><b>Ambient occlusion</b> (AO) is one number per pixel between 0 and 1: the share of the directions above the surface that are
+not blocked by something close. The indirect light is multiplied by it. That is a guess with two known errors: it assumes that the
+same light would have come from every direction, and that whatever blocks a direction is black.</p>
+<p>A <b>probe</b> is a point in space that remembers how much light arrives there from each side. Probes stand in a regular
+grid. To light a pixel, the shader reads the eight probes at the corners of the grid cell the pixel's surface point is in, and
+blends them. What a probe stores is <b>irradiance</b>: the light a surface at that place would receive, for each way the surface
+could face. It changes slowly from direction to direction, so few numbers are enough.</p>
+<p>Probes stand a meter or more apart and can't know about a crease of five centimeters. Ambient occlusion looks half a meter
+around a point and can't know about the room. That is why the engine uses both.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<h3 id="slot">Where it goes in the shader</h3>
+<p>Every opaque mesh ends its lighting with one function. The diffuse part, the light a matte surface scatters, comes from the
+probes. The occlusion is applied to that part, and never to the direct light, which has real shadows already:</p>
+<pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec3 diffuse = m_Params.Albedo * IndirectDiffuse(Input.WorldPosition, m_Params.Normal, m_Params.View);
+...
+return kd * diffuse * MultiBounceOcclusion(ao, m_Params.Albedo) + specular;</pre>
+<p><code>IndirectDiffuse</code> asks the probes inside their volume and the environment map outside it, with a fade over half a
+grid cell so nothing pops at the border. <code>MultiBounceOcclusion</code> repairs one of the two errors above: a white crease
+isn't as dark as a black one, because its walls pass light on. It is a small polynomial from the GTAO paper that lifts the
+value where the surface is bright.</p>
+
+<h3 id="gtao">Ambient occlusion from the depth buffer</h3>
+<p>Before the scene is lit, the engine draws only depth, normals, roughness and motion into textures, the <b>G-buffer</b>. A depth
+buffer is a height map of the scene as the camera sees it. That is enough to guess what stands near a point, and it needs no list
+of meshes. Methods that work this way are called <b>screen-space</b> ambient occlusion, SSAO.</p>
+<p>Ours is GTAO, Ground Truth Ambient Occlusion. Cut the space above the pixel with a plane that contains the line to the camera.
+In that plane, walk away from the pixel in both directions and remember the steepest thing met on each side: the two
+<b>horizons</b>. Between them the view is open. How much light fits through that opening has an exact formula, so only the
+horizons must be searched:</p>
+<pre data-source="Resources/Shaders/SSAOGTAO.glsl">vec2 sampleUV = uv + (side == 0 ? t : -t) * uvStep;
+vec3 S = ViewPosition(sampleUV, textureLod(sampler2D(u_Depth, s_NearestClamp), sampleUV, mip).r);
+vec3 toSample = S - P;
+float distance = length(toSample);
+float sampleCos = dot(toSample / max(distance, 0.00001), V);
+float weight = clamp(distance * falloffScale + falloffOffset, 0.0, 1.0);
+horizonCos[side] = max(horizonCos[side], mix(lowHorizonCos[side], sampleCos, weight));</pre>
+<p><code>P</code> is the pixel's point, <code>S</code> the sampled one, <code>V</code> the direction to the camera. A larger
+cosine means a smaller angle to the camera, so a higher horizon. <code>weight</code> lets a sample fade out towards the end of
+the radius, which is 0.5 m by default.</p>
+<p>By default a pixel uses 2 such planes and 8 steps to each side: 2 × 8 × 2 = 32 depth lookups. That is far too few for a smooth
+result, so the engine spreads the work:</p>
+<ol>
+  <li><b>Half size.</b> The passes run at half the viewport's width and height, a quarter of the pixels.</li>
+  <li><b>Noise.</b> Each pixel turns its planes by a different angle, and by another one in every frame. The error becomes grain
+    instead of stripes, and grain can be averaged.</li>
+  <li><b>Blur in space.</b> Each pixel takes the average of 5 × 5 neighbors, but only of those on its own surface.</li>
+  <li><b>Average in time.</b> The <b>temporal filter</b> mixes each new frame with the result so far. Once a pixel has settled, a
+    new frame counts for one tenth.</li>
+  <li><b>Back to full size.</b> Each full-size pixel takes the half-size values whose depth matches its own.</li>
+</ol>
+<p>Step 3 needs care. A plain blur would smear the dark edge of a box onto the wall behind it. So a neighbor counts by its
+distance from the pixel's own plane and by how much its normal agrees:</p>
+<pre data-source="Resources/Shaders/SSAODenoise.glsl">float weight = gauss[abs(x)] * gauss[abs(y)];
+weight *= clamp(1.0 - abs(dot(N, S - P)) / planeTolerance, 0.0, 1.0);
+float alike = max(dot(worldNormal, neighborNormal), 0.0); // 0 for the sky (no normal)
+weight *= alike * alike * alike * alike;</pre>
+<p>Step 4 needs the G-buffer's motion: it says where the pixel's surface point was on the screen one frame ago. If the depth stored
+there is more than 10% off, the point was hidden, and its history is thrown away. The history is also limited to the range of
+values around the pixel in the new frame, so it can't stay far from the truth after something moved:</p>
+<pre data-source="Resources/Shaders/Include/TemporalFilter.glslh">history = clamp(history, lowest - u_Temporal.Params.w, highest + u_Temporal.Params.w);
+resultFrames = min(frames + 1.0, u_Temporal.Params.x);
+result = mix(history, current, 1.0 / resultFrames);</pre>
+<p>The last line is a true average while the history is short: the second frame counts one half, the third one third. The same
+filter class also serves the reflections of chapter 25.</p>
+<p>The engine's guide gives the cost at half size, in a small viewport of 511 × 330 pixels: 0.06 to 0.27 ms. On a GPU with ray
+tracing, short rays replace the walk through the depth buffer by default. Chapter 25 comes back to that. The blur, the temporal
+filter and the resize stay the same.</p>
+
+<h3 id="storage">What a probe stores</h3>
+<p>A probe holds values for directions, and a texture has rows and columns. The <b>octahedral mapping</b> connects them. Press a
+sphere into an octahedron (two pyramids base to base), cut the lower one open along its edges and fold it out flat: the result is
+a square. Every point of the square is a direction, and the code is short:</p>
+<pre data-source="Resources/Shaders/Include/ProbeOctahedral.glslh">vec2 OctEncode(vec3 n)
+{
+	n /= abs(n.x) + abs(n.y) + abs(n.z);
+	vec2 p = n.xy;
+	if (n.z &lt; 0.0)
+	{
+		p = (1.0 - abs(n.yx)) * SignNotZero(n.xy);
+	}
+	return p;
+}</pre>
+<p>Try it with the direction (0, 0, 1): it lands on (0, 0), the middle of the square. (0, 0, −1), the opposite direction, lands on
+a corner, (1, 1).</p>
+<p>All probes share three textures, called <b>atlases</b> because each is a sheet of small tiles:</p>
+<div class="table"><table>
+  <tr><th>Atlas</th><th>Per probe</th><th>Format</th><th>Holds</th></tr>
+  <tr><td>irradiance</td><td>8 × 8 texels, 10 × 10 with the border</td><td>RGBA16F, 8 bytes a texel</td><td>the light, for 64 directions</td></tr>
+  <tr><td>visibility</td><td>16 × 16 texels, 18 × 18 with the border</td><td>RG16F, 4 bytes a texel</td><td>how far the probe sees: the mean distance and the mean of its square</td></tr>
+  <tr><td>probe data</td><td>1 texel</td><td>RGBA32F, 16 bytes</td><td>how far the probe was moved, and whether it is in use</td></tr>
+</table></div>
+<p>The border repeats texels from across the square's folded edges, so the GPU's linear filter (chapter 7) works up to the rim. A
+volume of 8 × 4 × 8 = 256 probes takes 256 × 100 × 8 = 204,800 bytes for the light and 256 × 324 × 4 = 331,776 bytes for the
+distances. Half a megabyte holds the indirect light of a room, whatever its number of triangles.</p>
+
+<h3 id="sampling">Reading the probes without leaks</h3>
+<p>Blending eight probes by distance alone has a famous fault. A wall is thin and the probes are far apart, so a point in a dark
+room is close to probes standing outside in the sun, and light <b>leaks</b> through the wall. The method our engine uses, DDGI
+(Dynamic Diffuse Global Illumination), solves it with the stored distances. If the point is farther from the probe than the
+probe can see in that direction, something is probably in between:</p>
+<pre data-source="Resources/Shaders/Include/Probes.glslh">float visibility = 1.0;
+if (distance &gt; moments.x)
+{
+	float variance = abs(moments.x * moments.x - moments.y);
+	float delta = distance - moments.x;
+	visibility = variance / (variance + delta * delta);
+	visibility = visibility * visibility * visibility; // sharper
+}
+weight *= max(0.05, visibility);</pre>
+<p>Why not simply compare the two distances? One texel covers a range of directions, so it holds an average: some of its rays may
+have hit the wall and others passed beside it. The mean of the squares tells how much they differed, the <b>variance</b>, and a rule from
+statistics, Chebyshev's inequality, turns mean and variance into the highest share that can lie beyond a given distance.</p>
+<p>With numbers: the probe sees 2 m far on average in the point's direction, with a mean square of 4.04. The variance is
+4.04 − 2² = 0.04. The point is 3 m away, so <code>delta</code> is 1, and the visibility is 0.04 / (0.04 + 1) ≈ 0.038. After
+cubing, almost nothing is left. The weight is held at 0.05 so that a point no probe can see still gets an answer.</p>
+<p>Two more weights join in: a probe behind the surface counts less, and nearer probes count more. The lookup also starts a little
+off the surface, towards the normal and towards the camera. This shift is called the <b>bias</b>. <a href="#wrong">What can go
+wrong</a> shows how much depends on it.</p>
+
+<h3 id="update">Filling the probes</h3>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 250" role="img" aria-label="Rays or cube maps fill the ray buffer; compute passes blend it into the atlases; the scene pass reads the atlases, and so does the next update">
+  <rect class="gpu" x="10" y="30" width="170" height="58" rx="6"/>
+  <text class="title" x="95" y="55" text-anchor="middle">Trace the rays</text>
+  <text class="small" x="95" y="74" text-anchor="middle">with ray tracing</text>
+  <rect class="gpu" x="10" y="112" width="170" height="58" rx="6"/>
+  <text class="title" x="95" y="137" text-anchor="middle">Draw cube maps</text>
+  <text class="small" x="95" y="156" text-anchor="middle">without ray tracing</text>
+  <rect class="node" x="240" y="71" width="140" height="58" rx="6"/>
+  <text class="title" x="310" y="96" text-anchor="middle">Ray buffer</text>
+  <text class="small" x="310" y="115" text-anchor="middle">light and distance</text>
+  <rect class="gpu" x="430" y="71" width="120" height="58" rx="6"/>
+  <text class="title" x="490" y="96" text-anchor="middle">Blend</text>
+  <text class="small" x="490" y="115" text-anchor="middle">into the tiles</text>
+  <rect class="node" x="600" y="71" width="150" height="58" rx="6"/>
+  <text class="title" x="675" y="96" text-anchor="middle">Atlases</text>
+  <text class="small" x="675" y="115" text-anchor="middle">light, distances</text>
+  <path class="arrow" d="M180 59 H210 V90 H232 M180 141 H210 V110 H232 M380 100 H422 M550 100 H592 M675 71 V38 M675 129 V214 H95 V178"/>
+  <path class="head" d="M240 90 l-9 -5 v10z M240 110 l-9 -5 v10z M430 100 l-9 -5 v10z M600 100 l-9 -5 v10z M675 30 l-5 9 h10z M95 170 l-5 9 h10z"/>
+  <text class="small" x="675" y="20" text-anchor="middle">to the scene's shaders</text>
+  <text class="small" x="385" y="206" text-anchor="middle">the next update lights what its rays hit with these probes: one more bounce</text>
+</svg>
+</div>
+<figcaption>One update. Two different passes can fill the ray buffer; nothing after it knows which one did.</figcaption>
+</figure>
+<p>An update sends 192 rays from a probe by default, spread evenly over the sphere. Each writes one texel of the <b>ray
+buffer</b>: the light that came back, and how far the ray got. On a GPU with ray tracing they are real rays. Elsewhere the
+renderer draws the scene into a small cube map at the probe, six pictures of 32 × 32 pixels, and reads it in the rays'
+directions.</p>
+<p>Then a compute shader (chapter 22) runs once for each texel of the irradiance tile. The texel stands for a direction, and each ray counts by
+the cosine of its angle to it: a surface facing that way gets most from straight ahead and nothing from the side.</p>
+<pre data-source="Resources/Shaders/ProbeBlendIrradiance.glsl">float weight = max(dot(texelDirection, ProbeRayDirection(ray)), 0.0);
+sum += rayValue.rgb * weight;
+weightSum += weight;</pre>
+<p>Now the best part of the method. The light that comes back along a ray is the light its hit point sends out, and the hit point is lit
+by the lamps <em>and by the probes</em>. In the first round the probes learn the light after one bounce. In the second they see
+surfaces lit by the first bounce, and learn two. No code counts bounces: they come from repeating. For the loop to die out, no surface may
+return everything it receives, so the color of a hit surface (its <b>albedo</b>) is limited to 0.9.</p>
+
+<h3 id="schedule">When to update, and how much to forget</h3>
+<p>One update with 192 rays is noisy, so a probe normally keeps part of its old value. That part is the <b>hysteresis</b>, 0.9 by
+default. But the loop has a memory. Old light in the probes also lights the surfaces the next rays hit, so it fades
+even slower than 0.9 suggests. The guide's example is a white room that sends back 80% of its light: a round over all
+probes removes only (1 − 0.9) × (1 − 0.8) = 2% of the old light. After switching off a lamp, the room would glow for
+a long time.</p>
+<p>So the engine distinguishes rounds. The first 12 after a change keep nothing at all: each is one more bounce of the new light and one less
+of the old. After them, the rounds are averaged:</p>
+<pre data-source="src/Renderer/Probes.cpp">if (round &lt; propagationRounds)
+{
+	return 0.0f;
+}
+...
+const float averaged = (float)(round - propagationRounds + 1);
+return std::min(1.0f - 1.0f / (averaged + 1.0f), settledHysteresis);</pre>
+<p>With a hysteresis of 0.9 there are 38 such rounds, because 0.9<sup>38</sup> is about 0.02: only 2% of the older value is left.
+That makes 50 rounds. Then the updates stop, and a scene in which nothing changes pays nothing for them.</p>
+<p>How does the renderer know that something changed? It computes a <b>hash</b>, one number from many bytes, over the meshes'
+transforms, the materials, the lights and the environment, every frame. A different number means a change. No editing code has to
+remember to report anything. What moves by itself, such as an animated character, goes into a second hash. That one asks for more rounds at
+the normal hysteresis, and never for the 12 that forget everything.</p>
+
+<h3 id="relocate">Probes inside walls</h3>
+<p>The grid ignores the scene, so some probes land inside a wall. The rays notice: they hit triangles from behind. Such a hit is
+stored with a negative distance, and more than a quarter of them means "inside something". The probe then moves out through the
+nearest back side, if that isn't too far:</p>
+<pre data-source="Resources/Shaders/ProbeRelocate.glsl">if (float(backfaces) &gt; BackfaceShare * float(u_Update.Batch.y))
+{
+	float reach = ReachAlong(offset, backDirection);
+	if (reach &gt; closestBack * 1.05 + 0.001)
+	{
+		offset += backDirection * min(closestBack + minDistance, reach);
+	}
+	else
+	{
+		inUse = 0.0; // the way out is too far
+	}
+}</pre>
+<p>A probe may move by at most 45% of the grid spacing, so it never leaves its cell. If that isn't enough, it is switched off, and the lookup skips it.</p>
+
+<h3 id="reflections">Probes also darken reflections</h3>
+<p>A closed room should not reflect the sky, but the environment map doesn't know about the room. The probes do. The
+engine divides the light they hold for the reflected direction by the light the open sky would give, and multiplies the
+sky's reflection by that ratio, never by more than 1. In the guide's closed test room without a lamp, the average brightness of the
+picture falls from 65 to 3 of 255. This only darkens. Showing the room itself in the reflection takes rays, which is
+chapter 25.</p>
+
+<h3 id="see">See it yourself</h3>
+<p>In the editor, the Environment panel's Debug View shows each part alone: Probe Irradiance Only, Reflection Occlusion, Ambient Occlusion, and
+AO Raw, which is the noisy image before the blur and the temporal filter. From the command line, <code>--debug-view 8</code> starts
+with the first of them and <code>--debug-view 12</code> with the last. A probe volume's Show Probes draws a ball at every probe. With Show set
+to State, green balls stand on the grid, yellow ones were moved, and red ones are switched off.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Nothing here needs a special feature. It is compute shaders that read textures and write textures, and every modern API has
+them. One detail differs: a pass that blends new values into an old texture <b>reads and writes the same texture</b>, and not
+every texture format allows that.</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td>a storage image; the format's support is asked from the GPU</td></tr>
+  <tr><th>WebGPU</th><td>access <code>read-write</code>; for formats like <code>rgba16float</code> only with the feature <code>texture-formats-tier2</code>, whose list has no <code>rg16float</code></td></tr>
+  <tr><th>DirectX 12</th><td>a typed UAV load; <code>R16G16B16A16_FLOAT</code> belongs to a set supported together, <code>R16G16_FLOAT</code> must be asked for alone</td></tr>
+  <tr><th>Metal</th><td>a texture with <code>access::read_write</code>; which formats work depends on the GPU's read-write texture tier</td></tr>
+</table></div>
+<p class="meta">Vulkan and WebGPU (which runs on DirectX 12 through the Dawn library) are tested with this engine's probes. What is said about DirectX 12
+and Metal directly comes from their documentation and is not tested here.</p>
+<p>The probes' visibility needs only two numbers per texel, so it is <code>rg16f</code> on Vulkan. On WebGPU the engine takes
+<code>rgba16f</code> and leaves two numbers unused, which costs twice the memory for that one texture. If a device can't read and write
+the formats at all, the probes keep the environment's light, and the log says so.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Light leaks along the edges of a room</b>
+<p>The guide measured a closed room that should be black, with the sun outside and walls 8 cm thick. Without a bias the picture's brightness was 181
+of 255. With both biases at 0.25 of the probe spacing it was 14.6, and with a view bias of 0.5 it was 6.9. That is
+why the defaults are 0.25 along the normal and 0.5 towards the camera. The lesson for whoever builds levels: walls should be at least a tenth of the
+probe spacing thick.</p></div>
+<div class="box warn"><b>Probes buried under the floor</b>
+<p>The lower part of the first level of the engine's Sample project was too dark. Its probe volume reached 4.8 m below the floor, with layers 4 m apart, so the
+two lowest layers stood in or under the floor. The volume was fitted to the room's inside. Together with changes to the lamps, that doubled the
+brightness of the lower half, from 55 to 110 of 255.</p></div>
+<div class="box warn"><b>A moving box restarts everything</b>
+<p>In a physics test scene with 100 loose boxes, each box that moved counted as an edit of the scene. So every frame began the 12 forgetting rounds
+again, and placed the probes anew. Bodies moved by the physics now count as things that move by themselves, like animated
+characters.</p></div>
+<div class="box warn"><b>The probe can't see what the camera doesn't see</b>
+<p>When probes are drawn as cube maps, their surfaces are shadowed through shadow maps. The sun's normal shadow maps follow the camera, so a
+probe behind the camera would find everything there sunlit. The engine draws one extra sun shadow map around the whole volume for
+them.</p></div>
+<div class="box warn"><b>Sharper once, shimmering always</b>
+<p>At half size, one pixel stands for four. An experiment let it stand for another of the four in each frame, hoping that the temporal
+filter would combine them into full detail. Edges shimmered: two frames of a still picture differed by up to 100 of 255 there, against 4 without
+the trick. It was dropped, and a half-size pixel always stands for the same one.</p></div>
+<div class="box warn"><b>Comparing before the probes have settled</b>
+<p>When the engine's Vulkan and WebGPU pictures were compared, the probes' light in one scene differed by 8.8 of 255 after 7
+seconds, and by 0.00 after 28. Nothing was wrong: the two had started at different times. A picture that builds up over time must be
+compared after it is finished.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first scene in which the bounced light was visible.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A scene has 576 probes. Drawn as cube maps, 8 probes are updated per frame; with ray tracing, all of them. How many frames pass
+    until the 50 rounds after a change are done, in each case? How long is that at 60 frames per second?</li>
+  <li>A probe sees 4 m far on average, with a mean square of 16.25. How visible is a point 4.5 m away, before the cubing? And if the mean square
+    were 16.01? What does the difference say about the two walls?</li>
+  <li>Why is the ambient occlusion radius kept small in a scene with a probe volume?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>8 per frame: a round takes 576 / 8 = 72 frames, 50 rounds take 3,600 frames, one minute. With ray tracing: 50 frames, less than a second.
+    The guide reports the same two numbers.</li>
+  <li>Variance 0.25, delta 0.5: 0.25 / (0.25 + 0.25) = 0.5. With 16.01 the variance is 0.01: 0.01 / (0.01 + 0.25) ≈ 0.04. In the first case the rays
+    met things at very different distances, so the point may well be visible. In the second nearly all of them stopped at
+    4 m, so there is a solid wall.</li>
+  <li>The probes already contain the darkness made by large things such as walls. With a large radius the same darkness would be
+    counted twice.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://jcgt.org/published/0008/02/01/paper-lowres.pdf">Dynamic Diffuse Global Illumination with Ray-Traced Irradiance Fields</a> (Majercik, Guertin, Nowrouzezahrai, McGuire; Journal of Computer Graphics Techniques, 2019): the probe method, its visibility test and the bounces over many frames.</li>
+  <li><a href="https://jcgt.org/published/0010/02/01/paper-lowres.pdf">Scaling Probe-Based Real-Time Dynamic Global Illumination for Production</a> (Majercik, Marrs, Spjut, McGuire; JCGT, 2021): moving probes out of walls, hits from behind, switching probes off.</li>
+  <li><a href="https://jcgt.org/published/0003/02/01/paper-lowres.pdf">A Survey of Efficient Representations for Independent Unit Vectors</a> (Cigolle and others; JCGT, 2014): the octahedral mapping among its alternatives.</li>
+  <li><a href="https://www.iryoku.com/downloads/Practical-Realtime-Strategies-for-Accurate-Indirect-Occlusion.pdf">Practical Realtime Strategies for Accurate Indirect Occlusion</a> (Jimenez, Wu, Pesce, Jarabo; Activision, 2016): GTAO, and the correction for bright surfaces.</li>
+  <li><a href="https://github.com/GameTechDev/XeGTAO">XeGTAO</a> (Intel): an open-source implementation of GTAO, no longer maintained.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): the feature <code>texture-formats-tier2</code> and its list of read-write formats.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/typed-unordered-access-view-loads">Typed unordered access view (UAV) loads</a> (Microsoft): DirectX 12: which formats a shader can read from a writable texture.</li>
+  <li><a href="https://developer.apple.com/metal/Metal-Shading-Language-Specification.pdf">Metal Shading Language Specification</a> (Apple): the texture access <code>read_write</code>.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlreadwritetexturetier">MTLReadWriteTextureTier</a> (Apple): the support levels for read-write textures.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

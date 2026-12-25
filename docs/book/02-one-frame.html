@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2. One frame from start to end</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part I · Chapter 2</div>
+<h1>One frame from start to end</h1>
+<p class="lede">What the engine does between two pictures, in which order, and who waits for whom.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A game shows still pictures, one after the other, so fast that they look like movement. One picture, and all the work that makes it,
+is called a <b>frame</b>. Between two of them the engine must notice which keys are pressed, move the guards, let boxes fall, decide
+where the camera is, describe the whole scene to the GPU, wait for it to be drawn, and hand the picture to the screen.</p>
+<p>There isn't much time:</p>
+<div class="table"><table>
+  <tr><th>Frames per second (fps)</th><td>30</td><td>60</td><td>120</td><td>180</td><td>240</td></tr>
+  <tr><th>Time for one frame</th><td>33.3 ms</td><td>16.7 ms</td><td>8.3 ms</td><td>5.6 ms</td><td>4.2 ms</td></tr>
+</table></div>
+<p>Read the second row, not the first. Work costs milliseconds, not frames per second. An effect that takes 1 ms turns 240 fps into
+194, but 60 fps only into 57. It is the same effect with the same cost.</p>
+<p>There is a second difficulty. Chapter 1 showed that the GPU works later than the CPU. So "one frame" doesn't happen at one time. While
+the CPU prepares a frame, the GPU still draws the one before, and the screen shows an even older one.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+
+<h3 id="loop">A loop with four steps</h3>
+<p>Every game has a loop at its heart that runs once per frame, until the window is closed:</p>
+<ol>
+  <li><b>Input</b>: collect what happened to the keyboard, the mouse and the window.</li>
+  <li><b>Update</b>: move the world forward by the time that has passed.</li>
+  <li><b>Record</b>: describe the picture as a list of commands and submit it to the GPU.</li>
+  <li><b>Present</b>: hand the finished picture to the screen.</li>
+</ol>
+
+<h3 id="back-buffers">Pictures the player doesn't see yet</h3>
+<p>A screen reads its picture line by line, from top to bottom, for example 60 times per second (its <b>refresh rate</b>, 60 Hz). If the
+GPU drew straight into that picture, the player would see half-finished frames. So the GPU draws into another image, a <b>back
+buffer</b>, and when it is complete the two change roles. The small set of images that take turns is the <b>swapchain</b>. Taking the next
+free image from it is called <b>acquiring</b>, giving it back to be shown is <b>presenting</b>.</p>
+<p>When may they change roles? If they do so while the screen is halfway down, the upper part shows the old frame and the lower part the
+new one, with a visible cut between them. That is <b>tearing</b>. With <b>VSync</b> (<i>vertical synchronization</i>) the change waits until
+the screen starts again at the top. There is no tearing, but there is a new cost. On a 60 Hz screen a frame that needs 17 ms misses its
+turn at 16.7 and is shown at 33.3.</p>
+
+<h3 id="overlap">Two processors, one after the other or together</h3>
+<p>Suppose the CPU needs 3.4 ms for a frame and the GPU 3.75 ms. These are real numbers: the racing game on its best quality setting. The
+simplest loop submits the work, waits for the GPU, and starts over. Then the two times add up. The better loop starts the next frame on
+the CPU while the GPU draws the last one:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 290" role="img" aria-label="Two timelines. Above, CPU and GPU take turns and two frames take 14.3 ms. Below they overlap and three frames take about the same time.">
+  <text class="title" x="10" y="18">One frame at a time</text>
+  <text x="10" y="51">CPU</text>
+  <text x="10" y="91">GPU</text>
+  <rect class="node" x="70" y="32" width="156" height="30" rx="4"/><text x="148" y="51" text-anchor="middle">frame 1</text>
+  <rect class="gpu" x="226" y="72" width="173" height="30" rx="4"/><text x="312" y="91" text-anchor="middle">frame 1</text>
+  <rect class="node" x="399" y="32" width="156" height="30" rx="4"/><text x="477" y="51" text-anchor="middle">frame 2</text>
+  <rect class="gpu" x="555" y="72" width="173" height="30" rx="4"/><text x="641" y="91" text-anchor="middle">frame 2</text>
+  <text class="small" x="312" y="51" text-anchor="middle">the CPU waits</text>
+  <text class="small" x="477" y="91" text-anchor="middle">the GPU waits</text>
+  <text class="title" x="10" y="148">Two frames in flight</text>
+  <text x="10" y="181">CPU</text>
+  <text x="10" y="221">GPU</text>
+  <rect class="node" x="70" y="162" width="156" height="30" rx="4"/><text x="148" y="181" text-anchor="middle">frame 1</text>
+  <rect class="node" x="226" y="162" width="156" height="30" rx="4"/><text x="304" y="181" text-anchor="middle">frame 2</text>
+  <rect class="node" x="399" y="162" width="156" height="30" rx="4"/><text x="477" y="181" text-anchor="middle">frame 3</text>
+  <rect class="node" x="571" y="162" width="156" height="30" rx="4"/><text x="649" y="181" text-anchor="middle">frame 4</text>
+  <rect class="gpu" x="226" y="202" width="173" height="30" rx="4"/><text x="312" y="221" text-anchor="middle">frame 1</text>
+  <rect class="gpu" x="399" y="202" width="172" height="30" rx="4"/><text x="485" y="221" text-anchor="middle">frame 2</text>
+  <rect class="gpu" x="571" y="202" width="173" height="30" rx="4"/><text x="657" y="221" text-anchor="middle">frame 3</text>
+  <path class="arrow" d="M70 256 H740"/>
+  <path class="head" d="M748 256 l-9 -5 v10z"/>
+  <text class="small" x="70" y="276" text-anchor="middle">0</text>
+  <text class="small" x="300" y="276" text-anchor="middle">5 ms</text>
+  <text class="small" x="530" y="276" text-anchor="middle">10 ms</text>
+</svg>
+</div>
+<figcaption>The same work, drawn to scale. Above, a frame costs the sum: 3.4 + 3.75 = 7.15 ms. Below, it costs the larger of the two:
+3.75 ms.</figcaption>
+</figure>
+<p>A frame that has been started and isn't finished on the GPU yet is <b>in flight</b>. The lower loop has two of them: one on the CPU, one
+on the GPU. This is the normal way for a game today.</p>
+<p>Notice what the overlap does not do. Frame 2 still needs 7.5 ms from the CPU's first step to the GPU's last. A key pressed just before
+frame 2 starts shows its effect no sooner than before. More frames are finished per second, but each takes as long: throughput went up,
+latency didn't go down.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="run">The loop</h3>
+<p>The editor and the player (the program that runs a finished game) share one loop, <code>Application::Run</code>. Without its measurements
+and the parts for older scenes, this is all of it:</p>
+<pre data-source="src/Core/Application.cpp">while ((m_Running = !m_Window-&gt;GetShouldClose()))
+{
+...
+	m_Window-&gt;ProcessEvents();
+...
+			for (Layer* layer : m_LayerStack)
+			{
+				layer-&gt;OnUpdate(m_TimeStep);
+			}
+...
+		m_Window-&gt;GetRenderContext()-&gt;BeginFrame();
+...
+		m_Client-&gt;Draw();
+...
+		m_Window-&gt;SwapBuffers();
+...
+		FrameLimiter::Wait();</pre>
+<p>Let's follow one frame through these six calls.</p>
+
+<h3 id="events">1. Events</h3>
+<p><code>ProcessEvents</code> asks the operating system what happened since the last frame: a key went down, the mouse moved, the window got
+another size. The engine remembers it, and the game reads it in the next step. When the window is minimized, everything after this step
+is skipped: nobody would see the picture.</p>
+
+<h3 id="update">2. Update: the world moves on</h3>
+<p><code>m_TimeStep</code> is how long the last frame took. The easy way would be to move everything by that time: speed times time. For
+physics this doesn't work well. A ball that moves in one step of 33 ms can jump through a thin wall that it would have hit in two
+steps of 16.7 ms. The game would play differently on a slow computer.</p>
+<p>So the game loop saves up the time that has passed, and spends it in steps of always 1/60 of a second:</p>
+<pre data-source="src/Game/GameLoop.cpp">m_Accumulator += gameFrameTime;
+
+uint32_t steps = 0;
+while (m_Accumulator &gt;= FixedStep)
+{
+...
+		systems-&gt;FixedUpdate(FixedStep);
+...
+	m_Accumulator -= FixedStep;</pre>
+<p>At 120 fps a frame brings 8.3 ms, so every second frame runs a step and the others run none. At 40 fps a frame brings 25 ms, and the
+frames run one step, two steps, one step, two steps. The physics always sees 1/60.</p>
+<p>What about the frames without a step? Would things stand still in them? The rest in the accumulator says how far the game is between its
+last step and the next, from 0 to 1:</p>
+<pre data-source="src/Game/GameLoop.cpp">m_Alpha = m_Accumulator / FixedStep;</pre>
+<p>Moving bodies are drawn between their last two positions, by that fraction. The picture is up to one step old, 16.7 ms, and smooth.</p>
+<p>After the steps come the things that may follow the frame's own time: the scripts' <code>OnUpdate</code>, animation, sounds, and last the
+camera, which takes the place the game has given it.</p>
+
+<h3 id="acquire">3. An image to draw into</h3>
+<p><code>BeginFrame</code> acquires the next back buffer from the swapchain. On Vulkan the engine asks for one image more than the driver's
+minimum, which usually makes three: one on the screen, one waiting, one to draw into. If none is free, the CPU waits here.</p>
+
+<h3 id="draw">4. Draw: writing the picture down</h3>
+<p><code>Draw</code> calls the renderer. Its first half collects. It reads the lights and settings from the scene, and goes through all models:
+where each one is, how its bones stand, which of its versions (detailed or coarse) is enough at this distance. The scene isn't drawn from
+directly, because several of the following parts need the same list.</p>
+<p>The second half <b>records</b>: it writes commands into the frame's command list. A picture isn't drawn in one go. It is built by a chain of
+<b>passes</b>. Each pass draws or computes one thing, usually into an image of its own, which later passes read. In the order of
+<code>Renderer::GeometryPass</code>:</p>
+<div class="table"><table>
+  <tr><th>Pass</th><th>What it makes</th><th>Chapter</th></tr>
+  <tr><td>Shadow maps</td><td>the scene seen from the sun and the lamps: what does light reach?</td><td>19</td></tr>
+  <tr><td>Ray tracing scene</td><td>the scene in a form rays can search quickly, on GPUs that can trace rays</td><td>25</td></tr>
+  <tr><td>Light grid</td><td>which lamps reach which part of the view</td><td>19</td></tr>
+  <tr><td>Probe update</td><td>indirect light, stored at points in the room</td><td>24</td></tr>
+  <tr><td>Water reflection, render textures</td><td>the scene from other cameras: mirrored, or for a monitor in the game</td><td>20</td></tr>
+  <tr><td>G-buffer prepass</td><td>for each pixel: how far, facing where, how rough, how it moves. No light yet</td><td>17, 24</td></tr>
+  <tr><td>Ambient occlusion, reflections</td><td>darker corners, mirror images; both start from the G-buffer</td><td>24, 25</td></tr>
+  <tr><td>Scene</td><td>the picture itself: sky, solid objects with all their light, then trails, decals, water, glass</td><td>17 to 20</td></tr>
+  <tr><td>Particles, bloom</td><td>smoke and sparks; the glow around bright spots</td><td>22, 26</td></tr>
+  <tr><td>Composite</td><td>brightness and colors brought into the range a screen can show; smooth edges</td><td>26</td></tr>
+</table></div>
+<p>The order isn't a matter of taste. The scene pass can only ask "is this pixel in shadow?" if the shadow maps are there, and glass must
+come after what is behind it. Passes that a scene doesn't need are left out: a scene without water has no water reflection.</p>
+<p>The last pass goes into the back buffer. <code>CompositePass</code> puts the finished view there and draws the user interface over it. In the
+editor that is all of its panels, since the scene is only a picture in one of them. Then the list is closed and handed over:</p>
+<pre data-source="src/Renderer/Renderer.cpp">	RecordUserInterface(list);
+
+	list-&gt;EndRenderPass();
+	Profiler::EndScope(list); // Window + UI
+}
+Profiler::EndFrame(list);
+list-&gt;Close();
+RHI::GetDevice()-&gt;ExecuteCommandList(list);</pre>
+<p>Only now does the GPU get to know about this frame. All the passes of the table are one single submission.</p>
+
+<h3 id="wait">5. The one planned wait</h3>
+<p>Inside <code>ExecuteCommandList</code>, on Vulkan, just before the list goes to the GPU, is the place where the CPU waits if it was
+faster:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">if (acquire)
+{
+	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
+	::VulkanFrameSync::FlushWrites();
+}</pre>
+<p>In the diagram this is the small gap between the CPU's frames 2 and 3. <code>WaitForLastFrame</code> returns how long it waited, and
+<code>CpuStats</code> keeps that as a number of its own: if it is close to zero, the CPU holds the frame back, not the GPU. The wait keeps the CPU at most one frame ahead. It is also what makes
+the next line safe. While the CPU was recording, the GPU was still reading the <i>last</i> frame's camera from the camera buffer. So the
+engine kept the new camera, and everything else the CPU had written for this frame, in a copy of its own. When the last frame is done,
+nobody reads the buffer any more, and <code>FlushWrites</code> copies it in. On the racing track these are about 140 KB per frame. Chapter 10
+compares this with other ways.</p>
+
+<h3 id="present">6. Present, and perhaps a rest</h3>
+<p><code>SwapBuffers</code> queues the back buffer for the screen. The word "queues" matters. The GPU has just begun with the picture, so the
+engine gives the order "show it when it is finished" and doesn't wait. How the screen takes it is the <b>present mode</b>:</p>
+<pre data-source="src/RHI/RHIDevice.h">enum class PresentMode : uint8_t
+{
+	VSync,         // waits for the display's refresh (always there)
+	VSyncRelaxed,  // waits, unless a frame is late: then at once, tearing
+	Mailbox,       // no waiting, no tearing: the newest frame at the refresh
+	Immediate,     // no waiting: may tear
+};</pre>
+<p>With VSync on, the engine takes the first. With VSync off it takes <code>Mailbox</code> if there is one: the game runs as fast as it can, the
+screen shows the newest complete frame at each refresh, and the others are thrown away.</p>
+<p>Finally, <code>FrameLimiter::Wait</code> sleeps until the next frame is due, if the player has chosen a limit such as 120 fps. Then the loop
+begins again.</p>
+
+<h3 id="numbers">Real numbers</h3>
+<p>Where does the time go in a heavy frame? This is the shooter Outpost in its hardest regular fight, up to seven guards at once, at Medium
+quality and 2560 × 1369 (from the engine guide, measured with a built game):</p>
+<div class="table"><table>
+  <tr><th>Processor</th><th>Part</th><th>Time</th></tr>
+  <tr><td>CPU</td><td>the game: scripts, physics, animation</td><td>2.7 ms</td></tr>
+  <tr><td>CPU</td><td>the renderer: collecting and recording</td><td>6.1 ms</td></tr>
+  <tr><td>GPU</td><td>all passes; the G-buffer prepass and the scene pass about 2.5 ms each</td><td>7.5 ms</td></tr>
+</table></div>
+<p>One after the other that would be 16.3 ms, or 61 fps. Overlapping, the game ran at about 115 fps, which is 8.7 ms: the CPU's time alone. To
+make this frame faster, one would have to begin with the CPU.</p>
+<p>You can watch this yourself. F3 in the player shows both processors' times by stage, and the option <code>--frames-in-flight 1</code>
+switches the overlap off, to compare.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The loop is the same everywhere. Only the calls around the back buffer differ:</p>
+<div class="table"><table>
+  <tr><th></th><th>The set of images</th><th>Get the next one</th><th>Show it</th></tr>
+  <tr><th>Vulkan</th><td><code>VkSwapchainKHR</code></td><td><code>vkAcquireNextImageKHR</code></td><td><code>vkQueuePresentKHR</code></td></tr>
+  <tr><th>DirectX 12</th><td>DXGI swap chain, at least 2 images in the <i>flip model</i></td><td>they take turns</td><td><code>Present</code></td></tr>
+  <tr><th>Metal</th><td><code>CAMetalLayer</code>, 2 or 3 <i>drawables</i></td><td><code>nextDrawable()</code>, which waits up to a second for a free one</td><td>present the drawable</td></tr>
+  <tr><th>WebGPU</th><td>a configured surface; in a browser, a canvas</td><td><code>getCurrentTexture()</code></td><td>in a program <code>Present</code>; in a browser it happens by itself</td></tr>
+</table></div>
+<p class="meta">This engine uses Vulkan's row and WebGPU's in a program. The rows for DirectX 12 and Metal come from their documentation and
+are not tested here.</p>
+<p>On WebGPU this engine waits at another place: at the start of <code>Draw</code>, for the frame before the last one. There the WebGPU library
+puts the CPU's writes in order with the frames, so the engine doesn't have to keep them back itself.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Adding instead of overlapping</b>
+<p>Until November 2026 the engine worked like the upper timeline: submit, then wait. The racing circuit took 7.6 ms per frame, 132 fps. With two
+frames in flight it ran at 230 fps, 4.3 ms, with the same work on both processors.</p></div>
+<div class="box warn"><b>One hidden wait undoes it</b>
+<p>On another track the change brought only 130 fps. One part of the ray tracing code updated a small table for the GPU in every frame, and
+that needs the GPU to be finished. The CPU waited in the middle of its work, and the overlap was gone. The table is now copied only
+when it has changed: 186 fps. The engine counts such waits since then, and <code>--frame-stats</code> writes them to the log.</p></div>
+<div class="box warn"><b>The window changes size in the middle of a frame</b>
+<p>The message "the window has a new size" can arrive while a frame is being presented, after its image was acquired. Making a new swapchain at
+that moment leaves the frame with an image that no longer exists. So <code>OnResize</code> only writes the new size down, and
+<code>BeginFrame</code> makes the new images before it acquires the next one.</p></div>
+<div class="box warn"><b>One long frame</b>
+<p>An average hides hitches. In Outpost's first fight single frames took 33 ms, because the C# runtime was compiling the guards' combat code
+when it was first called. Measure the slowest 1% of the frames too, not only the average. And don't let the game loop catch up after such a
+frame: steps that take longer than the time they simulate make the next frame even longer. The engine counts no frame as longer than 0.25
+seconds, so at most 15 steps run in one.</p></div>
+<div class="box warn"><b>Drawing frames nobody needs</b>
+<p>The first built racing game had no limit, so its menu was drawn as often as the GPU could manage, at full power. A menu doesn't need
+hundreds of frames per second: the rest only costs electricity, heat and fan noise. On battery, the player now keeps to 60 by default.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what it was like to see the frame rate jump when the two processors began to overlap.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A game's CPU needs 5 ms per frame, its GPU 9 ms. What is the frame rate with one frame in flight, and with two? What does it become with
+    two if the CPU's work is cut in half?</li>
+  <li>The game loop's accumulator is empty and the steps are 1/60 s. Three frames take 10, 10 and 30 ms. How many fixed steps run in each, and
+    what is alpha after the third?</li>
+  <li>Why does the G-buffer prepass come before the ambient occlusion, and the glass after the solid objects?</li>
+  <li>Start a game with <code>--frame-stats 8</code>, once as it is and once with <code>--frames-in-flight 1</code>, both with VSync off. Compare the
+    average in the log.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>One: 14 ms, 71 fps. Two: 9 ms, 111 fps. With half the CPU's work it stays 111 fps, because the GPU holds the frame back.</li>
+  <li>0, 1 and 2 steps. After the second frame 20 − 16.7 = 3.3 ms are left; after the third 33.3 − 2 × 16.7 = 0. Alpha is 0 (in a real run
+    rounding can also leave it just below 1, with one step less).</li>
+  <li>Ambient occlusion is computed from the distances and directions the prepass writes. Glass shows what is behind it, so that must be
+    drawn already.</li>
+  <li>The difference is large when both processors need about the same time, and small when one of them needs nearly all of it.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://gafferongames.com/post/fix_your_timestep/">Fix Your Timestep!</a> (Glenn Fiedler): the accumulator, drawing between two steps, and the "spiral of death".</li>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentModeKHR.html">VkPresentModeKHR</a> (Khronos): the present modes; only FIFO, our VSync, is always there.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/fundamentals.html">Vulkan Specification: Fundamentals</a> (Khronos): command buffers, queues and their asynchronous execution.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model">For Best Performance, Use DXGI Flip Model</a> (Microsoft): how frames reach the screen on Windows.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/synchronizing-cpu-and-gpu-work">Synchronizing CPU and GPU Work</a> (Apple): why the two should overlap, with several copies of the data.</li>
+  <li><a href="https://developer.apple.com/documentation/quartzcore/cametallayer/nextdrawable()">nextDrawable()</a> and <a href="https://developer.apple.com/documentation/quartzcore/cametallayer/maximumdrawablecount">maximumDrawableCount</a> (Apple): Metal's back buffers.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>getCurrentTexture()</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

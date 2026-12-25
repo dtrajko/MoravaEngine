@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>29. Animation: bones, weights and bone matrices</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 29</div>
+<h1>Animation: bones, weights and bone matrices</h1>
+<p class="lede">How 76,000 vertices follow a few dozen matrices, and why each of those matrices is a product of two.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A door is easy to animate. All its vertices turn together, so one matrix does it. A person isn't like that. When the elbow bends, the hand moves, the
+shoulder stays, and the skin at the elbow does something in between, without tearing.</p>
+<p>We could store every vertex for every moment. One of our characters has 76,000 vertices. A position is 12 bytes, so one moment takes
+912,000 bytes, and a walk of one second at 30 moments per second takes 27 MB, without normals. A game has dozens of such
+movements.</p>
+<p>And a stored movement can't be changed. A guard who walks and looks at the player at the same time would need a recording of exactly that.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A person moves by turning bones, and the skin follows. A model does the same. It gets a <b>skeleton</b>, a tree of a few dozen
+<b>bones</b>, and only the bones are animated. A bone in this sense isn't a long object. It is a point with a direction, a joint: the "forearm" bone
+sits at the elbow, and turning it swings everything below.</p>
+<p>Each vertex of the skin says which bones it follows, and how much. The shares are its <b>weights</b>, and they add up to 1. A vertex in the middle of the forearm has the
+weight 1 for the forearm. A vertex at the elbow may have 0.5 for the upper arm and 0.5 for the forearm. This method is called <b>skinning</b>.</p>
+
+<h3 id="bind">The bind pose</h3>
+<p>The artist draws the skin around the skeleton in one fixed position, mostly standing with the arms held out. This is the <b>bind pose</b>:
+the moment when skin and bones were bound together. The vertices in the file are the vertices of the bind pose. Every other pose has to be computed from it.</p>
+<p>Let us bend an arm, flat on paper. The upper arm starts at the shoulder, at (0, 0). The elbow is 3 units to the right, at (3, 0), and the hand ends
+at (5, 0). Two vertices of the skin are interesting:</p>
+<ul>
+  <li><b>A</b> at (4, 0), inside the forearm: weight 1 for the forearm.</li>
+  <li><b>B</b> at (3, −0.5), on the lower side of the elbow: 0.5 for the upper arm, 0.5 for the forearm.</li>
+</ul>
+<p>Now the elbow turns by 90 degrees, and the hand points up.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="Left: a straight arm in the bind pose with the vertices A in the forearm and B under the elbow. Right: the elbow bent by 90 degrees; A has moved up with the forearm; B is halfway between where the upper arm and where the forearm would put it">
+  <text class="title" x="175" y="26" text-anchor="middle">Bind pose</text>
+  <path class="node" d="M50 125 H300 V175 H50 Z"/>
+  <path class="arrow" d="M50 150 H300"/>
+  <circle class="gpu" cx="50" cy="150" r="7"/>
+  <circle class="gpu" cx="200" cy="150" r="7"/>
+  <text class="small" x="50" y="112" text-anchor="middle">shoulder (0, 0)</text>
+  <text class="small" x="200" y="112" text-anchor="middle">elbow (3, 0)</text>
+  <circle class="head" cx="250" cy="150" r="5"/>
+  <text x="258" y="142">A</text>
+  <circle class="head" cx="200" cy="175" r="5"/>
+  <text x="196" y="197">B</text>
+  <text class="small" x="175" y="235" text-anchor="middle">as the file has it</text>
+
+  <text class="title" x="560" y="26" text-anchor="middle">The elbow turned by 90 degrees</text>
+  <path class="node" d="M420 175 H545 V100 H595 V200 L570 225 H420 Z"/>
+  <path class="arrow" d="M420 200 H570 V100"/>
+  <circle class="gpu" cx="420" cy="200" r="7"/>
+  <circle class="gpu" cx="570" cy="200" r="7"/>
+  <circle class="head" cx="570" cy="150" r="5"/>
+  <text x="578" y="146">A</text>
+  <text class="small" x="612" y="142">A = (3, 1)</text>
+  <circle class="gpu" cx="570" cy="225" r="4"/>
+  <circle class="gpu" cx="595" cy="200" r="4"/>
+  <circle class="head" cx="582.5" cy="212.5" r="5"/>
+  <text x="592" y="226">B</text>
+  <text class="small" x="612" y="196">where the forearm puts B</text>
+  <text class="small" x="612" y="226">B, halfway</text>
+  <text class="small" x="570" y="248" text-anchor="middle">where the upper arm puts B</text>
+</svg>
+</div>
+<figcaption>Each bone has its own opinion about B. The weights decide between them.</figcaption>
+</figure>
+
+<h3 id="inverse">Why the inverse bind matrix</h3>
+<p>The forearm's matrix in the new pose says: turn by 90 degrees, then move to (3, 0). Let us use it on A = (4, 0). Turning gives (0, 4), moving gives
+(3, 4). That is far beyond the hand. What went wrong?</p>
+<p>The 4 in A is measured from the shoulder, where the model's origin is. The forearm's matrix expects a point measured from the <i>elbow</i>. From there, A is only 1 unit away. So
+one step has to come first: from the model's space into the bone's space, as it was in the bind pose. In our case, subtract 3:</p>
+<pre>A in the model's space            (4, 0)
+minus the elbow's bind place      (1, 0)     now measured from the elbow
+turned by 90 degrees              (0, 1)
+moved to the elbow's place now    (3, 1)     right</pre>
+<p>In the bind pose a bone has a matrix too: it takes points from the bone's space into the model's space. We need the way back,
+the inverse. This is the <b>inverse bind matrix</b>, and it is stored in the file, one for each bone. It never changes. What the shader needs for a
+bone is therefore a product:</p>
+<pre>bone matrix  =  the bone's matrix in the pose now  ×  its inverse bind matrix</pre>
+<p>Read it from the right, as in chapter 13: first back into the bone's space, then out again to where the bone is now. A useful check:
+if nothing has moved, the two cancel, the product is the identity matrix, and all vertices stay where the file has them.</p>
+
+<h3 id="palette">The palette and the blend</h3>
+<p>Written out for our elbow (two columns for x and y, the third for the movement), the forearm's bone matrix is:</p>
+<pre>| 0  -1   3 |     x' = -y + 3
+| 1   0  -3 |     y' =  x - 3</pre>
+<p>The upper arm hasn't moved: its bone matrix is the identity. The list of all bone matrices of a model is called its <b>matrix palette</b>,
+because each vertex picks a few of them, like colors.</p>
+<p>Now B = (3, −0.5). The upper arm leaves it at (3, −0.5). The forearm puts it at (0.5 + 3, 3 − 3) = (3.5, 0). With half of each, B ends at
+(3.25, −0.25), and the skin stays closed.</p>
+<p>The result isn't perfect. B was 0.5 away from the elbow. Now it is 0.25 to the side and 0.25 below, which is a distance of 0.35. The outside of a bent
+elbow gets thinner. The reason is that we averaged positions along a straight line, while the real skin would move along an arc. The farther the bones turn against each
+other, the worse it gets: with a wrist twisted by 180 degrees, the two opinions are on opposite sides, and their average
+is on the axis. The skin collapses to a point. This method, <b>linear blend skinning</b>, is used nearly everywhere all the same, because it is fast and artists know how to work around it: more
+bones along the forearm, so that no two neighbors differ much.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 150" role="img" aria-label="Per frame: a clip is sampled into a pose, the pose becomes matrices down the tree, these become bone matrices, which are written into a uniform buffer that the vertex shader reads">
+  <rect class="node" x="5" y="30" width="125" height="74" rx="6"/>
+  <text class="title" x="67" y="58" text-anchor="middle">Clip</text>
+  <text class="small" x="67" y="78" text-anchor="middle">keys at times</text>
+  <rect class="node" x="160" y="30" width="125" height="74" rx="6"/>
+  <text class="title" x="222" y="58" text-anchor="middle">Pose</text>
+  <text class="small" x="222" y="78" text-anchor="middle">move, turn, scale</text>
+  <text class="small" x="222" y="93" text-anchor="middle">per node</text>
+  <rect class="node" x="315" y="30" width="125" height="74" rx="6"/>
+  <text class="title" x="377" y="58" text-anchor="middle">Node matrices</text>
+  <text class="small" x="377" y="78" text-anchor="middle">parent × child</text>
+  <rect class="node" x="470" y="30" width="125" height="74" rx="6"/>
+  <text class="title" x="532" y="58" text-anchor="middle">Bone matrices</text>
+  <text class="small" x="532" y="78" text-anchor="middle">× inverse bind</text>
+  <rect class="gpu" x="625" y="30" width="130" height="74" rx="6"/>
+  <text class="title" x="690" y="58" text-anchor="middle">Vertex shader</text>
+  <text class="small" x="690" y="78" text-anchor="middle">4 bones per vertex</text>
+  <path class="arrow" d="M130 67 H152 M285 67 H307 M440 67 H462 M595 67 H617"/>
+  <path class="head" d="M160 67 l-9 -5 v10z M315 67 l-9 -5 v10z M470 67 l-9 -5 v10z M625 67 l-9 -5 v10z"/>
+  <text class="small" x="300" y="130" text-anchor="middle">CPU: once per character and frame</text>
+  <text class="small" x="690" y="130" text-anchor="middle">GPU: per vertex</text>
+</svg>
+</div>
+<figcaption>What happens every frame, from left to right.</figcaption>
+</figure>
+
+<h3 id="vertex">The vertex</h3>
+<p>A vertex of an animated model has everything a normal vertex has (chapter 15), and eight numbers more:</p>
+<pre data-source="src/Renderer/Resources/ModelVertices.h">uint32_t IDs[4] = { 0, 0,0, 0 };
+float Weights[4]{ 0.0f, 0.0f, 0.0f, 0.0f };</pre>
+<p>Four bone numbers and four weights, 32 bytes; the vertex grows from 56 to 88. Four is a common limit. Files can have more, and then the import keeps the four largest and divides them by their sum. A vertex
+with the weights 0.4, 0.3, 0.15, 0.1 and 0.05 loses the last one; the rest adds up to 0.95 and becomes 0.42, 0.32, 0.16 and 0.11.</p>
+
+<h3 id="skeleton">The skeleton</h3>
+<p>The engine doesn't keep the bones alone but the whole tree of <b>nodes</b> of the model file. Some nodes are bones; others only carry a transform to their
+children. All are in one array, each parent before its children:</p>
+<pre data-source="src/Animation/AnimationClip.h">struct Node
+{
+	std::string Name;
+	int Parent = -1;                       // -1: the root
+	glm::mat4 BindMatrix = glm::mat4(1.0f); // relative to the parent, as in the file
+	AnimationTransform Bind;               // the same in parts
+	int Bone = -1;                         // the bone matrix it gives, -1: none
+};</pre>
+<p>Because of this order, one loop from front to back is enough to go down the tree. When a node's turn comes, its parent is already done:</p>
+<pre data-source="src/Animation/AnimationClip.cpp">const glm::mat4 local = animated ? pose.Nodes[i].GetMatrix() : node.BindMatrix;
+world[i] = node.Parent &gt;= 0 ? world[node.Parent] * local : local;
+if (node.Bone &gt;= 0)
+{
+	boneTransforms[node.Bone] = m_InverseRoot * world[i] * m_BoneOffsets[node.Bone];
+}</pre>
+<p>The second line is why the hand moves when only the shoulder turns: the hand's matrix contains the forearm's, which contains the upper arm's. The fifth line is the product from above.
+<code>m_BoneOffsets</code> are the inverse bind matrices; assimp, the library that reads the files, calls them offset matrices.</p>
+<p>There is a third factor. The root node of a file often has a transform of its own, for example a turn, because the program that wrote it uses another direction for "up". Our
+renderer draws an animated mesh with the root's transform included, and the inverse root in the bone matrix cancels it. If you compare our code with a tutorial
+that has only two factors, this is the difference.</p>
+
+<h3 id="clip">Clips: a pose at any time</h3>
+<p>A <b>clip</b> is one recorded movement: a walk, a jump. For each node it moves, it has a <b>channel</b> with keys, for example "at 0.5
+seconds, turned like this". Between two keys the engine interpolates:</p>
+<pre data-source="src/Animation/AnimationClip.cpp">return factor &gt; 0.0f ? glm::normalize(glm::slerp(values[index], values[index + 1], factor)) : values[index];</pre>
+<p>Places and scales are mixed along a straight line. Rotations are <b>quaternions</b>, four numbers for an axis and an angle, and they are mixed with
+<b>slerp</b>, which goes along the arc at a steady speed. Averaging two rotation matrices instead would cause the same trouble as at the elbow: halfway
+between 0 and 90 degrees, the average matrix shrinks everything to 71%.</p>
+<p>This is why a pose isn't stored as matrices but as three parts for each node, translation, rotation and scale. Only after all mixing is done, each node's
+parts become a matrix.</p>
+<p>Channels find their node by its name. So a clip from one file can move a model from another, as long as the bones have the same names. In our games, the characters and
+their movements are separate files.</p>
+
+<h3 id="blend">Between two clips</h3>
+<p>When a character stops walking, the walk isn't cut off. For a short time, both clips are sampled and their two poses are mixed, with a weight that goes from 0 to 1. This is
+a <b>crossfade</b>. It uses the same mixing as between two keys, node by node. The same function also mixes a walk forward with a walk to the side.</p>
+<p>And the poses can be mixed for a part of the body only. The guard from the beginning, who walks and aims: the walk moves all nodes, then a second <b>layer</b> with the aim takes over the spine and
+everything above it. Which clip plays when is decided by a <b>state machine</b>, a file that an artist edits: the state Idle, the state Walk, and the rule "go from
+Idle to Walk when Speed is above 0.1".</p>
+
+<h3 id="upload">Into the GPU's memory</h3>
+<p>The palette is written into a uniform buffer (chapter 6). Every animated model in the scene has its own, because every character is in another pose:</p>
+<pre data-source="src/Renderer/Renderer.cpp">s_FrameList-&gt;WriteBuffer(bones, boneTransforms.data(), boneCount * sizeof(glm::mat4));
+if (hasPreviousArray)
+{
+	const std::vector&lt;glm::mat4&gt;&amp; previous = previousBoneTransforms.size() == boneTransforms.size() ? previousBoneTransforms : boneTransforms;
+	s_FrameList-&gt;WriteBuffer(bones, previous.data(), boneCount * sizeof(glm::mat4), MaxBones * sizeof(glm::mat4));
+}</pre>
+<p>The second array holds the matrices of the previous frame. Antialiasing over several frames needs to know where each point was a moment ago (chapter 26), and for a moving
+hand only the old bones can tell.</p>
+<p>A character with 53 bones, as our shooter has them, needs 53 × 64 × 2 = 6,784 bytes per frame. Moving the vertices on the CPU and sending them
+would be 56 bytes for each: 4.3 MB for the character with 76,000. That is the real strength of skinning. The large data, the vertices, stays in the GPU's memory and never
+changes. Only the small data moves.</p>
+
+<h3 id="shader">In the vertex shader</h3>
+<p>The shader declares the same two arrays:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Anim.glslh">const int MAX_BONES = 128;
+layout (std140, set = 2, binding = 0) uniform BoneTransforms
+{
+	mat4 u_BoneTransforms[MAX_BONES];
+	mat4 u_PreviousBoneTransforms[MAX_BONES];
+};</pre>
+<p>A matrix has 64 bytes, so 2 × 128 of them take 16,384 bytes. This is exactly the size of a uniform buffer that every Vulkan 1.2 device must
+allow. A model may have more nodes than 128, but not more bones.</p>
+<p>Then each vertex builds its own matrix out of the palette:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Anim.glslh">ivec4 indices = min(a_BoneIndices, ivec4(MAX_BONES - 1));
+boneTransform  = u_BoneTransforms[indices.x] * a_BoneWeights.x;
+boneTransform += u_BoneTransforms[indices.y] * a_BoneWeights.y;
+boneTransform += u_BoneTransforms[indices.z] * a_BoneWeights.z;
+boneTransform += u_BoneTransforms[indices.w] * a_BoneWeights.w;</pre>
+<p>We mixed two positions for B; here four matrices are mixed, and then the position is multiplied once. The result is the same, because a matrix times a
+point is a linear operation:</p>
+<pre>0.5 × | 1   0   0 |  +  0.5 × | 0  -1   3 |  =  | 0.5  -0.5   1.5 |
+      | 0   1   0 |           | 1   0  -3 |     | 0.5   0.5  -1.5 |
+
+B = (3, -0.5):   x' = 1.5 + 0.25 + 1.5 = 3.25     y' = 1.5 - 0.25 - 1.5 = -0.25</pre>
+<p>Mixing the matrices has an advantage: the normal and the tangents need the same one.</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Anim.glslh">mat4 skinnedTransform = meshTransform * boneTransform;
+
+Output.WorldPosition = vec3(skinnedTransform * vec4(a_Position, 1.0));
+Output.Normal = mat3(skinnedTransform) * a_Normal;</pre>
+<p>The order is again from right to left: first the bones, which move the skin within the model, then the model's transform, which places the character in the
+world. After this, the character is drawn like any other mesh. The fragment shader doesn't know that there were bones.</p>
+<p>The moved vertices aren't stored anywhere. If a character is also drawn into the depth prepass and into three shadow maps, all of it is computed again each time. For ray tracing,
+which needs the vertices in memory, a compute shader does the same sum and writes them into a buffer (chapter 25).</p>
+
+<h3 id="attach">A gun in a hand</h3>
+<p>The CPU knows where every node is, and other things can follow it. An entity with a <code>BoneAttachmentComponent</code> names a bone of its parent, such as
+<code>hand_r</code>. For such an entity the bone's matrix <i>without</i> the inverse bind matrix is used. The reason is the same as above, seen from the other side: the skin's vertices are given in the
+model's space and have to be brought into the bone's space first. The gun's transform is given in the bone's space already.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Skinning isn't a feature of any graphics API. It is arithmetic in a vertex shader, and it looks the same everywhere. What differs is where the palette fits:</p>
+<div class="table"><table>
+  <tr><th>API</th><th>Uniform (constant) buffer, at most</th><th>Matrices of 64 bytes</th></tr>
+  <tr><th>Vulkan, guaranteed</th><td>16,384 bytes (65,536 from version 1.4)</td><td>256 (1,024)</td></tr>
+  <tr><th>WebGPU, by default</th><td>65,536 bytes</td><td>1,024</td></tr>
+  <tr><th>Any of them, storage buffer</th><td>far more</td><td>all characters of the scene in one buffer</td></tr>
+</table></div>
+<p>With all palettes in one storage buffer, a character needs only a number: where its matrices begin. Several copies of a character can then be drawn with one
+draw call (chapter 23). Our engine doesn't do this yet; each character has its buffer and its draws. The shaders in this chapter also run on WebGPU, unchanged.</p>
+<p>The model format glTF stores the same data under other names: <i>joints</i> for bones, <code>JOINTS_0</code> and <code>WEIGHTS_0</code> for the four numbers and weights of a vertex, and
+<code>inverseBindMatrices</code>.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The weights that were left out</b>
+<p>Our first import kept the first four weights it met, not the largest. On one character, some vertices had more than four, and
+a strong one could be missing. The sum was then less than 1. A sum of 0.8 doesn't mean "80% of the movement": all numbers of the mixed matrix are too small, and the vertex is pulled toward the model's origin. Keep the largest, then divide by the sum.</p></div>
+<div class="box warn"><b>The walk that jumps back</b>
+<p>In a downloaded walk the hips moved 1.5 m forward in each cycle. When the clip started again, the character snapped back. In a game, the speed usually comes from
+the game itself, so a state can be played <i>in place</i>: the hips keep their first place across the ground, and only their height moves, or the walk would lose its bounce.</p></div>
+<div class="box warn"><b>One bone, two bind matrices</b>
+<p>The inverse bind matrix belongs to a bone <i>and a mesh</i>. If two meshes of a file were bound in different places, the file has two matrices for the
+same bone. Our import takes the first one it finds for each name and uses it for all meshes. One character had an eye mesh whose binding to the head differed from the
+body's by 1.43 cm. The eyeballs came out through the eyelids. We moved the eye's vertices in the file; the limit in the import is still there.</p></div>
+<div class="box warn"><b>A skeleton that is moved, but no clip</b>
+<p>A model used to count as animated only if its own file had a clip. Then came a character whose clips were in another file. It was loaded as a rigid mesh without
+weights, and it stood still with its arms out. A bind pose in the middle of a game nearly always means: the bones got no pose. Here the bones themselves had been left out.</p></div>
+<div class="box warn"><b>More than 128 bones</b>
+<p>The shader limits the bone number to 127, so that it never reads beyond the array. The vertices of all further bones then follow the last matrix, and the log
+has a warning. Without the limit, the shader would read whatever is behind the palette.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first character that walked, and what it looked like before it did.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The shoulder of our arm now turns by 90 degrees as well, together with the elbow. Where is A = (4, 0)? Go step by step from the elbow's space outward.</li>
+  <li>A programmer forgets the inverse bind matrices. What does a character in the bind pose look like? Use A and B for an answer.</li>
+  <li>Twenty guards with 53 bones each: how many bytes of bone matrices does the CPU write in a frame?</li>
+  <li>Bend the elbow by 180 degrees instead of 90. Where does B go, and how far is it from the elbow?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Measured from the elbow, A is (1, 0). The elbow's turn gives (0, 1). In the upper arm's space, add (3, 0): (3, 1). The shoulder's turn gives (−1, 3).</li>
+  <li>Nothing cancels. A follows the forearm only: (4, 0) + (3, 0) = (7, 0), too far out. B is half with the shoulder, (3, −0.5), and half with the elbow, (6, −0.5): it ends at (4.5, −0.5).
+    Every vertex is moved again by the place of its bones, so the character is stretched away from the origin.</li>
+  <li>20 × 53 × 64 × 2 = 135,680 bytes, with the previous frame's.</li>
+  <li>The upper arm leaves it at (3, −0.5), the forearm puts it at (3, 0.5). Halfway is (3, 0), on the elbow itself: distance 0. The skin has collapsed.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html">glTF 2.0 Specification</a> (Khronos), the sections about skins: joints, weights and inverse bind matrices, defined exactly.</li>
+  <li><a href="https://github.khronos.org/glTF-Tutorials/gltfTutorial/gltfTutorial_020_Skins.html">glTF Tutorial: Skins</a> (Khronos): a small example with two joints, with pictures of each step.</li>
+  <li><a href="https://raw.githubusercontent.com/assimp/assimp/master/include/assimp/mesh.h">assimp: mesh.h</a>: <code>aiBone</code> and its offset matrix, "from mesh space to bone space in bind pose".</li>
+  <li><a href="https://users.cs.utah.edu/~ladislav/kavan07skinning/kavan07skinning.html">Skinning with Dual Quaternions</a> (Ladislav Kavan and others, 2007): a way to blend without the collapse.</li>
+  <li><a href="https://www.cs.cmu.edu/~kiranb/animation/p245-shoemake.pdf">Animating Rotation with Quaternion Curves</a> (Ken Shoemake, 1985): where slerp comes from.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/limits.html">Vulkan Specification: Limits</a> (Khronos): <code>maxUniformBufferRange</code>.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>maxUniformBufferBindingSize</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

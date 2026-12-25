@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>34. Audio</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 34</div>
+<h1>Audio</h1>
+<p class="lede">How dozens of sounds become one stream of numbers, how that stream says where a shot was fired, and how a room gets its echo.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A loudspeaker is a membrane that is pushed and pulled. A sound in a computer is the list of its positions: <b>samples</b>, numbers between -1 and 1, usually 44,100
+or 48,000 per second for each channel (stereo has two, left and right). That is all an audio device understands. It takes the next number from a small buffer, and the next, without
+ever stopping.</p>
+<p>Two things follow. First, the device doesn't wait. If a picture comes 20 ms late, few players notice. If the samples come 20 ms late, there is a hole in the sound,
+heard as a click or a crackle. Second, there is only one buffer. A shot, three echoing steps, the wind and the music must all be in the same list of numbers.</p>
+<p>And the game wants more than playing files. It wants to hear that the guard is on the left, behind a wall, in a hall. It wants an engine that sounds right at 3,217 revolutions per minute,
+for which nobody has a recording.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Because the device doesn't wait, the samples aren't made by the thread that runs the game. A second thread, the <b>audio thread</b>, wakes up whenever the device needs more, for
+example every 10 ms for 480 samples per channel, computes them, and sleeps again. The game thread only changes settings: play this, that one is over there now. A frame of the game may then take 50 ms, and the
+music goes on.</p>
+<p>Making one sound out of many is simple. The air adds up pressure, so <b>mixing</b> is addition: the samples of all playing sounds are added, each multiplied by its volume. In between,
+sounds can go through effects. What results is a graph through which samples flow. This is ours:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 800 330" role="img" aria-label="Three spatial sounds go through a wall filter each to the Effects bus; the wall filters also feed one room echo, which goes to the Effects bus; music goes to the Music bus, a click to the UI bus; the three buses go to the master volume and the device">
+  <rect class="node" x="10" y="20" width="110" height="34" rx="6"/><text class="small" x="65" y="41" text-anchor="middle">shot</text>
+  <rect class="node" x="10" y="66" width="110" height="34" rx="6"/><text class="small" x="65" y="87" text-anchor="middle">step</text>
+  <rect class="node" x="10" y="112" width="110" height="34" rx="6"/><text class="small" x="65" y="133" text-anchor="middle">humming lamp</text>
+  <rect class="node" x="10" y="230" width="110" height="34" rx="6"/><text class="small" x="65" y="251" text-anchor="middle">music</text>
+  <rect class="node" x="10" y="282" width="110" height="34" rx="6"/><text class="small" x="65" y="303" text-anchor="middle">button click</text>
+  <rect class="gpu" x="170" y="20" width="120" height="34" rx="6"/><text class="small" x="230" y="41" text-anchor="middle">wall filter</text>
+  <rect class="gpu" x="170" y="66" width="120" height="34" rx="6"/><text class="small" x="230" y="87" text-anchor="middle">wall filter</text>
+  <rect class="gpu" x="170" y="112" width="120" height="34" rx="6"/><text class="small" x="230" y="133" text-anchor="middle">wall filter</text>
+  <rect class="gpu" x="350" y="152" width="110" height="42" rx="6"/><text class="title" x="405" y="178" text-anchor="middle">room echo</text>
+  <rect class="node" x="520" y="58" width="110" height="50" rx="6"/><text class="title" x="575" y="80" text-anchor="middle">Effects</text><text class="small" x="575" y="98" text-anchor="middle">+ volume</text>
+  <rect class="node" x="520" y="226" width="110" height="42" rx="6"/><text class="title" x="575" y="244" text-anchor="middle">Music</text><text class="small" x="575" y="260" text-anchor="middle">+ volume</text>
+  <rect class="node" x="520" y="280" width="110" height="42" rx="6"/><text class="title" x="575" y="298" text-anchor="middle">UI</text><text class="small" x="575" y="314" text-anchor="middle">+ volume</text>
+  <rect class="node" x="680" y="58" width="110" height="50" rx="6"/><text class="title" x="735" y="80" text-anchor="middle">Master</text><text class="small" x="735" y="98" text-anchor="middle">+ volume</text>
+  <rect class="gpu" x="680" y="170" width="110" height="50" rx="6"/><text class="title" x="735" y="200" text-anchor="middle">the device</text>
+  <path class="arrow" d="M120 37 H162 M120 83 H162 M120 129 H162 M290 37 H490 V72 H512 M290 83 H512 M290 129 H490 V94 H512 M320 37 V173 M320 173 H342 M460 173 H575 V116 M120 247 H512 M120 299 H512 M630 83 H672 M630 247 H655 V96 H672 M630 299 H663 V103 H672 M735 108 V162"/>
+  <path class="head" d="M170 37 l-9 -5 v10z M170 83 l-9 -5 v10z M170 129 l-9 -5 v10z M520 72 l-9 -5 v10z M520 83 l-9 -5 v10z M520 94 l-9 -5 v10z M350 173 l-9 -5 v10z M575 108 l-5 9 h10z M520 247 l-9 -5 v10z M520 299 l-9 -5 v10z M680 83 l-9 -5 v10z M680 96 l-9 -5 v10z M680 103 l-9 -5 v10z M735 170 l-5 -9 h10z"/>
+  <text class="small" x="405" y="212" text-anchor="middle">fed by all wall filters</text>
+</svg>
+</div>
+<figcaption>Samples flow from left to right. Where lines meet, they are added.</figcaption>
+</figure>
+<p>A <b>bus</b> is a point in the graph where one group of sounds comes together. Its only purpose here is a common volume. The player who turns down the music wants the shots as loud as before,
+and nobody has to touch every sound for it.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="library">The library and the two threads</h3>
+<p>The engine uses miniaudio, an open-source library in one C file. It talks to the operating system's audio, opens WAV, FLAC, MP3 and Ogg Vorbis files, runs the audio thread, and contains the
+graph. When it starts, it writes its device to the log, for example <code>WASAPI: Speakers, 48000 Hz, 2 channels</code>. A computer without any audio device, such as a test server, gets a device that swallows
+the samples at the right speed. The rest of the engine doesn't notice.</p>
+<p>The library's version we use asks the system for portions of 10 ms by default. A sound started now is therefore heard one or a few portions later. Larger portions are safer
+against holes and slower to react.</p>
+<p>What the game thread tells the audio thread must not make it wait. A lock is dangerous here. If the game thread holds it and is interrupted by the operating system, the audio thread stands still and misses its
+time. Our own effects therefore receive their settings through an <b>atomic</b> variable, one that is written and read as a whole, without a lock:</p>
+<pre data-source="src/Audio/AcousticNodes.h">void SetMuffling(float amount) { m_Amount.store(amount, std::memory_order_relaxed); }</pre>
+<p>The game thread writes when it has a new value, the audio thread takes what is there when it computes its next portion.</p>
+
+<h3 id="clips">Clips, copies and streams</h3>
+<p>An audio file is compressed or has another sample rate than the device. Converting it, called <b>decoding</b>, takes time, so it is done once per file and game. Every further sound of
+the file is a light copy with its own position and volume that shares the samples:</p>
+<pre data-source="src/Audio/SceneAudio.cpp">if (!clip || ma_sound_init_copy(engine, clip, spatial, AudioEngine::GetBus(source.Bus), &amp;sound.Sound) != MA_SUCCESS)</pre>
+<p>Decoded samples are large. The menu music of our racing game lasts 101 seconds in one channel: 101 × 48,000 samples × 4 bytes = 19 MB. Music is therefore <b>streamed</b>: read and decoded while it plays, with
+only about two seconds of it in memory. Streaming suits a long piece that plays once at a time. A step that sounds ten times in three seconds is better kept decoded.</p>
+<p>A sound with a component on an entity can be stopped, moved and changed. A shot is different: played once at a place, then forgotten. These <b>one-shots</b> have no entity. The engine removes them when they end, and allows
+64 at the same time. For the 65th, the oldest is cut off, which in such a noise is rarely missed.</p>
+
+<h3 id="space">Where a sound is</h3>
+<p>We hear with two ears, and a pair of loudspeakers can only do two things: be louder or softer on each side. For each <b>spatial</b> sound the library computes, from its position and the
+position and direction of the <b>listener</b>, a volume for left and right. Moving a sound between the sides in this way is called <b>panning</b>. The listener is usually the camera.</p>
+<p>With distance it gets softer. In open air the pressure halves when the distance doubles, and the usual formula does the same:</p>
+<pre>volume = min / distance        (between min and max)</pre>
+<p><i>Min</i> is the distance up to which the sound has its full volume, so it says how large the source is: 1 m for a coin, 40 m for the explosive charge in our shooter. With min = 1 the volume is 0.5 at 2 m, 0.25
+at 4 m and 0.03 at 30 m. <i>Max</i> has a misleading name. Beyond it the sound doesn't end, it only gets no softer.</p>
+<p>A sound that comes closer is also higher. That is the <b>Doppler effect</b>, known from an ambulance: each new wave starts nearer than the last one, so they arrive closer together. For a source that moves
+toward a standing listener with speed v, the pitch is multiplied by c / (c - v), where c is the speed of sound, 343 meters per second. At 30 m/s this gives 343 / 313 = 1.10, not quite two semitones.
+The engine passes the speeds of the sound and the listener to miniaudio, computed from their last two positions. This needs one exception:</p>
+<pre data-source="src/Audio/SceneAudio.cpp">return glm::length(velocity) &gt; MaxSoundSpeed ? glm::vec3(0.0f) : velocity;</pre>
+<p>Something that is suddenly somewhere else, such as a player after a respawn, didn't fly there. Above 100 m/s the engine assumes a jump and leaves the pitch alone.</p>
+
+<h3 id="walls">What a wall does</h3>
+<p>So far a guard behind a concrete wall sounds as clear as one in the open. A real wall takes away volume, and it takes away more of the high tones than of the low ones. It is the music from the
+neighbor's flat, of which only the bass arrives.</p>
+<p>First the engine has to know that there is a wall. It sends a ray from the listener to the sound, through the same physics world that holds the colliders (chapter 30). If the ray arrives, there is nothing to do. If it
+hits something, a second ray from the other side shows how much is in between. That gives a number between 0.6 for one wall and 1 for several.</p>
+<p>But sound also goes around corners. An open door two steps to the side lets most of it through. So a few more rays look for a detour through points beside the sound and beside
+the listener:</p>
+<pre data-source="src/Audio/RoomAcoustics.cpp">const glm::vec3 offsets[] = { side * 1.2f, side * -1.2f, up * 1.2f, side * 3.0f, side * -3.0f };</pre>
+<p>One free detour reduces the effect to 60 %, two to 35 %. This isn't physics, it is a cheap answer to the question a player really asks: is he in this room or in the next one? Each sound is measured
+again every 0.12 seconds, which costs about 9 microseconds, as the plan of our shooter notes.</p>
+<p>The number then controls a <b>low-pass filter</b>, an effect that lets low tones pass. The simplest one is a single line of code. It keeps a value that follows the samples with some delay:</p>
+<pre data-source="src/Audio/AcousticNodes.cpp">m_Low[0][c] += (sample - m_Low[0][c]) * follow;
+m_Low[1][c] += (m_Low[0][c] - m_Low[1][c]) * follow;</pre>
+<p>With <code>follow</code> = 0.1 the value moves a tenth of the way to each new sample. A low tone changes slowly from sample to sample, and the value keeps up. A high tone swings up and down before
+the value has moved far, so little of it is left. The second line repeats the filter to make it stronger. Behind one wall (0.6) our sound is at 38 % of its volume, and tones above
+about 2,100 Hz fade out. At 1 it is 20 %, and the limit is 500 Hz.</p>
+<p>The values change gradually, over about 80 ms. A jump in the volume from one sample to the next would be a jump of the membrane, and that is a click.</p>
+
+<h3 id="rooms">What a room does</h3>
+<p>In a hall we hear a shot, then its reflections from the walls, then the reflections of the reflections, thousands of them, until they fade away. This is <b>reverberation</b>. Two questions have to be answered: how long, and how to compute it.</p>
+<p>How long depends on the room. Many engines let a designer place boxes into the level by hand: <i>here is a hall</i>. Ours measures. 32 directions around the listener are tested with rays, all of them
+every 0.25 seconds. If the rays to the sides and those upward mostly hit something, it is a room. A yard has walls but no roof, a canopy a roof but no walls; neither echoes. The mean length of the rays says how
+large the room is, and an old formula by Wallace Sabine says how long it sounds:</p>
+<pre data-source="src/Audio/RoomAcoustics.cpp">m_Room.DecaySeconds = std::clamp(0.3f * m_Room.Size, 0.25f, 3.0f);</pre>
+<p>Sabine's formula is 0.161 × V / (S × a): the volume of the room, the area of its walls, and the share of the sound that a wall swallows. For a common room, V / S is about a third of the mean distance to the walls. With a = 0.18
+for concrete with furniture and people, 0.161 / (3 × 0.18) = 0.3 seconds per meter. In the shooter's base this gave 1.1 seconds in the barracks and 1.7 in the warehouse.</p>
+<p>To compute thousands of reflections, nobody computes reflections. The engine uses a <b>feedback delay network</b>. Think of eight pipes of different lengths, between 21 and 59 milliseconds. A sound enters all of them.
+What comes out at the end of a pipe goes back into <i>all</i> eight, mixed and a little softer. After a few trips the few sounds have become so many that the ear hears only a fading tail. In code a
+pipe is an array that is read and written in a circle.</p>
+<pre data-source="src/Audio/AcousticNodes.cpp">// What a trip through the line leaves: 60 dB down after the decay's seconds
+gains[i] = std::pow(10.0f, -3.0f * (float)m_Lines[i].Samples.size() / (m_Decay * m_SampleRate));</pre>
+<p><i>60 dB down</i> means a thousandth of the volume, the usual definition of "faded away". A pipe of 50 ms is passed 20 times in one second. For an echo of one second each pass must therefore leave the twentieth root of 1/1000,
+which is 0.71.</p>
+<p>All sounds on the Effects bus share one echo, because they are heard in one room: the listener's. That is why the echo costs the same for one shot and for fifty, 0.14 % of one processor core in the measurement of the shooter's plan. Music and menus don't go through it.
+They are not in the room.</p>
+
+<h3 id="car">An engine that was never recorded</h3>
+<p>The racing game's car sounds different at every number of revolutions. One recording, played faster and slower, doesn't do. Playing it twice as fast doubles all its frequencies, including those of the car's body,
+which don't depend on the revolutions in reality. It sounds like a toy.</p>
+<p>So a script computes the sound. A steady tone consists of a base frequency and its multiples, the <b>harmonics</b>, and the strength of each harmonic is what makes an engine sound different from a flute. The script adds up sine waves with a table of
+strengths, and some noise. The base frequency is the revolutions per minute divided by 30, so 3,000 give 100 Hz:</p>
+<pre data-source="Tools/Audio/GenerateEngineSounds.py">periods = max(1, int(round(LOOP_SECONDS * f0)))
+n = int(round(periods * RATE / f0))
+f0 = periods * RATE / n                     # exactly periodic in n samples</pre>
+<p>These three lines take care of the loop. A sound that repeats must end exactly where it began, or it clicks once per round. So the length is a whole number of waves <i>and</i> a whole number of samples, and the frequency gives way by less than
+0.1 %.</p>
+<p>The script writes one loop of about a second for every 500 revolutions, from 1,000 to 7,000, once with the throttle open and once closed. In the race the two loops nearest to the engine play at the same time. At 3,200 revolutions these are 3,000, played 1.07 times as fast, and 3,500,
+played 0.91 times as fast. Both then have the same base frequency, and nothing is stretched far. As the engine speeds up, one is faded out and the other in:</p>
+<pre data-source="Projects/Racing/Scripts/RaceAudio.cs">A.Volume = volume * MathF.Sqrt(weightA);
+B.Volume = volume * MathF.Sqrt(1.0f - weightA);</pre>
+<p>Why the square root? Two different sounds of half the volume are not as loud as one of full volume. What adds up is their energy, the square of the volume. With 0.5 and 0.5 the energy is 0.25 + 0.25 = 0.5, a dip in the middle of the change. With the roots it is
+0.71² + 0.71² = 1. This is an <b>equal-power</b> cross-fade.</p>
+
+<h3 id="music">Music in layers</h3>
+<p>The shooter's music has to answer the game: calm while nobody has noticed the player, drums in a fight. Changing the piece would be a break in the music. Instead three files of exactly the same length and tempo play from the same moment, all the time.
+Only their volumes change: the calm layer always, the tense one when a guard is searching, the one with the drums in a fight. They come in within 1.5 seconds and leave in 5.</p>
+<p>The music is computed by scripts as well. They write each note into a ring: whatever would sound beyond the end of the piece, such as the fading of the last chord, is added at its beginning. After the first
+round it is where it belongs, and no seam can be heard.</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<div class="table"><table>
+  <tr><th></th><th>Groups</th><th>Distance</th><th>Rooms</th></tr>
+  <tr><th>Ours</th><td>three fixed buses and a master</td><td>min / distance; no softer beyond max</td><td>measured with rays around the listener</td></tr>
+  <tr><th>Godot</th><td>any number of buses, each with a chain of effects</td><td>several models; can't be heard at all beyond a maximum distance</td><td>an area placed in the level sends its sounds to a reverb bus</td></tr>
+  <tr><th>Browsers (Web Audio)</th><td>a graph the program builds itself</td><td>the same inverse formula by default, or a linear one</td><td>up to the program</td></tr>
+</table></div>
+<p>Measuring has a price of its own: nobody can say "this chapel echoes more than its size suggests". The materials aren't known to our engine either. A glass pane muffles like concrete.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Work of unknown length in the audio thread</b>
+<p>Opening a file, allocating memory, writing to the log, waiting for a lock: each of them usually takes microseconds, and sometimes milliseconds. Then the portion is late. In the audio thread you only calculate.</p></div>
+<div class="box warn"><b>Freeing what the audio thread is using</b>
+<p>The effect of a one-shot belongs to the game thread, but it is called by the audio thread. If it were simply deleted, the audio thread might be in the middle of it. miniaudio waits, when an effect is taken out of the graph, until the audio thread has left it. Our classes do that first, in their destructors. It is
+the same question as with the GPU in chapter 10: who else is still using this?</p></div>
+<div class="box warn"><b>A sound library that broke the file dialog</b>
+<p>After audio was added, the editor's <i>Open</i> window hung as soon as one browsed in it. Windows needs a certain setting (COM's threading mode) on the thread that opens the dialog. miniaudio had set another one while it started on the same thread. The engine now makes the right setting itself, before it starts
+the library, which then leaves it alone.</p></div>
+<div class="box warn"><b>Playing before placing</b>
+<p>A new sound is at the origin of the world until somebody moves it. If it is started first and placed in the next frame, the first portion comes from the wrong side, and the jump to the right place counts as movement for the Doppler effect. Place first, then play.</p></div>
+<div class="box warn"><b>The sound that never becomes silent</b>
+<p>Because our volume stays the same beyond <i>max</i>, a humming lamp with min 1 and max 30 is heard at 3 % in the entire level. One lamp is not noticed, thirty are
+a carpet of noise. Choose a larger maximum, or stop sounds that are far away.</p></div>
+<div class="box warn"><b>A loop that one hears as a loop</b>
+<p>The first wind of the shooter had a gust every 1.5 seconds. Technically it repeated without a seam, and still the first question was: "what is the swoosh sound?" The ear finds a rhythm in everything that repeats. Now the gusts are slow and shallow, and birds call at irregular intervals from random places.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: about the music, and which of its effects are worth keeping.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A sound has min = 4 m and max = 50 m. How loud is it at 3 m, at 16 m, and at 200 m?</li>
+  <li>The mean distance from the listener to the walls, the floor and the ceiling is 4 m. How long is the echo? What must one pass through a pipe of 40 ms leave of the volume?</li>
+  <li>The engine turns at 5,100 revolutions. Which loops play, how much faster or slower, and at which volumes?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Full volume; 4 / 16 = 0.25; 4 / 50 = 0.08, the same as at 50 m.</li>
+  <li>0.3 × 4 = 1.2 seconds. The pipe is passed 1.2 / 0.04 = 30 times, so the thirtieth root of 1/1000: 0.79.</li>
+  <li>5,000 at 5,100 / 5,000 = 1.02 and 5,500 at 0.93. The weights are 0.8 and 0.2, the volumes their roots: 0.89 and 0.45.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://miniaud.io/docs/manual/index.html">Programming Manual</a> (miniaudio): the graph, decoding and streaming, and how effects are removed while the audio thread runs.</li>
+  <li><a href="https://raw.githubusercontent.com/mackron/miniaudio/0.11.25/miniaudio.h">miniaudio.h, version 0.11.25</a>: its distance and Doppler formulas and the 10 ms.</li>
+  <li><a href="http://www.rossbencina.com/code/real-time-audio-programming-101-time-waits-for-nothing">Real-time audio programming 101: time waits for nothing</a> (Ross Bencina): what must not happen in an audio thread, and why.</li>
+  <li><a href="https://ccrma.stanford.edu/~jos/pasp/FDN_Reverberation.html">FDN Reverberation</a>, from <i>Physical Audio Signal Processing</i> (Julius O. Smith III): feedback delay networks.</li>
+  <li><a href="https://ccrma.stanford.edu/~jos/pasp/Mean_Free_Path.html">Mean Free Path</a>, from the same book: 4V / S, the mean way between two walls.</li>
+  <li><a href="https://docs.godotengine.org/en/stable/tutorials/audio/audio_buses.html">Audio buses</a>, <a href="https://docs.godotengine.org/en/stable/classes/class_audiostreamplayer3d.html">AudioStreamPlayer3D</a> and <a href="https://docs.godotengine.org/en/stable/classes/class_area3d.html">Area3D</a> (Godot).</li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/distanceModel">PannerNode: distanceModel property</a> (MDN): the same formula in browsers.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

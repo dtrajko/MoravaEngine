@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>36. The editor</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part IV · Chapter 36</div>
+<h1>The editor</h1>
+<p class="lede">A second program around the same engine. It shows the scene, changes it, and must never lose what somebody made in it.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A game shows its scene and lets the player do what the rules allow. An editor shows the same scene and lets its user do <i>everything</i>: move a wall while it is being drawn, delete a model whose triangles the GPU is reading, change the brightness of the sun
+sixty times per second by dragging the mouse.</p>
+<p>From this come the questions of this chapter:</p>
+<ul>
+  <li>How do hundreds of fields, sliders and lists get onto the screen, and how do they stay equal to the values in the scene?</li>
+  <li>When may the scene be changed, if the renderer is reading it all the time?</li>
+  <li>How does a drag of the mouse become a new place for five selected objects at once?</li>
+  <li>How does the program know that there is something to save?</li>
+</ul>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="idea-immediate">Windows without memory</h3>
+<p>Many UI libraries work with objects. The program creates a slider, keeps it, gives it a value, and is told when the user moves it. The value then exists twice, once in the slider and once in the scene, and the program has to keep the two equal. If a script moves the lamp and nobody tells the slider, it shows something false.</p>
+<p>The library <b>Dear ImGui</b>, which our editor uses, asks for it in another way. There is no slider object. In every frame the program says "here is a slider for this number", and the call returns whether the user has just changed it. The number
+exists once, in the scene. This way is called <b>immediate mode</b>. The library does remember some things, for example which slider the mouse is holding. But the program doesn't have to look after them.</p>
+
+<h3 id="idea-frame">Now, or in the next frame</h3>
+<p>The panels are built when the picture of the scene is already finished, at the end of the frame. Two kinds of changes come from them:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 232" role="img" aria-label="One frame of the editor: first the changes asked for before, then the game's step, then the scene is drawn into a texture, then the panels are built. Small changes go directly into the scene, large ones wait for the next frame's start">
+  <rect class="gpu" x="10" y="30" width="160" height="70" rx="6"/><text class="title" x="90" y="55" text-anchor="middle">1 Do what waits</text><text class="small" x="90" y="73" text-anchor="middle">load, delete, paste,</text><text class="small" x="90" y="88" text-anchor="middle">open, Play, Stop</text>
+  <path class="arrow" d="M170 65 H206"/><path class="head" d="M212 65 l-9 -5 v10z"/>
+  <rect class="node" x="214" y="30" width="160" height="70" rx="6"/><text class="title" x="294" y="55" text-anchor="middle">2 Draw the scene</text><text class="small" x="294" y="73" text-anchor="middle">into a texture</text>
+  <path class="arrow" d="M374 65 H410"/><path class="head" d="M416 65 l-9 -5 v10z"/>
+  <rect class="node" x="418" y="30" width="160" height="70" rx="6"/><text class="title" x="498" y="55" text-anchor="middle">3 Build the panels</text><text class="small" x="498" y="73" text-anchor="middle">one of them shows</text><text class="small" x="498" y="88" text-anchor="middle">the texture</text>
+  <path class="arrow" d="M578 65 H614"/><path class="head" d="M620 65 l-9 -5 v10z"/>
+  <rect class="node" x="622" y="30" width="148" height="70" rx="6"/><text class="title" x="696" y="55" text-anchor="middle">4 Show</text><text class="small" x="696" y="73" text-anchor="middle">the window</text>
+  <path class="arrow" d="M470 100 V143"/><path class="head" d="M470 150 l-5 -9 h10z"/>
+  <rect class="node" x="390" y="152" width="160" height="62" rx="6"/><text class="title" x="470" y="177" text-anchor="middle">The scene</text><text class="small" x="470" y="196" text-anchor="middle">a number, at once</text>
+  <path class="arrow" d="M560 100 V125 H90 V108"/><path class="head" d="M90 101 l-5 9 h10z"/>
+  <text class="small" x="118" y="143">a model, a file: noted, done in the next frame</text>
+</svg>
+</div>
+<figcaption>One frame of the editor. A changed number is seen one frame later; what frees or loads GPU memory waits for step 1.</figcaption>
+</figure>
+<p>A new brightness is a number, and it can be written at once. Deleting a model isn't: its buffers are in the commands of this very frame (chapter 9). So the panel only notes the wish, and it is carried out at the start of the next frame, when nothing is being recorded.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="around">A program around the engine</h3>
+<p>The engine is a library, and two programs use it: the player (chapter 37) and the editor. The rule is that the library knows nothing about the editor. It has two places where the editor can hook in. The renderer is given a scene, its settings and the options of the view (grid, outlines, debug views), and draws whatever they say. And it calls one function at the end of the
+frame, in the window's render pass, without knowing what is in it:</p>
+<pre data-source="src/Editor/EditorLayer.cpp">Renderer::SetUserInterface([](RHI::CommandList* commandList)
+{
+	Editor::OnImGuiRender();
+	RHIImGuiLayer::RenderDrawData(commandList);
+});</pre>
+<p>The player never sets this function. It contains no ImGui at all.</p>
+
+<h3 id="fields">A field of the Inspector</h3>
+<p>The <b>Inspector</b> is the panel that shows the selected entity's components. This is the field for the rotation of a UI element:</p>
+<pre data-source="src/Editor/EditorUI.cpp">ImGui::DragFloat("Rotation", &amp;rect.Rotation, 0.5f, -360.0f, 360.0f, "%.1f deg");
+if (ImGui::IsItemHovered())
+{</pre>
+<p>The second argument is the address of the number in the component itself. The first line draws the field, reads the mouse and writes the new number, all in one. There is no code that fills the panel after a click on another entity: the next frame simply builds the panel for that entity. During Play one sees the values change, for the same reason.</p>
+<p>What ImGui makes of all this is a list of triangles: corners of 20 bytes (place, texture coordinate, color), indices, and for each piece a texture and a rectangle outside which nothing is drawn. The list is copied to the GPU and drawn like the game's UI in chapter 35. Our file for it, <code>RHIImGuiRenderer.cpp</code>, has fewer than 400 lines, and it uses only
+the RHI (chapter 12).</p>
+<p>The scene in the middle of the window is an image in a panel, too. The renderer draws into a texture as large as the panel, and the panel shows it. Any other texture can be shown just as easily. That is how the panels show the shadow maps, and it is the cheapest debugging tool a renderer can have.</p>
+
+<h3 id="waiting">Wishes for the next frame</h3>
+<p>A model file is dropped on the view. The panel's code writes the path into a variable, no more. This is what happens at the start of the next frame:</p>
+<pre data-source="src/Editor/Editor.cpp">if (!s_PendingModelFilename.empty())
+{
+	std::string filepath = s_PendingModelFilename;
+	std::optional&lt;glm::vec3&gt; groundPosition = s_PendingModelGroundPosition;
+	s_PendingModelFilename.clear();
+	s_PendingModelGroundPosition.reset();
+	LoadModel(filepath, groundPosition);
+}</pre>
+<p>The same function deletes models, pastes, opens scenes, assigns textures and starts or stops the game. Before it deletes a model or opens a scene it also waits until the GPU has finished all frames (chapter 10). In a game this pause would be a mistake. In an editor nobody sees it after a click on Delete.</p>
+<p>The order has a second advantage that has nothing to do with the GPU. While the <b>Scene Hierarchy</b> panel draws its tree, it is walking through the entities. If a row could move or delete an entity right away, the loop would walk on through a tree that has just changed. So the rows note their wishes too, and they are done after the last row.</p>
+
+<h3 id="selection">The selection is a list of IDs</h3>
+<p>What is selected is a list of entity IDs, and one of them is the <b>primary</b> one: the Inspector shows it, and the handles for moving are on it. The renderer gets the list and draws the outlines.</p>
+<p>IDs, not pointers: the entity may be gone, deleted by a script or together with its parent. Each time the list is asked for, it first throws out what no longer exists.</p>
+<p>A click selects one, Ctrl + click adds or removes one, Shift + click on a row takes all rows from the last clicked one to this one. That last sentence hides a detail. "All rows between" are the rows one <i>sees</i>, not those inside closed branches. The only place that knows them is the code that drew them. So while it draws, it writes down the order of its rows, and the click uses the
+list of the last frame.</p>
+
+<h3 id="gizmo">Moving five things with one handle</h3>
+<p>The three arrows, rings or cubes on the selected object are a <b>gizmo</b>. The library ImGuizmo draws them and turns mouse movement into a new matrix: it receives the camera's matrices and the object's world matrix, and changes the latter. With Ctrl it moves in steps, for a model 1 m or 45 degrees.</p>
+<p>That moves one object. The others should go along, as if they were glued to it. For this the editor compares the primary object's matrix before and after:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">glm::mat4 delta = after * glm::inverse(before);</pre>
+<p>Read it from right to left (chapter 13). The inverse of <code>before</code> takes a point of the world into the object's own space, and <code>after</code> puts it back into the world, at the object's new place. The product is the change itself, as a matrix that works for every point of the world. Each other object is multiplied by it.</p>
+<p>An example. Crate A is at (2, 0, 0), crate B at (5, 0, 0), and A is turned by 90 degrees around the vertical axis. For A only the direction changes. B is 3 m from A along x, and after the turn it is 3 m from A along -z: at (2, 0, -3), turned as well. Both have gone around A together. If the gizmo doubles A's size
+instead, B becomes twice as large and moves to (8, 0, 0), because the distance doubles, too.</p>
+<p>Two exceptions show that an editor needs more than one formula. If a table and the vase on it (its child) are both selected, the vase would move twice, once with the table and once by itself; so an entity is skipped when one of its parents is moving. And a lamp has no size. If a room is made twice as large, the engine doubles the lamp's range instead.</p>
+
+<h3 id="dirty">Is there anything to save?</h3>
+<p>Before another scene is opened, the editor asks whether the changes should be saved, but only if there are any. How does it know? The usual answer is a flag that is set by every piece of code that changes something. There are hundreds of such places here, since every field writes directly into the scene. One forgotten place, and somebody's work is lost without a question.</p>
+<p>The editor does it differently. It writes the whole scene as text, just as it does for saving, and compares it with the text of the last save:</p>
+<pre data-source="src/Editor/EditorDocument.cpp">s_SceneHasUnsavedChanges = SerializeSceneForComparison() != s_SavedSceneText;</pre>
+<p>Nothing can be forgotten. And whoever moves a wall and moves it back has no changes, which is true. The price is time: a comment in the source gives 32 ms for one of our larger sample scenes in a debug build, two frames' worth. So it isn't done all the time. The scene can only have changed when the user has done something. The editor waits for a click, a key or the mouse wheel,
+until no button is held and no field is being edited, and compares then, and once more a second later, for things that take a moment to load.</p>
+<p>The position of the editor's own camera is saved in the file, so that the scene opens as it was left. But it isn't part of the comparison. Looking around isn't a change.</p>
+
+<h3 id="play">Play, Stop and new scripts</h3>
+<p>On Play the editor copies the scene, and on Stop it puts the copy back (chapter 27). From the user's side one rule follows: <b>whatever is changed during Play is gone after Stop</b>. That is wanted, as one can try out everything. It is also a trap, for a value found in ten minutes of trying is gone as well. The editor draws a colored frame around
+the view while the game runs, and refuses to save, with a message that says why.</p>
+<p>When a script file is saved, the editor starts the C# compiler in the background, shows its errors in the <b>Console</b> panel (a double click opens the file at the line), and loads the result while the game isn't running (chapter 32).</p>
+
+<h3 id="undo">What is missing: undo</h3>
+<p>This editor has no undo at this commit. Ctrl+Z does nothing. The guide lists it among the later steps, as "a command list over component changes". It is worth a look why it is hard to add at the end.</p>
+<p>There are two known ways. With <b>commands</b>, every change is an object that can do its work and take it back; the list of them is the history. It needs little memory, but <i>every</i> change has to go through it, and a field that writes straight to an address goes around it. With <b>snapshots</b>, the whole state is kept after each step. Nothing can be forgotten, just as with the comparison above, but it
+costs memory and time, and going back has to put a whole scene in place.</p>
+<p>Until then there are three nets: the question about unsaved changes, the scene that returns after Stop, and Git, since scene files are text (chapter 27).</p>
+</section>
+
+<section>
+<h2 id="apis">In other engines</h2>
+<p>Godot's documentation says of its editor: "The Godot editor runs on the game engine." Its panels are made with the same UI system the games use, and extensions of the editor are written like games. Ours has two UI systems, the game's (chapter 35) and ImGui for the tools. That is more code in the program, but the tools don't depend on whether the game's UI works.</p>
+<p>Undo in the two well-known engines shows both ways of the last section:</p>
+<div class="table"><table>
+  <tr><th></th><th>What a tool has to do</th><th>What is stored</th></tr>
+  <tr><th>Unity</th><td>call <code>Undo.RecordObject(object, "name")</code> <i>before</i> the change</td><td>the changed properties; for whole objects there are other calls</td></tr>
+  <tr><th>Godot</th><td><code>create_action</code>, then say what to do <i>and</i> what undoes it, then <code>commit_action</code></td><td>the methods and values of both directions</td></tr>
+</table></div>
+<p>Both combine steps. A drag of the mouse changes a value a hundred times, but Ctrl+Z should take back the whole drag. Unity starts a new group with a press of the mouse button; in Godot an action can be merged with the last one of the same name.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A panel 800.5 pixels wide</b>
+<p>The view's texture must be as large as its panel. A panel's size can be a fraction, with a display scaling of 125% for instance; a texture's can't. The editor once compared the two numbers directly. They were never equal, so all render targets were made anew in <i>every</i> frame. Now whole pixels are compared, and a closed panel, with size 0, changes nothing.</p></div>
+<div class="box warn"><b>The part that flew away</b>
+<p>In many model files each part has its origin at the origin of the whole model. A car's wheel turned by the gizmo then goes around the middle of the car. For a part, the editor puts the gizmo into the center of its bounding box: it multiplies by a translation to the center first and takes it back at the end.</p></div>
+<div class="box warn"><b>A double click that takes too long</b>
+<p>ImGui hands over at most one change of a mouse button per frame, so a double click (down, up, down) takes at least two frames. With a renderer that runs on the CPU at a few frames per second, the 0.3 seconds a double click may take were over before the second press arrived. The limit now grows with the time of a frame.</p></div>
+<div class="box warn"><b>Everything twice</b>
+<p>For a while two objects in the program both called the editor's update. Each frame did everything twice, and it was found only when the editor was separated from the engine. Work that gives the same result the second time is hard to notice: a counter per frame, or a line in the log, shows it.</p></div>
+<div class="box warn"><b>The moment of saving</b>
+<p>At this commit the editor opens the scene's file and writes the new text into it. If the program or the computer stops in just that moment, the old text is gone and the new one incomplete. The safer way is to write a second file and exchange the two at the end. The engine does so for the player's save data (chapter 37); for the scenes it still has to be done.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: building the tool one uses every day oneself.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Lamp A is at (1, 3, 0), lamp B at (1, 3, 4). Both are selected, A is the primary one. The gizmo moves A to (2, 3, 0) and then scales by 0.5. Where is B in the end, and what happens to its range?</li>
+  <li>A script changes the color of the selected lamp in every frame during Play. What does the Inspector show, and which line of code takes care of it?</li>
+  <li>You want to add undo with snapshots, using the scene's text. A scene is 2 MB as text, and 100 steps should be possible. How much memory is that, and when exactly would you take a snapshot?</li>
+  <li>Why is it wrong to delete a model directly in the code of the button "Delete", even with only one frame in flight?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>First B moves by (1, 0, 0) to (2, 3, 4). The scale is around A, so the distance of 4 becomes 2: (2, 3, 2). Both ranges are halved.</li>
+  <li>The color as it is at the moment. No line takes care of it: the panel is built from the component in each frame.</li>
+  <li>200 MB, much less if only the differences are kept. After a finished action, not during a drag: the moment the editor already waits for when it looks for unsaved changes (input seen, no button held, no field active).</li>
+  <li>The buttons run while this frame's commands are being recorded, after the scene was drawn into the same list. The commands name the model's buffers and haven't even been sent to the GPU yet.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://github.com/ocornut/imgui/wiki/About-the-IMGUI-paradigm">About the IMGUI paradigm</a> (Dear ImGui): what "immediate mode" means, and what it doesn't.</li>
+  <li><a href="https://github.com/CedricGuillemet/ImGuizmo/blob/master/docs/documentation.md">ImGuizmo's documentation</a>: the parameters of <code>Manipulate</code>.</li>
+  <li><a href="https://docs.unity.com/en-us/engine/current/script-reference/unityeditor/undo">Undo</a> (Unity) and <a href="https://docs.godotengine.org/en/stable/classes/class_undoredo.html">UndoRedo</a> (Godot).</li>
+  <li><a href="https://docs.godotengine.org/en/stable/getting_started/introduction/godot_design_philosophy.html">Godot's design philosophy</a>: an editor that runs on its own engine.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

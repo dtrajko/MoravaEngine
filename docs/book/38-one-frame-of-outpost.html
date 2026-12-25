@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>38. One frame of Outpost</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part V · Chapter 38</div>
+<h1>One frame of Outpost</h1>
+<p class="lede">The player pulls the trigger. What happens until the flash is on the screen, in the order in which it happens.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Outpost is the engine's shooter: one player, a military base, guards. Let's take one frame of a fight in its yard. The player
+sees the arms and the rifle at the bottom of the picture, a guard 20 m ahead, a small map in the corner. The left mouse button goes
+down.</p>
+<p>In the next picture a lot has to be true at once. The guard has been hit and begins to flinch. A flame stands at the muzzle, and its light
+falls on the wall beside the player and on the gloves. The view has jumped up a little. A hit marker is on the crosshair. The map's
+picture is there. And a shot is heard.</p>
+<p>The earlier chapters explained each of these parts alone. Together they raise a new question: <b>in which order?</b> The flash
+sits at the end of the barrel, so it can't be placed before the arms are. The arms hang on the camera, the camera on the player's eyes, and
+the eyes on where the physics let the player walk. One step in the wrong place and the flash floats beside the gun.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Every part of a frame needs something and makes something. Write that down for each part, and the order is nearly given. A part
+comes after everything it reads. This holds for the game's half of the frame as much as for the renderer's:</p>
+<ul>
+  <li><b>First decide, then show.</b> What happens in the world (who is hit) is decided before anything is placed for the eye.</li>
+  <li><b>First place, then draw.</b> The renderer starts when nothing moves any more in this frame. It never asks the game anything.</li>
+  <li><b>First the helpers, then the picture.</b> Shadow maps, the light grid and the map in the corner are pictures or lists that the main
+    picture reads.</li>
+</ul>
+<p>The renderer's half, in the order of its passes:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 430" role="img" aria-label="The passes of an Outpost frame in four rows: views from elsewhere, the surfaces, the scene pass, the finish">
+  <text class="title" x="10" y="20">1. Seen from elsewhere</text>
+  <rect class="gpu" x="10" y="30" width="114" height="50" rx="6"/>
+  <text x="67" y="52" text-anchor="middle">Sun shadows</text><text class="small" x="67" y="69" text-anchor="middle">4 maps</text>
+  <rect class="gpu" x="134" y="30" width="114" height="50" rx="6"/>
+  <text x="191" y="52" text-anchor="middle">Lamp shadows</text><text class="small" x="191" y="69" text-anchor="middle">the nearest</text>
+  <rect class="gpu" x="258" y="30" width="114" height="50" rx="6" stroke-dasharray="5 4"/>
+  <text x="315" y="52" text-anchor="middle">Rays' scene</text><text class="small" x="315" y="69" text-anchor="middle">High and Ultra</text>
+  <rect class="gpu" x="382" y="30" width="114" height="50" rx="6"/>
+  <text x="439" y="52" text-anchor="middle">Light grid</text><text class="small" x="439" y="69" text-anchor="middle">compute</text>
+  <rect class="gpu" x="506" y="30" width="114" height="50" rx="6" stroke-dasharray="5 4"/>
+  <text x="563" y="52" text-anchor="middle">Probes</text><text class="small" x="563" y="69" text-anchor="middle">on a change</text>
+  <rect class="gpu" x="630" y="30" width="114" height="50" rx="6"/>
+  <text x="687" y="52" text-anchor="middle">Small map</text><text class="small" x="687" y="69" text-anchor="middle">from above</text>
+
+  <text class="title" x="10" y="126">2. The surfaces the player sees</text>
+  <rect class="gpu" x="10" y="136" width="238" height="50" rx="6"/>
+  <text x="129" y="158" text-anchor="middle">G-buffer prepass</text><text class="small" x="129" y="175" text-anchor="middle">arms and gun first, then near to far</text>
+  <rect class="gpu" x="258" y="136" width="238" height="50" rx="6"/>
+  <text x="377" y="158" text-anchor="middle">Ambient occlusion</text><text class="small" x="377" y="175" text-anchor="middle">compute</text>
+  <rect class="gpu" x="506" y="136" width="238" height="50" rx="6" stroke-dasharray="5 4"/>
+  <text x="625" y="158" text-anchor="middle">Reflections</text><text class="small" x="625" y="175" text-anchor="middle">High and Ultra</text>
+
+  <text class="title" x="10" y="232">3. The scene pass: their light</text>
+  <rect class="gpu" x="10" y="242" width="114" height="50" rx="6"/>
+  <text x="67" y="272" text-anchor="middle">Sky</text>
+  <rect class="gpu" x="134" y="242" width="114" height="50" rx="6"/>
+  <text x="191" y="264" text-anchor="middle">Solid meshes</text><text class="small" x="191" y="281" text-anchor="middle">all their light</text>
+  <rect class="gpu" x="258" y="242" width="114" height="50" rx="6"/>
+  <text x="315" y="264" text-anchor="middle">Arms, gun</text><text class="small" x="315" y="281" text-anchor="middle">their own lens</text>
+  <rect class="gpu" x="382" y="242" width="114" height="50" rx="6"/>
+  <text x="439" y="264" text-anchor="middle">Decals</text><text class="small" x="439" y="281" text-anchor="middle">bullet holes</text>
+  <rect class="gpu" x="506" y="242" width="114" height="50" rx="6" stroke-dasharray="5 4"/>
+  <text x="563" y="264" text-anchor="middle">Water</text><text class="small" x="563" y="281" text-anchor="middle">if there is any</text>
+  <rect class="gpu" x="630" y="242" width="114" height="50" rx="6" stroke-dasharray="5 4"/>
+  <text x="687" y="264" text-anchor="middle">Glass</text><text class="small" x="687" y="281" text-anchor="middle">if there is any</text>
+
+  <text class="title" x="10" y="338">4. The finish</text>
+  <rect class="gpu" x="10" y="348" width="114" height="50" rx="6"/>
+  <text x="67" y="370" text-anchor="middle">Particles</text><text class="small" x="67" y="387" text-anchor="middle">the flame</text>
+  <rect class="gpu" x="134" y="348" width="114" height="50" rx="6"/>
+  <text x="191" y="370" text-anchor="middle">Bloom</text><text class="small" x="191" y="387" text-anchor="middle">its glow</text>
+  <rect class="gpu" x="258" y="348" width="114" height="50" rx="6"/>
+  <text x="315" y="370" text-anchor="middle">Tone mapping</text><text class="small" x="315" y="387" text-anchor="middle">HDR to screen</text>
+  <rect class="gpu" x="382" y="348" width="114" height="50" rx="6"/>
+  <text x="439" y="370" text-anchor="middle">Antialiasing</text><text class="small" x="439" y="387" text-anchor="middle">smooth edges</text>
+  <rect class="gpu" x="506" y="348" width="114" height="50" rx="6"/>
+  <text x="563" y="370" text-anchor="middle">HUD</text><text class="small" x="563" y="387" text-anchor="middle">crosshair, map</text>
+  <rect class="gpu" x="630" y="348" width="114" height="50" rx="6"/>
+  <text x="687" y="370" text-anchor="middle">Window</text><text class="small" x="687" y="387" text-anchor="middle">the back buffer</text>
+
+  <path class="arrow" d="M687 80 V108 H400 M377 186 V214 M439 292 V320"/>
+  <path class="head" d="M392 108 l9 -5 v10z M377 222 l-5 -9 h10z M439 328 l-5 -9 h10z"/>
+  <text class="small" x="744" y="420" text-anchor="end">Dashed: left out when the quality setting or the scene doesn't need it.</text>
+</svg>
+</div>
+<figcaption>The passes of one frame, row by row from left to right. All are recorded into one command list and submitted together.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="press">The press waits for a step</h3>
+<p>At the start of the frame the operating system reports the button, and the input system keeps it as "Fire was pressed". Now it matters
+whether this frame has a fixed step (chapter 2). At 115 frames per second and 60 steps per second only about every second frame has one. In
+a frame without a step the press isn't lost: the input keeps a second note, "pressed since the last step", and the next step reads that. So
+the shot can be up to 16.7 ms later than the click. That is the price for a game that plays the same at every frame rate.</p>
+
+<h3 id="decide">The step decides</h3>
+<p>Our frame has a step. The scripts run first, their <code>OnFixedUpdate</code>. The player's script turns keys and buttons into one small
+struct, a <code>PlayerCommand</code>: where to walk, where to look, fire or not. It moves the character and hands the command to the
+weapon, together with the place the shot starts from:</p>
+<pre data-source="Projects/Outpost/Scripts/Player.cs">weapon.Step(forWeapon, new AimContext
+{
+    Camera = lastCamera, Eyes = lastEyes, Muzzle = MuzzlePosition, FromEyes = cameraAtEyes,</pre>
+<p><code>lastCamera</code> is the camera of the <i>last</i> frame. That sounds like a mistake and is the opposite. The player aimed at what
+was on the screen, and that was the last picture. A shot from the camera's new place would go past what the crosshair was on.</p>
+<p>The shot itself is a ray cast (chapter 30). It hits a shape on one of the guard's bones, a hitbox, and the damage is dealt at once, before the function
+returns. Then the shot is told to everybody it concerns: a noise with a radius of 60 m for the guards' ears, a sound for the player's, a kick
+of 0.55 degrees for the look. What it should <i>look</i> like is only noted down:</p>
+<pre data-source="Projects/Outpost/Scripts/Player.cs">shotsToShow.Add(shot); // its flash and its hit: in the frame, where the view model is then</pre>
+<p>After the scripts come the navigation, which moves the guards along their paths, and the physics step (chapters 30 and 31).</p>
+
+<h3 id="show">The frame shows</h3>
+<p>Now the part that runs in every frame, step or not. Its order in <code>GameSystems::Update</code>:</p>
+<ol>
+  <li>The bodies are placed between their last two physics steps.</li>
+  <li>The game's UI looks at the mouse: was a button of a menu clicked?</li>
+  <li>The scripts' <code>OnUpdate</code>.</li>
+  <li>The animations: every character's pose at this time.</li>
+  <li>The sounds, now that everything that makes one is in its place.</li>
+</ol>
+<p>In the third part the player's script goes through the chain from the beginning of this chapter: turn the look by the mouse and
+the kick, place the eyes, the camera at the eyes, the arms at the camera, and last the shots at the arms' gun. For
+<code>shotsToShow</code> it now starts three flame particles at the muzzle, spawns a flash light, and at the hit a puff of dust and a hole
+as a decal, or a dark-red puff on a guard.</p>
+<p>The guard's flinch was chosen in the step. The animation comes after the scripts, so the pose of this frame already has the beginning of it. If the
+animation ran first, the guard would react one picture later than the flash.</p>
+<p>The script of the map runs in the same part. It puts a second camera high above the player, looking straight down. It doesn't draw. It only
+places a camera, like everybody else here.</p>
+
+<h3 id="collect">The renderer collects</h3>
+<p>From here on nothing in the world changes. <code>Renderer::Draw</code> walks once through the scene's 3,600 entities and collects models and
+lamps. The flash isn't an entity; it is added to the end of the lamps' list:</p>
+<pre data-source="src/Renderer/Renderer.cpp">for (const FlashLight&amp; flash : s_Scene-&gt;GetEffects().Flashes)
+{
+	PointLight light;
+	light.Name = "Flash";
+...
+	s_Lights.PointLights.push_back(light);
+}</pre>
+<p>With this one line the flash is a lamp like the others. The light grid sorts it into its cells, and each surface nearby is
+lit by it, with no special code anywhere. It has no shadow, and it lives for 60 ms, about seven pictures.</p>
+<p>Each model gets its level of detail for this distance, and a character's bone matrices are computed. The arms and the gun go into a
+list of their own, because of what comes next.</p>
+
+<h3 id="elsewhere">Row 1: seen from elsewhere</h3>
+<p>The guard is now drawn several times before the player's own view begins: from the sun into the cascades that see them, from a lamp nearby, and from
+the camera above the map. The arms are not. They are only arms, placed for one camera, and their shadow would be the shadow of two arms
+without a person. The player's shadow comes from the body, a whole soldier who is always there and hidden from this one camera.</p>
+<p>The map's picture is a small scene of its own: meshes, sky, tone mapping, into a texture. It has to come before the main view, because
+the main view may show it. In Outpost it is an image of the HUD. In another scene it could be a monitor on a wall.</p>
+
+<h3 id="surfaces">Row 2: the surfaces, the arms first</h3>
+<p>The prepass finds out what is in front in each pixel. Its order of drawing is a matter of speed only:</p>
+<pre data-source="src/Renderer/Renderer.cpp">// The nearest first, the view models before all: what is behind them fails the depth test and isn't shaded
+for (const SubmittedModel&amp; submitted : s_SubmittedViewModels)
+{
+	RecordModel(prepass, submitted, MeshPass::GBuffer, true);
+}
+SortNearestFirst(s_Data.SceneData.SceneCamera.Camera.GetPosition());</pre>
+<p>A <b>view model</b> is what a first-person game holds in front of the camera. It has two peculiarities. It is drawn with its own field of
+view, 55 degrees by default, because hands look stretched with the wide angle of the world. And when the player stands with the nose at a wall, the gun must not
+stick into it. So its depth is multiplied by 0.1 on the way to the depth buffer:</p>
+<pre data-source="src/Renderer/Renderer.cpp">viewModelProjection[column][2] *= ViewModelDepthScale;</pre>
+<p>All of the gun's depths now lie in the first tenth of the range, in front of nearly everything. The price is that these depths are no longer true.
+The ambient occlusion in the next pass works with distances, and would darken the wall around the gun as if the two touched. So it has to leave out the arms and the gun.</p>
+
+<h3 id="light">Row 3: the light</h3>
+<p>The scene pass draws the same meshes again, now with their materials and all light: sun, lamps, the flash, the shadows from row 1
+and the ambient occlusion from row 2. The depth buffer from the prepass makes sure that each pixel is lit once, for the surface in front.</p>
+<p>Then what lies on the surfaces. The new bullet hole needs the depth to find its wall, but a depth buffer that is being drawn with can't be
+read freely. The pass pauses, the decals are drawn, and it continues. Water and glass would follow, since they look at the finished rest.</p>
+
+<h3 id="finish">Row 4: the finish</h3>
+<p>The flame, smoke and dust come over everything, blended. Bloom takes the bright spots of the result, so the flame glows. If bloom came
+before the particles, it wouldn't. Tone mapping turns brightness into colors for a screen, antialiasing smooths the edges, and only
+then comes the HUD. Text and crosshair have the colors they were given and sharp edges, and nothing after them should change that. The map's
+texture from row 1 is one of the HUD's images.</p>
+<p>The last pass copies the picture into the window's back buffer. The command list is closed and handed over. On Vulkan this is where the CPU
+waits, if the GPU isn't done with the last frame yet (chapter 10).</p>
+
+<h3 id="numbers">Real numbers</h3>
+<p>The first table is a fight against up to seven guards, in a built game at Medium, 2560 × 1369, measured on December 15, 2026 (from the engine's guide, "A firefight's
+budget"). It ran at 115 fps, 8.7 ms a frame.</p>
+<div class="table"><table>
+  <tr><th>CPU</th><th>Time</th></tr>
+  <tr><td>The game: scripts, navigation, physics, animation, sound</td><td>2.7 ms</td></tr>
+  <tr><td>The renderer in all</td><td>6.1 ms</td></tr>
+  <tr><td>&nbsp;&nbsp;of it: models submitted (poses, transforms, levels of detail)</td><td>1.3 ms</td></tr>
+  <tr><td>&nbsp;&nbsp;of it: passes recorded</td><td>1.8 ms</td></tr>
+</table></div>
+<p>The fight's GPU passes were never written down all together. This table is a later and quieter moment, the start of the mission by day, with every pass: Vulkan, Medium, 2560 × 1369,
+an RTX 3070 Ti, December 25, 2026, averages of 2,740 frames from the engine's own log:</p>
+<div class="table"><table>
+  <tr><th>GPU</th><th>Time</th><th>Draw calls</th></tr>
+  <tr><td>Sun shadows, four maps</td><td>0.09 ms</td><td>232</td></tr>
+  <tr><td>Light grid</td><td>0.04 ms</td><td></td></tr>
+  <tr><td>The camera above the map</td><td>0.29 ms, but only in every second frame</td><td>43</td></tr>
+  <tr><td>G-buffer prepass</td><td>0.58 ms</td><td>904</td></tr>
+  <tr><td>Ambient occlusion</td><td>0.60 ms</td><td></td></tr>
+  <tr><td>Scene pass, with the sky</td><td>0.77 ms</td><td>905</td></tr>
+  <tr><td>Bloom</td><td>0.16 ms</td><td>11</td></tr>
+  <tr><td>Tone mapping, antialiasing (0.28 of it), the game's UI (0.01)</td><td>0.38 ms</td><td>19</td></tr>
+  <tr><td>Copy to the window, the rest</td><td>0.08 ms</td><td>1</td></tr>
+  <tr><th>The whole frame</th><th>2.84 ms</th><th></th></tr>
+</table></div>
+<p>Four things are worth a second look. The cheapest line makes one of the dearest possible: without the grid's 0.04 ms every pixel of the scene pass would ask every lamp of the base. The
+whole HUD costs a hundredth of a millisecond. There is no line for water, glass or particles, because nothing of them is seen from there. And the two passes that draw the scene's
+900 meshes take less than half of the time; the rest is work on pixels.</p>
+<p>The two tables don't belong together, and not only because one is a fight. Between them lie ten days in which the meshes moved into the GPU's own memory (chapter 4), which took the
+GPU's frame at this place from 6.9 to 2.8 ms, and the renderer's CPU work here was cut from 4.1 to 2.6 ms (chapter 27). It runs at 263 fps now. The fight hasn't been measured again since. Numbers
+of a frame have a date, like the frame itself.</p>
+</section>
+
+<section>
+<h2 id="others">In other games</h2>
+<p>Frames of finished games can be captured and taken apart, and some people publish what they find. Two well-known studies by Adrian Courrèges:</p>
+<div class="table"><table>
+  <tr><th></th><th>Outpost</th><th>DOOM (2016)</th><th>GTA V</th></tr>
+  <tr><th>Kind</th><td>forward, with a prepass</td><td>forward, with a prepass</td><td>deferred: the G-buffer holds all of the material, light comes after</td></tr>
+  <tr><th>Many lamps</th><td>24 × 14 × 32 cells</td><td>16 × 8 × 24 cells</td><td>added one by one on top of the picture</td></tr>
+  <tr><th>First in the prepass</th><td>arms and gun</td><td>the player's weapon</td><td>no prepass</td></tr>
+  <tr><th>Ambient occlusion</th><td>before the light</td><td>after the solid meshes</td><td>after the G-buffer</td></tr>
+  <tr><th>UI</th><td>last</td><td>last (drawn earlier into its own image)</td><td>last</td></tr>
+</table></div>
+<p>Different engines, and still the same skeleton: shadows, surfaces, light, transparent things, bloom, tone mapping, UI. It follows from
+what each step needs.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Two clocks in one frame</b>
+<p>While the sniper rifle's bolt is worked, the rifle changes from the right hand to the left. The first version changed it by the weapon's clock, which runs in the fixed steps. But the
+hands follow the animation, which runs once per frame, later. The weapon's clock was up to a frame ahead, more after a slow one, and now and then the rifle jumped by 7 to 8 mm
+and 2 degrees. The change now follows the clip that moves the hands. When two things must meet, let one clock drive both.</p></div>
+<div class="box warn"><b>The second camera forgot the frame before</b>
+<p>The map's camera writes its matrices into a buffer in every frame, like the main one. For a while there was only one such buffer per camera, and the CPU wrote it while the GPU could still be
+drawing the last frame's map with it. Now there is one for each frame in flight. Whatever is added to a frame has to answer the question of chapter 10 again: who may still be reading this?</p></div>
+<div class="box warn"><b>The first shot is not like the second</b>
+<p>The first flash, the first bullet hole and the first red edge of the screen each loaded their texture when they were first drawn, 2 to 3 ms each, in the middle of the fight. They are now loaded with the scene. The larger
+part of the first fight's hitch was C# code that was compiled at its first call (chapter 32).</p></div>
+<div class="box warn"><b>Asking in the same frame</b>
+<p>A test checked that the HUD shows from where the player was hit. It failed at times on slow frames. The hit and the check fell into one frame, and the HUD's script had not run in between. The test now waits a little.
+A script that reads what another one writes gets the new value or the old one, depending on which runs first.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which part of this frame took the longest to get right.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The rifle fires 600 rounds a minute. How many fixed steps lie between two shots? How many pictures, at 240 fps and at 30 fps?</li>
+  <li>The flash lives for 60 ms and is drawn in the frame it is made in. In how many pictures is it seen at 50 fps?</li>
+  <li>Somebody moves the map's pass behind the main view, so that it runs just before the HUD. Does Outpost look different? What about a scene with a
+    security monitor on a wall?</li>
+  <li>Start a game, press F3 and stand still. Then look at the floor, and at the sky. Which GPU passes get cheaper, and which don't change? Why?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>10 shots a second, so 6 steps. 24 pictures at 240 fps, 3 at 30 fps.</li>
+  <li>Three: at the ages 0, 20 and 40 ms. At 60 ms it is over.</li>
+  <li>Outpost looks the same, since the HUD is drawn after both. The monitor would show the picture of the frame before.</li>
+  <li>The prepass and the scene pass follow what the camera sees. The light grid does the same work in any direction, and the map's
+    camera looks down from above wherever you look. The shadow maps are in between: your view decides which lamps get one and where the sun's maps lie, but what
+    is drawn into them is what the lamp or the sun sees.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://www.adriancourreges.com/blog/2016/09/09/doom-2016-graphics-study/">DOOM (2016) - Graphics Study</a> (Adrian Courrèges): one frame of that game, pass by pass, with pictures.</li>
+  <li><a href="https://www.adriancourreges.com/blog/2015/11/02/gta-v-graphics-study/">GTA V - Graphics Study</a> (Adrian Courrèges): the same for a deferred renderer.</li>
+  <li><a href="https://gafferongames.com/post/fix_your_timestep/">Fix Your Timestep!</a> (Glenn Fiedler): why the world moves in fixed steps and the picture doesn't.</li>
+  <li><a href="https://renderdoc.org/docs/getting_started/quick_start.html">RenderDoc: Quick Start</a>: a tool that captures a frame and lists its draws in order, to see all this in your own program.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

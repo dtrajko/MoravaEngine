@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26. Antialiasing and post-processing</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 26</div>
+<h1>Antialiasing and post-processing</h1>
+<p class="lede">The scene is drawn, but it isn't yet a picture for a screen: too bright, without glow, and with stairs along every edge.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>When the scene pass is done, there is an image with a color in every pixel. Shown as it is, it would have three faults.</p>
+<ul>
+  <li><b>The numbers don't fit the screen.</b> The renderer computes with amounts of light. A wall in the shade may get 0.05, a white wall in the sun 4, a lamp 6, the sun
+    itself thousands. The screen knows only values from 0 (black) to 1 (its brightest white). Cut off at 1, the wall and the lamp would be the same flat white.</li>
+  <li><b>Bright things don't look bright.</b> No screen can blind anyone. In a photo or in the eye, a strong light spreads into a glow around it. Without
+    the glow, a lamp looks like a piece of white paper.</li>
+  <li><b>Edges have stairs.</b> A triangle covers a pixel or it doesn't; the GPU looks only at the pixel's center. So a slanted edge becomes a staircase. This is
+    called <i>aliasing</i>. When the camera moves, the steps crawl along the edge, and thin rails break into dots.</li>
+</ul>
+<p>All three are repaired on the finished image, without looking at the scene's meshes again. This is <b>post-processing</b>.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A post-processing pass reads an image and writes another one of the same or a smaller size. To make the fragment shader run once for every pixel, it draws
+a rectangle over the whole target. What it costs depends on the number of pixels, not on the scene: an empty room and a battle cost the same.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 344" role="img" aria-label="The order of the passes: the scene's light goes into the bloom chain and the composite, then antialiasing, then the user interface, then the window">
+  <rect class="node" x="10" y="20" width="140" height="66" rx="6"/>
+  <text class="title" x="80" y="46" text-anchor="middle">The scene</text>
+  <text class="small" x="80" y="66" text-anchor="middle">light, 16-bit float</text>
+  <rect class="gpu" x="210" y="20" width="170" height="66" rx="6"/>
+  <text class="title" x="295" y="42" text-anchor="middle">Composite</text>
+  <text class="small" x="295" y="59" text-anchor="middle">exposure, + bloom,</text>
+  <text class="small" x="295" y="75" text-anchor="middle">tone mapping, gamma</text>
+  <rect class="gpu" x="440" y="20" width="130" height="66" rx="6"/>
+  <text class="title" x="505" y="46" text-anchor="middle">Antialiasing</text>
+  <text class="small" x="505" y="66" text-anchor="middle">FXAA, SMAA or TAA</text>
+  <rect class="gpu" x="630" y="20" width="120" height="66" rx="6"/>
+  <text class="title" x="690" y="46" text-anchor="middle">Game UI</text>
+  <text class="small" x="690" y="66" text-anchor="middle">then the window</text>
+  <path class="arrow" d="M150 53 H202 M380 53 H432 M570 53 H622"/>
+  <path class="head" d="M210 53 l-9 -5 v10z M440 53 l-9 -5 v10z M630 53 l-9 -5 v10z"/>
+  <text class="small" x="410" y="104" text-anchor="middle">8 bits per color from here on</text>
+  <text class="title" x="10" y="134">Bloom</text>
+  <rect class="node" x="60" y="150" width="128" height="72" rx="3"/><text class="small" x="124" y="190" text-anchor="middle">1/2, only the bright</text>
+  <rect class="node" x="216" y="186" width="64" height="36" rx="3"/><text class="small" x="248" y="208" text-anchor="middle">1/4</text>
+  <rect class="node" x="308" y="204" width="32" height="18" rx="2"/><text class="small" x="324" y="217" text-anchor="middle">1/8</text>
+  <text class="small" x="372" y="217" text-anchor="middle">... 1/64</text>
+  <rect class="node" x="308" y="284" width="32" height="18" rx="2"/><text class="small" x="324" y="297" text-anchor="middle">1/8</text>
+  <rect class="node" x="216" y="270" width="64" height="36" rx="3"/><text class="small" x="248" y="292" text-anchor="middle">1/4</text>
+  <rect class="node" x="60" y="248" width="128" height="72" rx="3"/><text class="small" x="124" y="288" text-anchor="middle">1/2, the glow</text>
+  <path class="arrow" d="M80 86 V142 M188 213 H208 M280 213 H300 M340 213 H350 M372 226 V293 H348 M308 293 H288 M216 293 H196"/>
+  <path class="head" d="M80 150 l-5 -9 h10z M216 213 l-9 -5 v10z M308 213 l-9 -5 v10z M340 293 l9 -5 v10z M280 293 l9 -5 v10z M188 293 l9 -5 v10z"/>
+  <path class="arrow" d="M124 320 V334 H440 V118 H295 V94"/><path class="head" d="M295 86 l-5 9 h10z"/>
+  <text class="small" x="452" y="190">Smaller and smaller, then back up,</text>
+  <text class="small" x="452" y="207">adding each size on the way.</text>
+</svg>
+</div>
+<figcaption>From light to picture. The user interface comes last, so it is neither blurred nor recolored.</figcaption>
+</figure>
+<p><b>Exposure</b> multiplies all light by one number, like the exposure of a camera. <b>Tone mapping</b> bends the range from 0 to infinity into 0 to 1, so that bright things differ from very bright ones.
+<b>Bloom</b> is the glow. <b>Antialiasing</b> smooths the stairs:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 180" role="img" aria-label="A slanted edge on a pixel grid: hard steps when only the pixel's center counts, soft steps when the covered part counts">
+  <text class="title" x="10" y="20">Only the center counts</text>
+  <text class="title" x="400" y="20">The covered part counts</text>
+  <rect x="10" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="38" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="66" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="94" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="122" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="150" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="178" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="206" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="234" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="262" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="290" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="318" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="10" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="38" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="66" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="94" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="122" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="150" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="178" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="206" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="234" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="262" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="290" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="318" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="10" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="38" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="66" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="94" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="122" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="150" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="178" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="206" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="234" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="262" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="290" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="318" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="10" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="38" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="66" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="94" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="122" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="150" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="178" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="206" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="234" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="262" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="290" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="318" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <path class="arrow" d="M10 46.8 L346 130.8"/>
+  <rect x="400" y="30" width="28" height="28" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--line)"/>
+  <rect x="428" y="30" width="28" height="28" style="fill:var(--accent);fill-opacity:0.05;stroke:var(--line)"/>
+  <rect x="456" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="484" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="512" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="540" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="568" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="596" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="624" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="652" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="680" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="708" y="30" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="400" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="428" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:0.98;stroke:var(--line)"/>
+  <rect x="456" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:0.78;stroke:var(--line)"/>
+  <rect x="484" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:0.53;stroke:var(--line)"/>
+  <rect x="512" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--line)"/>
+  <rect x="540" y="58" width="28" height="28" style="fill:var(--accent);fill-opacity:0.05;stroke:var(--line)"/>
+  <rect x="568" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="596" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="624" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="652" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="680" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="708" y="58" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="400" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="428" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="456" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="484" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="512" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="540" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:0.98;stroke:var(--line)"/>
+  <rect x="568" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:0.78;stroke:var(--line)"/>
+  <rect x="596" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:0.53;stroke:var(--line)"/>
+  <rect x="624" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:0.28;stroke:var(--line)"/>
+  <rect x="652" y="86" width="28" height="28" style="fill:var(--accent);fill-opacity:0.05;stroke:var(--line)"/>
+  <rect x="680" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="708" y="86" width="28" height="28" style="fill:none;stroke:var(--line)"/>
+  <rect x="400" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="428" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="456" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="484" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="512" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="540" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="568" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="596" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="624" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:1.00;stroke:var(--line)"/>
+  <rect x="652" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:0.98;stroke:var(--line)"/>
+  <rect x="680" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:0.78;stroke:var(--line)"/>
+  <rect x="708" y="114" width="28" height="28" style="fill:var(--accent);fill-opacity:0.53;stroke:var(--line)"/>
+  <path class="arrow" d="M400 46.8 L736 130.8"/>
+  <text class="small" x="10" y="166">Two colors, and a step every 4 pixels</text>
+  <text class="small" x="400" y="166">A pixel covered by a quarter gets a quarter of the color</text>
+</svg>
+</div>
+<figcaption>The same edge. From a normal distance, the eye sees the right one as a smooth line.</figcaption>
+</figure>
+<p>The right picture is what every antialiasing method is after. They differ in where they get the missing information: more samples per pixel, a guess from the finished picture,
+or the frames before.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="exposure">Exposure</h3>
+<p>The scene's image has 16 bits per color as a floating point number, so it can hold a lamp's 6 as well as a shadow's 0.01. An image that can do this is called
+<i>HDR</i>, high dynamic range. The composite's first line multiplies it by the exposure.</p>
+<p>The number has two parts: a slider, and an automatic part from the scene's sky picture (chapter 18). Sky pictures differ greatly in brightness, so when one is loaded, the engine
+takes its average brightness and chooses the exposure that turns this average into 0.18, the middle gray of photography:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const double averageLuminance = glm::exp(sumLogLuminance / sumWeight);
+const float exposure = glm::clamp((float)(0.18 / averageLuminance), 0.05f, 20.0f);</pre>
+<p>The average is one of logarithms. Otherwise the few pixels of the sun would outweigh the whole sky. Note what this isn't: it looks at the sky, once, not at the picture on the screen. When the player goes from the
+sun into a cellar, the exposure stays as it is.</p>
+
+<h3 id="tonemap">Tone mapping</h3>
+<p>The curve is a well-known one. ACES is a color system of the film industry, and Krzysztof Narkowicz found a short formula that comes close to its film curve:</p>
+<pre data-source="Resources/Shaders/Include/Tonemap.glslh">vec3 ACES(vec3 color)
+{
+	vec3 x = max(color, vec3(0.0)) * 0.6;
+	return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}</pre>
+<div class="table"><table>
+  <tr><th>Light, after the exposure</th><td>0.05</td><td>0.18</td><td>0.5</td><td>1</td><td>2</td><td>4</td><td>16</td></tr>
+  <tr><th>After ACES</th><td>0.02</td><td>0.14</td><td>0.44</td><td>0.67</td><td>0.84</td><td>0.93</td><td>1.00</td></tr>
+</table></div>
+<p>The middle stays nearly as it is. From 1 to 4 the light is four times as strong, and the screen gets only 40 percent more: the highlights are squeezed together, but they still differ.</p>
+<p>The formula works on red, green and blue one by one, and this changes colors. Take a strong orange light, (4, 1, 0.4). It becomes (0.93, 0.67, 0.36), a pale peach:
+red can't grow any more, green and blue catch up. Film does the same. The other way is to map only the strongest channel and to scale the whole color by the same factor, which gives (0.93, 0.23, 0.09), still a deep orange.
+The setting <i>Preserve Hue</i> mixes the two, half and half by default.</p>
+
+<h3 id="gamma">Gamma</h3>
+<p>One step is left. A screen doesn't treat its input as an amount of light: half the input gives only about a fifth of the light. So the picture is bent the other way before it is stored:</p>
+<pre data-source="Resources/Shaders/ViewportComposite.glsl">vec3 displayColor = pow(mappedColor, vec3(1.0 / gamma));</pre>
+<p>with a gamma of 2.2. This also uses the 8 bits well. The eye is sensitive to differences in the dark. The dark value 0.02 would be step 5 of 255, with hardly a step below it; after the
+<code>pow</code> it is step 43. Images in this form are called <i>gamma encoded</i>.</p>
+
+<h3 id="bloom">Bloom</h3>
+<p>A glow is a blur, and a wide one: it should reach over a hundred pixels or more. Mixing each pixel with everything within 100 pixels would take over 30,000 reads per pixel. The trick is to blur small images instead.</p>
+<p>The first pass makes an image of half the width and height, and keeps only what is bright. The others halve it again and again, six sizes in all: from 1280 × 720 down to 40 × 22 for a picture of 2560 × 1440. One pixel of the smallest
+stands for 64 × 64 pixels of the screen. Then the way goes back: each image is enlarged with a soft filter, and the next larger one is added to it. The result holds a narrow glow from the large images
+and a wide one from the small images. That makes 11 passes, but because the sizes shrink so fast, together they write only about two thirds as many pixels as one pass over the full picture.</p>
+<p>What counts as bright? A hard limit at 1 would make a pixel at 0.99 dark and one at 1.01 glow, and moving light would flicker. So there is a soft transition, the <i>knee</i>:</p>
+<pre data-source="Resources/Shaders/BloomPass.glsl">float brightness = max(max(color.r, color.g), color.b);
+float rq = clamp(brightness - curve.x, 0.0, curve.y);
+rq = (rq * rq) * curve.z;
+return color * max(rq, brightness - threshold) / max(brightness, Epsilon);</pre>
+<p>With the default threshold of 1 and a knee of 0.1, a brightness of 0.9 gives nothing, 1 gives 0.025, 1.1 gives 0.1 and 6 gives 5. The threshold is compared after the exposure, so that it means the same in a bright and a dark scene. Bloom is
+added before the tone mapping, while the numbers are still light.</p>
+
+<h3 id="msaa">Why not more samples?</h3>
+<p>The oldest way to smooth edges is built into the GPU. With <i>multisampling</i> (MSAA), each pixel keeps, say, 4 samples of color and depth, a triangle may cover 1, 2, 3 or all of them, and at the end they are averaged.
+The engine doesn't use it. Between the drawing of the scene and the picture there are many passes that read the depth, the normals and the color: ambient occlusion, reflections, water, glass. Each would have to handle four samples per pixel or lose the
+advantage. And MSAA only helps at the edges of triangles, not where a shiny, bumpy surface sparkles.</p>
+<p>Instead there are three methods that work on the finished picture. A scene chooses one of them, or none.</p>
+
+<h3 id="fxaa">FXAA: a guess from one picture</h3>
+<p>FXAA, by Timothy Lottes of NVIDIA, needs a single pass. The shader compares the brightness of a pixel with its four neighbors. If they are nearly the same, there is no edge, and the pixel is done. This ends the work for most of the picture:</p>
+<pre data-source="Resources/Shaders/AntialiasingFXAA.glsl">float contrast = highest - lowest;
+if (contrast &lt; max(ContrastThreshold, highest * RelativeThreshold))
+{
+	o_Color = vec4(center, 1.0);
+	return;
+}</pre>
+<p>Otherwise the shader finds out whether the edge is more horizontal or more vertical, and walks along it in both directions until the step ends. A step 8 pixels long means a flat slope. The pixel's place in the step says how much of the other
+color belongs into it:</p>
+<pre data-source="Resources/Shaders/AntialiasingFXAA.glsl">edgeOffset = 0.5 - nearest / (distancePositive + distanceNegative);</pre>
+<p>One pixel from one end and seven from the other gives 0.5 − 1/8 = 0.375. Now comes the elegant part: the shader reads the picture again, 0.375 of a pixel towards the other side. The texture sampler mixes neighboring pixels by itself (chapter 7), so this one read returns
+62.5 percent of this pixel and 37.5 of the neighbor.</p>
+<p>FXAA doesn't know what it is looking at. Text on a poster and fine patterns are full of contrast too, and get softer.</p>
+
+<h3 id="smaa">SMAA: a better guess</h3>
+<p>SMAA, by Jorge Jimenez and others, is the default for new scenes. It takes three passes: find the edges; work out for each edge pixel how much it takes from its neighbors; blend. The second pass looks at the shape of the edge, whether its ends turn up or down and whether it is a
+diagonal, and reads the covered area for this shape from a small texture that was computed in advance. The result is sharper than FXAA's. The engine uses the authors' own shader code and textures; only the passes around them are ours.</p>
+
+<h3 id="taa">TAA: the frames before</h3>
+<p>FXAA and SMAA can't invent what isn't in the picture. A rail thinner than a pixel is hit by some pixel centers and missed by others, and no guess brings back the missing pieces. More samples would. <b>Temporal antialiasing</b> gets them
+from time: it takes one sample per pixel in each frame, always at another place, and averages the frames.</p>
+<p><b>The jitter.</b> Each frame the camera's whole picture is moved by less than a pixel. The offsets come from a <i>Halton sequence</i>, numbers that fill the pixel evenly without a visible pattern. After 8 frames they repeat:</p>
+<pre data-source="src/Renderer/Antialiasing.cpp">const uint32_t index = (uint32_t)(frame % 8) + 1; // from 1: the sequence's 0 is the same corner for both bases
+const glm::vec2 pixels(Halton(index, 2) - 0.5f, Halton(index, 3) - 0.5f);
+return pixels * 2.0f / glm::vec2((float)std::max(width, 1u), (float)std::max(height, 1u)); // clip space is 2 wide</pre>
+<p><b>The history.</b> The engine doesn't keep 8 pictures. It keeps one, the result so far, and mixes a tenth of each new frame into it. Every old frame then counts a little less with every new one. After 7 frames half of the old picture is gone, after 22 all but a
+tenth.</p>
+<p><b>Finding the place.</b> When the camera or an object moves, a point of the scene is no longer at the same pixel. The prepass has written for each pixel how far its surface moved since the last frame, the <i>motion vector</i> (chapter 2). The shader goes back by it and reads the history
+there.</p>
+<p><b>When the history is wrong.</b> A guard steps aside, and the wall behind him appears. The history of these pixels shows the guard. Mixed in, he would leave a pale trail, a <i>ghost</i>. The defense is to ask: could this color be here at all?
+The shader looks at the 3 × 3 pixels around in the new frame, takes their mean and their spread (the standard deviation), and pulls the history towards the mean until it is within 1.25 times the spread:</p>
+<pre data-source="Resources/Shaders/AntialiasingTAAResolve.glsl">vec3 history = ToYCoCg(SampleHistory(previousUV));
+vec3 fromMean = history - mean;
+vec3 reach = max(deviation * ClipRange, vec3(0.0001));
+float outside = max(max(abs(fromMean.x) / reach.x, abs(fromMean.y) / reach.y), abs(fromMean.z) / reach.z);
+vec3 clipped = outside &gt; 1.0 ? mean + fromMean / outside : history;</pre>
+<p>On the gray wall all nine pixels are gray, the spread is tiny, and the guard's green is pulled to gray at once. On a fence the nine pixels are dark and bright, the spread is large, and the history may stay. (<code>YCoCg</code> is another way to write a color: one number for the
+brightness, two for the tint. The limits fit better there.) The method is called <i>variance clipping</i>, from Marco Salvi of NVIDIA.</p>
+<p>Averages are soft, so a last pass sharpens the picture a little.</p>
+
+<h3 id="which">Which one when</h3>
+<div class="table"><table>
+  <tr><th></th><th>FXAA</th><th>SMAA</th><th>TAA</th></tr>
+  <tr><th>Passes</th><td>1</td><td>3</td><td>2</td></tr>
+  <tr><th>Needs</th><td>the picture</td><td>the picture</td><td>the picture, the last result, motion and depth</td></tr>
+  <tr><th>Edges</th><td>smooth, a little soft</td><td>smooth, sharper</td><td>smooth</td></tr>
+  <tr><th>Thin and sparkling things in motion</th><td>shimmer</td><td>shimmer</td><td>calm</td></tr>
+  <tr><th>Risk</th><td>blurred details</td><td>few</td><td>ghosts, softness</td></tr>
+  <tr><th>GPU time, 2560 × 1400</th><td>0.09 ms</td><td>0.20 ms</td><td>not measured at this size; as SMAA at 1280 × 720 (0.07 ms)</td></tr>
+</table></div>
+<p class="meta">The times are from the engine's guide (November 2026, one test room, a Debug build). The Low quality setting replaces SMAA and TAA by FXAA. The racing game uses TAA, because fences and the edges of the track shimmer at speed.</p>
+<p>In the editor's Environment panel, the debug views <i>SMAA Edges</i>, <i>SMAA Weights</i> and <i>TAA Rejection</i> show what the methods found. In the last one, what the history lost is yellow.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Everything above is ordinary drawing: a rectangle, a texture to read, an image to write. Nothing of it belongs to one API, and the engine runs the same shaders on Vulkan and WebGPU. Only MSAA is part of the APIs, and so is the step that averages its samples, the <i>resolve</i>:</p>
+<div class="table"><table>
+  <tr><th>Vulkan</th><td>a resolve attachment of the render pass, or <code>vkCmdResolveImage</code></td></tr>
+  <tr><th>DirectX 12</th><td><code>ResolveSubresource</code></td></tr>
+  <tr><th>Metal</th><td>the store action <code>multisampleResolve</code></td></tr>
+  <tr><th>WebGPU</th><td><code>resolveTarget</code> of the color attachment</td></tr>
+</table></div>
+<p class="meta">From the documentation. The engine's renderer draws without MSAA.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>One broken pixel lights the whole room</b>
+<p>On DirectX 12 (through WebGPU), white dots flashed up for a frame here and there. Rounding had made a cosine slightly larger than 1, so the material shader raised a negative number to a power. On Vulkan's driver the result was some number, on DirectX 12 it was
+<i>not a number</i> (NaN). A NaN that is averaged with anything gives NaN, so the bloom's blur carried one tiny error into a bright dot. The mistake was in the lighting, but the post-processing made it visible.</p></div>
+<div class="box warn"><b>The sun flickers</b>
+<p>A single pixel of 5,000 among darker ones becomes a large blob in the bloom, and it is there in one frame and gone in the next. The first bloom pass therefore cuts every color at 20.</p></div>
+<div class="box warn"><b>A history that stops halfway</b>
+<p>TAA adds a tenth of the difference in each frame. If the history had 8 bits, and it were 4 steps away from the new color, a tenth would be 0.4 of a step, which is rounded to nothing. The picture would never arrive. This is why the two history images have 16 bits per color,
+although the picture has 8.</p></div>
+<div class="box warn"><b>Moving edges keep their stairs</b>
+<p>At the edge of a running man, some pixels show the wall behind him, which doesn't move. With the wall's motion they would read the wrong history. So each pixel takes the motion of the nearest surface among its 3 × 3 neighbors. Glass, water and particles
+write no motion at all. There, only the clipping keeps ghosts away.</p></div>
+<div class="box warn"><b>Night with the day's settings</b>
+<p>In Outpost's night mission the lamps have a brightness of 6, and with the bloom of the day their glow was too strong. A glow that is right beside a sunny wall is too much beside a black one. The night scene now has its own threshold, 2, and half of the
+intensity.</p></div>
+<div class="box warn"><b>The wrong half</b>
+<p>FXAA, SMAA and TAA here mix gamma encoded colors. Half black and half white gives 0.5, which the screen shows as about 22 percent of white's light, not 50. Smoothed edges are therefore a little darker than they should be. The engine accepts this. In return, a very
+bright pixel can't outweigh its neighbors.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: how much bloom is too much.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The screen has 1920 × 1080 pixels. What are the sizes of the six bloom images on the way down? How many pixels of the screen does one pixel of the smallest stand for?</li>
+  <li>TAA mixes in 10 percent of the new frame. A light is switched on, and nothing clips the history. After how many frames has a pixel got at least 90 percent of the change? How long is that at 60 frames a second?</li>
+  <li>Why does the game's UI come after the antialiasing and the tone mapping? Name one fault for each if it came before.</li>
+  <li>In the editor, switch between Off, FXAA, SMAA and TAA, and move the camera slowly past a fence or a railing. Then look at the same with the view <i>TAA Rejection</i>.</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>960 × 540, 480 × 270, 240 × 135, 120 × 67, 60 × 33, 30 × 16. One pixel stands for about 64 × 64.</li>
+  <li>After n frames 0.9<sup>n</sup> of the old color is left. 0.9<sup>22</sup> is just under 0.1, so 22 frames, 0.37 seconds. This would look sluggish; the clipping makes it much faster.</li>
+  <li>Before the antialiasing: small letters would be softened. Before the tone mapping: the UI's colors would be changed by the exposure and the curve, and white text might glow.</li>
+  <li>The yellow places are those where the picture changed: around moving things, and where something new came into view.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/">ACES Filmic Tone Mapping Curve</a> (Krzysztof Narkowicz, 2016): the formula, and where the 0.6 comes from.</li>
+  <li><a href="https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/">Next Generation Post Processing in Call of Duty: Advanced Warfare</a> (Jorge Jimenez, 2014): bloom with a pyramid of smaller images.</li>
+  <li><a href="https://developer.download.nvidia.com/assets/gamedev/files/sdk/11/FXAA_WhitePaper.pdf">FXAA</a> (Timothy Lottes, NVIDIA): the method step by step.</li>
+  <li><a href="https://www.iryoku.com/smaa/">SMAA: Enhanced Subpixel Morphological Antialiasing</a> (Jorge Jimenez and others, 2012): the paper and the source code.</li>
+  <li><a href="https://research.nvidia.com/labs/rtr/publication/yang2020survey/">A Survey of Temporal Antialiasing Techniques</a> (Lei Yang, Shiqiu Liu, Marco Salvi, 2020): an overview of TAA and its faults.</li>
+  <li><a href="https://developer.download.nvidia.com/gameworks/events/GDC2016/msalvi_temporal_supersampling.pdf">Slides on temporal supersampling</a> (Marco Salvi, NVIDIA, GDC 2016): ghosts, and variance clipping.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/primsrast.html">Vulkan Specification: Rasterization</a> (Khronos): multisampling.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/copies.html">Vulkan Specification: Copy Commands</a> (Khronos): <code>vkCmdResolveImage</code>.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resolvesubresource">ID3D12GraphicsCommandList::ResolveSubresource</a> (Microsoft) and <a href="https://developer.apple.com/documentation/metal/mtlstoreaction/multisampleresolve">MTLStoreAction.multisampleResolve</a> (Apple): resolving in DirectX 12 and Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>resolveTarget</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

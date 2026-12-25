@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>43. Platforms: from the desktop PC to the phone</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part VI · Chapter 43</div>
+<h1>Platforms: from the desktop PC to the phone</h1>
+<p class="lede">What changes when the same game has to run on another kind of device, and what an engine has to have ready for it.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Coin Collector, our sample game, runs on a Windows PC. Copy its folder to a phone, and nothing happens. The program is made of instructions for another processor. If it could start, it would ask for a window, and a phone has none. It would wait for a key, and there is no keyboard. Its textures are in a format that most phones can't read. And if all of that worked, it would warm the phone up until the system slows it down.</p>
+<p>A <b>platform</b> is all of this together: the processor, the GPU and its API, the operating system, the way people hold and touch the device, and the rules of the company that makes it. Chapter 42 is about porting between three desktop systems, which mostly differ in details. This chapter is about the larger steps.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A game asks the system only a small number of questions. Where do I draw? What did the user press? Where are my files, and where may I write? Is the device plugged in? How do the scripts run? If the engine asks each question in one place only, a new platform is a new set of answers, and everything above stays as it is.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 330" role="img" aria-label="The game and the engine's shared code stand on a row of six questions. Below are six platforms: Windows, Linux and macOS work today, the browser was tried in an experiment, Android is planned, iOS comes after it">
+  <rect class="node" x="10" y="14" width="760" height="40" rx="6"/><text class="title" x="390" y="39" text-anchor="middle">The game: scenes, assets, C# scripts</text>
+  <rect class="node" x="10" y="66" width="760" height="40" rx="6"/><text class="title" x="390" y="91" text-anchor="middle">The engine's shared code: renderer, physics, animation, navigation, UI</text>
+  <path class="arrow" d="M390 106 V124"/><path class="head" d="M390 132 l-5 -9 h10z"/>
+  <rect class="gpu" x="10" y="134" width="120" height="56" rx="6"/><text class="title" x="70" y="158" text-anchor="middle">GPU</text><text class="small" x="70" y="176" text-anchor="middle">which API?</text>
+  <rect class="gpu" x="138" y="134" width="120" height="56" rx="6"/><text class="title" x="198" y="158" text-anchor="middle">Window</text><text class="small" x="198" y="176" text-anchor="middle">where to draw?</text>
+  <rect class="gpu" x="266" y="134" width="120" height="56" rx="6"/><text class="title" x="326" y="158" text-anchor="middle">Input</text><text class="small" x="326" y="176" text-anchor="middle">keys or fingers?</text>
+  <rect class="gpu" x="394" y="134" width="120" height="56" rx="6"/><text class="title" x="454" y="158" text-anchor="middle">Files</text><text class="small" x="454" y="176" text-anchor="middle">where to write?</text>
+  <rect class="gpu" x="522" y="134" width="120" height="56" rx="6"/><text class="title" x="582" y="158" text-anchor="middle">Power</text><text class="small" x="582" y="176" text-anchor="middle">plug or battery?</text>
+  <rect class="gpu" x="650" y="134" width="120" height="56" rx="6"/><text class="title" x="710" y="158" text-anchor="middle">Scripts</text><text class="small" x="710" y="176" text-anchor="middle">compiled when?</text>
+  <path class="arrow" d="M390 190 V212"/><path class="head" d="M390 220 l-5 -9 h10z"/>
+  <rect class="node" x="10" y="222" width="120" height="56" rx="6"/><text class="title" x="70" y="246" text-anchor="middle">Windows</text><text class="small" x="70" y="264" text-anchor="middle">x64</text>
+  <rect class="node" x="138" y="222" width="120" height="56" rx="6"/><text class="title" x="198" y="246" text-anchor="middle">Linux</text><text class="small" x="198" y="264" text-anchor="middle">x64</text>
+  <rect class="node" x="266" y="222" width="120" height="56" rx="6"/><text class="title" x="326" y="246" text-anchor="middle">macOS</text><text class="small" x="326" y="264" text-anchor="middle">arm64</text>
+  <rect class="node" x="394" y="222" width="120" height="56" rx="6" stroke-dasharray="6 4" style="fill:none"/><text class="title" x="454" y="246" text-anchor="middle">Browser</text><text class="small" x="454" y="264" text-anchor="middle">WebAssembly</text>
+  <rect class="node" x="522" y="222" width="120" height="56" rx="6" stroke-dasharray="6 4" style="fill:none"/><text class="title" x="582" y="246" text-anchor="middle">Android</text><text class="small" x="582" y="264" text-anchor="middle">arm64</text>
+  <rect class="node" x="650" y="222" width="120" height="56" rx="6" stroke-dasharray="6 4" style="fill:none"/><text class="title" x="710" y="246" text-anchor="middle">iOS</text><text class="small" x="710" y="264" text-anchor="middle">arm64</text>
+  <text class="small" x="198" y="302" text-anchor="middle">built and run today</text>
+  <text class="small" x="454" y="302" text-anchor="middle">an experiment</text>
+  <text class="small" x="582" y="302" text-anchor="middle">a written plan</text>
+  <text class="small" x="710" y="302" text-anchor="middle">after Android</text>
+</svg>
+</div>
+<figcaption>Six questions, and six platforms that answer them. Solid: our engine runs there. Dashed: it doesn't.</figcaption>
+</figure>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="today">What runs, and what is only planned</h3>
+<div class="table"><table>
+  <tr><th>Platform</th><th>State at this commit</th><th>Graphics</th></tr>
+  <tr><td>Windows, x64</td><td>works; developed here</td><td>Vulkan; WebGPU in progress</td></tr>
+  <tr><td>Linux, x64</td><td>works; tested in Windows' Linux subsystem and on GitHub's servers, both without a GPU</td><td>Vulkan</td></tr>
+  <tr><td>macOS, arm64</td><td>works; built and tested only automatically, on GitHub's Macs</td><td>Vulkan, translated to Metal by MoltenVK</td></tr>
+  <tr><td>Browser</td><td>an experiment showed that the parts work; there is no engine for it yet</td><td>WebGPU</td></tr>
+  <tr><td>Android</td><td>a written plan, no code</td><td>Vulkan, planned</td></tr>
+  <tr><td>iOS</td><td>an outlook at the end of the Android plan</td><td>Vulkan through MoltenVK, planned</td></tr>
+  <tr><td>Consoles</td><td>nothing</td><td></td></tr>
+</table></div>
+<p>So everything below about phones comes from the plan and from the documents of Google and Apple. Nothing of it has been tried with this engine.</p>
+
+<h3 id="api">The graphics API</h3>
+<p>No API is everywhere (chapter 3). Vulkan is on Windows, Linux and Android. Apple's systems have Metal, and Vulkan only through a translator. Browsers have WebGPU. On consoles the makers decide, and most of the documents aren't public.</p>
+<p>A translator isn't quite the real thing. MoltenVK can't do everything that Vulkan demands, so it presents itself as a <i>portability</i> implementation. Vulkan's loader hides such implementations unless the program says that it is ready for one. A program that doesn't know this finds no GPU on a Mac:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSupport.cpp">info.flags = portability ? VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR : 0;
+info.enabledExtensionCount = portability ? 1 : 0;
+info.ppEnabledExtensionNames = portability ? &amp;portabilityExtension : nullptr;</pre>
+<p>On Android the question isn't whether there is Vulkan, but which. Google publishes what phones and tablets with its store support. The numbers of November 2025 are still the ones on its page as of December 2026:</p>
+<div class="table"><table>
+  <tr><th>Highest version</th><td>none</td><td>1.0</td><td>1.1</td><td>1.3</td><td>1.4</td></tr>
+  <tr><th>Share</th><td>7.37%</td><td>3.86%</td><td>62.09%</td><td>26.01%</td><td>0.67%</td></tr>
+</table></div>
+<p>Our engine demands Vulkan 1.2. That would leave 26.7% of these devices. With 1.1 it would be 88.8%. The shaders are compiled for 1.2, but apart from ray tracing the renderer seems to need little of it. So the plan is to accept 1.1, without ray tracing, after a test has shown what really is missing. Lowering one number in a requirement can matter more than any optimization.</p>
+
+<h3 id="cpu">The processor</h3>
+<p>PCs mostly have <b>x64</b> processors from Intel or AMD. Phones, tablets and today's Macs have <b>arm64</b> ones. The two don't understand each other's programs. C++ code is compiled once for each. Code that uses the processor's special instructions directly must exist twice, which is one more reason to leave that to libraries.</p>
+<p>Even within x64 there are differences. Newer processors have instructions that calculate eight numbers at once (AVX2). A compiler can be told to use them, and on an older processor the program then stops at the first one. The physics library does this by default. Our build says no:</p>
+<pre data-source="CMakeLists.txt"># BMI (Haswell, 2013): a game built with it crashes at startup on a CPU without them (Pentium and Celeron sold until ~2020
+# have no AVX). SSE4.2 runs on every x64 CPU of the last 15 years; the instructions after it make physics a few percent
+# faster at most. The flags are Jolt's PUBLIC ones: the engine's own code is compiled for the same CPU
+set(USE_SSE4_1 ON CACHE BOOL "" FORCE)
+set(USE_SSE4_2 ON CACHE BOOL "" FORCE)</pre>
+<p>This is a decision about people, not about speed: a few percent in one part of the frame against everyone whose computer is too old. Windows runs on arm64 as well. Windows 11 there translates x64 programs while they run, so our game might work. We haven't tested it.</p>
+
+<h3 id="unified">One memory for all</h3>
+<p>A gaming PC has two memories, one for each processor (chapter 1). A phone has one, and the CPU, the GPU, the system and the other apps share it. If a game takes too much, the system ends it. Apple's documentation says this plainly: once an app exceeds its limit, iOS terminates it, and the user sees it disappear. The limit depends on the device. An engine for phones therefore has to know its peak use of memory, and to give something back when the system warns.</p>
+<p>A Mac's GPU also shares its memory, but it is far stronger than the small GPU in an ordinary laptop's processor. Our engine chooses its quality level by asking whether the GPU is a card of its own (chapter 37). By that question alone, every new Mac would get the lowest level. So there is an exception. <code>0x106B</code> is Apple's number:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">// (A Mac's GPU is in its processor, but made for games as a graphics card is)
+m_DeviceInfo.Discrete = properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || properties.vendorID == 0x106B;</pre>
+
+<h3 id="tiles">A GPU that draws in tiles</h3>
+<p>Moving data costs energy. In a phone it costs battery and makes heat, so the GPUs of phones, and Apple's in general, avoid the way to the main memory. They work in two steps. First they sort all triangles of a render pass into small rectangles of the picture, the <b>tiles</b>. Then they draw tile after tile in a small, fast memory on the chip, and write each tile out once when it is finished. Chapter 9 showed what follows for the load and store settings of a pass. Three more things follow:</p>
+<ul>
+  <li><b>Depth may need no memory at all.</b> If the depth image is only used inside the pass, it can live in the tile memory alone. Vulkan calls such an image <i>transient</i> and its memory <i>lazily allocated</i>. At 2400 × 1080 pixels with 4 bytes each, this saves 10.4 MB.</li>
+  <li><b>Many passes are expensive.</b> Each change of the render target ends the tiles' work: everything is written out, and perhaps read in again for the next pass. Our renderer has a prepass that writes several images for later passes, then ambient occlusion, bloom and more (chapter 26). On a graphics card that is normal. On a small phone GPU it is the main worry of our Android plan, which keeps a simpler renderer in reserve for weak phones.</li>
+  <li><b>Overlapping costs less, and geometry costs more.</b> Hidden and blended pixels stay in the fast memory. But every triangle is processed twice, once for sorting and once for drawing.</li>
+</ul>
+
+<h3 id="textures">Textures in another language</h3>
+<p>A GPU reads compressed textures directly (chapter 7), but only the formats it was built for. Desktop GPUs have the BC family, and mobile GPUs mostly ASTC. ASTC always uses 16 bytes per block, and the size of the block can be chosen. For one map of 2048 × 2048 pixels, without mips:</p>
+<div class="table"><table>
+  <tr><th>Format</th><th>Bytes</th><th>Block</th><th>Size</th></tr>
+  <tr><td>uncompressed</td><td>4 per pixel</td><td></td><td>16 MB</td></tr>
+  <tr><td>BC7</td><td>16 per block</td><td>4 × 4 pixels</td><td>4 MB</td></tr>
+  <tr><td>ASTC 4 × 4</td><td>16 per block</td><td>4 × 4 pixels</td><td>4 MB</td></tr>
+  <tr><td>ASTC 6 × 6</td><td>16 per block</td><td>6 × 6 pixels</td><td>1.8 MB</td></tr>
+</table></div>
+<p>So the cooker (chapter 28) must know for which platform it works, and a game for two kinds of devices gets two packs. Ours writes BC5 and BC7 only. According to Google, more than 80% of the devices with its store can read ASTC as of December 2026. The rest need something else, such as the older ETC2.</p>
+
+<h3 id="input">Fingers instead of keys</h3>
+<p>Our scripts don't ask for keys, they ask for actions such as Move or Jump (chapter 33). This pays off here. A stick drawn on the glass can feed the same action as the keys W, A, S and D, and the script doesn't change. The plan is to begin with gamepads, which phones can use too, then to give scripts the raw touches, and at last to draw sticks and buttons.</p>
+<p>What can't be solved this way is design. A finger covers what it touches. There is no pointer that hovers over a button, and no key that one feels without looking. A shooter in which one moves, looks, aims, fires, crouches and sprints needs new controls, not a new driver.</p>
+
+<h3 id="life">An app can be stopped at any moment</h3>
+<p>On a PC the game runs until it is closed. On a phone a call comes in, and the game is no longer visible. It should stop its clock, its sound and its drawing. The surface it draws on may be gone when it comes back, so the swapchain (chapter 2) must be made anew. And it may never come back, since the system ends hidden apps when it needs memory, without asking them. What wasn't saved by then is lost.</p>
+<p>When exactly should the game save? Android announces the end in steps. The first, <code>onPause</code>, is too short for writing files, says Google's documentation. The place for it is the next, <code>onStop</code>. Our own rule of writing progress at checkpoints (chapter 37) helps here, because then little is left to save.</p>
+
+<h3 id="heat">Heat</h3>
+<p>A PC has fans. A phone has its back. It can be fast for some minutes, and then it gets warm, and the system lowers the clock of its processors, which is called <i>throttling</i>. A frame rate from a short test then says little. The useful measurement is therefore not the first minute but the fifteenth. Our plan demands exactly that: 30 frames per second for 15 minutes. Android also offers a forecast of how close the device is to throttling, so that a game can lower its quality before the system lowers the clock.</p>
+<p>On laptops our engine already has a simple form of this care. It asks the system whether the computer is running on its battery, and limits the frame rate then (chapter 37). It is a good example of one question with an answer for each system:</p>
+<pre data-source="src/Core/FrameLimiter.cpp">#if defined(_WIN32)
+			SYSTEM_POWER_STATUS status{};
+			return GetSystemPowerStatus(&amp;status) &amp;&amp; status.ACLineStatus == 0;
+#elif defined(__APPLE__)
+...
+#else
+			// Linux: a mains supply that is online means plugged in; else a battery that discharges</pre>
+<p>Windows has a function for it, macOS a library, and Linux a folder with small text files.</p>
+
+<h3 id="scripts">Scripts without a compiler on board</h3>
+<p>On the desktop, .NET translates the scripts' code into machine code while the game runs. This is <b>JIT</b>, just-in-time compilation (chapter 32). iOS doesn't let an app make new code while it runs. There everything must be translated beforehand, which is called <b>AOT</b>, ahead of time.</p>
+<p>.NET can do this under the name Native AOT. The scripts become an ordinary native library. The price is written in Microsoft's list of limitations: no loading of assemblies at run time, so no hot reload, and code that nobody seems to use is removed. An engine that finds scripts by their name, as ours does, has to tell the compiler to keep them. For iOS Microsoft supports it since .NET 9; for Android the same page still says "experimental". This is why the first step of our plan is a small test of just this, before anything else is built on it.</p>
+<p>The engine is well prepared in one point. C++ and C# talk to each other only through two tables of plain functions (chapter 32), and it doesn't matter to a table how the functions behind it were compiled.</p>
+</section>
+
+<section>
+<h2 id="browser">The browser: a platform inside a platform</h2>
+<p>In a browser a C++ program is compiled to <b>WebAssembly</b>, code for a processor that doesn't exist and that the browser translates for the real one. The program is in a closed box. It has no files, no windows and no Vulkan, only what the browser lends it. WebGPU was made for this place, and that is the main reason why our renderer has a WebGPU backend at all.</p>
+<p>Before that backend was written, an experiment had to answer whether a game could run there. In December 2026 one page in Chrome ran the parts side by side, in one module: .NET with the sample's scripts, the reader of our packs, physics, sound, and WebGPU drawing. The engine's renderer itself wasn't in it. What we learned:</p>
+<ul>
+  <li><b>Calls between C++ and C#</b> cost 110 nanoseconds instead of 11. With 10,000 calls in a frame that is about 1.2 ms. The scripts had to be compiled ahead of time; interpreted, simple vector math took 149 ns instead of 9.5.</li>
+  <li><b>The download</b> is 3.3 MB for the program, compressed, but 120 MB for Outpost's pack. Nobody waits for that before the first picture. A game for the browser needs a small pack, or one that arrives in parts.</li>
+  <li><b>Nothing may wait.</b> The page stands still as long as the program does. An answer from the GPU comes in a later frame, never at once (chapter 11).</li>
+  <li><b>Threads</b> need two special headers from the web server, because browsers only share memory between threads on isolated pages. The experiment did without threads.</li>
+  <li><b>Sound</b> has to wait for the first click. Browsers don't let a page make noise by itself.</li>
+</ul>
+<p>Firefox, Safari and phones weren't tried. The browser version of the engine is a later phase of its own.</p>
+</section>
+
+<section>
+<h2 id="consoles">Consoles</h2>
+<p>A console is technically pleasant: one known device, or two, and no surprises from drivers. The difficulty is the way in. The tools aren't public. At Nintendo one registers, accepts a non-disclosure agreement and gets access to the development kits; for the Switch a separate application is needed. Microsoft's public documentation of its game kit marks the parts for Xbox graphics and console tools with "Authorization required". So a book like this one can't show console code, and an engine whose source is public can't contain it. What an engine can do is to keep its platform code in one place, so that a closed part can be added from outside.</p>
+</section>
+
+<section>
+<h2 id="engines">In other engines</h2>
+<p>Godot 4 has three renderers, and the project chooses one. Forward+ is made for desktops, Mobile for phones, and Compatibility, which uses OpenGL, for old devices and for the web. The names say what this chapter is about: what differs isn't only the API but the way of drawing.</p>
+<p>Unity has solved the scripts' problem with a tool of its own, IL2CPP. It translates the compiled C# into C++, and then the platform's normal C++ compiler does the rest. Unity's manual calls it required on several platforms.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>More textures than are guaranteed</b>
+<p>One of our shader stages reads up to 26 textures. The desktop computer where the engine is made allows 48 through WebGPU. The standard guarantees 16. The same shader would work here and be refused elsewhere. An engine should compare its needs with the guaranteed limits, not with those of the best device in the house.</p></div>
+<div class="box warn"><b>The signature that was refused</b>
+<p>Macs with Apple's own processors only run programs with a signature. Our finished player had one and ran. Packed into an app, the same file was refused. Inside an app, macOS expects the signature to cover the app's other files as well. The build now signs the whole app after everything is in place.</p></div>
+<div class="box warn"><b>Two tools that don't fit</b>
+<p>.NET 10 brings its own version of the compiler for WebAssembly, 3.1.56. The WebGPU library for the browser needs at least 4.0.10. Only .NET 11 brings one that is new enough. A platform is also a set of tools, and their versions must agree. A small experiment finds this early. A port that rests on the wrong assumption finds it late.</p></div>
+<div class="box warn"><b>A program from a system that is too new</b>
+<p>A Linux program needs the system library it was built with, or a newer one. If it is built on this year's Ubuntu, it won't start on an older system. So our Linux player is built on the oldest Ubuntu that GitHub offers, 22.04.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which platform to bring the engine to next, and why.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A game has 300 MB of BC7 textures. How large are they as ASTC 6 × 6, and how large uncompressed?</li>
+  <li>A pass draws into a color image and a depth image. The next pass reads only the color. Which load and store settings do you choose for both, if the pass covers the whole picture, and which image needs no main memory on a phone?</li>
+  <li>Take the table of Vulkan versions. Your game needs at least 1.3. How many of 1,000 devices can run it? What would you want to know before you decide whether that is enough?</li>
+  <li>A script looks for a class by its name in a text file and creates an object of it. Why can this work in the editor and fail on a phone?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>ASTC 6 × 6 has 16 bytes for 36 pixels instead of 16, so 300 × 16 / 36 = 133 MB. Uncompressed they are four times as large: 1,200 MB.</li>
+  <li>Color: don't care (or clear) at the start, store at the end. Depth: clear at the start, don't care at the end. The depth image can be transient.</li>
+  <li>About 267. For example: what do the people with the other devices play and buy, does the game look and run well on those 267, and what exactly from 1.3 is needed?</li>
+  <li>Ahead of time the compiler keeps only what is visibly used. Nothing in the code mentions the class, so it is removed. It must be told to keep it.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://developer.android.com/about/dashboards">Distribution dashboard</a> (Google): the shares of the Vulkan versions; collected until November 24, 2025, for handheld devices.</li>
+  <li><a href="https://developer.android.com/games/develop/vulkan/overview">Vulkan on Android</a> (Google): Vulkan as Android's primary graphics API.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/tile_based_rendering_best_practices.html">Vulkan Guide: Tile Based Rendering Best Practices</a> (Khronos): tiles, load and store operations, transient images.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering">Tailor your apps for Apple GPUs and tile-based deferred rendering</a> (Apple).</li>
+  <li><a href="https://developer.android.com/guide/playcore/asset-delivery/texture-compression">Target texture compression formats in Android App Bundles</a> (Google): which devices read which formats.</li>
+  <li><a href="https://developer.android.com/guide/components/activities/activity-lifecycle">The activity lifecycle</a> (Google): <code>onPause</code>, <code>onStop</code>, and when the system ends an app.</li>
+  <li><a href="https://developer.apple.com/documentation/xcode/reducing-your-app-s-memory-use">Reducing your app's memory use</a> (Apple): what happens at the memory limit.</li>
+  <li><a href="https://developer.android.com/games/optimize/adpf/thermal">Thermal API</a> (Google): throttling and its forecast.</li>
+  <li><a href="https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/">Native AOT deployment overview</a> (Microsoft): limitations and platforms. <a href="https://learn.microsoft.com/en-us/previous-versions/xamarin/ios/internals/limitations">Limitations of Xamarin.iOS</a> (Microsoft, an older page): why there is no JIT on iOS.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/arm/overview">Windows on Arm documentation</a> (Microsoft): running x64 programs.</li>
+  <li><a href="https://github.com/KhronosGroup/MoltenVK">MoltenVK</a>: Vulkan on Metal, for macOS and iOS.</li>
+  <li><a href="https://gpuweb.github.io/gpuweb/">WebGPU</a> (W3C, editor's draft): the guaranteed limits. <a href="https://emscripten.org/docs/porting/pthreads.html">Pthreads support</a> (Emscripten): threads and the two headers. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices">Web Audio API best practices</a> (MDN): sound after a click.</li>
+  <li><a href="https://developer.nintendo.com/the-process">The Process</a> (Nintendo) and <a href="https://learn.microsoft.com/en-us/gaming/gdk/">Game Development Kit documentation</a> (Microsoft): the ways to consoles.</li>
+  <li><a href="https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html">Overview of renderers</a> (Godot); <a href="https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/scripting-backends/il2cpp">IL2CPP scripting back end</a> (Unity).</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

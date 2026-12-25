@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>39. Racing: another game, other needs</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part V · Chapter 39</div>
+<h1>Racing: another game, other needs</h1>
+<p class="lede">The same engine, but the player moves at 96 meters per second. What changes, and who has to do it: the engine or the game?</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Racing is the engine's second large example: one car, one circuit, three laps against the clock. It has no guards, no weapons and no
+rooms. It should be the simpler game. In some ways it is. But its numbers are other numbers:</p>
+<div class="table"><table>
+  <tr><th></th><th>Outpost</th><th>Racing</th></tr>
+  <tr><td>The player's top speed</td><td>6.5 m/s, sprinting</td><td>about 96 m/s (345 km/h)</td></tr>
+  <tr><td>The way in one physics step of 1/60 s</td><td>11 cm</td><td>1.6 m</td></tr>
+  <tr><td>The place</td><td>a base of about 150 × 120 m, many rooms</td><td>a lap of 2,479 m, on a terrain of 2 × 2 km</td></tr>
+  <tr><td>Characters</td><td>17 guards</td><td>none</td></tr>
+  <tr><td>Lamps</td><td>139 on the ceilings alone</td><td>the sun</td></tr>
+  <tr><td>What there is a lot of</td><td>furniture, containers, doors</td><td>5,368 trees and bushes</td></tr>
+</table></div>
+<p>Look at the second line. Between two physics steps the car could pass completely through a wall that is one meter thick. Many habits that work for a walking
+player fail at this line: physics, triggers, cameras, even the way a sound is played.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A walker can go anywhere. A car goes along a line. If the game knows this line, most of its questions become questions about one number:
+<b>how far along the track is the car?</b></p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="A closed track seen from above. Its center line carries distances in meters; the car is assigned to the nearest point of the line.">
+  <path d="M230 240 H420 C520 240 560 200 510 150 C470 110 400 150 360 110 C320 60 200 40 110 90 C40 130 60 240 150 240 Z" style="fill:none;stroke:var(--accent-soft);stroke-width:34"/>
+  <path class="arrow" stroke-dasharray="6 5" d="M230 240 H420 C520 240 560 200 510 150 C470 110 400 150 360 110 C320 60 200 40 110 90 C40 130 60 240 150 240 Z"/>
+  <path class="arrow" d="M230 222 V258 M495 211 L509 243 M341 83 L357 115 M81 90 L105 114" style="stroke-width:3"/>
+  <text class="small" x="230" y="278" text-anchor="middle">start and finish: s = 0</text>
+  <text class="small" x="516" y="256">s = 620 m</text>
+  <text class="small" x="366" y="80">s = 1,240 m</text>
+  <text class="small" x="66" y="76" text-anchor="middle">s = 1,859 m</text>
+  <circle cx="491" cy="137" r="4" class="head"/>
+  <path class="arrow" d="M491 137 L499 117"/>
+  <rect class="gpu" x="484" y="102" width="32" height="15" rx="3"/>
+  <path class="arrow" d="M524 108 H578"/>
+  <text class="title" x="586" y="100">the car</text>
+  <text class="small" x="586" y="118">nearest point: s = 890 m,</text>
+  <text class="small" x="586" y="134">2.1 m beside the line</text>
+  <text class="small" x="586" y="156">Which part of the lap? s</text>
+  <text class="small" x="586" y="172">Off the road? the distance</text>
+  <text class="small" x="586" y="188">Wrong way? the direction</text>
+  <text class="small" x="586" y="204">Where to put it back? s</text>
+</svg>
+</div>
+<figcaption>The center line with its distance s. The checkpoints are not things in the scene, only values of s. (The shape is an example.)</figcaption>
+</figure>
+<p>The second idea is about dividing the work. Whatever a new game needs, there is always the question whether it belongs in the engine or in the game.
+The rule used here: <b>the engine gets the general tool, the game gets the meaning.</b> The engine knows ribbons that lie on a surface. That a ribbon is a
+skid mark, and when a tire leaves one, only the game's script knows.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="line">One file for the whole race</h3>
+<p>The script that builds the track's model (chapter 40) also writes its center line: a point every 2 m, with position, width and the road's "up", since the road leans in the turns. The game
+reads it with one class, <code>Centerline</code>. Checkpoints are then a division:</p>
+<pre data-source="Projects/Racing/Scripts/RaceManager.cs">float CheckpointS(int k) =&gt; line!.Length * k / Sectors;</pre>
+<p>The usual way would be a box in the scene that reports when something is inside. At 1.6 m a step a thin box can be jumped over, and every new track would need
+its boxes placed. Here a checkpoint is passed when s was smaller before the step and isn't now. That can't be missed:</p>
+<pre data-source="Projects/Racing/Scripts/RaceManager.cs">float c = CheckpointS(nextCheckpoint);
+if (previousS &lt; c &amp;&amp; s &gt;= c &amp;&amp; s - previousS &lt; 50.0f)
+    PassCheckpoint();</pre>
+<p>The last condition is for the way across the start line, where s falls from 2,479 to 0, and for a car that was put somewhere else. The same
+line serves for "wrong way" (the car's velocity against the line's direction), for "fallen off" (more than 3 m below the road or 2 m outside its walls), for the place to put the car back, for the
+flying camera of the main menu, and for the test driver below.</p>
+<p>To find the nearest point, the class doesn't search all 1,240 points in every step. It looks at the 10 before and the 40 after the last one. Only if none of them is within 30 m does
+it search the whole line.</p>
+
+<h3 id="arcade">A car that helps</h3>
+<p>Chapter 30 explained how the physics carries a car. A car simulated honestly is hard to drive with a keyboard: a key is pressed or not, there is no half. So
+between the keys and the physics sits a script, <code>CarController</code>, which knows what the tires can do. Its most important help is a formula
+from school. A car on a circle with the radius R needs the sideways acceleration v² / R. The tires can give only so much of it, so at the speed v
+there is a smallest circle. More steering than this circle needs makes the front tires slide, and the car turns <i>less</i>. The script steers up to that and no further:</p>
+<pre data-source="Projects/Racing/Scripts/CarController.cs">float sideways = SteerGrip * 9.81f * (1.0f + MathF.Max(Downforce, 0.0f) * ratio * ratio); // m/s²
+float turn = MathF.Atan(sideways * MathF.Max(Wheelbase, 0.5f) / (v * v)) * 180.0f / MathF.PI;
+angle = MathF.Min(lockAngle, turn + MathF.Max(SteerSlip, 0.0f));</pre>
+<p>With the default numbers, a fully pressed key means:</p>
+<div class="table"><table>
+  <tr><th>Speed</th><td>30 km/h</td><td>100 km/h</td><td>200 km/h</td><td>300 km/h</td></tr>
+  <tr><th>The front wheels turn</th><td>30°, all they can</td><td>10.9°</td><td>6.0°</td><td>5.1°</td></tr>
+</table></div>
+<p>The player holds the key down through the whole turn and feels like a good driver. The same script presses the car down with the square of the speed, eases the
+brake when a wheel locks, and lets the rear tires slide only when the handbrake asks for it. In the air it turns the car upright. None of this is in the
+engine. The engine got the settings the script uses, such as a tire's grip that can be changed while driving.</p>
+
+<h3 id="walls">Walls that forgive</h3>
+<p>The walls must hold the car, so its body is swept along its way in each step instead of being tested only at its end (chapter 30). But a wall that holds is not yet a
+wall that is fun. A car that touches one at 200 km/h bounces off and spins around, as it would in reality, and the race is over. So when the car touches something with the tag "Wall", the script
+takes away the speed <i>into</i> the wall and most of the turning for 0.3 s, and leaves the speed along it. In a test, a car that hit a wall at 200 km/h at an angle of 12° had 183 km/h afterward (from the game's plan).</p>
+
+<h3 id="camera">A camera that keeps up</h3>
+<p>The first camera followed the car softly: in each frame it went a part of the way to the car. For a walker this looks pleasant. Behind the race car it fell back by meters.
+One can compute this. With such smoothing the camera moves at the speed <i>rate × distance behind</i>. It has stopped falling back when it is as fast as the car, so</p>
+<pre>distance behind = car's speed / rate        example: 80 m/s / 12 = 6.7 m, but at walking speed 1.5 / 12 = 0.13 m</pre>
+<p>The fix: along the ground the camera is attached to the car exactly, and only what should be soft is smoothed: the car's ups and downs, and the turning.</p>
+<pre data-source="Projects/Racing/Scripts/VehicleCamera.cs">// On top of the vehicle: exactly over it along the ground, only its height smoothed
+float height = Smoothing &gt; 0 ? pivot.Y + (wantedPivot.Y - pivot.Y) * Ease(Smoothing, dt) : wantedPivot.Y;
+pivot = new Vector3(wantedPivot.X, height, wantedPivot.Z);</pre>
+<p><code>Ease</code> makes the smoothing the same at any frame rate. "Go 10% of the way in each frame" would be twice as fast at 120 fps as at 60. The part of the way
+has to come from the time that passed:</p>
+<pre data-source="Projects/Racing/Scripts/VehicleCamera.cs">static float Ease(float rate, float dt) =&gt; rate &gt; 0 ? 1.0f - MathF.Exp(-rate * dt) : 1.0f;</pre>
+<p>The rest is feeling. The field of view opens by up to 12° at 300 km/h, so the edges of the picture rush by. The view turns into a curve a quarter of a second ahead of the car, because
+that is where the player looks. After a jump it dips a little.</p>
+
+<h3 id="far">Seeing far</h3>
+<p>In a base the next wall hides the rest. On a circuit the player sees hundreds of meters of ground, and needs to: at 80 m/s a tree 400 m away is reached in five seconds. Most of chapter 21 exists because of
+this game: terrain with levels of detail, trees as instances and pictures of trees, and the haze that hides the far edge. The terrain follows the track. Beside the road it lies below it, further out it rises, with
+the trees within 150 m of the track. Nobody plants a forest that is never seen.</p>
+<p>Speed also makes demands on the edges of things. Fences and the lines of the track shimmer when they rush past. TAA (chapter 26) calms this, so the circuit uses it, while the test
+track uses SMAA.</p>
+
+<h3 id="tires">Smoke, marks and noise from one number</h3>
+<p>Three effects depend on the tires: smoke, skid marks and the squeal. The engine tells the script for each wheel where it touches the road and how fast the rubber rubs over it, in meters per second. From measurements with the test driver:
+under 1 in a clean turn, 4 to 6 when the car slides into a turn, 13 to 34 when a wheel locks. The script turns the numbers into effects:</p>
+<pre data-source="Projects/Racing/Scripts/CarController.cs">amount = Math.Clamp((sliding - SmokeStartSlide) / MathF.Max(SmokeFullSlide - SmokeStartSlide, 0.01f), 0.0f, 1.0f);</pre>
+<p>Between 2.5 and 8 m/s the smoke grows from nothing to 200 puffs a second. The marks start at the same number and are darkest at 10 m/s. Chapters 20 and 22 show how ribbons and
+smoke are drawn. Neither knows what a car is.</p>
+<p>The engine sound is made of loops, one for every 500 rpm from 1,000 to 7,000. Two neighbors always play at once, cross-faded, each pitched a little to the exact rpm. One recording
+stretched over the whole range would sound like a tape at the wrong speed. A second set is for the foot off the throttle.</p>
+
+<h3 id="ghost">A ghost</h3>
+<p>The most honest opponent is your own best lap, and the game shows it as a glass car. There are two ways to record a drive. One can store the <i>input</i>, the keys at each step, and let the physics
+drive again. That is tiny, but it needs a physics that gives exactly the same result every time, also after the next update of the engine. Or one stores the <i>result</i>: where the car was. The game does the second, 20 times a second:</p>
+<pre data-source="Projects/Racing/Scripts/RaceGhost.cs">const int Floats = 7 + 7 * 4; // the body's position and turn, then each wheel's (in the car)</pre>
+<p>Position and rotation are 3 + 4 numbers, for the body and four wheels. A lap of 37 seconds is about 740 samples of 35 numbers with 4 bytes each: 104 KB. Between two samples the ghost is
+interpolated: up to about 4 m on a straight, where a straight line between two points is right anyway.</p>
+<p>The ghost isn't a car. It has no physics, so it can't be hit and can't fall off the road, whatever happens to the track's collider.</p>
+
+<h3 id="driver">Somebody who always has time to drive</h3>
+<p>Every change to the car, the road or the renderer has to be tested on a lap, again and again. So the game has a <b>test driver</b>, 144 lines of C#. It steers at a point on the center line ahead of the car. For the speed
+it uses the school formula again, the other way round: a turn with the radius R can be driven at <i>v = √(a · R)</i>.</p>
+<pre data-source="Projects/Racing/Scripts/TestDriver.cs">float curveSpeed = MathF.Sqrt(cornering * radius);
+limit = MathF.Min(limit, MathF.Sqrt(curveSpeed * curveSpeed + 2.0f * Braking * look));</pre>
+<p>For the hairpin with its 50 m radius and 14 m/s² that gives 26 m/s, 95 km/h. The second line adds what can still be braked away until the turn is reached. The driver goes through the same
+helps as the player, so it tests them too. It gave the first numbers for the medals, it laps in every measurement of the frame rate, and it logs how far it strayed from the line. What it can't
+judge is whether driving is fun, and it neither drifts nor uses a keyboard. For that a person is needed.</p>
+
+<h3 id="numbers">Where the time goes</h3>
+<p>One car means little work for the CPU: no guards' thinking, hardly any poses, few lamps. The GPU has the wide view. So the two games are limited by different processors:</p>
+<div class="table"><table>
+  <tr><th>Medium, 2560 × 1369, Vulkan</th><th>Before</th><th>After</th></tr>
+  <tr><td>Outpost, the base</td><td>171 fps</td><td>263 fps</td></tr>
+  <tr><td>Racing, the circuit</td><td>507 fps</td><td>507 fps</td></tr>
+</table></div>
+<p class="meta">December 25, 2026, one run each, from the plan of the RHI (W3.2).</p>
+<p>The change behind this table saved work on the CPU. In the shooter every frame became a third shorter. In the racing game nothing changed, because the GPU was the
+slower one (chapter 41). An engine with one game would have learned only half of this.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A wall lower than the car</b>
+<p>The first walls were 1 m high, lower than the car's body. In a hit the body's corner caught on the top edge and levered the car over the wall. They are 2 m high and 1 m thick now, and 3 m high outside
+the fast banked turns.</p></div>
+<div class="box warn"><b>A line of paint that is a step</b>
+<p>The painted start line is a mesh that lies a little above the road, and at first it belonged to the road's collider. For the physics it was a step, and the car hopped over it. Now it is only drawn. At high speed, everything
+in a collider is felt.</p></div>
+<div class="box warn"><b>Smooth for the eye, rough for the wheels</b>
+<p>The road before the first turn looked fine and felt uneven. The leaning of the road was interpolated from control point to control point with a curve that starts and ends each piece at rest. So the bank rose in steps, 12 to 15 m apart. The builder now uses a curve that runs through
+the points without stopping. What the eye forgives in a shape, the wheels repeat 60 times a second.</p></div>
+<div class="box warn"><b>Comparing what isn't alike</b>
+<p>The first lap begins standing, the others flying. As long as all were compared with one best time, the first lap was always some seconds "worse". Now the first lap has its own record and its own ghost. For the same reason
+records belong to a version of the track: the game computes a hash of the center line's file, and a rebuilt track with another shape begins without records. A ghost of the old track would drive through the new hills.</p></div>
+<div class="box warn"><b>A place that is one step old</b>
+<p>The physics finds a wheel's contact with the road before it moves the body. Used together with the body's place after the step, the contact point lies 1.3 m behind the wheel at 77 m/s, and a mark drawn there trails the car. The
+engine takes the contact in the car's own space, with the body as it was at that moment. At 1 m/s the same mistake is 2 cm long, and nobody sees it.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what makes a car in a game feel right.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A trigger box across the road is 1 m deep. From which speed on can a car's center jump over it between two physics steps?</li>
+  <li>A camera follows softly with the rate 8. How far is it behind a runner with 6.5 m/s, and behind a car with 60 m/s?</li>
+  <li>How large would the ghost of a 37-second lap be if the recording stored only the input: throttle, brake and steering as three numbers of 4 bytes, 60 times a second? Why does the game still not do it?</li>
+  <li>The race's clock is moved on in the physics steps. The display shows thousandths of a second. How exact is a lap time really?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>From 60 m/s, 216 km/h: one meter in 1/60 s.</li>
+  <li>0.8 m and 7.5 m.</li>
+  <li>37 × 60 × 12 = 26,640 bytes, a quarter. But playing it back needs the same physics to the last bit. Jolt promises that only for the same program and the same order of calls. After any
+    change to the engine or the car's settings, the ghost would slowly leave the road.</li>
+  <li>To one step, 1/60 s, or about 17 ms. Two laps can only differ by whole steps. To be more exact, one would compute when within the step the line was crossed.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/index.html">Jolt Physics: Architecture</a> (Jorrit Rouwe): continuous collision detection, and the conditions for a deterministic simulation.</li>
+  <li><a href="https://jrouwe.github.io/JoltPhysics/class_vehicle_constraint.html">Jolt Physics: VehicleConstraint</a>: the vehicle that carries the car, with advice for problems on small rubble.</li>
+  <li><a href="https://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp/">Frame Rate Independent Damping using Lerp</a> (Rory Driscoll): where the exponential in <code>Ease</code> comes from.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

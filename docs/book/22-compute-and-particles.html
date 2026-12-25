@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>22. Compute shaders and particles</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 22</div>
+<h1>Compute shaders and particles</h1>
+<p class="lede">Shaders that draw nothing, and what they are good for: thousands of bits of smoke that the CPU never touches.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A tire that slides over a road makes smoke. Smoke has no surface, so a mesh is a bad fit for it. The usual answer is older than most
+graphics cards: draw many small soft pictures, let each one move, grow and fade by itself, and the eye sees a cloud. These small pictures
+are <b>particles</b>. William Reeves described the method in 1983, after using it for a wall of fire in a <i>Star Trek</i> film.</p>
+<p>Take a racing car with smoke at all four wheels. Each wheel starts 200 particles a second, and each particle lives 2 to 4 seconds, 3 on
+average. So about 4 × 200 × 3 = 2,400 particles are alive at any time. Every frame, for each of them, somebody has to:</p>
+<ul>
+  <li>add the pull of gravity or of the rising warm air to its speed,</li>
+  <li>slow it down a little (<i>drag</i>, the resistance of the air),</li>
+  <li>move it, turn it and make it older,</li>
+  <li>remove it when its time is over.</li>
+</ul>
+<p>The CPU could do this. But then it would also have to send the 2,400 new positions to the GPU, every frame, and with ten times as many
+particles both the work and the upload grow by ten. The work is the same few lines for each particle, and no particle needs to know
+about another. That is what a GPU is made for. What is missing is a way to run a shader that isn't part of drawing a triangle.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="compute">A shader without a triangle</h3>
+<p>A <b>compute shader</b> is a program that runs on the GPU a given number of times. There are no vertices, no pixels and no picture it draws
+into. It has no output variables either: a compute shader does something useful only by writing into a buffer (an SSBO, chapter 6) or into
+a texture.</p>
+<p>One run of the shader is called an <b>invocation</b> (DirectX and Metal say <i>thread</i>). Invocations aren't started one by one, but in
+<b>work groups</b>. The size of a group is written in the shader; the number of groups is given by the CPU, with a command called a
+<b>dispatch</b>. Each invocation knows its own number, and uses it to choose what to work on.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 210" role="img" aria-label="Two hundred particles are covered by four work groups of 64 invocations; the last group has 56 invocations with nothing to do">
+  <text class="title" x="10" y="22">Dispatch(4)</text>
+  <text class="small" x="105" y="22">200 particles, a group size of 64: (200 + 63) / 64 = 4 groups</text>
+  <rect class="gpu" x="10" y="40" width="176" height="70" rx="6"/>
+  <rect class="gpu" x="194" y="40" width="176" height="70" rx="6"/>
+  <rect class="gpu" x="378" y="40" width="176" height="70" rx="6"/>
+  <rect class="gpu" x="562" y="40" width="176" height="70" rx="6"/>
+  <text class="title" x="98" y="70" text-anchor="middle">Group 0</text>
+  <text class="small" x="98" y="92" text-anchor="middle">invocations 0 to 63</text>
+  <text class="title" x="282" y="70" text-anchor="middle">Group 1</text>
+  <text class="small" x="282" y="92" text-anchor="middle">invocations 64 to 127</text>
+  <text class="title" x="466" y="70" text-anchor="middle">Group 2</text>
+  <text class="small" x="466" y="92" text-anchor="middle">invocations 128 to 191</text>
+  <text class="title" x="650" y="70" text-anchor="middle">Group 3</text>
+  <text class="small" x="650" y="92" text-anchor="middle">invocations 192 to 255</text>
+  <path class="arrow" d="M98 110 V142 M282 110 V142 M466 110 V142 M574 110 V142"/>
+  <path class="head" d="M98 150 l-5 -9 h10z M282 150 l-5 -9 h10z M466 150 l-5 -9 h10z M574 150 l-5 -9 h10z"/>
+  <rect class="node" x="10" y="150" width="575" height="34" rx="4"/>
+  <text x="297" y="172" text-anchor="middle">particles 0 to 199 in a storage buffer</text>
+  <text class="small" x="668" y="150" text-anchor="middle">56 invocations</text>
+  <text class="small" x="668" y="166" text-anchor="middle">have no particle:</text>
+  <text class="small" x="668" y="182" text-anchor="middle">they return at once</text>
+</svg>
+</div>
+<figcaption>Only whole groups can be started, so the CPU rounds up and the shader checks its number.</figcaption>
+</figure>
+<p>Why groups at all? A GPU doesn't run one invocation at a time. It takes a bundle of them and runs the same instruction for all
+of them together. A group of 64 fills such bundles completely on common hardware. A group size of 1 would leave most of each bundle empty.
+Invocations of the same group can also share a small piece of fast memory; the engine's particles don't need it.</p>
+<p>Nothing is promised about the order. Invocation 70 may finish before invocation 3. So a compute shader is easy to write when each
+invocation writes only to its own place, and hard when two of them want to write to the same one.</p>
+
+<h3 id="pool">A pool of particles</h3>
+<p>Particles are born and die all the time, but a GPU buffer has a fixed size. Two questions follow. Where does a new
+particle go? And how does the GPU know that a place is free?</p>
+<p>One answer is a list of free places that the shaders keep up to date. There is a simpler one: a <b>ring</b>. New particles are written one
+after the other, and at the end of the buffer the writing goes on at the beginning. A new particle always takes the place of the oldest.
+If the ring is long enough, the oldest one is dead anyway. If it isn't, a particle disappears too early, and in a cloud of smoke hardly
+anyone sees it. Nobody has to search for anything.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>An entity with a <i>Particle Emitter</i> component is a source of particles. The component holds only settings: how many particles a
+second, how long they live, their speed, size and color at the start and at the end. The defaults are 20 particles a second, each living 1.5 to 2.5
+seconds, and at most 500 at once.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-label="The CPU writes the emitters into a buffer; three compute passes update, spawn and light the particles in the pool; the draw reads the pool">
+  <rect class="node" x="10" y="16" width="190" height="66" rx="6"/>
+  <text class="title" x="105" y="42" text-anchor="middle">CPU: Particles::Update</text>
+  <text class="small" x="105" y="62" text-anchor="middle">how many start, and where</text>
+  <rect class="node" x="280" y="16" width="200" height="66" rx="6"/>
+  <text class="title" x="380" y="42" text-anchor="middle">Emitters</text>
+  <text class="small" x="380" y="62" text-anchor="middle">176 bytes each, new every frame</text>
+  <path class="arrow" d="M200 49 H272"/><path class="head" d="M280 49 l-9 -5 v10z"/>
+  <rect class="gpu" x="10" y="120" width="170" height="62" rx="6"/>
+  <text class="title" x="95" y="146" text-anchor="middle">1. Update</text>
+  <text class="small" x="95" y="165" text-anchor="middle">move and age all</text>
+  <rect class="gpu" x="200" y="120" width="170" height="62" rx="6"/>
+  <text class="title" x="285" y="146" text-anchor="middle">2. Spawn</text>
+  <text class="small" x="285" y="165" text-anchor="middle">start the new ones</text>
+  <rect class="gpu" x="390" y="120" width="170" height="62" rx="6"/>
+  <text class="title" x="475" y="146" text-anchor="middle">3. Light</text>
+  <text class="small" x="475" y="165" text-anchor="middle">once per particle</text>
+  <rect class="gpu" x="580" y="120" width="170" height="62" rx="6"/>
+  <text class="title" x="665" y="146" text-anchor="middle">4. Draw</text>
+  <text class="small" x="665" y="165" text-anchor="middle">one call per emitter</text>
+  <path class="arrow" d="M330 82 V101 H95 V112 M285 101 V112 M430 82 V101 H665 V112 M475 101 V112"/>
+  <path class="head" d="M95 120 l-5 -9 h10z M285 120 l-5 -9 h10z M475 120 l-5 -9 h10z M665 120 l-5 -9 h10z"/>
+  <path class="arrow" d="M95 190 V222 M285 182 V222 M475 190 V222 M665 190 V230"/>
+  <path class="head" d="M95 182 l-5 9 h10z M95 230 l-5 -9 h10z M285 230 l-5 -9 h10z M475 182 l-5 9 h10z M475 230 l-5 -9 h10z M665 182 l-5 9 h10z"/>
+  <rect class="node" x="10" y="230" width="240" height="52" rx="4"/>
+  <rect class="node" x="250" y="230" width="360" height="52" rx="4"/>
+  <rect class="node" x="610" y="230" width="140" height="52" rx="4"/>
+  <text x="130" y="252" text-anchor="middle">emitter 0's slice</text>
+  <text class="small" x="130" y="270" text-anchor="middle">a ring of 500</text>
+  <text x="430" y="252" text-anchor="middle">emitter 1's slice</text>
+  <text class="small" x="430" y="270" text-anchor="middle">a ring of 800</text>
+  <text x="680" y="252" text-anchor="middle">emitter 2's slice</text>
+  <text class="small" x="680" y="270" text-anchor="middle">a ring of 300</text>
+  <text class="title" x="380" y="310" text-anchor="middle">The pool: one storage buffer, 64 bytes per particle, only on the GPU</text>
+</svg>
+</div>
+<figcaption>One frame of the particles. The CPU writes a few hundred bytes about the emitters and never sees a particle.</figcaption>
+</figure>
+
+<h3 id="layout">One pool, a slice for each emitter</h3>
+<p>All particles of the scene live in one storage buffer. A particle is four <code>vec4</code>s, 64 bytes:</p>
+<pre data-source="Resources/Shaders/Include/Particles.glslh">struct Particle
+{
+	vec4 PositionAge;  // xyz: where it is (world); w: seconds since it started
+	vec4 VelocityLife; // xyz: meters a second; w: the seconds it lives (0: dead)
+	vec4 Extra;        // x: its turn (radians); y: its spin (radians a second); z: a random number 0..1 of its own; w: its emitter's slot
+	vec4 Light;        // rgb: the light it gets this frame (a lit emitter's, ParticleLight.glsl; 1 otherwise)
+};</pre>
+<p>A life of 0 means "dead". So a buffer filled with zeros is a pool of dead particles, and no separate list has to say which ones are
+alive. Color and size aren't stored, because they follow from the age and the emitter's settings.</p>
+<p>Each emitter gets a slice of the pool, as long as its <i>Max Particles</i>. The whole pool may have up to 1,048,576 particles, which would be
+64 MB.</p>
+
+<h3 id="cpu">The CPU counts</h3>
+<p>The CPU decides one thing for every emitter: how many particles start this frame. At 144 frames a second and 200 particles
+a second, that is 1.39 per frame. A whole number has to come out, and what is left over is kept for the next frame:</p>
+<pre data-source="src/Renderer/Particles.cpp">count += slot.Pending;
+uint32_t spawn = (uint32_t)count;
+slot.Pending = (emits &amp;&amp; p.Emitting) ? count - (float)spawn : 0.0f;</pre>
+<p>Without the last line the 0.39 would be lost every frame, and the emitter would make 144 particles a second instead of 200. An emitter with
+20 a second would make none at all.</p>
+<p>The CPU then writes one 176-byte struct per emitter: its settings, where it is now and where it was a frame ago, and four whole numbers about its slice:
+where the slice starts, how long it is, where the ring's next particle goes, and how many start now. This buffer exists once per frame in flight, so
+that the CPU never writes what the GPU is still reading (chapter 10).</p>
+
+<h3 id="update">Pass 1: everything a frame older</h3>
+<p>The first compute shader visits the whole pool. Its group size is 64, and the first thing it does is the check from the diagram:</p>
+<pre data-source="Resources/Shaders/ParticleUpdate.glsl">layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+void main()
+{
+	uint index = gl_GlobalInvocationID.x;
+	if (index &gt;= u_Update.Count)
+	{
+		return;
+	}</pre>
+<p>Dead particles return too, a moment later. For the living ones, these lines are the whole physics:</p>
+<pre data-source="Resources/Shaders/ParticleUpdate.glsl">vec3 velocity = particle.VelocityLife.xyz + emitter.AccelerationDrag.xyz * dt;
+velocity *= exp(-max(emitter.AccelerationDrag.w, 0.0) * dt);
+particle.PositionAge = vec4(particle.PositionAge.xyz + velocity * dt, age);</pre>
+<p><code>dt</code> is the time since the last frame, in seconds. The <code>exp</code> looks like too much for "lose half of your speed each second", but it
+makes the result independent of the frame rate. With a drag of 0.5, one step of a second leaves exp(−0.5) = 0.61 of the speed, and
+sixty steps of 1/60 second leave exp(−0.5 / 60)<sup>60</sup>, which is the same 0.61.</p>
+<p>The time is the game's, not the clock's. While the game is paused, <code>dt</code> is 0, the pass isn't dispatched, and the smoke stands
+still in the air.</p>
+<p>On the CPU's side, starting the pass takes three lines:</p>
+<pre data-source="src/Renderer/Particles.cpp">setState(s.UpdatePipeline.Get(), { sets.Simulate.Get() });
+commandList-&gt;SetDrawConstants(push);
+commandList-&gt;Dispatch((s.Capacity + 63) / 64);</pre>
+<p><code>(n + 63) / 64</code> with whole numbers is the usual way to round up. For work on images the engine uses groups of 8 × 8 pixels
+in the same way: a picture of 1920 × 1080 needs <code>Dispatch(240, 135)</code>.</p>
+
+<h3 id="spawn">Pass 2: the new ones</h3>
+<p>The second shader is dispatched once for each emitter that starts something, with one invocation per new particle. The place in the ring
+is one line:</p>
+<pre data-source="Resources/Shaders/ParticleSpawn.glsl">uint index = emitter.Slice.x + (emitter.Slice.z + i) % sliceSize;</pre>
+<p>No two invocations get the same place, so no order is needed between them.</p>
+<p><b>Random numbers.</b> A cloud needs variety, but GLSL has no random function, and all invocations run the same code with the same
+input. What differs is their number. A <i>hash</i> turns a number into another one that looks random: the engine mixes the frame's
+seed with the particle's index and takes each next random number from the last. The function is called PCG. A paper that compared many
+such functions on the GPU recommends it as a good default.</p>
+<p><b>Along the way.</b> A car at 60 m/s moves a full meter between two frames at 60 fps. If all new particles started where the wheel is now,
+the smoke would be a row of clumps, a meter apart. So each new particle also gets a moment within the frame, and starts where the emitter was then:</p>
+<pre data-source="Resources/Shaders/ParticleSpawn.glsl">float when = (float(i) + ParticleRandom(seed)) / float(count);
+vec3 position = mix(emitter.PreviousPosition.xyz, emitter.Position.xyz, when);
+...
+float age = (1.0 - when) * u_Spawn.DeltaTime;</pre>
+<p>A particle that started early in the frame is already a little older, and it has already moved for that time.</p>
+
+<h3 id="light">Pass 3: light, once per particle</h3>
+<p>Gray smoke in a shadow must be darker than smoke in the sun. The first version worked this out for every pixel of every particle. But puffs
+of smoke are large and lie on top of each other, so the same place on the screen was lit again and again. Now a third compute shader lights each
+particle once, at its center: the sun, with nine looks into the shadow map around that point, and the light of the sky from above. The draw only
+multiplies by the result. According to the notes from its making, lighting each pixel had cost five times as much.</p>
+<p>The price is small: a puff has one brightness from edge to edge, even when a shadow's border runs through it. Lamps don't light particles
+yet, only the sun and the sky do.</p>
+
+<h3 id="draw">Drawing without a vertex buffer</h3>
+<p>A particle is drawn as a square that always faces the camera, called a <b>billboard</b>. The CPU doesn't know where the particles are, so it can't
+fill a vertex buffer with squares. It doesn't have to. It asks for 6 vertices (two triangles), once per place in the slice:</p>
+<pre data-source="src/Renderer/Particles.cpp">args.VertexCount = 6;
+args.InstanceCount = slot.Count;
+args.StartInstanceLocation = slot.First;
+commandList-&gt;Draw(args);</pre>
+<p>Drawing the same vertices many times with one command is <i>instancing</i>; chapter 23 is about it. The vertex shader gets no input at all except two
+numbers: which copy this is, and which of its 6 vertices. The first number finds the particle in the pool:</p>
+<pre data-source="Resources/Shaders/Particles.glsl">Particle particle = u_Particles[gl_InstanceIndex];
+Emitter emitter = u_Emitters[u_Draw.Emitter.x];
+if (particle.VelocityLife.w &lt;= 0.0)
+{
+	gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // outside the view: nothing drawn
+	return;
+}</pre>
+<p>A dead particle's six vertices all land on the same point outside the view, and the GPU throws the triangles away. A living one's corners are
+its center plus a step along the camera's right and a step along its up:</p>
+<pre data-source="Resources/Shaders/Particles.glsl">position = center + (turned.x * u_Draw.CameraRight.xyz + turned.y * u_Draw.CameraUp.xyz) * (0.5 * size);</pre>
+
+<h3 id="blend">Mixing with the picture</h3>
+<p>The particles are drawn after everything else in the scene: opaque meshes, water, glass. Each pixel is mixed with what is already there, in one of two ways.
+<i>Alpha</i> covers it (smoke, dust); <i>additive</i> adds to it (sparks, fire). The depth buffer is tested, so a wall hides the smoke behind it, but it isn't
+written, so one puff doesn't hide the next.</p>
+<p>A flat square that cuts through the road would show a hard line where they meet. The fragment shader reads the scene's depth at its pixel and fades the
+particle out when a surface is close behind it. This is called a <i>soft particle</i>:</p>
+<pre data-source="Resources/Shaders/Particles.glsl">float scene = SceneViewDistance(texelFetch(u_SceneDepth, ivec2(gl_FragCoord.xy), 0).r);
+color.a *= clamp((scene - v_ViewDistance) / softDistance, 0.0, 1.0);</pre>
+<p>With the default soft distance of 0.5 m, a point of the puff 10 cm in front of the road keeps a fifth of its strength.</p>
+
+<h3 id="numbers">What it costs</h3>
+<p>These times are from the engine's guides, measured in November 2026. The first was taken on an RTX 3070 Ti at 2560 × 1440. The
+last had the same resolution, but the guide doesn't name its graphics card; for the second it names neither. Read them as rough sizes. They are for the whole pass, computing and drawing together:</p>
+<div class="table"><table>
+  <tr><th>What was on the screen</th><th>GPU time</th></tr>
+  <tr><td>550 particles in a test scene</td><td>0.2 ms</td></tr>
+  <tr><td>2,100 particles, smoke behind a moving car</td><td>0.16 ms</td></tr>
+  <tr><td>4,000 particles, the car standing still in its own smoke</td><td>2.8 ms</td></tr>
+</table></div>
+<p>Compare the last two rows: twice the particles, but 17 times the time. The number of particles isn't what costs. It is the number of
+<b>pixels</b> they cover, again and again: <i>overdraw</i>. Moving 4,000 particles is easy work; blending big puffs right in front of the camera,
+one over the other, isn't.</p>
+
+<p>The cheapest particles are none at all. The passes would still start and run through the whole pool, even with every particle dead. So when none has
+been alive for a quarter of a second, the engine leaves all of them out:</p>
+<pre data-source="src/Renderer/Particles.cpp">constexpr double IdleSeconds = 0.25;
+return s.PoolCleared &amp;&amp; s.Clock - s.DeltaTime - s.LastAlive &gt; IdleSeconds;</pre>
+<p>Why the quarter of a second? The CPU only counts along, and the true ages are in the GPU's memory. A little patience makes sure that the last
+particle there has died too, and doesn't wait half alive for the next burst.</p>
+
+<h3 id="others">Other compute shaders of the engine</h3>
+<p>Particles are only one use. The light grid (chapters 6 and 19), ambient occlusion and the light probes (24), reflections
+and the path tracer (25) are compute shaders too. Skinned characters are moved by one before rays can hit them. A full-screen effect
+can be written as a compute shader or as a triangle that covers the screen; in chapter 26 the second way is used.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>The group's size</th><th>The dispatch</th><th>Most invocations in a group</th></tr>
+  <tr><th>Vulkan</th><td><code>local_size_x = 64</code> in the shader</td><td><code>vkCmdDispatch</code></td><td>128 guaranteed, 256 from Vulkan 1.4</td></tr>
+  <tr><th>DirectX 12</th><td><code>[numthreads(64, 1, 1)]</code> in the shader</td><td><code>Dispatch</code></td><td>1024 (shader model 5)</td></tr>
+  <tr><th>Metal</th><td>given with the dispatch, by the CPU</td><td><code>dispatchThreadgroups</code></td><td>depends on the device</td></tr>
+  <tr><th>WebGPU</th><td><code>@workgroup_size(64)</code> in the shader</td><td><code>dispatchWorkgroups</code></td><td>256 by default</td></tr>
+</table></div>
+<p class="meta">The Vulkan and WebGPU rows run in this engine. DirectX 12 and Metal are from their documentation and not tested here.</p>
+<p>All of them can start only whole groups with these commands. Metal also has <code>dispatchThreads</code>, which takes the exact number of
+threads and makes the last group smaller. Apple recommends it where the GPU supports it.</p>
+<p>They differ in what happens between two dispatches. In Vulkan and DirectX 12 the second one may start before the first is done, unless a
+barrier says otherwise. DirectX calls the one needed here a <i>UAV barrier</i>. In WebGPU the program can't write a barrier; the
+implementation finds out where one is needed (chapter 10).</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>No barrier between the passes</b>
+<p>The spawn pass writes what the light pass reads. For one step of the engine's move to its RHI, nothing told the GPU to wait between them,
+and the pictures still looked right. Chapter 10 tells how it was found.</p></div>
+<div class="box warn"><b>A barrier too few</b>
+<p>There is no barrier between the spawn dispatches of different emitters, on purpose: they write to different places. A script can also start
+extra bursts from an emitter in the same frame, after the emitter's own new particles. For a long time there was no barrier before those either.
+As long as all of them together fit into the slice, nothing happens. If they don't, the ring goes once around within the frame, and two
+dispatches write the same places in an unknown order. Nobody ever saw it go wrong; it was found by reading the code while this chapter was
+written. Now each burst sets the pipeline's state again, and that puts a barrier before it:</p>
+<pre data-source="src/Renderer/Particles.cpp">for (const auto&amp; [entry, count] : s.BurstSpawns)
+{
+	spawning = false; // (the state set again puts a barrier: with many new particles a slot's ring wraps onto the ones just started)</pre></div>
+<div class="box warn"><b>All smoke gone at once</b>
+<p>The slices lie one after the other. When an emitter is added or removed, or its <i>Max Particles</i> changes, all slices are laid out again and the
+whole pool is cleared. Every particle in the scene disappears. So a game should keep its emitters and switch them on and off, as the racing
+game does with its four wheels, not create one for each explosion.</p></div>
+<div class="box warn"><b>The wrong order</b>
+<p>Alpha blending depends on the order: the far puff should be drawn before the near one. The engine sorts the emitters from far to near, but not
+the particles within an emitter. Thin gray smoke hides the mistake. Dense particles of different colors would show it.</p></div>
+<div class="box warn"><b>A type the tools didn't know</b>
+<p>The update shader was the first with a <code>uint</code> in its draw constants. The engine's code that reads the shader's declarations had no case
+for it, and an assert stopped the program at startup, but only in a Debug build. The tests had been run with a build that leaves asserts out.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first compute shader that worked, and what it did.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>An emitter starts 300 particles a second, each living 2 to 6 seconds. How large should <i>Max Particles</i> be so that no particle is
+    replaced while it is alive? How many bytes of the pool is that?</li>
+  <li>A pool has 5,000 places. How many groups of 64 does the update pass need, and how many invocations have nothing to look at?</li>
+  <li>Remove <code>when</code> in your mind: every new particle starts at the emitter's present position with age 0. When would you see it, and when not?</li>
+  <li>The draw uses <code>slot.Count</code> instances, dead ones too. The CPU knows only an upper limit of how many are alive. Which command in the
+    engine's RHI (<code>src/RHI/RHICommandList.h</code>) would let the GPU itself say how many to draw?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The longest life counts: 300 × 6 = 1,800 particles, 115,200 bytes. (On average only 1,200 are alive.)</li>
+  <li>(5000 + 63) / 64 = 79 groups, which are 5,056 invocations: 56 too many.</li>
+  <li>With a fast emitter or a low frame rate you see clumps. With one that stands still, or starts less than one particle per frame, you see almost
+    no difference.</li>
+  <li><code>DrawIndirect</code>: it reads its arguments, the number of instances too, from a buffer that a compute shader can write. For this the living
+    particles would also have to lie next to each other, or be listed in a second buffer.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://cgvr.informatik.uni-bremen.de/teaching/vr_literatur/Reeves%20-%20Particle%20Systems.pdf">Particle Systems: A Technique for Modeling a Class of Fuzzy Objects</a> (William T. Reeves, 1983; a copy at the University of Bremen): the paper that gave particle systems their name.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/dispatch.html">Vulkan Specification: Dispatching Commands</a> (Khronos): <code>vkCmdDispatch</code>.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/limits.html">Vulkan Specification: Limits</a> (Khronos): <code>maxComputeWorkGroupInvocations</code>, <code>maxComputeWorkGroupSize</code>.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/interfaces.html">Vulkan Specification: Shader Interfaces</a> (Khronos): the built-in <code>GlobalInvocationId</code>.</li>
+  <li><a href="https://jcgt.org/published/0009/03/02/paper.pdf">Hash Functions for GPU Rendering</a> (Mark Jarzynski, Marc Olano, 2020): random numbers in shaders, compared by quality and speed.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3dhlsl/sm5-attributes-numthreads">numthreads</a> (Microsoft): DirectX: the group's size and its limits.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_resource_uav_barrier">D3D12_RESOURCE_UAV_BARRIER</a> (Microsoft): when two dispatches need one, and when they don't.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlcomputecommandencoder/dispatchthreadgroups(_:threadsperthreadgroup:)">dispatchThreadgroups(_:threadsPerThreadgroup:)</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): <code>dispatchWorkgroups</code>, <code>maxComputeInvocationsPerWorkgroup</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

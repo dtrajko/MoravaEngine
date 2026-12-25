@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>40. Generating content with scripts</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part V · Chapter 40</div>
+<h1>Generating content with scripts</h1>
+<p class="lede">A military base, a race track, a rifle shot and a way to hold a gun, all written as programs. Why one would do that, and what the programs can't decide.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A game needs things: walls, chairs, tires, footsteps. The usual tools for them are a modeling program, a paint program and a sound studio, each with a person who has learned it.
+A small project often has a programmer instead. It can take finished models from libraries, and this engine's games do so for characters, weapons and trees. But nobody offers "a base with ten buildings, in which every room has two exits
+and a guard can walk around every table".</p>
+<p>There is a second problem, and it stays even when an artist is there. <b>Content changes.</b> Suppose the base stands, with 53 doors in it, and then the walls should be 20 cm thick instead of 15. By hand
+that is a day of work, with a mistake somewhere. The next change is another day. So people stop changing things.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Describe the thing in a small file and let a script make it. The file is the <b>source</b>, the model is a product, as with program code and the compiled program. A change is made in the source, and everything is made again.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 316" role="img" aria-label="A data file goes into a script. Its checks either fail with a message or let it write models, colliders and scene entities. The engine shows them, a person looks at the result and changes the data file.">
+  <defs><marker id="a40" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+  <rect class="node" x="14" y="40" width="156" height="92" rx="6"/>
+  <text class="title" x="92" y="64" text-anchor="middle">Data file</text>
+  <text class="small" x="92" y="84" text-anchor="middle">"a door here, 1.2 m"</text>
+  <text class="small" x="92" y="102" text-anchor="middle">"Seed": 1</text>
+  <text class="small" x="92" y="120" text-anchor="middle">62 KB for the base</text>
+  <rect class="node" x="224" y="40" width="156" height="92" rx="6"/>
+  <text class="title" x="302" y="64" text-anchor="middle">Script</text>
+  <text class="small" x="302" y="84" text-anchor="middle">Python, often</text>
+  <text class="small" x="302" y="102" text-anchor="middle">inside Blender</text>
+  <text class="small" x="302" y="120" text-anchor="middle">without its window</text>
+  <rect class="node" x="434" y="40" width="130" height="92" rx="6"/>
+  <text class="title" x="499" y="64" text-anchor="middle">Checks</text>
+  <text class="small" x="499" y="84" text-anchor="middle">gaps, doors,</text>
+  <text class="small" x="499" y="102" text-anchor="middle">headroom,</text>
+  <text class="small" x="499" y="120" text-anchor="middle">meshes that cut</text>
+  <rect class="gpu" x="618" y="40" width="128" height="92" rx="6"/>
+  <text class="title" x="682" y="64" text-anchor="middle">Products</text>
+  <text class="small" x="682" y="84" text-anchor="middle">models, colliders,</text>
+  <text class="small" x="682" y="102" text-anchor="middle">entities, sounds,</text>
+  <text class="small" x="682" y="120" text-anchor="middle">textures, clips</text>
+  <path class="arrow" d="M170 86 H222" marker-end="url(#a40)"/>
+  <path class="arrow" d="M380 86 H432" marker-end="url(#a40)"/>
+  <path class="arrow" d="M564 86 H616" marker-end="url(#a40)"/>
+  <rect class="node" x="404" y="194" width="190" height="56" rx="6"/>
+  <text class="title" x="499" y="217" text-anchor="middle">Failed: nothing written</text>
+  <text class="small" x="499" y="237" text-anchor="middle">"a gap of 0.42 m between ..."</text>
+  <path class="arrow" d="M499 132 V192" marker-end="url(#a40)"/>
+  <rect class="node" x="622" y="194" width="124" height="56" rx="6"/>
+  <text class="title" x="684" y="217" text-anchor="middle">The game</text>
+  <text class="small" x="684" y="237" text-anchor="middle">someone walks in it</text>
+  <path class="arrow" d="M684 132 V192" marker-end="url(#a40)"/>
+  <path class="arrow" d="M684 250 V292 H92 V134" marker-end="url(#a40)"/>
+  <path class="arrow" d="M404 222 H112 V134" marker-end="url(#a40)"/>
+  <text class="small" x="256" y="212" text-anchor="middle">correct the data</text>
+  <text class="small" x="360" y="284" text-anchor="middle">a person looks, and changes the data or the script</text>
+</svg>
+</div>
+<figcaption>The circle that every change goes around. Only the box at the left is edited by hand. (The gap in the message is an example.)</figcaption>
+</figure>
+<p>Three things follow from this, and they are the reason to accept the work of writing the script:</p>
+<ul>
+  <li><b>Repeating costs nothing.</b> The tenth version of the base is as cheap as the second.</li>
+  <li><b>One source can have several products.</b> The race track's file gives the road's model, its collider and the line along which the game measures the laps. They can't disagree.</li>
+  <li><b>The script can check.</b> It knows that a box is a table and another one a wall. A finished model is only triangles.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>The folder <code>Tools</code> holds the scripts, all in Python. Those that need geometry run inside Blender, a free modeling program that can be started without its window and told to run a script. Sounds and simple textures need only NumPy,
+a library for calculating with large arrays.</p>
+<div class="table"><table>
+  <tr><th>What</th><th>From</th><th>Script</th></tr>
+  <tr><td>The base: buildings, stairs, doors, lifts, lamps</td><td><code>Base.level.json</code></td><td><code>build_level.py</code>, 2,872 lines</td></tr>
+  <tr><td>The valley around it</td><td>the same file, and a seed</td><td><code>build_valley.py</code></td></tr>
+  <tr><td>The base by night</td><td>the day's scene and a list of differences</td><td><code>make_variant.py</code></td></tr>
+  <tr><td>Desks, bunks, lockers, sandbags</td><td>their names in the level's file</td><td><code>make_furniture.py</code></td></tr>
+  <tr><td>The race track</td><td>189 points of the circuit</td><td><code>build_track.py</code></td></tr>
+  <tr><td>How the soldiers hold their weapons</td><td>a library's clips, the guns' meshes</td><td><code>make_rifle_poses.py</code></td></tr>
+  <tr><td>Simpler soldiers for the distance</td><td>the full model</td><td><code>make_lods.py</code> (chapter 23)</td></tr>
+  <tr><td>Shots, steps, engines, music</td><td>formulas and a seed</td><td>seven <code>Generate...py</code> (chapter 34)</td></tr>
+  <tr><td>Smoke, skid marks, bullet holes</td><td>formulas and a seed</td><td><code>GenerateTireTextures.py</code> and others</td></tr>
+</table></div>
+
+<h3 id="level">A level as text</h3>
+<p>The base's file lists 10 buildings, 14 catwalks and 184 pieces of furniture and cover. An entry is short. This is a partition between two showers or toilets (shown as an example, in one line):</p>
+<pre>{ "Kind": "Fixture", "At": [47.05, 15.0], "Size": [1.5, 0.05], "Height": 2.0,
+  "Model": "Assets/Models/Furniture/Partition_1.5x0.05x2.glb" }</pre>
+<p>Look at the model's name: it contains the size. The furniture script reads the level's file, finds the names and makes each model in exactly the size asked for. If a table should be longer, one writes another name. There is no folder of tables in which the right one is missing.</p>
+<p>Such a level is made of boxes first, colored by their material, with a line every meter. This is called a <b>greybox</b>. One can walk, shoot and hide in it, and find out whether the place works, before anybody spends time on looks. Later the
+same file got a section "Dressing" with real materials, and boxes got models. The box stays as the collider (chapter 30), so the guards' paths and covers remain what they were.</p>
+
+<h3 id="scene">Writing into a scene that people also edit</h3>
+<p>A scene contains both: the walls from the script, and lamps, guards or a camera that someone placed in the editor. The script must replace its part and leave the rest alone. The solution is simple. The script's entities have IDs from
+60000 to 69999, and nobody else uses these:</p>
+<pre data-source="Tools/LevelBuilder/build_level.py">def is_level(b):
+    return b.startswith("  - ID: ") and LEVEL_IDS &lt;= int(b.split()[2]) &lt;= LEVEL_IDS_END</pre>
+<p>Everything else is written back byte by byte. If an old entity already says everything the new one would, it stays as it is. The effect: <b>a run without a change in the data changes nothing in the scene.</b> That matters more than it seems. Version control shows
+the lines that changed. If each run shuffled the file, a real mistake would hide among a thousand harmless differences.</p>
+<p>The base by night goes one step further. It is not a second level but a list of differences: these floodlights on, the player starts here, that guard stands there. After each build of the day, the night is made again. A door that moves by day has moved by night.</p>
+
+<h3 id="seed">The same seed, the same result</h3>
+<p>A smoke puff should look random. The script that makes it must not be. Random numbers in a computer are a calculation that begins with a number, the <b>seed</b>. The same seed gives the same "random" numbers again:</p>
+<pre data-source="Tools/Textures/GenerateTireTextures.py">for name, make, seed in (("TireSmoke.png", smoke, 11), ("SkidMark.png", skid, 12)):
+    path = os.path.join(folder, name)
+    write_png(path, make(np.random.default_rng(seed)))</pre>
+<p>If the puff is good, 11 is the number that keeps it good. One can then change a formula and see exactly this change, not also a new puff.</p>
+<p>Notice that each picture has a seed of its own. With one generator for both, the numbers would be handed out in order. A change in the smoke that takes one number more would shift everything after it, and the skid mark would
+change too. So every sound has its seed as well, and each piece of furniture uses its own name as one:</p>
+<pre data-source="Tools/Models/make_furniture.py">maker(b, L, D, H, lod, random.Random(name))</pre>
+<p>The valley shows the same thought later in a project's life. Its hills were finished when a new, ragged south edge was added, which needs random numbers too. Taking them from the same generator would have moved every hill. The edge got a second generator:</p>
+<pre data-source="Tools/LevelBuilder/build_valley.py"># Phase 6.6: the new shapes' own random numbers (the hills' stay as they were)
+rng66 = np.random.default_rng(int(v.get("Seed", 1)) + 66)</pre>
+
+<h3 id="noise">Smoke from arithmetic</h3>
+<p>How does one get from random numbers to a cloud? Pure random pixels are only snow. Put random values on a coarse grid and blend smoothly between them: that gives large soft patches. Add the same with a grid twice as fine and half as strong, and again, and again:</p>
+<pre data-source="Tools/Textures/GenerateTireTextures.py">for o in range(octaves):
+    total += amplitude * value_noise(size, base &lt;&lt; o, rng)
+    weight += amplitude
+    amplitude *= 0.5</pre>
+<p>Large shapes with small shapes on them is what clouds, hills and rock have in common. The sum is known as <b>fractal noise</b>. The smoke script uses it twice: once to push the edge of a circle in and out, and once for thicker and thinner places inside.</p>
+<p>A rifle shot is built the same way, from parts that one can name. Noise of 6 ms with only its high frequencies is the crack. Noise that gets darker as it fades is the blast. A sine wave that falls from 150 to 48 Hz is the
+thump one feels. A metal click follows after 12 ms, and two soft copies later are the echoes from walls. The script makes three variants with other seeds, so that automatic fire doesn't sound like a machine repeating one sound.</p>
+
+<h3 id="checks">Checks inside the builder</h3>
+<p>The most valuable part of the level script makes nothing. It <b>refuses</b>. A place between a staircase and a wall that is 60 cm wide looks open, but no player fits through. Such gaps creep into every level, and one finds them by getting stuck. The script knows all solid
+boxes, so it can compare them in pairs:</p>
+<pre data-source="Tools/LevelBuilder/build_level.py">gap = math.hypot(gx, gz)
+if not 0.02 &lt; gap &lt; walkable:
+    continue</pre>
+<p>Less than 2 cm counts as touching. More than <code>walkable</code>, 0.9 m in the base, is a way. Everything between is a mistake, unless a third box fills the gap. With several hundred boxes the pairs are many, so a grid of 2 m cells finds the neighbors first. Among others, this check found a slot
+beside a kitchen counter and slivers of wall beside a window. When the script finds one, it prints both boxes with their coordinates and ends without writing.</p>
+<p>More rules were added in the same way, usually after a mistake was found once: no window behind a cupboard, no lift in front of a door, every door can swing open, 2.1 m of headroom on each step, at least 1 m of landing at the end of the stairs. A person finds a
+mistake one time. The rule finds it in every later version.</p>
+
+<h3 id="cut">Meshes that cut into each other</h3>
+<p>For the soldiers the rule is that nothing may go through anything else: no fingers in the rifle, no pocket sunk into the leg. The pose script closes each finger until it touches the gun, and afterward tests the skin's points against the gun's mesh. But when is a point <i>inside</i>
+a mesh? There are two classic tests:</p>
+<ul>
+  <li>Look at the nearest triangle. If the point is behind it, it is inside.</li>
+  <li>Send a ray out in any direction and count the surfaces it crosses. An odd number means inside.</li>
+</ul>
+<p>Both assume a closed body. A gun from a library is made of parts that overlap, and not all of them are closed. Each test alone can be fooled, so the script demands both:</p>
+<pre data-source="Tools/CharacterPoses/make_rifle_poses.py">location, normal, _, _ = gun_tree.find_nearest(point)
+if (point - location).dot(normal) &gt;= 0.0:
+    return False
+crossings, start = 0, point</pre>
+<p>The script for the simplified soldiers goes on where this one stops. If a pocket has sunk into the body because both have fewer triangles now, it moves the points out, up to four times, and only then gives up with an error. The tolerance is chosen so that no one could see the rest: 1 cm for a level that is used from 15 m on, about one pixel.</p>
+
+<h3 id="person">What stays with a person</h3>
+<p>The script knows whether a guard fits through. It doesn't know whether the room is interesting. Here is what was decided by looking and listening:</p>
+<ul>
+  <li><b>What there is.</b> Where the buildings stand and why one would sneak through the tunnel is written by hand, as numbers in the file.</li>
+  <li><b>Whether it looks right.</b> A toilet with correct measurements looked too small in the game and is now made at 1.5 times its size. No check would have asked for that.</li>
+  <li><b>Which of several.</b> The tire squeal was made in several versions, and a person chose one by ear. The chosen seed is in the script.</li>
+  <li><b>What only the engine can make.</b> After doors or stairs have moved, someone has to bake the navigation mesh again (chapter 31) and walk through the level.</li>
+</ul>
+<p>To make looking quick, many of the scripts have an option <code>--preview</code>. It draws a picture of the result from the side and the front, without starting the game.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Edited the product</b>
+<p>Somebody moves a wall in the editor, because it is quicker. It works until the next run of the script, which knows nothing of it. Every script here says so in its first lines. The night's script does more: it lists the entities whose
+changes it has just overwritten.</p></div>
+<div class="box warn"><b>Two faces in one plane</b>
+<p>A blanket's end lay exactly in the plane of the mattress's end, and its sides were 5 mm away from the mattress. From some distance the depth buffer can't tell which is in front, and the surfaces flicker (z-fighting). A person at a modeling program would
+hardly hit a plane so exactly. A script does it easily, since both use the same number. The furniture's rule now: faces over one another are at least 1 cm apart.</p></div>
+<div class="box warn"><b>Relying on the seed for ever</b>
+<p>NumPy promises the same random numbers for the same seed only with the same build on the same machine. A later version may give others. A script with a seed is therefore not a replacement for its product. The finished textures and sounds are kept with the project, not only the scripts.</p></div>
+<div class="box warn"><b>A tolerance for the eye only</b>
+<p>The track's script leaves out points where the road is nearly flat, as long as nothing moves by more than 5 cm. Nobody sees 5 cm. But the pieces were <i>tilted</i> against each other by up to 2.8 degrees, and a fast car felt each fold as a bump. The script now also limits the angle, to 0.1 degrees along the
+road. When a product has two users, here the eye and the wheels, each needs a rule of its own.</p></div>
+<div class="box warn"><b>Writing a script for one thing</b>
+<p>The base's builder is longer than many a small game. It pays because the base has changed with almost every step of the game's plan. For a statue that is needed once, a modeling program or a library is quicker.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: what it is like to build a place by describing it.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>In the base's file, <code>CheckGaps</code> is 0.9. A table stands 1.0 m from the wall, and you add a chair 0.5 m deep between them, touching the table. What does the builder say? What would you change?</li>
+  <li>A script makes ten stones with one generator, in a loop. You want the third one to have one more bump. Which stones change? How would you write the script so that only the third does?</li>
+  <li>The noise function adds 5 layers, each half as strong as the one before. How much of the sum comes from the first layer? What would you see with only this one?</li>
+  <li>Why does the level builder give up at a narrow gap instead of making it wider by itself?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>It fails: between the chair and the wall 0.5 m are left. Push the table and the chair 0.4 m further from the wall, or put the table's side flush against it.</li>
+  <li>The third and all after it, because the additional random numbers shift the sequence. Give each stone its own generator, with a seed made from its name or number.</li>
+  <li>1 / (1 + 0.5 + 0.25 + 0.125 + 0.0625) = 0.52, about half. One would see only large soft patches, without the small detail.</li>
+  <li>There are several ways to correct it: move the table, move the wall, close the gap. Which is right depends on what the place is for, and the script doesn't know this.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://numpy.org/doc/stable/reference/random/compatibility.html">NumPy: Compatibility policy</a>: what is promised, and not promised, about random numbers from the same seed.</li>
+  <li><a href="https://docs.python.org/3/library/random.html">Python: random</a>: seeds, also from a text, and the notes on reproducibility.</li>
+  <li><a href="https://iquilezles.org/articles/fbm/">fBM</a> (Inigo Quilez): fractal noise explained, with what the factor between the layers means.</li>
+  <li><a href="https://www.w3.org/TR/audio-eq-cookbook/">Audio EQ Cookbook</a> (Robert Bristow-Johnson, as a W3C note): the formulas of the filters that shape the noise of the shots.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

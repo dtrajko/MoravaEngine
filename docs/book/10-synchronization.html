@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Synchronization: barriers, fences, frames in flight</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 10</div>
+<h1>Synchronization: barriers, fences, frames in flight</h1>
+<p class="lede">Many things happen at the same time. Who has to wait for whom, and how to say so without waiting too much.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>In a C++ function, line 2 runs after line 1 and sees what line 1 has written. We rely on it so much that we don't think about it. Once a
+GPU is involved, this is no longer true in three places:</p>
+<ul>
+  <li><b>Inside the GPU.</b> A compute shader fills a list of lights, and the next pass reads it. The GPU starts the commands in order,
+    but it doesn't wait for one to finish before it starts the next. The reader can overtake the writer.</li>
+  <li><b>Between the CPU and the GPU.</b> The CPU writes the new camera into a buffer. The GPU may still be drawing the last picture with the
+    old camera from the same buffer. Half of the picture is then seen from another place.</li>
+  <li><b>Between the GPU and the screen.</b> The GPU must not draw into an image that the screen is still showing, and the screen must not
+    show an image that is only half drawn.</li>
+</ul>
+<p>All three are <b>data races</b>: two sides use the same memory at the same time, at least one of them writes, and nobody has said who
+goes first. They have an unpleasant property. The result depends on timing, so the picture can be right a thousand times, and wrong
+on another computer.</p>
+<p>The safe answer is to let everybody wait for everybody. Then the processors stand idle most of the time (chapter 2). This
+chapter is about waiting exactly where it is needed.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>There is one tool for each of the three places.</p>
+
+<h3 id="barrier-idea">Inside the GPU: the barrier</h3>
+<p>A <b>barrier</b> is a command in the command list. It says: work of <i>this</i> kind before me has to be finished before work of
+<i>that</i> kind after me may start.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 270" role="img" aria-label="Without a barrier the scene pass's pixels start while the light grid is still written. With a barrier only the pixel work waits; the vertex work still overlaps">
+  <text class="title" x="10" y="18">Without a barrier</text>
+  <text class="small" x="10" y="48">compute</text>
+  <text class="small" x="10" y="78">vertices</text>
+  <text class="small" x="10" y="108">pixels</text>
+  <rect class="gpu" x="90" y="32" width="250" height="24" rx="4"/><text x="215" y="49" text-anchor="middle">light grid: writes the list</text>
+  <rect class="node" x="120" y="62" width="150" height="24" rx="4"/><text x="195" y="79" text-anchor="middle">scene</text>
+  <rect class="node" x="180" y="92" width="330" height="24" rx="4"/><text x="425" y="109" text-anchor="middle">scene: reads the list</text>
+  <path class="arrow" d="M340 60 V122" stroke-dasharray="4 4"/>
+  <text class="small" x="260" y="109" text-anchor="middle">too early</text>
+  <text class="title" x="10" y="156">With a barrier: compute writes before pixel reads</text>
+  <text class="small" x="10" y="186">compute</text>
+  <text class="small" x="10" y="216">vertices</text>
+  <text class="small" x="10" y="246">pixels</text>
+  <rect class="gpu" x="90" y="170" width="250" height="24" rx="4"/><text x="215" y="187" text-anchor="middle">light grid: writes the list</text>
+  <rect class="node" x="120" y="200" width="150" height="24" rx="4"/><text x="195" y="217" text-anchor="middle">scene</text>
+  <rect class="node" x="350" y="230" width="330" height="24" rx="4"/><text x="515" y="247" text-anchor="middle">scene: reads the list</text>
+  <path class="arrow" d="M340 194 V242 H342"/>
+  <path class="head" d="M350 242 l-9 -5 v10z"/>
+</svg>
+</div>
+<figcaption>Only the pixels need the list, so only they have to wait. The vertices may go on at the same time as the compute shader. (A drawing,
+not a measurement.)</figcaption>
+</figure>
+<p>A barrier does three jobs:</p>
+<ol>
+  <li><b>Order.</b> The stage that reads starts after the stage that writes is done.</li>
+  <li><b>Visibility.</b> A GPU has caches, small fast memories near its cores. A value that was just written may still be in one of them. The
+    barrier makes sure the reader gets the new value and not an old one.</li>
+  <li><b>Layout</b>, for textures only. A GPU can store an image in different ways inside: compressed while it is drawn into, for example,
+    and in another form when shaders read it. The barrier rearranges it.</li>
+</ol>
+<p>Nobody likes to think in caches and stages for every texture. So engines describe it more simply, with <b>resource states</b>: this
+texture is now a render target; from here on it is read by shaders. The barrier follows from the two states, the old one and the new
+one.</p>
+
+<h3 id="fence-idea">Between the CPU and the GPU: the fence</h3>
+<p>A <b>fence</b> is a signal the GPU gives when it has finished a piece of work. The CPU can look whether it is there, or sleep until it
+comes. The modern form is a counter that only goes up: "everything up to number 812 is done". Vulkan calls this a <i>timeline
+semaphore</i>. DirectX 12's fences work this way too.</p>
+
+<h3 id="semaphore-idea">Between queue and screen: the semaphore</h3>
+<p>A (binary) <b>semaphore</b> is a signal from one piece of the GPU's work to another. The CPU doesn't wait for it. It only says beforehand
+who gives the signal and who waits for it: "show the image when the drawing is finished".</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine: barriers</h2>
+
+<h3 id="states">The renderer names a state</h3>
+<p>When the G-buffer prepass has drawn its two images, the following passes want to read them. That is what the renderer says, and no
+more:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">commandList-&gt;SetTextureState(m_NormalRoughness.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+commandList-&gt;SetTextureState(m_Motion.Get(), RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+commandList-&gt;CommitBarriers();</pre>
+<p>It doesn't say what the images were before. The command list knows, because it keeps a note for each texture it has met: its state, per
+mip level and layer. <code>SetTextureState</code> compares, and collects a barrier if one is needed.
+<code>CommitBarriers</code> records all collected ones with one command. One barrier for two textures costs less than two barriers, since the
+GPU stops only once.</p>
+
+<h3 id="vulkan-barriers">What Vulkan makes of it</h3>
+<p>The Vulkan backend has a table that translates each state into Vulkan's three terms: which stages use the resource, how they access it,
+and which layout it has to have. Two of its lines:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">if (has(ResourceStates::FragmentShaderResource)) { result.Access |= VK_ACCESS_SHADER_READ_BIT; result.Stages |= VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT; }
+...
+if (has(ResourceStates::CopyDest | ResourceStates::ResolveDest)) { result.Access |= VK_ACCESS_TRANSFER_WRITE_BIT; result.Stages |= VK_PIPELINE_STAGE_TRANSFER_BIT; }</pre>
+<p>The old state gives the left half of the barrier, the new state the right half:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">barrier.srcAccessMask = before.Access;
+barrier.dstAccessMask = after.Access;
+barrier.oldLayout = before.Layout;
+barrier.newLayout = after.Layout;</pre>
+<p>For the G-buffer's images this reads: color writes, before shader reads; from the layout for drawing to the layout for reading.</p>
+<p>When is no barrier needed? If a texture was read and will be read again in the same state, nobody can disturb anybody. If it is
+<i>written</i> again, the state is the same too, but a barrier is needed all the same: the second writer has to come after the first.
+This is why the backend asks <code>IsWriteState</code> and not only "did the state change?".</p>
+
+<h3 id="automatic">Compute passes: the set knows it already</h3>
+<p>A compute pass's binding set (chapter 8) lists what the shader reads and what it writes. Saying the same again as states would only be a chance to
+make mistakes. So the renderer's lists do it by themselves when a compute pass sets its state:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">if (m_AutomaticBarriers)
+{
+	for (BindingSet* bindingSet : state.Bindings)
+	{
+		SetResourceStatesForBindingSet(bindingSet);
+	}</pre>
+<p>Draws can't have this. Barriers aren't allowed in the middle of our render passes, so everything a pass will read has to be put into its state before
+the pass begins.</p>
+
+<h3 id="between-lists">Between two lists</h3>
+<p>The notes belong to one command list and are thrown away when it is closed. How does the next list know a texture's state? By an agreement:
+a texture can be created with <code>KeepInitialState</code>. Then every list finds it in its initial state, and puts it back there
+at the end.</p>
+<p>For buffers with new contents, meshes for example, there is a simple and strong rule. Every command buffer begins with a barrier that lets everything
+submitted before finish its writes and lets nothing after it start earlier:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">barrier.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+vkCmdPipelineBarrier(m_CommandBuffer, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &amp;barrier, 0, nullptr, 0,
+	nullptr);</pre>
+<p>"All commands before all commands" is the most expensive barrier there is. Between passes it would be a waste. At the start of a list it
+can't be forgotten, and there are only a few lists per frame.</p>
+
+<h3 id="webgpu-barriers">What WebGPU makes of it</h3>
+<p>Nothing:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUCommandList.h">void CommitBarriers() override {}</pre>
+<p>WebGPU has no barriers in its interface. It sees which resources each pass uses, and puts the barriers in itself. For this to be possible it has a rule:
+within one render pass, or one dispatch, a texture or buffer may not be used in two ways that disturb each other. Drawing into a texture
+and sampling it in the same pass is an error. So the places for barriers are always between the passes, or between two dispatches.</p>
+<p>This is comfortable, but the bookkeeping is work for the CPU, and nobody gets it for free. Our interface keeps the states
+because Vulkan needs them. There is a trap in this: a forgotten state does no harm on WebGPU, so testing there won't find it.</p>
+</section>
+
+<section>
+<h2 id="frames">In our engine: two frames in flight</h2>
+<p>Chapter 2 showed why the CPU records the next frame while the GPU draws the last one. Here is the bill for it. Everything the CPU writes
+anew in each frame is now in danger: the camera, the lights, the bones of the animated characters. The GPU is still reading the last frame's
+version.</p>
+<p>The engine has two answers. Both are used.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 330" role="img" aria-label="While the GPU draws frame 1 the CPU records frame 2. The new camera is kept aside and copied into the camera buffer after frame 1 is done. The particles' buffers are two: the CPU writes one while the GPU reads the other">
+  <text x="10" y="39">CPU</text>
+  <rect class="node" x="130" y="20" width="220" height="30" rx="4"/><text x="240" y="39" text-anchor="middle">records frame 2</text>
+  <rect class="node" x="400" y="20" width="26" height="30" rx="4"/>
+  <rect class="node" x="440" y="20" width="220" height="30" rx="4"/><text x="550" y="39" text-anchor="middle">records frame 3</text>
+  <text class="small" x="375" y="39" text-anchor="middle">waits</text>
+  <text class="small" x="413" y="14" text-anchor="middle">copies, submits</text>
+  <text x="10" y="89">GPU</text>
+  <rect class="gpu" x="130" y="70" width="266" height="30" rx="4"/><text x="263" y="89" text-anchor="middle">draws frame 1</text>
+  <rect class="gpu" x="432" y="70" width="266" height="30" rx="4"/><text x="565" y="89" text-anchor="middle">draws frame 2</text>
+  <text class="title" x="10" y="132">1. Kept writes: one buffer</text>
+  <text class="small" x="10" y="163">kept copy</text>
+  <rect class="node" x="190" y="146" width="210" height="26" rx="4"/><text x="295" y="164" text-anchor="middle">frame 2's camera</text>
+  <text class="small" x="10" y="203">camera buffer</text>
+  <rect class="gpu" x="130" y="186" width="266" height="26" rx="4"/><text x="263" y="204" text-anchor="middle">frame 1's camera</text>
+  <rect class="gpu" x="426" y="186" width="272" height="26" rx="4"/><text x="562" y="204" text-anchor="middle">frame 2's camera</text>
+  <path class="arrow" d="M400 159 H413 V199 H418"/>
+  <path class="head" d="M426 199 l-9 -5 v10z"/>
+  <text class="title" x="10" y="244">2. A buffer per slot: two buffers</text>
+  <text class="small" x="10" y="275">slot 1</text>
+  <rect class="gpu" x="130" y="258" width="266" height="26" rx="4"/><text x="263" y="276" text-anchor="middle">frame 1's particles, read</text>
+  <rect class="node" x="440" y="258" width="258" height="26" rx="4"/><text x="569" y="276" text-anchor="middle">frame 3's particles, written</text>
+  <text class="small" x="10" y="313">slot 0</text>
+  <rect class="node" x="130" y="296" width="266" height="26" rx="4"/><text x="263" y="314" text-anchor="middle">frame 2's particles, written</text>
+  <rect class="gpu" x="432" y="296" width="266" height="26" rx="4"/><text x="565" y="314" text-anchor="middle">frame 2's particles, read</text>
+  <path class="arrow" d="M398 54 V326 M428 54 V326" stroke-dasharray="4 4"/>
+</svg>
+</div>
+<figcaption>Blue is what the CPU does or writes, green what the GPU does or reads. Between the dashed lines the GPU has finished frame 1 and hasn't
+got frame 2 yet. This is the moment for the copy. (A drawing, not to scale.)</figcaption>
+</figure>
+
+<h3 id="kept">Answer 1: keep the write until it is safe</h3>
+<p>The renderer calls <code>WriteBuffer</code> for the camera while the GPU still reads the old one. The Vulkan backend doesn't write into
+the buffer. It puts the bytes on a list of its own, with the address they have to go to:</p>
+<pre data-source="src/Platform/Vulkan/VulkanFrameSync.cpp">Write write;
+write.Memory = memory;
+write.Destination = destination;
+write.Bytes.assign((const uint8_t*)data, (const uint8_t*)data + size);
+std::lock_guard&lt;std::mutex&gt; lock(s_WritesMutex);
+s_Writes.push_back(std::move(write));</pre>
+<p>When the new frame is recorded and about to be submitted, the CPU waits until the GPU has finished the last one. Now nobody reads the
+buffer. The bytes are copied to their places, and the frame is submitted:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">if (acquire)
+{
+	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
+	::VulkanFrameSync::FlushWrites();
+}</pre>
+<p>(<code>CpuStats</code> only notes how long the wait took.) <code>acquire</code> is set only for the submission that draws into the window's image, so an upload in the middle of the frame doesn't
+wait here.</p>
+<p>Does the GPU see bytes that the CPU has just written into memory? Vulkan promises it: a submission makes everything the CPU wrote before it
+visible to the submitted commands. This is why such a buffer needs no barrier. The submission is its barrier.</p>
+
+<h3 id="slots">Answer 2: a buffer for each slot</h3>
+<p>The other way is to have the buffer twice. Frames take turns between two <b>slots</b>, 0 and 1:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.h">uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }</pre>
+<p>While the GPU draws frame 7 from slot 1, the CPU writes frame 8 into slot 0. Slot 0 was last used by frame 6. Is that one
+finished? Yes: frame 7 wasn't submitted before it was. So the CPU can write directly into the buffer's memory, without asking or waiting (this is the Vulkan backend).
+The particles do this with their emitters, for example:</p>
+<pre data-source="src/Renderer/Particles.cpp">Buffer&amp; buffer = s.Emitters[frameSlot % FramesInFlight];
+...
+memcpy(buffer.Mapped, s.FrameEmitters.data(), size);</pre>
+
+<h3 id="compare">Which one when</h3>
+<div class="table"><table>
+  <tr><th></th><th>Kept writes</th><th>A buffer per slot</th></tr>
+  <tr><th>GPU memory</th><td>once</td><td>twice</td></tr>
+  <tr><th>The CPU copies the data</th><td>twice: aside, then into the buffer</td><td>once</td></tr>
+  <tr><th>Binding sets that name the buffer</th><td>one</td><td>one per slot</td></tr>
+  <tr><th>When can the next frame be submitted?</th><td>only after the last one is finished</td><td>without waiting for the last one</td></tr>
+  <tr><th>Used for</th><td>camera, lights, bones, the last frame's transforms</td><td>particles, decals, trails, debug lines, render textures</td></tr>
+</table></div>
+<p>Kept writes made the change to two frames in flight small: no pass had to know about it, and no set was needed twice. On the racing
+track about 140 KB per frame go this way. The price is in the fourth row. The next frame can't lie ready in the queue while the GPU is still drawing. After
+each frame the GPU has nothing to do until the CPU has woken up, copied the bytes and submitted. The gap is short, but it is there.</p>
+<p>Why two frames and not three? A third would give the CPU more room, but only an uneven load would profit from it. And each waiting frame makes
+the picture on the screen older. Khronos' tutorial gives the same reason for the same number.</p>
+
+<h3 id="signals">The signals the engine really uses</h3>
+<p>There is no fence object in the RHI's Vulkan backend. Since December 2026 a single timeline semaphore has the job, one counter for everything that is
+submitted:</p>
+<div class="table"><table>
+  <tr><th>Signal</th><th>How many</th><th>Who gives it</th><th>Who waits</th></tr>
+  <tr><td>image acquired (binary semaphore)</td><td>one per slot: 2</td><td>the swapchain: the screen is done with the image</td><td>the frame's submission, before it draws into the image</td></tr>
+  <tr><td>render complete (binary semaphore)</td><td>one per swapchain image, usually 3</td><td>the end of the frame</td><td>presenting: the image goes to the screen</td></tr>
+  <tr><td>the timeline (a counter)</td><td>1</td><td>every submission, with its number</td><td>the CPU: before the next frame, and when it frees resources</td></tr>
+</table></div>
+<p>A semaphore's wait can be limited to certain stages. Here they are the two that can write into the window's image, drawing and copying:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const VkPipelineStageFlags acquireStages = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;</pre>
+<p>By this line alone, the compute shaders and vertices at the beginning of the frame could run before the screen has let go of the
+image. But waits are passed on. Our list begins with the barrier "all commands before all commands" from above, and by Vulkan's rules a barrier that
+includes a waiting stage makes everything behind it wait too. So in our engine the whole frame waits for the image. Such chains are easy to
+overlook, because the two lines stand in different files.</p>
+<p>Why is one row counted per slot and the other per image? The CPU can tell when a slot's frame is finished. But the render-complete semaphore is used by
+the presentation, and the timeline says nothing about when that is over. There is only one sure sign: when the same image is acquired
+again, its last presentation must be done. So the semaphore belongs to the image. Khronos has a page of its own about this mistake,
+because it is so easy to make.</p>
+
+<h3 id="webgpu-frames">On WebGPU</h3>
+<p>WebGPU has a queue that also takes writes: "put these bytes into that buffer". They are carried out in order with the submitted work. A
+write after frame 1 and before frame 2 is seen by frame 2 only. So this backend doesn't have to keep anything back. It only makes sure the
+CPU doesn't run too far ahead, once at the start of each frame:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">m_FrameDone[GetFrameIndex()] = m_Queue.OnSubmittedWorkDone(wgpu::CallbackMode::AllowProcessEvents, [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
+m_FrameNumber++;
+{
+	CpuStats::Timer timer(CpuStats::ParentDraw);
+	Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last</pre>
+<p>The first line asks for a signal when all work up to now is done, the last one waits (with a clock running, for the statistics) for the signal the same slot got two frames
+ago.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>Between passes</th><th>The CPU waits for the GPU</th></tr>
+  <tr><th>Vulkan</th><td>barriers: stages, accesses, layouts</td><td>fence, or timeline semaphore</td></tr>
+  <tr><th>WebGPU</th><td>nothing to do</td><td><code>onSubmittedWorkDone()</code>; in a browser as an answer that comes later, never by blocking</td></tr>
+  <tr><th>DirectX 12</th><td><code>ResourceBarrier</code> with the state before and after; the newer <i>enhanced barriers</i> name stages, accesses and layouts, much like Vulkan</td><td><code>ID3D12Fence</code>: a 64-bit counter</td></tr>
+  <tr><th>Metal</th><td>automatic for tracked resources (before Metal 4); else fences and events set by the app</td><td>a handler that is called when a command buffer is completed, or waiting for it</td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>The same word means different things. A <code>VkFence</code> and an <code>ID3D12Fence</code> tell the CPU about the GPU. A
+<code>MTLFence</code> puts the GPU's own passes in order, a job Vulkan gives to barriers.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Barriers everybody thought were there</b>
+<p>When the light grid and the particles moved to the RHI, the plan said: their binding sets ask for the right states, so no barrier has to be
+written by hand. That was true of the sets, but nobody had switched the automatic barriers on. The passes ran without any, and Vulkan's usual
+validation said nothing. Only the layer's separate synchronization checks found it (<code>--validation-sync</code> in our engine). They are slow, so they
+aren't always on, but the later steps of the move were all checked with them.</p></div>
+<div class="box warn"><b>A state nobody knows waits for nothing</b>
+<p><code>Unknown</code> means "the contents don't matter". It is right for a new texture. For the depth image of the last frame it would be
+wrong: that frame may still be reading it while the new frame clears it. So the prepass first tells the list what the last frame did
+with the image (<code>BeginTrackingTextureState</code>). The contents are thrown away, but the wait stays.</p></div>
+<div class="box warn"><b>A read that counted as a write</b>
+<p>The decals' pass tests against the depth but doesn't change it. Its description still said "store the depth at the end", and for Vulkan storing
+is writing. The passes after it read the depth without waiting for that write. Now the backend says "no store" for a read-only depth, where
+the GPU offers this.</p></div>
+<div class="box warn"><b>Writing past the safety net</b>
+<p>The buffers of the water's reflection were written straight into their mapped memory, although there was only one of each. The GPU could
+still be drawing the last frame with them. Two frames in flight make this an error in every place that has a pointer into the GPU's memory. The rule
+is simple: through <code>WriteBuffer</code>, or into the slot's own buffer.</p></div>
+<div class="box warn"><b>Too many barriers</b>
+<p>After the scene pass the depth image is both tested and read by shaders. For a time each pass that only read it asked for "read by shaders", and
+the next one asked for both again: a barrier each time, though nobody wrote anything. The backend now leaves a texture as it is when its state already
+includes the read, in the same layout.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the hardest synchronization error so far, and how it was found.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Pass A draws into a texture. Pass B and pass C both read it. How many barriers does the texture need, and where? What if C draws into
+    it instead?</li>
+  <li>Two frames in flight, slots 0 and 1. The GPU draws frame 12. Which slot does the CPU write now, and which frame used it before?</li>
+  <li>A program keeps two copies of its camera buffer, but lets the CPU run three frames ahead. What happens?</li>
+  <li>Run an engine scene with <code>--frame-stats 8</code> on Vulkan and find the line <code>Frames in flight</code> in the log. What do its
+    two last numbers mean?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>One, between A and B: from render target to shader resource. B and C may even overlap. If C draws into it, a second one is needed between
+    B and C: C must not overwrite what B still reads.</li>
+  <li>The CPU records frame 13, slot 1. Before that it was used by frame 11, which was finished before frame 12 was submitted.</li>
+  <li>Frames 1 and 3 use the same copy. While the CPU writes frame 3 into it, the GPU may still be drawing frame 1: the error is back. There must
+    be as many copies as frames in flight.</li>
+  <li>The time the CPU was blocked by unplanned waits for the GPU, all together, and the kept writes per frame in KB.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/synchronization.html">Vulkan Specification: Synchronization and Cache Control</a> (Khronos): barriers, layouts, fences, semaphores, and what a submission guarantees for the CPU's writes.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/pipeline_barriers/README.html">Vulkan Samples: Using pipeline barriers efficiently</a> (Khronos): why the stages in a barrier matter.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/extensions/timeline_semaphore/README.html">Vulkan Samples: Timeline semaphore</a> (Khronos): one counter instead of many signals.</li>
+  <li><a href="https://docs.vulkan.org/tutorial/latest/03_Drawing_a_triangle/03_Drawing/03_Frames_in_flight.html">Vulkan Tutorial: Frames in flight</a> (Khronos): two frames, and why not more.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/swapchain_semaphore_reuse.html">Vulkan Guide: Swapchain Semaphore Reuse</a> (Khronos): one semaphore per swapchain image.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12">Using Resource Barriers to Synchronize Resource States</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization">Multi-engine synchronization</a> (Microsoft): DirectX 12's barriers and fences.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/D3D12EnhancedBarriers.html">Enhanced Barriers</a> (Microsoft): the newer form, and what was wrong with the first.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/resource-synchronization">Resource synchronization</a> and <a href="https://developer.apple.com/documentation/metal/synchronizing-cpu-and-gpu-work">Synchronizing CPU and GPU work</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): usage scopes, the queue's writes, <code>onSubmittedWorkDone()</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

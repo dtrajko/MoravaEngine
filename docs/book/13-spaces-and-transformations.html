@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>13. Spaces and transformations: from model space to the screen</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 13</div>
+<h1>Spaces and transformations: from model space to the screen</h1>
+<p class="lede">One corner of a crate, followed with real numbers through every matrix until it is a pixel.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A crate is modeled once, around its own origin. The file says that one of its corners is at (-0.5, 0.5, -0.5). In the game the
+crate stands somewhere in a level, turned and enlarged. A camera looks at it from the side. The window is 1600 pixels wide and 900
+high. Which pixel does the corner land on?</p>
+<p>The numbers in the file can't answer that, because three things are missing from them: where the crate is, where the camera is, and
+what kind of lens the camera has. Each of the three changes for its own reason. A crate that falls over doesn't change the camera, and
+a camera that turns doesn't change the crate. So the engine doesn't store the corner's pixel. It stores each of the three as a
+<b>matrix</b>, and the GPU applies them to every corner of every mesh in every frame.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A <b>space</b> is a choice of origin, axes and unit. The same corner has different coordinates in different spaces, as the same house
+has a street address and a place on a map. A <b>transformation</b> takes the coordinates in one space and gives those in the next.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 300" role="img" aria-label="Six spaces in a row: model, world, view, clip, normalized device coordinates and pixels, with the transformation between each two">
+  <rect class="node" x="10" y="40" width="150" height="70" rx="6"/>
+  <text class="title" x="85" y="66" text-anchor="middle">Model space</text>
+  <text class="small" x="85" y="84" text-anchor="middle">around the mesh's origin</text>
+  <text class="small" x="85" y="100" text-anchor="middle">(-0.5, 0.5, -0.5)</text>
+  <rect class="node" x="315" y="40" width="150" height="70" rx="6"/>
+  <text class="title" x="390" y="66" text-anchor="middle">World space</text>
+  <text class="small" x="390" y="84" text-anchor="middle">the level, in meters</text>
+  <text class="small" x="390" y="100" text-anchor="middle">(3, 2, -2)</text>
+  <rect class="node" x="620" y="40" width="150" height="70" rx="6"/>
+  <text class="title" x="695" y="66" text-anchor="middle">View space</text>
+  <text class="small" x="695" y="84" text-anchor="middle">seen from the camera</text>
+  <text class="small" x="695" y="100" text-anchor="middle">(2, -1, -10)</text>
+  <rect class="node" x="620" y="190" width="150" height="70" rx="6"/>
+  <text class="title" x="695" y="216" text-anchor="middle">Clip space</text>
+  <text class="small" x="695" y="234" text-anchor="middle">four numbers</text>
+  <text class="small" x="695" y="250" text-anchor="middle">(2.72, -2.41, 9.98, 10)</text>
+  <rect class="gpu" x="315" y="190" width="150" height="70" rx="6"/>
+  <text class="title" x="390" y="216" text-anchor="middle">NDC</text>
+  <text class="small" x="390" y="234" text-anchor="middle">-1 to 1 across the image</text>
+  <text class="small" x="390" y="250" text-anchor="middle">(0.272, -0.241, 0.998)</text>
+  <rect class="gpu" x="10" y="190" width="150" height="70" rx="6"/>
+  <text class="title" x="85" y="216" text-anchor="middle">Pixels</text>
+  <text class="small" x="85" y="234" text-anchor="middle">from the top left corner</text>
+  <text class="small" x="85" y="250" text-anchor="middle">(1017.28, 558.64)</text>
+  <path class="arrow" d="M160 75 H307 M465 75 H612 M695 110 V182 M620 225 H473 M315 225 H168"/>
+  <path class="head" d="M315 75 l-9 -5 v10z M620 75 l-9 -5 v10z M695 190 l-5 -9 h10z M465 225 l9 -5 v10z M160 225 l9 -5 v10z"/>
+  <text class="small" x="237" y="67" text-anchor="middle">model matrix</text>
+  <text class="small" x="542" y="67" text-anchor="middle">view matrix</text>
+  <text class="small" x="685" y="153" text-anchor="end">projection matrix</text>
+  <text class="small" x="542" y="217" text-anchor="middle">divide by w</text>
+  <text class="small" x="241" y="217" text-anchor="middle">viewport</text>
+</svg>
+</div>
+<figcaption>The corner's way through this chapter. Blue: what our matrices do, in the vertex shader. Green: what the GPU does by itself
+afterwards.</figcaption>
+</figure>
+
+<h3 id="matrix">What a matrix does here</h3>
+<p>A 4 x 4 matrix is a table of 16 numbers. Multiplied by a point, each of its rows gives one number of the result: the row's four
+numbers times the point's four, added up. Three numbers would be enough to describe a point, but we write a fourth, <b>w</b>, and set it
+to 1. The reason is moving. A 3 x 3 matrix can turn and scale, but (0, 0, 0) always stays (0, 0, 0). With a fourth number that is always 1,
+the matrix's fourth column is simply added:</p>
+<pre>an example: scale by 2, then move by (4, 0, -3)
+
+| 2  0  0  4 |   | x |   | 2x + 4 |
+| 0  2  0  0 | * | y | = | 2y     |
+| 0  0  2 -3 |   | z |   | 2z - 3 |
+| 0  0  0  1 |   | 1 |   | 1      |</pre>
+<p>A direction, such as "north", gets w = 0. Then the fourth column adds nothing: a direction can be turned, but not moved.</p>
+<p>Two matrices can be multiplied into one that does the work of both. The one on the right acts first: <code>A * B * point</code> applies B, then
+A. The order matters. "Turn, then move" puts a crate where you want it, turned. "Move, then turn" swings it around the world's origin on
+a big circle.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>All of the way from the model to clip space is one line of the vertex shader, the small program that the GPU runs for every corner:</p>
+<pre data-source="Resources/Shaders/Include/MeshVertex_Static.glslh">gl_Position = viewProjection * meshTransform * vec4(a_Position, 1.0);</pre>
+<p>Read it from the right: the corner from the file with w = 1, the model matrix, then the view matrix and the projection matrix, which the CPU has
+already multiplied into one. We now do it step by step. The crate is a cube with a side of 1. Everything below was calculated with a
+small Python program that follows the engine's formulas.</p>
+
+<h3 id="model">Step 1: model space to world space</h3>
+<p>In our engine this step has two parts. A model file can hold many meshes (chapter 15), and each has a place inside the model. The whole
+model then has a place in the world, that of its <b>entity</b> (an object of the scene). For a static mesh the two are multiplied:</p>
+<pre data-source="src/Scene/SceneData.cpp">return (model-&gt;IsSkinned() &amp;&amp; mesh-&gt;IsRigged) ? transform * model-&gt;GetRootTransform() : transform * mesh-&gt;Transform;</pre>
+<p>The entity's own matrix can have parents. A lamp on a truck moves with the truck, so the engine walks up from the lamp and multiplies each
+parent's matrix from the left:</p>
+<pre data-source="src/Scene/Scene.cpp">for (entt::entity current = Handle(id); current != entt::null; current = Handle(m_Registry.get&lt;HierarchyComponent&gt;(current).Parent))
+{
+	world = m_Registry.get&lt;TransformComponent&gt;(current).GetMatrix() * world;</pre>
+<p>Our crate has no parent. Its mesh is raised by 0.5 inside the model, so that the model's origin is on the crate's bottom. Its entity is
+scaled by 2, turned by 90 degrees around the vertical axis (y) and moved to (4, 0, -3). Scaling comes first, then turning, then moving:</p>
+<pre>entity                 mesh                  model matrix
+|  0  0  2  4 |   | 1  0  0  0   |   |  0  0  2  4 |
+|  0  2  0  0 | * | 0  1  0  0.5 | = |  0  2  0  1 |
+| -2  0  0 -3 |   | 0  0  1  0   |   | -2  0  0 -3 |
+|  0  0  0  1 |   | 0  0  0  1   |   |  0  0  0  1 |
+
+x =  2 * (-0.5) + 4 =  3
+y =  2 *   0.5  + 1 =  2
+z = -2 * (-0.5) - 3 = -2</pre>
+<p>In the world, the corner is at <b>(3, 2, -2)</b>. Our crate is 2 m high, so a height of 2 is right for a corner on its top.</p>
+<p>This matrix is what the engine sends with every draw, as draw constants (chapter 6).</p>
+
+<h3 id="view">Step 2: world space to view space</h3>
+<p>In <b>view space</b> the camera is the origin. In our engine, x points to the camera's right, y up, and the camera looks along
+<b>negative</b> z. This matrix does the opposite of placing something: it moves the world so that the camera ends up at (0, 0, 0). The engine
+makes both camera matrices with GLM, a C++ math library:</p>
+<pre data-source="src/Camera/FlyCamera.cpp">void FlyCamera::UpdateProjection()
+{
+	m_AspectRatio = m_ViewportWidth / m_ViewportHeight;
+	m_ProjectionMatrix = glm::perspective(m_PerspectiveFOV, m_AspectRatio, m_PerspectiveNear, m_PerspectiveFar);
+}
+
+void FlyCamera::UpdateView()
+{
+	m_ViewMatrix = glm::lookAt(m_Position, m_Position + glm::normalize(m_Front), m_Up);
+}</pre>
+<p>Our camera is at (-4.6, 3, 4.8) and looks along (0.6, 0, -0.8): level, and turned about 37 degrees to the right of straight ahead (-z). Its
+right direction is then (0.8, 0, 0.6). The view matrix's rows are the right direction, the up direction and the backward direction. Its fourth
+column brings the camera to the origin:</p>
+<pre>|  0.8  0  0.6  0.8 |   |  3 |   |   2 |
+|  0    1  0   -3   | * |  2 | = |  -1 |
+| -0.6  0  0.8 -6.6 |   | -2 |   | -10 |
+|  0    0  0    1   |   |  1 |   |   1 |</pre>
+<p>These numbers can be read directly: the corner is 2 m to the right of where the camera looks, 1 m below it and 10 m in front of it.</p>
+
+<h3 id="projection">Step 3: view space to clip space</h3>
+<p>Now the lens. What is twice as far away must look half as large, so x and y have to be divided by the distance. A matrix can only multiply
+and add. The trick is to let the matrix <b>prepare</b> the division: it puts the distance into w, and the GPU divides by w afterwards.</p>
+<p>The editor's camera has a <b>field of view</b> of 45 degrees from the bottom of the image to its top, unless you change it. Its <b>near plane</b> is at 0.01 m and
+its <b>far plane</b> at 1000 m: what is nearer or farther isn't drawn. Half of 45 degrees has a tangent of 0.41421, and 1 / 0.41421 = 2.41421.
+The image is 1600 / 900 = 1.7778 times as wide as high, and 2.41421 / 1.7778 = 1.35800:</p>
+<pre>| 1.35800  0         0        0    |   |   2 |   |  2.7160 |
+| 0        2.41421   0        0    | * |  -1 | = | -2.4142 |
+| 0        0        -1.00002 -0.02 |   | -10 |   |  9.9802 |
+| 0        0        -1        0    |   |   1 |   | 10      |</pre>
+<p>The last row is the trick: w = -z = 10, the distance in front of the camera. The third row makes the <b>depth</b>, which the GPU needs to know what is in
+front of what. The result is in <b>clip space</b>. It has this name because the GPU cuts triangles here, before it divides. A corner behind the camera has a
+negative w, and dividing by that would put it back into the image, mirrored.</p>
+
+<h3 id="ndc">Step 4: the division</h3>
+<p>After the vertex shader the GPU divides x, y and z by w. The result is called <b>normalized device coordinates</b>, NDC: x and y go from -1
+to 1 across the image, whatever its size.</p>
+<pre>x =  2.7160 / 10 =  0.27160
+y = -2.4142 / 10 = -0.24142
+z =  9.9802 / 10 =  0.99802</pre>
+<p>In NDC, 0 is the middle of the image. The corner is 27% of the way from the middle to the right edge and 24% of the way from the middle to the bottom.</p>
+
+<h3 id="viewport">Step 5: the viewport</h3>
+<p>The <b>viewport</b> is the rectangle of the image that is drawn to, given to the GPU before the draws. It turns -1 to 1 into pixels. Pixels are counted from the top left
+corner, down and to the right:</p>
+<pre>column = (0.27160 + 1) / 2 * 1600 = 1017.28
+row    = (1 - (-0.24142)) / 2 * 900 = 558.64</pre>
+<p>The corner is in <b>pixel (1017, 558)</b>. The digits after the point say where inside that pixel. Chapter 14 starts from that pixel and goes back.</p>
+<p>The same way exists in C++ too. The editor uses it to draw lines and icons over the scene:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">glm::vec4 clip = viewProjection * glm::vec4(position, 1.0f);
+if (clip.w &lt;= 1e-4f)
+{
+	return false;
+}
+glm::vec2 ndc = glm::vec2(clip) / clip.w;
+pixel = ImVec2(s_ViewportImageMin.x + (ndc.x + 1.0f) * 0.5f * s_ViewportImageSize.x,
+	s_ViewportImageMin.y + (1.0f - ndc.y) * 0.5f * s_ViewportImageSize.y);</pre>
+<p>Here you can see what the GPU does for us in the shader's case: the test of w, the division, the viewport.</p>
+
+<h3 id="upside-down">The image is upside down</h3>
+<p>There is a complication in step 5. In Vulkan, y = -1 in NDC is the <b>top</b> of the image, and in OpenGL it is the bottom. Our projection matrix
+is made for OpenGL's direction. So on Vulkan the corner isn't drawn into row 558.64 of the texture, but into row 900 - 558.64 = 341.36. The whole scene is
+drawn upside down, and turned over again when it is shown. In the editor two texture coordinates do that. The top of the
+panel shows the texture's bottom:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">ImGui::Image(Renderer::GetViewportImage(), viewportSize, { 0, 1 }, { 1, 0 });</pre>
+<p>In a finished game there is no panel. There the last pass, which copies the image to the window, uses a <b>flipped viewport</b>: its top and bottom are
+exchanged.</p>
+<pre data-source="src/Renderer/Renderer.cpp">viewport.MinY = (float)height;
+viewport.MaxY = 0.0f;</pre>
+
+<h3 id="depth">What is in the depth</h3>
+<p>The corner is 10 m away on a scale up to 1000 m, but its depth is 0.998. The division by w bends the scale. For our camera:</p>
+<div class="table"><table>
+  <tr><th>Distance</th><td>0.02 m</td><td>0.1 m</td><td>1 m</td><td>10 m</td><td>100 m</td><td>1000 m</td></tr>
+  <tr><th>Depth</th><td>0.00001</td><td>0.80002</td><td>0.98002</td><td>0.99802</td><td>0.99982</td><td>1</td></tr>
+</table></div>
+<p>Four fifths of the scale are used up in the first 10 cm. Between 100 m and 1000 m only 0.00018 is left. This is why two surfaces close together can
+flicker in the distance, and why a near plane that is needlessly close costs precision everywhere. Many effects need the distance back from the depth. Two numbers
+of the projection matrix are enough, those of its third row:</p>
+<pre data-source="Resources/Shaders/DebugDraw.glsl">// A depth to the distance along the view direction (the projection's two depth terms)
+float ToDistance(float depth)
+{
+	return u_Push.Depth.y / (depth + u_Push.Depth.x);
+}</pre>
+<p>With ours: -0.02 / (0.99802 - 1.00002) = 10.</p>
+
+<h3 id="jitter">Moving the image by less than a pixel</h3>
+<p>Because matrices can be multiplied, a new idea often costs one more matrix and no change in the shaders. Temporal antialiasing (TAA) smooths
+edges by drawing every frame a little shifted and averaging the frames. The shift must be the same for near and far things, so it has to be
+added after the division. The engine adds it before, but times w, so that the division takes the w out again:</p>
+<pre data-source="src/Renderer/Renderer.cpp">jitterOffset[3][0] = jitter.x;
+jitterOffset[3][1] = jitter.y;
+// A translation in clip space times w: after the division by w, every point on the screen moved by the same offset
+const glm::mat4 drawnViewProjection = jitterOffset * viewProjection;</pre>
+<p>GLM, like GLSL, takes the column first: <code>[3][0]</code> is the fourth column's first number, the place where a matrix moves x.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Steps 1 and 2 are our own business: an API never hears about the world or the camera. The APIs only define what happens from clip space on, and there they
+differ in two points, the direction of y and the range of the depth.</p>
+<div class="table"><table>
+  <tr><th></th><th>y = 1 in NDC</th><th>Depth in NDC</th><th>Flipped viewport</th></tr>
+  <tr><th>Vulkan</th><td>bottom of the image</td><td>0 to 1</td><td>yes, a negative height</td></tr>
+  <tr><th>WebGPU</th><td>top</td><td>0 to 1</td><td>no</td></tr>
+  <tr><th>DirectX</th><td>top</td><td>0 to 1</td><td>not described in the pages below</td></tr>
+  <tr><th>OpenGL</th><td>top</td><td>-1 to 1</td><td>not needed</td></tr>
+</table></div>
+<p class="meta">Tested here: Vulkan and WebGPU. The DirectX row comes from Microsoft's documentation; the engine reaches Direct3D 12 only through WebGPU. Metal, from
+Apple's documentation: its viewport also starts at the top left, and its depth limits are 0 and 1 unless you change them. Not tested here with Metal directly.</p>
+<p>To draw the same upside-down image on WebGPU, the engine multiplies y by a constant that is fixed when the pipeline is made. The WebGPU backend makes a second pipeline
+with the other sign when a pass uses a flipped viewport.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>The projection of one API on another</b>
+<p>GLM's <code>glm::perspective</code> makes OpenGL's depth, from -1 to 1, unless told otherwise. Vulkan keeps only 0 to 1 and cuts the rest away. With the near plane n and the far
+plane f, nothing nearer than 2nf / (n + f) is drawn, about twice the near plane. For our camera that is 0.02 m instead of 0.01 m, and nobody
+notices. Then the shooter game got a map, drawn by a camera 150 m above the level whose near plane cut the roofs away. The map was empty. The views
+that draw into textures, as the map does, now use the right range:</p>
+<pre data-source="src/Renderer/TextureViews.cpp">const glm::mat4 projection = glm::perspectiveRH_ZO(glm::radians(camera.GetPerspectiveVerticalFOV()), (float)view.Width / (float)view.Height,
+	camera.GetPerspectiveNearClip(), camera.GetPerspectiveFarClip());</pre>
+<p><code>ZO</code> stands for "zero to one". The main view still has the old matrix, because several effects calculate with its depth (the guide in
+<code>docs/engine</code> says so).</p></div>
+<div class="box warn"><b>Normals aren't points</b>
+<p>A <b>normal</b> is the direction in which a surface faces (chapter 16). Take a slope of 45 degrees with the normal (0.71, 0.71, 0) and stretch it to twice its width. The slope
+becomes flatter, so its normal must turn upward, to (0.35, 0.71, 0) before it is made one unit long. Multiplying by the matrix gives (1.41, 0.71, 0): it turned the wrong way and is
+now 37 degrees off. The right matrix for normals is the inverse transpose. The editor's normal lines use it. The mesh shader uses the plain 3 x 3 matrix, which is
+right as long as x, y and z are scaled alike, as in our example.</p></div>
+<div class="box warn"><b>Almost the same position</b>
+<p>The engine draws the meshes twice: first for their depth (and a few other values), then for their colors, and the second time only where the depth is <b>equal</b>. If two shaders calculate the same formula, the
+compiler may still order the operations differently, and the last bit of the result differs. The surface would then get holes. Both shaders therefore include the same file, and
+it declares <code>invariant gl_Position</code>.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: which of these spaces was the hardest to picture at first?</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>The corner opposite to ours on the crate's top is (0.5, 0.5, 0.5) in the file. Where is it in the world, and in view space?</li>
+  <li>The camera moves straight back until our corner is 20 m in front of it. What are its NDC x and y now?</li>
+  <li>The window becomes 1200 x 900. Which numbers of the projection matrix change? Which column does the corner land in?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>World: (2 * 0.5 + 4, 2 * 0.5 + 1, -2 * 0.5 - 3) = (5, 2, -4). View: (0.8 * 5 + 0.6 * -4 + 0.8, 2 - 3, -0.6 * 5 + 0.8 * -4 - 6.6) = (2.4, -1, -12.8).</li>
+  <li>x and y in view space stay 2 and -1, only w doubles: (0.1358, -0.1207). Twice as far, half as far from the middle.</li>
+  <li>Only the first: 2.41421 / 1.3333 = 1.81066. Then x in NDC is 2 * 1.81066 / 10 = 0.36213, and the column is 1.36213 / 2 * 1200 = 817.28. From the
+    middle that is 217.28 pixels, exactly as before: the vertical field of view and the height stayed the same.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/vertexpostproc.html">Vulkan Specification: Fixed-Function Vertex Post-Processing</a> (Khronos): clipping, the division, the viewport and its negative height.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C), section 3.3, Coordinate Systems.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-rasterizer-stage-getting-started">Getting Started with the Rasterizer Stage</a> (Microsoft): the viewport's formulas in Direct3D 11.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_viewport">D3D12_VIEWPORT</a> (Microsoft).</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlrendercommandencoder/setviewport(_:)">setViewport(_:)</a> (Apple): Metal's viewport.</li>
+  <li><a href="https://github.com/g-truc/glm/blob/master/manual.md">GLM Manual</a>: section 2.17, the two depth ranges.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

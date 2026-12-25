@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9. Command lists, pipelines and submission</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 9</div>
+<h1>Command lists, pipelines and submission</h1>
+<p class="lede">How the CPU writes down a frame's work, and how that work gets to the GPU.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>The call <code>commandList-&gt;DrawIndexed(...)</code> looks like it draws something. It doesn't. When it returns, not one pixel has
+changed, and the GPU hasn't even heard of it.</p>
+<p>It has to be this way, for two reasons:</p>
+<ul>
+  <li><b>There are many draws.</b> The base in our shooter Outpost needed 1,782 of them per frame when we counted (December 2026), and every one also needs its
+    pipeline, its textures and its numbers. A trip to the GPU for each would cost more than the drawing.</li>
+  <li><b>The GPU is busy.</b> While the CPU describes this frame, the GPU still draws the one before (chapter 2). It can't take orders
+    one at a time as they come up.</li>
+</ul>
+<p>There is a third difficulty. A draw depends on many settings: which shaders run, which side of a triangle is visible, whether the
+depth is tested, how colors are mixed with what is already there. The GPU's driver has to turn all of this into machine code and
+register values for one particular GPU. If it does so at the moment of the first draw, the game stops for a moment, just when
+something new appears on the screen.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<h3 id="recording">Write first, run later</h3>
+<p>The CPU writes the commands one after the other into a <b>command list</b>. This is called <b>recording</b>. When the list is
+complete, the CPU closes it and hands it over in one go: it <b>submits</b> the list to a <b>queue</b>. The GPU takes its work from the
+queue and <b>executes</b> it.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="The CPU records commands into a command list. The closed list is submitted to a queue, and the GPU executes it later">
+  <rect class="node" x="10" y="40" width="110" height="180" rx="6"/>
+  <text class="title" x="65" y="125" text-anchor="middle">CPU</text>
+  <text class="small" x="65" y="145" text-anchor="middle">records</text>
+  <text class="title" x="320" y="26" text-anchor="middle">Command list</text>
+  <rect class="node" x="200" y="40" width="240" height="26" rx="4"/><text x="212" y="58">barriers</text>
+  <rect class="node" x="200" y="70" width="240" height="114" rx="4"/>
+  <text x="212" y="88">begin render pass</text>
+  <text x="230" y="108">pipeline, sets, buffers</text>
+  <text x="230" y="127">constants, draw</text>
+  <text x="230" y="146">constants, draw</text>
+  <text x="212" y="172">end render pass</text>
+  <rect class="node" x="200" y="188" width="240" height="32" rx="4"/><text x="212" y="209">compute pipeline, set, dispatch</text>
+  <rect class="gpu" x="630" y="40" width="120" height="180" rx="6"/>
+  <text class="title" x="690" y="125" text-anchor="middle">GPU</text>
+  <text class="small" x="690" y="145" text-anchor="middle">executes</text>
+  <rect class="gpu" x="515" y="100" width="60" height="60" rx="4"/>
+  <text x="545" y="135" text-anchor="middle">queue</text>
+  <path class="arrow" d="M120 130 H192 M440 130 H507 M575 130 H622"/>
+  <path class="head" d="M200 130 l-9 -5 v10z M515 130 l-9 -5 v10z M630 130 l-9 -5 v10z"/>
+  <text class="small" x="160" y="120" text-anchor="middle">write</text>
+  <text class="small" x="477" y="120" text-anchor="middle">submit</text>
+  <path class="arrow" d="M10 262 H742"/>
+  <path class="head" d="M750 262 l-9 -5 v10z"/>
+  <text class="small" x="10" y="282">time: the CPU is finished with the list before the GPU begins with it</text>
+</svg>
+</div>
+<figcaption>Many commands, one handover. The list in the middle is only data: a text the CPU writes and the GPU reads.</figcaption>
+</figure>
+<p>Think of a restaurant. The waiter doesn't run to the kitchen for every potato. The order is written down at the table, and the whole
+slip goes to the kitchen.</p>
+
+<h3 id="pipeline-idea">Decide early what can be decided early</h3>
+<p>The settings of a draw fall into two groups. Some are known while the game loads: "opaque meshes are drawn with these two shaders,
+with the depth test on and no blending". They are put into one object, a <b>pipeline</b>. The driver compiles it once, ahead of time.
+Others change with every draw or window size: which buffers, which textures, which constants, how large the picture is. They stay in the
+list.</p>
+<p>Switching from opaque walls to transparent glass is then a single command: "use that other pipeline now". Nothing has to be
+compiled in the middle of a frame.</p>
+<p>There are two kinds. A <b>graphics pipeline</b> takes triangles and fills pixels. A <b>compute pipeline</b> only runs a compute
+shader, a program that is started in groups and writes into buffers or textures (chapter 22). It has no triangles, so nearly all of
+the settings fall away.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="life">The life of a command list</h3>
+<p>The renderer has one list for the frame. It is opened when drawing starts, each pass writes into it in turn, and at the end it is
+closed and executed. All through the frame the same four steps apply: <code>Open</code>, record, <code>Close</code>,
+<code>ExecuteCommandList</code>.</p>
+<p>A small pass shows all kinds of commands without much around them. The light grid (chapter 6) is computed like this:</p>
+<pre data-source="src/Renderer/LightGrid.cpp">RHI::ComputeState state;
+state.Pipeline = m_Pipeline.Get();
+state.Bindings = { m_Set.Get() };
+commandList-&gt;SetComputeState(state);
+commandList-&gt;SetDrawConstants(push);
+commandList-&gt;Dispatch((CellCount + 63) / 64);</pre>
+<p>Which program, which resources (chapter 8), which numbers, go. <code>Dispatch</code> is a compute shader's "draw". The shader works on
+64 cells per group, and the grid has 10,752 cells, so 168 groups are started. The <code>+ 63</code> rounds up, for numbers that don't
+divide evenly.</p>
+<p>In the Vulkan backend this call comes down to one line:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdDispatch(GetCommandBuffer(), groupsX, groupsY, groupsZ);</pre>
+<p>All Vulkan functions that begin with <code>vkCmd</code> have a <i>command buffer</i> as their first parameter, Vulkan's word for a
+command list. They write into it and return. None of them tells you whether the command worked, because it hasn't run yet.</p>
+
+<h3 id="draws">Recording a draw</h3>
+<p>For a mesh the renderer fills in a <code>GraphicsState</code>: the pipeline, the binding sets, the vertex and index buffers, the size
+of the picture. It hands over the complete state for each draw. That is easy to get right, because no setting can be left over from the
+draw before. It would also be wasteful, since neighboring draws often share nearly everything. So the backend compares, and records only
+what is different:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">if (pipeline != m_GraphicsPipeline)
+{
+	Keep(pipeline);
+	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline-&gt;GetPipeline());
+	m_GraphicsPipeline = pipeline;
+	m_GraphicsBindings.clear(); // (another layout: bound again)
+	m_ViewportSet = false;      // (its scissor may differ)
+}</pre>
+<p>Recording is not free. Each draw costs the CPU a little: the comparison, the constants, the calls into the driver. This is why
+drawing a crate 100 times with one command (instancing, chapter 23) is faster than 100 commands, even though the GPU fills the same
+pixels.</p>
+
+<h3 id="alive">What is recorded must stay alive</h3>
+<p>The line <code>Keep(pipeline)</code> above deals with a consequence of "later". The list only holds a reference to the pipeline. If
+the game deletes the pipeline after recording and before the GPU gets there, the GPU works with something that is gone. The same is true
+for buffers, textures and sets. So the list keeps a reference to everything it mentions:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">void VulkanCommandList::Keep(Resource* resource)
+{
+	if (resource &amp;&amp; m_Kept.insert(resource).second)
+	{
+		m_Held.References.push_back(ResourceHandle(resource));
+	}
+}</pre>
+<p><code>m_Kept</code> is a set of what has been noted already, so a texture used by 500 draws is noted once. The references are given up
+when the GPU has executed the list. How the engine knows when that is, we will see below.</p>
+
+<h3 id="pipelines">A pipeline is described, then made</h3>
+<p>The G-buffer prepass draws every opaque mesh once to find out what each pixel shows: its direction, roughness, motion and
+distance (chapter 2). This is the part of its pipeline that isn't about shaders and bindings:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">desc.RenderState.RasterState.CullMode = RHI::RasterCullMode::None;
+desc.RenderState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::LessOrEqual;
+
+RHI::FramebufferInfo info;
+info.ColorFormats = { NormalRoughnessFormat, MotionFormat };
+info.DepthFormat = m_DepthFormat;
+RHI::GraphicsPipelineHandle pipeline = RHI::GetDevice()-&gt;CreateGraphicsPipeline(desc, info);</pre>
+<p>Draw both sides of each triangle. Keep a pixel if it is at least as near as what is there. The second part,
+<code>FramebufferInfo</code>, says what kind of images the pipeline will draw into. The images themselves aren't known yet, and they
+change with the window's size. Only their formats matter, because the machine code that writes a pixel is different for 8-bit colors and
+for 16-bit floats.</p>
+<p>A different setting means a different pipeline. The prepass alone has seven, all made when the renderer starts:</p>
+<pre data-source="src/Renderer/GBuffer.cpp">m_StaticPipeline = CreatePipeline("GBufferPrepass_Static", false);
+m_SkinnedPipeline = CreatePipeline("GBufferPrepass_Anim", true);
+m_StaticCutoutPipeline = CreatePipeline("GBufferPrepass_Cutout_Static", false);
+m_SkinnedCutoutPipeline = CreatePipeline("GBufferPrepass_Cutout_Anim", true);
+m_TerrainPipeline = CreatePipeline("GBufferPrepass_Terrain", false);</pre>
+<p>The other two are for instanced copies. Such combinations multiply fast: two kinds of meshes, with and without holes in the material,
+is already four. Whoever adds another yes-or-no option doubles the number. This is why some choices are left as an <code>if</code> in
+the shader instead.</p>
+<p>A few things can stay open even in a pipeline. Vulkan calls them <i>dynamic state</i>. In our backend the size of the picture is
+always one of them, otherwise every resize of the window would need all pipelines again:</p>
+<pre data-source="src/RHI/Vulkan/VulkanPipeline.cpp">std::vector&lt;VkDynamicState&gt; dynamicStates = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };</pre>
+<p>Not all pipelines can be made at the start. A full-screen pass such as bloom learns only when it is first drawn which format its target
+has. Then it looks through the pipelines it has made so far, and makes a new one if none fits:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">for (const auto&amp; [formats, pipeline] : m_Pipelines)
+{
+	if (formats.first == colorFormat &amp;&amp; formats.second == depthFormat)
+	{
+		return pipeline.Get();
+	}
+}</pre>
+<p>This is a compromise. The code is simple and nothing unused is compiled, but the first frame with such a pass takes longer.</p>
+
+<h3 id="cache">The pipeline cache: compile once per computer</h3>
+<p>Compiling is slow, and the result is the same at every start of the program: same shader, same GPU, same driver. So it is worth
+keeping on the disk.</p>
+<p>On Vulkan the engine leaves this to the GPU's driver, which has a cache of its own. On WebGPU it does the work itself. Dawn, the library behind our WebGPU
+backend, asks the engine two questions: "do you have something for this key?" and "please keep this for that key". The key contains
+everything the result depends on: the shader, the pipeline's state, the GPU, its driver and Dawn's version. After a driver update the
+keys are different, so an old result is never used by mistake. It just isn't found.</p>
+<p>The effect, measured with the editor and Outpost's base, from the start of the program until it closes after one second of frames
+(from the RHI plan, WebGPU on Direct3D 12):</p>
+<div class="table"><table>
+  <tr><th>Start</th><th>Time</th></tr>
+  <tr><td>with an empty cache</td><td>12.4 s</td></tr>
+  <tr><td>the second start</td><td>6.1 s</td></tr>
+  <tr><td>the third start</td><td>5.3 s</td></tr>
+</table></div>
+<p>Half of the first start was spent on compiling.</p>
+
+<h3 id="passes">Render passes: say what happens to the picture</h3>
+<p>Draws have to be inside a <b>render pass</b>: a stretch of the list that draws into the same images from beginning to end. The pass names
+its images, the <i>render targets</i>, and says two things about each:</p>
+<pre data-source="src/RHI/RHICommandList.h">struct ColorTarget
+{
+	FramebufferAttachment Attachment;
+	LoadOp Load = LoadOp::Clear;
+	StoreOp Store = StoreOp::Store;
+	Color ClearColor;</pre>
+<ul>
+  <li><b>Load</b>: what is in the image at the beginning? The old contents (<code>Load</code>), one color everywhere
+    (<code>Clear</code>), or anything, because all of it will be drawn over (<code>DontCare</code>).</li>
+  <li><b>Store</b>: is the result needed afterwards? Yes (<code>Store</code>), or no (<code>DontCare</code>), as with a depth image that
+    only served the pass itself.</li>
+</ul>
+<p>Why ask? Many GPUs, above all those in phones, cut the picture into small tiles and draw one tile after the other in a small, very fast
+memory on the chip. Loading means filling that memory from the slow main memory first, and storing means writing it back. Take a target of
+2560 × 1440 pixels with 8 bytes each. That is 29 MB. At 120 frames per second, one unneeded <code>Load</code> moves 3.5 GB per second for
+nothing. If the renderer says "clear", the GPU doesn't have to read anything.</p>
+<p>Inside a pass only drawing is allowed. Copies, uploads, compute work and barriers (chapter 10) come before or after it. This rule
+decides where code has to stand. The skybox, for example, needs the camera in a buffer of its own, and the obvious place to write it would
+be right before drawing the skybox. But that is in the middle of the scene pass. So the renderer writes it at the start of the frame,
+together with the other cameras.</p>
+<p>In Vulkan a render pass and the set of its images are objects of their own, <code>VkRenderPass</code> and
+<code>VkFramebuffer</code>. The renderer never sees them. The backend makes one when it meets a combination for the first time, and
+finds it again after that.</p>
+
+<h3 id="submission">Submission</h3>
+<p>Closing a list ends the recording. <code>ExecuteCommandList</code> passes it to the queue. In the Vulkan backend everything leads to one
+call:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const uint64_t number = ++m_LastSubmission;
+...
+submitInfo.commandBufferCount = (uint32_t)held.CommandBuffers.size();
+submitInfo.pCommandBuffers = held.CommandBuffers.data();
+...
+// No CPU waiting: the GPU runs it after the work submitted before it; what it used is freed once it is done
+const VkResult result = vkQueueSubmit(m_Queue, 1, &amp;submitInfo, VK_NULL_HANDLE);</pre>
+<p>Every submission gets a number: 1, 2, 3 and so on. When the GPU has finished one, it writes the number down where the CPU can see
+it (with a <i>timeline semaphore</i>, chapter 10). That answers the question from above. If the list with number 812 mentioned a texture,
+and the GPU reports 812 or more, the texture isn't needed for that list any more.</p>
+<p>The engine looks at this counter whenever it submits something, and once at the start of each frame. It doesn't stand and wait
+for it, with one exception: if more than 256 MB of upload memory is still in use, it waits for the oldest submission.</p>
+<p>The frame isn't the only list. When a level is loaded, meshes and textures have to be copied into the GPU's own memory. These uploads
+use a second list, which is opened, filled and executed on the spot, many times if need be. All of them go into the same queue. The GPU
+starts work in the order in which it was submitted, so an upload made while the frame is being recorded comes before that frame.
+Two pieces of work may still overlap on the GPU, and what one writes isn't automatically visible to the other. That is the subject of
+the next chapter.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>The modern APIs agree on this chapter more than on any other. That is why these parts could become our RHI's common interface (chapter 12).</p>
+<div class="table"><table>
+  <tr><th></th><th>The list</th><th>Handing it over</th><th>The pipeline</th><th>Kept between runs</th></tr>
+  <tr><th>Vulkan</th><td>command buffer</td><td><code>vkQueueSubmit</code></td><td><code>VkPipeline</code></td><td><code>VkPipelineCache</code> (we don't use it), the driver's own cache</td></tr>
+  <tr><th>WebGPU</th><td>command encoder, which becomes a command buffer</td><td><code>queue.submit</code></td><td>render pipeline, compute pipeline</td><td>up to the implementation; in Dawn, by callbacks</td></tr>
+  <tr><th>DirectX 12</th><td>command list</td><td><code>ExecuteCommandLists</code></td><td>pipeline state object (PSO)</td><td>not covered here</td></tr>
+  <tr><th>Metal</th><td>command buffer, filled by encoders</td><td><code>commit</code></td><td>render pipeline state</td><td><code>MTLBinaryArchive</code></td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal come from their documentation and are not tested here.</p>
+<p>Apple's documentation gives the same advice as this chapter: make pipelines at a time that isn't critical, such as the start of the app,
+because the driver may need time for each. WebGPU can also make a pipeline in the background
+(<code>createRenderPipelineAsync</code>) and tell the program when it is ready. Our engine doesn't use that. It waits.</p>
+<p>WebGPU is stricter about compute work. It has to be inside a <i>compute pass</i>, which Vulkan doesn't have. Our interface has no such thing either: the
+WebGPU backend begins a compute pass at the first <code>SetComputeState</code>, and ends it when something else is recorded.</p>
+<p>OpenGL, the oldest API this engine has used, has neither lists nor pipelines in this sense. Each setting is a call of its own and stays in force
+until someone changes it. The driver collects the calls behind the scenes, and has to find out at the draw which combination of settings
+it got.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Too many draws</b>
+<p>The terrain of our racing circuit was first cut into 1,024 squares of 64 meters and drawn with 1,404 draw calls. The GPU had no
+trouble with that. The CPU needed 24 ms per frame just to record them in a Debug build. Now the terrain has 64 squares of 256 meters
+(and fewer vertices where the ground is flat), which takes 275 draw calls. The editor in a Release build went from 110 to 213 fps.</p></div>
+<div class="box warn"><b>A copy in the middle of a render pass</b>
+<p>Vulkan forbids it, and without checks the result can be anything from a correct picture to a crash. Our backends refuse the command and
+write an error into the log with its name and the name of the list: <code>WriteBuffer inside a render pass</code>. A clear message at
+the wrong line is worth more than a strange picture an hour later.</p></div>
+<div class="box warn"><b>Looking for the error at the wrong time</b>
+<p>If the GPU fails, it fails while it executes, long after the line that recorded the command. The debugger shows the CPU somewhere in the
+next frame. Two things help. The validation layers check each command while it is recorded. And the engine gives its lists, passes and
+pipelines names, so that a message says "G-buffer prepass" and not only a number.</p></div>
+<div class="box warn"><b>Half a file in the cache</b>
+<p>The program can be closed while it is saving a compiled pipeline. The file would then have the right name and only half of its contents.
+So the engine writes it under a temporary name first and renames it when it is complete. Each file also has a checksum, a number computed
+from its contents. If that doesn't fit, the file counts as missing, and the pipeline is compiled again.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the way from OpenGL's immediate calls to recorded lists and pipelines.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A compute shader works on 64 particles per group. There are 1,000 particles. How many groups have to be dispatched, and how many
+    places in the last group have no particle?</li>
+  <li>A pass draws into an image of 1920 × 1080 pixels with 4 bytes each and covers every pixel. Its load is set to <code>Load</code>.
+    How much memory is read for nothing per second at 60 fps? What should the setting be?</li>
+  <li>Mesh shaders come in a static and a skinned form, with and without holes in the material. Someone wants to add "with and without
+    snow" as separate pipelines. How many are there then? What else could be done?</li>
+  <li>A programmer deletes a buffer right after <code>DrawIndexed</code>. In this engine nothing bad happens. Why?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>(1000 + 63) / 64 = 16 groups, with whole numbers. 16 × 64 = 1024, so 24 places are empty. The shader has to check for that.</li>
+  <li>1920 × 1080 × 4 = 8.3 MB per frame, about 500 MB per second. <code>DontCare</code>, or <code>Clear</code>: both avoid the
+    read.</li>
+  <li>2 × 2 × 2 = 8 instead of 4. The snow could be a number in the draw constants or the material, and an <code>if</code> in the
+    shader.</li>
+  <li>The command list keeps a reference to it until the GPU has executed the list. Only the programmer's own reference is gone.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/cmdbuffers.html">Vulkan Specification: Command Buffers</a> (Khronos): recording, submission, and the states a command buffer goes through.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/pipelines.html">Vulkan Specification: Pipelines</a> (Khronos): graphics and compute pipelines, dynamic state, the pipeline cache.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/pipeline_cache/README.html">Vulkan Samples: Pipeline cache</a> (Khronos): why pipelines made during the game cause long frames.</li>
+  <li><a href="https://docs.vulkan.org/samples/latest/samples/performance/render_passes/README.html">Vulkan Samples: Render passes</a> (Khronos): load and store operations, with the memory traffic measured, for mobile GPUs.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/executing-and-synchronizing-command-lists">Executing and Synchronizing Command Lists</a> (Microsoft): DirectX 12's queues.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/managing-graphics-pipeline-state-in-direct3d-12">Managing Graphics Pipeline State in Direct3D 12</a> (Microsoft): what is in a pipeline state object and what isn't.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtlcommandbuffer">MTLCommandBuffer</a>, <a href="https://developer.apple.com/documentation/metal/mtlrenderpipelinestate">MTLRenderPipelineState</a> and <a href="https://developer.apple.com/documentation/metal/mtlbinaryarchive">MTLBinaryArchive</a> (Apple): Metal.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): command encoders, passes, pipelines made in the background.</li>
+</ul>
+<p class="meta">Opened and checked on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>15. Meshes: vertices, indices, triangles, bounding boxes</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 15</div>
+<h1>Meshes: vertices, indices, triangles, bounding boxes</h1>
+<p class="lede">What a 3D model is made of, how it lies in memory, and how the editor lets you look at each part of it.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A GPU can't draw a crate or a character. It draws triangles, very many and very fast. So every shape has to become a list of triangles, and the list has to reach the GPU as
+plain bytes.</p>
+<p>The simplest list would write down three corners for each triangle. That wastes a lot. In a smooth surface made of a grid of triangles, six triangles meet in
+every corner, so the same corner would be stored six times. The GPU would also have to transform it (chapter 13) six times. And some questions, such as "is this object in view at all?", shouldn't need the triangles
+in the first place.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>A mesh is stored as two lists. The <b>vertex buffer</b> holds every corner once, with all that is known about it. A corner with its data is called a <b>vertex</b>. The <b>index buffer</b> holds
+the triangles, as numbers: "vertex 0, vertex 1, vertex 2". Many meshes can lie in the same two buffers, one behind the other. Each mesh then only needs to know where its part begins.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 300" role="img" aria-label="Two meshes in one vertex buffer and one index buffer; the second mesh begins at vertex 24 and index 36">
+  <text class="title" x="10" y="24">Index buffer</text>
+  <rect class="node" x="10" y="36" width="400" height="50" rx="4"/>
+  <text x="210" y="58" text-anchor="middle">0 1 2 &#160; 2 3 0 &#160; 4 5 6 &#160; ...</text>
+  <text class="small" x="210" y="76" text-anchor="middle">crate: 36 indices, 12 triangles</text>
+  <rect class="gpu" x="410" y="36" width="260" height="50" rx="4"/>
+  <text x="540" y="58" text-anchor="middle">0 1 2 &#160; 2 1 3 &#160; ...</text>
+  <text class="small" x="540" y="76" text-anchor="middle">handle: starts again at 0</text>
+  <text class="small" x="410" y="104" text-anchor="middle">BaseIndex 36</text>
+  <text class="title" x="10" y="184">Vertex buffer</text>
+  <rect class="node" x="10" y="196" width="400" height="50" rx="4"/>
+  <text x="210" y="218" text-anchor="middle">v0 &#160; v1 &#160; v2 &#160; v3 &#160; v4 &#160; ... &#160; v23</text>
+  <text class="small" x="210" y="236" text-anchor="middle">crate: 24 vertices of 56 bytes</text>
+  <rect class="gpu" x="410" y="196" width="260" height="50" rx="4"/>
+  <text x="540" y="218" text-anchor="middle">v24 &#160; v25 &#160; v26 &#160; v27 &#160; ...</text>
+  <text class="small" x="540" y="236" text-anchor="middle">handle</text>
+  <text class="small" x="410" y="264" text-anchor="middle">BaseVertex 24</text>
+  <path class="arrow" d="M145 86 V188 M480 86 V188"/>
+  <path class="head" d="M145 196 l-5 -9 h10z M480 196 l-5 -9 h10z"/>
+  <text class="small" x="155" y="145">index 2 + 0 = v2</text>
+  <text class="small" x="490" y="145">index 2 + 24 = v26</text>
+</svg>
+</div>
+<figcaption>A model of two meshes. The GPU adds the mesh's BaseVertex to every index, so each mesh can count its own vertices from 0.</figcaption>
+</figure>
+
+<h3 id="twenty-four">Why a cube has 24 vertices</h3>
+<p>A cube has 8 corners, but as a mesh it has 24 vertices. A vertex isn't only a position. It also has a <b>normal</b>, the direction in which the surface faces, because light depends on it. At a cube's corner
+three sides meet, and they face in three directions. One vertex can hold only one normal, so there are three vertices at the same position: 6 sides x 4 corners = 24. On a sphere the normal
+changes smoothly, and neighboring triangles can share a vertex. Texture coordinates (chapter 7) split vertices in the same way, wherever the texture is cut.</p>
+<div class="table"><table>
+  <tr><th></th><th>Triangles</th><th>Three corners each</th><th>With indices</th></tr>
+  <tr><td>Cube</td><td>12</td><td>36 x 56 = 2,016 bytes</td><td>24 x 56 + 36 x 4 = 1,488 bytes</td></tr>
+  <tr><td>Smooth grid of 100 x 100 squares</td><td>20,000</td><td>60,000 x 56 = 3.4 MB</td><td>10,201 x 56 + 60,000 x 4 = 0.8 MB</td></tr>
+</table></div>
+<p>A cube gains little. The smooth grid shrinks to a quarter, and the GPU can reuse a transformed vertex when its index comes again soon.</p>
+
+<h3 id="winding">Front and back</h3>
+<p>A triangle's three indices have an order. Seen from one side, the corners go around counterclockwise; from the other side, clockwise. By convention the side from which they go counterclockwise is the <b>front</b>. The order is
+called <b>winding</b>. The triangle's own normal follows from it: with the corners A, B and C, it is the cross product (B - A) x (C - A), a vector at right angles to both. For the top of our crate:</p>
+<pre>A = (-0.5, 0.5, -0.5)   B = (-0.5, 0.5, 0.5)   C = (0.5, 0.5, 0.5)
+
+B - A = (0, 0, 1)   C - A = (1, 0, 1)   cross product = (0, 1, 0): up</pre>
+<p>Exchange two of the corners and the result is (0, -1, 0): down. Many engines skip triangles seen from behind (<i>back-face culling</i>), because a closed object hides them anyway. Our mesh passes don't. They draw both sides, so an open or thin model has no holes.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="vertex">The vertex</h3>
+<pre data-source="src/Renderer/Resources/ModelVertices.h">struct Vertex
+{
+	glm::vec3 Position;
+	glm::vec3 Normal;
+	glm::vec3 Tangent;
+	glm::vec3 Binormal;
+	glm::vec2 Texcoord;</pre>
+<p>These are 14 floats, 56 bytes. The tangent and the binormal (also called the bitangent) lie in the surface and are needed for normal maps (chapter 16). A mesh that is moved by a skeleton uses a second struct with four bone numbers and four weights more: 88 bytes.</p>
+<p>The GPU only sees bytes, so the pipeline has to be told what lies where. The list has a name, a format and an offset for each part:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">{ "a_Position",    RHI::Format::RGB32_FLOAT,  0 },
+{ "a_Normal",      RHI::Format::RGB32_FLOAT,  12 },
+{ "a_Tangent",     RHI::Format::RGB32_FLOAT,  24 },
+{ "a_Binormal",    RHI::Format::RGB32_FLOAT,  36 },
+{ "a_TexCoord",    RHI::Format::RG32_FLOAT,   48 },</pre>
+<p>The step from one vertex to the next, 56 bytes, is called the <b>stride</b>.</p>
+
+<h3 id="import">From the file to the lists</h3>
+<p>The engine reads model files with Assimp, a library that knows many formats. It is asked to do some work while reading:</p>
+<pre data-source="src/Assets/ModelImport.cpp">aiProcess_CalcTangentSpace |        // Create binormals/tangents just in case
+aiProcess_Triangulate |             // Make sure we're triangles
+aiProcess_SortByPType |             // Split meshes by primitive type
+aiProcess_GenNormals |              // Make sure we have legit normals</pre>
+<p>Modeling programs like surfaces with four or more corners, so <code>Triangulate</code> cuts them. Then our code copies vertices and indices into the two lists of the whole model. For each mesh it notes where its part begins, and measures its box on the way:</p>
+<pre data-source="src/Assets/ModelImport.cpp">mesh.BoundsMin = glm::min(mesh.BoundsMin, vertex.Position);
+mesh.BoundsMax = glm::max(mesh.BoundsMax, vertex.Position);</pre>
+<p>One model file gives one model, and a model has one or more meshes. A mesh has exactly one material: a car with paint, glass and rubber is at least three meshes. The result can be stored in the engine's own file format, where the lists lie ready to be copied. A character of 76,000
+vertices is about 7 MB (measured, from the runtime guide). The arithmetic agrees: 76,000 x 88 bytes = 6.7 MB.</p>
+
+<h3 id="draw">Drawing a part of the buffers</h3>
+<p>A draw call names the part of the index buffer and the number to add to each index:</p>
+<pre data-source="src/Renderer/PassHelpers.cpp">args.VertexCount = indexCount;
+args.InstanceCount = instanceCount;
+args.StartIndexLocation = baseIndex;
+args.StartVertexLocation = baseVertex;
+args.StartInstanceLocation = firstInstance;
+commandList-&gt;DrawIndexed(args);</pre>
+<p>With both buffers bound once, all meshes of a model can be drawn one after the other. Between them only the material and the matrix change. Ten entities that use the same file also share these buffers: the file is read once, and each entity has its own small object with transforms and animation state.</p>
+
+<h3 id="cpu-copy">The CPU's copy</h3>
+<p>After the upload the GPU has the triangles, but the CPU needs them too, for picking (chapter 14) and for physics. The engine keeps a list per mesh in which every triangle has its three complete vertices: 3 x 56 = 168 bytes. Here the simple way without indices is good enough, except for a
+terrain. One of 1024 x 1024 m had 2.1 million triangles, and their list would have taken about 340 MB. Terrains therefore have no such list.</p>
+
+<h3 id="box">The bounding box</h3>
+<p>The box around a mesh is two points, the smallest and the largest x, y and z: 24 bytes instead of thousands of triangles.</p>
+<pre data-source="src/Core/Math/AABB.h">struct AABB
+{
+
+	glm::vec3 Min, Max;</pre>
+<p><b>AABB</b> stands for <i>axis-aligned bounding box</i>: its sides are parallel to the axes. That makes it easy to test, but "parallel to the axes" is true in one space only. Our boxes are measured in the mesh's own space and turn with it in the world. To test a
+box against what the camera sees, the engine calculates a new box along the world's axes. It moves the center with the matrix and works out how far the turned box reaches along each axis:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const glm::vec3 center = glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
+const glm::vec3 localHalf = (box.Max - box.Min) * 0.5f;
+const glm::vec3 half = glm::abs(glm::vec3(transform[0])) * localHalf.x + glm::abs(glm::vec3(transform[1])) * localHalf.y +
+	glm::abs(glm::vec3(transform[2])) * localHalf.z;</pre>
+<p>Our crate, 2 m wide, reaches 1 m to each side of its center. Turned by 45 degrees it reaches 1.41 m, so the new box is larger than the crate. That is allowed. The box answers "certainly not visible" or "perhaps visible", and a box that is too large only makes a few more meshes "perhaps".
+Chapter 23 uses this to skip whole meshes.</p>
+</section>
+
+<section>
+<h2 id="overlays">Seeing it: the editor's overlays</h2>
+<p>The Environment panel has a section <i>Selection and Overlays</i>. Wireframe, Bounding Boxes and Vertex Vectors each have three settings: off, for the selection, or for all models. They are drawn into an image of their own, with its own depth, which is laid over the finished picture. So the exposure and the bloom don't change their colors.</p>
+
+<h3 id="wireframe">Triangles: the wireframe</h3>
+<p>The wireframe shows the triangles' edges. The GPU can do this with the same buffers. One setting of the pipeline, the <b>fill mode</b>, says "draw only the edges". But edges alone would show the back of the model through its front, so the overlay first
+draws all models with a color whose alpha is 0. That changes nothing in the image but writes the depth. Then the edges are drawn and tested against it.</p>
+<p>Now an edge and the triangle it belongs to have the same depth, and rounding would decide which of them is in front. The edges are therefore pulled a little toward the camera, with one number in a matrix:</p>
+<pre data-source="src/Renderer/Renderer.cpp">// The edges and vector lines are pulled slightly towards the camera (clip z - bias * w), so they win the depth test
+// against their own faces
+glm::mat4 depthBias(1.0f);
+depthBias[3][2] = -2.0e-5f;</pre>
+<p>WebGPU has no such fill mode. There the engine makes a second index buffer, the first time a wireframe is shown. It holds lines instead of triangles, and every triangle gives three:</p>
+<pre data-source="src/Renderer/Resources/IndexBuffer.cpp">const uint32_t a = triangleIndices[i], b = triangleIndices[i + 1], c = triangleIndices[i + 2];
+edges.insert(edges.end(), { a, b, b, c, c, a });</pre>
+<p>The vertices and the shader stay the same. Three indices became six, so a mesh's part begins at twice its <code>BaseIndex</code>, while its <code>BaseVertex</code> doesn't change.</p>
+
+<h3 id="vectors">Vertices: their normals, tangents and bitangents</h3>
+<p>A vertex is a point and has no size, so the overlay shows it by what it carries: a short line along its normal (blue), its tangent (red) or its bitangent (green). At first a line is 2% of the model's size long. Lines are darker at the vertex and brighter at the tip, so you can see which way they point.</p>
+<p>No list of lines is made for this. The engine uses <b>instancing</b>, which draws the same small thing many times with other data. The small thing is a line of two points, and the "other data" is the mesh's own vertex buffer, read one vertex per line:</p>
+<pre data-source="src/Renderer/OverlayPass.cpp">// Two vertices per line, one instance per mesh vertex: the first instance picks the mesh's vertices in the buffer
+RHI::DrawArguments args;
+args.VertexCount = 2;
+args.InstanceCount = meshes[s]-&gt;VertexCount;
+args.StartInstanceLocation = meshes[s]-&gt;BaseVertex;
+m_CommandList-&gt;Draw(args);</pre>
+<p>The vertex shader leaves the line's first point at the vertex and moves the second along the vector:</p>
+<pre data-source="Resources/Shaders/EditorVectors.glsl">vec3 worldPosition = (model * vec4(a_Position, 1.0)).xyz;
+if (gl_VertexIndex == 1)
+{
+	worldPosition += direction * u_Model0.w;
+}</pre>
+<p>On a cube this makes the 24 vertices visible: three blue lines start at every corner. On a sphere with shared vertices there is one.</p>
+
+<h3 id="boxes">Bounding boxes</h3>
+<p>All boxes are drawn from one vertex buffer with the 12 edges of a cube that goes from 0 to 1. A matrix makes each box from it. It stretches the cube to the box's size, moves it to the box's smallest corner, and then places it like the mesh:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const AABB&amp; box = meshes[s]-&gt;BoundingBox;
+glm::mat4 mvp = viewProjection * SceneData::GetMeshTransform(model, meshes[s], transform) *
+	glm::translate(glm::mat4(1.0f), box.Min) * glm::scale(glm::mat4(1.0f), box.Max - box.Min);</pre>
+<p>So the box turns with its mesh, as it is stored. It isn't tested against the depth: you see it through walls. The selected mesh's box is orange, the others are blue.</p>
+<p>Another view, <i>Show Culled</i> in the Renderer Stats panel, uses the same cube. It draws the boxes of the meshes that were left out of the last frame in red. Together with <i>Freeze</i> you can fly out of the frozen view and look at what the camera didn't draw.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Vertex and index buffers are the same everywhere. The names of the two starting numbers differ, and the wireframe is missing in one API.</p>
+<div class="table"><table>
+  <tr><th></th><th>First index</th><th>Added to each index</th><th>Wireframe</th></tr>
+  <tr><th>Our RHI</th><td><code>StartIndexLocation</code></td><td><code>StartVertexLocation</code></td><td><code>RasterFillMode::Wireframe</code></td></tr>
+  <tr><th>Vulkan</th><td><code>firstIndex</code></td><td><code>vertexOffset</code></td><td>polygon mode "line", an optional feature</td></tr>
+  <tr><th>DirectX 12</th><td><code>StartIndexLocation</code></td><td><code>BaseVertexLocation</code></td><td><code>D3D12_FILL_MODE_WIREFRAME</code></td></tr>
+  <tr><th>Metal</th><td></td><td></td><td><code>MTLTriangleFillMode.lines</code></td></tr>
+  <tr><th>WebGPU</th><td><code>firstIndex</code></td><td><code>baseVertex</code></td><td>none: draw a list of lines</td></tr>
+</table></div>
+<p class="meta">Tested here: Vulkan and WebGPU. The rows of DirectX 12 and Metal come from their documentation.</p>
+<p>Lines can be made wider in the editor, up to what the GPU allows. On WebGPU they are always 1 pixel wide.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Vertices that could be shared, but aren't</b>
+<p>Assimp has a step that joins equal vertices, <code>aiProcess_JoinIdenticalVertices</code>. Its documentation calls the step compulsory for indexed meshes: without it, no vertex is used by more than one face. The engine's list of steps doesn't contain it at this commit. The
+picture is the same with or without it, so nothing tells you. To check a model, compare its numbers in the log: close to three vertices per triangle means that nothing is shared.</p></div>
+<div class="box warn"><b>An animated mesh leaves its box</b>
+<p>The box is measured in the rest pose, but the skeleton moves the vertices. A character that lies down after its death is no longer inside. Until December 7, 2026 the engine therefore never skipped animated models that were out of view. In the shooter's base every guard, 15 meshes and 24,000 triangles, was drawn into every shadow map of the sun and into the minimap, from anywhere on the map. Now they are tested
+with a looser box: 1 m larger on each side, and at least 2.5 m around the character's origin.</p></div>
+<div class="box warn"><b>The wrong winding</b>
+<p>A model that is mirrored, with a scale of -1 along one axis, has all its triangles turned: counterclockwise became clockwise. Physics cares about the side, so when the engine builds a collision mesh from a mirrored model, it exchanges two corners of every triangle.</p></div>
+<div class="box warn"><b>The struct and the list of offsets disagree</b>
+<p>Add a member to <code>Vertex</code> and forget the layout, and every vertex after the first is read from the wrong place. The model becomes a cloud of spikes. The overlay's own small vertex struct is guarded by a <code>static_assert</code> on its 56 bytes.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: a model that looked wrong, and the overlay that showed why.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>How many vertices and indices does a pyramid with a square base need, if every side is flat?</li>
+  <li>A mesh has BaseVertex 1000, BaseIndex 600 and 300 indices. Which part of the index buffer does the draw read? Which vertex is meant by the index 7? Where does the mesh's part begin in the buffer of edges?</li>
+  <li>Select a cube in the editor and set Vertex Vectors to Selected. How many lines do you see with only Normals on, and how many with all three?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>The base: 4 vertices, 2 triangles. Four sides: 3 vertices and 1 triangle each. Together 16 vertices and 6 x 3 = 18 indices.</li>
+  <li>The indices 600 to 899. The vertex 1007. At 1200, and it has 600 indices there.</li>
+  <li>24 and 72, if the cube is made of 24 vertices. A cube from a file that shares nothing has 36 vertices: 36 and 108 lines, some of them on top of each other.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdDrawIndexed.html">vkCmdDrawIndexed</a> (Khronos): <code>firstIndex</code> and <code>vertexOffset</code>.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/drawing.html">Vulkan Specification: Drawing Commands</a> (Khronos): triangle lists and line lists.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-drawindexedinstanced">DrawIndexedInstanced</a> and <a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_fill_mode">D3D12_FILL_MODE</a> (Microsoft).</li>
+  <li><a href="https://developer.apple.com/documentation/metal/mtltrianglefillmode">MTLTriangleFillMode</a> (Apple).</li>
+  <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/createRenderPipeline">GPUDevice: createRenderPipeline()</a> (MDN): what a WebGPU pipeline can draw: points, lines and triangles, without a fill mode.</li>
+  <li><a href="https://the-asset-importer-lib-documentation.readthedocs.io/en/latest/usage/postprocessing.html">The Post-Processing Steps</a> (Assimp), and the comments of its <a href="https://codebrowser.dev/qt5/qt3d/src/3rdparty/assimp/src/include/assimp/postprocess.h.html">postprocess.h</a> (the copy in Qt 5): what each step does, and what is missing without it.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

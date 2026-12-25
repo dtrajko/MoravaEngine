@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1. Two processors: the CPU, the GPU and their memory</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part I · Chapter 1</div>
+<h1>Two processors: the CPU, the GPU and their memory</h1>
+<p class="lede">A game runs on two computers in one box. Most of graphics programming is about the road between them.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code> and W3.1
+  (December 24, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>A picture on a 2560 × 1440 screen has 3,686,400 pixels. At 120 frames per second, a new picture is due every 8.3 milliseconds
+(ms, thousandths of a second). For each pixel somebody has to find out which object is visible there, look up what it is made
+of, and add up the light that reaches it.</p>
+<p>Try it with the processor your C++ code runs on, the <b>CPU</b> (<i>central processing unit</i>). Take one core at 5 GHz, that is,
+5 billion clock cycles per second. In 8.3 ms it has about 42 million cycles. Divided by the pixels, that leaves 11 cycles for
+each. One read from main memory alone can take hundreds. Sixteen cores give 180 cycles per pixel, and nothing is left for the
+game itself.</p>
+<p>So computers have a second processor for this work, the <b>GPU</b> (<i>graphics processing unit</i>). It solves the problem of the
+pixels and brings two new ones: it usually has its own memory, so data must travel to it, and it works on its own time, so the
+CPU can't simply call it like a function. This chapter is about those two facts. The rest of the book builds on them.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="The CPU with its main memory on the left, the GPU with its video memory on the right, joined by the PCI Express bus">
+  <rect class="node" x="10" y="20" width="250" height="110" rx="6"/>
+  <text class="title" x="135" y="48" text-anchor="middle">CPU</text>
+  <text class="small" x="135" y="70" text-anchor="middle">a few fast cores, large caches</text>
+  <text class="small" x="135" y="90" text-anchor="middle">runs the engine's C++ and C#</text>
+  <rect class="node" x="10" y="200" width="250" height="80" rx="6"/>
+  <text class="title" x="135" y="230" text-anchor="middle">Main memory (RAM)</text>
+  <text class="small" x="135" y="252" text-anchor="middle">C++ objects, files just read</text>
+  <rect class="gpu" x="500" y="20" width="250" height="110" rx="6"/>
+  <text class="title" x="625" y="48" text-anchor="middle">GPU</text>
+  <text class="small" x="625" y="70" text-anchor="middle">thousands of simple cores</text>
+  <text class="small" x="625" y="90" text-anchor="middle">runs shaders</text>
+  <rect class="gpu" x="500" y="200" width="250" height="80" rx="6"/>
+  <text class="title" x="625" y="230" text-anchor="middle">Video memory (VRAM)</text>
+  <text class="small" x="625" y="252" text-anchor="middle">textures, meshes, images: 8 GB</text>
+  <path class="arrow" d="M135 138 V192 M625 138 V192 M268 75 H492"/>
+  <path class="head" d="M135 130 l-5 9 h10z M135 200 l-5 -9 h10z M625 130 l-5 9 h10z M625 200 l-5 -9 h10z M260 75 l9 -5 v10z M500 75 l-9 -5 v10z"/>
+  <text class="title" x="380" y="62" text-anchor="middle">PCI Express</text>
+  <text class="small" x="380" y="95" text-anchor="middle">31.5 GB/s each way</text>
+  <text class="small" x="640" y="170">608 GB/s</text>
+</svg>
+</div>
+<figcaption>A desktop computer with a graphics card. The numbers are for a GeForce RTX 3070 Ti, the card most of this book's
+measurements were made on. The road between the processors is about 19 times narrower than the GPU's road to its own memory.</figcaption>
+</figure>
+
+<h3 id="latency-throughput">Latency and throughput</h3>
+<p>Two words describe how fast something is, and they don't mean the same. <b>Latency</b> is how long one thing takes.
+<b>Throughput</b> is how many things are finished per second. A sports car brings one person to the next town in 30 minutes. A
+bus needs 60 and brings 50 people. The car has half the latency, the bus 25 times the throughput.</p>
+<p>The CPU is the car. Much of its silicon goes into making <i>one</i> sequence of instructions (a <b>thread</b>) finish early: large
+caches (small, fast memories close to the core), and logic that guesses which way an <code>if</code> will go. NVIDIA's own guide
+puts it like this: a CPU runs a few tens of threads in parallel, a GPU thousands, and the GPU accepts slower single threads in
+return for a much greater total.</p>
+<p>The RTX 3070 Ti has 6,144 cores at up to 1.77 GHz. If each finished one multiply-and-add in every cycle, that would be 10.9
+trillion per second, or about 24,600 for every pixel of every frame of our 120. No real shader reaches that, but compare it
+with the 11 cycles above. That is why the pixels belong to the GPU.</p>
+
+<h3 id="waiting">How a GPU hides its waiting</h3>
+<p>Memory is slow for both. One published test from 2021 measured 63 nanoseconds (ns, billionths of a second) for a trip to main
+memory on a desktop CPU, and 226 ns for a trip to video memory on a graphics card. At 2 GHz a cycle is half a nanosecond, so the
+GPU's trip costs about 450 cycles.</p>
+<p>The CPU fights this with caches. The GPU does something simpler: it does other work in the meantime. NVIDIA's GPUs run threads
+in groups of 32, called <b>warps</b>. All 32 run the same instruction on different data. When a warp has to wait for memory, the
+hardware switches to another warp that is ready. Each trip is still slow, but the cores stay busy, as long as there are enough
+warps to switch to.</p>
+<p>From this follow the habits of all graphics code:</p>
+<ul>
+  <li><b>Give the GPU many items of the same work.</b> One big job of a million items suits it. A thousand small jobs of ten items
+    don't.</li>
+  <li><b>Keep the items independent.</b> If item 2 needs the result of item 1, they can't run at the same time.</li>
+  <li><b>Watch the branches.</b> If half of a warp takes the <code>if</code> and half the <code>else</code>, the hardware runs both,
+    one after the other, with half the group idle each time.</li>
+</ul>
+
+<h3 id="two-memories">Two memories and a bus</h3>
+<p>A graphics card has its own memory, the <b>video memory</b> or VRAM, soldered next to the GPU. The RTX 3070 Ti has 8 GB of it and
+can move 608 gigabytes per second (GB/s) to and from it. The card is plugged into the computer through <b>PCI Express</b>, or PCIe,
+the <b>bus</b> (a shared road for data) that connects devices to the CPU and the main memory.</p>
+<p>How wide is that road? In version 4.0 each lane moves 16 billion bits per second, of which 128 out of every 130 are data. A
+graphics card uses 16 lanes:</p>
+<pre>16 billion × 128/130 × 16 lanes / 8 bits per byte = 31.5 GB per second, in each direction</pre>
+<p>What does the difference mean for a frame? This engine draws its scene into an image with 8 bytes per pixel (chapter 7 explains
+the format). At 2560 × 1440 that is 29.5 megabytes (MB). Moving all of it once takes at best:</p>
+<div class="table"><table>
+  <tr><th>Road</th><th>Speed</th><th>29.5 MB take</th><th>Share of a 8.3 ms frame</th></tr>
+  <tr><td>GPU to its video memory</td><td>608 GB/s</td><td>0.05 ms</td><td>0.6%</td></tr>
+  <tr><td>Across PCI Express 4.0, 16 lanes</td><td>31.5 GB/s</td><td>0.94 ms</td><td>11%</td></tr>
+</table></div>
+<p>A frame reads and writes images of this size many times. In video memory that is affordable. Across the bus it isn't. Hence the
+most important rule of this chapter: <b>what the GPU uses often must live in video memory, and it should cross the bus once, when
+it is loaded, not in every frame.</b> What does cross every frame should be small: where things are, where the camera is.</p>
+<p>Not every computer has two memories. Laptops without a graphics card, phones and Apple's Macs with their own chips have one memory
+that both processors share (<b>unified memory</b>). There the copy can sometimes be left out. The next fact stays true everywhere.</p>
+
+<h3 id="later">The GPU works later</h3>
+<p>When C++ calls a function, the caller waits until it returns, and then the result is there. The GPU doesn't work like that. The
+CPU writes down a list of <b>commands</b>: use this material, draw these triangles, copy this buffer. Then it hands the whole list
+over (it <b>submits</b> it) and goes on. The GPU starts when it is done with what it got before.</p>
+<p>Think of a restaurant. The waiter writes the order down, puts it on the kitchen's rail, and goes to the next table. The dish isn't
+ready when the waiter lets go of the paper. Three things follow, and each has a chapter of its own later:</p>
+<ul>
+  <li><b>"Drawn" means "written down".</b> When a draw call returns, no pixel has changed yet.</li>
+  <li><b>What the list mentions must stay as it is</b> until the GPU has read it. Changing or deleting it right after the call
+    changes an order that is still on the rail (chapter 10).</li>
+  <li><b>An answer comes back late.</b> Asking "how many pixels were visible?" and waiting for the answer stops the CPU until the
+    GPU has caught up (chapter 11).</li>
+</ul>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="where">Where a buffer lives</h3>
+<p>A <b>buffer</b> is a piece of memory the GPU can use: a mesh's corners, a list of lights. Whoever creates one in this engine must say
+whether the CPU will touch it: never, to write, or to read. The Vulkan code turns the answer into a kind of memory:</p>
+<pre data-source="src/RHI/Vulkan/VulkanResources.cpp">case CpuAccess::None:
+	allocationInfo.usage = VMA_MEMORY_USAGE_GPU_ONLY;
+	break;
+case CpuAccess::Write:
+	// Host visible and coherent; the GPU's own memory if it has room, or it reads every draw's data over the PCIe bus
+	allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
+	allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	allocationInfo.preferredFlags = HasRoomInMappedGpuMemory(m_Desc.ByteSize) ? VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT : 0;
+	allocationInfo.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
+	break;
+case CpuAccess::Read:
+	allocationInfo.usage = VMA_MEMORY_USAGE_UNKNOWN;
+	allocationInfo.requiredFlags = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+	allocationInfo.preferredFlags = VK_MEMORY_PROPERTY_HOST_CACHED_BIT;</pre>
+<p>"Host" is Vulkan's word for the CPU's side. <code>GPU_ONLY</code> asks for the fast memory next to the GPU. The other two ask for
+memory that is <b>host visible</b>: the CPU can get a normal C++ pointer to it (it is <i>mapped</i>). Part of the GPU's own memory can be
+host visible too, and for writing the engine prefers that part while it has room (chapter 4). For reading, memory that the CPU's
+cache may hold is preferred, because reading without the cache is slow. The lists of lights that a shader makes (below) use the first
+kind. The camera of the frame uses the second. Results that come back from the GPU use the third.</p>
+
+<h3 id="crossing">How data crosses</h3>
+<p>If the CPU can't touch the fast memory, how do the pixels of a texture or the bytes of a buffer get there? In two steps: the CPU writes into a helper buffer that both
+sides can reach (a <b>staging buffer</b>), and the GPU copies from there into its own memory:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">std::memcpy(mapped, data, byteSize);
+PrepareBufferCopy(buffer, ResourceStates::CopyDest);
+VkBufferCopy region = {};
+region.dstOffset = destOffsetBytes;
+region.size = byteSize;
+vkCmdCopyBuffer(GetCommandBuffer(), staging, vulkanBuffer-&gt;GetHandle(), 1, &amp;region);</pre>
+<p>Look at the first and the last line. <code>memcpy</code> happens now, on the CPU. <code>vkCmdCopyBuffer</code> happens later: it only
+writes "copy this" into the command list. The staging buffer must therefore live on after this function has returned. The command
+list keeps it until the GPU is done. Chapter 4 follows this path in detail.</p>
+
+<h3 id="many-threads">Work cut for a GPU</h3>
+<p>Here is a job in the shape a GPU likes. The renderer divides the camera's view into 24 × 14 × 32 = 10,752 cells and finds out which
+lights reach into each cell, so that a pixel later only looks at the lights of its own cell (chapter 19). On the CPU this would be
+a loop over 10,752 cells. On the GPU there is no loop. The shader describes <i>one</i> cell, and the hardware starts it for all of
+them:</p>
+<pre data-source="Resources/Shaders/LightGrid.glsl">layout (local_size_x = 64, local_size_y = 1, local_size_z = 1) in;
+void main()
+{
+	int cell = int(gl_GlobalInvocationID.x);
+	if (cell &gt;= LightGridX * LightGridY * LightGridZ)
+	{
+		return;
+	}</pre>
+<p><code>gl_GlobalInvocationID</code> is the thread's own number, the only thing that differs between the threads at the start. No cell
+needs another cell's result. The threads come in groups of 64, so the CPU asks for 10,752 / 64 = 168 groups, with a single
+command:</p>
+<pre data-source="src/Renderer/LightGrid.cpp">commandList-&gt;Dispatch((CellCount + 63) / 64);</pre>
+<p>Shaders for vertices and pixels work the same way: you write the program for one, and the GPU runs it for thousands at a time.</p>
+
+<h3 id="submit">Handing the work over</h3>
+<p>At the end of a frame the engine submits its command list. The comment above the call says what matters:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">// No CPU waiting: the GPU runs it after the work submitted before it; what it used is freed once it is done
+const VkResult result = vkQueueSubmit(m_Queue, 1, &amp;submitInfo, VK_NULL_HANDLE);</pre>
+<p>Each submission gets a number: 1, 2, 3 and so on. The GPU reports the last number it has finished, and the CPU can look at that
+number at any time without waiting. This is how the engine knows when something may be deleted. A mesh that is no longer needed is
+first put on a list, and its memory is freed only once the submission that may have used it is complete:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">if (released.Submission &lt;= completed)
+{
+	freed.push_back(released.Object);
+}</pre>
+
+<h3 id="old-news">See it yourself: the numbers are old news</h3>
+<p>Press F3 in a game made with the engine, and an overlay shows how long the GPU took for each part of the frame. Those times are never
+from the current frame, which the GPU hasn't drawn yet. The GPU writes down the time at the start and the end of each part, and the
+engine picks the results up when they are ready. It keeps four sets of these measurements and uses them in turn:</p>
+<pre data-source="src/Renderer/Profiler.h">static constexpr uint32_t FrameSlots = 4;            // a slot's frame is done when the slot comes around (frames in flight: at most 2)</pre>
+<p>So the overlay shows a frame from four frames ago. At 120 frames per second that is 33 ms, too short for anyone to notice, and the
+CPU never had to wait.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>A <b>graphics API</b> (<i>application programming interface</i>) is the set of functions through which a program talks to the GPU. Chapter 3
+compares them. All the modern ones let you say where memory lives; the words differ:</p>
+<div class="table"><table>
+  <tr><th></th><th>Fast, for the GPU</th><th>The CPU writes, the GPU reads</th><th>The GPU writes, the CPU reads</th></tr>
+  <tr><th>Vulkan</th><td><code>DEVICE_LOCAL</code></td><td><code>HOST_VISIBLE</code></td><td><code>HOST_VISIBLE</code> with <code>HOST_CACHED</code></td></tr>
+  <tr><th>DirectX 12</th><td>default heap</td><td>upload heap</td><td>readback heap</td></tr>
+  <tr><th>Metal (Apple's chips)</th><td>private storage mode</td><td colspan="2">shared storage mode</td></tr>
+  <tr><th>WebGPU</th><td>a buffer without a map usage</td><td><code>MAP_WRITE</code> with <code>COPY_SRC</code></td><td><code>MAP_READ</code> with <code>COPY_DST</code></td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. The rows for DirectX 12 and Metal come from their documentation and
+are not tested here.</p>
+<p>Vulkan describes memory by properties, and one kind of memory can have several. On a computer with unified memory the same memory is
+both <code>DEVICE_LOCAL</code> and <code>HOST_VISIBLE</code>. A desktop graphics card can also let the CPU write directly into its video
+memory, through a window that is 256 MB large by default. A computer with <i>Resizable BAR</i> switched on opens more of it.</p>
+<p>WebGPU is stricter. A buffer the CPU can write to can only be the source of a copy, so the two steps from above are the only way to
+do it by hand. In return it works the same on a phone and on a desktop.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Making the wrong processor faster</b>
+<p>The racing game's distant trees were replaced by flat pictures of trees. The triangles in the frame went from 628,000 to 208,000, and
+the GPU's time from 2.99 to 2.87 ms. The frame rate stayed at 157 frames per second, because the CPU was the one that
+took longer. Find out which of the two processors holds the frame back before you optimize anything. (The numbers are
+from the engine guide, on foliage.)</p></div>
+<div class="box warn"><b>Leaving data on the wrong side of the bus</b>
+<p>For a long time this engine broke its own rule for meshes. Every vertex and index buffer was memory the CPU writes. That was simple: one
+<code>memcpy</code>, no staging. But on Vulkan this memory was the computer's RAM, so the GPU fetched the corners of the triangles across
+PCI Express in every pass of every frame. Nothing looked wrong and no error appeared. Now each mesh is copied once into the GPU's own
+memory, and the data written every frame goes there too, where there is room. In Outpost the GPU's time per frame fell from 6.9 to 2.8
+ms, and the frame rate rose from 134 to 179 frames per second, about as many as the screen could show. Chapter 4 tells how.</p>
+<p class="meta">Measured in the built player at Medium quality, 2560 × 1369, on an RTX 3070 Ti, no validation, no ray tracing; from the RHI plan (W3.1).</p></div>
+<div class="box warn"><b>Copying more often than needed</b>
+<p>On WebGPU, the data of a texture was copied three times: into the engine's upload memory, into the WebGPU library's, and then by the GPU
+into its own. Large uploads now go straight into memory the GPU can copy from. A 4096 × 4096 texture took 5.8 ms on Direct3D 12
+instead of 13.5.</p></div>
+<div class="box warn"><b>Filling the video memory</b>
+<p>A 2048 × 2048 texture with 4 bytes per pixel and its smaller versions takes 22.4 MB. Only 357 of them fit into 8 GB, and the images
+the renderer draws into need room too. Compressed in a format the GPU reads directly, the same texture takes 5.6 MB. Loading got faster as
+well: five such textures of one character took 45 ms instead of 1154 in a debug build, since the ready-made data is only read and
+copied (chapters 7 and 28).</p></div>
+<div class="box warn"><b>Waiting for the GPU by accident</b>
+<p>Some calls quietly wait until the GPU has finished everything, and the two processors then work one after the other instead of at the
+same time. This once cost the racing game nearly half of its frame rate. Chapter 2 tells that story.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first time the difference between the two processors became visible in this engine.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A character has 76,000 vertices (corners of triangles) of 56 bytes each. How long does it take to send them across PCI Express 4.0
+    with 16 lanes, at best? What if the game sent them again in every frame, at 120 frames per second?</li>
+  <li>The CPU could also move the character by sending a new 64-byte matrix each frame, and let the GPU move the vertices. How many
+    times less data is that?</li>
+  <li>Which of these suit a GPU, and why: (a) brightening every pixel of a photo, (b) reading a JSON file, (c) finding the next move of
+    one guard, (d) moving 100,000 snowflakes?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>76,000 × 56 = 4.26 MB, which takes 0.14 ms at 31.5 GB/s. In every frame that would be 511 MB per second. It is possible, but it
+    would use 1.6% of each frame's time on the bus for one character that didn't change.</li>
+  <li>4,256,000 / 64 = 66,500 times less. (An animated character needs one matrix per bone, still only some kilobytes: chapter 29.)</li>
+  <li>(a) and (d): many equal, independent items. (b) depends on what came before at every character, and (c) is one item with many
+    decisions: both are work for the CPU.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/introduction.html">CUDA Programming Guide: Introduction</a> (NVIDIA): what CPUs and GPUs are each designed for.</li>
+  <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/01-introduction/programming-model.html">CUDA Programming Guide: Programming Model</a> (NVIDIA): host and device memory, warps of 32 threads, divergence.</li>
+  <li><a href="https://developer.nvidia.com/content/life-triangle-nvidias-logical-pipeline">Life of a Triangle: NVIDIA's Logical Pipeline</a> (NVIDIA): how commands reach the GPU, and how it switches warps instead of waiting.</li>
+  <li><a href="https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3070-3070ti/">GeForce RTX 3070 Family</a> (NVIDIA): cores, clock, memory size.</li>
+  <li><a href="https://www.pugetsystems.com/parts/Video-Card/NVIDIA-GeForce-RTX-3070-Ti-8GB-Founders-Edition-14110">GeForce RTX 3070 Ti Founders Edition</a> (Puget Systems): the memory's 608 GB/s, which NVIDIA's page doesn't state.</li>
+  <li><a href="https://www.synopsys.com/articles/pci-design-challenges.html">PCI Express Controller Design Challenges at 16 GT/s</a> (Synopsys): PCI Express 4.0's rate per lane and its 128b/130b encoding.</li>
+  <li><a href="https://old.chipsandcheese.com/2021/04/16/measuring-gpu-memory-latency/">Measuring GPU Memory Latency</a> (Chips and Cheese, 2021): 63 ns on a Core i7-4770, 226 ns on a Radeon RX 6900 XT.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/memory.html">Vulkan Specification: Memory Allocation</a> (Khronos): the memory properties.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/memory_allocation.html">Vulkan Guide: Memory Allocation</a> (Khronos): discrete and unified memory, staging buffers.</li>
+  <li><a href="https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html">Vulkan Memory Allocator: Recommended Usage Patterns</a> (AMD): the library the engine allocates with; the 256 MB window.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ne-d3d12-d3d12_heap_type">D3D12_HEAP_TYPE</a> (Microsoft): DirectX 12's kinds of memory.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/choosing-a-resource-storage-mode-for-apple-gpus">Choosing a Resource Storage Mode for Apple GPUs</a> (Apple): Metal's kinds of memory.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): buffer usages and mapping.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026; the Vulkan Guide's page, NVIDIA's "Life of a Triangle" and Puget Systems' page on December 25, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

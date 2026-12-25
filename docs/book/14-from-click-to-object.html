@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14. From a mouse click to an object: the transformations in reverse</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part III · Chapter 14</div>
+<h1>From a mouse click to an object: the transformations in reverse</h1>
+<p class="lede">The way of chapter 13 backward: from a pixel to a ray, and along the ray to the crate.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>You click on a crate in the editor and expect it to be selected. The editor learns only that the mouse was clicked at column
+1017 and row 558 of the view. The image has a color in that pixel, but a color doesn't say which object it belongs to. The GPU has already forgotten which triangle it
+drew there.</p>
+<p>In chapter 13 the crate's corner went from the file through five steps to exactly this pixel. Can we take the steps back? Almost. Three numbers went in,
+and only two come out: a pixel has a column and a row, but no distance. All points that lie behind each other, seen from the camera, land on the same pixel.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>If a pixel doesn't stand for a point, it stands for all the points behind it, and these form a straight line that starts at the camera. Such a
+half line is a <b>ray</b>: an <b>origin</b> and a <b>direction</b>. Finding the object is then a question of geometry: which triangle does the ray hit first?</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 290" role="img" aria-label="A ray from the camera through a pixel of the image enters the crate's bounding box and hits one of its triangles">
+  <circle class="node" cx="50" cy="150" r="16"/>
+  <text class="title" x="50" y="192" text-anchor="middle">Camera</text>
+  <text class="small" x="50" y="209" text-anchor="middle">(-4.6, 3, 4.8)</text>
+  <rect class="node" x="190" y="60" width="12" height="190"/>
+  <text class="title" x="196" y="38" text-anchor="middle">The image</text>
+  <text class="small" x="212" y="122">pixel (1017, 558)</text>
+  <path class="arrow" d="M66 148 L540 123"/>
+  <path class="head" d="M546 123 l-10 -4 v10z"/>
+  <text class="small" x="370" y="165" text-anchor="middle">origin + direction * t</text>
+  <rect class="gpu" x="546" y="70" width="140" height="130"/>
+  <path class="arrow" d="M546 200 L686 70"/>
+  <text class="title" x="616" y="50" text-anchor="middle">The crate</text>
+  <text class="small" x="616" y="222" text-anchor="middle">1. does the ray meet its box?</text>
+  <text class="small" x="616" y="240" text-anchor="middle">2. which of its triangles does it hit?</text>
+  <text class="small" x="616" y="258" text-anchor="middle">the smallest t of all meshes wins</text>
+</svg>
+</div>
+<figcaption>Picking. The ray goes from the camera through the clicked pixel into the scene.</figcaption>
+</figure>
+<p>To take a matrix's step back we need its <b>inverse</b>, the matrix that undoes it. If a matrix moves by 4, its inverse moves by -4; if it scales by 2, the
+inverse scales by 0.5. For matrices multiplied together, one inverse undoes all of them at once. GLM calculates it with <code>glm::inverse</code>.</p>
+<p>The point on a ray after a distance <b>t</b> is <code>origin + direction * t</code>. When the direction is one unit long, t is in meters. One number then tells how far a hit is, and hits can be compared.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+<p>All of this happens on the CPU, in one function of the editor, <code>RaycastMesh</code>. We follow the click with the crate and the camera of chapter 13: the view is 1600 x 900 pixels, the
+camera is at (-4.6, 3, 4.8), and the crate is 2 m high, on the ground at (4, 0, -3).</p>
+
+<h3 id="ndc">Pixel to NDC</h3>
+<p>The view is a panel somewhere in the editor's window. Its place is subtracted first; then the viewport's step is taken back:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">static glm::vec2 GetViewportMouseNdc()
+{
+	ImVec2 mouse = ImGui::GetMousePos();
+	return glm::vec2((mouse.x - s_ViewportImageMin.x) / s_ViewportImageSize.x * 2.0f - 1.0f,
+		1.0f - (mouse.y - s_ViewportImageMin.y) / s_ViewportImageSize.y * 2.0f);
+}</pre>
+<pre>x = 1017 / 1600 * 2 - 1 =  0.27125      (the corner: 0.27160)
+y = 1 - 558 / 900 * 2   = -0.24000      (the corner: -0.24142)</pre>
+<p>The small differences are there because the mouse knows whole pixels only. The corner was at (1017.28, 558.64).</p>
+
+<h3 id="ray">NDC to a ray in the world</h3>
+<p>The origin is the camera's position. For the direction a second point on the line is enough, and we may choose its depth freely. The engine takes
+depth 1, the far plane:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">glm::mat4 view = camera.GetViewMatrix();
+glm::mat4 inverseViewProjection = glm::inverse(camera.GetProjectionMatrix() * view);
+
+origin = glm::vec3(glm::inverse(view)[3]); // camera position
+glm::vec4 farPoint = inverseViewProjection * glm::vec4(ndcX, ndcY, 1.0f, 1.0f);
+direction = glm::normalize(glm::vec3(farPoint) / farPoint.w - origin);</pre>
+<p>First we check it with the corner's exact NDC, (0.27160, -0.24142). The inverse matrix gives the four numbers (0.7554, -0.0970, -0.6752, 0.001). Chapter 13 divided by w
+on the way there. On the way back we divide by w again:</p>
+<pre>far point = (755.4, -97.0, -675.2)
+direction = (0.7417, -0.0976, -0.6636)
+
+after 10.247 m: (-4.6, 3, 4.8) + 10.247 * direction = (3, 2, -2)</pre>
+<p>This is the corner in world space, as in chapter 13. We had to bring the 10.247 with us: the pixel doesn't know it. It is a little more than the 10 m of view space, because
+those are measured straight ahead and not along the slanted ray.</p>
+<p>The real click, with whole pixels, gives the direction (0.7416, -0.0970, -0.6638), which passes just above the corner. What does this ray hit?</p>
+
+<h3 id="local">Into the mesh's own space</h3>
+<p>The crate's triangles are stored in model space, but the ray is in world space. We could transform all the triangles into the world. It is much cheaper to transform the ray into the
+model: one ray instead of thousands of corners.</p>
+<pre data-source="src/Editor/EditorViewport.cpp">// Ray in the mesh's local space; the direction is not renormalized, so t is the same distance
+// along the world ray for every mesh and the hits can be compared
+glm::mat4 toLocal = glm::inverse(modelTransform * meshes[s]-&gt;Transform);
+Ray ray = { glm::vec3(toLocal * glm::vec4(origin, 1.0f)), glm::mat3(toLocal) * direction };</pre>
+<p>The origin is a point and gets w = 1. The direction isn't, so only the 3 x 3 part of the matrix is used. For our crate:</p>
+<pre>origin    = (-3.9, 1, -4.3)
+direction = (0.3319, -0.0485, 0.3708)      its length: 0.5</pre>
+<p>The direction became half as long, because the crate is scaled by 2. It is tempting to make it one unit long again. The comment says why the
+engine doesn't: at t = 10.3 the world ray and the local ray are then at the same place, so t is still in world meters. Otherwise every mesh would measure in its own unit, and a crate
+scaled by 2 would seem twice as near as it is.</p>
+
+<h3 id="box">First the box</h3>
+<p>Every mesh has a <b>bounding box</b>, the smallest box around all its corners, with sides along the axes of model space (chapter 15). A ray that misses the box misses everything in it. This test costs a
+few multiplications, whatever the number of triangles. The box is seen as three pairs of parallel planes. For each pair the engine calculates where the ray enters
+the space between them and where it leaves it:</p>
+<pre data-source="src/Core/Math/Ray.h">float tmin = glm::max(glm::max(glm::min(t1, t2), glm::min(t3, t4)), glm::min(t5, t6));
+float tmax = glm::min(glm::min(glm::max(t1, t2), glm::max(t3, t4)), glm::max(t5, t6));</pre>
+<div class="table"><table>
+  <tr><th>Pair of planes</th><th>In at t</th><th>Out at t</th></tr>
+  <tr><td>x = -0.5 and 0.5</td><td>10.244</td><td>13.256</td></tr>
+  <tr><td>y = -0.5 and 0.5</td><td>10.307</td><td>30.920</td></tr>
+  <tr><td>z = -0.5 and 0.5</td><td>10.249</td><td>12.946</td></tr>
+  <tr><th>The box</th><td><b>10.307</b> (the last in)</td><td><b>12.946</b> (the first out)</td></tr>
+</table></div>
+<p>The ray is inside the box once it is inside all three pairs, and until it leaves the first one. If it leaves one pair before it has entered another, it misses the box. Here it is inside from 10.307 to 12.946:
+a hit.</p>
+
+<h3 id="triangles">Then the triangles</h3>
+<p>The box may be hit where the mesh isn't, for example between the legs of a table. So the triangles decide. A triangle's plane is hit at some t. Two more numbers, <b>u</b> and <b>v</b>,
+tell where: how far the point is from the corner A along the sides AB and AC. Inside the triangle, u and v are not negative and their sum is at most 1. The engine's function tests all of it at
+once:</p>
+<pre data-source="src/Core/Math/Ray.h">float scale = glm::length(Direction) * glm::length(N);
+return (det &gt; 0.0f &amp;&amp; det &gt;= 1e-6f * scale &amp;&amp; t &gt;= 0.0f &amp;&amp; u &gt;= 0.0f &amp;&amp; v &gt;= 0.0f &amp;&amp; (u + v) &lt;= 1.0f);</pre>
+<p><code>det</code> is positive only when the ray comes from the triangle's front. The crate has 12 triangles. The one on top with the corners (-0.5, 0.5, -0.5), (-0.5, 0.5, 0.5) and (0.5, 0.5, 0.5) answers:</p>
+<pre>t = 10.307   u = 0.0006   v = 0.0209
+
+hit in the model: (-0.479, 0.5, -0.479)
+hit in the world: (3.043, 2, -2.042)</pre>
+<p>That is on the crate's top, 6 cm from the corner. Two thirds of a pixel became 6 cm, because the camera looks at the top very flatly. At this distance a
+pixel is 9 mm high, and the ray sinks only 1 m in 10. The object is still the right one, and that is what the click asked for.</p>
+
+<h3 id="nearest">The nearest hit wins</h3>
+<p>The function does this for every mesh of every model and keeps the smallest t. A mesh whose box begins behind the best hit so far is skipped:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">if (!ray.IntersectsAABB(meshes[s]-&gt;BoundingBox, t) || t &lt; 0.0f || t &gt;= nearestT)
+{
+	continue;
+}</pre>
+<p>A terrain is an exception. It can have a million triangles, so its ray is tested against its heights instead. The water, light icons and camera icons
+aren't meshes, and each has its own test. An icon is asked before the meshes, because it is drawn over them.</p>
+
+<h3 id="ground">No object at all</h3>
+<p>A model dropped into the view needs a place, even where there is nothing to hit. The engine then uses the simplest target, the ground plane y = 0:</p>
+<pre data-source="src/Editor/EditorViewport.cpp">float t = -origin.y / direction.y;
+if (t &gt; 0.0f &amp;&amp; t &lt; maxDistance)
+{
+	return origin + direction * t;
+}</pre>
+<p>With our ray, t = -3 / -0.0970 = 30.92, and the model would stand at (18.33, 0, -15.73), as if the crate weren't there. When the ground is more than 100 m away, or the camera looks at the sky, the model lands 5 m in
+front of the camera.</p>
+</section>
+
+<section>
+<h2 id="gpu">The same on the GPU: ray tracing</h2>
+<p>Casting a ray and asking for the nearest triangle is also what ray tracing does (chapter 25). The engine's debug views of the ray traced scene do for every pixel what a click does for one. The shader's lines are nearly
+those of our C++ function:</p>
+<pre data-source="Resources/Shaders/RayTracingView.glsl">vec2 ndc = (vec2(pixel) + 0.5) / vec2(size) * 2.0 - 1.0;
+vec4 nearPoint = u_View.InverseViewProjection * vec4(ndc, 0.0, 1.0);
+vec4 farPoint = u_View.InverseViewProjection * vec4(ndc, 1.0, 1.0);
+vec3 origin = nearPoint.xyz / nearPoint.w;
+vec3 toFar = farPoint.xyz / farPoint.w - origin;</pre>
+<p>Two details differ. The 0.5 aims at the pixel's middle; a click aims at its top left corner. And y isn't turned over, because the shader writes into the
+upside-down image of chapter 13. After that there is no loop over meshes in our code, only a question to the GPU:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">rayQueryInitializeEXT(query, u_TLAS, gl_RayFlagsOpaqueEXT, mask, origin, tMin, direction, tMax);
+while (rayQueryProceedEXT(query))
+{
+}</pre>
+<div class="table"><table>
+  <tr><th></th><th>Picking on the CPU</th><th>Ray tracing on the GPU</th></tr>
+  <tr><th>Rays</th><td>one per click</td><td>one per pixel and more: 1,440,000 at 1600 x 900</td></tr>
+  <tr><th>Search</th><td>every mesh's box, then every triangle of the meshes whose box is hit</td><td>a tree of boxes, built before; most of the scene is never looked at</td></tr>
+  <tr><th>Ray into the model's space</th><td>our <code>glm::inverse</code></td><td>the GPU, for each instance</td></tr>
+  <tr><th>Triangles</th><td>the full model, animated ones in their rest pose</td><td>the level of detail that is drawn, animated ones as they are posed now</td></tr>
+  <tr><th>Sides</th><td>the front only</td><td>both</td></tr>
+  <tr><th>The answer</th><td>there at once, in C++</td><td>on the GPU; the CPU would have to read it back (chapter 11)</td></tr>
+  <tr><th>Needs</th><td>a copy of the triangles in the CPU's memory</td><td>a GPU with ray tracing, and the trees</td></tr>
+</table></div>
+<p>For one ray per click, a plain loop is the simpler tool, and it works on every GPU and every API. For a million rays per frame it would be hopeless.</p>
+<p>There is a third way, which our engine doesn't use. The scene is drawn once more into a texture that holds object numbers instead of colors, and the number under the mouse is read back. It finds
+exactly what is drawn, animation included, but it costs a drawing pass and a wait for the GPU.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<p>Picking on the CPU never calls the graphics API. The only thing to know about the API is its NDC (chapter 13), and our function needs little of that: a point at depth 1 is on the far plane whether the depth starts at -1 or at 0, and
+the row is counted from the top of the panel, however the image was drawn. The same code runs in the Vulkan and in the WebGPU editor.</p>
+<p>Ray queries in shaders exist in Vulkan and, under the name <code>RayQuery</code>, in DirectX 12 (from Microsoft's specification, not tested here). WebGPU has no ray tracing.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>A fixed limit for "nearly zero"</b>
+<p>When the ray is parallel to the triangle, <code>det</code> is 0 and the division by it fails, so tiny values must be refused. The function once refused everything below 0.000001. But <code>det</code> also shrinks with the triangle: with sides of 1 mm
+in a model that is made in meters it is at most 0.000001. Every triangle of models with small units was rejected, and the comment in <code>Ray.h</code> names one, Cerberus. The limit is now multiplied by the
+lengths that went into <code>det</code>.</p></div>
+<div class="box warn"><b>Drawn, but not clickable</b>
+<p>Our mesh passes draw both sides of a triangle. The picking counts only the front. If you look into an open model, you see the back of its far wall, but the click goes through it to whatever is behind.</p></div>
+<div class="box warn"><b>The camera inside the box</b>
+<p>Inside a room of 10 x 4 x 10 m that is one mesh, the ray entered the box before it started: t is negative, for example -6.3, and the way out is at +6.3. The lines above skip a mesh whose t is negative, so
+such a room can't be selected from inside at this commit. A box test for picking should treat a negative entry as "already inside".</p></div>
+<div class="box warn"><b>Animated models</b>
+<p>The CPU has the triangles as they are in the file, the <b>rest pose</b>, because the GPU moves the vertices with the skeleton. If a character raises an arm, a click on the arm can miss, and a click beside the body, where the
+arm is in the rest pose, can hit.</p></div>
+</section>
+
+<section>
+<div class="box author empty"><b>From the author</b>
+<p>A place kept for the author's own words: the first time a click on the screen found the right object.</p></div>
+
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>Click in the exact middle of the view. What are the NDC, and what is the ray's direction with our camera?</li>
+  <li>The mouse is two rows lower, at (1017, 560). The box test gives: x in at 10.245, y in at 10.121, z in at 10.250. Which pair of planes is entered last, and what does that say about
+    the side of the crate that is hit?</li>
+  <li>Why does the engine not simply read the depth of the clicked pixel, to get the missing third number?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>(0, 0), and the direction is the camera's own: (0.6, 0, -0.8).</li>
+  <li>The z pair, at t = 10.250, so the ray comes in through the plane z = -0.5 of the model. The crate is turned by 90 degrees, so that is the side at x = 3 in the world, just below the corner. Two pixels moved the hit from
+    the top to a side.</li>
+  <li>It could: depth and pixel together give the point in the world. But the depth is in the GPU's memory and has to be read back first, and a point still doesn't tell which object it belongs to.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://pbr-book.org/4ed/Shapes/Basic_Shape_Interface">Physically Based Rendering, 4th edition: Basic Shape Interface</a> (Pharr, Jakob, Humphreys): the box test with pairs of planes, and why a direction with a 0 in it does no harm.</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/raytraversal.html">Vulkan Specification: Ray Traversal</a> (Khronos): how the GPU brings a ray into an instance's space and finds the nearest hit.</li>
+  <li><a href="https://microsoft.github.io/DirectX-Specs/d3d/Raytracing.html">DirectX Raytracing Functional Spec</a> (Microsoft): <code>RayQuery</code>, usable in any shader stage.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8. Bindings: descriptor sets, root signatures, argument buffers, bindless</title>
+<link rel="stylesheet" href="book.css">
+</head>
+<body>
+<main>
+<div class="kicker">Part II · Chapter 8</div>
+<h1>Bindings: descriptor sets, root signatures, argument buffers, bindless</h1>
+<p class="lede">A shader says "the texture at place 0". How the GPU learns which texture that is, and how to tell it without repeating yourself for every mesh.</p>
+<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+  (December 25, 2026).</p>
+
+<section>
+<h2 id="problem">The problem</h2>
+<p>Chapters 6 and 7 left something out. The shader of our meshes declares a texture:</p>
+<pre data-source="Resources/Shaders/Include/MaterialMaps.glslh">layout (set = 1, binding = 0) uniform texture2D u_AlbedoTexture;</pre>
+<p>This is a place, not a texture. The same shader draws the brick wall and the wooden door, and for each of them another image has to be in that
+place. A C++ function would take a pointer as a parameter. A shader has no caller that could pass one, so the CPU connects places and
+resources beforehand. This is called <b>binding</b>.</p>
+<p>The simplest way is one call for each place, before each draw. OpenGL worked like that for a long time. Our mesh shader reads 18 textures, 4 samplers, 5 uniform buffers
+and 2 storage buffers for the frame, and 6 textures for the material: 35 places. A thousand meshes would make 35,000 calls a frame, and most of
+them would set what was already there. The shadow map doesn't change from one door to the next.</p>
+</section>
+
+<section>
+<h2 id="idea">The idea</h2>
+<p>Modern APIs bind in groups. Four terms are enough:</p>
+<ul>
+  <li>A <b>descriptor</b> is a small record that tells the GPU all it needs to know about one resource: where it is in memory, its size, its format. It is a pointer with a description.</li>
+  <li>A <b>binding layout</b> is a list of places and of what belongs there: "0 to 5: textures". It names no actual texture. It is like a struct's declaration.</li>
+  <li>A <b>binding set</b> is a filled-in layout: a descriptor for each place. It is like a variable of that struct. It is made once and can be used for many frames.</li>
+  <li>To <b>bind</b> then means to say: "set 1 is this one". One call, however many resources are in the set.</li>
+</ul>
+<p>The names above are the ones our engine uses. Vulkan says <i>descriptor set layout</i> and <i>descriptor set</i>.</p>
+<p>A shader can use several sets at once, and the trick is to sort the resources by <b>how often they change</b>:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 300" role="img" aria-label="Three draws: the frame set is bound once for all, the material set changes when the material changes, the draw constants change with each draw">
+  <text class="small" x="10" y="42">Set 0, the frame</text>
+  <text class="small" x="10" y="58">29 bindings</text>
+  <rect class="node" x="150" y="22" width="600" height="46" rx="6"/>
+  <text class="title" x="450" y="42" text-anchor="middle">camera, lights, shadow maps, environment, samplers</text>
+  <text class="small" x="450" y="59" text-anchor="middle">bound once</text>
+  <text class="small" x="10" y="112">Set 1, the material</text>
+  <text class="small" x="10" y="128">6 maps</text>
+  <rect class="node" x="150" y="92" width="395" height="46" rx="6"/>
+  <text class="title" x="347" y="112" text-anchor="middle">bricks</text>
+  <text class="small" x="347" y="129" text-anchor="middle">albedo, normal, metalness, roughness, emissive, occlusion</text>
+  <rect class="node" x="560" y="92" width="190" height="46" rx="6"/>
+  <text class="title" x="655" y="112" text-anchor="middle">wood</text>
+  <text class="small" x="655" y="129" text-anchor="middle">its own six maps</text>
+  <text class="small" x="10" y="182">Draw constants</text>
+  <text class="small" x="10" y="198">128 bytes (chapter 6)</text>
+  <rect class="node" x="150" y="162" width="190" height="46" rx="6"/><text x="245" y="190" text-anchor="middle">transform, values</text>
+  <rect class="node" x="355" y="162" width="190" height="46" rx="6"/><text x="450" y="190" text-anchor="middle">transform, values</text>
+  <rect class="node" x="560" y="162" width="190" height="46" rx="6"/><text x="655" y="190" text-anchor="middle">transform, values</text>
+  <path class="arrow" d="M245 208 V234 M450 208 V234 M655 208 V234"/>
+  <path class="head" d="M245 242 l-5 -9 h10z M450 242 l-5 -9 h10z M655 242 l-5 -9 h10z"/>
+  <rect class="gpu" x="150" y="242" width="190" height="46" rx="6"/><text class="title" x="245" y="270" text-anchor="middle">draw: left wall</text>
+  <rect class="gpu" x="355" y="242" width="190" height="46" rx="6"/><text class="title" x="450" y="270" text-anchor="middle">draw: right wall</text>
+  <rect class="gpu" x="560" y="242" width="190" height="46" rx="6"/><text class="title" x="655" y="270" text-anchor="middle">draw: door</text>
+</svg>
+</div>
+<figcaption>Each draw sees everything above it. The higher a row, the less often it changes.</figcaption>
+</figure>
+<p>Three draws with 35 resources each need three binds here: the frame, the bricks, the wood.</p>
+</section>
+
+<section>
+<h2 id="engine">In our engine</h2>
+
+<h3 id="layouts">The layouts: agreed in advance</h3>
+<p>All mesh shaders share the same few layouts. This makes the material's, once, when the renderer starts:</p>
+<pre data-source="src/Renderer/Bindings.cpp">RHI::BindingLayoutDesc material;
+material.Visibility = RHI::ShaderType::All;
+material.RegisterSpace = MaterialSetIndex;
+for (uint32_t map = 0; map &lt; MaterialMapCount; map++)
+{
+	material.Bindings.push_back(RHI::BindingLayoutItem::Make(RHI::ResourceType::Texture, map));
+}
+s_MaterialLayout = device-&gt;CreateBindingLayout(material);</pre>
+<p><code>RegisterSpace</code> is the number after <code>set =</code> in the shader, here 1. <code>Visibility</code> says which stages (vertex, fragment, compute) may read the set. The
+mesh shaders use these:</p>
+<div class="table"><table>
+  <tr><th>Set</th><th>Holds</th><th>Made again when</th></tr>
+  <tr><td>0, the frame</td><td>29 bindings: camera, lights, shadow maps, environment, the material buffer, the shared samplers</td><td>one of its resources is replaced</td></tr>
+  <tr><td>1, the material</td><td>6 maps</td><td>a map is changed in the editor</td></tr>
+  <tr><td>2, the object</td><td>the bone matrices of a skinned model (chapter 29)</td><td>made once per model</td></tr>
+  <tr><td>3, the draw</td><td>no resources, only the draw constants</td><td></td></tr>
+</table></div>
+<p>Four is also the limit: the interface has a constant <code>MaxBindingLayouts = 4</code>, because Vulkan and WebGPU don't guarantee more.</p>
+
+<h3 id="reflection">The shader is the check</h3>
+<p>The layout is written twice, once in C++ and once in GLSL. Chapter 6 showed how such pairs drift apart without an error. Here the engine can compare them. A
+compiled shader still contains the list of its bindings, and a library (SPIRV-Cross) reads it: <b>reflection</b>. If a set in the shader has exactly the bindings of a declared
+layout, the shader gets that layout, and every set made from it fits. If not, no declared layout is used. The result is written to the log. The line
+from chapter 6 comes from here:</p>
+<pre data-source="src/Platform/RHI/RHIShader.cpp">MORAVA_CORE_INFO("Descriptor set layout {0} of {1}: {2}", set, m_Name, Describe(bindings));</pre>
+
+<h3 id="material-set">A material's set</h3>
+<p>The set is made when the material is first drawn. A material without a normal map still needs a texture in that place, so a white one stands in:</p>
+<pre data-source="src/Renderer/MaterialLibrary.cpp">const Ref&lt;Texture2D&gt;&amp; texture = m_Maps[slot] ? m_Maps[slot] : white;
+maps[slot] = texture ? texture-&gt;GetRHITexture() : nullptr;</pre>
+<p>The shader never uses that white texel as a normal: the material's values say which maps are on. The stand-in is there because every place has to hold something valid.</p>
+<p>A set is never changed after it is made. When you pick another map in the editor, the material only forgets its set:</p>
+<pre data-source="src/Renderer/MaterialLibrary.cpp">m_Maps[slot] = texture;
+m_BindingSet = nullptr; // made again with the new map (the old set: freed after the frames in flight)</pre>
+<p>This sounds wasteful, but it avoids a hard problem. The GPU may still be drawing the last frame with the old set. A new set can be written at once, because nobody uses it yet. The old one
+lives on until the last frame that uses it is done.</p>
+
+<h3 id="frame-set">The frame's set</h3>
+<p>The frame set works the same way. Every frame the renderer lists what belongs into it and compares the list with the last one:</p>
+<pre data-source="src/Renderer/Bindings.cpp">RHI::BindingSet* FrameSet::Update(const FrameContents&amp; contents)
+{
+	if (m_Set &amp;&amp; contents == m_Contents)
+	{
+		return m_Set.Get();
+	}</pre>
+<p>The camera moves in every frame, so why is the list the same? Because a descriptor points at the camera's <i>buffer</i>, not at its numbers. New numbers go into the same buffer, and the
+set stays valid. It has to be made again when a resource itself is replaced: the window changed its size, a larger material buffer was needed, another environment was loaded.
+When this was built, a run of the shooter's base scene made the set three times in all.</p>
+<p>The water's reflection is drawn with a second camera. It takes a copy of the list, changes a few entries, such as the camera's buffer, and gets a set of its own.</p>
+
+<h3 id="binding">Binding for a draw</h3>
+<p>For each mesh, the renderer names the pipeline (chapter 9) and the sets:</p>
+<pre data-source="src/Renderer/Renderer.cpp">const bool set = draws.Skinned ? state.Set(pipeline, { pass.FrameSet, draw.MaterialSet, draws.Bones }, draws.Vertices, draws.Indices, previousTransforms) :
+	state.Set(pipeline, { pass.FrameSet, draw.MaterialSet }, draws.Vertices, draws.Indices, previousTransforms);</pre>
+<p><code>Set</code> compares this with the last draw and does nothing if all of it is equal. So two walls with the same material and the same vertex buffer differ only in their draw constants. Otherwise the
+Vulkan backend ends up here, once for each set in the list:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">vkCmdBindDescriptorSets(GetCommandBuffer(), bindPoint, layout, static_cast&lt;VulkanBindingLayout*&gt;(bindingSet-&gt;GetLayout())-&gt;GetRegisterSpace(),
+	1, &amp;descriptorSet, 0, nullptr);</pre>
+<p>Vulkan would allow even less. A bound set stays bound when the pipeline changes, as long as the layouts of this set and of all sets before it are identical, and the draw constants too.
+That is why the set that changes least has the lowest number. Our Vulkan backend doesn't use this yet: when one set in the list differs, it binds
+the whole list again. The WebGPU backend compares set by set.</p>
+
+<h3 id="barriers">A set also knows what it reads</h3>
+<p>A binding set tells the backend which resources a shader reads and which it writes. Before a compute pass, the engine goes through the pass's sets and puts each resource into the
+state it needs:</p>
+<pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">case ResourceType::Texture: RequireTextureState(static_cast&lt;Texture*&gt;(item.ResourceHandle), item.Subresources, ResourceStates::ShaderResource); break;
+case ResourceType::StorageTexture: RequireTextureState(static_cast&lt;Texture*&gt;(item.ResourceHandle), item.Subresources, ResourceStates::Storage); break;</pre>
+<p>What these states are, and why they matter, is the subject of chapter 10.</p>
+</section>
+
+<section>
+<h2 id="bindless">Bindless: all textures at once</h2>
+<p>Sets by material need one thing: the CPU must know the material before the draw. When a ray flies through the scene (chapter 25), it doesn't. One
+dispatch, which is one start of a compute shader, sends out a whole screen of rays. One hits the bricks, the next one the wood. No material set could be the right one.</p>
+<p>So the shader gets all textures of the scene as one large array, and picks one by its number:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">layout (set = 2, binding = 0) uniform texture2D u_Textures[];</pre>
+<p>This is called <b>bindless</b>. The name exaggerates a little: the array itself is still bound, once. But the single texture isn't bound any more. It is <i>indexed</i>, like the
+materials in chapter 6. The two ideas work together:</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 760 210" role="img" aria-label="A ray hit gives an instance number, the instance gives a material number, the material gives a texture number, and the texture is read from the array">
+  <rect class="gpu" x="10" y="60" width="110" height="70" rx="6"/>
+  <text class="title" x="65" y="90" text-anchor="middle">Ray hit</text>
+  <text class="small" x="65" y="110" text-anchor="middle">mesh 7</text>
+  <rect class="node" x="180" y="30" width="140" height="130" rx="6"/>
+  <text class="title" x="250" y="52" text-anchor="middle">Instances (SSBO)</text>
+  <text class="small" x="250" y="76" text-anchor="middle">...</text>
+  <text x="250" y="100" text-anchor="middle">7: material 12</text>
+  <text class="small" x="250" y="124" text-anchor="middle">...</text>
+  <rect class="node" x="380" y="30" width="150" height="130" rx="6"/>
+  <text class="title" x="455" y="52" text-anchor="middle">Materials (SSBO)</text>
+  <text class="small" x="455" y="76" text-anchor="middle">...</text>
+  <text x="455" y="100" text-anchor="middle">12: albedo map 31</text>
+  <text class="small" x="455" y="124" text-anchor="middle">...</text>
+  <rect class="node" x="590" y="30" width="160" height="130" rx="6"/>
+  <text class="title" x="670" y="52" text-anchor="middle">u_Textures[2048]</text>
+  <text class="small" x="670" y="76" text-anchor="middle">...</text>
+  <text x="670" y="100" text-anchor="middle">31: bricks</text>
+  <text class="small" x="670" y="124" text-anchor="middle">...</text>
+  <path class="arrow" d="M120 95 H172 M320 95 H372 M530 95 H582"/>
+  <path class="head" d="M180 95 l-9 -5 v10z M380 95 l-9 -5 v10z M590 95 l-9 -5 v10z"/>
+  <text class="small" x="380" y="192" text-anchor="middle">Everything is bound once for the whole dispatch. The numbers (an example) lead from the hit to the texture.</text>
+</svg>
+</div>
+<figcaption>Three lookups instead of a binding. The CPU never needs to know what a ray hits.</figcaption>
+</figure>
+<p>In the shader the last step is one line. The index comes from the material's entry:</p>
+<pre data-source="Resources/Shaders/Include/RayTracing.glslh">if (entry.AlbedoMapIndex != GPUMaterialNoMap)
+{
+	material.Albedo = SampleRayTexture(entry.AlbedoMapIndex, texCoord, coverage).rgb;
+}</pre>
+
+<h3 id="nonuniform">nonuniformEXT</h3>
+<p>A GPU runs a shader for many pixels in one step. Normally it may assume that all of them read from the same texture. Here neighboring rays may want different ones, and the shader has to say so:
+<code>u_Textures[nonuniformEXT(index)]</code>. If the word is missing, the compiler is allowed to use the index of one ray for the whole group. Whether that shows depends on the
+GPU, so a test on one machine proves little.</p>
+
+<h3 id="table">Who has which number</h3>
+<p>The CPU has to keep a list: which texture is at which place. The class <code>TextureTable</code> gives a texture a place when a material first uses it, and takes it back when no material uses it
+any more. The place must not be given to another texture at once, because the GPU may still be working on a frame that reads it:</p>
+<pre data-source="src/Renderer/TextureTable.h">static constexpr uint32_t Capacity = Bindings::TextureTableCapacity;
+static constexpr uint32_t ReuseAfter = 4; // passes over the materials (a frame each): more than there are frames in flight</pre>
+<p>The capacity is 2048. Only a few of these places are filled, and new textures are added while the GPU works. An ordinary set allows neither. Vulkan needs three flags for it:</p>
+<pre data-source="src/RHI/Vulkan/VulkanResources.cpp">// Only the elements a shader reads must hold a texture, and the others may be written while the set is in use
+const VkDescriptorBindingFlags flags = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT | VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT |
+	VK_DESCRIPTOR_BINDING_UPDATE_UNUSED_WHILE_PENDING_BIT;</pre>
+<p>They are part of <i>descriptor indexing</i>, which came to Vulkan as an extension.</p>
+
+<h3 id="which">Sets or bindless?</h3>
+<div class="table"><table>
+  <tr><th></th><th>A set per material</th><th>Bindless</th></tr>
+  <tr><th>The CPU knows the material</th><td>needed</td><td>not needed</td></tr>
+  <tr><th>Between two materials</th><td>another bind</td><td>another number</td></tr>
+  <tr><th>A mistake</th><td>the validation layer often finds it</td><td>a wrong number is a wrong picture, or worse</td></tr>
+  <tr><th>Runs on</th><td>everything</td><td>Vulkan with descriptor indexing, DirectX 12, Metal; not WebGPU</td></tr>
+</table></div>
+<p>Our engine uses both. Meshes are drawn with sets by material, so the renderer also runs on WebGPU. The passes that follow rays use the array; WebGPU has no ray tracing either, so nothing more is lost there.</p>
+</section>
+
+<section>
+<h2 id="apis">In other APIs</h2>
+<div class="table"><table>
+  <tr><th></th><th>The layout</th><th>The filled-in group</th><th>Large arrays</th></tr>
+  <tr><th>Vulkan</th><td>descriptor set layouts, together a pipeline layout</td><td>descriptor set</td><td>descriptor indexing</td></tr>
+  <tr><th>DirectX 12</th><td>root signature</td><td>descriptor table: a range of a descriptor heap</td><td>a large range of the heap</td></tr>
+  <tr><th>Metal</th><td>a struct in the shader</td><td>argument buffer</td><td>arrays in an argument buffer (tier 2)</td></tr>
+  <tr><th>WebGPU</th><td>bind group layouts, together a pipeline layout</td><td>bind group</td><td>none</td></tr>
+</table></div>
+<p class="meta">Vulkan's and WebGPU's rows are used by this engine. DirectX 12 and Metal are described from their documentation and not tested here: the engine has no backend for them.</p>
+
+<h3 id="root-signature">DirectX 12: the root signature</h3>
+<p>Microsoft compares a root signature with the signature of a function: it says which parameters the shaders expect, and the command list then sets their values. There are three kinds of parameters, and
+together they may take 64 units of 4 bytes:</p>
+<div class="table"><table>
+  <tr><th>Parameter</th><th>Costs</th><th>Steps to the data</th></tr>
+  <tr><td>Root constant: the number itself</td><td>1 for each 4 bytes</td><td>0</td></tr>
+  <tr><td>Root descriptor: the address of a buffer</td><td>2</td><td>1</td></tr>
+  <tr><td>Descriptor table: a place in the descriptor heap</td><td>1, however long the table is</td><td>2</td></tr>
+</table></div>
+<p>The <b>descriptor heap</b> is one large array of descriptors that the application manages itself. A table is just a position in it. Our mesh shader would need three tables (frame, material, bones) and 128 bytes
+of root constants: 3 + 32 = 35 of 64 units. The four shared samplers could be <i>static</i>: written into the root signature, where they cost nothing. This is a calculation, not
+something we have built.</p>
+<p>In this model bindless is almost the normal case. One table can cover a large part of the heap. How large depends on the GPU's <i>resource binding tier</i>: on tier 1, 128 textures for each shader stage; from tier 2 on, the
+whole heap, with up to a million descriptors.</p>
+
+<h3 id="argument-buffer">Metal: the argument buffer</h3>
+<p>In Metal, resources can be set one by one, or they go into an <b>argument buffer</b>: an ordinary buffer whose contents are references to textures, samplers and other buffers. The shader declares it as a struct. On newer
+systems and GPUs (tier 2, macOS 13) the CPU writes it like any C struct. One thing is left to the application: Metal no longer sees which textures are used through the buffer, so the application has to name them with <code>useResource</code>
+or <code>useHeap</code>.</p>
+
+<h3 id="webgpu">WebGPU: the bind group</h3>
+<p>Bind groups are close to our binding sets, and also can't be changed after they are made. But a WebGPU layout wants to know more: is the texture a cube, is it a depth texture? Our interface doesn't say. The backend therefore reads the
+declarations in the converted shader's text and makes the layout from them. This has a second advantage: what a shader doesn't use doesn't get into its layout, and doesn't count toward the limits.</p>
+</section>
+
+<section>
+<h2 id="wrong">What can go wrong</h2>
+<div class="box warn"><b>Changing a set that is in use</b>
+<p>Ordinary descriptors must not change while the GPU may read them. When the engine began to prepare a frame while the last one was still being drawn, every descriptor update waited for the GPU, to be safe. One pass, the
+light probes' ray tracing, copied the frame's descriptors into a set of its own in every frame, and so it waited in every frame: 130 frames per second on a racing track instead of 186. First the copy was made only after a change. Today
+the pass binds the frame's set itself, and there is nothing to copy.</p></div>
+<div class="box warn"><b>A draw without its set</b>
+<p>If a set the shader uses isn't bound, the draw isn't reliably black or missing. Its result is undefined, up to a crash of the driver. The renderer therefore skips a mesh whose material set couldn't be made.</p></div>
+<div class="box warn"><b>Right contents, wrong number</b>
+<p>Three of our shaders for animated models declared the bone matrices as set 0, while all others had them in set 2. It worked, because the C++ code bound them at 0 for these shaders. It stopped being acceptable when sets were to be shared: a set made
+for place 2 belongs at place 2 in every shader.</p></div>
+<div class="box warn"><b>More textures than the browser guarantees</b>
+<p>A shader stage of ours reads up to 26 textures. WebGPU guarantees 16, and so does Vulkan's core. The desktop computer the engine is made on allows 48 through WebGPU, so everything works there. In a browser on another machine, the pipeline might not be created
+at all.</p></div>
+<div class="box warn"><b>The table is full</b>
+<p>If a scene uses more than 2048 textures, <code>GetSlot</code> returns "no place", which is the same number as "no map". The ray then takes the plain value in the material's entry, and for a material with a color map that is the map's average color. The picture loses detail
+but doesn't break, and the log has a warning.</p></div>
+</section>
+
+<section>
+<h2 id="exercise">Exercise</h2>
+<ol>
+  <li>A scene draws 600 meshes with 40 materials. How often does the material set change in the best order, and in the worst?</li>
+  <li>The player walks, and a lamp is switched off. Does the frame set have to be made again?</li>
+  <li>A scene has 500 materials with five maps each, and every image is used by one material only. What do rays see?</li>
+  <li>Find the line <code>Descriptor set layout 2 of RayTracingView</code> in the log on a GPU with ray tracing. Why is there a number in square brackets?</li>
+</ol>
+<details><summary>Answers</summary>
+<ol>
+  <li>Sorted by material: 40 times. In the worst order, two neighbors always differ: 600 times.</li>
+  <li>No. The camera and the lights are numbers in buffers. The buffers stay the same, and the set points at the buffers.</li>
+  <li>500 × 5 = 2500 textures, 2048 places. The last 452 maps get none: there, rays see the material's average color or value.</li>
+  <li>It is the size of the array: one binding with 2048 textures.</li>
+</ol></details>
+</section>
+
+<section>
+<h2 id="references">References</h2>
+<ul>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/descriptorsets.html">Vulkan Specification: Resource Descriptors</a> (Khronos): layouts, sets, the three flags, and when a bound set stays valid (Pipeline Layout Compatibility).</li>
+  <li><a href="https://docs.vulkan.org/spec/latest/chapters/limits.html">Vulkan Specification: Limits</a> (Khronos): <code>maxBoundDescriptorSets</code> and the numbers of samplers and textures for a stage. Vulkan 1.4 raises the four sets to seven.</li>
+  <li><a href="https://docs.vulkan.org/guide/latest/extensions/VK_EXT_descriptor_indexing.html">Vulkan Guide: VK_EXT_descriptor_indexing</a> (Khronos): partially bound arrays, updates after binding, <code>nonuniformEXT</code>.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signatures-overview">Root Signatures Overview</a> (Microsoft): the three kinds of parameters.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits">Root Signature Limits</a> (Microsoft): the 64 units, the costs, static samplers.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/descriptor-heaps-overview">Descriptor Heaps Overview</a> (Microsoft): ways to manage a heap, among them "one huge array".</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/direct3d12/hardware-support">Hardware Tiers</a> (Microsoft): how many descriptors each tier allows.</li>
+  <li><a href="https://developer.apple.com/documentation/metal/improving-cpu-performance-by-using-argument-buffers">Improving CPU Performance by Using Argument Buffers</a> (Apple): argument buffers and their two tiers.</li>
+  <li><a href="https://www.w3.org/TR/webgpu/">WebGPU</a> (W3C): bind groups, and the limits <code>maxBindGroups</code> and <code>maxSampledTexturesPerShaderStage</code>.</li>
+</ul>
+<p class="meta">Opened and checked on December 24, 2026.</p>
+</section>
+
+<nav class="pages"><a href="index.html#contents">Contents</a></nav>
+</main>
+</body>
+</html>
