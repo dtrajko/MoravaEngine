@@ -238,6 +238,23 @@ inline std::pair<int, int> GLFWWindow::GetWindowPos() const
 	return { x, y };
 }
 
+// GLFW keeps a fullscreen window above all others. Paused in a debugger it can't react any more: the debugger, the Task
+// Manager and everything else on that monitor would stay hidden behind it. So under a debugger it is an ordinary window
+// of the monitor's size (checked each frame: GLFW puts it on top again when it comes back from being minimized)
+void GLFWWindow::KeepBelowDebugger()
+{
+#if defined(_WIN32)
+	if (IsDebuggerPresent() && IsFullscreen())
+	{
+		const HWND window = glfwGetWin32Window(m_GLFW_Window);
+		if ((GetWindowLongPtrW(window, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0)
+		{
+			SetWindowPos(window, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+		}
+	}
+#endif
+}
+
 void GLFWWindow::ProcessEvents()
 {
 	// Mouse movement is summed per frame: start from zero, then the cursor callbacks add this frame's movement
@@ -245,6 +262,7 @@ void GLFWWindow::ProcessEvents()
 	yChange = 0.0f;
 
 	glfwPollEvents();
+	KeepBelowDebugger();
 
 	//ImGuiMouseCursor imgui_cursor = ImGui::GetMouseCursor();
 	//glfwSetCursor(m_GLFW_Window, m_ImGuiMouseCursors[imgui_cursor] ? m_ImGuiMouseCursors[imgui_cursor] : m_ImGuiMouseCursors[ImGuiMouseCursor_Arrow]);

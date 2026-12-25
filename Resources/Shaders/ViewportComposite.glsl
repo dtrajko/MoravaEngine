@@ -49,6 +49,8 @@ layout (binding = 7) uniform texture2D u_GBufferDepth;           // the scene's 
 layout (binding = 8) uniform texture2D u_RayTracedView;
 // The path tracer's image (see PathTracer, PathTrace.glsl): linear HDR, as the scene
 layout (binding = 9) uniform texture2D u_PathTracedImage;
+// The reflection image (see Reflections): rgb = the light each surface reflects, linear HDR; a = how much of it is used
+layout (binding = 10) uniform texture2D u_ReflectionImage;
 // The samplers (the shared ones): the images of the viewport's size filtered and clamped, the lens dirt repeated, the
 // G-buffer and the ray-traced images texel by texel
 #include "Include/SceneDepth.glslh"
@@ -65,7 +67,8 @@ DRAW_CONSTANTS Uniforms
 	float HuePreservation;    // 0: ACES per channel (bright colors turn white), 1: hue-preserving ACES (see Tonemap)
 	float RawScene;           // 1: the scene as it is, without exposure, bloom and tonemapping (Shadows Only view)
 	float DebugView;          // a G-buffer view instead of the scene: 1 normals, 2 roughness, 3 linear depth, 4 motion;
-	                          // 5 the ray-traced view's image (0: off); 6: the path tracer's image in the scene's place
+	                          // 5 the ray-traced view's image (0: off); 6: the path tracer's image in the scene's place;
+	                          // 7: the reflection image, likewise
 	vec4 DebugParams;         // xy = the projection matrix's [2][2] and [3][2] (depth -> distance), z = the distance shown as
 	                          // white (linear depth), w = the motion shown at full color, in pixels
 } u_Uniforms;
@@ -159,25 +162,37 @@ void main()
 
 	// The path tracer's image takes the scene's place: the same exposure, tonemapping and gamma, so the two can be
 	// compared. Without the bloom: that was made from the rasterized scene.
-	bool pathTraced = u_Uniforms.DebugView > 5.5;
-	vec3 color = (pathTraced ? texture(sampler2D(u_PathTracedImage, s_NearestClamp), Input.TexCoord).rgb : texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb) * u_Uniforms.Exposure;
+	// The reflection image by itself, the same way: the light as it arrives at each surface (before the surface's own color
+	// and Fresnel), black where none was found and the environment's reflection is used.
+	bool otherImage = u_Uniforms.DebugView > 5.5;
+	vec3 color = texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb;
+	if (u_Uniforms.DebugView > 6.5)
+	{
+		vec4 reflection = texture(sampler2D(u_ReflectionImage, s_NearestClamp), Input.TexCoord);
+		color = reflection.rgb * reflection.a;
+	}
+	else if (otherImage)
+	{
+		color = texture(sampler2D(u_PathTracedImage, s_NearestClamp), Input.TexCoord).rgb;
+	}
+	color *= u_Uniforms.Exposure;
 
 	vec3 bloom = texture(sampler2D(u_BloomTexture, s_LinearClamp), Input.TexCoord).rgb;
 	vec3 dirt = texture(sampler2D(u_BloomDirtTexture, s_LinearRepeat), Input.TexCoord).rgb;
-	if (!pathTraced)
+	if (!otherImage)
 	{
 		color += bloom * u_Uniforms.BloomIntensity;
 		color += bloom * dirt * u_Uniforms.BloomDirtIntensity;
 	}
 
 	vec3 mappedColor = Tonemap(color, u_Uniforms.HuePreservation);
-	if (u_Uniforms.RawScene > 0.5 && !pathTraced)
+	if (u_Uniforms.RawScene > 0.5 && !otherImage)
 	{
 		mappedColor = clamp(texture(sampler2D(u_Texture, s_LinearClamp), Input.TexCoord).rgb, 0.0, 1.0);
 	}
 
 	vec3 displayColor = pow(mappedColor, vec3(1.0 / gamma));
-	if (u_Uniforms.DebugView > 0.5 && !pathTraced)
+	if (u_Uniforms.DebugView > 0.5 && !otherImage)
 	{
 		displayColor = GBufferView(int(u_Uniforms.DebugView + 0.5));
 	}

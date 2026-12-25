@@ -15,7 +15,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 **Rendering**
 
 * Vulkan with hardware ray tracing: reflections, ambient occlusion and global illumination, with raster fallbacks for GPUs without it, and a path tracer as the reference
-* WebGPU, running on Vulkan or Direct3D 12 (Windows): the same renderer without ray tracing, through one graphics API layer
+* WebGPU, running on Vulkan or Direct3D 12 (Windows): the same renderer without ray tracing (reflections in screen space), through one graphics API layer
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail

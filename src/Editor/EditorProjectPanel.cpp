@@ -67,6 +67,23 @@ const std::vector<std::string>& GetProjectScenes(const Project& project)
 	return scenes;
 }
 
+// Close Scene, as File > Close Scene (an open project stays open)
+void CloseSceneButton()
+{
+	const bool canClose = CanCloseScene();
+	ImGui::BeginDisabled(!canClose || IsPlaying());
+	if (ImGui::Button("Close Scene"))
+	{
+		RequestCloseScene();
+	}
+	ImGui::EndDisabled();
+	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+	{
+		ImGui::SetTooltip("%s", IsPlaying() ? "Not while the game runs: Stop first" :
+			canClose ? "Closes the scene (unsaved changes are asked about first): an empty one takes its place" : "No scene is open");
+	}
+}
+
 // The Scenes section: the project's scenes, opened with a double-click or Open (as File > Open Scene)
 static void OnImGuiRenderProjectScenes(const Project& project)
 {
@@ -135,6 +152,8 @@ static void OnImGuiRenderProjectScenes(const Project& project)
 	{
 		ImGui::SetTooltip(IsPlaying() ? "Not while the game runs: Stop first" : "Picks a scene file (File > Open Scene, Ctrl+O)");
 	}
+	ImGui::SameLine();
+	CloseSceneButton();
 }
 
 void OnImGuiRenderProjectPanel()
@@ -177,6 +196,8 @@ void OnImGuiRenderProjectPanel()
 		{
 			RequestOpenScene();
 		}
+		ImGui::SameLine();
+		CloseSceneButton();
 		ImGui::End();
 		return;
 	}

@@ -182,7 +182,8 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.1 (the first speed gains, for Vulkan too) on branch <code>webgpu-w3.1-cpu-speed</code> (<a href="#w31-built">as built</a>).
   W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
-  (<a href="#w33-built">as built</a>): W3 is complete. Next: <a href="#phase-g">G</a>, one game on many devices.
+  (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
+  reflections without ray tracing, on branch <code>ssr-close-scene</code> (<a href="#g-reflections-built">as built</a>). Next: <a href="#phase-g1">G1</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -236,6 +237,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub2"><a href="#w32-built">W3.2 less CPU work a frame, cleanup</a></li>
     <li class="sub2"><a href="#w33-built">W3.3 a game build on WebGPU</a></li>
     <li class="sub"><a href="#phase-g">G: one game, many devices (next)</a></li>
+    <li class="sub2"><a href="#g-reflections-built">Reflections without ray tracing</a></li>
     <li class="sub2"><a href="#phase-g1">G1 choosing the GPU</a></li>
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
@@ -1620,6 +1622,20 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   <h3 id="phase-g">G: one game, many devices (next)</h3>
   <p>Agreed 2026-12-25, from the <a href="#goal-devices">main goal</a>. A game should find the best GPU of the computer it is on, and still run
     where that GPU can do less.</p>
+  <div class="box ok" id="g-reflections-built"><b>As built: reflections without ray tracing (branch ssr-close-scene) <a class="permalink" href="#g-reflections-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>Why</b>: chrome on a checkered floor showed a sky and no floor on WebGPU, which has no ray tracing. The comparisons of W2.3 didn't
+        find it, because they compare with Vulkan without ray tracing, which had the same limit.</li>
+      <li><b>In screen space</b>: a compute pass follows the reflection across the depth buffer and takes the last frame's color
+        (<a href="SSAO_GI_RayTracing_Guide.html#phase-h">Phase H.5 of the guide</a>). The same shader on Vulkan and WebGPU; 96 shaders have WGSL now. It is an
+        example of <a href="#phase-g2">G2</a>'s rule: a feature a GPU lacks gets a replacement.</li>
+      <li><b>Cost</b>: 0.19 to 0.25 ms on Medium at 2560 x 1369 (RTX 3070 Ti), off on Low. Off in Racing's Circuit, where nobody would see them and they cost
+        10 % of the frame rate.</li>
+      <li><b>With ray tracing</b>: mirrors now show their reflections in each other (Bounces, 0.13 ms in the test scene).</li>
+      <li><b>Riding along</b>: Close Scene in the File menu and the Project panel; a fullscreen window doesn't stay on top of the debugger that
+        holds it.</li>
+    </ul>
+  </div>
   <div class="box note" id="phase-g1"><b>G1 choosing the GPU <a class="permalink" href="#phase-g1" aria-label="Permalink to this section">#</a></b>
     <ul>
       <li><b>Today</b>: the Vulkan backend takes the first separate GPU, else the last one of the list, and only then checks what it

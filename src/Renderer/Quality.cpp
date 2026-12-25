@@ -25,6 +25,7 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			settings.LocalShadows.SpotResolution = std::max(scene.LocalShadows.SpotResolution / 2, 512u);
 			settings.LocalShadows.PointResolution = std::max(scene.LocalShadows.PointResolution / 2, 256u);
 			settings.AmbientOcclusion.HalfResolution = true;
+			settings.Reflections.HalfResolution = true; // (in screen space)
 			settings.ProbeUpdateScale = 0.5f;
 			settings.ModelLodScale = 0.6f;
 			settings.ShadowedLocalLights = 2;
@@ -35,6 +36,7 @@ RenderSettings Quality::Apply(QualityTier tier, const RenderSettings& scene)
 			settings.LocalShadows.SpotResolution = 512;
 			settings.LocalShadows.PointResolution = 256;
 			settings.AmbientOcclusion.Enabled = false;
+			settings.Reflections.ScreenSpace = false; // the environment's
 			if (settings.Antialiasing == AntialiasingMode::SMAA || settings.Antialiasing == AntialiasingMode::TAA)
 			{
 				settings.Antialiasing = AntialiasingMode::FXAA;
@@ -54,8 +56,8 @@ const char* Quality::Describe(QualityTier tier)
 	{
 		case QualityTier::Ultra:  return "larger shadow maps, full-resolution ray-traced effects";
 		case QualityTier::High:   return "the scenes as they were made";
-		case QualityTier::Medium: return "no ray tracing, smaller shadow maps, two lamps' shadows";
-		case QualityTier::Low:    return "no ray tracing, small shadow maps, one lamp's shadows, no ambient occlusion, FXAA, half the particles";
+		case QualityTier::Medium: return "no ray tracing (screen-space reflections), smaller shadow maps, two lamps' shadows";
+		case QualityTier::Low:    return "no ray tracing, the sky's reflections only, small shadow maps, one lamp's shadows, no ambient occlusion, FXAA, half the particles";
 		case QualityTier::Auto:   return "the scenes as they were made";
 	}
 	return "";

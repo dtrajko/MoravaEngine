@@ -198,7 +198,7 @@ public:
 
 	// Numbers for the panels: the ray tracing scene, the reflection and ambient occlusion images
 	static const RayTracing::Stats& GetRayTracingStats();
-	static bool AreReflectionsTraced();
+	static Reflections::Method GetReflectionsMethod(); // how the last frame found its reflections
 	static glm::uvec2 GetReflectionsSize();
 	static bool IsAmbientOcclusionRayTraced();
 	static glm::uvec2 GetAmbientOcclusionSize();

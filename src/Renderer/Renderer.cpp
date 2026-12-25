@@ -101,7 +101,7 @@ static Ref<Framebuffer> s_ViewportCompositeFramebuffer;
 // its binding set (made again when one of its textures is another one); recorded into the frame's command list
 struct ViewportCompositeRHI
 {
-	static constexpr uint32_t TextureCount = 10; // bindings 0 to 9 (the samplers: Include/Samplers.glslh's)
+	static constexpr uint32_t TextureCount = 11; // bindings 0 to 10 (the samplers: Include/Samplers.glslh's)
 	RHI::ShaderHandle VertexShader, FragmentShader;
 	RHI::VertexInputLayoutHandle VertexInput;
 	RHI::BindingLayoutHandle BindingLayout;
@@ -748,12 +748,14 @@ static bool IsRayTracingActive()
 	return s_RenderSettings.RayTracing && RayTracing::IsSupported();
 }
 
-// Ray-traced reflections (Phase H.3 of the guide, see Reflections): compute passes between the G-buffer
-// prepass and the scene pass fill the reflection image, u_ReflectionImage in the mesh shaders' set 0 (binding 16).
-// Without ray tracing the image stays empty and the meshes reflect the environment map, as before. Settings: the
-// Environment panel, saved with the scene.
+// Reflections (Phases H.3 and H.5 of the guide, see Reflections): compute passes between the G-buffer prepass and the
+// scene pass fill the reflection image, u_ReflectionImage in the mesh shaders' set 0 (binding 16), by rays against the
+// scene or, without ray tracing, across the last frame's picture. Settings: the Environment panel, saved with the scene.
 static Reflections s_Reflections;
-// Reflections are traced this frame
+// The scene framebuffer still holds the last frame's lit scene, for the reflections in screen space: not after a resize,
+// for a new scene, or while a debug view was drawn in its place
+static bool s_HasLastSceneColor = false;
+// Reflections are traced this frame (against the scene)
 static bool ReflectionsTraceRays()
 {
 	return IsRayTracingActive() && s_RenderSettings.Reflections.Enabled;
@@ -2231,10 +2233,6 @@ static void WriteShadowUniforms()
 	{
 		ub.ShadowDebug.z = 6.0f; // the AO image: which of its steps it holds is the ambient occlusion's matter (see its Record)
 	}
-	if (IsReflectionDebugView(s_ViewOptions.DebugView))
-	{
-		ub.ShadowDebug.z = 7.0f; // the reflection image, likewise
-	}
 	if (s_ViewOptions.DebugView == DebugViewShadowTransmittance)
 	{
 		ub.ShadowDebug.z = 8.0f;
@@ -3335,6 +3333,14 @@ static void RecordGlass(PassHelpers::DrawState& state, Glass& glass, RHI::Bindin
 	draws.clear();
 }
 
+// The scene pass draws the lit scene this frame, not a debug view in its place (u_ShadowDebug.z in the PBR shaders, Shadows Only)
+static bool IsSceneColorLit()
+{
+	const int view = s_ViewOptions.DebugView;
+	return !s_ViewOptions.ShadowsOnly && !(view >= DebugViewDirectLight && view <= DebugViewAORaw) && view != DebugViewShadowTransmittance &&
+		view != DebugViewHaze && view != DebugViewLightGrid;
+}
+
 void Renderer::GeometryPass()
 {
 	// RenderServices::Submit([=]() {});
@@ -3560,8 +3566,9 @@ void Renderer::GeometryPass()
 				IsRayTracingActive() ? s_RayTracing.GetSets() : nullptr);
 		}
 
-		// The ray-traced reflections, from the G-buffer too, for the scene pass's mesh shaders. Without ray tracing (or
-		// with the setting off) nothing is traced and the reflection image is empty: the environment's reflection.
+		// The reflections, from the G-buffer too, for the scene pass's mesh shaders: traced against the scene, or without ray
+		// tracing across the last frame's picture (the scene's color is still that: the scene pass clears it below). With the
+		// setting off the reflection image is empty: the environment's reflection.
 		{
 			std::optional<Profiler::Scope> reflectionScope;
 			if (ReflectionsTraceRays())
@@ -3571,11 +3578,27 @@ void Renderer::GeometryPass()
 					"with shadow rays and the probes; then the average over the frames, and a pass to the viewport's size that "
 					"blurs by the surface's roughness. Surfaces above the max roughness get no ray.");
 			}
+			else if (s_HasLastSceneColor && s_RenderSettings.Reflections.Enabled && s_RenderSettings.Reflections.ScreenSpace)
+			{
+				reflectionScope.emplace(drawList, "Reflections", "Screen-space reflections (no ray tracing): a ray per pixel (at half "
+					"the viewport's size, or at its full size) is followed through the depth buffer until it is behind what is drawn "
+					"there; its color comes from the last frame's picture. Then the average over the frames, and a pass to the "
+					"viewport's size that blurs by the surface's roughness.");
+			}
 			::Camera& reflectionCamera = s_Data.SceneData.SceneCamera.Camera;
 			const bool sunShadows = s_Lights.Sun.Enabled && s_Lights.Sun.CastShadows && s_Lights.Sun.Intensity > 0.0f;
+			Reflections::ScreenSpaceInputs screenSpace;
+			if (s_HasLastSceneColor)
+			{
+				screenSpace.LastFrame = s_Framebuffer->GetRHIColorTexture();
+				// (as the scene pass left it: ScenePass::End)
+				s_FrameList->BeginTrackingTextureState(screenSpace.LastFrame, RHI::AllSubresources, RHI::ResourceStates::ShaderResource);
+			}
+			screenSpace.View = reflectionCamera.GetViewMatrix();
+			screenSpace.Projection = s_DrawnViewProjection * glm::inverse(reflectionCamera.GetViewMatrix());
 			s_Reflections.Record(s_FrameList.Get(), s_RenderSettings.Reflections, s_GBuffer, reflectionCamera.GetViewProjection(), reflectionCamera.GetProjectionMatrix(),
 				reflectionCamera.GetPosition(), s_ViewOptions.DebugView == DebugViewReflectionsRaw ? Reflections::Stage::Raw : Reflections::Stage::Final,
-				s_Data.FrameSet.Get(), ReflectionsTraceRays() ? s_RayTracing.GetSets() : nullptr, sunShadows);
+				s_Data.FrameSet.Get(), ReflectionsTraceRays() ? s_RayTracing.GetSets() : nullptr, sunShadows, screenSpace);
 		}
 
 		passes.Next("Ambient occlusion, reflections");
@@ -3710,6 +3733,7 @@ void Renderer::GeometryPass()
 		// Read from here on: the particles test against it read-only and sample it, the viewport composite samples it (the
 		// Linear Depth debug view), the debug drawings test against it in their shader
 		makeDepthReadable();
+		s_HasLastSceneColor = IsSceneColorLit(); // (for the next frame's reflections)
 
 		// The particles, over everything drawn so far (the water and the glass too)
 		if (Particles::HasEmitters())
@@ -4254,6 +4278,7 @@ static std::array<RHI::Texture*, ViewportCompositeRHI::TextureCount> GetViewport
 		gbuffer ? orWhite(s_GBuffer.GetDepthTexture()) : white,
 		orWhite(s_RayTracing.GetViewTexture()),
 		orWhite(s_PathTracer.GetImageTexture()),
+		orWhite(s_Reflections.GetReflectionTexture()),
 	};
 }
 
@@ -4339,6 +4364,7 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Unknown, RHI::ResourceStates::ShaderResource,
 		RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource, RHI::ResourceStates::ShaderResource,
 		RHI::ResourceStates::DepthRead | RHI::ResourceStates::ShaderResource, RHI::ResourceStates::Unknown, RHI::ResourceStates::Unknown,
+		RHI::ResourceStates::Unknown,
 	};
 	for (uint32_t i = 0; i < ViewportCompositeRHI::TextureCount; i++)
 	{
@@ -4403,6 +4429,10 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 	if (s_ViewOptions.DebugView == DebugViewPathTraced)
 	{
 		uniforms.DebugView = 6.0f; // the path tracer's image in the scene's place (exposed and tonemapped like it)
+	}
+	if (IsReflectionDebugView(s_ViewOptions.DebugView))
+	{
+		uniforms.DebugView = 7.0f; // the reflection image, likewise
 	}
 	uniforms.Padding = 0.0f;
 	uniforms.DebugParams = glm::vec4(projection[2][2], projection[3][2], s_ViewOptions.DebugViewDepthRange, s_ViewOptions.DebugViewMotionScale);
@@ -4892,6 +4922,7 @@ void Renderer::Draw(::Camera* camera)
 	if (s_ViewportFBNeedsResize)
 	{
 		s_Framebuffer->Resize(s_ViewportWidth, s_ViewportHeight);
+		s_HasLastSceneColor = false; // a new texture
 		s_Water.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
 		s_Glass.Resize(s_Framebuffer->GetWidth(), s_Framebuffer->GetHeight());
 		s_GBuffer.Resize(s_Framebuffer); // after s_Framebuffer: it shares its depth image
@@ -5227,6 +5258,7 @@ void Renderer::OnSceneReplaced()
 {
 	s_Probes.RequestReset(); // what the probes captured belongs to the scene that went
 	Antialiasing::ResetHistory(s_AntialiasingTarget); // and so does TAA's picture
+	s_HasLastSceneColor = false; // and what the reflections in screen space would show
 	UILayout::ClearImageCache(); // images that couldn't be read are tried again
 }
 
@@ -5472,9 +5504,9 @@ const RayTracing::Stats& Renderer::GetRayTracingStats()
 	return s_RayTracing.GetStats();
 }
 
-bool Renderer::AreReflectionsTraced()
+Reflections::Method Renderer::GetReflectionsMethod()
 {
-	return s_Reflections.IsTraced();
+	return s_Reflections.GetMethod();
 }
 
 glm::uvec2 Renderer::GetReflectionsSize()

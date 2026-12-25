@@ -186,7 +186,8 @@ void RenderServices::Init()
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/SSAOUpsample.glsl");          // EditorAppScene: ambient occlusion: to the viewport's size
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_R8.glsl");     // EditorAppScene: the temporal filter (one-channel images)
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/TemporalFilter_RGBA16F.glsl"); // EditorAppScene: the temporal filter (four-channel float images)
-		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionResolve.glsl");     // EditorAppScene: ray-traced reflections: to the viewport's size
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionScreenSpace.glsl"); // EditorAppScene: reflections without ray tracing: looked up in the picture
+		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/ReflectionResolve.glsl");     // EditorAppScene: reflections: to the viewport's size
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Skybox.glsl");
 		RenderServices::GetShaderLibrary()->Load(RESOURCE_SHADERS_DIR "/Texture.glsl");
 

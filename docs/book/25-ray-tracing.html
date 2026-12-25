@@ -158,24 +158,43 @@ difference. That is what makes it affordable to support GPUs without ray tracing
 the reflection. For a mirror that direction is exact. A rough surface consists of tiny facets, each a small mirror tilted
 its own way (chapter 17), and what we see is the average of what they reflect. One ray can't be an average, so it picks one facet
 at random, more likely tilts more often:</p>
-<pre data-source="Resources/Shaders/ReflectionTrace.glsl">float alpha = roughness * roughness;
-vec3 localV = vec3(dot(V, tangent), dot(V, bitangent), dot(V, N));
-vec3 localFacet = SampleVisibleFacet(localV, alpha, NextRandom(random), NextRandom(random));
+<pre data-source="Resources/Shaders/Include/ReflectionRays.glslh">vec3 localV = vec3(dot(V, tangent), dot(V, bitangent), dot(V, N));
+float u1 = NextRandom(random);
+float u2 = NextRandom(random);
+vec3 localFacet = SampleVisibleFacet(localV, roughness * roughness, u1, u2);
 vec3 facet = tangent * localFacet.x + bitangent * localFacet.y + N * localFacet.z;
 vec3 direction = reflect(-V, facet);</pre>
 <p>Every pixel and every frame picks another facet. The averaging happens afterwards, in the temporal filter of chapter 24 and in a
 last pass that takes more neighbors the rougher the surface is. A ray that hits nothing reads the environment map.</p>
 <p>Three limits keep the cost down. By default the rays are traced at half the viewport's width and height. A surface with a roughness
 of 0.5 or more gets no ray at all: its reflection is so blurred that the environment map is close enough. And a reflection seen in a
-reflection isn't followed; the hit surface gets a blurry one from the probes instead.</p>
+reflection is followed only once, and only if the hit surface is a mirror itself, such as chrome. Everything else gets a blurry one from the probes. In the
+picture with the chrome balls below, that second ray costs about 0.13 ms.</p>
 <p>The result is an image with the reflected light in its color and a weight in its alpha. The mesh shader mixes it in:</p>
 <pre data-source="Resources/Shaders/Include/PBRCommon.glslh">vec4 traced = ScreenReflection();
 reflected = mix(reflected, traced.rgb, traced.a);</pre>
-<p>Without ray tracing this image is empty. The weight is 0 everywhere, and the environment's reflection stays. The mesh shader
-needs no second version.</p>
+<p>Where the weight is 0, the environment's reflection stays. The mesh shader doesn't know who filled the image, and that is useful, because
+there is a second way to do it.</p>
+
+<h3 id="screen-space">Reflections without ray tracing</h3>
+<p>You stand at a calm lake and paint what you see. The mountain is already on your canvas when you come to the water. You don't have to look
+up again: you copy the mountain from the upper half of your own painting, upside down. But the back of the mountain, or the tree behind you,
+can't be copied, because you never painted them.</p>
+<p><b>Screen-space reflections</b> work like that painter. The ray doesn't run through the scene's triangles but across the finished picture. It takes up to 64
+steps, and at each one it compares its own distance from the camera with the depth buffer's. When the ray is farther away than what is drawn there, it has gone
+behind something, so it has hit it. Six smaller steps find the place more exactly:</p>
+<pre data-source="Resources/Shaders/ReflectionScreenSpace.glsl">float middle = 0.5 * (outside + inside);
+float middleScene = SceneDistance(startUV + path * middle, size);
+bool isInside = middleScene &gt; 0.0 &amp;&amp; 1.0 / mix(startInverse, endInverse, middle) &gt;= middleScene;
+inside = isInside ? middle : inside;
+outside = isInside ? outside : middle;</pre>
+<p>The color comes from the last frame's picture, as this frame's isn't drawn yet. That has a pleasant side effect: the last frame already contained reflections. So a mirror in a mirror
+shows its own reflections without a second ray, each frame one step deeper.</p>
+<p>It needs only the depth buffer, the G-buffer and the last frame, so it runs on every GPU that runs this engine, and on WebGPU too. The price is
+the painter's: what isn't in the picture isn't in the reflection. There the ray finds nothing, the weight is 0, and the environment map shows through.</p>
 
 <h3 id="path">The path tracer: a picture to compare with</h3>
-<p>Probes, ambient occlusion and one-bounce reflections are all approximations. How far off are they? To know, one needs a picture made
+<p>Probes, ambient occlusion and reflections with one or two rays are all approximations. How far off are they? To know, one needs a picture made
 without them. The <b>path tracer</b> makes it. It is a debug view of the editor, not a way to play.</p>
 <figure>
 <div class="scroll">
@@ -236,27 +255,32 @@ without a probe volume turned out far too bright inside in the normal view, beca
 <h3 id="film">Hollywood and the game: hours or milliseconds</h3>
 <p>In 1991 a man of liquid metal rose from a black and white hospital floor. The film was <i>Terminator 2</i>, the metal man was the T-1000, and his
 pictures were made at Industrial Light &amp; Magic. Chrome on a checkered floor is still a good test, because a perfect metal has no color
-of its own to hide behind: all it shows is its surroundings. Here is the test in our engine, drawn in three ways.</p>
+of its own to hide behind: all it shows is its surroundings. Here is the test in our engine, drawn in four ways.</p>
 <figure>
 <img src="images/chrome-cube.jpg" width="1200" height="640" alt="Two chrome balls and a red ball on a black and white floor. The chrome shows only a sky, not the floor or the red ball">
 <figcaption>1. Without rays. The chrome reads its reflection from the environment map, a cube of photographs. It is a fine sky, but the floor and the
-red ball are missing from it. The GPU needs 2.4 ms for the whole frame.</figcaption>
+red ball are missing from it. The GPU needs 2.2 ms for the whole frame.</figcaption>
 </figure>
 <figure>
-<img src="images/chrome-game.jpg" width="1200" height="640" alt="The same scene. The chrome now shows the floor and the red ball. The small chrome ball is plain gray in the large one">
-<figcaption>2. As a game draws it, with one reflection ray per pixel. 2.6 ms. Look for the shortcuts: the small chrome ball is plain gray in the large one,
-because a reflection in a reflection isn't followed, and there is some grain where the wall meets the floor.</figcaption>
+<img src="images/chrome-screen.jpg" width="1200" height="640" alt="The same scene. The chrome shows parts of the floor and half of the red ball; elsewhere it shows the sky">
+<figcaption>2. In screen space, still without ray tracing. 3.1 ms. The floor is there, and the balls show each other. Now look for what the camera can't see: the red ball's far side is cut off
+with a frayed edge, below it a piece of the floor is missing, and the sky appears instead.</figcaption>
+</figure>
+<figure>
+<img src="images/chrome-game.jpg" width="1200" height="640" alt="The same scene. The chrome now shows all of the floor and the red ball, and the small chrome ball in the large one has reflections of its own">
+<figcaption>3. As a game draws it on a GPU with ray tracing, with one reflection ray per pixel, and a second one where it hits chrome. 2.8 ms. The small chrome ball in the large one is chrome too.
+Look for the shortcuts: there is some grain where the wall meets the floor, and the white squares next to the red ball stay white.</figcaption>
 </figure>
 <figure>
 <img src="images/chrome-path.jpg" width="1200" height="640" alt="The same scene from the path tracer. The small chrome ball in the large one is chrome too, and the red ball tints the floor">
-<figcaption>3. The path tracer, 4,096 paths per pixel. About 5.3 seconds of the GPU's time. The mirrored ball is a mirror itself, and the white squares next to the red ball
+<figcaption>4. The path tracer, 4,096 paths per pixel. About 5.3 seconds of the GPU's time. The grain is gone, and the white squares next to the red ball
 have turned a little red.</figcaption>
 </figure>
-<p>The scene is <code>Scenes/Chrome_and_Checkers.mscene</code>; the third picture is the debug view <i>Path Traced</i>. The times are from a GeForce RTX 3070 Ti,
-for a viewport of 1646 × 920 pixels, with reflections at full resolution. The third picture costs about 2,000 times as much as the second.
+<p>The scene is <code>Scenes/Chrome_and_Checkers.mscene</code>; the fourth picture is the debug view <i>Path Traced</i>. The times are from a GeForce RTX 3070 Ti,
+for a viewport of 1646 × 920 pixels, with reflections at full resolution. The fourth picture costs about 1,900 times as much as the third.
 Open the scene in the editor and fly around the balls: the reflections follow at once. In a film the camera's way is fixed before the frames are rendered; in a game the player holds the camera.</p>
 
-<p><b>The T-1000 was made like picture 1, with a trick towards picture 2.</b> Path tracing had been published five years earlier (Kajiya, 1986), but it was far
+<p><b>The T-1000 was made like picture 1, with a trick towards picture 3.</b> Path tracing had been published five years earlier (Kajiya, 1986), but it was far
 too slow for a film. ILM drew with RenderMan, Pixar's renderer. Dennis Muren, who led ILM's work on the film, described it in an interview of the time:
 "Renderman allows you to make a cube of still photos and you can specify reflectivity within that cube. When you look at it you're seeing the
 reflections around you." That is the cube map of chapter 18. For things close by, Alex Seiden's "poly alloy" shader had <i>reflection planes</i>: flat cards placed in the scene,
@@ -292,7 +316,8 @@ stands on both. So the materials and the light in a game are the film's. What di
 one condition:</p>
 <pre data-source="src/Renderer/Renderer.cpp">return s_RenderSettings.RayTracing &amp;&amp; RayTracing::IsSupported();</pre>
 <p>In a game the quality tier (chapter 41) can switch the setting off. High traces rays if the scene's settings say so, Ultra
-traces occlusion and reflections at full size, Medium and Low trace nothing. To see the difference on a GPU that has ray
+traces occlusion and reflections at full size, Medium and Low trace nothing. Medium has the reflections in screen space, at half the width
+and height (about 0.2 ms), Low only the environment's. To see the difference on a GPU that has ray
 tracing, start the engine with <code>--no-ray-tracing</code>. The Debug View list has Ray Traced Normals and Ray Traced Instances for the rays themselves,
 Reflections and Reflections Raw, and Path Traced (<code>--debug-view 18</code>).</p>
 </section>
@@ -311,7 +336,7 @@ arrange the work. Our engine uses only queries, also in the path tracer.</p>
 </table></div>
 <p class="meta">Only Vulkan's row is tested with this engine. What is said about DirectX 12 and Metal comes from their documentation.</p>
 <p>On WebGPU the engine reports that ray queries are missing, and every effect takes its other way: occlusion from the depth buffer,
-probes from cube maps, reflections from the environment map. This holds even where WebGPU runs on DirectX 12 and the GPU could trace
+probes from cube maps, reflections in screen space. This holds even where WebGPU runs on DirectX 12 and the GPU could trace
 rays, because a program can only use what the API in front of it offers.</p>
 </section>
 
@@ -342,6 +367,9 @@ slightly too dark in return; 0 switches the limit off.</p></div>
 <div class="box warn"><b>A mirror's image trails behind</b>
 <p>The temporal filter looks up where the <em>surface</em> was one frame ago. The image in a mirror moves differently from the mirror's surface.
 While the camera moves, sharp reflections trail a little. The guide lists this as not solved.</p></div>
+<div class="box warn"><b>A reflection changes when you turn your head</b>
+<p>A reflection in screen space ends where the picture ends. Turn the camera until the red ball leaves the picture, and it leaves the chrome ball too. The
+engine lets such reflections fade out towards the picture's edges, so that they don't vanish at once. It makes the change softer; it doesn't prevent it.</p></div>
 </section>
 
 <section>

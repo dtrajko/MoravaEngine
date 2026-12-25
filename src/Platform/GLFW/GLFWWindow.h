@@ -91,6 +91,8 @@ public:
 	virtual inline const bool GetEventLogging() const override { return m_EventLoggingEnabled; }
 
 private:
+	void KeepBelowDebugger(); // a fullscreen window, each frame (ProcessEvents)
+
 	GLFWwindow* m_GLFW_Window = nullptr;
 
 	WindowSpecification m_Specification;

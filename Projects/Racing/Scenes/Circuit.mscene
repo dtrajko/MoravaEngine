@@ -8,6 +8,8 @@ EditorCamera:
 RenderSettings:
   RayTracing:
     Enabled: false
+  Reflections:
+    Enabled: false
   Antialiasing: TAA
 Entities:
   - ID: 1001

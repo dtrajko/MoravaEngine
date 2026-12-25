@@ -11,7 +11,8 @@
 //     reflection of a rough surface.
 //   - what the ray hits is lit as a matte surface (ShadeSurfaceDiffuse: the lights with shadow rays, what it emits, the
 //     probes' light), plus the probes' light from the side it would mirror, as its own blurry reflection (a metal has
-//     no matte light at all). A reflection in a reflection is not followed.
+//     no matte light at all). When that is a mirror itself (smooth metal), the ray goes on from there the same way
+//     (the Bounces setting): two chrome balls show each other with their reflections.
 //   - a ray that hits nothing gets the environment's light, as the mesh shaders read it.
 // A surface rougher than the Max Roughness setting gets no ray (its reflection is so blurred that the environment's is
 // close enough, and its rays would be all noise): weight 0, and the mesh shaders keep the environment's reflection.
@@ -32,7 +33,8 @@ DRAW_CONSTANTS ReflectionTracePush
 	vec4 CameraPosition;        // offset 64:  xyz; w = this frame's noise number
 	vec4 Params;                // offset 80:  x = the max roughness, y = full-size pixels per pixel of the pass (along an
 	                            //             axis), z = 1: the sun casts shadows, w = the angle a full-size pixel covers
-	vec4 Depth;                 // offset 96:  x = P[2][2], y = P[3][2], z = P[2][3] (the projection's depth terms)
+	vec4 Depth;                 // offset 96:  x = P[2][2], y = P[3][2], z = P[2][3] (the projection's depth terms), w = how
+	                            //             many rays follow each other at most (1: no reflections in reflections)
 } u_Trace;
 
 #define RAY_TRACED_SUN_SHADOWS (u_Trace.Params.z > 0.5)
@@ -43,23 +45,11 @@ layout (set = 1, binding = 1) uniform texture2D u_NormalRoughness;  // the G-buf
 layout (set = 1, binding = 2, rgba16f) restrict writeonly uniform image2D o_Reflection;
 layout (set = 1, binding = 3, r32f) restrict writeonly uniform image2D o_Depth;
 
-const float PI = 3.14159265359;
-const float MaxRadiance = 50.0;      // brighter is cut off: one ray on a small, very bright spot would sparkle
+#include "Include/ReflectionRays.glslh"
+
+const float MinFollowed = 0.2;       // a reflection in a reflection that keeps less of the light isn't followed
 const float MissDistance = 10000.0;
 const float FadeStart = 0.75;        // of the max roughness: from here the weight falls to 0
-
-uint Hash(uint value)
-{
-	uint state = value * 747796405u + 2891336453u;
-	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
-	return (word >> 22u) ^ word;
-}
-
-float NextRandom(inout uint state)
-{
-	state = Hash(state);
-	return float(state) * (1.0 / 4294967296.0);
-}
 
 // The depth buffer's value as the distance from the camera along its view direction
 float LinearDepth(float depth)
@@ -75,24 +65,6 @@ vec3 PixelPosition(ivec2 fullPixel, ivec2 fullSize)
 	vec2 ndc = (vec2(fullPixel) + 0.5) / vec2(fullSize) * 2.0 - 1.0;
 	vec4 world = u_Trace.InverseViewProjection * vec4(ndc, texelFetch(u_SceneDepth, fullPixel, 0).r, 1.0);
 	return world.xyz / world.w;
-}
-
-// A facet normal of a GGX surface (alpha: its roughness squared) among those visible from V, in the frame where the
-// surface normal is z (Heitz 2018, "Sampling the GGX Distribution of Visible Normals")
-vec3 SampleVisibleFacet(vec3 V, float alpha, float u1, float u2)
-{
-	vec3 stretched = normalize(vec3(alpha * V.x, alpha * V.y, V.z));
-	float lengthSquared = stretched.x * stretched.x + stretched.y * stretched.y;
-	vec3 t1 = lengthSquared > 0.0 ? vec3(-stretched.y, stretched.x, 0.0) / sqrt(lengthSquared) : vec3(1.0, 0.0, 0.0);
-	vec3 t2 = cross(stretched, t1);
-	float r = sqrt(u1);
-	float phi = 2.0 * PI * u2;
-	float p1 = r * cos(phi);
-	float p2 = r * sin(phi);
-	float s = 0.5 * (1.0 + stretched.z);
-	p2 = (1.0 - s) * sqrt(max(1.0 - p1 * p1, 0.0)) + s * p2;
-	vec3 facet = p1 * t1 + p2 * t2 + sqrt(max(1.0 - p1 * p1 - p2 * p2, 0.0)) * stretched;
-	return normalize(vec3(alpha * facet.x, alpha * facet.y, max(facet.z, 0.0)));
 }
 
 layout (local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
@@ -143,38 +115,33 @@ void main()
 	}
 
 	// The reflection's direction: V mirrored at a facet of the rough surface
-	vec3 tangent = normalize(abs(N.y) < 0.99 ? cross(N, vec3(0.0, 1.0, 0.0)) : cross(N, vec3(1.0, 0.0, 0.0)));
-	vec3 bitangent = cross(N, tangent);
 	uint random = Hash(uint(pixel.x) + Hash(uint(pixel.y) + Hash(uint(u_Trace.CameraPosition.w))));
-	float alpha = roughness * roughness;
-	vec3 localV = vec3(dot(V, tangent), dot(V, bitangent), dot(V, N));
-	vec3 localFacet = SampleVisibleFacet(localV, alpha, NextRandom(random), NextRandom(random));
-	vec3 facet = tangent * localFacet.x + bitangent * localFacet.y + N * localFacet.z;
-	vec3 direction = reflect(-V, facet);
-	// A direction that points into the surface itself (a bent shading normal, a steep facet): mirrored back out of it
-	float outOfSurface = dot(direction, geometryNormal);
-	if (outOfSurface < 0.0)
-	{
-		direction -= 2.0 * outOfSurface * geometryNormal;
-	}
+	vec3 direction = ReflectionDirection(V, N, geometryNormal, roughness, random);
 
 	// The ray starts a little off the surface: the position comes from the depth buffer, which gets coarser with the distance
 	vec3 origin = position + geometryNormal * (0.001 + 0.0005 * depth + 0.00002 * depth * depth);
-	RayHit hit = TraceRay(origin, direction, 0.0, MissDistance, RayMaskOpaque);
-	vec3 radiance;
-	if (!hit.Hit)
+	vec3 radiance = vec3(0.0);
+	vec3 throughput = vec3(1.0); // how much of what the ray finds next arrives (less after each mirror)
+	float spread = roughness;    // how rough the surface was that the ray left
+	float travelled = length(position - u_Trace.CameraPosition.xyz);
+	float softness = 0.0;        // how wide the rays have spread so far
+	int rays = int(u_Trace.Depth.w);
+	for (int i = 0; i < rays; i++)
 	{
-		// The sky, blurred by the roughness as the mesh shaders read it (IndirectSpecular in Include/PBRCommon.glslh)
-		float levels = float(textureQueryLevels(u_EnvRadianceTex));
-		radiance = textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, direction), roughness * levels).rgb;
-	}
-	else
-	{
+		RayHit hit = TraceRay(origin, direction, 0.0, MissDistance, RayMaskOpaque);
+		if (!hit.Hit)
+		{
+			// The sky, blurred by the roughness as the mesh shaders read it (IndirectSpecular in Include/PBRCommon.glslh)
+			float levels = float(textureQueryLevels(u_EnvRadianceTex));
+			radiance += throughput * textureLod(u_EnvRadianceTex, RotateVectorAboutY(u_EnvMapRotation, direction), spread * levels).rgb;
+			break;
+		}
 		// The maps at the level that fits how wide the reflection is where it hits: a pixel's width at that distance,
 		// and the spread of the rough surface's rays
 		RaySurface raySurface = GetRaySurface(hit);
-		float footprint = (length(position - u_Trace.CameraPosition.xyz) + hit.T) * u_Trace.Params.w * float(scale) + hit.T * alpha;
-		RayMaterial material = GetRayMaterial(raySurface, footprint);
+		travelled += hit.T;
+		softness += hit.T * spread * spread;
+		RayMaterial material = GetRayMaterial(raySurface, travelled * u_Trace.Params.w * float(scale) + softness);
 		vec3 hitNormal = dot(material.Normal, direction) > 0.0 ? -material.Normal : material.Normal;
 
 		SurfacePoint surface;
@@ -184,10 +151,22 @@ void main()
 		surface.Albedo = material.Albedo;
 		surface.Metalness = material.Metalness;
 		surface.Emissive = material.Emissive;
-		radiance = ShadeSurfaceDiffuse(surface, true);
-		// Its own reflection, as blurry as the probes are: the light arriving from the side it mirrors
+		radiance += throughput * ShadeSurfaceDiffuse(surface, true);
+
 		vec3 F0 = mix(vec3(0.04), material.Albedo, material.Metalness);
-		radiance += F0 * IndirectDiffuse(raySurface.Position, reflect(direction, hitNormal), -direction);
+		vec3 kept = throughput * F0;
+		if (i + 1 == rays || material.Roughness >= maxRoughness || max(kept.r, max(kept.g, kept.b)) < MinFollowed)
+		{
+			// Its own reflection, as blurry as the probes are: the light arriving from the side it mirrors
+			radiance += kept * IndirectDiffuse(raySurface.Position, reflect(direction, hitNormal), -direction);
+			break;
+		}
+		// A mirror: on with the ray, from its surface
+		throughput *= F0 + (1.0 - F0) * pow(clamp(1.0 - dot(-direction, hitNormal), 0.0, 1.0), 5.0);
+		vec3 side = dot(raySurface.GeometricNormal, direction) > 0.0 ? -raySurface.GeometricNormal : raySurface.GeometricNormal;
+		direction = ReflectionDirection(-direction, hitNormal, side, material.Roughness, random);
+		origin = raySurface.Position + side * (0.001 + 0.0005 * travelled);
+		spread = material.Roughness;
 	}
-	imageStore(o_Reflection, pixel, vec4(min(radiance, vec3(MaxRadiance)), weight));
+	imageStore(o_Reflection, pixel, vec4(min(radiance, vec3(ReflectionMaxRadiance)), weight));
 }
