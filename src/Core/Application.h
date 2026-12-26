@@ -205,6 +205,7 @@ private:
 	ImGuiLayer* m_ImGuiLayer = nullptr; // (none: a client without ImGui, see ApplicationClient::CreateImGuiLayer)
 
 	std::chrono::steady_clock::time_point m_LoopStart, m_FrameStart; // when the main loop began, and this frame
+	bool m_LastFrame = false; // --exit-after: the time is up, the next frame is the last
 	float m_TimeStep = 0; // the last frame's time, in seconds, the layers' OnUpdate gets
 	std::vector<float> m_FrameTimes; // --frame-stats: the frames' times in seconds, after the warmup
 
