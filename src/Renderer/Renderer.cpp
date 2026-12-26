@@ -4780,6 +4780,8 @@ void Renderer::Draw(::Camera* camera)
 	// resources released, freed once no frame in flight uses them)
 	::Model::OnFrame();
 	RHI::GetDevice()->RunGarbageCollection();
+	// Two frames in flight, not more: the frame two before this one used the same slot, the GPU must have finished it
+	CpuStats::Add(CpuStats::StageGpuWait, RHI::GetDevice()->WaitForFrameSlot(), CpuStats::ParentDraw);
 	if (!s_Scene)
 	{
 		RecordEmptyFrame(); // no scene yet (see SetScene)

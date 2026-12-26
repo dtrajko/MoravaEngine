@@ -244,8 +244,55 @@ count as in flight.</p>
 <p>How a program gets its three images differs. Vulkan's driver names the smallest number it can work with, and the engine asks for one more. That usually makes three. On DirectX 12 and Metal
 the program names the number itself. On WebGPU it can't: the library decides.</p>
 
-<h3 id="draw">5. Draw: writing the picture down</h3>
-<p><code>Draw</code> calls the renderer. Its first half collects. It reads the lights and settings from the scene, and goes through all models:
+<h3 id="swapchain">How a swapchain is made, and made again</h3>
+<p>Imagine a wall where you want to hang pictures in turn. You order three canvases, all of the same size, made for exactly this place. While one hangs on the wall, you paint
+on another. As long as the place stays as it is, the three are enough, because you can paint over them again and again. But if the place gets larger or smaller, they don't fit any more. You can't
+stretch them. You have to order three new ones.</p>
+<p>The swapchain is this set of canvases, and the window is the place on the wall. When the program starts, the engine orders the set. On Vulkan the order looks like this:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">info.surface = m_Surface;
+info.minImageCount = imageCount;
+info.imageFormat = m_Format;
+...
+info.imageExtent = { m_Desc.BackBufferWidth, m_Desc.BackBufferHeight };
+...
+info.presentMode = mode;</pre>
+<p>Five questions are answered here:</p>
+<ol>
+  <li><b>For which window?</b> <code>surface</code> is Vulkan's name for the place in the window where the pictures appear.</li>
+  <li><b>How many images?</b> Usually three, as we have just seen.</li>
+  <li><b>What does a pixel look like?</b> The engine takes 8 bits each for red, green, blue and alpha: 4 bytes per pixel. The window says which formats it can show, and the engine
+    chooses one of them.</li>
+  <li><b>How large?</b> Exactly as large as the inside of the window. At 2560 × 1440 pixels one image takes almost 15 MB.</li>
+  <li><b>How does the screen take them?</b> This is the present mode, with or without VSync. It comes in steps 6 and 7.</li>
+</ol>
+<p>None of these answers can be changed later. So when the player makes the window larger or turns VSync off, the engine makes a new swapchain:</p>
+<pre data-source="src/RHI/Vulkan/VulkanSwapchain.cpp">vkDeviceWaitIdle(m_Device.GetVkDevice());
+...
+DestroyBackBuffers();
+m_Desc.BackBufferWidth = width;
+m_Desc.BackBufferHeight = height;
+CreateSwapchain();</pre>
+<p>The first line is important: the CPU waits until the GPU has finished <i>everything</i>. The GPU may still be drawing into one of the old images, and nobody may take away a canvas while
+someone is painting on it. In the middle of a game such a wait would be bad (see "What can go wrong"). Here it doesn't matter: it happens only when the window or a setting changes, and
+then nobody notices a picture that comes a little later.</p>
+<p>A minimized window has no size at all. Then there is no swapchain to make, and the engine waits until the window is back.</p>
+<p>On WebGPU this is shorter. The program gives the window's surface its new settings, and the library exchanges the images itself.</p>
+
+<h3 id="wait">5. Draw begins with a wait</h3>
+<p>In the kitchen there are only two baking trays. One is in the oven, the cook is filling the other. When it is full, the cook would like to go on with the next dish. But for that a tray is
+needed, and it is still in the oven. So the cook waits until the oven gives it back.</p>
+<p>In the engine such a tray is called a <b>slot</b>: a set of buffers that belongs to one frame. There are two of them, because there are two frames in flight, and the frames take
+turns: 100 uses the first, 101 the second, 102 the first again. Before the CPU writes anything for frame 102, the GPU must be finished with frame 100. This is the first thing <code>Draw</code> makes sure of:</p>
+<pre data-source="src/Renderer/Renderer.cpp">CpuStats::Add(CpuStats::StageGpuWait, RHI::GetDevice()-&gt;WaitForFrameSlot(), CpuStats::ParentDraw);</pre>
+<p>The line does two things at once: <code>WaitForFrameSlot</code> inside it makes the CPU wait until its slot is free, and <code>CpuStats::Add</code> around it only writes down how long that
+took.</p>
+<p>The wait has two uses. The CPU can't write into a buffer that the GPU still reads, and it can't run further and further ahead of the GPU. In the diagram this is the small gap between the
+CPU's frames 2 and 3. If the time that <code>CpuStats</code> wrote down is close to zero, the CPU holds the frame back, not the GPU.</p>
+<p><b>The same on every API.</b> <code>GetDevice</code> gives us the <b>RHI</b>, the engine's own layer above Vulkan, WebGPU and the others (chapter 12). The renderer only says "wait for my slot". How the
+CPU finds out that the GPU is finished is different in every API, and chapter 10 shows it. There you also find a second wait, which only our Vulkan part needs.</p>
+
+<h3 id="draw">Still in Draw: writing the picture down</h3>
+<p>Now the renderer can begin. Its first half collects. It reads the lights and settings from the scene, and goes through all models:
 where each one is, how its bones stand, and which of its versions is enough at this distance: the detailed one nearby, a coarser one far away
 (its <b>level of detail</b>, LOD, chapter 23). The scene isn't drawn from
 directly, because several of the following parts need the same list.</p>
@@ -326,39 +373,6 @@ RHI::GetDevice()-&gt;ExecuteCommandList(list);</pre>
 </ol>
 <p>Up to the last line, nothing has been drawn. The CPU has only written down what is to be done. Only now does the GPU get to know about this frame. The passes of the
 table and the window pass are one single submission.</p>
-
-<h3 id="wait">Still in Draw: the one planned wait</h3>
-<p>Inside <code>ExecuteCommandList</code>, on Vulkan, just before the list goes to the GPU, is the place where the CPU waits if it was
-faster:</p>
-<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const VkSemaphore acquire = m_Swapchain ? m_Swapchain-&gt;TakeAcquireWait(held) : VK_NULL_HANDLE;
-...
-if (acquire)
-{
-	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
-	::VulkanFrameSync::FlushWrites();
-}</pre>
-<p>The line with <code>CpuStats::Add</code> does two things at once: <code>WaitForLastFrame</code> inside it makes the CPU wait until the GPU has finished the last
-frame, and <code>CpuStats::Add</code> around it only writes down how long that took.</p>
-<p><b>When does the CPU wait here?</b> <code>acquire</code> isn't a yes or no. It is a <b>semaphore</b>, a signal that the GPU can wait for (chapter 10), or nothing at all. Think of
-the ticket of a cloakroom: you get one for your coat, it is good for this coat only, and it can be used once. <code>TakeAcquireWait</code> gives the ticket out if three things are true:</p>
-<ol>
-  <li>The frame has an image of the window: <code>BeginFrame</code> got one from the swapchain.</li>
-  <li>The list that is being handed over uses this image.</li>
-  <li>No other list of this frame has taken the ticket before.</li>
-</ol>
-<p>So it happens once per frame, for the list that draws into the window. If a texture is copied to the GPU in between, that list gets no ticket and doesn't wait.</p>
-<p>Two different waits belong to this place:</p>
-<div class="table"><table>
-  <tr><th>Who waits</th><th>For what</th></tr>
-  <tr><td>the CPU, in <code>WaitForLastFrame</code></td><td>until the GPU has finished the last frame</td></tr>
-  <tr><td>the GPU, with the semaphore</td><td>until the window's image is free to be drawn into</td></tr>
-</table></div>
-<p>In the diagram this is the small gap between the CPU's frames 2 and 3. If the time that
-<code>CpuStats</code> wrote down is close to zero, the CPU holds the frame back, not the GPU. The wait keeps the CPU at most one frame ahead. It is also what makes
-the next line safe. While the CPU was recording, the GPU was still reading the <i>last</i> frame's camera from the camera buffer. So the
-engine kept the new camera, and everything else the CPU had written for this frame, in a copy of its own. When the last frame is done,
-nobody reads the buffer any more, and <code>FlushWrites</code> copies it in. On the racing track these are about 140 KB per frame. Chapter 10
-compares this with other ways.</p>
 
 <h3 id="present">6 and 7. Present, and perhaps a rest</h3>
 <p><code>SwapBuffers</code> queues the back buffer for the screen. The word "queues" matters. The GPU has just begun with the picture, so the
@@ -477,8 +491,7 @@ switches the overlap off, to compare.</p>
 <p>The 2 in this table is the smallest number that is allowed, not a recommendation. Three images are the sensible number everywhere.</p>
 <p class="meta">This engine uses Vulkan's row and WebGPU's in a program. The rows for DirectX 12 and Metal come from their documentation and
 are not tested here.</p>
-<p>On WebGPU this engine waits at another place: at the start of <code>Draw</code>, for the frame before the last one. There the WebGPU library
-puts the CPU's writes in order with the frames, so the engine doesn't have to keep them back itself.</p>
+<p>The wait for the slot at the start of <code>Draw</code> is the same on every API. On Vulkan this engine waits a second time, just before it hands the frame to the GPU (chapter 10).</p>
 </section>
 
 <section>

@@ -23,8 +23,8 @@ namespace CpuStats
 	inline constexpr const char* StageUserInterface = "User interface built (ImGui's panels)";
 	inline constexpr const char* StageBeginFrame = "Begin frame (waits for a free window image)";
 	inline constexpr const char* ParentDraw = "Draw (the renderer)";            // the frame recorded, the UI with it
-	// The wait for the GPU to finish the last frame, a part of the renderer's other stages: before the frame's submission on
-	// Vulkan (in the last of them), at the frame's start on WebGPU (in the first)
+	// The waits for the GPU, a part of the renderer's draw: at the frame's start for its slot (Device::WaitForFrameSlot, every
+	// API), and on Vulkan before the frame's submission for the last frame (its kept writes: VulkanFrameSync)
 	inline constexpr const char* StageGpuWait = "Of these: waiting for the GPU's last frame";
 	inline constexpr const char* StagePresent = "Present (waits for VSync)";
 	inline constexpr const char* StageFrameLimit = "Frame rate limit (waits)";

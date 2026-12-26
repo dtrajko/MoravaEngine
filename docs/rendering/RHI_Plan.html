@@ -349,7 +349,11 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   (<code>BeginRenderPass</code> with what each target loads and stores: the GPU's tile memory, and WebGPU's passes), and the
   <b>swapchain</b> and <b>frames in flight</b> are the device's (NVRHI leaves them to its application framework). Resources
   are reference counted; the backends free them once the GPU is done (<code>Device::RunGarbageCollection</code>, once a
-  frame).</p>
+  frame). The CPU's wait for the GPU is the device's too, the same on every API (2026-12-26): <code>Device::WaitForFrameSlot</code>, called by the
+  renderer at the start of a frame, waits until the frame that used this slot last is done. Vulkan's backend has a second one before the frame's submission, for the
+  writes it keeps back (<code>VulkanFrameSync</code>). Measured before and after (Release player, medians of 4 runs):
+  Racing at Ultra 252 and 252 fps on Vulkan, 180 and 181 on WebGPU (3.7 ms of each frame waiting); Outpost at Medium 394 and 391, 283 and 282: no difference beyond that between
+  runs of one program.</p>
 
   <h3 id="binding">3.2 Binding resources</h3>
   <ul>

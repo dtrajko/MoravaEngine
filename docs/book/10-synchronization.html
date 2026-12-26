@@ -431,15 +431,29 @@ std::lock_guard&lt;std::mutex&gt; lock(s_WritesMutex);
 s_Writes.push_back(std::move(write));</pre>
 <p>When the new frame is recorded and about to be submitted, the CPU waits until the GPU has finished the last one. Now nobody reads the
 buffer. The bytes are copied to their places, and the frame is submitted:</p>
-<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">if (acquire)
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const VkSemaphore acquire = m_Swapchain ? m_Swapchain-&gt;TakeAcquireWait(held) : VK_NULL_HANDLE;
+...
+if (acquire)
 {
 	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
 	::VulkanFrameSync::FlushWrites();
 }</pre>
 <p>The line with <code>CpuStats::Add</code> does two things at once: <code>WaitForLastFrame</code> inside it makes the CPU wait until the GPU has finished the last
 frame, and <code>CpuStats::Add</code> around it only writes down how long that took.</p>
-<p><code>acquire</code> is set only for the submission that draws into the window's image, so an upload in the middle of the frame doesn't
-wait here.</p>
+<p><b>When does the CPU wait here?</b> <code>acquire</code> isn't a yes or no. It is a <b>semaphore</b>, a signal that the GPU can wait for, or nothing at all. Think of
+the ticket of a cloakroom: you get one for your coat, it is good for this coat only, and it can be used once. <code>TakeAcquireWait</code> gives the ticket out if three things are true:</p>
+<ol>
+  <li>The frame has an image of the window: <code>BeginFrame</code> got one from the swapchain.</li>
+  <li>The list that is being handed over uses this image.</li>
+  <li>No other list of this frame has taken the ticket before.</li>
+</ol>
+<p>So it happens once per frame, for the list that draws into the window. If a texture is copied to the GPU in between, that list gets no ticket and doesn't wait.</p>
+<p>Two different waits belong to this place:</p>
+<div class="table"><table>
+  <tr><th>Who waits</th><th>For what</th></tr>
+  <tr><td>the CPU, in <code>WaitForLastFrame</code></td><td>until the GPU has finished the last frame</td></tr>
+  <tr><td>the GPU, with the semaphore</td><td>until the window's image is free to be drawn into</td></tr>
+</table></div>
 <p>Does the GPU see bytes that the CPU has just written into memory? Vulkan promises it: a submission makes everything the CPU wrote before it
 visible to the submitted commands. This is why such a buffer needs no barrier. The submission is its barrier.</p>
 
@@ -447,7 +461,15 @@ visible to the submitted commands. This is why such a buffer needs no barrier. T
 <p>The other way is to have the buffer twice. Frames take turns between two <b>slots</b>, 0 and 1:</p>
 <pre data-source="src/RHI/Vulkan/VulkanDevice.h">uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % GetFramesInFlight()); }</pre>
 <p>While the GPU draws frame 7 from slot 1, the CPU writes frame 8 into slot 0. Slot 0 was last used by frame 6. Is that one
-finished? Yes: frame 7 wasn't submitted before it was. So the CPU can write directly into the buffer's memory, without asking or waiting (this is the Vulkan backend).
+finished? The engine makes sure of it at the start of every frame, with <code>WaitForFrameSlot</code> (chapter 2). On Vulkan it asks the timeline, the counter of all submissions:</p>
+<pre data-source="src/RHI/Vulkan/VulkanDevice.cpp">const uint64_t submission = m_SlotSubmissions[GetFrameIndex()];
+if (GetCompletedSubmission() &gt;= submission)
+{
+	return 0.0;
+}</pre>
+<p><code>submission</code> is the number of the slot's last frame. If the counter has reached it, the slot is free, and there is nothing to wait for. Otherwise <code>vkWaitSemaphores</code> waits until it has.
+In our Vulkan backend the slot is nearly always free: the kept writes of frame 7 already had to wait for frame 6.</p>
+<p>From here on the CPU can write directly into the slot's buffers, without asking again.
 The particles do this with their emitters, for example:</p>
 <pre data-source="src/Renderer/Particles.cpp">Buffer&amp; buffer = s.Emitters[frameSlot % FramesInFlight];
 ...
@@ -490,15 +512,13 @@ because it is so easy to make.</p>
 
 <h3 id="webgpu-frames">On WebGPU</h3>
 <p>WebGPU has a queue that also takes writes: "put these bytes into that buffer". They are carried out in order with the submitted work. A
-write after frame 1 and before frame 2 is seen by frame 2 only. So this backend doesn't have to keep anything back. It only makes sure the
-CPU doesn't run too far ahead, once at the start of each frame:</p>
+write after frame 1 and before frame 2 is seen by frame 2 only. So this backend doesn't have to keep anything back. The wait for the slot is the
+only one it needs. When a new frame begins, it first asks for a signal for the frame before it, to be given when the GPU has done all work up to now:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">m_FrameDone[GetFrameIndex()] = m_Queue.OnSubmittedWorkDone(wgpu::CallbackMode::AllowProcessEvents, [](wgpu::QueueWorkDoneStatus, wgpu::StringView) {});
-m_FrameNumber++;
-{
-	CpuStats::Timer timer(CpuStats::ParentDraw);
-	Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last</pre>
-<p>The first line asks for a signal when all work up to now is done, the last one waits (with a clock running, for the statistics) for the signal the same slot got two frames
-ago.</p>
+m_FrameNumber++;</pre>
+<p>The last line moves on to the other slot. Then <code>WaitForFrameSlot</code> waits for the signal that this slot got two frames ago:</p>
+<pre data-source="src/RHI/WebGPU/WebGPUDevice.cpp">Wait(m_FrameDone[GetFrameIndex()]);   // the frame that had this slot last</pre>
+<p>It is the same rule as on Vulkan, only with another kind of signal. DirectX 12 and Metal have their own (see the table below).</p>
 </section>
 
 <section>

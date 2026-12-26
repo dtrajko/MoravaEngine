@@ -36,6 +36,7 @@ namespace RHI::Vulkan
 		uint64_t GetFrameNumber() const override { return m_FrameNumber; }
 
 		void RunGarbageCollection() override;
+		double WaitForFrameSlot() override;
 		// A resource's last reference went (from any thread): freed by a later RunGarbageCollection
 		void Release(Resource* resource);
 
@@ -166,6 +167,7 @@ namespace RHI::Vulkan
 		RefCountPtr<VulkanSwapchain> m_Swapchain;
 
 		std::atomic<uint64_t> m_FrameNumber{ 0 };
+		uint64_t m_SlotSubmissions[MaxFramesInFlight] = {}; // the last submission of the frame that used the slot last
 		std::mutex m_ReleasedMutex;
 		std::vector<Released> m_Released;
 	};

@@ -11,6 +11,7 @@
 #include "Core/Log.h"
 
 #include <algorithm>
+#include <chrono>
 #include <iterator>
 #include <string>
 
@@ -326,7 +327,10 @@ namespace RHI::Vulkan
 	{
 		if (!m_Swapchain)
 		{
-			m_FrameNumber++; // (no window: a frame is a garbage collection; with one, Present ends the frame)
+			// (no window: a frame is a garbage collection; with one, Present ends the frame)
+			std::lock_guard<std::recursive_mutex> lock(m_SubmitMutex);
+			m_SlotSubmissions[GetFrameIndex()] = m_LastSubmission;
+			m_FrameNumber++;
 		}
 		RetireSubmissions();
 
@@ -363,6 +367,24 @@ namespace RHI::Vulkan
 		{
 			Free(resource);
 		}
+	}
+
+	double VulkanDevice::WaitForFrameSlot()
+	{
+		// Mostly done already: with a window, the last frame's submission waited for the frame before it (Submit)
+		const uint64_t submission = m_SlotSubmissions[GetFrameIndex()];
+		if (GetCompletedSubmission() >= submission)
+		{
+			return 0.0;
+		}
+		const auto start = std::chrono::steady_clock::now();
+		VkSemaphoreWaitInfo waitInfo = {};
+		waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO;
+		waitInfo.semaphoreCount = 1;
+		waitInfo.pSemaphores = &m_Timeline;
+		waitInfo.pValues = &submission;
+		vkWaitSemaphores(m_Device, &waitInfo, UINT64_MAX);
+		return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	}
 
 	void VulkanDevice::Release(Resource* resource)
@@ -586,6 +608,7 @@ namespace RHI::Vulkan
 			vkQueueWaitIdle(m_Queue);
 		}
 		::VulkanFrameSync::CountFrame();
+		m_SlotSubmissions[GetFrameIndex()] = number;
 		m_FrameNumber++;
 		// One frame in flight: the CPU waits for each frame before the next (--frames-in-flight 1)
 		if (GetFramesInFlight() == 1)

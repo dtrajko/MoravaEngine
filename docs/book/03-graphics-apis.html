@@ -10,7 +10,8 @@
 <main>
 <div class="kicker">Part I · Chapter 3</div>
 <h1>The graphics APIs and why they differ</h1>
-<p class="lede">Six ways to ask a GPU for the same triangle, and one question that separates them: who keeps the books, the driver or you?</p>
+<p class="lede">Six ways to ask a GPU for the same triangle, and one question that separates them: how much does the
+graphics driver do for your program, and how much must the program do itself?</p>
 <p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
   (December 25, 2026).</p>
 
@@ -146,7 +147,7 @@ on Vulkan.</p>
 	args.StartInstanceLocation);</pre>
 <p>And this is the WebGPU backend:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.cpp">m_RenderPass.DrawIndexed(args.VertexCount, args.InstanceCount, args.StartIndexLocation, (int32_t)args.StartVertexLocation, args.StartInstanceLocation);</pre>
-<p>The same five numbers in the same order. That is no accident: both describe what the hardware does. The differences are in the bookkeeping. In the
+<p>The same five numbers in the same order. That is no accident: both describe what the hardware does. The differences are in the work around the draw. In the
 Vulkan backend, a good part of the command list's code tracks which image is in which state and sets barriers. In the WebGPU backend those
 functions are almost empty:</p>
 <pre data-source="src/RHI/WebGPU/WebGPUCommandList.h">// Barriers: WebGPU makes them itself. The states are only remembered, for who asks
