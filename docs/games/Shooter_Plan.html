@@ -203,6 +203,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#phase-10">Phase 10: a second mission</a></li>
       <li class="sub"><a href="#phase-11">Phase 11: fuller stealth</a></li>
       <li class="sub"><a href="#phase-12">Phase 12: ragdolls</a></li>
+      <li class="sub"><a href="#eye-adaptation">Eye adaptation in the base</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -359,7 +360,22 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     The renderer culls by the camera's view (frustum culling), not by what walls hide. A multi-floor base draws every room
     in front of the camera, even the ones behind walls. The level builder splits the level into chunks per room and floor
     (as the racing track is in chunks), and the budget is measured in Phase 6. If it isn't met, occlusion culling (portals
-    between rooms, or the depth prepass's results) becomes engine work.</div>
+    between rooms, or the depth prepass's results) becomes engine work.
+    <span id="occlusion-measured"><br><b>Built (2026-12-26):</b> occlusion culling from the depth prepass
+    (<a href="../engine/Game_Engine_Runtime_Guide.html#occlusion-culling">how it works</a>). Ten places in the base by day,
+    standing still, RTX 3070 Ti, Medium, 1600 &times; 900, medians of five runs each with and without it: on average 7 % more
+    frames per second. The most in the corridor on the second floor (299 to 337 fps), the server room (314 to 348) and the
+    tunnel (344 to 378); nothing in the warehouse and the washroom, where little is hidden. It costs about 0.08 ms of the CPU's time
+    and 0.04 ms of the GPU's.
+    <br><b>Walking, it brings nothing:</b> at 5 m/s with quick turns, medians of four runs each, the average is the same with and without it
+    (+0.2 %; from 6 % fewer frames at the start to 10 % more in the mess hall). More has to be drawn to be safe then, and the
+    work on the CPU stays.
+    <br><b>Nothing visible may be missing:</b> a test drew the hidden meshes a second time and counted the pixels they
+    changed, while the player walked, turned quickly and doors opened and closed, at 60 fps, by day and by night, on Vulkan and
+    Direct3D 12. In 3 of about 2000 frames a sliver of at most 18 pixels was missing, for that one frame. Racing's circuit: none in 8869 frames. While
+    moving, 11 to 69 % of the meshes in view were hidden, standing still 43 to 95 %.
+    <img src="../../Screenshots/2026-12-26_14-43-55.png" alt="The base's start in the editor: blue boxes behind the walls, one for each mesh that isn't drawn" style="max-width:100%">
+    Show Culled at the start: each blue box behind the walls is a mesh, or a whole model, that isn't drawn.</span></div>
   <div class="box note"><b>The AI's cost</b>
     15 to 25 guards per level, each thinking a few times a second (not every frame), with sight rays spread over frames.
     Pathfinding on a navmesh is cheap. The risk is small but measured in Phase 5.</div>
@@ -3874,6 +3890,28 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         torso. Toggling: taken with one press, the prompt "DROP", let go by a second press, and by Fire; all 18 checks
         pass. <code>BodyTest</code> takes and lets go with presses.</li>
     </ul>
+  </div>
+  <h3 id="eye-adaptation">Eye adaptation in the base</h3>
+  <div class="box ok"><b>As built (2026-12-26, branch <code>outpost-eye-adaptation</code>; the user: "I would like to see how it looks in a real game")</b>
+    <ul>
+      <li><b>What it is</b>: the engine's <a href="../engine/Game_Engine_Runtime_Guide.html#eye-adaptation">eye adaptation</a>, on in
+        Base and BaseNight (their Environment; the night's is its own, so <code>make_variant.py</code> keeps it). The
+        main menu and the Greybox are without it.</li>
+      <li><b>Measured first</b>: at 15 views in the base, how many stops the picture is from middle gray (minus: too bright).
+        By day from -0.99 (the commander's office) to +0.75 (the yard to the south): all but nothing for the default settings,
+        which leave 0.75 alone. By night from -1.91 (the tunnel) to +3.52 (the yard to the south): the default's 2 stops
+        would light the yard up, and the night is for sneaking.</li>
+      <li><b>The settings</b>: by day Strength 0.6, Comfort 0.2, at most 0.7 brighter and 0.8 darker, 2.5 s to dark, 0.9 s to
+        bright. By night Strength 0.6, Comfort 0.3, at most 0.5 brighter and 1.2 darker, 3 s to dark, 0.8 s to bright.</li>
+      <li><b>What one sees</b>: the lit rooms are no longer burnt out (the commander's office -0.47 by day, -0.68 by night).
+        From the tunnel into the night's yard: almost black at first (-0.92), then the yard comes out of the dark (-0.09
+        after 1.2 s, +0.27 after 2.4 s, +0.47 after 5 s).</li>
+      <li><b>The rules stay</b>: the light meter and the guards' sight count the light that arrives (<code>Player.LightLevel</code>),
+        not the picture's brightness, so nobody sees the player sooner or later than before.</li>
+      <li><b>To compare</b>: in the editor, Play, then the Environment panel's Eye Adaptation off and on.</li>
+    </ul>
+    <p><img src="../../Screenshots/2026-12-26_05-00-00.png" alt="The night's yard just after leaving the lit tunnel: almost black" style="max-width:100%">
+      <img src="../../Screenshots/2026-12-26_05-00-05.png" alt="The same view five seconds later: the yard, the trees and the sky can be made out" style="max-width:100%"></p>
   </div>
 </section>
 

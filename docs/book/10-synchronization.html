@@ -436,7 +436,9 @@ buffer. The bytes are copied to their places, and the frame is submitted:</p>
 	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
 	::VulkanFrameSync::FlushWrites();
 }</pre>
-<p>(<code>CpuStats</code> only notes how long the wait took.) <code>acquire</code> is set only for the submission that draws into the window's image, so an upload in the middle of the frame doesn't
+<p>The line with <code>CpuStats::Add</code> does two things at once: <code>WaitForLastFrame</code> inside it makes the CPU wait until the GPU has finished the last
+frame, and <code>CpuStats::Add</code> around it only writes down how long that took.</p>
+<p><code>acquire</code> is set only for the submission that draws into the window's image, so an upload in the middle of the frame doesn't
 wait here.</p>
 <p>Does the GPU see bytes that the CPU has just written into memory? Vulkan promises it: a submission makes everything the CPU wrote before it
 visible to the submitted commands. This is why such a buffer needs no barrier. The submission is its barrier.</p>

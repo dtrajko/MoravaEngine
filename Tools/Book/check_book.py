@@ -3,6 +3,8 @@
 Code excerpts   <pre data-source="src/Renderer/Renderer.cpp"> ... </pre>: its lines must be in that file, one after the other.
                 A line of only "..." (or "// ...") stands for lines left out; what follows it comes later in the file.
                 Indentation and empty lines don't count.
+                <pre data-source="..." data-leaves-out="stages">: the source's lines with this text in them are left out without a "...";
+                the page says so in words.
 Contents        every chapter file (NN-name.html, an appendix A-name.html) is in index.html once, with the chapter's own title, number and status
                 (<span class="status draft">), and is named with the commit it was last checked against (data-checked).
 Links           every link to a file of the repository exists, with its #anchor.
@@ -17,7 +19,7 @@ import html, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BOOK = os.path.join(ROOT, 'docs', 'book')
 TRANSLATION = 'sr'
-EXCERPT = re.compile(r'<pre data-source="([^"]+)">(.*?)</pre>', re.S)
+EXCERPT = re.compile(r'<pre data-source="([^"]+)"(?: data-leaves-out="([^"]+)")?>(.*?)</pre>', re.S)
 ENTRY = re.compile(r'<li><span class="n">(\w+)</span><span>(?:<a href="([^"]+)">)?(.*?)(?:</a>)?</span><span class="status (\w+)">')
 
 
@@ -69,7 +71,7 @@ def parts(page):
     for tag, attributes in re.findall(r'<(\w+)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*/?>', body):
         if tag in ('b', 'code', 'i', 'em', 'br'):
             continue # emphasis falls elsewhere in another language's sentence
-        kept = re.findall(r'\s(id|class|data-source|data-checked)="([^"]*)"', attributes)
+        kept = re.findall(r'\s(id|class|data-source|data-leaves-out|data-checked)="([^"]*)"', attributes)
         link = re.search(r'\shref="(\w+:[^"]*)"', attributes)
         result.append((tag, tuple(sorted(kept)), link.group(1) if link else ''))
     return result
@@ -108,13 +110,14 @@ def main():
     excerpts = 0
 
     for name, page in pages.items():
-        for source, text in EXCERPT.findall(page):
+        for source, left_out, text in EXCERPT.findall(page):
             excerpts += 1
             path = os.path.join(ROOT, source)
             if not os.path.isfile(path):
                 problems.append('%s: no file %s' % (name, source))
                 continue
-            line = missing_line(code_lines(plain(text)), code_lines(read(path)))
+            source_lines = [line for line in code_lines(read(path)) if not left_out or left_out not in line]
+            line = missing_line(code_lines(plain(text)), source_lines)
             if line is not None:
                 problems.append('%s: the excerpt of %s has changed at: %s' % (name, source, line))
         for link in re.findall(r'(?:href|<img src)="([^"]+)"', page):

@@ -154,21 +154,38 @@ reflection could cull with its own mirrored camera, but doesn't yet.</p>
 <h3 id="skinned">Characters leave their boxes</h3>
 <p>A guard's box is made from the model as it was built: standing still in one pose. When his bones move him
 (chapter 29), an arm reaches out of the box, and when he falls, the whole body does. If the box is off the screen while the arm is on it, the arm disappears.</p>
-<p>So a character gets a looser box: a meter larger on each side, and at least 2.5 meters around his feet.</p>
-<pre data-source="src/Renderer/Renderer.cpp">static constexpr float SkinnedCullMargin = 1.0f;
-static constexpr float SkinnedCullReach = 2.5f;</pre>
+<p>So a character needs a box that follows his pose, but going through all his vertices each frame would take too long. The bones are enough. Each bone gets a small box
+around the vertices it moves, found once when the model is first drawn. Every frame, the bones carry their small boxes along, and the
+character's box is the one around all of them:</p>
+<pre data-source="src/Renderer/Resources/Model.cpp">bounds.Min = glm::min(bounds.Min, center - reach);
+bounds.Max = glm::max(bounds.Max, center + reach);</pre>
+<p>Can a vertex be outside? A vertex moved by two bones ends up between the two places where each bone alone would put it, and both places are inside the box.</p>
 <p>For a long time characters weren't culled at all, which is always correct and always slow. All guards were drawn into all four of the sun's shadow maps, from
-anywhere on the map. With the looser box, the sun's shadows at the start of the mission went from 1,149 draws and 1.79 million triangles to 202 draws and 0.29
-million.</p>
+anywhere on the map. The first fix was a generous box, a meter larger on each side and at least 2.5 meters around the feet. With it, the sun's shadows at the start of the mission
+went from 1,149 draws and 1.79 million triangles to 202 draws and 0.29 million. The box from the bones replaced it later.</p>
 
 <h3 id="hidden">Behind a wall</h3>
-<p>What stands in the view but behind a wall passes the frustum test and is drawn. Finding such objects in advance is <i>occlusion culling</i>, and
-the engine doesn't have it. But it saves the expensive part of the work, pixel by pixel. The G-buffer prepass (chapter 2) draws the scene first, cheaply,
+<p>What stands in the view but behind a wall passes the frustum test. Its expensive part is saved in any case,
+pixel by pixel. The G-buffer prepass (chapter 2) draws the scene first, cheaply,
 and leaves the depth of the nearest surface in every pixel. The scene pass then runs its costly fragment shader only where the depth is
 exactly the same:</p>
 <pre data-source="src/Renderer/ScenePass.cpp">meshState.DepthStencilState.DepthFunc = RHI::ComparisonFunc::Equal;</pre>
 <p>The prepass itself draws the nearest models first. A wall in front fills the depth buffer, and what comes later behind it fails the
-test before it is shaded. The vertices of the hidden objects are still processed, in both passes.</p>
+test before it is shaded. But the vertices of a hidden object would still be processed, in both passes.</p>
+<p>Finding such objects in advance is <i>occlusion culling</i>. Think of a guard at a gate who draws a sketch of what he sees. The next guard gets the sketch and
+needn't look at everything again: what was behind the wall a moment ago is most likely still behind it.</p>
+<p>The engine's sketch is the depth buffer of an earlier frame. A compute shader shrinks it: for each block of 16 × 16 pixels it keeps only the farthest depth. From 2560 × 1440
+pixels, 160 × 90 numbers are left, few enough for the CPU to read. If the nearest point of a mesh's box is farther away than the number in every block the box covers,
+the mesh was hidden:</p>
+<pre data-source="src/Renderer/OcclusionCulling.cpp">if (rectangle.Nearest &lt;= depths[column])
+{
+	return false;
+}</pre>
+<p>Why the farthest depth and not the nearest? One gap in a fence is enough to see through. The block may hide only what no pixel in it could show.</p>
+<p>The difficult part is that the sketch is old. The CPU gets it one or two frames later, because the GPU has to finish first (chapter 2). In that time the player takes a step to the side and sees past
+the corner of a house, or a door opens. So before the test, the engine opens every block where something can have come into view: beside each edge in the depth, as far as the
+camera's movement can have uncovered, and wherever something moved. An open block hides nothing. What the old picture didn't show at all is drawn.
+The rule is the frustum test's: draw too much rather than too little.</p>
 
 <h3 id="instancing">Finding the copies</h3>
 <p>Nobody marks objects in the editor as "instanced". After the culling, the engine collects all meshes in view and sorts them so that equal ones are neighbors.
@@ -221,7 +238,7 @@ asks at which distance the guard would be as small in the main view as he is on 
 <p>In the editor's Renderer Stats panel:</p>
 <ul>
   <li><b>Freeze</b> keeps the frustum of this moment. Move the camera away, switch on <b>Show Culled</b>, and see from outside what was left out: red boxes for the
-    culled meshes, a yellow frustum.</li>
+    meshes outside the view, blue ones for those hidden behind others, a yellow frustum.</li>
   <li><b>Show Instanced</b> paints all meshes that were drawn as copies cyan.</li>
   <li><b>Show Model LOD</b> paints level 1 yellow, level 2 orange and level 3 red.</li>
   <li>Each method can be switched off, to compare the frame times and to check that the picture stays the same.</li>
@@ -234,6 +251,9 @@ asks at which distance the guard would be as small in the main view as he is on 
   <tr><td>Instancing</td><td>2,732 draws</td><td>1,782 draws</td><td>132 → 138 fps</td><td>0.3 ms</td></tr>
   <tr><td>Levels of detail for the guards</td><td>657,000 triangles in the main passes</td><td>326,000</td><td>132.6 → 159.5 fps</td><td>1.3 ms</td></tr>
 </table></div>
+<p>Occlusion culling was measured later, on December 26, 2026, at ten places in the base: 7 % more frames per second on average, about 0.2 ms per frame. In the corridor on the second floor it was 13 %, in
+the warehouse, where little is hidden, nothing. That was standing still. While the player walked and turned quickly, the average gain was zero: many blocks are open then, and
+the CPU's work for the test costs as much as the draws it saves.</p>
 <p>The two rows were measured on different builds, so they don't start from each other. Read the last column, not the frame rates. Frames per second mislead: 6 more fps at 132 are 0.3 ms, but at 30 they would be 5.6 ms.</p>
 </section>
 

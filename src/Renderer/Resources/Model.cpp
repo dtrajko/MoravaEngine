@@ -1259,6 +1259,58 @@ void Model::SeparateLods(ModelData& data)
 	Log::GetLogger()->info("Model: '{0}' has levels of detail: LOD0: {1} meshes, {2} triangles{3}", m_FilePath, m_Meshes.size(), baseIndices / 3, counts);
 }
 
+bool Model::GetPosedBounds(AABB& bounds) const
+{
+	static constexpr uint32_t MaxBones = 128; // MAX_BONES in Include/MeshVertex_Anim.glslh
+	const Model& file = GetFileModel();
+	if (m_BoneTransforms.empty() || file.m_AnimatedVertices.empty())
+	{
+		return false;
+	}
+	const AABB none(glm::vec3(std::numeric_limits<float>::max()), glm::vec3(-std::numeric_limits<float>::max()));
+	if (file.m_BoneBoxes.empty())
+	{
+		file.m_BoneBoxes.assign(MaxBones + 1, none);
+		const auto add = [&](uint32_t box, const glm::vec3& position)
+		{
+			file.m_BoneBoxes[box].Min = glm::min(file.m_BoneBoxes[box].Min, position);
+			file.m_BoneBoxes[box].Max = glm::max(file.m_BoneBoxes[box].Max, position);
+		};
+		for (const AnimatedVertex& vertex : file.m_AnimatedVertices)
+		{
+			bool attached = false;
+			for (int i = 0; i < 4; i++)
+			{
+				if (vertex.Weights[i] > 0.0f)
+				{
+					add(std::min((uint32_t)vertex.IDs[i], MaxBones - 1), vertex.Position);
+					attached = true;
+				}
+			}
+			if (!attached)
+			{
+				add(MaxBones, vertex.Position);
+			}
+		}
+	}
+	bounds = none;
+	for (uint32_t bone = 0; bone <= MaxBones; bone++)
+	{
+		const AABB& box = file.m_BoneBoxes[bone];
+		if (box.Min.x > box.Max.x || (bone < MaxBones && bone >= m_BoneTransforms.size()))
+		{
+			continue;
+		}
+		const glm::mat4 transform = bone < MaxBones ? m_BoneTransforms[bone] : glm::mat4(1.0f);
+		const glm::vec3 center = glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
+		const glm::vec3 half = (box.Max - box.Min) * 0.5f;
+		const glm::vec3 reach = glm::abs(glm::vec3(transform[0])) * half.x + glm::abs(glm::vec3(transform[1])) * half.y + glm::abs(glm::vec3(transform[2])) * half.z;
+		bounds.Min = glm::min(bounds.Min, center - reach);
+		bounds.Max = glm::max(bounds.Max, center + reach);
+	}
+	return bounds.Min.x <= bounds.Max.x;
+}
+
 float Model::GetLodRadius() const
 {
 	const Model& file = GetFileModel();

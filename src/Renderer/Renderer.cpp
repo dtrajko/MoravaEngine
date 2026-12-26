@@ -35,6 +35,7 @@
 #include "Particles.h"
 #include "Decals.h"
 #include "EyeAdaptation.h"
+#include "OcclusionCulling.h"
 #include "Trails.h"
 #include "DebugDrawPass.h"
 #include "OverlayPass.h"
@@ -78,6 +79,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <filesystem>
 #include <optional>
 #include <set>
@@ -239,6 +241,7 @@ static std::vector<uint8_t> s_MeshInstanced;
 static std::vector<MeshInstancing::Copy> s_InstancingCopies; // (reused from frame to frame)
 static std::vector<uint32_t> s_InstancedDraws;
 static std::vector<glm::mat4> s_CulledBoxes; // the unit cube (0..1) to each culled mesh's box in the world
+static std::vector<glm::mat4> s_HiddenBoxes; // the same of those hidden behind others
 static Renderer::CullingStats s_CullingStats;
 static glm::mat4 s_CullingViewProjection = glm::mat4(1.0f);
 static bool s_CullingFrozen = false; // s_CullingViewProjection is kept from an earlier frame (FreezeCulling)
@@ -347,6 +350,8 @@ static float s_EnvMapAutoExposure = 1.0f;
 // The change of the exposure that follows the picture (the environment's Eye Adaptation)
 static EyeAdaptation s_EyeAdaptation;
 static EyeAdaptation::Settings s_EyeAdaptationSettings;
+// What is hidden behind others in the main view (CullHiddenMeshes)
+static OcclusionCulling s_OcclusionCulling;
 
 /****
  * HDR environment maps differ in absolute brightness by several stops, so one fixed exposure can't suit them all.
@@ -1315,13 +1320,18 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 
 		// Frustum culling (Show Culled): the boxes of the meshes culled in this frame, and the frustum culled against while it
 		// is frozen (the camera's own frustum is the view's edge: nothing to see)
-		if (s_ViewOptions.ShowCulled && (!s_CulledBoxes.empty() || s_CullingFrozen))
+		if (s_ViewOptions.ShowCulled && (!s_CulledBoxes.empty() || !s_HiddenBoxes.empty() || s_CullingFrozen))
 		{
 			const glm::vec4 culledColor(1.0f, 0.2f, 0.25f, 1.0f);
 			for (const glm::mat4& box : s_CulledBoxes)
 			{
 				const glm::mat4 mvp = viewProjection * box;
 				s_OverlayPass.DrawBox(mvp, culledColor);
+			}
+			const glm::vec4 hiddenColor(0.25f, 0.6f, 1.0f, 1.0f);
+			for (const glm::mat4& box : s_HiddenBoxes)
+			{
+				s_OverlayPass.DrawBox(viewProjection * box, hiddenColor);
 			}
 			if (s_CullingFrozen)
 			{
@@ -1757,6 +1767,7 @@ void Renderer::Init()
 	ModelCook::SelfTest();
 	TextureCook::SelfTest();
 	EyeAdaptation::SelfTest();
+	OcclusionCulling::SelfTest();
 	RHI::SelfTestGpuChoice();
 	RHI::SelfTest(); // what the passes ported so far don't use of the RHI (docs/rendering/RHI_Plan.html)
 
@@ -1829,6 +1840,7 @@ void Renderer::Init()
 		CreateFrameConstantBuffers();
 		s_LightGrid.Create(s_FrameConstants.Lights.Get());
 		s_EyeAdaptation.Create();
+		s_OcclusionCulling.Create();
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
@@ -1890,6 +1902,7 @@ void Renderer::Shutdown()
 	s_PathTracer.Destroy();
 	s_LightGrid.Destroy();
 	s_EyeAdaptation.Destroy();
+	s_OcclusionCulling.Destroy();
 	s_FrameConstants = FrameConstantBuffers(); // (freed after the frames in flight)
 	s_GBuffer.Destroy();
 	s_ScenePass.Destroy();
@@ -2296,13 +2309,8 @@ static bool IsBoxOutsideFrustum(const glm::vec4 planes[6], const glm::vec3& cent
 
 static bool s_TintedGlassWanted = false; // seen this frame: the maps grow before the next frame is recorded
 
-// A skinned model's bones move its vertices out of its meshes' boxes (the bind pose): it is culled by a looser box, its bind
-// pose's grown by SkinnedCullMargin, and at least SkinnedCullReach around its entity's origin (a character lying down after
-// its death, an arm stretched out). Before the speed PR (2026-12-07) skinned models weren't culled at all: every guard of
-// the shooter's base, 15 meshes and 24 000 triangles, in every shadow cascade and the minimap from anywhere on the map.
-static constexpr float SkinnedCullMargin = 1.0f;
-static constexpr float SkinnedCullReach = 2.5f;
-
+// The boxes of the submitted models in the world. A skinned model's bones move its vertices out of its meshes' boxes (the
+// bind pose): its box is the one around its vertices as they are drawn now (Model::GetPosedBounds).
 static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 {
 	totalMin = glm::vec3(std::numeric_limits<float>::max());
@@ -2320,23 +2328,19 @@ static void ComputeShadowCasterBounds(glm::vec3& totalMin, glm::vec3& totalMax)
 		}
 		glm::vec3 modelMin(std::numeric_limits<float>::max());
 		glm::vec3 modelMax(-std::numeric_limits<float>::max());
+		AABB posedBox;
+		const bool posed = submitted.Model->IsSkinned() && submitted.Model->GetPosedBounds(posedBox);
 		const auto& meshes = submitted.Model->GetDrawMeshes();
 		for (size_t s = 0; s < meshes.size(); s++)
 		{
 			// The box around the turned box: its half size is each axis' share of the mesh's (the same as from its 8 corners)
 			const glm::mat4& transform = s_DrawTransforms[submitted.FirstDraw + s];
-			const AABB& box = meshes[s]->BoundingBox;
+			const AABB& box = posed && meshes[s]->IsRigged ? posedBox : meshes[s]->BoundingBox;
 			const glm::vec3 half = glm::abs(box.Max - box.Min) * 0.5f;
 			const glm::vec3 center = glm::vec3(transform * glm::vec4((box.Min + box.Max) * 0.5f, 1.0f));
 			const glm::vec3 worldHalf = glm::abs(glm::vec3(transform[0])) * half.x + glm::abs(glm::vec3(transform[1])) * half.y + glm::abs(glm::vec3(transform[2])) * half.z;
 			modelMin = glm::min(modelMin, center - worldHalf);
 			modelMax = glm::max(modelMax, center + worldHalf);
-		}
-		if (submitted.Model->IsSkinned())
-		{
-			const glm::vec3 origin = glm::vec3(submitted.Transform[3]);
-			modelMin = glm::min(modelMin, origin - glm::vec3(SkinnedCullReach)) - glm::vec3(SkinnedCullMargin);
-			modelMax = glm::max(modelMax, origin + glm::vec3(SkinnedCullReach)) + glm::vec3(SkinnedCullMargin);
 		}
 		s_ShadowCasterBounds.push_back({ modelMin, modelMax });
 		totalMin = glm::min(totalMin, modelMin);
@@ -2888,13 +2892,127 @@ static void SortNearestFirst(const glm::vec3& cameraPosition)
 	std::stable_sort(s_NearestFirst.begin(), s_NearestFirst.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
 }
 
+// The view this frame is drawn with, as the occlusion culling needs it
+static OcclusionCulling::View GetOcclusionView()
+{
+	const ::Camera& camera = s_Data.SceneData.SceneCamera.Camera;
+	OcclusionCulling::View view;
+	view.ViewProjection = s_DrawnViewProjection;
+	view.Projection = camera.GetProjectionMatrix();
+	view.Position = camera.GetPosition();
+	view.Seconds = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+	return view;
+}
+
+static bool HidesMeshes()
+{
+	return s_ViewOptions.OcclusionCulling && s_ViewOptions.FrustumCulling && !Application::Get()->GetCommandLine().NoOcclusionCulling;
+}
+
+// Occlusion culling of the main view: of the meshes in the camera's frustum, the ones hidden behind others (OcclusionCulling)
+// are taken out of s_MeshInView too. Frozen (FreezeCulling): the same ones stay hidden, whatever the camera sees now.
+static void CullHiddenMeshes(bool frozen)
+{
+	if (!HidesMeshes())
+	{
+		s_OcclusionCulling.Reset();
+		return;
+	}
+	if (!frozen)
+	{
+		s_OcclusionCulling.BeginFrame(FrameSlot());
+		for (size_t m = 0; m < s_SubmittedModels.size() && m < s_ShadowCasterBounds.size(); m++)
+		{
+			const SubmittedModel& submitted = s_SubmittedModels[m];
+			if (submitted.HiddenInMainView)
+			{
+				continue; // (it hides nothing in this view)
+			}
+			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
+			s_OcclusionCulling.AddModel(submitted.Model.Raw(), boundsMin, boundsMax);
+			if (submitted.Model->IsSkinned())
+			{
+				s_OcclusionCulling.AddSkinned(boundsMin, boundsMax);
+				continue;
+			}
+			// Its meshes that moved (nearly none: the meshes themselves are looked at only then)
+			const size_t end = m + 1 < s_SubmittedModels.size() ? s_SubmittedModels[m + 1].FirstDraw : s_DrawTransforms.size();
+			const size_t count = std::min(end - submitted.FirstDraw, submitted.Materials.size());
+			if (std::memcmp(&s_PreviousDrawTransforms[submitted.FirstDraw], &s_DrawTransforms[submitted.FirstDraw], count * sizeof(glm::mat4)) == 0)
+			{
+				continue;
+			}
+			const auto& meshes = submitted.Model->GetDrawMeshes();
+			for (size_t s = 0; s < meshes.size(); s++)
+			{
+				const glm::mat4& previous = s_PreviousDrawTransforms[submitted.FirstDraw + s];
+				if (previous != s_DrawTransforms[submitted.FirstDraw + s])
+				{
+					s_OcclusionCulling.AddMoved(previous, meshes[s]->BoundingBox);
+				}
+			}
+		}
+		s_OcclusionCulling.Prepare(GetOcclusionView());
+	}
+	if (!s_OcclusionCulling.IsKnown())
+	{
+		return;
+	}
+	const auto addBox = [](const glm::mat4& transform, const glm::vec3& boxMin, const glm::vec3& boxMax)
+	{
+		if (s_ViewOptions.ShowCulled)
+		{
+			s_HiddenBoxes.push_back(transform * glm::translate(glm::mat4(1.0f), boxMin) * glm::scale(glm::mat4(1.0f), boxMax - boxMin));
+		}
+	};
+	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
+	{
+		const SubmittedModel& submitted = s_SubmittedModels[m];
+		const auto& meshes = submitted.Model->GetDrawMeshes();
+		const size_t end = std::min((size_t)submitted.FirstDraw + meshes.size(), s_MeshInView.size());
+		const uint32_t inView = (uint32_t)std::count(s_MeshInView.begin() + submitted.FirstDraw, s_MeshInView.begin() + end, (uint8_t)1);
+		if (inView == 0)
+		{
+			continue;
+		}
+		// The box around the whole model hidden, so are its meshes (a skinned model's only by it, as in the frustum culling)
+		const bool skinned = submitted.Model->IsSkinned();
+		if ((skinned || inView > 1) && m < s_ShadowCasterBounds.size())
+		{
+			const auto& [boundsMin, boundsMax] = s_ShadowCasterBounds[m];
+			if (s_OcclusionCulling.IsHidden(glm::mat4(1.0f), AABB(boundsMin, boundsMax)))
+			{
+				std::fill(s_MeshInView.begin() + submitted.FirstDraw, s_MeshInView.begin() + end, (uint8_t)0);
+				s_CullingStats.Hidden += inView;
+				addBox(glm::mat4(1.0f), boundsMin, boundsMax);
+				continue;
+			}
+		}
+		if (skinned)
+		{
+			continue;
+		}
+		for (size_t draw = submitted.FirstDraw; draw < end; draw++)
+		{
+			const AABB& box = meshes[draw - submitted.FirstDraw]->BoundingBox;
+			if (s_MeshInView[draw] && s_OcclusionCulling.IsHidden(s_DrawTransforms[draw], box))
+			{
+				s_MeshInView[draw] = 0;
+				s_CullingStats.Hidden++;
+				addBox(s_DrawTransforms[draw], box.Min, box.Max);
+			}
+		}
+	}
+}
+
 // Frustum culling of the main view: which meshes of the submitted models the G-buffer prepass, the scene pass and the
 // glass draw (s_MeshInView). Each mesh's box, turned with the mesh into the world, against the camera's frustum. Done
 // after the water reflection (its mirrored camera sees other meshes); the shadow maps cull against their own views.
 static void CullMainView()
 {
 	const glm::mat4 cameraViewProjection = s_Data.SceneData.SceneCamera.Camera.GetViewProjection();
-	if (!s_ViewOptions.FreezeCulling || !s_CullingFrozen)
+	const bool staysFrozen = s_ViewOptions.FreezeCulling && s_CullingFrozen;
+	if (!staysFrozen)
 	{
 		s_CullingViewProjection = cameraViewProjection;
 	}
@@ -2904,6 +3022,7 @@ static void CullMainView()
 
 	s_MeshInView.assign(s_PreviousDrawTransforms.size(), 1);
 	s_CulledBoxes.clear();
+	s_HiddenBoxes.clear();
 	s_CullingStats = {};
 	for (size_t m = 0; m < s_SubmittedModels.size(); m++)
 	{
@@ -2957,6 +3076,7 @@ static void CullMainView()
 			}
 		}
 	}
+	CullHiddenMeshes(staysFrozen);
 	InstanceStaticMeshes();
 
 	// The foliage's cells, against the same frustum (frozen with it), within its draw distance of the camera
@@ -3559,6 +3679,14 @@ void Renderer::GeometryPass()
 			}
 			s_GBuffer.EndPass(prepass.CommandList);
 		}
+		// (frozen: what is hidden stays what it was)
+		if (HidesMeshes() && !s_CullingFrozen && s_CullingStats.Meshes - s_CullingStats.Culled >= OcclusionCulling::LeastMeshes)
+		{
+			Profiler::Scope occlusionDepthScope(drawList, "Occlusion Culling", "What hides what: a compute pass finds the farthest "
+				"depth in each block of 16 x 16 pixels, and the edges past which a moving camera sees. The CPU reads them a frame or "
+				"two later and doesn't draw the meshes hidden behind them.");
+			s_OcclusionCulling.Record(s_FrameList.Get(), s_GBuffer.GetDepthTexture(), GetOcclusionView(), FrameSlot());
+		}
 
 		passes.Next("Culling, G-buffer prepass");
 
@@ -4127,6 +4255,7 @@ static DebugOverlayFrame GatherDebugOverlayFrame()
 	frame.Triangles = results.Triangles;
 	frame.Meshes = s_CullingStats.Meshes;
 	frame.Culled = s_CullingStats.Culled;
+	frame.Hidden = s_CullingStats.Hidden;
 	for (const Profiler::ScopeResult& scope : results.Scopes)
 	{
 		if (scope.Depth == 0)
@@ -5291,6 +5420,7 @@ void Renderer::OnSceneReplaced()
 	Antialiasing::ResetHistory(s_AntialiasingTarget); // and so does TAA's picture
 	s_HasLastSceneColor = false; // and what the reflections in screen space would show
 	s_EyeAdaptation.Reset();
+	s_OcclusionCulling.Reset();
 	UILayout::ClearImageCache(); // images that couldn't be read are tried again
 }
 

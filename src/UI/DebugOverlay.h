@@ -75,7 +75,8 @@ struct DebugOverlayFrame
 	uint32_t Draws = 0;
 	uint64_t Triangles = 0;
 	uint32_t Meshes = 0;             // of the main view
-	uint32_t Culled = 0;
+	uint32_t Culled = 0; // outside the view
+	uint32_t Hidden = 0; // behind others
 	std::vector<Pass> Passes;        // the frame's top-level passes, smoothed
 	// The CPU's stages (CpuStats), smoothed: the main loop's, each followed by the stages inside it (Inner)
 	struct CpuStage

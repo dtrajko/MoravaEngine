@@ -4,6 +4,7 @@
 #include "Renderer/FoliageRenderer.h"
 #include "Renderer/MaterialLibrary.h"
 #include "Renderer/MeshInstancing.h"
+#include "Renderer/OcclusionCulling.h"
 #include "Renderer/Profiler.h"
 #include "Renderer/Renderer.h"
 #include "Scene/SceneData.h"
@@ -526,12 +527,14 @@ void OnImGuiRenderRendererStats()
 
 	// Frustum culling of the main view (this frame's recording, a frame ahead of the passes above)
 	const Renderer::CullingStats& culling = Renderer::GetCullingStats();
-	ImGui::Text("Main view: %u of %u meshes drawn, %u culled", culling.Meshes - culling.Culled, culling.Meshes, culling.Culled);
+	ImGui::Text("Main view: %u of %u meshes drawn, %u outside, %u hidden", culling.Meshes - culling.Culled - culling.Hidden, culling.Meshes,
+		culling.Culled, culling.Hidden);
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Frustum culling: before the G-Buffer Prepass and the Scene pass, each mesh's bounding box (turned with\n"
 			"the mesh) is tested against the camera's view; a mesh entirely outside it isn't drawn in them.\n"
 			"Skinned meshes (%u of them) are tested with a looser box: their bones move them out of their own.\n"
+			"Occlusion culling: of those inside it, the ones hidden behind others aren't drawn either.\n"
 			"The shadow maps cull against their own views; the water's reflection and ray tracing see every mesh.", culling.Skinned);
 	}
 	ImGui::Checkbox("Frustum Culling", &s_ViewOptions.FrustumCulling);
@@ -540,6 +543,14 @@ void OnImGuiRenderRendererStats()
 		ImGui::SetTooltip("Off: every mesh is drawn, to compare the frame times and to check that culling changes nothing on screen");
 	}
 	ImGui::SameLine();
+	ImGui::Checkbox("Occlusion Culling", &s_ViewOptions.OcclusionCulling);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("Meshes hidden behind others (walls, buildings, hills) aren't drawn: their boxes are behind the depth of an\n"
+			"earlier frame, a frame or two old. Where the camera or something else moved, more is drawn, to miss nothing.\n"
+			"Works with Frustum Culling on, from %d meshes in view. Off: to compare the frame times and the picture",
+			(int)OcclusionCulling::LeastMeshes);
+	}
 	ImGui::Checkbox("Freeze", &s_ViewOptions.FreezeCulling);
 	if (ImGui::IsItemHovered())
 	{
@@ -550,7 +561,8 @@ void OnImGuiRenderRendererStats()
 	ImGui::Checkbox("Show Culled", &s_ViewOptions.ShowCulled);
 	if (ImGui::IsItemHovered())
 	{
-		ImGui::SetTooltip("The bounding boxes of the culled meshes in red, and the frozen view's frustum in yellow");
+		ImGui::SetTooltip("The bounding boxes of the meshes outside the view in red, of those hidden behind others in blue,\n"
+			"and the frozen view's frustum in yellow");
 	}
 	const MeshInstancing::Stats& instancing = MeshInstancing::GetStats();
 	ImGui::Text("Instanced: %u meshes in %u draws", instancing.Copies, instancing.Draws);

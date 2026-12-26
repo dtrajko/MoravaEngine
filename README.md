@@ -299,6 +299,7 @@ For the Vulkan editor (`ENV_MAP_VULKAN`):
 | `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |
 | `--no-ray-tracing` | Run without the ray tracing extensions, as on a GPU that has none |
+| `--no-occlusion-culling` | Also draw what is hidden behind walls (also MoravaPlayer): to compare the frame rates, or if something visible is missing |
 | `--play` | Start the game (Play) once the scene is open |
 | `--simulate` | Start Simulate (physics only, seen through the editor's camera) once the scene is open |
 | `--save-scene` | The editor saves the open scene to its file when it closes (with `--exit-after`: a scene opened and saved unattended) |
