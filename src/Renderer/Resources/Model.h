@@ -244,6 +244,10 @@ public:
 	// True only if the loaded model file actually contains animations (IsAnimated() is a user-editable flag)
 	bool HasAnimations() const;
 	const std::vector<glm::mat4>& GetBoneTransforms() { return m_BoneTransforms; }
+	// Skinned: the box around all its vertices as its bones have them now (in the space of its rigged meshes: before their
+	// draw transform). Each vertex is between where its bones would put it, and each bone moves the box of its vertices.
+	// False: no bones
+	bool GetPosedBounds(AABB& bounds) const;
 
 	// Animation playback (Models and Meshes panel in EditorAppScene). Times are in animation ticks.
 	// True if the vertex buffer has bone IDs and weights (the model was loaded with animations)
@@ -330,6 +334,9 @@ private:
 
 	std::vector<Vertex> m_StaticVertices;
 	std::vector<AnimatedVertex> m_AnimatedVertices;
+	// The file model's, found when first asked (GetPosedBounds): the box of each bone's vertices in the bind pose; the last
+	// one's vertices have no bone
+	mutable std::vector<AABB> m_BoneBoxes;
 	std::vector<Index> m_Indices;
 	std::unordered_map<std::string, uint32_t> m_BoneMapping;
 

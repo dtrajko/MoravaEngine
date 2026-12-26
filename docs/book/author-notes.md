@@ -553,6 +553,55 @@ It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same 
 > The present modes (VSync, VSyncRelaxed, Mailbox, Immediate) are hard to visualize. The human eye should see and experience each of them to
 > understand the difference. Mailbox seems to be the best one if VSync is off. I would like a test scene for this, too.
 
+*December 26, 2026*
+
+> Chapter 2: the code example of the game loop is too long and complicated. The lines that measure the CPU's time (`CpuStats::Timer stages` and
+> `stages.Next`) should be removed. Only the steps that do the work should stay.
+
+Done the same day, in the book only: the engine still measures its steps.
+
+> Chapter 2: is this sentence correct? "Don't mix up two numbers: these are three images that take turns on the screen, but only two frames in
+> flight, which the processors work on."
+
+Correct, checked against the code, but it wasn't clear enough. Rewritten the same day; the author confirmed the text.
+
+> Chapter 2: I'm not sure that the sentence "The barrier makes the GPU keep to it." is clear enough. If it isn't, can it be made clearer?
+
+It wasn't: it didn't say what "it" is, or why the GPU needs a barrier at all. The figure's caption was rewritten the same day.
+
+> Chapter 2: I'm not sure that the code of the window pass (from `RecordUserInterface(list)` to `ExecuteCommandList(list)`) will be clear to
+> the reader.
+
+It wasn't: it began in the middle of the pass and contained lines that only measure. The example now shows the whole pass, with a numbered explanation; the author confirmed the text.
+
+> Chapter 2: the line with `CpuStats::Add` in the example of the wait should be explained in one sentence. Chapter 10 should use the same
+> explanation.
+
+Done the same day, in both chapters. The line stays in the example, because the wait itself is inside it.
+
+> For the book and for the engine: in the section "Still in Draw: the one planned wait" I can see only a Vulkan implementation of the CPU's
+> wait. It should be common to all graphics APIs, not only Vulkan, so I think it should be a part of the RHI. Is it a part of NVRHI, for
+> example? Does this make sense, and how could it be solved?
+
+Confirmed by the author, not done yet: the RHI gets a method `WaitForFrameSlot`, which the renderer calls at the start of `Draw` on every API. It
+follows after the occlusion culling is merged, together with chapters 2 and 10. Vulkan's extra wait for the last frame stays for now.
+
+> Chapter 2, the last exercise: "Start a game with `--frame-stats 8`, once as it is and once with `--frames-in-flight 1`, both with VSync off.
+> Compare the average in the log." Is this clear enough for an average reader?
+
+> `--frame-stats` plus `--frames-in-flight` plus VSync could sound a little intimidating.
+
+It wasn't clear: it didn't say what to type, what the options mean, or where the log is. The exercise now gives two short commands and lets the reader
+look at the frame rate with F3; the author confirmed the text. `--frame-stats` is explained in chapter 41.
+
+> I tried the example: the first command gives 110 FPS, and the second one gives below 70.
+
+Nearly the numbers of the chapter's first exercise (111 and 71 fps), which the author found cool. They are in the exercise's answer since the same day.
+
+> Which chapter explains the swapchain? Write a draft of a section about it.
+
+Chapter 2 does, but not how a swapchain is made, and made again when the window changes. A draft of that section waits for the author's yes.
+
 ### The present modes, seen (chapter 2)
 
 > I really like how this test works. It shows how each present mode feels, and what the eyes see, for each mode and each frame rate.
@@ -597,7 +646,7 @@ what the counter doesn't protect from (overwriting). The exercise no longer says
 > Eye adaptation sounds cool, and would be nice to have in the engine. Volumetric light and occlusion culling should be on our wish list, too.
 > I suppose that occlusion culling could help us with the frame rate, but I have no idea what is needed to implement it.
 
-Eye adaptation is in the engine since December 26, 2026 (chapter 26). Volumetric light and occlusion culling are still on the list.
+Eye adaptation is in the engine since December 26, 2026 (chapter 26). Occlusion culling is built too (chapter 23). Volumetric light is still on the list.
 
 ### The author's boxes (all chapters)
 

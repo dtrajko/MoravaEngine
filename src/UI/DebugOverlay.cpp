@@ -210,7 +210,7 @@ namespace
 		AddRow(rows, "GPU", frame.GpuValid ? Milliseconds(frame.GpuMs) : "not measured");
 		rows.push_back({ Row::Kind::Graph });
 		AddRow(rows, "Draw calls", FormatCount(frame.Draws) + ", " + FormatCount(frame.Triangles) + " triangles");
-		AddRow(rows, "Meshes", Format("%u, %u culled", frame.Meshes, frame.Culled));
+		AddRow(rows, "Meshes", Format("%u, %u outside, %u hidden", frame.Meshes, frame.Culled, frame.Hidden));
 		if (!frame.Particles.empty())
 		{
 			AddRow(rows, "Particles", frame.Particles);

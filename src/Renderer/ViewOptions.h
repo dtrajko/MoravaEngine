@@ -87,6 +87,9 @@ struct ViewOptions
 	// turned on, so the view can move out of it and look at what is culled; Show Culled draws the culled meshes' boxes
 	// and the frozen frustum.
 	bool FrustumCulling = true;
+	// Occlusion culling of the main view (OcclusionCulling): what is hidden behind walls isn't drawn. Off draws it, to
+	// compare; Freeze keeps what is hidden too, and Show Culled draws the hidden meshes' boxes in blue.
+	bool OcclusionCulling = true;
 	bool FreezeCulling = false;
 	bool ShowCulled = false;
 	// The main view's repeated static meshes as instanced draws (MeshInstancing): off, one draw per mesh (to

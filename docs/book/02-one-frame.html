@@ -138,33 +138,18 @@ latency didn't go down.</p>
 <h2 id="engine">In our engine</h2>
 
 <h3 id="run">The loop</h3>
-<p>The editor and the player (the program that runs a finished game) share one loop, <code>Application::Run</code>. This is all of it:</p>
-<pre data-source="src/Core/Application.cpp">while (!m_Window-&gt;GetShouldClose())
+<p>The editor and the player (the program that runs a finished game) share one loop, <code>Application::Run</code>. These are its steps:</p>
+<pre data-source="src/Core/Application.cpp" data-leaves-out="stages">while (!m_Window-&gt;GetShouldClose())
 {
-	CpuStats::Timer stages; // the CPU's time in each step (the Stats panel, F3, --frame-stats)
-
 	m_Window-&gt;ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
-	stages.Next(CpuStats::StageEvents);
-
 	if (!m_Minimized)
 	{
 		Update();
-		stages.Next(CpuStats::ParentUpdate);
-
 		BuildUserInterface();
-		stages.Next(CpuStats::StageUserInterface);
-
 		m_Window-&gt;GetRenderContext()-&gt;BeginFrame(); // the window's next image, to draw into
-		stages.Next(CpuStats::StageBeginFrame);
-
 		Draw();
-		stages.Next(CpuStats::ParentDraw);
-
 		m_Window-&gt;SwapBuffers(); // the image is shown once the GPU has finished it
-		stages.Next(CpuStats::StagePresent);
-
 		FrameLimiter::Wait(); // a frame rate limit (the player's, or on battery): both processors rest
-		stages.Next(CpuStats::StageFrameLimit);
 	}
 	else
 	{
@@ -172,8 +157,9 @@ latency didn't go down.</p>
 	}
 	EndFrame();
 }</pre>
-<p>Read only the lines between the <code>stages.Next</code> first. There are seven, one for each step of a frame. <code>stages</code> is a stopwatch: after each step
-<code>Next</code> writes down how long it took, which is where the engine's own statistics come from.</p>
+<p>A frame has seven steps, from <code>ProcessEvents</code> to <code>FrameLimiter::Wait</code>, one line for each. <code>EndFrame</code> then notes how long the whole frame
+took, because the next <code>Update</code> needs that time. In the source file there are also lines between the steps that measure
+how long each step took. They do none of the work, so they are left out here (chapter 41 is about measuring).</p>
 <p>Everything here happens on the CPU, one line after the other. No step runs beside another one. Only the GPU works at the same time, on the frame before.</p>
 <p><code>Update</code> begins with these lines:</p>
 <pre data-source="src/Core/Application.cpp">for (Layer* layer : m_LayerStack)
@@ -252,7 +238,9 @@ scene (chapter 35).</p>
   <li>and a spare one: finished and waiting for its turn, or free for the next frame.</li>
 </ul>
 <p>The spare one keeps things moving. With only two, one is on the screen and the other often waits for its turn. Then there is none left to draw into, and the CPU waits here.</p>
-<p>Don't mix up two numbers: these are <b>three images</b> that take turns on the screen, but only <b>two frames</b> in flight, which the processors work on.</p>
+<p><b>Three images, but two frames in flight.</b> These two numbers count different things. An image is a place to draw into. A frame in flight is work that isn't
+finished yet: the CPU prepares one frame, and the GPU draws the one before. The picture on the screen needs an image too, but its frame is finished, so it doesn't
+count as in flight.</p>
 <p>How a program gets its three images differs. Vulkan's driver names the smallest number it can work with, and the engine asks for one more. That usually makes three. On DirectX 12 and Metal
 the program names the number itself. On WebGPU it can't: the library decides.</p>
 
@@ -314,21 +302,30 @@ frame hangs on the wall.</p>
   <path class="arrow" d="M664 206 H704"/><path class="head" d="M712 206 l-9 -5 v10z"/><text class="small" x="718" y="210">screen</text>
 </svg>
 </div>
-<figcaption>How the scene and ImGui come together. Both are recorded into the same list, so their order is fixed. The barrier makes the GPU keep to it.</figcaption>
+<figcaption>How the scene and ImGui come together. Both are recorded into the same list, one after the other. But the GPU works on many things at once: without the barrier,
+the window pass could read the view while it is still being drawn. The barrier makes it wait until the view is finished.</figcaption>
 </figure>
 <p>So the two don't run beside each other, and they don't have to be brought into step by the CPU. One comes after the other in the same command list. In between stands a <b>barrier</b>, an order to the GPU:
 the view must be finished before anybody reads it (chapter 10).</p>
 <p>In the editor the view appears in a panel. For ImGui it is only a picture, like the icon on a button. In the player there are no panels, and the view fills the window.</p>
-<p>These are the last lines of the window pass. <code>RecordUserInterface</code> lets the editor draw its triangles, then the list is closed and handed over:</p>
-<pre data-source="src/Renderer/Renderer.cpp">	RecordUserInterface(list);
-
-	list-&gt;EndRenderPass();
-	Profiler::EndScope(list); // Window + UI
-}
-Profiler::EndFrame(list);
+<p>In the code, the window pass looks like this. The lines that only prepare or measure something are left out:</p>
+<pre data-source="src/Renderer/Renderer.cpp" data-leaves-out="Profiler">list-&gt;BeginRenderPass(renderPass);
+...
+list-&gt;DrawIndexed(draw);
+RecordUserInterface(list);
+list-&gt;EndRenderPass();
+...
 list-&gt;Close();
 RHI::GetDevice()-&gt;ExecuteCommandList(list);</pre>
-<p>Only now does the GPU get to know about this frame. The passes of the table and the window pass are one single submission.</p>
+<ol>
+  <li><code>BeginRenderPass</code> begins the window pass: from here on, everything is drawn into the window's image, the back buffer.</li>
+  <li><code>DrawIndexed</code> draws the finished view of the scene. The photo goes into the frame.</li>
+  <li><code>RecordUserInterface</code> lets the editor draw its panels on top. In the player there are none.</li>
+  <li><code>EndRenderPass</code> ends the pass, and <code>Close</code> ends the list: nothing more can be added to it.</li>
+  <li><code>ExecuteCommandList</code> hands the list over to the GPU.</li>
+</ol>
+<p>Up to the last line, nothing has been drawn. The CPU has only written down what is to be done. Only now does the GPU get to know about this frame. The passes of the
+table and the window pass are one single submission.</p>
 
 <h3 id="wait">Still in Draw: the one planned wait</h3>
 <p>Inside <code>ExecuteCommandList</code>, on Vulkan, just before the list goes to the GPU, is the place where the CPU waits if it was
@@ -340,6 +337,8 @@ if (acquire)
 	CpuStats::Add(CpuStats::StageGpuWait, ::VulkanFrameSync::WaitForLastFrame(), CpuStats::ParentDraw);
 	::VulkanFrameSync::FlushWrites();
 }</pre>
+<p>The line with <code>CpuStats::Add</code> does two things at once: <code>WaitForLastFrame</code> inside it makes the CPU wait until the GPU has finished the last
+frame, and <code>CpuStats::Add</code> around it only writes down how long that took.</p>
 <p><b>When does the CPU wait here?</b> <code>acquire</code> isn't a yes or no. It is a <b>semaphore</b>, a signal that the GPU can wait for (chapter 10), or nothing at all. Think of
 the ticket of a cloakroom: you get one for your coat, it is good for this coat only, and it can be used once. <code>TakeAcquireWait</code> gives the ticket out if three things are true:</p>
 <ol>
@@ -354,8 +353,8 @@ the ticket of a cloakroom: you get one for your coat, it is good for this coat o
   <tr><td>the CPU, in <code>WaitForLastFrame</code></td><td>until the GPU has finished the last frame</td></tr>
   <tr><td>the GPU, with the semaphore</td><td>until the window's image is free to be drawn into</td></tr>
 </table></div>
-<p>In the diagram this is the small gap between the CPU's frames 2 and 3. <code>WaitForLastFrame</code> returns how long it waited, and
-<code>CpuStats</code> keeps that as a number of its own: if it is close to zero, the CPU holds the frame back, not the GPU. The wait keeps the CPU at most one frame ahead. It is also what makes
+<p>In the diagram this is the small gap between the CPU's frames 2 and 3. If the time that
+<code>CpuStats</code> wrote down is close to zero, the CPU holds the frame back, not the GPU. The wait keeps the CPU at most one frame ahead. It is also what makes
 the next line safe. While the CPU was recording, the GPU was still reading the <i>last</i> frame's camera from the camera buffer. So the
 engine kept the new camera, and everything else the CPU had written for this frame, in a copy of its own. When the last frame is done,
 nobody reads the buffer any more, and <code>FlushWrites</code> copies it in. On the racing track these are about 140 KB per frame. Chapter 10
@@ -521,8 +520,12 @@ hundreds of frames per second: the rest only costs electricity, heat and fan noi
   <li>The game loop's piggy bank (<code>m_Accumulator</code>) is empty and the steps are 1/60 s. Three frames take 10, 10 and 30 ms. How many fixed steps run in each, and
     what is alpha after the third?</li>
   <li>Why does the G-buffer prepass come before the ambient occlusion, and the glass after the solid objects?</li>
-  <li>Start a game with <code>--frame-stats 8</code>, once as it is and once with <code>--frames-in-flight 1</code>, both with VSync off. Compare the
-    average in the log.</li>
+  <li><b>See it yourself.</b> Open a terminal in the engine's folder and start this scene:
+    <pre>build\Debug\MoravaPlayer.exe --scene Old_Stove_Corner --no-vsync</pre>
+    Press F3 and write down the number next to <code>FPS</code>. Close the window. Now start it again, but let the two processors take turns:
+    <pre>build\Debug\MoravaPlayer.exe --scene Old_Stove_Corner --no-vsync --frames-in-flight 1</pre>
+    Which run is faster? What does that tell you about the two processors? (<code>--no-vsync</code> only makes sure that the screen doesn't hold the
+    game back.)</li>
 </ol>
 <details><summary>Answers</summary>
 <ol>
@@ -531,7 +534,10 @@ hundreds of frames per second: the rest only costs electricity, heat and fan noi
     rounding can also leave it just below 1, with one step less).</li>
   <li>Ambient occlusion is computed from the distances and directions the prepass writes. Glass shows what is behind it, so that must be
     drawn already.</li>
-  <li>The difference is large when both processors need about the same time, and small when one of them needs nearly all of it.</li>
+  <li>The first run should be faster, or at least not slower, because both processors work at the same time. A large difference means that both need
+    about the same time. A small one means that one of them does nearly all the work, and the other mostly waits.<br>
+    On the computer where this engine is made, the first run reached 110 fps and the second a little less than 70. That is 9 ms and a little more than 14 ms per
+    frame: almost the numbers of the first exercise. Yours will be different.</li>
 </ol></details>
 </section>
 

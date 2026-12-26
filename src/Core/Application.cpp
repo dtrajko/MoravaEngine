@@ -85,6 +85,8 @@ Application* Application::Get()
 //                           as the scene's EditorCamera Rotation; pitch up from level): photos of a place in test runs, in Edit
 //   --clean-view            the editor's viewport without its overlays (the nav mesh, the scripts' drawings, the light and
 //                           sound icons, the colliders): the scene as the game shows it, for photos
+//   --no-occlusion-culling  what is hidden behind walls is drawn too (the Renderer Stats panel's Occlusion Culling off): to
+//                           compare the frame rates and the pictures, or if something visible is missing
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
 //   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
 //                           choice in the settings, else the best one that can run the engine)
@@ -411,6 +413,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--wireframe")
 		{
 			commandLine.Wireframe = true;
+		}
+		else if (option == "--no-occlusion-culling")
+		{
+			commandLine.NoOcclusionCulling = true;
 		}
 		else if (option == "--no-ray-tracing")
 		{

@@ -1610,6 +1610,14 @@ Entities:
       HuePreservation: 0.5
       ExtractSun: true
       SkyboxLod: 0
+      EyeAdaptation:
+        Enabled: true
+        Strength: 0.6
+        Comfort: 0.2
+        MaxBrighter: 0.7
+        MaxDarker: 0.8
+        ToDarkSeconds: 2.5
+        ToBrightSeconds: 0.9
       Haze: {Enabled: true, Density: 0.0016, StartDistance: 120, HeightFalloff: 0.012, BaseHeight: 0}
   - ID: 1003
     Name: Sun

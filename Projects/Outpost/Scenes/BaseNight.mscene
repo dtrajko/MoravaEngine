@@ -1617,6 +1617,14 @@ Entities:
       SunDiscSize: 1.5
       SunDiscBrightness: 0.35
       SkyboxLod: 0
+      EyeAdaptation:
+        Enabled: true
+        Strength: 0.6
+        Comfort: 0.3
+        MaxBrighter: 0.5
+        MaxDarker: 1.2
+        ToDarkSeconds: 3
+        ToBrightSeconds: 0.8
       Haze: {Enabled: true, Density: 0.0016, StartDistance: 120, HeightFalloff: 0.012, BaseHeight: 0}
   - ID: 1003
     Name: Sun
