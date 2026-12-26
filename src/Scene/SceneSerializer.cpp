@@ -897,6 +897,22 @@ namespace SceneSerializer
 				out << YAML::Key << "SunDiscBrightness" << YAML::Value << environment->SunDiscBrightness;
 			}
 			out << YAML::Key << "SkyboxLod" << YAML::Value << environment->SkyboxLod;
+			// (Only once it was turned on or changed: the scenes before 2026-12-26 stay as they are)
+			const EnvironmentComponent::EyeAdaptationSettings& eye = environment->EyeAdaptation;
+			const EnvironmentComponent::EyeAdaptationSettings eyeDefaults;
+			if (eye.Enabled || eye.Strength != eyeDefaults.Strength || eye.Comfort != eyeDefaults.Comfort || eye.MaxBrighter != eyeDefaults.MaxBrighter || eye.MaxDarker != eyeDefaults.MaxDarker ||
+				eye.ToDarkSeconds != eyeDefaults.ToDarkSeconds || eye.ToBrightSeconds != eyeDefaults.ToBrightSeconds)
+			{
+				out << YAML::Key << "EyeAdaptation" << YAML::Value << YAML::BeginMap;
+				out << YAML::Key << "Enabled" << YAML::Value << eye.Enabled;
+				out << YAML::Key << "Strength" << YAML::Value << eye.Strength;
+				out << YAML::Key << "Comfort" << YAML::Value << eye.Comfort;
+				out << YAML::Key << "MaxBrighter" << YAML::Value << eye.MaxBrighter;
+				out << YAML::Key << "MaxDarker" << YAML::Value << eye.MaxDarker;
+				out << YAML::Key << "ToDarkSeconds" << YAML::Value << eye.ToDarkSeconds;
+				out << YAML::Key << "ToBrightSeconds" << YAML::Value << eye.ToBrightSeconds;
+				out << YAML::EndMap;
+			}
 			// The distance haze: its settings kept while it is off too (turned on again, it is as it was tuned)
 			const EnvironmentComponent::HazeSettings& haze = environment->Haze;
 			out << YAML::Key << "Haze" << YAML::Value << YAML::Flow << YAML::BeginMap;
@@ -1598,6 +1614,16 @@ namespace SceneSerializer
 			Read(environmentNode, "SunDiscSize", environment.SunDiscSize);
 			Read(environmentNode, "SunDiscBrightness", environment.SunDiscBrightness);
 			Read(environmentNode, "SkyboxLod", environment.SkyboxLod);
+			if (YAML::Node eyeNode = environmentNode["EyeAdaptation"])
+			{
+				Read(eyeNode, "Enabled", environment.EyeAdaptation.Enabled);
+				Read(eyeNode, "Strength", environment.EyeAdaptation.Strength);
+				Read(eyeNode, "Comfort", environment.EyeAdaptation.Comfort);
+				Read(eyeNode, "MaxBrighter", environment.EyeAdaptation.MaxBrighter);
+				Read(eyeNode, "MaxDarker", environment.EyeAdaptation.MaxDarker);
+				Read(eyeNode, "ToDarkSeconds", environment.EyeAdaptation.ToDarkSeconds);
+				Read(eyeNode, "ToBrightSeconds", environment.EyeAdaptation.ToBrightSeconds);
+			}
 			if (YAML::Node hazeNode = environmentNode["Haze"])
 			{
 				Read(hazeNode, "Enabled", environment.Haze.Enabled);

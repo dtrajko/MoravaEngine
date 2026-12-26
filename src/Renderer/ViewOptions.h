@@ -111,6 +111,8 @@ struct ViewOptions
 	FoliageLodMode FoliageLod = FoliageLodMode::Distance;
 	bool ShowImpostors = false; // the impostors' cards tinted magenta: which copies are cards
 
+	bool EyeAdaptation = false; // the scene's eye adaptation while no game runs too (a changing picture is hard to edit in)
+
 	bool Grid = false;
 	float GridScale = 16.025f; // cells across the grid (it spans 32 x 32 units)
 	float GridSize = 0.025f;   // line width, as a fraction of a cell

@@ -575,6 +575,19 @@ After trying the scene `PresentModes` on December 26, 2026. It could become the 
 
 Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 10 and 28) stay.
 
+### Command lists: the deleted buffer (chapter 9)
+
+*December 26, 2026*
+
+> About the exercise "A programmer deletes a buffer right after `DrawIndexed`. In this engine nothing bad happens. Why?" and its answer, "The
+> command list keeps a reference to it until the GPU has executed the list. Only the programmer's own reference is gone.": how does this
+> work? If the programmer has deleted the buffer's contents, of what use is a second reference to empty memory?
+>
+> If only the reference is dropped, that's fine. The problem is when the memory it refers to is cleared.
+
+Done the same day: the section `#alive` explains handles and their counter with a shared storage room, and says
+what the counter doesn't protect from (overwriting). The exercise no longer says "deletes".
+
 ### What the engine doesn't have yet
 
 *December 25, 2026*
@@ -583,6 +596,8 @@ Done on December 26, 2026: coffee, mineral water and soup on one slip. The potat
 >
 > Eye adaptation sounds cool, and would be nice to have in the engine. Volumetric light and occlusion culling should be on our wish list, too.
 > I suppose that occlusion culling could help us with the frame rate, but I have no idea what is needed to implement it.
+
+Eye adaptation is in the engine since December 26, 2026 (chapter 26). Volumetric light and occlusion culling are still on the list.
 
 ### The author's boxes (all chapters)
 

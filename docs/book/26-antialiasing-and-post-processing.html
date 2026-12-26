@@ -194,7 +194,35 @@ takes its average brightness and chooses the exposure that turns this average in
 <pre data-source="src/Renderer/Renderer.cpp">const double averageLuminance = glm::exp(sumLogLuminance / sumWeight);
 const float exposure = glm::clamp((float)(0.18 / averageLuminance), 0.05f, 20.0f);</pre>
 <p>The average is one of logarithms. Otherwise the few pixels of the sun would outweigh the whole sky. Note what this isn't: it looks at the sky, once, not at the picture on the screen. When the player goes from the
-sun into a cellar, the exposure stays as it is.</p>
+sun into a cellar, this exposure stays as it is.</p>
+
+<h3 id="eye-adaptation">Eye adaptation</h3>
+<p>Leave a cinema on a sunny afternoon. For a second the street is one white glare, then you see it as always. Go back in, and you have to feel for your seat; it takes longer now, but after a
+while the dark room has rows and faces. Your eyes have changed how much light they need. A game can do the same with the exposure. It is called <i>eye adaptation</i>, and in our engine it is a setting of a scene's environment, off at first.</p>
+<p>Here is a tunnel, seen from its dark end. Both pictures have exactly the same light in them. Only the last step, the exposure, differs.</p>
+<figure>
+<img src="images/tunnel-camera.jpg" width="1176" height="572" alt="A tunnel seen from inside. Walls, floor and two boxes are almost black, and the yard outside is clear">
+<figcaption>1. The exposure of the sky picture. Outside everything is right, and the tunnel is nearly black.</figcaption>
+</figure>
+<figure>
+<img src="images/tunnel-eye.jpg" width="1176" height="572" alt="The same tunnel. Walls, floor and boxes can be seen, and the exit is a white glare">
+<figcaption>2. With eye adaptation, after a few seconds. The picture is made 3.4 times brighter. The walls can be seen, and the exit glares, as it does for an eye that has got used to the dark.</figcaption>
+</figure>
+<p>First the engine must know how bright the picture is. A compute shader looks at one pixel in every 4 by 4 and sorts them by brightness into 96 boxes. Such a count is called a <i>histogram</i>. The CPU
+reads it a few frames later, when the GPU has long finished it, so nobody waits (chapter 11). The darkest tenth of the pixels and the brightest tenth are left out: one lamp in the picture, or one black corner, should not change
+everything.</p>
+<p>From the average of the rest follows how far the picture is from middle gray. Photographers count this in <i>stops</i>. One stop more is twice as bright, two stops are four times, three are eight times.</p>
+<pre data-source="src/Renderer/EyeAdaptation.cpp">const float missing = std::log2(MiddleGray) - average - std::log2(std::max(mapExposure, 1.0e-6f));
+// (only what is outside the comfortable range: a sunny view is rightly brighter than gray, an evening darker)
+const float wanted = std::copysign(std::max(std::abs(missing) - std::max(settings.Comfort, 0.0f), 0.0f), missing);
+return std::clamp(wanted * settings.Strength, -std::max(settings.MaxDarker, 0.0f), std::max(settings.MaxBrighter, 0.0f));</pre>
+<p>The tunnel as an example. Its average is about 0.0185 where 0.18 would be middle gray. That is 3.3 stops too dark. The first 0.75 stops are the comfortable range, in which nothing is changed, so 2.5 remain. The strength of 0.7 makes 1.8 of them,
+and two to the power of 1.8 is about the 3.4 of the picture.</p>
+<p>Why not all 3.3? Because then every place would look equally bright, and a cellar would look like a meadow. A dark room should still be dark, only not black. The comfortable range has a reason too. Our first version
+didn't have it, and it made a sunny yard duller that had been fine before.</p>
+<p>The last part is time. In each frame the exposure moves a part of the way to where it wants to go: 90 percent within 2 seconds into the dark, and within 0.6 seconds into the light, unless the scene says otherwise. The step is calculated from the time that has passed, so
+it takes equally long at 30 and at 200 frames per second (chapter 2).</p>
+<p><b>See it yourself.</b> Open the Sample project's scene <code>EyeAdaptation</code> and press Play. The camera walks into a tunnel and out again by itself, and a button switches the eye off and on.</p>
 
 <h3 id="tonemap">Tone mapping</h3>
 <p>The curve is a well-known one. ACES is a color system of the film industry, and Krzysztof Narkowicz found a short formula that comes close to its film curve:</p>

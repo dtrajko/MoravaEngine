@@ -183,7 +183,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
-  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, on branch <code>choose-gpu</code> (<a href="#g1-built">as built</a>). Next: <a href="#phase-g2">G2</a>.
+  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, merged (<a href="#g1-built">as built</a>). Next: <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -1677,6 +1677,16 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         today, and the comparison scenes run without it.</li>
       <li><b>A Basic level of the renderer</b> for weak integrated GPUs and phones: few textures in a pass, one shadow map, a small number of
         lights for each mesh. Older APIs would need the same.</li>
+      <li><b>The best of several GPUs by its speed</b> (agreed 2026-12-26; G1 compares kinds and features): a GPU without a must-have still
+        drops out first. Then one question, has it enough memory for this game? Those that do go first. Then one number: 85 parts the measured
+        speed, 15 parts the measured speed of ray tracing (a first guess, to be checked with made-up computers). Memory speed and the number
+        of cores are in the measurement already, and a GPU's age doesn't matter, only what it can do.</li>
+      <li><b>The speed test</b>: a fixed time, not a fixed amount of work, so a slow GPU doesn't take longer. No software renderers; the
+        result is kept for each GPU and driver version; it is needed only with two or more usable GPUs. Its whole time is measured first.
+        Without GPU timers it is G1's choice, and the player's own choice always wins.</li>
+      <li><b>A better guess of the quality level</b>: from the measured speed, the amount of memory and the number of pixels to draw.</li>
+      <li><b>Smaller textures at Low</b> (agreed 2026-12-26): the largest mip level or two aren't loaded, and each level left out leaves a
+        quarter of the memory. Not for UI images and fonts; it counts from the next scene on. Outpost's texture memory is measured first.</li>
       <li><b>After it</b>: Android (its <a href="../android/Android_Export_Plan.html">own plan</a>). GPUs that only have an older OpenGL or
         DirectX 11 are decided once the Basic level exists, with the cost and the number of devices side by side. Consoles need
         their makers' programs first.</li>

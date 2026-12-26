@@ -1,0 +1,559 @@
+Scene:
+  Version: 1
+  Name: EyeAdaptation
+EditorCamera:
+  Translation: [0, 1.7, -40]
+  Rotation: [0, 180, 0]
+  FieldOfView: 60
+RenderSettings:
+  Shadows:
+    Distance: 40
+    Resolution: 2048
+    SplitLambda: 0.75
+    Softness: 1
+    DepthBias: 1.25
+    SlopeBias: 1.75
+    NormalBias: 1
+  LocalShadows:
+    SpotResolution: 1024
+    PointResolution: 512
+    Softness: 1
+    DepthBias: 1.25
+    SlopeBias: 1.75
+    NormalBias: 1
+  RayTracing:
+    Enabled: true
+  Reflections:
+    Enabled: true
+    MaxRoughness: 0.5
+    Denoise: true
+    Temporal: true
+    HalfResolution: true
+  AmbientOcclusion:
+    Enabled: true
+    Radius: 0.5
+    Power: 1.5
+    Falloff: 0.6
+    Slices: 2
+    Steps: 8
+    Denoise: true
+    Temporal: true
+    HalfResolution: true
+    RayTraced: true
+    Rays: 2
+  Antialiasing: SMAA
+  Bloom:
+    Enabled: true
+    Threshold: 1
+    Knee: 0.1
+    UpsampleScale: 1
+    Intensity: 1
+    DirtEnabled: false
+    DirtIntensity: 1
+Entities:
+  - ID: 7310000000000009101
+    Name: Camera
+    Parent: 0
+    Transform:
+      Translation: [0, 1.7, -40]
+      Rotation: [0, 180, 0]
+      Scale: [1, 1, 1]
+    Camera:
+      Primary: true
+      FieldOfView: 60
+      NearClip: 0.05
+      FarClip: 500
+    AudioListener: {Active: true}
+    Script:
+      Class: Sample.TunnelWalk
+      Fields:
+        Inside: {Float: -3}
+        Outside: {Float: -40}
+  - ID: 7310000000000009106
+    Name: Environment
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Environment:
+      File: Textures/HDR/rocky_ridge_puresky_2k.hdr
+      Rotation: 4
+      Exposure: 1
+      AutoExposure: true
+      HuePreservation: 0.5
+      ExtractSun: true
+      SkyboxLod: 0
+      EyeAdaptation:
+        Enabled: true
+        Strength: 0.7
+        Comfort: 0.75
+        MaxBrighter: 3
+        MaxDarker: 2
+        ToDarkSeconds: 2.5
+        ToBrightSeconds: 1
+  - ID: 7310000000000009107
+    Name: Sun
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [-35, 30, 0]
+      Scale: [1, 1, 1]
+    Sun:
+      Enabled: true
+      Color: [1, 0.95, 0.85]
+      Intensity: 1
+      FollowEnvironmentRotation: false
+      CastShadows: true
+      IconPlaced: false
+  - ID: 7310000000000009108
+    Name: Ground
+    Parent: 0
+    Transform:
+      Translation: [0, -0.25, -40]
+      Rotation: [0, 0, 0]
+      Scale: [60, 0.25, 60]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009109
+    Name: Ground
+    Parent: 7310000000000009108
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 5100000000000000002
+        File: Assets/Materials/Terrain_Sand.mmat
+        Name: Terrain_Sand
+  - ID: 7310000000000009110
+    Name: Tunnel Wall Left
+    Parent: 0
+    Transform:
+      Translation: [-2.25, 1.5, -13]
+      Rotation: [0, 0, 0]
+      Scale: [0.25, 1.5, 13]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009111
+    Name: Tunnel Wall Left
+    Parent: 7310000000000009110
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7290184736519204517
+        File: Assets/Materials/Walls.mmat
+        Name: Walls
+  - ID: 7310000000000009112
+    Name: Tunnel Wall Right
+    Parent: 0
+    Transform:
+      Translation: [2.25, 1.5, -13]
+      Rotation: [0, 0, 0]
+      Scale: [0.25, 1.5, 13]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009113
+    Name: Tunnel Wall Right
+    Parent: 7310000000000009112
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7290184736519204517
+        File: Assets/Materials/Walls.mmat
+        Name: Walls
+  - ID: 7310000000000009114
+    Name: Tunnel End
+    Parent: 0
+    Transform:
+      Translation: [0, 1.5, 0.25]
+      Rotation: [0, 0, 0]
+      Scale: [2.5, 1.5, 0.25]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009115
+    Name: Tunnel End
+    Parent: 7310000000000009114
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 2039148728491603379
+        File: Assets/Materials/Walls_Blue.mmat
+        Name: Walls_Blue
+  - ID: 7310000000000009116
+    Name: Tunnel Roof
+    Parent: 0
+    Transform:
+      Translation: [0, 3.25, -12.75]
+      Rotation: [0, 0, 0]
+      Scale: [2.5, 0.25, 13.25]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009117
+    Name: Tunnel Roof
+    Parent: 7310000000000009116
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7290184736519204517
+        File: Assets/Materials/Walls.mmat
+        Name: Walls
+  - ID: 7310000000000009118
+    Name: Crate
+    Parent: 0
+    Transform:
+      Translation: [-1.3, 0.5, -0.9]
+      Rotation: [0, 0, 0]
+      Scale: [0.5, 0.5, 0.5]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009119
+    Name: Crate
+    Parent: 7310000000000009118
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 15620937154082316693
+        File: Assets/Materials/Orange.mmat
+        Name: Orange
+  - ID: 7310000000000009120
+    Name: Crate
+    Parent: 0
+    Transform:
+      Translation: [1.2, 0.4, -0.8]
+      Rotation: [0, 0, 0]
+      Scale: [0.4, 0.4, 0.4]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009121
+    Name: Crate
+    Parent: 7310000000000009120
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 2039148728491603379
+        File: Assets/Materials/Walls_Blue.mmat
+        Name: Walls_Blue
+  - ID: 7310000000000009122
+    Name: Small Crate
+    Parent: 0
+    Transform:
+      Translation: [-1.3, 1.3, -0.9]
+      Rotation: [0, 0, 0]
+      Scale: [0.3, 0.3, 0.3]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009123
+    Name: Small Crate
+    Parent: 7310000000000009122
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 9184467301225840023
+        File: Assets/Materials/Pickup.mmat
+        Name: Pickup
+  - ID: 7310000000000009124
+    Name: Crate
+    Parent: 0
+    Transform:
+      Translation: [-1.35, 0.45, -13.55]
+      Rotation: [0, 0, 0]
+      Scale: [0.45, 0.45, 0.45]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009125
+    Name: Crate
+    Parent: 7310000000000009124
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 2039148728491603379
+        File: Assets/Materials/Walls_Blue.mmat
+        Name: Walls_Blue
+  - ID: 7310000000000009126
+    Name: Crate
+    Parent: 0
+    Transform:
+      Translation: [1.4, 0.4, -18.6]
+      Rotation: [0, 0, 0]
+      Scale: [0.4, 0.4, 0.4]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009127
+    Name: Crate
+    Parent: 7310000000000009126
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 15620937154082316693
+        File: Assets/Materials/Orange.mmat
+        Name: Orange
+  - ID: 7310000000000009128
+    Name: Tower
+    Parent: 0
+    Transform:
+      Translation: [-7, 4.5, -56]
+      Rotation: [0, 0, 0]
+      Scale: [2, 4.5, 2]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009129
+    Name: Tower
+    Parent: 7310000000000009128
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7290184736519204517
+        File: Assets/Materials/Walls.mmat
+        Name: Walls
+  - ID: 7310000000000009130
+    Name: Tower
+    Parent: 0
+    Transform:
+      Translation: [8.5, 7, -61.5]
+      Rotation: [0, 0, 0]
+      Scale: [2.5, 7, 2.5]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009131
+    Name: Tower
+    Parent: 7310000000000009130
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 2039148728491603379
+        File: Assets/Materials/Walls_Blue.mmat
+        Name: Walls_Blue
+  - ID: 7310000000000009132
+    Name: Block
+    Parent: 0
+    Transform:
+      Translation: [-3, 1, -49]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009133
+    Name: Block
+    Parent: 7310000000000009132
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 15620937154082316693
+        File: Assets/Materials/Orange.mmat
+        Name: Orange
+  - ID: 7310000000000009134
+    Name: Block
+    Parent: 0
+    Transform:
+      Translation: [4.25, 1.25, -50.75]
+      Rotation: [0, 0, 0]
+      Scale: [1.25, 1.25, 1.25]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009135
+    Name: Block
+    Parent: 7310000000000009134
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 9184467301225840023
+        File: Assets/Materials/Pickup.mmat
+        Name: Pickup
+  - ID: 7310000000000009136
+    Name: Wall
+    Parent: 0
+    Transform:
+      Translation: [0, 2, -69.5]
+      Rotation: [0, 0, 0]
+      Scale: [20, 2, 0.5]
+    Model:
+      File: Models/Primitives/cube.obj
+      FileID: 14090977682447350047
+  - ID: 7310000000000009137
+    Name: Wall
+    Parent: 7310000000000009136
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    MeshPart:
+      SourceMeshIndex: 0
+      Material:
+        ID: 7290184736519204517
+        File: Assets/Materials/Walls.mmat
+        Name: Walls
+  - ID: 7310000000000009138
+    Name: Lamp
+    Parent: 0
+    Transform:
+      Translation: [0, 2.6, -3]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    PointLight:
+      Enabled: true
+      Color: [1, 0.85, 0.65]
+      Intensity: 0.1
+      Range: 8
+      CastShadows: false
+  - ID: 7310000000000009139
+    Name: Probe Volume
+    Parent: 0
+    Transform:
+      Translation: [0, 2.6, -20]
+      Rotation: [0, 0, 0]
+      Scale: [8, 5, 44]
+    ProbeVolume:
+      Enabled: true
+      Counts: [5, 3, 16]
+      NormalBias: 0.25
+      ViewBias: 0.25
+      AutoUpdate: true
+      ProbesPerFrame: 8
+      TracedProbesPerFrame: 1024
+      RaysPerProbe: 192
+      Hysteresis: 0.9
+      RelocateProbes: true
+      OccludeReflections: true
+  - ID: 7310000000000009102
+    Name: Canvas
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.EyeAdaptationMenu
+      Fields:
+        SwitchButton: {Entity: 7310000000000009103}
+        SwitchLabel: {Entity: 7310000000000009105}
+        StatusText: {Entity: 7310000000000009104}
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 0}
+  - ID: 7310000000000009140
+    Name: Menu
+    Parent: 7310000000000009102
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 1], Position: [0, -40], Size: [1500, 100], Visible: true}
+    UIImage: {Texture: "", Color: [0.05, 0.08, 0.16, 0.85]}
+  - ID: 7310000000000009104
+    Name: Status
+    Parent: 7310000000000009140
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [40, 17], Size: [960, 66], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009103
+    Name: Switch Button
+    Parent: 7310000000000009140
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [1060, 17], Size: [400, 66], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnClick: {Target: 0, Method: Switch}
+  - ID: 7310000000000009105
+    Name: Label
+    Parent: 7310000000000009103
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 32
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1

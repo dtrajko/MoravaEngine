@@ -17,6 +17,7 @@
 
 #include "Core/Window.h"
 
+#include "EyeAdaptation.h"
 #include "Lights.h"
 #include "Probes.h"
 #include "RayTracing.h"
@@ -129,6 +130,7 @@ public:
 	static void WaitIdle();
 	// The scene's content was replaced (New, Open): what was captured from the old one is thrown away (the probes)
 	static void OnSceneReplaced();
+	static const EyeAdaptation& GetEyeAdaptation(); // what it measures and does now
 
 	// The environment map loaded, a number that changes whenever another one is loaded, its blur levels (the last: one
 	// average color), and the sun taken out of it (ExtractedSun::Found)

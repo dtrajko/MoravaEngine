@@ -19,7 +19,7 @@ MoravaEngine is a 3D game engine written in C++, with its own renderer, scene ed
 * Physically based materials, image based lighting, glass, water and cutout materials
 * Sun, point and spot lights with shadows
 * Terrain, foliage with impostors, particles, decals and levels of detail
-* SMAA and TAA antialiasing, bloom, auto exposure and tonemapping
+* SMAA and TAA antialiasing, bloom, auto exposure, eye adaptation and tonemapping
 
 **Gameplay**
 
@@ -295,7 +295,7 @@ For the Vulkan editor (`ENV_MAP_VULKAN`):
 | `--project <file or name>` | Open this project and its start scene at startup, e.g. `--project Projects/Sample/Sample.mproject` or `--project Sample` (also MoravaPlayer: plays it) |
 | `--scene <file>` | Open this scene at startup, e.g. `--scene Scenes/Old_Stove_Corner.mscene` (also MoravaPlayer: plays it) |
 | `--select <name>` | Select the entity of this name in that scene |
-| `--background` | For test runs: the window stays behind all others and never takes the focus or the mouse; no sound, no fullscreen |
+| `--background` | For test runs: the window stays behind all others and never takes the focus or the mouse; no sound, no fullscreen. A failed check of a Debug build goes to the log and ends the program, without a message window |
 | `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |
 | `--no-ray-tracing` | Run without the ray tracing extensions, as on a GPU that has none |

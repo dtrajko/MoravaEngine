@@ -11,8 +11,8 @@
 <div class="kicker">Appendix B</div>
 <h1>Glossary</h1>
 <p class="lede">The book's technical words in one or two sentences each, with the chapter that explains them.</p>
-<p class="meta" data-checked="9742bbbc"><span class="status draft">draft</span> · Last checked against commit <code>9742bbbc</code>
-  (December 25, 2026). 172 terms.</p>
+<p class="meta" data-checked="4ebabff9"><span class="status draft">draft</span> · Last checked against commit <code>4ebabff9</code>
+  (December 26, 2026). 176 terms.</p>
 <p><a href="#1">1</a> <a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a> <a href="#d">D</a> <a href="#e">E</a> <a href="#f">F</a> <a href="#g">G</a> <a href="#h">H</a> <a href="#i">I</a> <a href="#k">K</a> <a href="#l">L</a> <a href="#m">M</a> <a href="#n">N</a> <a href="#o">O</a> <a href="#p">P</a> <a href="#q">Q</a> <a href="#r">R</a> <a href="#s">S</a> <a href="#t">T</a> <a href="#u">U</a> <a href="#v">V</a> <a href="#w">W</a> <a href="#z">Z</a></p>
 
 <section>
@@ -99,6 +99,7 @@
   <li><b>event query</b>: A question to the GPU, "have you come this far yet?", that is answered without waiting. <a href="11-reading-back.html#waiting">Chapter 11</a></li>
   <li><b>event queue</b>: The line in which the operating system keeps what has happened (a key, the mouse, the window) until the program takes it out, in the same order. <a href="33-input.html#queue">Chapter 33</a></li>
   <li><b>exposure</b>: How much the brightness of a scene is raised or lowered before it is shown, as with a camera. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
+  <li><b>eye adaptation</b>: The exposure follows how bright the picture is, slowly, as an eye gets used to the dark or to the sun. <a href="26-antialiasing-and-post-processing.html#eye-adaptation">Chapter 26</a></li>
 </ul>
 <h3 id="f">F</h3>
 <ul>
@@ -121,6 +122,7 @@
   <li><b>hash</b>: A number computed from data. If the data changes, the hash almost certainly changes too, so two hashes are enough to notice it. <a href="27-scenes-entities-prefabs.html#hashes">Chapter 27</a></li>
   <li><b>hazard</b>: Two pieces of work use the same memory, at least one writes, and the wrong order gives a wrong result. <a href="10-synchronization.html#hazards">Chapter 10</a></li>
   <li><b>height field</b>: A terrain stored as one height for each point of a grid. <a href="21-terrain-and-foliage.html#idea">Chapter 21</a></li>
+  <li><b>histogram</b>: A count of how many things fall into each of a row of boxes, for example how many pixels have which brightness. <a href="26-antialiasing-and-post-processing.html#eye-adaptation">Chapter 26</a></li>
   <li><b>hot reload</b>: Replacing the scripts by a newer version while the program keeps running. <a href="32-csharp-scripts.html#reload">Chapter 32</a></li>
   <li><b>HUD</b>: <i>Head-up display</i>: what lies over the picture of the game, such as health, ammunition and the crosshair. <a href="35-game-ui-and-text.html#problem">Chapter 35</a></li>
 </ul>
@@ -191,6 +193,7 @@
   <li><b>ray</b>: A starting point and a direction. <a href="14-from-click-to-object.html#idea">Chapter 14</a></li>
   <li><b>ray query</b>: Asking for a ray's hit from within an ordinary shader. <a href="25-ray-tracing.html#apis">Chapter 25</a></li>
   <li><b>real-time rendering</b>: Drawing each frame while the viewer waits for it, in a few milliseconds. <a href="25-ray-tracing.html#film">Chapter 25</a></li>
+  <li><b>reference counting</b>: An object counts how many handles to it exist. It is destroyed only when the last one is given up. <a href="09-command-lists.html#alive">Chapter 9</a></li>
   <li><b>render farm</b>: Many computers that draw the frames of a film at the same time. <a href="25-ray-tracing.html#film">Chapter 25</a></li>
   <li><b>render pass</b>: A group of draws into the same images, with what happens to those images at its start and end. <a href="09-command-lists.html#passes">Chapter 9</a></li>
   <li><b>Resizable BAR</b>: A setting of the computer that lets the CPU write into all of the graphics card's memory, not only into a window of 256 MB. <a href="04-buffers-and-memory.html#bar">Chapter 4</a></li>
@@ -216,6 +219,7 @@
   <li><b>staging buffer</b>: A buffer the CPU can write, used only to have the GPU copy its bytes into its own memory. <a href="04-buffers-and-memory.html#staging">Chapter 4</a></li>
   <li><b>state machine</b>: A set of states with rules for changing from one to another, for example standing, walking and jumping. <a href="29-animation.html#blend">Chapter 29</a></li>
   <li><b>std140, std430</b>: Two sets of rules for where the members of a block lie in a shader's memory. std140 is the stricter one, with larger gaps. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
+  <li><b>stop</b>: A photographer's step of brightness: one stop more is twice as bright. <a href="26-antialiasing-and-post-processing.html#eye-adaptation">Chapter 26</a></li>
   <li><b>stride</b>: The distance in bytes from one element of an array to the next. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
   <li><b>submit</b>: To hand a finished command list to the GPU. <a href="09-command-lists.html#recording">Chapter 9</a></li>
   <li><b>swapchain</b>: The small set of images that take turns between being drawn and being shown. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>

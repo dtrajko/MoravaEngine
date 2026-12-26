@@ -34,6 +34,7 @@
 #include "MeshInstancing.h"
 #include "Particles.h"
 #include "Decals.h"
+#include "EyeAdaptation.h"
 #include "Trails.h"
 #include "DebugDrawPass.h"
 #include "OverlayPass.h"
@@ -343,6 +344,9 @@ static float s_Exposure = 1.0f;
 static float s_TonemapHuePreservation = 0.5f; // 0: ACES per channel (bright colors turn white), 1: hue-preserving (ViewportComposite.glsl)
 static bool s_AutoExposureEnabled = true;
 static float s_EnvMapAutoExposure = 1.0f;
+// The change of the exposure that follows the picture (the environment's Eye Adaptation)
+static EyeAdaptation s_EyeAdaptation;
+static EyeAdaptation::Settings s_EyeAdaptationSettings;
 
 /****
  * HDR environment maps differ in absolute brightness by several stops, so one fixed exposure can't suit them all.
@@ -582,6 +586,7 @@ static void ExtractEnvironment()
 	s_EnvironmentEntity = s_Scene->FindFirst<EnvironmentComponent>();
 	const EnvironmentComponent* environment = s_Scene->TryGet<EnvironmentComponent>(s_EnvironmentEntity);
 	s_HazeParams = glm::vec4(0.0f);
+	s_EyeAdaptationSettings = environment ? environment->EyeAdaptation : EyeAdaptation::Settings();
 	if (!environment)
 	{
 		return;
@@ -942,11 +947,11 @@ static glm::vec3 GetWaterSunDirection()
 	return s_Lights.Sun.Enabled && s_Lights.Sun.Intensity > 0.0f ? s_Lights.Sun.GetDirection() : glm::vec3(0.0f, -1.0f, 0.0f);
 }
 
-// The exposure the viewport composite applies (the environment's, with its auto exposure) and its hue preservation: what
+// The exposure the viewport composite applies (the environment's, with its auto exposure and eye adaptation) and its hue preservation: what
 // Display surfaces undo (SceneDataGPU::DisplayTone)
 static float GetViewExposure()
 {
-	return s_Exposure * (s_AutoExposureEnabled ? s_EnvMapAutoExposure : 1.0f);
+	return s_Exposure * (s_AutoExposureEnabled ? s_EnvMapAutoExposure : 1.0f) * std::exp2(s_EyeAdaptation.GetStops());
 }
 static glm::vec4 GetDisplayTone()
 {
@@ -1751,6 +1756,7 @@ void Renderer::Init()
 	AssetPack::SelfTest();
 	ModelCook::SelfTest();
 	TextureCook::SelfTest();
+	EyeAdaptation::SelfTest();
 	RHI::SelfTestGpuChoice();
 	RHI::SelfTest(); // what the passes ported so far don't use of the RHI (docs/rendering/RHI_Plan.html)
 
@@ -1822,6 +1828,7 @@ void Renderer::Init()
 		// bindings 0, 1, 5, 7, 13: the frame's constant buffers; binding 28: the light grid, built from the Lights buffer
 		CreateFrameConstantBuffers();
 		s_LightGrid.Create(s_FrameConstants.Lights.Get());
+		s_EyeAdaptation.Create();
 
 		// binding 17: the material buffer (the ray tracing set has the same buffer)
 		s_MaterialBuffer.Create();
@@ -1882,6 +1889,7 @@ void Renderer::Shutdown()
 	s_Reflections.Destroy();
 	s_PathTracer.Destroy();
 	s_LightGrid.Destroy();
+	s_EyeAdaptation.Destroy();
 	s_FrameConstants = FrameConstantBuffers(); // (freed after the frames in flight)
 	s_GBuffer.Destroy();
 	s_ScenePass.Destroy();
@@ -3744,6 +3752,13 @@ void Renderer::GeometryPass()
 				s_Data.SceneData.SceneCamera.Camera.GetViewMatrix(), s_Data.SceneData.SceneCamera.Camera.GetProjectionMatrix(), FrameSlot());
 		}
 
+		if (s_EyeAdaptationSettings.Enabled && IsSceneColorLit())
+		{
+			Profiler::Scope eyeScope(drawList, "Eye Adaptation", "How bright the picture is: one pixel in 16 counted by its "
+				"brightness. The CPU reads it a few frames later and moves the exposure slowly toward what the view needs.");
+			s_EyeAdaptation.Record(s_FrameList.Get(), sceneColor, FrameSlot());
+		}
+
 		if (s_RenderSettings.Bloom.Enabled || !s_BloomChainRendered)
 		{
 			Profiler::Scope bloomScope(drawList, "Bloom", "The glow around bright light: the brightest parts of the "
@@ -4414,7 +4429,7 @@ void Renderer::ViewportCompositePass(RHI::CommandList* commandList)
 		glm::vec4 DebugParams;
 	} uniforms;
 	static_assert(sizeof(CompositeUniforms) == 64, "layout mismatch with the Uniforms block of ViewportComposite.glsl");
-	uniforms.Exposure = s_Exposure * (s_AutoExposureEnabled ? s_EnvMapAutoExposure : 1.0f);
+	uniforms.Exposure = GetViewExposure();
 	uniforms.BloomIntensity = s_RenderSettings.Bloom.Enabled ? s_RenderSettings.Bloom.Intensity : 0.0f;
 	uniforms.BloomDirtIntensity = (s_RenderSettings.Bloom.Enabled && s_RenderSettings.Bloom.DirtEnabled) ? s_RenderSettings.Bloom.DirtIntensity : 0.0f;
 	uniforms.OutlineWidth = s_ViewOptions.Overlays.Outline ? s_ViewOptions.Overlays.OutlineWidth : 0.0f;
@@ -4735,6 +4750,10 @@ void Renderer::Draw(::Camera* camera)
 	auto now = std::chrono::steady_clock::now();
 	float deltaTime = std::min(std::chrono::duration<float>(now - s_LastAnimationUpdate).count(), 0.1f);
 	s_LastAnimationUpdate = now;
+
+	// The exposure follows the picture on the game's time (a paused game: not at all)
+	s_EyeAdaptation.Update(s_EyeAdaptationSettings, s_AutoExposureEnabled ? s_EnvMapAutoExposure : 1.0f,
+		s_GameRunning ? deltaTime * s_GameTimeScale : deltaTime, FrameSlot(), s_GameRunning || s_ViewOptions.EyeAdaptation);
 
 	// The particles: how many each emitter starts this frame, into this frame's emitter buffer (recorded after the scene pass)
 	Particles::Update(*s_Scene, deltaTime, s_GameRunning, s_GameRunning ? s_GameTimeScale : 1.0f, s_ViewOptions.Selection,
@@ -5261,11 +5280,17 @@ void Renderer::WaitIdle()
 	RHI::GetDevice()->WaitForIdle();
 }
 
+const EyeAdaptation& Renderer::GetEyeAdaptation()
+{
+	return s_EyeAdaptation;
+}
+
 void Renderer::OnSceneReplaced()
 {
 	s_Probes.RequestReset(); // what the probes captured belongs to the scene that went
 	Antialiasing::ResetHistory(s_AntialiasingTarget); // and so does TAA's picture
 	s_HasLastSceneColor = false; // and what the reflections in screen space would show
+	s_EyeAdaptation.Reset();
 	UILayout::ClearImageCache(); // images that couldn't be read are tried again
 }
 

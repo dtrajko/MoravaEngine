@@ -419,6 +419,20 @@ struct EnvironmentComponent
 	float SunDiscBrightness = 1.0f; // and its brightness: 1 the level Extract Sun dimmed the sun to
 	float SkyboxLod = 0.0f;
 
+	// Eye adaptation (Renderer/EyeAdaptation): the exposure follows the picture's brightness while the game runs. A change on
+	// top of Exposure and Auto Exposure, in stops (1 stop: twice as bright)
+	struct EyeAdaptationSettings
+	{
+		bool Enabled = false;
+		float Strength = 0.7f;        // 0 nothing, 1 every view as bright as the next (a cellar as bright as a meadow)
+		float Comfort = 0.75f;        // stops around middle gray: a picture this close to it stays as it is
+		float MaxBrighter = 2.0f;     // stops, in dark places
+		float MaxDarker = 2.0f;       // stops, in bright ones
+		float ToDarkSeconds = 2.0f;   // 90% of the way when it gets darker: an eye takes its time
+		float ToBrightSeconds = 0.6f; // and when it gets brighter
+	};
+	EyeAdaptationSettings EyeAdaptation;
+
 	// Distance haze (Resources/Shaders/Include/Haze.glslh): far surfaces fade into the sky's own color in their direction
 	// (the environment map near the horizon), so the haze matches any sky and hides where the ground ends. Thicker low
 	// down: the density falls off with the height above BaseHeight.
