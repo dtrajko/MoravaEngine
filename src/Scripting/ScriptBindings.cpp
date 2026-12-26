@@ -6,6 +6,7 @@
 
 #include "Scene/Prefab.h"
 #include "Renderer/Renderer.h"
+#include "RHI/RHIDevice.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneSerializer.h"
 
@@ -39,6 +40,7 @@
 #include <chrono>
 #include <cstring>
 #include <filesystem>
+#include <optional>
 #include <system_error>
 
 
@@ -2399,6 +2401,108 @@ static int32_t ApplicationIsOnBattery()
 	return FrameLimiter::IsOnBattery() ? 1 : 0;
 }
 
+// DisplayTest: what was in use before a script changed it, put back when the game ends (RestoreDisplay)
+static std::optional<RHI::PresentMode> s_PresentModeBefore;
+static std::optional<int> s_FrameRateLimitBefore;
+
+static RHI::Swapchain* GetSwapchain()
+{
+	return RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+}
+
+static int32_t DisplayTestGetModes()
+{
+	int32_t modes = 0;
+	if (const RHI::Swapchain* swapchain = GetSwapchain())
+	{
+		for (const RHI::PresentMode mode : swapchain->GetPresentModes())
+		{
+			modes |= 1 << (int32_t)mode;
+		}
+	}
+	return modes;
+}
+
+static int32_t DisplayTestGetMode()
+{
+	const RHI::Swapchain* swapchain = GetSwapchain();
+	return swapchain ? (int32_t)swapchain->GetPresentMode() : -1;
+}
+
+static int32_t DisplayTestGetDefaultMode()
+{
+	const RHI::Swapchain* swapchain = GetSwapchain();
+	return swapchain ? (int32_t)RHI::ChoosePresentMode(swapchain->GetPresentModes(), swapchain->GetDesc().VSyncEnabled, std::nullopt) : -1;
+}
+
+static void UsePresentMode(int32_t mode)
+{
+	RHI::Swapchain* swapchain = GetSwapchain();
+	if (!swapchain)
+	{
+		return;
+	}
+	if (mode < 0 || mode == DisplayTestGetDefaultMode())
+	{
+		swapchain->SetVSync(swapchain->GetDesc().VSyncEnabled); // no particular one any more
+	}
+	else if (DisplayTestGetModes() & (1 << mode))
+	{
+		swapchain->SetPresentMode((RHI::PresentMode)mode);
+	}
+}
+
+static void DisplayTestSetMode(int32_t mode)
+{
+	const RHI::Swapchain* swapchain = GetSwapchain();
+	if (!s_Context || !swapchain || mode > (int32_t)RHI::PresentMode::Immediate)
+	{
+		return;
+	}
+	if (!s_PresentModeBefore)
+	{
+		s_PresentModeBefore = swapchain->GetPresentMode();
+	}
+	UsePresentMode(mode);
+}
+
+static int32_t DisplayTestGetLimit()
+{
+	return FrameLimiter::GetLimit();
+}
+
+static void DisplayTestSetLimit(int32_t framesPerSecond)
+{
+	if (!s_Context)
+	{
+		return;
+	}
+	if (!s_FrameRateLimitBefore)
+	{
+		s_FrameRateLimitBefore = FrameLimiter::GetLimit();
+	}
+	FrameLimiter::SetLimit(std::max(framesPerSecond, 0));
+}
+
+static int32_t DisplayTestGetRefreshRate()
+{
+	return Renderer::GetDisplayRefreshRate();
+}
+
+static void RestoreDisplay()
+{
+	if (s_PresentModeBefore)
+	{
+		UsePresentMode((int32_t)*s_PresentModeBefore);
+	}
+	if (s_FrameRateLimitBefore)
+	{
+		FrameLimiter::SetLimit(*s_FrameRateLimitBefore);
+	}
+	s_PresentModeBefore.reset();
+	s_FrameRateLimitBefore.reset();
+}
+
 static int32_t QualityGetLevel()
 {
 	return (int32_t)(s_Context ? s_Context->Quality : QualityTier::High);
@@ -2697,6 +2801,13 @@ namespace ScriptBindings
 		api.Application_GetBatteryFrameRateLimit = ApplicationGetBatteryFrameRateLimit;
 		api.Application_SetBatteryFrameRateLimit = ApplicationSetBatteryFrameRateLimit;
 		api.Application_IsOnBattery = ApplicationIsOnBattery;
+		api.DisplayTest_GetModes = DisplayTestGetModes;
+		api.DisplayTest_GetMode = DisplayTestGetMode;
+		api.DisplayTest_GetDefaultMode = DisplayTestGetDefaultMode;
+		api.DisplayTest_SetMode = DisplayTestSetMode;
+		api.DisplayTest_GetLimit = DisplayTestGetLimit;
+		api.DisplayTest_SetLimit = DisplayTestSetLimit;
+		api.DisplayTest_GetRefreshRate = DisplayTestGetRefreshRate;
 		api.Quality_GetLevel = QualityGetLevel;
 		api.Quality_SetLevel = QualitySetLevel;
 		api.Quality_IsAutomatic = QualityIsAutomatic;
@@ -2787,6 +2898,10 @@ namespace ScriptBindings
 
 	void SetContext(ScriptContext* context)
 	{
+		if (!context && s_Context)
+		{
+			RestoreDisplay(); // the game is over
+		}
 		s_Context = context;
 	}
 

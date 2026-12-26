@@ -13,6 +13,17 @@
 
 namespace RHI::WebGPU
 {
+	static wgpu::PresentMode ConvertPresentMode(PresentMode mode)
+	{
+		switch (mode)
+		{
+			case PresentMode::VSyncRelaxed: return wgpu::PresentMode::FifoRelaxed;
+			case PresentMode::Mailbox:      return wgpu::PresentMode::Mailbox;
+			case PresentMode::Immediate:    return wgpu::PresentMode::Immediate;
+			default:                        return wgpu::PresentMode::Fifo;
+		}
+	}
+
 	WebGPUSwapchain::~WebGPUSwapchain()
 	{
 		m_BackBuffer = nullptr;
@@ -65,10 +76,13 @@ namespace RHI::WebGPU
 		m_Desc.BackBufferCount = 1;
 		// (screenshots copy from the back buffer, where the surface allows it)
 		m_Usage = wgpu::TextureUsage::RenderAttachment | (capabilities.usages & wgpu::TextureUsage::CopySrc);
-		for (size_t i = 0; i < capabilities.presentModeCount; i++)
+		const wgpu::PresentMode* const modes = capabilities.presentModes;
+		for (const PresentMode mode : { PresentMode::VSync, PresentMode::VSyncRelaxed, PresentMode::Mailbox, PresentMode::Immediate })
 		{
-			m_HasMailbox = m_HasMailbox || capabilities.presentModes[i] == wgpu::PresentMode::Mailbox;
-			m_HasImmediate = m_HasImmediate || capabilities.presentModes[i] == wgpu::PresentMode::Immediate;
+			if (std::find(modes, modes + capabilities.presentModeCount, ConvertPresentMode(mode)) != modes + capabilities.presentModeCount)
+			{
+				m_PresentModes.push_back(mode);
+			}
 		}
 		return m_Device.Checked([&] { Configure(); });
 	}
@@ -85,9 +99,8 @@ namespace RHI::WebGPU
 		config.usage = m_Usage;
 		config.width = m_Desc.BackBufferWidth;
 		config.height = m_Desc.BackBufferHeight;
-		m_PresentMode = m_Desc.VSyncEnabled ? PresentMode::VSync : m_HasMailbox ? PresentMode::Mailbox : m_HasImmediate ? PresentMode::Immediate : PresentMode::VSync;
-		config.presentMode = m_PresentMode == PresentMode::Mailbox ? wgpu::PresentMode::Mailbox : m_PresentMode == PresentMode::Immediate ? wgpu::PresentMode::Immediate :
-			wgpu::PresentMode::Fifo;
+		m_PresentMode = ChoosePresentMode(m_PresentModes, m_Desc.VSyncEnabled, m_AskedPresentMode);
+		config.presentMode = ConvertPresentMode(m_PresentMode);
 		m_Surface.Configure(&config);
 		m_Configured = true;
 	}
@@ -104,9 +117,19 @@ namespace RHI::WebGPU
 
 	void WebGPUSwapchain::SetVSync(bool enabled)
 	{
-		if (enabled != m_Desc.VSyncEnabled)
+		if (enabled != m_Desc.VSyncEnabled || m_AskedPresentMode)
 		{
 			m_Desc.VSyncEnabled = enabled;
+			m_AskedPresentMode.reset();
+			m_Configured = false;
+		}
+	}
+
+	void WebGPUSwapchain::SetPresentMode(PresentMode mode)
+	{
+		if (m_AskedPresentMode != mode)
+		{
+			m_AskedPresentMode = mode;
 			m_Configured = false;
 		}
 	}

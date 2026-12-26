@@ -8,6 +8,7 @@ window, read what its log says, and compile files with GCC as the Linux CI build
 |---|---|---|
 | `Run-Engine.ps1` | Starts the editor or the player with a project or scene, closes it after some seconds, captures its window, summarizes the log | PowerShell |
 | `Capture-Window.ps1` | Saves a running window as a PNG (all of it, or a part enlarged) | PowerShell |
+| `Test-Picking.ps1` | Clicks on four objects of a scene in background editors and checks that each one gets selected (25 s) | PowerShell |
 | `gcc-check.sh` | Compiles source files with GCC for errors only | WSL (Ubuntu with `g++`) |
 | `gcc-check-changed.sh` | `gcc-check.sh` and `vulkan-free-check.sh` on every source changed since master, in parallel | WSL (Ubuntu with `g++`, `rsync`) |
 | `vulkan-free-check.sh` | The renderer (`src/Renderer`) has no Vulkan: no Vulkan header in its sources' includes, no Vulkan call or type in its code (in CI too) | WSL (Ubuntu with `g++`) |

@@ -25,6 +25,8 @@ namespace RHI::WebGPU
 		void ResizeSwapchain(uint32_t width, uint32_t height) override;
 		void SetVSync(bool enabled) override;
 		PresentMode GetPresentMode() const override { return m_PresentMode; }
+		void SetPresentMode(PresentMode mode) override;
+		const std::vector<PresentMode>& GetPresentModes() const override { return m_PresentModes; }
 		bool BeginFrame() override;
 		Texture* GetBackBuffer(uint32_t index) override { return index == 0 ? m_BackBuffer.Get() : nullptr; }
 		uint32_t GetBackBufferCount() const override { return 1; }
@@ -38,8 +40,9 @@ namespace RHI::WebGPU
 		SwapchainDesc m_Desc;
 		wgpu::Surface m_Surface;
 		wgpu::TextureUsage m_Usage = wgpu::TextureUsage::RenderAttachment;
-		bool m_HasMailbox = false, m_HasImmediate = false;
 		PresentMode m_PresentMode = PresentMode::VSync;
+		std::vector<PresentMode> m_PresentModes;          // the ones the window has
+		std::optional<PresentMode> m_AskedPresentMode;    // SetPresentMode's (none: by VSyncEnabled)
 		TextureHandle m_BackBuffer;    // (between BeginFrame and Present)
 		bool m_Configured = false;     // false: configured again by the next BeginFrame
 	};

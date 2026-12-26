@@ -10,6 +10,8 @@
 
 #include "Core/Application.h"
 #include "Core/FileDialogs.h"
+#include "Core/FrameLimiter.h"
+#include "RHI/RHIDevice.h"
 #include "Core/Input.h"
 #include "Core/ResourceManager.h"
 #include "Core/Util.h"
@@ -83,6 +85,52 @@ bool AcceptFileDrop(const ImVec2& highlightMin, const ImVec2& highlightMax, bool
 	}
 	filepath = itemPath;
 	return true;
+}
+
+// View > Present Mode and Frame Rate Limit: how the finished frames reach the screen, to see the modes with one's own eyes
+// (the book, chapter 2; the Sample project's PresentModes scene). For this run only: not saved
+static void PresentModeMenu()
+{
+	RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+	if (swapchain && ImGui::BeginMenu("Present Mode"))
+	{
+		struct Entry { RHI::PresentMode Mode; const char* Name; const char* Tooltip; };
+		static constexpr Entry Entries[] = {
+			{ RHI::PresentMode::VSync, "VSync", "Every frame waits for the display's refresh: no tearing" },
+			{ RHI::PresentMode::VSyncRelaxed, "VSync Relaxed", "As VSync, but a frame that comes late is shown at once: it tears" },
+			{ RHI::PresentMode::Mailbox, "Mailbox", "No waiting: each refresh shows the newest frame, the others are thrown away. No tearing" },
+			{ RHI::PresentMode::Immediate, "Immediate", "No waiting: each frame is shown at once, and tears" } };
+		const std::vector<RHI::PresentMode>& available = swapchain->GetPresentModes();
+		for (const Entry& entry : Entries)
+		{
+			const bool has = std::find(available.begin(), available.end(), entry.Mode) != available.end();
+			if (ImGui::MenuItem(entry.Name, nullptr, swapchain->GetPresentMode() == entry.Mode, has))
+			{
+				swapchain->SetPresentMode(entry.Mode);
+			}
+			if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+			{
+				ImGui::SetTooltip("%s%s", entry.Tooltip, has ? "" : "\n(not available on this computer)");
+			}
+		}
+		ImGui::EndMenu();
+	}
+	if (ImGui::BeginMenu("Frame Rate Limit"))
+	{
+		// The usual ones and the monitor's own: at that one a tear hardly moves, so it is easy to see
+		const int refreshRate = Renderer::GetDisplayRefreshRate();
+		std::set<int> limits = { 0, 30, 50, 60, 100, 120, 144, 240 };
+		limits.insert(refreshRate);
+		for (const int limit : limits)
+		{
+			const std::string name = limit == 0 ? "Off" : std::to_string(limit);
+			if (ImGui::MenuItem(name.c_str(), limit != 0 && limit == refreshRate ? "monitor" : nullptr, FrameLimiter::GetLimit() == limit))
+			{
+				FrameLimiter::SetLimit(limit);
+			}
+		}
+		ImGui::EndMenu();
+	}
 }
 
 void Editor::OnImGuiRender()
@@ -292,6 +340,7 @@ void Editor::OnImGuiRender()
 						}
 						ImGui::EndMenu();
 					}
+					PresentModeMenu();
 					ImGui::MenuItem("Input", nullptr, &s_ShowInputPanel);
 					ImGui::MenuItem("Physics", nullptr, &s_ShowPhysicsPanel);
 					ImGui::MenuItem("Audio", nullptr, &s_ShowAudioPanel);

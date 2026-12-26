@@ -51,7 +51,7 @@ svg .head { fill: var(--muted); }
 .box > b:first-child { display: block; font-family: var(--f-display); }
 .box p { margin: 4px 0; }
 .warn { border-left-color: var(--warn); background: var(--warn-soft); }
-.author { border-left-color: var(--author); background: var(--author-soft); } /* the author's own words */
+.author { border-left-color: var(--author); background: var(--author-soft); } /* the author's comment */
 .author.empty { border-style: dashed; color: var(--muted); }                    /* a place kept for them */
 
 .toc { list-style: none; padding: 0; margin: 0 0 8px; }
@@ -64,6 +64,8 @@ nav.language { float: right; font-size: 0.88rem; }
 nav.pages { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); }
 @media print {
   body { background: #fff; } nav.pages, nav.language { display: none; } pre, figure, .box { break-inside: avoid; }
+  h1, h2, h3, .box > b:first-child { break-after: avoid; } figcaption { break-before: avoid; } /* no heading alone at the end of a page */
+  figure .scroll, .table { overflow: visible; } figure svg { min-width: 0; }           /* figures as wide as the page */
   pre { white-space: pre-wrap; }                                                    /* paper can't scroll */
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: var(--muted); overflow-wrap: anywhere; }
   details::details-content { content-visibility: visible; display: block; height: auto; } /* the exercises' answers, open */

@@ -11,7 +11,7 @@
 <div class="kicker">Part IV · Chapter 36</div>
 <h1>The editor</h1>
 <p class="lede">A second program around the same engine. It shows the scene, changes it, and must never lose what somebody made in it.</p>
-<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+<p class="meta" data-checked="9742bbbc"><span class="status draft">draft</span> · Last checked against commit <code>9742bbbc</code>
   (December 25, 2026).</p>
 
 <section>
@@ -35,26 +35,27 @@ sixty times per second by dragging the mouse.</p>
 exists once, in the scene. This way is called <b>immediate mode</b>. The library does remember some things, for example which slider the mouse is holding. But the program doesn't have to look after them.</p>
 
 <h3 id="idea-frame">Now, or in the next frame</h3>
-<p>The panels are built when the picture of the scene is already finished, at the end of the frame. Two kinds of changes come from them:</p>
+<p>The panels are built in every frame, after the game has moved on and before the scene is drawn. Two kinds of changes come from them:</p>
 <figure>
 <div class="scroll">
-<svg viewBox="0 0 780 232" role="img" aria-label="One frame of the editor: first the changes asked for before, then the game's step, then the scene is drawn into a texture, then the panels are built. Small changes go directly into the scene, large ones wait for the next frame's start">
+<svg viewBox="0 0 780 232" role="img" aria-label="One frame of the editor: first the changes asked for before, then the game's step, then the panels are built, then the scene is drawn into a texture that one of the panels shows. Small changes go directly into the scene, large ones wait for the next frame's start">
   <rect class="gpu" x="10" y="30" width="160" height="70" rx="6"/><text class="title" x="90" y="55" text-anchor="middle">1 Do what waits</text><text class="small" x="90" y="73" text-anchor="middle">load, delete, paste,</text><text class="small" x="90" y="88" text-anchor="middle">open, Play, Stop</text>
   <path class="arrow" d="M170 65 H206"/><path class="head" d="M212 65 l-9 -5 v10z"/>
-  <rect class="node" x="214" y="30" width="160" height="70" rx="6"/><text class="title" x="294" y="55" text-anchor="middle">2 Draw the scene</text><text class="small" x="294" y="73" text-anchor="middle">into a texture</text>
+  <rect class="node" x="214" y="30" width="160" height="70" rx="6"/><text class="title" x="294" y="55" text-anchor="middle">2 Build the panels</text><text class="small" x="294" y="73" text-anchor="middle">sliders, lists, buttons</text>
   <path class="arrow" d="M374 65 H410"/><path class="head" d="M416 65 l-9 -5 v10z"/>
-  <rect class="node" x="418" y="30" width="160" height="70" rx="6"/><text class="title" x="498" y="55" text-anchor="middle">3 Build the panels</text><text class="small" x="498" y="73" text-anchor="middle">one of them shows</text><text class="small" x="498" y="88" text-anchor="middle">the texture</text>
+  <rect class="node" x="418" y="30" width="160" height="70" rx="6"/><text class="title" x="498" y="55" text-anchor="middle">3 Draw the scene</text><text class="small" x="498" y="73" text-anchor="middle">into a texture that</text><text class="small" x="498" y="89" text-anchor="middle">one panel shows</text>
   <path class="arrow" d="M578 65 H614"/><path class="head" d="M620 65 l-9 -5 v10z"/>
   <rect class="node" x="622" y="30" width="148" height="70" rx="6"/><text class="title" x="696" y="55" text-anchor="middle">4 Show</text><text class="small" x="696" y="73" text-anchor="middle">the window</text>
-  <path class="arrow" d="M470 100 V143"/><path class="head" d="M470 150 l-5 -9 h10z"/>
-  <rect class="node" x="390" y="152" width="160" height="62" rx="6"/><text class="title" x="470" y="177" text-anchor="middle">The scene</text><text class="small" x="470" y="196" text-anchor="middle">a number, at once</text>
-  <path class="arrow" d="M560 100 V125 H90 V108"/><path class="head" d="M90 101 l-5 9 h10z"/>
-  <text class="small" x="118" y="143">a model, a file: noted, done in the next frame</text>
+  <path class="arrow" d="M320 100 V143"/><path class="head" d="M320 150 l-5 -9 h10z"/>
+  <path class="arrow" d="M400 183 H498 V108"/><path class="head" d="M498 101 l-5 9 h10z"/>
+  <rect class="node" x="240" y="152" width="160" height="62" rx="6"/><text class="title" x="320" y="177" text-anchor="middle">The scene</text><text class="small" x="320" y="196" text-anchor="middle">a number, at once</text>
+  <path class="arrow" d="M250 100 V125 H90 V108"/><path class="head" d="M90 101 l-5 9 h10z"/>
+  <text class="small" x="10" y="143">a model, a file: noted,</text><text class="small" x="10" y="159">done in the next frame</text>
 </svg>
 </div>
-<figcaption>One frame of the editor. A changed number is seen one frame later; what frees or loads GPU memory waits for step 1.</figcaption>
+<figcaption>One frame of the editor. A changed number is seen in the same frame; what frees or loads GPU memory waits for step 1 of the next.</figcaption>
 </figure>
-<p>A new brightness is a number, and it can be written at once. Deleting a model isn't: its buffers are in the commands of this very frame (chapter 9). So the panel only notes the wish, and it is carried out at the start of the next frame, when nothing is being recorded.</p>
+<p>A new brightness is a number, and it can be written at once. Deleting a model isn't: the GPU may still be drawing the last frame, and that one uses its buffers (chapter 9). So the panel only notes the wish, and it is carried out at the start of the next frame, when nothing is being recorded.</p>
 </section>
 
 <section>
@@ -62,12 +63,9 @@ exists once, in the scene. This way is called <b>immediate mode</b>. The library
 
 <h3 id="around">A program around the engine</h3>
 <p>The engine is a library, and two programs use it: the player (chapter 37) and the editor. The rule is that the library knows nothing about the editor. It has two places where the editor can hook in. The renderer is given a scene, its settings and the options of the view (grid, outlines, debug views), and draws whatever they say. And it calls one function at the end of the
-frame, in the window's render pass, without knowing what is in it:</p>
-<pre data-source="src/Editor/EditorLayer.cpp">Renderer::SetUserInterface([](RHI::CommandList* commandList)
-{
-	Editor::OnImGuiRender();
-	RHIImGuiLayer::RenderDrawData(commandList);
-});</pre>
+frame, in the window's render pass (chapter 2), without knowing what is in it:</p>
+<pre data-source="src/Editor/EditorLayer.cpp">Renderer::SetUserInterface([](RHI::CommandList* commandList) { RHIImGuiLayer::RenderDrawData(commandList); });</pre>
+<p>The panels were built before that, in a step of the main loop. Here only their triangles are drawn.</p>
 <p>The player never sets this function. It contains no ImGui at all.</p>
 
 <h3 id="fields">A field of the Inspector</h3>
@@ -155,8 +153,8 @@ costs memory and time, and going back has to put a whole scene in place.</p>
 </section>
 
 <section>
-<div class="box author empty"><b>From the author</b>
-<p>A place kept for the author's own words: building the tool one uses every day oneself.</p></div>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: building the tool one uses every day oneself.</p></div>
 
 <h2 id="exercise">Exercise</h2>
 <ol>

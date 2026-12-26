@@ -2,7 +2,10 @@
 
 #include "RHICommandList.h"
 
+#include <algorithm>
 #include <memory>
+#include <optional>
+#include <vector>
 
 
 /**
@@ -95,15 +98,31 @@ namespace RHI
 		Immediate,     // no waiting: may tear
 	};
 
+	// The present mode for a window that has these: the one asked for; else with VSync VSync (every window has it), without it
+	// Mailbox, or Immediate where that is missing
+	inline PresentMode ChoosePresentMode(const std::vector<PresentMode>& available, bool vsync, const std::optional<PresentMode>& asked)
+	{
+		const auto has = [&](PresentMode mode) { return std::find(available.begin(), available.end(), mode) != available.end(); };
+		if (asked && has(*asked))
+		{
+			return *asked;
+		}
+		return vsync ? PresentMode::VSync : has(PresentMode::Mailbox) ? PresentMode::Mailbox : has(PresentMode::Immediate) ? PresentMode::Immediate : PresentMode::VSync;
+	}
+
 	class Swapchain : public Resource
 	{
 	public:
 		virtual const SwapchainDesc& GetDesc() const = 0;
 		// After the window's size changes (a minimized window, 0 x 0: no frames until it is back)
 		virtual void ResizeSwapchain(uint32_t width, uint32_t height) = 0;
-		// VSync on or off: the swapchain is made again
+		// VSync on or off: the swapchain is made again, with the best present mode for it (see ChoosePresentMode)
 		virtual void SetVSync(bool enabled) = 0;
 		virtual RHI::PresentMode GetPresentMode() const = 0;
+		// One present mode in particular, until SetVSync (to compare them: the editor's View menu). One the window doesn't
+		// have (see GetPresentModes): the best for its VSync instead
+		virtual void SetPresentMode(RHI::PresentMode mode) = 0;
+		virtual const std::vector<RHI::PresentMode>& GetPresentModes() const = 0;
 		// The next back buffer to render into. False: the swapchain was out of date and is being remade (skip the frame)
 		virtual bool BeginFrame() = 0;
 		virtual Texture* GetBackBuffer(uint32_t index) = 0;

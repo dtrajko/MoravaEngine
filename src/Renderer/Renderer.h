@@ -123,6 +123,8 @@ public:
 	// The finished viewport image, for ImGui::Image, and the size it is drawn at (from the next frame on)
 	static uint64_t GetViewportImage();
 	static void SetViewportSize(uint32_t width, uint32_t height);
+	// The refresh rate of the monitor the window is on, in Hz (0: not known)
+	static int GetDisplayRefreshRate();
 	// Waits until the GPU is idle: before resources a recorded frame may use are destroyed (models, materials, textures)
 	static void WaitIdle();
 	// The scene's content was replaced (New, Open): what was captured from the old one is thrown away (the probes)

@@ -435,6 +435,17 @@ struct ScriptNativeApi
 	int32_t (*Application_GetBatteryFrameRateLimit)();
 	void (*Application_SetBatteryFrameRateLimit)(int32_t framesPerSecond);
 	int32_t (*Application_IsOnBattery)();
+	// DisplayTest: the present mode and the frame rate limit for this run only, in the editor's Play too; when the game ends
+	// they are as before. Modes: RHI::PresentMode's numbers. GetModes: a bit for each one the window has. GetMode: the one in
+	// use (-1: no window); GetDefaultMode: the one the engine takes by itself; SetMode: -1 for that one. SetLimit: 0 for none.
+	// GetRefreshRate: the monitor's, in Hz (0: not known)
+	int32_t (*DisplayTest_GetModes)();
+	int32_t (*DisplayTest_GetMode)();
+	int32_t (*DisplayTest_GetDefaultMode)();
+	void (*DisplayTest_SetMode)(int32_t mode);
+	int32_t (*DisplayTest_GetLimit)();
+	void (*DisplayTest_SetLimit)(int32_t framesPerSecond);
+	int32_t (*DisplayTest_GetRefreshRate)();
 	// Quality (11.4): the tier the game is drawn with (QualityTier: 0 Low to 3 Ultra). Set: from the next frame on; -1 is Auto
 	// (the GPU's tier, no choice kept). IsAutomatic: 1 when the player chose none. IsRayTracingSupported: 1 when the GPU traces rays
 	int32_t (*Quality_GetLevel)();

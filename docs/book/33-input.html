@@ -11,7 +11,7 @@
 <div class="kicker">Part IV · Chapter 33</div>
 <h1>Input</h1>
 <p class="lede">From a finger on a key to a jump in the game, without losing the press, counting it twice, or giving it to the wrong receiver.</p>
-<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
+<p class="meta" data-checked="9742bbbc"><span class="status draft">draft</span> · Last checked against commit <code>9742bbbc</code>
   (December 25, 2026).</p>
 
 <section>
@@ -29,6 +29,36 @@
 
 <section>
 <h2 id="idea">The idea</h2>
+<h3 id="queue">Letters in a mailbox: the event queue</h3>
+<p>While the program draws a frame, the player goes on pressing keys. None of it gets lost on the way. The operating system keeps a <b>queue</b> for the program's windows: what happens is added at the
+end, and the program takes it out at the front. First in, first out, so the events arrive in the order in which they happened.</p>
+<p>It works like a mailbox that you empty once a day. The letters lie in it in the order they came. The engine empties its mailbox once per frame, with <code>glfwPollEvents</code>. For each
+event GLFW, the library that looks after our window, calls a function of the engine at once: a key went down, the mouse moved, the window has a new size. When the box is empty, the frame goes on.</p>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 780 196" role="img" aria-label="Events enter a queue on the left in the order A down, B down, A up. The engine takes them out on the right in the same order and keeps only the state: A up, B down.">
+  <text class="title" x="10" y="20">What happens</text><text class="title" x="250" y="20">The queue (operating system)</text><text class="title" x="600" y="20">The state (engine)</text>
+  <text x="10" y="66">the player presses</text><text x="10" y="84">and releases keys</text>
+  <path class="arrow" d="M140 72 H232"/><path class="head" d="M240 72 l-9 -5 v10z"/>
+  <rect class="node" x="250" y="48" width="90" height="48" rx="4"/><text x="295" y="69" text-anchor="middle">A up</text><text class="small" x="295" y="87" text-anchor="middle">third</text>
+  <rect class="node" x="344" y="48" width="90" height="48" rx="4"/><text x="389" y="69" text-anchor="middle">B down</text><text class="small" x="389" y="87" text-anchor="middle">second</text>
+  <rect class="node" x="438" y="48" width="90" height="48" rx="4"/><text x="483" y="69" text-anchor="middle">A down</text><text class="small" x="483" y="87" text-anchor="middle">first</text>
+  <path class="arrow" d="M528 72 H582"/><path class="head" d="M590 72 l-9 -5 v10z"/>
+  <rect class="gpu" x="600" y="40" width="160" height="64" rx="6"/><text x="680" y="68" text-anchor="middle">A is up</text><text x="680" y="90" text-anchor="middle">B is down</text>
+  <text class="small" x="250" y="118">added here</text><text class="small" x="528" y="118" text-anchor="end">taken out here,</text><text class="small" x="528" y="134" text-anchor="end">once per frame</text>
+  <text class="small" x="600" y="122">what the game asks for</text>
+  <text class="small" x="10" y="170">The queue knows that A was pressed, and that it came before B. The state at the end doesn't know that any more.</text>
+</svg>
+</div>
+<figcaption>Three events within one frame. They arrive in the right order, but only the last state of each key is left.</figcaption>
+</figure>
+<p>This is the difference between an <b>event</b> and a <b>state</b>. An event says "A went down". A state says "A is down". Our engine has no queue of its own. It uses the events for the window and for
+the editor's panels, and the game asks for the state. For a game that is simple and practical: is the key for "forward" down or not? But two things are lost, as in the picture: the order within one frame, and
+a tap that begins and ends between two looks at the keyboard (<a href="#wrong">What can go wrong</a>).</p>
+<p>On Windows some messages don't stand in line with the others. The request to paint the window again and the messages of timers are handed out only when nothing else is waiting. And the
+reports of what has touched in the physics are a second list of the same kind, kept by the engine itself (chapter 30).</p>
+
+<h3 id="actions">Actions instead of keys</h3>
 <p>Put a layer between the devices and the game. The game knows only <b>actions</b>: <i>Jump</i>, <i>Move</i>, <i>Fire</i>. A file connects each action
 with one or more <b>bindings</b>: a key, a mouse button, a stick. Once per frame the layer reads all devices and works out the state of every action.
 All code in that frame then sees the same answers.</p>
@@ -240,8 +270,8 @@ on a German keyboard, where Y and Z have changed places, our Controls screen say
 </section>
 
 <section>
-<div class="box author empty"><b>From the author</b>
-<p>A place kept for the author's own words: how controls are tuned until they feel right.</p></div>
+<div class="box author empty"><b>The author's comment</b>
+<p>A place kept for the author's comment. One idea: how controls are tuned until they feel right.</p></div>
 
 <h2 id="exercise">Exercise</h2>
 <ol>
@@ -263,6 +293,7 @@ on a German keyboard, where Y and Z have changed places, our Controls screen say
 <h2 id="references">References</h2>
 <ul>
   <li><a href="https://www.glfw.org/docs/latest/input_guide.html">Input guide</a> (GLFW): asking for the state and its risk, sticky keys, the disabled cursor, raw motion, gamepads.</li>
+  <li><a href="https://learn.microsoft.com/en-us/windows/win32/winmsg/about-messages-and-message-queues">About Messages and Message Queues</a> (Microsoft): first in, first out, and the messages that wait until the queue is empty.</li>
   <li><a href="https://www.glfw.org/docs/latest/group__input.html">Input reference</a> (GLFW): <code>glfwGetKey</code> means a place on the keyboard, <code>glfwGetKeyName</code> gives its local name.</li>
   <li><a href="https://github.com/mdqinc/SDL_GameControllerDB">SDL_GameControllerDB</a>: the public database of controller layouts.</li>
   <li><a href="https://learn.microsoft.com/en-us/windows/win32/xinput/getting-started-with-xinput">Getting Started With XInput in Windows applications</a> (Microsoft): the dead zone, with code.</li>

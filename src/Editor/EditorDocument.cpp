@@ -278,6 +278,12 @@ static void NewSceneNow()
 	s_SceneName = "Untitled";
 	ExtractLights();
 	ExtractWater();
+	if (Renderer::HasEnvironmentMap())
+	{
+		// The sun first, then the scene counts as saved: a new scene has no unsaved changes
+		AlignSunToEnvironment();
+		s_PendingSunAlign = false;
+	}
 	MarkSceneSaved();
 	Log::GetLogger()->info("New scene");
 }

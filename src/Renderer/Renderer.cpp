@@ -1356,7 +1356,7 @@ static void RecordEditorOverlayPasses(RHI::CommandList* commandList)
 
 	// Silhouette of the selection: the selected mesh, or the whole model when no mesh is selected. Red: all of it, also
 	// where something is in front of it (the outline shows where a hidden model is); green: the part that isn't hidden.
-	// The composite draws the outline of the hidden part faintly (see SelectionOutline in ViewportComposite.glsl).
+	// The composite draws the outline faintly where the border is hidden (see SelectionOutline in ViewportComposite.glsl).
 	RHI::Texture* maskColor = nullptr;
 	RHI::Texture* maskDepth = nullptr;
 	target(s_SelectionMaskFramebuffer, maskColor, maskDepth);
@@ -3968,6 +3968,11 @@ static int GetWindowRefreshRate(GLFWwindow* window)
 	}
 	const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
 	return mode ? mode->refreshRate : 0;
+}
+
+int Renderer::GetDisplayRefreshRate()
+{
+	return GetWindowRefreshRate(Application::Get()->GetWindow()->GetHandle());
 }
 
 // The window's present mode as the debug overlay says it: with VSync the frame rate stops at the display's refresh rate
