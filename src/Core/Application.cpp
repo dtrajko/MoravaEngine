@@ -715,10 +715,16 @@ void Application::EndFrame()
 	}
 	CpuStats::EndFrame(collecting);
 
-	if (m_CommandLine.ExitAfterSeconds > 0.0f && running >= m_CommandLine.ExitAfterSeconds)
+	// --exit-after: once the time is up, one more frame runs. Without a graphics card (the CI) the first frame alone can take
+	// a minute, and --play starts the game in the second
+	if (m_LastFrame)
+	{
+		m_Window->SetShouldClose(true); // as if the window was closed
+	}
+	else if (m_CommandLine.ExitAfterSeconds > 0.0f && running >= m_CommandLine.ExitAfterSeconds)
 	{
 		Log::GetLogger()->info("Closing after {0} s (--exit-after)", m_CommandLine.ExitAfterSeconds);
-		m_Window->SetShouldClose(true); // as if the window was closed: this frame was the last
+		m_LastFrame = true;
 	}
 }
 
