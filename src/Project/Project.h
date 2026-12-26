@@ -41,10 +41,12 @@ struct ProjectBuild
 	std::vector<ProjectBuildScene> Scenes; // the scenes it ships (empty: all the project's); the start scene always
 	// The quality tier until the player chooses one (11.4); Auto: the GPU's (ChooseQualityTier)
 	QualityTier DefaultQuality = QualityTier::Auto;
-	// The graphics API the game runs on, as --rhi names it: "vulkan", or "webgpu" (Windows only so far; its pack then holds
-	// both APIs' shaders, so --rhi vulkan works too)
+	// The graphics API the game runs on, as --rhi names it: "vulkan"; "webgpu" (Windows only so far); or "automatic": Vulkan,
+	// and WebGPU on a computer without a GPU for it. The last two put both APIs' shaders into the pack, so that the game can
+	// go on with the other API, and --rhi works with both
 	std::string GraphicsAPI = "vulkan";
-	bool UsesWebGPU() const { return GraphicsAPI == "webgpu"; }
+	bool UsesWebGPU() const { return GraphicsAPI != "vulkan"; }
+	std::string GetFirstAPI() const { return GraphicsAPI == "webgpu" ? "webgpu" : "vulkan"; }
 };
 
 /**

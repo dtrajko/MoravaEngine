@@ -35,6 +35,9 @@ struct ApplicationCommandLine
 {
 	std::string ProjectPath;       // --project <file>: a project to open at startup (a .mproject file)
 	std::string PackPath;          // --pack <file>: the player runs the game in this pack (without options it looks for Game.mpak)
+	std::string Gpu;               // --gpu <number or name>: the GPU that draws (empty: the player's choice, else the best one)
+	bool ListGpus = false;         // --list-gpus: the computer's GPUs in the log, then the program ends
+	bool NoVulkan = false;         // --no-vulkan: as on a computer without Vulkan
 	std::string GraphicsAPI;       // --rhi vulkan|webgpu: the RHI's backend the window is drawn with (default: Vulkan; a finished game: its Build setting)
 	std::string WebGPUNativeAPI;   // --webgpu-api vulkan|d3d12: what WebGPU runs on (default: Vulkan, else what there is; a finished game: Direct3D 12 first)
 	std::string WebGPUTest;        // --webgpu-test vulkan|d3d12: the editor checks the RHI's WebGPU backend on this API and exits, without a window

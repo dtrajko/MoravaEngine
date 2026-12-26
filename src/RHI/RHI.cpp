@@ -1,9 +1,11 @@
+#include "RHI/GpuChoice.h"
 #include "RHI/RHIDevice.h"
 
 #include "Core/Log.h"
 
 #if defined(GRAPHICS_API_VULKAN)
 #include "RHI/Vulkan/VulkanRHI.h"
+#include "RHI/Vulkan/VulkanSupport.h"
 #endif
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
@@ -91,6 +93,25 @@ namespace RHI
 			return nullptr;
 		}
 		return s_Device;
+	}
+
+	std::vector<GpuDescription> FindGpus(GraphicsAPI api, std::string& reason)
+	{
+		switch (api)
+		{
+#if defined(GRAPHICS_API_VULKAN)
+		case GraphicsAPI::VULKAN:
+			return VulkanSupport::FindGpus(reason);
+#endif
+#if defined(GRAPHICS_API_WEBGPU)
+		case GraphicsAPI::WEBGPU:
+			reason = "This computer has no graphics card that WebGPU can use.";
+			return WebGPU::ListGpus();
+#endif
+		default:
+			reason = "This program was built without that graphics API.";
+			return {};
+		}
 	}
 
 	void DestroyDevice(Device* device)

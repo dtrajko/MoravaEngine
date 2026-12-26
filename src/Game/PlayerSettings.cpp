@@ -14,7 +14,7 @@ bool PlayerSettings::IsEmpty() const
 	{
 		volumes |= bus.has_value();
 	}
-	return !Fullscreen && !Resolution && !VSync && !FrameRateLimit && !BatteryFrameRateLimit && !Quality && !volumes && Bindings.empty();
+	return !Fullscreen && !Resolution && !Gpu && !VSync && !FrameRateLimit && !BatteryFrameRateLimit && !Quality && !volumes && Bindings.empty();
 }
 
 PlayerSettings PlayerSettings::Read(const YAML::Node& node)
@@ -41,6 +41,7 @@ PlayerSettings PlayerSettings::Read(const YAML::Node& node)
 		}
 	};
 	read("Fullscreen", [&](const YAML::Node& value) { settings.Fullscreen = value.as<bool>(); });
+	read("GPU", [&](const YAML::Node& value) { settings.Gpu = value.as<std::string>(); });
 	read("VSync", [&](const YAML::Node& value) { settings.VSync = value.as<bool>(); });
 	read("FrameRateLimit", [&](const YAML::Node& value) { settings.FrameRateLimit = std::max(value.as<int>(), 0); });
 	read("BatteryFrameRateLimit", [&](const YAML::Node& value) { settings.BatteryFrameRateLimit = std::max(value.as<int>(), 0); });
@@ -108,6 +109,10 @@ void PlayerSettings::Write(YAML::Emitter& out) const
 	if (Resolution)
 	{
 		out << YAML::Key << "Resolution" << YAML::Value << YAML::Flow << YAML::BeginSeq << Resolution->Width << Resolution->Height << YAML::EndSeq;
+	}
+	if (Gpu)
+	{
+		out << YAML::Key << "GPU" << YAML::Value << *Gpu;
 	}
 	if (VSync)
 	{

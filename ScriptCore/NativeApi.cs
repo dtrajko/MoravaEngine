@@ -128,6 +128,10 @@ namespace Morava
         public delegate* unmanaged<int> Application_GetBatteryFrameRateLimit;
         public delegate* unmanaged<int, void> Application_SetBatteryFrameRateLimit;
         public delegate* unmanaged<int> Application_IsOnBattery;
+        public delegate* unmanaged<int, char*, int, int> Application_GetGpu;
+        public delegate* unmanaged<int> Application_GetUsedGpu;
+        public delegate* unmanaged<char*, int, int> Application_GetPreferredGpu;
+        public delegate* unmanaged<char*, int, void> Application_SetPreferredGpu;
         public delegate* unmanaged<int> DisplayTest_GetModes;
         public delegate* unmanaged<int> DisplayTest_GetMode;
         public delegate* unmanaged<int> DisplayTest_GetDefaultMode;

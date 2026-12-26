@@ -916,9 +916,11 @@ if(MORAVA_SCRIPTING)
         VERBATIM
     )
 
-    set(MORAVA_PRIVATE_DOTNET_STAMP "${MORAVA_OUTPUT_DIR}/dotnet/.copied-${MORAVA_DOTNET_RUNTIME_VERSION}-${MORAVA_HOSTFXR_VERSION}")
+    set(MORAVA_PRIVATE_DOTNET_STAMP "${MORAVA_OUTPUT_DIR}/dotnet/.copied-alone-${MORAVA_DOTNET_RUNTIME_VERSION}-${MORAVA_HOSTFXR_VERSION}")
+    # (The folder is emptied first: after an update of .NET the older version would stay, and go into every built game, 77 MB each)
     add_custom_command(
         OUTPUT "${MORAVA_PRIVATE_DOTNET_STAMP}"
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${MORAVA_OUTPUT_DIR}/dotnet"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${MORAVA_HOSTFXR_DIR}"
             "${MORAVA_OUTPUT_DIR}/dotnet/host/fxr/${MORAVA_HOSTFXR_VERSION}"
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${MORAVA_DOTNET_RUNTIME_DIR}"

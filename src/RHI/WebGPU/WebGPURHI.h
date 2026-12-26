@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/RHIDevice.h"
+#include "RHI/GpuChoice.h"
 
 #include <string>
 
@@ -16,6 +17,9 @@ namespace RHI::WebGPU
 
 	// With no SetNativeAPI: Direct3D 12 is tried before Vulkan (a finished game on Windows)
 	void SetPreferDirect3D12(bool prefer);
+
+	// This machine's GPUs with an API WebGPU can run on, of the first such API (see SetNativeAPI)
+	std::vector<GpuDescription> ListGpus();
 
 	Device* CreateDevice(const DeviceDesc& desc);
 

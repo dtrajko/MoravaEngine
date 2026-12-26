@@ -1,0 +1,257 @@
+#include "RHI/GpuChoice.h"
+
+#include "Core/Log.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+
+
+namespace RHI
+{
+	static std::string s_AskedGpu;
+
+	void SetAskedGpu(const std::string& asked) { s_AskedGpu = asked; }
+
+	const std::string& GetAskedGpu() { return s_AskedGpu; }
+
+	static const char* GetKindName(GpuKind kind)
+	{
+		switch (kind)
+		{
+		case GpuKind::Discrete: return "a graphics card";
+		case GpuKind::Integrated: return "in the processor";
+		case GpuKind::Virtual: return "a virtual machine's";
+		case GpuKind::Software: return "no GPU, the processor draws";
+		default: return "of an unknown kind";
+		}
+	}
+
+	// Below 0: a is the better one, above 0: b. reason: what decided it. The kind counts first, because it says most about the
+	// speed; the driver doesn't tell the speed itself
+	static int Compare(const GpuDescription& a, const GpuDescription& b, std::string& reason)
+	{
+		if (a.Layered != b.Layered)
+		{
+			reason = "its own driver";
+			return a.Layered ? 1 : -1;
+		}
+		if (a.Kind != b.Kind)
+		{
+			reason = GetKindName(std::min(a.Kind, b.Kind)); // (the enum's order is the ranking)
+			return a.Kind < b.Kind ? -1 : 1;
+		}
+		if (a.RayTracing != b.RayTracing)
+		{
+			reason = "ray tracing";
+			return a.RayTracing ? -1 : 1;
+		}
+		if (a.Memory != b.Memory)
+		{
+			reason = "more memory";
+			return a.Memory > b.Memory ? -1 : 1;
+		}
+		reason = "the first of equal ones";
+		return 0;
+	}
+
+	// The best of these (indices of gpus, not empty); an equal one later in the list doesn't replace it
+	static int FindBest(const std::vector<GpuDescription>& gpus, const std::vector<int>& candidates, std::string& reason)
+	{
+		std::string ignored;
+		int best = candidates[0];
+		for (int candidate : candidates)
+		{
+			best = Compare(gpus[candidate], gpus[best], ignored) < 0 ? candidate : best;
+		}
+		// Why: what sets it apart from the second best
+		int second = -1;
+		for (int candidate : candidates)
+		{
+			if (candidate != best && (second < 0 || Compare(gpus[candidate], gpus[second], ignored) < 0))
+			{
+				second = candidate;
+			}
+		}
+		if (second < 0)
+		{
+			reason = gpus.size() == 1 ? "the only one" : "the only one that can run the engine";
+		}
+		else
+		{
+			Compare(gpus[best], gpus[second], reason);
+		}
+		return best;
+	}
+
+	static std::string ToLower(std::string text)
+	{
+		std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+		return text;
+	}
+
+	// The GPUs that asked means: the one with this number, else those with this in their names ("3070" is no number of a list)
+	static std::vector<int> FindAsked(const std::vector<GpuDescription>& gpus, const std::string& asked)
+	{
+		const bool digits = asked.size() < 6 && std::all_of(asked.begin(), asked.end(), [](unsigned char c) { return std::isdigit(c) != 0; });
+		if (digits)
+		{
+			const int number = std::stoi(asked);
+			if (number >= 1 && number <= (int)gpus.size())
+			{
+				return { number - 1 };
+			}
+		}
+		std::vector<int> found;
+		for (int i = 0; i < (int)gpus.size(); i++)
+		{
+			if (ToLower(gpus[i].Name).find(ToLower(asked)) != std::string::npos)
+			{
+				found.push_back(i);
+			}
+		}
+		return found;
+	}
+
+	GpuChoice ChooseGpu(const std::vector<GpuDescription>& gpus, const std::string& asked)
+	{
+		GpuChoice choice;
+		const auto keepUsable = [&](std::vector<int>& candidates)
+		{
+			candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [&](int i) { return !gpus[i].Missing.empty(); }), candidates.end());
+		};
+		if (!asked.empty())
+		{
+			std::vector<int> found = FindAsked(gpus, asked);
+			const std::string name = found.empty() ? std::string() : gpus[found[0]].Name;
+			keepUsable(found);
+			if (!found.empty())
+			{
+				choice.Index = FindBest(gpus, found, choice.Reason);
+				choice.Reason = "asked for";
+				return choice;
+			}
+			choice.AskedProblem = name.empty() ? "no GPU here has the number or the name '" + asked + "'" : name + " can't run the engine";
+		}
+		std::vector<int> usable;
+		for (int i = 0; i < (int)gpus.size(); i++)
+		{
+			usable.push_back(i);
+		}
+		keepUsable(usable);
+		if (!usable.empty())
+		{
+			choice.Index = FindBest(gpus, usable, choice.Reason);
+		}
+		return choice;
+	}
+
+	std::string DescribeGpu(const GpuDescription& gpu)
+	{
+		std::string text = gpu.Name + ": " + GetKindName(gpu.Kind);
+		if (gpu.Memory > 0)
+		{
+			char memory[32];
+			std::snprintf(memory, sizeof(memory), ", %.1f GB", (double)gpu.Memory / (1024.0 * 1024.0 * 1024.0));
+			text += memory;
+		}
+		text += ", " + gpu.API + (gpu.RayTracing ? ", ray tracing" : "") + (gpu.Layered ? ", on another API's driver" : "");
+		for (const std::string& missing : gpu.Missing)
+		{
+			text += "; can't run the engine: " + missing;
+		}
+		return text;
+	}
+
+	void LogGpus(const std::vector<GpuDescription>& gpus, const GpuChoice& choice)
+	{
+		if (!choice.AskedProblem.empty())
+		{
+			Log::GetLogger()->warn("GPU: {0}; the best one is used instead", choice.AskedProblem);
+		}
+		for (int i = 0; i < (int)gpus.size(); i++)
+		{
+			Log::GetLogger()->info("GPU {0}: {1}{2}", i + 1, DescribeGpu(gpus[i]), i == choice.Index ? " <- used (" + choice.Reason + ")" : std::string());
+		}
+		if (choice.Index < 0)
+		{
+			Log::GetLogger()->error("GPU: {0}", gpus.empty() ? "none found" : "none of them can run the engine");
+		}
+	}
+
+	static std::vector<GpuDescription> s_Gpus;
+	static GpuChoice s_GpuChoice;
+
+	void SetGpus(const std::vector<GpuDescription>& gpus, const GpuChoice& choice)
+	{
+		LogGpus(gpus, choice);
+		s_Gpus = gpus;
+		s_GpuChoice = choice;
+	}
+
+	const std::vector<GpuDescription>& GetGpus() { return s_Gpus; }
+
+	const GpuChoice& GetGpuChoice() { return s_GpuChoice; }
+
+	// ---- The test
+
+	bool SelfTestGpuChoice()
+	{
+		constexpr uint64_t GB = 1024ull * 1024 * 1024;
+		const GpuDescription iris = { "Intel(R) Iris(R) Xe Graphics", GpuKind::Integrated, "Vulkan 1.3", 8 * GB, false, false, {} };
+		const GpuDescription radeon = { "AMD Radeon(TM) 780M", GpuKind::Integrated, "Vulkan 1.3", 4 * GB, true, false, {} };
+		const GpuDescription gtx = { "NVIDIA GeForce GTX 1060", GpuKind::Discrete, "Vulkan 1.3", 6 * GB, false, false, {} };
+		const GpuDescription rtx = { "NVIDIA GeForce RTX 4060 Laptop GPU", GpuKind::Discrete, "Vulkan 1.3", 8 * GB, true, false, {} };
+		const GpuDescription bigRtx = { "NVIDIA GeForce RTX 4090", GpuKind::Discrete, "Vulkan 1.3", 24 * GB, true, false, {} };
+		const GpuDescription layered = { "Microsoft Direct3D12 (NVIDIA GeForce RTX 4060 Laptop GPU)", GpuKind::Discrete, "Vulkan 1.2", 8 * GB, false, true, {} };
+		const GpuDescription old = { "NVIDIA GeForce GT 710", GpuKind::Discrete, "Vulkan 1.1", 2 * GB, false, false, { "Vulkan 1.1" } };
+		const GpuDescription software = { "llvmpipe", GpuKind::Software, "Vulkan 1.3", 16 * GB, true, false, {} };
+
+		struct Test
+		{
+			const char* Computer;
+			std::vector<GpuDescription> Gpus;
+			const char* Asked;
+			int Expected;
+			bool AskedProblem;
+		};
+		const Test tests[] = {
+			{ "no GPU", {}, "", -1, false },
+			{ "one GPU", { iris }, "", 0, false },
+			{ "a laptop, the processor's GPU first", { iris, rtx }, "", 1, false },
+			{ "a laptop, the card first", { rtx, iris }, "", 0, false },
+			{ "a card without ray tracing beside a processor's GPU with it", { radeon, gtx }, "", 1, false },
+			{ "an old card beside a good GPU in the processor", { old, iris }, "", 1, false },
+			{ "only an old card", { old }, "", -1, false },
+			{ "two cards, one without ray tracing", { gtx, rtx }, "", 1, false },
+			{ "two cards, one with more memory", { rtx, bigRtx }, "", 1, false },
+			{ "two equal cards", { rtx, rtx }, "", 0, false },
+			{ "the same card twice, once through Direct3D 12", { layered, rtx }, "", 1, false },
+			{ "a real GPU beside the processor drawing", { software, iris }, "", 1, false },
+			{ "no GPU, the processor draws", { software }, "", 0, false },
+			{ "asked for by number", { rtx, iris }, "2", 1, false },
+			{ "asked for by name", { rtx, iris }, "iris", 1, false },
+			{ "a name of digits", { iris, gtx, rtx }, "1060", 1, false },
+			{ "a name two have: the better one", { iris, gtx, rtx }, "NVIDIA", 2, false },
+			{ "asked for one that isn't there", { iris, rtx }, "Arc", 1, true },
+			{ "asked for a number that isn't there", { iris, rtx }, "3", 1, true },
+			{ "asked for one that can't", { iris, old }, "710", 0, true },
+		};
+		bool passed = true;
+		for (const Test& test : tests)
+		{
+			const GpuChoice choice = ChooseGpu(test.Gpus, test.Asked);
+			if (choice.Index != test.Expected || choice.AskedProblem.empty() == test.AskedProblem)
+			{
+				Log::GetLogger()->error("GPU choice self-test failed: {0}: GPU {1} instead of {2} ({3}{4})", test.Computer, choice.Index + 1, test.Expected + 1,
+					choice.Reason, choice.AskedProblem);
+				passed = false;
+			}
+		}
+		if (passed)
+		{
+			Log::GetLogger()->info("GPU choice self-test passed ({0} made-up computers)", std::size(tests));
+		}
+		return passed;
+	}
+}

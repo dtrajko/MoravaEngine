@@ -38,7 +38,7 @@ namespace RHI::WebGPU
 	class WebGPUDevice final : public Device
 	{
 	public:
-		bool Init(const DeviceDesc& desc, const std::string& nativeAPI);
+		bool Init(const DeviceDesc& desc);
 		~WebGPUDevice() override;
 
 		GraphicsAPI GetGraphicsAPI() const override { return GraphicsAPI::WEBGPU; }
