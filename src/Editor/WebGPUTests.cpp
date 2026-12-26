@@ -468,6 +468,7 @@ namespace WebGPUTests
 		Shader::s_AllShaders.clear();
 		device->WaitForIdle();
 		device->RunGarbageCollection();
+		device->WaitForFrameSlot();
 		Log::GetLogger()->info("WebGPU resources: {0} checks, {1} failed", checks.GetCount(), checks.GetFailed());
 		return checks.GetFailed() == 0;
 	}
@@ -578,7 +579,7 @@ namespace WebGPUTests
 			m_SkyPipeline = CreatePipeline("Skybox.glsl", m_SkyLayout.Get(), Format::RGBA16_FLOAT);
 
 			std::vector<BindingLayoutItem> items;
-			for (uint32_t slot = 0; slot < 10; slot++)
+			for (uint32_t slot = 0; slot < CompositeTextures; slot++)
 			{
 				items.push_back(BindingLayoutItem::Make(ResourceType::Texture, slot));
 			}
@@ -611,7 +612,7 @@ namespace WebGPUTests
 					return false;
 				}
 				BindingSetDesc set;
-				for (uint32_t slot = 0; slot < 10; slot++)
+				for (uint32_t slot = 0; slot < CompositeTextures; slot++)
 				{
 					set.Bindings.push_back(BindingSetItem::Texture(slot, slot == 0 ? m_Image.Get() : m_Black.Get()));
 				}
@@ -652,6 +653,7 @@ namespace WebGPUTests
 			glm::vec4 SunDisc = glm::vec4(0.0f);
 		};
 
+		static constexpr uint32_t CompositeTextures = 11; // ViewportComposite.glsl's bindings 0 to 10
 		struct CompositeConstants
 		{
 			float Exposure = 1.0f;
@@ -826,6 +828,7 @@ namespace WebGPUTests
 			device->ExecuteCommandList(commands.Get());
 			swapchain->Present();
 			device->RunGarbageCollection();
+			device->WaitForFrameSlot();
 			if (frames++ == 0 && error.empty())
 			{
 				device->WaitForIdle();

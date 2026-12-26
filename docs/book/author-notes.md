@@ -583,8 +583,8 @@ Done the same day, in both chapters. The line stays in the example, because the 
 > wait. It should be common to all graphics APIs, not only Vulkan, so I think it should be a part of the RHI. Is it a part of NVRHI, for
 > example? Does this make sense, and how could it be solved?
 
-Confirmed by the author, not done yet: the RHI gets a method `WaitForFrameSlot`, which the renderer calls at the start of `Draw` on every API. It
-follows after the occlusion culling is merged, together with chapters 2 and 10. Vulkan's extra wait for the last frame stays for now.
+Done the same day: the RHI has a method `WaitForFrameSlot`, which the renderer calls at the start of `Draw` on every API. Chapter 2 shows this common
+wait, with two baking trays as its example. The ticket of the cloakroom moved to chapter 10, with Vulkan's extra wait for the last frame. That wait stays for now.
 
 > Chapter 2, the last exercise: "Start a game with `--frame-stats 8`, once as it is and once with `--frames-in-flight 1`, both with VSync off.
 > Compare the average in the log." Is this clear enough for an average reader?
@@ -600,7 +600,21 @@ Nearly the numbers of the chapter's first exercise (111 and 71 fps), which the a
 
 > Which chapter explains the swapchain? Write a draft of a section about it.
 
-Chapter 2 does, but not how a swapchain is made, and made again when the window changes. A draft of that section waits for the author's yes.
+Chapter 2 does, but it didn't say how a swapchain is made, and made again when the window changes. It has a section about that since the same day, with three
+canvases made to measure for a wall as its example.
+
+### An unclear sentence: which driver? (chapter 3)
+
+*December 26, 2026*
+
+> "Who keeps the books, the driver or you?" I imagine that I'm the navigator in a rally car. The manager of the company that the racing team
+> belongs to forces me to keep the books, because the driver can't possibly drive and keep the company's books at the same time.
+
+> What I wanted to say with the rally car is that the sentence isn't clear. The word "driver" isn't clear enough: the reader might imagine the driver of
+> a rally car instead of the driver of a graphics API.
+
+Done: the sentence at the top of chapter 3 now says "graphics driver" and asks how much it does for the program, and how much the program must do itself.
+The rally car isn't an example for the book.
 
 ### The present modes, seen (chapter 2)
 

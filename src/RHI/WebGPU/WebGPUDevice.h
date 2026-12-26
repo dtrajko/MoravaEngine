@@ -53,6 +53,7 @@ namespace RHI::WebGPU
 		uint32_t GetFrameIndex() const override { return (uint32_t)(m_FrameNumber % m_FramesInFlight); }
 		uint64_t GetFrameNumber() const override { return m_FrameNumber; }
 		void RunGarbageCollection() override;
+		double WaitForFrameSlot() override;
 
 		TextureHandle CreateTexture(const TextureDesc& desc) override;
 		StagingTextureHandle CreateStagingTexture(const TextureDesc& desc, CpuAccess cpuAccess) override;

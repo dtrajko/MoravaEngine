@@ -14,7 +14,8 @@
  * start (--rhi vulkan, --rhi webgpu; Vulkan by default).
  *
  * A frame: Swapchain::BeginFrame (the next back buffer), record command lists, ExecuteCommandList, Swapchain::Present,
- * RunGarbageCollection (frees what was released and no frame in flight uses any more).
+ * RunGarbageCollection (frees what was released and no frame in flight uses any more), WaitForFrameSlot (the next frame may
+ * write its slot's buffers).
  */
 namespace RHI
 {
@@ -214,6 +215,10 @@ namespace RHI
 		virtual uint64_t GetFrameNumber() const = 0;
 		// Once a frame: frees the resources released whose frames are done on the GPU
 		virtual void RunGarbageCollection() = 0;
+		// Once a frame, after RunGarbageCollection and before anything is written for the frame: the CPU waits until the GPU has
+		// finished the frame that used this slot last. So it is never more than GetFramesInFlight frames ahead, and the slot's
+		// buffers are free. How long it waited (ms)
+		virtual double WaitForFrameSlot() = 0;
 
 		// ---- Textures
 		virtual TextureHandle CreateTexture(const TextureDesc& desc) = 0;
