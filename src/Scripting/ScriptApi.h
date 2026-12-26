@@ -435,6 +435,13 @@ struct ScriptNativeApi
 	int32_t (*Application_GetBatteryFrameRateLimit)();
 	void (*Application_SetBatteryFrameRateLimit)(int32_t framesPerSecond);
 	int32_t (*Application_IsOnBattery)();
+	// The computer's GPUs that can run the engine. GetGpu: the name of the one with this index, as Entity_GetName (-1: no more).
+	// GetUsedGpu: the index of the one that draws. PreferredGpu: the player's choice, a name (empty: the best one), used from the
+	// next start on
+	int32_t (*Application_GetGpu)(int32_t index, char16_t* buffer, int capacity);
+	int32_t (*Application_GetUsedGpu)();
+	int32_t (*Application_GetPreferredGpu)(char16_t* buffer, int capacity);
+	void (*Application_SetPreferredGpu)(const char16_t* name, int length);
 	// DisplayTest: the present mode and the frame rate limit for this run only, in the editor's Play too; when the game ends
 	// they are as before. Modes: RHI::PresentMode's numbers. GetModes: a bit for each one the window has. GetMode: the one in
 	// use (-1: no window); GetDefaultMode: the one the engine takes by itself; SetMode: -1 for that one. SetLimit: 0 for none.

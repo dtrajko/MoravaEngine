@@ -1046,7 +1046,7 @@ namespace GameBuilder
 			layout.Resources = output;
 		}
 		Log::GetLogger()->info("Build Game: '{0}' {1} for {2} on {5}, into '{3}', with the player from '{4}'", open.GetProductName(), open.Build.Version, platform.Name,
-			output.generic_u8string(), templateFolder.generic_u8string(), open.Build.UsesWebGPU() ? "WebGPU" : "Vulkan");
+			output.generic_u8string(), templateFolder.generic_u8string(), open.Build.GraphicsAPI == "automatic" ? "Vulkan, else WebGPU" : open.Build.UsesWebGPU() ? "WebGPU" : "Vulkan");
 
 		fs::path publishFolder;
 		if (!PublishScripts(open, templateFolder, publishFolder))

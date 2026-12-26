@@ -81,6 +81,11 @@ int main(int argc, char** argv)
 	{
 		VulkanPhysicalDevice::DisableRayTracing(); // before the window creates the Vulkan device
 	}
+	if (commandLine.NoVulkan)
+	{
+		VulkanSupport::PretendMissing();
+	}
+	RHI::SetAskedGpu(commandLine.Gpu); // (without --gpu: the player's, below)
 	VulkanFrameSync::SetFramesInFlight((uint32_t)Application::Get()->GetCommandLine().FramesInFlight); // before the swapchain
 	FrameLimiter::ForceOnBattery(commandLine.OnBattery);
 
@@ -103,7 +108,7 @@ int main(int argc, char** argv)
 		PlayerProduct::SetProject(project);
 		if (graphicsAPI.empty() && AssetFiles::IsPackMounted())
 		{
-			graphicsAPI = project.Build.GraphicsAPI;
+			graphicsAPI = project.Build.GetFirstAPI();
 		}
 		if (project.Shipped)
 		{
@@ -137,6 +142,10 @@ int main(int argc, char** argv)
 		}
 		window = WindowSpecification(title, project.Window.Width, project.Window.Height);
 		window.Fullscreen = player.Fullscreen.value_or(project.Window.Fullscreen);
+		if (commandLine.Gpu.empty())
+		{
+			RHI::SetAskedGpu(player.Gpu.value_or(""));
+		}
 		window.VSync = !commandLine.NoVSync && player.VSync.value_or(project.Window.VSync);
 		// The frame rate limits (FrameLimiter): the player's, else the project's; --fps-limit for this run
 		FrameLimiter::SetLimit(commandLine.FrameRateLimit >= 0 ? commandLine.FrameRateLimit : player.FrameRateLimit.value_or(project.Window.FrameRateLimit));
@@ -172,9 +181,16 @@ int main(int argc, char** argv)
 		return 1;
 	}
 
-	// Before a window: a machine that can't run the renderer is told so
+	if (commandLine.ListGpus)
+	{
+		RHIContext::ListGpus();
+		return 0;
+	}
+	// Before a window: a machine that can't run the renderer is told so. A pack with both APIs' shaders goes on with the other
+	// API, unless --rhi asked for this one
 	std::string reason;
-	if (RHIContext::GetGraphicsAPI() == RHI::GraphicsAPI::VULKAN && !VulkanSupport::Check(reason))
+	const bool hasBothAPIs = !AssetFiles::IsPackMounted() || Project::GetOpen()->Build.UsesWebGPU();
+	if (!RHIContext::FindGpu(commandLine.GraphicsAPI.empty() && hasBothAPIs, reason))
 	{
 		PlayerProduct::ShowFatalMessage(reason + "\n\nInstalling the latest driver for the graphics card may help.");
 		return 1;

@@ -84,6 +84,10 @@ Application* Application::Get()
 //   --clean-view            the editor's viewport without its overlays (the nav mesh, the scripts' drawings, the light and
 //                           sound icons, the colliders): the scene as the game shows it, for photos
 //   --no-ray-tracing        Vulkan without the ray tracing extensions, as on a GPU that has none (to check the fallbacks)
+//   --gpu <number or name>  the GPU that draws, by its number in --list-gpus or a part of its name (default: the player's
+//                           choice in the settings, else the best one that can run the engine)
+//   --list-gpus             the computer's GPUs with what each can do and which one would be used, in the log; nothing starts
+//   --no-vulkan             as on a computer without Vulkan: the engine goes on with WebGPU where it can (to test that)
 //   --rhi vulkan|webgpu     the graphics API of the editor or the player: Vulkan (default), or WebGPU (Dawn; a build with
 //                           MORAVA_WEBGPU), which has no ray tracing. A finished game's default is its project's Build setting
 //   --webgpu-api vulkan|d3d12   what WebGPU itself runs on (default: Vulkan, or what the computer has; a finished game tries
@@ -242,6 +246,18 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--pack" && hasValue)
 		{
 			commandLine.PackPath = argv[++i];
+		}
+		else if (option == "--gpu" && hasValue)
+		{
+			commandLine.Gpu = argv[++i];
+		}
+		else if (option == "--list-gpus")
+		{
+			commandLine.ListGpus = true;
+		}
+		else if (option == "--no-vulkan")
+		{
+			commandLine.NoVulkan = true;
 		}
 		else if (option == "--rhi" && hasValue)
 		{
@@ -491,7 +507,8 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		}
 		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
-			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api")
+			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
+			option == "--gpu")
 		{
 			Log::GetLogger()->warn("Command line: {0} needs a value (ignored)", option);
 		}

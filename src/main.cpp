@@ -15,6 +15,8 @@
 #include "Platform/RHI/RHIContext.h"
 #include "Platform/Vulkan/VulkanDevice.h"
 #include "Platform/Vulkan/VulkanFrameSync.h"
+#include "RHI/GpuChoice.h"
+#include "RHI/Vulkan/VulkanSupport.h"
 #endif
 
 #include <memory>
@@ -79,6 +81,22 @@ int main(int argc, char** argv)
 #if defined(GRAPHICS_API_VULKAN)
 	if (!RHIContext::SelectGraphicsAPI(options)) // --rhi
 	{
+		return 1;
+	}
+	RHI::SetAskedGpu(options.Gpu);
+	if (options.NoVulkan)
+	{
+		VulkanSupport::PretendMissing();
+	}
+	if (options.ListGpus)
+	{
+		RHIContext::ListGpus();
+		return 0;
+	}
+	std::string reason;
+	if (RendererAPI::Current() == RendererAPIType::Vulkan && !RHIContext::FindGpu(options.GraphicsAPI.empty(), reason))
+	{
+		Log::GetLogger()->critical("The editor can't start: {0}", reason);
 		return 1;
 	}
 	// View > Vulkan Validation off: as --no-validation (the command line's --validation or --no-validation wins)

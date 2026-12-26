@@ -6,6 +6,7 @@
 
 #include "Scene/Prefab.h"
 #include "Renderer/Renderer.h"
+#include "RHI/GpuChoice.h"
 #include "RHI/RHIDevice.h"
 #include "Scene/Scene.h"
 #include "Scene/SceneSerializer.h"
@@ -2401,6 +2402,48 @@ static int32_t ApplicationIsOnBattery()
 	return FrameLimiter::IsOnBattery() ? 1 : 0;
 }
 
+// The GPUs a game can offer: those that can run the engine
+static std::vector<int> GetUsableGpus()
+{
+	std::vector<int> usable;
+	for (int i = 0; i < (int)RHI::GetGpus().size(); i++)
+	{
+		if (RHI::GetGpus()[i].Missing.empty())
+		{
+			usable.push_back(i);
+		}
+	}
+	return usable;
+}
+
+static int32_t ApplicationGetGpu(int32_t index, char16_t* buffer, int capacity)
+{
+	const std::vector<int> usable = GetUsableGpus();
+	return index >= 0 && index < (int32_t)usable.size() ? CopyString(RHI::GetGpus()[usable[index]].Name, buffer, capacity) : -1;
+}
+
+static int32_t ApplicationGetUsedGpu()
+{
+	const std::vector<int> usable = GetUsableGpus();
+	const auto used = std::find(usable.begin(), usable.end(), RHI::GetGpuChoice().Index);
+	return used != usable.end() ? (int32_t)(used - usable.begin()) : -1;
+}
+
+static int32_t ApplicationGetPreferredGpu(char16_t* buffer, int capacity)
+{
+	const GameSettings* settings = GetSettings();
+	return CopyString(settings ? settings->GetPlayer().Gpu.value_or("") : std::string(), buffer, capacity);
+}
+
+static void ApplicationSetPreferredGpu(const char16_t* name, int length)
+{
+	if (GameSettings* settings = GetSettings())
+	{
+		const std::string gpu = ToUtf8(name, length);
+		settings->EditPlayer().Gpu = gpu.empty() ? std::nullopt : std::optional<std::string>(gpu);
+	}
+}
+
 // DisplayTest: what was in use before a script changed it, put back when the game ends (RestoreDisplay)
 static std::optional<RHI::PresentMode> s_PresentModeBefore;
 static std::optional<int> s_FrameRateLimitBefore;
@@ -2801,6 +2844,10 @@ namespace ScriptBindings
 		api.Application_GetBatteryFrameRateLimit = ApplicationGetBatteryFrameRateLimit;
 		api.Application_SetBatteryFrameRateLimit = ApplicationSetBatteryFrameRateLimit;
 		api.Application_IsOnBattery = ApplicationIsOnBattery;
+		api.Application_GetGpu = ApplicationGetGpu;
+		api.Application_GetUsedGpu = ApplicationGetUsedGpu;
+		api.Application_GetPreferredGpu = ApplicationGetPreferredGpu;
+		api.Application_SetPreferredGpu = ApplicationSetPreferredGpu;
 		api.DisplayTest_GetModes = DisplayTestGetModes;
 		api.DisplayTest_GetMode = DisplayTestGetMode;
 		api.DisplayTest_GetDefaultMode = DisplayTestGetDefaultMode;

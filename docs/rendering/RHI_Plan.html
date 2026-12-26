@@ -183,7 +183,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
   W3.2 (the CPU work both APIs share, and a cleanup) on branch <code>cleanup-cpu-speed</code> (<a href="#w32-built">as built</a>), merged.
   W3.3 (Build Game makes games for WebGPU) built 2026-12-25 on branch <code>webgpu-w3.3-game-build</code>
   (<a href="#w33-built">as built</a>), merged: W3 is complete. <a href="#phase-g">G</a>, one game on many devices: its first piece,
-  reflections without ray tracing, on branch <code>ssr-close-scene</code> (<a href="#g-reflections-built">as built</a>). Next: <a href="#phase-g1">G1</a>.
+  reflections without ray tracing, merged (<a href="#g-reflections-built">as built</a>). G1, choosing the GPU, on branch <code>choose-gpu</code> (<a href="#g1-built">as built</a>). Next: <a href="#phase-g2">G2</a>.
   Related: <a href="SSAO_GI_RayTracing_Guide.html">SSAO, GI and hybrid ray tracing</a> (the passes the RHI must carry).</p>
 </header>
 
@@ -239,6 +239,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
     <li class="sub"><a href="#phase-g">G: one game, many devices (next)</a></li>
     <li class="sub2"><a href="#g-reflections-built">Reflections without ray tracing</a></li>
     <li class="sub2"><a href="#phase-g1">G1 choosing the GPU</a></li>
+    <li class="sub2"><a href="#g1-built">G1 as built</a></li>
     <li class="sub2"><a href="#phase-g2">G2 living with less</a></li>
     <li class="sub"><a href="#phase-d">D: DirectX 12 (later)</a></li>
     <li class="sub"><a href="#goal-no-h2m">H: no H2M names</a></li>
@@ -1646,6 +1647,27 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><b>The player's choice</b>: <code>--list-gpus</code>, <code>--gpu &lt;name or number&gt;</code> and a setting. The check runs in the
         editor too.</li>
       <li><b>No GPU for Vulkan</b>: a game that also has WGSL goes on with WebGPU on Direct3D 12.</li>
+    </ul>
+  </div>
+  <div class="box ok" id="g1-built"><b>As built: G1 choosing the GPU (branch choose-gpu) <a class="permalink" href="#g1-built" aria-label="Permalink to this section">#</a></b>
+    <ul>
+      <li><b>One function chooses</b> (<code>RHI::ChooseGpu</code>, <code>src/RHI/GpuChoice.h</code>), for Vulkan and WebGPU. It compares only descriptions, so
+        its self-test at every start covers 20 computers nobody here has: laptops with two GPUs, an old card beside a good GPU in the processor, two cards.</li>
+      <li><b>The order</b>: a GPU that lacks something needed is out. Then a graphics card before a GPU in the processor, before a virtual machine's, before no
+        GPU at all (the processor draws). Among equal kinds: ray tracing, then memory. A driver on top of another API's (Mesa's Dozen) comes last.
+        No driver tells how fast its GPU is, so a very old card still wins over a good new GPU in the processor: that is what the player's choice is for.</li>
+      <li><b>The log</b> names every GPU, what it can do, and which one is used and why.</li>
+      <li><b>The player's choice</b>: <code>--gpu &lt;number or name&gt;</code>, <code>--list-gpus</code>, and for a game's settings menu
+        <code>Application.GraphicsCards</code>, <code>GraphicsCard</code>, <code>PreferredGraphicsCard</code> (kept in the player's settings, used from the next start on).
+        One that is no longer there: a warning, and the best one is used.</li>
+      <li><b>The other API</b>: without a GPU for the first API the program goes on with the other one, if it has that one's shaders and <code>--rhi</code> didn't ask
+        for this one. Build Game has a third choice for it, <i>Vulkan, else WebGPU</i>. A real GPU on the other API is preferred to the processor drawing on this
+        one. <code>--no-vulkan</code> pretends that Vulkan is missing. The editor checks too, and says in its log why it can't start.</li>
+      <li><b>Tested</b> on one computer (RTX 3070 Ti) with Microsoft's software renderer as the second GPU: both APIs, the setting kept and used, a built game with and
+        without Vulkan. <b>Not tested</b>: a real computer with two GPUs.</li>
+      <li><b>Found on the way</b>: after each update of .NET the older version stayed in the build folder and went into every built game, 77 MB each. The build
+        now empties that folder first.</li>
+      <li><b>Not yet</b>: WebGPU's limits aren't compared with what the renderer needs: with <a href="#phase-g2">G2</a>'s table.</li>
     </ul>
   </div>
   <div class="box note" id="phase-g2"><b>G2 living with less <a class="permalink" href="#phase-g2" aria-label="Permalink to this section">#</a></b>

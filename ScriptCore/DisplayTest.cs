@@ -10,7 +10,10 @@ namespace Morava
         VSync,
         /// <summary>As VSync, but a frame that comes late is shown at once: it tears.</summary>
         VSyncRelaxed,
-        /// <summary>No waiting: each refresh shows the newest frame, the others are thrown away. No tearing.</summary>
+        /// <summary>
+        /// No waiting: each refresh shows the newest frame, the others are thrown away. Made to be without tearing, but on
+        /// one computer with a 180 Hz display it tore with a frame rate limit of 180 and 240, and not without a limit.
+        /// </summary>
         Mailbox,
         /// <summary>No waiting: each frame is shown at once, and tears.</summary>
         Immediate

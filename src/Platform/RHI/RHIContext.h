@@ -28,6 +28,12 @@ public:
 	static bool SelectGraphicsAPI(const ApplicationCommandLine& commandLine);
 	static RHI::GraphicsAPI GetGraphicsAPI();
 
+	// Before the window: has this computer a GPU that can run the engine with that API? If not, and the other one may be
+	// used (mayChange) and has a GPU, that one is selected. False: neither has; reason says why, in words for a player
+	static bool FindGpu(bool mayChange, std::string& reason);
+	// --list-gpus: every API's GPUs, in the log
+	static void ListGpus();
+
 	// Called when no device can be made, before the application ends: the player tells whoever started the game
 	static void SetNoDeviceHandler(void (*handler)());
 

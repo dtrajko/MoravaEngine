@@ -20,6 +20,10 @@ extern "C"
 	// system's (vulkan-1.dll, d3dcompiler_47.dll)
 	__declspec(dllexport) WGPUInstance MoravaDawnCreateInstance(int backendValidation);
 
+	// The GPUs an API (WGPUBackendType) has, each as an adapter the caller releases, into out (room for capacity of them): how
+	// many there are. webgpu.h itself gives only one, of the browser's choice
+	__declspec(dllexport) size_t MoravaDawnListAdapters(WGPUInstance instance, const WGPURequestAdapterOptions* options, WGPUAdapter* out, size_t capacity);
+
 	// SPIR-V (1.3 at most: compiled for Vulkan 1.1) to WGSL, by Tint, Dawn's shader compiler. Calls done once, before it returns,
 	// with the WGSL (1) or what is wrong (0). WGSL has no combined samplers ("sampler2D"): one becomes a texture, at its own
 	// binding, and a sampler at its binding + 128 (RHI::WebGPU::CombinedSamplerOffset). combined: those of the shader, each as its

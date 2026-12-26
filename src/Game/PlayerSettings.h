@@ -37,6 +37,7 @@ struct PlayerResolution
  *   Player:
  *     Fullscreen: true
  *     Resolution: [1920, 1080]
+ *     GPU: NVIDIA GeForce RTX 4060
  *     VSync: true
  *     FrameRateLimit: 144
  *     BatteryFrameRateLimit: 60
@@ -51,6 +52,7 @@ struct PlayerSettings
 
 	std::optional<bool> Fullscreen;
 	std::optional<PlayerResolution> Resolution; // fullscreen: the video mode (none: the monitor's own)
+	std::optional<std::string> Gpu;             // the GPU that draws, a part of its name (none: the best one); from the next start on
 	std::optional<bool> VSync;
 	std::optional<int> FrameRateLimit;          // frames a second at most, 0: none (FrameLimiter)
 	std::optional<int> BatteryFrameRateLimit;   // on battery, 0: as plugged in

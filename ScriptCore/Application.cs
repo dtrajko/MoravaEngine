@@ -86,6 +86,49 @@ namespace Morava
             set => Interop.Game->Application_SetBatteryFrameRateLimit(System.Math.Max(value, 0));
         }
 
+        /// <summary>
+        /// The computer's GPUs that can run the game, by name. Many laptops have two: one in the processor, and a faster
+        /// graphics card. One name only: a settings menu has nothing to offer.
+        /// </summary>
+        public static string[] GraphicsCards
+        {
+            get
+            {
+                var names = new System.Collections.Generic.List<string>();
+                while (GetGpu(names.Count) is string name) names.Add(name);
+                return names.ToArray();
+            }
+        }
+
+        /// <summary>The one that draws now (its index in GraphicsCards; -1: not known).</summary>
+        public static int GraphicsCard => Interop.Game->Application_GetUsedGpu();
+
+        /// <summary>
+        /// The one the player wants, by name or a part of it; empty: the best one, which the engine finds itself. Kept for the
+        /// next runs, and used from the next start on: a running game can't change its GPU.
+        /// </summary>
+        public static string PreferredGraphicsCard
+        {
+            get
+            {
+                char* buffer = stackalloc char[256];
+                int length = Interop.Game->Application_GetPreferredGpu(buffer, 256);
+                return new string(buffer, 0, System.Math.Clamp(length, 0, 256));
+            }
+            set
+            {
+                fixed (char* name = value ?? "")
+                    Interop.Game->Application_SetPreferredGpu(name, value?.Length ?? 0);
+            }
+        }
+
+        static string? GetGpu(int index)
+        {
+            char* buffer = stackalloc char[256];
+            int length = Interop.Game->Application_GetGpu(index, buffer, 256);
+            return length < 0 ? null : new string(buffer, 0, System.Math.Min(length, 256));
+        }
+
         /// <summary>The computer runs on its battery now (false when it can't tell, and on a desktop).</summary>
         public static bool OnBattery => Interop.Game->Application_IsOnBattery() != 0;
     }

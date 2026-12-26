@@ -557,6 +557,15 @@ It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same 
 
 > I really like how this test works. It shows how each present mode feels, and what the eyes see, for each mode and each frame rate.
 
+> The demo works fantastically. With Immediate and a limit of 180, the tearing can be seen very clearly.
+>
+> But it confuses me that I also see tearing with Mailbox and 180, which I didn't expect. When I switch to Mailbox without a limit, I see no
+> tearing. In Mailbox I can see it with 180 and 240, and almost none with 144, 120, 100 and 60.
+>
+> VSync Relaxed with 180 looks pretty good, no tearing for me.
+
+The observations about Mailbox are in chapter 2 since December 26, 2026, without a reason, because the reason isn't known yet.
+
 After trying the scene `PresentModes` on December 26, 2026. It could become the author's comment of chapter 2, once its text is confirmed.
 
 ### The restaurant (chapter 9)

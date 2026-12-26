@@ -444,6 +444,9 @@ Play. Bright bars move quickly over a dark background. Two lists at the bottom c
 goes back to the engine's own. The first list has only the modes that the computer has. The key F11 switches to fullscreen and back, and the lists are there too. Try <code>Immediate</code>
 first, and look along the edges of a bar: are they in one piece? The tear is easiest to see when the limit is the monitor's own rate, which the list marks. Then it hardly moves from frame
 to frame. Without a limit it jumps to another place every time.</p>
+<div class="box warn"><b>On paper and on the screen</b>
+<p>The table above says how the modes are meant to work. On the computer where this engine is made, with a display of 180 Hz, <code>Mailbox</code> tore all the same: clearly visible with a limit of 180 or 240 frames
+per second, almost never with 144 or less, and not at all without a limit. We don't know the reason yet. So don't trust a table alone, not even ours: look at the screen.</p></div>
 <p>Finally, <code>FrameLimiter::Wait</code> sleeps until the next frame is due, if the player has chosen a limit such as 120 fps. Then the loop
 begins again.</p>
 

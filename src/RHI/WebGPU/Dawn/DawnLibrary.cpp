@@ -37,6 +37,19 @@ extern "C" WGPUInstance MoravaDawnCreateInstance(int backendValidation)
 	return wgpuCreateInstance(reinterpret_cast<const WGPUInstanceDescriptor*>(&desc));
 }
 
+extern "C" size_t MoravaDawnListAdapters(WGPUInstance instance, const WGPURequestAdapterOptions* options, WGPUAdapter* out, size_t capacity)
+{
+	// (Dawn's own name for the same object)
+	const dawn::native::Instance native(reinterpret_cast<dawn::native::InstanceBase*>(instance));
+	const std::vector<dawn::native::Adapter> adapters = native.EnumerateAdapters(options);
+	for (size_t i = 0; i < adapters.size() && i < capacity; i++)
+	{
+		out[i] = adapters[i].Get();
+		wgpuAdapterAddRef(out[i]);
+	}
+	return adapters.size();
+}
+
 extern "C" void MoravaDawnSpirvToWgsl(const uint32_t* words, size_t wordCount, const uint32_t (*combined)[2], size_t combinedCount,
 	void (*done)(void* user, int succeeded, const char* text, size_t length), void* user)
 {

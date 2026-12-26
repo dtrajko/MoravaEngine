@@ -268,13 +268,14 @@ void OnImGuiRenderBuildGamePanel()
 			"The editor's Play shows the player's choice (or this) while the game runs.");
 	}
 	// The graphics API the finished game runs on; the editor stays on its own (--rhi)
-	if (ImGui::BeginCombo("Graphics API", project->Build.UsesWebGPU() ? "WebGPU" : "Vulkan"))
+	static const std::pair<const char*, const char*> graphicsAPIs[] = { { "vulkan", "Vulkan" }, { "webgpu", "WebGPU" }, { "automatic", "Vulkan, else WebGPU" } };
+	const auto current = std::find_if(std::begin(graphicsAPIs), std::end(graphicsAPIs), [&](const auto& api) { return project->Build.GraphicsAPI == api.first; });
+	if (ImGui::BeginCombo("Graphics API", current != std::end(graphicsAPIs) ? current->second : "Vulkan"))
 	{
-		for (const char* api : { "vulkan", "webgpu" })
+		for (const auto& [api, label] : graphicsAPIs)
 		{
-			const bool isWebGPU = std::strcmp(api, "webgpu") == 0;
-			ImGui::BeginDisabled(isWebGPU && !GameBuilder::CanBuildForWebGPU());
-			if (ImGui::Selectable(isWebGPU ? "WebGPU" : "Vulkan", project->Build.GraphicsAPI == api))
+			ImGui::BeginDisabled(std::strcmp(api, "vulkan") != 0 && !GameBuilder::CanBuildForWebGPU());
+			if (ImGui::Selectable(label, project->Build.GraphicsAPI == api))
 			{
 				project->Build.GraphicsAPI = api;
 				save = true;
@@ -287,7 +288,8 @@ void OnImGuiRenderBuildGamePanel()
 	{
 		ImGui::SetTooltip("What the finished game draws with.\n"
 			"Vulkan: the fastest, with ray tracing. The computer needs a Vulkan 1.2 driver.\n"
-			"WebGPU: also runs where there is only Direct3D 12, without ray tracing. Windows only so far; about 56 MB larger.%s",
+			"WebGPU: also runs where there is only Direct3D 12, without ray tracing. Windows only so far; about 56 MB larger.\n"
+			"Vulkan, else WebGPU: Vulkan where the computer has a GPU for it, WebGPU everywhere else. As large as WebGPU.%s",
 			GameBuilder::CanBuildForWebGPU() ? "" : "\n\nThis editor was built without WebGPU (the CMake option MORAVA_WEBGPU).");
 	}
 	ImGui::PopItemWidth();

@@ -53,16 +53,33 @@
   <li>Is there a file <code>Game.mpak</code> beside the program? Then this is a finished game. Its folder becomes the <b>current folder</b>, the one all relative paths start from. Without this step the game would work with a double click in its folder, and find nothing when started through a shortcut.</li>
   <li>Can the project in it be read? It says which scene comes first, the window's size and the names of the game and its maker.</li>
   <li>What did the user choose the last time? That must be known <i>before</i> the window opens. Otherwise it would open in the wrong size and jump.</li>
-  <li>Can this computer draw it? The engine asks for Vulkan, a driver, version 1.2 and the necessary features.</li>
+  <li>Can this computer draw it? The engine asks for Vulkan and a driver, and then every GPU for version 1.2 and the necessary features.</li>
   <li>Only now it opens the window, starts .NET and loads the scene.</li>
 </ol>
-<p>Each "no" ends in a sentence a person can read, such as "This computer doesn't have Vulkan, which this game needs to draw." For the fourth question to be asked at all, a trick is needed on Windows. A program that uses a library names it in its file, and if the library is missing, Windows refuses to start the program, with a message about a DLL. So our
+<p>Each "no" ends in a sentence a person can read, such as "This computer has no Vulkan, which is needed to draw." For the fourth question to be asked at all, a trick is needed on Windows. A program that uses a library names it in its file, and if the library is missing, Windows refuses to start the program, with a message about a DLL. So our
 player is linked in such a way that <code>vulkan-1.dll</code> is loaded only when it is first used (<i>delay load</i>). Then our own check comes first.</p>
+
+<h3 id="gpu">Which GPU?</h3>
+<p>Many laptops have two GPUs: a small one inside the processor, which saves the battery, and a graphics card. The graphics API gives a list, and the program has to choose. It is like choosing players for a team. First: who
+may play at all? Then, among those: who plays best?</p>
+<p>The first question is easy to answer. A GPU without something that the engine can't do without is out, however fast it is. The order of the two questions matters. If one took the best looking GPU first and checked it afterwards, an old
+graphics card beside a new and capable GPU in the processor would mean that the game doesn't start. Ours made this mistake until December 2026.</p>
+<p>The second question has no exact answer, because no driver says how fast its GPU is. So the engine compares what it does know. The kind comes first: a graphics card before a GPU in the processor, and last a program that only pretends to be a GPU and
+lets the processor draw:</p>
+<pre data-source="src/RHI/GpuChoice.cpp">if (a.Kind != b.Kind)
+{
+	reason = GetKindName(std::min(a.Kind, b.Kind)); // (the enum's order is the ranking)
+	return a.Kind &lt; b.Kind ? -1 : 1;
+}</pre>
+<p>Between two of the same kind, ray tracing decides, and then the larger memory. This is a guess, and a guess can be wrong. That is why the log names every GPU and the reason for the choice, and why the user can choose another one: a script finds
+the names in <code>Application.GraphicsCards</code> and can offer them in the settings. The new choice counts from the next start on, since everything the game has loaded lies in the memory of the old one.</p>
+<p>How does one test this on a computer with only one GPU? The function that chooses never talks to a GPU. It gets a list of descriptions and gives back a number. So a test can invent computers. Ours invents 20 of them, at every start.</p>
 
 <h3 id="settings">Not chosen is not the same as "off"</h3>
 <p>The user can choose resolution, VSync, quality, volumes and keys. The project has values for these, too. How do the two go together?</p>
 <pre data-source="src/Game/PlayerSettings.h">std::optional&lt;bool&gt; Fullscreen;
 std::optional&lt;PlayerResolution&gt; Resolution; // fullscreen: the video mode (none: the monitor's own)
+...
 std::optional&lt;bool&gt; VSync;</pre>
 <p>A C++ <code>std::optional&lt;bool&gt;</code> has three states: true, false and empty. Empty means that the user never touched this setting. Then the project's value counts:</p>
 <pre data-source="src/Player/PlayerMain.cpp">window.VSync = !commandLine.NoVSync &amp;&amp; player.VSync.value_or(project.Window.VSync);</pre>
@@ -119,7 +136,7 @@ stake instead of a best time.</p>
 <p>Our sample game takes about 5 seconds when nothing has changed, and has 131 MB. 77 of them are .NET. It is there because the scripts need it (chapter 32), and because one can't ask a friend to install a .NET runtime of the right version first. Microsoft calls this way <i>self-contained</i>, and names its price: the folder is larger, and a corrected .NET reaches the user only with a new version of the game.</p>
 <p>A setting decides the graphics API. A game for Vulkan is the fastest one and can use ray tracing, but the computer needs a good Vulkan driver. A game for WebGPU brings the library Dawn along, which can also
 draw with Direct3D 12, a part of Windows 10 and 11. Its price is about 56 MB more, no ray tracing, and more work for the CPU: Outpost made 306 frames per second with Vulkan and 175 with WebGPU
-on Direct3D 12, on the same computer.</p>
+on Direct3D 12, on the same computer. The third choice is both: the game starts with Vulkan, and goes on with WebGPU where no GPU can run it with Vulkan.</p>
 <p>One detail shows how little sometimes separates two programs. Our player opens a text window on Windows, a console, where developers and tests read the log. A game shouldn't. Whether Windows opens one is written in a single number in the program file, so the copy gets another number there:</p>
 <pre data-source="src/Assets/GameBuilder.cpp">const uint16_t subsystem = IMAGE_SUBSYSTEM_WINDOWS_GUI;
 file.seekp(peOffset + sizeof(uint32_t) + sizeof(IMAGE_FILE_HEADER) + offsetof(IMAGE_OPTIONAL_HEADER64, Subsystem));

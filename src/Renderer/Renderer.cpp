@@ -66,6 +66,7 @@
 #include "Renderer/SkyboxCube.h"
 
 #include "stb_image.h"
+#include "RHI/GpuChoice.h"
 
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/component_wise.hpp>
@@ -1750,6 +1751,7 @@ void Renderer::Init()
 	AssetPack::SelfTest();
 	ModelCook::SelfTest();
 	TextureCook::SelfTest();
+	RHI::SelfTestGpuChoice();
 	RHI::SelfTest(); // what the passes ported so far don't use of the RHI (docs/rendering/RHI_Plan.html)
 
 	// Create fullscreen quad

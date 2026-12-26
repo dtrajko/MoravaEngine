@@ -3,6 +3,7 @@
 #include "Core/CpuStats.h"
 #include "Core/Log.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <thread>
@@ -12,6 +13,7 @@
 #include <windows.h>
 
 extern "C" __declspec(dllimport) WGPUInstance MoravaDawnCreateInstance(int backendValidation); // (Dawn/DawnLibrary.h)
+extern "C" __declspec(dllimport) size_t MoravaDawnListAdapters(WGPUInstance instance, const WGPURequestAdapterOptions* options, WGPUAdapter* out, size_t capacity);
 #endif
 
 
@@ -27,13 +29,104 @@ namespace RHI::WebGPU
 	Device* CreateDevice(const DeviceDesc& desc)
 	{
 		WebGPUDevice* device = new WebGPUDevice();
-		if (device->Init(desc, s_NativeAPI))
+		if (device->Init(desc))
 		{
 			return device;
 		}
 		delete device;
 		return nullptr;
 	}
+
+#if !defined(__EMSCRIPTEN__)
+	static wgpu::Instance CreateDawnInstance(bool validation)
+	{
+		if (!LoadLibraryW(L"MoravaDawn.dll"))   // (loaded when it is first called: a call without it would end the process)
+		{
+			Log::GetLogger()->error("RHI WebGPU: MoravaDawn.dll isn't beside the program");
+			return nullptr;
+		}
+		return wgpu::Instance::Acquire(MoravaDawnCreateInstance(validation ? 1 : 0));
+	}
+
+	static GpuDescription Describe(const wgpu::Adapter& adapter)
+	{
+		wgpu::AdapterInfo info = {};
+		wgpu::AdapterPropertiesMemoryHeaps memory = {};
+		if (adapter.HasFeature(wgpu::FeatureName::AdapterPropertiesMemoryHeaps))
+		{
+			info.nextInChain = &memory;
+		}
+		adapter.GetInfo(&info);
+		GpuDescription gpu;
+		gpu.Name = std::string(std::string_view(info.device));
+		gpu.API = std::string("WebGPU on ") + (info.backendType == wgpu::BackendType::D3D12 ? "D3D12" : info.backendType == wgpu::BackendType::Vulkan ? "Vulkan" : "another API");
+		gpu.Kind = info.adapterType == wgpu::AdapterType::DiscreteGPU ? GpuKind::Discrete : info.adapterType == wgpu::AdapterType::IntegratedGPU ? GpuKind::Integrated :
+			info.adapterType == wgpu::AdapterType::CPU ? GpuKind::Software : GpuKind::Other;
+		for (size_t i = 0; i < memory.heapCount; i++)
+		{
+			if (memory.heapInfo[i].properties & wgpu::HeapProperty::DeviceLocal)
+			{
+				gpu.Memory = std::max<uint64_t>(gpu.Memory, memory.heapInfo[i].size);
+			}
+		}
+		return gpu;
+	}
+
+	// The GPUs of the first of these APIs that has one which can run the engine, and which of them to use
+	static std::vector<wgpu::Adapter> FindAdapters(const wgpu::Instance& instance, wgpu::Surface surface, std::vector<GpuDescription>& gpus, GpuChoice& choice)
+	{
+		// Vulkan first: the least overhead on Windows (plan, R0), and the same driver as the Vulkan backend's. A finished game
+		// tries Direct3D 12 first: it is a part of Windows, and for good Vulkan drivers there is the engine's own Vulkan backend
+		std::vector<wgpu::BackendType> backends;
+		if (s_NativeAPI == "d3d12" || (s_NativeAPI.empty() && s_PreferDirect3D12)) backends.push_back(wgpu::BackendType::D3D12);
+		if (s_NativeAPI == "vulkan" || s_NativeAPI.empty()) backends.push_back(wgpu::BackendType::Vulkan);
+		if (s_NativeAPI.empty() && !s_PreferDirect3D12) backends.push_back(wgpu::BackendType::D3D12);
+		std::vector<wgpu::Adapter> adapters;
+		choice = GpuChoice();
+		for (wgpu::BackendType backend : backends)
+		{
+			wgpu::RequestAdapterOptions options = {};
+			options.backendType = backend;
+			options.compatibleSurface = surface;
+			WGPUAdapter found[16] = {};
+			const size_t count = MoravaDawnListAdapters(instance.Get(), reinterpret_cast<const WGPURequestAdapterOptions*>(&options), found, std::size(found));
+			std::vector<wgpu::Adapter> here;
+			std::vector<GpuDescription> gpusHere;
+			for (size_t i = 0; i < std::min(count, std::size(found)); i++)
+			{
+				here.push_back(wgpu::Adapter::Acquire(found[i]));
+				gpusHere.push_back(Describe(here.back()));
+			}
+			const GpuChoice choiceHere = ChooseGpu(gpusHere, GetAskedGpu());
+			const bool software = choiceHere.Index >= 0 && gpusHere[choiceHere.Index].Kind == GpuKind::Software;
+			if (choice.Index < 0 || (choiceHere.Index >= 0 && !software))
+			{
+				adapters = std::move(here);
+				gpus = std::move(gpusHere);
+				choice = choiceHere;
+			}
+			// The processor drawing (every Windows has that on Direct3D 12) only when no API has a GPU, or when it was asked for
+			if (choice.Index >= 0 && (!software || (!GetAskedGpu().empty() && choice.AskedProblem.empty())))
+			{
+				break;
+			}
+		}
+		return adapters;
+	}
+
+	std::vector<GpuDescription> ListGpus()
+	{
+		std::vector<GpuDescription> gpus;
+		if (const wgpu::Instance instance = CreateDawnInstance(false))
+		{
+			GpuChoice choice;
+			FindAdapters(instance, nullptr, gpus, choice);
+		}
+		return gpus;
+	}
+#else
+	std::vector<GpuDescription> ListGpus() { return {}; } // (a browser doesn't tell)
+#endif
 
 	uint64_t GetErrorCount(Device* device) { return static_cast<WebGPUDevice*>(device)->GetErrorCount(); }
 
@@ -67,17 +160,12 @@ namespace RHI::WebGPU
 		return version;
 	}
 
-	bool WebGPUDevice::Init(const DeviceDesc& desc, const std::string& nativeAPI)
+	bool WebGPUDevice::Init(const DeviceDesc& desc)
 	{
 #if defined(__EMSCRIPTEN__)
 		m_Instance = wgpu::CreateInstance();
 #else
-		if (!LoadLibraryW(L"MoravaDawn.dll"))   // (loaded when it is first called: a call without it would end the process)
-		{
-			Log::GetLogger()->error("RHI WebGPU: MoravaDawn.dll isn't beside the program");
-			return false;
-		}
-		m_Instance = wgpu::Instance::Acquire(MoravaDawnCreateInstance(desc.EnableValidation ? 1 : 0));
+		m_Instance = CreateDawnInstance(desc.EnableValidation);
 #endif
 		if (!m_Instance)
 		{
@@ -94,38 +182,29 @@ namespace RHI::WebGPU
 			}
 		}
 
-		// Vulkan first: the least overhead on Windows (plan, R0), and the same driver as the Vulkan backend's. A finished game
-		// tries Direct3D 12 first: it is a part of Windows, and for good Vulkan drivers there is the engine's own Vulkan backend
-		std::vector<wgpu::BackendType> backends;
-#if defined(_WIN32)
-		if (nativeAPI.empty() && s_PreferDirect3D12) backends.push_back(wgpu::BackendType::D3D12);
-#endif
-		if (nativeAPI == "vulkan" || nativeAPI.empty()) backends.push_back(wgpu::BackendType::Vulkan);
-		if (nativeAPI == "d3d12") backends.push_back(wgpu::BackendType::D3D12);
-		if (nativeAPI.empty()) backends.push_back(wgpu::BackendType::Undefined);
-		for (wgpu::BackendType backend : backends)
-		{
-			wgpu::RequestAdapterOptions options = {};
-			options.backendType = backend;
-			options.compatibleSurface = m_Swapchain ? m_Swapchain->GetSurface() : nullptr;
-			options.powerPreference = desc.PreferDiscreteGpu ? wgpu::PowerPreference::HighPerformance : wgpu::PowerPreference::Undefined;
-			Wait(m_Instance.RequestAdapter(&options, wgpu::CallbackMode::AllowProcessEvents,
-				[this](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message)
-				{
-					m_Adapter = status == wgpu::RequestAdapterStatus::Success ? adapter : nullptr;
-					if (!m_Adapter)
-					{
-						Log::GetLogger()->warn("RHI WebGPU: no adapter: {0}", ToString(message));
-					}
-				}));
-			if (m_Adapter)
+#if defined(__EMSCRIPTEN__)
+		wgpu::RequestAdapterOptions options = {};
+		options.compatibleSurface = m_Swapchain ? m_Swapchain->GetSurface() : nullptr;
+		options.powerPreference = desc.PreferDiscreteGpu ? wgpu::PowerPreference::HighPerformance : wgpu::PowerPreference::Undefined;
+		Wait(m_Instance.RequestAdapter(&options, wgpu::CallbackMode::AllowProcessEvents,
+			[this](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message)
 			{
-				break;
-			}
-		}
+				m_Adapter = status == wgpu::RequestAdapterStatus::Success ? adapter : nullptr;
+				if (!m_Adapter)
+				{
+					Log::GetLogger()->warn("RHI WebGPU: no adapter: {0}", ToString(message));
+				}
+			}));
+#else
+		std::vector<GpuDescription> gpus;
+		GpuChoice choice;
+		const std::vector<wgpu::Adapter> adapters = FindAdapters(m_Instance, m_Swapchain ? m_Swapchain->GetSurface() : nullptr, gpus, choice);
+		SetGpus(gpus, choice);
+		m_Adapter = choice.Index >= 0 ? adapters[choice.Index] : nullptr;
+#endif
 		if (!m_Adapter)
 		{
-			Log::GetLogger()->error("RHI WebGPU: no GPU found{0}", nativeAPI.empty() ? "" : " for " + nativeAPI);
+			Log::GetLogger()->error("RHI WebGPU: no GPU found{0}", s_NativeAPI.empty() ? "" : " for " + s_NativeAPI);
 			return false;
 		}
 

@@ -2,6 +2,8 @@
 
 #include <vulkan/vulkan.h>
 
+#include "RHI/GpuChoice.h"
+
 #include <string>
 #include <vector>
 
@@ -12,9 +14,15 @@
  */
 namespace VulkanSupport
 {
-	// The GPU the engine uses: the first discrete one, else the last. nullptr: none
+	// The GPU the engine uses (RHI::ChooseGpu, with RHI::GetAskedGpu), and the list in the log. nullptr: none
 	VkPhysicalDevice ChooseDevice(const std::vector<VkPhysicalDevice>& devices);
 
-	// True: this machine has what the renderer requires. False: reason says what is missing, in words for a player
-	bool Check(std::string& reason);
+	// This machine's GPUs with a Vulkan driver, in the driver's order (empty: none, or no Vulkan; reason says which)
+	std::vector<RHI::GpuDescription> ListGpus(std::string& reason);
+
+	// The same. When none of them has what the renderer requires, reason says what each lacks, in words for a player
+	std::vector<RHI::GpuDescription> FindGpus(std::string& reason);
+
+	// As on a computer without Vulkan (--no-vulkan), to test what happens then
+	void PretendMissing();
 }

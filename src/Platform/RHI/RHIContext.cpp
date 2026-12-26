@@ -9,6 +9,8 @@
 
 #include "Project/Project.h"
 
+#include "RHI/GpuChoice.h"
+
 #if defined(GRAPHICS_API_WEBGPU)
 #include "RHI/WebGPU/WebGPURHI.h"
 #endif
@@ -46,6 +48,67 @@ bool RHIContext::SelectGraphicsAPI(const ApplicationCommandLine& commandLine)
 RHI::GraphicsAPI RHIContext::GetGraphicsAPI()
 {
 	return s_GraphicsAPI;
+}
+
+static const char* GetAPIName(RHI::GraphicsAPI api)
+{
+	return api == RHI::GraphicsAPI::WEBGPU ? "WebGPU" : "Vulkan";
+}
+
+enum class GpuFound
+{
+	None,
+	Software, // only the processor draws: far too slow for a game, but it runs (the CI)
+	Yes,
+};
+
+static GpuFound LookForGpu(RHI::GraphicsAPI api, std::string& reason)
+{
+	const std::vector<RHI::GpuDescription> gpus = RHI::FindGpus(api, reason);
+	const int best = RHI::ChooseGpu(gpus, std::string()).Index;
+	return best < 0 ? GpuFound::None : gpus[best].Kind == RHI::GpuKind::Software ? GpuFound::Software : GpuFound::Yes;
+}
+
+bool RHIContext::FindGpu(bool mayChange, std::string& reason)
+{
+	const GpuFound found = LookForGpu(s_GraphicsAPI, reason);
+	if (found == GpuFound::Yes || !mayChange)
+	{
+		return found != GpuFound::None;
+	}
+	const RHI::GraphicsAPI other = s_GraphicsAPI == RHI::GraphicsAPI::VULKAN ? RHI::GraphicsAPI::WEBGPU : RHI::GraphicsAPI::VULKAN;
+#if defined(GRAPHICS_API_WEBGPU)
+	if (other == RHI::GraphicsAPI::WEBGPU)
+	{
+		RHI::WebGPU::SetPreferDirect3D12(true); // (without a GPU for Vulkan, Vulkan is no use to WebGPU either)
+	}
+#endif
+	std::string otherReason;
+	if (LookForGpu(other, otherReason) > found)
+	{
+		Log::GetLogger()->warn("{0}: no GPU for it, going on with {1}. {2}", GetAPIName(s_GraphicsAPI), GetAPIName(other),
+			found == GpuFound::Software ? "Only the processor could draw." : reason);
+		s_GraphicsAPI = other;
+		return true;
+	}
+	return found != GpuFound::None;
+}
+
+void RHIContext::ListGpus()
+{
+	std::string reason;
+	const std::vector<RHI::GpuDescription> gpus = RHI::FindGpus(RHI::GraphicsAPI::VULKAN, reason);
+	Log::GetLogger()->info("GPUs for Vulkan:{0}", gpus.empty() ? " " + reason : std::string());
+	RHI::LogGpus(gpus, RHI::ChooseGpu(gpus, RHI::GetAskedGpu()));
+#if defined(GRAPHICS_API_WEBGPU)
+	for (const char* api : { "vulkan", "d3d12" })
+	{
+		RHI::WebGPU::SetNativeAPI(api);
+		const std::vector<RHI::GpuDescription> webgpu = RHI::FindGpus(RHI::GraphicsAPI::WEBGPU, reason);
+		Log::GetLogger()->info("GPUs for WebGPU on {0}:", api);
+		RHI::LogGpus(webgpu, RHI::ChooseGpu(webgpu, RHI::GetAskedGpu()));
+	}
+#endif
 }
 
 void RHIContext::SetNoDeviceHandler(void (*handler)())
