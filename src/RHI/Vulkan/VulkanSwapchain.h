@@ -30,6 +30,8 @@ namespace RHI::Vulkan
 		void ResizeSwapchain(uint32_t width, uint32_t height) override;
 		void SetVSync(bool enabled) override;
 		PresentMode GetPresentMode() const override { return m_PresentMode; }
+		void SetPresentMode(PresentMode mode) override;
+		const std::vector<PresentMode>& GetPresentModes() const override { return m_PresentModes; }
 		bool BeginFrame() override;
 		Texture* GetBackBuffer(uint32_t index) override { return index < m_BackBuffers.size() ? m_BackBuffers[index].Get() : nullptr; }
 		uint32_t GetBackBufferCount() const override { return (uint32_t)m_BackBuffers.size(); }
@@ -53,6 +55,8 @@ namespace RHI::Vulkan
 		VkFormat m_Format = VK_FORMAT_UNDEFINED;
 		VkColorSpaceKHR m_ColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
 		PresentMode m_PresentMode = PresentMode::VSync;
+		std::vector<PresentMode> m_PresentModes;          // the ones the window has
+		std::optional<PresentMode> m_AskedPresentMode;    // SetPresentMode's (none: by VSyncEnabled)
 		std::vector<TextureHandle> m_BackBuffers;
 		// Signaled when the acquired image can be drawn into: one per frame slot (a slot comes round once its last frame
 		// is done). Signaled when the frame is done with the image (waited for by its presentation): one per image

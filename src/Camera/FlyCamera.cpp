@@ -11,6 +11,7 @@ FlyCamera::FlyCamera(glm::vec3 position, glm::vec3 up, float yaw, float pitch)
 	m_Position = position;
 	m_Yaw = yaw;
 	m_Pitch = pitch;
+	m_ProjectionType = ProjectionType::Perspective; // (the setters of the lens compute the projection by it)
 	m_PerspectiveFOV = glm::radians(45.0f);
 	m_AspectRatio = 1.778f;
 
@@ -28,6 +29,7 @@ FlyCamera::FlyCamera(glm::vec3 position, float yaw, float pitch, float fovDegree
 	m_Position = position;
 	m_Yaw = yaw;
 	m_Pitch = pitch;
+	m_ProjectionType = ProjectionType::Perspective; // (the setters of the lens compute the projection by it)
 	m_PerspectiveFOV = glm::radians(fovDegrees);
 	m_AspectRatio = aspectRatio;
 

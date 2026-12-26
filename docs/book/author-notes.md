@@ -509,7 +509,7 @@ Done the same day: yes, and the text now says it with frames 102, 101 and 100; t
 > The caption already said it: "Above, a frame costs the sum: 3.4 + 3.75 = 7.15 ms. Below, it costs the larger of the two: 3.75 ms." Maybe just
 > this sentence should be above the diagram.
 
-The sums were moved above the diagram the same day. The section of its own is still to come.
+The sums were moved above the diagram the same day. The section of its own came with the main loop (`#in-flight`).
 
 ### Layers
 
@@ -519,6 +519,74 @@ The sums were moved above the diagram the same day. The section of its own is st
 > layer in our renderer.
 
 It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same day.
+
+### The main loop, events, steps and presenting (chapters 2 and 33)
+
+*December 25, 2026*
+
+> For the book, but also for the engine: the code of the main loop in `src/Core/Application.cpp` is still confusing. I wonder if it can be
+> done differently and more simply, so that everybody understands what is going on in these steps. It's also not clear how the main
+> rendering pass and the ImGui rendering pass work together, coexist and synchronize.
+>
+> Did we cover the event queue in the book? If I remember correctly, this is how it works: events are added to the queue in chronological
+> order and processed in the same order.
+>
+> The fixed steps ("At 120 fps a frame brings 8.3 ms, so every second frame runs a step..." and "The rest in the accumulator says how far the
+> game is between its last step and the next") are a bit confusing and should be explained more clearly.
+>
+> The piggy bank: I can't think of a better comparison than that, so it's good that way.
+>
+> "On Vulkan the engine asks for one image more than the driver's minimum": shouldn't it work the same way on all modern APIs, not just
+> Vulkan? Why would we use 3 images in Vulkan's swapchain, and only 2 in DirectX 12 or Metal? Isn't 3 always the sensible number, no matter
+> which modern API we use? One for the GPU to draw into, one for presenting, and one spare.
+>
+> "Which of its versions (detailed or coarse) is enough at this distance": is this about LOD?
+>
+> "And don't let the game loop catch up after such a frame: steps that take longer than the time they simulate make the next frame even longer."
+> This is unclear and hard to understand. It should be clearer.
+>
+> "Why does the G-buffer prepass come before the ambient occlusion, and the glass after the solid objects?" The reader can't answer this exercise,
+> because the chapter doesn't explain it.
+>
+> `if (acquire)`: we should also explain which conditions must be met for `acquire` to become true.
+>
+> The present modes (VSync, VSyncRelaxed, Mailbox, Immediate) are hard to visualize. The human eye should see and experience each of them to
+> understand the difference. Mailbox seems to be the best one if VSync is off. I would like a test scene for this, too.
+
+### The present modes, seen (chapter 2)
+
+> I really like how this test works. It shows how each present mode feels, and what the eyes see, for each mode and each frame rate.
+
+After trying the scene `PresentModes` on December 26, 2026. It could become the author's comment of chapter 2, once its text is confirmed.
+
+### The restaurant (chapter 9)
+
+> "The waiter doesn't run to the kitchen for every potato." People don't usually order potatoes in a restaurant. It should be something that is
+> ordered often: a bottle of mineral water, or a cup of coffee.
+
+Done on December 26, 2026: coffee, mineral water and soup on one slip. The potatoes that are peeled in the kitchen (chapters 10 and 28) stay.
+
+### What the engine doesn't have yet
+
+*December 25, 2026*
+
+> We have a lot of render passes, but which passes that are common in better game engines does MoravaEngine not support?
+>
+> Eye adaptation sounds cool, and would be nice to have in the engine. Volumetric light and occlusion culling should be on our wish list, too.
+> I suppose that occlusion culling could help us with the frame rate, but I have no idea what is needed to implement it.
+
+### The author's boxes (all chapters)
+
+*December 25, 2026*
+
+> Chapter 2: "A place kept for the author's own words: what it was like to see the frame rate jump when the two processors began to overlap."
+> I wouldn't know what to write here, because I never experienced a jump of the frame rate as a result of the two processors overlapping.
+>
+> And "the author's own words": all the words in the book should be my own, because I'm the author. Claude can be the co-author. So it's
+> maybe better to say "the author's comment", or something like that.
+
+The boxes are called "The author's comment" since that day, and what stands in an empty one is only an idea. A box without a comment is
+removed before the book is published.
 
 ## 3. Decisions in short
 
@@ -542,7 +610,11 @@ It is used, and ImGui is a layer of the editor. Explained in chapter 2 the same 
 | 2026-12-25 | The engine's main goal: games that run on as many devices as possible, where the cost is worth the reach. |
 | 2026-12-25 | Two new chapters later: shaders, and choosing the GPU. |
 | 2026-12-25 | Appendix A becomes short: a table of the firsts and a table of the teachers. |
-| 2026-12-25 | "Frames in flight" gets a heading and a section of its own in chapter 2 (later). |
+| 2026-12-25 | "Frames in flight" gets a heading and a section of its own in chapter 2 (done the same day). |
+| 2026-12-25 | The fixed steps are explained with a piggy bank (text confirmed); the swapchain with "three images, on every modern API" first. |
+| 2026-12-25 | A test scene shows the present modes. |
+| 2026-12-25 | The boxes are "The author's comment", not "the author's own words": the whole book is the author's. Claude can be the co-author. |
+| 2026-12-25 | Wish list for the engine: eye adaptation, volumetric light, occlusion culling. |
 
 ## 4. Proposed texts, not confirmed
 

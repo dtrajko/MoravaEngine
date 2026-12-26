@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 
 
 namespace RHI::Vulkan
@@ -116,26 +117,24 @@ namespace RHI::Vulkan
 			return false; // (minimized: made when the window is back)
 		}
 
-		// VSync: FIFO (always there); else mailbox (no tearing), else immediate
+		// The present modes this window has, and the one to use (see ChoosePresentMode)
+		static constexpr std::pair<PresentMode, VkPresentModeKHR> Modes[] = { { PresentMode::VSync, VK_PRESENT_MODE_FIFO_KHR },
+			{ PresentMode::VSyncRelaxed, VK_PRESENT_MODE_FIFO_RELAXED_KHR }, { PresentMode::Mailbox, VK_PRESENT_MODE_MAILBOX_KHR },
+			{ PresentMode::Immediate, VK_PRESENT_MODE_IMMEDIATE_KHR } };
 		uint32_t modeCount = 0;
 		vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, m_Surface, &modeCount, nullptr);
 		std::vector<VkPresentModeKHR> modes(modeCount);
 		vkGetPhysicalDeviceSurfacePresentModesKHR(physicalDevice, m_Surface, &modeCount, modes.data());
-		VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
-		m_PresentMode = PresentMode::VSync;
-		if (!m_Desc.VSyncEnabled)
+		m_PresentModes.clear();
+		for (const auto& [mode, vkMode] : Modes)
 		{
-			if (std::find(modes.begin(), modes.end(), VK_PRESENT_MODE_MAILBOX_KHR) != modes.end())
+			if (std::find(modes.begin(), modes.end(), vkMode) != modes.end())
 			{
-				mode = VK_PRESENT_MODE_MAILBOX_KHR;
-				m_PresentMode = PresentMode::Mailbox;
-			}
-			else if (std::find(modes.begin(), modes.end(), VK_PRESENT_MODE_IMMEDIATE_KHR) != modes.end())
-			{
-				mode = VK_PRESENT_MODE_IMMEDIATE_KHR;
-				m_PresentMode = PresentMode::Immediate;
+				m_PresentModes.push_back(mode);
 			}
 		}
+		m_PresentMode = ChoosePresentMode(m_PresentModes, m_Desc.VSyncEnabled, m_AskedPresentMode);
+		const VkPresentModeKHR mode = Modes[(size_t)m_PresentMode].second;
 
 		uint32_t imageCount = capabilities.minImageCount + 1;
 		if (capabilities.maxImageCount > 0)
@@ -217,7 +216,7 @@ namespace RHI::Vulkan
 			vkCreateSemaphore(device, &semaphoreInfo, nullptr, &m_RenderComplete.emplace_back());
 		}
 		Log::GetLogger()->info("RHI Vulkan: swapchain {0} x {1}, {2} images, {3}", m_Desc.BackBufferWidth, m_Desc.BackBufferHeight, count,
-			mode == VK_PRESENT_MODE_FIFO_KHR ? "VSync" : mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "immediate");
+			mode == VK_PRESENT_MODE_FIFO_KHR ? "VSync" : mode == VK_PRESENT_MODE_FIFO_RELAXED_KHR ? "VSync relaxed" : mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "immediate");
 		return true;
 	}
 
@@ -244,12 +243,26 @@ namespace RHI::Vulkan
 
 	void VulkanSwapchain::SetVSync(bool enabled)
 	{
-		if (enabled == m_Desc.VSyncEnabled)
+		if (enabled == m_Desc.VSyncEnabled && !m_AskedPresentMode)
 		{
 			return;
 		}
 		m_Desc.VSyncEnabled = enabled;
+		m_AskedPresentMode.reset();
 		if (m_Swapchain)
+		{
+			ResizeSwapchain(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight);
+		}
+	}
+
+	void VulkanSwapchain::SetPresentMode(PresentMode mode)
+	{
+		if (m_AskedPresentMode == mode)
+		{
+			return;
+		}
+		m_AskedPresentMode = mode;
+		if (m_Swapchain && mode != m_PresentMode)
 		{
 			ResizeSwapchain(m_Desc.BackBufferWidth, m_Desc.BackBufferHeight);
 		}

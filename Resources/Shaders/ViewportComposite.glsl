@@ -75,13 +75,13 @@ DRAW_CONSTANTS Uniforms
 
 #include "Include/Tonemap.glslh"
 
-// How much of its strength the outline keeps around a part of the selection that is hidden (behind a model, under the water)
+// How much of its strength the outline keeps along a border of the selection that is hidden (behind a model, under the water)
 const float HiddenOutlineStrength = 0.3;
 
 // The selection's outline on this pixel (0: none, 1: full): the pixels just outside its silhouette, within OutlineWidth
-// pixels of it. Around the part that can be seen at full strength (also where the rest of the selection goes on hidden:
-// along a waterline, an edge of what stands in front of it); around a hidden part faintly, so a hidden model can still be
-// found, but doesn't look as if it were in front of what hides it.
+// pixels of it. Only the silhouette's outer border: what stands in front of the selection gets no line where it covers it
+// (with a floor selected, everything on it would look selected too). Where the border itself is hidden the line is faint,
+// so a hidden model can still be found, but doesn't look as if it were in front of what hides it.
 float SelectionOutline()
 {
 	int radius = int(ceil(u_Uniforms.OutlineWidth));
@@ -92,12 +92,10 @@ float SelectionOutline()
 
 	ivec2 size = textureSize(u_SelectionMask, 0);
 	ivec2 pixel = ivec2(Input.TexCoord * vec2(size));
-	vec2 here = texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).rg;
-	if (here.g > 0.5)
+	if (texelFetch(u_SelectionMask, clamp(pixel, ivec2(0), size - 1), 0).r > 0.5)
 	{
-		return 0.0; // inside: the selected mesh stays visible
+		return 0.0; // inside the silhouette, hidden or not
 	}
-	bool insideHidden = here.r > 0.5;
 
 	float visible = 0.0;
 	float hidden = 0.0;
@@ -115,7 +113,7 @@ float SelectionOutline()
 				{
 					visible = max(visible, coverage);
 				}
-				else if (!insideHidden)
+				else
 				{
 					hidden = max(hidden, coverage);
 				}

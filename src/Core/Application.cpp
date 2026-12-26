@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <set>
+#include <thread>
 #include <vector>
 
 
@@ -36,7 +37,6 @@ Application* Application::s_Instance = nullptr;
 
 Application::Application()
 {
-	// m_EnableImGui = false;
 }
 
 Application* Application::Create(const ApplicationSpecification& specification, std::string projectPath)
@@ -561,8 +561,7 @@ void Application::OnInit()
 	RendererBasic::InitDebug();
 
 	m_ImGuiLayer = m_Client->CreateImGuiLayer();
-	m_EnableImGui = m_ImGuiLayer != nullptr;
-	if (m_EnableImGui)
+	if (m_ImGuiLayer)
 	{
 		PushOverlay(m_ImGuiLayer);
 	}
@@ -602,130 +601,125 @@ void Application::PushOverlay(Layer* layer)
 	layer->OnAttach();
 }
 
-void Application::RenderImGui()
-{
-	m_ImGuiLayer->Begin();
-
-	// ImGui::Begin("Renderer");
-	// auto caps = RenderServices::GetCapabilities();
-	// ImGui::Text("Vendor: %s", caps.Vendor.c_str());
-	// ImGui::Text("Device: %s", caps.Device.c_str());
-	// ImGui::Text("Version: %s", caps.Version.c_str());
-	// ImGui::Text("Frame Time: %.2fms\n", Timer::Get()->GetDeltaTime() * 1000.0f);
-	// ImGui::End();
-
-	for (Layer* layer : m_LayerStack)
-	{
-		layer->OnImGuiRender();
-	}
-
-	// m_ImGuiLayer->End();
-}
-
-// TODO: move game loop from main.cpp here
+// The main loop, the same for the editor and the player: one round is one frame. Everything runs on this thread, in this
+// order; the GPU draws on its own, while the CPU already prepares the next frame (Renderer::Draw waits for it)
 void Application::Run()
 {
 	OnInit();
 
-	// --exit-after: counted from here, after the startup (the shaders may have been compiled)
-	const auto loopStart = std::chrono::steady_clock::now();
-	auto frameStart = loopStart;
-	std::vector<float> frameTimes; // --frame-stats: seconds, after the warmup
-
-	// Loop until window closed
-	while ((m_Running = !m_Window->GetShouldClose()))
+	m_LoopStart = m_FrameStart = std::chrono::steady_clock::now(); // after the startup (the shaders may have been compiled)
+	while (!m_Window->GetShouldClose())
 	{
-		if (m_CommandLine.ExitAfterSeconds > 0.0f &&
-			std::chrono::duration<float>(std::chrono::steady_clock::now() - loopStart).count() >= m_CommandLine.ExitAfterSeconds)
-		{
-			Log::GetLogger()->info("Closing after {0} s (--exit-after)", m_CommandLine.ExitAfterSeconds);
-			m_Window->SetShouldClose(true); // as if the window was closed: this frame is the last
-		}
+		CpuStats::Timer stages; // the CPU's time in each step (the Stats panel, F3, --frame-stats)
 
-		float deltaTime = Timer::Get()->GetDeltaTime(); // can be used as Timestep
-
-		// The CPU's time in the frame's stages (CpuStats: the Stats panel, F3, --frame-stats); the renderer's Draw and the
-		// game add their own stages inside these (CpuStats::ParentDraw, CpuStats::ParentUpdate)
-		CpuStats::Timer stages;
-		m_Window->ProcessEvents();
+		m_Window->ProcessEvents(); // the keys, the mouse, the window: what happened since the last frame
 		stages.Next(CpuStats::StageEvents);
 
 		if (!m_Minimized)
 		{
-			// RenderServices::BeginFrame();
-			{
-				for (Layer* layer : m_LayerStack)
-				{
-					layer->OnUpdate(m_TimeStep);
-				}
-			}
+			Update();
 			stages.Next(CpuStats::ParentUpdate);
 
-			if (m_Scene)
-			{
-				m_Scene->Update(Timer::Get()->GetCurrentTimestamp(), m_Window);
-			}
-			stages.Next(CpuStats::StageSceneUpdate);
+			BuildUserInterface();
+			stages.Next(CpuStats::StageUserInterface);
 
-			// Render ImGui on render thread
-			Application* app = this;
-			if (m_EnableImGui)
-			{
-				RenderServices::Submit([app]() { app->RenderImGui(); });
-				// RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
-			}
-			// RenderServices::EndFrame();
+			m_Window->GetRenderContext()->BeginFrame(); // the window's next image, to draw into
+			stages.Next(CpuStats::StageBeginFrame);
 
-			// On Render thread
-			m_Window->GetRenderContext()->BeginFrame();
-
-			if (m_Renderer)
-			{
-				m_Renderer->WaitAndRender(deltaTime, m_Window, m_Scene, RendererBasic::GetProjectionMatrix());
-			}
-			if (m_EnableImGui && m_Scene)
-			{
-				m_Scene->UpdateImGui(Timer::Get()->GetCurrentTimestamp(), m_Window);
-			}
-			stages.Next(CpuStats::StageSubmit);
-
-			m_Client->Draw();
-
-			if (m_EnableImGui)
-			{
-				RenderServices::Submit([=]() { m_ImGuiLayer->End(); });
-			}
+			Draw();
 			stages.Next(CpuStats::ParentDraw);
 
-			// Swap buffers and poll events
-			m_Window->SwapBuffers();
+			m_Window->SwapBuffers(); // the image is shown once the GPU has finished it
 			stages.Next(CpuStats::StagePresent);
 
-			// The frame rate limit (the player's, and on battery): the CPU and the GPU rest until the next frame is due
-			FrameLimiter::Wait();
+			FrameLimiter::Wait(); // a frame rate limit (the player's, or on battery): both processors rest
 			stages.Next(CpuStats::StageFrameLimit);
 		}
-
-		// The frame's time, for the layers next frame. Measured here: the Timer is ticked only by an older scene class
-		const auto frameEnd = std::chrono::steady_clock::now();
-		m_TimeStep = std::chrono::duration<float>(frameEnd - frameStart).count();
-		frameStart = frameEnd;
-		const bool collecting = m_CommandLine.FrameStatsWarmup >= 0.0f && !m_Minimized &&
-			std::chrono::duration<float>(frameEnd - loopStart).count() >= m_CommandLine.FrameStatsWarmup;
-		if (collecting)
+		else
 		{
-			frameTimes.push_back(m_TimeStep);
+			std::this_thread::sleep_for(std::chrono::milliseconds(10)); // nothing to show: only the events are looked at
 		}
-		CpuStats::EndFrame(collecting);
+		EndFrame();
 	}
 
 	if (m_CommandLine.FrameStatsWarmup >= 0.0f)
 	{
-		LogFrameStats(frameTimes, m_CommandLine.FrameStatsWarmup);
+		LogFrameStats(m_FrameTimes, m_CommandLine.FrameStatsWarmup);
 		CpuStats::LogTotals();
 	}
 
 	OnShutdown();
+}
+
+// Everything moves on by the last frame's time: the layers (the editor or the player, with the game in it)
+void Application::Update()
+{
+	for (Layer* layer : m_LayerStack)
+	{
+		layer->OnUpdate(m_TimeStep);
+	}
+	if (m_Scene)
+	{
+		m_Scene->Update(Timer::Get()->GetCurrentTimestamp(), m_Window); // the older scene class
+	}
+}
+
+// ImGui's panels: described here, not drawn yet. Draw records them into the window's image, over the scene
+void Application::BuildUserInterface()
+{
+	if (!m_ImGuiLayer)
+	{
+		return; // the player: the game's own UI is a part of the scene's picture
+	}
+	m_ImGuiLayer->Begin();
+	for (Layer* layer : m_LayerStack)
+	{
+		layer->OnImGuiRender();
+	}
+}
+
+// The frame's picture: recorded on the CPU and handed to the GPU
+void Application::Draw()
+{
+	// The older scene classes (OpenGL, DirectX 11) draw themselves, and then build their ImGui windows
+	if (m_Renderer)
+	{
+		m_Renderer->WaitAndRender(Timer::Get()->GetDeltaTime(), m_Window, m_Scene, RendererBasic::GetProjectionMatrix());
+	}
+	if (m_Scene && m_ImGuiLayer)
+	{
+		m_Scene->UpdateImGui(Timer::Get()->GetCurrentTimestamp(), m_Window);
+	}
+
+	m_Client->Draw(); // the renderer: the scene's passes, then the window's with ImGui in it
+
+	if (m_ImGuiLayer)
+	{
+		m_ImGuiLayer->End();
+	}
+}
+
+// The frame's time: the next Update moves everything on by it
+void Application::EndFrame()
+{
+	using Seconds = std::chrono::duration<float>;
+	const auto now = std::chrono::steady_clock::now();
+	m_TimeStep = Seconds(now - m_FrameStart).count();
+	m_FrameStart = now;
+
+	const float running = Seconds(now - m_LoopStart).count();
+	const bool collecting = m_CommandLine.FrameStatsWarmup >= 0.0f && !m_Minimized && running >= m_CommandLine.FrameStatsWarmup;
+	if (collecting)
+	{
+		m_FrameTimes.push_back(m_TimeStep);
+	}
+	CpuStats::EndFrame(collecting);
+
+	if (m_CommandLine.ExitAfterSeconds > 0.0f && running >= m_CommandLine.ExitAfterSeconds)
+	{
+		Log::GetLogger()->info("Closing after {0} s (--exit-after)", m_CommandLine.ExitAfterSeconds);
+		m_Window->SetShouldClose(true); // as if the window was closed: this frame was the last
+	}
 }
 
 // --frame-stats: what the frames' times say about smoothness. The 1% low is the frame rate of the slowest 1% of frames
@@ -843,8 +837,7 @@ bool Application::OnWindowClose(WindowCloseEvent& e)
 		m_Window->SetShouldClose(false); // the client closes it later (Close)
 		return true;
 	}
-	m_Running = false;
-	return true;
+	return true; // (the window has noted it: Run's loop ends after this frame)
 }
 
 void Application::OnShutdown()
@@ -865,10 +858,7 @@ void Application::OnShutdown()
 		}
 	}
 
-	if (m_EnableImGui)
-	{
-		delete m_ImGuiLayer;
-	}
+	delete m_ImGuiLayer;
 
 	if (m_Scene != nullptr) delete m_Scene;
 	delete m_Renderer;

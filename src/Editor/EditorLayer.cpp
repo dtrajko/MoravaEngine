@@ -15,13 +15,9 @@ void EditorLayer::OnAttach()
 
 	Editor::Init(); // the renderer is initialized: the editor's scene can be made and handed to it
 
-	// The editor's windows over the scene: built (Editor::OnImGuiRender) and recorded with ImGui's Vulkan backend while the
+	// The editor's windows over the scene: built before the frame is drawn (OnImGuiRender below), recorded here, while the
 	// renderer records the window's image
-	Renderer::SetUserInterface([](RHI::CommandList* commandList)
-	{
-		Editor::OnImGuiRender();
-		RHIImGuiLayer::RenderDrawData(commandList);
-	});
+	Renderer::SetUserInterface([](RHI::CommandList* commandList) { RHIImGuiLayer::RenderDrawData(commandList); });
 }
 
 void EditorLayer::OnDetach()
@@ -34,4 +30,10 @@ void EditorLayer::OnDetach()
 void EditorLayer::OnUpdate(Timestep ts)
 {
 	Editor::OnUpdate(Application::Get()->GetScene()->GetCamera(), ts.GetSeconds());
+}
+
+// After the update, before the frame is drawn: a change made in a panel is in this frame's picture
+void EditorLayer::OnImGuiRender()
+{
+	Editor::OnImGuiRender();
 }

@@ -1,0 +1,302 @@
+Scene:
+  Version: 1
+  Name: PresentModes
+EditorCamera:
+  Translation: [0, 2, 6]
+  Rotation: [10, 0, 0]
+  FieldOfView: 60
+RenderSettings:
+  RayTracing:
+    Enabled: false
+  Reflections:
+    Enabled: false
+  AmbientOcclusion:
+    Enabled: false
+  Antialiasing: Off
+  Bloom:
+    Enabled: false
+Entities:
+  - ID: 7310000000000009001
+    Name: Camera
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Camera:
+      Primary: true
+      FieldOfView: 60
+      NearClip: 0.01
+      FarClip: 100
+    AudioListener: {Active: true}
+  - ID: 7310000000000009002
+    Name: Canvas
+    Parent: 0
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.PresentModeMenu
+      Fields:
+        ModeDropdown: {Entity: 7310000000000009011}
+        LimitDropdown: {Entity: 7310000000000009013}
+        ApplyButton: {Entity: 7310000000000009015}
+        StatusText: {Entity: 7310000000000009014}
+    UICanvas: {ReferenceResolution: [1920, 1080], MatchWidthOrHeight: 0.5, SortOrder: 0}
+  - ID: 7310000000000009003
+    Name: Background
+    Parent: 7310000000000009002
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIImage: {Texture: "", Color: [0.02, 0.025, 0.04, 1]}
+  - ID: 7310000000000009004
+    Name: Bar 1
+    Parent: 7310000000000009003
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.SweepingBar
+      Fields:
+        WidthsPerSecond: {Float: 0.8}
+        Start: {Float: 0}
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [60, 0], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.95, 0.9, 1]}
+  - ID: 7310000000000009005
+    Name: Bar 2
+    Parent: 7310000000000009003
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.SweepingBar
+      Fields:
+        WidthsPerSecond: {Float: 0.8}
+        Start: {Float: 0.333}
+    UIRect: {AnchorMin: [0.333, 0], AnchorMax: [0.333, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [60, 0], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.95, 0.9, 1]}
+  - ID: 7310000000000009006
+    Name: Bar 3
+    Parent: 7310000000000009003
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    Script:
+      Class: Sample.SweepingBar
+      Fields:
+        WidthsPerSecond: {Float: 0.8}
+        Start: {Float: 0.667}
+    UIRect: {AnchorMin: [0.667, 0], AnchorMax: [0.667, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [60, 0], Visible: true}
+    UIImage: {Texture: "", Color: [0.95, 0.95, 0.9, 1]}
+  - ID: 7310000000000009007
+    Name: Menu
+    Parent: 7310000000000009003
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0.5, 1], AnchorMax: [0.5, 1], Pivot: [0.5, 1], Position: [0, -60], Size: [1500, 300], Visible: true}
+    UIImage: {Texture: "", Color: [0.05, 0.08, 0.16, 1]}
+  - ID: 7310000000000009008
+    Name: Hint
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [30, 14], Size: [1440, 84], Visible: true}
+    UIText:
+      Text: "Are the bars in one piece? Choose a mode and a limit, press Apply, and look along their edges.\nF11 shows it in fullscreen, where the modes can look different."
+      Font: ""
+      Size: 30
+      Color: [1, 1, 1, 0.9]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1.2
+  - ID: 7310000000000009010
+    Name: Mode Label
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [60, 116], Size: [250, 66], Visible: true}
+    UIText:
+      Text: Present Mode
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009011
+    Name: Mode Dropdown
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [330, 116], Size: [360, 66], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIDropdown:
+      Options: [Mailbox]
+      Value: 0
+      Interactable: true
+      ListColor: [0.07, 0.08, 0.11, 0.97]
+      ItemHighlight: [0.16, 0.42, 0.78, 1]
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnValueChanged: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009012
+    Name: Limit Label
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [720, 116], Size: [310, 66], Visible: true}
+    UIText:
+      Text: Frame Rate Limit
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Right
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009013
+    Name: Limit Dropdown
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [1050, 116], Size: [390, 66], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIDropdown:
+      Options: ["Off"]
+      Value: 0
+      Interactable: true
+      ListColor: [0.07, 0.08, 0.11, 0.97]
+      ItemHighlight: [0.16, 0.42, 0.78, 1]
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnValueChanged: {Target: 0, Method: ""}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009014
+    Name: Status
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [60, 208], Size: [900, 66], Visible: true}
+    UIText:
+      Text: ""
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Left
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009015
+    Name: Apply Button
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [1000, 208], Size: [210, 66], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnClick: {Target: 0, Method: Apply}
+  - ID: 7310000000000009016
+    Name: Label
+    Parent: 7310000000000009015
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIText:
+      Text: Apply
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1
+  - ID: 7310000000000009017
+    Name: Default Button
+    Parent: 7310000000000009007
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [0, 0], Pivot: [0, 0], Position: [1230, 208], Size: [210, 66], Visible: true}
+    UIImage: {Texture: "", Color: [0.16, 0.42, 0.78, 1]}
+    UIButton:
+      Interactable: true
+      Normal: [0.85, 0.85, 0.85, 1]
+      Highlighted: [1, 1, 1, 1]
+      Pressed: [0.65, 0.65, 0.65, 1]
+      Disabled: [0.55, 0.55, 0.55, 0.5]
+      FadeDuration: 0.1
+      OnClick: {Target: 0, Method: Default}
+  - ID: 7310000000000009018
+    Name: Label
+    Parent: 7310000000000009017
+    Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+    UIRect: {AnchorMin: [0, 0], AnchorMax: [1, 1], Pivot: [0.5, 0.5], Position: [0, 0], Size: [0, 0], Visible: true}
+    UIText:
+      Text: Default
+      Font: ""
+      Size: 34
+      Color: [1, 1, 1, 1]
+      Align: Center
+      VerticalAlign: Middle
+      Wrap: false
+      LineSpacing: 1

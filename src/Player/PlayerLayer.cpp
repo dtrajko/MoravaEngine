@@ -379,7 +379,10 @@ void PlayerLayer::UpdateDisplayState(GLFWwindow* window)
 	}
 	// VSync stops at the display's refresh rate: a frame rate limit at or above it is left to VSync
 	const GLFWvidmode* displayMode = monitor ? glfwGetVideoMode(monitor) : nullptr;
-	FrameLimiter::SetVSyncRate(Application::Get()->GetWindow()->IsVSync() && displayMode ? displayMode->refreshRate : 0);
+	// (the mode in use: a script may have chosen another one than the setting's, see DisplayTest)
+	const RHI::Swapchain* swapchain = RHI::GetDevice() ? RHI::GetDevice()->GetSwapchain() : nullptr;
+	const bool waitsForDisplay = swapchain && (swapchain->GetPresentMode() == RHI::PresentMode::VSync || swapchain->GetPresentMode() == RHI::PresentMode::VSyncRelaxed);
+	FrameLimiter::SetVSyncRate(waitsForDisplay && displayMode ? displayMode->refreshRate : 0);
 	m_Systems.SetDisplayState(m_Resolutions, resolution, Application::Get()->GetWindow()->IsVSync(), Renderer::GetQualityTier(),
 		Renderer::IsRayTracingSupported());
 }

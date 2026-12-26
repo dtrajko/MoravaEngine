@@ -11,8 +11,8 @@
 <div class="kicker">Appendix B</div>
 <h1>Glossary</h1>
 <p class="lede">The book's technical words in one or two sentences each, with the chapter that explains them.</p>
-<p class="meta" data-checked="c39c2120"><span class="status draft">draft</span> · Last checked against commit <code>c39c2120</code>
-  (December 25, 2026). 169 terms.</p>
+<p class="meta" data-checked="9742bbbc"><span class="status draft">draft</span> · Last checked against commit <code>9742bbbc</code>
+  (December 25, 2026). 172 terms.</p>
 <p><a href="#1">1</a> <a href="#a">A</a> <a href="#b">B</a> <a href="#c">C</a> <a href="#d">D</a> <a href="#e">E</a> <a href="#f">F</a> <a href="#g">G</a> <a href="#h">H</a> <a href="#i">I</a> <a href="#k">K</a> <a href="#l">L</a> <a href="#m">M</a> <a href="#n">N</a> <a href="#o">O</a> <a href="#p">P</a> <a href="#q">Q</a> <a href="#r">R</a> <a href="#s">S</a> <a href="#t">T</a> <a href="#u">U</a> <a href="#v">V</a> <a href="#w">W</a> <a href="#z">Z</a></p>
 
 <section>
@@ -26,7 +26,7 @@
   <li><b>AABB</b>: <i>Axis-aligned bounding box</i>: the smallest box around an object whose sides are parallel to the axes. Two corners describe it, and it is quick to test. <a href="15-meshes.html#box">Chapter 15</a></li>
   <li><b>acceleration structure</b>: A tree of boxes around the triangles of a scene. With it, a ray is tested against a few boxes and triangles instead of all of them. <a href="25-ray-tracing.html#idea">Chapter 25</a></li>
   <li><b>acquire</b>: To take the next free image from the swapchain before drawing into it. <a href="02-one-frame.html#back-buffers">Chapter 2</a></li>
-  <li><b>action, binding (input)</b>: An action is what a player wants to do, such as Jump; a binding is the key, button or stick that does it. <a href="33-input.html#idea">Chapter 33</a></li>
+  <li><b>action, binding (input)</b>: An action is what a player wants to do, such as Jump; a binding is the key, button or stick that does it. <a href="33-input.html#actions">Chapter 33</a></li>
   <li><b>albedo</b>: The share of the arriving light that a surface sends back in all directions, for each color. In everyday words: its color. <a href="24-indirect-light.html#update">Chapter 24</a></li>
   <li><b>alignment</b>: The rule that a value may only start at an address that is a multiple of a certain number, for example 16. <a href="05-data-layouts.html#idea">Chapter 5</a></li>
   <li><b>ambient occlusion</b>: The darkening of corners and creases, where nearby surfaces keep out a part of the light from the surroundings. <a href="24-indirect-light.html#idea">Chapter 24</a></li>
@@ -97,6 +97,7 @@
   <li><b>ECS</b>: <i>Entity component system</i>: things are numbers, their data is in components, and the code goes over the components. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
   <li><b>entity</b>: A thing in a scene. By itself it is only a number. <a href="27-scenes-entities-prefabs.html#idea">Chapter 27</a></li>
   <li><b>event query</b>: A question to the GPU, "have you come this far yet?", that is answered without waiting. <a href="11-reading-back.html#waiting">Chapter 11</a></li>
+  <li><b>event queue</b>: The line in which the operating system keeps what has happened (a key, the mouse, the window) until the program takes it out, in the same order. <a href="33-input.html#queue">Chapter 33</a></li>
   <li><b>exposure</b>: How much the brightness of a scene is raised or lowered before it is shown, as with a camera. <a href="26-antialiasing-and-post-processing.html#idea">Chapter 26</a></li>
 </ul>
 <h3 id="f">F</h3>
@@ -104,7 +105,7 @@
   <li><b>fence</b>: A signal from the GPU to the CPU: this work is done. <a href="10-synchronization.html#fence-idea">Chapter 10</a></li>
   <li><b>field of view</b>: The angle the camera sees. <a href="13-spaces-and-transformations.html#projection">Chapter 13</a></li>
   <li><b>frame</b>: One picture, and all the work that makes it. <a href="02-one-frame.html#problem">Chapter 2</a></li>
-  <li><b>frames in flight</b>: Frames that have been started and aren't finished on the GPU yet. With two of them the CPU and the GPU work at the same time. <a href="02-one-frame.html#overlap">Chapter 2</a></li>
+  <li><b>frames in flight</b>: Frames that have been started and aren't finished on the GPU yet. With two of them the CPU and the GPU work at the same time. <a href="02-one-frame.html#in-flight">Chapter 2</a></li>
   <li><b>Fresnel effect</b>: Every surface reflects more the flatter one looks along it: water at one's feet is clear, far away it is a mirror. <a href="20-glass-water-decals-trails.html#glass">Chapter 20</a></li>
   <li><b>frustum</b>: The part of the world the camera sees: a pyramid with its top cut off. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
 </ul>
@@ -141,7 +142,7 @@
 <ul>
   <li><b>latency</b>: How long one thing takes from its beginning to its end. <a href="01-two-processors.html#latency-throughput">Chapter 1</a></li>
   <li><b>layer</b>: A part of the program that the main loop asks to do its work in every frame. The layers lie on top of each other, ImGui's above the editor's. <a href="02-one-frame.html#run">Chapter 2</a></li>
-  <li><b>levels of detail</b>: Simpler versions of a mesh for when it is small on the screen (LODs). <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
+  <li><b>level of detail (LOD)</b>: One of several versions of a mesh, from detailed to coarse. Far away, where it is small on the screen, the coarse one is enough. <a href="23-culling-instancing-lods.html#idea">Chapter 23</a></li>
   <li><b>light grid</b>: The table of cells and their lights that clustered shading uses. <a href="19-lights-and-shadows.html#idea-grid">Chapter 19</a></li>
   <li><b>low-pass filter</b>: A filter that takes away the high tones, for example of a sound behind a wall. <a href="34-audio.html#walls">Chapter 34</a></li>
 </ul>
@@ -209,6 +210,7 @@
   <li><b>skinning</b>: Moving the vertices of a character with its bones. <a href="29-animation.html#idea">Chapter 29</a></li>
   <li><b>space</b>: A coordinate system. The same point has other numbers in each: in the model, in the world, in the camera. <a href="13-spaces-and-transformations.html#idea">Chapter 13</a></li>
   <li><b>spatial sound</b>: A sound with a place in the world: distance and direction change how it is heard. <a href="34-audio.html#space">Chapter 34</a></li>
+  <li><b>spiral of death</b>: A game that needs more time for its physics steps than they move the game on. Every frame then takes longer than the one before, unless there is a limit. <a href="02-one-frame.html#wrong">Chapter 2</a></li>
   <li><b>sRGB</b>: The usual way to store colors, with more steps for the dark ones. The GPU has to turn them into amounts of light before it can compute with them. <a href="07-textures-and-samplers.html#srgb">Chapter 7</a></li>
   <li><b>SSBO</b>: <i>Shader storage buffer object</i>: a large buffer a shader can read and write. <a href="06-draw-constants-ubo-ssbo.html#idea">Chapter 6</a></li>
   <li><b>staging buffer</b>: A buffer the CPU can write, used only to have the GPU copy its bytes into its own memory. <a href="04-buffers-and-memory.html#staging">Chapter 4</a></li>
@@ -251,6 +253,7 @@
 </ul>
 <h3 id="w">W</h3>
 <ul>
+  <li><b>window pass</b>: The last render pass of a frame and the only one that draws into the window: the finished view of the scene, then the editor's panels. <a href="02-one-frame.html#window-pass">Chapter 2</a></li>
   <li><b>work group</b>: The unit in which a compute shader is started, for example 64 invocations. <a href="22-compute-and-particles.html#compute">Chapter 22</a></li>
 </ul>
 <h3 id="z">Z</h3>

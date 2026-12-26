@@ -6,7 +6,7 @@
 // the GPU's full power doesn't turn the computer off).
 //
 // The player sets them from the project and the player's choice (PlayerSettings); the editor sets none (its frame times are
-// what a frame really costs).
+// what a frame really costs), unless one is chosen in its View menu, for that run.
 
 namespace FrameLimiter
 {

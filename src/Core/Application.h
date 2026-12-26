@@ -11,6 +11,7 @@
 #include "Core/Log.h"
 #include "Core/Window.h"
 
+#include <chrono>
 #include <memory>
 #include <vector>
 
@@ -141,7 +142,6 @@ public:
 	void PushLayer(Layer* layer);
 	void PushOverlay(Layer* layer);
 
-	void RenderImGui(); // Hazel Vulkan Week Day 4 1:26
 	void ClassifyEvents();
 
 	// getters
@@ -175,6 +175,12 @@ public:
 	void CaptureScreenshot(const std::string& filePath);
 
 private:
+	// The steps of one frame, in Run's order (the events, the window's next image and its presentation are the window's)
+	void Update();
+	void BuildUserInterface();
+	void Draw();
+	void EndFrame();
+
 	bool OnWindowClose(WindowCloseEvent& e);
 	bool OnWindowResize(WindowResizeEvent& e);
 	static void LogFrameStats(std::vector<float> frameTimes, float warmup); // --frame-stats, at exit
@@ -193,14 +199,14 @@ private:
 
 	// Hazel properties
 	Window* m_Window;
-	bool m_Running = true;
 	bool m_Minimized = false;
 	LayerStack m_LayerStack;
 
-	ImGuiLayer* m_ImGuiLayer = nullptr;
-	bool m_EnableImGui = false; // the client has an ImGui layer (ApplicationClient::CreateImGuiLayer)
+	ImGuiLayer* m_ImGuiLayer = nullptr; // (none: a client without ImGui, see ApplicationClient::CreateImGuiLayer)
 
+	std::chrono::steady_clock::time_point m_LoopStart, m_FrameStart; // when the main loop began, and this frame
 	float m_TimeStep = 0; // the last frame's time, in seconds, the layers' OnUpdate gets
+	std::vector<float> m_FrameTimes; // --frame-stats: the frames' times in seconds, after the warmup
 
 	SceneProperties m_SceneProperties;
 
