@@ -17,6 +17,7 @@
 #include <sstream>
 #include <system_error>
 #include <unordered_map>
+#include <random>
 
 
 namespace Prefab
@@ -238,7 +239,8 @@ namespace Prefab
 
 	bool SelfTest()
 	{
-		const std::filesystem::path path = std::filesystem::temp_directory_path() / "MoravaPrefabSelfTest.mprefab";
+		// (A name of its own for each run: two engines started together wrote the same file)
+		const std::filesystem::path path = std::filesystem::temp_directory_path() / ("MoravaPrefabSelfTest_" + std::to_string(std::random_device()()) + ".mprefab");
 		const std::string file = path.generic_u8string();
 		auto fail = [&](const char* what)
 		{
@@ -267,7 +269,7 @@ namespace Prefab
 			return fail("save");
 		}
 		const EntityID instance = Instantiate(scene, file, NoEntity, error);
-		if (instance == NoEntity || scene.GetSubtree(instance).size() != 2 || scene.Get<NameComponent>(instance).Name != "MoravaPrefabSelfTest")
+		if (instance == NoEntity || scene.GetSubtree(instance).size() != 2 || scene.Get<NameComponent>(instance).Name != path.stem().string())
 		{
 			return fail("instantiate");
 		}

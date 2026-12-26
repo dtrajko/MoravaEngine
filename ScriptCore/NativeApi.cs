@@ -139,6 +139,9 @@ namespace Morava
         public delegate* unmanaged<int> DisplayTest_GetLimit;
         public delegate* unmanaged<int, void> DisplayTest_SetLimit;
         public delegate* unmanaged<int> DisplayTest_GetRefreshRate;
+        public delegate* unmanaged<int> EyeAdaptation_GetEnabled;
+        public delegate* unmanaged<int, void> EyeAdaptation_SetEnabled;
+        public delegate* unmanaged<float> EyeAdaptation_GetStops;
         public delegate* unmanaged<int> Quality_GetLevel;
         public delegate* unmanaged<int, void> Quality_SetLevel;
         public delegate* unmanaged<int> Quality_IsAutomatic;

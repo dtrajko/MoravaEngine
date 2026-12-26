@@ -11,6 +11,7 @@
 #include "Renderer/Resources/RenderServices.h"
 
 #include "Core/CpuStats.h"
+#include "Core/FailureLog.h"
 #include "Core/FrameLimiter.h"
 #include "Core/FileDialogs.h"
 #include "Core/ResourceManager.h"
@@ -74,7 +75,8 @@ Application* Application::Get()
 //   --debug-view <number>   start with this debug view (EditorAppScene: the entry of the Environment panel's Debug View
 //                           list, 0 = Off, e.g. 8 = Probe Irradiance Only, 10 = Ambient Occlusion)
 //   --background            for test runs while someone works on the computer: the window opens behind all others and never
-//                           takes the focus, the mouse isn't captured, no sound, no fullscreen
+//                           takes the focus, the mouse isn't captured, no sound, no fullscreen; a failed check of a Debug
+//                           build goes to the log and ends the program (FailureLog)
 //   --wireframe             the editor starts with every model's wireframe (the Environment panel's Wireframe: All)
 //   --model-lod <n>         the editor draws every model with levels of detail at level n (0 to 3, a model with fewer at its
 //                           last; the Renderer Stats panel's Model LOD), to look at a level up close
@@ -404,6 +406,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 		else if (option == "--background")
 		{
 			commandLine.Background = true;
+			FailureLog::Use();
 		}
 		else if (option == "--wireframe")
 		{

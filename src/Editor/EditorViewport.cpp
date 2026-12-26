@@ -372,6 +372,8 @@ static void DrawLightGizmos()
 
 	std::vector<int> pointShadowSlots, spotShadowSlots;
 	Renderer::GetShadowSlotsPerLight(pointShadowSlots, spotShadowSlots);
+	// (The renderer's lights are the last drawn frame's: in the first frame of a scene, and after a light was added, it has fewer)
+	auto hasShadow = [](const std::vector<int>& slots, int light) { return light < (int)slots.size() && slots[light] >= 0; };
 	ImVec2 pixel;
 	DrawWorldLine(drawList, viewProjection, GetSunGizmoPosition(), GetSunGizmoPosition() - s_Lights.Sun.GetDirection() * 0.75f,
 		GetLightGizmoColor(s_Lights.Sun.Color, s_Lights.Sun.Enabled), 2.0f); // aim line, as a spot light's
@@ -386,7 +388,7 @@ static void DrawLightGizmos()
 		if (ProjectToViewport(viewProjection, light.Position, pixel))
 		{
 			DrawLightIcon(drawList, pixel, GetLightGizmoColor(light.Color, light.Enabled), light.Enabled,
-				s_SelectedLightKind == LightKind::Point && s_SelectedLightIndex == i, 8, pointShadowSlots[i] >= 0);
+				s_SelectedLightKind == LightKind::Point && s_SelectedLightIndex == i, 8, hasShadow(pointShadowSlots, i));
 		}
 	}
 	for (int i = 0; i < (int)s_Lights.SpotLights.size(); i++)
@@ -397,7 +399,7 @@ static void DrawLightGizmos()
 		if (ProjectToViewport(viewProjection, light.Position, pixel))
 		{
 			DrawLightIcon(drawList, pixel, color, light.Enabled, s_SelectedLightKind == LightKind::Spot && s_SelectedLightIndex == i, 4,
-				spotShadowSlots[i] >= 0);
+				hasShadow(spotShadowSlots, i));
 		}
 	}
 

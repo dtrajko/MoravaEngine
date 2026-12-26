@@ -453,6 +453,11 @@ struct ScriptNativeApi
 	int32_t (*DisplayTest_GetLimit)();
 	void (*DisplayTest_SetLimit)(int32_t framesPerSecond);
 	int32_t (*DisplayTest_GetRefreshRate)();
+	// EyeAdaptation: the setting of the scene's environment (0 and nothing changed without one). GetStops: how much brighter
+	// (above 0) or darker the picture is made now, in stops
+	int32_t (*EyeAdaptation_GetEnabled)();
+	void (*EyeAdaptation_SetEnabled)(int32_t enabled);
+	float (*EyeAdaptation_GetStops)();
 	// Quality (11.4): the tier the game is drawn with (QualityTier: 0 Low to 3 Ultra). Set: from the next frame on; -1 is Auto
 	// (the GPU's tier, no choice kept). IsAutomatic: 1 when the player chose none. IsRayTracingSupported: 1 when the GPU traces rays
 	int32_t (*Quality_GetLevel)();

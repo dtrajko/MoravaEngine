@@ -2546,6 +2546,31 @@ static void RestoreDisplay()
 	s_FrameRateLimitBefore.reset();
 }
 
+static EnvironmentComponent* GetEnvironment()
+{
+	Scene* scene = GetScene();
+	return scene ? scene->TryGet<EnvironmentComponent>(scene->FindFirst<EnvironmentComponent>()) : nullptr;
+}
+
+static int32_t EyeAdaptationGetEnabled()
+{
+	const EnvironmentComponent* environment = GetEnvironment();
+	return environment && environment->EyeAdaptation.Enabled ? 1 : 0;
+}
+
+static void EyeAdaptationSetEnabled(int32_t enabled)
+{
+	if (EnvironmentComponent* environment = GetEnvironment())
+	{
+		environment->EyeAdaptation.Enabled = enabled != 0;
+	}
+}
+
+static float EyeAdaptationGetStops()
+{
+	return Renderer::GetEyeAdaptation().GetStops();
+}
+
 static int32_t QualityGetLevel()
 {
 	return (int32_t)(s_Context ? s_Context->Quality : QualityTier::High);
@@ -2855,6 +2880,9 @@ namespace ScriptBindings
 		api.DisplayTest_GetLimit = DisplayTestGetLimit;
 		api.DisplayTest_SetLimit = DisplayTestSetLimit;
 		api.DisplayTest_GetRefreshRate = DisplayTestGetRefreshRate;
+		api.EyeAdaptation_GetEnabled = EyeAdaptationGetEnabled;
+		api.EyeAdaptation_SetEnabled = EyeAdaptationSetEnabled;
+		api.EyeAdaptation_GetStops = EyeAdaptationGetStops;
 		api.Quality_GetLevel = QualityGetLevel;
 		api.Quality_SetLevel = QualitySetLevel;
 		api.Quality_IsAutomatic = QualityIsAutomatic;

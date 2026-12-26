@@ -26,6 +26,8 @@
 #include <glm/gtx/quaternion.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cfloat>
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -172,6 +174,53 @@ void EnvironmentControls()
 	if (ImGui::IsItemHovered())
 	{
 		ImGui::SetTooltip("Turns the environment around the vertical axis (yaw, degrees):\nskybox, reflections and environment lighting together");
+	}
+
+	// Eye adaptation: its settings, and what it measures and does now
+	const auto eyeProperty = [](const char* name, float& value, float speed, float max, const char* tooltip)
+	{
+		ImGuiWrapper::Property(name, value, speed, 0.0f, max, PropertyFlag::DragProperty);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("%s", tooltip);
+		}
+	};
+	EnvironmentComponent::EyeAdaptationSettings& eye = environment.EyeAdaptation;
+	ImGuiWrapper::Property("Eye Adaptation", eye.Enabled);
+	if (ImGui::IsItemHovered())
+	{
+		ImGui::SetTooltip("The exposure follows the picture while the game runs, as an eye does: a dark room gets brighter\n"
+			"after a moment, and the sun outside is too bright at first. On top of Exposure and Auto Exposure.");
+	}
+	if (eye.Enabled)
+	{
+		eyeProperty("Eye Strength", eye.Strength, 0.01f, 1.0f, "How much of the difference is made up for: 0 nothing, 1 all of it\n(a cellar then looks as bright as a meadow)");
+		eyeProperty("Comfort", eye.Comfort, 0.01f, 4.0f, "A picture this many stops from middle gray, or closer, stays as it is:\nonly views clearly too dark or too bright change");
+		eyeProperty("Max Brighter", eye.MaxBrighter, 0.02f, 8.0f, "In dark places, at most this many stops brighter (1 stop: twice as bright, 2: four times)");
+		eyeProperty("Max Darker", eye.MaxDarker, 0.02f, 8.0f, "In bright places, at most this many stops darker");
+		eyeProperty("Time to Dark", eye.ToDarkSeconds, 0.02f, 30.0f, "Seconds for 90% of the change when it gets darker");
+		eyeProperty("Time to Bright", eye.ToBrightSeconds, 0.02f, 30.0f, "Seconds for 90% of the change when it gets brighter");
+		ImGuiWrapper::Property("Adapt While Editing", s_ViewOptions.EyeAdaptation);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Off: only in Play, so that the picture doesn't change by itself while you work.\nA setting of the editor's view, not saved with the scene.");
+		}
+		const EyeAdaptation& now = Renderer::GetEyeAdaptation();
+		ImGui::TextUnformatted("Brightness");
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("How many pixels of the picture have which brightness: black on the left, very bright on the right.\n"
+				"The darkest and the brightest tenth aren't counted: a lamp alone changes nothing.");
+		}
+		ImGui::NextColumn();
+		std::array<float, EyeAdaptation::BinCount> bars = {};
+		std::transform(now.GetHistogram().begin(), now.GetHistogram().end(), bars.begin(), [](uint32_t count) { return (float)count; });
+		ImGui::PlotHistogram("##EyeHistogram", bars.data(), (int)bars.size(), 0, nullptr, 0.0f, FLT_MAX, ImVec2(-1.0f, 48.0f));
+		if (now.HasMeasurement())
+		{
+			ImGui::Text("%+.2f stops now, going to %+.2f", now.GetStops(), now.GetTargetStops());
+		}
+		ImGui::NextColumn();
 	}
 
 	// The distance haze (Include/Haze.glslh): a drag with its own format (the wrapper's shows 3 decimals)

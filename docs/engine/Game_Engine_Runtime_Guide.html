@@ -156,6 +156,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><a href="#foliage">Foliage (the racing game, Phase 8)</a></li>
       <li><a href="#frames-in-flight">Frames in flight (performance)</a></li>
       <li><a href="#frame-rate-limit">Frame rate limit, battery, first-frames log</a></li>
+      <li><a href="#eye-adaptation">Eye adaptation</a></li>
       <li><a href="#fight-budget">A firefight's budget (performance)</a></li>
       <li><a href="#lights">Lights: how many, and which cast shadows (reference)</a></li>
       <li><a href="#nearest-shadows">A night: lamps' shadows nearest first, the sky's intensity, a scene made from another</a></li>
@@ -2050,6 +2051,22 @@ Build:
     <li><b>Measured</b> (a Build Game of the racing test copy, 2560&times;1440 window, Medium, the test driver, <code>--frame-stats 8</code>): <code>--fps-limit 120</code>: 120.0 fps, 1% low 117.2, worst frame 8.8 ms; <code>--on-battery</code>: 60.0 fps, 1% low 58.9 (the GPU's clock drops: its passes take longer, it draws far less power); <code>--fps-limit 240</code>: 240.0; VSync on at the user's 180 Hz monitor: 180.</li>
     <li><b>In the editor</b> (2026-12-25): View &rsaquo; <b>Frame Rate Limit</b> (the usual rates and the monitor's own) and View &rsaquo; <b>Present Mode</b> (VSync, VSync Relaxed, Mailbox, Immediate; one the window doesn't have is gray), for that run only, not saved: <code>RHI::Swapchain::SetPresentMode</code>, <code>GetPresentModes</code>. The Sample project's scene <code>PresentModes</code> (upright bars moving fast, <code>SweepingBar.cs</code>) shows tearing and uneven movement.</li>
     <li><b>From a script</b> (2026-12-26): <code>DisplayTest</code> (<code>PresentMode</code>, <code>PresentModes</code>, <code>FrameRateLimit</code>, <code>RefreshRate</code>, <code>Reset</code>) sets both for a test. Unlike <code>Application.VSync</code> and <code>Application.FrameRateLimit</code> it works in the editor's Play too and saves nothing; when the game ends, the mode and the limit are as before. The scene <code>PresentModes</code> has two drop-down lists with Apply and Default for it (<code>PresentModeMenu.cs</code>), also in fullscreen.</li>
+  </ul></div>
+</section>
+
+<section id="eye-adaptation">
+  <h2>Eye adaptation</h2>
+  <p><b>Why:</b> Auto Exposure is measured once, from the environment map. A tunnel stays as dark as that exposure makes it, however long one stands in it. On the user's wish list since 2026-12-25.</p>
+
+  <div class="box ok"><b>As built (2026-12-26, branch <code>eye-adaptation</code>)</b>
+  <ul>
+    <li><b>Measured</b> (<code>src/Renderer/EyeAdaptation.h</code>, <code>EyeHistogram.glsl</code>): after the scene pass, before the exposure, one pixel in 4 &times; 4 is counted by its brightness into 96 bins (2<sup>-14</sup> to 2<sup>10</sup>, four bins a stop). The CPU reads the bins when the frame slot comes around again, so nothing waits. The average is of the logarithms, without the darkest and the brightest tenth. Cost on an RTX 3070 Ti: 0.011 ms in a small editor view.</li>
+    <li><b>Changed</b>: a number of stops on top of the scene's exposure (which stays the brightness control). Everything that asks for the view's exposure gets it (<code>GetViewExposure</code>). It follows the game's time: a paused game doesn't adapt. The first measurement of a scene counts at once.</li>
+    <li><b>Settings</b> (Environment panel, saved with the scene's environment, off by default): <i>Eye Strength</i> 0.7 (1: every view equally bright), <i>Comfort</i> 0.75 stops (a picture this close to middle gray stays as it is, so a well exposed scene keeps its look), <i>Max Brighter</i> and <i>Max Darker</i> 2 stops, <i>Time to Dark</i> 2 s, <i>Time to Bright</i> 0.6 s (90% of the way). The panel shows the histogram, the change now and where it goes. In Edit the view adapts only with <i>Adapt While Editing</i>.</li>
+    <li><b>Scripts</b>: <code>EyeAdaptation.Enabled</code> (for a switch in a game's menu) and <code>EyeAdaptation.Stops</code>.</li>
+    <li><b>To see it</b>: the Sample project's scene <code>EyeAdaptation</code>, a dark tunnel and a sunlit yard. The camera walks by itself, a button switches it off and on.</li>
+    <li><b>Limits</b>: a first few frames of a scene are not adapted yet. A Display surface keeps its own brightness, and one that fills the view is measured too, so it moves the exposure a little. The games' scenes don't use it: their light was tuned without it.</li>
+    <li><b>Also here</b>: a failed check of a Debug build under <code>--background</code> goes to the log with its call stack and ends the program with code 3 (<code>src/Core/FailureLog.h</code>); it found that the editor's light icons read past the end of a list in the first frame of a scene with a lamp in view.</li>
   </ul></div>
 </section>
 

@@ -123,9 +123,13 @@ drawing a crate 100 times with one command (instancing, chapter 23) is faster th
 pixels.</p>
 
 <h3 id="alive">What is recorded must stay alive</h3>
-<p>The line <code>Keep(pipeline)</code> above deals with a consequence of "later". The list only holds a reference to the pipeline. If
-the game deletes the pipeline after recording and before the GPU gets there, the GPU works with something that is gone. The same is true
-for buffers, textures and sets. So the list keeps a reference to everything it mentions:</p>
+<p>The line <code>Keep(pipeline)</code> above deals with a consequence of "later". Vulkan's own command list only notes <i>which</i> pipeline to use. If
+the pipeline is destroyed after recording and before the GPU gets there, the GPU works with something that is gone. The same is true
+for buffers, textures and sets.</p>
+<p>Think of a storage room that several people rent together, each with a key of their own. Somebody who doesn't need it any more gives their key back. The things of the others stay where they are. The room is cleared
+out only when the last key is back.</p>
+<p>Our engine treats its resources in the same way. Nobody holds a buffer itself, only a <i>handle</i> to it, and that is the key. The buffer counts its handles, which is called <i>reference counting</i>. To "delete" a buffer means to give up one's handle: the counter goes down by one,
+and the memory with everything in it stays untouched. Only when the counter reaches zero is the buffer really destroyed. So it is enough that the list takes a handle to everything it mentions:</p>
 <pre data-source="src/RHI/Vulkan/VulkanCommandList.cpp">void VulkanCommandList::Keep(Resource* resource)
 {
 	if (resource &amp;&amp; m_Kept.insert(resource).second)
@@ -133,8 +137,11 @@ for buffers, textures and sets. So the list keeps a reference to everything it m
 		m_Held.References.push_back(ResourceHandle(resource));
 	}
 }</pre>
-<p><code>m_Kept</code> is a set of what has been noted already, so a texture used by 500 draws is noted once. The references are given up
+<p><code>m_Kept</code> is a set of what has been noted already, so a texture used by 500 draws is noted once. The handles are given up
 when the GPU has executed the list. How the engine knows when that is, we will see below.</p>
+<p>So giving up a handle is harmless, and clearing memory that is still needed is not. The counter protects a buffer from being destroyed. It doesn't protect it from being <i>overwritten</i>: if the CPU writes
+new contents while the GPU still reads the old ones, all the handles in the world don't help. For data that changes in every frame the engine has two answers. Either there is a buffer for each frame
+in flight, or the new contents are kept aside until the GPU has finished with the old ones (chapter 10).</p>
 
 <h3 id="pipelines">A pipeline is described, then made</h3>
 <p>The G-buffer prepass draws every opaque mesh once to find out what each pixel shows: its direction, roughness, motion and
@@ -292,7 +299,8 @@ from its contents. If that doesn't fit, the file counts as missing, and the pipe
     How much memory is read for nothing per second at 60 fps? What should the setting be?</li>
   <li>Mesh shaders come in a static and a skinned form, with and without holes in the material. Someone wants to add "with and without
     snow" as separate pipelines. How many are there then? What else could be done?</li>
-  <li>A programmer deletes a buffer right after <code>DrawIndexed</code>. In this engine nothing bad happens. Why?</li>
+  <li>A programmer gives up their only handle to a buffer right after <code>DrawIndexed</code>. The GPU hasn't drawn yet. Why does it still find
+    the buffer with all its contents? When is the memory freed? And what would happen in plain Vulkan with <code>vkDestroyBuffer</code>?</li>
 </ol>
 <details><summary>Answers</summary>
 <ol>
@@ -301,7 +309,9 @@ from its contents. If that doesn't fit, the file counts as missing, and the pipe
     read.</li>
   <li>2 × 2 × 2 = 8 instead of 4. The snow could be a number in the draw constants or the material, and an <code>if</code> in the
     shader.</li>
-  <li>The command list keeps a reference to it until the GPU has executed the list. Only the programmer's own reference is gone.</li>
+  <li>There were two handles: the programmer's and the command list's. Giving up the first one only takes the counter from 2 to 1, and
+    nothing in the memory changes. When the GPU has executed the list, the list gives up its handle too. The counter is 0, and now the memory is freed.
+    <code>vkDestroyBuffer</code> knows no counter: it destroys the buffer at once, and the GPU may read garbage, or the program crashes.</li>
 </ol></details>
 </section>
 
