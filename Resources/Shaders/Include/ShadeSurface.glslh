@@ -115,6 +115,18 @@ bool PointLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out ve
 	return true;
 }
 
+// What NearDistance makes of the inverse square: closer than it, the light grows only by half of what arrives there. Both
+// curves have the same value and the same slope at NearDistance, so nothing shows where one becomes the other
+float NearFalloff(float distance, float nearDistance)
+{
+	if (distance >= nearDistance)
+	{
+		return 1.0;
+	}
+	float x2 = distance * distance / (nearDistance * nearDistance);
+	return x2 * (1.5 - 0.5 * x2 * x2);
+}
+
 // How much of a spot light goes along a direction (cosine: of its angle to the light's own). Softness 0: full intensity
 // inside the inner cone, a smooth fade to zero at the outer cone. Above 0: a flashlight's beam, a single curve without a
 // border anywhere: a bright middle that thins out evenly, and the squared window that takes it to zero at the outer cone
@@ -147,7 +159,7 @@ bool SpotLightAt(int i, vec3 P, vec3 N, vec3 geometryNormal, out vec3 L, out vec
 	{
 		return false;
 	}
-	vec3 attenuation = vec3(DistanceAttenuation(distance, u_SpotLights[i].Range));
+	vec3 attenuation = vec3(DistanceAttenuation(distance, u_SpotLights[i].Range) * NearFalloff(distance, u_SpotLights[i].NearDistance));
 	if (u_SpotLights[i].ShadowIndex >= 0.0)
 	{
 #ifdef SHADE_SURFACE_LIGHT_SHADOW

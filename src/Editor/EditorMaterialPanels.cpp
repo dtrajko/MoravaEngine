@@ -347,6 +347,10 @@ void OnImGuiRenderMaterialLibrary()
 	shown.reserve(materials.size());
 	for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 	{
+		if (materials[m]->IsInternal())
+		{
+			continue;
+		}
 		if (!filter.empty())
 		{
 			std::string lowerName = materials[m]->GetName();

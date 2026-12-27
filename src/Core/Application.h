@@ -68,6 +68,9 @@ struct ApplicationCommandLine
 	bool NoRayTracing = false;     // --no-ray-tracing: Vulkan without the ray tracing extensions, as on a GPU that has none
 	bool NoTextureCompression = false; // --no-texture-compression: material maps as on a GPU without BC formats (a pack's are decoded)
 	std::string SelectName;        // --select <name>: the entity of this name is selected once the startup scene is open
+	std::string PreviewAnimation;  // --preview-animation <file.manim>[,<state>|*][,<parameter>=<value>...][,@<time>][,once]: the editor's
+	                               // animation preview once the startup scene is open: one state (a layer's: <layer>:<state>), or the state machine (*);
+	                               // stopped at a time (0 to 1); once: without Loop
 	bool Pick = false;             // --pick x,y: the editor clicks at this place of the viewport once the scene is open (PickPoint)
 	float PickPoint[2] = {};
 	bool Play = false;             // --play: the editor starts the game (Play) once the startup scene is open

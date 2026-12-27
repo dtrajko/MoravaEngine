@@ -836,7 +836,8 @@ static void DrawViewportFps()
 	}
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
 	const ImVec2 textSize = ImGui::CalcTextSize(text);
-	const ImVec2 position(s_ViewportImageMin.x + 8.0f, s_ViewportImageMin.y + 8.0f);
+	const float bar = GetAnimationPreviewBarHeight(); // under it
+	const ImVec2 position(s_ViewportImageMin.x + 8.0f, s_ViewportImageMin.y + 8.0f + bar);
 	drawList->AddRectFilled(ImVec2(position.x - 5.0f, position.y - 3.0f), ImVec2(position.x + textSize.x + 5.0f, position.y + textSize.y + 3.0f),
 		IM_COL32(0, 0, 0, 140), 4.0f);
 	drawList->AddText(position, IM_COL32(235, 235, 235, 255), text);
@@ -907,11 +908,12 @@ void OnImGuiRenderViewport()
 	// While the game runs, the viewport is the game's: the editor's camera doesn't fly, nothing is picked or moved with
 	// the gizmo, and Delete, Ctrl+C and Ctrl+V do nothing here (the panels still edit the running game)
 	const bool gameRunning = IsGameRunning();
+	const bool previewing = IsAnimationPreviewOpen(); // a model alone: its own camera, and nothing of the scene is edited here
 	UpdateGameViewportFocus(ImGui::IsWindowFocused());
 	ImGuiWrapper::SetViewportEnabled(true);
-	ImGuiWrapper::SetViewportHovered(ImGui::IsWindowHovered() && !gameRunning);
-	ImGuiWrapper::SetViewportFocused(ImGui::IsWindowFocused() && !gameRunning);
-	if (ImGui::IsWindowFocused() && !gameRunning)
+	ImGuiWrapper::SetViewportHovered(ImGui::IsWindowHovered() && !gameRunning && !previewing);
+	ImGuiWrapper::SetViewportFocused(ImGui::IsWindowFocused() && !gameRunning && !previewing);
+	if (ImGui::IsWindowFocused() && !gameRunning && !previewing)
 	{
 		HandleCopyPasteKeys(); // Ctrl+C, Ctrl+V: copy and paste the selected models, meshes and lights
 		// Delete: the selected entities, as in the Scene Hierarchy (not while typing in a field)
@@ -927,6 +929,17 @@ void OnImGuiRenderViewport()
 	s_ViewportImageMin = ImGui::GetItemRectMin();
 	s_ViewportImageSize = ImGui::GetItemRectSize();
 	bool viewportImageHovered = ImGui::IsItemHovered();
+
+	if (previewing)
+	{
+		Renderer::SetViewportSize((uint32_t)glm::max(viewportSize.x, 0.0f), (uint32_t)glm::max(viewportSize.y, 0.0f));
+		SetGamePointer(false, glm::vec2(0.0f), glm::vec2(s_ViewportImageSize.x, s_ViewportImageSize.y));
+		DrawViewportFps();
+		OnImGuiRenderAnimationPreview(s_ViewportImageMin, s_ViewportImageSize, viewportImageHovered);
+		ImGui::End();
+		ImGui::PopStyleVar();
+		return;
+	}
 
 	// Drop onto the scene:
 	// - a material from the Material Library: the mesh under the cursor gets it and becomes the selection

@@ -66,6 +66,10 @@ static void LayerMaterialControl(TerrainComponent& terrain, uint32_t layer)
 		}
 		for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 		{
+			if (materials[m]->IsInternal())
+			{
+				continue;
+			}
 			ImGui::PushID((int)m);
 			if (ImGui::Selectable(materials[m]->GetName().c_str(), slot.Material == materials[m]))
 			{

@@ -27,9 +27,10 @@ namespace Outpost
         /// <summary>
         /// The own beam, softer than the guards' (the prefab's, a circle with an edge): one curve, bright in the middle and
         /// thinner all the way out (SpotLight.Softness), nothing from FlashlightAngle on (degrees from the middle).
-        /// FlashlightPower: how bright the middle is.
+        /// FlashlightPower: how bright the middle is. FlashlightNear: what is closer than this (meters) isn't overexposed
+        /// (SpotLight.NearDistance); farther away it changes nothing.
         /// </summary>
-        public float FlashlightAngle = 37.0f, FlashlightSoftness = 2.6f, FlashlightPower = 110.0f;
+        public float FlashlightAngle = 37.0f, FlashlightSoftness = 2.6f, FlashlightPower = 110.0f, FlashlightNear = 4.5f;
 
         const string FlashlightSound = "Assets/Audio/Rifle_FireMode.wav"; // (a small click)
 
@@ -53,6 +54,7 @@ namespace Outpost
                 flashlight.CastShadows = false;
                 flashlight.OuterAngle = FlashlightAngle;
                 flashlight.Softness = FlashlightSoftness;
+                flashlight.NearDistance = FlashlightNear;
                 flashlight.Intensity = FlashlightPower;
             }
         }

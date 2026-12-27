@@ -1327,7 +1327,7 @@ static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettin
 		color(light->Color);
 		out->Intensity = light->Intensity;
 		out->Range = light->Range;
-		out->InnerAngle = out->OuterAngle = out->Softness = 0.0f;
+		out->InnerAngle = out->OuterAngle = out->Softness = out->NearDistance = 0.0f;
 		out->CastShadows = light->CastShadows ? 1 : 0;
 		return 1;
 	}
@@ -1343,6 +1343,7 @@ static int32_t LightGetSettings(uint64_t entity, int32_t kind, ScriptLightSettin
 	out->InnerAngle = light->InnerAngle;
 	out->OuterAngle = light->OuterAngle;
 	out->Softness = light->Softness;
+	out->NearDistance = light->NearDistance;
 	out->CastShadows = light->CastShadows ? 1 : 0;
 	return 1;
 }
@@ -1381,6 +1382,7 @@ static int32_t LightSetSettings(uint64_t entity, int32_t kind, const ScriptLight
 	light->OuterAngle = std::clamp(value->OuterAngle, 0.1f, 89.0f);
 	light->InnerAngle = std::clamp(value->InnerAngle, 0.0f, light->OuterAngle);
 	light->Softness = std::max(value->Softness, 0.0f);
+	light->NearDistance = std::max(value->NearDistance, 0.0f);
 	light->CastShadows = value->CastShadows != 0;
 	return 1;
 }

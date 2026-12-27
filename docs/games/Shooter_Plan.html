@@ -206,6 +206,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li class="sub"><a href="#eye-adaptation">Eye adaptation in the base</a></li>
       <li class="sub"><a href="#gameplay-fixes-1">Gameplay fixes, 1: the body in a lift, the Settings menu, the doors</a></li>
       <li class="sub"><a href="#gameplay-fixes-2">Gameplay fixes, 2: flashlights and walls, the doors as they were, sounds ahead</a></li>
+      <li class="sub"><a href="#flashlight-near">The flashlight close to a wall</a></li>
       <li><a href="#later">Later</a></li>
       <li><a href="#verify">How each phase is checked</a></li>
     </ol>
@@ -3992,6 +3993,17 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
         validation and on WebGPU over Vulkan and D3D12: no errors.</li>
     </ul>
     <p><img src="../../Screenshots/2026-12-27_06-30-00.png" alt="The commander's office, a flashlight behind the wall: on the left it lights the floor and the desk through the wall, on the right it doesn't" style="max-width:100%"></p>
+  </div>
+
+  <h3 id="flashlight-near">The flashlight close to a wall</h3>
+  <div class="box ok"><b>As built (2026-12-27, branch <code>animation-preview</code>)</b>
+    <p>The user: "When the flash light is too close to surface, the surface looks overexposed", and "When the surface is not that close, the
+      flashlight looks excellent". Light falls with the square of the distance, so at 1 m a wall got nine times what it gets at 3 m, and was
+      white. Closer than 4.5 m it now gets brighter only gently, by half at most (the engine's new
+      <a href="../engine/Game_Engine_Runtime_Guide.html#spot-near-distance">Near Distance</a> of a spot light;
+      <code>FlashlightNear</code> in the Player's Inspector). From 4.5 m on nothing changed. 3 m still left a pale wall white; 6 m took light
+      from the floor ahead. The guards' flashlights stay as they were.</p>
+    <p><img src="../../Screenshots/2026-12-27_08-05-00.png" alt="A wall lit from 0.5, 1, 3 and 6 m, before and now: up close the white spot is much smaller, at 6 m nothing changed" style="max-width:100%"></p>
   </div>
 </section>
 

@@ -159,6 +159,7 @@ svg .e-s path { stroke: var(--e-read); stroke-width: 1.2; } svg .e-s polygon { f
       <li><a href="#eye-adaptation">Eye adaptation</a></li>
       <li><a href="#fight-budget">A firefight's budget (performance)</a></li>
       <li><a href="#lights">Lights: how many, and which cast shadows (reference)</a></li>
+      <li><a href="#animation-preview">The animation preview: a model's animations in the editor (reference)</a></li>
       <li><a href="#nearest-shadows">A night: lamps' shadows nearest first, the sky's intensity, a scene made from another</a></li>
       <li><a href="#final">Milestones and checklist</a></li>
       <li><a href="#refs">Glossary and references</a></li>
@@ -1100,6 +1101,30 @@ struct AudioListenerComponent { bool Active = true; };      <span class="c">// u
       messages; GCC on the changed files.</li>
   </ul></div>
 
+  <div class="box note" id="animation-preview"><b>As built: the animation preview (2026-12-27, <code>EditorAnimationPreview.cpp</code>)</b>
+  <ul>
+    <li><b>What it is for</b>: seeing an animation without starting the game, on the model alone, from any side, slowly, or stopped at one
+      moment: where a foot touches the ground, whether a hand holds the rifle, where a clip's end doesn't meet its start.</li>
+    <li><b>Open it</b>: <i>View &gt; Animator</i> with a <code>.manim</code> open (<i>Edit</i> in the Inspector, or a double click in the
+      Content Browser; both bring the panel to the front). <i>Preview</i> starts with the entry state, the arrow beside a state shows that
+      one, a layer's states too. The model is the selected entity's, or one of the scene that uses the controller, with what it carries (a
+      guard's rifle); <i>Model...</i> takes another file, remembered in the editor's settings for scenes without one.</li>
+    <li><b>One state</b> plays by itself, without transitions. The timeline shows its time; drag in it to stop at a moment. The orange marks
+      are its events, bright when they fire. Play and Pause (Space), the state, Loop (on: a clip that plays once in the game repeats too;
+      off: it stops at its end), the speed (0.1 to 2 times), and sliders for the parameters the state depends on (AimPitch).</li>
+    <li><b>State machine</b> runs the controller as the game does, transitions and layers included, with its parameters set by hand over the
+      picture, where in the game a script sets them.</li>
+    <li><b>The camera</b>: drag to turn, Shift or Ctrl and drag (or the middle button) to move, the wheel to go nearer.</li>
+    <li><b>Back</b>: <i>Back to scene</i>, <i>Close Preview</i> or Escape. Play, opening another scene and closing the editor end it too.</li>
+    <li><b>The edited scene isn't touched.</b> The preview has a scene of its own (a copy of the model that shares its geometry, a floor, a
+      sun, and the light of the edited scene's sky), with its own animators and render settings, and the renderer draws that one meanwhile. A scene saved during a
+      preview is the one from before, its view too. The floor's material is the editor's own (<code>Material::IsInternal</code>): the
+      library and the lists of materials leave it out, and it is never saved.</li>
+    <li><b>From the command line</b> (for tests): <code>--preview-animation &lt;file.manim&gt;[,&lt;state&gt;]...</code>, see
+      <code>Tools/Testing/README.md</code>.</li>
+  </ul>
+  <p><img src="../../Screenshots/2026-12-27_08-00-17.png" alt="The preview: a guard reloading, stopped in the middle, with the timeline below and the Animator panel's states on the right" style="max-width:100%"></p></div>
+
   <h3>6.5 Frustum culling for the main view</h3>
   <p>Only the shadow and water passes cull today. With spawned objects, the main view needs it too: each mesh part's world bounding box against the six frustum planes, before the G-buffer prepass and the scene pass. The profiler shows drawn versus culled counts.</p>
   <div class="box note"><b>Debug views</b>
@@ -2015,7 +2040,7 @@ Build:
       more than 70 degrees from the box's up fade out (no smear down a wall's side), the box's ends too; the sky and the
       first person's view models (their pressed depth) get none; the distance haze fades it.</li>
     <li><b>Lights in C#</b>: <code>GetComponent&lt;PointLight&gt;()</code> and <code>GetComponent&lt;SpotLight&gt;()</code>:
-      Enabled, Color, Intensity, Range, CastShadows (and a spot's InnerAngle, OuterAngle, Softness), from the next frame on.
+      Enabled, Color, Intensity, Range, CastShadows (and a spot's InnerAngle, OuterAngle, Softness, NearDistance), from the next frame on.
       <code>Lights.Flash(position, color, intensity, range, seconds)</code>: a point light without shadows that fades out
       (with the square of the time left), up to 8 at once (a new one replaces the one nearest its end), added after the
       scene's own (16 point lights in all then; 256 since the light grid, see <a href="#lights">lights</a>). They age with the game's time. The probes' version leaves them out, so a muzzle
@@ -2198,6 +2223,12 @@ Build:
       the angle as a share of the Outer Angle and s the Softness (1.5 to 3), a single curve from a bright middle to nothing, so there is no
       border to see (<code>SpotCone</code> in <code>ShadeSurface.glslh</code>). In the Lights panel, saved when not 0, C#:
       <code>SpotLight.Softness</code>.</li>
+    <li id="spot-near-distance"><b>A spot light's Near Distance</b> (2026-12-27, also for the flashlight): 0, as every light has it, is the
+      inverse square: at half the distance four times the light, so a flashlight near a wall turned it white. Above 0, surfaces closer than
+      this many meters get only gently brighter, by half of what arrives there at most: times
+      <code>x&sup2; (1.5 - 0.5 x&#8308;)</code>, x the distance as a share of Near Distance (<code>NearFalloff</code> in
+      <code>ShadeSurface.glslh</code>). Value and slope are the inverse square's at Near Distance, so nothing shows there, and farther away
+      nothing changes. In the Lights panel, saved when not 0, C#: <code>SpotLight.NearDistance</code>.</li>
     <li><b>Since 2026-12-27, the lights that are seen</b> (branch <code>gameplay-fixes-2</code>, for the shooter's
       <a href="../games/Shooter_Plan.html#gameplay-fixes-2">flashlights</a>): a light's reach was its whole sphere, so a floodlight behind the
       camera or a guard's flashlight in a closed room took a slot. Now it is the box around the spot light's cone

@@ -110,6 +110,9 @@ Application* Application::Get()
 //                           the Scene Hierarchy, e.g. Gladiator.fbx)
 //   --pick x,y              the editor selects what a click at this place of the viewport would (from its middle: x -1 to 1
 //                           to the right, y -1 to 1 up), and logs it, two seconds after the startup scene is open
+//   --preview-animation <file.manim>[,<state>|*][,<parameter>=<value>...][,@<time>][,once]
+//                           the editor's animation preview once the scene is open: a state (a layer's: <layer>:<state>)
+//                           or the state machine (*), stopped at a time (0 to 1), or without Loop (once)
 //   --play                  the editor starts the game (Play) once the scene is open; with --exit-after it is stopped
 //                           at exit, which checks that the edited scene came back unchanged (the player always plays)
 //   --simulate              the same with Simulate: physics only, seen through the editor's camera
@@ -497,6 +500,10 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --nav-path takes two points as x,y,z,x,y,z, got '{0}' (ignored)", value);
 			}
 		}
+		else if (option == "--preview-animation" && hasValue)
+		{
+			commandLine.PreviewAnimation = argv[++i];
+		}
 		else if (option == "--clean-view")
 		{
 			commandLine.CleanView = true;
@@ -514,7 +521,7 @@ ApplicationCommandLine ApplicationCommandLine::Parse(int argc, char** argv)
 				Log::GetLogger()->warn("Command line: --camera takes x,y,z,pitch,yaw, got '{0}' (ignored)", value);
 			}
 		}
-		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" ||
+		else if (option == "--project" || option == "--scene" || option == "--exit-after" || option == "--debug-view" || option == "--model-lod" || option == "--select" || option == "--pick" || option == "--preview-animation" ||
 			option == "--frames-in-flight" || option == "--fps-limit" || option == "--nav-path" || option == "--camera" || option == "--webgpu-test" ||
 			option == "--webgpu-shaders" || option == "--webgpu-resources" || option == "--webgpu-window" || option == "--rhi" || option == "--webgpu-api" ||
 			option == "--gpu")

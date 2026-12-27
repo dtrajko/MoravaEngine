@@ -853,6 +853,7 @@ namespace Morava
 
         private protected float InnerAngleValue { get => Settings.InnerAngle; set { var s = Settings; s.InnerAngle = value; Settings = s; } }
         private protected float OuterAngleValue { get => Settings.OuterAngle; set { var s = Settings; s.OuterAngle = value; Settings = s; } }
+        private protected float NearDistanceValue { get => Settings.NearDistance; set { var s = Settings; s.NearDistance = value; Settings = s; } }
         private protected float SoftnessValue { get => Settings.Softness; set { var s = Settings; s.Softness = value; Settings = s; } }
     }
 
@@ -878,6 +879,12 @@ namespace Morava
         /// thinner all the way to OuterAngle, the faster the higher (1.5 to 3), without a border; InnerAngle isn't used.
         /// </summary>
         public float Softness { get => SoftnessValue; set => SoftnessValue = value; }
+
+        /// <summary>
+        /// Meters: surfaces closer than this get only gently brighter, by half of what arrives here at most, so a
+        /// flashlight held to a wall doesn't turn all of it white. Farther away nothing changes. 0: off.
+        /// </summary>
+        public float NearDistance { get => NearDistanceValue; set => NearDistanceValue = value; }
     }
 
     /// <summary>

@@ -144,20 +144,20 @@ a renderer that must run on many GPUs can't count on it, and WebGPU doesn't have
 <code>vec3</code> starts at a multiple of 16, and a <code>float</code> sits in the 4 bytes behind it: 0, 12, 16, 28, 32, 44, 48, 60, and the end at
 64. In C++ the same members in the same order come to exactly the same offsets, because there is nothing to skip. So both layouts agree,
 although their rules differ.</p>
-<p>That is the engine's main method: <b>order the members so that no layout needs padding.</b> The spot light has too few members for that, and
-its last 4 bytes are filled by hand. In C++:</p>
+<p>That is the engine's main method: <b>order the members so that no layout needs padding.</b> The spot light had too few members for that at
+first, and its last 8 bytes were filled by hand. Today two settings are there. In C++:</p>
 <pre data-source="src/Renderer/Lights.h">float ShadowIndex;   // the light's layer in the spot light shadow maps, -1: no shadows
 float Softness;      // 0: the fade between the two angles
-float Padding;       // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)</pre>
+float NearDistance;  // 0: the inverse square all the way (floats, not a vector: a std140 vec2 / vec3 would be aligned)</pre>
 <p>And in the shader:</p>
 <pre data-source="Resources/Shaders/Include/Lights.glslh">float ShadowIndex; // the light's layer in u_SpotShadowMaps, -1: no shadows
 float Softness;    // 0: the fade between the two angles; above: one even curve from the middle to CosOuter (SpotCone)
-float Padding1;    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)</pre>
-<p>At first there was no <code>Softness</code>, and 8 bytes were padding: <code>float Padding[2]</code> in C++, but two single floats in
+float NearDistance; // 0: the inverse square all the way (floats, not a vector: a std140 vec2 / vec3 would be aligned)</pre>
+<p>Before these two settings, the 8 bytes were padding: <code>float Padding[2]</code> in C++, but two single floats in
 the shader. That wasn't an accident of style. As an array in the shader too, the padding would have started at byte 64 instead of 56 and
 taken 32 bytes, and each spot light would have grown from 64 to 96 bytes. From the second light on, everything would have been wrong.</p>
-<p>Padding is also a reserve. When the flashlights needed one more number, it took the place of a spare float: nothing moved, and the
-lights are as large as before.</p>
+<p>Padding is also a reserve. When the flashlights needed two more numbers, they took the places of the spare floats: nothing moved, and
+the lights are as large as before. Now the reserve is used up. The next number makes every spot light 16 bytes larger.</p>
 
 <h3 id="assert">Checking while compiling</h3>
 <p>The C++ compiler knows the size of its struct, and the size the shader expects is known too. So the engine lets it compare:</p>

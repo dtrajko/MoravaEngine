@@ -302,6 +302,7 @@ static void UpdatePlayDisplayState()
 static void StartPlay(Camera* camera, PlayState state)
 {
 	ClearConsoleIfAskedOnPlay();
+	CloseAnimationPreview(); // the Viewport is the game's
 
 	// The editor's view, for Stop: Play shows the primary game camera's
 	s_ViewBeforePlay = GetEditorView();
@@ -589,6 +590,10 @@ void UpdatePlayMode(Camera* camera, float frameTime)
 	UpdateViewModelView();
 	if (!IsPlaying())
 	{
+		if (IsAnimationPreviewOpen())
+		{
+			return; // the scene isn't seen
+		}
 		if (!s_EditAnimation.IsRunning())
 		{
 			s_EditAnimation.Start(s_Scene);

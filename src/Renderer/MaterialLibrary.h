@@ -123,6 +123,9 @@ public:
 	const std::string& GetFilePath() const { return m_FilePath; }
 	// Not saved yet, or changed (name, values, maps) since it was saved or loaded
 	bool HasUnsavedChanges() const;
+	// The editor's own (the animation preview's floor): not listed in the panels, nothing to save
+	bool IsInternal() const { return m_Internal; }
+	void SetInternal(bool internal) { m_Internal = internal; }
 	// A hash of the name, the values and the maps (files and toggles); of a variant: its parent, its overrides and their values
 	uint64_t ComputeContentHash() const;
 
@@ -195,6 +198,7 @@ private:
 	bool m_FlipHorizontally = false;
 
 	std::string m_SourceFile;
+	bool m_Internal = false;
 	uint32_t m_SourceIndex = 0;
 
 	friend class MaterialLibrary;

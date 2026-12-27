@@ -38,7 +38,7 @@ struct SpotLight
 	float CosInner;
 	float ShadowIndex; // the light's layer in u_SpotShadowMaps, -1: no shadows
 	float Softness;    // 0: the fade between the two angles; above: one even curve from the middle to CosOuter (SpotCone)
-	float Padding1;    // floats, not a vector: a std140 vec2 / vec3 would be aligned (and move the fields)
+	float NearDistance; // 0: the inverse square all the way (floats, not a vector: a std140 vec2 / vec3 would be aligned)
 };
 
 layout (std140, set = 0, binding = 5) uniform Lights

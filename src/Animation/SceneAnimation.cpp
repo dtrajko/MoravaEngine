@@ -265,6 +265,10 @@ float SceneAnimation::GetStateSpeed(const Animator& animator, const AnimatorStat
 {
 	const AnimatorState& settings = states.States[state];
 	float speed = settings.Speed;
+	if (m_HeldStates)
+	{
+		return settings.SpeedParameter.empty() ? speed : 1.0f; // (its Speed is per the parameter's unit then)
+	}
 	if (!settings.SpeedParameter.empty())
 	{
 		const int parameter = animator.Controller->FindParameter(settings.SpeedParameter);
@@ -486,7 +490,7 @@ void SceneAnimation::UpdateMachine(Animator& animator, Machine& machine, const A
 	// The events passed: the state that weighs more's (the one faded to, from halfway through the crossfade)
 	auto advance = [&](int state, float& time)
 	{
-		if (const std::string& name = states.States[state].TimeParameter; !name.empty())
+		if (const std::string& name = states.States[state].TimeParameter; !name.empty() && !m_HeldStates)
 		{
 			// Where the game puts it (a looped state: its fraction), not played by the frame
 			const int parameter = animator.Controller->FindParameter(name);
@@ -534,7 +538,7 @@ void SceneAnimation::UpdateMachine(Animator& animator, Machine& machine, const A
 
 	// The first transition that may be taken: from Any State first, then from the current state. Its triggers are used up
 	const AnimatorController& controller = *animator.Controller;
-	for (int pass = 0; pass < 2; pass++)
+	for (int pass = 0; pass < 2 && !m_HeldStates; pass++)
 	{
 		bool taken = false;
 		for (const AnimatorTransition& transition : states.Transitions)
@@ -823,6 +827,41 @@ SceneAnimation::Result SceneAnimation::Play(EntityID entity, const std::string& 
 	}
 	StartTransition(animator, animator.Machines[index + 1], to, fade);
 	return Result::Done;
+}
+
+SceneAnimation::Result SceneAnimation::Seek(EntityID entity, float normalizedTime, const std::string& layer)
+{
+	auto it = m_Animators.find(entity);
+	if (it == m_Animators.end() || !it->second.Controller)
+	{
+		return Result::NoAnimator;
+	}
+	const int index = layer.empty() ? 0 : it->second.Controller->FindLayer(layer) + 1;
+	if ((!layer.empty() && index == 0) || index >= (int)it->second.Machines.size())
+	{
+		return Result::NoLayer;
+	}
+	Machine& machine = it->second.Machines[index];
+	machine.CurrentTime = normalizedTime;
+	machine.Fading = false;
+	machine.Previous = -1;
+	return Result::Done;
+}
+
+float SceneAnimation::GetCurrentLength(EntityID entity, const std::string& layer) const
+{
+	auto it = m_Animators.find(entity);
+	if (it == m_Animators.end() || !it->second.Controller || it->second.Revision != it->second.Controller->Revision)
+	{
+		return 0.0f;
+	}
+	const int index = layer.empty() ? 0 : it->second.Controller->FindLayer(layer) + 1;
+	if ((!layer.empty() && index == 0) || index >= (int)it->second.Machines.size())
+	{
+		return 0.0f;
+	}
+	const Machine& machine = it->second.Machines[index];
+	return GetStateLength(it->second, machine, *it->second.Controller->GetMachine(index - 1), machine.Current);
 }
 
 bool SceneAnimation::GetInfo(EntityID entity, Info& info) const
