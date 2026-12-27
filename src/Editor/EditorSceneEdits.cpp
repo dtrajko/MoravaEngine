@@ -103,6 +103,10 @@ SceneSerializer::EditorView GetEditorView()
 	{
 		return *s_PendingEditorView;
 	}
+	if (const SceneSerializer::EditorView* behind = GetViewBehindAnimationPreview())
+	{
+		return *behind; // (the camera is at the previewed model)
+	}
 	SceneSerializer::EditorView view;
 	if (s_Camera)
 	{
@@ -116,6 +120,11 @@ SceneSerializer::EditorView GetEditorView()
 
 void SetEditorView(const SceneSerializer::EditorView& view)
 {
+	if (SceneSerializer::EditorView* behind = GetViewBehindAnimationPreview())
+	{
+		*behind = view; // shown when the preview closes
+		return;
+	}
 	s_PendingEditorView = view;
 }
 
@@ -126,7 +135,7 @@ EntityID CreateCameraAtView(const std::string& name)
 	CameraComponent& camera = s_Scene.Add<CameraComponent>(entity);
 	camera.Primary = first; // a second camera doesn't take the game's view from the first
 	camera.FieldOfView = s_EditorFieldOfView;
-	if (s_Camera && !s_PendingEditorView)
+	if (s_Camera && !s_PendingEditorView && !IsAnimationPreviewOpen())
 	{
 		const TransformComponent placement = GetCameraPlacement(*s_Camera);
 		TransformComponent& transform = s_Scene.Get<TransformComponent>(entity);

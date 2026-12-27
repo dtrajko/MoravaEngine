@@ -317,6 +317,10 @@ namespace SceneSerializer
 			{
 				out << YAML::Key << "Softness" << YAML::Value << light->Softness;
 			}
+			if (light->NearDistance > 0.0f)
+			{
+				out << YAML::Key << "NearDistance" << YAML::Value << light->NearDistance;
+			}
 			out << YAML::Key << "CastShadows" << YAML::Value << light->CastShadows;
 			out << YAML::EndMap;
 		}
@@ -1039,6 +1043,7 @@ namespace SceneSerializer
 			Read(lightNode, "InnerAngle", light.InnerAngle);
 			Read(lightNode, "OuterAngle", light.OuterAngle);
 			Read(lightNode, "Softness", light.Softness);
+			Read(lightNode, "NearDistance", light.NearDistance);
 			Read(lightNode, "CastShadows", light.CastShadows);
 		}
 		if (YAML::Node waterNode = node["Water"])

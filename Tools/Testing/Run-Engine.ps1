@@ -167,6 +167,7 @@ $webgpu = @($lines | Select-String -CaseSensitive "MORAVA: (RHI )?WebGPU: " | Wh
 $problems = @($lines | Select-String -Pattern "Script error|self-test failed|could not be opened|could not be loaded|Could not load texture|Failed to load|doesn't exist|exception|contents may be lost|declared differently in its stages|not on the RHI|no RHI |isn't available on WebGPU" |
     Where-Object { $_.Line -notmatch "Could not find uniform" })
 "{0} ran {1:N0} s, log: {2} ({3} lines)" -f $exeName, $elapsed, $Log, $lines.Count
+if ($shell.ExitCode -ne 0) { "IT CRASHED or ended with an error: exit code $($shell.ExitCode)" }
 "Vulkan validation messages: $($validation.Count)"
 $validation | Select-Object -First 5 | ForEach-Object { "  $($_.Line)" }
 if ($webgpu.Count -gt 0 -or ($Extra -contains "webgpu"))
@@ -178,5 +179,5 @@ if ($webgpu.Count -gt 0 -or ($Extra -contains "webgpu"))
 "Problems: $($problems.Count)"
 $problems | Select-Object -First 10 | ForEach-Object { "  $($_.Line)" }
 $lines | Select-String -Pattern "^\[.*\] MORAVA: (Stop:|Game loop:|Closing after)" | ForEach-Object { $_.Line }
-if ($validation.Count -gt 0 -or $webgpu.Count -gt 0 -or $problems.Count -gt 0) { exit 1 }
+if ($validation.Count -gt 0 -or $webgpu.Count -gt 0 -or $problems.Count -gt 0 -or $shell.ExitCode -ne 0) { exit 1 }
 exit 0

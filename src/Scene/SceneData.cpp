@@ -325,6 +325,7 @@ namespace SceneData
 		light.InnerAngle = component.InnerAngle;
 		light.OuterAngle = component.OuterAngle;
 		light.Softness = component.Softness;
+		light.NearDistance = component.NearDistance;
 		light.CastShadows = component.CastShadows;
 		return light;
 	}
@@ -340,6 +341,7 @@ namespace SceneData
 		component.InnerAngle = light.InnerAngle;
 		component.OuterAngle = light.OuterAngle;
 		component.Softness = light.Softness;
+		component.NearDistance = light.NearDistance;
 		component.CastShadows = light.CastShadows;
 		if (!before || light.Position != before->Position)
 		{

@@ -336,7 +336,7 @@ namespace Morava
         public float Intensity, Range;
         public float InnerAngle, OuterAngle;
         public int CastShadows;
-        public float Softness;
+        public float Softness, NearDistance;
     }
 
     [StructLayout(LayoutKind.Sequential)]

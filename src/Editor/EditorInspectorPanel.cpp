@@ -1558,6 +1558,10 @@ static void ModelPropertiesControls(EntityID selectedModel)
 		{
 			for (uint32_t m = 0; m < (uint32_t)materials.size(); m++)
 			{
+				if (materials[m]->IsInternal())
+				{
+					continue; // the editor's own, such as the animation preview's floor
+				}
 				ImGui::PushID((int)m);
 				if (ImGui::Selectable(materials[m]->GetName().c_str(), partMaterial == materials[m]))
 				{

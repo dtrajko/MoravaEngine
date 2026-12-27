@@ -250,6 +250,7 @@ void SaveScene()
 // What refers to the scene's entities, after its content was cleared or replaced
 void ForgetSceneEntities()
 {
+	CloseAnimationPreview();
 	s_EditorSelection.SetPrimary(NoEntity);
 	s_PendingRemoveEntities.clear();
 	s_RenamingEntity = NoEntity;

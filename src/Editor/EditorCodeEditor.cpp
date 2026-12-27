@@ -557,6 +557,10 @@ static void SettingsReadLine(ImGuiContext*, ImGuiSettingsHandler*, void*, const 
 	{
 		s_VulkanValidation = value != 0;
 	}
+	else
+	{
+		ReadAnimationPreviewSetting(line);
+	}
 }
 
 static void SettingsWriteAll(ImGuiContext*, ImGuiSettingsHandler* handler, ImGuiTextBuffer* buffer)
@@ -569,6 +573,7 @@ static void SettingsWriteAll(ImGuiContext*, ImGuiSettingsHandler* handler, ImGui
 	{
 		buffer->appendf("%s=%d\n", panel.Name, *panel.Shown ? 1 : 0);
 	}
+	WriteAnimationPreviewSettings(buffer);
 	buffer->append("\n");
 }
 

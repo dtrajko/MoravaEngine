@@ -140,7 +140,7 @@ struct ScriptLightSettings
 	float Intensity = 3.0f, Range = 10.0f;
 	float InnerAngle = 20.0f, OuterAngle = 30.0f; // a spot light's
 	int32_t CastShadows = 0;
-	float Softness = 0.0f; // a spot light's
+	float Softness = 0.0f, NearDistance = 0.0f; // a spot light's
 };
 
 // A TrailComponent's settings as a script reads and writes them (Trail's properties; World/Trails.h)

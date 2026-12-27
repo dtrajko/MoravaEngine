@@ -460,6 +460,11 @@ void LightPropertiesControls()
 		{
 			ImGui::SetTooltip("0: fully lit up to the Inner Angle, then a fade to the Outer Angle.\nAbove: a flashlight's beam, brightest in the middle and thinner all the way\nto the Outer Angle, without a border (1.5 to 3); the Inner Angle isn't used.");
 		}
+		ImGuiWrapper::Property("Near Distance", light.NearDistance, 0.02f, 0.0f, 20.0f, PropertyFlag::DragProperty);
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Surfaces closer to the light than this (meters) get only gently brighter,\nby half of what arrives here at most: a flashlight held to a wall doesn't turn it white.\nFarther away nothing changes. 0: off.");
+		}
 		LocalCastShadowsProperty(light.CastShadows, s_Lights.CountShadowedSpotLights(), MaxShadowedSpotLights, Renderer::CanSpotLightsCastShadows(), "spot");
 		ImGui::Columns(1);
 		ImGui::TextDisabled("Viewport gizmo: 1 moves the light, 2 aims it");

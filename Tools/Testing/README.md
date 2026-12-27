@@ -65,9 +65,10 @@ it closes, and prints a summary:
 
 - how many **Vulkan validation messages** the log has (lines with `VulkanDebugCallback`),
 - **problems**: script errors and exceptions, failed self-tests, files that couldn't be opened or loaded,
+- a **crash**: "IT CRASHED or ended with an error", when the program's own exit code isn't 0,
 - the game loop's counters, and in the editor whether Play's Stop gave the edited scene back unchanged.
 
-The exit code is 0 when there were neither validation messages nor problems, 1 otherwise, so it can be used in other
+The exit code is 0 when there were no validation messages, no problems and no crash, 1 otherwise, so it can be used in other
 scripts. The whole log is in `Output/MoravaPlayer.log` (or `MoravaEngine.log`).
 
 | Parameter | Meaning |
@@ -148,6 +149,7 @@ What `-Extra` can pass (both executables read them; `src/Core/Application.cpp` h
 | `--crash-test <kind>` | The player crashes, to check what is left behind: `start` (before its window), `abort`, `terminate`, `overflow`, `frame` (in its first frame) |
 | `--quality <tier>` | The player draws with this quality tier (`Low`, `Medium`, `High`, `Ultra`; `Auto`: the GPU's), whatever the player chose; the choice in the settings file stays |
 | `--select <name>` | Selects the entity of that name (to capture the selection outline or the gizmo) |
+| `--preview-animation <file.manim>[,...]` | The editor's animation preview, once the scene is open, on the scene's model that uses this controller. After the file, separated by commas: a state (`Run`, a layer's `UpperBody:Reload`) or `*` for the state machine, parameters (`Speed=4`), `@0.4` to stop at that share of the clip (0 to 1), `once` for Loop off. E.g. `--preview-animation ...\Assets\Animators\Guard.manim,UpperBody:Reload,@0.4` |
 | `--pick x,y` | The editor selects the mesh a click at that place of the viewport would, two seconds after the scene is open, and logs its name and the point hit. From the viewport's middle: x -1 to 1 to the right, y -1 to 1 up: `--pick 0,0` |
 | `--frame-stats [seconds]` | At exit, logs the frames' times: the average frame rate, the median, the 1% low (the frame rate of the slowest 1% of frames), the worst frame, and the share of frames slower than 120 and 60 fps. The first seconds (default 5) are left out. For the racing game's budget (Medium: 120 fps, never under 60), e.g. `-Config Release -Extra "--pack ...\Game.mpak --quality Medium --frame-stats 8"`. Also logged, averaged over the same frames: the CPU's time in each stage of the main loop, each followed by the stages inside it, the renderer's Draw and the game's systems (`CPU: ...`: scripts, physics, the game's UI, the models submitted, the passes recorded; `src/Core/CpuStats.h`, live in the editor's Renderer Stats panel and the player's F3 overlay), and every GPU pass of the Stats panel with its draw calls and triangles (`Profiler: <pass>: ... ms`; a top level pass also with its rasterized primitives and fragment shader invocations, where the GPU has pipeline statistics). The GPU's total against the CPU's frame time says which of the two holds the frame back. The scripts' stages open to one per script class (`Outpost.Guard`, `Outpost.HudMap`: those over 5 µs a frame), and the slow frames are listed after them (`CPU: slow frame ...`: 1.7 times the usual frame and 4 ms more, at most 40), each with the stages that took a millisecond or more longer than usual: a hitch's cause at a glance |
 | `--save-scene` | The editor saves the open scene when it closes (a scene opened and saved unattended) |

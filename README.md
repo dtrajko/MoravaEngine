@@ -295,6 +295,7 @@ For the Vulkan editor (`ENV_MAP_VULKAN`):
 | `--project <file or name>` | Open this project and its start scene at startup, e.g. `--project Projects/Sample/Sample.mproject` or `--project Sample` (also MoravaPlayer: plays it) |
 | `--scene <file>` | Open this scene at startup, e.g. `--scene Scenes/Old_Stove_Corner.mscene` (also MoravaPlayer: plays it) |
 | `--select <name>` | Select the entity of this name in that scene |
+| `--preview-animation <file.manim>[,<state>]` | The editor opens this animator's animation preview in the Viewport, with this state |
 | `--background` | For test runs: the window stays behind all others and never takes the focus or the mouse; no sound, no fullscreen. A failed check of a Debug build goes to the log and ends the program, without a message window |
 | `--wireframe` | Start the editor with every model's wireframe |
 | `--debug-view <number>` | Start with this entry of the Environment panel's Debug View list (0 = off) |

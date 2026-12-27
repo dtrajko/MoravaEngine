@@ -438,7 +438,8 @@ void EditorPreFrame(Camera* camera, float frameTime)
 	ExtractLights();
 	ExtractWater();
 	ExtractProbeVolume();
-	if (!IsPlaying() || IsSimulating())
+	const bool previewing = UpdateAnimationPreview(camera, frameTime); // the camera is the preview's then
+	if (!previewing && (!IsPlaying() || IsSimulating()))
 	{
 		UpdateEditorCamera(camera); // in Play the view is the primary game camera's (UpdatePlayMode); Simulate keeps the editor's
 	}
@@ -642,6 +643,7 @@ void Editor::Shutdown()
 	ShutdownBuildGame();
 	ShutdownNavMeshBake();
 	Renderer::WaitIdle();
+	CloseAnimationPreview();
 	ShutdownPlayMode();
 	if (Application::Get()->GetCommandLine().SaveScene)
 	{
@@ -674,6 +676,9 @@ void Editor::OnUpdate(Camera* camera, float frameTime)
 	s_ViewOptions.Selection = s_EditorSelection.GetAll();
 	s_ViewOptions.PrimarySelection = s_EditorSelection.GetPrimary();
 	// The editor's view, or while the game runs the game's
-	Renderer::SetScene(&s_Scene, &s_RenderSettings, GetDrawnViewOptions());
+	if (!SetAnimationPreviewScene())
+	{
+		Renderer::SetScene(&s_Scene, &s_RenderSettings, GetDrawnViewOptions());
+	}
 	UpdateDebugOverlay();
 }

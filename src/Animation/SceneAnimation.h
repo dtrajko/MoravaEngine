@@ -57,6 +57,14 @@ public:
 	// in the layer of that name
 	Result Play(EntityID entity, const std::string& state, float fade, const std::string& layer = std::string());
 
+	// The editor's preview of one state: no transition is taken, and a state plays by its own Speed alone (a walk that follows
+	// the character's speed would stand still, with nothing setting that parameter)
+	void SetHeldStates(bool held) { m_HeldStates = held; }
+	// The current state at a normalized time (0 its clip's start, 1 its end), a crossfade over at once; no events fire
+	Result Seek(EntityID entity, float normalizedTime, const std::string& layer = std::string());
+	// The current state's length in seconds, at speed 1 (0: no clip)
+	float GetCurrentLength(EntityID entity, const std::string& layer = std::string()) const;
+
 	// A node of the entity's model (a bone: hand_r) in the world, as the frame's pose has it (its bind pose without an
 	// animator). False: the entity has no model with a skeleton, or no such node
 	bool GetNodeTransform(EntityID entity, const std::string& node, glm::mat4& world) const;
@@ -169,6 +177,7 @@ private:
 	void UpdateAttachments();
 
 	Scene* m_Scene = nullptr;
+	bool m_HeldStates = false; // SetHeldStates
 	std::map<EntityID, Animator> m_Animators;
 	std::vector<Event> m_Events;
 	std::vector<size_t> m_PassedEvents; // FireEvents' (kept: no allocation per frame)

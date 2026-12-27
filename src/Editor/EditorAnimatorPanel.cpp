@@ -42,6 +42,7 @@ static std::string s_File;                              // the controller shown 
 static std::map<std::string, std::string> s_SavedTexts; // each controller's file as last read or written: changes are a difference
 static EntityID s_FollowedEntity = NoEntity; // the selected entity the panel last took its controller from
 static int s_Layer = -1;                                 // the layer shown (-1: the base)
+static bool s_BringForward = false;                      // a controller was opened from elsewhere: the panel's tab to the front
 
 static const ImVec4 s_PlayingColor(0.45f, 0.9f, 0.45f, 1.0f);
 
@@ -68,6 +69,7 @@ void OpenAnimatorController(const std::string& path)
 		s_SavedTexts.emplace(s_File, controller->ToText()); // kept when it was opened before: its edits are still unsaved
 	}
 	s_ShowAnimatorPanel = true;
+	s_BringForward = true;
 }
 
 std::string CreateAnimatorController(const Ref<Model>& model, const std::string& name)
@@ -652,6 +654,17 @@ static bool StateControls(AnimatorController& parameters, AnimatorStateMachine& 
 		if (controller.Entry == state.Name) label += "  (entry)";
 		if (playing) label += live->InTransition ? "  < fading in" : "  < playing";
 		if (fadingOut) label += "  < fading out";
+		ImGui::BeginDisabled(IsPlaying());
+		if (ImGui::ArrowButton("##Preview", ImGuiDir_Right))
+		{
+			RequestAnimationPreview(s_File, state.Name, s_Layer < 0 ? std::string() : parameters.Layers[s_Layer].Name);
+		}
+		ImGui::EndDisabled();
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip("Show this state in the Viewport, on the model alone");
+		}
+		ImGui::SameLine();
 		if (playing || fadingOut) ImGui::PushStyleColor(ImGuiCol_Text, s_PlayingColor);
 		const bool open = ImGui::TreeNodeEx("##State", ImGuiTreeNodeFlags_SpanAvailWidth, "%s", label.c_str());
 		if (playing || fadingOut) ImGui::PopStyleColor();
@@ -1090,6 +1103,11 @@ void OnImGuiRenderAnimatorPanel()
 	{
 		return;
 	}
+	if (s_BringForward)
+	{
+		ImGui::SetNextWindowFocus();
+		s_BringForward = false;
+	}
 	if (!ImGui::Begin("Animator", &s_ShowAnimatorPanel))
 	{
 		ImGui::End();
@@ -1104,6 +1122,7 @@ void OnImGuiRenderAnimatorPanel()
 		if (entity != NoEntity && !s_Scene.Get<AnimatorComponent>(entity).Controller.empty())
 		{
 			OpenAnimatorController(s_Scene.Get<AnimatorComponent>(entity).Controller);
+			s_BringForward = false; // visible already; the keyboard stays with the panel the entity was selected in
 		}
 	}
 
@@ -1166,13 +1185,21 @@ void OnImGuiRenderAnimatorPanel()
 		ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.3f, 1.0f), "(unsaved changes)");
 	}
 
-	// The animated entity this controller belongs to (its model's clips, its animator in the running game)
+	ImGui::SameLine();
+	AnimationPreviewButtons(s_File);
+
+	// The animated entity this controller belongs to (its model's clips, its animator in the running game), or the preview's
 	const bool followed = s_FollowedEntity != NoEntity && NormalizePath(s_Scene.Get<AnimatorComponent>(s_FollowedEntity).Controller) == s_File;
-	const Ref<Model> model = followed && s_Scene.Has<ModelComponent>(s_FollowedEntity) ?
+	Ref<Model> model = followed && s_Scene.Has<ModelComponent>(s_FollowedEntity) ?
 		s_Scene.Get<ModelComponent>(s_FollowedEntity).Model : Ref<Model>();
 	SceneAnimation::Info info;
 	SceneAnimation* game = GetGameAnimation();
 	const SceneAnimation::Info* live = followed && game && game->GetInfo(s_FollowedEntity, info) ? &info : nullptr;
+	EntityID previewEntity = NoEntity;
+	if (const SceneAnimation* preview = GetPreviewAnimation(s_File, previewEntity, model); preview && preview->GetInfo(previewEntity, info))
+	{
+		live = &info;
+	}
 	if (followed)
 	{
 		ImGui::TextDisabled("The animator of '%s'", s_Scene.Get<NameComponent>(s_FollowedEntity).Name.c_str());

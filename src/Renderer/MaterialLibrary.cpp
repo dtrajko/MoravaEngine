@@ -714,6 +714,10 @@ static bool FileFollowsName(const std::string& filepath, const std::string& mate
 
 bool Material::HasUnsavedChanges() const
 {
+	if (m_Internal)
+	{
+		return false;
+	}
 	// Never saved, changed since, or its file is still named after an earlier name (Save renames it)
 	return m_FilePath.empty() || ComputeContentHash() != m_SavedHash || !FileFollowsName(m_FilePath, m_Name);
 }

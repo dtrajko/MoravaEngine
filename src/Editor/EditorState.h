@@ -814,6 +814,26 @@ extern bool s_ShowAnimatorPanel;
 void OnImGuiRenderAnimatorPanel();
 // The panel shows (and edits) the controller of this file, and opens
 void OpenAnimatorController(const std::string& path);
+
+// ---- The animation preview in the Viewport (EditorAnimationPreview.cpp)
+
+// A controller's states on their model alone, in a scene of its own; layer: "" for the base, state: "" for the entry state.
+// Done at the start of the next frame, as closing it
+void RequestAnimationPreview(const std::string& controllerFile, const std::string& state = std::string(), const std::string& layer = std::string());
+void RequestCloseAnimationPreview();
+void CloseAnimationPreview(); // at once (at the start of a frame): Play starts, another scene opens, the editor closes
+bool IsAnimationPreviewOpen();
+// Each frame in EditorPreFrame: true while it is open (it places the camera then)
+bool UpdateAnimationPreview(Camera* camera, float frameTime);
+bool SetAnimationPreviewScene(); // the renderer draws the preview's scene: false when it isn't open
+// Its animator and model, when it shows this controller (absolute path, normalized): the Animator panel follows them
+SceneAnimation* GetPreviewAnimation(const std::string& controllerFile, EntityID& entity, Ref<::Model>& model);
+SceneSerializer::EditorView* GetViewBehindAnimationPreview(); // the scene's view meanwhile (nullptr: not open)
+void OnImGuiRenderAnimationPreview(const ImVec2& imageMin, const ImVec2& imageSize, bool imageHovered); // over the Viewport's image
+float GetAnimationPreviewBarHeight(); // of the bar on top of the image (0: not open)
+void AnimationPreviewButtons(const std::string& controllerFile); // in the Animator panel
+bool ReadAnimationPreviewSetting(const char* line);
+void WriteAnimationPreviewSettings(ImGuiTextBuffer* buffer);
 // A new controller for the model: a state for each of its clips, the first the entry (Assets/Animators/<name>.manim);
 // its file, empty when it can't be written (notified)
 std::string CreateAnimatorController(const Ref<Model>& model, const std::string& name);
